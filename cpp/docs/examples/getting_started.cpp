@@ -68,7 +68,8 @@ int main() {
     doc.begin("result-fields");
     //! [result-fields]
     std::cout << "selected: " << sel.get_num_selected() << '\n';       // selected variables
-    std::cout << "T_stop:   " << sel.get_T_stop() << '\n';             // stopping time
+    std::cout << "T_stop:   " << sel.get_T_stop() << '\n';             // stopping time of the T-loop
+    std::cout << "T_star:   " << sel.get_T_star() << '\n';             // stopping time of the selection
     std::cout << "L:        " << sel.get_dummy_multiplier_L() << '\n';  // L * p dummies
     std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';   // voting level
     std::cout << "K:        " << sel.get_K() << '\n';                 // random experiments

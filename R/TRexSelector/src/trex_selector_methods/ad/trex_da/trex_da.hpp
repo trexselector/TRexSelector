@@ -269,6 +269,10 @@ struct DACorrectionResult {
 /**
  * @brief Extended result of T-Rex+DA, adding the record of the dependency
  *        estimation.
+ *
+ * @details For BT, NN and PRIOR_GROUPS the calibration picks a cell of
+ *  voting level, correlation threshold and stopping time, and v_thresh,
+ *  rho_thresh and T_star are its three coordinates.
  */
 struct TRexDAResult : public tc::TRexResult {
     /** @brief Correlation threshold of the selected cell of the calibration

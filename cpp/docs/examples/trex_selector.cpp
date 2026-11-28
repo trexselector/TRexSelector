@@ -69,6 +69,7 @@ int main() {
     doc.begin("result-fields");
     //! [result-fields]
     std::cout << "T_stop:   " << sel.get_T_stop() << '\n';
+    std::cout << "T_star:   " << sel.get_T_star() << '\n';
     std::cout << "L:        " << sel.get_dummy_multiplier_L() << '\n';
     std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';
     //! [result-fields]
@@ -77,13 +78,18 @@ int main() {
     //! [matrices]
     const Eigen::MatrixXd& fdp_hat = sel.get_FDP_hat_mat();   // stopping times x voting levels
     const Eigen::MatrixXd& r_mat = sel.get_R_mat();          // selected variables per cell
-    const Eigen::Index last = static_cast<Eigen::Index>(sel.get_T_stop()) - 1;
+    const Eigen::Index last = static_cast<Eigen::Index>(sel.get_T_stop()) - 1;   // row of T_stop
+    const Eigen::Index star = static_cast<Eigen::Index>(sel.get_T_star()) - 1;   // row of the selection
 
     std::cout << "FDP_hat_mat: " << fdp_hat.rows() << " x " << fdp_hat.cols() << '\n';
+    std::cout << "R_mat:       " << r_mat.rows() << " x " << r_mat.cols() << '\n';
     std::cout << std::fixed << std::setprecision(3);
-    std::cout << "last row:    " << fdp_hat.row(last) << '\n';
-    std::cout << std::setprecision(0);
-    std::cout << "R_mat, last row: " << r_mat.row(last) << '\n';
+    std::cout << "FDP_hat, row of T_stop: " << fdp_hat.row(last) << '\n';
+    if (star >= 0) {   // T_star is 0 when no cell is feasible
+        std::cout << "FDP_hat, row of T_star: " << fdp_hat.row(star) << '\n';
+        std::cout << std::setprecision(0);
+        std::cout << "R_mat,   row of T_star: " << r_mat.row(star) << '\n';
+    }
     //! [matrices]
 
     doc.begin("phi");

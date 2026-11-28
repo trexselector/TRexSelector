@@ -9,6 +9,47 @@ gives the three packages one set of names, C++ first. The version files read C++
 
 ### 2026-11-28
 
+#### The C++ results carry `T_star`, and every selector with `select()` has `get_result()`
+
+- The second part of the seventh step of the naming pass in C++. `TRexResult` has the field `T_star`
+  beside `T_stop`, and the selectors have the getter `get_T_star()`. It is the stopping time `T*` of the
+  cell `(v*, T*)` that the calibration picks (Algorithm 1 of the T-Rex paper, steps 4 and 5), as
+  `v_thresh` is its voting level. The selected variables are those whose relative occurrence at `T_star`
+  dummies exceeds `v_thresh`, which is row `T_star - 1` of `Phi_mat`.
+- The rule itself does not change. The cell is the one with the largest number of selected variables
+  among the stopping times 1 to `T_stop - 1` (the stopping time 1 for `T_stop = 1`) and the voting levels
+  whose FDP estimate does not exceed `tFDR`. Among equal counts the highest voting level wins, as the
+  paper recommends, and then the latest stopping time. `T_star` therefore lies between 1 and
+  `max(T_stop - 1, 1)`.
+- When no cell meets the target, the selection is empty, `v_thresh` is 1 and `T_star` is 0, which Fabian
+  decided on 2026-11-28. The paper defines no stopping time for that case. A cell without selected
+  variables has the estimate 0 and is feasible, so an empty selection usually has a regular cell.
+- T-Rex+GVS and T-Rex+Tikhonov take the field from the rule above. T-Rex+DA with BT, NN or prior groups
+  picks a cell of voting level, correlation threshold and stopping time, and `T_star` is the stopping
+  time of that cell beside `rho_thresh`. T-Rex+Screening runs at one stopping time, so `T_star` is 1.
+- `TRexSelector::get_result()` returns the `TRexResult` of the run, the object that `select()` returned.
+  It is assembled from the state of the selector at every call and returned by value, so no second copy
+  of `Phi_mat` stays in the selector. Fabian decided this on 2026-11-28. The function is not virtual, and
+  a derived selector hides it with its own result type, as the selectors of T-Rex+DA, T-Rex+GVS and
+  T-Rex+Screening did before.
+- `TRexTikhonovResult` is new. It is a `TRexResult` with the three records of the penalty weight,
+  `lambda2_used`, `lambda2_cv_diagnostics` and `lambda2_pilot`, and `TRexTikhonovSelector::get_result()`
+  returns it by value. The getters `get_lambda2_used()`, `get_lambda2_cv_diagnostics()` and
+  `get_lambda2_pilot()` stay. After `run_pilot_only()` the result holds the records and no selection.
+- The biobank selector has no `select()` and gets no `get_result()`, which Fabian decided on the same
+  day. It keeps `screen_phenotype()`, `screen_phenotypes()` and `get_statistics()`.
+- Fixed in the guide. The example of the T-Rex page printed a row of `R_mat` with the row index of
+  `T_stop`, although `R_mat` has one row less. With `T_stop = 2` the matrix has one row, so the line read
+  beyond it and showed `7 7 6 6 6 6 6 6 6 6 0` where the row is `7 7 7 6 6 6 6 6 6 6 6`. The example now
+  prints the rows of `T_star`, the stopping time of the selection, and the shape of `R_mat`. The guides of
+  R and Python print the whole matrix and were not affected.
+- The research families VD and SD have result structs of their own, which keep `T_stop` alone.
+- The R and the Python surface do not change. They take `T_star` and `get_result()` in their steps.
+- Tests. C++ 709. Three tests are new (the winning cell with its two tie rules and the case without a
+  feasible cell, `get_result()` against the result of `select()`, and the cell of T-Rex+DA for BT, NN and
+  AR1), and the tests of T-Rex+GVS, T-Rex+Screening and T-Rex+Tikhonov check the field in their runs. R
+  2,111 and Python 726.
+
 #### The C++ constructors take their controls side by side
 
 - The seventh step of the naming pass in C++ has four parts, and this is the first. A selector that builds

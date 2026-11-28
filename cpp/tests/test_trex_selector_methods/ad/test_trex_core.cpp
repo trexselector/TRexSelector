@@ -9,6 +9,7 @@
 #include <Eigen/Dense>
 
 // std includes
+#include <algorithm>
 #include <limits>
 #include <optional>
 #include <vector>
@@ -872,6 +873,144 @@ TEST(TRexCoreTest, PhiPrimeKeepsNegativeValues) {
     grid << 0.5;
     const double expected = (3.0 * (1.0 - scale1) + (1.0 - 0.6 * scale2)) / 4.0;
     EXPECT_NEAR(trex.compute_FDP_hat(grid, Phi, phi_prime)(0), expected, 1e-12);
+}
+
+// ========================================================================================
+// T_star: the stopping time of the selection
+// ========================================================================================
+
+/** @brief Exposes the protected selection rule of the selector. */
+class SelectionRuleProbe : public TRexSelector {
+public:
+    using TRexSelector::TRexSelector;
+    using TRexSelector::selected_variables;
+};
+
+namespace {
+
+/** @brief The indices of the variables that a result selects. */
+std::vector<Eigen::Index> support_of(const TRexResult& result) {
+    std::vector<Eigen::Index> support;
+    for (Eigen::Index j = 0; j < result.selected_var.size(); ++j) {
+        if (result.selected_var(j) == 1) { support.push_back(j); }
+    }
+    return support;
+}
+
+} // namespace
+
+
+/** @brief T_star is the row of the winning cell: the largest count among the feasible cells of the
+ *         stopping times 1 to T_stop - 1, ties to the highest voting level, then the latest stopping time.
+ */
+TEST(TRexCoreTest, TStarIsTheStoppingTimeOfTheWinningCell) {
+    SyntheticData data(20, 6, {0, 1, 2}, {5.0, -3.0, 2.0}, 1.0, 42);
+    auto X = data.get_X();
+    auto y = data.get_y();
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+    TRexControl ctrl;
+    ctrl.K = 5;
+    SelectionRuleProbe trex(X_map, y_map, /*tFDR=*/0.1, ctrl, 42, false);
+
+    Eigen::VectorXd grid(3);
+    grid << 0.5, 0.75, 0.9;
+
+    // Counts per row at the levels 0.5, 0.75, 0.9: (3, 2, 2), (4, 3, 2), (5, 4, 3), (6, 6, 6)
+    Eigen::MatrixXd Phi(4, 6);
+    Phi << 1.0, 1.0, 0.6, 0.2, 0.0, 0.0,
+           1.0, 1.0, 0.8, 0.6, 0.2, 0.0,
+           1.0, 1.0, 1.0, 0.8, 0.6, 0.2,
+           1.0, 1.0, 1.0, 1.0, 1.0, 1.0;
+
+    // Feasible cells with the count 3: (T = 1, 0.5), (T = 2, 0.75) and (T = 3, 0.9). The highest voting
+    // level wins. The last row is feasible with the count 6 and is no candidate, because T_stop = 4.
+    Eigen::MatrixXd FDP(4, 3);
+    FDP << 0.05, 0.00, 0.00,
+           0.20, 0.05, 0.00,
+           0.30, 0.20, 0.05,
+           0.00, 0.00, 0.00;
+    const TRexResult by_level = trex.selected_variables(FDP, Phi, grid, /*T_stop=*/4);
+    EXPECT_EQ(by_level.T_star, 3u);
+    EXPECT_DOUBLE_EQ(by_level.v_thresh, 0.9);
+    EXPECT_EQ(support_of(by_level), (std::vector<Eigen::Index>{0, 1, 2}));
+
+    // The count 3 at the highest level for T = 1 and T = 2, and T = 3 is not feasible there: the latest
+    // feasible stopping time wins.
+    Eigen::MatrixXd Phi_tie(4, 6);
+    Phi_tie << 1.0, 1.0, 1.0, 0.0, 0.0, 0.0,
+               1.0, 1.0, 1.0, 0.6, 0.0, 0.0,
+               1.0, 1.0, 1.0, 1.0, 0.6, 0.0,
+               1.0, 1.0, 1.0, 1.0, 1.0, 1.0;
+    Eigen::MatrixXd FDP_tie(4, 3);
+    FDP_tie << 0.00, 0.00, 0.00,
+               0.20, 0.00, 0.00,
+               0.30, 0.20, 0.20,
+               0.00, 0.00, 0.00;
+    const TRexResult by_time = trex.selected_variables(FDP_tie, Phi_tie, grid, 4);
+    EXPECT_EQ(by_time.T_star, 2u);
+    EXPECT_DOUBLE_EQ(by_time.v_thresh, 0.9);
+    EXPECT_EQ(support_of(by_time), (std::vector<Eigen::Index>{0, 1, 2}));
+
+    // T_stop = 1 keeps its one row
+    const TRexResult one_row = trex.selected_variables(FDP.topRows(1), Phi.topRows(1), grid, 1);
+    EXPECT_EQ(one_row.T_star, 1u);
+    EXPECT_DOUBLE_EQ(one_row.v_thresh, 0.5);
+    EXPECT_EQ(support_of(one_row), (std::vector<Eigen::Index>{0, 1, 2}));
+
+    // No feasible cell: the empty set, the voting threshold 1 and no stopping time
+    const Eigen::MatrixXd FDP_none = Eigen::MatrixXd::Constant(4, 3, 0.5);
+    const TRexResult none = trex.selected_variables(FDP_none, Phi, grid, 4);
+    EXPECT_EQ(none.T_star, 0u);
+    EXPECT_DOUBLE_EQ(none.v_thresh, 1.0);
+    EXPECT_TRUE(support_of(none).empty());
+}
+
+
+/** @brief get_result() gives the result that select() returned, and T_star names the row of Phi_mat
+ *         that the selection is read from.
+ */
+TEST(TRexCoreTest, GetResultIsTheResultOfSelect) {
+    SyntheticData data(100, 60, {1, 2, 3, 4, 5}, {5.0, -4.0, 4.0, -3.0, 3.0}, 1.0, 42);
+    auto X = data.get_X();
+    auto y = data.get_y();
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+    TRexControl ctrl;
+    ctrl.K = 10;
+    TRexSelector trex(X_map, y_map, 0.2, ctrl, 42, false);
+
+    const TRexResult before = trex.get_result();
+    EXPECT_EQ(before.T_stop, 0u);
+    EXPECT_EQ(before.T_star, 0u);
+    EXPECT_EQ(before.Phi_mat.size(), 0);
+    EXPECT_EQ(before.selected_var.size(), 0);
+
+    const TRexResult returned = trex.select();
+    const TRexResult stored = trex.get_result();
+
+    EXPECT_EQ(stored.selected_var, returned.selected_var);
+    EXPECT_EQ(stored.v_thresh, returned.v_thresh);
+    EXPECT_EQ(stored.R_mat, returned.R_mat);
+    EXPECT_EQ(stored.T_stop, returned.T_stop);
+    EXPECT_EQ(stored.T_star, returned.T_star);
+    EXPECT_EQ(stored.num_dummies, returned.num_dummies);
+    EXPECT_EQ(stored.dummy_multiplier_L, returned.dummy_multiplier_L);
+    EXPECT_EQ(stored.FDP_hat_mat, returned.FDP_hat_mat);
+    EXPECT_EQ(stored.Phi_mat, returned.Phi_mat);
+    EXPECT_EQ(stored.Phi_prime, returned.Phi_prime);
+    EXPECT_EQ(stored.voting_grid, returned.voting_grid);
+    EXPECT_EQ(trex.get_T_star(), returned.T_star);
+
+    // The winning cell lies among the stopping times 1 to T_stop - 1, and it gives the selection
+    ASSERT_GT(returned.T_stop, 1u) << "the run has to pass the first stopping time";
+    ASSERT_GE(returned.T_star, 1u);
+    EXPECT_LE(returned.T_star, std::max<std::size_t>(returned.T_stop - 1, 1));
+    ASSERT_FALSE(support_of(returned).empty());
+    const auto row = static_cast<Eigen::Index>(returned.T_star) - 1;
+    for (Eigen::Index j = 0; j < returned.selected_var.size(); ++j) {
+        EXPECT_EQ(returned.selected_var(j) == 1, returned.Phi_mat(row, j) > returned.v_thresh) << "variable " << j;
+    }
 }
 
 // ========================================================================================

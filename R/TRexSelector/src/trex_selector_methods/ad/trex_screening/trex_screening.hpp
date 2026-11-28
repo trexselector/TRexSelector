@@ -130,6 +130,7 @@ using ScreenTRexControlParameter [[deprecated("Use TRexScreeningControl")]] = TR
  *
  * @details
  *  Adds T-Rex+Screening specific diagnostics on top of the standard result.
+ *  The screening runs at one stopping time, so T_stop and T_star are 1.
  */
 struct TRexScreeningResult : public tc::TRexResult {
     /** @brief Estimated FDR = 1 / max(1, R) with R selected variables, so

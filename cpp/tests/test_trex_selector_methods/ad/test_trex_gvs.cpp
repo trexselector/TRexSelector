@@ -9,6 +9,7 @@
 #include <Eigen/Dense>
 
 // std includes
+#include <algorithm>
 #include <cmath>
 #include <random>
 #include <vector>
@@ -323,6 +324,16 @@ void run_gvs_select_e2e(GVSType gvs_type,
     EXPECT_EQ(g.assigned_groups.size(), p);
     for (Eigen::Index j = 0; j < result.Phi_prime.size(); ++j) {
         EXPECT_LE(result.Phi_prime(j), 1.0);
+    }
+
+    // The stopping time of the selection: the row of Phi_mat that the selection is read from
+    EXPECT_EQ(g.T_star, result.T_star);
+    EXPECT_EQ(trex.get_T_star(), g.T_star);
+    ASSERT_GE(g.T_star, 1u);
+    EXPECT_LE(g.T_star, std::max<std::size_t>(g.T_stop - 1, 1));
+    const auto row = static_cast<Eigen::Index>(g.T_star) - 1;
+    for (Eigen::Index j = 0; j < p; ++j) {
+        EXPECT_EQ(g.selected_var(j) == 1, g.Phi_mat(row, j) > g.v_thresh) << "variable " << j;
     }
 
     // Recovery: most planted actives (cols 0-5) selected, few nulls.

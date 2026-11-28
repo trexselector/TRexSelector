@@ -851,6 +851,13 @@ TEST(TikLambda2Pilot, RunPilotOnly) {
     EXPECT_DOUBLE_EQ(selector.get_lambda2_used(), full.lambda2);
     EXPECT_TRUE(selector.get_lambda2_cv_diagnostics().ran);
     EXPECT_TRUE(X.isApprox(d.X));   // X released and restored
+
+    // The result after the pilot alone: the records of lambda2 and no selection
+    const TRexTikhonovResult res = selector.get_result();
+    EXPECT_TRUE(res.lambda2_pilot.ran);
+    EXPECT_DOUBLE_EQ(res.lambda2_used, full.lambda2);
+    EXPECT_EQ(res.T_star, 0u);
+    EXPECT_EQ(res.selected_var.sum(), 0);
 }
 
 /** @brief A selector runs once: run_pilot_only() and select() exclude each

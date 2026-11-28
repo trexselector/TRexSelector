@@ -52,8 +52,10 @@ is fixed here.
 \output{trex_tikhonov.run.txt}
 
 TRexTikhonovSelector inherits the getters of TRexSelector and adds `get_lambda2_used()`,
-`get_lambda2_cv_diagnostics()`, `get_lambda2_pilot()` and `get_dummy_clusters()`. A selector runs once,
-as every selector does.
+`get_lambda2_cv_diagnostics()`, `get_lambda2_pilot()` and `get_dummy_clusters()`. `get_result()`
+returns a TRexTikhonovResult, which is the result of the T-Rex selector with the three records of
+\f$\lambda_2\f$ as `lambda2_used`, `lambda2_cv_diagnostics` and `lambda2_pilot`. A selector runs
+once, as every selector does.
 
 ## Choosing lambda2
 

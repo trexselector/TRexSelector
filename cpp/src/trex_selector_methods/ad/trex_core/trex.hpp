@@ -298,10 +298,17 @@ struct TRexResult {
     /** @brief Stopping time T_stop: the number of included dummies at
      *  which the T-loop stopped, so the random experiments ran until
      *  T_stop dummies were included. For T_stop > 1 it is not the
-     *  stopping time of the selection: the selection is taken from the
-     *  stopping times 1 to T_stop - 1, mostly from T_stop - 1 and
-     *  sometimes from an earlier one (see select()). */
+     *  stopping time of the selection, which is T_star. */
     std::size_t T_stop;
+
+    /** @brief Stopping time T* of the selection: the selected variables
+     *  are those whose relative occurrence at T_star dummies exceeds
+     *  v_thresh. It is the stopping time of the cell (v*, T*) that the
+     *  calibration picks, between 1 and max(T_stop - 1, 1), mostly
+     *  T_stop - 1 and sometimes an earlier one (see select()). 0 when no
+     *  cell satisfies the FDP constraint: the selection is then empty and
+     *  v_thresh is 1. */
+    std::size_t T_star = 0;
 
     /** @brief Total number of dummy variables used (L · p). */
     std::size_t num_dummies;
@@ -464,6 +471,9 @@ protected:
     /** @brief Stopping time at which the T-loop stopped (TRexResult::T_stop). */
     std::size_t T_stop_{0};
 
+    /** @brief Stopping time of the selection (TRexResult::T_star). */
+    std::size_t T_star_{0};
+
     /** @brief Number of dummy variables used. */
     std::size_t num_dummies_{0};
 
@@ -607,8 +617,10 @@ public:
      *  variables among the stopping times 1 to T_stop - 1 (the stopping time
      *  1 for T_stop = 1) and the voting levels whose FDP estimate does not
      *  exceed tFDR. Among equal counts the highest voting level wins, then
-     *  the latest stopping time. The stopping time of the selection is
-     *  therefore below T_stop, mostly by one and sometimes by more.
+     *  the latest stopping time. The voting level of that cell is v_thresh
+     *  and its stopping time is T_star, which is therefore below T_stop,
+     *  mostly by one and sometimes by more. When no cell satisfies the
+     *  constraint the selection is empty, v_thresh is 1 and T_star is 0.
      *
      *  A select() that ends with an exception gives X back at once (original
      *  scale, claim released) and retires the selector as well.
@@ -617,6 +629,20 @@ public:
      *         diagnostics.
      */
     virtual TRexResult select();
+
+    /**
+     * @brief The result of the run, as select() returned it.
+     *
+     * @details The result is assembled from the state of the selector at
+     *  every call, so no second copy of the matrices stays in the selector.
+     *  Keep the returned object when it is read more than once. Before
+     *  select() the matrices are empty and T_stop and T_star are 0. The
+     *  function is not virtual: a derived selector hides it with a
+     *  get_result() that returns its own result type.
+     *
+     * @return TRexResult with the selected variables and the diagnostics.
+     */
+    TRexResult get_result() const;
 
     /**
      * @brief Give X back before select(): undo the in-place normalization
@@ -692,8 +718,14 @@ public:
     std::size_t get_num_dummies() const noexcept { return num_dummies_; }
 
     /** @brief Get the stopping time T_stop at which the T-loop stopped. The
-     *  selection is taken from an earlier one (TRexResult::T_stop). */
+     *  selection is taken from an earlier one, get_T_star(). */
     std::size_t get_T_stop() const noexcept { return T_stop_; }
+
+    /** @brief Get the stopping time T* of the selection (TRexResult::T_star):
+     *  the selected variables are those whose relative occurrence at T_star
+     *  dummies exceeds the voting threshold. 0 before select() and when no
+     *  cell satisfies the FDP constraint. */
+    std::size_t get_T_star() const noexcept { return T_star_; }
 
     /** @brief Get voting grid vector V = [0.5, 0.5+1/K, ..., 1-eps]. */
     const Eigen::VectorXd& get_voting_grid() const noexcept { return voting_grid_; }

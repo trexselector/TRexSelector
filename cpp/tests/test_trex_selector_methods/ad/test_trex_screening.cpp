@@ -435,6 +435,8 @@ TEST_F(TRexScreeningTest, Result_BaseGettersHoldTheFixedValuesOfAScreeningRun) {
 
     // One pass at T = 1 and L = p, without a target and without a calibration
     EXPECT_EQ(selector.get_T_stop(), 1u);
+    EXPECT_EQ(selector.get_T_star(), 1u);
+    EXPECT_EQ(res.T_star, 1u);
     EXPECT_EQ(selector.get_dummy_multiplier_L(), 1u);
     EXPECT_EQ(selector.get_num_dummies(), static_cast<std::size_t>(p));
     EXPECT_DOUBLE_EQ(selector.get_v_thresh(), 0.5);

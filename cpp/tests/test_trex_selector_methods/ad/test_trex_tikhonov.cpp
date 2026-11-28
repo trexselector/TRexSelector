@@ -581,6 +581,24 @@ TEST_F(TRexTikhonovTest, DefaultRun_ChainLaplacianSelectsThePlantedBlock) {
     EXPECT_LE(false_positives, 4);
     EXPECT_TRUE(trex.get_lambda2_pilot().ran);
     EXPECT_LT(trex.get_lambda2_used(), 1000.0) << "the pilot picked the top of its grid";
+
+    // The result holds the run and the records of lambda2
+    const TRexTikhonovResult res = trex.get_result();
+    EXPECT_EQ(res.selected_var, selected);
+    EXPECT_DOUBLE_EQ(res.lambda2_used, trex.get_lambda2_used());
+    EXPECT_TRUE(res.lambda2_pilot.ran);
+    EXPECT_DOUBLE_EQ(res.lambda2_pilot.lambda2, trex.get_lambda2_pilot().lambda2);
+    EXPECT_EQ(res.lambda2_cv_diagnostics.ran, trex.get_lambda2_cv_diagnostics().ran);
+    EXPECT_EQ(res.T_stop, trex.get_T_stop());
+    EXPECT_EQ(res.T_star, trex.get_T_star());
+
+    // T_star names the row of Phi_mat that the selection is read from
+    ASSERT_GE(res.T_star, 1u);
+    EXPECT_LE(res.T_star, std::max<std::size_t>(res.T_stop - 1, 1));
+    const auto row = static_cast<Eigen::Index>(res.T_star) - 1;
+    for (Eigen::Index j = 0; j < p; ++j) {
+        EXPECT_EQ(res.selected_var(j) == 1, res.Phi_mat(row, j) > res.v_thresh) << "variable " << j;
+    }
 }
 
 
@@ -649,10 +667,20 @@ TEST_F(TRexTikhonovTest, AutoLambda2_TikSvdResolvesAndRuns) {
     trex_ctrl.max_dummy_multiplier = 2;
 
     TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
+    EXPECT_DOUBLE_EQ(trex.get_result().lambda2_used, -1.0);   // no run yet
     auto result = trex.select();
 
     ASSERT_EQ(result.selected_var.size(), p);
     EXPECT_GT(trex.get_lambda2_used(), 0.0);
+
+    // The result of the selector: what select() returned, with the record of the cross-validation
+    const TRexTikhonovResult res = trex.get_result();
+    EXPECT_EQ(res.selected_var, result.selected_var);
+    EXPECT_EQ(res.Phi_mat, result.Phi_mat);
+    EXPECT_EQ(res.T_star, result.T_star);
+    EXPECT_DOUBLE_EQ(res.lambda2_used, trex.get_lambda2_used());
+    EXPECT_TRUE(res.lambda2_cv_diagnostics.ran);
+    EXPECT_FALSE(res.lambda2_pilot.ran);
 }
 
 

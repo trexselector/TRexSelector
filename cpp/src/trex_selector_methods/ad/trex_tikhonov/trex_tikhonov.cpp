@@ -566,6 +566,20 @@ double TRexTikhonovSelector::compute_lambda2() const {
 
 
 // ===================================================================================
+// The result of the run
+// ===================================================================================
+
+TRexTikhonovResult TRexTikhonovSelector::get_result() const {
+    TRexTikhonovResult result;
+    static_cast<tc::TRexResult&>(result) = tc::TRexSelector::get_result();
+    result.lambda2_used = lambda2_;
+    result.lambda2_cv_diagnostics = lambda2_cv_diag_;
+    result.lambda2_pilot = lambda2_pilot_;
+    return result;
+}
+
+
+// ===================================================================================
 // lambda2 pilot — the power rule read off a few random experiments
 // ===================================================================================
 

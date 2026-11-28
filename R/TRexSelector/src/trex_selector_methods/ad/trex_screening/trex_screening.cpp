@@ -231,6 +231,7 @@ tc::TRexResult TRexScreeningSelector::select() {
 
     // 7. Populate TRexResult fields
     screening_result_.T_stop         = 1;
+    screening_result_.T_star         = 1;   // the screening runs at one stopping time
     screening_result_.num_dummies    = p_;
     screening_result_.dummy_multiplier_L = 1;
     screening_result_.v_thresh       = 0.5;
@@ -306,6 +307,7 @@ TRexScreeningResult TRexScreeningSelector::apply_bootstrap_to_ordinary_result(
 
     // Copy structural fields from the ordinary result
     bootstrap_result.T_stop         = ordinary_result.T_stop;
+    bootstrap_result.T_star         = ordinary_result.T_star;
     bootstrap_result.num_dummies    = ordinary_result.num_dummies;
     bootstrap_result.dummy_multiplier_L = ordinary_result.dummy_multiplier_L;
     bootstrap_result.v_thresh       = ordinary_result.v_thresh;

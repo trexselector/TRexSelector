@@ -766,6 +766,7 @@ TRexResult TRexSelector::selected_variables(
     result.selected_var = selected_var;
     result.v_thresh = best_threshold;
     result.R_mat = R_mat;
+    result.T_star = static_cast<std::size_t>(ind_max_row) + 1;   // the row of the winning cell
     return result;
 }
 
@@ -1447,7 +1448,25 @@ void TRexSelector::store_results(const TRexResult& result) {
     selected_var_ = result.selected_var;
     v_thresh_ = result.v_thresh;
     R_mat_ = result.R_mat;
+    T_star_ = result.T_star;
     update_selected_indices();
+}
+
+
+TRexResult TRexSelector::get_result() const {
+    TRexResult result;
+    result.selected_var = selected_var_;
+    result.v_thresh = v_thresh_;
+    result.R_mat = R_mat_;
+    result.T_stop = T_stop_;
+    result.T_star = T_star_;
+    result.num_dummies = num_dummies_;
+    result.dummy_multiplier_L = dummy_multiplier_LL_;
+    result.FDP_hat_mat = FDP_hat_mat_;
+    result.Phi_mat = Phi_mat_;
+    result.Phi_prime = Phi_prime_;
+    result.voting_grid = voting_grid_;
+    return result;
 }
 
 

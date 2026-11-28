@@ -101,9 +101,16 @@ stopping time. The rows are 0-based, so the row of the last stopping time is `T_
 estimate at the highest voting level exceeds the target, or earlier at its bound or by the stagnation
 stop, and the selection is the cell with the
 largest count among the stopping times before `T_stop` whose estimate does not exceed the target.
-Among equal counts the highest voting level wins, then the latest stopping time. The selection
-therefore sits one stopping time before `T_stop` in most runs and sometimes earlier, and `get_R_mat()`
-has one row less than the other two matrices.
+Among equal counts the highest voting level wins, then the latest stopping time. `v_thresh` is the
+voting level of that cell and `T_star` its stopping time, so the selected variables are those whose
+relative occurrence in row `T_star - 1` of `get_Phi_mat()` exceeds `v_thresh`. `T_star` is
+one stopping time before `T_stop` in most runs and sometimes earlier, and `get_R_mat()` has one row
+less than the other two matrices, so its last row belongs to `T_stop - 1`. When no cell meets the
+target, the selection is empty, `v_thresh` is 1 and `T_star` is 0.
+
+`get_result()` returns all of these fields in one TRexResult, which is the object that `select()`
+returned. It is assembled at every call, so the returned object is kept when it is read more than
+once.
 
 \snippet{trimleft} trex_selector.cpp matrices
 \output{trex_selector.matrices.txt}
@@ -114,8 +121,8 @@ has one row less than the other two matrices.
 \image html trex_selector_phi.png "Figure 3: Relative occurrences after the last stopping time. The true support stands out." width=80%
 
 Relative occurrences at `T_stop`, the last stopping time. The true support has occurrence one, and
-nearly all null variables stay far below the voting level. The selection itself is taken from an
-earlier stopping time, as described above.
+nearly all null variables stay far below the voting level. The selection itself is taken from the
+earlier stopping time `T_star`, as described above.
 
 `get_Phi_prime()` is the calibrated occurrence that enters the FDP estimate (at most 1, possibly
 negative), `get_X_means()`, `get_X_scales()` and `get_y_mean()` are the centering and scaling constants the

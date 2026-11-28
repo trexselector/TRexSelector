@@ -330,6 +330,7 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
         da_result_.selected_var = base_result.selected_var;
         da_result_.v_thresh     = base_result.v_thresh;
         da_result_.R_mat        = base_result.R_mat;
+        da_result_.T_star       = base_result.T_star;
         da_result_.rho_thresh   = tc::AUTO_ESTIMATE_CORRELATION;
     }
 
@@ -368,6 +369,7 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
     base_result.v_thresh       = da_result_.v_thresh;
     base_result.R_mat          = da_result_.R_mat;
     base_result.T_stop         = da_result_.T_stop;
+    base_result.T_star         = da_result_.T_star;
     base_result.num_dummies    = da_result_.num_dummies;
     base_result.dummy_multiplier_L = da_result_.dummy_multiplier_L;
     base_result.FDP_hat_mat    = da_result_.FDP_hat_mat;
@@ -1216,6 +1218,7 @@ TRexDAResult TRexDASelector::select_variables_bt(
     }
 
     result.v_thresh = best_threshold;
+    result.T_star = static_cast<std::size_t>(best_TT) + 1;   // the stopping time of the winning cell
     result.rho_thresh = rho_grid(static_cast<Eigen::Index>(best_RR));
     // populate base R_mat with selected rho level
     result.R_mat = R_array[best_RR];

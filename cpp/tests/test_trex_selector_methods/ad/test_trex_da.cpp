@@ -373,6 +373,53 @@ TEST(TRexDATest, Result_GridMethodsReportTheReferenceThreshold) {
 }
 
 
+/** @brief T_star is the stopping time of the selected cell: the selection is read from the row
+ *  T_star of the relative occurrences, for the grid methods at the selected correlation threshold. */
+TEST(TRexDATest, Result_TStarIsTheStoppingTimeOfTheSelectedCell) {
+    std::vector<std::size_t> support = {1, 2, 3};
+    std::vector<double> coefs = {5.0, -3.0, 2.0};
+    SyntheticData data(100, 40, support, coefs, 1.0, 42);
+
+    auto X = data.get_X();
+    auto y = data.get_y();
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+
+    for (const DAMethod method : {DAMethod::BT, DAMethod::NN, DAMethod::AR1}) {
+        TRexDAControl da_ctrl;
+        auto da_trex_ctrl = TRexDASelector::default_trex_control();
+        da_ctrl.da_method = method;
+        da_trex_ctrl.K = 5;
+
+        TRexDASelector trex(X_map, y_map, 0.2, da_ctrl, da_trex_ctrl, 42, false);
+        const auto returned = trex.select();
+        const auto& res = trex.get_result();
+        const std::string what = "method " + std::to_string(static_cast<int>(method));
+
+        EXPECT_EQ(trex.get_T_star(), res.T_star) << what;
+        EXPECT_EQ(returned.T_star, res.T_star) << what;
+        ASSERT_GE(res.T_star, 1u) << what;
+        EXPECT_LE(res.T_star, std::max<std::size_t>(res.T_stop - 1, 1)) << what;
+        const auto row = static_cast<Eigen::Index>(res.T_star) - 1;
+
+        // The relative occurrences of the selected cell
+        const Eigen::MatrixXd* Phi = &res.Phi_mat;
+        if (method != DAMethod::AR1) {
+            ASSERT_GE(res.rho_thresh, 0.0) << what;
+            Phi = nullptr;
+            for (Eigen::Index r = 0; r < res.rho_grid.size(); ++r) {
+                if (res.rho_grid(r) == res.rho_thresh) { Phi = &res.Phi_array_bt[static_cast<std::size_t>(r)]; }
+            }
+            ASSERT_NE(Phi, nullptr) << what;
+        }
+        ASSERT_LT(row, Phi->rows()) << what;
+        for (Eigen::Index j = 0; j < res.selected_var.size(); ++j) {
+            EXPECT_EQ(res.selected_var(j) == 1, (*Phi)(row, j) > res.v_thresh) << what << ", variable " << j;
+        }
+    }
+}
+
+
 /** @brief Test confirming SKIPL executes without exceptions */
 TEST(TRexDATest, Method_AR1_SKIPL_DoesNotThrow) {
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(50, 10);

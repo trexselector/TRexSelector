@@ -392,6 +392,26 @@ struct TRexTikhonovControl {
 using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = TRexTikhonovControl;
 
 
+/**
+ * @brief Result of T-Rex+Tikhonov, adding the records of the penalty weight
+ *        lambda2 to the result of the T-Rex selector.
+ */
+struct TRexTikhonovResult : public tc::TRexResult {
+    /** @brief The lambda2 that the run used: the supplied value, or the pick
+     *  of the pilot rule or of a cross-validation rule, on the scale of a
+     *  supplied value. -1 before a run. */
+    double lambda2_used = -1.0;
+
+    /** @brief Health record of the lambda2 resolution of the run
+     *  (`ran == false`: the value came from the caller). */
+    ms::Lambda2CVDiagnostics lambda2_cv_diagnostics;
+
+    /** @brief What the pilot rule of the run did (`ran == false`: no pilot
+     *  executed). */
+    Lambda2PilotResult lambda2_pilot;
+};
+
+
 // ===================================================================================
 // TRexTikhonovSelector
 // ===================================================================================
@@ -558,6 +578,17 @@ public:
      *  tuners consume it. */
     static Eigen::SparseMatrix<double> build_group_centering_K(
         const std::vector<Eigen::Index>& prior_groups);
+
+    /**
+     * @brief The result of the run: the result of the T-Rex selector with
+     *        the three records of lambda2.
+     *
+     * @details The result is assembled from the state of the selector at
+     *  every call, as TRexSelector::get_result() is, so keep the returned
+     *  object when it is read more than once. After run_pilot_only() the
+     *  lambda2 records are filled and the selection is empty.
+     */
+    TRexTikhonovResult get_result() const;
 
     /** @brief The lambda2 the last select() / run_pilot_only() used: the
      *  supplied value, or the pick of the pilot rule or of a
