@@ -90,14 +90,14 @@ namespace rerr = trex::trex_selector_methods::ad::utils::region_error;
 //      request is never silently downgraded. Non-EN-family
 //      values are left for the constructor's IEN/EN family check to reject
 //      with the appropriate message.
-static tc::TRexControl prepareBaseCtrl(
+static tc::TRexControl prepare_base_control(
     const TRexGVSControl& g)
 {
     tc::TRexControl q = g.trex_ctrl;
     q.use_memory_mapping = false;
 
     if (g.gvs_type == GVSType::EN) {
-        const disp::TSolverType derived = toSolverType(g.en_solver);
+        const disp::TSolverType derived = to_solver_type(g.en_solver);
         const bool en_family =
             q.solver_type == disp::TSolverType::TENET ||
             q.solver_type == disp::TSolverType::TENET_AUG;
@@ -130,7 +130,7 @@ TRexGVSSelector::TRexGVSSelector(
     bool                         verbose
 ) :
     tc::TRexSelector(X, y, tFDR,
-                     prepareBaseCtrl(trex_gvs_ctrl),
+                     prepare_base_control(trex_gvs_ctrl),
                      seed, verbose),
     trex_gvs_ctrl_(std::move(trex_gvs_ctrl)),
     gvs_use_mmap_(trex_gvs_ctrl_.trex_ctrl.use_memory_mapping)
@@ -146,7 +146,7 @@ TRexGVSSelector::TRexGVSSelector(
     }
     // ---- Solver-type compatibility checks ---------------------------------
     if (trex_gvs_ctrl_.gvs_type == GVSType::EN) {
-        // EN: prepareBaseCtrl() already derived the frozen trex_ctrl_
+        // EN: prepare_base_control() already derived the frozen trex_ctrl_
         // .solver_type from en_solver (throwing on an explicit conflict).
         // What remains to reject here is a non-EN-family solver_type that
         // the derivation deliberately left untouched (e.g. TLARS, TOMP).
@@ -197,7 +197,7 @@ TRexGVSSelector::TRexGVSSelector(
     // ---- Memory mapping --------------------------------------------------
     // The user-requested flag is captured in the member-initializer list as
     // `gvs_use_mmap_` (read from the *original* parameter copy). The flag
-    // passed to the base ctor was stripped via prepareBaseCtrl() so the
+    // passed to the base ctor was stripped via prepare_base_control() so the
     // base does not pre-allocate `memmap_mgr_` with the base layout — GVS
     // re-allocates the manager in `onSelectBegin()` with per-experiment
     // (shared=false) files, which its parallel-K loop and its no-rewrite
@@ -356,14 +356,14 @@ void TRexGVSSelector::setupGVS_PriorGroups() {
 std::vector<hac::MergeStep> TRexGVSSelector::runClustering() const {
     // Shared correlation-HAC dispatch (trex_cluster_dummies.hpp) — the same
     // machinery TRexTikhonovSelector uses for its cluster-aware dummies.
-    return cdum::runCorrelationHAC(*X_, trex_gvs_ctrl_.hc_linkage, verbose_);
+    return cdum::run_corr_hac(*X_, trex_gvs_ctrl_.hc_linkage, verbose_);
 }
 
 
 void TRexGVSSelector::setupGVS_Cluster() {
 
     // Linkage tag
-    gvs_setup_.hc_method_used = cdum::linkageName(trex_gvs_ctrl_.hc_linkage);
+    gvs_setup_.hc_method_used = cdum::linkage_name(trex_gvs_ctrl_.hc_linkage);
 
     auto merges = runClustering();
 
@@ -401,7 +401,7 @@ void TRexGVSSelector::finalizeSetup() {
     // Per-cluster Sigma_m and Cholesky factor L_m on X_ (already normalized
     // per trex_ctrl_.scaling_mode; the shared estimator adapts to either
     // mode — see trex_cluster_dummies.hpp).
-    gvs_setup_.cholesky_lower_list = cdum::buildClusterCholeskys(
+    gvs_setup_.cholesky_lower_list = cdum::build_cluster_choleskys(
         *X_, gvs_setup_.clusters_list, n_, "TRexGVSSelector");
 
     // (M x p) IEN binary support matrix (row m = 1_m^T).
@@ -436,7 +436,7 @@ namespace {
  *  The pick is returned unchanged; getLambda2CVDiagnostics() carries the
  *  flags. Not gated on verbose: a boundary pick is a result-quality
  *  condition the caller must see. */
-void warnIfBoundaryPick(const ms::Lambda2CVDiagnostics& d,
+void warn_if_boundary_pick(const ms::Lambda2CVDiagnostics& d,
                         const char* method, double lambda2) {
     const std::string msg =
         ms::boundary_pick_message(d, "TRexGVSSelector", method, lambda2);
@@ -559,7 +559,7 @@ double TRexGVSSelector::computeLambda2() const {
                      GVSLambda2Method::CV_1SE_IEN_CCD);
                 lambda2_cv_diag_ = cv.diagnostics(one_se);
                 const double l2 = one_se ? cv.cv_1se() : cv.cv_min();
-                warnIfBoundaryPick(lambda2_cv_diag_,
+                warn_if_boundary_pick(lambda2_cv_diag_,
                                    one_se ? "CV_1SE_IEN_CCD" : "CV_MIN_IEN_CCD",
                                    l2 * scale_adjust_ien);
                 return l2 * scale_adjust_ien;
@@ -593,7 +593,7 @@ double TRexGVSSelector::computeLambda2() const {
                                      one_se ? cv.index_1se() : cv.index_min(),
                                      cv.lambdas().size());
                 const double l2 = one_se ? cv.cv_1se() : cv.cv_min();
-                warnIfBoundaryPick(lambda2_cv_diag_,
+                warn_if_boundary_pick(lambda2_cv_diag_,
                                    one_se ? "CV_1SE_TIK_SVD" : "CV_MIN_TIK_SVD",
                                    l2 * scale_adjust_ien);
                 return l2 * scale_adjust_ien;
@@ -683,7 +683,7 @@ double TRexGVSSelector::computeLambda2() const {
             : 1.0;
 
     const double lambda2_lars = lambda_cv * static_cast<double>(p_) / 2.0 * scale_adjust;
-    warnIfBoundaryPick(lambda2_cv_diag_, method_name, lambda2_lars);
+    warn_if_boundary_pick(lambda2_cv_diag_, method_name, lambda2_lars);
     return lambda2_lars;
 
 }
@@ -703,10 +703,10 @@ double TRexGVSSelector::computeLambda2() const {
 // Cluster-aware MVN dummy draw
 // ===================================================================================
 
-Eigen::MatrixXd TRexGVSSelector::drawClusterDummyLayer(std::mt19937& rng) const {
+Eigen::MatrixXd TRexGVSSelector::draw_cluster_dummy_layer(std::mt19937& rng) const {
     // Shared cluster-MVN draw (trex_cluster_dummies.hpp); the draw order is
     // part of the reproducibility contract with TRexTikhonovSelector.
-    return cdum::drawClusterDummyLayer(n_, p_,
+    return cdum::draw_cluster_dummy_layer(n_, p_,
                                        gvs_setup_.clusters_list,
                                        gvs_setup_.cholesky_lower_list,
                                        rng);
@@ -830,7 +830,7 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::runKExperiments(
     const bool ien_native = ien &&
         (trex_ctrl_.solver_type == disp::TSolverType::TIENET);
     // EN variants branch on en_solver, the single EN axis (the frozen
-    // trex_ctrl_.solver_type was derived from it in prepareBaseCtrl()).
+    // trex_ctrl_.solver_type was derived from it in prepare_base_control()).
     const bool en_aug   = (trex_gvs_ctrl_.gvs_type == GVSType::EN &&
                             trex_gvs_ctrl_.en_solver == ENSolverType::TENET_AUG);
 
@@ -1131,20 +1131,20 @@ void TRexGVSSelector::prepareDummiesForLStep(LStepContext& ctx)
         // Shared full-state seed_seq stream (trex_cluster_dummies.hpp) —
         // the same recipe the DummyGenerator cluster mode uses, so equal
         // (seed, k, LL) means bit-identical draws across GVS and the
-        // Tikhonov selector. See makeLayerStream for the rationale.
-        std::mt19937 rng = cdum::makeLayerStream(base_seed, k, LL);
+        // Tikhonov selector. See make_layer_stream for the rationale.
+        std::mt19937 rng = cdum::make_layer_stream(base_seed, k, LL);
 
         if (redraw_all) {
             // Redraw all LL layers from scratch.
             dummy_layers_[k].clear();
             dummy_layers_[k].reserve(LL);
             for (std::size_t li = 0; li < LL; ++li) {
-                dummy_layers_[k].push_back(drawClusterDummyLayer(rng));
+                dummy_layers_[k].push_back(draw_cluster_dummy_layer(rng));
             }
         } else {
             // HCONCAT: append one fresh layer per L-iteration.
             while (dummy_layers_[k].size() < LL) {
-                dummy_layers_[k].push_back(drawClusterDummyLayer(rng));
+                dummy_layers_[k].push_back(draw_cluster_dummy_layer(rng));
             }
         }
     }

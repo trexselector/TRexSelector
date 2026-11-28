@@ -462,9 +462,9 @@ TEST(TRexCoreTest, RunnerMarksCenteredDesignPrecentered) {
     Eigen::Map<Eigen::MatrixXd> Xs_map(Xs.data(), 4, 2), Ds_map(Ds.data(), 4, 2);
     Eigen::Map<Eigen::VectorXd> ys_map(ys.data(), 4);
     disp::SolverConfig solver_cfg{.X = Xs_map, .D = Ds_map, .y = ys_map, .precentered = true};
-    EXPECT_TRUE(disp::toSolverOptions(solver_cfg).precentered);
+    EXPECT_TRUE(disp::to_solver_options(solver_cfg).precentered);
     solver_cfg.precentered = false;
-    EXPECT_FALSE(disp::toSolverOptions(solver_cfg).precentered);
+    EXPECT_FALSE(disp::to_solver_options(solver_cfg).precentered);
 }
 
 

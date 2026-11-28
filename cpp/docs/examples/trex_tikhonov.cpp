@@ -13,7 +13,7 @@
 
 #include <trex_selector_methods/ad/trex_tikhonov/tik_lambda2_power_rule.hpp>
 #include <trex_selector_methods/ad/trex_tikhonov/trex_tikhonov.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 using trex::trex_selector_methods::ad::trex_tikhonov::TRexTikhonovSelector;
 using trex::trex_selector_methods::ad::trex_tikhonov::TRexTikhonovControl;
@@ -21,7 +21,7 @@ using trex::trex_selector_methods::ad::trex_tikhonov::TikhonovPenaltyStructure;
 using trex::trex_selector_methods::ad::trex_tikhonov::Lambda2PowerRuleConfig;
 using trex::trex_selector_methods::ad::trex_tikhonov::tikhonov_lambda2_power_rule;
 using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
-namespace rates = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 //! [includes]
 
 //! [helpers]
@@ -82,8 +82,8 @@ int main() {
     tik.select();
     const std::vector<std::size_t>& selected = tik.getSelectedIndices();
     print_indices("selected:", selected);
-    std::cout << "FDP: " << rates::compute_fdp(selected, true_support) << '\n';
-    std::cout << "TPP: " << rates::compute_tpp(selected, true_support) << '\n';
+    std::cout << "FDP: " << metrics::fdp(selected, true_support) << '\n';
+    std::cout << "TPP: " << metrics::tpp(selected, true_support) << '\n';
     std::cout << "lambda_2 used: " << tik.getLambda2Used() << '\n';
     //! [run]
 

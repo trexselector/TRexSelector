@@ -10,7 +10,7 @@
  * @details Contracts pinned here:
  *   - NONE leaves X and y bit-identical, stores the identity parameters, and
  *     denormalization is a no-op.
- *   - A design pre-normalized with centerAndL2NormalizeX / centerY and run
+ *   - A design pre-normalized with center_and_l2_normalize_X / center_y and run
  *     under NONE selects exactly what the raw design selects under L2
  *     (same seed): Phi_prime, selected_var and T_stop agree bitwise.
  *   - Intercept-free dictionaries (the motivating case): a Vandermonde +
@@ -178,8 +178,8 @@ TEST(ScalingNone, NormalizerLeavesXAndYUntouchedWithIdentityParams) {
     const Eigen::VectorXd y0 = d.y;
 
     dn::NormalizationParams params;
-    dn::centerY(d.y, params, dn::ScalingMode::NONE);
-    dn::centerAndL2NormalizeX(d.X, params, 1e-6, false, dn::ScalingMode::NONE);
+    dn::center_y(d.y, params, dn::ScalingMode::NONE);
+    dn::center_and_l2_normalize_X(d.X, params, 1e-6, false, dn::ScalingMode::NONE);
 
     EXPECT_TRUE(d.X == X0);
     EXPECT_TRUE(d.y == y0);
@@ -191,14 +191,14 @@ TEST(ScalingNone, NormalizerLeavesXAndYUntouchedWithIdentityParams) {
     EXPECT_EQ(params.y_mean, 0.0);
 
     // Denormalization is a no-op (bitwise).
-    dn::denormalizeX(d.X, params);
-    dn::decenterY(d.y, params);
+    dn::denormalize_X(d.X, params);
+    dn::decenter_y(d.y, params);
     EXPECT_TRUE(d.X == X0);
     EXPECT_TRUE(d.y == y0);
 
     // The dummy helper is a no-op under NONE too.
     Eigen::MatrixXd M = X0;
-    dn::centerAndL2NormalizeMatrix(M, 1e-6, false, dn::ScalingMode::NONE);
+    dn::center_and_l2_normalize_matrix(M, 1e-6, false, dn::ScalingMode::NONE);
     EXPECT_TRUE(M == X0);
 }
 
@@ -208,14 +208,14 @@ TEST(ScalingNone, NormalizerL2AndZscoreStillRoundTrip) {
         auto d = syntheticDesign(60, 12);
         const Eigen::MatrixXd X0 = d.X;
         dn::NormalizationParams params;
-        dn::centerAndL2NormalizeX(d.X, params, 1e-6, false, mode);
+        dn::center_and_l2_normalize_X(d.X, params, 1e-6, false, mode);
         EXPECT_EQ(params.mode, mode);
         const double target = (mode == dn::ScalingMode::ZSCORE) ? std::sqrt(59.0) : 1.0;
         for (Eigen::Index j = 0; j < d.X.cols(); ++j) {
             EXPECT_NEAR(d.X.col(j).mean(), 0.0, 1e-12);
             EXPECT_NEAR(d.X.col(j).norm(), target, 1e-10 * target);
         }
-        dn::denormalizeX(d.X, params);
+        dn::denormalize_X(d.X, params);
         EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
     }
 }
@@ -232,7 +232,7 @@ TEST(ScalingNone, NonFiniteEntryInXIsRejectedInEveryModeAndXIsUnmodified) {
         const Eigen::MatrixXd X0 = d.X;
         dn::NormalizationParams params;
         try {
-            dn::centerAndL2NormalizeX(d.X, params, 1e-6, false, mode);
+            dn::center_and_l2_normalize_X(d.X, params, 1e-6, false, mode);
             FAIL() << "NaN accepted";
         } catch (const std::invalid_argument& e) {
             EXPECT_NE(std::string(e.what()).find("X(3, 5)"), std::string::npos) << e.what();
@@ -251,7 +251,7 @@ TEST(ScalingNone, NonFiniteEntryInXIsRejectedInEveryModeAndXIsUnmodified) {
 
         auto d2 = syntheticDesign(40, 8);
         d2.X(0, 0) = std::numeric_limits<double>::infinity();
-        EXPECT_THROW(dn::centerAndL2NormalizeX(d2.X, params, 1e-6, false, mode),
+        EXPECT_THROW(dn::center_and_l2_normalize_X(d2.X, params, 1e-6, false, mode),
                      std::invalid_argument);
     }
 }
@@ -263,7 +263,7 @@ TEST(ScalingNone, NonFiniteEntryInYIsRejectedInEveryMode) {
         d.y(2) = std::numeric_limits<double>::infinity();
         dn::NormalizationParams params;
         try {
-            dn::centerY(d.y, params, mode);
+            dn::center_y(d.y, params, mode);
             FAIL() << "Inf in y accepted";
         } catch (const std::invalid_argument& e) {
             EXPECT_NE(std::string(e.what()).find("y(2)"), std::string::npos) << e.what();
@@ -279,7 +279,7 @@ TEST(ScalingNone, ConstantColumnIsRejectedUnderL2AndZscoreNamingTheColumn) {
         const Eigen::MatrixXd X0 = d.X;
         dn::NormalizationParams params;
         try {
-            dn::centerAndL2NormalizeX(d.X, params, 1e-6, false, mode);
+            dn::center_and_l2_normalize_X(d.X, params, 1e-6, false, mode);
             FAIL() << "constant column accepted";
         } catch (const std::invalid_argument& e) {
             const std::string what = e.what();
@@ -297,7 +297,7 @@ TEST(ScalingNone, AllZeroColumnIsRejectedUnderNoneButAConstantAtomPasses) {
     d.X.col(4).setZero();
     dn::NormalizationParams params;
     try {
-        dn::centerAndL2NormalizeX(d.X, params, 1e-6, false, dn::ScalingMode::NONE);
+        dn::center_and_l2_normalize_X(d.X, params, 1e-6, false, dn::ScalingMode::NONE);
         FAIL() << "all-zero column accepted under NONE";
     } catch (const std::invalid_argument& e) {
         const std::string what = e.what();
@@ -308,7 +308,7 @@ TEST(ScalingNone, AllZeroColumnIsRejectedUnderNoneButAConstantAtomPasses) {
     // A constant, non-zero atom (DC) is a legitimate column under NONE.
     d.X.col(4).setConstant(1.0 / std::sqrt(40.0));
     const Eigen::MatrixXd X0 = d.X;
-    EXPECT_NO_THROW(dn::centerAndL2NormalizeX(d.X, params, 1e-6, false, dn::ScalingMode::NONE));
+    EXPECT_NO_THROW(dn::center_and_l2_normalize_X(d.X, params, 1e-6, false, dn::ScalingMode::NONE));
     EXPECT_TRUE(d.X == X0);
 }
 
@@ -317,11 +317,11 @@ TEST(ScalingNone, ZscoredDesignUnderNoneWarnsAboutTheUnitL2Band) {
 #ifndef CRAN_BUILD
     auto d = syntheticDesign(60, 8);
     dn::NormalizationParams params;
-    dn::centerAndL2NormalizeX(d.X, params, 1e-6, false, dn::ScalingMode::ZSCORE);
+    dn::center_and_l2_normalize_X(d.X, params, 1e-6, false, dn::ScalingMode::ZSCORE);
     // Columns now have norm sqrt(59) ~ 7.7: outside [0.25, 4].
     testing::internal::CaptureStderr();
     dn::NormalizationParams none_params;
-    dn::centerAndL2NormalizeX(d.X, none_params, 1e-6, false, dn::ScalingMode::NONE);
+    dn::center_and_l2_normalize_X(d.X, none_params, 1e-6, false, dn::ScalingMode::NONE);
     const std::string err = testing::internal::GetCapturedStderr();
     EXPECT_NE(err.find("ScalingMode::NONE"), std::string::npos) << err;
     EXPECT_NE(err.find("8 of 8"), std::string::npos) << err;
@@ -330,7 +330,7 @@ TEST(ScalingNone, ZscoredDesignUnderNoneWarnsAboutTheUnitL2Band) {
     auto u = syntheticDesign(60, 8);
     unitL2Columns(u.X);
     testing::internal::CaptureStderr();
-    dn::centerAndL2NormalizeX(u.X, none_params, 1e-6, false, dn::ScalingMode::NONE);
+    dn::center_and_l2_normalize_X(u.X, none_params, 1e-6, false, dn::ScalingMode::NONE);
     EXPECT_TRUE(testing::internal::GetCapturedStderr().empty());
 #else
     SUCCEED();
@@ -379,8 +379,8 @@ TEST(ScalingNone, NoneOnPrenormalizedDesignEqualsL2OnRawDesign) {
     // then run under NONE with the same seed.
     auto pre = syntheticDesign(300, 60);
     dn::NormalizationParams params;
-    dn::centerY(pre.y, params);
-    dn::centerAndL2NormalizeX(pre.X, params, 1e-6, false, dn::ScalingMode::L2);
+    dn::center_y(pre.y, params);
+    dn::center_and_l2_normalize_X(pre.X, params, 1e-6, false, dn::ScalingMode::L2);
     const SelectorRun none = runSelector(pre.X, pre.y, dn::ScalingMode::NONE,
                                          /*tFDR=*/0.2, /*seed=*/11, /*K=*/20);
 
@@ -518,8 +518,8 @@ DerivedRun runDa(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) {
 RawDesign prenormalized(const RawDesign& raw) {
     RawDesign pre = raw;
     dn::NormalizationParams params;
-    dn::centerY(pre.y, params);
-    dn::centerAndL2NormalizeX(pre.X, params, 1e-6, false, dn::ScalingMode::L2);
+    dn::center_y(pre.y, params);
+    dn::center_and_l2_normalize_X(pre.X, params, 1e-6, false, dn::ScalingMode::L2);
     return pre;
 }
 
@@ -559,8 +559,8 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
 
     auto pre = syntheticDesign(300, 60);
     dn::NormalizationParams params;
-    dn::centerY(pre.y, params);
-    dn::centerAndL2NormalizeX(pre.X, params, 1e-6, false, dn::ScalingMode::L2);
+    dn::center_y(pre.y, params);
+    dn::center_and_l2_normalize_X(pre.X, params, 1e-6, false, dn::ScalingMode::L2);
     const Eigen::MatrixXd design = pre.X;
 
     const std::string file = (fs::path(::testing::TempDir()) / "trex_readonly_design.bin").string();
@@ -579,12 +579,12 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
         mm::MemoryMappedMatrix<double> mapped(file, design.rows(), design.cols(), mm::AccessMode::READ_ONLY);
 
         // The refusal: L2 and ZSCORE standardize the design in place.
-        EXPECT_THROW(mapped.getMapFor(dn::writesDesign(dn::ScalingMode::L2)), std::runtime_error);
-        EXPECT_THROW(mapped.getMapFor(dn::writesDesign(dn::ScalingMode::ZSCORE)), std::runtime_error);
+        EXPECT_THROW(mapped.getMapFor(dn::writes_design(dn::ScalingMode::L2)), std::runtime_error);
+        EXPECT_THROW(mapped.getMapFor(dn::writes_design(dn::ScalingMode::ZSCORE)), std::runtime_error);
 
         // The base selector
         {
-            auto X_map = mapped.getMapFor(dn::writesDesign(dn::ScalingMode::NONE));
+            auto X_map = mapped.getMapFor(dn::writes_design(dn::ScalingMode::NONE));
             Eigen::VectorXd y = pre.y;
             Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
             TRexControl ctrl;

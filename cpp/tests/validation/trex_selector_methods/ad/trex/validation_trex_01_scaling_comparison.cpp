@@ -50,7 +50,7 @@
 // T-Rex Selector includes
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
 #include <utils/datageneration/utils_datagen.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 // Demo utilities
 #include "trex_sim_utils.hpp"
@@ -62,7 +62,7 @@ using namespace trex_sim;
 
 namespace datagen  = trex::utils::datageneration::datagen;
 namespace dummygen = trex::utils::datageneration::dummygen;
-namespace rates_ns = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 
 using trex::trex_selector_methods::ad::trex_core::TRexControl;
 using trex::trex_selector_methods::ad::trex_core::TRexSelector;
@@ -181,10 +181,10 @@ void demo_trex_scaling_comparison(std::size_t num_trials,
 
             if (sel_l2 == sel_z) ++identical;
 
-            fdr_l2 += rates_ns::compute_fdp(sel_l2, true_support);
-            tpr_l2 += rates_ns::compute_tpp(sel_l2, true_support);
-            fdr_z  += rates_ns::compute_fdp(sel_z,  true_support);
-            tpr_z  += rates_ns::compute_tpp(sel_z,  true_support);
+            fdr_l2 += metrics::fdp(sel_l2, true_support);
+            tpr_l2 += metrics::tpp(sel_l2, true_support);
+            fdr_z  += metrics::fdp(sel_z,  true_support);
+            tpr_z  += metrics::tpp(sel_z,  true_support);
         }
 
         const double dT = static_cast<double>(num_trials);

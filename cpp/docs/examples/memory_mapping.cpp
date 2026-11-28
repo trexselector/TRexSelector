@@ -119,8 +119,8 @@ void run(DocSections& doc, const fs::path& workdir) {
     dn::NormalizationParams params;
     Eigen::MatrixXd X_pre = X;
     Eigen::VectorXd y_pre = y;
-    dn::centerY(y_pre, params);
-    dn::centerAndL2NormalizeX(X_pre, params);
+    dn::center_y(y_pre, params);
+    dn::center_and_l2_normalize_X(X_pre, params);
     const std::string path_pre = (workdir / "design_pre.bin").string();
     {
         MappedMatrix writer(path_pre, n, p, AccessMode::READ_WRITE);
@@ -132,12 +132,12 @@ void run(DocSections& doc, const fs::path& workdir) {
     TRexControl none = ctrl;
     none.scaling_mode = dn::ScalingMode::NONE;
 
-    auto reader_view = pre_ro.getMapFor(dn::writesDesign(none.scaling_mode));   // reads only
+    auto reader_view = pre_ro.getMapFor(dn::writes_design(none.scaling_mode));   // reads only
     TRexSelector sel_ro(reader_view, y_pre_map, 0.1, none, 3, false);
     sel_ro.select();
     std::cout << (sel_ro.getSelectedIndices() == sel_mem.getSelectedIndices()) << '\n';
     try {
-        pre_ro.getMapFor(dn::writesDesign(ctrl.scaling_mode));   // L2 writes into the design
+        pre_ro.getMapFor(dn::writes_design(ctrl.scaling_mode));   // L2 writes into the design
     } catch (const std::runtime_error& e) {
         std::cout << wrapped(std::string("error: ") + e.what()) << '\n';
     }

@@ -558,7 +558,7 @@ public:
      * rejections, numerical issues). Warnings are always recorded and printed
      * to the warning stream regardless of the verbose flag (unless the
      * stream is muted process-wide via
-     * trex::utils::logging::setWarningsEnabled(false) — MC harness use).
+     * trex::utils::logging::set_warnings_enabled(false) — MC harness use).
      */
     const std::vector<std::string>& getWarnings() const noexcept { return warnings_; }
 
@@ -895,7 +895,7 @@ protected:
     *
     * @details Warnings are printed to the warning stream unconditionally
     * (NOT gated by verbose_; muteable process-wide via
-    * trex::utils::logging::setWarningsEnabled) and recorded in warnings_
+    * trex::utils::logging::set_warnings_enabled) and recorded in warnings_
     * for programmatic retrieval via getWarnings().
     *
     * @param msg The warning message to log.
@@ -905,7 +905,7 @@ protected:
     /** @brief The message a second writer receives for a claimed X or D. */
     std::string writerClaimMessage(const char* which) const;
 
-    /** @brief After preprocessMatStatistics(): warn when the statistics say
+    /** @brief After preprocess_mat_statistics(): warn when the statistics say
      *  the columns were already centered and unit-norm, i.e. the buffer was
      *  transformed before (pre-scaled: run as constructed; an unrestored
      *  solver: restore() it). No extra pass over the data. */

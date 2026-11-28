@@ -2,7 +2,7 @@
 /**
  * @file test_utils_eval_metrics.cpp
  *
- * @brief Unit tests for evaluation metrics in utils_eval_metrics.hpp
+ * @brief Unit tests for the metrics of metrics/metrics.hpp and for the console diagnostics.
  */
 // ========================================================================================
 
@@ -10,12 +10,14 @@
 #include <gtest/gtest.h>
 
 // std includes
+#include <stdexcept>
 #include <vector>
 
-// project utils includes
-#include <utils/eval_metrics/utils_eval_counts.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
-#include <utils/eval_metrics/utils_eval_composites.hpp>
+// Eigen includes
+#include <Eigen/Dense>
+
+// project includes
+#include <metrics/metrics.hpp>
 #include <utils/eval_metrics/utils_eval_cdiagnostics.hpp>
 
 // ========================================================================================
@@ -24,79 +26,125 @@
 namespace trex::test::utils::eval {
 
 // Namespace aliases for convenience
-namespace counts = trex::utils::eval::counts;
-namespace rates = trex::utils::eval::rates;
-namespace composites = trex::utils::eval::composites;
+namespace metrics = trex::metrics;
 namespace cdiagnostics = trex::utils::eval::cdiagnostics;
 
 // ========================================================================================
 
-/** @brief Test for true positives count. */
-TEST(EvalMetricsTest, TruePositivesCount) {
+/** @brief Test for the number of true positives. */
+TEST(EvalMetricsTest, TruePositives) {
     std::vector<std::size_t> truth = {1, 3, 5};
     std::vector<std::size_t> pred = {1, 2, 5};
 
-    EXPECT_EQ(counts::true_positives_count(pred, truth), 2);
-    EXPECT_EQ(counts::true_positives_count({}, truth), 0);
-    EXPECT_EQ(counts::true_positives_count(pred, {}), 0);
+    EXPECT_EQ(metrics::true_positives(pred, truth), 2);
+    EXPECT_EQ(metrics::true_positives({}, truth), 0);
+    EXPECT_EQ(metrics::true_positives(pred, {}), 0);
 }
 
 
-/** @brief Test for false positives count. */
-TEST(EvalMetricsTest, FalsePositivesCount) {
+/** @brief Test for the number of false positives. */
+TEST(EvalMetricsTest, FalsePositives) {
     std::vector<std::size_t> truth = {1, 3, 5};
     std::vector<std::size_t> pred = {1, 2, 5};
 
-    EXPECT_EQ(counts::false_positives_count(pred, truth), 1);
-    EXPECT_EQ(counts::false_positives_count({}, truth), 0);
-    EXPECT_EQ(counts::false_positives_count(pred, {}), 3);
+    EXPECT_EQ(metrics::false_positives(pred, truth), 1);
+    EXPECT_EQ(metrics::false_positives({}, truth), 0);
+    EXPECT_EQ(metrics::false_positives(pred, {}), 3);
 }
 
 
-/** @brief Test for false negatives count. */
-TEST(EvalMetricsTest, ComputeFDP) {
+/** @brief Test for the number of false negatives. */
+TEST(EvalMetricsTest, FalseNegatives) {
+    std::vector<std::size_t> truth = {1, 3, 5};
+    std::vector<std::size_t> pred = {1, 2, 5};
+
+    EXPECT_EQ(metrics::false_negatives(pred, truth), 1);
+    EXPECT_EQ(metrics::false_negatives({}, truth), 3);
+    EXPECT_EQ(metrics::false_negatives(pred, {}), 0);
+}
+
+
+/** @brief Test for the false discovery proportion (FDP) of index sets. */
+TEST(EvalMetricsTest, FDP) {
     std::vector<std::size_t> truth = {1, 3, 5};
     std::vector<std::size_t> pred = {1, 2, 5};
 
     // FDP = FP / max(|selected|, 1) => 1 / 3
-    EXPECT_DOUBLE_EQ(rates::compute_fdp(pred,
-                                                   truth),
-                                                   1.0 / 3.0);
+    EXPECT_DOUBLE_EQ(metrics::fdp(pred, truth), 1.0 / 3.0);
 
     // Empty selections should have 0 FDP
-    EXPECT_DOUBLE_EQ(rates::compute_fdp({},
-                                                   truth), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::fdp({}, truth), 0.0);
 
     // Null model: with no true actives, every selection is a false positive
-    EXPECT_DOUBLE_EQ(rates::compute_fdp(pred, {}), 1.0);
+    EXPECT_DOUBLE_EQ(metrics::fdp(pred, {}), 1.0);
 
     // Null model with no selections: FDP defined as 0
-    EXPECT_DOUBLE_EQ(rates::compute_fdp({}, {}), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::fdp({}, {}), 0.0);
 }
 
 
-/** @brief Test for true positive proportion (TPP). */
-TEST(EvalMetricsTest, ComputeTPP) {
+/** @brief Test for the true positive proportion (TPP) of index sets. */
+TEST(EvalMetricsTest, TPP) {
     std::vector<std::size_t> truth = {1, 3, 5};
     std::vector<std::size_t> pred = {1, 2, 5};
 
     // TPP = TP / max(|truth|, 1) => 2 / 3
-    EXPECT_DOUBLE_EQ(rates::compute_tpp(pred, truth),
-                     2.0 / 3.0);
+    EXPECT_DOUBLE_EQ(metrics::tpp(pred, truth), 2.0 / 3.0);
 
     // Empty prediction gives 0 TPP
-    EXPECT_DOUBLE_EQ(rates::compute_tpp({}, truth),
-                     0.0);
+    EXPECT_DOUBLE_EQ(metrics::tpp({}, truth), 0.0);
+}
+
+
+/** @brief Test for precision and recall. */
+TEST(EvalMetricsTest, PrecisionAndRecall) {
+    std::vector<std::size_t> truth = {1, 3, 5, 7};
+    std::vector<std::size_t> pred = {1, 2, 5};
+
+    // precision = TP / |selected| => 2 / 3, recall = TP / |truth| => 2 / 4
+    EXPECT_DOUBLE_EQ(metrics::precision(pred, truth), 2.0 / 3.0);
+    EXPECT_DOUBLE_EQ(metrics::recall(pred, truth), 0.5);
+
+    // An empty selection has precision 0, and an empty support has recall 0
+    EXPECT_DOUBLE_EQ(metrics::precision({}, truth), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::recall(pred, {}), 0.0);
+}
+
+
+/** @brief FDP and TPP of coefficient vectors agree with the index sets of their supports. */
+TEST(EvalMetricsTest, DenseFDPAndTPP) {
+    Eigen::VectorXd beta(6), beta_hat(6);
+    beta     << 0.0, 1.5, 0.0, -2.0, 0.0, 0.7;   // support {1, 3, 5}
+    beta_hat << 0.3, 1.1, 0.0,  0.0, 0.0, 0.5;   // support {0, 1, 5}
+
+    EXPECT_DOUBLE_EQ(metrics::fdp_dense(beta_hat, beta), 1.0 / 3.0);
+    EXPECT_DOUBLE_EQ(metrics::tpp_dense(beta_hat, beta), 2.0 / 3.0);
+    EXPECT_DOUBLE_EQ(metrics::fdp_dense(beta_hat, beta), metrics::fdp({0, 1, 5}, {1, 3, 5}));
+    EXPECT_DOUBLE_EQ(metrics::tpp_dense(beta_hat, beta), metrics::tpp({0, 1, 5}, {1, 3, 5}));
+
+    // A coefficient with a magnitude up to eps counts as zero: 0.3 leaves the selection
+    EXPECT_DOUBLE_EQ(metrics::fdp_dense(beta_hat, beta, 0.4), 0.0);
+
+    // No selection and no active variable give 0
+    const Eigen::VectorXd zero = Eigen::VectorXd::Zero(6);
+    EXPECT_DOUBLE_EQ(metrics::fdp_dense(zero, beta), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::tpp_dense(zero, beta), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::tpp_dense(beta_hat, zero), 0.0);
+
+    // The two vectors have one length
+    const Eigen::VectorXd shorter = Eigen::VectorXd::Zero(5);
+    EXPECT_THROW(metrics::fdp_dense(shorter, beta), std::invalid_argument);
+    EXPECT_THROW(metrics::tpp_dense(shorter, beta), std::invalid_argument);
 }
 
 
 /** @brief Test for F1 score. */
 TEST(EvalMetricsTest, F1Score) {
     // Formula: 2 * (precision * recall) / (precision + recall)
-    EXPECT_DOUBLE_EQ(composites::f1_score(1.0, 1.0), 1.0);
-    EXPECT_DOUBLE_EQ(composites::f1_score(0.0, 1.0), 0.0);
-    EXPECT_DOUBLE_EQ(composites::f1_score(1.0, 0.0), 0.0);
-    EXPECT_DOUBLE_EQ(composites::f1_score(0.5, 0.5), 0.5);
+    EXPECT_DOUBLE_EQ(metrics::f1_score(1.0, 1.0), 1.0);
+    EXPECT_DOUBLE_EQ(metrics::f1_score(0.0, 1.0), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::f1_score(1.0, 0.0), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::f1_score(0.5, 0.5), 0.5);
 }
 
 /** @brief Minimal solver surface for cdiagnostics::selected_variables(): a

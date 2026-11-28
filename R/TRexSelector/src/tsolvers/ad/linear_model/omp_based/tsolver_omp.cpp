@@ -212,7 +212,7 @@ void TSolverOMP::updateResiduals() {
 // ==================================================================================
 
 std::size_t TSolverOMP::memoryBytes() const noexcept {
-    return TSolverBase::memoryBytes() + solver_utils::memory_bytes::bytesOf(xty_active_);
+    return TSolverBase::memoryBytes() + solver_utils::memory_bytes::bytes_of(xty_active_);
 }
 
 

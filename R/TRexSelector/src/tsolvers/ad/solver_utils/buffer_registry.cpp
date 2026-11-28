@@ -21,7 +21,7 @@ namespace trex::tsolvers::ad::solver_utils::buffer_registry {
 
 namespace {
 
-std::mutex& registryMutex() {
+std::mutex& registry_mutex() {
     static std::mutex m;
     return m;
 }
@@ -34,16 +34,16 @@ std::set<const void*>& registry() {
 } // namespace
 
 
-bool isClaimed(const void* ptr) {
+bool is_claimed(const void* ptr) {
     if (ptr == nullptr) { return false; }
-    std::lock_guard<std::mutex> lock(registryMutex());
+    std::lock_guard<std::mutex> lock(registry_mutex());
     return registry().count(ptr) > 0;
 }
 
 
-void claimOrThrow(const void* ptr, const std::string& message) {
+void claim_or_throw(const void* ptr, const std::string& message) {
     if (ptr == nullptr) { return; }
-    std::lock_guard<std::mutex> lock(registryMutex());
+    std::lock_guard<std::mutex> lock(registry_mutex());
     if (!registry().insert(ptr).second) {
         throw std::runtime_error(message);
     }
@@ -52,7 +52,7 @@ void claimOrThrow(const void* ptr, const std::string& message) {
 
 void release(const void* ptr) noexcept {
     if (ptr == nullptr) { return; }
-    std::lock_guard<std::mutex> lock(registryMutex());
+    std::lock_guard<std::mutex> lock(registry_mutex());
     registry().erase(ptr);
 }
 

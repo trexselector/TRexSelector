@@ -35,7 +35,7 @@ namespace fpc = trex::utils::fp_classify;
 
 /** @brief Row index of the first non-finite entry of @p col, or -1. */
 template <typename ColumnType>
-Eigen::Index firstNonFinite(const ColumnType& col) {
+Eigen::Index first_non_finite(const ColumnType& col) {
     for (Eigen::Index i = 0; i < col.size(); ++i) {
         if (!fpc::isfinite(col(i))) { return i; }
     }
@@ -43,7 +43,7 @@ Eigen::Index firstNonFinite(const ColumnType& col) {
 }
 
 /** @brief Sample-SD divisor factor: sqrt(n-1) for ZSCORE (n > 1), else 1. */
-double sdFactor(ScalingMode mode, Eigen::Index n) {
+double sd_divisor(ScalingMode mode, Eigen::Index n) {
     return (mode == ScalingMode::ZSCORE && n > 1)
         ? std::sqrt(static_cast<double>(n - 1))
         : 1.0;
@@ -60,7 +60,7 @@ constexpr double kNoneNormUpper = 4.0;
 
 // =================================================================================
 
-void centerAndL2NormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
+void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
                            NormalizationParams& params,
                            double eps,
                            bool verbose,
@@ -71,7 +71,7 @@ void centerAndL2NormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
 
     const Eigen::Index p = X.cols();
     const Eigen::Index n = X.rows();
-    const double sd_factor = sdFactor(mode, n);
+    const double sd_factor = sd_divisor(mode, n);
 
     // Team of the column passes: the budget, or 1 below the work threshold
     [[maybe_unused]] const int nt = ::trex::utils::openmp::threads_for(
@@ -97,7 +97,7 @@ void centerAndL2NormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
         for (Eigen::Index j = 0; j < p; ++j) {
             const auto col = X.col(j);
 
-            const Eigen::Index row = firstNonFinite(col);
+            const Eigen::Index row = first_non_finite(col);
             if (row >= 0) {
                 #pragma omp critical
                 {
@@ -203,7 +203,7 @@ void centerAndL2NormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
 }
 
 
-void denormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
+void denormalize_X(Eigen::Ref<Eigen::MatrixXd> X,
                   const NormalizationParams& params,
                   int n_threads)
 {
@@ -227,7 +227,7 @@ void denormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
 }
 
 
-void centerAndL2NormalizeMatrix(Eigen::Ref<Eigen::MatrixXd> M,
+void center_and_l2_normalize_matrix(Eigen::Ref<Eigen::MatrixXd> M,
                                  double eps,
                                  bool verbose,
                                  ScalingMode mode,
@@ -237,7 +237,7 @@ void centerAndL2NormalizeMatrix(Eigen::Ref<Eigen::MatrixXd> M,
 
     const Eigen::Index p = M.cols();
     const Eigen::Index n = M.rows();
-    const double sd_factor = sdFactor(mode, n);
+    const double sd_factor = sd_divisor(mode, n);
 
     // Team of the column loop: the budget, or 1 below the work threshold
     [[maybe_unused]] const int nt = ::trex::utils::openmp::threads_for(
@@ -268,8 +268,8 @@ void centerAndL2NormalizeMatrix(Eigen::Ref<Eigen::MatrixXd> M,
 }
 
 
-void centerY(Eigen::VectorXd& y, NormalizationParams& params, ScalingMode mode) {
-    const Eigen::Index row = firstNonFinite(y);
+void center_y(Eigen::VectorXd& y, NormalizationParams& params, ScalingMode mode) {
+    const Eigen::Index row = first_non_finite(y);
     if (row >= 0) {
         std::ostringstream msg;
         msg << "TRex data normalizer: y(" << row
@@ -286,7 +286,7 @@ void centerY(Eigen::VectorXd& y, NormalizationParams& params, ScalingMode mode) 
     y.array() -= y_mean;
 }
 
-void decenterY(Eigen::VectorXd& y, const NormalizationParams& params) {
+void decenter_y(Eigen::VectorXd& y, const NormalizationParams& params) {
     if (params.mode == ScalingMode::NONE) { return; }
     y.array() += params.y_mean;
 }

@@ -111,7 +111,7 @@ namespace detail {
 }
 
 /** @brief True if every element of @p v is finite. Safe under -ffast-math. */
-inline bool allFinite(const Eigen::VectorXd& v) {
+inline bool all_finite(const Eigen::VectorXd& v) {
     for (Eigen::Index i = 0; i < v.size(); ++i) {
         if (!isfinite(v(i))) return false;
     }

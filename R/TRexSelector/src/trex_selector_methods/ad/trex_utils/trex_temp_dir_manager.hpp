@@ -73,7 +73,7 @@ public:
         const fs::path temp_base = baseDir();
 
         // 1. Disk space check (before anything is created)
-        trex::utils::disk_space::requireFreeSpace(temp_base, min_space_required, what, hint);
+        trex::utils::disk_space::require_free_space(temp_base, min_space_required, what, hint);
 
         // 2. RNG for unique hex string
         std::random_device rd;

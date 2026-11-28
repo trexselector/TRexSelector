@@ -30,7 +30,7 @@ namespace trex::utils::physical_memory {
  * @return The size reported by the operating system, or 0 when it cannot be
  *         queried (a check cannot block a run it cannot judge).
  */
-std::size_t physicalMemoryBytes();
+std::size_t physical_memory_bytes();
 
 // =================================================================================
 } /* End of namespace trex::utils::physical_memory */

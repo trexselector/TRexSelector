@@ -17,10 +17,10 @@ discovery rate (FDR) and the true positive rate (TPR) are
 \f]
 
 The quantities inside the expectations are the false discovery proportion (FDP) and the true
-positive proportion (TPP) of one selection. `compute_fdp()` and `compute_tpp()` of the namespace
-`trex::utils::eval::rates` compute them from index sets, and their overloads from coefficient
-vectors. The T-Rex selector controls the FDR at the target `tFDR` and maximizes the number of
-selected variables under that constraint \cite machkour2025trex.
+positive proportion (TPP) of one selection. `fdp()` and `tpp()` of the namespace `trex::metrics`
+compute them from index sets, and `fdp_dense()` and `tpp_dense()` from coefficient vectors. The T-Rex
+selector controls the FDR at the target `tFDR` and maximizes the number of selected variables under
+that constraint \cite machkour2025trex.
 
 ## The framework
 

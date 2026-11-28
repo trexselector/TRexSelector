@@ -14,13 +14,13 @@
 #include <Eigen/Dense>
 
 #include <trex_selector_methods/ad/trex_gvs/trex_gvs.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 using trex::trex_selector_methods::ad::trex_gvs::TRexGVSSelector;
 using trex::trex_selector_methods::ad::trex_gvs::TRexGVSControl;
 using trex::trex_selector_methods::ad::trex_gvs::GVSType;
 using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
-namespace rates = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 //! [includes]
 
 //! [helpers]
@@ -74,8 +74,8 @@ int main() {
     gvs.select();
     const auto& en_selected = gvs.getSelectedIndices();
     print_sorted("selected:", en_selected);
-    std::cout << "FDP: " << rates::compute_fdp(en_selected, true_support) << '\n';
-    std::cout << "TPP: " << rates::compute_tpp(en_selected, true_support) << '\n';
+    std::cout << "FDP: " << metrics::fdp(en_selected, true_support) << '\n';
+    std::cout << "TPP: " << metrics::tpp(en_selected, true_support) << '\n';
     //! [en]
 
     doc.begin("en-result");
@@ -130,8 +130,8 @@ int main() {
     print_sorted("selected:", ien_selected);
     std::cout << std::defaultfloat << std::setprecision(4);
     std::cout << "lambda2_used: " << ien.getGVSResult().lambda2_used << '\n';
-    std::cout << "FDP: " << rates::compute_fdp(ien_selected, true_support) << '\n';
-    std::cout << "TPP: " << rates::compute_tpp(ien_selected, true_support) << '\n';
+    std::cout << "FDP: " << metrics::fdp(ien_selected, true_support) << '\n';
+    std::cout << "TPP: " << metrics::tpp(ien_selected, true_support) << '\n';
     //! [ien]
 
     return 0;

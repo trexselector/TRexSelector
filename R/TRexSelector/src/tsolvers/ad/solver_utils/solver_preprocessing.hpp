@@ -65,7 +65,7 @@ using ScalingMode [[deprecated("Use TSolverScalingMode")]] = TSolverScalingMode;
  * @param n_threads Threads of the column passes (default 1, serial); the
  *        caller applies its work threshold before passing a budget.
  */
-void preprocessMatStatistics(
+void preprocess_mat_statistics(
     Eigen::Ref<Eigen::MatrixXd> X,
     bool center,
     bool normalize,
@@ -88,7 +88,7 @@ void preprocessMatStatistics(
  * @param normsx Vector of column norms to multiply back.
  * @param n_threads Threads of the column passes (default 1, serial).
  */
-void restoreMatStatistics(
+void restore_mat_statistics(
     Eigen::Ref<Eigen::MatrixXd> X,
     bool centered,
     const Eigen::VectorXd& meansx,
@@ -104,7 +104,7 @@ void restoreMatStatistics(
  * @param y Response vector to center (in-place).
  * @param mu_y Mean of the response vector to subtract.
  */
-void centerResponse(Eigen::Ref<Eigen::VectorXd> y, double& mu_y);
+void center_response(Eigen::Ref<Eigen::VectorXd> y, double& mu_y);
 
 
 /**
@@ -113,7 +113,7 @@ void centerResponse(Eigen::Ref<Eigen::VectorXd> y, double& mu_y);
  * @param y Response vector to restore (in-place).
  * @param mu_y Mean of the response vector to add back.
  */
-void restoreResponse(Eigen::Ref<Eigen::VectorXd> y, double mu_y);
+void restore_response(Eigen::Ref<Eigen::VectorXd> y, double mu_y);
 
 // ============================================================================
 

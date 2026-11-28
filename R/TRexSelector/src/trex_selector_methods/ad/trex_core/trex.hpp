@@ -74,7 +74,7 @@ inline constexpr double AUTO_ESTIMATE_CORRELATION = -2.0;
  *          TRexControl::tloop_stagnation_stop and for the
  *          corresponding validation warning.
  */
-inline constexpr bool isGreedySolver(
+inline constexpr bool is_greedy_solver(
     trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType st) noexcept
 {
     namespace sdx = trex::trex_selector_methods::ad::utils::solver_dispatch;
@@ -262,12 +262,12 @@ struct TRexControl {
      *  intercept-free dictionary (steering, Vandermonde, Fourier atoms). The
      *  dummies keep the unit-L2 standard, so a NONE design should be
      *  unit-L2-commensurate; a design pre-normalized with
-     *  data_normalizer::centerAndL2NormalizeX / centerY selects under NONE
+     *  data_normalizer::center_and_l2_normalize_X / center_y selects under NONE
      *  exactly what the raw design selects under L2. Non-finite entries and
      *  dead columns are rejected in every mode (std::invalid_argument). L2
      *  and ZSCORE standardize X in place and restore it, so a memory-mapped
      *  X needs AccessMode::READ_WRITE. NONE writes nothing into X, so
-     *  AccessMode::READ_ONLY serves (data_normalizer::writesDesign()). */
+     *  AccessMode::READ_ONLY serves (data_normalizer::writes_design()). */
     dn::ScalingMode scaling_mode = dn::ScalingMode::L2;
 
 };

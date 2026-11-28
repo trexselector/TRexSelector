@@ -81,11 +81,11 @@ TEST(TRexRestore, RestoreBeforeSelectGivesXBack) {
 
     TRexSelector sel(Xm, ym, /*tFDR=*/0.2, smallControl(), /*seed=*/3, /*verbose=*/false);
     EXPECT_FALSE(d.X.isApprox(X0, 1e-12));           // normalized in place
-    EXPECT_TRUE(bufreg::isClaimed(d.X.data()));
+    EXPECT_TRUE(bufreg::is_claimed(d.X.data()));
 
     sel.restore();
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
-    EXPECT_FALSE(bufreg::isClaimed(d.X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(d.X.data()));
 
     sel.restore();                                    // idempotent
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
@@ -217,7 +217,7 @@ TEST(TRexRestore, SelectEndingWithAnErrorGivesXBack) {
             << e.what();
     }
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));                    // given back
-    EXPECT_FALSE(bufreg::isClaimed(d.X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(d.X.data()));
     EXPECT_THROW(sel.select(), std::runtime_error);          // retired
 }
 

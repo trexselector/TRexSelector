@@ -49,7 +49,7 @@ namespace hac = trex::ml_methods::clustering::hierarchical::agglomerative;
  *        clustering: "single", "complete", "average" or "wpgma", and
  *        "unknown" for a linkage the correlation clustering does not take.
  */
-inline const char* linkageName(hac::LinkageMethod linkage) noexcept {
+inline const char* linkage_name(hac::LinkageMethod linkage) noexcept {
     switch (linkage) {
         case hac::LinkageMethod::SINGLE:   return "single";
         case hac::LinkageMethod::COMPLETE: return "complete";
@@ -72,7 +72,7 @@ inline const char* linkageName(hac::LinkageMethod linkage) noexcept {
  *
  * @throws std::invalid_argument on an unsupported linkage method.
  */
-inline std::vector<hac::MergeStep> runCorrelationHAC(
+inline std::vector<hac::MergeStep> run_corr_hac(
     Eigen::Map<Eigen::MatrixXd>& X,
     hac::LinkageMethod linkage,
     bool verbose)
@@ -95,7 +95,7 @@ inline std::vector<hac::MergeStep> runCorrelationHAC(
                 MapType, CorrDist, hac::LinkageMethod::WPGMA>(X, /*use_mmap=*/false, verbose);
         default:
             throw std::invalid_argument(
-                "cluster_dummies::runCorrelationHAC: unsupported linkage method.");
+                "cluster_dummies::run_corr_hac: unsupported linkage method.");
     }
 }
 
@@ -103,13 +103,13 @@ inline std::vector<hac::MergeStep> runCorrelationHAC(
 /**
  * @brief Cut the dendrogram at height 1 - corr_max and group the variables.
  *
- * @param merges   Merge sequence from `runCorrelationHAC()`.
+ * @param merges   Merge sequence from `run_corr_hac()`.
  * @param p        Number of variables.
  * @param corr_max Maximum allowed cross-cluster |corr|; cut height 1 - corr_max.
  *
  * @return clusters_list (per-cluster 0-based column indices).
  */
-inline std::vector<std::vector<Eigen::Index>> clustersFromHAC(
+inline std::vector<std::vector<Eigen::Index>> clusters_from_hac(
     const std::vector<hac::MergeStep>& merges,
     std::size_t p,
     double corr_max)

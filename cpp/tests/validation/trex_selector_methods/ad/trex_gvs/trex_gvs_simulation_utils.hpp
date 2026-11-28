@@ -73,7 +73,7 @@
 
 // Eval metrics
 #include <utils/eval_metrics/utils_eval_cdiagnostics.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 
 // ==============================================================================
@@ -85,7 +85,7 @@ namespace gvs_demo {
 // Namespace aliases
 // ==============================================================================
 
-namespace rates       = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 namespace cdiag       = trex::utils::eval::cdiagnostics;
 namespace hac         = trex::ml_methods::clustering::hierarchical::agglomerative;
 
@@ -260,8 +260,8 @@ inline GVSSingleRunResult run_gvs_single(
 
     GVSSingleRunResult out;
     out.selected     = sel_idx;
-    out.fdp          = rates::compute_fdp(sel_idx, true_sup);
-    out.tpp          = rates::compute_tpp(sel_idx, true_sup);
+    out.fdp          = metrics::fdp(sel_idx, true_sup);
+    out.tpp          = metrics::tpp(sel_idx, true_sup);
     out.lambda2_used = gvs_res.lambda2_used;
     out.T_stop       = gvs_res.T_stop;
     out.num_dummies  = gvs_res.num_dummies;
@@ -406,9 +406,9 @@ inline GVSGridPointResult run_gvs_mc_trials(
 
         const auto& sel_idx = selector.getSelectedIndices();
         fdp_vec[static_cast<std::size_t>(mc)] =
-            rates::compute_fdp(sel_idx, dat.true_support);
+            metrics::fdp(sel_idx, dat.true_support);
         tpp_vec[static_cast<std::size_t>(mc)] =
-            rates::compute_tpp(sel_idx, dat.true_support);
+            metrics::tpp(sel_idx, dat.true_support);
     }
 
     const double dMC = static_cast<double>(num_MC);
@@ -852,9 +852,9 @@ inline std::vector<std::vector<GVSGridPointResult>> run_gvs_2d_sweep(
 
                 const auto& sel_idx = selector.getSelectedIndices();
                 fdp_vec[static_cast<std::size_t>(mc)] =
-                    rates::compute_fdp(sel_idx, dat.true_support);
+                    metrics::fdp(sel_idx, dat.true_support);
                 tpp_vec[static_cast<std::size_t>(mc)] =
-                    rates::compute_tpp(sel_idx, dat.true_support);
+                    metrics::tpp(sel_idx, dat.true_support);
             }
 
             const double dMC = static_cast<double>(cfg.num_MC);
@@ -1509,8 +1509,8 @@ inline BlockMethodResult run_block_method(
     const auto& gvs_res  = selector.getGVSResult();
 
     BlockMethodResult out;
-    out.coord_fdp     = rates::compute_fdp(sel_idx, dat.true_support);
-    out.coord_tpr     = rates::compute_tpp(sel_idx, dat.true_support);
+    out.coord_fdp     = metrics::fdp(sel_idx, dat.true_support);
+    out.coord_tpr     = metrics::tpp(sel_idx, dat.true_support);
     out.exact_support = compute_exact_support(sel_idx, dat.true_support);
 
     out.block_hit_rate        = compute_block_hit_rate(sel_idx, dat.active_blocks,

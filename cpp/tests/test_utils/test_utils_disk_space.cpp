@@ -80,24 +80,24 @@ private:
 TEST(DiskSpace, ExistingDirectoryWalksUpToAnAncestor) {
     const fs::path tmp = fs::temp_directory_path();
     const fs::path missing = tmp / "trex_no_such_dir_8f3a" / "deeper" / "file.bin";
-    EXPECT_EQ(fs::canonical(ds::existingDirectory(missing)), fs::canonical(tmp));
-    EXPECT_FALSE(ds::existingDirectory("").empty());   // working directory
+    EXPECT_EQ(fs::canonical(ds::existing_directory(missing)), fs::canonical(tmp));
+    EXPECT_FALSE(ds::existing_directory("").empty());   // working directory
 }
 
 /** @brief Small and zero requirements pass; the free space is queryable. */
 TEST(DiskSpace, SmallRequirementPasses) {
     std::uintmax_t available = 0;
-    ASSERT_TRUE(ds::availableBytes(fs::temp_directory_path(), available));
+    ASSERT_TRUE(ds::available_bytes(fs::temp_directory_path(), available));
     EXPECT_GT(available, 0u);
-    EXPECT_NO_THROW(ds::requireFreeSpace(fs::temp_directory_path(), 0, "zero"));
-    EXPECT_NO_THROW(ds::requireFreeSpace(fs::temp_directory_path(), 1, "one byte"));
+    EXPECT_NO_THROW(ds::require_free_space(fs::temp_directory_path(), 0, "zero"));
+    EXPECT_NO_THROW(ds::require_free_space(fs::temp_directory_path(), 1, "one byte"));
 }
 
 /** @brief An unfulfillable requirement throws with sizes, directory and hint. */
 TEST(DiskSpace, HugeRequirementThrowsWithActionableMessage) {
     const fs::path tmp = fs::temp_directory_path();
     try {
-        ds::requireFreeSpace(tmp, HUGE_BYTES, "The test data", "Use a bigger disk.");
+        ds::require_free_space(tmp, HUGE_BYTES, "The test data", "Use a bigger disk.");
         FAIL() << "expected std::runtime_error";
     } catch (const std::runtime_error& e) {
         const std::string msg = e.what();

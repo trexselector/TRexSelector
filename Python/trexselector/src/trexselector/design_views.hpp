@@ -14,7 +14,7 @@
  *  that is not writable (the view of a ReadOnly MemoryMappedMatrix, a
  *  numpy.memmap opened with mode "r", an array with the write flag cleared)
  *  is accepted where nothing is written into it and refused everywhere else.
- *  The library decides what writes: dn::writesDesign() for the selectors and
+ *  The library decides what writes: dn::writes_design() for the selectors and
  *  TSolverOptions::writesDesign() for the T-solvers.
  */
 // =====================================================================================

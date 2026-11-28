@@ -108,40 +108,40 @@ TEST(BufferRegistry, ClaimReleaseAndRaii) {
     int dummy = 0;
     const void* ptr = &dummy;
 
-    EXPECT_FALSE(bufreg::isClaimed(ptr));
-    bufreg::claimOrThrow(ptr, "first");
-    EXPECT_TRUE(bufreg::isClaimed(ptr));
-    EXPECT_THROW(bufreg::claimOrThrow(ptr, "second"), std::runtime_error);
+    EXPECT_FALSE(bufreg::is_claimed(ptr));
+    bufreg::claim_or_throw(ptr, "first");
+    EXPECT_TRUE(bufreg::is_claimed(ptr));
+    EXPECT_THROW(bufreg::claim_or_throw(ptr, "second"), std::runtime_error);
     bufreg::release(ptr);
-    EXPECT_FALSE(bufreg::isClaimed(ptr));
+    EXPECT_FALSE(bufreg::is_claimed(ptr));
 
     // Null pointers are never claimed and never throw
-    EXPECT_NO_THROW(bufreg::claimOrThrow(nullptr, "null"));
-    EXPECT_FALSE(bufreg::isClaimed(nullptr));
+    EXPECT_NO_THROW(bufreg::claim_or_throw(nullptr, "null"));
+    EXPECT_FALSE(bufreg::is_claimed(nullptr));
 
     {
         bufreg::BufferClaim claim(ptr, "raii");
         EXPECT_TRUE(claim.active());
-        EXPECT_TRUE(bufreg::isClaimed(ptr));
+        EXPECT_TRUE(bufreg::is_claimed(ptr));
 
         // The claim travels with a move
         bufreg::BufferClaim moved(std::move(claim));
         EXPECT_FALSE(claim.active());
         EXPECT_TRUE(moved.active());
-        EXPECT_TRUE(bufreg::isClaimed(ptr));
+        EXPECT_TRUE(bufreg::is_claimed(ptr));
 
         moved.release();
         EXPECT_FALSE(moved.active());
-        EXPECT_FALSE(bufreg::isClaimed(ptr));
+        EXPECT_FALSE(bufreg::is_claimed(ptr));
         moved.release();   // idempotent
     }
-    EXPECT_FALSE(bufreg::isClaimed(ptr));
+    EXPECT_FALSE(bufreg::is_claimed(ptr));
 
     {
         bufreg::BufferClaim scoped(ptr, "scoped");
-        EXPECT_TRUE(bufreg::isClaimed(ptr));
+        EXPECT_TRUE(bufreg::is_claimed(ptr));
     }
-    EXPECT_FALSE(bufreg::isClaimed(ptr));   // released by the destructor
+    EXPECT_FALSE(bufreg::is_claimed(ptr));   // released by the destructor
 }
 
 // ========================================================================================
@@ -153,8 +153,8 @@ TEST_F(TSolverBufferGuardTest, SecondWriterOnLiveBufferThrows) {
     auto Xm = mapX(); auto Dm = mapD(); auto ym = mapY();
 
     TSolverStagewise first(Xm, Dm, ym, writer());
-    EXPECT_TRUE(bufreg::isClaimed(X.data()));
-    EXPECT_TRUE(bufreg::isClaimed(D.data()));
+    EXPECT_TRUE(bufreg::is_claimed(X.data()));
+    EXPECT_TRUE(bufreg::is_claimed(D.data()));
 
     // Same family or another family: the buffer is the buffer.
     EXPECT_THROW(TSolverStagewise second(Xm, Dm, ym, writer()), std::runtime_error);
@@ -173,8 +173,8 @@ TEST_F(TSolverBufferGuardTest, SecondWriterOnLiveBufferThrows) {
     }
 
     // The failed constructions did not disturb the first writer's claim
-    EXPECT_TRUE(bufreg::isClaimed(X.data()));
-    EXPECT_TRUE(bufreg::isClaimed(D.data()));
+    EXPECT_TRUE(bufreg::is_claimed(X.data()));
+    EXPECT_TRUE(bufreg::is_claimed(D.data()));
 }
 
 
@@ -184,19 +184,19 @@ TEST_F(TSolverBufferGuardTest, InterceptOnlyAndNormalizeOnlyClaim) {
     {
         TSolverLARS s(Xm, Dm, ym,
                        TSolverOptions{.normalize = false, .intercept = true, .verbose = false});
-        EXPECT_TRUE(bufreg::isClaimed(X.data()));
-        EXPECT_TRUE(bufreg::isClaimed(D.data()));
+        EXPECT_TRUE(bufreg::is_claimed(X.data()));
+        EXPECT_TRUE(bufreg::is_claimed(D.data()));
         s.restore(Xm, Dm, ym);
     }
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
     {
         TSolverLARS s(Xm, Dm, ym,
                        TSolverOptions{.normalize = true, .intercept = false, .verbose = false});
-        EXPECT_TRUE(bufreg::isClaimed(X.data()));
-        EXPECT_TRUE(bufreg::isClaimed(D.data()));
+        EXPECT_TRUE(bufreg::is_claimed(X.data()));
+        EXPECT_TRUE(bufreg::is_claimed(D.data()));
     }
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
-    EXPECT_FALSE(bufreg::isClaimed(D.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(D.data()));
 }
 
 
@@ -208,18 +208,18 @@ TEST_F(TSolverBufferGuardTest, RestoreReleasesTheClaim) {
     TSolverStagewise first(Xm, Dm, ym, writer());
     first.executeStep(5, true);
     first.restore(Xm, Dm, ym);
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
-    EXPECT_FALSE(bufreg::isClaimed(D.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(D.data()));
     EXPECT_TRUE(X.isApprox(X0, 1e-12));
     EXPECT_TRUE(D.isApprox(D0, 1e-12));
 
     // `first` is still alive but has released: a second writer is fine now
     EXPECT_NO_THROW({
         TSolverStagewise second(Xm, Dm, ym, writer());
-        EXPECT_TRUE(bufreg::isClaimed(X.data()));
+        EXPECT_TRUE(bufreg::is_claimed(X.data()));
         second.restore(Xm, Dm, ym);
     });
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
 }
 
 
@@ -251,7 +251,7 @@ TEST_F(TSolverBufferGuardTest, RestoreIsIdempotentAndOnlyTheWriterWritesBack) {
         const Eigen::MatrixXd X_pre = X;
         resumed.restore(Xm, Dm, ym);
         EXPECT_EQ((X - X_pre).cwiseAbs().maxCoeff(), 0.0);   // untouched
-        EXPECT_TRUE(bufreg::isClaimed(X.data()));            // still the writer's
+        EXPECT_TRUE(bufreg::is_claimed(X.data()));            // still the writer's
     }
 
     // The writer restores once ...
@@ -265,7 +265,7 @@ TEST_F(TSolverBufferGuardTest, RestoreIsIdempotentAndOnlyTheWriterWritesBack) {
     w.restore(Xm, Dm, ym);
     EXPECT_EQ((X - X_restored).cwiseAbs().maxCoeff(), 0.0);
     EXPECT_EQ((D - D_restored).cwiseAbs().maxCoeff(), 0.0);
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
     fs::remove(checkpoint);
 }
 
@@ -279,11 +279,11 @@ TEST_F(TSolverBufferGuardTest, DestructionWritesBackAndReleasesTheClaim) {
     const Eigen::MatrixXd X0 = X, D0 = D;
     {
         TSolverLARS s(Xm, Dm, ym, writer());
-        EXPECT_TRUE(bufreg::isClaimed(X.data()));
+        EXPECT_TRUE(bufreg::is_claimed(X.data()));
         EXPECT_FALSE(X.isApprox(X0, 1e-12));   // preprocessed in place
     }
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
-    EXPECT_FALSE(bufreg::isClaimed(D.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(D.data()));
     EXPECT_TRUE(X.isApprox(X0, 1e-12));        // written back
     EXPECT_TRUE(D.isApprox(D0, 1e-12));
 
@@ -299,7 +299,7 @@ TEST_F(TSolverBufferGuardTest, DestructionWritesBackAndReleasesTheClaim) {
                      TSolverOptions{.normalize = true, .intercept = true,
                                    .verbose = false, .lambda2 = -1.0}),
                  std::invalid_argument);
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
     EXPECT_TRUE(X.isApprox(X0, 1e-12));
     EXPECT_TRUE(D.isApprox(D0, 1e-12));
 }
@@ -315,13 +315,13 @@ TEST_F(TSolverBufferGuardTest, MoveTransfersTheClaimAndTheWriteBack) {
         TSolverLARS dst(std::move(src));
         EXPECT_FALSE(src.holdsPreprocessed());   // NOLINT(bugprone-use-after-move)
         EXPECT_TRUE(dst.holdsPreprocessed());
-        EXPECT_TRUE(bufreg::isClaimed(X.data()));
+        EXPECT_TRUE(bufreg::is_claimed(X.data()));
         // dst owns the claim: a second writer still throws
         EXPECT_THROW(TSolverLARS w(Xm, Dm, ym, writer()), std::runtime_error);
         // src is destroyed first (reverse order) and must leave X alone: the
         // data is still preprocessed when dst's destructor writes it back.
     }
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
     EXPECT_TRUE(X.isApprox(X0, 1e-12));   // exactly one write-back
 }
 
@@ -335,12 +335,12 @@ TEST_F(TSolverBufferGuardTest, ReadersNeverClaim) {
 
     {
         TSolverStagewise r(Xm, Dm, ym, reader());
-        EXPECT_FALSE(bufreg::isClaimed(X.data()));
-        EXPECT_FALSE(bufreg::isClaimed(D.data()));
+        EXPECT_FALSE(bufreg::is_claimed(X.data()));
+        EXPECT_FALSE(bufreg::is_claimed(D.data()));
     }
 
     TSolverStagewise w(Xm, Dm, ym, writer());
-    EXPECT_TRUE(bufreg::isClaimed(X.data()));
+    EXPECT_TRUE(bufreg::is_claimed(X.data()));
 
     // Readers on the writer's (now preprocessed) buffers are allowed
     EXPECT_NO_THROW({
@@ -349,7 +349,7 @@ TEST_F(TSolverBufferGuardTest, ReadersNeverClaim) {
         r1.executeStep(3, true);
         r2.executeStep(3, true);
     });
-    EXPECT_TRUE(bufreg::isClaimed(X.data()));   // still the writer's
+    EXPECT_TRUE(bufreg::is_claimed(X.data()));   // still the writer's
 }
 
 
@@ -368,14 +368,14 @@ TEST_F(TSolverBufferGuardTest, LoadedSolverNeverClaims) {
             TSolverStagewise resumed = TSolverStagewise::load(checkpoint, Xm, Dm);
             EXPECT_EQ(resumed.getNumSteps(), w.getNumSteps());
         });
-        EXPECT_TRUE(bufreg::isClaimed(X.data()));
+        EXPECT_TRUE(bufreg::is_claimed(X.data()));
     }
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
 
     {
         TSolverStagewise resumed = TSolverStagewise::load(checkpoint, Xm, Dm);
-        EXPECT_FALSE(bufreg::isClaimed(X.data()));
-        EXPECT_FALSE(bufreg::isClaimed(D.data()));
+        EXPECT_FALSE(bufreg::is_claimed(X.data()));
+        EXPECT_FALSE(bufreg::is_claimed(D.data()));
     }
     fs::remove(checkpoint);
 }
@@ -440,13 +440,13 @@ TEST_F(TSolverBufferGuardTest, SelectorAndWriterSolverShareTheRegistry) {
 
     {
         TRexSelector sel(Xm, ym, /*tFDR=*/0.2, ctrl, /*seed=*/7, /*verbose=*/false);
-        EXPECT_TRUE(bufreg::isClaimed(X.data()));
+        EXPECT_TRUE(bufreg::is_claimed(X.data()));
         // A writer solver on the selector's X must throw
         EXPECT_THROW(TSolverLARS w(Xm, Dm, ym, writer()), std::runtime_error);
         // A reader is fine
         EXPECT_NO_THROW(TSolverLARS r(Xm, Dm, ym, reader()));
     }
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
 
     {
         TSolverLARS w(Xm, Dm, ym, writer());
@@ -457,7 +457,7 @@ TEST_F(TSolverBufferGuardTest, SelectorAndWriterSolverShareTheRegistry) {
             TRexSelector sel(Xm, ym, 0.2, ctrl, 7, false);
         });
     }
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
 }
 
 // ========================================================================================
@@ -494,8 +494,8 @@ TEST_F(TSolverBufferGuardTest, PreScaledSharedBufferCheckpointRoundTripIsBitIden
     TSolverStagewise resumed = TSolverStagewise::load(checkpoint, Xm, Dm);
     resumed.executeStep(T_final, true);
 
-    EXPECT_FALSE(bufreg::isClaimed(X.data()));
-    EXPECT_FALSE(bufreg::isClaimed(D.data()));
+    EXPECT_FALSE(bufreg::is_claimed(X.data()));
+    EXPECT_FALSE(bufreg::is_claimed(D.data()));
 
     // Bit-identical: same actions, same coefficients
     EXPECT_EQ(ref.getNumSteps(), resumed.getNumSteps());

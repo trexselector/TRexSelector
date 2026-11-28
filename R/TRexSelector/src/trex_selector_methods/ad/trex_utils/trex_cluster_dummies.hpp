@@ -17,18 +17,18 @@
  *  drawn as per-cluster colored MVN blocks. Keeping the numerics-critical
  *  pieces here guarantees all consumers stay on the IDENTICAL convention:
  *
- *   - `makeLayerStream()`        : the shared mt19937 seeding scheme
+ *   - `make_layer_stream()`        : the shared mt19937 seeding scheme
  *                                  (full-state seed_seq over base seed, k,
  *                                  tag) — one stream recipe for GVS and the
  *                                  DummyGenerator, so equal (seed, k, tag)
  *                                  means bit-identical draws everywhere.
- *   - `buildClusterCholeskys()`  : Sigma_m = X_m^T X_m / (n - 1) + 1e-10 I,
+ *   - `build_cluster_choleskys()`  : Sigma_m = X_m^T X_m / (n - 1) + 1e-10 I,
  *                                  lower Cholesky factor per cluster. The
  *                                  estimator auto-adapts to the column
  *                                  scaling of X (L2: diag = 1/(n-1); ZSCORE:
  *                                  diag = 1), so sampled dummies share the
  *                                  scale of X without any renormalization.
- *   - `drawClusterDummyLayer()`  : one (n x p) layer of MVN draws, columns
+ *   - `draw_cluster_dummy_layer()`  : one (n x p) layer of MVN draws, columns
  *                                  scattered back to the cluster positions.
  *                                  Draw order (clusters ascending; Z filled
  *                                  column-by-column) is part of the
@@ -92,7 +92,7 @@ namespace trex::trex_selector_methods::ad::utils::cluster_dummies {
  *
  * @return Fully seeded mt19937.
  */
-inline std::mt19937 makeLayerStream(std::uint64_t base_seed,
+inline std::mt19937 make_layer_stream(std::uint64_t base_seed,
                                     std::size_t k,
                                     std::size_t tag)
 {
@@ -121,7 +121,7 @@ inline std::mt19937 makeLayerStream(std::uint64_t base_seed,
  * @throws std::invalid_argument on length mismatch, negative IDs, or a
  *         missing ID in [0, max_id].
  */
-inline void validatePriorGroups(const std::vector<Eigen::Index>& prior_groups,
+inline void validate_prior_groups(const std::vector<Eigen::Index>& prior_groups,
                                 std::size_t p,
                                 const std::string& class_tag)
 {
@@ -166,7 +166,7 @@ inline void validatePriorGroups(const std::vector<Eigen::Index>& prior_groups,
  *
  * @return clusters_list of length M = max_id + 1.
  */
-inline std::vector<std::vector<Eigen::Index>> clustersFromPriorGroups(
+inline std::vector<std::vector<Eigen::Index>> clusters_from_prior_groups(
     const std::vector<Eigen::Index>& prior_groups,
     std::size_t p)
 {
@@ -207,7 +207,7 @@ inline std::vector<std::vector<Eigen::Index>> clustersFromPriorGroups(
  *
  * @throws std::runtime_error if a Cholesky factorization fails.
  */
-inline std::vector<Eigen::MatrixXd> buildClusterCholeskys(
+inline std::vector<Eigen::MatrixXd> build_cluster_choleskys(
     const Eigen::Map<Eigen::MatrixXd>& X,
     const std::vector<std::vector<Eigen::Index>>& clusters_list,
     std::size_t n,
@@ -270,7 +270,7 @@ inline std::vector<Eigen::MatrixXd> buildClusterCholeskys(
  *
  * @return One (n x p) layer of MVN draws (NOT centered; caller's choice).
  */
-inline Eigen::MatrixXd drawClusterDummyLayer(
+inline Eigen::MatrixXd draw_cluster_dummy_layer(
     std::size_t n,
     std::size_t p,
     const std::vector<std::vector<Eigen::Index>>& clusters_list,

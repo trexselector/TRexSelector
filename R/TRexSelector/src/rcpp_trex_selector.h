@@ -51,7 +51,7 @@ inline Eigen::Map<Eigen::MatrixXd> mapped_design_for(
     const TRexControl& control
 ) {
     namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
-    return X.getMapFor(dn::writesDesign(control.scaling_mode));
+    return X.getMapFor(dn::writes_design(control.scaling_mode));
 }
 
 // ==============================================================================

@@ -156,11 +156,11 @@ TEST(AgglomerativeGuardsTest, CutTreeRejectsMalformedMerges) {
  *  fitting buffer and an unknown physical size (0) pass. */
 TEST(AgglomerativeGuardsTest, RamBufferBeyondPhysicalMemoryIsRefused) {
     constexpr std::size_t GiB = std::size_t{1} << 30;
-    EXPECT_NO_THROW(detail::checkRamBudget(8 * GiB, 16 * GiB));
-    EXPECT_NO_THROW(detail::checkRamBudget(16 * GiB, 16 * GiB));
-    EXPECT_NO_THROW(detail::checkRamBudget(64 * GiB, 0));
+    EXPECT_NO_THROW(detail::check_ram_budget(8 * GiB, 16 * GiB));
+    EXPECT_NO_THROW(detail::check_ram_budget(16 * GiB, 16 * GiB));
+    EXPECT_NO_THROW(detail::check_ram_budget(64 * GiB, 0));
     try {
-        detail::checkRamBudget(64 * GiB, 16 * GiB);
+        detail::check_ram_budget(64 * GiB, 16 * GiB);
         FAIL() << "a buffer beyond the physical memory must be refused";
     } catch (const std::runtime_error& e) {
         const std::string msg = e.what();
@@ -171,7 +171,7 @@ TEST(AgglomerativeGuardsTest, RamBufferBeyondPhysicalMemoryIsRefused) {
 
     // End to end: 1,000,000 objects need a tiled matrix of about 7 TiB. The
     // check runs before any buffer is touched, so the constructor throws at once.
-    const std::size_t physical = trex::utils::physical_memory::physicalMemoryBytes();
+    const std::size_t physical = trex::utils::physical_memory::physical_memory_bytes();
     if (physical == 0) GTEST_SKIP() << "physical memory unknown on this platform";
     EXPECT_GT(physical, 256 * (std::size_t{1} << 20));
     const Eigen::MatrixXd data = Eigen::MatrixXd::Zero(1, 1'000'000);

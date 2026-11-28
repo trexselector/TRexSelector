@@ -41,7 +41,7 @@ namespace trex::trex_selector_methods::ad::utils::data_normalizer {
  *  the unit-L2 standard (centered, ||d_j||_2 = 1), the lambda_2 tuners
  *  report on the unit-L2 scale, and the FDR calibration reference is the
  *  same one the L2 default uses. A design pre-normalized with
- *  centerAndL2NormalizeX / centerY and run under NONE therefore selects
+ *  center_and_l2_normalize_X / center_y and run under NONE therefore selects
  *  exactly what the raw design selects under L2 (test-enforced).
  */
 enum class ScalingMode {
@@ -75,7 +75,7 @@ enum class ScalingMode {
  *
  * @return True for every mode but NONE.
  */
-inline bool writesDesign(ScalingMode mode) noexcept { return mode != ScalingMode::NONE; }
+inline bool writes_design(ScalingMode mode) noexcept { return mode != ScalingMode::NONE; }
 
 // =================================================================================
 
@@ -89,15 +89,15 @@ struct NormalizationParams {
 
     /** @brief Per-column scale divisor actually applied (the L2 norm in
      *  ScalingMode::L2, the sample SD in ScalingMode::ZSCORE, 1.0 in
-     *  ScalingMode::NONE). Used as-is by denormalizeX to invert the scaling
+     *  ScalingMode::NONE). Used as-is by denormalize_X to invert the scaling
      *  regardless of mode. */
     Eigen::VectorXd X_l2norms;
 
     /** @brief Mean of y (0.0 under ScalingMode::NONE). */
     double y_mean = 0.0;
 
-    /** @brief The mode the parameters were recorded under; denormalizeX and
-     *  decenterY return immediately for ScalingMode::NONE. */
+    /** @brief The mode the parameters were recorded under; denormalize_X and
+     *  decenter_y return immediately for ScalingMode::NONE. */
     ScalingMode mode = ScalingMode::L2;
 };
 
@@ -137,7 +137,7 @@ struct NormalizationParams {
  *
  * @throws std::invalid_argument on a non-finite entry or a dead column.
  */
-void centerAndL2NormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
+void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
                            NormalizationParams& params,
                            double eps = std::numeric_limits<double>::epsilon(),
                            bool verbose = false,
@@ -147,7 +147,7 @@ void centerAndL2NormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
 /**
  * @brief Center and L2-normalize an arbitrary matrix in-place (e.g., dummy block D).
  *
- * @details Same fused single-pass as centerAndL2NormalizeX but does not store
+ * @details Same fused single-pass as center_and_l2_normalize_X but does not store
  *          parameters and does not reject: inside T-Rex it is used for dummy
  *          matrices (random draws, never user data), where a near-zero
  *          column keeps scale 1.0 with an optional warning. Under
@@ -163,7 +163,7 @@ void centerAndL2NormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
  * @param n_threads Thread budget of the column pass; the library's default
  *                  budget unless given.
  */
-void centerAndL2NormalizeMatrix(Eigen::Ref<Eigen::MatrixXd> M,
+void center_and_l2_normalize_matrix(Eigen::Ref<Eigen::MatrixXd> M,
                                 double eps = std::numeric_limits<double>::epsilon(),
                                 bool verbose = false,
                                 ScalingMode mode = ScalingMode::L2,
@@ -177,11 +177,11 @@ void centerAndL2NormalizeMatrix(Eigen::Ref<Eigen::MatrixXd> M,
  *
  * @param X Matrix to denormalize (modified in-place).
  * @param params Normalization parameters (means and norms from a prior call to
- *               centerAndL2NormalizeX).
+ *               center_and_l2_normalize_X).
  * @param n_threads Thread budget of the column pass; the library's default
  *                  budget unless given.
  */
-void denormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
+void denormalize_X(Eigen::Ref<Eigen::MatrixXd> X,
                   const NormalizationParams& params,
                   int n_threads = ::trex::utils::openmp::get_num_threads());
 
@@ -191,9 +191,9 @@ void denormalizeX(Eigen::Ref<Eigen::MatrixXd> X,
  *
  * @param M      Matrix to denormalize (modified in-place).
  * @param params Normalization parameters from a prior call to
- *               centerAndL2NormalizeMatrix (with params).
+ *               center_and_l2_normalize_matrix (with params).
  */
-void denormalizeMatrix(Eigen::Ref<Eigen::MatrixXd> M,
+void denormalize_matrix(Eigen::Ref<Eigen::MatrixXd> M,
                         const NormalizationParams& params);
 
 /**
@@ -210,7 +210,7 @@ void denormalizeMatrix(Eigen::Ref<Eigen::MatrixXd> M,
  *
  * @throws std::invalid_argument on a non-finite entry.
  */
-void centerY(Eigen::VectorXd& y, NormalizationParams& params,
+void center_y(Eigen::VectorXd& y, NormalizationParams& params,
              ScalingMode mode = ScalingMode::L2);
 
 /**
@@ -219,9 +219,9 @@ void centerY(Eigen::VectorXd& y, NormalizationParams& params,
  * @details Returns immediately when params.mode is ScalingMode::NONE.
  *
  * @param y Vector to decenter (modified in-place).
- * @param params Normalization parameters (y_mean from a prior call to centerY).
+ * @param params Normalization parameters (y_mean from a prior call to center_y).
  */
-void decenterY(Eigen::VectorXd& y, const NormalizationParams& params);
+void decenter_y(Eigen::VectorXd& y, const NormalizationParams& params);
 
 
 // =================================================================================

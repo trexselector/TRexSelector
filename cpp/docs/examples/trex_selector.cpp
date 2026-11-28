@@ -13,14 +13,14 @@
 
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
 #include <utils/datageneration/utils_dummygen.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 using trex::trex_selector_methods::ad::trex_core::TRexSelector;
 using trex::trex_selector_methods::ad::trex_core::TRexControl;
 using trex::trex_selector_methods::ad::trex_core::LLoopStrategy;
 using trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode;
 namespace dummygen = trex::utils::datageneration::dummygen;
-namespace rates = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 //! [includes]
 
 namespace {
@@ -192,8 +192,8 @@ int main() {
             ctrl.K = 10;
             TRexSelector s(X_mc_map, y_mc_map, targets[t], ctrl, seed, false);
             s.select();
-            fdr += rates::compute_fdp(s.getSelectedIndices(), true_support) / MC;
-            tpr += rates::compute_tpp(s.getSelectedIndices(), true_support) / MC;
+            fdr += metrics::fdp(s.getSelectedIndices(), true_support) / MC;
+            tpr += metrics::tpp(s.getSelectedIndices(), true_support) / MC;
         }
         std::cout << std::fixed << "tFDR " << std::setprecision(1) << targets[t]
                   << "   FDR " << std::setprecision(3) << fdr << "   TPR " << tpr << '\n';

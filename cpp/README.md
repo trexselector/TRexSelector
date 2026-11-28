@@ -246,13 +246,16 @@ The machine learning (ML) building blocks the selectors share: the scalers `ZSco
 informed elastic-net and Tikhonov penalties (`model_selection/`), and `AgglomerativeClustering`
 (`clustering/`).
 
+### Metrics (`src/metrics/`)
+
+`metrics.hpp` holds the metrics of the namespace `trex::metrics`, which compare a selection with the true
+support. `fdp()`, `tpp()`, `precision()` and `recall()` take index sets, `fdp_dense()` and `tpp_dense()` take
+coefficient vectors, and `true_positives()`, `false_positives()` and `false_negatives()` count.
+
 ### Utilities (`src/utils/`)
 
 * `memmap/`: `MemoryMappedMatrix`, the disk-backed design the selectors and T-solvers read without a
   copy.
-* `eval_metrics/`: `compute_fdp()`, `compute_tpp()`, `compute_precision()` and `compute_recall()` on
-  index sets, their dense counterparts on coefficient vectors, and the true-positive, false-positive
-  and false-negative counts.
 * `openmp/`: `set_num_threads()`, `get_num_threads()`, `get_max_threads()` and `threads_for()`, the
   thread budget of every kernel, with stubs for builds without OpenMP (see Threads).
 * `datageneration/`: the dummy, design and noise generators. `serialization/`: the cereal adapters for

@@ -32,7 +32,7 @@
 #include <trex_selector_methods/ad/trex_da/trex_da.hpp>
 #include <trex_selector_methods/ad/trex_gvs/trex_gvs.hpp>
 #include <trex_selector_methods/ad/trex_screening/trex_screening.hpp>
-#include <trex_selector_methods/ad/trex_screening/trex_biobank_screening.hpp>
+#include <trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp>
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
 #include <trex_selector_methods/ad/trex_tikhonov/trex_tikhonov.hpp>
 

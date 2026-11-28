@@ -58,8 +58,8 @@ namespace {
 
 namespace bufreg = trex::tsolvers::ad::solver_utils::buffer_registry;
 
-void claimBufferOrThrow(const void* ptr) {
-    bufreg::claimOrThrow(ptr,
+void claim_buffer_or_throw(const void* ptr) {
+    bufreg::claim_or_throw(ptr,
         "TRexSelector: the input matrix X is already held by another live "
         "T-Rex selector or T-solver, which preprocesses X in place. Constructing "
         "a second one on the same matrix would corrupt both. Give each its own "
@@ -68,7 +68,7 @@ void claimBufferOrThrow(const void* ptr) {
         "next).");
 }
 
-void releaseBuffer(const void* ptr) { bufreg::release(ptr); }
+void release_buffer(const void* ptr) { bufreg::release(ptr); }
 
 } // namespace
 
@@ -113,7 +113,7 @@ TRexSelector::TRexSelector(
         // solvers need the noise-trap guard; equiangular LARS-path solvers
         // terminate properly on their own (as in the 1.x versions and the paper).
         if (!ctrl.tloop_stagnation_stop.has_value()) {
-            ctrl.tloop_stagnation_stop = isGreedySolver(ctrl.solver_type);
+            ctrl.tloop_stagnation_stop = is_greedy_solver(ctrl.solver_type);
         }
         return ctrl;
     }()),
@@ -142,11 +142,11 @@ TRexSelector::TRexSelector(
     // already holds this matrix normalized. Released when X is denormalized
     // (end of select() or destructor). The scope guard releases the claim if
     // any later construction step throws, so a failed constructor never leaks.
-    claimBufferOrThrow(X_->data());
+    claim_buffer_or_throw(X_->data());
     struct ClaimGuard {
         const void* ptr;
         bool armed = true;
-        ~ClaimGuard() { if (armed) { releaseBuffer(ptr); } }
+        ~ClaimGuard() { if (armed) { release_buffer(ptr); } }
     } claim_guard{X_->data()};
 
     eps_ = (trex_ctrl_.solver_params.tol > 0.0) ?
@@ -155,8 +155,8 @@ TRexSelector::TRexSelector(
     // the identity parameters (user-managed design); X and y are still
     // validated (non-finite entries and dead columns throw). The buffer
     // claim is kept in every mode: one live selector per X buffer.
-    dn::centerY(y_, norm_params_, trex_ctrl_.scaling_mode);
-    dn::centerAndL2NormalizeX(*X_, norm_params_, eps_,
+    dn::center_y(y_, norm_params_, trex_ctrl_.scaling_mode);
+    dn::center_and_l2_normalize_X(*X_, norm_params_, eps_,
                              verbose_, trex_ctrl_.scaling_mode,
                              trex_ctrl_.max_inner_threads);
     X_is_normalized_ = true;
@@ -225,9 +225,9 @@ TRexSelector::~TRexSelector() {
 
 void TRexSelector::denormalizeAndReleaseX() {
     if (X_is_normalized_) {
-        dn::denormalizeX(*X_, norm_params_, trex_ctrl_.max_inner_threads);
+        dn::denormalize_X(*X_, norm_params_, trex_ctrl_.max_inner_threads);
         X_is_normalized_ = false;
-        releaseBuffer(X_->data());
+        release_buffer(X_->data());
     }
 }
 
@@ -286,7 +286,7 @@ void TRexSelector::validateTRexParameters() const {
             ", X.rows() = " + std::to_string(n_));
     }
 
-    if (!fpc::allFinite(y_)) {
+    if (!fpc::all_finite(y_)) {
         throw std::invalid_argument("Response vector y contains NaN or Inf values.");
     }
 
@@ -342,9 +342,9 @@ void TRexSelector::validateTRexParameters() const {
 
     // Warn when stagnation detection is (explicitly) disabled for greedy
     // solvers. The AUTO default never triggers this: it resolves to enabled
-    // for exactly the solvers isGreedySolver() flags.
+    // for exactly the solvers is_greedy_solver() flags.
     if (!trex_ctrl_.tloop_stagnation_stop.value_or(false) &&
-        isGreedySolver(trex_ctrl_.solver_type)) {
+        is_greedy_solver(trex_ctrl_.solver_type)) {
         TREX_WARN( "[TRexSelector Warning] tloop_stagnation_stop is disabled "
                      "for a greedy solver. Greedy solvers tend to run into a noise trap "
                      "and select until all allowed dummies are selected. "
@@ -359,7 +359,7 @@ void TRexSelector::validateTRexParameters() const {
     if (trex_ctrl_.lloop_strategy == LLoopStrategy::SKIPL &&
         trex_ctrl_.max_dummy_multiplier >= 10 &&
         !trex_ctrl_.tloop_stagnation_stop.value_or(false) &&
-        !isGreedySolver(trex_ctrl_.solver_type)) {
+        !is_greedy_solver(trex_ctrl_.solver_type)) {
         TREX_WARN( "[TRexSelector Warning] lloop_strategy SKIPL with max_dummy_multiplier >= 10 "
                      "and tloop_stagnation_stop disabled can exceed the target FDR, because the "
                      "T-loop runs deep and FDP_hat falls below the realized FDP. Consider "

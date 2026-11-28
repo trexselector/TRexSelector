@@ -221,7 +221,7 @@ public:
             base_seed, distribution_, /*col_offset=*/0, n_threads_
         );
 
-        utils::data_normalizer::centerAndL2NormalizeMatrix(
+        utils::data_normalizer::center_and_l2_normalize_matrix(
             target,
             std::numeric_limits<double>::epsilon(),
             verbose_,
@@ -267,7 +267,7 @@ public:
             base_seed, distribution_, /*col_offset=*/0, n_threads_
         );
 
-        utils::data_normalizer::centerAndL2NormalizeMatrix(
+        utils::data_normalizer::center_and_l2_normalize_matrix(
             target,
             std::numeric_limits<double>::epsilon(),
             verbose_,
@@ -329,7 +329,7 @@ public:
             /*col_offset=*/existing_cols, n_threads_
         );
 
-        utils::data_normalizer::centerAndL2NormalizeMatrix(
+        utils::data_normalizer::center_and_l2_normalize_matrix(
             new_block,
             std::numeric_limits<double>::epsilon(),
             verbose_,
@@ -376,7 +376,7 @@ public:
             seed_k, distribution_, /*col_offset=*/0, n_threads_
         );
 
-        utils::data_normalizer::centerAndL2NormalizeMatrix(
+        utils::data_normalizer::center_and_l2_normalize_matrix(
             target,
             std::numeric_limits<double>::epsilon(),
             verbose_,
@@ -571,7 +571,7 @@ public:
      *          the i.i.d. path's per-column norm equalization is deliberately
      *          skipped).
      *
-     *          Stream discipline (see cluster_dummies::makeLayerStream):
+     *          Stream discipline (see cluster_dummies::make_layer_stream):
      *          fresh-per-iteration entry points (generateAndStore /
      *          generateInto with l_tag = LL, generateSeededInto with
      *          LL = cols / p) draw all LL layers from the single (k, LL)
@@ -589,7 +589,7 @@ public:
      * @param clusters_list       Per-cluster 0-based column indices; must
      *                            partition [0, layer_cols).
      * @param cholesky_lower_list Per-cluster lower Cholesky factors L_m
-     *                            (from cluster_dummies::buildClusterCholeskys).
+     *                            (from cluster_dummies::build_cluster_choleskys).
      * @param layer_cols          Layer width p (columns per dummy layer).
      *
      * @throws std::invalid_argument on a size mismatch between the cluster
@@ -954,7 +954,7 @@ private:
      *          per-cluster colored MVN draws and centers each written
      *          column (realized norms kept, the as-drawn dummy convention).
      *
-     *          Stream discipline (cluster_dummies::makeLayerStream):
+     *          Stream discipline (cluster_dummies::make_layer_stream):
      *            - l_tag > 0 (fresh-per-iteration): all layers drawn
      *              sequentially from the single (k, l_tag) stream;
      *              first_layer must be 0. Matches TRexGVSSelector's
@@ -1008,7 +1008,7 @@ private:
         auto write_layer = [&](std::size_t li, std::mt19937& rng) {
             auto block = target.block(
                 0, static_cast<Eigen::Index>(li) * p_idx, n_idx, p_idx);
-            block = cdum::drawClusterDummyLayer(
+            block = cdum::draw_cluster_dummy_layer(
                 n_, cluster_layer_cols_, cluster_cols_, cluster_chol_, rng);
             // Center-only; realized column norms are part of the dummy
             // null distribution (the as-drawn dummy convention).
@@ -1016,14 +1016,14 @@ private:
         };
 
         if (l_tag > 0) {
-            std::mt19937 rng = cdum::makeLayerStream(
+            std::mt19937 rng = cdum::make_layer_stream(
                 resolved_base_seed_, experiment_k, l_tag);
             for (std::size_t li = 0; li < LL; ++li) {
                 write_layer(li, rng);
             }
         } else {
             for (std::size_t li = first_layer; li < LL; ++li) {
-                std::mt19937 rng = cdum::makeLayerStream(
+                std::mt19937 rng = cdum::make_layer_stream(
                     resolved_base_seed_, experiment_k, li + 1);
                 write_layer(li, rng);
             }

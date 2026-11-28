@@ -549,10 +549,10 @@ void TSolverIENET::refreshDroppedCorrelation(std::size_t dropped_var) {
 // ============================================================================
 
 std::size_t TSolverIENET::memoryBytes() const noexcept {
-    using solver_utils::memory_bytes::bytesOf;
-    return TSolverLARS::memoryBytes() + bytesOf(groups_) + bytesOf(group_of_unified_) +
-           bytesOf(group_size_) + bytesOf(l2_over_pm_) + bytesOf(group_sums_) +
-           bytesOf(group_dir_sums_);
+    using solver_utils::memory_bytes::bytes_of;
+    return TSolverLARS::memoryBytes() + bytes_of(groups_) + bytes_of(group_of_unified_) +
+           bytes_of(group_size_) + bytes_of(l2_over_pm_) + bytes_of(group_sums_) +
+           bytes_of(group_dir_sums_);
 }
 
 

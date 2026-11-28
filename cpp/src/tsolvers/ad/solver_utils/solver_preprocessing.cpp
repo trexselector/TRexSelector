@@ -25,7 +25,7 @@ namespace trex::tsolvers::ad::solver_utils::preprocessing {
 
 // Implementation of preprocessing functions
 
-void preprocessMatStatistics(
+void preprocess_mat_statistics(
     Eigen::Ref<Eigen::MatrixXd> X,
     bool center,
     bool normalize,
@@ -142,7 +142,7 @@ void preprocessMatStatistics(
 }
 
 
-void restoreMatStatistics(
+void restore_mat_statistics(
     Eigen::Ref<Eigen::MatrixXd> X,
     bool centered,
     const Eigen::VectorXd& meansx,
@@ -171,13 +171,13 @@ void restoreMatStatistics(
 }
 
 
-void centerResponse(Eigen::Ref<Eigen::VectorXd> y, double& mu_y) {
+void center_response(Eigen::Ref<Eigen::VectorXd> y, double& mu_y) {
     mu_y = y.mean();
     y.array() -= mu_y;
 }
 
 
-void restoreResponse(Eigen::Ref<Eigen::VectorXd> y, double mu_y) {
+void restore_response(Eigen::Ref<Eigen::VectorXd> y, double mu_y) {
     y.array() += mu_y;
 }
 

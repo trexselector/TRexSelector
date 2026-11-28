@@ -95,6 +95,7 @@ target_sources(trex_utils PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/datageneration/utils_dummygen.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/datageneration/utils_noisegen.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/eval_metrics/utils_eval_cdiagnostics.hpp
+        # old include paths of the metrics, forwarding headers for one release
         ${CMAKE_CURRENT_SOURCE_DIR}/eval_metrics/utils_eval_composites.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/eval_metrics/utils_eval_counts.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/eval_metrics/utils_eval_rates.hpp

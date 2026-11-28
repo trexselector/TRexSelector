@@ -46,7 +46,7 @@ namespace hac = trex::ml_methods::clustering::hierarchical::agglomerative;
 namespace {
 
 /** @brief Base control of a T-Rex+DA run: a band left to the selector gets the DA width. */
-tc::TRexControl withDependencyAwareBand(tc::TRexControl ctrl) {
+tc::TRexControl with_dependency_aware_band(tc::TRexControl ctrl) {
     if (ctrl.solver_params.exch_tie_alpha < 0.0) {
         ctrl.solver_params.exch_tie_alpha = DA_EXCH_TIE_ALPHA;
     }
@@ -63,7 +63,7 @@ TRexDASelector::TRexDASelector(
     int seed,
     bool verbose
 ) :
-    TRexSelector(X, y, tFDR, withDependencyAwareBand(trex_da_ctrl.trex_ctrl), seed, verbose),
+    TRexSelector(X, y, tFDR, with_dependency_aware_band(trex_da_ctrl.trex_ctrl), seed, verbose),
     trex_da_ctrl_(std::move(trex_da_ctrl))
 {
     // The stored control shows the band the run uses.
@@ -741,7 +741,7 @@ void TRexDASelector::setupDA_AR1() {
 
     // Window half-width kap = ceil(log(rho_thr_DA) / log(|cor_coef|)), from the
     // function shared with the screening selector.
-    da_setup_.kap = dw::ar1HalfWidth(da_setup_.cor_coef, trex_da_ctrl_.rho_thr_DA, p_);
+    da_setup_.kap = dw::ar1_half_width(da_setup_.cor_coef, trex_da_ctrl_.rho_thr_DA, p_);
 
     if (verbose_) {
         printProgress(
@@ -784,7 +784,7 @@ void TRexDASelector::setupDA_EQUI() {
 bool TRexDASelector::estimatesCorrelation() const {
     const double supplied = trex_da_ctrl_.cor_coef;
     if (supplied == tc::AUTO_ESTIMATE_CORRELATION) { return true; }
-    if (dw::isCorrelationCoefficient(supplied)) { return false; }
+    if (dw::is_corr_coef(supplied)) { return false; }
 
     TREX_WARN("[TRexDASelector Warning] cor_coef = " << supplied
         << " is not a correlation coefficient in [-1, 1]. The coefficient is "

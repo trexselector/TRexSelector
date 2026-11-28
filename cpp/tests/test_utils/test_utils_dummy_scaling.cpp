@@ -255,12 +255,12 @@ TEST(DummyScaling, XAndDummyNormalizersAgreeOnScale) {
 
         Eigen::MatrixXd as_X = raw;
         dn::NormalizationParams params;
-        dn::centerAndL2NormalizeX(as_X, params,
+        dn::center_and_l2_normalize_X(as_X, params,
                                   std::numeric_limits<double>::epsilon(),
                                   false, mc.mode);
 
         Eigen::MatrixXd as_D = raw;
-        dn::centerAndL2NormalizeMatrix(as_D,
+        dn::center_and_l2_normalize_matrix(as_D,
                                        std::numeric_limits<double>::epsilon(),
                                        false, mc.mode);
 

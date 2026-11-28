@@ -24,7 +24,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CPP_SRC="../../cpp/src"
-SUBTREES=(ml_methods trex_selector_methods tsolvers utils)
+SUBTREES=(metrics ml_methods trex_selector_methods tsolvers utils)
 
 if [ ! -d "$CPP_SRC" ]; then
     echo "ERROR: $CPP_SRC not found — expected the C++ tree under cpp/src/." >&2

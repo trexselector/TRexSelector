@@ -11,7 +11,7 @@
 
 #include <Eigen/Dense>
 
-#include <trex_selector_methods/ad/trex_screening/trex_biobank_screening.hpp>
+#include <trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp>
 #include <trex_selector_methods/ad/trex_screening/trex_screening.hpp>
 
 using trex::trex_selector_methods::ad::trex_biobank_screening::TRexBiobankScreeningSelector;

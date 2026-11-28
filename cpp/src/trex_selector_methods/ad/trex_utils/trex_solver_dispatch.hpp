@@ -16,18 +16,18 @@
  *    1.  SolverConfig — bundles the parameters every solver needs (data refs,
  *        flags, optionals like lambda2).
  *
- *    2.  dispatchSolver<TSolver>() - a function template that encapsulates the
+ *    2.  dispatch_solver<TSolver>() - a function template that encapsulates the
  *        full create-or-warm-start → execute → extract → optionally-save
  *        lifecycle. A single template handles all solver types uniformly.
  *
- *    3.  dispatchByType() — the one remaining switch/case that maps the
+ *    3.  dispatch_by_type() — the one remaining switch/case that maps the
  *        runtime TSolverType enum to a compile-time concrete type and
- *        forwards to dispatchSolver<TSolver>.
+ *        forwards to dispatch_solver<TSolver>.
  *
  *  Adding a new solver:
  *    1.  Write the solver class (inheriting TSolverBase) with the standard
  *        constructor, default constructor, save(), and static load().
- *    2.  Add one `case` line in dispatchByType().
+ *    2.  Add one `case` line in dispatch_by_type().
  */
 // ===================================================================================
 
@@ -240,14 +240,14 @@ struct SolverConfig {
     // --- In-memory warm start ---
 
     /** @brief Retained solver to continue in-memory (nullptr = none).
-     *  When set, dispatchSolver() skips construction entirely and resumes
+     *  When set, dispatch_solver() skips construction entirely and resumes
      *  this solver via executeStep(T_stop, early_stop). The solver holds
      *  non-owning views into X and its dummy matrix from the run that
      *  created it; cfg.X / cfg.D are ignored on this path. */
     tsolvers::ad::TSolverBase* warm_solver = nullptr;
 
     /** @brief Retention sink for the freshly constructed solver (nullptr = none).
-     *  When set, dispatchSolver() heap-allocates the solver and moves it here
+     *  When set, dispatch_solver() heap-allocates the solver and moves it here
      *  after execution so the caller can retain it for the next T-step.
      *  The caller must keep the X and D buffers alive for as long as the
      *  solver is retained. */
@@ -283,7 +283,7 @@ namespace afs  = trex::tsolvers::ad::linear_model::afs_based;
  *          This is the single place where they are mapped onto the solvers'
  *          construction-time options.
  */
-inline trex::tsolvers::ad::TSolverOptions toSolverOptions(const SolverConfig& cfg) {
+inline trex::tsolvers::ad::TSolverOptions to_solver_options(const SolverConfig& cfg) {
     trex::tsolvers::ad::TSolverOptions o;
     const TSolverParams& hp = cfg.hyperparams;
     o.normalize      = cfg.normalize;
@@ -310,15 +310,15 @@ inline trex::tsolvers::ad::TSolverOptions toSolverOptions(const SolverConfig& cf
  *
  * @details Every solver takes (X, D, y, options). The sparse-K solver TIKNET
  *          takes its sparse Tikhonov matrix in addition, which is data and
- *          not an option. The options come from toSolverOptions(). The
+ *          not an option. The options come from to_solver_options(). The
  *          tolerance, the tie-break seed and the exchangeable-tie
  *          configuration are applied at construction, so no
  *          post-construction setter is needed on this path (the warm-start
  *          paths still apply them to a restored solver).
  */
 template <typename TSolver>
-std::unique_ptr<TSolver> makeSolverForConfig(const SolverConfig& cfg) {
-    const trex::tsolvers::ad::TSolverOptions options = toSolverOptions(cfg);
+std::unique_ptr<TSolver> make_solver_for_config(const SolverConfig& cfg) {
+    const trex::tsolvers::ad::TSolverOptions options = to_solver_options(cfg);
 
     if constexpr (std::is_same_v<TSolver, lars::TSolverTIKNET>) {
         // TIKNET implements the FOLDED dummy convention: dummy copy t
@@ -347,7 +347,7 @@ std::unique_ptr<TSolver> makeSolverForConfig(const SolverConfig& cfg) {
  *          2. Serialized warm start (cfg.use_warm_start && solver_file set):
  *             the solver is deserialized from disk, reconnected to cfg.X /
  *             cfg.D, continued, and re-saved.
- *          3. Fresh construction via makeSolverForConfig(). If a solver_file
+ *          3. Fresh construction via make_solver_for_config(). If a solver_file
  *             is set, the state is saved for later resumption; if
  *             cfg.retain_sink is set, ownership of the solver is handed to
  *             the caller for in-memory retention.
@@ -359,7 +359,7 @@ std::unique_ptr<TSolver> makeSolverForConfig(const SolverConfig& cfg) {
  * @return Sparse beta path ((p + num_dummies)-space support per step).
  */
 template <typename TSolver>
-SparseBetaPath dispatchSolver(const SolverConfig& cfg) {
+SparseBetaPath dispatch_solver(const SolverConfig& cfg) {
 
     // 1. In-memory warm start: resume the retained solver. executeStep()
     //    continues the existing path up to the new T_stop; getBetaPathSparse()
@@ -387,8 +387,8 @@ SparseBetaPath dispatchSolver(const SolverConfig& cfg) {
     }
 
     // 3. Fresh construction: tolerance, tie seed and exchangeable ties are
-    //    part of the TSolverOptions (toSolverOptions()).
-    std::unique_ptr<TSolver> solver = makeSolverForConfig<TSolver>(cfg);
+    //    part of the TSolverOptions (to_solver_options()).
+    std::unique_ptr<TSolver> solver = make_solver_for_config<TSolver>(cfg);
     solver->executeStep(cfg.T_stop, cfg.early_stop);
     SparseBetaPath path = solver->getBetaPathSparse();
     if (!cfg.solver_file.empty()) solver->save(cfg.solver_file);
@@ -401,7 +401,7 @@ SparseBetaPath dispatchSolver(const SolverConfig& cfg) {
  * @brief Map a runtime TSolverType enum to a concrete solver type and dispatch.
  *
  * @details The sole switch/case in the dispatch layer. Each case instantiates the
- *          corresponding solver type via dispatchSolver<TSolver>(cfg).
+ *          corresponding solver type via dispatch_solver<TSolver>(cfg).
  *          To add a new solver: write the class, add one case here.
  *
  * @param solver_type  Runtime enum value identifying the desired solver.
@@ -411,15 +411,15 @@ SparseBetaPath dispatchSolver(const SolverConfig& cfg) {
  *
  * @throws std::invalid_argument if solver_type is not a recognized enumerator.
  */
-inline SparseBetaPath dispatchByType(TSolverType solver_type, const SolverConfig& cfg) {
+inline SparseBetaPath dispatch_by_type(TSolverType solver_type, const SolverConfig& cfg) {
     switch (solver_type) {
 
         // LARS family
-        case TSolverType::TLARS:      return dispatchSolver<lars::TSolverLARS>(cfg);
-        case TSolverType::TLASSO:     return dispatchSolver<lars::TSolverLASSO>(cfg);
-        case TSolverType::TSTEPWISE:  return dispatchSolver<lars::TSolverStepwise>(cfg);
-        case TSolverType::TENET:      return dispatchSolver<lars::TSolverENET>(cfg);
-        case TSolverType::TENET_AUG: return dispatchSolver<lars::TSolverENETAug>(cfg);
+        case TSolverType::TLARS:      return dispatch_solver<lars::TSolverLARS>(cfg);
+        case TSolverType::TLASSO:     return dispatch_solver<lars::TSolverLASSO>(cfg);
+        case TSolverType::TSTEPWISE:  return dispatch_solver<lars::TSolverStepwise>(cfg);
+        case TSolverType::TENET:      return dispatch_solver<lars::TSolverENET>(cfg);
+        case TSolverType::TENET_AUG: return dispatch_solver<lars::TSolverENETAug>(cfg);
         case TSolverType::TIENET:     throw std::invalid_argument(
                 "trex_solver_dispatch: TIENET is a GVS-only solver (needs a "
                 "group assignment); use TRexGVSSelector with gvs_type=IEN.");
@@ -432,23 +432,23 @@ inline SparseBetaPath dispatchByType(TSolverType solver_type, const SolverConfig
             // the selector materializes K_GC, which this sparse path
             // consumes directly).
             if (cfg.tikhonov_K != nullptr) {
-                return dispatchSolver<lars::TSolverTIKNET>(cfg);
+                return dispatch_solver<lars::TSolverTIKNET>(cfg);
             }
             throw std::invalid_argument(
                 "trex_solver_dispatch: TIKNET needs a Tikhonov matrix "
                 "(TRexTikhonovSelector / SolverConfig::tikhonov_K).");
-        case TSolverType::TSTAGEWISE: return dispatchSolver<lars::TSolverStagewise>(cfg);
+        case TSolverType::TSTAGEWISE: return dispatch_solver<lars::TSolverStagewise>(cfg);
 
         // OMP family
-        case TSolverType::TOMP:       return dispatchSolver<omp::TSolverOMP>(cfg);
-        case TSolverType::TGP:        return dispatchSolver<omp::TSolverGP>(cfg);
-        case TSolverType::TACGP:      return dispatchSolver<omp::TSolverACGP>(cfg);
-        case TSolverType::TMP:        return dispatchSolver<omp::TSolverMP>(cfg);
-        case TSolverType::TNCGMP:     return dispatchSolver<omp::TSolverNCGMP>(cfg);
-        case TSolverType::TOOLS:      return dispatchSolver<omp::TSolverOOLS>(cfg);
+        case TSolverType::TOMP:       return dispatch_solver<omp::TSolverOMP>(cfg);
+        case TSolverType::TGP:        return dispatch_solver<omp::TSolverGP>(cfg);
+        case TSolverType::TACGP:      return dispatch_solver<omp::TSolverACGP>(cfg);
+        case TSolverType::TMP:        return dispatch_solver<omp::TSolverMP>(cfg);
+        case TSolverType::TNCGMP:     return dispatch_solver<omp::TSolverNCGMP>(cfg);
+        case TSolverType::TOOLS:      return dispatch_solver<omp::TSolverOOLS>(cfg);
 
         // AFS family
-        case TSolverType::TAFS:       return dispatchSolver<afs::TSolverAFS>(cfg);
+        case TSolverType::TAFS:       return dispatch_solver<afs::TSolverAFS>(cfg);
 
         default:
             throw std::invalid_argument("trex_solver_dispatch: unsupported TSolverType");

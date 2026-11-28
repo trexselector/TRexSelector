@@ -20,22 +20,22 @@
 namespace trex::utils::logging {
 
 /** @brief Process-wide switch for the warning stream (default: enabled). */
-inline std::atomic<bool>& warningsEnabledFlag() noexcept
+inline std::atomic<bool>& warnings_enabled_flag() noexcept
 {
     static std::atomic<bool> enabled{true};
     return enabled;
 }
 
 /** @brief Whether TREX_WARN currently prints to the warning stream. */
-inline bool warningsEnabled() noexcept
+inline bool warnings_enabled() noexcept
 {
-    return warningsEnabledFlag().load(std::memory_order_relaxed);
+    return warnings_enabled_flag().load(std::memory_order_relaxed);
 }
 
 /** @brief Enable/disable the warning stream (warnings stay recorded). */
-inline void setWarningsEnabled(bool enabled) noexcept
+inline void set_warnings_enabled(bool enabled) noexcept
 {
-    warningsEnabledFlag().store(enabled, std::memory_order_relaxed);
+    warnings_enabled_flag().store(enabled, std::memory_order_relaxed);
 }
 
 } // namespace trex::utils::logging
@@ -45,7 +45,7 @@ inline void setWarningsEnabled(bool enabled) noexcept
 
     #define TREX_INFO(msg) do { Rcpp::Rcout << msg << "\n"; } while(0)
     #define TREX_WARN(msg) do { \
-        if (trex::utils::logging::warningsEnabled()) { \
+        if (trex::utils::logging::warnings_enabled()) { \
             Rcpp::Rcerr << msg << "\n"; \
         } \
     } while(0)
@@ -55,7 +55,7 @@ inline void setWarningsEnabled(bool enabled) noexcept
 
     #define TREX_INFO(msg) do { std::cout << msg << "\n"; } while(0)
     #define TREX_WARN(msg) do { \
-        if (trex::utils::logging::warningsEnabled()) { \
+        if (trex::utils::logging::warnings_enabled()) { \
             std::cerr << msg << "\n"; \
         } \
     } while(0)

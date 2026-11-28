@@ -35,7 +35,7 @@ namespace trex::utils::physical_memory {
 
 // =================================================================================
 
-std::size_t physicalMemoryBytes() {
+std::size_t physical_memory_bytes() {
 #if defined(_WIN32)
     MEMORYSTATUSEX status;
     status.dwLength = sizeof(status);

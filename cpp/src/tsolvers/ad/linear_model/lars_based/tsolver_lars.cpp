@@ -496,10 +496,10 @@ void TSolverLARS::setKahanRefreshInterval(std::size_t interval) {
 // ============================================================================
 
 std::size_t TSolverLARS::memoryBytes() const noexcept {
-    using solver_utils::memory_bytes::bytesOf;
-    return TSolverBase::memoryBytes() + bytesOf(lambda_) +
-           bytesOf(correlation_compensation_) + bytesOf(Sign_) +
-           bytesOf(last_dropped_vars_);
+    using solver_utils::memory_bytes::bytes_of;
+    return TSolverBase::memoryBytes() + bytes_of(lambda_) +
+           bytes_of(correlation_compensation_) + bytes_of(Sign_) +
+           bytes_of(last_dropped_vars_);
 }
 
 

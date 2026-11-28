@@ -69,7 +69,7 @@
 
 // T-Rex Selector includes
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 
 // ==============================================================================
@@ -78,7 +78,7 @@
 
 namespace trex_sim {
 
-namespace rates = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 using trex::trex_selector_methods::ad::trex_core::TRexControl;
 using trex::trex_selector_methods::ad::trex_core::TRexSelector;
 using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
@@ -255,8 +255,8 @@ inline void print_results(
         out(ss.str());
     }
 
-    const double fdp = rates::compute_fdp(selected_indices, true_support);
-    const double tpp = rates::compute_tpp(selected_indices, true_support);
+    const double fdp = metrics::fdp(selected_indices, true_support);
+    const double tpp = metrics::tpp(selected_indices, true_support);
     {
         std::ostringstream ss;
         ss << std::fixed << std::setprecision(4);
@@ -635,8 +635,8 @@ inline TrexGridPointResult run_mc_trials_trex(
         selector.select();
 
         const auto sel  = selector.getSelectedIndices();
-        fdp_vec[mc] = rates::compute_fdp(sel, dat.true_support);
-        tpp_vec[mc] = rates::compute_tpp(sel, dat.true_support);
+        fdp_vec[mc] = metrics::fdp(sel, dat.true_support);
+        tpp_vec[mc] = metrics::tpp(sel, dat.true_support);
         L_vec[mc]   = static_cast<double>(selector.getDummyMultiplierL());
         T_vec[mc]   = static_cast<double>(selector.getTStop());
     }
@@ -733,8 +733,8 @@ inline TrexGridPointResult run_mc_trials_trex_mmap(
         selector.select();
 
         const auto sel  = selector.getSelectedIndices();
-        fdp_vec[mc] = rates::compute_fdp(sel, dat.true_support);
-        tpp_vec[mc] = rates::compute_tpp(sel, dat.true_support);
+        fdp_vec[mc] = metrics::fdp(sel, dat.true_support);
+        tpp_vec[mc] = metrics::tpp(sel, dat.true_support);
         L_vec[mc]   = static_cast<double>(selector.getDummyMultiplierL());
         T_vec[mc]   = static_cast<double>(selector.getTStop());
     }

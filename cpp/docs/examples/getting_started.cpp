@@ -10,12 +10,12 @@
 #include <Eigen/Dense>
 
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 using trex::trex_selector_methods::ad::trex_core::TRexSelector;
 using trex::trex_selector_methods::ad::trex_core::TRexControl;
 using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
-namespace rates = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 //! [includes]
 
 //! [helpers]
@@ -61,8 +61,8 @@ int main() {
     doc.begin("metrics");
     //! [metrics]
     const std::vector<std::size_t>& selected = sel.getSelectedIndices();
-    std::cout << "FDP: " << rates::compute_fdp(selected, true_support) << '\n';
-    std::cout << "TPP: " << rates::compute_tpp(selected, true_support) << '\n';
+    std::cout << "FDP: " << metrics::fdp(selected, true_support) << '\n';
+    std::cout << "TPP: " << metrics::tpp(selected, true_support) << '\n';
     //! [metrics]
 
     doc.begin("result-fields");

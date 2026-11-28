@@ -13,7 +13,7 @@
 
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
 #include <trex_selector_methods/ad/trex_da/trex_da.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 using trex::trex_selector_methods::ad::trex_core::TRexSelector;
 using trex::trex_selector_methods::ad::trex_core::TRexControl;
@@ -21,7 +21,7 @@ using trex::trex_selector_methods::ad::trex_da::TRexDASelector;
 using trex::trex_selector_methods::ad::trex_da::TRexDAControl;
 using trex::trex_selector_methods::ad::trex_da::DAMethod;
 using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
-namespace rates = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 //! [includes]
 
 //! [helpers]
@@ -86,8 +86,8 @@ int main() {
         const auto& idx = s.getSelectedIndices();
         std::cout << std::left << std::setw(10) << name << std::right
                   << std::setw(9) << idx.size()
-                  << std::setw(7) << rates::compute_fdp(idx, true_support)
-                  << std::setw(7) << rates::compute_tpp(idx, true_support) << '\n';
+                  << std::setw(7) << metrics::fdp(idx, true_support)
+                  << std::setw(7) << metrics::tpp(idx, true_support) << '\n';
     };
     std::cout << std::fixed << std::setprecision(2);
     std::cout << std::left << std::setw(10) << "selector" << std::right

@@ -66,7 +66,7 @@ using namespace trex::tsolvers::ad::linear_model::afs_based;
 using trex::tsolvers::ad::TSolverOptions;
 using trex::tsolvers::ad::SparseBetaStep;
 using trex::tsolvers::ad::TSolverBase;
-using trex::tsolvers::ad::solver_utils::memory_bytes::bytesOf;
+using trex::tsolvers::ad::solver_utils::memory_bytes::bytes_of;
 namespace datagen = trex::utils::datageneration::datagen;
 namespace fs = std::filesystem;
 
@@ -117,7 +117,7 @@ TSolverOptions readerOptions() {
 std::size_t emptyLookupBytes() {
     std::unordered_map<std::size_t, std::size_t> lookup;
     lookup.clear();
-    return bytesOf(lookup);
+    return bytes_of(lookup);
 }
 
 /** @brief Base state of a reader at construction: y copy and residual (n each),
@@ -132,7 +132,7 @@ std::size_t baseAtConstruction(std::size_t n, std::size_t P, std::size_t M) {
 template <class S>
 struct LookupProbe : S {
     using S::S;
-    std::size_t lookupBytes() const { return bytesOf(this->beta_pos_); }
+    std::size_t lookupBytes() const { return bytes_of(this->beta_pos_); }
 };
 
 /** @brief Whole file as a string (checkpoint comparison). */
@@ -150,26 +150,26 @@ TEST(TSolverMemoryHelpers, CountCapacityAndNestedHeap) {
     std::vector<double> v;
     v.reserve(40);
     v.push_back(1.0);
-    EXPECT_EQ(bytesOf(v), 40 * kD);
+    EXPECT_EQ(bytes_of(v), 40 * kD);
 
     std::vector<std::vector<int>> nested(3);
     nested[1].reserve(5);
-    EXPECT_EQ(bytesOf(nested), nested.capacity() * sizeof(std::vector<int>) + 5 * sizeof(int));
+    EXPECT_EQ(bytes_of(nested), nested.capacity() * sizeof(std::vector<int>) + 5 * sizeof(int));
 
-    EXPECT_EQ(bytesOf(Eigen::MatrixXd(7, 3)), 21 * kD);
-    EXPECT_EQ(bytesOf(Eigen::VectorXi(9)), 9 * sizeof(int));
-    EXPECT_EQ(bytesOf(Eigen::Matrix3d()), 0u);
+    EXPECT_EQ(bytes_of(Eigen::MatrixXd(7, 3)), 21 * kD);
+    EXPECT_EQ(bytes_of(Eigen::VectorXi(9)), 9 * sizeof(int));
+    EXPECT_EQ(bytes_of(Eigen::Matrix3d()), 0u);
 
     const std::string small = "abc";
     const std::string large(200, 'x');
-    EXPECT_EQ(bytesOf(small), 0u);
-    EXPECT_EQ(bytesOf(large), large.capacity() + 1);
+    EXPECT_EQ(bytes_of(small), 0u);
+    EXPECT_EQ(bytes_of(large), large.capacity() + 1);
 
     // Sparse: outer index (p + 1), values and inner indices of the nonzeros
     Eigen::SparseMatrix<double> K(6, 6);
     K.setIdentity();
     K.makeCompressed();
-    EXPECT_EQ(bytesOf(K), 7 * sizeof(int) + 6 * (kD + sizeof(int)));
+    EXPECT_EQ(bytes_of(K), 7 * sizeof(int) + 6 * (kD + sizeof(int)));
 }
 
 // ========================================================================================

@@ -10,7 +10,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 
-#include <trex_selector_methods/ad/trex_screening/trex_biobank_screening.hpp>
+#include <trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp>
 
 // ==============================================================================
 

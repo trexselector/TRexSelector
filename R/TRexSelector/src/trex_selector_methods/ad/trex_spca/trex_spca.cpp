@@ -188,7 +188,7 @@ const TRexSPCAResult& TRexSPCASelector::select() {
         // enumerator so a conflicting value in the forwarded gvs_ctrl can
         // never reach GVS's derivation check.
         gvs_ctrl.en_solver             = spca_ctrl_.en_solver;
-        gvs_ctrl.trex_ctrl.solver_type = tg::toSolverType(spca_ctrl_.en_solver);
+        gvs_ctrl.trex_ctrl.solver_type = tg::to_solver_type(spca_ctrl_.en_solver);
 
         std::vector<Eigen::Index> active_set;
         {

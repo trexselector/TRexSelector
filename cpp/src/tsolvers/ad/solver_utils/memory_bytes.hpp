@@ -36,7 +36,7 @@ namespace trex::tsolvers::ad::solver_utils::memory_bytes {
 /** @brief rows * cols * elem_size through checked_bytes. An allocated object
  *  cannot overflow the product (its allocation bounded it), so the saturated
  *  fallback is unreachable; it keeps the callers noexcept. */
-inline std::size_t heapProduct(std::size_t rows, std::size_t cols,
+inline std::size_t heap_product(std::size_t rows, std::size_t cols,
                                std::size_t elem_size) noexcept {
     try {
         return ::trex::utils::checked_arith::checked_bytes(rows, cols, elem_size,
@@ -48,7 +48,7 @@ inline std::size_t heapProduct(std::size_t rows, std::size_t cols,
 
 /** @brief Heap bytes of a std::string: capacity() + 1 when the buffer lies
  *  outside the object (small strings live inside it and count 0). */
-inline std::size_t bytesOf(const std::string& s) noexcept {
+inline std::size_t bytes_of(const std::string& s) noexcept {
     const auto object = reinterpret_cast<std::uintptr_t>(&s);
     const auto buffer = reinterpret_cast<std::uintptr_t>(s.data());
     const bool inside = buffer >= object && buffer < object + sizeof(std::string);
@@ -58,11 +58,11 @@ inline std::size_t bytesOf(const std::string& s) noexcept {
 /** @brief Heap bytes of a dense Eigen matrix, vector or array: size()
  *  coefficients, 0 for fixed-size storage. */
 template <class Derived>
-std::size_t bytesOf(const Eigen::PlainObjectBase<Derived>& m) noexcept {
+std::size_t bytes_of(const Eigen::PlainObjectBase<Derived>& m) noexcept {
     if constexpr (Derived::MaxSizeAtCompileTime != Eigen::Dynamic) {
         return 0;
     } else {
-        return heapProduct(static_cast<std::size_t>(m.rows()),
+        return heap_product(static_cast<std::size_t>(m.rows()),
                            static_cast<std::size_t>(m.cols()),
                            sizeof(typename Derived::Scalar));
     }
@@ -72,11 +72,11 @@ std::size_t bytesOf(const Eigen::PlainObjectBase<Derived>& m) noexcept {
  *  + 1 entries, also for an empty matrix), the nonzero counts of an
  *  uncompressed one, and the allocated value and inner index arrays. */
 template <class Scalar, int Options, class StorageIndex>
-std::size_t bytesOf(const Eigen::SparseMatrix<Scalar, Options, StorageIndex>& K) noexcept {
+std::size_t bytes_of(const Eigen::SparseMatrix<Scalar, Options, StorageIndex>& K) noexcept {
     const auto outer = static_cast<std::size_t>(K.outerSize());
-    std::size_t bytes = heapProduct(outer + 1, 1, sizeof(StorageIndex));
-    if (!K.isCompressed()) { bytes += heapProduct(outer, 1, sizeof(StorageIndex)); }
-    bytes += heapProduct(static_cast<std::size_t>(K.data().allocatedSize()), 1,
+    std::size_t bytes = heap_product(outer + 1, 1, sizeof(StorageIndex));
+    if (!K.isCompressed()) { bytes += heap_product(outer, 1, sizeof(StorageIndex)); }
+    bytes += heap_product(static_cast<std::size_t>(K.data().allocatedSize()), 1,
                          sizeof(Scalar) + sizeof(StorageIndex));
     return bytes;
 }
@@ -89,18 +89,18 @@ std::size_t bytesOf(const Eigen::SparseMatrix<Scalar, Options, StorageIndex>& K)
  *  object (libstdc++) or eight on the heap (MSVC), so the estimate of a
  *  never-filled map agrees across standard libraries. */
 template <class K, class V, class H, class E, class A>
-std::size_t bytesOf(const std::unordered_map<K, V, H, E, A>& m) noexcept {
+std::size_t bytes_of(const std::unordered_map<K, V, H, E, A>& m) noexcept {
     const std::size_t buckets = (m.empty() || m.bucket_count() <= 1)
-        ? 0 : heapProduct(m.bucket_count(), 1, sizeof(void*));
+        ? 0 : heap_product(m.bucket_count(), 1, sizeof(void*));
     const std::size_t node = 2 * sizeof(void*) + sizeof(std::pair<const K, V>);
-    return buckets + heapProduct(m.size(), 1, node);
+    return buckets + heap_product(m.size(), 1, node);
 }
 
 /** @brief Heap bytes of a std::vector: capacity() elements plus, per stored
  *  element, what @p element_bytes returns for it. */
 template <class T, class A, class ElementBytes>
-std::size_t bytesOf(const std::vector<T, A>& v, ElementBytes element_bytes) noexcept {
-    std::size_t bytes = heapProduct(v.capacity(), 1, sizeof(T));
+std::size_t bytes_of(const std::vector<T, A>& v, ElementBytes element_bytes) noexcept {
+    std::size_t bytes = heap_product(v.capacity(), 1, sizeof(T));
     for (const T& e : v) { bytes += element_bytes(e); }
     return bytes;
 }
@@ -109,12 +109,12 @@ std::size_t bytesOf(const std::vector<T, A>& v, ElementBytes element_bytes) noex
  *  each element for element types with an overload here (vectors, strings,
  *  dense Eigen objects). */
 template <class T, class A>
-std::size_t bytesOf(const std::vector<T, A>& v) noexcept {
+std::size_t bytes_of(const std::vector<T, A>& v) noexcept {
     static_assert(!std::is_same_v<T, bool>, "std::vector<bool> stores bits");
     if constexpr (std::is_trivially_copyable_v<T>) {
-        return heapProduct(v.capacity(), 1, sizeof(T));
+        return heap_product(v.capacity(), 1, sizeof(T));
     } else {
-        return bytesOf(v, [](const T& e) noexcept { return bytesOf(e); });
+        return bytes_of(v, [](const T& e) noexcept { return bytes_of(e); });
     }
 }
 

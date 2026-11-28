@@ -8,6 +8,7 @@
 
 # ------ Add Foundation modules (orchestration) ------
 add_subdirectory(utils)                     # Utilities (memmap, openmp, serialization, etc.)
+add_subdirectory(metrics)                   # Metrics of a selection (header of trex_utils)
 
 # ------ Core libraries (depend on utils) -----
 add_subdirectory(ml_methods)                # Core machine learning methods

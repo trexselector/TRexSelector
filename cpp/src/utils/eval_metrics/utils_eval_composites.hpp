@@ -1,44 +1,22 @@
 // ===================================================================================
 // utils_eval_composites.hpp
 // ===================================================================================
-#ifndef UTILS_EVAL_COMPOSITE_HPP
-#define UTILS_EVAL_COMPOSITE_HPP
+#ifndef TREX_OLD_PATH_UTILS_EVAL_COMPOSITES_HPP
+#define TREX_OLD_PATH_UTILS_EVAL_COMPOSITES_HPP
 // ===================================================================================
 /**
  * @file utils_eval_composites.hpp
  *
- * @brief Composite evaluation utilities for console diagnostics.
+ * @brief Old path of the metrics, kept for one release. The metrics are in metrics/metrics.hpp
+ *        and in the namespace trex::metrics.
  *
+ * @deprecated Include metrics/metrics.hpp.
  */
 // ===================================================================================
 
-// Embedded into namespace trex::utils::eval::composites
-namespace trex::utils::eval::composites {
+#pragma message("utils_eval_composites.hpp is deprecated. Include metrics/metrics.hpp (namespace trex::metrics).")
+
+#include <metrics/metrics.hpp>
 
 // ===================================================================================
-
-/**
- * @brief F1 Score computation
- *
- * @param precision The precision value.
- * @param recall The recall value.
- *
- * @return The computed F1 score.
- */
-inline double f1_score(
-    double precision,
-    double recall
-) {
-    if (precision + recall == 0.0) {
-        return 0.0;
-    } else {
-        return 2.0 * (precision * recall) / (precision + recall);
-    }
-}
-
-
-// ===================================================================================
-
-} /* End of namespace trex::utils::eval::composites */
-
-#endif /* UTILS_EVAL_COMPOSITE_HPP */
+#endif /* TREX_OLD_PATH_UTILS_EVAL_COMPOSITES_HPP */

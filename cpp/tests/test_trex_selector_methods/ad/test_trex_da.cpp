@@ -705,24 +705,24 @@ TEST(TRexDAWindowTest, AR1HalfWidth_FormulaLimitsAndRejections) {
     const std::size_t p = 40;
 
     // ceil(log(0.02) / log(0.5)) = 6, ceil(log(0.5) / log(0.7)) = 2
-    EXPECT_EQ(dw::ar1HalfWidth(0.5, 0.02, p), 6U);
-    EXPECT_EQ(dw::ar1HalfWidth(-0.5, 0.02, p), 6U);
-    EXPECT_EQ(dw::ar1HalfWidth(0.7, 0.5, p), 2U);
+    EXPECT_EQ(dw::ar1_half_width(0.5, 0.02, p), 6U);
+    EXPECT_EQ(dw::ar1_half_width(-0.5, 0.02, p), 6U);
+    EXPECT_EQ(dw::ar1_half_width(0.7, 0.5, p), 2U);
 
     // Limits: at least 1, at most p
-    EXPECT_EQ(dw::ar1HalfWidth(0.0, 0.02, p), 1U);
-    EXPECT_EQ(dw::ar1HalfWidth(1e-300, 0.999, p), 1U);
-    EXPECT_EQ(dw::ar1HalfWidth(0.5, 0.0, p), p);
-    EXPECT_EQ(dw::ar1HalfWidth(1.0, 0.02, p), p);
-    EXPECT_EQ(dw::ar1HalfWidth(-3.0, 0.02, p), p);
-    EXPECT_EQ(dw::ar1HalfWidth(0.999999, 0.02, p), p);
+    EXPECT_EQ(dw::ar1_half_width(0.0, 0.02, p), 1U);
+    EXPECT_EQ(dw::ar1_half_width(1e-300, 0.999, p), 1U);
+    EXPECT_EQ(dw::ar1_half_width(0.5, 0.0, p), p);
+    EXPECT_EQ(dw::ar1_half_width(1.0, 0.02, p), p);
+    EXPECT_EQ(dw::ar1_half_width(-3.0, 0.02, p), p);
+    EXPECT_EQ(dw::ar1_half_width(0.999999, 0.02, p), p);
 
     // Rejected: a threshold outside [0, 1) and inputs that are not numbers
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    EXPECT_THROW(dw::ar1HalfWidth(0.5, 1.0, p), std::invalid_argument);
-    EXPECT_THROW(dw::ar1HalfWidth(0.5, -0.1, p), std::invalid_argument);
-    EXPECT_THROW(dw::ar1HalfWidth(0.5, nan, p), std::invalid_argument);
-    EXPECT_THROW(dw::ar1HalfWidth(nan, 0.02, p), std::invalid_argument);
+    EXPECT_THROW(dw::ar1_half_width(0.5, 1.0, p), std::invalid_argument);
+    EXPECT_THROW(dw::ar1_half_width(0.5, -0.1, p), std::invalid_argument);
+    EXPECT_THROW(dw::ar1_half_width(0.5, nan, p), std::invalid_argument);
+    EXPECT_THROW(dw::ar1_half_width(nan, 0.02, p), std::invalid_argument);
 }
 
 // ========================================================================================

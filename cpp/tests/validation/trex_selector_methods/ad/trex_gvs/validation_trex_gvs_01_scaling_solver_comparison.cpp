@@ -195,8 +195,8 @@ static GVSScalingRun run_gvs_scaled(
 
     GVSScalingRun out;
     out.selected = sel_idx;
-    out.fdp = rates::compute_fdp(sel_idx, dat.true_support);
-    out.tpp = rates::compute_tpp(sel_idx, dat.true_support);
+    out.fdp = rates::fdp(sel_idx, dat.true_support);
+    out.tpp = rates::tpp(sel_idx, dat.true_support);
     out.lambda2_used = gvs_res.lambda2_used;
     out.T_stop = gvs_res.T_stop;
     out.num_dummies = gvs_res.num_dummies;

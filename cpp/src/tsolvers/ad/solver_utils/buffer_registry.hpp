@@ -41,14 +41,14 @@
 namespace trex::tsolvers::ad::solver_utils::buffer_registry {
 
 /** @brief Whether `ptr` is currently claimed by a live writer. */
-bool isClaimed(const void* ptr);
+bool is_claimed(const void* ptr);
 
 /**
  * @brief Claim `ptr` for in-place preprocessing.
  *
  * @throws std::runtime_error with `message` if the buffer is already claimed.
  */
-void claimOrThrow(const void* ptr, const std::string& message);
+void claim_or_throw(const void* ptr, const std::string& message);
 
 /** @brief Release a claim (no-op for a null or unclaimed pointer). */
 void release(const void* ptr) noexcept;
@@ -63,9 +63,9 @@ class BufferClaim {
 public:
     BufferClaim() = default;
 
-    /** @brief Claims `ptr`; throws (via claimOrThrow) if it is held. */
+    /** @brief Claims `ptr`; throws (via claim_or_throw) if it is held. */
     BufferClaim(const void* ptr, const std::string& message) {
-        claimOrThrow(ptr, message);
+        claim_or_throw(ptr, message);
         ptr_ = ptr;
     }
 

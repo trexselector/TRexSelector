@@ -68,7 +68,7 @@ namespace detail {
      *
      * @throws std::runtime_error when needed_bytes exceed physical_bytes.
      */
-    inline void checkRamBudget(std::size_t needed_bytes, std::size_t physical_bytes) {
+    inline void check_ram_budget(std::size_t needed_bytes, std::size_t physical_bytes) {
         if (physical_bytes == 0 || needed_bytes <= physical_bytes) return;
         constexpr double GiB = 1024.0 * 1024.0 * 1024.0;
         std::ostringstream msg;
@@ -306,8 +306,8 @@ public:
         }
         else {
             // Use physical RAM; refuse a buffer the machine cannot hold
-            detail::checkRamBudget(
-                total_bytes, trex::utils::physical_memory::physicalMemoryBytes());
+            detail::check_ram_budget(
+                total_bytes, trex::utils::physical_memory::physical_memory_bytes());
             ram_backend_.assign(total_elements, 0.0);
             data_ptr_ = ram_backend_.data();
             if (verbose) {

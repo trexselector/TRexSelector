@@ -262,9 +262,9 @@ void TSolverGP::updateCorrelations() {
 // ==================================================================================
 
 std::size_t TSolverGP::memoryBytes() const noexcept {
-    using solver_utils::memory_bytes::bytesOf;
-    return TSolverOMP::memoryBytes() + bytesOf(direction_) +
-           bytesOf(projected_direction_) + bytesOf(active_coefficients_);
+    using solver_utils::memory_bytes::bytes_of;
+    return TSolverOMP::memoryBytes() + bytes_of(direction_) +
+           bytes_of(projected_direction_) + bytes_of(active_coefficients_);
 }
 
 

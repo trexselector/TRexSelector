@@ -19,8 +19,7 @@
 #include <utils/memmap/memory_mapped_matrix.hpp>
 
 // Include the evaluation metrics
-#include <utils/eval_metrics/utils_eval_counts.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 // Include the TempDirManager
 #include <trex_selector_methods/ad/trex_utils/trex_temp_dir_manager.hpp>
@@ -301,7 +300,7 @@ double rcpp_compute_fdp(
     const std::vector<std::size_t>& selected_indices,
     const std::vector<std::size_t>& true_support
 ) {
-    return trex::utils::eval::rates::compute_fdp(selected_indices, true_support);
+    return trex::metrics::fdp(selected_indices, true_support);
 }
 
 
@@ -318,7 +317,7 @@ double rcpp_compute_tpp(
     const std::vector<std::size_t>& selected_indices,
     const std::vector<std::size_t>& true_support
 ) {
-    return trex::utils::eval::rates::compute_tpp(selected_indices, true_support);
+    return trex::metrics::tpp(selected_indices, true_support);
 }
 
 
@@ -335,7 +334,7 @@ double rcpp_compute_precision(
     const std::vector<std::size_t>& selected_indices,
     const std::vector<std::size_t>& true_support
 ) {
-    return trex::utils::eval::rates::compute_precision(selected_indices, true_support);
+    return trex::metrics::precision(selected_indices, true_support);
 }
 
 
@@ -352,7 +351,7 @@ double rcpp_compute_recall(
     const std::vector<std::size_t>& selected_indices,
     const std::vector<std::size_t>& true_support
 ) {
-    return trex::utils::eval::rates::compute_recall(selected_indices, true_support);
+    return trex::metrics::recall(selected_indices, true_support);
 }
 
 
@@ -371,7 +370,7 @@ double rcpp_compute_fdp_dense(
     const Eigen::VectorXd& beta,
     double eps = 1e-15
 ) {
-    return trex::utils::eval::rates::compute_fdp(beta_hat, beta, eps);
+    return trex::metrics::fdp_dense(beta_hat, beta, eps);
 }
 
 
@@ -390,7 +389,7 @@ double rcpp_compute_tpp_dense(
     const Eigen::VectorXd& beta,
     double eps = 1e-15
 ) {
-    return trex::utils::eval::rates::compute_tpp(beta_hat, beta, eps);
+    return trex::metrics::tpp_dense(beta_hat, beta, eps);
 }
 
 // ========================================================================================
@@ -429,8 +428,8 @@ Rcpp::List rcpp_normalize_design(
     }
 
     dn::NormalizationParams params;
-    dn::centerY(y, params, mode);
-    dn::centerAndL2NormalizeX(X, params, eps, /*verbose=*/false, mode, n_threads);
+    dn::center_y(y, params, mode);
+    dn::center_and_l2_normalize_X(X, params, eps, /*verbose=*/false, mode, n_threads);
 
     return Rcpp::List::create(
         Rcpp::Named("X")        = X,

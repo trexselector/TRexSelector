@@ -226,8 +226,8 @@ int main() {
 
     const auto& res     = selector.getDAResult();
     const auto  sel_idx = selector.getSelectedIndices();
-    const double fdp    = rates::compute_fdp(sel_idx, dat.true_support);
-    const double tpp    = rates::compute_tpp(sel_idx, dat.true_support);
+    const double fdp    = rates::fdp(sel_idx, dat.true_support);
+    const double tpp    = rates::tpp(sel_idx, dat.true_support);
 
     std::cout << "selector result:\n"
               << "  T_stop=" << selector.getTStop()

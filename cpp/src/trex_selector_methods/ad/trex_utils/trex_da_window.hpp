@@ -44,7 +44,7 @@ namespace trex::trex_selector_methods::ad::utils::da_window {
  *
  * @return True if cor_coef lies in [-1, 1].
  */
-inline bool isCorrelationCoefficient(double cor_coef) noexcept {
+inline bool is_corr_coef(double cor_coef) noexcept {
     return cor_coef >= -1.0 && cor_coef <= 1.0;
 }
 
@@ -63,7 +63,7 @@ inline bool isCorrelationCoefficient(double cor_coef) noexcept {
  * @throws std::invalid_argument if rho_thr is outside [0, 1) or cor_coef is
  *         not a number.
  */
-inline std::size_t ar1HalfWidth(double cor_coef, double rho_thr, std::size_t p) {
+inline std::size_t ar1_half_width(double cor_coef, double rho_thr, std::size_t p) {
     if (!(rho_thr >= 0.0 && rho_thr < 1.0)) {
         throw std::invalid_argument(
             "AR(1) window: the threshold must be in [0, 1). Got: " +

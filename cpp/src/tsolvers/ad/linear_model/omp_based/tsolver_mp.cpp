@@ -188,7 +188,7 @@ void TSolverMP::updateCorrelations() {
 
 std::size_t TSolverMP::memoryBytes() const noexcept {
     return TSolverOMP::memoryBytes() +
-           solver_utils::memory_bytes::bytesOf(active_coefficients_);
+           solver_utils::memory_bytes::bytes_of(active_coefficients_);
 }
 
 // ==================================================================================

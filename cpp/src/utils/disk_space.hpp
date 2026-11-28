@@ -37,7 +37,7 @@ namespace trex::utils::disk_space {
  *
  * @param path File or directory location; an empty path means the working directory.
  */
-inline std::filesystem::path existingDirectory(const std::filesystem::path& path) {
+inline std::filesystem::path existing_directory(const std::filesystem::path& path) {
     namespace fs = std::filesystem;
     std::error_code ec;
     fs::path dir = path.empty() ? fs::current_path(ec) : fs::absolute(path, ec);
@@ -59,8 +59,8 @@ inline std::filesystem::path existingDirectory(const std::filesystem::path& path
  * @return false if the volume cannot be queried (no existing ancestor, or the
  *         file system reports no space information).
  */
-inline bool availableBytes(const std::filesystem::path& path, std::uintmax_t& available) {
-    const std::filesystem::path dir = existingDirectory(path);
+inline bool available_bytes(const std::filesystem::path& path, std::uintmax_t& available) {
+    const std::filesystem::path dir = existing_directory(path);
     if (dir.empty()) return false;
     std::error_code ec;
     const std::filesystem::space_info info = std::filesystem::space(dir, ec);
@@ -70,7 +70,7 @@ inline bool availableBytes(const std::filesystem::path& path, std::uintmax_t& av
 }
 
 /** @brief Byte count in GiB with two decimals, e.g. "1898.68". */
-inline std::string formatGiB(std::uintmax_t bytes) {
+inline std::string format_gib(std::uintmax_t bytes) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(2)
         << static_cast<double>(bytes) / (1024.0 * 1024.0 * 1024.0);
@@ -90,16 +90,16 @@ inline std::string formatGiB(std::uintmax_t bytes) {
  * @param what           Short description of the data, starts the message.
  * @param hint           Remedy appended to the message (may be empty).
  */
-inline void requireFreeSpace(const std::filesystem::path& path, std::uintmax_t required_bytes,
+inline void require_free_space(const std::filesystem::path& path, std::uintmax_t required_bytes,
                              const std::string& what, const std::string& hint = "") {
     if (required_bytes == 0) return;
     std::uintmax_t available = 0;
-    if (!availableBytes(path, available) || available >= required_bytes) return;
+    if (!available_bytes(path, available) || available >= required_bytes) return;
 
     std::ostringstream msg;
-    msg << what << " needs up to " << formatGiB(required_bytes)
-        << " GiB of disk space in '" << existingDirectory(path).string()
-        << "', but only " << formatGiB(available) << " GiB are free. A write into a "
+    msg << what << " needs up to " << format_gib(required_bytes)
+        << " GiB of disk space in '" << existing_directory(path).string()
+        << "', but only " << format_gib(available) << " GiB are free. A write into a "
         << "memory-mapped file on a full disk ends the process with SIGBUS, so the "
         << "run stops here.";
     if (!hint.empty()) msg << " " << hint;

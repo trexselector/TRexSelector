@@ -82,7 +82,7 @@ void MemoryMappedMatrix<Scalar>::initialize() {
         const std::uintmax_t existing_bytes =
             fs::exists(filename_) ? fs::file_size(filename_, ec_size) : 0;
         if (!ec_size && required_bytes > existing_bytes) {
-            trex::utils::disk_space::requireFreeSpace(
+            trex::utils::disk_space::require_free_space(
                 fs::path(filename_).parent_path(), required_bytes - existing_bytes,
                 "MemoryMappedMatrix: the file '" + filename_ + "' (" + std::to_string(rows_) +
                     " x " + std::to_string(cols_) + " elements of " +

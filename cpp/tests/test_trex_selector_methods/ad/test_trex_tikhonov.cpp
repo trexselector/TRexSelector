@@ -722,9 +722,9 @@ TEST_F(TRexTikhonovTest, ClusterDummies_LayerCarriesClusterCorrelation) {
         clusters.push_back(std::move(c));
     }
 
-    const auto chol = cdum::buildClusterCholeskys(Xm, clusters, n, "test");
+    const auto chol = cdum::build_cluster_choleskys(Xm, clusters, n, "test");
     std::mt19937 rng(123);
-    Eigen::MatrixXd L = cdum::drawClusterDummyLayer(
+    Eigen::MatrixXd L = cdum::draw_cluster_dummy_layer(
         static_cast<std::size_t>(n), static_cast<std::size_t>(p),
         clusters, chol, rng);
     L.rowwise() -= L.colwise().mean();
@@ -838,7 +838,7 @@ TEST_F(TRexTikhonovTest, ClusterDummies_MemmapMatchesInMemory) {
 
 /** @brief FOLDED dummy coupling with the group-mean K must reproduce
  *  TRexGVSSelector(IEN): identical prior groups, lambda_2 and seed give
- *  bit-identical cluster-dummy draws (shared makeLayerStream) and — with
+ *  bit-identical cluster-dummy draws (shared make_layer_stream) and — with
  *  the folded K-coupling being the exact generalization of the GVS layered
  *  group convention — the identical solver problem, so the selected sets
  *  must coincide. This is the anchor of the FOLDED coupling. */

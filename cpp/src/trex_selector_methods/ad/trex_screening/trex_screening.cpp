@@ -51,7 +51,7 @@ namespace dummygen = trex::utils::datageneration::dummygen;
 // sizes the memory-mapped D files at max_dummy_multiplier * p. Pin the
 // multiplier to 1 so biobank-scale memmap runs are not sized (and their
 // address space not reserved) at 10x the width screening can ever use.
-static tc::TRexControl prepareScreenBaseCtrl(
+static tc::TRexControl prepare_screening_base_control(
     const TRexScreeningControl& s)
 {
     tc::TRexControl ctrl = s.trex_ctrl;
@@ -68,7 +68,7 @@ TRexScreeningSelector::TRexScreeningSelector(
     bool verbose
 ) : tc::TRexSelector(X, y,
                      /*tFDR=*/0.0,  // T-Rex+Screening does not use FDR calibration
-                     prepareScreenBaseCtrl(trex_screen_ctrl),
+                     prepare_screening_base_control(trex_screen_ctrl),
                      seed,
                      verbose),
     trex_screen_ctrl_(trex_screen_ctrl)
@@ -577,7 +577,7 @@ void TRexScreeningSelector::applyDependencyAwareAdjustment(Eigen::VectorXd& Phi)
     // or the supplied value is not a correlation coefficient.
     double rho = trex_screen_ctrl_.cor_coef;
     bool estimate = (rho == tc::AUTO_ESTIMATE_CORRELATION);
-    if (!estimate && !dw::isCorrelationCoefficient(rho)) {
+    if (!estimate && !dw::is_corr_coef(rho)) {
         TREX_WARN("[TRexScreeningSelector Warning] cor_coef = " << rho
             << " is not a correlation coefficient in [-1, 1]. The coefficient is "
                "estimated from the data instead (set cor_coef to -2 to request the "
@@ -720,7 +720,7 @@ Eigen::VectorXd TRexScreeningSelector::computeDA_AR1_Delta(
             DA_delta[j] = 2 − min_{k ∈ [j−κ, j+κ], k≠j} |Phi[j] − Phi[k]|
     */
     const auto kap = static_cast<long>(
-        dw::ar1HalfWidth(rho, trex_screen_ctrl_.rho_thr_DA, p_));
+        dw::ar1_half_width(rho, trex_screen_ctrl_.rho_thr_DA, p_));
 
     if (verbose_) {
         printProgress("DA-AR1: window size κ = " + std::to_string(kap));
@@ -766,7 +766,7 @@ Eigen::VectorXd TRexScreeningSelector::computeDA_NN_Delta(
     */
     const auto p = static_cast<Eigen::Index>(p_);
     const double rho_thr = trex_screen_ctrl_.rho_thr_DA;
-    const auto kap = static_cast<Eigen::Index>(dw::ar1HalfWidth(rho, rho_thr, p_));
+    const auto kap = static_cast<Eigen::Index>(dw::ar1_half_width(rho, rho_thr, p_));
 
     if (verbose_) {
         printProgress("DA-NN: window size κ = " + std::to_string(kap));

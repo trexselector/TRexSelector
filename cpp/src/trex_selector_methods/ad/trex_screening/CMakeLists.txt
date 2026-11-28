@@ -11,7 +11,6 @@
 # ==================================================================================
 target_sources(trex_selector_methods PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/trex_screening.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/trex_biobank_screening.cpp
 )
 # ==================================================================================
 
@@ -24,6 +23,7 @@ target_sources(trex_selector_methods PUBLIC
     BASE_DIRS ${PROJECT_SOURCE_DIR}/src
     FILES
         ${CMAKE_CURRENT_LIST_DIR}/trex_screening.hpp
+        # old include path, forwarding header for one release
         ${CMAKE_CURRENT_LIST_DIR}/trex_biobank_screening.hpp
 )
 # ==================================================================================

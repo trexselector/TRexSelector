@@ -84,7 +84,7 @@ void TSolverIENETAug::centerAndScaleColumns(Eigen::MatrixXd& A,
         if (!scale) { continue; }
         double scale_j = A.col(j).norm() / sd_factor;
         // Degenerate (near-constant) column: keep scale 1.0 instead of
-        // throwing, consistent with centerAndL2NormalizeX / -Matrix.
+        // throwing, consistent with center_and_l2_normalize_X / -Matrix.
         if (scale_j < eps) { scale_j = 1.0; }
         A.col(j) /= scale_j;
     }
@@ -345,12 +345,12 @@ Eigen::VectorXd TSolverIENETAug::getBeta(int step) const {
 // ============================================================================
 
 std::size_t TSolverIENETAug::memoryBytes() const noexcept {
-    using solver_utils::memory_bytes::bytesOf;
+    using solver_utils::memory_bytes::bytes_of;
 
     // Base part: the diagnostic mirror (X_, D_ are never connected here)
-    std::size_t bytes = TSolverBase::memoryBytes() + bytesOf(groups_) +
-                        bytesOf(X_aug_owned_) + bytesOf(D_aug_owned_) +
-                        bytesOf(y_aug_owned_);
+    std::size_t bytes = TSolverBase::memoryBytes() + bytes_of(groups_) +
+                        bytes_of(X_aug_owned_) + bytes_of(D_aug_owned_) +
+                        bytes_of(y_aug_owned_);
 
     // View objects and the inner solver: heap allocations of the wrapper
     if (X_aug_map_) { bytes += sizeof(MapMatXd); }

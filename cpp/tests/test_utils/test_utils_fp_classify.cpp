@@ -77,15 +77,15 @@ TEST(FPClassifyTest, IsFinite) {
 TEST(FPClassifyTest, AllFinite) {
     Eigen::VectorXd valid(3);
     valid << 1.0, 2.0, 3.0;
-    EXPECT_TRUE(allFinite(valid));
+    EXPECT_TRUE(all_finite(valid));
 
     Eigen::VectorXd with_nan(3);
     with_nan << 1.0, std::numeric_limits<double>::quiet_NaN(), 3.0;
-    EXPECT_FALSE(allFinite(with_nan));
+    EXPECT_FALSE(all_finite(with_nan));
 
     Eigen::VectorXd with_inf(3);
     with_inf << 1.0, 2.0, std::numeric_limits<double>::infinity();
-    EXPECT_FALSE(allFinite(with_inf));
+    EXPECT_FALSE(all_finite(with_inf));
 }
 
 // =========================================================================================

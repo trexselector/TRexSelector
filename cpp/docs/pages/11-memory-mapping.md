@@ -71,11 +71,11 @@ several processes use one design at once.
 The default mode `AccessMode::READ_WRITE` serves every use and is the one the examples of this guide
 work with. A file opened in `AccessMode::READ_ONLY` serves where nothing is written into it. For the
 selectors that is `ScalingMode::NONE`, under which a selector takes the design as supplied. The file then
-holds the design the selector works on, centered and scaled beforehand, and `centerY()` with
-`centerAndL2NormalizeX()` applies exactly the preprocessing of the selector. `getMap()` of a
+holds the design the selector works on, centered and scaled beforehand, and `center_y()` with
+`center_and_l2_normalize_X()` applies exactly the preprocessing of the selector. `getMap()` of a
 read-only handle throws, because its `Eigen::Map` can be written. `getMapFor(writes)` picks the
 `Eigen::Map` from what the caller states, `getMap()` for a writer and `getReaderMap()` for a reader,
-and `writesDesign()` answers the question for a scaling mode. Several processes can share one read-only file, because
+and `writes_design()` answers the question for a scaling mode. Several processes can share one read-only file, because
 none of them writes into it.
 
 \snippet{trimleft} memory_mapping.cpp readonly

@@ -21,7 +21,7 @@ EXEMPT_SUFFIXES = (".png", ".pdf", ".jpg", ".jpeg", ".svg", ".ico", ".bin", ".rd
                    ".csv", ".tsv", ".pyi", ".Rd", ".csl", ".lock", ".patch")
 EXEMPT_PATTERNS = (
     re.compile(r"(^|/)RcppExports\.(R|cpp)$"),
-    re.compile(r"^R/TRexSelector/src/(ml_methods|trex_selector_methods|tsolvers|utils)/"),
+    re.compile(r"^R/TRexSelector/src/(metrics|ml_methods|trex_selector_methods|tsolvers|utils)/"),
     re.compile(r"^R/TRexSelector/src/Makevars(\.in|\.win)?$"),
     re.compile(r"^R/TRexSelector/configure$"),
     re.compile(r"^R/TRexSelector/inst/CITATION$"),

@@ -18,9 +18,7 @@
 
 // utils includes
 #include <utils/memmap/memory_mapped_matrix.hpp>
-#include <utils/eval_metrics/utils_eval_counts.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
-#include <utils/eval_metrics/utils_eval_composites.hpp>
+#include <metrics/metrics.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 
 // =====================================================================================
@@ -231,61 +229,56 @@ inline void bind_utils_module(py::module& m) {
     // Eval Metrics
     // =================================================================================
 
-    // Using unambiguous casts to resolve templates and overloads
     m.def("compute_fdp",
-          static_cast<double(*)(const std::vector<std::size_t>&,
-                                  const std::vector<std::size_t>&)>(
-                                    &trex::utils::eval::rates::compute_fdp),
+          &trex::metrics::fdp,
           py::arg("selected_indices"), py::arg("true_support"),
           "Compute FDP from indices");
 
     m.def("compute_tpp",
-          static_cast<double(*)(const std::vector<std::size_t>&,
-                                  const std::vector<std::size_t>&)>(
-                                    &trex::utils::eval::rates::compute_tpp),
+          &trex::metrics::tpp,
           py::arg("selected_indices"), py::arg("true_support"),
           "Compute TPP from indices");
 
     m.def("compute_precision",
-          &trex::utils::eval::rates::compute_precision,
+          &trex::metrics::precision,
           py::arg("selected_indices"), py::arg("true_support"),
           "Compute precision from indices");
 
     m.def("compute_recall",
-          &trex::utils::eval::rates::compute_recall,
+          &trex::metrics::recall,
           py::arg("selected_indices"), py::arg("true_support"),
           "Compute recall from indices");
 
     m.def("true_positives_count",
-          &trex::utils::eval::counts::true_positives_count,
+          &trex::metrics::true_positives,
           py::arg("selected_indices"), py::arg("true_support"),
           "Count true positives (selected AND in true support)");
 
     m.def("false_positives_count",
-          &trex::utils::eval::counts::false_positives_count,
+          &trex::metrics::false_positives,
           py::arg("selected_indices"), py::arg("true_support"),
           "Count false positives (selected but not in true support)");
 
     m.def("false_negatives_count",
-          &trex::utils::eval::counts::false_negatives_count,
+          &trex::metrics::false_negatives,
           py::arg("selected_indices"), py::arg("true_support"),
           "Count false negatives (in true support but not selected)");
 
     m.def("f1_score",
-          &trex::utils::eval::composites::f1_score,
+          &trex::metrics::f1_score,
           py::arg("precision"), py::arg("recall"),
           "Compute the F1 score from precision and recall");
 
     m.def("compute_fdp_dense", [](const Eigen::VectorXd& beta_hat,
         const Eigen::VectorXd& beta, double eps) {
-        return trex::utils::eval::rates::compute_fdp(beta_hat, beta, eps);
+        return trex::metrics::fdp_dense(beta_hat, beta, eps);
     }, py::arg("beta_hat"),
     py::arg("beta"),
     py::arg("eps") = 1e-15, "Compute FDP from dense coefficient vectors");
 
     m.def("compute_tpp_dense", [](const Eigen::VectorXd& beta_hat,
         const Eigen::VectorXd& beta, double eps) {
-        return trex::utils::eval::rates::compute_tpp(beta_hat, beta, eps);
+        return trex::metrics::tpp_dense(beta_hat, beta, eps);
     }, py::arg("beta_hat"),
     py::arg("beta"),
     py::arg("eps") = 1e-15,

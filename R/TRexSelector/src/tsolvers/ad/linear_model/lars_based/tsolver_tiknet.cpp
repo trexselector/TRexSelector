@@ -66,7 +66,7 @@ TSolverTIKNET::TSolverTIKNET(
     // Finiteness, symmetry, PSD within tolerance (shared trio helper),
     // unless the caller has checked the matrix.
     if (!options.tikhonov_validated) {
-        solver_utils::tikhonov::validateTikhonovK(tikhonov_matrix,
+        solver_utils::tikhonov::validate_tikhonov_K(tikhonov_matrix,
                                                   "TSolverTIKNET");
     }
     tikhonov_K_ = tikhonov_matrix;
@@ -565,9 +565,9 @@ void TSolverTIKNET::refreshDroppedCorrelation(std::size_t dropped_var) {
 // ============================================================================
 
 std::size_t TSolverTIKNET::memoryBytes() const noexcept {
-    using solver_utils::memory_bytes::bytesOf;
-    return TSolverLARS::memoryBytes() + bytesOf(tikhonov_K_) + bytesOf(folded_s_) +
-           bytesOf(ks_) + bytesOf(tau_) + bytesOf(ktau_) + bytesOf(kcol_gather_);
+    using solver_utils::memory_bytes::bytes_of;
+    return TSolverLARS::memoryBytes() + bytes_of(tikhonov_K_) + bytes_of(folded_s_) +
+           bytes_of(ks_) + bytes_of(tau_) + bytes_of(ktau_) + bytes_of(kcol_gather_);
 }
 
 

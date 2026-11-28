@@ -3,7 +3,7 @@
  * @file test_utils_deprecated_names.cpp
  *
  * @brief The old type names and enumerators are aliases of the new ones, and the old include paths of
- *        the T-solvers forward to the new files.
+ *        the T-solvers, the biobank screening and the metrics forward to the new files.
  */
 // ========================================================================================
 
@@ -27,7 +27,7 @@
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
 #include <trex_selector_methods/ad/trex_da/trex_da.hpp>
 #include <trex_selector_methods/ad/trex_gvs/trex_gvs.hpp>
-#include <trex_selector_methods/ad/trex_screening/trex_biobank_screening.hpp>
+#include <trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp>
 #include <trex_selector_methods/ad/trex_screening/trex_screening.hpp>
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
 #include <trex_selector_methods/ad/trex_tikhonov/trex_tikhonov.hpp>
@@ -52,7 +52,7 @@
 #include <tsolvers/ad/tsolver_base.hpp>
 #include <utils/datageneration/utils_dummygen.hpp>
 
-// The old include paths of the T-solvers forward to the new files. Each one prints a note on purpose.
+// The old include paths forward to the new files. Each one prints a note on purpose.
 #if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-W#pragma-messages"
@@ -74,6 +74,10 @@
 #include <tsolvers/ad/linear_model/omp_based/tomp_solver.hpp>
 #include <tsolvers/ad/linear_model/omp_based/tools_solver.hpp>
 #include <tsolvers/ad/solver_options.hpp>
+#include <trex_selector_methods/ad/trex_screening/trex_biobank_screening.hpp>
+#include <utils/eval_metrics/utils_eval_composites.hpp>
+#include <utils/eval_metrics/utils_eval_counts.hpp>
+#include <utils/eval_metrics/utils_eval_rates.hpp>
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #endif
@@ -273,6 +277,11 @@ namespace trex::test::utils {
 /** @brief The checks of this file run at compile time. */
 TEST(DeprecatedNamesTest, OldTypeNamesAreAliases) {
     SUCCEED();
+}
+
+/** @brief The old header paths of the metrics give the functions of trex::metrics. */
+TEST(DeprecatedNamesTest, OldMetricPathsForward) {
+    EXPECT_DOUBLE_EQ(trex::metrics::fdp({1, 2}, {1}), 0.5);
 }
 
 } // namespace trex::test::utils

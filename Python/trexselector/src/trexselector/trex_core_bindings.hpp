@@ -51,7 +51,7 @@ inline Eigen::Ref<Eigen::MatrixXd> selector_design_ref(
     const TRexControl& trex_control
 ) {
     namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
-    return reader_design_map(X, dn::writesDesign(trex_control.scaling_mode), "X", kSelectorDesignRule);
+    return reader_design_map(X, dn::writes_design(trex_control.scaling_mode), "X", kSelectorDesignRule);
 }
 
 // =====================================================================================
@@ -232,8 +232,8 @@ inline void bind_trex_core(py::module& m_tsm) {
         [](Eigen::MatrixXd X, Eigen::VectorXd y, dn::ScalingMode scaling_mode, double eps,
            std::optional<int> n_threads) {
             dn::NormalizationParams params;
-            dn::centerY(y, params, scaling_mode);
-            dn::centerAndL2NormalizeX(X, params, eps, /*verbose=*/false, scaling_mode,
+            dn::center_y(y, params, scaling_mode);
+            dn::center_and_l2_normalize_X(X, params, eps, /*verbose=*/false, scaling_mode,
                                       n_threads.value_or(trex::utils::openmp::get_num_threads()));
             py::dict out;
             out["X"]        = X;

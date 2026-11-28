@@ -7,6 +7,45 @@ solver family is excluded from the three packages, as their deprecation texts an
 gives the three packages one set of names, C++ first. The version files read C++ 1.0.3, R 2.0.3 and Python
 1.0.3 until the release is prepared.
 
+### 2026-11-28
+
+#### The free functions of C++ take their final names, and the metrics get their own folder
+
+- The fourth step of the naming pass in C++. The 41 free functions that the headers declared in
+  lowerCamelCase are snake_case now, as the methods of the three packages will be: `center_y()` (before
+  `centerY()`), `dispatch_solver()` (`dispatchSolver()`), `bytes_of()` (`bytesOf()`), `is_claimed()`
+  (`isClaimed()`), `require_free_space()` (`requireFreeSpace()`). A symbol of the papers keeps its case
+  (`center_and_l2_normalize_X()`, `denormalize_X()`, `validate_tikhonov_K()`), and a tag goes lower case
+  (`clusters_from_hac()`).
+- Two of them carry the word of the name list for correlation, `run_corr_hac()` (`runCorrelationHAC()`) and
+  `is_corr_coef()` (`isCorrelationCoefficient()`). Fabian decided it on 2026-11-28.
+- The functions that no user can call follow in the step of their kind, which Fabian decided on the same
+  day, so the library keeps one style. Here these are ten helpers of source files and of a `detail`
+  namespace (`claim_buffer_or_throw()`, `first_non_finite()`, `prepare_screening_base_control()`).
+- A function changes without an alias, as the design of the step says. The compiler names every old call.
+  `writes_design()` of the data normalizer is renamed, and the member `TSolverOptions::writesDesign()`
+  follows with the member functions.
+- The metrics move from `utils/eval_metrics/` to the new folder `metrics/` and into the namespace
+  `trex::metrics`, which replaces `trex::utils::eval::rates`, `counts` and `composites`. One header,
+  `metrics/metrics.hpp`, holds them. They take the names of the list: `fdp()`, `tpp()`, `precision()`,
+  `recall()`, `true_positives()`, `false_positives()` and `false_negatives()`. The two overloads on
+  coefficient vectors have names of their own, `fdp_dense()` and `tpp_dense()`. `f1_score()` keeps its
+  name in this step. Fabian decided the scope and the single header on 2026-11-28.
+- The console reports stay where they are, in `utils/eval_metrics/utils_eval_cdiagnostics.hpp` and in
+  `trex::utils::eval::cdiagnostics`.
+- The biobank screening has a folder of its own, `trex_selector_methods/ad/trex_biobank_screening/`, which
+  is the name of its namespace. It lay in the folder of the Screen T-Rex.
+- The four old include paths stay for one release as forwarding headers with a compile-time note, the
+  three of the metrics and the one of the biobank screening. The test of the old names includes them.
+- One message names a renamed function ("cluster_dummies::run_corr_hac: unsupported linkage method.").
+- The vendoring script of the R package, the list of vendored folders of the ruler and the install smoke
+  test know the folder `metrics`. The consumer of the smoke test includes `metrics/metrics.hpp` from the
+  installed tree.
+- The R and the Python surface do not change. Their bindings call the new C++ names, and the names that R
+  and Python users write are the old ones until their steps.
+- Tests. `false_negatives()`, `precision()`, `recall()`, `fdp_dense()` and `tpp_dense()` had no C++ test and
+  have one now. C++ 704, R 2,111 and Python 726.
+
 ### 2026-11-27
 
 #### The enumerations of C++ take their final names

@@ -10,7 +10,8 @@
 #   ad/   augmented (appended) dummies, solvers run on [X, D]:
 #         - Classical T-Rex                (trex_core)
 #         - Dependency Aware T-Rex         (trex_da)
-#         - Screen T-Rex, Biobank T-Rex    (trex_screening)
+#         - Screen T-Rex                   (trex_screening)
+#         - Biobank screening              (trex_biobank_screening)
 #         - Grouped Variable Selection     (trex_gvs)
 #         - Sparse PCA T-Rex               (trex_spca)
 #         - General-Tikhonov T-Rex         (trex_tikhonov)
@@ -94,7 +95,7 @@ target_sources(trex_selector_methods PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_da/trex_da.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_gvs/trex_gvs.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_screening/trex_screening.hpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_screening/trex_biobank_screening.hpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_biobank_screening/trex_biobank_screening.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_spca/trex_spca.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_tikhonov/trex_tikhonov.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_tikhonov/tik_lambda2_pick.hpp

@@ -139,7 +139,7 @@ std::pair<double, std::vector<std::size_t>> TSolverOOLS::findTiedMaxCorrelations
 // ==================================================================================
 
 std::size_t TSolverOOLS::memoryBytes() const noexcept {
-    return TSolverOMP::memoryBytes() + solver_utils::memory_bytes::bytesOf(proj_sq_);
+    return TSolverOMP::memoryBytes() + solver_utils::memory_bytes::bytes_of(proj_sq_);
 }
 
 // ==================================================================================

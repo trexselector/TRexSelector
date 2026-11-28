@@ -233,9 +233,9 @@ void TSolverACGP::storePreviousDirection() {
 // ==================================================================================
 
 std::size_t TSolverACGP::memoryBytes() const noexcept {
-    using solver_utils::memory_bytes::bytesOf;
-    return TSolverGP::memoryBytes() + bytesOf(direction_prev_) +
-           bytesOf(projected_direction_prev_);
+    using solver_utils::memory_bytes::bytes_of;
+    return TSolverGP::memoryBytes() + bytes_of(direction_prev_) +
+           bytes_of(projected_direction_prev_);
 }
 
 

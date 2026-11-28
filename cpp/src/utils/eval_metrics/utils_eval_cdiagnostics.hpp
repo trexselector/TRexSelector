@@ -21,10 +21,8 @@
 #include <limits>
 #include <vector>
 
-// utils includes
-#include "utils/eval_metrics/utils_eval_counts.hpp"
-#include "utils/eval_metrics/utils_eval_rates.hpp"
-#include "utils/eval_metrics/utils_eval_composites.hpp"
+// metrics includes
+#include <metrics/metrics.hpp>
 
 
 // ===================================================================================
@@ -35,9 +33,7 @@ namespace trex::utils::eval::cdiagnostics {
 // ===================================================================================
 // Set up namespace aliases
 // ===================================================================================
-namespace eval_counts = trex::utils::eval::counts;
-namespace eval_rates = trex::utils::eval::rates;
-namespace eval_composites = trex::utils::eval::composites;
+namespace metrics = trex::metrics;
 namespace eval_cdiagnostics = trex::utils::eval::cdiagnostics;
 
 // ===========================================================
@@ -380,27 +376,27 @@ void print_selection_quality(
     auto selected = selected_variables(solver).predictors;
 
     // Compute counts and rates
-    std::size_t true_positives = eval_counts::true_positives_count(
+    std::size_t true_positives = metrics::true_positives(
         selected,
         true_support
     );
     std::size_t false_positives = selected.size() - true_positives;
     std::size_t false_negatives = true_support.size() - true_positives;
 
-    double fdp = eval_rates::compute_fdp(
+    double fdp = metrics::fdp(
         selected, true_support
     );
-    double tpp = eval_rates::compute_tpp(
+    double tpp = metrics::tpp(
         selected, true_support
     );
 
-    double precision = eval_rates::compute_precision(
+    double precision = metrics::precision(
         selected, true_support
     );
-    double recall = eval_rates::compute_recall(
+    double recall = metrics::recall(
         selected, true_support
     );
-    double f1_score = eval_composites::f1_score(
+    double f1_score = metrics::f1_score(
         precision, recall
     );
 

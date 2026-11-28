@@ -12,7 +12,7 @@
 #include <Eigen/Dense>
 
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 
 using trex::trex_selector_methods::ad::trex_core::TRexSelector;
@@ -20,7 +20,7 @@ using trex::trex_selector_methods::ad::trex_core::TRexControl;
 using trex::utils::openmp::get_max_threads;
 using trex::utils::openmp::get_num_threads;
 using trex::utils::openmp::set_num_threads;
-namespace rates = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 //! [includes]
 
 int main() {
@@ -94,7 +94,7 @@ int main() {
         TRexSelector sel(X_mc_map, y_mc_map, 0.1, ctrl, /*seed=*/-1, false);
         sel.select();
         fdp[static_cast<std::size_t>(mc)] =
-            rates::compute_fdp(sel.getSelectedIndices(), true_support);
+            metrics::fdp(sel.getSelectedIndices(), true_support);
     }
 
     double mean_fdp = 0.0;

@@ -25,7 +25,7 @@ trap 'rm -rf "$SCRATCH"' EXIT
 echo "== install into $PREFIX"
 cmake --install "$BUILD_DIR" --prefix "$PREFIX" > "$SCRATCH/install1.log"
 test -f "$PREFIX/include/TRexSelector/TRexSelector.install-stamp" || { echo "FAIL: stamp missing"; exit 1; }
-for d in ml_methods trex_selector_methods tsolvers utils; do
+for d in metrics ml_methods trex_selector_methods tsolvers utils; do
     test -d "$PREFIX/include/TRexSelector/$d" || { echo "FAIL: include/TRexSelector/$d missing"; exit 1; }
     test ! -e "$PREFIX/include/$d" || { echo "FAIL: generic include/$d was installed"; exit 1; }
 done

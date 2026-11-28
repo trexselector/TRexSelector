@@ -85,7 +85,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
                 "TRexTikhonovSelector: penalty_structure = GROUP_CENTERING "
                 "requires prior_groups (they define K_GC).");
         }
-        cdum::validatePriorGroups(trex_tik_ctrl_.prior_groups, p_,
+        cdum::validate_prior_groups(trex_tik_ctrl_.prior_groups, p_,
                                   "TRexTikhonovSelector");
         Eigen::SparseMatrix<double> K_gc =
             buildGroupCenteringK(trex_tik_ctrl_.prior_groups);
@@ -143,7 +143,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     // selector skip their own check (buildRunnerConfig()). The centering
     // matrix is built above and valid by construction.
     if (!group_centering) {
-        trex::tsolvers::ad::solver_utils::tikhonov::validateTikhonovK(
+        trex::tsolvers::ad::solver_utils::tikhonov::validate_tikhonov_K(
             trex_tik_ctrl_.tikhonov_K, "TRexTikhonovSelector");
     }
 
@@ -174,7 +174,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
             default:
                 break;
         }
-        cdum::validatePriorGroups(trex_tik_ctrl_.prior_groups, p_,
+        cdum::validate_prior_groups(trex_tik_ctrl_.prior_groups, p_,
                                   "TRexTikhonovSelector");
         // The clustering runs only without supplied groups.
         if (trex_tik_ctrl_.prior_groups.empty()) {
@@ -386,12 +386,12 @@ void TRexTikhonovSelector::onSelectBegin() {
 void TRexTikhonovSelector::setupClusterModel() {
 
     if (!trex_tik_ctrl_.prior_groups.empty()) {
-        clusters_list_ = cdum::clustersFromPriorGroups(
+        clusters_list_ = cdum::clusters_from_prior_groups(
             trex_tik_ctrl_.prior_groups, p_);
     } else {
-        const auto merges = cdum::runCorrelationHAC(
+        const auto merges = cdum::run_corr_hac(
             *X_, trex_tik_ctrl_.hc_linkage, verbose_);
-        clusters_list_ = cdum::clustersFromHAC(
+        clusters_list_ = cdum::clusters_from_hac(
             merges, p_, trex_tik_ctrl_.corr_max);
     }
 
@@ -404,9 +404,9 @@ void TRexTikhonovSelector::setupClusterModel() {
         }
     }
     dummy_clusters_.hc_method_used = trex_tik_ctrl_.prior_groups.empty()
-        ? cdum::linkageName(trex_tik_ctrl_.hc_linkage) : "prior";
+        ? cdum::linkage_name(trex_tik_ctrl_.hc_linkage) : "prior";
 
-    auto cholesky_lower_list = cdum::buildClusterCholeskys(
+    auto cholesky_lower_list = cdum::build_cluster_choleskys(
         *X_, clusters_list_, n_, "TRexTikhonovSelector");
 
     // Hand the model to the base DummyGenerator: from here on, EVERY
@@ -459,7 +459,7 @@ namespace {
  *  The pick is returned unchanged; getLambda2CVDiagnostics() carries the
  *  flags. Not gated on verbose: a boundary pick is a result-quality
  *  condition the caller must see. */
-void warnIfBoundaryPick(const ms::Lambda2CVDiagnostics& d,
+void warn_if_boundary_pick(const ms::Lambda2CVDiagnostics& d,
                         const char* method, double lambda2) {
     const std::string msg =
         ms::boundary_pick_message(d, "TRexTikhonovSelector", method, lambda2);
@@ -516,7 +516,7 @@ double TRexTikhonovSelector::computeLambda2() const {
                  TikhonovLambda2Method::CV_1SE_IEN_CCD);
             lambda2_cv_diag_ = cv.diagnostics(one_se);
             const double l2 = one_se ? cv.cv_1se() : cv.cv_min();
-            warnIfBoundaryPick(lambda2_cv_diag_,
+            warn_if_boundary_pick(lambda2_cv_diag_,
                                one_se ? "CV_1SE_IEN_CCD" : "CV_MIN_IEN_CCD",
                                l2 * scale_adjust);
             return l2 * scale_adjust;
@@ -549,7 +549,7 @@ double TRexTikhonovSelector::computeLambda2() const {
                                  one_se ? cv.index_1se() : cv.index_min(),
                                  cv.lambdas().size());
             const double l2 = one_se ? cv.cv_1se() : cv.cv_min();
-            warnIfBoundaryPick(lambda2_cv_diag_,
+            warn_if_boundary_pick(lambda2_cv_diag_,
                                one_se ? "CV_1SE_TIK_SVD" : "CV_MIN_TIK_SVD",
                                l2 * scale_adjust);
             return l2 * scale_adjust;

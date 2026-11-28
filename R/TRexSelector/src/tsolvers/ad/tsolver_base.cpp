@@ -129,14 +129,14 @@ void TSolverBase::preprocess() {
     }
 
     // 1. Preprocess original predictors X
-    su_preproc::preprocessMatStatistics(*X_, intercept_, normalize_,
+    su_preproc::preprocess_mat_statistics(*X_, intercept_, normalize_,
         eps_, meansx_, normsx_, dropped_indices_, scaling_mode_,
         threadsFor(static_cast<double>(X_->rows()) * static_cast<double>(X_->cols())));
 
     // 2. Preprocess dummy predictors D (Offset dropped indices)
     if (D_.has_value() && num_dummies_ > 0) {
         std::vector<std::size_t> d_dropped;
-        su_preproc::preprocessMatStatistics(*D_, intercept_, normalize_,
+        su_preproc::preprocess_mat_statistics(*D_, intercept_, normalize_,
             eps_, meansd_, normsd_, d_dropped, scaling_mode_,
             threadsFor(static_cast<double>(D_->rows()) * static_cast<double>(D_->cols())));
 
@@ -147,7 +147,7 @@ void TSolverBase::preprocess() {
     }
 
     // 3. Center Response
-    if (intercept_) { su_preproc::centerResponse(y_, mu_y_); }
+    if (intercept_) { su_preproc::center_response(y_, mu_y_); }
 
     // 4. Log any dropped columns due to low variance
     if (normalize_ && !dropped_indices_.empty()) {
@@ -190,14 +190,14 @@ void TSolverBase::writeBackOwnedBuffers() const noexcept {
         if (X_.has_value()) {
             Eigen::Map<Eigen::MatrixXd> xm(const_cast<double*>(X_->data()),
                                            X_->rows(), X_->cols());
-            su_preproc::restoreMatStatistics(
+            su_preproc::restore_mat_statistics(
                 xm, intercept_, meansx_, normalize_, normsx_,
                 threadsFor(static_cast<double>(xm.rows()) * static_cast<double>(xm.cols())));
         }
         if (D_.has_value() && num_dummies_ > 0) {
             Eigen::Map<Eigen::MatrixXd> dm(const_cast<double*>(D_->data()),
                                            D_->rows(), D_->cols());
-            su_preproc::restoreMatStatistics(
+            su_preproc::restore_mat_statistics(
                 dm, intercept_, meansd_, normalize_, normsd_,
                 threadsFor(static_cast<double>(dm.rows()) * static_cast<double>(dm.cols())));
         }
@@ -835,25 +835,25 @@ std::vector<std::size_t> TSolverBase::getActiveDummyIndices() const {
 
 
 std::size_t TSolverBase::memoryBytes() const noexcept {
-    using solver_utils::memory_bytes::bytesOf;
+    using solver_utils::memory_bytes::bytes_of;
 
     // X_ and D_ view the caller's buffers (borrowed); y_ is an own copy
-    std::size_t bytes = bytesOf(y_) + bytesOf(r_) + bytesOf(correlations_) + bytesOf(R_);
+    std::size_t bytes = bytes_of(y_) + bytes_of(r_) + bytes_of(correlations_) + bytes_of(R_);
 
     // Sparse path and the running coefficients
-    bytes += bytesOf(betaPathSparse_, [](const SparseBetaStep& step) noexcept {
-        return bytesOf(step.idx) + bytesOf(step.val);
+    bytes += bytes_of(betaPathSparse_, [](const SparseBetaStep& step) noexcept {
+        return bytes_of(step.idx) + bytes_of(step.val);
     });
-    bytes += bytesOf(beta_idx_) + bytesOf(beta_val_) + bytesOf(beta_pos_);
+    bytes += bytes_of(beta_idx_) + bytes_of(beta_val_) + bytes_of(beta_pos_);
 
     // Diagnostics, index sets, dummy tracking
-    bytes += bytesOf(RSS_) + bytesOf(R2_) + bytesOf(DoF_) + bytesOf(actions_) +
-             bytesOf(warnings_);
-    bytes += bytesOf(actives_) + bytesOf(inactives_) + bytesOf(dropped_indices_) +
-             bytesOf(dummies_at_step_);
+    bytes += bytes_of(RSS_) + bytes_of(R2_) + bytes_of(DoF_) + bytes_of(actions_) +
+             bytes_of(warnings_);
+    bytes += bytes_of(actives_) + bytes_of(inactives_) + bytes_of(dropped_indices_) +
+             bytes_of(dummies_at_step_);
 
     // Writer statistics (empty for readers)
-    bytes += bytesOf(meansx_) + bytesOf(normsx_) + bytesOf(meansd_) + bytesOf(normsd_);
+    bytes += bytes_of(meansx_) + bytes_of(normsx_) + bytes_of(meansd_) + bytes_of(normsd_);
     return bytes;
 }
 

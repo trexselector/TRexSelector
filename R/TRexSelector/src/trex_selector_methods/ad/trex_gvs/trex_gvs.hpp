@@ -176,7 +176,7 @@ enum class GVSType {
  * @brief EN solver variant for GVSType::EN.
  *
  * @details The single EN-solver axis: when `gvs_type == EN`, the nested
- *  `trex_ctrl.solver_type` is DERIVED from this enum (see `toSolverType()`),
+ *  `trex_ctrl.solver_type` is DERIVED from this enum (see `to_solver_type()`),
  *  so `en_solver` is the only knob a caller sets. Both variants solve
  *  the same elastic-net problem and must produce the same active sets for
  *  lambda2 > 0.
@@ -205,7 +205,7 @@ enum class ENSolverType {
  *  `trex_ctrl.solver_type` when `gvs_type == EN`, and by `TRexSPCASelector` when
  *  forwarding its `en_solver` knob to the per-PC GVS runs.
  */
-inline constexpr disp::TSolverType toSolverType(ENSolverType en_solver) {
+inline constexpr disp::TSolverType to_solver_type(ENSolverType en_solver) {
     switch (en_solver) {
         case ENSolverType::TENET_AUG: return disp::TSolverType::TENET_AUG;
         case ENSolverType::TENET:
@@ -284,7 +284,7 @@ struct TRexGVSControl {
     /** @brief EN solver variant when gvs_type == GVSType::EN.
      *  TENET (Gram-based) or TENET_AUG (augmented LASSO).
      *  This is the SINGLE EN-solver knob: `trex_ctrl.solver_type` is derived
-     *  from it via `toSolverType()` (an explicitly conflicting EN-family
+     *  from it via `to_solver_type()` (an explicitly conflicting EN-family
      *  `solver_type` throws). Ignored when gvs_type == IEN. Default: TENET.
      */
     ENSolverType en_solver = ENSolverType::TENET;
@@ -422,7 +422,7 @@ struct TRexGVSControl {
     /** @brief Base T-Rex algorithmic control parameters (nested).
      *  Solver selection is split by gvs_type:
      *    - `GVSType::EN`  : `solver_type` is DERIVED from `en_solver`
-     *      (`toSolverType()`); leave it at the default. An explicitly
+     *      (`to_solver_type()`); leave it at the default. An explicitly
      *      conflicting EN-family value throws, steering callers to the
      *      `en_solver` knob.
      *    - `GVSType::IEN` : `solver_type` IS the knob — TIENET (native
@@ -774,7 +774,7 @@ protected:
      * @return One layer of (n_ x p) MVN draws, columns aligned with the
      *         clusters in gvs_setup_.clusters_list.
      */
-    Eigen::MatrixXd drawClusterDummyLayer(std::mt19937& rng) const;
+    Eigen::MatrixXd draw_cluster_dummy_layer(std::mt19937& rng) const;
 
 
     // ============================================================

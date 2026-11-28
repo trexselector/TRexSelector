@@ -49,7 +49,7 @@
 
 //utils includes
 #include <utils/eval_metrics/utils_eval_cdiagnostics.hpp>
-#include <utils/eval_metrics/utils_eval_rates.hpp>
+#include <metrics/metrics.hpp>
 
 // DGP generators
 #include "dgp_generators.hpp"
@@ -62,7 +62,7 @@
 namespace da_sim {
 
 namespace cdianostics = trex::utils::eval::cdiagnostics;
-namespace rates       = trex::utils::eval::rates;
+namespace metrics = trex::metrics;
 namespace dummygen    = trex::utils::datageneration::dummygen;
 namespace hac         = trex::ml_methods::clustering::hierarchical::agglomerative;
 
@@ -470,8 +470,8 @@ inline GridPointResult run_mc_trials(
         selector.select();
 
         auto sel_idx = selector.getSelectedIndices();
-        fdp_vec[mc] = rates::compute_fdp(sel_idx, dat.true_support);
-        tpp_vec[mc] = rates::compute_tpp(sel_idx, dat.true_support);
+        fdp_vec[mc] = metrics::fdp(sel_idx, dat.true_support);
+        tpp_vec[mc] = metrics::tpp(sel_idx, dat.true_support);
         L_vec[mc]   = static_cast<double>(selector.getDummyMultiplierL());
         T_vec[mc]   = static_cast<double>(selector.getTStop());
     }
@@ -566,8 +566,8 @@ inline GridPointResult run_mc_trials_base(
         selector.select();
 
         auto sel_idx = selector.getSelectedIndices();
-        fdp_vec[mc] = rates::compute_fdp(sel_idx, dat.true_support);
-        tpp_vec[mc] = rates::compute_tpp(sel_idx, dat.true_support);
+        fdp_vec[mc] = metrics::fdp(sel_idx, dat.true_support);
+        tpp_vec[mc] = metrics::tpp(sel_idx, dat.true_support);
         L_vec[mc]   = static_cast<double>(selector.getDummyMultiplierL());
         T_vec[mc]   = static_cast<double>(selector.getTStop());
     }

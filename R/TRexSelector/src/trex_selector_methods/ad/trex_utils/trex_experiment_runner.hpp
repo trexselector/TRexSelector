@@ -26,7 +26,7 @@
  *  Split X / D:
  *    - X is passed as Eigen::Map<Eigen::MatrixXd>& (non-owning view).
  *    - D is obtained from DummyGenerator (in-memory) or MemmapManager (memory-mapped).
- *    - Both are passed to dispatchByType() via disp::SolverConfig.
+ *    - Both are passed to dispatch_by_type() via disp::SolverConfig.
  */
 // ===================================================================================
 
@@ -633,7 +633,7 @@ private:
 
 
     /**
-     * @brief Build SolverConfig and call dispatchByType for experiment k.
+     * @brief Build SolverConfig and call dispatch_by_type for experiment k.
      *
      * @details Warm-start wiring (active only when cfg.use_warm_start):
      *          - IN_MEMORY mode: if a solver is retained for slot k, it is
@@ -641,7 +641,7 @@ private:
      *            constructed solver is captured through
      *            SolverConfig::retain_sink and stored for the next T-step.
      *          - SERIALIZED mode: the deterministic checkpoint path is passed
-     *            as SolverConfig::solver_file (dispatchSolver loads from it
+     *            as SolverConfig::solver_file (dispatch_solver loads from it
      *            when a saved state is registered, and always re-saves); after
      *            the run the path is registered so hasSolver(k) reports a
      *            resumable state.
@@ -706,7 +706,7 @@ private:
             }
         }
 
-        disp::SparseBetaPath path = dispatchByType(cfg.solver_type, solver_cfg);
+        disp::SparseBetaPath path = dispatch_by_type(cfg.solver_type, solver_cfg);
 
         // Register the produced warm-start state (per-slot writes; safe for
         // distinct k inside the OpenMP loops — vectors are pre-allocated).

@@ -17,7 +17,7 @@
 
 // project trex includes
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
-#include <trex_selector_methods/ad/trex_screening/trex_biobank_screening.hpp>
+#include <trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp>
 
 // project utils includes
 #include <utils/datageneration/utils_datagen.hpp>

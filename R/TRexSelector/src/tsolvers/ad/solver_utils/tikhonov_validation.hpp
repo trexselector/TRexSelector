@@ -54,7 +54,7 @@ namespace trex::tsolvers::ad::solver_utils::tikhonov {
  *
  * @throws std::invalid_argument on the first violated property.
  */
-inline void validateTikhonovK(const Eigen::SparseMatrix<double>& K,
+inline void validate_tikhonov_K(const Eigen::SparseMatrix<double>& K,
                               const std::string& who,
                               double tol = 1e-10) {
     namespace fpc = trex::utils::fp_classify;
