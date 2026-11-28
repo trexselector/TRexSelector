@@ -33,11 +33,11 @@ TSolverStagewise::TSolverStagewise(
 }
 
 // ============================================================================
-// Core executeStep()
+// Core execute_step()
 // ============================================================================
 
-void TSolverStagewise::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverStagewise::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
 
     while (
@@ -49,22 +49,22 @@ void TSolverStagewise::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // STEP 1: Find maximum correlation
         // ========================================================
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("Max |corr| approx 0 or no variables to add; exiting.");
             break;
         }
-        pruneTiedDummies(new_vars, T_stop, early_stop);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
 
         // ========================================================
         // STEP 2: Increment step and add to active set
         // ========================================================
         currentStep_++;
         lambda_.push_back(Cmax);
-        actions_.emplace_back(updateActiveSet(new_vars));
+        actions_.emplace_back(update_active_set(new_vars));
 
         if (actives_.empty() || R_.size() == 0) {
-            logWarning("Active set or Cholesky is empty; aborting.");
+            log_warning("Active set or Cholesky is empty; aborting.");
             // Roll back the aborted step so actions_/lambda_ stay aligned
             // with the diagnostics arrays (rejections remain recorded in
             // dropped_indices_) and rebuild inactives_ so dropped columns
@@ -72,7 +72,7 @@ void TSolverStagewise::executeStep(std::size_t T_stop, bool early_stop) {
             actions_.pop_back();
             lambda_.pop_back();
             currentStep_--;
-            updateInactiveSet();
+            update_inactive_set();
             break;
         }
 
@@ -80,21 +80,21 @@ void TSolverStagewise::executeStep(std::size_t T_stop, bool early_stop) {
         // Step 3: T-Stagewise NNLS Direction Check Loop
         // ========================================================
         nnls_dropped_step_.clear();
-        Eigen::VectorXd w_A = computeStagewiseDirection();
+        Eigen::VectorXd w_A = compute_stagewise_direction();
 
         if (actives_.empty()) {
-            logWarning("Active set is empty after NNLS reduction; terminating.");
+            log_warning("Active set is empty after NNLS reduction; terminating.");
             // The NNLS removals are already recorded in this step's actions;
             // conclude the step consistently as an empty model: zero
             // coefficients, residual = y, and diagnostics for this step.
-            clearRunningBeta();
-            recordBetaStep();
+            clear_running_beta();
+            record_beta_step();
             r_ = y_;
             RSS_.push_back(r_.dot(r_));
             R2_.push_back(0.0);
-            updateDummyTracking();
-            DoF_.push_back(interceptDoF());
-            updateInactiveSet();
+            update_dummy_tracking();
+            DoF_.push_back(intercept_dof());
+            update_inactive_set();
             break;
         }
 
@@ -102,8 +102,8 @@ void TSolverStagewise::executeStep(std::size_t T_stop, bool early_stop) {
         // Step 4: Update Inactives
         // ========================================================
         // If NNLS dropped variables, they must rejoin inactives_
-        // before computeStepSize
-        updateInactiveSet();
+        // before compute_step_size
+        update_inactive_set();
 
         // The variables removed in this step still sit at Cmax, so their step
         // roots are rounding noise (a noise root above eps gives a near-zero
@@ -118,26 +118,26 @@ void TSolverStagewise::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // Step 5: Equi-angular projection and Step Size
         // ========================================================
-        Eigen::VectorXd u = equiangularVector(w_A);
-        auto [gamma, a] = computeStepSize(Cmax, u);
+        Eigen::VectorXd u = equiangular_vector(w_A);
+        auto [gamma, a] = compute_step_size(Cmax, u);
 
         // ========================================================
         // Step 6: Update Beta Path and Residuals
         // ========================================================
         // NNLS removals (Step 3) leave their coefficients frozen in the
         // running support — only the active directions advance.
-        updateBetaPath(w_A, gamma);
-        recordBetaStep();
+        update_beta_path(w_A, gamma);
+        record_beta_step();
         r_ -= gamma * u;
 
         // ========================================================
         // Step 7: Update Correlations
         // ========================================================
-        updateCorrelations(gamma, a);
+        update_correlations(gamma, a);
         // Re-admit the variables removed in this step with exact correlations
         for (std::size_t v : excluded) {
             inactives_.push_back(v);
-            refreshDroppedCorrelation(v);
+            refresh_dropped_correlation(v);
         }
 
         // ========================================================
@@ -147,8 +147,8 @@ void TSolverStagewise::executeStep(std::size_t T_stop, bool early_stop) {
         RSS_.push_back(rss);
         R2_.push_back(1.0 - rss / RSS_[0]);
 
-        updateDummyTracking();
-        DoF_.push_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.push_back(actives_.size() + intercept_dof());
     }
 }
 
@@ -156,15 +156,15 @@ void TSolverStagewise::executeStep(std::size_t T_stop, bool early_stop) {
 // Stagewise Direction Computation
 // ============================================================================
 
-Eigen::VectorXd TSolverStagewise::computeStagewiseDirection() {
+Eigen::VectorXd TSolverStagewise::compute_stagewise_direction() {
     bool directions_valid = false;
     Eigen::VectorXd w_A;
 
     while (!directions_valid && !actives_.empty()) {
-        Eigen::VectorXd sign_vec = signVector();
+        Eigen::VectorXd sign_vec = sign_vector();
 
         // Compute unscaled direction
-        Eigen::VectorXd Gi1 = backsolve(R_, backsolveT(R_, sign_vec));
+        Eigen::VectorXd Gi1 = backsolve(R_, backsolve_T(R_, sign_vec));
 
         // Check direction-sign consistency
         Eigen::VectorXd directions = Gi1.array() * sign_vec.array();
@@ -185,7 +185,7 @@ Eigen::VectorXd TSolverStagewise::computeStagewiseDirection() {
         } else {
             // Monotonicity violation: perform NNLS to find positive active subset and
             // re-iterate
-            processStagewiseNNLS(directions);
+            process_stagewise_nnls(directions);
         }
     }
     return w_A;
@@ -195,7 +195,7 @@ Eigen::VectorXd TSolverStagewise::computeStagewiseDirection() {
 // NNLS Subroutine
 // ============================================================================
 
-void TSolverStagewise::processStagewiseNNLS(const Eigen::Ref<const Eigen::VectorXd>& directions) {
+void TSolverStagewise::process_stagewise_nnls(const Eigen::Ref<const Eigen::VectorXd>& directions) {
 
     // 1. Find most violating variable (minimum direction <= 0)
     Eigen::Index drop_idx = 0;
@@ -207,28 +207,28 @@ void TSolverStagewise::processStagewiseNNLS(const Eigen::Ref<const Eigen::Vector
     // coefficient stays in the support and keeps counting toward T; one
     // removed before any move (coefficient zero) leaves the count
     if (dropped_var >= dummy_start_idx_ && count_active_dummies_ > 0) {
-        if (runningBeta(dropped_var) == 0.0) {
+        if (running_beta(dropped_var) == 0.0) {
             count_active_dummies_--;
-            logInfo(concatMsg("Dummy variable ", dropped_var,
+            log_info(concat_msg("Dummy variable ", dropped_var,
                               " removed during NNLS reduction (count: ",
                               count_active_dummies_, ")\n"));
         } else {
-            logInfo(concatMsg("Dummy variable ", dropped_var,
+            log_info(concat_msg("Dummy variable ", dropped_var,
                               " removed during NNLS reduction, frozen coefficient keeps counting (count: ",
                               count_active_dummies_, ")\n"));
         }
     }
 
     // 3. Downdate Cholesky factor R_
-    R_ = downdateR(R_, drop_idx, eps_);
+    R_ = downdate_R(R_, drop_idx, eps_);
 
     // 4. Record the removal action in current step
     // Negative index indicates removal
-    actions_.back().push_back(actionDrop(dropped_var));
+    actions_.back().push_back(action_drop(dropped_var));
 
     // 5. Refresh correlation for the dropped variable for potential re-entry
     // (its correlations_ entry is stale from when it entered the active set)
-    refreshDroppedCorrelation(dropped_var);
+    refresh_dropped_correlation(dropped_var);
 
     // 6. Remove from active set and signs
     actives_.erase(actives_.begin() + drop_idx);
@@ -249,13 +249,13 @@ void TSolverStagewise::processStagewiseNNLS(const Eigen::Ref<const Eigen::Vector
 // De-/Serialization
 // ============================================================================
 
-void TSolverStagewise::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverStagewise::save(const std::string& filename) const { save_impl(*this, filename); }
 
 
 TSolverStagewise TSolverStagewise::load(const std::string& filename,
                                           Eigen::Map<Eigen::MatrixXd>& X,
                                           Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverStagewise>(filename, X, D);
+    return load_impl<TSolverStagewise>(filename, X, D);
 }
 
 // ============================================================================

@@ -52,10 +52,10 @@ private:
         bool is_new{true};   // false: re-selected active feature (blend only)
     };
 
-    Candidate findBestNonPool() const;
+    Candidate find_best_non_pool() const;
 
-    bool appendToActiveSet(std::size_t winning_j, bool is_dummy, int pi, int pj);
-    void afsBlend();
+    bool append_to_active_set(std::size_t winning_j, bool is_dummy, int pi, int pj);
+    void afs_blend();
 
 public:
     /**
@@ -80,9 +80,9 @@ public:
                     SD2GenPolicy policy = SD2GenPolicy::OnDemand,
                     double rho = 0.3);
 
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
-    double getRho() const { return rho_; }
+    double get_rho() const { return rho_; }
 };
 
 } // namespace trex::tsolvers::sd

@@ -175,7 +175,7 @@ TEST_F(TRexVDTest, PhiPrimeIsCappedAtOne) {
     TRexVDResult result = selector.run(X_, y_);
 
     // Deliberate deviation from the vd_selectors reference (kept in line with
-    // trex_core::computePhiPrime): Phi_prime is capped at 1, and the FDP
+    // trex_core::compute_Phi_prime): Phi_prime is capped at 1, and the FDP
     // estimates stay inside [0, 1].
     ASSERT_GT(result.Phi_prime.size(), 0);
     EXPECT_LE(result.Phi_prime.maxCoeff(), 1.0);

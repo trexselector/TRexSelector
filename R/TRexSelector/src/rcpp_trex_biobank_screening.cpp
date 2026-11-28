@@ -71,7 +71,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_create(
 static Eigen::Map<Eigen::MatrixXd> response_map_of(SEXP Y) {
     if (Rf_inherits(Y, "mmap_matrix")) {
         XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> ptr(Y);
-        return ptr->getReaderMap();
+        return ptr->get_reader_map();
     }
     if (!Rf_isMatrix(Y) || TYPEOF(Y) != REALSXP) {
         stop("Y must be a double matrix or an mmap_matrix.");
@@ -180,14 +180,14 @@ List biobank_result_to_record(const TRexBiobankScreeningResult& res) {
 //' @noRd
 // [[Rcpp::export]]
 List trex_biobank_screening_screen_phenotype(XPtr<RTRexBiobankScreeningSelector> r_ptr) {
-    return biobank_result_to_record(r_ptr->get()->screenPhenotype());
+    return biobank_result_to_record(r_ptr->get()->screen_phenotype());
 }
 
 //' @title Screen Multiple Phenotypes
 //' @noRd
 // [[Rcpp::export]]
 List trex_biobank_screening_screen_phenotypes(XPtr<RTRexBiobankScreeningSelector> r_ptr) {
-    auto results = r_ptr->get()->screenPhenotypes();
+    auto results = r_ptr->get()->screen_phenotypes();
     std::size_t n = results.size();
 
     // A plain list of per-phenotype records: res[[i]] has the same shape as the

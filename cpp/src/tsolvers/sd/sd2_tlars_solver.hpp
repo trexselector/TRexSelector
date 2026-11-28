@@ -18,7 +18,7 @@
  *            - Cholesky cross products: O(1) per active column
  *            - equiangular vector u:    two entries touched per active dummy
  *          No dummy column is ever materialized; an active dummy is just its
- *          (i, j) pair. Consequently executeStep(T) is not limited by the
+ *          (i, j) pair. Consequently execute_step(T) is not limited by the
  *          constructor's T_stop.
  *
  *          The RNG draw pattern replicates SD_TLARS_Solver's partial
@@ -47,12 +47,12 @@ private:
     double A_A_{0.0};
     std::vector<int> Sign_;
 
-    bool updateActiveSet(std::size_t winning_j, bool is_dummy,
+    bool update_active_set(std::size_t winning_j, bool is_dummy,
                          int pi, int pj, double corr);
-    Eigen::VectorXd signVector() const;
-    Eigen::VectorXd equiangularDirection(const Eigen::Ref<const Eigen::VectorXd>& sign);
-    Eigen::VectorXd equiangularVector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const;
-    std::pair<double, Eigen::VectorXd> computeStepSize(double Cmax, const Eigen::Ref<const Eigen::VectorXd>& u);
+    Eigen::VectorXd sign_vector() const;
+    Eigen::VectorXd equiangular_direction(const Eigen::Ref<const Eigen::VectorXd>& sign);
+    Eigen::VectorXd equiangular_vector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const;
+    std::pair<double, Eigen::VectorXd> compute_step_size(double Cmax, const Eigen::Ref<const Eigen::VectorXd>& u);
 
 public:
     /// @param X Predictor matrix (n x p), preprocessed to the solver contract
@@ -71,7 +71,7 @@ public:
                      uint64_t seed = 0,
                      SD2GenPolicy policy = SD2GenPolicy::OnDemand);
 
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 };
 
 } // namespace trex::tsolvers::sd

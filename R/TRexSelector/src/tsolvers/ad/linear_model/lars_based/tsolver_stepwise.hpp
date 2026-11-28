@@ -138,7 +138,7 @@ public:
      * @note Internal state is updated in-place; supports warm-starts and
      *       serialization.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
 
     // ==========================================================================
@@ -209,13 +209,13 @@ protected:
      *
      * @note Called after each step, before correlation recomputation.
      */
-    void zeroAllSigns();
+    void zero_all_signs();
 
 
     /**
      * @brief Fully recompute correlations for all inactive variables.
      */
-    void recomputeCorrelations();
+    void recompute_correlations();
 
 };
 

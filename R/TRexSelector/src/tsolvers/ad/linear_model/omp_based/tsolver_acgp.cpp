@@ -32,11 +32,11 @@ TSolverACGP::TSolverACGP(SolverTypeOMPBased solver_type)
 
 
 // ==================================================================================
-// Main executeStep method override
+// Main execute_step method override
 // ==================================================================================
 
-void TSolverACGP::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverACGP::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
 
     while (currentStep_ < maxSteps_ &&
@@ -47,22 +47,22 @@ void TSolverACGP::executeStep(std::size_t T_stop, bool early_stop) {
         // STEP 1: Find max correlation |c^{n}| among ALL variables
         // =================================================================
 
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("Max |corr| approx 0 or no variables to add; exiting.");
             break;
         }
 
-        pruneTiedDummies(new_vars, T_stop, early_stop);
-        applyExchangeableTieBreak(new_vars);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
+        apply_exchangeable_tie_break(new_vars);
 
         // ================================================================
         // STEP 2: Update active set (with inherited dummy tracking)
         // ================================================================
 
-        actions_.emplace_back(updateActiveSet(new_vars));
+        actions_.emplace_back(update_active_set(new_vars));
         if (actives_.empty()) {
-            logWarning("Active set is empty; aborting.");
+            log_warning("Active set is empty; aborting.");
             break;
         }
 
@@ -71,29 +71,29 @@ void TSolverACGP::executeStep(std::size_t T_stop, bool early_stop) {
         //   d^{n} = c^{n}_A + b_1 * d^{n-1}
         // ================================================================
 
-        computeGradientDirection();
+        compute_gradient_direction();
 
         // ================================================================
         // STEP 5: Project direction into data space
         // p^{n} = X_A * d^{n}
         // ================================================================
 
-        projectDirection();
+        project_direction();
 
         // ================================================================
         // STEP 6: Store d^n and p^n as d^{n-1} and p^{n-1}
         // ================================================================
 
-        storePreviousDirection();
+        store_previous_direction();
 
         // ================================================================
         // STEP 7: Compute step size
         //  alpha^{n} =  <r^{n-1}, p^{n}> / ||p^{n}||^2
         // ================================================================
 
-        step_size_ = computeStepSize();
+        step_size_ = compute_step_size();
         if (std::abs(step_size_) < eps_) {
-            logInfo("Step size approx 0; exiting.");
+            log_info("Step size approx 0; exiting.");
             break;
         }
 
@@ -102,33 +102,33 @@ void TSolverACGP::executeStep(std::size_t T_stop, bool early_stop) {
         // beta_A^n += alpha^n * d^n
         // ==========================================================
 
-        updateActiveCoefficients();
+        update_active_coefficients();
 
         // ================================================================
         // STEP 9: Update residual
         // r^{n} = r^{n-1} - alpha^{n} * p^{n}
         // ================================================================
 
-        updateResiduals();
+        update_residuals();
 
         // ================================================================
         // STEP 10: Update path and diagnostics
         // ================================================================
 
         currentStep_++;
-        updateBetaPath();
+        update_beta_path();
 
         double rss = r_.dot(r_);
         RSS_.emplace_back(rss);
         R2_.emplace_back(1.0 - rss / RSS_[0]);
-        updateDummyTracking();
-        DoF_.emplace_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.emplace_back(actives_.size() + intercept_dof());
 
         // ================================================================
         // STEP 11: Update correlations c^n = X^T r for ALL variables
         // ================================================================
 
-        updateCorrelations();
+        update_correlations();
     }
 }
 
@@ -137,7 +137,7 @@ void TSolverACGP::executeStep(std::size_t T_stop, bool early_stop) {
 // ACGP Specific Methods and Overrides
 // ==================================================================================
 
-void TSolverACGP::computeGradientDirection() {
+void TSolverACGP::compute_gradient_direction() {
 
     // Extract active correlations c^{n}_A
     std::size_t k = actives_.size();
@@ -163,7 +163,7 @@ void TSolverACGP::computeGradientDirection() {
             direction_prev_.tail(static_cast<Eigen::Index>(k - k_prev)).setZero();
         }
 
-        b_1_ = computeB_1();
+        b_1_ = compute_b_1();
 
         // d^n = c^n_A + b_1 * d^{n-1}
         for (Eigen::Index i = 0; i < static_cast<Eigen::Index>(k); ++i) {
@@ -176,7 +176,7 @@ void TSolverACGP::computeGradientDirection() {
 }
 
 
-double TSolverACGP::computeB_1() {
+double TSolverACGP::compute_b_1() {
 
     // b_1 = - <p^{n-1}, X_A c^n_A> / ||p^{n-1}||^2
     std::size_t k = actives_.size();
@@ -184,10 +184,10 @@ double TSolverACGP::computeB_1() {
     // Step 1: X_A^T p^{n-1}  (one dot product per active column, cost O(nk))
     Eigen::VectorXd Xtp(k);
 
-    [[maybe_unused]] const int nt = threadsFor(static_cast<double>(X_->rows()) * static_cast<double>(k));
+    [[maybe_unused]] const int nt = threads_for(static_cast<double>(X_->rows()) * static_cast<double>(k));
     #pragma omp parallel for schedule(static) num_threads(nt) if (nt > 1)
     for (Eigen::Index i = 0; i < static_cast<Eigen::Index>(k); ++i) {
-        Xtp[i] = getColumn(actives_[i]).dot(projected_direction_prev_);
+        Xtp[i] = get_column(actives_[i]).dot(projected_direction_prev_);
     }
 
     // Step 2: Numerator = <c^n_A, X_A^T p^{n-1}>, summed in a fixed order so
@@ -201,7 +201,7 @@ double TSolverACGP::computeB_1() {
     double denominator = projected_direction_prev_.squaredNorm();
 
     if (denominator < eps_) {
-        logWarning("||p^{n-1}||^2 ~0; falling back to pure gradient.");
+        log_warning("||p^{n-1}||^2 ~0; falling back to pure gradient.");
         return 0.0; // no correction
     }
 
@@ -211,7 +211,7 @@ double TSolverACGP::computeB_1() {
     // Sanity check: a huge correction is amplified numerical garbage;
     // fall back to the pure gradient direction instead.
     if (std::abs(b_1) > 1e10) {
-        logWarning("Computed b_1 is huge; falling back to pure gradient.");
+        log_warning("Computed b_1 is huge; falling back to pure gradient.");
         return 0.0;
     }
 
@@ -219,7 +219,7 @@ double TSolverACGP::computeB_1() {
 }
 
 
-void TSolverACGP::storePreviousDirection() {
+void TSolverACGP::store_previous_direction() {
     // Store current direction and projection for next iteration
     // d^{n-1} <- d^{n}
     direction_prev_ = direction_;
@@ -232,9 +232,9 @@ void TSolverACGP::storePreviousDirection() {
 // Memory report
 // ==================================================================================
 
-std::size_t TSolverACGP::memoryBytes() const noexcept {
+std::size_t TSolverACGP::get_memory_bytes() const noexcept {
     using solver_utils::memory_bytes::bytes_of;
-    return TSolverGP::memoryBytes() + bytes_of(direction_prev_) +
+    return TSolverGP::get_memory_bytes() + bytes_of(direction_prev_) +
            bytes_of(projected_direction_prev_);
 }
 
@@ -243,13 +243,13 @@ std::size_t TSolverACGP::memoryBytes() const noexcept {
 // De-/Serialization
 // ==================================================================================
 
-void TSolverACGP::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverACGP::save(const std::string& filename) const { save_impl(*this, filename); }
 
 
 TSolverACGP TSolverACGP::load(const std::string& filename,
                               Eigen::Map<Eigen::MatrixXd>& X,
                               Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverACGP>(filename, X, D);
+    return load_impl<TSolverACGP>(filename, X, D);
 }
 
 // ==================================================================================

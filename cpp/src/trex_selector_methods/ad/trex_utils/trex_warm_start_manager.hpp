@@ -123,7 +123,7 @@ public:
      * @brief RAII destructor; delegates to non-throwing cleanup.
      */
     ~WarmStartManager() noexcept {
-        internalCleanup(false);
+        internal_cleanup(false);
     }
 
     // =========================================================================
@@ -133,7 +133,7 @@ public:
     /**
      * @brief Creates the temporary directory required for serialized warm starts.
      */
-    void initializeTempDirectory() {
+    void initialize_temp_directory() {
         if (initialized_) return;
 
         // Example: Require 5GB of free space for solver checkpoints. Adjust as needed.
@@ -154,7 +154,7 @@ public:
      * @throws std::runtime_error on filesystem errors.
      */
     void cleanup() {
-        internalCleanup(true);
+        internal_cleanup(true);
     }
 
     /**
@@ -162,8 +162,8 @@ public:
      * @details Called when dummy matrices change (e.g., new L-loop iteration).
      * Discards in-memory states (and their co-retained dummy buffers) and
      * resets the serialized file tracking. The K slots are preserved so that
-     * subsequent storeSolver() / registerSolverFile() calls can repopulate
-     * them (a plain clear() would leave hasSolver() permanently false).
+     * subsequent store_solver() / register_solver_file() calls can repopulate
+     * them (a plain clear() would leave has_solver() permanently false).
      */
     void invalidate() {
         // 1. Drop in-memory solvers (and the dummy buffers they view),
@@ -175,7 +175,7 @@ public:
 
         // 2. Deregister tracked files.
         // (The files themselves are overwritten on the next save or removed by
-        //  the temp directory manager; deregistering makes hasSolver() false
+        //  the temp directory manager; deregistering makes has_solver() false
         //  for the new iteration.)
         solver_files_.assign(K_, std::string{});
     }
@@ -190,9 +190,9 @@ public:
      * @details Thread-safe for distinct k (pre-allocated slots, no resize).
      *          The solver holds non-owning views into X and its dummy matrix
      *          D_k; the caller must guarantee those buffers outlive the
-     *          retention (co-retain per-call temporaries via retainDummies()).
+     *          retention (co-retain per-call temporaries via retain_dummies()).
      */
-    void storeSolver(std::size_t k, std::unique_ptr<tsolvers::ad::TSolverBase> solver) {
+    void store_solver(std::size_t k, std::unique_ptr<tsolvers::ad::TSolverBase> solver) {
         if (k < solvers_.size()) {
             solvers_[k] = std::move(solver);
         }
@@ -201,7 +201,7 @@ public:
     /**
      * @brief Access the retained solver for experiment k (nullptr if none).
      */
-    tsolvers::ad::TSolverBase* getSolver(std::size_t k) {
+    tsolvers::ad::TSolverBase* get_solver(std::size_t k) {
         return (k < solvers_.size()) ? solvers_[k].get() : nullptr;
     }
 
@@ -213,7 +213,7 @@ public:
      *          changing the address, so the solver's non-owning view into D_k
      *          remains valid.
      */
-    void retainDummies(std::size_t k, Eigen::MatrixXd&& D_k) {
+    void retain_dummies(std::size_t k, Eigen::MatrixXd&& D_k) {
         if (k < retained_D_.size()) {
             retained_D_[k] = std::move(D_k);
         }
@@ -229,18 +229,18 @@ public:
      * @return "<temp_dir>/tsolver_state_<k>.bin", or "" if the temporary
      *         directory has not been initialized yet.
      */
-    std::string plannedSolverFile(std::size_t k) const {
+    std::string planned_solver_file(std::size_t k) const {
         if (!initialized_ || temp_dir_.empty()) return "";
         return temp_dir_ + "/tsolver_state_" + std::to_string(k) + ".bin";
     }
 
     /**
-     * @brief Mark experiment k's checkpoint as saved, so hasSolver(k) reports
+     * @brief Mark experiment k's checkpoint as saved, so has_solver(k) reports
      *        a resumable state on the next iteration.
      */
-    void registerSolverFile(std::size_t k) {
+    void register_solver_file(std::size_t k) {
         if (k < solver_files_.size()) {
-            solver_files_[k] = plannedSolverFile(k);
+            solver_files_[k] = planned_solver_file(k);
         }
     }
 
@@ -255,10 +255,10 @@ public:
      * @brief Sets the warm start mode. Note: Changing modes does not automatically
      * clear existing state; the user should call cleanup() if needed.
      */
-    void setMode(WarmStartMode m) { mode_ = m; }
+    void set_mode(WarmStartMode m) { mode_ = m; }
 
     /** @brief Checks if a solver exists at the given index. */
-    bool hasSolver(std::size_t k) const {
+    bool has_solver(std::size_t k) const {
         if (mode_ == WarmStartMode::IN_MEMORY) {
             return k < solvers_.size() && solvers_[k] != nullptr;
         } else {
@@ -273,7 +273,7 @@ public:
      *
      * @return File path if it exists, empty string otherwise.
      */
-    std::string solverFile(std::size_t k) const {
+    std::string solver_file(std::size_t k) const {
         if (k < solver_files_.size()) return solver_files_[k];
         return "";
     }
@@ -286,7 +286,7 @@ private:
      * conditionally throw, but is safe to call from the noexcept destructor
      * when throw_on_error is false.
      */
-    void internalCleanup(bool throw_on_error) {
+    void internal_cleanup(bool throw_on_error) {
         // 1. Release in-memory solvers and their co-retained dummy buffers
         //    (solvers first — they hold views into the buffers).
         solvers_.clear();

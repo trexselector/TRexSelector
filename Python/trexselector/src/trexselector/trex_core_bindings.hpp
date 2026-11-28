@@ -140,64 +140,64 @@ public:
     void restore() { selector_->restore(); }
 
     /** @brief Number of dummies used by the last select() (the L-loop's calibration). */
-    std::size_t getNumDummies() const noexcept { return selector_->getNumDummies(); }
+    std::size_t get_num_dummies() const noexcept { return selector_->get_num_dummies(); }
 
     /** @brief Get target FDR level. */
-    double getTFDR() const { return selector_->getTFDR(); }
+    double get_tFDR() const { return selector_->get_tFDR(); }
 
     /** @brief Get number of random experiments K. */
-    std::size_t getK() const { return selector_->getK(); }
+    std::size_t get_K() const { return selector_->get_K(); }
 
     /** @brief Get the cap of the dummy multiplier (max_dummy_multiplier). */
-    std::size_t getMaxNumDummies() const { return selector_->getMaxNumDummies(); }
+    std::size_t get_max_dummy_multiplier() const { return selector_->get_max_dummy_multiplier(); }
 
     /** @brief Check whether the bound on the stopping time is on (use_max_T_stop). */
-    bool getMaxTStop() const { return selector_->getMaxTStop(); }
+    bool get_use_max_T_stop() const { return selector_->get_use_max_T_stop(); }
 
     /** @brief Check if the stagnation stop is enabled. */
-    bool getStagnationCheck() const { return selector_->getStagnationCheck(); }
+    bool get_tloop_stagnation_stop() const { return selector_->get_tloop_stagnation_stop(); }
 
     /** @brief Get means of the design matrix columns. */
-    const Eigen::VectorXd& getXMeans() const { return selector_->getXMeans(); }
+    const Eigen::VectorXd& get_X_means() const { return selector_->get_X_means(); }
 
     /** @brief Get the scale divisors of the design matrix columns. */
-    const Eigen::VectorXd& getXL2Norms() const { return selector_->getXL2Norms(); }
+    const Eigen::VectorXd& get_X_scales() const { return selector_->get_X_scales(); }
 
     /** @brief Get mean of the response vector. */
-    double getYMean() const { return selector_->getYMean(); }
+    double get_y_mean() const { return selector_->get_y_mean(); }
 
     /** @brief Get selected variables as a binary vector. */
-    const Eigen::VectorXi& getSelectedVar() const { return selector_->getSelectedVar(); }
+    const Eigen::VectorXi& get_selected_var() const { return selector_->get_selected_var(); }
 
     /** @brief Get indices of selected variables. */
-    const std::vector<std::size_t>& getSelectedIndices() const { return selector_->getSelectedIndices(); }
+    const std::vector<std::size_t>& get_selected_indices() const { return selector_->get_selected_indices(); }
 
     /** @brief Get number of selected variables. */
-    std::size_t getNumSelected() const { return selector_->getNumSelected(); }
+    std::size_t get_num_selected() const { return selector_->get_num_selected(); }
 
     /** @brief Get the stopping time T_stop at which the T-loop stopped. */
-    std::size_t getTStop() const { return selector_->getTStop(); }
+    std::size_t get_T_stop() const { return selector_->get_T_stop(); }
 
     /** @brief Get the voting grid. */
-    const Eigen::VectorXd& getVotingGrid() const { return selector_->getVotingGrid(); }
+    const Eigen::VectorXd& get_voting_grid() const { return selector_->get_voting_grid(); }
 
     /** @brief Get voting threshold. */
-    double getVotingThreshold() const { return selector_->getVotingThreshold(); }
+    double get_v_thresh() const { return selector_->get_v_thresh(); }
 
     /** @brief Get FDP hat matrix. */
-    const Eigen::MatrixXd& getFDPHatMat() const { return selector_->getFDPHatMat(); }
+    const Eigen::MatrixXd& get_FDP_hat_mat() const { return selector_->get_FDP_hat_mat(); }
 
     /** @brief Get Phi matrix. */
-    const Eigen::MatrixXd& getPhiMat() const { return selector_->getPhiMat(); }
+    const Eigen::MatrixXd& get_Phi_mat() const { return selector_->get_Phi_mat(); }
 
     /** @brief Get the numbers of selected variables (TRexResult::R_mat). */
-    const Eigen::MatrixXd& getRMat() const { return selector_->getRMat(); }
+    const Eigen::MatrixXd& get_R_mat() const { return selector_->get_R_mat(); }
 
     /** @brief Get Phi prime vector. */
-    const Eigen::VectorXd& getPhiPrime() const { return selector_->getPhiPrime(); }
+    const Eigen::VectorXd& get_Phi_prime() const { return selector_->get_Phi_prime(); }
 
     /** @brief Get dummy multiplier L. */
-    std::size_t getDummyMultiplierL() const { return selector_->getDummyMultiplierL(); }
+    std::size_t get_dummy_multiplier_L() const { return selector_->get_dummy_multiplier_L(); }
 };
 
 
@@ -351,35 +351,35 @@ inline void bind_trex_core(py::module& m_tsm) {
 
     dummy_dist
         .def(py::init<>(), "Default constructor: Normal distribution.")
-        .def_static("normal",     &dg::DummyDistribution::Normal,     "Create Normal distribution.")
-        .def_static("rademacher", &dg::DummyDistribution::Rademacher, "Create Rademacher distribution.")
-        .def_static("mammen",     &dg::DummyDistribution::Mammen,
+        .def_static("normal",     &dg::DummyDistribution::normal,     "Create Normal distribution.")
+        .def_static("rademacher", &dg::DummyDistribution::rademacher, "Create Rademacher distribution.")
+        .def_static("mammen",     &dg::DummyDistribution::mammen,
             py::arg("p1") = (std::sqrt(5.0) + 1.0) / (2.0 * std::sqrt(5.0)),
             py::arg("p2") = (std::sqrt(5.0) - 1.0) / (2.0 * std::sqrt(5.0)),
             "Create Mammen two-point distribution.")
-        .def_static("uniform", &dg::DummyDistribution::Uniform,
+        .def_static("uniform", &dg::DummyDistribution::uniform,
             py::arg("a") = std::sqrt(3.0),
             "Create Uniform U(-a, a) distribution.")
-        .def_static("student_t", &dg::DummyDistribution::StudentT,
+        .def_static("student_t", &dg::DummyDistribution::student_t,
             py::arg("df") = 5.0,
             "Create Student's t-distribution.")
-        .def_static("laplace", &dg::DummyDistribution::Laplace,
+        .def_static("laplace", &dg::DummyDistribution::laplace,
             py::arg("location") = 0.0, py::arg("scale") = 1.0 / std::sqrt(2.0),
             "Create Laplace distribution.")
-        .def_static("gumbel", &dg::DummyDistribution::Gumbel,
+        .def_static("gumbel", &dg::DummyDistribution::gumbel,
             py::arg("location") = 0.0, py::arg("scale") = 1.0,
             "Create Gumbel distribution.")
-        .def_static("triangle", &dg::DummyDistribution::Triangle,
+        .def_static("triangle", &dg::DummyDistribution::triangle,
             py::arg("a") = -std::sqrt(6.0), py::arg("b") = 0.0, py::arg("c") = std::sqrt(6.0),
             "Create Triangle distribution.")
-        .def_static("uniform_sphere", &dg::DummyDistribution::UniformSphere,
+        .def_static("uniform_sphere", &dg::DummyDistribution::uniform_sphere,
             py::arg("dim") = 3,
             "Create Uniform distribution on the unit d-sphere.")
-        .def_static("constrained_sparse_rademacher", &dg::DummyDistribution::ConstrainedSparseRademacher,
+        .def_static("constrained_sparse_rademacher", &dg::DummyDistribution::constrained_sparse_rademacher,
             py::arg("s") = 0.1,
             "Create Constrained Sparse Rademacher distribution: an entry is +1 or -1 with probability s / 2 each "
             "and 0 otherwise, s in (0, 1] (default 0.1), and s = 1 gives the Rademacher distribution.")
-        .def_static("logistic", &dg::DummyDistribution::Logistic,
+        .def_static("logistic", &dg::DummyDistribution::logistic,
             py::arg("location") = 0.0, py::arg("scale") = std::sqrt(3.0) / std::numbers::pi,
             "Create Logistic distribution.")
         .def("get_type", &dg::DummyDistribution::get_type, "Get the distribution type.")
@@ -524,7 +524,7 @@ inline void bind_trex_core(py::module& m_tsm) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
-        .def("getNumDummies", &PyTRexSelector::getNumDummies,
+        .def("getNumDummies", &PyTRexSelector::get_num_dummies,
              "Number of dummies used by the last select() (the L-loop's calibration).")
         .def("restore", &PyTRexSelector::restore,
              "Give X back before select(): undo the in-place normalization applied at "
@@ -544,44 +544,44 @@ inline void bind_trex_core(py::module& m_tsm) {
              "= 1) and the voting levels whose FDP estimate does not exceed tFDR. Among equal counts the "
              "highest voting level wins, then the latest stopping time. The stopping time of the selection "
              "is therefore below T_stop, mostly by one and sometimes by more.")
-        .def("getTFDR", &PyTRexSelector::getTFDR, "Return the target FDR.")
-        .def("getK", &PyTRexSelector::getK, "Return K: the number of random experiments.")
-        .def("getMaxNumDummies", &PyTRexSelector::getMaxNumDummies, "Return the cap of the dummy multiplier "
+        .def("getTFDR", &PyTRexSelector::get_tFDR, "Return the target FDR.")
+        .def("getK", &PyTRexSelector::get_K, "Return K: the number of random experiments.")
+        .def("getMaxNumDummies", &PyTRexSelector::get_max_dummy_multiplier, "Return the cap of the dummy multiplier "
             "(max_dummy_multiplier), a multiplier and not a number of dummies.")
-        .def("getMaxTStop", &PyTRexSelector::getMaxTStop, "Return whether use_max_T_stop is active.")
-        .def("getStagnationCheck", &PyTRexSelector::getStagnationCheck, "Return whether T-loop stagnation stopping is "
-            "active.")
-        .def("getXMeans", &PyTRexSelector::getXMeans,
+        .def("getMaxTStop", &PyTRexSelector::get_use_max_T_stop, "Return whether use_max_T_stop is active.")
+        .def("getStagnationCheck", &PyTRexSelector::get_tloop_stagnation_stop,
+            "Return whether T-loop stagnation stopping is active.")
+        .def("getXMeans", &PyTRexSelector::get_X_means,
             "Return the column means of X that the selector subtracted (zeros under NONE).")
-        .def("getXL2Norms", &PyTRexSelector::getXL2Norms,
+        .def("getXL2Norms", &PyTRexSelector::get_X_scales,
             "Return the scale divisors of the columns of X: the L2 norms of the centered columns under "
             "L2, the sample standard deviations under ZSCORE, ones under NONE.")
-        .def("getYMean", &PyTRexSelector::getYMean,
+        .def("getYMean", &PyTRexSelector::get_y_mean,
             "Return the mean of y that the selector subtracted (0 under NONE).")
-        .def("getSelectedVar", &PyTRexSelector::getSelectedVar, "Return the binary selection indicator vector (1 = "
+        .def("getSelectedVar", &PyTRexSelector::get_selected_var, "Return the binary selection indicator vector (1 = "
             "selected).")
-        .def("getSelectedIndices", &PyTRexSelector::getSelectedIndices,
+        .def("getSelectedIndices", &PyTRexSelector::get_selected_indices,
             "Return the 0-based indices of the selected variables.")
-        .def("getNumSelected", &PyTRexSelector::getNumSelected,
+        .def("getNumSelected", &PyTRexSelector::get_num_selected,
             "Return the number of selected variables.")
-        .def("getTStop", &PyTRexSelector::getTStop,
+        .def("getTStop", &PyTRexSelector::get_T_stop,
             "Return T_stop, the stopping time at which the T-loop stopped. The selection is taken from an "
             "earlier one, see SelectionResult.T_stop.")
-        .def("getVotingGrid", &PyTRexSelector::getVotingGrid,
+        .def("getVotingGrid", &PyTRexSelector::get_voting_grid,
             "Return the voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.")
-        .def("getVotingThreshold", &PyTRexSelector::getVotingThreshold,
+        .def("getVotingThreshold", &PyTRexSelector::get_v_thresh,
             "Return the voting threshold of the selection.")
-        .def("getFDPHatMat", &PyTRexSelector::getFDPHatMat,
+        .def("getFDPHatMat", &PyTRexSelector::get_FDP_hat_mat,
             "Return the estimated FDP per stopping time (rows) and voting level (columns).")
-        .def("getPhiMat", &PyTRexSelector::getPhiMat,
+        .def("getPhiMat", &PyTRexSelector::get_Phi_mat,
             "Return the relative occurrences of the variables per stopping time (rows).")
-        .def("getRMat", &PyTRexSelector::getRMat,
+        .def("getRMat", &PyTRexSelector::get_R_mat,
             "Return the number of selected variables per stopping time (rows) and voting level (columns), "
             "see SelectionResult.r_mat.")
-        .def("getPhiPrime", &PyTRexSelector::getPhiPrime,
+        .def("getPhiPrime", &PyTRexSelector::get_Phi_prime,
             "Return the calibrated relative occurrences that enter the FDP estimate, at most 1 and "
             "possibly negative.")
-        .def("getDummyMultiplierL", &PyTRexSelector::getDummyMultiplierL, "Return L: the dummy multiplier used.");
+        .def("getDummyMultiplierL", &PyTRexSelector::get_dummy_multiplier_L, "Return L: the dummy multiplier used.");
 }
 // =====================================================================================
 #endif /* End of TREX_PYTHON_TREX_CORE_BINDINGS_HPP */

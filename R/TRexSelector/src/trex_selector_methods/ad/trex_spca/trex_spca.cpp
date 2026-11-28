@@ -199,7 +199,7 @@ const TRexSPCAResult& TRexSPCASelector::select() {
             gvs.select();
 
             // X is column-normalized here; extract indices before restoration.
-            const auto& raw_indices = gvs.getSelectedIndices();
+            const auto& raw_indices = gvs.get_selected_indices();
             active_set.reserve(raw_indices.size());
             for (std::size_t idx : raw_indices) {
                 active_set.push_back(static_cast<Eigen::Index>(idx));
@@ -214,9 +214,9 @@ const TRexSPCAResult& TRexSPCASelector::select() {
 
         // 4. Assemble sparse loading vector.
         if (spca_ctrl_.mode == SPCAMode::ACTIVE_SET) {
-            assembleActiveSetLoadings(*X_, z_m, active_set, result_.V.col(m));
+            assemble_active_set_loadings(*X_, z_m, active_set, result_.V.col(m));
         } else {
-            assembleThresholdedLoadings(
+            assemble_thresholded_loadings(
                 ord_pca.V.col(m),
                 static_cast<Eigen::Index>(active_set.size()),
                 result_.V.col(m));
@@ -235,7 +235,7 @@ const TRexSPCAResult& TRexSPCASelector::select() {
     }
 
     // 6. Adjust explained variance via QR decomposition of the score matrix.
-    adjustExplainedVariance(result_, *X_);
+    adjust_explained_variance(result_, *X_);
 
     // 7. Restore X to its original (uncentered) state.
     scaler_.inverse_transform_inplace(*X_);  // X += means (center-only scaler)
@@ -246,10 +246,10 @@ const TRexSPCAResult& TRexSPCASelector::select() {
 
 
 // ==============================================================================
-// TRexSPCASelector::assembleActiveSetLoadings
+// TRexSPCASelector::assemble_active_set_loadings
 // ==============================================================================
 
-void TRexSPCASelector::assembleActiveSetLoadings(
+void TRexSPCASelector::assemble_active_set_loadings(
     const Eigen::Ref<const Eigen::MatrixXd>& X_ref,
     const Eigen::Ref<const Eigen::VectorXd>& z_m,
     const std::vector<Eigen::Index>& active_set,
@@ -278,10 +278,10 @@ void TRexSPCASelector::assembleActiveSetLoadings(
 
 
 // ==============================================================================
-// TRexSPCASelector::assembleThresholdedLoadings
+// TRexSPCASelector::assemble_thresholded_loadings
 // ==============================================================================
 
-void TRexSPCASelector::assembleThresholdedLoadings(
+void TRexSPCASelector::assemble_thresholded_loadings(
     const Eigen::Ref<const Eigen::VectorXd>& ord_v,
     Eigen::Index active_size,
     Eigen::Ref<Eigen::VectorXd> v_out) const {
@@ -309,10 +309,10 @@ void TRexSPCASelector::assembleThresholdedLoadings(
 
 
 // ==============================================================================
-// TRexSPCASelector::adjustExplainedVariance
+// TRexSPCASelector::adjust_explained_variance
 // ==============================================================================
 
-void TRexSPCASelector::adjustExplainedVariance(
+void TRexSPCASelector::adjust_explained_variance(
     TRexSPCAResult& result,
     const Eigen::Ref<const Eigen::MatrixXd>& X_ref) const {
 

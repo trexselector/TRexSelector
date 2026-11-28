@@ -293,7 +293,7 @@ void trex_tikhonov_select(XPtr<RTRexTikhonovSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 double trex_tikhonov_get_lambda2_used(XPtr<RTRexTikhonovSelector> r_ptr) {
-    return r_ptr->get()->getLambda2Used();
+    return r_ptr->get()->get_lambda2_used();
 }
 
 
@@ -303,7 +303,7 @@ double trex_tikhonov_get_lambda2_used(XPtr<RTRexTikhonovSelector> r_ptr) {
 Rcpp::List trex_tikhonov_get_lambda2_cv_diagnostics(
     XPtr<RTRexTikhonovSelector> r_ptr) {
     return lambda2_cv_diagnostics_to_list(
-        r_ptr->get()->getLambda2CVDiagnostics());
+        r_ptr->get()->get_lambda2_cv_diagnostics());
 }
 
 
@@ -358,7 +358,7 @@ static Rcpp::List pilot_result_to_list(const Lambda2PilotResult& r) {
 // [[Rcpp::export]]
 Rcpp::List trex_tikhonov_get_lambda2_pilot_result(
     XPtr<RTRexTikhonovSelector> r_ptr) {
-    return pilot_result_to_list(r_ptr->get()->getLambda2PilotResult());
+    return pilot_result_to_list(r_ptr->get()->get_lambda2_pilot());
 }
 
 
@@ -366,7 +366,7 @@ Rcpp::List trex_tikhonov_get_lambda2_pilot_result(
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::List trex_tikhonov_run_pilot_only(XPtr<RTRexTikhonovSelector> r_ptr) {
-    return pilot_result_to_list(r_ptr->get()->runPilotOnly());
+    return pilot_result_to_list(r_ptr->get()->run_pilot_only());
 }
 
 
@@ -374,7 +374,7 @@ Rcpp::List trex_tikhonov_run_pilot_only(XPtr<RTRexTikhonovSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::List trex_tikhonov_get_dummy_clusters(XPtr<RTRexTikhonovSelector> r_ptr) {
-    const DummyClusters& c = r_ptr->get()->getDummyClusters();
+    const DummyClusters& c = r_ptr->get()->get_dummy_clusters();
     Rcpp::IntegerVector groups(c.groups_vec.size());
     for (Eigen::Index i = 0; i < c.groups_vec.size(); ++i) {
         groups[i] = c.groups_vec[i] + 1;  // 0-based cluster IDs -> 1-based for R
@@ -543,7 +543,7 @@ std::vector<double> trex_default_lambda2_grid_impl() {
 //' @noRd
 // [[Rcpp::export]]
 Eigen::SparseMatrix<double> trex_tikhonov_gamma_to_k(SEXP gamma) {
-    return TRexTikhonovSelector::gammaToK(as_sparse_matrix(gamma));
+    return TRexTikhonovSelector::gamma_to_K(as_sparse_matrix(gamma));
 }
 
 
@@ -555,5 +555,5 @@ Eigen::SparseMatrix<double> trex_tikhonov_group_centering_k(Rcpp::IntegerVector 
     for (R_xlen_t i = 0; i < groups.size(); ++i) {
         zero_based[static_cast<std::size_t>(i)] = groups[i] - 1;
     }
-    return TRexTikhonovSelector::buildGroupCenteringK(zero_based);
+    return TRexTikhonovSelector::build_group_centering_K(zero_based);
 }

@@ -296,7 +296,7 @@ noisy near the feasibility boundary — the ceiling cap and the m-tolerance
 absorb this, but treat the boundary k as approximate.
 
 Folded into the solvers: `SD_TLARS_Solver` with `rho_d = 0` auto-calibrates
-in the constructor (result readable via `getAutoCalibration()`), and
+in the constructor (result readable via `get_auto_calibration()`), and
 `L_max = 0` selects the auto budget — the calibration's L when rho_d is
 auto, else 2p (SD2 likewise defaults `L_max = 0` to 2p; its k is 1 by
 construction).

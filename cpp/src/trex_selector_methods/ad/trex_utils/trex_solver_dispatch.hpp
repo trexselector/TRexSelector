@@ -224,7 +224,7 @@ struct SolverConfig {
     TSolverParams hyperparams{};
 
     /** @brief Deterministic tie-break seed for the solver's internal RNG
-     *  (pruneTiedDummies shuffle). < 0 (the T-Rex default, an unseeded
+     *  (prune_tied_dummies shuffle). < 0 (the T-Rex default, an unseeded
      *  selector): std::random_device seeding (nondeterministic). Applied only on fresh
      *  construction — warm-started / deserialized solvers keep their RNG
      *  state so the shuffle stream continues instead of restarting. */
@@ -241,7 +241,7 @@ struct SolverConfig {
 
     /** @brief Retained solver to continue in-memory (nullptr = none).
      *  When set, dispatch_solver() skips construction entirely and resumes
-     *  this solver via executeStep(T_stop, early_stop). The solver holds
+     *  this solver via execute_step(T_stop, early_stop). The solver holds
      *  non-owning views into X and its dummy matrix from the run that
      *  created it; cfg.X / cfg.D are ignored on this path. */
     tsolvers::ad::TSolverBase* warm_solver = nullptr;
@@ -342,7 +342,7 @@ std::unique_ptr<TSolver> make_solver_for_config(const SolverConfig& cfg) {
  *
  * @details Three paths, checked in order:
  *          1. In-memory warm start (cfg.warm_solver != nullptr): the retained
- *             solver is resumed via executeStep(T_stop, early_stop); no
+ *             solver is resumed via execute_step(T_stop, early_stop); no
  *             construction, no serialization.
  *          2. Serialized warm start (cfg.use_warm_start && solver_file set):
  *             the solver is deserialized from disk, reconnected to cfg.X /
@@ -361,27 +361,27 @@ std::unique_ptr<TSolver> make_solver_for_config(const SolverConfig& cfg) {
 template <typename TSolver>
 SparseBetaPath dispatch_solver(const SolverConfig& cfg) {
 
-    // 1. In-memory warm start: resume the retained solver. executeStep()
-    //    continues the existing path up to the new T_stop; getBetaPathSparse()
+    // 1. In-memory warm start: resume the retained solver. execute_step()
+    //    continues the existing path up to the new T_stop; get_beta_path()
     //    returns the full accumulated path.
     if (cfg.warm_solver != nullptr) {
-        cfg.warm_solver->setTolerance(cfg.hyperparams.tol);
-        cfg.warm_solver->setExchangeableTie(cfg.hyperparams.exch_tie_alpha,
+        cfg.warm_solver->set_tolerance(cfg.hyperparams.tol);
+        cfg.warm_solver->set_exchangeable_tie(cfg.hyperparams.exch_tie_alpha,
                                             cfg.hyperparams.exch_tie_floor);
-        cfg.warm_solver->setNumThreads(cfg.n_threads);
-        cfg.warm_solver->executeStep(cfg.T_stop, cfg.early_stop);
-        return cfg.warm_solver->getBetaPathSparse();
+        cfg.warm_solver->set_num_threads(cfg.n_threads);
+        cfg.warm_solver->execute_step(cfg.T_stop, cfg.early_stop);
+        return cfg.warm_solver->get_beta_path();
     }
 
     // 2. Serialized warm start: restore from disk, continue, re-save.
     if (cfg.use_warm_start && !cfg.solver_file.empty()) {
         TSolver solver = TSolver::load(cfg.solver_file, cfg.X, cfg.D);
-        solver.setTolerance(cfg.hyperparams.tol);
-        solver.setExchangeableTie(cfg.hyperparams.exch_tie_alpha,
+        solver.set_tolerance(cfg.hyperparams.tol);
+        solver.set_exchangeable_tie(cfg.hyperparams.exch_tie_alpha,
                                   cfg.hyperparams.exch_tie_floor);
-        solver.setNumThreads(cfg.n_threads);   // not serialized: a loaded solver starts serial
-        solver.executeStep(cfg.T_stop, cfg.early_stop);
-        SparseBetaPath path = solver.getBetaPathSparse();
+        solver.set_num_threads(cfg.n_threads);   // not serialized: a loaded solver starts serial
+        solver.execute_step(cfg.T_stop, cfg.early_stop);
+        SparseBetaPath path = solver.get_beta_path();
         solver.save(cfg.solver_file);
         return path;
     }
@@ -389,8 +389,8 @@ SparseBetaPath dispatch_solver(const SolverConfig& cfg) {
     // 3. Fresh construction: tolerance, tie seed and exchangeable ties are
     //    part of the TSolverOptions (to_solver_options()).
     std::unique_ptr<TSolver> solver = make_solver_for_config<TSolver>(cfg);
-    solver->executeStep(cfg.T_stop, cfg.early_stop);
-    SparseBetaPath path = solver->getBetaPathSparse();
+    solver->execute_step(cfg.T_stop, cfg.early_stop);
+    SparseBetaPath path = solver->get_beta_path();
     if (!cfg.solver_file.empty()) solver->save(cfg.solver_file);
     if (cfg.retain_sink != nullptr) *cfg.retain_sink = std::move(solver);
     return path;

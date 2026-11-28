@@ -54,7 +54,7 @@ TSolverTIKNET::TSolverTIKNET(
 
     // ---- Validate the penalty matrix --------------------------------------
     if (tikhonov_matrix.rows() != p_idx || tikhonov_matrix.cols() != p_idx) {
-        throw std::invalid_argument(concatMsg(
+        throw std::invalid_argument(concat_msg(
             "TSolverTIKNET: Tikhonov matrix is ", tikhonov_matrix.rows(),
             "x", tikhonov_matrix.cols(), ", expected ", p, "x", p));
     }
@@ -103,11 +103,11 @@ TSolverTIKNET::TSolverTIKNET(
 
 
 // ============================================================================
-// Core executeStep()
+// Core execute_step()
 // ============================================================================
 
-void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverTIKNET::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
 
     // Set openMP dominance for the entire algorithm
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
@@ -119,7 +119,7 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
 
         // ========================================================
         // STEP 0: Drop-recovery step (R-lars drop-breakpoint
-        // semantics; see TSolverLASSO::executeStep).
+        // semantics; see TSolverLASSO::execute_step).
         // The previous step ended in a drop, so NO variable joins:
         // the path moves along the REDUCED active set with the
         // TIK-modified correlation level until an inactive genuinely
@@ -131,13 +131,13 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
             // TIK-modified correlation level of the reduced active set
             double Cmax_active = 0.0;
             for (std::size_t a_idx : actives_) {
-                const double c_a = getColumn(a_idx).dot(r_) -
+                const double c_a = get_column(a_idx).dot(r_) -
                                    lambda2_ * ks_(static_cast<Eigen::Index>(
-                                       foldedBase(a_idx)));
+                                       folded_base(a_idx)));
                 Cmax_active = std::max(Cmax_active, std::abs(c_a));
             }
             if (Cmax_active < 100 * eps_) {
-                logInfo("Active |corr| approx 0 after drop; exiting.");
+                log_info("Active |corr| approx 0 after drop; exiting.");
                 break;
             }
 
@@ -157,53 +157,53 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
                 }
             }
 
-            Eigen::VectorXd sign_vec = signVector();
-            Eigen::VectorXd w_A = equiangularDirection(sign_vec);
-            Eigen::VectorXd u = equiangularVector(w_A);
-            computeFoldedDirSums(w_A);
+            Eigen::VectorXd sign_vec = sign_vector();
+            Eigen::VectorXd w_A = equiangular_direction(sign_vec);
+            Eigen::VectorXd u = equiangular_vector(w_A);
+            compute_folded_dir_sums(w_A);
 
-            auto [gamma_entry, a] = computeStepSizeTIK(Cmax_active, u);
+            auto [gamma_entry, a] = compute_step_size_tiknet(Cmax_active, u);
 
             // The excluded variables cannot be ADDED this step, but they
             // still BOUND it (genuine mid-step catch-up on near-tie data)
             std::vector<std::pair<double, double>> excluded_ac;
             for (std::size_t v : excluded) {
                 excluded_ac.emplace_back(
-                    getColumn(v).dot(u) +
+                    get_column(v).dot(u) +
                         lambda2_ * ktau_(static_cast<Eigen::Index>(
-                            foldedBase(v))),
+                            folded_base(v))),
                     correlations_(static_cast<Eigen::Index>(v)));
             }
-            gamma_entry = capGammaByExcluded(gamma_entry, Cmax_active,
+            gamma_entry = cap_gamma_by_excluded(gamma_entry, Cmax_active,
                                              excluded_ac);
 
             std::vector<bool> drops(actives_.size(), false);
-            double gamma = computeGammaSignChange(gamma_entry, drops, w_A);
+            double gamma = compute_gamma_sign_change(gamma_entry, drops, w_A);
 
-            updateBetaPath(w_A, gamma);
+            update_beta_path(w_A, gamma);
             r_ -= gamma * u;
             folded_s_ += gamma * tau_;    // s drift along step
             ks_       += gamma * ktau_;   // v = K s drift along step
 
-            updateCorrelationsTIK(gamma, a);
+            update_correlations_tiknet(gamma, a);
 
             // Re-admit the excluded variables with EXACT correlations
             for (std::size_t v : excluded) {
                 inactives_.push_back(v);
-                refreshDroppedCorrelation(v);
+                refresh_dropped_correlation(v);
             }
 
             const std::size_t removals_before = num_removals_;
-            processLassoDrops(drops);
-            recordBetaStep();
+            process_lasso_drops(drops);
+            record_beta_step();
             drop_recovery_pending_ = (num_removals_ > removals_before);
 
             double rss_rec = r_.dot(r_);
             RSS_.push_back(rss_rec);
             R2_.push_back(1.0 - rss_rec / RSS_[0]);
-            updateDummyTracking();
-            DoF_.push_back(actives_.size() + interceptDoF());
-            updateInactiveSet();
+            update_dummy_tracking();
+            DoF_.push_back(actives_.size() + intercept_dof());
+            update_inactive_set();
             continue;
         }
         drop_recovery_pending_ = false;  // actives emptied: fall through
@@ -211,12 +211,12 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // STEP 1: Find maximum modified correlation
         // ========================================================
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("Max |corr| approx 0 or no variables to add; exiting.");
             break;
         }
-        pruneTiedDummies(new_vars, T_stop, early_stop);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
 
         // ========================================================
         // STEP 2: Increment step counter and record lambda
@@ -227,10 +227,10 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // STEP 3: Active set update (TIK Cholesky with K coupling)
         // ========================================================
-        actions_.emplace_back(updateActiveSetTIK(new_vars));
+        actions_.emplace_back(update_active_set_tiknet(new_vars));
 
         if (actives_.empty() || R_.size() == 0) {
-            logWarning("Active set or Cholesky is empty; aborting.");
+            log_warning("Active set or Cholesky is empty; aborting.");
             // Roll back the aborted step so actions_/lambda_ stay aligned
             // with the diagnostics arrays (rejections remain recorded in
             // dropped_indices_) and rebuild inactives_ so dropped columns
@@ -238,7 +238,7 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
             actions_.pop_back();
             lambda_.pop_back();
             currentStep_--;
-            updateInactiveSet();
+            update_inactive_set();
             break;
         }
 
@@ -246,26 +246,26 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
         // STEP 4: Equi-angular computation (observation space) and
         //         folded direction sums tau, K tau
         // ========================================================
-        Eigen::VectorXd sign_vec = signVector();
-        Eigen::VectorXd w_A = equiangularDirection(sign_vec);
-        Eigen::VectorXd u = equiangularVector(w_A);
-        computeFoldedDirSums(w_A);
+        Eigen::VectorXd sign_vec = sign_vector();
+        Eigen::VectorXd w_A = equiangular_direction(sign_vec);
+        Eigen::VectorXd u = equiangular_vector(w_A);
+        compute_folded_dir_sums(w_A);
 
         // ========================================================
         // STEP 5: Compute TIK step size and projection
         // ========================================================
-        auto [gamma_entry, a] = computeStepSizeTIK(Cmax, u);
+        auto [gamma_entry, a] = compute_step_size_tiknet(Cmax, u);
 
         // ========================================================
         // STEP 6: T-LASSO modification - check for sign changes
         // ========================================================
         std::vector<bool> drops(actives_.size(), false);
-        double gamma = computeGammaSignChange(gamma_entry, drops, w_A);
+        double gamma = compute_gamma_sign_change(gamma_entry, drops, w_A);
 
         // ========================================================
         // STEP 7: Update beta coefficients, residuals, coupling state
         // ========================================================
-        updateBetaPath(w_A, gamma);
+        update_beta_path(w_A, gamma);
         r_ -= gamma * u;
         folded_s_ += gamma * tau_;    // s drift along step
         ks_       += gamma * ktau_;   // v = K s drift along step
@@ -273,16 +273,16 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // STEP 8: Update modified correlations
         // ========================================================
-        updateCorrelationsTIK(gamma, a);
+        update_correlations_tiknet(gamma, a);
 
         // ========================================================
         // STEP 9: T-LASSO drops and update inactives internally
         // ========================================================
         const std::size_t removals_before = num_removals_;
-        processLassoDrops(drops);
+        process_lasso_drops(drops);
         // Record after the drops so this step's snapshot has the dropped
         // coefficients at exactly zero (absent from the support).
-        recordBetaStep();
+        record_beta_step();
         // A drop ends the breakpoint: the NEXT iteration is a recovery
         // step along the reduced active set (no addition; see STEP 0).
         drop_recovery_pending_ = (num_removals_ > removals_before);
@@ -294,13 +294,13 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
         RSS_.push_back(rss);
         R2_.push_back(1.0 - rss / RSS_[0]);
 
-        updateDummyTracking();
-        DoF_.push_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.push_back(actives_.size() + intercept_dof());
 
         // ========================================================
         // STEP 11: Update inactive set for next iteration (collinearity)
         // ========================================================
-        updateInactiveSet();
+        update_inactive_set();
     }
 }
 
@@ -309,46 +309,46 @@ void TSolverTIKNET::executeStep(std::size_t T_stop, bool early_stop) {
 // TIK-specific path machinery
 // ============================================================================
 
-std::vector<int> TSolverTIKNET::updateActiveSetTIK(
+std::vector<int> TSolverTIKNET::update_active_set_tiknet(
     const std::vector<std::size_t>& new_vars) {
 
     std::vector<int> actions_this_step;
     any_dropped_ = false;
 
     for (auto j_new : new_vars) {
-        // updateRTIK never mutates R_, so only the rank needs restoring on
-        // rejection (mirror of TSolverLARS::updateActiveSet).
+        // update_R_tiknet never mutates R_, so only the rank needs restoring on
+        // rejection (mirror of TSolverLARS::update_active_set).
         int rankR_backup = last_updateR_rank_;
         std::size_t active_size_backup = actives_.size();
 
-        Eigen::MatrixXd newR = updateRTIK(j_new, eps_);
+        Eigen::MatrixXd newR = update_R_tiknet(j_new, eps_);
 
         if (last_updateR_rank_ == static_cast<int>(active_size_backup)) {
             last_updateR_rank_ = rankR_backup;
             dropped_indices_.push_back(j_new);
-            actions_this_step.push_back(actionDrop(j_new));
+            actions_this_step.push_back(action_drop(j_new));
             any_dropped_ = true;
-            logWarning(concatMsg("Variable ", j_new, " collinear; dropped."));
+            log_warning(concat_msg("Variable ", j_new, " collinear; dropped."));
         } else {
             R_ = std::move(newR);
             actives_.push_back(j_new);
-            actions_this_step.push_back(actionAdd(j_new));
+            actions_this_step.push_back(action_add(j_new));
             Sign_.push_back((correlations_(static_cast<Eigen::Index>(j_new)) >= 0) ?
                                 1 : -1);
             num_additions_++;
             std::erase(inactives_, j_new);
 
-            // Counted while active or frozen nonzero (see TSolverLARS::updateActiveSet)
-            if (j_new >= dummy_start_idx_ && runningBeta(j_new) == 0.0) count_active_dummies_++;
+            // Counted while active or frozen nonzero (see TSolverLARS::update_active_set)
+            if (j_new >= dummy_start_idx_ && running_beta(j_new) == 0.0) count_active_dummies_++;
         }
     }
     return actions_this_step;
 }
 
 
-Eigen::MatrixXd TSolverTIKNET::updateRTIK(std::size_t j_new, double eps) {
+Eigen::MatrixXd TSolverTIKNET::update_R_tiknet(std::size_t j_new, double eps) {
     std::size_t m = actives_.size();
-    const auto b_new = static_cast<Eigen::Index>(foldedBase(j_new));
+    const auto b_new = static_cast<Eigen::Index>(folded_base(j_new));
 
     // Gather K column b_new into the dense workspace (K is symmetric, so
     // the column entries indexed by row b(u) are exactly K_{b(t), b(u)}).
@@ -361,7 +361,7 @@ Eigen::MatrixXd TSolverTIKNET::updateRTIK(std::size_t j_new, double eps) {
         kcol_gather_(it.row()) = it.value();
     }
 
-    Eigen::Ref<const Eigen::VectorXd> xnew = getColumn(j_new);
+    Eigen::Ref<const Eigen::VectorXd> xnew = get_column(j_new);
     // TIK diagonal entry: x_j^T x_j + lambda2 * K_bb.
     double xtx = xnew.dot(xnew) + lambda2_ * kcol_gather_(b_new);
 
@@ -374,13 +374,13 @@ Eigen::MatrixXd TSolverTIKNET::updateRTIK(std::size_t j_new, double eps) {
         // Cross-products with the K coupling on the active bases.
         Eigen::VectorXd cross_prod(m);
         for (std::size_t k = 0; k < m; ++k) {
-            double v = xnew.dot(getColumn(actives_[k])) +
+            double v = xnew.dot(get_column(actives_[k])) +
                        lambda2_ * kcol_gather_(static_cast<Eigen::Index>(
-                           foldedBase(actives_[k])));
+                           folded_base(actives_[k])));
             cross_prod(static_cast<Eigen::Index>(k)) = v;
         }
 
-        Eigen::VectorXd r = backsolveT(R_, cross_prod);
+        Eigen::VectorXd r = backsolve_T(R_, cross_prod);
         double rpp_sq = xtx - r.dot(r);
         double rpp{};
         int new_rank = static_cast<int>(R_.rows());
@@ -409,7 +409,7 @@ Eigen::MatrixXd TSolverTIKNET::updateRTIK(std::size_t j_new, double eps) {
 }
 
 
-void TSolverTIKNET::computeFoldedDirSums(
+void TSolverTIKNET::compute_folded_dir_sums(
     const Eigen::Ref<const Eigen::VectorXd>& w_A) {
 
     // setZero(size) also (re)sizes: keeps the per-step buffers valid after
@@ -419,7 +419,7 @@ void TSolverTIKNET::computeFoldedDirSums(
     ktau_.setZero(p_idx);
 
     for (std::size_t k = 0; k < actives_.size(); ++k) {
-        tau_(static_cast<Eigen::Index>(foldedBase(actives_[k]))) +=
+        tau_(static_cast<Eigen::Index>(folded_base(actives_[k]))) +=
             w_A(static_cast<Eigen::Index>(k));
     }
 
@@ -436,7 +436,7 @@ void TSolverTIKNET::computeFoldedDirSums(
 }
 
 
-std::pair<double, Eigen::VectorXd> TSolverTIKNET::computeStepSizeTIK(
+std::pair<double, Eigen::VectorXd> TSolverTIKNET::compute_step_size_tiknet(
     double Cmax,
     const Eigen::Ref<const Eigen::VectorXd>& u) const {
 
@@ -451,7 +451,7 @@ std::pair<double, Eigen::VectorXd> TSolverTIKNET::computeStepSizeTIK(
     // correlation update, so only the entry roots are skipped.
     const bool saturated = actives_.size() >= max_actives_;
 
-    [[maybe_unused]] const int nt = threadsFor(static_cast<double>(X_->rows()) *
+    [[maybe_unused]] const int nt = threads_for(static_cast<double>(X_->rows()) *
                               static_cast<double>(num_inactives));
     #pragma omp parallel num_threads(nt) if (nt > 1)
     {
@@ -465,9 +465,9 @@ std::pair<double, Eigen::VectorXd> TSolverTIKNET::computeStepSizeTIK(
             // The coupling term is the drift of v = K s along the step
             // (the penalty-row component of the augmented-system inner
             // product); it vanishes when no active base couples to b(j).
-            double a_j = getColumn(j).dot(u) +
+            double a_j = get_column(j).dot(u) +
                          lambda2_ * ktau_(static_cast<Eigen::Index>(
-                             foldedBase(j)));
+                             folded_base(j)));
             a(static_cast<Eigen::Index>(i)) = a_j;
             if (saturated) { continue; }
             double c_j = correlations_(static_cast<Eigen::Index>(j));
@@ -490,16 +490,16 @@ std::pair<double, Eigen::VectorXd> TSolverTIKNET::computeStepSizeTIK(
     }
 
     if (saturated) {
-        logInfo("Active set at rank bound; joining disabled, "
+        log_info("Active set at rank bound; joining disabled, "
                 "terminal LS step.");
         return {Cmax / A_A_, a};
     }
 
     if (gamma == std::numeric_limits<double>::max()) {
         if (num_inactives == 0) {
-            logInfo("Inactive set empty; taking terminal LS step.");
+            log_info("Inactive set empty; taking terminal LS step.");
         } else {
-            logWarning("No valid gamma among " + std::to_string(num_inactives)
+            log_warning("No valid gamma among " + std::to_string(num_inactives)
                        + " inactive candidates; using fallback step.");
         }
         return {Cmax / A_A_, a};
@@ -509,7 +509,7 @@ std::pair<double, Eigen::VectorXd> TSolverTIKNET::computeStepSizeTIK(
 }
 
 
-void TSolverTIKNET::updateCorrelationsTIK(
+void TSolverTIKNET::update_correlations_tiknet(
     double gamma,
     const Eigen::Ref<const Eigen::VectorXd>& a) {
 
@@ -521,20 +521,20 @@ void TSolverTIKNET::updateCorrelationsTIK(
         // then the modified correlations c_j = x_j^T r - lambda2 (K s)_b.
         folded_s_.setZero();
         for (std::size_t s = 0; s < beta_idx_.size(); ++s) {
-            folded_s_(static_cast<Eigen::Index>(foldedBase(beta_idx_[s]))) +=
+            folded_s_(static_cast<Eigen::Index>(folded_base(beta_idx_[s]))) +=
                 beta_val_[s];
         }
         ks_ = tikhonov_K_ * folded_s_;
 
-        [[maybe_unused]] const int nt = threadsFor(static_cast<double>(X_->rows()) *
+        [[maybe_unused]] const int nt = threads_for(static_cast<double>(X_->rows()) *
                                   static_cast<double>(num_inactives));
         #pragma omp parallel for schedule(static) num_threads(nt) if (nt > 1)
         for (std::size_t i = 0; i < num_inactives; ++i) {
             std::size_t j = inactives_[i];
             Eigen::Index ji = static_cast<Eigen::Index>(j);
-            correlations_(ji) = getColumn(j).dot(r_) -
+            correlations_(ji) = get_column(j).dot(r_) -
                                 lambda2_ * ks_(static_cast<Eigen::Index>(
-                                    foldedBase(j)));
+                                    folded_base(j)));
             correlation_compensation_(ji) = 0.0;
         }
     } else {
@@ -551,11 +551,11 @@ void TSolverTIKNET::updateCorrelationsTIK(
 }
 
 
-void TSolverTIKNET::refreshDroppedCorrelation(std::size_t dropped_var) {
+void TSolverTIKNET::refresh_dropped_correlation(std::size_t dropped_var) {
     Eigen::Index j = static_cast<Eigen::Index>(dropped_var);
-    correlations_(j) = getColumn(dropped_var).dot(r_) -
+    correlations_(j) = get_column(dropped_var).dot(r_) -
                        lambda2_ * ks_(static_cast<Eigen::Index>(
-                           foldedBase(dropped_var)));
+                           folded_base(dropped_var)));
     correlation_compensation_(j) = 0.0;
 }
 
@@ -564,9 +564,9 @@ void TSolverTIKNET::refreshDroppedCorrelation(std::size_t dropped_var) {
 // Memory report
 // ============================================================================
 
-std::size_t TSolverTIKNET::memoryBytes() const noexcept {
+std::size_t TSolverTIKNET::get_memory_bytes() const noexcept {
     using solver_utils::memory_bytes::bytes_of;
-    return TSolverLARS::memoryBytes() + bytes_of(tikhonov_K_) + bytes_of(folded_s_) +
+    return TSolverLARS::get_memory_bytes() + bytes_of(tikhonov_K_) + bytes_of(folded_s_) +
            bytes_of(ks_) + bytes_of(tau_) + bytes_of(ktau_) + bytes_of(kcol_gather_);
 }
 
@@ -575,13 +575,13 @@ std::size_t TSolverTIKNET::memoryBytes() const noexcept {
 // Serialization
 // ============================================================================
 
-void TSolverTIKNET::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverTIKNET::save(const std::string& filename) const { save_impl(*this, filename); }
 
 
 TSolverTIKNET TSolverTIKNET::load(const std::string& filename,
                                   Eigen::Map<Eigen::MatrixXd>& X,
                                   Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverTIKNET>(filename, X, D);
+    return load_impl<TSolverTIKNET>(filename, X, D);
 }
 
 // ============================================================================

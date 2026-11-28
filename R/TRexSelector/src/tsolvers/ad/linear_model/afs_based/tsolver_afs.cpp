@@ -36,7 +36,7 @@ TSolverAFS::TSolverAFS(
 
     dropped_indices_.clear();
     if (normalize_ || intercept_) { preprocess(); }
-    initializeInactives();
+    initialize_inactives();
 
     std::size_t p_tot = p_original_ + num_dummies_;
     max_actives_ = std::min(p_tot - dropped_indices_.size(), effective_n_);
@@ -46,8 +46,8 @@ TSolverAFS::TSolverAFS(
     maxSteps_ = static_cast<std::size_t>(std::ceil(
         8.0 * static_cast<double>(std::min(max_actives_, effective_n_)) / rho_));
 
-    logInfo(concatMsg(
-            solverTypeToString(), " sequence\n",
+    log_info(concat_msg(
+            solver_type_to_string(), " sequence\n",
             "  Samples (n): ", X.rows(), "\n",
             "  Features (p): ", p_tot, "\n",
             "  Shrinkage (rho): ", rho_, "\n",
@@ -55,16 +55,16 @@ TSolverAFS::TSolverAFS(
     ));
 
     r_ = y_;
-    initBetaPathStorage();
+    init_beta_path_storage();
 
     double rss = y_.dot(y_);
     RSS_.emplace_back(rss);
     R2_.emplace_back(0.0);
-    DoF_.emplace_back(interceptDoF());
+    DoF_.emplace_back(intercept_dof());
     dummies_at_step_.reserve(maxSteps_ + 1);
     dummies_at_step_.push_back(0);
 
-    initializeCorrelations();
+    initialize_correlations();
 }
 
 TSolverAFS::TSolverAFS() : TSolverBase() {}
@@ -73,8 +73,8 @@ TSolverAFS::TSolverAFS() : TSolverBase() {}
 // Core Algorithm Implementation
 // ============================================================================
 
-void TSolverAFS::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverAFS::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
 
     while (currentStep_ < maxSteps_ && !inactives_.empty() &&
@@ -83,13 +83,13 @@ void TSolverAFS::executeStep(std::size_t T_stop, bool early_stop) {
 
         // 1. Max Correlation Screening
         // -----------------------------------
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("Max |corr| approx 0 or no variables to add; exiting.");
             break;
         }
-        pruneTiedDummies(new_vars, T_stop, early_stop);
-        applyExchangeableTieBreak(new_vars);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
+        apply_exchangeable_tie_break(new_vars);
 
         currentStep_++;
         std::vector<int> actions_this_step;
@@ -99,21 +99,21 @@ void TSolverAFS::executeStep(std::size_t T_stop, bool early_stop) {
         // 2. Active Set & Cholesky Update
         // -----------------------------------
         for (auto j_new : new_vars) {
-            // updateR never mutates R_, so only the rank needs restoring on rejection
+            // update_R never mutates R_, so only the rank needs restoring on rejection
             int rankR_backup = last_updateR_rank_;
 
-            Eigen::MatrixXd newR = updateR(getColumn(j_new), eps_);
+            Eigen::MatrixXd newR = update_R(get_column(j_new), eps_);
 
             if (last_updateR_rank_ == static_cast<int>(actives_.size())) {
                 last_updateR_rank_ = rankR_backup;
                 dropped_indices_.push_back(j_new);
-                actions_this_step.push_back(actionDrop(j_new));
+                actions_this_step.push_back(action_drop(j_new));
                 any_dropped_ = true;
-                logWarning(concatMsg("Variable ", j_new, " collinear; dropped."));
+                log_warning(concat_msg("Variable ", j_new, " collinear; dropped."));
             } else {
                 R_ = std::move(newR);
                 actives_.push_back(j_new);
-                actions_this_step.push_back(actionAdd(j_new));
+                actions_this_step.push_back(action_add(j_new));
                 num_additions_++;
                 std::erase(inactives_, j_new);
                 if (j_new >= dummy_start_idx_) count_active_dummies_++;
@@ -122,13 +122,13 @@ void TSolverAFS::executeStep(std::size_t T_stop, bool early_stop) {
         actions_.push_back(actions_this_step);
 
         if (actives_.empty() || R_.size() == 0) {
-            logWarning("Active set or Cholesky is empty; exiting.");
+            log_warning("Active set or Cholesky is empty; exiting.");
             // Roll back the aborted step so actions_ stays aligned with the
             // diagnostics arrays (rejections remain in dropped_indices_) and
             // rebuild inactives_ so dropped columns cannot be re-selected.
             actions_.pop_back();
             currentStep_--;
-            updateInactiveSet();
+            update_inactive_set();
             break;
         }
 
@@ -138,10 +138,10 @@ void TSolverAFS::executeStep(std::size_t T_stop, bool early_stop) {
         std::size_t k = actives_.size();
         Eigen::VectorXd b(k);
         for (std::size_t i = 0; i < k; ++i) {
-            b(static_cast<Eigen::Index>(i)) = getColumn(actives_[i]).dot(y_);
+            b(static_cast<Eigen::Index>(i)) = get_column(actives_[i]).dot(y_);
         }
 
-        Eigen::VectorXd u = backsolveT(R_, b);
+        Eigen::VectorXd u = backsolve_T(R_, b);
         Eigen::VectorXd nu = backsolve(R_, u); // OLS coefficients
 
 
@@ -153,16 +153,16 @@ void TSolverAFS::executeStep(std::size_t T_stop, bool early_stop) {
         // rho * nu over the actives is the complete blend.
         for (double& v : beta_val_) { v *= (1.0 - rho_); }
         for (std::size_t i = 0; i < k; ++i) {
-            runningBetaRef(actives_[i]) += rho_ * nu(static_cast<Eigen::Index>(i));
+            running_beta_ref(actives_[i]) += rho_ * nu(static_cast<Eigen::Index>(i));
         }
-        recordBetaStep();
+        record_beta_step();
 
 
         // 5. Update Residuals
         // -----------------------------------
         r_ = y_;
         for (std::size_t j : actives_) {
-            r_ -= getColumn(j) * runningBeta(j);
+            r_ -= get_column(j) * running_beta(j);
         }
 
 
@@ -171,14 +171,14 @@ void TSolverAFS::executeStep(std::size_t T_stop, bool early_stop) {
         double rss = r_.dot(r_);
         RSS_.push_back(rss);
         R2_.push_back(1.0 - rss / RSS_[0]);
-        updateDummyTracking();
-        DoF_.push_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.push_back(actives_.size() + intercept_dof());
 
 
         // 7. Update Inactives and Correlations
         // -----------------------------------
-        updateInactiveSet();
-        updateCorrelations();
+        update_inactive_set();
+        update_correlations();
     }
 }
 
@@ -186,20 +186,20 @@ void TSolverAFS::executeStep(std::size_t T_stop, bool early_stop) {
 // Math Helpers
 // ==================================================================================
 
-void TSolverAFS::updateCorrelations() {
-    refreshInactiveCorrelations();
+void TSolverAFS::update_correlations() {
+    refresh_inactive_correlations();
 }
 
 // ==================================================================================
 // Serialization
 // ==================================================================================
 
-void TSolverAFS::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverAFS::save(const std::string& filename) const { save_impl(*this, filename); }
 
 TSolverAFS TSolverAFS::load(const std::string& filename,
                               Eigen::Map<Eigen::MatrixXd>& X,
                               Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverAFS>(filename, X, D);
+    return load_impl<TSolverAFS>(filename, X, D);
 }
 
 // ==================================================================================

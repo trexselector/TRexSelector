@@ -62,8 +62,8 @@ void run_trex_da_test(Eigen::Index n,
 
     SyntheticData data(n, p, support, coefs, 1.0, 42);
 
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
 
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
@@ -83,7 +83,7 @@ void run_trex_da_test(Eigen::Index n,
     auto result = trex.select();
 
     // Retrieve DA exact result extended format
-    const auto& da_result = trex.getDAResult();
+    const auto& da_result = trex.get_result();
 
     // Verify returning correct struct with fields
     EXPECT_GE(da_result.selected_var.size(), 0);
@@ -148,8 +148,8 @@ Eigen::VectorXi run_trex_da_select(Eigen::Index n,
 
     SyntheticData data(n, p, support, coefs, 1.0, 42);
 
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
 
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
@@ -166,7 +166,7 @@ Eigen::VectorXi run_trex_da_select(Eigen::Index n,
     TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, 42, false);
     trex.select();
 
-    return trex.getDAResult().selected_var;
+    return trex.get_result().selected_var;
 }
 
 /** @brief DA-NN selections must be identical under L2 and ZSCORE scaling. */
@@ -207,8 +207,8 @@ Eigen::VectorXi run_trex_da_bt_select(Eigen::Index n,
 
     SyntheticData data(n, p, support, coefs, 1.0, 42);
 
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
 
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
@@ -225,7 +225,7 @@ Eigen::VectorXi run_trex_da_bt_select(Eigen::Index n,
     TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, 42, false);
     trex.select();
 
-    return trex.getDAResult().selected_var;
+    return trex.get_result().selected_var;
 }
 
 /** @brief DA-BT bt_selection_mode: FeasibleOnly is the default, and both policies
@@ -324,8 +324,8 @@ TEST(TRexDATest, Result_GridMethodsReportTheReferenceThreshold) {
     std::vector<double> coefs = {5.0, -3.0, 2.0};
     SyntheticData data(100, 40, support, coefs, 1.0, 42);
 
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -336,21 +336,21 @@ TEST(TRexDATest, Result_GridMethodsReportTheReferenceThreshold) {
 
         TRexDASelector trex(X_map, y_map, 0.2, da_ctrl, 42, false);
         trex.select();
-        const auto& res = trex.getDAResult();
+        const auto& res = trex.get_result();
 
         // Grid of 20 thresholds, reference element 15 (index 14)
         ASSERT_EQ(res.rho_grid.size(), 20);
         ASSERT_EQ(res.FDP_hat_array_BT.size(), 20u);
         const std::size_t ref = 14;
-        EXPECT_TRUE(trex.getFDPHatMat() == res.FDP_hat_array_BT[ref]);
-        EXPECT_TRUE(trex.getPhiMat() == res.Phi_array_BT[ref]);
+        EXPECT_TRUE(trex.get_FDP_hat_mat() == res.FDP_hat_array_BT[ref]);
+        EXPECT_TRUE(trex.get_Phi_mat() == res.Phi_array_BT[ref]);
 
         // The result holds the arrays, its two base matrices stay empty
         EXPECT_EQ(res.FDP_hat_mat.size(), 0);
         EXPECT_EQ(res.Phi_mat.size(), 0);
 
         // One row per stopping time, one less for the selection counts
-        const auto T_stop = static_cast<Eigen::Index>(trex.getTStop());
+        const auto T_stop = static_cast<Eigen::Index>(trex.get_T_stop());
         EXPECT_EQ(res.FDP_hat_array_BT[ref].rows(), T_stop);
         EXPECT_EQ(res.R_array_BT[ref].rows(), T_stop > 1 ? T_stop - 1 : T_stop);
 
@@ -359,7 +359,7 @@ TEST(TRexDATest, Result_GridMethodsReportTheReferenceThreshold) {
             bool matched = false;
             for (Eigen::Index r = 0; r < res.rho_grid.size(); ++r) {
                 if (res.rho_grid(r) == res.rho_thresh &&
-                    trex.getRMat() == res.R_array_BT[static_cast<std::size_t>(r)]) {
+                    trex.get_R_mat() == res.R_array_BT[static_cast<std::size_t>(r)]) {
                     matched = true;
                 }
             }
@@ -460,10 +460,10 @@ namespace {
 class TRexDASelectorProbe : public TRexDASelector {
 public:
     using TRexDASelector::TRexDASelector;
-    using TRexDASelector::estimateAR1Correlation;
-    using TRexDASelector::setupDA;
+    using TRexDASelector::estimate_ar1_corr;
+    using TRexDASelector::setup_da;
     using TRexDASelector::da_setup_;
-    using TRexDASelector::daCorrect;
+    using TRexDASelector::da_correct;
 };
 
 } // namespace
@@ -504,7 +504,7 @@ TEST(TRexDATest, Deflation_PenaltyOfTheLastStepForEveryMethod) {
         da_ctrl.method = method;
         TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
         prepare(trex);
-        return trex.daCorrect(phi, phi_last, static_cast<std::size_t>(T));
+        return trex.da_correct(phi, phi_last, static_cast<std::size_t>(T));
     };
 
     using Sets = std::vector<std::vector<Eigen::Index>>;
@@ -610,10 +610,10 @@ TEST(TRexDATest, Estimation_AR1YuleWalkerRecoversKnownRho) {
     da_ctrl.method = DAMethod::AR1;
 
     // The constructor normalizes X in place; the estimator runs on the
-    // normalized data, exactly as setupDA_AR1() would invoke it.
+    // normalized data, exactly as setup_da_ar1() would invoke it.
     TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
 
-    const double est = trex.estimateAR1Correlation();
+    const double est = trex.estimate_ar1_corr();
     EXPECT_NEAR(est, rho, 0.05)
         << "Yule-Walker AR(1) estimate drifted from the true coefficient.";
 }
@@ -641,7 +641,7 @@ TEST(TRexDATest, Setup_AR1WindowFollowsCoefficientMagnitude) {
         da_ctrl.rho_thr_DA = rho_thr_DA;
 
         TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
-        trex.setupDA();
+        trex.setup_da();
         return trex.da_setup_.kap;
     };
 
@@ -676,7 +676,7 @@ TEST(TRexDATest, Setup_UnusableCoefficientIsEstimated) {
 
         TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
         testing::internal::CaptureStderr();
-        trex.setupDA();
+        trex.setup_da();
         warning = testing::internal::GetCapturedStderr();
         return trex.da_setup_.cor_coef;
     };
@@ -780,7 +780,7 @@ TEST(TRexDATest, Method_PriorGroups_ConstrainedSubclusteringStructure) {
     }
 
     TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
-    trex.setupDA();
+    trex.setup_da();
 
     const auto& setup = trex.da_setup_;
     ASSERT_TRUE(setup.use_BT_style);
@@ -843,7 +843,7 @@ TEST(TRexDATest, Method_PriorGroups_FinestCommonRefinement) {
     }
 
     TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
-    trex.setupDA();
+    trex.setup_da();
 
     const auto& setup = trex.da_setup_;
     for (Eigen::Index j = 0; j < p; ++j) {
@@ -894,7 +894,7 @@ TEST(TRexDATest, Method_PriorGroups_Select) {
     TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, 42, false);
     trex.select();
 
-    const auto& da_result = trex.getDAResult();
+    const auto& da_result = trex.get_result();
     EXPECT_EQ(da_result.method, DAMethod::PRIOR_GROUPS);
     ASSERT_EQ(da_result.selected_var.size(), p);
     EXPECT_GE(da_result.selected_var.minCoeff(), 0);
@@ -982,11 +982,11 @@ BandRun runWithBand(const ClusteredDesign& d, const double* alpha) {
         da_ctrl.trex_ctrl = trex_ctrl;
         TRexDASelector selector(X_map, y_map, 0.2, da_ctrl, 5, false);
         selector.select();
-        return {selector.getSelectedIndices(), selector.getPhiMat()};
+        return {selector.get_selected_indices(), selector.get_Phi_mat()};
     } else {
         TRexSelector selector(X_map, y_map, 0.2, trex_ctrl, 5, false);
         selector.select();
-        return {selector.getSelectedIndices(), selector.getPhiMat()};
+        return {selector.get_selected_indices(), selector.get_Phi_mat()};
     }
 }
 

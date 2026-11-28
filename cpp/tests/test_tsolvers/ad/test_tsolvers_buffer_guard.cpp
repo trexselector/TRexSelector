@@ -79,12 +79,12 @@ protected:
             {3.0, -2.0, 2.5},
             1.0, 42, -1, -1,
             datagen::predictor_policy::Normal(),
-            datagen::dummygen::DummyDistribution::Normal(),
+            datagen::dummygen::DummyDistribution::normal(),
             datagen::noisegen::noise_policy::Normal()
         );
-        X = data.getX();
-        D = data.getD();
-        y = data.getY();
+        X = data.get_X();
+        D = data.get_D();
+        y = data.get_y();
     }
 
     Eigen::Map<Eigen::MatrixXd> mapX() { return {X.data(), X.rows(), X.cols()}; }
@@ -206,7 +206,7 @@ TEST_F(TSolverBufferGuardTest, RestoreReleasesTheClaim) {
     const Eigen::MatrixXd X0 = X, D0 = D;
 
     TSolverStagewise first(Xm, Dm, ym, writer());
-    first.executeStep(5, true);
+    first.execute_step(5, true);
     first.restore(Xm, Dm, ym);
     EXPECT_FALSE(bufreg::is_claimed(X.data()));
     EXPECT_FALSE(bufreg::is_claimed(D.data()));
@@ -225,7 +225,7 @@ TEST_F(TSolverBufferGuardTest, RestoreReleasesTheClaim) {
 
 /** @brief restore() is idempotent and a no-op for readers and resumed
  *         solvers: only the object whose preprocessing is in effect writes
- *         back (holdsPreprocessed()). A second restore() must not move X. */
+ *         back (holds_preprocessed()). A second restore() must not move X. */
 TEST_F(TSolverBufferGuardTest, RestoreIsIdempotentAndOnlyTheWriterWritesBack) {
     auto Xm = mapX(); auto Dm = mapD(); auto ym = mapY();
     const Eigen::MatrixXd X0 = X, D0 = D;
@@ -234,20 +234,20 @@ TEST_F(TSolverBufferGuardTest, RestoreIsIdempotentAndOnlyTheWriterWritesBack) {
     // A reader never holds and its restore() leaves the data untouched
     {
         TSolverStagewise r(Xm, Dm, ym, reader());
-        EXPECT_FALSE(r.holdsPreprocessed());
+        EXPECT_FALSE(r.holds_preprocessed());
         r.restore(Xm, Dm, ym);
         EXPECT_EQ((X - X0).cwiseAbs().maxCoeff(), 0.0);
     }
 
     TSolverStagewise w(Xm, Dm, ym, writer());
-    EXPECT_TRUE(w.holdsPreprocessed());
-    w.executeStep(3, true);
+    EXPECT_TRUE(w.holds_preprocessed());
+    w.execute_step(3, true);
     w.save(checkpoint);
 
     // A solver resumed from the checkpoint is a reader: no claim, no write-back
     {
         TSolverStagewise resumed = TSolverStagewise::load(checkpoint, Xm, Dm);
-        EXPECT_FALSE(resumed.holdsPreprocessed());
+        EXPECT_FALSE(resumed.holds_preprocessed());
         const Eigen::MatrixXd X_pre = X;
         resumed.restore(Xm, Dm, ym);
         EXPECT_EQ((X - X_pre).cwiseAbs().maxCoeff(), 0.0);   // untouched
@@ -256,7 +256,7 @@ TEST_F(TSolverBufferGuardTest, RestoreIsIdempotentAndOnlyTheWriterWritesBack) {
 
     // The writer restores once ...
     w.restore(Xm, Dm, ym);
-    EXPECT_FALSE(w.holdsPreprocessed());
+    EXPECT_FALSE(w.holds_preprocessed());
     EXPECT_TRUE(X.isApprox(X0, 1e-12));
     const Eigen::MatrixXd X_restored = X, D_restored = D;
 
@@ -290,7 +290,7 @@ TEST_F(TSolverBufferGuardTest, DestructionWritesBackAndReleasesTheClaim) {
     // Claimable again, and the data is raw: no already-preprocessed warning
     {
         TSolverLARS again(Xm, Dm, ym, writer());
-        EXPECT_TRUE(again.getWarnings().empty());
+        EXPECT_TRUE(again.get_warnings().empty());
     }
 
     // A constructor that throws after the base preprocessed (TENET validates
@@ -313,8 +313,8 @@ TEST_F(TSolverBufferGuardTest, MoveTransfersTheClaimAndTheWriteBack) {
     {
         TSolverLARS src(Xm, Dm, ym, writer());
         TSolverLARS dst(std::move(src));
-        EXPECT_FALSE(src.holdsPreprocessed());   // NOLINT(bugprone-use-after-move)
-        EXPECT_TRUE(dst.holdsPreprocessed());
+        EXPECT_FALSE(src.holds_preprocessed());   // NOLINT(bugprone-use-after-move)
+        EXPECT_TRUE(dst.holds_preprocessed());
         EXPECT_TRUE(bufreg::is_claimed(X.data()));
         // dst owns the claim: a second writer still throws
         EXPECT_THROW(TSolverLARS w(Xm, Dm, ym, writer()), std::runtime_error);
@@ -346,8 +346,8 @@ TEST_F(TSolverBufferGuardTest, ReadersNeverClaim) {
     EXPECT_NO_THROW({
         TSolverStagewise r1(Xm, Dm, ym, reader());
         TSolverLARS r2(Xm, Dm, ym, reader());
-        r1.executeStep(3, true);
-        r2.executeStep(3, true);
+        r1.execute_step(3, true);
+        r2.execute_step(3, true);
     });
     EXPECT_TRUE(bufreg::is_claimed(X.data()));   // still the writer's
 }
@@ -360,13 +360,13 @@ TEST_F(TSolverBufferGuardTest, LoadedSolverNeverClaims) {
 
     {
         TSolverStagewise w(Xm, Dm, ym, writer());
-        w.executeStep(5, true);
+        w.execute_step(5, true);
         w.save(checkpoint);
         // Loading onto the writer's live buffers is the checkpoint pattern
         // and must not collide with the writer's claim.
         EXPECT_NO_THROW({
             TSolverStagewise resumed = TSolverStagewise::load(checkpoint, Xm, Dm);
-            EXPECT_EQ(resumed.getNumSteps(), w.getNumSteps());
+            EXPECT_EQ(resumed.get_num_steps(), w.get_num_steps());
         });
         EXPECT_TRUE(bufreg::is_claimed(X.data()));
     }
@@ -392,7 +392,7 @@ TEST_F(TSolverBufferGuardTest, WriterOnPreprocessedDataWarns) {
     // Raw data: no warning
     {
         TSolverLARS s(Xm, Dm, ym, writer());
-        EXPECT_TRUE(s.getWarnings().empty());
+        EXPECT_TRUE(s.get_warnings().empty());
         s.restore(Xm, Dm, ym);
     }
 
@@ -404,9 +404,9 @@ TEST_F(TSolverBufferGuardTest, WriterOnPreprocessedDataWarns) {
 
     {
         TSolverLARS s(Xm, Dm, ym, writer());   // a writer on preprocessed data
-        ASSERT_GE(s.getWarnings().size(), 2u);   // one for X, one for D
+        ASSERT_GE(s.get_warnings().size(), 2u);   // one for X, one for D
         bool saw_x = false, saw_d = false;
-        for (const auto& w : s.getWarnings()) {
+        for (const auto& w : s.get_warnings()) {
             if (w.find("X") != std::string::npos && w.find("already") != std::string::npos) saw_x = true;
             if (w.find("D") != std::string::npos && w.find("already") != std::string::npos) saw_d = true;
         }
@@ -418,7 +418,7 @@ TEST_F(TSolverBufferGuardTest, WriterOnPreprocessedDataWarns) {
     // A reader on preprocessed data is the intended pattern: silent
     {
         TSolverLARS r(Xm, Dm, ym, reader());
-        EXPECT_TRUE(r.getWarnings().empty());
+        EXPECT_TRUE(r.get_warnings().empty());
     }
 
     sx.inverse_transform_inplace(Xm);
@@ -483,25 +483,25 @@ TEST_F(TSolverBufferGuardTest, PreScaledSharedBufferCheckpointRoundTripIsBitIden
 
     // Reference: continuous run
     TSolverStagewise ref(Xm, Dm, ym, reader());
-    ref.executeStep(T_final, true);
+    ref.execute_step(T_final, true);
 
     // Checkpoint after T_partial, resume on the same buffers
     {
         TSolverStagewise part(Xm, Dm, ym, reader());
-        part.executeStep(T_partial, true);
+        part.execute_step(T_partial, true);
         part.save(checkpoint);
     }
     TSolverStagewise resumed = TSolverStagewise::load(checkpoint, Xm, Dm);
-    resumed.executeStep(T_final, true);
+    resumed.execute_step(T_final, true);
 
     EXPECT_FALSE(bufreg::is_claimed(X.data()));
     EXPECT_FALSE(bufreg::is_claimed(D.data()));
 
     // Bit-identical: same actions, same coefficients
-    EXPECT_EQ(ref.getNumSteps(), resumed.getNumSteps());
-    EXPECT_EQ(ref.getActions(), resumed.getActions());
-    const Eigen::VectorXd b_ref = ref.getBeta(-1);
-    const Eigen::VectorXd b_res = resumed.getBeta(-1);
+    EXPECT_EQ(ref.get_num_steps(), resumed.get_num_steps());
+    EXPECT_EQ(ref.get_actions(), resumed.get_actions());
+    const Eigen::VectorXd b_ref = ref.get_beta(-1);
+    const Eigen::VectorXd b_res = resumed.get_beta(-1);
     ASSERT_EQ(b_ref.size(), b_res.size());
     EXPECT_EQ((b_ref - b_res).cwiseAbs().maxCoeff(), 0.0);
 

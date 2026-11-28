@@ -54,8 +54,8 @@ void run_trex_core_test(Eigen::Index n,
 
     SyntheticData data(n, p, support, coefs, 1.0, 42);
 
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
 
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
@@ -75,9 +75,9 @@ void run_trex_core_test(Eigen::Index n,
                       false);
 
     // Assert configuration getters
-    EXPECT_EQ(trex.getTFDR(), 0.1);
-    EXPECT_EQ(trex.getK(), 3);
-    EXPECT_EQ(trex.getMaxNumDummies(), 2);
+    EXPECT_EQ(trex.get_tFDR(), 0.1);
+    EXPECT_EQ(trex.get_K(), 3);
+    EXPECT_EQ(trex.get_max_dummy_multiplier(), 2);
 
     // Test the select() execution safely
     auto result = trex.select();
@@ -91,7 +91,7 @@ void run_trex_core_test(Eigen::Index n,
         EXPECT_EQ(result.Phi_mat.rows(), result.T_stop);
     }
 
-    // Phi_prime is capped at 1 and may be negative (no lower clamp, see computePhiPrime)
+    // Phi_prime is capped at 1 and may be negative (no lower clamp, see compute_Phi_prime)
     for (Eigen::Index j = 0; j < p; ++j) {
         EXPECT_LE(result.Phi_prime(j), 1.0);
     }
@@ -151,8 +151,8 @@ TEST(TRexCoreTest, SelectTimeThrowPropagatesInsteadOfTerminating) {
     std::vector<double> coefs = {5.0, -3.0, 2.0};
     SyntheticData data(60, 20, support, coefs, 1.0, 42);
 
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -171,8 +171,8 @@ TEST(TRexCoreTest, SelectTimeThrowPropagatesInsteadOfTerminating) {
     par_ctrl.parallel_rnd_experiments = true;
     par_ctrl.max_outer_threads = 2;
     SyntheticData data2(60, 20, support, coefs, 1.0, 42);
-    auto X2 = data2.getX();
-    auto y2 = data2.getY();
+    auto X2 = data2.get_X();
+    auto y2 = data2.get_y();
     Eigen::Map<Eigen::MatrixXd> X2_map(X2.data(), X2.rows(), X2.cols());
     Eigen::Map<Eigen::VectorXd> y2_map(y2.data(), y2.size());
     TRexSelector trex_par(X2_map, y2_map, 0.1, par_ctrl, 42, false);
@@ -191,8 +191,8 @@ TEST(TRexCoreTest, Equivalence_TenetAugMatchesTenet) {
         std::vector<double> coefs = {5.0, -3.0, 2.0};
         SyntheticData data(150, 60, support, coefs, 1.0, 42);
 
-        auto X = data.getX();
-        auto y = data.getY();
+        auto X = data.get_X();
+        auto y = data.get_y();
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -236,34 +236,34 @@ TEST(TRexCoreTest, Param_Concurrency) {
 TEST(TRexCoreTest, ThreadOptionsResolveAtConstruction) {
     TRexControl ctrl;
     ctrl.K = 4;
-    ctrl.resolveThreadOptions();
+    ctrl.resolve_thread_options();
     EXPECT_EQ(ctrl.max_outer_threads, 1);
     EXPECT_EQ(ctrl.max_inner_threads, 1);
 
     TRexControl zero_outer;
     zero_outer.K = 4;
     zero_outer.max_outer_threads = 0;
-    EXPECT_THROW(zero_outer.resolveThreadOptions(), std::invalid_argument);
+    EXPECT_THROW(zero_outer.resolve_thread_options(), std::invalid_argument);
     TRexControl zero_inner;
     zero_inner.K = 4;
     zero_inner.max_inner_threads = 0;
-    EXPECT_THROW(zero_inner.resolveThreadOptions(), std::invalid_argument);
+    EXPECT_THROW(zero_inner.resolve_thread_options(), std::invalid_argument);
 
     TRexControl capped;
     capped.K = 2;
     capped.max_outer_threads = 64;
-    capped.resolveThreadOptions();
+    capped.resolve_thread_options();
     EXPECT_EQ(capped.max_outer_threads, 2);
 
     TRexControl negative;
     negative.max_inner_threads = -1;
-    EXPECT_THROW(negative.resolveThreadOptions(), std::invalid_argument);
+    EXPECT_THROW(negative.resolve_thread_options(), std::invalid_argument);
 
     std::vector<std::size_t> support = {1, 2, 3};
     std::vector<double> coefs = {5.0, -3.0, 2.0};
     SyntheticData data(60, 20, support, coefs, 1.0, 42);
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
     TRexControl bad;
@@ -282,8 +282,8 @@ TEST(TRexCoreTest, ParallelExperimentsSelectAsSerial) {
     std::vector<std::size_t> support = {1, 2, 3};
     std::vector<double> coefs = {5.0, -3.0, 2.0};
     SyntheticData data(100, 40, support, coefs, 1.0, 42);
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
 
     auto run = [&](bool parallel, int outer, int inner) {
         Eigen::MatrixXd Xc = X;
@@ -426,7 +426,7 @@ TEST(TRexCoreTest, DataIntegrity_XRestoredOnDestruction) {
 class RunnerConfigProbe : public TRexSelector {
 public:
     using TRexSelector::TRexSelector;
-    using TRexSelector::buildRunnerConfig;
+    using TRexSelector::build_runner_config;
 };
 
 /** @brief The selector centers X and y in every ScalingMode except NONE, so the
@@ -452,7 +452,7 @@ TEST(TRexCoreTest, RunnerMarksCenteredDesignPrecentered) {
 
         RunnerConfigProbe trex(X_map, y_map, 0.1, trex_ctrl, 42, false);
         const ter::ExperimentRunnerConfig cfg =
-            trex.buildRunnerConfig(10, 1, false, ter::ExperimentStrategy::STANDARD);
+            trex.build_runner_config(10, 1, false, ter::ExperimentStrategy::STANDARD);
         EXPECT_EQ(cfg.precentered, mode != tdn::ScalingMode::NONE)
             << "scaling mode " << static_cast<int>(mode);
     }
@@ -488,7 +488,7 @@ TEST(TRexCoreTest, StagnationStop_AutoDefaultResolvesBySolverFamily) {
         ctrl.solver_type = solver;
         ctrl.tloop_stagnation_stop = user_choice;
         TRexSelector trex(X_map, y_map, 0.1, ctrl, 42, false);
-        return trex.getStagnationCheck();
+        return trex.get_tloop_stagnation_stop();
     };
 
     // AUTO: off for the equiangular LARS family, on for greedy solvers.
@@ -521,8 +521,8 @@ struct RunnerTestData {
         std::vector<std::size_t> support = {1, 2, 3};
         std::vector<double> coefs = {5.0, -3.0, 2.0};
         SyntheticData data(n, p, support, coefs, 1.0, 42);
-        X = data.getX();
-        y = data.getY();
+        X = data.get_X();
+        y = data.get_y();
     }
 };
 
@@ -553,8 +553,8 @@ TEST(TRexCoreTest, WarmStart_EngagesAndMatchesColdRun) {
     Eigen::Map<Eigen::MatrixXd> X_map(d.X.data(), d.X.rows(), d.X.cols());
 
     dg::DummyGenerator dummy_gen(static_cast<std::size_t>(n),
-                                 dummygen::DummyDistribution::Normal(), 42, false);
-    dummy_gen.generateAndStore(K, static_cast<std::size_t>(p), 1);
+                                 dummygen::DummyDistribution::normal(), 42, false);
+    dummy_gen.generate_and_store(K, static_cast<std::size_t>(p), 1);
 
     wsm::WarmStartManager warm_mgr(K, wsm::WarmStartMode::IN_MEMORY, false);
     er::ExperimentRunner runner(X_map, d.y, dummy_gen, warm_mgr, nullptr);
@@ -565,7 +565,7 @@ TEST(TRexCoreTest, WarmStart_EngagesAndMatchesColdRun) {
     // T = 1: fresh solvers must be retained for continuation.
     runner.run(cfg);
     for (std::size_t k = 0; k < K; ++k) {
-        EXPECT_TRUE(warm_mgr.hasSolver(k))
+        EXPECT_TRUE(warm_mgr.has_solver(k))
             << "Solver " << k << " was not retained after a warm-start run.";
     }
 
@@ -587,14 +587,14 @@ TEST(TRexCoreTest, WarmStart_EngagesAndMatchesColdRun) {
         << "Warm-continued phi_T_mat differs from the cold reference run.";
 
     // invalidate() must keep the K slots usable (regression: clear() shrank
-    // the vectors to zero and hasSolver() stayed false forever).
+    // the vectors to zero and has_solver() stayed false forever).
     warm_mgr.invalidate();
     for (std::size_t k = 0; k < K; ++k) {
-        EXPECT_FALSE(warm_mgr.hasSolver(k));
+        EXPECT_FALSE(warm_mgr.has_solver(k));
     }
     runner.run(cfg);
     for (std::size_t k = 0; k < K; ++k) {
-        EXPECT_TRUE(warm_mgr.hasSolver(k))
+        EXPECT_TRUE(warm_mgr.has_solver(k))
             << "Slot " << k << " could not be repopulated after invalidate().";
     }
 }
@@ -610,7 +610,7 @@ TEST(TRexCoreTest, WarmStart_DirectStrategyContinuationMatchesCold) {
     Eigen::Map<Eigen::MatrixXd> X_map(d.X.data(), d.X.rows(), d.X.cols());
 
     dg::DummyGenerator dummy_gen(static_cast<std::size_t>(n),
-                                 dummygen::DummyDistribution::Normal(), 7, false);
+                                 dummygen::DummyDistribution::normal(), 7, false);
     wsm::WarmStartManager warm_mgr(K, wsm::WarmStartMode::IN_MEMORY, false);
     er::ExperimentRunner runner(X_map, d.y, dummy_gen, warm_mgr, nullptr);
 
@@ -624,7 +624,7 @@ TEST(TRexCoreTest, WarmStart_DirectStrategyContinuationMatchesCold) {
     // Cold reference with a separate, equally seeded generator: DIRECT
     // dummies must be reproducible across instances for the same seed.
     dg::DummyGenerator cold_gen(static_cast<std::size_t>(n),
-                                dummygen::DummyDistribution::Normal(), 7, false);
+                                dummygen::DummyDistribution::normal(), 7, false);
     wsm::WarmStartManager cold_mgr(K, wsm::WarmStartMode::IN_MEMORY, false);
     er::ExperimentRunner cold_runner(X_map, d.y, cold_gen, cold_mgr, nullptr);
     auto cold_cfg = cfg;
@@ -647,8 +647,8 @@ TEST(TRexCoreTest, WarmStart_MemoryMappedMatchesInMemory) {
     std::vector<double> coefs = {5.0, -3.0, 2.0};
     SyntheticData data(200, 50, support, coefs, 1.0, 42);
 
-    auto X_mem = data.getX();
-    auto y_mem = data.getY();
+    auto X_mem = data.get_X();
+    auto y_mem = data.get_y();
     auto X_map_data = X_mem;   // independent copies: X is normalized in-place
     auto y_map_data = y_mem;
 
@@ -705,13 +705,13 @@ TEST(TRexCoreTest, WarmStart_MemoryMappedMatchesInMemory) {
 TEST(TRexCoreTest, DirectDummies_HonourUserSeedAndAreStableWithinRun) {
     const std::size_t n = 50, num_dummies = 30;
 
-    dg::DummyGenerator g_seed1(n, dummygen::DummyDistribution::Normal(), 1, false);
-    dg::DummyGenerator g_seed2(n, dummygen::DummyDistribution::Normal(), 2, false);
-    dg::DummyGenerator g_seed1_again(n, dummygen::DummyDistribution::Normal(), 1, false);
+    dg::DummyGenerator g_seed1(n, dummygen::DummyDistribution::normal(), 1, false);
+    dg::DummyGenerator g_seed2(n, dummygen::DummyDistribution::normal(), 2, false);
+    dg::DummyGenerator g_seed1_again(n, dummygen::DummyDistribution::normal(), 1, false);
 
-    Eigen::MatrixXd D1  = g_seed1.generateSeeded(num_dummies, 0, /*l_tag=*/1);
-    Eigen::MatrixXd D2  = g_seed2.generateSeeded(num_dummies, 0, /*l_tag=*/1);
-    Eigen::MatrixXd D1b = g_seed1_again.generateSeeded(num_dummies, 0, /*l_tag=*/1);
+    Eigen::MatrixXd D1  = g_seed1.generate_seeded(num_dummies, 0, /*l_tag=*/1);
+    Eigen::MatrixXd D2  = g_seed2.generate_seeded(num_dummies, 0, /*l_tag=*/1);
+    Eigen::MatrixXd D1b = g_seed1_again.generate_seeded(num_dummies, 0, /*l_tag=*/1);
 
     EXPECT_FALSE(D1.isApprox(D2, 1e-12))
         << "Different user seeds produced identical DIRECT dummies.";
@@ -721,9 +721,9 @@ TEST(TRexCoreTest, DirectDummies_HonourUserSeedAndAreStableWithinRun) {
     // Unseeded (seed < 0): the base is resolved once per generator, so
     // repeated derivation of the same experiment's dummies must be identical
     // (the T-loop re-derives D_k at every step).
-    dg::DummyGenerator g_random(n, dummygen::DummyDistribution::Normal(), -1, false);
-    Eigen::MatrixXd Da = g_random.generateSeeded(num_dummies, 3, /*l_tag=*/1);
-    Eigen::MatrixXd Db = g_random.generateSeeded(num_dummies, 3, /*l_tag=*/1);
+    dg::DummyGenerator g_random(n, dummygen::DummyDistribution::normal(), -1, false);
+    Eigen::MatrixXd Da = g_random.generate_seeded(num_dummies, 3, /*l_tag=*/1);
+    Eigen::MatrixXd Db = g_random.generate_seeded(num_dummies, 3, /*l_tag=*/1);
     EXPECT_TRUE(Da.isApprox(Db, 1e-12))
         << "Unseeded DIRECT dummies changed between calls within one run.";
 }
@@ -737,8 +737,8 @@ TEST(TRexCoreTest, DirectDummies_HonourUserSeedAndAreStableWithinRun) {
  *  place and silently corrupt each other. */
 TEST(TRexCoreTest, SharedBufferClaim_ThrowsOnSecondSelector) {
     SyntheticData data(60, 15, {1, 2, 3}, {5.0, -3.0, 2.0}, 1.0, 42);
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -758,8 +758,8 @@ TEST(TRexCoreTest, SharedBufferClaim_ThrowsOnSecondSelector) {
  *  screen->fallback pattern. */
 TEST(TRexCoreTest, SharedBufferClaim_ReleasedAfterSelect) {
     SyntheticData data(60, 15, {1, 2, 3}, {5.0, -3.0, 2.0}, 1.0, 42);
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -779,9 +779,9 @@ TEST(TRexCoreTest, SharedBufferClaim_ReleasedAfterSelect) {
 /** @brief Selectors on DISTINCT buffers never conflict. */
 TEST(TRexCoreTest, SharedBufferClaim_DistinctBuffersOk) {
     SyntheticData data(60, 15, {1, 2, 3}, {5.0, -3.0, 2.0}, 1.0, 42);
-    auto Xa = data.getX();
-    auto Xb = data.getX();   // independent copy
-    auto y = data.getY();
+    auto Xa = data.get_X();
+    auto Xb = data.get_X();   // independent copy
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> Xam(Xa.data(), Xa.rows(), Xa.cols());
     Eigen::Map<Eigen::MatrixXd> Xbm(Xb.data(), Xb.rows(), Xb.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
@@ -803,16 +803,16 @@ TEST(TRexCoreTest, SharedBufferClaim_DistinctBuffersOk) {
 class FdpEstimatorProbe : public TRexSelector {
 public:
     using TRexSelector::TRexSelector;
-    using TRexSelector::computePhiPrime;
-    using TRexSelector::computeFDPHat;
+    using TRexSelector::compute_Phi_prime;
+    using TRexSelector::compute_FDP_hat;
 };
 
 
 /** @brief SKIPL with L >= 10 warns only for a path solver running without the stagnation stop. */
 TEST(TRexCoreTest, SkiplLargeBudgetWithoutStopWarns) {
     SyntheticData data(20, 10, {0, 1, 2}, {5.0, -3.0, 2.0}, 1.0, 42);
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -842,8 +842,8 @@ TEST(TRexCoreTest, SkiplLargeBudgetWithoutStopWarns) {
  */
 TEST(TRexCoreTest, PhiPrimeKeepsNegativeValues) {
     SyntheticData data(20, 10, {0, 1, 2}, {5.0, -3.0, 2.0}, 1.0, 42);
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
     TRexControl ctrl;
@@ -858,7 +858,7 @@ TEST(TRexCoreTest, PhiPrimeKeepsNegativeValues) {
     phi_T.block(4, 1, 6, 1).setConstant(0.1);
     const Eigen::VectorXd Phi = phi_T.col(1);
 
-    const Eigen::VectorXd phi_prime = trex.computePhiPrime(phi_T, Phi, /*num_dummies=*/10);
+    const Eigen::VectorXd phi_prime = trex.compute_Phi_prime(phi_T, Phi, /*num_dummies=*/10);
 
     // scale_t = 1 - ((p - sum Phi_t) / (num_dummies - (t - 1))) / delta_t
     const double scale1 = 1.0 - ((10.0 - 3.0) / 10.0) / 3.0;
@@ -871,7 +871,7 @@ TEST(TRexCoreTest, PhiPrimeKeepsNegativeValues) {
     Eigen::VectorXd grid(1);
     grid << 0.5;
     const double expected = (3.0 * (1.0 - scale1) + (1.0 - 0.6 * scale2)) / 4.0;
-    EXPECT_NEAR(trex.computeFDPHat(grid, Phi, phi_prime)(0), expected, 1e-12);
+    EXPECT_NEAR(trex.compute_FDP_hat(grid, Phi, phi_prime)(0), expected, 1e-12);
 }
 
 // ========================================================================================

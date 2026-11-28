@@ -93,12 +93,12 @@ TEST_F(TSolverInitTest, CollinearDroppingLogic) {
     TSolverLARS solver(X_map, D_map, y_map);
 
     // Since we forced dependent columns, there should be dropped indices
-    const auto& dropped = solver.getDroppedIndices();
+    const auto& dropped = solver.get_dropped_indices();
     EXPECT_FALSE(dropped.empty());
 
     // The perfectly collinear and constant columns should be safely dropped
-    // ensuring executeStep doesn't encounter floating point limits
-    EXPECT_NO_THROW(solver.executeStep(2, true));
+    // ensuring execute_step doesn't encounter floating point limits
+    EXPECT_NO_THROW(solver.execute_step(2, true));
 }
 
 /** @brief Regression test: an exactly constant column whose mean is not exactly
@@ -115,7 +115,7 @@ TEST_F(TSolverInitTest, NearConstantColumnIsDropped) {
 
     TSolverLARS solver(X_map, D_map, y_map);
 
-    const auto& dropped = solver.getDroppedIndices();
+    const auto& dropped = solver.get_dropped_indices();
     EXPECT_TRUE(std::find(dropped.begin(), dropped.end(), 3u) != dropped.end())
         << "near-constant column normalized into a noise column instead of dropped "
         << "(residual norm after centering: " << X_map.col(3).norm() << ")";
@@ -159,13 +159,13 @@ TEST_F(TSolverInitTest, DefaultTieSeedIsReproducible) {
 
     TSolverLARS a(X_map, D_map, y_map, reader);
     TSolverLARS b(X_map, D_map, y_map, reader);
-    EXPECT_TRUE(a.getRNG() == b.getRNG());
+    EXPECT_TRUE(a.get_rng() == b.get_rng());
 
     trex::tsolvers::ad::TSolverOptions entropy = reader;
     entropy.tie_seed = -1;
     TSolverLARS c(X_map, D_map, y_map, entropy);
     TSolverLARS d(X_map, D_map, y_map, entropy);
-    EXPECT_FALSE(c.getRNG() == d.getRNG());  // equal with probability 2^-32
+    EXPECT_FALSE(c.get_rng() == d.get_rng());  // equal with probability 2^-32
 }
 
 
@@ -183,7 +183,7 @@ TEST_F(TSolverInitTest, ThreadBudgetDefaultsToSerial) {
     EXPECT_EQ(reader.n_threads, 1);
 
     TSolverLARS serial(X_map, D_map, y_map, reader);
-    EXPECT_EQ(serial.getNumThreads(), 1);
+    EXPECT_EQ(serial.get_num_threads(), 1);
 
     trex::tsolvers::ad::TSolverOptions zero = reader;
     zero.n_threads = 0;   // no "every core" value: below 1 throws
@@ -193,9 +193,9 @@ TEST_F(TSolverInitTest, ThreadBudgetDefaultsToSerial) {
     negative.n_threads = -1;
     EXPECT_THROW(TSolverLARS(X_map, D_map, y_map, negative), std::invalid_argument);
 
-    serial.setNumThreads(4);
-    EXPECT_EQ(serial.getNumThreads(), 4);
-    EXPECT_THROW(serial.setNumThreads(-2), std::invalid_argument);
+    serial.set_num_threads(4);
+    EXPECT_EQ(serial.get_num_threads(), 4);
+    EXPECT_THROW(serial.set_num_threads(-2), std::invalid_argument);
 }
 
 // ========================================================================================

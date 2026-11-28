@@ -105,7 +105,7 @@ enum class PilotStatistic {
     GROUP_MAJORITY
 };
 
-/** @brief What the pilot of the last select() / runPilotOnly() did. */
+/** @brief What the pilot of the last select() / run_pilot_only() did. */
 struct Lambda2PilotResult {
 
     /** @brief A pilot executed (false: lambda_2 came from the caller or a
@@ -243,7 +243,7 @@ struct TRexTikhonovControl {
      *  construction. The constructor checks its content once (finite
      *  entries, symmetry, positive semi-definiteness), and the solvers of
      *  the selector take it as checked. Build from a regularization operator
-     *  Gamma (m x p) via `TRexTikhonovSelector::gammaToK()`.
+     *  Gamma (m x p) via `TRexTikhonovSelector::gamma_to_K()`.
      *  OPTIONAL for GROUP_CENTERING: when empty, the selector builds
      *  K_GC = blockdiag(I - J/p_m) from `prior_groups` internally (the
      *  solver and the CV tuners consume it). A supplied matrix is compared
@@ -418,7 +418,7 @@ using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = T
  *
  * @details
  *  The penalty. K = Gamma^T Gamma (p x p) for a regularization operator
- *  Gamma, see gammaToK(). Special cases:
+ *  Gamma, see gamma_to_K(). Special cases:
  *    - K = I: the ridge part of the elastic net.
  *    - K = sum_m 1_m 1_m^T / p_m (group means): the penalty of the informed
  *      elastic net of TRexGVSSelector.
@@ -435,7 +435,7 @@ using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = T
  *  The dummies. By default they are drawn per cluster of correlated
  *  variables, as in TRexGVSSelector (`cluster_dummies`): the clusters are
  *  `prior_groups`, or come from a hierarchical clustering of the
- *  correlations (`corr_max`, `hc_linkage`). getDummyClusters() reports
+ *  correlations (`corr_max`, `hc_linkage`). get_dummy_clusters() reports
  *  them. With an informed K, i.i.d. dummies would be less competitive than
  *  correlated null variables, which deforms the exchangeability the FDR
  *  calibration relies on. In the penalty every dummy takes the place of the
@@ -464,7 +464,7 @@ using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = T
  *      guarantee of a fixed lambda_2. In simulations the pick cost nothing
  *      under the global null and at most 0.02 of true positive rate
  *      against the best fixed value under the alternatives. The record is
- *      in getLambda2PilotResult(), and tikhonov_lambda2_power_rule() runs
+ *      in get_lambda2_pilot(), and tikhonov_lambda2_power_rule() runs
  *      the same rule on full selections.
  *    - CV_*_IEN_CCD: cross-validation with the lambda_1 path profiled out
  *      per lambda_2 candidate, well-posed for every p and n.
@@ -476,16 +476,16 @@ using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = T
  *  n - 1, so the same shrinkage needs the value times n - 1. `pilot_grid`
  *  is stated for columns of unit norm, and the pilot rule and the
  *  cross-validation rules apply the factor n - 1 themselves. Every rule
- *  reports its pick on the scale of a supplied value (getLambda2Used()).
+ *  reports its pick on the scale of a supplied value (get_lambda2_used()).
  *
- *  A selector runs once: select() and runPilotOnly() exclude each other.
+ *  A selector runs once: select() and run_pilot_only() exclude each other.
  *
  *  Architecture. Unlike TRexGVSSelector, which has its own loop over the
  *  random experiments, this class reuses the machinery of the base class
- *  (L-loop, T-loop, warm starts, the ExperimentRunner): buildRunnerConfig()
+ *  (L-loop, T-loop, warm starts, the ExperimentRunner): build_runner_config()
  *  hands the penalty matrix and the resolved lambda_2 to the solver
  *  dispatch, and the cluster model enters through the DummyGenerator
- *  (setClusterModel() in onSelectBegin()), which serves every strategy and
+ *  (set_cluster_model() in on_select_begin()), which serves every strategy and
  *  the memory-mapped writers.
  *
  *  References:
@@ -547,7 +547,7 @@ public:
 
     /** @brief Build K = Gamma^T Gamma from a regularization operator
      *  Gamma (m x p), pruned and compressed. */
-    static Eigen::SparseMatrix<double> gammaToK(
+    static Eigen::SparseMatrix<double> gamma_to_K(
         const Eigen::SparseMatrix<double>& gamma);
 
     /** @brief Build the within-group centering matrix
@@ -555,32 +555,32 @@ public:
      *  contiguous group assignment (length p; singleton groups contribute
      *  nothing). The GROUP_CENTERING penalty, as the solver and the CV
      *  tuners consume it. */
-    static Eigen::SparseMatrix<double> buildGroupCenteringK(
+    static Eigen::SparseMatrix<double> build_group_centering_K(
         const std::vector<Eigen::Index>& prior_groups);
 
-    /** @brief The lambda_2 the last select() / runPilotOnly() used: the
+    /** @brief The lambda_2 the last select() / run_pilot_only() used: the
      *  supplied value, or the pick of the pilot rule or of a
      *  cross-validation rule, on the scale of a supplied value. -1 before
      *  a run. */
-    double getLambda2Used() const noexcept { return lambda2_; }
+    double get_lambda2_used() const noexcept { return lambda2_; }
 
     /** @brief Health record of the lambda_2 resolution of the last
      *  `select()` call (`ran == false`: the value came from the caller). */
-    const ms::Lambda2CVDiagnostics& getLambda2CVDiagnostics() const noexcept {
+    const ms::Lambda2CVDiagnostics& get_lambda2_cv_diagnostics() const noexcept {
         return lambda2_cv_diag_;
     }
 
     /** @brief What the pilot rule of the last `select()` /
-     *  `runPilotOnly()` did (`ran == false`: no pilot executed). */
-    const Lambda2PilotResult& getLambda2PilotResult() const noexcept {
+     *  `run_pilot_only()` did (`ran == false`: no pilot executed). */
+    const Lambda2PilotResult& get_lambda2_pilot() const noexcept {
         return lambda2_pilot_;
     }
 
     /** @brief The clusters the dummies of the last `select()` /
-     *  `runPilotOnly()` were drawn for: `prior_groups`, or the clusters the
+     *  `run_pilot_only()` were drawn for: `prior_groups`, or the clusters the
      *  selector found by clustering the correlations. Without a run and with
      *  `cluster_dummies = false` the record is empty. */
-    const DummyClusters& getDummyClusters() const noexcept {
+    const DummyClusters& get_dummy_clusters() const noexcept {
         return dummy_clusters_;
     }
 
@@ -590,8 +590,8 @@ public:
      *
      * @details For callers that want the pick alone (a study that scores it
      *   against selections it already has). A selector runs once: after
-     *   `runPilotOnly()` a call of `select()` or of `runPilotOnly()` throws,
-     *   and so does `runPilotOnly()` after `select()`.
+     *   `run_pilot_only()` a call of `select()` or of `run_pilot_only()` throws,
+     *   and so does `run_pilot_only()` after `select()`.
      *   Requires `lambda_2 < 0` and the pilot rule as `lambda2_method`.
      *
      * @throws std::invalid_argument when the control does not request the
@@ -599,7 +599,7 @@ public:
      * @throws std::runtime_error when the selector has run already or gave
      *         X back before.
      */
-    const Lambda2PilotResult& runPilotOnly();
+    const Lambda2PilotResult& run_pilot_only();
 
 protected:
 
@@ -609,12 +609,12 @@ protected:
      *  normalized X / centered y) before the L-loop runs. The base dummy
      *  hook and ExperimentRunner then run unchanged — the generator draws
      *  cluster layers for every strategy and the memory-mapped writers. */
-    void onSelectBegin() override;
+    void on_select_begin() override;
 
     /** @brief Base config plus the Tikhonov injection: sets
      *  `tikhonov_K` and overwrites `solver_params.lambda2` with the
      *  resolved penalty weight. */
-    er::ExperimentRunnerConfig buildRunnerConfig(
+    er::ExperimentRunnerConfig build_runner_config(
         std::size_t num_dummies,
         std::size_t T_stop,
         bool use_warm_start,
@@ -625,11 +625,11 @@ protected:
 private:
 
     /** @brief lambda_2 resolution (user value or sparse-K CV tuners). */
-    double computeLambda2() const;
+    double compute_lambda2() const;
 
     /** @brief The control requests the pilot rule (lambda_2 < 0 and
      *  lambda2_method = PILOT_KNEE). */
-    bool pilotRequested() const noexcept;
+    bool pilot_requested() const noexcept;
 
     /** @brief The lambda_2 pilot: for every grid point, `pilot_K` random
      *  experiments with L_0 dummies to T_pilot on ONE stored dummy set,
@@ -637,11 +637,11 @@ private:
      *  dummy streams untouched (reserved tag, or the strategy's own first
      *  block when `pilot_shared_dummies`). Returns the picked lambda_2 and
      *  fills `lambda2_pilot_`. */
-    double runLambda2Pilot();
+    double run_lambda2_pilot();
 
     /** @brief The seed tag under which the main strategy draws its first
      *  dummy block (the `pilot_shared_dummies` option). */
-    std::size_t pilotDummyTag() const;
+    std::size_t pilot_dummy_tag() const;
 
     /** @brief The reserved seed tag of an independent pilot: the main run
      *  only uses tags 0 (prefix-stable streams; in cluster mode layer li
@@ -652,8 +652,8 @@ private:
      *  or correlation-HAC on the normalized X_, then the per-cluster
      *  Cholesky factors (shared machinery, trex_cluster_dummies.hpp /
      *  trex_cluster_hac.hpp); installed into the base DummyGenerator via
-     *  setClusterModel(). */
-    void setupClusterModel();
+     *  set_cluster_model(). */
+    void setup_cluster_model();
 
     /** @brief Tikhonov control parameters (owns the K matrix the runner
      *  configs point into). */
@@ -665,8 +665,8 @@ private:
     /** @brief Resolved penalty weight for the current select() run. */
     double lambda2_{-1.0};
 
-    /** @brief Health record of the last `computeLambda2()` call. Mutable
-     *  because `computeLambda2()` is const — it reports what it did
+    /** @brief Health record of the last `compute_lambda2()` call. Mutable
+     *  because `compute_lambda2()` is const — it reports what it did
      *  alongside the value it returns. */
     mutable ms::Lambda2CVDiagnostics lambda2_cv_diag_;
 
@@ -680,7 +680,7 @@ private:
      *  DummyGenerator cluster model. */
     std::vector<std::vector<Eigen::Index>> clusters_list_;
 
-    /** @brief The clusters as reported by getDummyClusters(). */
+    /** @brief The clusters as reported by get_dummy_clusters(). */
     DummyClusters dummy_clusters_;
 };
 

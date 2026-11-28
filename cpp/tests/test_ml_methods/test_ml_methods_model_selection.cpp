@@ -109,7 +109,7 @@ TEST(EnetGaussianTest, RidgeClosedFormSingleLambda) {
     ElasticNet en;
     en.fit(X, y, grid, /*alpha=*/0.0, /*standardize=*/true, /*intercept=*/true,
            /*use_strong_rule=*/false, /*max_iter=*/100000, /*tol=*/1e-12);
-    ASSERT_TRUE(en.converged());
+    ASSERT_TRUE(en.get_converged());
 
     // Closed-form reference
     const GlmnetScaling s = glmnet_preprocess(X, y);
@@ -123,10 +123,10 @@ TEST(EnetGaussianTest, RidgeClosedFormSingleLambda) {
         (b_s.array() * s.y_scale / s.x_scale.array()).matrix();
     const double a0_ref = s.y_mean - s.x_mean.dot(beta_ref);
 
-    ASSERT_EQ(en.coef().cols(), 1);
-    EXPECT_TRUE(en.coef().col(0).isApprox(beta_ref, 1e-6))
+    ASSERT_EQ(en.get_coef().cols(), 1);
+    EXPECT_TRUE(en.get_coef().col(0).isApprox(beta_ref, 1e-6))
         << "CD ridge deviates from the closed-form solution.";
-    EXPECT_NEAR(en.intercepts()(0), a0_ref, 1e-6);
+    EXPECT_NEAR(en.get_intercepts()(0), a0_ref, 1e-6);
 }
 
 
@@ -143,19 +143,19 @@ TEST(EnetGaussianTest, LassoPathStartsEmptyAndGrows) {
     ElasticNet en;
     en.fit(X, y, /*alpha=*/1.0, /*n_lambda=*/50);
 
-    const Eigen::Index K = en.lambdas().size();
+    const Eigen::Index K = en.get_lambdas().size();
     ASSERT_GE(K, 2);
-    ASSERT_EQ(en.coef().cols(), K);
+    ASSERT_EQ(en.get_coef().cols(), K);
 
     // At the anchor lambda_max every coefficient is exactly soft-thresholded to 0.
-    EXPECT_LT(en.coef().col(0).cwiseAbs().maxCoeff(), 1e-10);
+    EXPECT_LT(en.get_coef().col(0).cwiseAbs().maxCoeff(), 1e-10);
 
     // At the smallest fitted lambda the true signal variables are active.
-    EXPECT_GT(std::abs(en.coef()(0, K - 1)), 0.1);
-    EXPECT_GT(std::abs(en.coef()(3, K - 1)), 0.1);
+    EXPECT_GT(std::abs(en.get_coef()(0, K - 1)), 0.1);
+    EXPECT_GT(std::abs(en.get_coef()(3, K - 1)), 0.1);
 
     // Deviance ratio: within [0, 1], non-decreasing as lambda decreases.
-    const Eigen::VectorXd& dr = en.dev_ratio();
+    const Eigen::VectorXd& dr = en.get_dev_ratio();
     ASSERT_EQ(dr.size(), K);
     for (Eigen::Index l = 0; l < K; ++l) {
         EXPECT_GE(dr(l), -1e-12);
@@ -188,11 +188,11 @@ TEST(EnetGaussianTest, LassoKKTConditionsHold) {
     ElasticNet en;
     en.fit(X, y, grid, /*alpha=*/1.0, /*standardize=*/true, /*intercept=*/true,
            /*use_strong_rule=*/false, /*max_iter=*/100000, /*tol=*/1e-12);
-    ASSERT_TRUE(en.converged());
+    ASSERT_TRUE(en.get_converged());
 
     // Map the reported coefficients back to standardised units
     const Eigen::VectorXd b_s =
-        (en.coef().col(0).array() * s.x_scale.array() / s.y_scale).matrix();
+        (en.get_coef().col(0).array() * s.x_scale.array() / s.y_scale).matrix();
     const Eigen::VectorXd r = s.ycs - s.Xs * b_s;
     const Eigen::VectorXd g = s.Xs.transpose() * r / static_cast<double>(n);
     const double lam_int = lambda / s.y_scale;
@@ -248,15 +248,15 @@ TEST(RidgeCvSvdTest, NoiselessSignalSelectsSmallestLambda) {
     RidgeCV cv;
     cv.fit(X, y, /*n_folds=*/5, /*n_lambda=*/50, /*lambda_ratio=*/1e4, /*seed=*/1);
 
-    const Eigen::Index K = cv.lambdas().size();
+    const Eigen::Index K = cv.get_lambdas().size();
     ASSERT_EQ(K, 50);
-    EXPECT_EQ(cv.index_min(), 0);
-    EXPECT_LT(cv.cv_mse()(cv.index_min()), 1e-4 * cv.cv_mse()(K - 1));
+    EXPECT_EQ(cv.get_index_min(), 0);
+    EXPECT_LT(cv.get_cv_mse()(cv.get_index_min()), 1e-4 * cv.get_cv_mse()(K - 1));
 
     // lambda.1se is the largest lambda within one SE — never below lambda.min.
-    EXPECT_GE(cv.cv_1se(), cv.cv_min());
-    EXPECT_LE(cv.cv_mse()(cv.index_1se()),
-              cv.cv_mse()(cv.index_min()) + cv.cv_sem()(cv.index_min()) + 1e-12);
+    EXPECT_GE(cv.get_cv_1se(), cv.get_cv_min());
+    EXPECT_LE(cv.get_cv_mse()(cv.get_index_1se()),
+              cv.get_cv_mse()(cv.get_index_min()) + cv.get_cv_sem()(cv.get_index_min()) + 1e-12);
 }
 
 
@@ -270,7 +270,7 @@ TEST(RidgeCvSvdTest, GridPropertiesAndAccessors) {
     RidgeCV cv;
     cv.fit(X, y, /*n_folds=*/5, /*n_lambda=*/25, ratio, /*seed=*/0);
 
-    const Eigen::VectorXd& lam = cv.lambdas();
+    const Eigen::VectorXd& lam = cv.get_lambdas();
     const Eigen::Index K = lam.size();
     ASSERT_EQ(K, 25);
     for (Eigen::Index k = 1; k < K; ++k) {
@@ -278,11 +278,11 @@ TEST(RidgeCvSvdTest, GridPropertiesAndAccessors) {
     }
     EXPECT_NEAR(lam(K - 1) / lam(0), ratio, ratio * 1e-9);
 
-    ASSERT_EQ(cv.cv_mse().size(), K);
-    ASSERT_EQ(cv.cv_sem().size(), K);
+    ASSERT_EQ(cv.get_cv_mse().size(), K);
+    ASSERT_EQ(cv.get_cv_sem().size(), K);
     for (Eigen::Index k = 0; k < K; ++k) {
-        EXPECT_GE(cv.cv_mse()(k), 0.0);
-        EXPECT_GE(cv.cv_sem()(k), 0.0);
+        EXPECT_GE(cv.get_cv_mse()(k), 0.0);
+        EXPECT_GE(cv.get_cv_sem()(k), 0.0);
     }
 }
 
@@ -297,9 +297,9 @@ TEST(RidgeCvSvdTest, DeterministicWithSeed) {
     cv1.fit(X, y, 5, 30, 1000.0, /*seed=*/7);
     cv2.fit(X, y, 5, 30, 1000.0, /*seed=*/7);
 
-    EXPECT_TRUE(cv1.cv_mse().isApprox(cv2.cv_mse(), 0.0));
-    EXPECT_EQ(cv1.index_min(), cv2.index_min());
-    EXPECT_EQ(cv1.index_1se(), cv2.index_1se());
+    EXPECT_TRUE(cv1.get_cv_mse().isApprox(cv2.get_cv_mse(), 0.0));
+    EXPECT_EQ(cv1.get_index_min(), cv2.get_index_min());
+    EXPECT_EQ(cv1.get_index_1se(), cv2.get_index_1se());
 }
 
 
@@ -316,8 +316,8 @@ TEST(RidgeCvSvdTest, ValidationAndDegenerateThrows) {
     EXPECT_THROW(cv.fit(X, y, 5, 10, /*lambda_ratio=*/0.0), std::invalid_argument);
 
     // Accessors before a successful fit
-    EXPECT_THROW(cv.cv_min(), std::runtime_error);
-    EXPECT_THROW(cv.cv_1se(), std::runtime_error);
+    EXPECT_THROW(cv.get_cv_min(), std::runtime_error);
+    EXPECT_THROW(cv.get_cv_1se(), std::runtime_error);
 
     // y exactly orthogonal to every centered column -> c_max == 0 -> throw.
     Eigen::MatrixXd X_orth(4, 2);
@@ -348,7 +348,7 @@ TEST(EnetCvCcdTest, NoiselessRidgeStructure) {
     ElasticNetCV cv;
     cv.fit(X, y, /*alpha=*/0.0, /*n_folds=*/5, /*n_lambda=*/60);
 
-    const Eigen::VectorXd& lam = cv.lambdas();
+    const Eigen::VectorXd& lam = cv.get_lambdas();
     const Eigen::Index K = lam.size();
     ASSERT_GE(K, 2);
     for (Eigen::Index k = 1; k < K; ++k) {
@@ -359,10 +359,10 @@ TEST(EnetCvCcdTest, NoiselessRidgeStructure) {
     // uses alpha_eff = 1e-3 (very high lambda_max) and the devmax rule truncates
     // the path once dev.ratio exceeds 0.999 — so the minimum CV-MSE saturates
     // around 1e-3 * Var(y) even for a noiseless response.
-    EXPECT_LT(cv.cv_mse().minCoeff(), 1e-2 * cv.cv_mse().maxCoeff());
-    EXPECT_GE(cv.cv_1se(), cv.cv_min());
-    EXPECT_LE(cv.cv_mse()(cv.index_1se()),
-              cv.cv_mse()(cv.index_min()) + cv.cv_sem()(cv.index_min()) + 1e-12);
+    EXPECT_LT(cv.get_cv_mse().minCoeff(), 1e-2 * cv.get_cv_mse().maxCoeff());
+    EXPECT_GE(cv.get_cv_1se(), cv.get_cv_min());
+    EXPECT_LE(cv.get_cv_mse()(cv.get_index_1se()),
+              cv.get_cv_mse()(cv.get_index_min()) + cv.get_cv_sem()(cv.get_index_min()) + 1e-12);
 }
 
 
@@ -376,9 +376,9 @@ TEST(EnetCvCcdTest, DeterministicWithSeed) {
     cv1.fit(X, y, 0.0, 5, 40, -1.0, /*seed=*/3);
     cv2.fit(X, y, 0.0, 5, 40, -1.0, /*seed=*/3);
 
-    EXPECT_TRUE(cv1.cv_mse().isApprox(cv2.cv_mse(), 0.0));
-    EXPECT_EQ(cv1.index_min(), cv2.index_min());
-    EXPECT_EQ(cv1.index_1se(), cv2.index_1se());
+    EXPECT_TRUE(cv1.get_cv_mse().isApprox(cv2.get_cv_mse(), 0.0));
+    EXPECT_EQ(cv1.get_index_min(), cv2.get_index_min());
+    EXPECT_EQ(cv1.get_index_1se(), cv2.get_index_1se());
 }
 
 
@@ -392,8 +392,8 @@ TEST(EnetCvCcdTest, ValidationThrows) {
     EXPECT_THROW(cv.fit(X, y, 0.0, /*n_folds=*/1), std::invalid_argument);
     EXPECT_THROW(cv.fit(X, y, 0.0, /*n_folds=*/11), std::invalid_argument);
     EXPECT_THROW(cv.fit(X, y, 0.0, 5, /*n_lambda=*/0), std::invalid_argument);
-    EXPECT_THROW(cv.cv_min(), std::runtime_error);
-    EXPECT_THROW(cv.cv_1se(), std::runtime_error);
+    EXPECT_THROW(cv.get_cv_min(), std::runtime_error);
+    EXPECT_THROW(cv.get_cv_1se(), std::runtime_error);
 }
 
 // ==================================================================================
@@ -423,18 +423,18 @@ TEST(TikhonovCvSvdTest, SingletonGroupsMatchRidgeCvSvd) {
     tikhonov_cv_svd gen;
     gen.fit(X, y, I, 5, 50, 1e4, 3);
 
-    ASSERT_EQ(ref.lambdas().size(), grp.lambdas().size());
-    for (Eigen::Index k = 0; k < ref.lambdas().size(); ++k) {
-        EXPECT_NEAR(grp.lambdas()(k), ref.lambdas()(k),
-                    1e-9 * ref.lambdas()(k));
-        EXPECT_NEAR(grp.cv_mse()(k), ref.cv_mse()(k),
-                    1e-7 * (1.0 + ref.cv_mse()(k)));
-        EXPECT_NEAR(gen.cv_mse()(k), ref.cv_mse()(k),
-                    1e-7 * (1.0 + ref.cv_mse()(k)));
+    ASSERT_EQ(ref.get_lambdas().size(), grp.get_lambdas().size());
+    for (Eigen::Index k = 0; k < ref.get_lambdas().size(); ++k) {
+        EXPECT_NEAR(grp.get_lambdas()(k), ref.get_lambdas()(k),
+                    1e-9 * ref.get_lambdas()(k));
+        EXPECT_NEAR(grp.get_cv_mse()(k), ref.get_cv_mse()(k),
+                    1e-7 * (1.0 + ref.get_cv_mse()(k)));
+        EXPECT_NEAR(gen.get_cv_mse()(k), ref.get_cv_mse()(k),
+                    1e-7 * (1.0 + ref.get_cv_mse()(k)));
     }
-    EXPECT_EQ(grp.index_min(), ref.index_min());
-    EXPECT_EQ(grp.index_1se(), ref.index_1se());
-    EXPECT_EQ(gen.index_min(), ref.index_min());
+    EXPECT_EQ(grp.get_index_min(), ref.get_index_min());
+    EXPECT_EQ(grp.get_index_1se(), ref.get_index_1se());
+    EXPECT_EQ(gen.get_index_min(), ref.get_index_min());
 }
 
 
@@ -464,15 +464,15 @@ TEST(TikhonovCvSvdTest, GroupSparseKMatchesGroupMode) {
     grp.fit(X, y, groups, 5, 40, 1e4, 3);
     gen.fit(X, y, W, 5, 40, 1e4, 3);
 
-    ASSERT_EQ(grp.lambdas().size(), gen.lambdas().size());
-    for (Eigen::Index k = 0; k < grp.lambdas().size(); ++k) {
-        EXPECT_NEAR(gen.lambdas()(k), grp.lambdas()(k),
-                    1e-9 * grp.lambdas()(k));
-        EXPECT_NEAR(gen.cv_mse()(k), grp.cv_mse()(k),
-                    1e-7 * (1.0 + grp.cv_mse()(k)));
+    ASSERT_EQ(grp.get_lambdas().size(), gen.get_lambdas().size());
+    for (Eigen::Index k = 0; k < grp.get_lambdas().size(); ++k) {
+        EXPECT_NEAR(gen.get_lambdas()(k), grp.get_lambdas()(k),
+                    1e-9 * grp.get_lambdas()(k));
+        EXPECT_NEAR(gen.get_cv_mse()(k), grp.get_cv_mse()(k),
+                    1e-7 * (1.0 + grp.get_cv_mse()(k)));
     }
-    EXPECT_EQ(gen.index_min(), grp.index_min());
-    EXPECT_EQ(gen.index_1se(), grp.index_1se());
+    EXPECT_EQ(gen.get_index_min(), grp.get_index_min());
+    EXPECT_EQ(gen.get_index_1se(), grp.get_index_1se());
 
     // Tall regime (n_train = 48 > null_dim = 15): informative curve.
     EXPECT_FALSE(grp.contrast_interpolates());
@@ -490,8 +490,8 @@ TEST(TikhonovCvSvdTest, ValidationAndDegenerateThrows) {
 
     // Pre-fit accessors.
     tikhonov_cv_svd unfitted;
-    EXPECT_THROW(unfitted.cv_min(), std::runtime_error);
-    EXPECT_THROW(unfitted.cv_1se(), std::runtime_error);
+    EXPECT_THROW(unfitted.get_cv_min(), std::runtime_error);
+    EXPECT_THROW(unfitted.get_cv_1se(), std::runtime_error);
 
     // Non-contiguous group ids.
     Eigen::VectorXi bad_groups = Eigen::VectorXi::Zero(p);
@@ -553,7 +553,7 @@ TEST(IenGaussianTest, KktConditionsHoldGroupMode) {
 
     ien_gaussian en;
     en.fit(X, y, lambda2, groups, grid);
-    ASSERT_TRUE(en.converged());
+    ASSERT_TRUE(en.get_converged());
 
     // Standardized replica (center + column-L2-normalize X, center y).
     Eigen::MatrixXd Xs = X.rowwise() - X.colwise().mean();
@@ -617,8 +617,8 @@ TEST(IenGaussianTest, GroupMatchesSparseW) {
     grp.fit(X, y, 0.9, groups, grid);
     spk.fit(X, y, 0.9, W, grid);
 
-    EXPECT_TRUE(grp.coef().isApprox(spk.coef(), 1e-8));
-    EXPECT_TRUE(grp.intercepts().isApprox(spk.intercepts(), 1e-8));
+    EXPECT_TRUE(grp.get_coef().isApprox(spk.get_coef(), 1e-8));
+    EXPECT_TRUE(grp.get_intercepts().isApprox(spk.get_intercepts(), 1e-8));
 }
 
 /** @brief The glmnet-style `dfmax` support cap truncates the path at the
@@ -663,13 +663,13 @@ TEST(IenGaussianTest, DfmaxCapTruncatesPathWithoutChangingThePrefix) {
                   dfmax);
 
     // Fitted prefix identical to the uncapped path (same iterations).
-    EXPECT_TRUE(capped.coef().leftCols(len).isApprox(
-        full.coef().leftCols(len), 0.0));
+    EXPECT_TRUE(capped.get_coef().leftCols(len).isApprox(
+        full.get_coef().leftCols(len), 0.0));
 
     // Remainder is constant-extended with the last computed solution.
     for (Eigen::Index l = len; l < K1; ++l)
-        EXPECT_TRUE(capped.coef().col(l).isApprox(
-            capped.coef().col(len - 1), 0.0));
+        EXPECT_TRUE(capped.get_coef().col(l).isApprox(
+            capped.get_coef().col(len - 1), 0.0));
 }
 
 // ==================================================================================
@@ -689,10 +689,10 @@ TEST(IenetCvCcdTest, StructureAndDeterminism) {
     cv.fit(X, y, groups, 5, 10, 1e3, 30, -1.0, 9);
 
     // Grids: lambda2 ascending, lambda1 descending; surface dimensions.
-    ASSERT_EQ(cv.lambdas().size(), 10);
+    ASSERT_EQ(cv.get_lambdas().size(), 10);
     ASSERT_EQ(cv.lambda1s().size(), 30);
-    for (Eigen::Index k = 1; k < cv.lambdas().size(); ++k)
-        EXPECT_GT(cv.lambdas()(k), cv.lambdas()(k - 1));
+    for (Eigen::Index k = 1; k < cv.get_lambdas().size(); ++k)
+        EXPECT_GT(cv.get_lambdas()(k), cv.get_lambdas()(k - 1));
     for (Eigen::Index k = 1; k < cv.lambda1s().size(); ++k)
         EXPECT_LT(cv.lambda1s()(k), cv.lambda1s()(k - 1));
     EXPECT_EQ(cv.cv_mse_full().rows(), 10);
@@ -700,19 +700,19 @@ TEST(IenetCvCcdTest, StructureAndDeterminism) {
 
     // Profiled curve is the row-min of the surface; picks are on-grid.
     for (Eigen::Index k = 0; k < 10; ++k)
-        EXPECT_NEAR(cv.cv_mse()(k), cv.cv_mse_full().row(k).minCoeff(),
+        EXPECT_NEAR(cv.get_cv_mse()(k), cv.cv_mse_full().row(k).minCoeff(),
                     1e-12);
-    EXPECT_GT(cv.cv_min(), 0.0);
-    EXPECT_GE(cv.cv_1se(), cv.cv_min());
+    EXPECT_GT(cv.get_cv_min(), 0.0);
+    EXPECT_GE(cv.get_cv_1se(), cv.get_cv_min());
     EXPECT_GE(cv.lambda1_at_min(), cv.lambda1s()(cv.lambda1s().size() - 1));
     EXPECT_LE(cv.lambda1_at_min(), cv.lambda1s()(0));
 
     // Same seed => identical curves.
     ienet_cv_ccd cv2;
     cv2.fit(X, y, groups, 5, 10, 1e3, 30, -1.0, 9);
-    EXPECT_TRUE(cv.cv_mse().isApprox(cv2.cv_mse(), 0.0));
-    EXPECT_EQ(cv.index_min(), cv2.index_min());
-    EXPECT_EQ(cv.index_1se(), cv2.index_1se());
+    EXPECT_TRUE(cv.get_cv_mse().isApprox(cv2.get_cv_mse(), 0.0));
+    EXPECT_EQ(cv.get_index_min(), cv2.get_index_min());
+    EXPECT_EQ(cv.get_index_1se(), cv2.get_index_1se());
 }
 
 
@@ -730,11 +730,11 @@ TEST(IenetCvCcdTest, DiagnosticsDescribeTheChosenPick) {
 
     ienet_cv_ccd cv;
     cv.fit(X, y, groups, 5, 10, 1e3, 30, -1.0, 9);
-    const Eigen::Index K = cv.lambdas().size();
+    const Eigen::Index K = cv.get_lambdas().size();
 
     for (const bool one_se : {false, true}) {
         const auto d = cv.diagnostics(one_se);
-        const Eigen::Index idx = one_se ? cv.index_1se() : cv.index_min();
+        const Eigen::Index idx = one_se ? cv.get_index_1se() : cv.get_index_min();
         EXPECT_TRUE(d.ran);
         EXPECT_EQ(d.grid_index, idx);
         EXPECT_EQ(d.grid_size, K);
@@ -752,7 +752,7 @@ TEST(IenetCvCcdTest, DiagnosticsDescribeTheChosenPick) {
     Eigen::Index count = 0;
     for (Eigen::Index k = 0; k < K; ++k) { count += cv.profile_at_edge(k) ? 1 : 0; }
     EXPECT_EQ(count, cv.n_profile_at_edge());
-    EXPECT_EQ(cv.selection_at_grid_edge(),
+    EXPECT_EQ(cv.is_selection_at_grid_edge(),
               cv.diagnostics(false).at_grid_edge || cv.diagnostics(true).at_grid_edge);
 
     ienet_cv_ccd unfitted;
@@ -775,7 +775,7 @@ TEST(Lambda2CvDiagnosticsTest, GridPickRecordAndMessage) {
     EXPECT_TRUE(d.at_grid_edge);
     const std::string upper = boundary_pick_message(d, "S", "CV_1SE_CCD", 2.0);
     EXPECT_NE(upper.find("last point"), std::string::npos);
-    EXPECT_NE(upper.find("S::computeLambda2: CV_1SE_CCD"), std::string::npos);
+    EXPECT_NE(upper.find("S::compute_lambda2: CV_1SE_CCD"), std::string::npos);
     EXPECT_NE(upper.find("returned unchanged"), std::string::npos);
     EXPECT_EQ(upper.find("cv_n_lambda1"), std::string::npos);  // no profile mode
     EXPECT_EQ(upper.find("cv_dfmax_ratio"), std::string::npos);
@@ -825,7 +825,7 @@ TEST(IenetCvCcdTest, PureNoisePinsThePickToTheGridCeiling) {
     EXPECT_EQ(d.grid_index, d.grid_size - 1) << "1SE pick not at the ceiling";
     EXPECT_TRUE(d.at_grid_edge);
     EXPECT_TRUE(d.boundary_pick);
-    EXPECT_NE(boundary_pick_message(d, "S", "CV_1SE_IEN_CCD", cv.cv_1se()).find("last point"),
+    EXPECT_NE(boundary_pick_message(d, "S", "CV_1SE_IEN_CCD", cv.get_cv_1se()).find("last point"),
               std::string::npos);
 }
 
@@ -855,25 +855,25 @@ TEST(IenetCvCcdTest, SparseKOverloadMatchesGroupMode) {
     grp.fit(X, y, groups, 4, 8, 1e3, 25, -1.0, 9);
     spk.fit(X, y, W, 4, 8, 1e3, 25, -1.0, 9);
 
-    EXPECT_TRUE(grp.lambdas().isApprox(spk.lambdas(), 1e-12));
+    EXPECT_TRUE(grp.get_lambdas().isApprox(spk.get_lambdas(), 1e-12));
     EXPECT_TRUE(grp.lambda1s().isApprox(spk.lambda1s(), 1e-12));
     EXPECT_TRUE(grp.cv_mse_full().isApprox(spk.cv_mse_full(), 1e-6));
-    EXPECT_TRUE(grp.cv_mse().isApprox(spk.cv_mse(), 1e-6));
-    EXPECT_EQ(grp.index_min(), spk.index_min());
-    EXPECT_EQ(grp.index_1se(), spk.index_1se());
+    EXPECT_TRUE(grp.get_cv_mse().isApprox(spk.get_cv_mse(), 1e-6));
+    EXPECT_EQ(grp.get_index_min(), spk.get_index_min());
+    EXPECT_EQ(grp.get_index_1se(), spk.get_index_1se());
 
     // lambda1 profile: one on-grid lambda1 per lambda2, equal to the row
     // argmin of the CV surface; the at-min / at-1se accessors read it.
-    ASSERT_EQ(grp.lambda1_profile().size(), grp.lambdas().size());
-    for (Eigen::Index k = 0; k < grp.lambdas().size(); ++k) {
+    ASSERT_EQ(grp.lambda1_profile().size(), grp.get_lambdas().size());
+    for (Eigen::Index k = 0; k < grp.get_lambdas().size(); ++k) {
         Eigen::Index amin = 0;
         grp.cv_mse_full().row(k).minCoeff(&amin);
         EXPECT_DOUBLE_EQ(grp.lambda1_profile()(k), grp.lambda1s()(amin));
     }
     EXPECT_DOUBLE_EQ(grp.lambda1_at_min(),
-                     grp.lambda1_profile()(grp.index_min()));
+                     grp.lambda1_profile()(grp.get_index_min()));
     EXPECT_DOUBLE_EQ(grp.lambda1_at_1se(),
-                     grp.lambda1_profile()(grp.index_1se()));
+                     grp.lambda1_profile()(grp.get_index_1se()));
 }
 
 
@@ -898,17 +898,17 @@ TEST(IenetCvCcdTest, SupportCapPreservesPicks) {
 
     // The cap must actually have bitten, or the test proves nothing.
     ASSERT_LT(capped.path_lengths().minCoeff(), 25);
-    EXPECT_EQ(capped.path_lengths().size(), capped.lambdas().size());
+    EXPECT_EQ(capped.path_lengths().size(), capped.get_lambdas().size());
 
     // ... and it must not have been binding on any profiled optimum.
     EXPECT_EQ(capped.n_profile_at_edge(), 0);
 
     // Same answer: identical picks and identical profiled curve.
-    EXPECT_EQ(capped.index_min(), uncapped.index_min());
-    EXPECT_EQ(capped.index_1se(), uncapped.index_1se());
-    EXPECT_DOUBLE_EQ(capped.cv_min(), uncapped.cv_min());
-    EXPECT_DOUBLE_EQ(capped.cv_1se(), uncapped.cv_1se());
-    EXPECT_TRUE(capped.cv_mse().isApprox(uncapped.cv_mse(), 1e-12));
+    EXPECT_EQ(capped.get_index_min(), uncapped.get_index_min());
+    EXPECT_EQ(capped.get_index_1se(), uncapped.get_index_1se());
+    EXPECT_DOUBLE_EQ(capped.get_cv_min(), uncapped.get_cv_min());
+    EXPECT_DOUBLE_EQ(capped.get_cv_1se(), uncapped.get_cv_1se());
+    EXPECT_TRUE(capped.get_cv_mse().isApprox(uncapped.get_cv_mse(), 1e-12));
     EXPECT_TRUE(capped.lambda1_profile().isApprox(
         uncapped.lambda1_profile(), 1e-12));
 }
@@ -958,7 +958,7 @@ TEST(IenetCvCcdTest, BindingSupportCapIsReportedAndNamed) {
 }
 
 
-/** @brief RidgeCV's dimensional checker: `interpolates()` is decided by
+/** @brief RidgeCV's dimensional checker: `is_interpolating()` is decided by
  *  p vs the SMALLEST training fold, and the grid-edge checker fires only when
  *  a pick really sits on a grid boundary. Ridge is used at alpha = 0 only, so
  *  it has no support to saturate and needs no cap — these two accessors are
@@ -972,8 +972,8 @@ TEST(RidgeCvSvdTest, DimensionalAndGridCheckers) {
                             + 0.5 * random_vector(60, 122);
         RidgeCV cv;
         cv.fit(X, y, 4, 200, 1e3);
-        EXPECT_FALSE(cv.interpolates());
-        EXPECT_FALSE(cv.selection_at_grid_edge());
+        EXPECT_FALSE(cv.is_interpolating());
+        EXPECT_FALSE(cv.is_selection_at_grid_edge());
     }
     {   // p = 80 >= 45: the lambda -> 0 end interpolates the training folds.
         Eigen::MatrixXd X = random_matrix(60, 80, 123);
@@ -981,14 +981,14 @@ TEST(RidgeCvSvdTest, DimensionalAndGridCheckers) {
                             + 0.5 * random_vector(60, 124);
         RidgeCV cv;
         cv.fit(X, y, 4, 200, 1e3);
-        EXPECT_TRUE(cv.interpolates());
+        EXPECT_TRUE(cv.is_interpolating());
     }
     {   // A one-point grid is by construction both ends at once.
         Eigen::MatrixXd X = random_matrix(60, 20, 121);
         Eigen::VectorXd y = 2.0 * X.col(0) + 0.5 * random_vector(60, 122);
         RidgeCV cv;
         cv.fit(X, y, 4, 1, 1e3);
-        EXPECT_TRUE(cv.selection_at_grid_edge());
+        EXPECT_TRUE(cv.is_selection_at_grid_edge());
     }
 }
 
@@ -999,7 +999,7 @@ TEST(RidgeCvSvdTest, DimensionalAndGridCheckers) {
  *  may legitimately occupy, and the flat 1e-2 that ienet_cv_ccd uses would be
  *  wrong here. Pinned so the two classes do not get "harmonized".
  *
- *  This test ALSO pins a KNOWN DEFICIENCY that `selection_at_grid_edge()`
+ *  This test ALSO pins a KNOWN DEFICIENCY that `is_selection_at_grid_edge()`
  *  was added to surface. At alpha = 0 the grid anchor is
  *  lambda_max = max|X^T y| / (n * alpha_eff) with alpha_eff = 1e-3, i.e.
  *  inflated ~1000x above the natural ridge scale, so glmnet's 1e-4 span
@@ -1018,18 +1018,18 @@ TEST(EnetCvCcdTest, KeepsGlmnetLambdaRuleAndDetectsGridFloorPin) {
 
     ElasticNetCV cv;
     cv.fit(X, y, 0.0, 4, 100);
-    const Eigen::Index K = cv.lambdas().size();
+    const Eigen::Index K = cv.get_lambdas().size();
     ASSERT_GT(K, 1);
 
     // The glmnet rule is intact: n > p gives the DEEP 1e-4 span, untruncated.
-    ASSERT_FALSE(cv.grid_truncated());
-    EXPECT_NEAR(cv.lambdas()(K - 1) / cv.lambdas()(0), 1e-4, 1e-10);
+    ASSERT_FALSE(cv.is_grid_truncated());
+    EXPECT_NEAR(cv.get_lambdas()(K - 1) / cv.get_lambdas()(0), 1e-4, 1e-10);
 
     // ... and on this problem it is still not deep enough: the checker fires,
     // with the pick on the deep end rather than at the range ceiling.
-    EXPECT_TRUE(cv.selection_at_grid_edge());
-    EXPECT_EQ(cv.index_min(), K - 1);
-    EXPECT_NE(cv.index_min(), 0);
+    EXPECT_TRUE(cv.is_selection_at_grid_edge());
+    EXPECT_EQ(cv.get_index_min(), K - 1);
+    EXPECT_NE(cv.get_index_min(), 0);
 
     // Widening the range moves the pick interior and materially changes it —
     // i.e. the flag above is a true positive, not a formality. The size of
@@ -1039,10 +1039,10 @@ TEST(EnetCvCcdTest, KeepsGlmnetLambdaRuleAndDetectsGridFloorPin) {
     // margin below holds on both.
     ElasticNetCV wide;
     wide.fit(X, y, 0.0, 4, 100, 1e-6);
-    EXPECT_FALSE(wide.selection_at_grid_edge());
-    EXPECT_LT(wide.cv_min(), cv.cv_min());
-    EXPECT_LT(wide.cv_1se(), cv.cv_1se());
-    EXPECT_GT(cv.cv_1se() / wide.cv_1se(), 1.2);
+    EXPECT_FALSE(wide.is_selection_at_grid_edge());
+    EXPECT_LT(wide.get_cv_min(), cv.get_cv_min());
+    EXPECT_LT(wide.get_cv_1se(), cv.get_cv_1se());
+    EXPECT_GT(cv.get_cv_1se() / wide.get_cv_1se(), 1.2);
 }
 
 
@@ -1137,8 +1137,8 @@ TEST(IenetCvCcdTest, ValidationThrows) {
 
     // Pre-fit accessors.
     ienet_cv_ccd unfitted;
-    EXPECT_THROW(unfitted.cv_min(), std::runtime_error);
-    EXPECT_THROW(unfitted.cv_1se(), std::runtime_error);
+    EXPECT_THROW(unfitted.get_cv_min(), std::runtime_error);
+    EXPECT_THROW(unfitted.get_cv_1se(), std::runtime_error);
 
     // Non-contiguous group ids.
     Eigen::VectorXi bad_groups = Eigen::VectorXi::Zero(p);

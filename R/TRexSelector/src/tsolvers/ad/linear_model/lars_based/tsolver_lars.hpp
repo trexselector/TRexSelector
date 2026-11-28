@@ -107,7 +107,7 @@ protected:
 
     /** @brief Pending drop-recovery step, shared by the
      *  cycling descendants (T-LASSO, T-ENET, T-IENET): set when the previous
-     *  step ended in a LASSO-style drop. The next executeStep iteration then
+     *  step ended in a LASSO-style drop. The next execute_step iteration then
      *  adds NO variable and moves along the REDUCED active set until an
      *  inactive genuinely catches up -- the R-lars / CRAN-tlars
      *  drop-breakpoint semantics. Without it, the just-dropped variable
@@ -117,7 +117,7 @@ protected:
      *  resume correctly. */
     bool drop_recovery_pending_{false};
 
-    /** @brief Variables dropped by the MOST RECENT processLassoDrops call.
+    /** @brief Variables dropped by the MOST RECENT process_lasso_drops call.
      *  The following recovery step excludes them from candidacy: a dropped
      *  variable cannot catch up at the very breakpoint it left (its
      *  correlation falls strictly below the active level along the reduced
@@ -207,7 +207,7 @@ public:
      * @note Internal state is updated in-place; supports warm-starts and
      * serialization.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     /**
      * @brief Convert enum to human-readable string for reporting/logging.
@@ -216,7 +216,7 @@ public:
      *
      * @return Static string name.
      */
-    std::string solverTypeToString() const override{
+    std::string solver_type_to_string() const override{
         switch(algo_type_) {
             case SolverTypeLarsBased::TENET:       return "TENET";
             case SolverTypeLarsBased::TIENET:      return "TIENET";
@@ -236,7 +236,7 @@ public:
     /** @brief Get regularization parameter sequence (lambda = max. correlation per step).
      *  @note T-ENET uses a different convention: an initial entry followed by
      *  the decreasing L1 penalty per step, i.e. size() == steps + 1. */
-    const std::vector<double>& getLambda() const noexcept { return lambda_; }
+    const std::vector<double>& get_lambda() const noexcept { return lambda_; }
 
     /**
      * @brief Set Kahan summation refresh interval (steps between full recomputations).
@@ -245,35 +245,35 @@ public:
      *                 Smaller values (10-20) provide higher numerical stability.
      *                 Larger values (50-100) reduce computational cost for stability.
      *
-     * @note Must be called before executeStep(); Typical range: 10 - 50.
+     * @note Must be called before execute_step(); Typical range: 10 - 50.
      */
-    void setKahanRefreshInterval(std::size_t interval);
+    void set_kahan_refresh_interval(std::size_t interval);
 
     /**
      * @brief Get current Kahan summation refresh interval.
      */
-    std::size_t getKahanRefreshInterval() const noexcept { return kahan_refresh_interval_; }
+    std::size_t get_kahan_refresh_interval() const noexcept { return kahan_refresh_interval_; }
 
     /**
      * @brief Get total number of variable removals (negative actions).
      * @return Monotonic count of all drops throughout the solution path
      *         (always 0 for non-cycling solvers).
      */
-    std::size_t getNumRemovals() const noexcept { return num_removals_; }
+    std::size_t get_num_removals() const noexcept { return num_removals_; }
 
     /**
      * @brief Get cycling ratio (removals / additions).
      * @return Ratio, or 0.0 if no additions yet.
      */
-    double getCyclingRatio() const {
+    double get_cycling_ratio() const {
         if (num_additions_ == 0) { return 0.0; }
         return static_cast<double>(num_removals_) /
                static_cast<double>(num_additions_);
     }
 
-    /** @brief TSolverBase::memoryBytes() plus the lambda sequence (reserved for
+    /** @brief TSolverBase::get_memory_bytes() plus the lambda sequence (reserved for
      *  maxSteps + 1 entries), the Kahan compensation and the sign and drop records. */
-    std::size_t memoryBytes() const noexcept override;
+    std::size_t get_memory_bytes() const noexcept override;
 
     // ============================================================================
     // De-/Serialization
@@ -349,11 +349,19 @@ protected:
      *          20th step prevents long-term error drift accumulation.
      *
      * @param gamma Step size taken along equiangular direction.
-     * @param a Projection vector where a[i] = X^T_{inactives[i]} * u from computeStepSize().
+     * @param a Projection vector where a[i] = X^T_{inactives[i]} * u from compute_step_size().
      *
      * @note Uses parallelized inner products for speed (OpenMP if available).
      */
-    virtual void updateCorrelations(double gamma, const Eigen::Ref<const Eigen::VectorXd>& a);
+    virtual void update_correlations(double gamma, const Eigen::Ref<const Eigen::VectorXd>& a);
+
+    /** @brief Old name of update_correlations(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use update_correlations(). */
+    [[deprecated("Use update_correlations()")]]
+    virtual void updateCorrelations(double gamma, const Eigen::Ref<const Eigen::VectorXd>& a) final {
+        return update_correlations(gamma, a);
+    }
 
     /**
      * @brief Attempt to update the active set by adding new variables and performing Cholesky
@@ -371,7 +379,7 @@ protected:
      * @return Vector of actions for this step: positive index = accepted,
      *         negative = dropped.
      */
-    std::vector<int> updateActiveSet(const std::vector<std::size_t>& new_vars);
+    std::vector<int> update_active_set(const std::vector<std::size_t>& new_vars);
 
     /**
      * @brief Update and record the solution path coefficients after each
@@ -380,14 +388,14 @@ protected:
      * @param w_A Current equiangular direction weights (for actives).
      * @param gamma Step size to move along direction.
      */
-    void updateBetaPath(const Eigen::Ref<const Eigen::VectorXd>& w_A, double gamma);
+    void update_beta_path(const Eigen::Ref<const Eigen::VectorXd>& w_A, double gamma);
 
     /**
      * @brief Construct sign vector (+1/-1) for current active set correlations.
      *
      * @return Eigen vector of size |active set| with entries +1/-1.
      */
-    Eigen::VectorXd signVector() const;
+    Eigen::VectorXd sign_vector() const;
 
     /**
      * @brief Compute T-LARS/Stagewise equiangular direction for current
@@ -397,7 +405,7 @@ protected:
      *
      * @return Direction vector in active set space.
      */
-    Eigen::VectorXd equiangularDirection(const Eigen::Ref<const Eigen::VectorXd>& sign);
+    Eigen::VectorXd equiangular_direction(const Eigen::Ref<const Eigen::VectorXd>& sign);
 
     /**
      * @brief Compute the equiangular predictor vector for current actives.
@@ -406,7 +414,15 @@ protected:
      *
      * @return Combined predictor vector u.
      */
-    virtual Eigen::VectorXd equiangularVector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const;
+    virtual Eigen::VectorXd equiangular_vector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const;
+
+    /** @brief Old name of equiangular_vector(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use equiangular_vector(). */
+    [[deprecated("Use equiangular_vector()")]]
+    virtual Eigen::VectorXd equiangularVector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const final {
+        return equiangular_vector(w_A);
+    }
 
     /**
      * @brief Compute maximal feasible step size along equiangular direction.
@@ -417,9 +433,18 @@ protected:
      * @return Pair of {gamma, projection_vector} where projection[i] = X^T_{inactives} u.
      *         Maximum safe increment (gamma), constrained to no over-shooting/ties.
      */
-    virtual std::pair<double, Eigen::VectorXd> computeStepSize(
+    virtual std::pair<double, Eigen::VectorXd> compute_step_size(
         double Cmax,
         const Eigen::Ref<const Eigen::VectorXd>& u) const;
+
+    /** @brief Old name of compute_step_size(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use compute_step_size(). */
+    [[deprecated("Use compute_step_size()")]]
+    virtual std::pair<double, Eigen::VectorXd> computeStepSize(double Cmax,
+                                                               const Eigen::Ref<const Eigen::VectorXd>& u) const final {
+        return compute_step_size(Cmax, u);
+    }
 
     // ============================================================================
     // Shared LASSO-style drop machinery (used by cycling descendants:
@@ -438,7 +463,7 @@ protected:
      * @return Smallest positive crossing step size, or gamhat if no
      *         coefficient crosses zero before the next variable entry.
      */
-    double computeGammaSignChange(double gamhat,
+    double compute_gamma_sign_change(double gamhat,
                                   std::vector<bool>& drops,
                                   const Eigen::Ref<const Eigen::VectorXd>& w_A) const;
 
@@ -448,12 +473,12 @@ protected:
      * @details Processes drops in reverse index order: downdates the Cholesky
      * factor, zeroes the coefficient at the current step, records a negative
      * action, re-adds the variable to inactives_ (cycling), refreshes its
-     * correlation via refreshDroppedCorrelation(), and updates the dummy and
+     * correlation via refresh_dropped_correlation(), and updates the dummy and
      * removal counters.
      *
      * @param drops Boolean vector marking which active variables to drop.
      */
-    void processLassoDrops(std::vector<bool>& drops);
+    void process_lasso_drops(std::vector<bool>& drops);
 
     /**
      * @brief Refresh correlations_ for a variable removed from the active set
@@ -479,12 +504,20 @@ protected:
      *           modified-correlation convention.
      * @param floor_rel Relative root floor (default 1e-6).
      */
-    double capGammaByExcluded(
+    double cap_gamma_by_excluded(
         double gamma, double Cmax,
         const std::vector<std::pair<double, double>>& ac,
         double floor_rel = 1e-6) const;
 
-    virtual void refreshDroppedCorrelation(std::size_t dropped_var);
+    virtual void refresh_dropped_correlation(std::size_t dropped_var);
+
+    /** @brief Old name of refresh_dropped_correlation(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use refresh_dropped_correlation(). */
+    [[deprecated("Use refresh_dropped_correlation()")]]
+    virtual void refreshDroppedCorrelation(std::size_t dropped_var) final {
+        return refresh_dropped_correlation(dropped_var);
+    }
 };
 
 /** @brief Old name of TSolverLARS.

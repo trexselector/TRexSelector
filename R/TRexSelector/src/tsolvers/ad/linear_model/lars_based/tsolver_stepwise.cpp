@@ -23,11 +23,11 @@
 namespace trex::tsolvers::ad::linear_model::lars_based {
 
 // ============================================================================
-// Core Algorithm Implementation: executeStep()
+// Core Algorithm Implementation: execute_step()
 // ============================================================================
 
-void TSolverStepwise::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverStepwise::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
 
     // Set openMP dominance for the entire algorithm
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
@@ -42,14 +42,14 @@ void TSolverStepwise::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // STEP 1: Use pre-computed correlations
         // ========================================================
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
 
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("Max |corr| approx 0 or no variables to add; exiting.");
             break;
         }
 
-        pruneTiedDummies(new_vars, T_stop, early_stop);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
 
         // ========================================================
         // STEP 2: Increment step counter and record lambda
@@ -60,10 +60,10 @@ void TSolverStepwise::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // STEP 3: Active set update
         // ========================================================
-        actions_.emplace_back(updateActiveSet(new_vars));
+        actions_.emplace_back(update_active_set(new_vars));
 
         if (actives_.empty() || R_.size() == 0) {
-            logWarning("Active set or Cholesky is empty; aborting.");
+            log_warning("Active set or Cholesky is empty; aborting.");
             // Roll back the aborted step so actions_/lambda_ stay aligned
             // with the diagnostics arrays (rejections remain recorded in
             // dropped_indices_) and rebuild inactives_ so dropped columns
@@ -71,16 +71,16 @@ void TSolverStepwise::executeStep(std::size_t T_stop, bool early_stop) {
             actions_.pop_back();
             lambda_.pop_back();
             currentStep_--;
-            updateInactiveSet();
+            update_inactive_set();
             break;
         }
 
         // ========================================================
         // STEP 4: Full step to axis-aligned solution
         // ========================================================
-        Eigen::VectorXd sign_vec = signVector();
-        Eigen::VectorXd w_A = equiangularDirection(sign_vec);
-        Eigen::VectorXd u = equiangularVector(w_A);
+        Eigen::VectorXd sign_vec = sign_vector();
+        Eigen::VectorXd w_A = equiangular_direction(sign_vec);
+        Eigen::VectorXd u = equiangular_vector(w_A);
 
         // T-Stepwise takes full orthogonal step (reduces correlations to zero)
         double gamma = Cmax / A_A_;
@@ -88,8 +88,8 @@ void TSolverStepwise::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // STEP 5: Update beta coefficients and residuals
         // ========================================================
-        updateBetaPath(w_A, gamma);
-        recordBetaStep();
+        update_beta_path(w_A, gamma);
+        record_beta_step();
         r_ -= gamma * u;
 
         // ========================================================
@@ -100,17 +100,17 @@ void TSolverStepwise::executeStep(std::size_t T_stop, bool early_stop) {
         R2_.push_back(1.0 - rss / RSS_[0]);
 
         // Track dummy count and compute DoF (includes dummies + intercept)
-        updateDummyTracking();
-        DoF_.push_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.push_back(actives_.size() + intercept_dof());
 
         // ========================================================
         // STEP 7: Update inactive set and recompute correlations
         // ========================================================
         // Update inactives first because we completely recompute correlations
         // from the residual (unlike TLARS/TLASSO which do incremental updates)
-        updateInactiveSet();
-        zeroAllSigns();
-        recomputeCorrelations();
+        update_inactive_set();
+        zero_all_signs();
+        recompute_correlations();
     }
 }
 
@@ -119,15 +119,15 @@ void TSolverStepwise::executeStep(std::size_t T_stop, bool early_stop) {
 // Internal Helper
 // ============================================================================
 
-void TSolverStepwise::zeroAllSigns() {
+void TSolverStepwise::zero_all_signs() {
     // Reset signs to zero for orthogonal (axis-aligned) steps.
     // This ensures each new variable enters with fresh correlation sign.
     Sign_.assign(Sign_.size(), 0);
 }
 
-void TSolverStepwise::recomputeCorrelations() {
+void TSolverStepwise::recompute_correlations() {
     // Full recomputation X^T r over inactives (shared base helper)
-    refreshInactiveCorrelations();
+    refresh_inactive_correlations();
 }
 
 
@@ -135,13 +135,13 @@ void TSolverStepwise::recomputeCorrelations() {
 // Serialization Implementation
 // ============================================================================
 
-void TSolverStepwise::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverStepwise::save(const std::string& filename) const { save_impl(*this, filename); }
 
 
 TSolverStepwise TSolverStepwise::load(const std::string& filename,
                                         Eigen::Map<Eigen::MatrixXd>& X,
                                         Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverStepwise>(filename, X, D);
+    return load_impl<TSolverStepwise>(filename, X, D);
 }
 
 // ============================================================================

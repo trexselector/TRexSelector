@@ -98,8 +98,8 @@ public:
     /**
      * @brief Get the complete DA selection result.
      */
-    const TRexDAResult& getDAResult() const {
-        return static_cast<TRexDASelector*>(this->selector_.get())->getDAResult();
+    const TRexDAResult& get_result() const {
+        return static_cast<TRexDASelector*>(this->selector_.get())->get_result();
     }
 };
 
@@ -289,7 +289,7 @@ inline void bind_trex_da(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
-        .def("getDAResult", &PyTRexDASelector::getDAResult, "Fetch the detailed DA selection result.");
+        .def("getDAResult", &PyTRexDASelector::get_result, "Fetch the detailed DA selection result.");
 }
 // =====================================================================================
 #endif /* End of TREX_PYTHON_TREX_DA_BINDINGS_HPP */

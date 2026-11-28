@@ -497,11 +497,11 @@ SelectorRun runSelector(const BlockData& d, const TRexTikhonovControl& ctrl, int
     TRexTikhonovSelector selector(Xm, ym, 0.1, ctrl, seed, false);
     selector.select();
     SelectorRun r;
-    r.selected = selector.getSelectedIndices();
-    r.T_stop   = selector.getTStop();
-    r.lambda2  = selector.getLambda2Used();
-    r.pilot    = selector.getLambda2PilotResult();
-    r.phi      = selector.getPhiMat();
+    r.selected = selector.get_selected_indices();
+    r.T_stop   = selector.get_T_stop();
+    r.lambda2  = selector.get_lambda2_used();
+    r.pilot    = selector.get_lambda2_pilot();
+    r.phi      = selector.get_Phi_mat();
     return r;
 }
 
@@ -816,7 +816,7 @@ TEST(TikLambda2Pilot, GroupMajorityStatistic) {
     expect_throw(bad_fraction);
 }
 
-/** @brief runPilotOnly() gives the pick of a full select() with the same
+/** @brief run_pilot_only() gives the pick of a full select() with the same
  *  seed, without the main selection. */
 TEST(TikLambda2Pilot, RunPilotOnly) {
     const BlockData d = testDesign();
@@ -828,16 +828,16 @@ TEST(TikLambda2Pilot, RunPilotOnly) {
     Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
     TRexTikhonovSelector selector(Xm, ym, 0.1, ctrl, 2026, false);
-    const Lambda2PilotResult& only = selector.runPilotOnly();
+    const Lambda2PilotResult& only = selector.run_pilot_only();
     EXPECT_TRUE(only.ran);
     EXPECT_EQ(only.counts, full.pilot.counts);
     EXPECT_DOUBLE_EQ(only.lambda2, full.pilot.lambda2);
-    EXPECT_DOUBLE_EQ(selector.getLambda2Used(), full.lambda2);
-    EXPECT_TRUE(selector.getLambda2CVDiagnostics().ran);
+    EXPECT_DOUBLE_EQ(selector.get_lambda2_used(), full.lambda2);
+    EXPECT_TRUE(selector.get_lambda2_cv_diagnostics().ran);
     EXPECT_TRUE(X.isApprox(d.X));   // X released and restored
 }
 
-/** @brief A selector runs once: runPilotOnly() and select() exclude each
+/** @brief A selector runs once: run_pilot_only() and select() exclude each
  *  other, in both orders, and neither runs twice. A refused call leaves X
  *  and the record of the run alone. */
 TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
@@ -850,10 +850,10 @@ TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
         Eigen::MatrixXd X = d.X;
         Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
         TRexTikhonovSelector selector(Xm, ym, 0.1, ctrl, 2026, false);
-        const double pick = selector.runPilotOnly().lambda2;
+        const double pick = selector.run_pilot_only().lambda2;
         EXPECT_THROW(selector.select(), std::runtime_error);
-        EXPECT_THROW(selector.runPilotOnly(), std::runtime_error);
-        EXPECT_DOUBLE_EQ(selector.getLambda2Used(), pick);
+        EXPECT_THROW(selector.run_pilot_only(), std::runtime_error);
+        EXPECT_DOUBLE_EQ(selector.get_lambda2_used(), pick);
         EXPECT_TRUE(X.isApprox(d.X));
     }
     {
@@ -861,10 +861,10 @@ TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
         Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
         TRexTikhonovSelector selector(Xm, ym, 0.1, ctrl, 2026, false);
         selector.select();
-        const std::vector<std::size_t> first = selector.getSelectedIndices();
-        EXPECT_THROW(selector.runPilotOnly(), std::runtime_error);
+        const std::vector<std::size_t> first = selector.get_selected_indices();
+        EXPECT_THROW(selector.run_pilot_only(), std::runtime_error);
         EXPECT_THROW(selector.select(), std::runtime_error);
-        EXPECT_EQ(selector.getSelectedIndices(), first);
+        EXPECT_EQ(selector.get_selected_indices(), first);
         EXPECT_TRUE(X.isApprox(d.X));
     }
     {
@@ -875,7 +875,7 @@ TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
         auto fixed = ctrl;
         fixed.lambda_2 = 1.0;
         TRexTikhonovSelector selector(Xm, ym, 0.1, fixed, 2026, false);
-        EXPECT_THROW(selector.runPilotOnly(), std::invalid_argument);
+        EXPECT_THROW(selector.run_pilot_only(), std::invalid_argument);
         EXPECT_NO_THROW(selector.select());
     }
 }

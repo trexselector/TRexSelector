@@ -89,8 +89,8 @@ struct Problem {
         std::vector<std::size_t> support = {1, 2, 3, 7};
         std::vector<double> coefs = {5.0, -3.0, 2.0, 4.0};
         SyntheticData data(120, 40, support, coefs, 1.0, 42);
-        X = data.getX();
-        y = data.getY();
+        X = data.get_X();
+        y = data.get_y();
     }
 };
 
@@ -202,7 +202,7 @@ TEST(TRexThreadDeterminismTest, ScreeningSelector) {
             ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
             scr::TRexScreeningSelector sel(Xm, ym, ctrl, 42, false);
             sel.select();
-            return sel.getScreenResult();   // select() slices to the base type
+            return sel.get_result();   // select() slices to the base type
         },
         [](const scr::TRexScreeningResult& ref, const scr::TRexScreeningResult& run) {
             expectBitwiseEqual(ref.selected_var, run.selected_var, "selected_var");
@@ -225,7 +225,7 @@ TEST(TRexThreadDeterminismTest, BiobankScreeningSelector) {
             applySetting(ctrl.trex_screen_ctrl.trex_ctrl, s);
             ctrl.trex_screen_ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
             bio::TRexBiobankScreeningSelector sel(Xm, ym, ctrl, 42, false);
-            return sel.screenPhenotype();
+            return sel.screen_phenotype();
         },
         [](const bio::TRexBiobankScreeningResult& ref, const bio::TRexBiobankScreeningResult& run) {
             EXPECT_EQ(ref.selected_indices, run.selected_indices);

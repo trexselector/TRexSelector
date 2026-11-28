@@ -169,42 +169,42 @@ void trex_screening_select(XPtr<RTRexScreeningSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 double trex_screening_get_estimated_fdr(XPtr<RTRexScreeningSelector> r_ptr) {
-    return r_ptr->get()->getScreenResult().estimated_FDR;
+    return r_ptr->get()->get_result().estimated_FDR;
 }
 
 //' @title Get used_bootstrap
 //' @noRd
 // [[Rcpp::export]]
 bool trex_screening_get_used_bootstrap(XPtr<RTRexScreeningSelector> r_ptr) {
-    return r_ptr->get()->getScreenResult().used_bootstrap;
+    return r_ptr->get()->get_result().used_bootstrap;
 }
 
 //' @title Get confidence_level
 //' @noRd
 // [[Rcpp::export]]
 double trex_screening_get_confidence_level(XPtr<RTRexScreeningSelector> r_ptr) {
-    return r_ptr->get()->getScreenResult().confidence_level;
+    return r_ptr->get()->get_result().confidence_level;
 }
 
 //' @title Get estimated_correlation
 //' @noRd
 // [[Rcpp::export]]
 double trex_screening_get_estimated_correlation(XPtr<RTRexScreeningSelector> r_ptr) {
-    return r_ptr->get()->getScreenResult().estimated_correlation;
+    return r_ptr->get()->get_result().estimated_correlation;
 }
 
 //' @title Get beta_mat
 //' @noRd
 // [[Rcpp::export]]
 Eigen::MatrixXd trex_screening_get_beta_mat(XPtr<RTRexScreeningSelector> r_ptr) {
-    return r_ptr->get()->getScreenResult().beta_mat;
+    return r_ptr->get()->get_result().beta_mat;
 }
 
 //' @title Get dummy_betas
 //' @noRd
 // [[Rcpp::export]]
 Eigen::MatrixXd trex_screening_get_dummy_betas(XPtr<RTRexScreeningSelector> r_ptr) {
-    return r_ptr->get()->getScreenResult().dummy_betas;
+    return r_ptr->get()->get_result().dummy_betas;
 }
 
 //' @title Get Selected Indices
@@ -217,7 +217,7 @@ Eigen::MatrixXd trex_screening_get_dummy_betas(XPtr<RTRexScreeningSelector> r_pt
 //'
 // [[Rcpp::export]]
 IntegerVector trex_screening_get_selected_indices(XPtr<RTRexScreeningSelector> r_ptr) {
-    const auto& indices = r_ptr->get()->getSelectedIndices();
+    const auto& indices = r_ptr->get()->get_selected_indices();
     IntegerVector r_indices(indices.size());
     for (size_t i = 0; i < indices.size(); ++i) {
         r_indices[i] = indices[i] + 1; // 1-based indexing for R

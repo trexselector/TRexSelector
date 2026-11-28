@@ -96,7 +96,7 @@ enum class DAMethod {
  *        NN and PRIOR_GROUPS.
  *
  * @details
- *  In selectVariables_BT the winning selection count `val_max` is the largest
+ *  In select_variables_bt the winning selection count `val_max` is the largest
  *  count over FDP-feasible cells (FDP_hat <= tFDR). This flag controls which
  *  cells may then win the tie-break among those equal to `val_max`. AR1 and
  *  EQUI ignore it.
@@ -351,8 +351,8 @@ struct TRexDAResult : public tc::TRexResult {
  *  element lower for the grid lengths 6, 14, 22, 30 and so on. The selection then
  *  searches all cells of stopping time, voting level and threshold, and rho_thresh
  *  is the threshold of the cell it takes.
- *  getFDPHatMat(), getPhiMat() and getPhiPrime() therefore hold the values at the
- *  reference threshold, while getRMat(), the voting threshold and the selection
+ *  get_FDP_hat_mat(), get_Phi_mat() and get_Phi_prime() therefore hold the values at the
+ *  reference threshold, while get_R_mat(), the voting threshold and the selection
  *  belong to rho_thresh. The values at every threshold are in FDP_hat_array_BT,
  *  Phi_array_BT and R_array_BT of the result, whose FDP_hat_mat and Phi_mat are
  *  empty for these methods.
@@ -493,13 +493,13 @@ public:
      * @brief Retrieve the full DA result from the last select() call.
      *
      * @details `select()` itself is inherited from `TRexSelector`; DA plugs
-     * in via the variant hooks `onSelectBegin()` (dependency-structure
-     * setup), `evaluateStep()` (deflation), the accumulator overrides, and
-     * `finalizeSelectionResult()` (DA selection + result widening).
+     * in via the variant hooks `on_select_begin()` (dependency-structure
+     * setup), `evaluate_step()` (deflation), the accumulator overrides, and
+     * `finalize_selection_result()` (DA selection + result widening).
      *
      * @return Const reference to TRexDAResult.
      */
-    const TRexDAResult& getDAResult() const noexcept { return da_result_; }
+    const TRexDAResult& get_result() const noexcept { return da_result_; }
 
 
 protected:
@@ -519,25 +519,25 @@ protected:
 
 
     // ============================================================
-    // Per-step side state (populated by evaluateStep override)
+    // Per-step side state (populated by evaluate_step override)
     // ============================================================
 
-    /** @brief BT-style snapshot from the most recent evaluateStep call:
+    /** @brief BT-style snapshot from the most recent evaluate_step call:
      *  deflated Phi per rho level (p x rho_grid_len). Empty for non-BT.
      */
     Eigen::MatrixXd Phi_BT_last_;
 
-    /** @brief BT-style snapshot from the most recent evaluateStep call:
+    /** @brief BT-style snapshot from the most recent evaluate_step call:
      *  Phi_prime per rho level (p x rho_grid_len). Empty for non-BT.
      */
     Eigen::MatrixXd Phi_prime_BT_last_;
 
-    /** @brief BT-style snapshot from the most recent evaluateStep call:
+    /** @brief BT-style snapshot from the most recent evaluate_step call:
      *  FDP estimates per rho level (v_len x rho_grid_len). Empty for non-BT.
      */
     Eigen::MatrixXd FDP_hat_BT_last_;
 
-    /** @brief Canonical Phi_prime from the most recent evaluateStep call.
+    /** @brief Canonical Phi_prime from the most recent evaluate_step call.
      *  For BT-style this is the column at opt_point_BT; for non-BT this is
      *  the standard 1D Phi_prime computed on the deflated phi_T_mat.
      */
@@ -565,26 +565,26 @@ protected:
     /**
      * @brief Override: build the dependency structure before the L-loop.
      *
-     * @details Runs `setupDA()` (clustering / correlation estimation) and
+     * @details Runs `setup_da()` (clustering / correlation estimation) and
      *  prints the method banner. Called by the inherited `select()` after
      *  the voting-grid setup.
      */
-    void onSelectBegin() override;
+    void on_select_begin() override;
 
     /**
      * @brief Override: DA variable selection, result widening, and
      *        `Phi_prime_` correction.
      *
-     * @details Replaces the base 2D selection with `selectVariables_BT()`
-     *  for BT-style methods (the base `selectedVariables()` result computed
+     * @details Replaces the base 2D selection with `select_variables_bt()`
+     *  for BT-style methods (the base `selected_variables()` result computed
      *  on the canonical opt-rho channel is discarded), re-runs the base 2D
      *  selection semantics for AR1/EQUI on the deflated accumulators, and
      *  overwrites the raw `Phi_prime_` the base pipeline computed with the
-     *  deflated one from the last `evaluateStep()`. Populates `da_result_`
+     *  deflated one from the last `evaluate_step()`. Populates `da_result_`
      *  and returns the base-sliced result; cleanup and X denormalization
      *  remain with the inherited `select()`.
      */
-    tc::TRexResult finalizeSelectionResult(tc::TRexResult&& base_result) override;
+    tc::TRexResult finalize_selection_result(tc::TRexResult&& base_result) override;
 
     /**
      * @brief Override: run experiment, apply DA deflation, compute FDP.
@@ -597,7 +597,7 @@ protected:
      *
      *  Always caches `Phi_prime_last_` for later result assembly.
      */
-    StepView evaluateStep(std::size_t num_dummies,
+    StepView evaluate_step(std::size_t num_dummies,
                           std::size_t T_stop,
                           bool use_warm_start,
                           er::ExperimentStrategy strategy,
@@ -605,18 +605,18 @@ protected:
                           std::size_t existing_on_disk) override;
 
     /** @brief Override: also allocate BT accumulators when use_BT_style. */
-    void initTAccumulators(std::size_t capacity, std::size_t v_len) override;
+    void init_T_accumulators(std::size_t capacity, std::size_t v_len) override;
 
     /** @brief Override: also grow BT accumulators in lock-step. */
-    void growTAccumulators(std::size_t old_capacity,
+    void grow_T_accumulators(std::size_t old_capacity,
                            std::size_t new_capacity) override;
 
     /** @brief Override: also append BT rows from Phi_BT_last_ /
      *  FDP_hat_BT_last_ for every rho level. */
-    void appendTRow(Eigen::Index row_idx, const StepView& view) override;
+    void append_T_row(Eigen::Index row_idx, const StepView& view) override;
 
     /** @brief Override: also trim BT accumulators. */
-    void trimTAccumulators(Eigen::Index n_rows) override;
+    void trim_T_accumulators(Eigen::Index n_rows) override;
 
 
     // ============================================================
@@ -627,13 +627,13 @@ protected:
      * @brief Build the dependency structure from X (once, before the loops).
      *
      * Dispatches to:
-     *  - setupDA_PriorGroups() if prior_groups is non-empty.
-     *  - setupDA_BT()          for DAMethod::BT.
-     *  - setupDA_NN()          for DAMethod::NN.
-     *  - setupDA_AR1()         for DAMethod::AR1.
-     *  - setupDA_EQUI()        for DAMethod::EQUI.
+     *  - setup_da_prior_groups() if prior_groups is non-empty.
+     *  - setup_da_bt()          for DAMethod::BT.
+     *  - setup_da_nn()          for DAMethod::NN.
+     *  - setup_da_ar1()         for DAMethod::AR1.
+     *  - setup_da_equi()        for DAMethod::EQUI.
      */
-    void setupDA();
+    void setup_da();
 
     /** @brief DA-Setup 1: constrained sub-clustering within user-supplied
      *  prior groups. The finest common refinement of all prior_groups levels
@@ -643,19 +643,19 @@ protected:
      *  per-rho tight neighbourhoods obtained by cutting each group's
      *  dendrogram — never the raw prior groups themselves.
      */
-    void setupDA_PriorGroups();
+    void setup_da_prior_groups();
 
     /** @brief DA-Setup 2: dendrogram-based clustering on |cor(X)|. */
-    void setupDA_BT();
+    void setup_da_bt();
 
     /** @brief DA-Setup 3: nearest-neighbour correlation threshold sweep. */
-    void setupDA_NN();
+    void setup_da_nn();
 
     /** @brief DA-Setup 4: AR(1) model — estimate ρ and compute window κ. */
-    void setupDA_AR1();
+    void setup_da_ar1();
 
     /** @brief DA-Setup 5: equicorrelation — estimate ρ̄. */
-    void setupDA_EQUI();
+    void setup_da_equi();
 
 
     // ============================================================
@@ -676,7 +676,7 @@ protected:
      *
      * @return DACorrectionResult with deflated values.
      */
-    DACorrectionResult daCorrect(
+    DACorrectionResult da_correct(
         const Eigen::MatrixXd& phi_T_mat,
         const Eigen::VectorXd& Phi,
         std::size_t T_stop) const;
@@ -695,7 +695,7 @@ protected:
      * @return Pair of (Phi_prime_BT, FDP_hat_BT) where each is a matrix (p x rho_grid_len)
      *         and (V_len x rho_grid_len), respectively.
      */
-    std::pair<Eigen::MatrixXd, Eigen::MatrixXd> computeFDP_BT(
+    std::pair<Eigen::MatrixXd, Eigen::MatrixXd> compute_FDP_bt(
         const DACorrectionResult& da_corr,
         std::size_t num_dummies) const;
 
@@ -715,7 +715,7 @@ protected:
      *
      * @return TRexDAResult with selected variables, thresholds, and R_array.
      */
-    TRexDAResult selectVariables_BT(
+    TRexDAResult select_variables_bt(
         const std::vector<Eigen::MatrixXd>& FDP_hat_array_BT,
         const std::vector<Eigen::MatrixXd>& Phi_array_BT,
         const Eigen::VectorXd& voting_grid,
@@ -731,13 +731,13 @@ protected:
      *  sentinel AUTO_ESTIMATE_CORRELATION, or it lies outside [-1, 1], which
      *  also prints a warning.
      */
-    bool estimatesCorrelation() const;
+    bool estimates_corr() const;
 
     /** @brief Estimate AR(1) coefficient from X via row-wise Yule-Walker. */
-    double estimateAR1Correlation() const;
+    double estimate_ar1_corr() const;
 
     /** @brief Estimate mean pairwise correlation from X. */
-    double estimateEquiCorrelation() const;
+    double estimate_equi_corr() const;
 
 
     // ============================================================
@@ -745,7 +745,7 @@ protected:
     // ============================================================
 
     /** @brief Validate DA-specific parameters. */
-    void validateDAParameters() const;
+    void validate_da_parameters() const;
 
 
     // ============================================================
@@ -757,7 +757,7 @@ protected:
      *
      * @return Sorted merge matrix (p-1 merge steps).
      */
-    std::vector<hac::MergeStep> runClustering() const;
+    std::vector<hac::MergeStep> run_clustering() const;
 
     /**
      * @brief Run hierarchical clustering on a column subset of X with the
@@ -768,7 +768,7 @@ protected:
      * @return Sorted merge matrix (m-1 merge steps) over LOCAL indices
      *  0..m-1 in the order of @p cols.
      */
-    std::vector<hac::MergeStep> clusterColumns(
+    std::vector<hac::MergeStep> cluster_columns(
         const std::vector<Eigen::Index>& cols) const;
 
 // -----------------------------------------------------------------------

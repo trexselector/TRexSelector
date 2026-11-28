@@ -41,7 +41,7 @@ public:
      * @brief Set a custom base directory for temporary files (e.g. for R compatibility).
      * @param temp_dir The absolute path to use instead of the OS default temp directory.
      */
-    static void setCustomTempDir(const std::string& temp_dir) {
+    static void set_custom_temp_dir(const std::string& temp_dir) {
         custom_temp_dir = temp_dir;
         trex::utils::set_global_temp_dir(temp_dir);
     }
@@ -50,7 +50,7 @@ public:
      * @brief Base directory new temporary directories are created in (the
      *        custom one if set, else the OS default, which honours TMPDIR).
      */
-    static std::filesystem::path baseDir() {
+    static std::filesystem::path base_dir() {
         namespace fs = std::filesystem;
         return custom_temp_dir.empty() ? fs::temp_directory_path() : fs::path(custom_temp_dir);
     }
@@ -70,7 +70,7 @@ public:
                               const std::string& hint = "") {
         namespace fs = std::filesystem;
 
-        const fs::path temp_base = baseDir();
+        const fs::path temp_base = base_dir();
 
         // 1. Disk space check (before anything is created)
         trex::utils::disk_space::require_free_space(temp_base, min_space_required, what, hint);

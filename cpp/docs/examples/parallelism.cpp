@@ -66,10 +66,10 @@ int main() {
     TRexSelector budget(X_map, y_map, 0.1, inner_ctrl, 42, false);
     budget.select();
 
-    for (std::size_t j : serial.getSelectedIndices()) std::cout << j << ' ';
+    for (std::size_t j : serial.get_selected_indices()) std::cout << j << ' ';
     std::cout << '\n' << std::boolalpha;
-    std::cout << (serial.getSelectedIndices() == parallel.getSelectedIndices()) << '\n';
-    std::cout << (serial.getSelectedIndices() == budget.getSelectedIndices()) << '\n';
+    std::cout << (serial.get_selected_indices() == parallel.get_selected_indices()) << '\n';
+    std::cout << (serial.get_selected_indices() == budget.get_selected_indices()) << '\n';
     //! [parallel]
 
     doc.begin("mc");
@@ -94,7 +94,7 @@ int main() {
         TRexSelector sel(X_mc_map, y_mc_map, 0.1, ctrl, /*seed=*/-1, false);
         sel.select();
         fdp[static_cast<std::size_t>(mc)] =
-            metrics::fdp(sel.getSelectedIndices(), true_support);
+            metrics::fdp(sel.get_selected_indices(), true_support);
     }
 
     double mean_fdp = 0.0;

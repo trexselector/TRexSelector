@@ -108,7 +108,7 @@ inline constexpr bool is_greedy_solver(
  *    each step (zero persistent state). SEEDED is the storage-free twin of
  *    STANDARD: the same (k, L step) keys, so the two draw bit-identical
  *    dummies for the same seed. PERMUTATION_SEEDED is the storage-free twin
- *    of PERMUTATION (prefix-stable base, deriveBlockSeed64 l_tag = 0).
+ *    of PERMUTATION (prefix-stable base, derive_block_seed64 l_tag = 0).
  */
 enum class LLoopStrategy {
     SKIPL,                 // Stored, one-shot: fixed dummies = max_dummy_multiplier * p.
@@ -149,7 +149,7 @@ struct TRexControl {
     // ===================================
 
     /** @brief Distribution for generating dummies (default: Normal). */
-    dummygen::DummyDistribution dummy_distribution = dummygen::DummyDistribution::Normal();
+    dummygen::DummyDistribution dummy_distribution = dummygen::DummyDistribution::normal();
 
     // ===================================
     // L-Loop Strategy
@@ -215,7 +215,7 @@ struct TRexControl {
     /** @brief Validate the two thread options (a value below 1 throws) and
      *  cap the outer count at K. The selector constructor calls it on its
      *  copy of the control. */
-    void resolveThreadOptions() {
+    void resolve_thread_options() {
         auto check = [](int value, const char* name) {
             if (value < 1) {
                 throw std::invalid_argument(
@@ -420,7 +420,7 @@ protected:
      *  before (restore(), a failed run) or if the selector has run already,
      *  and marks the selector as run. Every run calls it first: select() of
      *  the base and of the variants, and a variant's own run. */
-    void beginRun();
+    void begin_run();
 
     /** @brief Scope guard of the select() implementations: an exception that
      *  leaves the scope gives X back (original scale, claim released) and
@@ -431,7 +431,7 @@ protected:
         explicit GiveXBackOnError(TRexSelector& selector) noexcept
             : selector_(selector), pending_(std::uncaught_exceptions()) {}
         ~GiveXBackOnError() {
-            if (std::uncaught_exceptions() > pending_) { selector_.giveXBackAfterError(); }
+            if (std::uncaught_exceptions() > pending_) { selector_.give_X_back_after_error(); }
         }
         GiveXBackOnError(const GiveXBackOnError&) = delete;
         GiveXBackOnError& operator=(const GiveXBackOnError&) = delete;
@@ -443,13 +443,13 @@ protected:
 
     /** @brief What GiveXBackOnError runs: restore X and retire the selector.
      *  Never throws, the destructor stays the last line of defense. */
-    void giveXBackAfterError() noexcept;
+    void give_X_back_after_error() noexcept;
 
     /** @brief Restore X to its original scale and release the shared-buffer
      *  claim. Idempotent (no-op if X is already denormalized). Subclasses that
      *  restore X at the end of their own select() override must call this
      *  instead of denormalizing directly, so the buffer claim is released. */
-    void denormalizeAndReleaseX();
+    void denormalize_and_release_X();
 
     // ============================================================
     // Data Members — Results
@@ -488,7 +488,7 @@ protected:
     /** @brief Optimization point for dummy calibration. */
     std::size_t opt_point_;
 
-    /** @brief Deflated Phi (length p) from the last L-loop `evaluateStep`.
+    /** @brief Deflated Phi (length p) from the last L-loop `evaluate_step`.
      *
      *  Captured at the end of the L-loop so that the T-loop seed row (T = 1)
      *  carries the *deflated* Phi rather than the raw experiment Phi. For the
@@ -502,7 +502,7 @@ protected:
 
     /** @brief Cached base seed for the PERMUTATION L-loop strategy.
      *
-     *  Resolved once in the constructor so that `prepareDummiesForLStep`
+     *  Resolved once in the constructor so that `prepare_dummies_for_L_step`
      *  observes the same value across every L-iteration regardless of
      *  whether `seed_ >= 0` (deterministic) or `seed_ < 0` (random_device).
      *  64-bit to stay in the collision-free seeding pipeline (mix_seed64).
@@ -633,24 +633,24 @@ public:
     // ============================================================
 
     /** @brief Get target FDR level. */
-    double getTFDR() const noexcept { return tFDR_; }
+    double get_tFDR() const noexcept { return tFDR_; }
 
     /** @brief Get number of random experiments K. */
-    std::size_t getK() const noexcept { return trex_ctrl_.K; }
+    std::size_t get_K() const noexcept { return trex_ctrl_.K; }
 
     /** @brief Get the cap of the dummy multiplier (max_dummy_multiplier): the
      *  L-loop adds dummies up to this multiple of p. The value is a multiplier,
      *  not a number of dummies. */
-    std::size_t getMaxNumDummies() const noexcept { return trex_ctrl_.max_dummy_multiplier; }
+    std::size_t get_max_dummy_multiplier() const noexcept { return trex_ctrl_.max_dummy_multiplier; }
 
     /** @brief Check whether the bound on the stopping time is on
      *  (use_max_T_stop): the T-loop then ends at ceiling(n/2) at the latest.
      *  The value is a flag, not a stopping time. */
-    bool getMaxTStop() const noexcept { return trex_ctrl_.use_max_T_stop; }
+    bool get_use_max_T_stop() const noexcept { return trex_ctrl_.use_max_T_stop; }
 
     /** @brief Check if stagnation check is enabled (AUTO is resolved by
      *  solver family in the constructor, so this is always definite). */
-    bool getStagnationCheck() const noexcept {
+    bool get_tloop_stagnation_stop() const noexcept {
         return trex_ctrl_.tloop_stagnation_stop.value_or(false);
     }
 
@@ -659,57 +659,57 @@ public:
     // ============================================================
 
     /** @brief Get means of the design matrix columns (zeros under ScalingMode::NONE). */
-    const Eigen::VectorXd& getXMeans() const noexcept { return norm_params_.X_means; }
+    const Eigen::VectorXd& get_X_means() const noexcept { return norm_params_.X_means; }
 
     /** @brief Get the scale divisors of the design matrix columns: the L2
      *  norms of the centered columns under ScalingMode::L2, the sample
      *  standard deviations under ZSCORE, ones under NONE. */
-    const Eigen::VectorXd& getXL2Norms() const noexcept { return norm_params_.X_l2norms; }
+    const Eigen::VectorXd& get_X_scales() const noexcept { return norm_params_.X_l2norms; }
 
     /** @brief Get mean of the response vector (0 under ScalingMode::NONE). */
-    double getYMean() const noexcept { return norm_params_.y_mean; }
+    double get_y_mean() const noexcept { return norm_params_.y_mean; }
 
     // ============================================================
     // Public Getters — Results
     // ============================================================
 
     /** @brief Get selected variables as a binary vector. */
-    const Eigen::VectorXi& getSelectedVar() const noexcept { return selected_var_; }
+    const Eigen::VectorXi& get_selected_var() const noexcept { return selected_var_; }
 
     /** @brief Get indices of selected variables. */
-    const std::vector<std::size_t>& getSelectedIndices() const noexcept {
+    const std::vector<std::size_t>& get_selected_indices() const noexcept {
         return selected_indices_; }
 
     /** @brief Get number of selected variables. */
-    std::size_t getNumSelected() const noexcept { return selected_indices_.size(); }
+    std::size_t get_num_selected() const noexcept { return selected_indices_.size(); }
 
     /** @brief Number of dummies used by the last select() (the L-loop's calibration). */
-    std::size_t getNumDummies() const noexcept { return num_dummies_; }
+    std::size_t get_num_dummies() const noexcept { return num_dummies_; }
 
     /** @brief Get the stopping time T_stop at which the T-loop stopped. The
      *  selection is taken from an earlier one (TRexResult::T_stop). */
-    std::size_t getTStop() const noexcept { return T_stop_; }
+    std::size_t get_T_stop() const noexcept { return T_stop_; }
 
     /** @brief Get voting grid vector V = [0.5, 0.5+1/K, ..., 1-eps]. */
-    const Eigen::VectorXd& getVotingGrid() const noexcept { return voting_grid_; }
+    const Eigen::VectorXd& get_voting_grid() const noexcept { return voting_grid_; }
 
     /** @brief Get voting threshold. */
-    double getVotingThreshold() const noexcept { return voting_threshold_; }
+    double get_v_thresh() const noexcept { return voting_threshold_; }
 
     /** @brief Get FDP hat matrix. */
-    const Eigen::MatrixXd& getFDPHatMat() const noexcept { return FDP_hat_mat_; }
+    const Eigen::MatrixXd& get_FDP_hat_mat() const noexcept { return FDP_hat_mat_; }
 
     /** @brief Get Phi matrix. */
-    const Eigen::MatrixXd& getPhiMat() const noexcept { return Phi_mat_; }
+    const Eigen::MatrixXd& get_Phi_mat() const noexcept { return Phi_mat_; }
 
     /** @brief Get the numbers of selected variables (TRexResult::R_mat). */
-    const Eigen::MatrixXd& getRMat() const noexcept { return R_mat_; }
+    const Eigen::MatrixXd& get_R_mat() const noexcept { return R_mat_; }
 
     /** @brief Get Phi prime vector. */
-    const Eigen::VectorXd& getPhiPrime() const noexcept { return Phi_prime_; }
+    const Eigen::VectorXd& get_Phi_prime() const noexcept { return Phi_prime_; }
 
     /** @brief Get dummy multiplier L. */
-    std::size_t getDummyMultiplierL() const noexcept { return dummy_multiplier_LL_; }
+    std::size_t get_dummy_multiplier_L() const noexcept { return dummy_multiplier_LL_; }
 
 protected:
 
@@ -719,12 +719,12 @@ protected:
 
     /** @brief Generate voting grid V = [0.5, 0.5 + 1/K, ..., 1-eps] for the
      *  configured number of random experiments K. */
-    Eigen::VectorXd createVotingGrid() const;
+    Eigen::VectorXd create_voting_grid() const;
 
     /** @brief The same grid for an arbitrary number of experiments K (a
      *  sub-run with fewer experiments, e.g. a lambda_2 pilot, aggregates
      *  its Phi at resolution 1/K and needs the matching grid). */
-    Eigen::VectorXd createVotingGrid(std::size_t K) const;
+    Eigen::VectorXd create_voting_grid(std::size_t K) const;
 
     /**
      * @brief Set optimization point.
@@ -732,7 +732,7 @@ protected:
      * @param v_len Length of the voting grid.
      * @param threshold Voting threshold to determine optimization point (default: 0.75).
      */
-    void setPercentOptPoint(std::size_t v_len, double threshold = 0.75);
+    void set_percent_opt_point(std::size_t v_len, double threshold = 0.75);
 
     /**
      * @brief Compute Phi_prime (calibration parameter).
@@ -743,7 +743,7 @@ protected:
      *
      * @return Phi-prime vector (p x 1) for use in FDP estimation.
      */
-    Eigen::VectorXd computePhiPrime(
+    Eigen::VectorXd compute_Phi_prime(
         const Eigen::MatrixXd& phi_T_mat,
         const Eigen::VectorXd& Phi,
         std::size_t num_dummies) const;
@@ -756,7 +756,7 @@ protected:
      * @param Phi_prime p x 1 vector of calibrated occurrences.
      * @return FDP estimates for each voting threshold.
      */
-    Eigen::VectorXd computeFDPHat(
+    Eigen::VectorXd compute_FDP_hat(
         const Eigen::VectorXd& voting_grid,
         const Eigen::VectorXd& Phi,
         const Eigen::VectorXd& Phi_prime) const;
@@ -778,7 +778,7 @@ protected:
      *
      * @return Selection result containing selected variables and related information.
      */
-    TRexResult selectedVariables(
+    TRexResult selected_variables(
         const Eigen::MatrixXd& FDP_hat_mat,
         const Eigen::MatrixXd& Phi_mat,
         const Eigen::VectorXd& voting_grid,
@@ -789,7 +789,7 @@ protected:
      * @brief The T-Rex selection rule applied to ONE runner result: builds
      *        the (T x p) Phi and (T x v) FDP-hat accumulators row by row
      *        from `phi_T_mat` (T = its number of columns) with
-     *        computePhiPrime() / computeFDPHat(), then selectedVariables().
+     *        compute_Phi_prime() / compute_FDP_hat(), then selected_variables().
      *
      * @details The path to T dummies has every shorter path as a prefix, so
      *   `phi_T_mat.leftCols(t + 1)` is what a run stopped at t + 1 dummies
@@ -800,9 +800,9 @@ protected:
      * @param phi_T_mat   p x T relative-occurrence matrix of one runner call.
      * @param num_dummies Number of dummies that run used (Phi-prime scaling).
      * @param voting_grid The voting grid matching the run's number of experiments.
-     * @param drop_last_row Forwarded to selectedVariables().
+     * @param drop_last_row Forwarded to selected_variables().
      */
-    TRexResult selectFromPhiT(
+    TRexResult select_from_Phi_T(
         const Eigen::MatrixXd& phi_T_mat,
         std::size_t num_dummies,
         const Eigen::VectorXd& voting_grid,
@@ -817,9 +817,9 @@ protected:
      * @brief Per-L-iteration dummy-preparation context.
      *
      * @details
-     *  Passed to `prepareDummiesForLStep()` once per L-loop iteration. The
+     *  Passed to `prepare_dummies_for_L_step()` once per L-loop iteration. The
      *  hook is expected to populate / refresh whatever per-experiment dummy
-     *  state the subsequent `evaluateStep()` call will consume, and to write
+     *  state the subsequent `evaluate_step()` call will consume, and to write
      *  back `existing_on_disk` for HCONCAT memmap accounting.
      */
     struct LStepContext {
@@ -848,7 +848,13 @@ protected:
      *  one-shot setup (e.g. precomputing cluster structure) that the L-loop
      *  / T-loop drivers depend on.
      */
-    virtual void onSelectBegin();
+    virtual void on_select_begin();
+
+    /** @brief Old name of on_select_begin(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use on_select_begin(). */
+    [[deprecated("Use on_select_begin()")]]
+    virtual void onSelectBegin() final { return on_select_begin(); }
 
     /**
      * @brief Per-L-iteration dummy-preparation hook.
@@ -867,30 +873,44 @@ protected:
      *
      * @param ctx Per-iteration context (input + output).
      */
-    virtual void prepareDummiesForLStep(LStepContext& ctx);
+    virtual void prepare_dummies_for_L_step(LStepContext& ctx);
+
+    /** @brief Old name of prepare_dummies_for_L_step(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use prepare_dummies_for_L_step(). */
+    [[deprecated("Use prepare_dummies_for_L_step()")]]
+    virtual void prepareDummiesForLStep(LStepContext& ctx) final { return prepare_dummies_for_L_step(ctx); }
 
     /**
      * @brief Final result post-processing hook.
      *
      * @details
-     *  Called from `select()` after `selectedVariables()` and `storeResults()`,
+     *  Called from `select()` after `selected_variables()` and `store_results()`,
      *  but before warm-start / memmap cleanup and before X is denormalized.
      *  Subclasses may override to widen the returned object (e.g. into a
      *  derived result struct) and to perform variant-specific cleanup of
-     *  any extra resources allocated in `onSelectBegin()` or in the L-loop.
+     *  any extra resources allocated in `on_select_begin()` or in the L-loop.
      *
      *  Default base implementation: returns `base_result` unchanged.
      *
      * @param base_result The base TRexResult produced by the standard pipeline.
      * @return The (possibly widened) TRexResult to return from `select()`.
      */
-    virtual TRexResult finalizeSelectionResult(TRexResult&& base_result);
+    virtual TRexResult finalize_selection_result(TRexResult&& base_result);
+
+    /** @brief Old name of finalize_selection_result(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use finalize_selection_result(). */
+    [[deprecated("Use finalize_selection_result()")]]
+    virtual TRexResult finalizeSelectionResult(TRexResult&& base_result) final {
+        return finalize_selection_result(std::move(base_result));
+    }
 
     /**
      * @brief Bundle of per-step outputs shared by the L-loop and T-loop drivers.
      *
      * @details
-     *  Subclasses (e.g. dependency-aware variants) override `evaluateStep` to
+     *  Subclasses (e.g. dependency-aware variants) override `evaluate_step` to
      *  inject extra processing — typically a deflation step — between the
      *  experiment runner and the FDP computation.
      *  They populate `FDP_hat` with the canonical 1D channel that the base
@@ -918,7 +938,7 @@ protected:
      *
      * @details
      *  Default base implementation: runs the experiment runner, computes
-     *  `Phi_prime = computePhiPrime(...)` and `FDP_hat = computeFDPHat(...)`.
+     *  `Phi_prime = compute_Phi_prime(...)` and `FDP_hat = compute_FDP_hat(...)`.
      *  Subclasses may override to insert a deflation step.
      *
      *  Subclasses MUST populate `view.FDP_hat`, `view.Phi`, and
@@ -933,13 +953,26 @@ protected:
      * @param existing_on_disk   `existing_cols_on_disk` for HCONCAT memmap.
      * @return Populated StepView.
      */
-    virtual StepView evaluateStep(
+    virtual StepView evaluate_step(
         std::size_t num_dummies,
         std::size_t T_stop,
         bool use_warm_start,
         er::ExperimentStrategy strategy,
         std::size_t seed_factor,
         std::size_t existing_on_disk);
+
+    /** @brief Old name of evaluate_step(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use evaluate_step(). */
+    [[deprecated("Use evaluate_step()")]]
+    virtual StepView evaluateStep(std::size_t num_dummies,
+                                  std::size_t T_stop,
+                                  bool use_warm_start,
+                                  er::ExperimentStrategy strategy,
+                                  std::size_t seed_factor,
+                                  std::size_t existing_on_disk) final {
+        return evaluate_step(num_dummies, T_stop, use_warm_start, strategy, seed_factor, existing_on_disk);
+    }
 
     /**
      * @brief Initialise T-loop accumulators with the given capacity.
@@ -949,7 +982,15 @@ protected:
      *  `FDP_hat_mat_` (capacity x v_len). Subclasses may extend to allocate
      *  their own per-rho accumulators.
      */
-    virtual void initTAccumulators(std::size_t capacity, std::size_t v_len);
+    virtual void init_T_accumulators(std::size_t capacity, std::size_t v_len);
+
+    /** @brief Old name of init_T_accumulators(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use init_T_accumulators(). */
+    [[deprecated("Use init_T_accumulators()")]]
+    virtual void initTAccumulators(std::size_t capacity, std::size_t v_len) final {
+        return init_T_accumulators(capacity, v_len);
+    }
 
     /**
      * @brief Grow T-loop accumulators to a larger capacity (capacity-doubling).
@@ -958,8 +999,16 @@ protected:
      *  Default base: `conservativeResize` on `Phi_mat_` / `FDP_hat_mat_` and
      *  zero the newly added bottom rows.
      */
-    virtual void growTAccumulators(std::size_t old_capacity,
+    virtual void grow_T_accumulators(std::size_t old_capacity,
                                    std::size_t new_capacity);
+
+    /** @brief Old name of grow_T_accumulators(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use grow_T_accumulators(). */
+    [[deprecated("Use grow_T_accumulators()")]]
+    virtual void growTAccumulators(std::size_t old_capacity, std::size_t new_capacity) final {
+        return grow_T_accumulators(old_capacity, new_capacity);
+    }
 
     /**
      * @brief Append the current step's row at the given index.
@@ -968,14 +1017,26 @@ protected:
      *  Default base: writes `view.Phi` and `view.FDP_hat` into row `row_idx`
      *  of `Phi_mat_` and `FDP_hat_mat_`.
      */
-    virtual void appendTRow(Eigen::Index row_idx, const StepView& view);
+    virtual void append_T_row(Eigen::Index row_idx, const StepView& view);
+
+    /** @brief Old name of append_T_row(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use append_T_row(). */
+    [[deprecated("Use append_T_row()")]]
+    virtual void appendTRow(Eigen::Index row_idx, const StepView& view) final { return append_T_row(row_idx, view); }
 
     /**
      * @brief Trim T-loop accumulators to the actually populated rows.
      *
      * @details Default base: `conservativeResize` to `n_rows` rows.
      */
-    virtual void trimTAccumulators(Eigen::Index n_rows);
+    virtual void trim_T_accumulators(Eigen::Index n_rows);
+
+    /** @brief Old name of trim_T_accumulators(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use trim_T_accumulators(). */
+    [[deprecated("Use trim_T_accumulators()")]]
+    virtual void trimTAccumulators(Eigen::Index n_rows) final { return trim_T_accumulators(n_rows); }
 
 
     // ============================================================
@@ -988,7 +1049,7 @@ protected:
      * @param FDP_hat Current FDP estimates (updated in-place).
      * @param exp_results Current experiment results (updated in-place).
      */
-    void runLLoop(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
+    void run_lloop(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
 
     /**
      * @brief Per-iteration policy context for the unified L-loop driver.
@@ -1010,8 +1071,8 @@ protected:
          *        (used by HCONCAT for the runner config); set to 0 if N/A.
          *
          * Contract: the callable must perform any required calls on
-         * `dummy_gen_` (e.g. `generateAndStore`, `expandStored`,
-         * `storeBaseDummies`) and invoke `warm_start_mgr_.invalidate()`
+         * `dummy_gen_` (e.g. `generate_and_store`, `expand_stored`,
+         * `store_base_dummies`) and invoke `warm_start_mgr_.invalidate()`
          * whenever it mutates dummy data that previously cached solvers
          * depend on.
          */
@@ -1031,8 +1092,8 @@ protected:
      *   - compute `num_dummies_ = dummy_multiplier_LL_ * p_`,
      *   - delegate strategy-specific dummy work to `ctx.policy`,
      *   - build runner config + run experiments,
-     *   - update `Phi_prime` and `FDP_hat` via `computePhiPrime` /
-     *     `computeFDPHat`,
+     *   - update `Phi_prime` and `FDP_hat` via `compute_Phi_prime` /
+     *     `compute_FDP_hat`,
      *   - increment `dummy_multiplier_LL_`.
      *
      * @note SKIPL is intentionally NOT routed through this driver: it has no
@@ -1044,7 +1105,7 @@ protected:
      * @param FDP_hat Current FDP estimates (updated in-place).
      * @param exp_results Current experiment results (updated in-place).
      */
-    void runLLoopCalibration(const LLoopPolicyContext& ctx,
+    void run_lloop_calibration(const LLoopPolicyContext& ctx,
                              Eigen::VectorXd& FDP_hat,
                              er::ExperimentResults& exp_results);
 
@@ -1054,7 +1115,7 @@ protected:
      * @param FDP_hat Current FDP estimates (updated in-place).
      * @param exp_results Current experiment results (updated in-place).
      */
-    void runLLoopCalibration_SKIPL(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
+    void run_lloop_calibration_skipl(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
 
     /**
      * @brief Run L-loop calibration using the STANDARD strategy.
@@ -1062,7 +1123,7 @@ protected:
      * @param FDP_hat Current FDP estimates (updated in-place).
      * @param exp_results Current experiment results (updated in-place).
      */
-    void runLLoopCalibration_Standard(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
+    void run_lloop_calibration_standard(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
 
     /**
      * @brief Run L-loop calibration using the HCONCAT strategy.
@@ -1070,7 +1131,7 @@ protected:
      * @param FDP_hat Current FDP estimates (updated in-place).
      * @param exp_results  Current experiment results (updated in-place).
      */
-    void runLLoopCalibration_HCONCAT(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
+    void run_lloop_calibration_hconcat(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
 
     /**
      * @brief Run L-loop calibration using the PERMUTATION strategy.
@@ -1078,7 +1139,7 @@ protected:
      * @param FDP_hat Current FDP estimates (updated in-place).
      * @param exp_results Current experiment results (updated in-place).
      */
-    void runLLoopCalibration_Permutation(Eigen::VectorXd& FDP_hat,
+    void run_lloop_calibration_permutation(Eigen::VectorXd& FDP_hat,
                                          er::ExperimentResults& exp_results);
 
     /**
@@ -1087,7 +1148,7 @@ protected:
      * @param FDP_hat Current FDP estimates (updated in-place).
      * @param exp_results Current experiment results (updated in-place).
      */
-    void runLLoopCalibration_Seeded(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
+    void run_lloop_calibration_seeded(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
 
 
     // ============================================================
@@ -1099,7 +1160,7 @@ protected:
      * @param FDP_hat Current FDP estimates (updated in-place).
      * @param exp_results Current experiment results (updated in-place).
      */
-    void runTLoop(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
+    void run_tloop(Eigen::VectorXd& FDP_hat, er::ExperimentResults& exp_results);
 
 
     // ============================================================
@@ -1107,24 +1168,24 @@ protected:
     // ============================================================
 
     /** @brief Validate input data dimensions. */
-    void validateTRexParameters() const;
+    void validate_trex_parameters() const;
 
     /**
     * @brief Print progress message (if verbose).
     *
     * @param message Message to print.
     */
-    void printProgress(const std::string& message) const;
+    void print_progress(const std::string& message) const;
 
     /**  @brief Update selected_indices_ from selected_var_. */
-    void updateSelectedIndices();
+    void update_selected_indices();
 
     /**
      * @brief Store results after selection.
      *
      * @param result Selection result to store.
      */
-    void storeResults(const TRexResult& result);
+    void store_results(const TRexResult& result);
 
     /**
      * @brief Build an ExperimentRunnerConfig from current TRex state.
@@ -1142,13 +1203,26 @@ protected:
      *
      * @return Populated ExperimentRunnerConfig.
      */
-    virtual er::ExperimentRunnerConfig buildRunnerConfig(
+    virtual er::ExperimentRunnerConfig build_runner_config(
         std::size_t num_dummies,
         std::size_t T_stop,
         bool use_warm_start,
         er::ExperimentStrategy strategy,
         std::size_t seed_factor = 0,
         std::size_t existing_cols_on_disk = 0) const;
+
+    /** @brief Old name of build_runner_config(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use build_runner_config(). */
+    [[deprecated("Use build_runner_config()")]]
+    virtual er::ExperimentRunnerConfig buildRunnerConfig(std::size_t num_dummies,
+                                                         std::size_t T_stop,
+                                                         bool use_warm_start,
+                                                         er::ExperimentStrategy strategy,
+                                                         std::size_t seed_factor = 0,
+                                                         std::size_t existing_cols_on_disk = 0) const final {
+        return build_runner_config(num_dummies, T_stop, use_warm_start, strategy, seed_factor, existing_cols_on_disk);
+    }
 
 // -----------------------------------------------------------------------
 }; /* End of class TRexSelector */

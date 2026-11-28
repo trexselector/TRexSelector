@@ -72,7 +72,7 @@ int main() {
 
     TRexGVSSelector gvs(X_map, y_map, 0.1, gvs_ctrl, /*seed=*/5, /*verbose=*/false);
     gvs.select();
-    const auto& en_selected = gvs.getSelectedIndices();
+    const auto& en_selected = gvs.get_selected_indices();
     print_sorted("selected:", en_selected);
     std::cout << "FDP: " << metrics::fdp(en_selected, true_support) << '\n';
     std::cout << "TPP: " << metrics::tpp(en_selected, true_support) << '\n';
@@ -80,7 +80,7 @@ int main() {
 
     doc.begin("en-result");
     //! [en-result]
-    const auto& res = gvs.getGVSResult();
+    const auto& res = gvs.get_result();
     std::cout << "gvs_type:       " << (res.gvs_type == GVSType::EN ? "EN" : "IEN") << '\n';
     std::cout << "max_clusters:   " << res.max_clusters << '\n';
     std::cout << "hc_method_used: " << res.hc_method_used << '\n';
@@ -106,9 +106,9 @@ int main() {
 
     TRexGVSSelector cv(X_map, y_map, 0.1, cv_ctrl, 5, false);
     cv.select();
-    const auto& diag = cv.getLambda2CVDiagnostics();
+    const auto& diag = cv.get_lambda2_cv_diagnostics();
     std::cout << std::boolalpha << std::fixed << std::setprecision(3);
-    std::cout << "lambda2_used:      " << cv.getGVSResult().lambda2_used << '\n';
+    std::cout << "lambda2_used:      " << cv.get_result().lambda2_used << '\n';
     std::cout << "ran:               " << diag.ran << '\n';
     std::cout << "seconds:           " << diag.seconds << '\n';
     std::cout << "n_profile_at_edge: " << diag.n_profile_at_edge << '\n';
@@ -126,10 +126,10 @@ int main() {
 
     TRexGVSSelector ien(X_map, y_map, 0.1, ien_ctrl, 5, false);
     ien.select();
-    const auto& ien_selected = ien.getSelectedIndices();
+    const auto& ien_selected = ien.get_selected_indices();
     print_sorted("selected:", ien_selected);
     std::cout << std::defaultfloat << std::setprecision(4);
-    std::cout << "lambda2_used: " << ien.getGVSResult().lambda2_used << '\n';
+    std::cout << "lambda2_used: " << ien.get_result().lambda2_used << '\n';
     std::cout << "FDP: " << metrics::fdp(ien_selected, true_support) << '\n';
     std::cout << "TPP: " << metrics::tpp(ien_selected, true_support) << '\n';
     //! [ien]

@@ -303,7 +303,7 @@ void run_gvs_select_e2e(GVSType gvs_type,
 
     TRexGVSSelector trex(X_map, y_map, 0.2, ctrl, 42, false);
     auto result = trex.select();
-    const auto& g = trex.getGVSResult();
+    const auto& g = trex.get_result();
 
     // Structural checks.
     ASSERT_EQ(result.selected_var.size(), p);
@@ -361,7 +361,7 @@ TEST_F(TRexGVSTest, EndToEnd_EN_TENETAug_LarsInner) {
  *  the shared bottom rows dominate the augmented geometry — dummies become
  *  nearly collinear with their actives and nothing is selectable. Recovery
  *  is perfect for lambda_2 <~ 2 on this design. Known lambda_2 sensitivity
- *  of the IEN track, inherited from the reference (see computeLambda2()). */
+ *  of the IEN track, inherited from the reference (see compute_lambda2()). */
 TEST_F(TRexGVSTest, EndToEnd_IEN_TIENETAug) {
     run_gvs_select_e2e(GVSType::IEN, ENSolverType::TENET,
                        TSolverType::TIENET_AUG,
@@ -377,7 +377,7 @@ TEST_F(TRexGVSTest, EndToEnd_IEN_TIENET) {
 }
 
 /** @brief Memory-mapped GVS must select identically to the in-memory run:
- *  prepareDummiesForLStep writes the same cluster-MVN layers into the
+ *  prepare_dummies_for_L_step writes the same cluster-MVN layers into the
  *  per-experiment mmap files as into the in-RAM buffers, and the T-steps
  *  reuse them without rewrite in both modes. Covers EN (TENET) and IEN
  *  (TIENET, pinned lambda_2). */
@@ -447,7 +447,7 @@ TEST_F(TRexGVSTest, EndToEnd_IEN_AutoLambda2_TikSvd) {
 
 /** @brief The IEN-geometry lambda_2 methods require gvs_type = IEN (they
  *  consume the group structure); EN rejects them at construction, before any
- *  work, and computeLambda2() keeps its own guard. */
+ *  work, and compute_lambda2() keeps its own guard. */
 TEST_F(TRexGVSTest, Validation_ThrowsOnIenLambdaMethodForEN) {
     GroupedData d(150, 40, 0.75, 1.0, 7);
     Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
@@ -630,7 +630,7 @@ TEST_F(TRexGVSTest, EndToEnd_EN_TENET_ZScore) {
 /** @brief Scaling-mode parity: with auto-CV lambda_2 the ZSCORE run must
  *         select EXACTLY the same variables as the L2 run. lambda_cv is
  *         computed on the CV's internal unit-L2 scale in both modes; the
- *         (n-1) working-scale conversion in computeLambda2 makes the ZSCORE
+ *         (n-1) working-scale conversion in compute_lambda2 makes the ZSCORE
  *         augmented system a global scalar multiple of the L2 one, and LARS
  *         paths are invariant under global column scaling. */
 TEST_F(TRexGVSTest, ScalingModeParity_EN_AutoLambda2) {
@@ -715,7 +715,7 @@ TEST_F(TRexGVSTest, Result_NamesTheOriginOfTheGroups) {
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
         TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
         trex.select();
-        return trex.getGVSResult();
+        return trex.get_result();
     };
 
     // Supplied groups: eight groups of five, numbered 0 to 7
@@ -766,7 +766,7 @@ TEST(TRexGVSLambda2Rule, DefaultResolvesByTrack) {
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
         TRexGVSSelector trex(X_map, y_map, 0.2, ctrl, 42, false);
         const auto res = trex.select();
-        return std::make_pair(trex.getGVSResult().lambda2_used, Eigen::VectorXi(res.selected_var));
+        return std::make_pair(trex.get_result().lambda2_used, Eigen::VectorXi(res.selected_var));
     };
     const auto by_default = run(GVSLambda2Method::CV_1SE_CCD);
     const auto explicit_ien = run(GVSLambda2Method::CV_1SE_IEN_CCD);

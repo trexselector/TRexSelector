@@ -24,7 +24,7 @@ namespace scaler_methods {
 
 // ===================================================================================
 
-double LpNormScaler::computeScaleStat(const Eigen::Ref<const Eigen::VectorXd>& col,
+double LpNormScaler::compute_scale_stat(const Eigen::Ref<const Eigen::VectorXd>& col,
                                       double center) const {
     // Lp norm around the applied center (center == 0 when centering is
     // disabled); expression templates avoid a temporary column copy.

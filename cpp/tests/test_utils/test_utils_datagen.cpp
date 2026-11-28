@@ -65,9 +65,9 @@ TEST(DataGenTest, SyntheticDataNullModel) {
 
     EXPECT_EQ(data.rows(), 50);
     EXPECT_EQ(data.cols(), 10);
-    EXPECT_DOUBLE_EQ(data.getSignalPower(), 0.0);
-    EXPECT_DOUBLE_EQ(data.getNoiseStd(), 0.0);
-    EXPECT_TRUE((data.getY().array() == 0.0).all());
+    EXPECT_DOUBLE_EQ(data.get_signal_power(), 0.0);
+    EXPECT_DOUBLE_EQ(data.get_noise_std(), 0.0);
+    EXPECT_TRUE((data.get_y().array() == 0.0).all());
 }
 
 
@@ -86,10 +86,10 @@ TEST(DataGenTest, SyntheticDataConstruction) {
 
     EXPECT_EQ(data_w_dummies.rows(), 50);
     EXPECT_EQ(data_w_dummies.cols(), 10);
-    // SyntheticData actually exposes `getD().cols()` or similar?
-    // Wait, let's just assert getD().cols()
-    EXPECT_EQ(data_w_dummies.getD().cols(), 5);
-    EXPECT_TRUE(data_w_dummies.hasDummies());
+    // SyntheticData actually exposes `get_D().cols()` or similar?
+    // Wait, let's just assert get_D().cols()
+    EXPECT_EQ(data_w_dummies.get_D().cols(), 5);
+    EXPECT_TRUE(data_w_dummies.has_dummies());
 
     // Check SNR calculation closeness
     double real_snr = data_w_dummies.snr();
@@ -102,8 +102,8 @@ TEST(DataGenTest, SyntheticDataConstruction) {
 
     EXPECT_EQ(data_no_dummies.rows(), 50);
     EXPECT_EQ(data_no_dummies.cols(), 10);
-    EXPECT_EQ(data_no_dummies.getD().cols(), 0);
-    EXPECT_FALSE(data_no_dummies.hasDummies());
+    EXPECT_EQ(data_no_dummies.get_D().cols(), 0);
+    EXPECT_FALSE(data_no_dummies.has_dummies());
 }
 
 
@@ -117,14 +117,14 @@ TEST(DataGenTest, SyntheticDataDeterminism) {
     SyntheticData data2(20, 5, 2, support, coefs, 1.5, 999);
 
 
-    EXPECT_TRUE(data1.getX().isApprox(data2.getX(), 1e-15));
-    EXPECT_TRUE(data1.getD().isApprox(data2.getD(), 1e-15));
-    EXPECT_TRUE(data1.getY().isApprox(data2.getY(), 1e-15));
+    EXPECT_TRUE(data1.get_X().isApprox(data2.get_X(), 1e-15));
+    EXPECT_TRUE(data1.get_D().isApprox(data2.get_D(), 1e-15));
+    EXPECT_TRUE(data1.get_y().isApprox(data2.get_y(), 1e-15));
 
     // Different seeds
     SyntheticData data3(20, 5, 2, support, coefs, 1.5, 888);
-    EXPECT_FALSE(data1.getX().isApprox(data3.getX(), 1e-15));
-    EXPECT_FALSE(data1.getY().isApprox(data3.getY(), 1e-15));
+    EXPECT_FALSE(data1.get_X().isApprox(data3.get_X(), 1e-15));
+    EXPECT_FALSE(data1.get_y().isApprox(data3.get_y(), 1e-15));
 }
 
 
@@ -138,7 +138,7 @@ TEST(DataGenTest, SyntheticDataValidation) {
         0, 10, 0, {0, 1},
         {1.0, 1.0}, 1.0, 42, -1, -1,
         pred_policy,
-        trex::utils::datageneration::dummygen::DummyDistribution::Normal(), noise_policy)),
+        trex::utils::datageneration::dummygen::DummyDistribution::normal(), noise_policy)),
         std::exception);
 
     // p=0 should throw
@@ -146,7 +146,7 @@ TEST(DataGenTest, SyntheticDataValidation) {
         10, 0, 0, {0, 1},
         {1.0, 1.0}, 1.0, 42, -1, -1,
         pred_policy,
-        trex::utils::datageneration::dummygen::DummyDistribution::Normal(), noise_policy)),
+        trex::utils::datageneration::dummygen::DummyDistribution::normal(), noise_policy)),
         std::exception);
 }
 
@@ -167,10 +167,10 @@ TEST(DataGenTest, AR1CorrelationTest) {
             {0, 1}, {1.0, 1.0}, snr, seed,
             -1, -1,
             pred_policy,
-            trex::utils::datageneration::dummygen::DummyDistribution::Normal(),
+            trex::utils::datageneration::dummygen::DummyDistribution::normal(),
             noise_policy);
 
-    const auto& X = data.getX();
+    const auto& X = data.get_X();
 
     // Calculate empirical correlation between column 0 and column 1
     double mean_0 = X.col(0).mean();

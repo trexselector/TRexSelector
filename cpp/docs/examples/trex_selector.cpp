@@ -58,26 +58,26 @@ int main() {
     TRexSelector sel(X_map, y_map, /*tFDR=*/0.1, TRexControl{},
                      /*seed=*/42, /*verbose=*/false);
     sel.select();
-    print_indices("selected:", sel.getSelectedIndices());
+    print_indices("selected:", sel.get_selected_indices());
     //! [run]
 
     doc.begin("voting-grid");
     //! [voting-grid]
-    std::cout << "voting grid: " << sel.getVotingGrid().transpose() << '\n';
+    std::cout << "voting grid: " << sel.get_voting_grid().transpose() << '\n';
     //! [voting-grid]
 
     doc.begin("result-fields");
     //! [result-fields]
-    std::cout << "T_stop:   " << sel.getTStop() << '\n';
-    std::cout << "L:        " << sel.getDummyMultiplierL() << '\n';
-    std::cout << "v_thresh: " << sel.getVotingThreshold() << '\n';
+    std::cout << "T_stop:   " << sel.get_T_stop() << '\n';
+    std::cout << "L:        " << sel.get_dummy_multiplier_L() << '\n';
+    std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';
     //! [result-fields]
 
     doc.begin("matrices");
     //! [matrices]
-    const Eigen::MatrixXd& fdp_hat = sel.getFDPHatMat();   // stopping times x voting levels
-    const Eigen::MatrixXd& r_mat = sel.getRMat();          // selected variables per cell
-    const Eigen::Index last = static_cast<Eigen::Index>(sel.getTStop()) - 1;
+    const Eigen::MatrixXd& fdp_hat = sel.get_FDP_hat_mat();   // stopping times x voting levels
+    const Eigen::MatrixXd& r_mat = sel.get_R_mat();          // selected variables per cell
+    const Eigen::Index last = static_cast<Eigen::Index>(sel.get_T_stop()) - 1;
 
     std::cout << "FDP_hat_mat: " << fdp_hat.rows() << " x " << fdp_hat.cols() << '\n';
     std::cout << std::fixed << std::setprecision(3);
@@ -88,7 +88,7 @@ int main() {
 
     doc.begin("phi");
     //! [phi]
-    const Eigen::VectorXd phi = sel.getPhiMat().row(last);   // after the last stopping time
+    const Eigen::VectorXd phi = sel.get_Phi_mat().row(last);   // after the last stopping time
     std::cout << std::setprecision(2) << "phi of the true support:";
     for (std::size_t j : true_support) {
         std::cout << ' ' << phi[static_cast<Eigen::Index>(j)];
@@ -97,7 +97,7 @@ int main() {
 
     int at_voting_level = 0, below_half = 0;
     for (Eigen::Index j = 5; j < p; ++j) {
-        if (phi[j] >= sel.getVotingThreshold()) ++at_voting_level;
+        if (phi[j] >= sel.get_v_thresh()) ++at_voting_level;
         if (phi[j] < 0.5) ++below_half;
     }
     std::cout << "null variables at the voting level: " << at_voting_level << '\n';
@@ -108,7 +108,7 @@ int main() {
         phi_csv << j << ',' << phi[j] << ',' << (j < 5 ? 1 : 0) << '\n';
     }
     std::ofstream phi_meta(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_phi.meta.txt");
-    phi_meta << "v_thresh " << sel.getVotingThreshold() << '\n';
+    phi_meta << "v_thresh " << sel.get_v_thresh() << '\n';
     //! [phi]
 
     doc.begin("lloop");
@@ -124,9 +124,9 @@ int main() {
         TRexSelector s_sel(X_map, y_map, 0.1, ctrl, 42, false);
         s_sel.select();
         std::cout << std::left << std::setw(10) << s.name
-                  << " L = " << s_sel.getDummyMultiplierL()
-                  << "  T_stop = " << s_sel.getTStop() << "  selected:";
-        for (std::size_t j : s_sel.getSelectedIndices()) std::cout << ' ' << j;
+                  << " L = " << s_sel.get_dummy_multiplier_L()
+                  << "  T_stop = " << s_sel.get_T_stop() << "  selected:";
+        for (std::size_t j : s_sel.get_selected_indices()) std::cout << ' ' << j;
         std::cout << '\n';
     }
     //! [lloop]
@@ -134,12 +134,12 @@ int main() {
     doc.begin("dummies");
     //! [dummies]
     TRexControl t_ctrl;
-    t_ctrl.dummy_distribution = dummygen::DummyDistribution::StudentT(3.0);
+    t_ctrl.dummy_distribution = dummygen::DummyDistribution::student_t(3.0);
     t_ctrl.K = 10;
 
     TRexSelector t_sel(X_map, y_map, 0.1, t_ctrl, 42, false);
     t_sel.select();
-    print_indices("selected:", t_sel.getSelectedIndices());
+    print_indices("selected:", t_sel.get_selected_indices());
     //! [dummies]
 
     doc.begin("scaling");
@@ -156,7 +156,7 @@ int main() {
     TRexSelector n_sel(Xn_map, yn_map, 0.1, n_ctrl, 42, false);
     n_sel.select();
     std::cout << std::boolalpha << "same selection as under L2: "
-              << (n_sel.getSelectedIndices() == sel.getSelectedIndices()) << '\n';
+              << (n_sel.get_selected_indices() == sel.get_selected_indices()) << '\n';
     //! [scaling]
 
     doc.begin("inplace");
@@ -192,8 +192,8 @@ int main() {
             ctrl.K = 10;
             TRexSelector s(X_mc_map, y_mc_map, targets[t], ctrl, seed, false);
             s.select();
-            fdr += metrics::fdp(s.getSelectedIndices(), true_support) / MC;
-            tpr += metrics::tpp(s.getSelectedIndices(), true_support) / MC;
+            fdr += metrics::fdp(s.get_selected_indices(), true_support) / MC;
+            tpr += metrics::tpp(s.get_selected_indices(), true_support) / MC;
         }
         std::cout << std::fixed << "tFDR " << std::setprecision(1) << targets[t]
                   << "   FDR " << std::setprecision(3) << fdr << "   TPR " << tpr << '\n';

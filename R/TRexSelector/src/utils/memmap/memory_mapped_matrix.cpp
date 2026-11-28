@@ -50,7 +50,7 @@ MemoryMappedMatrix<Scalar>::MemoryMappedMatrix(
 ) : filename_(filename), rows_(rows), cols_(cols), mode_(mode)
 {
     initialize();
-    applyAccessHints();
+    apply_access_hints();
 }
 
 
@@ -135,7 +135,7 @@ void MemoryMappedMatrix<Scalar>::initialize() {
 
 
 template<typename Scalar>
-void MemoryMappedMatrix<Scalar>::releaseResidency() {
+void MemoryMappedMatrix<Scalar>::release_residency() {
     if (!mapped_region_ || !mapped_region_->get_address()) return;
 
     // Synchronous flush (async = false): all pages are clean afterwards, so
@@ -152,7 +152,7 @@ void MemoryMappedMatrix<Scalar>::releaseResidency() {
 
 
 template<typename Scalar>
-void MemoryMappedMatrix<Scalar>::applyAccessHints() {
+void MemoryMappedMatrix<Scalar>::apply_access_hints() {
     if (!mapped_region_ || !mapped_region_->get_address()) return;
 
 #if !defined(_WIN32) && !defined(_WIN64)
@@ -168,7 +168,7 @@ void MemoryMappedMatrix<Scalar>::applyAccessHints() {
 // ===============================================
 
 template<typename Scalar>
-typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::getMap() {
+typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_map() {
     if (mode_ == AccessMode::READ_ONLY) {
         throw std::runtime_error(
             "Cannot return mutable Eigen::Map in ReadOnly mode. A selector that "
@@ -182,7 +182,7 @@ typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::getMap(
 }
 
 template<typename Scalar>
-typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::getReaderMap() {
+typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_reader_map() {
     // The address of a region opened ReadOnly is const: the caller reads only.
     return MapType(
         const_cast<Scalar*>(reinterpret_cast<const Scalar*>(mapped_region_->get_address())),
@@ -190,12 +190,12 @@ typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::getRead
 }
 
 template<typename Scalar>
-typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::getMapFor(bool writes) {
-    return writes ? getMap() : getReaderMap();
+typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_map_for(bool writes) {
+    return writes ? get_map() : get_reader_map();
 }
 
 template<typename Scalar>
-typename MemoryMappedMatrix<Scalar>::ConstMapType MemoryMappedMatrix<Scalar>::getMap() const {
+typename MemoryMappedMatrix<Scalar>::ConstMapType MemoryMappedMatrix<Scalar>::get_map() const {
     return ConstMapType(reinterpret_cast<const Scalar*>(mapped_region_->get_address()), rows_, cols_);
 }
 

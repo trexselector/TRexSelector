@@ -69,15 +69,15 @@ which then keeps the duty to write back.
 
 A memory-mapped matrix is bound through the same interface as an Eigen matrix. The library touches
 the pages it needs and the file keeps the data, so the working set of a run is the library's own
-buffers, never a copy of the design. The accessor `getMap()` of the handle is a view of the mapping
+buffers, never a copy of the design. The accessor `get_map()` of the handle is a view of the mapping
 as well, and the element access reads from the file, so no accessor copies the design either.
 
 A file opened in `AccessMode::READ_ONLY` cannot be written, so it serves exactly the code that only
 reads. That is a selector under `ScalingMode::NONE`, which takes the design as supplied, a T-solver
 that is a reader, and the fits of the regressions. A selector under `ScalingMode::L2` or
 `ScalingMode::ZSCORE`, a writer among the T-solvers, the in-place scalers and TRexSPCASelector write into
-the design and need `AccessMode::READ_WRITE`. The handle keeps the two apart. Its `getMap()` is
-refused for a read-only file, and `getReaderMap()` is the `Eigen::Map` for code that only reads.
+the design and need `AccessMode::READ_WRITE`. The handle keeps the two apart. Its `get_map()` is
+refused for a read-only file, and `get_reader_map()` is the `Eigen::Map` for code that only reads.
 
 ## The low-memory engines
 
@@ -99,7 +99,7 @@ tuner of the sparse principal component selector keeps its peak memory under 0.3
 
 ## Measuring the footprint
 
-`memoryBytes()` reports what a T-solver holds on the heap. `X` and `D` are borrowed and not
+`get_memory_bytes()` reports what a T-solver holds on the heap. `X` and `D` are borrowed and not
 counted.
 
 \snippet{trimleft} no_copies.cpp bytes

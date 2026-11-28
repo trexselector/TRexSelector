@@ -44,8 +44,8 @@ solvers, which share them without a copy.
 
 \snippet{trimleft} tsolvers.cpp data
 
-A solver is constructed on `X`, `D`, `y` and a TSolverOptions object, and `executeStep()` runs the
-path until `T_stop` dummies are active. The path can be continued by calling `executeStep()` again
+A solver is constructed on `X`, `D`, `y` and a TSolverOptions object, and `execute_step()` runs the
+path until `T_stop` dummies are active. The path can be continued by calling `execute_step()` again
 with a larger `T_stop`.
 
 \snippet{trimleft} tsolvers.cpp path
@@ -57,9 +57,9 @@ design runs from 0 to \f$p + L - 1\f$.
 \snippet{trimleft} tsolvers.cpp actives
 \output{tsolvers.actives.txt}
 
-`getActions()` records the path as signed codes per step in the convention of the R package lars,
-`+(j + 1)` for the addition and `-(j + 1)` for the removal of the 0-based variable `j`. `getBeta()`
-is the coefficient vector of the last step and `getBetaPathSparse()` the whole path, one sparse step
+`get_actions()` records the path as signed codes per step in the convention of the R package lars,
+`+(j + 1)` for the addition and `-(j + 1)` for the removal of the 0-based variable `j`. `get_beta()`
+is the coefficient vector of the last step and `get_beta_path()` the whole path, one sparse step
 after the other on the original coefficient scale.
 
 \snippet{trimleft} tsolvers.cpp beta
@@ -141,7 +141,7 @@ saved.
 
 ## Memory
 
-`memoryBytes()` reports the heap bytes a solver holds (its copy of `y`, the residual, the
+`get_memory_bytes()` reports the heap bytes a solver holds (its copy of `y`, the residual, the
 correlations, the Cholesky factor, the coefficient path). `X` and `D` are borrowed and not counted.
 
 \snippet{trimleft} tsolvers.cpp memory

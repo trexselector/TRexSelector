@@ -26,7 +26,7 @@ namespace scaler_methods {
 
 // ===================================================================================
 
-double ZScoreScaler::computeScaleStat(const Eigen::Ref<const Eigen::VectorXd>& col,
+double ZScoreScaler::compute_scale_stat(const Eigen::Ref<const Eigen::VectorXd>& col,
                                       double center) const {
     // Bessel-corrected SD around the applied center; with centering disabled
     // (center == 0) this is the root-mean-square, matching R's scale().
@@ -37,7 +37,7 @@ double ZScoreScaler::computeScaleStat(const Eigen::Ref<const Eigen::VectorXd>& c
 }
 
 
-void ZScoreScaler::checkFitPreconditions(Eigen::Index nrows) const {
+void ZScoreScaler::check_fit_preconditions(Eigen::Index nrows) const {
     if (scale_ && nrows < 2) {
         throw std::invalid_argument(
             get_name() + "::fit: scale requires at least 2 samples "

@@ -47,7 +47,7 @@ one-standard-error rule.
 \snippet{trimleft} ml_methods.cpp ridge
 \output{ml_methods.ridge.txt}
 
-The cross-validation curve is available through `lambdas()`, `cv_mse()` and `cv_sem()`. The
+The cross-validation curve is available through `get_lambdas()`, `get_cv_mse()` and `get_cv_sem()`. The
 one-standard-error choice is the largest penalty whose error stays within one standard error of the
 minimum, so its error lies between the minimum and the largest error on the grid.
 

@@ -57,11 +57,11 @@ TSolverBase::TSolverBase(
 
     // Numerics and tie-breaking (construction-time options).
     eps_ = options.tol;
-    setExchangeableTie(options.exch_tie_alpha, options.exch_tie_floor);
+    set_exchangeable_tie(options.exch_tie_alpha, options.exch_tie_floor);
     if (options.tie_seed >= 0) {
         rng_.seed(static_cast<std::uint32_t>(options.tie_seed));
     }
-    n_threads_ = resolveThreadBudget(options.n_threads);
+    n_threads_ = resolve_thread_budget(options.n_threads);
 
     p_original_ = static_cast<std::size_t>(X.cols());
     num_dummies_ = static_cast<std::size_t>(D.cols());
@@ -70,13 +70,13 @@ TSolverBase::TSolverBase(
     // Validation
     if (X.rows() != y.size()) {
         throw std::invalid_argument(
-            concatMsg("TSolverBase: X rows (", X.rows(), ") do not match y entries (",
+            concat_msg("TSolverBase: X rows (", X.rows(), ") do not match y entries (",
                          y.size(), ")")
         );
     }
     if (D.rows() != X.rows()) {
         throw std::invalid_argument(
-            concatMsg("TSolverBase: D rows (", D.rows(), ") do not match X rows (", X.rows(),
+            concat_msg("TSolverBase: D rows (", D.rows(), ") do not match X rows (", X.rows(),
              ")")
         );
     }
@@ -89,7 +89,7 @@ TSolverBase::TSolverBase(
 
     // Row bound of the active set and n of the Cp calculation: centered data
     // (fitted intercept or caller-centered) have rank at most n - 1
-    effective_n_ = X.rows() - interceptDoF();
+    effective_n_ = X.rows() - intercept_dof();
 }
 
 
@@ -97,16 +97,16 @@ TSolverBase::TSolverBase(
 // Thread budget
 // ============================================================================
 
-int TSolverBase::resolveThreadBudget(int n_threads) const {
+int TSolverBase::resolve_thread_budget(int n_threads) const {
     if (n_threads < 1) {
         throw std::invalid_argument(
-            concatMsg("TSolverBase: n_threads must be >= 1. Got: ", n_threads));
+            concat_msg("TSolverBase: n_threads must be >= 1. Got: ", n_threads));
     }
     return n_threads;
 }
 
 
-int TSolverBase::threadsFor(double work) const noexcept {
+int TSolverBase::threads_for(double work) const noexcept {
     return trex::utils::openmp::threads_for(n_threads_, work);
 }
 
@@ -123,22 +123,22 @@ void TSolverBase::preprocess() {
     //    transformation is not idempotent, it moves the data by rounding and
     //    downstream near-ties resolve differently. Readers (normalize = false,
     //    intercept = false) never reach this function and never claim.
-    claim_x_ = bufreg::BufferClaim(X_->data(), writerClaimMessage("X"));
+    claim_x_ = bufreg::BufferClaim(X_->data(), writer_claim_message("X"));
     if (D_.has_value() && num_dummies_ > 0) {
-        claim_d_ = bufreg::BufferClaim(D_->data(), writerClaimMessage("D"));
+        claim_d_ = bufreg::BufferClaim(D_->data(), writer_claim_message("D"));
     }
 
     // 1. Preprocess original predictors X
     su_preproc::preprocess_mat_statistics(*X_, intercept_, normalize_,
         eps_, meansx_, normsx_, dropped_indices_, scaling_mode_,
-        threadsFor(static_cast<double>(X_->rows()) * static_cast<double>(X_->cols())));
+        threads_for(static_cast<double>(X_->rows()) * static_cast<double>(X_->cols())));
 
     // 2. Preprocess dummy predictors D (Offset dropped indices)
     if (D_.has_value() && num_dummies_ > 0) {
         std::vector<std::size_t> d_dropped;
         su_preproc::preprocess_mat_statistics(*D_, intercept_, normalize_,
             eps_, meansd_, normsd_, d_dropped, scaling_mode_,
-            threadsFor(static_cast<double>(D_->rows()) * static_cast<double>(D_->cols())));
+            threads_for(static_cast<double>(D_->rows()) * static_cast<double>(D_->cols())));
 
         // Map D drops into the unified index space
         for (std::size_t j : d_dropped) {
@@ -153,7 +153,7 @@ void TSolverBase::preprocess() {
     if (normalize_ && !dropped_indices_.empty()) {
         std::sort(dropped_indices_.begin(), dropped_indices_.end());
         for (std::size_t j : dropped_indices_) {
-            logWarning(concatMsg("Column ", j, " has variance < eps_; dropped"));
+            log_warning(concat_msg("Column ", j, " has variance < eps_; dropped"));
         }
     }
 
@@ -162,9 +162,9 @@ void TSolverBase::preprocess() {
     //    pre-scaled pipeline that should run as constructed, or a previous
     //    writer that was destroyed without restore()). A warning, not an
     //    error: standardized raw data are legitimate. No extra pass.
-    warnIfAlreadyPreprocessed("X", meansx_, normsx_);
+    warn_if_already_preprocessed("X", meansx_, normsx_);
     if (D_.has_value() && num_dummies_ > 0) {
-        warnIfAlreadyPreprocessed("D", meansd_, normsd_);
+        warn_if_already_preprocessed("D", meansd_, normsd_);
     }
 
     // From here on this object is responsible for writing back.
@@ -177,11 +177,11 @@ TSolverBase::~TSolverBase() {
     // that threw after this base had preprocessed — writes X and D back
     // here, so the caller's buffers never stay preprocessed without an
     // owner (the T-Rex selector does the same). No-op for readers.
-    writeBackOwnedBuffers();
+    write_back_owned_buffers();
 }
 
 
-void TSolverBase::writeBackOwnedBuffers() const noexcept {
+void TSolverBase::write_back_owned_buffers() const noexcept {
     if (!holds_preprocessed_.value) { return; }
     try {
         // The stored maps view the caller's writable buffers (the constructor
@@ -192,14 +192,14 @@ void TSolverBase::writeBackOwnedBuffers() const noexcept {
                                            X_->rows(), X_->cols());
             su_preproc::restore_mat_statistics(
                 xm, intercept_, meansx_, normalize_, normsx_,
-                threadsFor(static_cast<double>(xm.rows()) * static_cast<double>(xm.cols())));
+                threads_for(static_cast<double>(xm.rows()) * static_cast<double>(xm.cols())));
         }
         if (D_.has_value() && num_dummies_ > 0) {
             Eigen::Map<Eigen::MatrixXd> dm(const_cast<double*>(D_->data()),
                                            D_->rows(), D_->cols());
             su_preproc::restore_mat_statistics(
                 dm, intercept_, meansd_, normalize_, normsd_,
-                threadsFor(static_cast<double>(dm.rows()) * static_cast<double>(dm.cols())));
+                threads_for(static_cast<double>(dm.rows()) * static_cast<double>(dm.cols())));
         }
     } catch (...) {
         // never throw from the destructor path; the claims are released below
@@ -223,17 +223,17 @@ void TSolverBase::restore(Eigen::Map<Eigen::MatrixXd>& X,
     // Safety assertions
     if (static_cast<std::size_t>(X.cols()) != p_original_) {
         throw std::invalid_argument(
-            concatMsg(solverTypeToString(), "::restore: X columns mismatch.")
+            concat_msg(solver_type_to_string(), "::restore: X columns mismatch.")
         );
     }
     if (static_cast<std::size_t>(D.cols()) != num_dummies_) {
         throw std::invalid_argument(
-            concatMsg(solverTypeToString(), "::restore: D columns mismatch.")
+            concat_msg(solver_type_to_string(), "::restore: D columns mismatch.")
         );
     }
     if (y.size() != X.rows()) {
         throw std::invalid_argument(
-            concatMsg(solverTypeToString(), "::restore: y length mismatch with X rows.")
+            concat_msg(solver_type_to_string(), "::restore: y length mismatch with X rows.")
         );
     }
 
@@ -241,13 +241,13 @@ void TSolverBase::restore(Eigen::Map<Eigen::MatrixXd>& X,
     // the write-back goes through the stored maps (same memory).
     if (X.data() != X_->data()) {
         throw std::invalid_argument(
-            concatMsg(solverTypeToString(),
+            concat_msg(solver_type_to_string(),
                       "::restore: X is not the matrix this solver was constructed on.")
         );
     }
     if (num_dummies_ > 0 && D_.has_value() && D.data() != D_->data()) {
         throw std::invalid_argument(
-            concatMsg(solverTypeToString(),
+            concat_msg(solver_type_to_string(),
                       "::restore: D is not the matrix this solver was constructed on.")
         );
     }
@@ -255,13 +255,13 @@ void TSolverBase::restore(Eigen::Map<Eigen::MatrixXd>& X,
     // NOTE: y is NOT modified. The constructor copies the response into y_
     // and centers only the internal copy, so the caller's y buffer was never
     // preprocessed in place — adding mu_y_ back would corrupt it.
-    writeBackOwnedBuffers();
+    write_back_owned_buffers();
 }
 
 
-std::string TSolverBase::writerClaimMessage(const char* which) const {
-    return concatMsg(
-        solverTypeToString(), ": the input matrix ", which,
+std::string TSolverBase::writer_claim_message(const char* which) const {
+    return concat_msg(
+        solver_type_to_string(), ": the input matrix ", which,
         " is already held by another live T-solver or T-Rex selector that "
         "preprocessed it in place. A second in-place preprocessing is not "
         "idempotent (it moves the data by rounding) and would corrupt both. "
@@ -271,7 +271,7 @@ std::string TSolverBase::writerClaimMessage(const char* which) const {
 }
 
 
-void TSolverBase::warnIfAlreadyPreprocessed(const char* which,
+void TSolverBase::warn_if_already_preprocessed(const char* which,
                                              const Eigen::VectorXd& means,
                                              const Eigen::VectorXd& norms) const {
     constexpr double tol = 1e-10;
@@ -281,7 +281,7 @@ void TSolverBase::warnIfAlreadyPreprocessed(const char* which,
     if (normalize_) {
         if (norms.size() == 0 || ((norms.array() - 1.0).abs() > tol).any()) { return; }
     }
-    logWarning(concatMsg(
+    log_warning(concat_msg(
         "the input matrix ", which, " was already ",
         (intercept_ && normalize_) ? "centered and unit-norm"
                                    : (intercept_ ? "centered" : "unit-norm"),
@@ -293,12 +293,12 @@ void TSolverBase::warnIfAlreadyPreprocessed(const char* which,
 }
 
 
-void TSolverBase::updateDummyTracking() {
+void TSolverBase::update_dummy_tracking() {
     dummies_at_step_.push_back(count_active_dummies_);
 }
 
 
-void TSolverBase::initializeInactives() {
+void TSolverBase::initialize_inactives() {
     inactives_.clear();
     std::size_t p_tot = p_original_ + num_dummies_;
     inactives_.reserve(p_tot - dropped_indices_.size());
@@ -321,7 +321,7 @@ void TSolverBase::initializeInactives() {
 }
 
 
-void TSolverBase::updateInactiveSet() {
+void TSolverBase::update_inactive_set() {
     if (!any_dropped_) return;
 
     inactives_.clear();
@@ -345,20 +345,20 @@ void TSolverBase::updateInactiveSet() {
 // Beta Path Storage (sparse)
 // ============================================================================
 
-void TSolverBase::initBetaPathStorage() {
-    clearRunningBeta();
+void TSolverBase::init_beta_path_storage() {
+    clear_running_beta();
     betaPathSparse_.clear();
     betaPathSparse_.emplace_back();  // all-zero step 0
 }
 
 
-double TSolverBase::runningBeta(std::size_t j) const {
+double TSolverBase::running_beta(std::size_t j) const {
     auto it = beta_pos_.find(j);
     return (it == beta_pos_.end()) ? 0.0 : beta_val_[it->second];
 }
 
 
-double& TSolverBase::runningBetaRef(std::size_t j) {
+double& TSolverBase::running_beta_ref(std::size_t j) {
     auto it = beta_pos_.find(j);
     if (it != beta_pos_.end()) { return beta_val_[it->second]; }
 
@@ -369,7 +369,7 @@ double& TSolverBase::runningBetaRef(std::size_t j) {
 }
 
 
-void TSolverBase::removeRunningBeta(std::size_t j) {
+void TSolverBase::remove_running_beta(std::size_t j) {
     auto it = beta_pos_.find(j);
     if (it == beta_pos_.end()) { return; }
 
@@ -387,16 +387,16 @@ void TSolverBase::removeRunningBeta(std::size_t j) {
 }
 
 
-void TSolverBase::clearRunningBeta() {
+void TSolverBase::clear_running_beta() {
     beta_idx_.clear();
     beta_val_.clear();
     beta_pos_.clear();
 }
 
 
-void TSolverBase::setRunningBeta(const std::vector<std::size_t>& idx,
+void TSolverBase::set_running_beta(const std::vector<std::size_t>& idx,
                                   const Eigen::Ref<const Eigen::VectorXd>& values) {
-    clearRunningBeta();
+    clear_running_beta();
     beta_idx_ = idx;
     beta_val_.assign(values.data(), values.data() + values.size());
     beta_pos_.reserve(idx.size());
@@ -406,7 +406,7 @@ void TSolverBase::setRunningBeta(const std::vector<std::size_t>& idx,
 }
 
 
-void TSolverBase::recordBetaStep() {
+void TSolverBase::record_beta_step() {
     SparseBetaStep step;
     step.idx = beta_idx_;
     step.val = beta_val_;
@@ -414,7 +414,7 @@ void TSolverBase::recordBetaStep() {
 }
 
 
-SparseBetaPath TSolverBase::makeScaledSparsePath(double pre_divisor) const {
+SparseBetaPath TSolverBase::make_scaled_sparse_path(double pre_divisor) const {
     SparseBetaPath out;
     out.p_total = p_original_ + num_dummies_;
     out.steps = betaPathSparse_;
@@ -446,23 +446,23 @@ SparseBetaPath TSolverBase::makeScaledSparsePath(double pre_divisor) const {
 // Correlation Utilities
 // ============================================================================
 
-void TSolverBase::initializeCorrelations() {
+void TSolverBase::initialize_correlations() {
     // setZero (not resize): entries of dropped columns are never written but
     // are serialized — leaving them uninitialized makes checkpoints
     // nondeterministic.
     correlations_.setZero(static_cast<Eigen::Index>(p_original_ + num_dummies_));
-    [[maybe_unused]] const int nt = threadsFor(static_cast<double>(X_->rows()) *
+    [[maybe_unused]] const int nt = threads_for(static_cast<double>(X_->rows()) *
                               static_cast<double>(inactives_.size()));
     #pragma omp parallel for schedule(static) num_threads(nt) if (nt > 1)
     for (std::size_t i = 0; i < inactives_.size(); ++i) {
         std::size_t j = inactives_[i];
-        correlations_(static_cast<Eigen::Index>(j)) = getColumn(j).dot(y_);
+        correlations_(static_cast<Eigen::Index>(j)) = get_column(j).dot(y_);
     }
 }
 
 
 std::pair<double, std::vector<std::size_t>>
-TSolverBase::findTiedMaxCorrelations() const {
+TSolverBase::find_tied_max_correlations() const {
     double Cmax = 0.0;
     std::vector<std::size_t> tied;
     tied.reserve(10);
@@ -482,7 +482,7 @@ TSolverBase::findTiedMaxCorrelations() const {
 
 
 std::pair<double, std::vector<std::size_t>>
-TSolverBase::findTiedMaxCorrelationsAllNonDropped() const {
+TSolverBase::find_tied_max_correlations_all_non_dropped() const {
     double Cmax = 0.0;
     std::vector<std::size_t> tied;
     tied.reserve(10);
@@ -506,26 +506,26 @@ TSolverBase::findTiedMaxCorrelationsAllNonDropped() const {
 }
 
 
-void TSolverBase::refreshInactiveCorrelations() {
-    [[maybe_unused]] const int nt = threadsFor(static_cast<double>(X_->rows()) *
+void TSolverBase::refresh_inactive_correlations() {
+    [[maybe_unused]] const int nt = threads_for(static_cast<double>(X_->rows()) *
                               static_cast<double>(inactives_.size()));
     #pragma omp parallel for schedule(static) num_threads(nt) if (nt > 1)
     for (std::size_t i = 0; i < inactives_.size(); ++i) {
         std::size_t j = inactives_[i];
-        correlations_(static_cast<Eigen::Index>(j)) = getColumn(j).dot(r_);
+        correlations_(static_cast<Eigen::Index>(j)) = get_column(j).dot(r_);
     }
 }
 
 
-void TSolverBase::refreshAllCorrelations() {
+void TSolverBase::refresh_all_correlations() {
     std::size_t p_tot = p_original_ + num_dummies_;
     std::unordered_set<std::size_t> dropped_set(dropped_indices_.begin(),
                                                 dropped_indices_.end());
-    [[maybe_unused]] const int nt = threadsFor(static_cast<double>(X_->rows()) * static_cast<double>(p_tot));
+    [[maybe_unused]] const int nt = threads_for(static_cast<double>(X_->rows()) * static_cast<double>(p_tot));
     #pragma omp parallel for schedule(static) num_threads(nt) if (nt > 1)
     for (std::size_t j = 0; j < p_tot; ++j) {
         correlations_(static_cast<Eigen::Index>(j)) =
-            dropped_set.contains(j) ? 0.0 : getColumn(j).dot(r_);
+            dropped_set.contains(j) ? 0.0 : get_column(j).dot(r_);
     }
 }
 
@@ -533,7 +533,7 @@ void TSolverBase::refreshAllCorrelations() {
 // Cholesky update/downdate
 // ============================================================================
 
-Eigen::MatrixXd TSolverBase::updateR(const Eigen::Ref<const Eigen::VectorXd>& xnew, double eps) {
+Eigen::MatrixXd TSolverBase::update_R(const Eigen::Ref<const Eigen::VectorXd>& xnew, double eps) {
     std::size_t m = actives_.size();
     double xtx = xnew.dot(xnew);
 
@@ -546,10 +546,10 @@ Eigen::MatrixXd TSolverBase::updateR(const Eigen::Ref<const Eigen::VectorXd>& xn
 
     Eigen::VectorXd cross_prod(m);
     for (std::size_t k = 0; k < m; ++k) {
-        cross_prod(static_cast<Eigen::Index>(k)) = xnew.dot(getColumn(actives_[k]));
+        cross_prod(static_cast<Eigen::Index>(k)) = xnew.dot(get_column(actives_[k]));
     }
 
-    Eigen::VectorXd r = backsolveT(R_, cross_prod);
+    Eigen::VectorXd r = backsolve_T(R_, cross_prod);
     double rpp_sq = xtx - r.dot(r);
     double rpp{};
     int new_rank = static_cast<int>(R_.rows());
@@ -575,7 +575,7 @@ Eigen::MatrixXd TSolverBase::updateR(const Eigen::Ref<const Eigen::VectorXd>& xn
 }
 
 
-Eigen::MatrixXd TSolverBase::downdateR(const Eigen::Ref<const Eigen::MatrixXd>& R,
+Eigen::MatrixXd TSolverBase::downdate_R(const Eigen::Ref<const Eigen::MatrixXd>& R,
                                         std::size_t k,
                                         double eps
 ) {
@@ -640,7 +640,7 @@ Eigen::VectorXd TSolverBase::backsolve(
 }
 
 
-Eigen::VectorXd TSolverBase::backsolveT(
+Eigen::VectorXd TSolverBase::backsolve_T(
     const Eigen::Ref<const Eigen::MatrixXd>& R,
     const Eigen::Ref<const Eigen::VectorXd>& b
 ) {
@@ -652,7 +652,7 @@ Eigen::VectorXd TSolverBase::backsolveT(
 // Tie Handling
 // ============================================================================
 
-void TSolverBase::pruneTiedDummies(std::vector<std::size_t>& new_vars,
+void TSolverBase::prune_tied_dummies(std::vector<std::size_t>& new_vars,
                                     std::size_t T_stop,
                                     bool early_stop
 ) {
@@ -662,7 +662,7 @@ void TSolverBase::pruneTiedDummies(std::vector<std::size_t>& new_vars,
     // budget were already exhausted, silently disabling the pruning below.
     if (count_active_dummies_ >= T_stop) {
         throw std::logic_error(
-            "TSolverBase::pruneTiedDummies: dummy budget already exhausted "
+            "TSolverBase::prune_tied_dummies: dummy budget already exhausted "
             "(count_active_dummies_ >= T_stop)");
     }
     std::size_t budget = T_stop - count_active_dummies_;
@@ -681,7 +681,7 @@ void TSolverBase::pruneTiedDummies(std::vector<std::size_t>& new_vars,
 }
 
 
-void TSolverBase::applyExchangeableTieBreak(std::vector<std::size_t>& new_vars) {
+void TSolverBase::apply_exchangeable_tie_break(std::vector<std::size_t>& new_vars) {
     if (exch_tie_alpha_ <= 0.0 || new_vars.empty()) { return; }
 
     // Top candidate among the step's proposed additions.
@@ -699,7 +699,7 @@ void TSolverBase::applyExchangeableTieBreak(std::vector<std::size_t>& new_vars) 
     // sd ~ ||x_j* -/+ x_k|| * ||r|| / sqrt(n) under exchangeability. The
     // sign-matched distance nj2 + nk2 - 2|dot| also covers anti-correlated
     // pairs (the |c| ranking is sign-blind).
-    const Eigen::VectorXd xj = getColumn(jstar);
+    const Eigen::VectorXd xj = get_column(jstar);
     const double nj2 = xj.squaredNorm();
     const double sig = r_.norm() /
         std::sqrt(static_cast<double>(std::max<Eigen::Index>(r_.size(), 1)));
@@ -707,7 +707,7 @@ void TSolverBase::applyExchangeableTieBreak(std::vector<std::size_t>& new_vars) 
     std::vector<std::size_t> tie_set{jstar};
     for (std::size_t k : inactives_) {
         if (k == jstar || k >= dummy_start_idx_) { continue; }
-        const auto xk = getColumn(k);
+        const auto xk = get_column(k);
         const double nk2   = xk.squaredNorm();
         const double dot   = xj.dot(xk);
         const double denom = std::sqrt(nj2 * nk2);
@@ -730,17 +730,17 @@ void TSolverBase::applyExchangeableTieBreak(std::vector<std::size_t>& new_vars) 
 // Getters and Diagnostics
 // ============================================================================
 
-Eigen::VectorXd TSolverBase::getBeta(int step) const {
+Eigen::VectorXd TSolverBase::get_beta(int step) const {
     if (betaPathSparse_.empty()) {
         throw std::runtime_error(
-            concatMsg(solverTypeToString(), "::getBeta: No path available.")
+            concat_msg(solver_type_to_string(), "::get_beta: No path available.")
         );
     }
     std::size_t use_step = (step < 0) ? betaPathSparse_.size() - 1
                                       : static_cast<std::size_t>(step);
     if (use_step >= betaPathSparse_.size()) {
         throw std::invalid_argument(
-            concatMsg(solverTypeToString(), "::getBeta: step ", step,
+            concat_msg(solver_type_to_string(), "::get_beta: step ", step,
                       " out of range [0, ", betaPathSparse_.size() - 1, "].")
         );
     }
@@ -759,9 +759,9 @@ Eigen::VectorXd TSolverBase::getBeta(int step) const {
 }
 
 
-double TSolverBase::getIntercept(int step) const {
+double TSolverBase::get_intercept(int step) const {
     if (!intercept_) return 0.0;
-    Eigen::VectorXd beta_orig = getBeta(step);
+    Eigen::VectorXd beta_orig = get_beta(step);
 
     double intercept = mu_y_;
     if (meansx_.size() > 0) { intercept -= meansx_.dot(beta_orig.head(p_original_)); }
@@ -770,17 +770,17 @@ double TSolverBase::getIntercept(int step) const {
 }
 
 
-SparseBetaPath TSolverBase::getBetaPathSparse() const {
-    return makeScaledSparsePath(1.0);
+SparseBetaPath TSolverBase::get_beta_path() const {
+    return make_scaled_sparse_path(1.0);
 }
 
 
-std::vector<double> TSolverBase::getCp() const {
+std::vector<double> TSolverBase::get_cp() const {
     std::vector<double> cp_out;
     if (RSS_.empty() || DoF_.empty()) return cp_out;
 
     // Derive n from serialized state so Cp is available on disconnected solvers
-    std::size_t n = effective_n_ + interceptDoF();
+    std::size_t n = effective_n_ + intercept_dof();
     double resvar = fpc::quiet_nan();
 
     for (int i = static_cast<int>(RSS_.size()) - 1; i >= 0; --i) {
@@ -802,12 +802,12 @@ std::vector<double> TSolverBase::getCp() const {
 }
 
 
-std::vector<double> TSolverBase::getCp(double sigma_hat_sq) const {
+std::vector<double> TSolverBase::get_cp(double sigma_hat_sq) const {
     std::vector<double> cp_out;
     cp_out.reserve(RSS_.size());
 
     // Derive n from serialized state so Cp is available on disconnected solvers
-    std::size_t n = effective_n_ + interceptDoF();
+    std::size_t n = effective_n_ + intercept_dof();
     bool valid = fpc::isfinite(sigma_hat_sq) && sigma_hat_sq > 0;
     for (std::size_t k = 0; k < RSS_.size(); ++k) {
         cp_out.push_back((DoF_[k] < n && valid) ? (RSS_[k] / sigma_hat_sq -
@@ -818,7 +818,7 @@ std::vector<double> TSolverBase::getCp(double sigma_hat_sq) const {
 }
 
 
-std::vector<std::size_t> TSolverBase::getActivePredictorIndices() const {
+std::vector<std::size_t> TSolverBase::get_active_predictor_indices() const {
     std::vector<std::size_t> res;
     res.reserve(actives_.size() - count_active_dummies_);
     for (std::size_t j : actives_) if (j < dummy_start_idx_) res.push_back(j);
@@ -826,7 +826,7 @@ std::vector<std::size_t> TSolverBase::getActivePredictorIndices() const {
 }
 
 
-std::vector<std::size_t> TSolverBase::getActiveDummyIndices() const {
+std::vector<std::size_t> TSolverBase::get_active_dummy_indices() const {
     std::vector<std::size_t> res;
     res.reserve(count_active_dummies_);
     for (std::size_t j : actives_) if (j >= dummy_start_idx_) res.push_back(j);
@@ -834,7 +834,7 @@ std::vector<std::size_t> TSolverBase::getActiveDummyIndices() const {
 }
 
 
-std::size_t TSolverBase::memoryBytes() const noexcept {
+std::size_t TSolverBase::get_memory_bytes() const noexcept {
     using solver_utils::memory_bytes::bytes_of;
 
     // X_ and D_ view the caller's buffers (borrowed); y_ is an own copy
@@ -862,32 +862,32 @@ std::size_t TSolverBase::memoryBytes() const noexcept {
 // ============================================================================
 
 
-void TSolverBase::logMsg(const std::string& msg) const { if (verbose_) TREX_INFO(msg); }
+void TSolverBase::log_msg(const std::string& msg) const { if (verbose_) TREX_INFO(msg); }
 
-void TSolverBase::logWarning(const std::string& msg) const {
+void TSolverBase::log_warning(const std::string& msg) const {
     // Warnings are user-relevant (dropped columns, collinear rejections):
     // record for programmatic retrieval and print unconditionally.
     warnings_.push_back(msg);
-    TREX_WARN("[" + solverTypeToString() + "] [WARNING] " + msg);
+    TREX_WARN("[" + solver_type_to_string() + "] [WARNING] " + msg);
 }
 
-void TSolverBase::logInfo(const std::string& msg) const { logMsg("[Info] " + msg); }
+void TSolverBase::log_info(const std::string& msg) const { log_msg("[Info] " + msg); }
 
 
 // ============================================================================
 // Serialization
 // ============================================================================
 
-void TSolverBase::validateConnected() const {
+void TSolverBase::validate_connected() const {
     if (!is_connected_ || !X_.has_value()) {
         throw std::runtime_error(
-            concatMsg(solverTypeToString(), " is not connected to design matrix. Call reconnect().")
+            concat_msg(solver_type_to_string(), " is not connected to design matrix. Call reconnect().")
         );
     }
 
     if (num_dummies_ > 0 && !D_.has_value()) {
         throw std::runtime_error(
-            concatMsg(solverTypeToString(), " is not connected to dummy matrix. Call reconnect().")
+            concat_msg(solver_type_to_string(), " is not connected to dummy matrix. Call reconnect().")
         );
     }
     // The sparse path stores global indices bounded by construction; the
@@ -898,15 +898,15 @@ void TSolverBase::validateConnected() const {
 void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::MatrixXd>& D) {
     if (static_cast<std::size_t>(X.cols()) != p_original_ || X.rows() == 0) {
         throw std::runtime_error(
-            concatMsg(
-                solverTypeToString(), "::reconnect: X dimensions do not match serialized state."
+            concat_msg(
+                solver_type_to_string(), "::reconnect: X dimensions do not match serialized state."
             )
         );
     }
     if (static_cast<std::size_t>(D.cols()) != num_dummies_ || D.rows() != X.rows()) {
         throw std::runtime_error(
-            concatMsg(
-                solverTypeToString(), "::reconnect: D dimensions do not match serialized state."
+            concat_msg(
+                solver_type_to_string(), "::reconnect: D dimensions do not match serialized state."
             )
         );
     }
@@ -915,8 +915,8 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     X_.emplace(X);
     D_.emplace(D);
     is_connected_ = true;
-    logInfo(
-        concatMsg("[", solverTypeToString(), "] reconnect successful: Unified space ready.")
+    log_info(
+        concat_msg("[", solver_type_to_string(), "] reconnect successful: Unified space ready.")
     );
 }
 

@@ -44,8 +44,8 @@ int main() {
             ctrl.K = 10;
             TRexSelector sel(X_map, y_map, 0.1, ctrl, 7 + trial, false);
             sel.select();
-            fdr += metrics::fdp(sel.getSelectedIndices(), true_support) / trials;
-            tpr += metrics::tpp(sel.getSelectedIndices(), true_support) / trials;
+            fdr += metrics::fdp(sel.get_selected_indices(), true_support) / trials;
+            tpr += metrics::tpp(sel.get_selected_indices(), true_support) / trials;
         }
         std::cout << std::fixed << std::setprecision(2)
                   << "p = " << std::setw(4) << p

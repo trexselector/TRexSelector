@@ -83,7 +83,7 @@ int main() {
     da.select();
 
     const auto report = [&](const char* name, const TRexSelector& s) {
-        const auto& idx = s.getSelectedIndices();
+        const auto& idx = s.get_selected_indices();
         std::cout << std::left << std::setw(10) << name << std::right
                   << std::setw(9) << idx.size()
                   << std::setw(7) << metrics::fdp(idx, true_support)
@@ -99,7 +99,7 @@ int main() {
 
     doc.begin("da-result");
     //! [da-result]
-    const auto& da_result = da.getDAResult();
+    const auto& da_result = da.get_result();
     std::cout << "method:     " << da_method_name(da_result.method) << '\n';
     std::cout << "rho_thresh: " << std::setprecision(4) << da_result.rho_thresh << '\n';
     std::cout << "rho_grid:   " << std::setprecision(3)
@@ -113,8 +113,8 @@ int main() {
     ar1_ctrl.trex_ctrl = ctrl;
     TRexDASelector ar1(X_map, y_map, 0.1, ar1_ctrl, 7, false);
     ar1.select();
-    print_indices("selected:", ar1.getSelectedIndices());
-    std::cout << "cor_coef: " << std::setprecision(3) << ar1.getDAResult().cor_coef << '\n';
+    print_indices("selected:", ar1.get_selected_indices());
+    std::cout << "cor_coef: " << std::setprecision(3) << ar1.get_result().cor_coef << '\n';
     //! [ar1]
 
     doc.begin("prior-groups");
@@ -127,8 +127,8 @@ int main() {
     pg_ctrl.trex_ctrl = ctrl;
     TRexDASelector pg(X_map, y_map, 0.1, pg_ctrl, 7, false);
     pg.select();
-    print_indices("selected:", pg.getSelectedIndices());
-    std::cout << "method:   " << da_method_name(pg.getDAResult().method) << '\n';
+    print_indices("selected:", pg.get_selected_indices());
+    std::cout << "method:   " << da_method_name(pg.get_result().method) << '\n';
     //! [prior-groups]
 
     doc.begin("greedy");
@@ -142,7 +142,7 @@ int main() {
     bt_ctrl.trex_ctrl = greedy_ctrl;
     TRexDASelector greedy(X_map, y_map, 0.1, bt_ctrl, 7, false);
     greedy.select();
-    print_indices("selected:", greedy.getSelectedIndices());
+    print_indices("selected:", greedy.get_selected_indices());
     //! [greedy]
 
     return 0;

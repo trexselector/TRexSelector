@@ -82,11 +82,11 @@ protected:
     // ========================================================================
 
     /** @brief Bessel-corrected standard deviation around the applied center. */
-    double computeScaleStat(const Eigen::Ref<const Eigen::VectorXd>& col,
+    double compute_scale_stat(const Eigen::Ref<const Eigen::VectorXd>& col,
                             double center) const override;
 
     /** @brief The Bessel correction (n - 1) requires at least 2 samples. */
-    void checkFitPreconditions(Eigen::Index nrows) const override;
+    void check_fit_preconditions(Eigen::Index nrows) const override;
 
     // ========================================================================
     // De-/Serialization

@@ -51,7 +51,7 @@ inline Eigen::Map<Eigen::MatrixXd> mapped_design_for(
     const TRexControl& control
 ) {
     namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
-    return X.getMapFor(dn::writes_design(control.scaling_mode));
+    return X.get_map_for(dn::writes_design(control.scaling_mode));
 }
 
 // ==============================================================================
@@ -120,62 +120,62 @@ public:
     // ============================================================
 
     /** @brief Get the target FDR level. */
-    double getTFDR() const noexcept { return selector_->getTFDR(); }
+    double get_tFDR() const noexcept { return selector_->get_tFDR(); }
 
     /** @brief Get the number of random experiments. */
-    std::size_t getK() const noexcept { return selector_->getK(); }
+    std::size_t get_K() const noexcept { return selector_->get_K(); }
 
     /** @brief Get the maximum dummy multiplier. */
-    std::size_t getMaxNumDummies() const noexcept { return selector_->getMaxNumDummies(); }
+    std::size_t get_max_dummy_multiplier() const noexcept { return selector_->get_max_dummy_multiplier(); }
 
     /** @brief Get the maximum T stop value. */
-    std::size_t getMaxTStop() const noexcept { return selector_->getMaxTStop(); }
+    std::size_t get_use_max_T_stop() const noexcept { return selector_->get_use_max_T_stop(); }
 
     /** @brief Check if stagnation check is enabled. */
-    bool getStagnationCheck() const noexcept { return selector_->getStagnationCheck(); }
+    bool get_tloop_stagnation_stop() const noexcept { return selector_->get_tloop_stagnation_stop(); }
 
     /** @brief Get the selected variables. */
-    const Eigen::VectorXi& getSelectedVar() const noexcept { return selector_->getSelectedVar(); }
+    const Eigen::VectorXi& get_selected_var() const noexcept { return selector_->get_selected_var(); }
 
     /** @brief Get the indices of the selected variables. */
-    const std::vector<std::size_t>& getSelectedIndices() const noexcept {
-        return selector_->getSelectedIndices(); }
+    const std::vector<std::size_t>& get_selected_indices() const noexcept {
+        return selector_->get_selected_indices(); }
 
     /** @brief Get the number of selected variables. */
-    std::size_t getNumSelected() const noexcept { return selector_->getNumSelected(); }
+    std::size_t get_num_selected() const noexcept { return selector_->get_num_selected(); }
 
     /** @brief Get the T stop value. */
-    std::size_t getTStop() const noexcept { return selector_->getTStop(); }
+    std::size_t get_T_stop() const noexcept { return selector_->get_T_stop(); }
 
     /** @brief Get the voting grid. */
-    const Eigen::VectorXd& getVotingGrid() const noexcept { return selector_->getVotingGrid(); }
+    const Eigen::VectorXd& get_voting_grid() const noexcept { return selector_->get_voting_grid(); }
 
     /** @brief Get the voting threshold. */
-    double getVotingThreshold() const noexcept { return selector_->getVotingThreshold(); }
+    double get_v_thresh() const noexcept { return selector_->get_v_thresh(); }
 
     /** @brief Get means of the design matrix columns. */
-    const Eigen::VectorXd& getXMeans() const noexcept { return selector_->getXMeans(); }
+    const Eigen::VectorXd& get_X_means() const noexcept { return selector_->get_X_means(); }
 
     /** @brief Get L2 norms of the design matrix columns. */
-    const Eigen::VectorXd& getXL2Norms() const noexcept { return selector_->getXL2Norms(); }
+    const Eigen::VectorXd& get_X_scales() const noexcept { return selector_->get_X_scales(); }
 
     /** @brief Get mean of the response vector. */
-    double getYMean() const noexcept { return selector_->getYMean(); }
+    double get_y_mean() const noexcept { return selector_->get_y_mean(); }
 
     /** @brief Get FDP hat matrix. */
-    const Eigen::MatrixXd& getFDPHatMat() const noexcept { return selector_->getFDPHatMat(); }
+    const Eigen::MatrixXd& get_FDP_hat_mat() const noexcept { return selector_->get_FDP_hat_mat(); }
 
     /** @brief Get Phi matrix. */
-    const Eigen::MatrixXd& getPhiMat() const noexcept { return selector_->getPhiMat(); }
+    const Eigen::MatrixXd& get_Phi_mat() const noexcept { return selector_->get_Phi_mat(); }
 
     /** @brief Get selection frequency matrix R. */
-    const Eigen::MatrixXd& getRMat() const noexcept { return selector_->getRMat(); }
+    const Eigen::MatrixXd& get_R_mat() const noexcept { return selector_->get_R_mat(); }
 
     /** @brief Get Phi prime vector. */
-    const Eigen::VectorXd& getPhiPrime() const noexcept { return selector_->getPhiPrime(); }
+    const Eigen::VectorXd& get_Phi_prime() const noexcept { return selector_->get_Phi_prime(); }
 
     /** @brief Get dummy multiplier L. */
-    std::size_t getDummyMultiplierL() const noexcept { return selector_->getDummyMultiplierL(); }
+    std::size_t get_dummy_multiplier_L() const noexcept { return selector_->get_dummy_multiplier_L(); }
 };
 
 // ==============================================================================

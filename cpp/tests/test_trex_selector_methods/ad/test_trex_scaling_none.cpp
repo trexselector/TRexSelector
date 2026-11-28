@@ -77,7 +77,7 @@ RawDesign syntheticDesign(Eigen::Index n = 100, Eigen::Index p = 30, int seed = 
     std::vector<std::size_t> support = {1, 2, 3};
     std::vector<double> coefs = {5.0, -3.0, 2.0};
     SyntheticData data(n, p, support, coefs, 1.0, seed);
-    return {data.getX(), data.getY()};
+    return {data.get_X(), data.get_y()};
 }
 
 /** @brief Scale every column of M to unit L2 norm WITHOUT centering. */
@@ -153,8 +153,8 @@ SelectorRun runSelector(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode 
 
     TRexSelector sel(X_map, y_map, tFDR, ctrl, seed, /*verbose=*/false);
     const auto res = sel.select();
-    return {res.selected_var, sel.getPhiPrime(), sel.getTStop(),
-            sel.getXMeans(), sel.getXL2Norms(), sel.getYMean()};
+    return {res.selected_var, sel.get_Phi_prime(), sel.get_T_stop(),
+            sel.get_X_means(), sel.get_X_scales(), sel.get_y_mean()};
 }
 
 std::vector<std::size_t> selectedIndices(const Eigen::VectorXi& sv) {
@@ -359,9 +359,9 @@ TEST(ScalingNone, SelectorLeavesXAndYUntouchedAndReportsIdentityParams) {
         EXPECT_TRUE(d.X == X0) << "X modified at construction under NONE";
         (void)sel.select();
         EXPECT_TRUE(d.X == X0) << "X modified by select() under NONE";
-        EXPECT_TRUE(sel.getXMeans().isZero(0.0));
-        EXPECT_TRUE((sel.getXL2Norms().array() == 1.0).all());
-        EXPECT_EQ(sel.getYMean(), 0.0);
+        EXPECT_TRUE(sel.get_X_means().isZero(0.0));
+        EXPECT_TRUE((sel.get_X_scales().array() == 1.0).all());
+        EXPECT_EQ(sel.get_y_mean(), 0.0);
     }
     EXPECT_TRUE(d.X == X0) << "X modified at destruction under NONE";
     EXPECT_TRUE(d.y == y0);
@@ -493,7 +493,7 @@ DerivedRun runGvs(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) 
 
     TRexGVSSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
     (void)sel.select();
-    return {sel.getSelectedVar(), sel.getPhiPrime(), sel.getTStop()};
+    return {sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
 }
 
 DerivedRun runDa(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) {
@@ -512,7 +512,7 @@ DerivedRun runDa(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) {
 
     TRexDASelector sel(X_map, y_map, 0.2, ctrl, 11, false);
     (void)sel.select();
-    return {sel.getSelectedVar(), sel.getPhiPrime(), sel.getTStop()};
+    return {sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
 }
 
 RawDesign prenormalized(const RawDesign& raw) {
@@ -567,7 +567,7 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
     fs::remove(file);
     {
         mm::MemoryMappedMatrix<double> writer(file, design.rows(), design.cols(), mm::AccessMode::READ_WRITE);
-        writer.getMap() = design;
+        writer.get_map() = design;
     }
 
     // The in-memory reference
@@ -579,12 +579,12 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
         mm::MemoryMappedMatrix<double> mapped(file, design.rows(), design.cols(), mm::AccessMode::READ_ONLY);
 
         // The refusal: L2 and ZSCORE standardize the design in place.
-        EXPECT_THROW(mapped.getMapFor(dn::writes_design(dn::ScalingMode::L2)), std::runtime_error);
-        EXPECT_THROW(mapped.getMapFor(dn::writes_design(dn::ScalingMode::ZSCORE)), std::runtime_error);
+        EXPECT_THROW(mapped.get_map_for(dn::writes_design(dn::ScalingMode::L2)), std::runtime_error);
+        EXPECT_THROW(mapped.get_map_for(dn::writes_design(dn::ScalingMode::ZSCORE)), std::runtime_error);
 
         // The base selector
         {
-            auto X_map = mapped.getMapFor(dn::writes_design(dn::ScalingMode::NONE));
+            auto X_map = mapped.get_map_for(dn::writes_design(dn::ScalingMode::NONE));
             Eigen::VectorXd y = pre.y;
             Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
             TRexControl ctrl;
@@ -594,13 +594,13 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
             TRexSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
             const auto res = sel.select();
             EXPECT_TRUE(res.selected_var == reference.selected_var);
-            EXPECT_TRUE(sel.getPhiPrime() == reference.phi_prime);
-            EXPECT_EQ(sel.getTStop(), reference.T_stop);
+            EXPECT_TRUE(sel.get_Phi_prime() == reference.phi_prime);
+            EXPECT_EQ(sel.get_T_stop(), reference.T_stop);
         }
 
         // A dependency-aware selector and a grouped selector complete as well.
         {
-            auto X_map = mapped.getMapFor(false);
+            auto X_map = mapped.get_map_for(false);
             Eigen::VectorXd y = pre.y;
             Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
             trex::trex_selector_methods::ad::trex_da::TRexDAControl ctrl;
@@ -611,7 +611,7 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
             EXPECT_NO_THROW(sel.select());
         }
         {
-            auto X_map = mapped.getMapFor(false);
+            auto X_map = mapped.get_map_for(false);
             Eigen::VectorXd y = pre.y;
             Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
             trex::trex_selector_methods::ad::trex_gvs::TRexGVSControl ctrl;
@@ -622,7 +622,7 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
         }
 
         // The file is as it was.
-        EXPECT_TRUE(mapped.getReaderMap() == design);
+        EXPECT_TRUE(mapped.get_reader_map() == design);
     }
 
     fs::remove(file);

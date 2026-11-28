@@ -55,8 +55,8 @@ void runCore(LLoopStrategy strategy, bool parallel) {
     std::vector<std::size_t> support = {1, 2, 3};
     std::vector<double> coefs = {5.0, -3.0, 2.0};
     SyntheticData data(60, 20, support, coefs, 1.0, 42);
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -77,8 +77,8 @@ void runGvs(bool parallel) {
     std::vector<std::size_t> support = {1, 2, 3};
     std::vector<double> coefs = {5.0, -3.0, 2.0};
     SyntheticData data(60, 20, support, coefs, 1.0, 42);
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 

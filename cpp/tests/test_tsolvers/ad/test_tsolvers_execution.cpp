@@ -67,13 +67,13 @@ protected:
             {5.0, -3.0, 2.0},
             1.0, 42, -1, -1,
             predictor_policy::Normal(),
-            dummygen::DummyDistribution::Normal(),
+            dummygen::DummyDistribution::normal(),
             noisegen::noise_policy::Normal()
         );
 
-        X = data.getX();
-        D = data.getD();
-        y = data.getY();
+        X = data.get_X();
+        D = data.get_D();
+        y = data.get_y();
     }
 };
 
@@ -89,13 +89,13 @@ TEST_F(TSolverExecutionTest, ExecuteEarlyStoppingAtTStop) {
 
     // Goal: Stop when 4 dummy variables have entered the active set.
     int T_stop = 4;
-    solver.executeStep(T_stop, true);
+    solver.execute_step(T_stop, true);
 
     // It should have executed some steps...
-    EXPECT_GT(solver.getNumSteps(), 0);
+    EXPECT_GT(solver.get_num_steps(), 0);
 
     // Check dummy capacity actively constrained to exactly what we requested
-    auto active_dummies = solver.getActiveDummyIndices();
+    auto active_dummies = solver.get_active_dummy_indices();
     EXPECT_EQ(active_dummies.size(), T_stop);
 }
 
@@ -109,9 +109,9 @@ TEST_F(TSolverExecutionTest, MonotonicRSSDecrease) {
     TSolverLARS solver(X_map, D_map, y_map);
 
     // Execute multiple steps
-    solver.executeStep(10, true);
+    solver.execute_step(10, true);
 
-    const auto& rss_path = solver.getRSS();
+    const auto& rss_path = solver.get_rss();
     EXPECT_FALSE(rss_path.empty());
 
     // RSS should strictly decrease (or at least remain non-increasing) over successful
@@ -136,10 +136,10 @@ TEST_F(TSolverExecutionTest, MPAndGPReSelectAtoms) {
         Eigen::Map<Eigen::MatrixXd> D_map(Dc.data(), Dc.rows(), Dc.cols());
         Eigen::Map<Eigen::VectorXd> y_map(yc.data(), yc.size());
         auto solver = make_solver(X_map, D_map, y_map);
-        solver.executeStep(0, false); // full path
+        solver.execute_step(0, false); // full path
 
         std::map<int, int> counts;
-        for (const auto& step : solver.getActions()) {
+        for (const auto& step : solver.get_actions()) {
             for (int a : step) {
                 if (a > 0) { counts[a]++; } // Additions are positive 1-based indices
             }
@@ -148,9 +148,9 @@ TEST_F(TSolverExecutionTest, MPAndGPReSelectAtoms) {
         for (const auto& [idx, c] : counts) { max_count = std::max(max_count, c); }
 
         // Active set holds each index exactly once despite repeated picks
-        std::set<std::size_t> unique_actives(solver.getActives().begin(),
-                                             solver.getActives().end());
-        EXPECT_EQ(unique_actives.size(), solver.getActives().size());
+        std::set<std::size_t> unique_actives(solver.get_actives().begin(),
+                                             solver.get_actives().end());
+        EXPECT_EQ(unique_actives.size(), solver.get_actives().size());
         return max_count;
     };
 
@@ -182,8 +182,8 @@ TEST_F(TSolverExecutionTest, NCGMPVariantsMatchMPAndOMP) {
         Eigen::Map<Eigen::MatrixXd> D_map(Dc.data(), Dc.rows(), Dc.cols());
         Eigen::Map<Eigen::VectorXd> y_map(yc.data(), yc.size());
         auto solver = make_solver(X_map, D_map, y_map);
-        solver.executeStep(4, true);
-        return solver.getBetaPathSparse().dense();
+        solver.execute_step(4, true);
+        return solver.get_beta_path().dense();
     };
 
     Eigen::MatrixXd mp_path = fit([](auto& Xm, auto& Dm, auto& ym) {
@@ -216,8 +216,8 @@ TEST_F(TSolverExecutionTest, NCGMPVariantsMatchMPAndOMP) {
         Eigen::Map<Eigen::MatrixXd> D_map(Dc.data(), Dc.rows(), Dc.cols());
         Eigen::Map<Eigen::VectorXd> y_map(yc.data(), yc.size());
         auto solver = make_solver(X_map, D_map, y_map);
-        solver.executeStep(0, false);
-        return std::make_pair(solver.getActions(), solver.getBetaPathSparse().dense());
+        solver.execute_step(0, false);
+        return std::make_pair(solver.get_actions(), solver.get_beta_path().dense());
     };
     const auto [mp_actions, mp_full] = full([](auto& Xm, auto& Dm, auto& ym) {
         return TSolverMP(Xm, Dm, ym);
@@ -258,25 +258,25 @@ TEST_F(TSolverExecutionTest, TNCGMPFullyCorrectiveExecutesAndStaysAligned) {
 
     TSolverNCGMP solver(X_map, D_map, y_map,
         trex::tsolvers::ad::TSolverOptions{.ncgmp_variant = NCGMPVariant::FULLY_CORRECTIVE});
-    solver.executeStep(4, true);
+    solver.execute_step(4, true);
 
-    EXPECT_GT(solver.getNumSteps(), 0u);
-    EXPECT_EQ(solver.getActiveDummyIndices().size(), 4u);
+    EXPECT_GT(solver.get_num_steps(), 0u);
+    EXPECT_EQ(solver.get_active_dummy_indices().size(), 4u);
 
     // One actions entry per recorded step, aligned with the diagnostics arrays
-    EXPECT_EQ(solver.getActions().size(), solver.getNumSteps());
-    EXPECT_EQ(solver.getActions().size(), solver.getRSS().size() - 1);
-    EXPECT_EQ(solver.getRSS().size(), solver.getDoF().size());
+    EXPECT_EQ(solver.get_actions().size(), solver.get_num_steps());
+    EXPECT_EQ(solver.get_actions().size(), solver.get_rss().size() - 1);
+    EXPECT_EQ(solver.get_rss().size(), solver.get_dof().size());
 
     // Fully corrective refits must decrease RSS monotonically
-    const auto& rss = solver.getRSS();
+    const auto& rss = solver.get_rss();
     for (std::size_t i = 1; i < rss.size(); ++i) {
         EXPECT_LE(rss[i], rss[i - 1] + 1e-12);
     }
 }
 
 
-/** @brief Regression test: executeStep() with defaults (T_stop=0, early_stop=true)
+/** @brief Regression test: execute_step() with defaults (T_stop=0, early_stop=true)
  *         must compute the full solution path as documented — historically it was
  *         a silent no-op because the loop guard treated T_stop=0 as "zero dummies
  *         allowed". T_stop=0 now means "no dummy limit". */
@@ -288,18 +288,18 @@ TEST_F(TSolverExecutionTest, DefaultExecuteStepComputesFullPath) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
     TSolverLARS by_default(X_map, D_map, y_map);
-    by_default.executeStep(); // T_stop = 0, early_stop = true
+    by_default.execute_step(); // T_stop = 0, early_stop = true
 
     Eigen::Map<Eigen::MatrixXd> X_map2(X2.data(), X2.rows(), X2.cols());
     Eigen::Map<Eigen::MatrixXd> D_map2(D2.data(), D2.rows(), D2.cols());
     Eigen::Map<Eigen::VectorXd> y_map2(y2.data(), y2.size());
 
     TSolverLARS explicit_full(X_map2, D_map2, y_map2);
-    explicit_full.executeStep(0, false); // documented full-path form
+    explicit_full.execute_step(0, false); // documented full-path form
 
-    EXPECT_GT(by_default.getNumSteps(), 0u);
-    EXPECT_EQ(by_default.getNumSteps(), explicit_full.getNumSteps());
-    EXPECT_EQ(by_default.getActions(), explicit_full.getActions());
+    EXPECT_GT(by_default.get_num_steps(), 0u);
+    EXPECT_EQ(by_default.get_num_steps(), explicit_full.get_num_steps());
+    EXPECT_EQ(by_default.get_actions(), explicit_full.get_actions());
 }
 
 
@@ -323,24 +323,24 @@ TEST_F(TSolverExecutionTest, LassoZeroCrossingDropsBehaveConsistently) {
     Eigen::Map<Eigen::VectorXd> y_map(yc.data(), yc.size());
 
     TSolverLASSO solver(X_map, D_map, y_map);
-    solver.executeStep(0, false); // full path
+    solver.execute_step(0, false); // full path
 
     // The design must actually trigger drops, otherwise this test is vacuous.
-    ASSERT_GT(solver.getNumRemovals(), 0u);
+    ASSERT_GT(solver.get_num_removals(), 0u);
 
     // Max correlation must be non-increasing along the path
-    const auto& lambda = solver.getLambda();
+    const auto& lambda = solver.get_lambda();
     for (std::size_t k = 1; k < lambda.size(); ++k) {
         EXPECT_LE(lambda[k], lambda[k - 1] + 1e-8) << "lambda jumped upward at step " << k;
     }
 
     // One actions entry per recorded step
-    const auto& actions = solver.getActions();
-    EXPECT_EQ(actions.size(), solver.getRSS().size() - 1);
+    const auto& actions = solver.get_actions();
+    EXPECT_EQ(actions.size(), solver.get_rss().size() - 1);
 
     // Every drop must zero the coefficient at its step (beta column k+1).
     // Actions are 1-based signed indices; decode drops with -a - 1.
-    Eigen::MatrixXd path = solver.getBetaPathSparse().dense();
+    Eigen::MatrixXd path = solver.get_beta_path().dense();
     for (std::size_t k = 0; k < actions.size(); ++k) {
         for (int a : actions[k]) {
             if (a < 0) {
@@ -356,7 +356,7 @@ TEST_F(TSolverExecutionTest, LassoZeroCrossingDropsBehaveConsistently) {
 
 /** @brief Regression test: NNLS drops in T-Stagewise must refresh the dropped
  *         variable's correlation entry. A stale (inflated) entry re-enters
- *         findTiedMaxCorrelations and shows up as an upward jump in the lambda
+ *         find_tied_max_correlations and shows up as an upward jump in the lambda
  *         (max correlation) sequence, which must be non-increasing. */
 TEST_F(TSolverExecutionTest, StagewiseNNLSDropKeepsLambdaMonotone) {
     std::srand(7);
@@ -375,13 +375,13 @@ TEST_F(TSolverExecutionTest, StagewiseNNLSDropKeepsLambdaMonotone) {
     Eigen::Map<Eigen::VectorXd> y_map(yc.data(), yc.size());
 
     TSolverStagewise solver(X_map, D_map, y_map);
-    solver.executeStep(0, false); // full path
+    solver.execute_step(0, false); // full path
 
     // The design must actually trigger NNLS removals, otherwise this test is vacuous.
-    EXPECT_GT(solver.getNumRemovals(), 0u);
+    EXPECT_GT(solver.get_num_removals(), 0u);
 
     // Max correlation must be non-increasing along the path.
-    const auto& lambda = solver.getLambda();
+    const auto& lambda = solver.get_lambda();
     ASSERT_FALSE(lambda.empty());
     for (std::size_t k = 1; k < lambda.size(); ++k) {
         EXPECT_LE(lambda[k], lambda[k - 1] + 1e-8) << "lambda jumped upward at step " << k;
@@ -409,7 +409,7 @@ TEST_F(TSolverExecutionTest, TIENETNativeMatchesAugmentedPath) {
         Eigen::Map<Eigen::MatrixXd> Dn_map(Dn.data(), Dn.rows(), Dn.cols());
         Eigen::Map<Eigen::VectorXd> yn_map(yn.data(), yn.size());
         TSolverIENET native(Xn_map, Dn_map, yn_map, groups, trex::tsolvers::ad::TSolverOptions{.lambda2 = lambda2});
-        native.executeStep(5, true);
+        native.execute_step(5, true);
 
         Eigen::MatrixXd Xa = X, Da = D;
         Eigen::VectorXd ya = y;
@@ -417,18 +417,18 @@ TEST_F(TSolverExecutionTest, TIENETNativeMatchesAugmentedPath) {
         Eigen::Map<Eigen::MatrixXd> Da_map(Da.data(), Da.rows(), Da.cols());
         Eigen::Map<Eigen::VectorXd> ya_map(ya.data(), ya.size());
         TSolverIENETAug aug(Xa_map, Da_map, ya_map, groups, trex::tsolvers::ad::TSolverOptions{.lambda2 = lambda2});
-        aug.executeStep(5, true);
+        aug.execute_step(5, true);
 
         // Identical step-by-step action sequences (adds and drops).
-        EXPECT_EQ(native.getActions(), aug.getActions())
+        EXPECT_EQ(native.get_actions(), aug.get_actions())
             << "native and augmented IEN paths diverged at lambda2 = "
             << lambda2;
-        EXPECT_EQ(native.getActives(), aug.getActives());
-        EXPECT_EQ(native.getActiveDummyIndices().size(),
-                  aug.getActiveDummyIndices().size());
+        EXPECT_EQ(native.get_actives(), aug.get_actives());
+        EXPECT_EQ(native.get_active_dummy_indices().size(),
+                  aug.get_active_dummy_indices().size());
         // The wrapper counts the intercept although its inner solver runs
         // intercept-free on the augmented system
-        EXPECT_EQ(native.getDoF(), aug.getDoF());
+        EXPECT_EQ(native.get_dof(), aug.get_dof());
     }
 }
 
@@ -447,7 +447,7 @@ TEST_F(TSolverExecutionTest, TIENETLambda2ZeroReducesToTLASSO) {
     Eigen::Map<Eigen::VectorXd> yi_map(yi.data(), yi.size());
     TSolverIENET ien(Xi_map, Di_map, yi_map, groups,
                       trex::tsolvers::ad::TSolverOptions{.lambda2 = 0.0});
-    ien.executeStep(5, true);
+    ien.execute_step(5, true);
 
     Eigen::MatrixXd Xl = X, Dl = D;
     Eigen::VectorXd yl = y;
@@ -455,11 +455,11 @@ TEST_F(TSolverExecutionTest, TIENETLambda2ZeroReducesToTLASSO) {
     Eigen::Map<Eigen::MatrixXd> Dl_map(Dl.data(), Dl.rows(), Dl.cols());
     Eigen::Map<Eigen::VectorXd> yl_map(yl.data(), yl.size());
     TSolverLASSO lasso(Xl_map, Dl_map, yl_map);
-    lasso.executeStep(5, true);
+    lasso.execute_step(5, true);
 
-    EXPECT_EQ(ien.getActions(), lasso.getActions());
-    auto beta_ien   = ien.getBeta(-1);
-    auto beta_lasso = lasso.getBeta(-1);
+    EXPECT_EQ(ien.get_actions(), lasso.get_actions());
+    auto beta_ien   = ien.get_beta(-1);
+    auto beta_lasso = lasso.get_beta(-1);
     EXPECT_TRUE(beta_ien.isApprox(beta_lasso, 1e-10));
 }
 
@@ -474,7 +474,7 @@ public:
     using TSolverOOLS::TSolverOOLS;
 
 protected:
-    std::pair<double, std::vector<std::size_t>> findTiedMaxCorrelations() const override {
+    std::pair<double, std::vector<std::size_t>> find_tied_max_correlations() const override {
         double Cmax = 0.0;
         std::vector<std::size_t> tied;
         if (inactives_.empty()) return {Cmax, tied};
@@ -484,15 +484,15 @@ protected:
             const double corr = correlations_(static_cast<Eigen::Index>(j));
             double score;
             if (m == 0) {
-                const double nrm = getColumn(j).norm();
+                const double nrm = get_column(j).norm();
                 score = (nrm > eps_) ? std::abs(corr) / nrm : -1.0;
             } else {
                 Eigen::VectorXd hj(m);
                 for (Eigen::Index k = 0; k < m; ++k) {
-                    hj(k) = getColumn(actives_[static_cast<std::size_t>(k)]).dot(getColumn(j));
+                    hj(k) = get_column(actives_[static_cast<std::size_t>(k)]).dot(get_column(j));
                 }
-                const Eigen::VectorXd w = backsolveT(R_, hj);
-                const double orth_sq = getColumn(j).squaredNorm() - w.squaredNorm();
+                const Eigen::VectorXd w = backsolve_T(R_, hj);
+                const double orth_sq = get_column(j).squaredNorm() - w.squaredNorm();
                 score = (orth_sq < eps_) ? -1.0 : std::abs(corr) / std::sqrt(orth_sq);
             }
             if (score > Cmax + eps_) {
@@ -521,10 +521,10 @@ TEST(TOOLSScoring, DowndatedNormsMatchFromScratchProjection) {
     for (int seed : {1, 2, 3, 4, 5}) {
         SyntheticData data(n, p, L, {3, 17, 41, 77, 101}, {3.0, -2.0, 2.0, -3.0, 2.5},
                            10.0, seed, -1, -1, predictor_policy::Normal(),
-                           dummygen::DummyDistribution::Normal(), noisegen::noise_policy::Normal());
-        Eigen::MatrixXd Xs = data.getX();
-        Eigen::MatrixXd Ds = data.getD();
-        Eigen::VectorXd ys = data.getY();
+                           dummygen::DummyDistribution::normal(), noisegen::noise_policy::Normal());
+        Eigen::MatrixXd Xs = data.get_X();
+        Eigen::MatrixXd Ds = data.get_D();
+        Eigen::VectorXd ys = data.get_y();
 
         // Caller-side centering and unit-L2 scaling; the solvers are readers
         auto center_scale = [](Eigen::MatrixXd& M) {
@@ -544,20 +544,20 @@ TEST(TOOLSScoring, DowndatedNormsMatchFromScratchProjection) {
         TSolverOOLS downdated(X_map, D_map, y_map, opts);
         TOOLSFromScratch reference(X_map, D_map, y_map, opts);
         for (std::size_t T : {1, 5, 20, 120}) {  // warm starts through a T grid
-            downdated.executeStep(T, true);
-            reference.executeStep(T, true);
+            downdated.execute_step(T, true);
+            reference.execute_step(T, true);
         }
 
-        EXPECT_EQ(downdated.getActions(), reference.getActions()) << "seed " << seed;
-        const auto pd = downdated.getBetaPathSparse();
-        const auto pr = reference.getBetaPathSparse();
+        EXPECT_EQ(downdated.get_actions(), reference.get_actions()) << "seed " << seed;
+        const auto pd = downdated.get_beta_path();
+        const auto pr = reference.get_beta_path();
         ASSERT_EQ(pd.steps.size(), pr.steps.size()) << "seed " << seed;
         for (std::size_t s = 0; s < pd.steps.size(); ++s) {
             EXPECT_EQ(pd.steps[s].idx, pr.steps[s].idx) << "seed " << seed << ", step " << s;
             EXPECT_EQ(pd.steps[s].val, pr.steps[s].val) << "seed " << seed << ", step " << s;
         }
         // The paths run into the row bound of the centered design
-        EXPECT_EQ(downdated.getNumActives(), static_cast<std::size_t>(n - 1)) << "seed " << seed;
+        EXPECT_EQ(downdated.get_num_actives(), static_cast<std::size_t>(n - 1)) << "seed " << seed;
     }
 }
 
@@ -573,27 +573,27 @@ TEST(TStagewiseSelection, FrozenCoefficientsAreSelected) {
     int runs_with_frozen = 0;
     for (int seed = 1; seed <= 10; ++seed) {
         SyntheticData data(n, p, L, {2, 11, 23, 37, 49}, {3.0, -2.0, 2.0, -3.0, 2.5}, 10.0, seed,
-                           -1, -1, predictor_policy::Normal(), dummygen::DummyDistribution::Normal(),
+                           -1, -1, predictor_policy::Normal(), dummygen::DummyDistribution::normal(),
                            noisegen::noise_policy::Normal());
-        Eigen::MatrixXd Xs = data.getX(), Ds = data.getD();
-        Eigen::VectorXd ys = data.getY();
+        Eigen::MatrixXd Xs = data.get_X(), Ds = data.get_D();
+        Eigen::VectorXd ys = data.get_y();
         Eigen::Map<Eigen::MatrixXd> X_map(Xs.data(), n, p), D_map(Ds.data(), n, L);
         Eigen::Map<Eigen::VectorXd> y_map(ys.data(), n);
         TSolverStagewise solver(X_map, D_map, y_map, trex::tsolvers::ad::TSolverOptions{.tie_seed = seed});
-        solver.executeStep(10, true);
+        solver.execute_step(10, true);
 
         const auto sel = cdiag::selected_variables(solver);
-        const auto path = solver.getBetaPathSparse();
+        const auto path = solver.get_beta_path();
         const auto& last = path.steps.back();
         std::size_t support = 0;
         for (double v : last.val) { support += std::abs(v) > std::numeric_limits<double>::epsilon(); }
         EXPECT_EQ(sel.predictors.size() + sel.dummies.size(), support) << "seed " << seed;
-        const auto& actives = solver.getActives();
+        const auto& actives = solver.get_actives();
         for (std::size_t j : sel.frozen) {
             EXPECT_EQ(std::find(actives.begin(), actives.end(), j), actives.end()) << "seed " << seed;
         }
         EXPECT_EQ(sel.predictors.size() + sel.dummies.size(),
-                  solver.getNumActives() + sel.frozen.size()) << "seed " << seed;
+                  solver.get_num_actives() + sel.frozen.size()) << "seed " << seed;
         runs_with_frozen += sel.frozen.empty() ? 0 : 1;
     }
     EXPECT_GT(runs_with_frozen, 0) << "no T-Stagewise run froze a coefficient";
@@ -612,21 +612,21 @@ TEST(TStagewiseSelection, NoRoundingNoiseStepsAfterNNLSRemoval) {
     int runs_with_removals = 0;
     for (int seed = 1; seed <= 10; ++seed) {
         SyntheticData data(n, p, L, {2, 11, 23, 37, 49, 60, 71, 83, 97, 110}, std::vector<double>(10, 3.0),
-                           90.0, seed, -1, -1, predictor_policy::Normal(), dummygen::DummyDistribution::Normal(),
+                           90.0, seed, -1, -1, predictor_policy::Normal(), dummygen::DummyDistribution::normal(),
                            noisegen::noise_policy::Normal());
-        Eigen::MatrixXd Xs = data.getX(), Ds = data.getD();
-        Eigen::VectorXd ys = data.getY();
+        Eigen::MatrixXd Xs = data.get_X(), Ds = data.get_D();
+        Eigen::VectorXd ys = data.get_y();
         Eigen::Map<Eigen::MatrixXd> X_map(Xs.data(), n, p), D_map(Ds.data(), n, L);
         Eigen::Map<Eigen::VectorXd> y_map(ys.data(), n);
         TSolverStagewise solver(X_map, D_map, y_map, trex::tsolvers::ad::TSolverOptions{.tie_seed = seed});
-        solver.executeStep(10, true);
+        solver.execute_step(10, true);
 
-        const auto& lambda = solver.getLambda();
+        const auto& lambda = solver.get_lambda();
         for (std::size_t s = 1; s < lambda.size(); ++s) {
             EXPECT_GT((lambda[s - 1] - lambda[s]) / lambda[s - 1], 1e-12) << "seed " << seed << ", step " << s;
         }
         bool removed = false;
-        for (const auto& step : solver.getActions()) {
+        for (const auto& step : solver.get_actions()) {
             removed = removed || std::any_of(step.begin(), step.end(), [](int a) { return a < 0; });
         }
         runs_with_removals += removed;
@@ -650,16 +650,16 @@ TEST(TStagewiseSelection, FrozenDummiesCountTowardT) {
     int runs_with_frozen_dummies = 0;
     for (int seed = 1; seed <= 20; ++seed) {
         SyntheticData data(n, p, L, {2, 11, 23, 37, 49}, {3.0, -2.0, 2.0, -3.0, 2.5}, 10.0, seed,
-                           -1, -1, predictor_policy::Normal(), dummygen::DummyDistribution::Normal(),
+                           -1, -1, predictor_policy::Normal(), dummygen::DummyDistribution::normal(),
                            noisegen::noise_policy::Normal());
-        Eigen::MatrixXd Xs = data.getX(), Ds = data.getD();
-        Eigen::VectorXd ys = data.getY();
+        Eigen::MatrixXd Xs = data.get_X(), Ds = data.get_D();
+        Eigen::VectorXd ys = data.get_y();
         Eigen::Map<Eigen::MatrixXd> X_map(Xs.data(), n, p), D_map(Ds.data(), n, L);
         Eigen::Map<Eigen::VectorXd> y_map(ys.data(), n);
         TSolverStagewise solver(X_map, D_map, y_map, trex::tsolvers::ad::TSolverOptions{.tie_seed = seed});
-        solver.executeStep(T_stop, true);
+        solver.execute_step(T_stop, true);
 
-        const auto path = solver.getBetaPathSparse();
+        const auto path = solver.get_beta_path();
         const auto dummies_in_support = [&](const auto& st) {
             std::size_t count = 0;
             for (std::size_t k = 0; k < st.idx.size(); ++k) {
@@ -672,7 +672,7 @@ TEST(TStagewiseSelection, FrozenDummiesCountTowardT) {
         EXPECT_GE(dummies_in_support(path.steps[last]), T_stop) << "seed " << seed;
         EXPECT_LT(dummies_in_support(path.steps[last - 1]), T_stop) << "seed " << seed;
 
-        const auto& actives = solver.getActives();
+        const auto& actives = solver.get_actives();
         const auto& st = path.steps[last];
         for (std::size_t k = 0; k < st.idx.size(); ++k) {
             const bool frozen_dummy = st.idx[k] >= static_cast<std::size_t>(p) && std::abs(st.val[k]) > eps &&
@@ -686,11 +686,11 @@ TEST(TStagewiseSelection, FrozenDummiesCountTowardT) {
 
 /**
  * @brief The tie seed reaches the inner solver of the augmented wrappers on
- *        every path: setTieSeed() through a TSolverBase pointer (the R
+ *        every path: set_tie_seed() through a TSolverBase pointer (the R
  *        binding's path, virtual) and TSolverOptions::tie_seed at construction
- *        give the pruned dummy tie the same outcome as setTieSeed() on the
+ *        give the pruned dummy tie the same outcome as set_tie_seed() on the
  *        concrete type. Two bitwise identical dummies enter together at the
- *        first step with a budget of one, and pruneTiedDummies draws the
+ *        first step with a budget of one, and prune_tied_dummies draws the
  *        survivor from the tie-break engine.
  */
 TEST(TieSeedDispatch, AugmentedWrappersForwardThroughBasePointer) {
@@ -721,8 +721,8 @@ TEST(TieSeedDispatch, AugmentedWrappersForwardThroughBasePointer) {
 
     // The surviving dummy (p or p + 1) after the first step with T_stop = 1
     const auto survivor = [&](TSolverBase& s) {
-        s.executeStep(1, true);
-        const auto& act = s.getActives();
+        s.execute_step(1, true);
+        const auto& act = s.get_actives();
         const bool d0 = std::find(act.begin(), act.end(), static_cast<std::size_t>(p)) != act.end();
         const bool d1 = std::find(act.begin(), act.end(), static_cast<std::size_t>(p) + 1) != act.end();
         EXPECT_NE(d0, d1) << "exactly one of the tied dummies survives";
@@ -735,21 +735,21 @@ TEST(TieSeedDispatch, AugmentedWrappersForwardThroughBasePointer) {
         seeded.tie_seed = static_cast<long long>(seed);
 
         TSolverENETAug concrete(X_map, D_map, y_map, opts);
-        concrete.setTieSeed(seed);
+        concrete.set_tie_seed(seed);
         const std::size_t k = survivor(concrete);
         std::unique_ptr<TSolverBase> base = std::make_unique<TSolverENETAug>(X_map, D_map, y_map, opts);
-        base->setTieSeed(seed);
+        base->set_tie_seed(seed);
         EXPECT_EQ(survivor(*base), k) << "TENETAug through the base pointer, seed " << seed;
         TSolverENETAug constructed(X_map, D_map, y_map, seeded);
         EXPECT_EQ(survivor(constructed), k) << "TENETAug through the options, seed " << seed;
         seen_tenet.insert(k);
 
         TSolverIENETAug concrete_g(X_map, D_map, y_map, groups, opts);
-        concrete_g.setTieSeed(seed);
+        concrete_g.set_tie_seed(seed);
         const std::size_t kg = survivor(concrete_g);
         std::unique_ptr<TSolverBase> base_g =
             std::make_unique<TSolverIENETAug>(X_map, D_map, y_map, groups, opts);
-        base_g->setTieSeed(seed);
+        base_g->set_tie_seed(seed);
         EXPECT_EQ(survivor(*base_g), kg) << "TIENETAug through the base pointer, seed " << seed;
         TSolverIENETAug constructed_g(X_map, D_map, y_map, groups, seeded);
         EXPECT_EQ(survivor(constructed_g), kg) << "TIENETAug through the options, seed " << seed;
@@ -804,8 +804,8 @@ std::size_t firstPick(const ClusterDesign& d, double alpha, long long tie_seed,
     options.exch_tie_floor = 0.5;
     options.tie_seed = tie_seed;
     Solver solver(X_map, D_map, y_map, options);
-    solver.executeStep(1, true);
-    return static_cast<std::size_t>(std::abs(solver.getActions().front().front())) - 1;
+    solver.execute_step(1, true);
+    return static_cast<std::size_t>(std::abs(solver.get_actions().front().front())) - 1;
 }
 
 /** @brief The band off gives one first pick, the band on draws it from the cluster. */
@@ -834,7 +834,7 @@ struct BandProbe : trex::tsolvers::ad::linear_model::omp_based::TSolverMP {
 
     std::size_t pickFor(std::size_t candidate) {
         std::vector<std::size_t> step{candidate};
-        applyExchangeableTieBreak(step);
+        apply_exchangeable_tie_break(step);
         return step.front();
     }
 };
@@ -874,17 +874,17 @@ TEST(ExchangeableTieBand, ReselectedActiveVariableKeepsItsPick) {
     options.exch_tie_alpha = 1e6;
     options.exch_tie_floor = 0.0;
     BandProbe solver(X_map, D_map, y_map, options);
-    solver.executeStep(1, true);
+    solver.execute_step(1, true);
 
     std::vector<std::size_t> active_real, inactive_real;
-    for (std::size_t j : solver.getActives()) { if (j < p) { active_real.push_back(j); } }
-    for (std::size_t j : solver.getInactives()) { if (j < p) { inactive_real.push_back(j); } }
+    for (std::size_t j : solver.get_actives()) { if (j < p) { active_real.push_back(j); } }
+    for (std::size_t j : solver.get_inactives()) { if (j < p) { inactive_real.push_back(j); } }
     ASSERT_FALSE(active_real.empty());
     ASSERT_GE(inactive_real.size(), 3u);
 
     std::set<std::size_t> drawn;
     for (std::uint32_t seed = 1; seed <= 24; ++seed) {
-        solver.setTieSeed(seed);
+        solver.set_tie_seed(seed);
         EXPECT_EQ(solver.pickFor(active_real.front()), active_real.front()) << "seed " << seed;
         drawn.insert(solver.pickFor(inactive_real.front()));
     }

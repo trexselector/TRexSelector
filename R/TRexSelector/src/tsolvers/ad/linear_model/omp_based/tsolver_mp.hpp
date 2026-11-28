@@ -10,7 +10,7 @@
 * @brief Header file for the Terminating Matching Pursuit (T-MP) solver.
 *
 * @note Atom RE-SELECTION: MP may pick the same atom repeatedly; every pick is
-* recorded as a positive entry in getActions(), so an index can appear in
+* recorded as a positive entry in get_actions(), so an index can appear in
 * several steps while num_additions_ counts only first activations.
 * On correlation ties the lowest index wins, which favors real predictors
 * over dummies (dummies occupy the upper index range).
@@ -165,12 +165,12 @@ public:
     *                  (0 = full solution path).
     * @param early_stop  If true, stop when count_active_dummies_ >= T_stop.
     *
-    * @note Overrides TSolverOMP::executeStep() with T-MP from Blumensath & Davies (2008).
+    * @note Overrides TSolverOMP::execute_step() with T-MP from Blumensath & Davies (2008).
     */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
-    /** @brief TSolverOMP::memoryBytes() plus the active coefficients. */
-    std::size_t memoryBytes() const noexcept override;
+    /** @brief TSolverOMP::get_memory_bytes() plus the active coefficients. */
+    std::size_t get_memory_bytes() const noexcept override;
 
     // ==================================================================================
     // De-/Serialization
@@ -234,7 +234,7 @@ protected:
     *
     * @note MP override: searches all non-dropped variables to allow re-selection.
     */
-    std::pair<double, std::vector<std::size_t>> findTiedMaxCorrelations() const override;
+    std::pair<double, std::vector<std::size_t>> find_tied_max_correlations() const override;
 
     /**
     * @brief Update the active set by adding the selected atom.
@@ -242,39 +242,39 @@ protected:
     * @details Distinguishes between:
     *   - NEW atom: appended to actives_, coefficient slot initialized to 0.
     *   - RE-SELECTED atom: action recorded only; coefficient incremented via
-    *     incrementCoefficient().
+    *     increment_coefficient().
     *
     * @param new_vars  Candidate indices (typically one atom; ties possible).
     *
     * @return Vector of actions for this step (positive index = accepted).
     */
-    std::vector<int> updateActiveSet(const std::vector<std::size_t>& new_vars) override;
+    std::vector<int> update_active_set(const std::vector<std::size_t>& new_vars) override;
 
     /**
     * @brief Increment coefficient of selected atom: beta_A^{n}[i^{n}] += alpha^{n}.
     *
     * @param atom_idx  Position of selected atom within actives_.
     */
-    void incrementCoefficient(std::size_t atom_idx);
+    void increment_coefficient(std::size_t atom_idx);
 
     /**
     * @brief Update residual: r^{n} = r^{n-1} - alpha^{n} * x_{i^{n}}.
     *
     * @param col_idx  Column index i^{n} of the selected atom in X.
     */
-    void subtractAtom(std::size_t col_idx);
+    void subtract_atom(std::size_t col_idx);
 
     /**
     * @brief Record the sparse path step from active_coefficients_ over actives_.
     */
-    void updateBetaPath() override;
+    void update_beta_path() override;
 
     /**
     * @brief Update correlations c^{n} = X^T r for ALL non-dropped variables.
     *
     * @note MP override: updates all variables (not just inactives) to allow re-selection.
     */
-    void updateCorrelations() override;
+    void update_correlations() override;
 
 };
 

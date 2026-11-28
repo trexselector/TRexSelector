@@ -60,7 +60,7 @@ enum class NCGMPVariant : int {
  * @brief Every T-solver input except X, D and y.
  *
  * @note Construction-time only. The execution parameters (T_stop,
- *  early_stop) belong to executeStep(); serialization keeps its own record
+ *  early_stop) belong to execute_step(); serialization keeps its own record
  *  of the fields it needs.
  */
 struct TSolverOptions {
@@ -79,7 +79,7 @@ struct TSolverOptions {
     /** @brief Whether a solver with these options writes into X and D: it
      *  preprocesses them in place when normalize or intercept is on (a
      *  writer). With both off it only reads them (a reader). */
-    bool writesDesign() const noexcept { return normalize || intercept; }
+    bool writes_design() const noexcept { return normalize || intercept; }
 
     /** @brief The caller centered X, D and y (intercept = false on centered
      *  data, as in the T-Rex selectors). The centered columns span at most
@@ -105,7 +105,7 @@ struct TSolverOptions {
      *  is above 1, the work of the pass exceeds
      *  TSolverBase::kParallelWorkThreshold entries and the solver is not
      *  inside a parallel region of the caller. Not serialized: a loaded
-     *  solver starts serial, setNumThreads() gives it a budget. */
+     *  solver starts serial, set_num_threads() gives it a budget. */
     int n_threads = 1;
 
     // --- Numerics and tie-breaking (every solver) -------------------------
@@ -115,7 +115,7 @@ struct TSolverOptions {
      *  sets its own tolerance on the solvers it runs (1e-6 by default). */
     double tol = std::numeric_limits<double>::epsilon();
 
-    /** @brief Seed of the solver's tie-break engine (pruneTiedDummies
+    /** @brief Seed of the solver's tie-break engine (prune_tied_dummies
      *  shuffle; the exchangeable-tie draw). Default 0: a fixed seed, so a
      *  solver run is reproducible also where exact ties occur. < 0: seeded
      *  from std::random_device, i.e. nondeterministic. */

@@ -30,7 +30,7 @@ indices are 0-based.
 \snippet{trimleft} screening.cpp data
 
 The screening control nests the base control, so the number of random experiments `K` is set in its
-`trex_ctrl`. `select()` returns the base result, and `getScreenResult()` the screening result with
+`trex_ctrl`. `select()` returns the base result, and `get_result()` the screening result with
 the estimated FDR.
 
 \snippet{trimleft} screening.cpp screen
@@ -96,7 +96,7 @@ is a TRexBiobankScreeningControl: the acceptance window of the estimated FDR is 
 `upper_bound_FDR`, `target_FDR_trex` is the target of the fallback selector, and the screening
 control with its base control is nested in `trex_screen_ctrl`. The phenotypes draw independent
 dummies, because phenotype `i` (0-based) runs with `seed + i`, and a single-phenotype run with that
-seed reproduces it. `screenPhenotypes()` returns one
+seed reproduces it. `screen_phenotypes()` returns one
 record per phenotype.
 
 \snippet{trimleft} screening.cpp biobank
@@ -112,11 +112,11 @@ can equal the target, so `used_fallback_trex` tells the two cases apart.
 
 The record also keeps the ordinary and the bootstrap screening results
 (`selected_indices_screen_ordinary`, `estimated_FDR_screen_bootstrap`, ...), so the decision can be
-audited. For a single phenotype `screenPhenotype()` returns one record instead of a vector.
+audited. For a single phenotype `screen_phenotype()` returns one record instead of a vector.
 
 ## Large designs
 
-Both screening selectors accept a memory-mapped design (the `getMap()` view of a
+Both screening selectors accept a memory-mapped design (the `get_map()` view of a
 MemoryMappedMatrix), which \ref memory_mapping "the memory-mapping page" describes, and the biobank
 screening a memory-mapped response matrix `Y`, which it only reads. The combination of the screening
 and a memory-mapped design is what solved sparse regression problems with five million variables on

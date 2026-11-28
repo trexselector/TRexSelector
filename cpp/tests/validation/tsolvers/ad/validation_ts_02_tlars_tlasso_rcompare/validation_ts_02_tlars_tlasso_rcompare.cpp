@@ -118,9 +118,9 @@ static std::vector<int> read_actions(const std::filesystem::path& path)
 // Solver-action -> R format (signed, 1-based)
 // ============================================================================
 /**
- * @brief Flatten getActions() into a single signed action stream.
+ * @brief Flatten get_actions() into a single signed action stream.
  *  The tsolvers actions are ALREADY R's signed-1-based
- *  convention (TSolverBase::actionAdd(j) = +(j+1), actionDrop(j) =
+ *  convention (TSolverBase::action_add(j) = +(j+1), action_drop(j) =
  *  -(j+1)); the previous +1/-1 remap here double-shifted every index and
  *  made the action comparison report DIFFER even for paths matching at
  *  1e-13. Pass through verbatim.
@@ -276,8 +276,8 @@ int main(int argc, char** argv)
         {
             lars::TSolverLARS s(X_map, D_map, y_map, trex::tsolvers::ad::TSolverOptions{.normalize = false,
                 .intercept = false});
-            s.executeStep(full, /*early_stop=*/false);
-            const auto cmp = compare(s.getBetaPathSparse().dense(), flatten_actions_to_r(s.getActions()),
+            s.execute_step(full, /*early_stop=*/false);
+            const auto cmp = compare(s.get_beta_path().dense(), flatten_actions_to_r(s.get_actions()),
                                      read_csv_matrix(dir / ("r_lar_beta_" + si + ".csv")),
                                      read_actions(dir / ("r_lar_act_" + si + ".csv")), TOL,
                                      rank_cap);
@@ -288,8 +288,8 @@ int main(int argc, char** argv)
         {
             lars::TSolverLASSO s(X_map, D_map, y_map, trex::tsolvers::ad::TSolverOptions{.normalize = false,
                 .intercept = false});
-            s.executeStep(full, /*early_stop=*/false);
-            const auto cmp = compare(s.getBetaPathSparse().dense(), flatten_actions_to_r(s.getActions()),
+            s.execute_step(full, /*early_stop=*/false);
+            const auto cmp = compare(s.get_beta_path().dense(), flatten_actions_to_r(s.get_actions()),
                                      read_csv_matrix(dir / ("r_lasso_beta_" + si + ".csv")),
                                      read_actions(dir / ("r_lasso_act_" + si + ".csv")), TOL,
                                      rank_cap);
@@ -299,8 +299,8 @@ int main(int argc, char** argv)
         {
             lars::TSolverENET s(X_map, D_map, y_map, trex::tsolvers::ad::TSolverOptions{.normalize = false,
                 .intercept = false, .lambda2 = lambda2});
-            s.executeStep(full, /*early_stop=*/false);
-            const auto cmp = compare(s.getBetaPathSparse().dense(), flatten_actions_to_r(s.getActions()),
+            s.execute_step(full, /*early_stop=*/false);
+            const auto cmp = compare(s.get_beta_path().dense(), flatten_actions_to_r(s.get_actions()),
                                      read_csv_matrix(dir / ("r_en_beta_" + si + ".csv")),
                                      read_actions(dir / ("r_en_act_" + si + ".csv")), TOL);
             report(i, "TENET", cmp, TOL, all_pass, worst_tenet);
@@ -310,8 +310,8 @@ int main(int argc, char** argv)
         {
             lars::TSolverENETAug s(X_map, D_map, y_map, trex::tsolvers::ad::TSolverOptions{.normalize = false,
                 .intercept = false, .lambda2 = lambda2});
-            s.executeStep(full, /*early_stop=*/false);
-            const auto cmp = compare(s.getBetaPathSparse().dense(), flatten_actions_to_r(s.getActions()),
+            s.execute_step(full, /*early_stop=*/false);
+            const auto cmp = compare(s.get_beta_path().dense(), flatten_actions_to_r(s.get_actions()),
                                      read_csv_matrix(dir / ("r_en_beta_" + si + ".csv")),
                                      read_actions(dir / ("r_en_act_" + si + ".csv")), TOL);
             report(i, "TENET_AUG", cmp, TOL, all_pass, worst_aug);
@@ -321,8 +321,8 @@ int main(int argc, char** argv)
         {
             lars::TSolverENETAug s(X_map, D_map, y_map, trex::tsolvers::ad::TSolverOptions{.normalize = false,
                 .intercept = false, .lambda2 = lambda2, .tenet_aug_use_lars = true});
-            s.executeStep(full, /*early_stop=*/false);
-            const auto cmp = compare(s.getBetaPathSparse().dense(), flatten_actions_to_r(s.getActions()),
+            s.execute_step(full, /*early_stop=*/false);
+            const auto cmp = compare(s.get_beta_path().dense(), flatten_actions_to_r(s.get_actions()),
                                      read_csv_matrix(dir / ("r_enlar_beta_" + si + ".csv")),
                                      read_actions(dir / ("r_enlar_act_" + si + ".csv")), TOL);
             report(i, "TENET_AUGl", cmp, TOL, all_pass, worst_auglar);

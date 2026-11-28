@@ -2,8 +2,9 @@
 /**
  * @file test_utils_deprecated_names.cpp
  *
- * @brief The old type names and enumerators are aliases of the new ones, and the old include paths of
- *        the T-solvers, the biobank screening and the metrics forward to the new files.
+ * @brief The old type names and enumerators are aliases of the new ones, the old include paths of the
+ *        T-solvers, the biobank screening and the metrics forward to the new files, and the old names
+ *        of the virtual functions of TSolverBase forward to the new ones.
  */
 // ========================================================================================
 
@@ -11,6 +12,7 @@
 #include <gtest/gtest.h>
 
 // std includes
+#include <cmath>
 #include <type_traits>
 
 // project includes
@@ -283,5 +285,74 @@ TEST(DeprecatedNamesTest, OldTypeNamesAreAliases) {
 TEST(DeprecatedNamesTest, OldMetricPathsForward) {
     EXPECT_DOUBLE_EQ(trex::metrics::fdp({1, 2}, {1}), 0.5);
 }
+
+// The old virtual names warn on purpose.
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
+
+/** @brief The ten old virtual names of TSolverBase forward to the new ones: a run through the old
+ *         names gives what a run through the new names gives on a copy of the data. */
+TEST(DeprecatedNamesTest, OldVirtualNamesForward) {
+    using trex::tsolvers::ad::linear_model::lars_based::TSolverLARS;
+    const Eigen::Index n = 30;
+    const Eigen::Index p = 6;
+    Eigen::MatrixXd X(n, p);
+    Eigen::MatrixXd D(n, p);
+    Eigen::VectorXd y(n);
+    for (Eigen::Index i = 0; i < n; ++i) {
+        for (Eigen::Index j = 0; j < p; ++j) {
+            X(i, j) = std::sin(0.37 * static_cast<double>((i + 1) * (j + 1)));
+            D(i, j) = std::cos(0.53 * static_cast<double>((i + 1) * (j + 2)));
+        }
+        y(i) = 2.0 * X(i, 0) - 1.5 * X(i, 3) + 0.1 * std::sin(1.7 * static_cast<double>(i));
+    }
+    Eigen::MatrixXd X_old = X;
+    Eigen::MatrixXd D_old = D;
+    Eigen::VectorXd y_old = y;
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
+    Eigen::Map<Eigen::MatrixXd> D_map(D.data(), n, p);
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
+    Eigen::Map<Eigen::MatrixXd> X_old_map(X_old.data(), n, p);
+    Eigen::Map<Eigen::MatrixXd> D_old_map(D_old.data(), n, p);
+    Eigen::Map<Eigen::VectorXd> y_old_map(y_old.data(), n);
+
+    TSolverLARS by_new(X_map, D_map, y_map);
+    by_new.set_tolerance(1e-10);
+    by_new.set_tie_seed(7u);
+    by_new.set_num_threads(1);
+    by_new.execute_step(2, true);
+
+    TSolverLARS by_old(X_old_map, D_old_map, y_old_map);
+    by_old.setTolerance(1e-10);
+    by_old.setTieSeed(7u);
+    by_old.setNumThreads(1);
+    by_old.executeStep(2, true);
+
+    EXPECT_EQ(by_old.get_num_threads(), 1);
+    EXPECT_GT(by_new.get_num_steps(), 0u);
+    EXPECT_EQ(by_old.get_num_steps(), by_new.get_num_steps());
+    EXPECT_EQ(by_old.solverTypeToString(), by_new.solver_type_to_string());
+    EXPECT_TRUE((by_old.getBeta().array() == by_new.get_beta().array()).all());
+    EXPECT_EQ(by_old.getIntercept(), by_new.get_intercept());
+    EXPECT_TRUE((by_old.getBetaPathSparse().dense().array() == by_new.get_beta_path().dense().array()).all());
+    EXPECT_EQ(by_old.getCp(), by_new.get_cp());
+    EXPECT_EQ(by_old.memoryBytes(), by_new.get_memory_bytes());
+}
+
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#elif defined(__GNUC__)
+#pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 
 } // namespace trex::test::utils

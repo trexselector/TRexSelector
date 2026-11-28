@@ -194,7 +194,7 @@ TEST_F(TRexTikhonovTest, Validation_ContentOfKIsCheckedAtConstruction) {
     // The three standard penalties pass.
     const std::vector<Eigen::Index> halves = {0, 0, 0, 0, 0, 1, 1, 1, 1, 1};
     for (const Eigen::SparseMatrix<double>& good :
-         {identityK(10), groupMeanK(10, 5), TRexTikhonovSelector::buildGroupCenteringK(halves)}) {
+         {identityK(10), groupMeanK(10, 5), TRexTikhonovSelector::build_group_centering_K(halves)}) {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = good;
         ctrl.lambda_2   = 1.0;
@@ -306,7 +306,7 @@ TEST_F(TRexTikhonovTest, GroupCentering_SuppliedMatrixMustBeTheCenteringMatrix) 
     EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, control(identityK(10)), 1, false),
                  std::invalid_argument);
     EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1,
-                                      control(TRexTikhonovSelector::buildGroupCenteringK(other)), 1, false),
+                                      control(TRexTikhonovSelector::build_group_centering_K(other)), 1, false),
                  std::invalid_argument);
     EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, control(identityK(11)), 1, false),
                  std::invalid_argument);
@@ -319,9 +319,9 @@ TEST_F(TRexTikhonovTest, GroupCentering_SuppliedMatrixMustBeTheCenteringMatrix) 
         Eigen::Map<Eigen::VectorXd> ym(yc.data(), yc.size());
         TRexTikhonovSelector sel(Xm, ym, 0.3, ctrl, 7, false);
         sel.select();
-        return sel.getSelectedIndices();
+        return sel.get_selected_indices();
     };
-    EXPECT_EQ(run(control(TRexTikhonovSelector::buildGroupCenteringK(groups))),
+    EXPECT_EQ(run(control(TRexTikhonovSelector::build_group_centering_K(groups))),
               run(control(Eigen::SparseMatrix<double>())));
 }
 
@@ -344,7 +344,7 @@ TEST_F(TRexTikhonovTest, LLoopStrategies_WithAndWithoutClusterDummies) {
         ctrl.trex_ctrl.lloop_strategy       = strategy;
         TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, 4, false);
         sel.select();
-        return sel.getSelectedIndices();
+        return sel.get_selected_indices();
     };
     for (const LLoopStrategy strategy : {LLoopStrategy::STANDARD, LLoopStrategy::HCONCAT,
                                          LLoopStrategy::SKIPL, LLoopStrategy::SEEDED}) {
@@ -358,7 +358,7 @@ TEST_F(TRexTikhonovTest, LLoopStrategies_WithAndWithoutClusterDummies) {
 }
 
 
-/** @brief getDummyClusters() reports the clusters the dummies were drawn
+/** @brief get_dummy_clusters() reports the clusters the dummies were drawn
  *  for: the supplied groups, or the clusters of the correlation clustering,
  *  with their number and their origin. */
 TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
@@ -379,7 +379,7 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
         Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
         TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, 3, false);
         if (select) { sel.select(); }
-        return sel.getDummyClusters();
+        return sel.get_dummy_clusters();
     };
 
     // Before a run the record is empty.
@@ -441,7 +441,7 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
 }
 
 
-/** @brief gammaToK builds K = Gamma^T Gamma (first-difference operator ->
+/** @brief gamma_to_K builds K = Gamma^T Gamma (first-difference operator ->
  *  tridiagonal graph Laplacian). */
 TEST_F(TRexTikhonovTest, GammaToK_FirstDifferenceGivesLaplacian) {
     const Eigen::Index p = 6;
@@ -454,7 +454,7 @@ TEST_F(TRexTikhonovTest, GammaToK_FirstDifferenceGivesLaplacian) {
     gamma.setFromTriplets(trip.begin(), trip.end());
 
     const Eigen::MatrixXd K =
-        Eigen::MatrixXd(TRexTikhonovSelector::gammaToK(gamma));
+        Eigen::MatrixXd(TRexTikhonovSelector::gamma_to_K(gamma));
     const Eigen::MatrixXd K_ref =
         Eigen::MatrixXd(gamma.transpose()) * Eigen::MatrixXd(gamma);
     EXPECT_TRUE(K.isApprox(K_ref, 1e-14));
@@ -480,8 +480,8 @@ TEST_F(TRexTikhonovTest, Equivalence_ZeroLambda2MatchesLassoBaseRun) {
 
     auto run_tik = [&]() {
         SyntheticData data(150, 40, support, coefs, 1.0, 42);
-        auto Xd = data.getX();
-        auto yd = data.getY();
+        auto Xd = data.get_X();
+        auto yd = data.get_y();
         Eigen::Map<Eigen::MatrixXd> Xm(Xd.data(), Xd.rows(), Xd.cols());
         Eigen::Map<Eigen::VectorXd> ym(yd.data(), yd.size());
 
@@ -497,8 +497,8 @@ TEST_F(TRexTikhonovTest, Equivalence_ZeroLambda2MatchesLassoBaseRun) {
 
     auto run_lasso = [&]() {
         SyntheticData data(150, 40, support, coefs, 1.0, 42);
-        auto Xd = data.getX();
-        auto yd = data.getY();
+        auto Xd = data.get_X();
+        auto yd = data.get_y();
         Eigen::Map<Eigen::MatrixXd> Xm(Xd.data(), Xd.rows(), Xd.cols());
         Eigen::Map<Eigen::VectorXd> ym(yd.data(), yd.size());
 
@@ -558,7 +558,7 @@ TEST_F(TRexTikhonovTest, DefaultRun_ChainLaplacianSelectsThePlantedBlock) {
     Eigen::Map<Eigen::MatrixXd> Xm(X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> ym(y.data(), n);
     TRexTikhonovControl ctrl;                 // lambda_2 < 0: the pilot rule
-    ctrl.tikhonov_K = TRexTikhonovSelector::gammaToK(gamma);
+    ctrl.tikhonov_K = TRexTikhonovSelector::gamma_to_K(gamma);
     ctrl.trex_ctrl.K = 10;
     TRexTikhonovSelector trex(Xm, ym, 0.1, ctrl, 4, false);
     const Eigen::VectorXi selected = trex.select().selected_var;
@@ -567,8 +567,8 @@ TEST_F(TRexTikhonovTest, DefaultRun_ChainLaplacianSelectsThePlantedBlock) {
     const int false_positives = selected.sum() - true_positives;
     EXPECT_GE(true_positives, 8);
     EXPECT_LE(false_positives, 4);
-    EXPECT_TRUE(trex.getLambda2PilotResult().ran);
-    EXPECT_LT(trex.getLambda2Used(), 1000.0) << "the pilot picked the top of its grid";
+    EXPECT_TRUE(trex.get_lambda2_pilot().ran);
+    EXPECT_LT(trex.get_lambda2_used(), 1000.0) << "the pilot picked the top of its grid";
 }
 
 
@@ -595,7 +595,7 @@ TEST_F(TRexTikhonovTest, EndToEnd_GroupMeanKRecoversPlanted) {
     auto result = trex.select();
 
     ASSERT_EQ(result.selected_var.size(), p);
-    EXPECT_DOUBLE_EQ(trex.getLambda2Used(), 1.0);
+    EXPECT_DOUBLE_EQ(trex.get_lambda2_used(), 1.0);
     for (Eigen::Index j = 0; j < result.Phi_prime.size(); ++j) {
         EXPECT_LE(result.Phi_prime(j), 1.0);
     }
@@ -638,7 +638,7 @@ TEST_F(TRexTikhonovTest, AutoLambda2_TikSvdResolvesAndRuns) {
     auto result = trex.select();
 
     ASSERT_EQ(result.selected_var.size(), p);
-    EXPECT_GT(trex.getLambda2Used(), 0.0);
+    EXPECT_GT(trex.get_lambda2_used(), 0.0);
 }
 
 
@@ -1053,7 +1053,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_DemoControl_Lcapp
  *  routine (15 x 0.05 > 0.75), while the GVS K-loop divides exact counts
  *  once (0.75, not selected). One tie flips the L-loop stop, and the two
  *  selectors then stop at different L. Fixed by exact vote counts in
- *  ExperimentRunner::aggregateResults and a single-division voting grid;
+ *  ExperimentRunner::aggregate_results and a single-division voting grid;
  *  this test pins the equivalence beyond L = p. */
 TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupK_LGrowth) {
     const Eigen::Index n = 150, p = 100, grouped = 20, gsize = 5;
@@ -1132,7 +1132,7 @@ TEST_F(TRexTikhonovTest, GroupCentering_AllSingletonGroupsIsZeroKLasso) {
     for (Eigen::Index j = 0; j < p; ++j) {
         singletons[static_cast<std::size_t>(j)] = j;
     }
-    EXPECT_EQ(TRexTikhonovSelector::buildGroupCenteringK(singletons).nonZeros(), 0);
+    EXPECT_EQ(TRexTikhonovSelector::build_group_centering_K(singletons).nonZeros(), 0);
 
     auto run = [&](double lambda2) {
         GroupedData d(n, p, 0.75, 1.0, 7);
@@ -1218,7 +1218,7 @@ TEST_F(TRexTikhonovTest, AutoLambda2_IenCcdResolvesAndRuns) {
     auto result = trex.select();
 
     ASSERT_EQ(result.selected_var.size(), p);
-    EXPECT_GT(trex.getLambda2Used(), 0.0);
+    EXPECT_GT(trex.get_lambda2_used(), 0.0);
 }
 
 
@@ -1242,7 +1242,7 @@ TEST_F(TRexTikhonovTest, Equivalence_GroupCenteringMatchesSparseCenteringMatrix)
         ctrl.penalty_structure = structure;
         if (structure == TikhonovPenaltyStructure::SPARSE_GENERAL) {
             ctrl.tikhonov_K =
-                TRexTikhonovSelector::buildGroupCenteringK(prior_groups);
+                TRexTikhonovSelector::build_group_centering_K(prior_groups);
         }   // GROUP_CENTERING: K left empty -> built internally
         ctrl.lambda_2     = 2.0;
         ctrl.prior_groups = prior_groups;

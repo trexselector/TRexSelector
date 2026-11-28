@@ -37,7 +37,7 @@ TSolverENET::TSolverENET(
     const TSolverOptions& options
 )
     : TSolverLARS(X, D, y, options, SolverTypeLarsBased::TENET),
-      lambda2_(validateLambda2(options.lambda2)),
+      lambda2_(validate_lambda2(options.lambda2)),
       d1_(std::sqrt(options.lambda2)),
       d2_(1.0 / std::sqrt(1.0 + options.lambda2)),
       l1norm_(0.0) {
@@ -69,7 +69,7 @@ TSolverENET::TSolverENET(
     correlations_ *= d2_;
 }
 
-double TSolverENET::validateLambda2(double x) {
+double TSolverENET::validate_lambda2(double x) {
     if (x < 0.0) {
         throw std::invalid_argument("Ridge penalty lambda2 must be non-negative");
     }
@@ -78,11 +78,11 @@ double TSolverENET::validateLambda2(double x) {
 
 
 // ============================================================================
-// Core executeStep()
+// Core execute_step()
 // ============================================================================
 
-void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverENET::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
 
     while (
@@ -94,7 +94,7 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
 
         // ========================================================
         // STEP 0: Drop-recovery step (R-lars drop-breakpoint
-        // semantics; see TSolverLASSO::executeStep).
+        // semantics; see TSolverLASSO::execute_step).
         // The previous step ended in a drop, so NO variable joins:
         // the path moves along the REDUCED active set with the
         // EN-modified correlation level until an inactive genuinely
@@ -108,14 +108,14 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
             double Cmax_active = 0.0;
             for (std::size_t a_idx : actives_) {
                 const double corr_obs =
-                    getColumn(a_idx).dot(r_.head(n_obs));
+                    get_column(a_idx).dot(r_.head(n_obs));
                 const double corr_pen =
                     d1_ * r_(n_obs + static_cast<Eigen::Index>(a_idx));
                 Cmax_active = std::max(
                     Cmax_active, std::abs((corr_obs + corr_pen) * d2_));
             }
             if (Cmax_active < 100 * eps_) {
-                logInfo("Active |corr| approx 0 after drop; exiting.");
+                log_info("Active |corr| approx 0 after drop; exiting.");
                 break;
             }
 
@@ -134,12 +134,12 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
                 }
             }
 
-            Eigen::VectorXd sign_vec = signVector();
-            Eigen::VectorXd w_A = equiangularDirection(sign_vec);
-            Eigen::VectorXd u1 = equiangularVectorU1(w_A);
-            Eigen::VectorXd u2 = equiangularVectorU2(w_A);
+            Eigen::VectorXd sign_vec = sign_vector();
+            Eigen::VectorXd w_A = equiangular_direction(sign_vec);
+            Eigen::VectorXd u1 = equiangular_vector_u1(w_A);
+            Eigen::VectorXd u2 = equiangular_vector_u2(w_A);
 
-            double gamma_entry = computeStepSizeEN(Cmax_active, u1, u2);
+            double gamma_entry = compute_step_size_enet(Cmax_active, u1, u2);
 
             // The excluded variables cannot be ADDED this step, but they
             // still BOUND it (genuine mid-step catch-up on near-tie data)
@@ -147,16 +147,16 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
             for (std::size_t v : excluded) {
                 const Eigen::Index vi = static_cast<Eigen::Index>(v);
                 excluded_ac.emplace_back(
-                    d2_ * (getColumn(v).dot(u1) + d1_ * u2(vi)),
+                    d2_ * (get_column(v).dot(u1) + d1_ * u2(vi)),
                     correlations_(vi));
             }
-            gamma_entry = capGammaByExcluded(gamma_entry, Cmax_active,
+            gamma_entry = cap_gamma_by_excluded(gamma_entry, Cmax_active,
                                              excluded_ac);
 
             std::vector<bool> drops(actives_.size(), false);
-            double gamma = computeGammaSignChange(gamma_entry, drops, w_A);
+            double gamma = compute_gamma_sign_change(gamma_entry, drops, w_A);
 
-            updateBetaPath(w_A, gamma);
+            update_beta_path(w_A, gamma);
             r_.head(u1.size()) -= gamma * u1;
             r_.tail(u2.size()) -= gamma * u2;
 
@@ -169,7 +169,7 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
 
             l1norm_ = 0.0;
             for (std::size_t j : actives_) {
-                l1norm_ += std::abs(runningBeta(j));
+                l1norm_ += std::abs(running_beta(j));
             }
             l1norm_ /= d2_;
 
@@ -177,15 +177,15 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
             // below refreshes their correlations exactly.
             for (std::size_t v : excluded) { inactives_.push_back(v); }
 
-            updateCorrelationsENET();
+            update_correlations_enet();
             const std::size_t removals_before = num_removals_;
-            processLassoDrops(drops);
-            recordBetaStep();
+            process_lasso_drops(drops);
+            record_beta_step();
             drop_recovery_pending_ = (num_removals_ > removals_before);
 
-            updateDummyTracking();
-            DoF_.push_back(actives_.size() + interceptDoF());
-            updateInactiveSet();
+            update_dummy_tracking();
+            DoF_.push_back(actives_.size() + intercept_dof());
+            update_inactive_set();
             continue;
         }
         drop_recovery_pending_ = false;  // actives emptied: fall through
@@ -194,12 +194,12 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
         // STEP 1: Extract correlations for inactives
         // ========================================================
 
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("No variables to add or max correlation approx 0; exiting.");
+            log_info("No variables to add or max correlation approx 0; exiting.");
             break;
         }
-        pruneTiedDummies(new_vars, T_stop, early_stop);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
 
         // ========================================================
         // STEP 2: Active set update
@@ -211,16 +211,16 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
         }
 
         currentStep_++;
-        actions_.emplace_back(updateActiveSet(new_vars));
+        actions_.emplace_back(update_active_set(new_vars));
 
         if (actives_.empty() || R_.size() == 0) {
-            logWarning("Active set or Cholesky is empty; aborting.");
+            log_warning("Active set or Cholesky is empty; aborting.");
             // Roll back the aborted step (the initial lambda_ entry is kept;
             // rejections remain recorded in dropped_indices_) and rebuild
             // inactives_ so dropped columns cannot be re-selected.
             actions_.pop_back();
             currentStep_--;
-            updateInactiveSet();
+            update_inactive_set();
             break;
         }
 
@@ -228,15 +228,15 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
         // STEP 3: Equi-angular computation
         // ========================================================
 
-        Eigen::VectorXd sign_vec = signVector();
-        Eigen::VectorXd w_A = equiangularDirection(sign_vec);
+        Eigen::VectorXd sign_vec = sign_vector();
+        Eigen::VectorXd w_A = equiangular_direction(sign_vec);
 
         // ========================================================
         // STEP 4: Compute equiangular vector u
         // ========================================================
 
-        Eigen::VectorXd u1 = equiangularVectorU1(w_A);
-        Eigen::VectorXd u2 = equiangularVectorU2(w_A);
+        Eigen::VectorXd u1 = equiangular_vector_u1(w_A);
+        Eigen::VectorXd u2 = equiangular_vector_u2(w_A);
         Eigen::VectorXd u(u1.size() + u2.size());
         u << u1, u2;
 
@@ -259,15 +259,15 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
 
         std::vector<bool> drops(actives_.size(), false);
-        double gamma_entry = computeStepSizeEN(Cmax, u1, u2);
-        double gamma = computeGammaSignChange(gamma_entry, drops, w_A);
+        double gamma_entry = compute_step_size_enet(Cmax, u1, u2);
+        double gamma = compute_gamma_sign_change(gamma_entry, drops, w_A);
 
         // ========================================================
         // STEP 7: State Updates
         // ========================================================
 
         // Update beta path
-        updateBetaPath(w_A, gamma);
+        update_beta_path(w_A, gamma);
 
         // Update augmented residuals
         r_ -= gamma * u;
@@ -286,31 +286,31 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
         // this step's values; drops below zero their entries afterwards)
         l1norm_ = 0.0;
         for (std::size_t j : actives_) {
-            l1norm_ += std::abs(runningBeta(j));
+            l1norm_ += std::abs(running_beta(j));
         }
         l1norm_ /= d2_;
 
         // ========================================================
         // STEP 9: Handle LASSO drops
         // ========================================================
-        updateCorrelationsENET();
+        update_correlations_enet();
         const std::size_t removals_before = num_removals_;
-        processLassoDrops(drops);
+        process_lasso_drops(drops);
         // Record after the drops so this step's snapshot has the dropped
         // coefficients at exactly zero (absent from the support).
-        recordBetaStep();
+        record_beta_step();
         // A drop ends the breakpoint: the NEXT iteration is a recovery
         // step along the reduced active set (no addition; see STEP 0).
         drop_recovery_pending_ = (num_removals_ > removals_before);
 
         // T-ENET: Record dummy count and DoF after all adds/removes
-        updateDummyTracking();
-        DoF_.push_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.push_back(actives_.size() + intercept_dof());
 
         // ========================================================
         // STEP 10: Update inactive set
         // ========================================================
-        updateInactiveSet();
+        update_inactive_set();
     }
 }
 
@@ -321,7 +321,7 @@ void TSolverENET::executeStep(std::size_t T_stop, bool early_stop) {
 
 
 
-void TSolverENET::updateCorrelationsENET() {
+void TSolverENET::update_correlations_enet() {
     // EN-specific correlation formula (Zou & Hastie 2005)
     // Cvec <- (drop(t(residuals[1:n]) %*% x) + d1 * residuals[-(1:n)]) * d2
     // where residuals is augmented (n + p) vector: [y_residuals; coefficient_penalties]
@@ -332,19 +332,19 @@ void TSolverENET::updateCorrelationsENET() {
     // Last p elements (coefficient penalties)
     Eigen::VectorXd r_coef = r_.tail(r_.size() - n);
 
-    [[maybe_unused]] const int nt = threadsFor(static_cast<double>(n) * static_cast<double>(inactives_.size()));
+    [[maybe_unused]] const int nt = threads_for(static_cast<double>(n) * static_cast<double>(inactives_.size()));
     #pragma omp parallel for schedule(static) num_threads(nt) if (nt > 1)
     for (std::size_t i = 0; i < inactives_.size(); ++i) {
         std::size_t j = inactives_[i];
         // C_j = (X_j^T * r_obs + d1 * r_coef[j]) * d2
-        double corr_obs = getColumn(j).dot(r_obs);
+        double corr_obs = get_column(j).dot(r_obs);
         double corr_pen = d1_ * r_coef[static_cast<Eigen::Index>(j)];
         correlations_[static_cast<Eigen::Index>(j)] = (corr_obs + corr_pen) * d2_;
     }
 }
 
 
-Eigen::MatrixXd TSolverENET::updateR(const Eigen::Ref<const Eigen::VectorXd>& xnew, double eps) {
+Eigen::MatrixXd TSolverENET::update_R(const Eigen::Ref<const Eigen::VectorXd>& xnew, double eps) {
 
     std::size_t m = actives_.size();
 
@@ -364,11 +364,11 @@ Eigen::MatrixXd TSolverENET::updateR(const Eigen::Ref<const Eigen::VectorXd>& xn
     // Compute cross-products: Xtx = Xold^T * xnew with (1 + lambda2) scaling
     Eigen::VectorXd cross_prod(m);
     for (std::size_t k = 0; k < m; ++k) {
-        cross_prod[static_cast<Eigen::Index>(k)] = xnew.dot(getColumn(actives_[k])) / d3;
+        cross_prod[static_cast<Eigen::Index>(k)] = xnew.dot(get_column(actives_[k])) / d3;
     }
 
     // Solve R^T * r = Xtx for r (r is length m)
-    Eigen::VectorXd r = backsolveT(R_, cross_prod);
+    Eigen::VectorXd r = backsolve_T(R_, cross_prod);
 
     // Compute new diagonal entry
     double rpp_sq = xtx - r.dot(r);
@@ -401,19 +401,19 @@ Eigen::MatrixXd TSolverENET::updateR(const Eigen::Ref<const Eigen::VectorXd>& xn
 }
 
 
-Eigen::VectorXd TSolverENET::equiangularVectorU1(
+Eigen::VectorXd TSolverENET::equiangular_vector_u1(
     const Eigen::Ref<const Eigen::VectorXd>& w_A
 ) const {
 
     Eigen::VectorXd u1 = Eigen::VectorXd::Zero(X_->rows());
     for (std::size_t k = 0; k < actives_.size(); ++k) {
-        u1 += w_A[static_cast<Eigen::Index>(k)] * getColumn(actives_[k]) * d2_;
+        u1 += w_A[static_cast<Eigen::Index>(k)] * get_column(actives_[k]) * d2_;
     }
     return u1;
 }
 
 
-Eigen::VectorXd TSolverENET::equiangularVectorU2(
+Eigen::VectorXd TSolverENET::equiangular_vector_u2(
     const Eigen::Ref<const Eigen::VectorXd>& w_A
 ) const {
 
@@ -427,7 +427,7 @@ Eigen::VectorXd TSolverENET::equiangularVectorU2(
 }
 
 
-double TSolverENET::computeStepSizeEN(double Cmax,
+double TSolverENET::compute_step_size_enet(double Cmax,
                                        const Eigen::Ref<const Eigen::VectorXd>& u1,
                                        const Eigen::Ref<const Eigen::VectorXd>& u2) const {
 
@@ -441,7 +441,7 @@ double TSolverENET::computeStepSizeEN(double Cmax,
 
         // Compute rate of correlation change for variable j
         // a_j = d2 * (u1^T X_j + d1 * u2_j)
-        double a_j = d2_ * (getColumn(j).dot(u1) + d1_ * u2[static_cast<Eigen::Index>(j)]);
+        double a_j = d2_ * (get_column(j).dot(u1) + d1_ * u2[static_cast<Eigen::Index>(j)]);
         double C_j = correlations_[static_cast<Eigen::Index>(j)];
 
         // Two cases when |C_j| meets Cmax
@@ -471,12 +471,12 @@ double TSolverENET::computeStepSizeEN(double Cmax,
 
 
 
-void TSolverENET::refreshDroppedCorrelation(std::size_t dropped_var) {
+void TSolverENET::refresh_dropped_correlation(std::size_t dropped_var) {
     // EN-specific correlation for potential re-entry (Zou & Hastie 2005):
     // C_j = (x_j^T r_obs + d1 * r_coef[j]) * d2 over the augmented residual
     Eigen::Index n = X_->rows();
     Eigen::Index j = static_cast<Eigen::Index>(dropped_var);
-    double corr_obs = getColumn(dropped_var).dot(r_.head(n));
+    double corr_obs = get_column(dropped_var).dot(r_.head(n));
     double corr_pen = d1_ * r_(n + j);
     correlations_(j) = (corr_obs + corr_pen) * d2_;
     correlation_compensation_(j) = 0.0;
@@ -484,14 +484,14 @@ void TSolverENET::refreshDroppedCorrelation(std::size_t dropped_var) {
 
 
 
-std::vector<double> TSolverENET::getCp() const {
+std::vector<double> TSolverENET::get_cp() const {
     std::vector<double> cp_out;
 
     // If no RSS or DoF information, return empty
     if (RSS_.empty() || DoF_.empty()) { return cp_out; }
 
     // Derive n from serialized state so Cp is available on disconnected solvers
-    std::size_t n = effective_n_ + interceptDoF();
+    std::size_t n = effective_n_ + intercept_dof();
     double rss_final = RSS_.back();
     double p_total = static_cast<double>(p_original_ + num_dummies_);
 
@@ -531,13 +531,13 @@ std::vector<double> TSolverENET::getCp() const {
 // Coefficient Accessors with EN Scaling
 // ============================================================================
 
-Eigen::VectorXd TSolverENET::getBeta(int step) const {
+Eigen::VectorXd TSolverENET::get_beta(int step) const {
     if (betaPathSparse_.empty()) throw std::runtime_error("No path available.");
     std::size_t use_step = (step < 0) ? betaPathSparse_.size() - 1
                                       : static_cast<std::size_t>(step);
     if (use_step >= betaPathSparse_.size()) {
         throw std::invalid_argument(
-            concatMsg(solverTypeToString(), "::getBeta: step ", step,
+            concat_msg(solver_type_to_string(), "::get_beta: step ", step,
                       " out of range [0, ", betaPathSparse_.size() - 1, "].")
         );
     }
@@ -560,15 +560,15 @@ Eigen::VectorXd TSolverENET::getBeta(int step) const {
 }
 
 
-SparseBetaPath TSolverENET::getBetaPathSparse() const {
+SparseBetaPath TSolverENET::get_beta_path() const {
     // EN-specific: Divide by d₂ = 1/√(1+λ₂), i.e., multiply by √(1+λ₂),
     // then de-normalize by the column norms. This matches R enet
     // post-processing: beta.pure <- beta.pure / d2
-    return makeScaledSparsePath(d2_);
+    return make_scaled_sparse_path(d2_);
 }
 
 
-double TSolverENET::getAlpha() const {
+double TSolverENET::get_alpha() const {
     // Compute mixing parameter α = λ₁/(λ₁ + λ₂)
     if (lambda_.empty()) { return 1.0; }
 
@@ -588,13 +588,13 @@ double TSolverENET::getAlpha() const {
 // Serialization
 // ============================================================================
 
-void TSolverENET::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverENET::save(const std::string& filename) const { save_impl(*this, filename); }
 
 
 TSolverENET TSolverENET::load(const std::string& filename,
                                 Eigen::Map<Eigen::MatrixXd>& X,
                                 Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverENET>(filename, X, D);
+    return load_impl<TSolverENET>(filename, X, D);
 }
 
 

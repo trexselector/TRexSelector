@@ -17,7 +17,7 @@
  *            - Cholesky cross products: O(1) per active column
  *            - fitted values mu:        two entries touched per active dummy
  *          No dummy column is ever materialized; an active dummy is just its
- *          (i, j) pair. Consequently executeStep(T) is not limited by the
+ *          (i, j) pair. Consequently execute_step(T) is not limited by the
  *          constructor's T_stop.
  *
  *          The RNG draw pattern replicates SD_TOMP_Solver's partial
@@ -46,8 +46,8 @@ private:
     Eigen::VectorXd Xty_active_;
     Eigen::VectorXd mu_;
 
-    bool appendToActiveSet(std::size_t winning_j, bool is_dummy, int pi, int pj);
-    void olsRefit();
+    bool append_to_active_set(std::size_t winning_j, bool is_dummy, int pi, int pj);
+    void ols_refit();
 
 public:
     /// @param X Predictor matrix (n x p), preprocessed to the solver contract
@@ -66,7 +66,7 @@ public:
                     uint64_t seed = 0,
                     SD2GenPolicy policy = SD2GenPolicy::OnDemand);
 
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 };
 
 } // namespace trex::tsolvers::sd

@@ -13,8 +13,8 @@
  *           gives the identical selection path (LARS / OMP / AFS).
  *        2. AFS(rho = 1) == OMP: a full refit zeroes active correlations,
  *           so re-selection never fires (general and pair families).
- *        3. Resumability: executeStep(T1) then executeStep(T2) equals a
- *           fresh executeStep(T2) under the same seed.
+ *        3. Resumability: execute_step(T1) then execute_step(T2) equals a
+ *           fresh execute_step(T2) under the same seed.
  *        4. TRexSD determinism: same options + seed => same selection.
  */
 // ========================================================================================
@@ -98,13 +98,13 @@ TEST(SDTwinEquivalence, LarsPairTwinIdenticalSelectionPath) {
     SD2_TLARS_Solver pair(Xm2, ym2, kLMax, kT, true, kSeed,
                                 SD2GenPolicy::OnDemand);
 
-    general.executeStep(kT, true);
-    pair.executeStep(kT, true);
+    general.execute_step(kT, true);
+    pair.execute_step(kT, true);
 
-    EXPECT_EQ(general.sparsityK(), 1u);
-    EXPECT_EQ(general.getActives(), pair.getActives());
-    EXPECT_EQ(general.getNumSteps(), pair.getNumSteps());
-    EXPECT_EQ(general.getNumActiveDummies(), pair.getNumActiveDummies());
+    EXPECT_EQ(general.sparsity_K(), 1u);
+    EXPECT_EQ(general.get_actives(), pair.get_actives());
+    EXPECT_EQ(general.get_num_steps(), pair.get_num_steps());
+    EXPECT_EQ(general.get_num_active_dummies(), pair.get_num_active_dummies());
 }
 
 TEST(SDTwinEquivalence, OmpPairTwinIdenticalSelectionPath) {
@@ -116,11 +116,11 @@ TEST(SDTwinEquivalence, OmpPairTwinIdenticalSelectionPath) {
     SD2_TOMP_Solver pair(Xm2, ym2, kLMax, kT, true, kSeed,
                               SD2GenPolicy::OnDemand);
 
-    general.executeStep(kT, true);
-    pair.executeStep(kT, true);
+    general.execute_step(kT, true);
+    pair.execute_step(kT, true);
 
-    EXPECT_EQ(general.getActives(), pair.getActives());
-    EXPECT_EQ(general.getNumActiveDummies(), pair.getNumActiveDummies());
+    EXPECT_EQ(general.get_actives(), pair.get_actives());
+    EXPECT_EQ(general.get_num_active_dummies(), pair.get_num_active_dummies());
 }
 
 TEST(SDTwinEquivalence, AfsPairTwinIdenticalSelectionPath) {
@@ -132,11 +132,11 @@ TEST(SDTwinEquivalence, AfsPairTwinIdenticalSelectionPath) {
     SD2_TAFS_Solver pair(Xm2, ym2, kLMax, kT, true, kSeed,
                               SD2GenPolicy::OnDemand, 0.3);
 
-    general.executeStep(kT, true);
-    pair.executeStep(kT, true);
+    general.execute_step(kT, true);
+    pair.execute_step(kT, true);
 
-    EXPECT_EQ(general.getActives(), pair.getActives());
-    EXPECT_EQ(general.getNumActiveDummies(), pair.getNumActiveDummies());
+    EXPECT_EQ(general.get_actives(), pair.get_actives());
+    EXPECT_EQ(general.get_num_active_dummies(), pair.get_num_active_dummies());
 }
 
 // ========================================================================================
@@ -153,12 +153,12 @@ TEST(SDAfsOmpReduction, GeneralFamilyRhoOneEqualsOmp) {
                                    /*rho=*/1.0);
     SD_TOMP_Solver omp_solver(Xm2, ym2, rho_d, kLMax, kT, true, kSeed);
 
-    afs_solver.executeStep(kT, true);
-    omp_solver.executeStep(kT, true);
+    afs_solver.execute_step(kT, true);
+    omp_solver.execute_step(kT, true);
 
-    EXPECT_EQ(afs_solver.getActives(), omp_solver.getActives());
-    EXPECT_EQ(afs_solver.getNumActiveDummies(),
-              omp_solver.getNumActiveDummies());
+    EXPECT_EQ(afs_solver.get_actives(), omp_solver.get_actives());
+    EXPECT_EQ(afs_solver.get_num_active_dummies(),
+              omp_solver.get_num_active_dummies());
 }
 
 TEST(SDAfsOmpReduction, PairFamilyRhoOneEqualsOmp) {
@@ -173,10 +173,10 @@ TEST(SDAfsOmpReduction, PairFamilyRhoOneEqualsOmp) {
         SD2_TOMP_Solver omp_solver(Xm2, ym2, kLMax, kT, true, kSeed,
                                         policy);
 
-        afs_solver.executeStep(kT, true);
-        omp_solver.executeStep(kT, true);
+        afs_solver.execute_step(kT, true);
+        omp_solver.execute_step(kT, true);
 
-        EXPECT_EQ(afs_solver.getActives(), omp_solver.getActives())
+        EXPECT_EQ(afs_solver.get_actives(), omp_solver.get_actives())
             << "policy=" << static_cast<int>(policy);
     }
 }
@@ -192,15 +192,15 @@ TEST(SDResumability, LarsIncrementalEqualsFresh) {
 
     const double rho_d = 0.1;
     SD_TLARS_Solver fresh(Xm1, ym1, rho_d, kLMax, kT, true, kSeed);
-    fresh.executeStep(kT, true);
+    fresh.execute_step(kT, true);
 
     SD_TLARS_Solver resumed(Xm2, ym2, rho_d, kLMax, kT, true, kSeed);
-    resumed.executeStep(1, true);
-    resumed.executeStep(kT, true);
+    resumed.execute_step(1, true);
+    resumed.execute_step(kT, true);
 
-    EXPECT_EQ(fresh.getActives(), resumed.getActives());
-    EXPECT_EQ(fresh.getNumSteps(), resumed.getNumSteps());
-    EXPECT_EQ(fresh.getNumActiveDummies(), resumed.getNumActiveDummies());
+    EXPECT_EQ(fresh.get_actives(), resumed.get_actives());
+    EXPECT_EQ(fresh.get_num_steps(), resumed.get_num_steps());
+    EXPECT_EQ(fresh.get_num_active_dummies(), resumed.get_num_active_dummies());
 }
 
 TEST(SDResumability, OmpIncrementalEqualsFresh) {
@@ -210,14 +210,14 @@ TEST(SDResumability, OmpIncrementalEqualsFresh) {
 
     const double rho_d = 0.1;
     SD_TOMP_Solver fresh(Xm1, ym1, rho_d, kLMax, kT, true, kSeed);
-    fresh.executeStep(kT, true);
+    fresh.execute_step(kT, true);
 
     SD_TOMP_Solver resumed(Xm2, ym2, rho_d, kLMax, kT, true, kSeed);
-    resumed.executeStep(1, true);
-    resumed.executeStep(kT, true);
+    resumed.execute_step(1, true);
+    resumed.execute_step(kT, true);
 
-    EXPECT_EQ(fresh.getActives(), resumed.getActives());
-    EXPECT_EQ(fresh.getNumActiveDummies(), resumed.getNumActiveDummies());
+    EXPECT_EQ(fresh.get_actives(), resumed.get_actives());
+    EXPECT_EQ(fresh.get_num_active_dummies(), resumed.get_num_active_dummies());
 }
 
 // ========================================================================================
@@ -229,12 +229,12 @@ TEST(SDSelection, LarsRecoversPlantedSupportBeforeDummies) {
     auto Xm = data.Xmap(); auto ym = data.ymap();
 
     SD_TLARS_Solver solver(Xm, ym, 0.1, kLMax, kT, true, kSeed);
-    solver.executeStep(kT, true);
+    solver.execute_step(kT, true);
 
     // The three planted predictors carry equal strong signal: they must all
     // be selected (dummies race the same argmax, so this also guards the
     // fair-race scaling).
-    std::vector<std::size_t> selected = solver.getSelectedOriginals();
+    std::vector<std::size_t> selected = solver.get_selected_originals();
     for (std::size_t j : {0u, 1u, 2u}) {
         EXPECT_TRUE(std::find(selected.begin(), selected.end(), j)
                     != selected.end())

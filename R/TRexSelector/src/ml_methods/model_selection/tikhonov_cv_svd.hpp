@@ -65,8 +65,8 @@
  *   -march=native with some Eigen versions; see RidgeCV).
  *
  *   **Public interface** (parity with `RidgeCV` / `ElasticNetCV`):
- *   `fit()`, `cv_min()`, `cv_1se()`, `lambdas()`, `cv_mse()`, `cv_sem()`,
- *   `index_min()`, `index_1se()`.
+ *   `fit()`, `get_cv_min()`, `get_cv_1se()`, `get_lambdas()`, `get_cv_mse()`, `get_cv_sem()`,
+ *   `get_index_min()`, `get_index_1se()`.
  */
 // ===================================================================================
 
@@ -132,7 +132,7 @@ public:
     }
 
     /** @brief The thread budget of the Eigen products of fit(). */
-    int num_threads() const noexcept { return n_threads_; }
+    int get_num_threads() const noexcept { return n_threads_; }
 
     /**
      * @brief Fit K-fold CV for the IEN group-mean penalty (TIENET geometry).
@@ -204,28 +204,28 @@ public:
     // public member accessors ------------------------------------------------
 
     /** @brief Lambda2 grid that was searched (ascending, solver scale). */
-    const Eigen::VectorXd& lambdas() const noexcept { return lambdas_; }
+    const Eigen::VectorXd& get_lambdas() const noexcept { return lambdas_; }
 
     /** @brief Per-lambda2 mean CV-MSE across folds. */
-    const Eigen::VectorXd& cv_mse() const noexcept { return cv_mse_; }
+    const Eigen::VectorXd& get_cv_mse() const noexcept { return cv_mse_; }
 
     /** @brief Per-lambda2 standard error of the CV-MSE mean across folds. */
-    const Eigen::VectorXd& cv_sem() const noexcept { return cv_sem_; }
+    const Eigen::VectorXd& get_cv_sem() const noexcept { return cv_sem_; }
 
     /** @brief Lambda2 minimising the mean CV-MSE (`lambda.min`), directly
      *         consumable by TSolverIENET. */
-    double cv_min() const { check_fitted(); return lambdas_(idx_min_); }
+    double get_cv_min() const { check_fitted(); return lambdas_(idx_min_); }
 
     /** @brief Largest lambda2 within one SE of the CV-min (`lambda.1se`). */
-    double cv_1se() const { check_fitted(); return lambdas_(idx_1se_); }
+    double get_cv_1se() const { check_fitted(); return lambdas_(idx_1se_); }
 
     /** @brief Index of the lambda2 minimising mean CV-MSE. */
-    Eigen::Index index_min() const noexcept { return idx_min_; }
+    Eigen::Index get_index_min() const noexcept { return idx_min_; }
 
     /** @brief Index of the largest lambda2 within one SE of the minimum. */
-    Eigen::Index index_1se() const noexcept { return idx_1se_; }
+    Eigen::Index get_index_1se() const noexcept { return idx_1se_; }
 
-    /** @brief True when `cv_min()` or `cv_1se()` landed on the FIRST or LAST
+    /** @brief True when `get_cv_min()` or `get_cv_1se()` landed on the FIRST or LAST
      *         grid point — the pick is the grid boundary, not an optimum.
      *
      * @details Complements `contrast_interpolates()`, which reports the
@@ -234,7 +234,7 @@ public:
      *  occur independently of it. Reading both: interpolating AND at-edge is
      *  the degenerate case where the answer is meaningless and
      *  `ienet_cv_ccd` should be used instead. */
-    bool selection_at_grid_edge() const noexcept {
+    bool is_selection_at_grid_edge() const noexcept {
         const Eigen::Index K = lambdas_.size();
         if (K == 0) { return false; }
         return idx_min_ == 0 || idx_min_ == K - 1 ||

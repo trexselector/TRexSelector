@@ -109,9 +109,9 @@ Every selector exposes the calibration it arrived at.
 \snippet{trimleft} getting_started.cpp result-fields
 \output{getting_started.result-fields.txt}
 
-`getFDPHatMat()` returns the FDP estimate per stopping time (rows) and voting level (columns),
-`getPhiMat()` the relative occurrence of every variable over the \f$K\f$ experiments after each stopping
-time, and `getVotingGrid()` the voting levels. The T-Rex selector page walks through them.
+`get_FDP_hat_mat()` returns the FDP estimate per stopping time (rows) and voting level (columns),
+`get_Phi_mat()` the relative occurrence of every variable over the \f$K\f$ experiments after each stopping
+time, and `get_voting_grid()` the voting levels. The T-Rex selector page walks through them.
 
 \snippet{trimleft} getting_started.cpp matrices
 \output{getting_started.matrices.txt}

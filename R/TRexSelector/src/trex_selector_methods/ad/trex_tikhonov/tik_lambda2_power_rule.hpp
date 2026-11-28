@@ -278,8 +278,8 @@ inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(Eigen::Map<Eigen::Matr
         TRexTikhonovSelector selector(X, y, tFDR, ctrl, seed, verbose);
         selector.select();
         Lambda2Probe pr;
-        pr.selected = selector.getSelectedIndices();
-        pr.T_stop   = selector.getTStop();
+        pr.selected = selector.get_selected_indices();
+        pr.T_stop   = selector.get_T_stop();
         return pr;
     }, grid_scale);
 }
@@ -327,8 +327,8 @@ inline Lambda2PowerRuleResult gvs_lambda2_power_rule(Eigen::Map<Eigen::MatrixXd>
         trex_gvs::TRexGVSSelector selector(X, y, tFDR, ctrl, seed, verbose);
         selector.select();
         Lambda2Probe pr;
-        pr.selected = selector.getSelectedIndices();
-        pr.T_stop   = selector.getGVSResult().T_stop;
+        pr.selected = selector.get_selected_indices();
+        pr.T_stop   = selector.get_result().T_stop;
         return pr;
     }, grid_scale);
 }

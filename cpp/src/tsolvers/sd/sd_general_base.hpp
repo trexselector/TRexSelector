@@ -60,7 +60,7 @@ protected:
     // ==========================================================================
     // Unified Inline Accessor (Zero Virtual Overhead)
     // ==========================================================================
-    inline Eigen::Ref<const Eigen::VectorXd> getColumn(std::size_t j) const {
+    inline Eigen::Ref<const Eigen::VectorXd> get_column(std::size_t j) const {
         if (j < p_original_) {
             return X_->col(static_cast<Eigen::Index>(j));
         } else {
@@ -71,7 +71,7 @@ protected:
     // ==========================================================================
     // Materialization Logic
     // ==========================================================================
-    void materializeDummy(const VirtualDummy& dummy, std::size_t global_j) {
+    void materialize_dummy(const VirtualDummy& dummy, std::size_t global_j) {
         auto col_view = D_materialized_.col(current_materialized_cols_);
         for (int idx : dummy.P_indices) col_view(idx) =  dummy_scale_;
         for (int idx : dummy.M_indices) col_view(idx) = -dummy_scale_;
@@ -79,8 +79,8 @@ protected:
     }
 
     /** @brief True when the winner cache cannot admit another dummy
-     *  (executeStep called beyond the ctor's T_stop capacity). */
-    bool dummyCacheFull() const {
+     *  (execute_step called beyond the ctor's T_stop capacity). */
+    bool dummy_cache_full() const {
         return current_materialized_cols_ == D_materialized_.cols();
     }
 
@@ -92,21 +92,21 @@ protected:
      * @return The admitted dummy's record (index sets), for solvers that
      *         keep racing active dummies (AFS re-selection).
      */
-    VirtualDummy admitPoolWinner(std::size_t winning_j) {
+    VirtualDummy admit_pool_winner(std::size_t winning_j) {
         auto it = std::find_if(pool_Q_.begin(), pool_Q_.end(),
                                [winning_j](const VirtualDummy& d) {
                                    return d.seed == winning_j;
                                });
         VirtualDummy d = std::move(*it);
-        materializeDummy(d, winning_j);
+        materialize_dummy(d, winning_j);
         pool_Q_.erase(it);
         count_active_dummies_++;
         return d;
     }
 
-    /** @brief Undo admitPoolWinner() after a collinear append failure:
+    /** @brief Undo admit_pool_winner() after a collinear append failure:
      *  discard the candidate permanently and free its cache column. */
-    void rollbackDummyAdmission(std::size_t winning_j) {
+    void rollback_dummy_admission(std::size_t winning_j) {
         active_dummy_map_.erase(winning_j);
         --current_materialized_cols_;
         D_materialized_.col(current_materialized_cols_).setZero();
@@ -119,7 +119,7 @@ protected:
     /** @brief Draw a fresh balanced sparse Rademacher dummy. Partial
      *  Fisher-Yates shuffle — identical draw pattern in every general
      *  solver, so all race the same dummy stream for the same seed. */
-    VirtualDummy generateVirtualDummy(uint64_t seed) {
+    VirtualDummy generate_virtual_dummy(uint64_t seed) {
         VirtualDummy dummy;
         dummy.seed = seed;
         dummy.P_indices.reserve(k_sparse_);
@@ -146,7 +146,7 @@ protected:
      * non-pool candidate for AFS) or the total budget L_max is exhausted.
      * Generation stops at the first beater (on-demand economy).
      */
-    void expandPool(double c_ref) {
+    void expand_pool(double c_ref) {
         double c_Q_max = 0.0;
         for (const auto& dummy : pool_Q_) {
             c_Q_max = std::max(c_Q_max, std::abs(dummy.current_correlation));
@@ -154,7 +154,7 @@ protected:
 
         while (c_Q_max <= c_ref && virtual_seed_counter_ < L_max_) {
             uint64_t next_j = dummy_start_idx_ + virtual_seed_counter_++;
-            VirtualDummy new_dummy = generateVirtualDummy(next_j);
+            VirtualDummy new_dummy = generate_virtual_dummy(next_j);
 
             double c_new = 0.0;
             for (int idx : new_dummy.P_indices) c_new += r_(idx);
@@ -170,7 +170,7 @@ protected:
     /** @brief Recompute all pool correlations from the residual (exact, no
      *  drift): c_j = d^T r is an O(k) index-set sum per dummy. Used by the
      *  refit solvers (OMP/AFS); LARS maintains them incrementally. */
-    void refreshPoolCorrelations() {
+    void refresh_pool_correlations() {
         // An O(pool x k) loop: serial
         for (std::size_t i = 0; i < pool_Q_.size(); ++i) {
             double c = 0.0;
@@ -182,7 +182,7 @@ protected:
 
     /** @brief Argmax of |correlation| over inactive reals and the pool.
      *  @return (Cmax, winning global index, winner is a dummy). */
-    std::tuple<double, std::size_t, bool> findGlobalWinner() const {
+    std::tuple<double, std::size_t, bool> find_global_winner() const {
         double Cmax = 0.0;
         std::size_t winning_j = 0;
         bool is_dummy = false;
@@ -214,17 +214,17 @@ protected:
      *
      * @return false on collinear failure (state untouched).
      */
-    bool appendActiveColumn(std::size_t winning_j, double* xty_out = nullptr) {
+    bool append_active_column(std::size_t winning_j, double* xty_out = nullptr) {
         const std::size_t m = actives_.size();
-        const auto xnew = getColumn(winning_j);
+        const auto xnew = get_column(winning_j);
         const double xtx = xnew.dot(xnew);
 
         Eigen::VectorXd cross_prod(static_cast<Eigen::Index>(m));
         for (std::size_t k = 0; k < m; ++k) {
-            cross_prod(static_cast<Eigen::Index>(k)) = xnew.dot(getColumn(actives_[k]));
+            cross_prod(static_cast<Eigen::Index>(k)) = xnew.dot(get_column(actives_[k]));
         }
 
-        if (!tryAppendCholesky(xtx, cross_prod)) return false;
+        if (!try_append_cholesky(xtx, cross_prod)) return false;
 
         actives_.push_back(winning_j);
         if (xty_out != nullptr) *xty_out = xnew.dot(y_);
@@ -241,7 +241,7 @@ public:
      * @param rho_d Dummy non-zero fraction (2k ~= rho_d * n). Pass 0 to
      *              auto-calibrate k from the data via sd_calibration
      *              (pilot screen + MC; seconds at large p). The result is
-     *              readable via getAutoCalibration().
+     *              readable via get_auto_calibration().
      * @param L_max Total dummy budget. Pass 0 for the auto budget:
      *              the calibration's L when rho_d == 0, else 2p.
      * @param T_stop Early-stopping threshold T: the number of included
@@ -263,7 +263,7 @@ public:
             calibration::Options copt;
             if (L_max_ != 0) copt.L = L_max_;
             auto_calibration_ = calibration::calibrate(*X_, y_, copt);
-            configureSparsity(auto_calibration_->rho_d);
+            configure_sparsity(auto_calibration_->rho_d);
             if (L_max_ == 0) L_max_ = auto_calibration_->L;
         } else if (L_max_ == 0) {
             L_max_ = 2 * p_original_;
@@ -277,10 +277,10 @@ public:
     // ==========================================================================
     // Read-only accessors
     // ==========================================================================
-    std::size_t getNumGeneratedDummies() const { return virtual_seed_counter_; }
-    std::size_t getPoolSize() const { return pool_Q_.size(); }
-    std::size_t getLMax() const { return L_max_; }
-    const std::optional<calibration::Result>& getAutoCalibration() const {
+    std::size_t get_num_generated_dummies() const { return virtual_seed_counter_; }
+    std::size_t get_pool_size() const { return pool_Q_.size(); }
+    std::size_t get_L_max() const { return L_max_; }
+    const std::optional<calibration::Result>& get_auto_calibration() const {
         return auto_calibration_;
     }
 };

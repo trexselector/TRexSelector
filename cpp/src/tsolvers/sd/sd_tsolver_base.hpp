@@ -88,7 +88,7 @@ protected:
     // columns of X. Unit-L2 X gives scale 1/sqrt(2k); z-scored X gives the
     // z-score scaling sqrt((n-1)/2k) automatically. X columns must be
     // centered and of equal norm for the selection race to be fair.
-    void configureSparsity(double rho_d) {
+    void configure_sparsity(double rho_d) {
         if (rho_d <= 0.0 || rho_d > 1.0) {
             throw std::invalid_argument("SDTSolver_Base: rho_d must be in (0, 1].");
         }
@@ -118,7 +118,7 @@ protected:
      * @return false on collinear failure (R_ untouched), true on success
      *         (R_ grown by one row/column).
      */
-    bool tryAppendCholesky(double xtx,
+    bool try_append_cholesky(double xtx,
                            const Eigen::Ref<const Eigen::VectorXd>& cross_prod) {
         const std::size_t m = actives_.size();
 
@@ -144,7 +144,7 @@ protected:
 
     /** @brief Max |correlation| over the inactive original features (the bar
      *  fresh dummies must beat in the LARS/OMP races). */
-    double inactivesMaxAbsCorr() const {
+    double inactives_max_abs_corr() const {
         double c_X_max = 0.0;
         for (std::size_t j : inactives_) {
             c_X_max = std::max(c_X_max, std::abs(correlations_(j)));
@@ -163,21 +163,21 @@ public:
         dummy_start_idx_ = p_original_;
 
         // Fair-race reference norm: dummies must carry the same L2 norm as
-        // the (equal-norm) columns of X (see configureSparsity()).
+        // the (equal-norm) columns of X (see configure_sparsity()).
         double norm_sum = 0.0;
         for (Eigen::Index j = 0; j < X.cols(); ++j) norm_sum += X.col(j).norm();
         x_col_norm_ = norm_sum / static_cast<double>(X.cols());
 
         // rho_d == 0 defers the sparsity setup: the derived class must call
-        // configureSparsity() itself (e.g. after auto-calibration).
-        if (rho_d_ != 0.0) configureSparsity(rho_d_);
+        // configure_sparsity() itself (e.g. after auto-calibration).
+        if (rho_d_ != 0.0) configure_sparsity(rho_d_);
 
         if (seed == 0) dummy_rng_.seed(std::random_device{}());
         else           dummy_rng_.seed(seed);
     }
 
     virtual ~SDTSolver_Base() = default;
-    virtual void executeStep(std::size_t T_stop = 0, bool early_stop = true) = 0;
+    virtual void execute_step(std::size_t T_stop = 0, bool early_stop = true) = 0;
 
     // ==========================================================================
     // Thread budget of the solver's own regions
@@ -185,7 +185,7 @@ public:
 
     /** @brief Set the budget of the solver's own OpenMP regions: 1 serial
      *  (the default), at least 1; a value below 1 throws. */
-    void setNumThreads(int n_threads) {
+    void set_num_threads(int n_threads) {
         if (n_threads < 1) {
             throw std::invalid_argument(
                 "SDTSolver_Base: n_threads must be >= 1. Got: " + std::to_string(n_threads));
@@ -194,7 +194,7 @@ public:
     }
 
     /** @brief The resolved thread budget (>= 1). */
-    int getNumThreads() const noexcept { return n_threads_; }
+    int get_num_threads() const noexcept { return n_threads_; }
 
 protected:
     /** @brief Work of a pass (entries of the design it touches) below which
@@ -205,7 +205,7 @@ protected:
 
     /** @brief Threads for a region of the given work: 1 below the threshold,
      *  inside a caller's parallel region or with a budget of 1. */
-    int threadsFor(double work) const noexcept {
+    int threads_for(double work) const noexcept {
         if (n_threads_ <= 1 || work < kParallelWorkThreshold || omp_in_parallel() != 0) {
             return 1;
         }
@@ -217,17 +217,17 @@ public:
     // ==========================================================================
     // Read-only accessors (diagnostics for demos / callers)
     // ==========================================================================
-    std::size_t getNumSteps() const { return currentStep_; }
-    std::size_t getNumActiveDummies() const { return count_active_dummies_; }
-    std::size_t numOriginalFeatures() const { return p_original_; }
-    std::size_t sparsityK() const { return k_sparse_; }
-    double getDummyScale() const { return dummy_scale_; }
-    double getXColumnNorm() const { return x_col_norm_; }
-    const std::vector<std::size_t>& getActives() const { return actives_; }
-    const std::vector<double>& getLambda() const { return lambda_; }
+    std::size_t get_num_steps() const { return currentStep_; }
+    std::size_t get_num_active_dummies() const { return count_active_dummies_; }
+    std::size_t num_original_features() const { return p_original_; }
+    std::size_t sparsity_K() const { return k_sparse_; }
+    double get_dummy_scale() const { return dummy_scale_; }
+    double get_X_column_norm() const { return x_col_norm_; }
+    const std::vector<std::size_t>& get_actives() const { return actives_; }
+    const std::vector<double>& get_lambda() const { return lambda_; }
 
     // Selected original variables (dummies filtered out), in entry order.
-    std::vector<std::size_t> getSelectedOriginals() const {
+    std::vector<std::size_t> get_selected_originals() const {
         std::vector<std::size_t> out;
         for (std::size_t j : actives_)
             if (j < p_original_) out.push_back(j);
@@ -235,7 +235,7 @@ public:
     }
 
     // Coefficients of the original variables at the current path position.
-    Eigen::VectorXd getBeta() const {
+    Eigen::VectorXd get_beta() const {
         Eigen::VectorXd out =
             Eigen::VectorXd::Zero(static_cast<Eigen::Index>(p_original_));
         for (std::size_t k = 0; k < beta_active_.size(); ++k) {
@@ -246,11 +246,11 @@ public:
     }
 
     // Full sparse path: entry t holds the coefficients of the first
-    // |actives(t)| active variables (global indices in getActives()).
+    // |actives(t)| active variables (global indices in get_actives()).
     // NOTE: not consumed by TRexSD (which reads the live active set per
     // T-step) — kept for standalone use: coefficient-path plots and
     // diagnostics of a single solver run.
-    const std::vector<std::vector<double>>& getBetaPathCompact() const {
+    const std::vector<std::vector<double>>& get_beta_path_compact() const {
         return betaPathCompact_;
     }
 };

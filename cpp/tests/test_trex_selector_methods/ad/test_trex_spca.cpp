@@ -382,7 +382,7 @@ TEST_F(TRexSPCATest, LLoopStrategies_FourRunAndPermutationsAreRefused) {
         ctrl.gvs_ctrl.trex_ctrl.lloop_strategy = strategy;
         TRexSPCASelector spca(X_map, M, 0.2, ctrl, seed);
         EXPECT_NO_THROW(spca.select());
-        EXPECT_EQ(spca.getResult().active_sets.size(), static_cast<std::size_t>(M));
+        EXPECT_EQ(spca.get_result().active_sets.size(), static_cast<std::size_t>(M));
     }
 }
 

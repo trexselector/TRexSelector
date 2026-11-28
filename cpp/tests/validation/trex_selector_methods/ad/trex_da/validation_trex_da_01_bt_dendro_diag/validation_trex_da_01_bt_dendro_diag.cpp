@@ -14,7 +14,7 @@
  *       R comparison script (diag_bt_dendro_compare.R) clusters the IDENTICAL X.
  *    2. The single-linkage dendrogram merge heights (correlation distance),
  *       reproduced with the SAME clustering call the selector uses internally.
- *    3. The rho_grid (built exactly as TRexDASelector::setupDA_BT) and, for every
+ *    3. The rho_grid (built exactly as TRexDASelector::setup_da_bt) and, for every
  *       rho level, the per-variable group sizes / memberships after cutting the
  *       tree at height = 1 - rho.
  *    4. The full TRexDASelector(BT, Single) result: rho_grid, T_stop, dummy
@@ -137,7 +137,7 @@ int main() {
     }
 
     // --------------------------------------------------------------------------
-    // 4. Build rho_grid exactly as TRexDASelector::setupDA_BT and cut per level.
+    // 4. Build rho_grid exactly as TRexDASelector::setup_da_bt and cut per level.
     // --------------------------------------------------------------------------
     const std::size_t grid_len =
         std::min<std::size_t>(20, static_cast<std::size_t>(p));
@@ -224,14 +224,14 @@ int main() {
                             static_cast<int>(seed), false);
     selector.select();
 
-    const auto& res     = selector.getDAResult();
-    const auto  sel_idx = selector.getSelectedIndices();
+    const auto& res     = selector.get_result();
+    const auto  sel_idx = selector.get_selected_indices();
     const double fdp    = rates::fdp(sel_idx, dat.true_support);
     const double tpp    = rates::tpp(sel_idx, dat.true_support);
 
     std::cout << "selector result:\n"
-              << "  T_stop=" << selector.getTStop()
-              << "  L(dummy mult)=" << selector.getDummyMultiplierL()
+              << "  T_stop=" << selector.get_T_stop()
+              << "  L(dummy mult)=" << selector.get_dummy_multiplier_L()
               << "  rho_thresh=" << res.rho_thresh << "\n"
               << "  #selected=" << sel_idx.size() << "  FDP=" << fdp
               << "  TPP=" << tpp << "\n  selected (0-based): ";
@@ -242,8 +242,8 @@ int main() {
         std::ofstream fr(OUT + "diag_cpp_selector.csv");
         fr << std::setprecision(17);
         fr << "key,value\n";
-        fr << "T_stop," << selector.getTStop() << "\n";
-        fr << "L," << selector.getDummyMultiplierL() << "\n";
+        fr << "T_stop," << selector.get_T_stop() << "\n";
+        fr << "L," << selector.get_dummy_multiplier_L() << "\n";
         fr << "rho_thresh," << res.rho_thresh << "\n";
         fr << "n_selected," << sel_idx.size() << "\n";
         fr << "FDP," << fdp << "\n";

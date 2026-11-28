@@ -34,7 +34,7 @@
  *  delegated to the inner TSolverLASSO via the normalize / intercept flags.
  *
  *  Coefficient recovery:
- *    getBetaPathSparse() returns the inner path with values / d2
+ *    get_beta_path() returns the inner path with values / d2
  *    = beta * sqrt(1+lambda2)
  */
 // ============================================================================
@@ -70,9 +70,9 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
  * penalty in the data itself, yielding the same Gram structure as the
  * T-Rex+GVS selector of the 1.x versions (trex(method = "trex+GVS")).
  *
- * Public interface: pass X, D, y, lambda2 and call executeStep() /
- * getBetaPathSparse().  In-memory warm-starting is supported via the inner
- * solver. The augmented copies are owned, so memoryBytes() grows with
+ * Public interface: pass X, D, y, lambda2 and call execute_step() /
+ * get_beta_path().  In-memory warm-starting is supported via the inner
+ * solver. The augmented copies are owned, so get_memory_bytes() grows with
  * 8 (n + p + L)(p + L + 1) bytes for lambda2 > 0 (8 n (p + L + 1) at 0).
  *
  *  References:
@@ -136,7 +136,7 @@ class TSolverENETAug : public TSolverBase {
      * @param d2  1 / sqrt(1 + lambda2).
      * @return Raw augmented X, shape (n+p+L) × p.
      */
-    static Eigen::MatrixXd buildXAug(
+    static Eigen::MatrixXd build_X_aug(
         const Eigen::Map<Eigen::MatrixXd>& X,
         std::size_t p,
         std::size_t L,
@@ -156,7 +156,7 @@ class TSolverENETAug : public TSolverBase {
      * @param d2  1 / sqrt(1 + lambda2).
      * @return Raw augmented D, shape (n+p+L) × L.
      */
-    static Eigen::MatrixXd buildDAug(
+    static Eigen::MatrixXd build_D_aug(
         const Eigen::Map<Eigen::MatrixXd>& D,
         std::size_t p,
         std::size_t L,
@@ -172,22 +172,22 @@ class TSolverENETAug : public TSolverBase {
      * @param pL  Number of augmentation rows (p + L).
      * @return Augmented y, shape (n + pL).
      */
-    static Eigen::VectorXd buildYAug(
+    static Eigen::VectorXd build_y_aug(
         const Eigen::Map<Eigen::VectorXd>& y,
         std::size_t pL);
 
     /** @brief Construct Eigen::Maps from the three owned buffers. */
-    void buildMaps();
+    void build_maps();
 
     /**
      * @brief Copy the inner solver's diagnostic state into the inherited
-     * TSolverBase members so all base getters (getRSS, getActives,
-     * getNumSteps, ...) report the inner solver's progress.
+     * TSolverBase members so all base getters (get_rss, get_actives,
+     * get_num_steps, ...) report the inner solver's progress.
      *
-     * Called after construction, after every executeStep(), and after
+     * Called after construction, after every execute_step(), and after
      * deserialization.
      */
-    void syncDiagnosticsFromInner();
+    void sync_diagnostics_from_inner();
 
     /**
      * @brief Create the inner TSolverLASSO, forwarding preprocessing flags.
@@ -200,7 +200,7 @@ class TSolverENETAug : public TSolverBase {
      * @param tie_seed   Seed of the inner tie-break engine (TSolverOptions::tie_seed).
      * @param n_threads  Thread budget of the inner solver (TSolverOptions::n_threads).
      */
-    void buildInnerSolver(bool normalize, bool intercept, bool precentered,
+    void build_inner_solver(bool normalize, bool intercept, bool precentered,
                           bool verbose, TSolverScalingMode scaling_mode, long long tie_seed,
                           int n_threads);
 
@@ -240,8 +240,8 @@ public:
      * @brief Default constructor for Cereal deserialization.
      *
      * @note After deserialization the Maps and inner solver are rebuilt
-     * automatically by the serialize() template (via buildMaps() +
-     * buildInnerSolver()).
+     * automatically by the serialize() template (via build_maps() +
+     * build_inner_solver()).
      */
     TSolverENETAug() = default;
 
@@ -273,10 +273,10 @@ public:
      * @param T_stop    Maximum number of dummy entries allowed in the active set.
      * @param early_stop If true, stop as soon as T_stop dummies have entered.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     /** @brief Return the solver type as a string. */
-    std::string solverTypeToString() const override { return "TENETAug"; }
+    std::string solver_type_to_string() const override { return "TENETAug"; }
 
     // ========================================================================
     // Solution extraction overrides
@@ -289,40 +289,40 @@ public:
      * by d₂ = 1/sqrt(1+λ).  Dividing by d₂ (i.e. multiplying by sqrt(1+λ))
      * recovers coefficients in the same scale as the original predictors.
      */
-    SparseBetaPath getBetaPathSparse() const override;
+    SparseBetaPath get_beta_path() const override;
 
     /**
      * @brief Return coefficients at a given step in original units.
      * @param step Step index (-1 = last step).
      * @return Vector (p + L), original-scale coefficients.
      */
-    Eigen::VectorXd getBeta(int step = -1) const override;
+    Eigen::VectorXd get_beta(int step = -1) const override;
 
     /**
      * @brief Return the intercept at a given step (forwards to the inner solver).
      * @param step Step index (-1 = last step).
      */
-    double getIntercept(int step = -1) const override;
+    double get_intercept(int step = -1) const override;
 
     /** @brief Set the tolerance on the wrapper and on the inner solver. */
-    void setTolerance(double tol) override { eps_ = tol; inner_->setTolerance(tol); }
+    void set_tolerance(double tol) override { eps_ = tol; inner_->set_tolerance(tol); }
 
     /** @brief Set the thread budget on the wrapper and on the inner solver
      *  (the inner solver owns every region). */
-    void setNumThreads(int n_threads) override {
-        TSolverBase::setNumThreads(n_threads);
-        inner_->setNumThreads(n_threads);
+    void set_num_threads(int n_threads) override {
+        TSolverBase::set_num_threads(n_threads);
+        inner_->set_num_threads(n_threads);
     }
 
     /** @brief Set the tie-breaking seed on the inner solver (the wrapper's own
      *  random engine is unused). */
-    void setTieSeed(uint32_t seed) override { inner_->setTieSeed(seed); }
+    void set_tie_seed(uint32_t seed) override { inner_->set_tie_seed(seed); }
 
     /** @brief The owned augmented X, D and y, the wrapper's diagnostic mirror,
      *  the inner solver object and view objects (heap allocations of the
-     *  wrapper) and inner_->memoryBytes(); the inner X and D view the owned
+     *  wrapper) and inner_->get_memory_bytes(); the inner X and D view the owned
      *  copies, so nothing is counted twice. */
-    std::size_t memoryBytes() const noexcept override;
+    std::size_t get_memory_bytes() const noexcept override;
 
     // ========================================================================
     // Cereal serialization
@@ -360,10 +360,10 @@ public:
         // and the freshly deserialized inner solver is always disconnected.
         if constexpr (Archive::is_loading::value) {
             if (X_aug_owned_.size() > 0) {
-                buildMaps();
+                build_maps();
                 if (inner_) {
                     inner_->reconnect(*X_aug_map_, *D_aug_map_);
-                    syncDiagnosticsFromInner();
+                    sync_diagnostics_from_inner();
                 }
             }
         }

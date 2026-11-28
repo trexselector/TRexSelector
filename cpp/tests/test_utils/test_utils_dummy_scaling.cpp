@@ -94,17 +94,17 @@ TEST(DummyScaling, GenerateAndStoreColumnsCenteredAndScaled) {
     const std::size_t n = 40, p = 25, K = 3;
 
     const dummygen::DummyDistribution dists[] = {
-        dummygen::DummyDistribution::Normal(),
-        dummygen::DummyDistribution::Uniform(),
-        dummygen::DummyDistribution::Rademacher(),
+        dummygen::DummyDistribution::normal(),
+        dummygen::DummyDistribution::uniform(),
+        dummygen::DummyDistribution::rademacher(),
     };
 
     for (const auto& mc : kModes) {
         for (const auto& dist : dists) {
             DummyGenerator gen(n, dist, /*seed=*/321, /*verbose=*/false, mc.mode);
-            gen.generateAndStore(K, p, /*l_tag=*/0);
+            gen.generate_and_store(K, p, /*l_tag=*/0);
             for (std::size_t k = 0; k < K; ++k) {
-                expectCenteredAndScaled(gen.getStored(k), mc.mode,
+                expectCenteredAndScaled(gen.get_stored(k), mc.mode,
                                         std::string(mc.name) + "/initial k="
                                             + std::to_string(k));
             }
@@ -119,38 +119,38 @@ TEST(DummyScaling, GenerateAndStoreColumnsCenteredAndScaled) {
 TEST(DummyScaling, NoneMapsDummiesToTheUnitL2Standard) {
     const std::size_t n = 40, p = 25, K = 3;
 
-    DummyGenerator gen_none(n, dummygen::DummyDistribution::Normal(),
+    DummyGenerator gen_none(n, dummygen::DummyDistribution::normal(),
                             /*seed=*/321, /*verbose=*/false, dn::ScalingMode::NONE);
-    DummyGenerator gen_l2(n, dummygen::DummyDistribution::Normal(),
+    DummyGenerator gen_l2(n, dummygen::DummyDistribution::normal(),
                           /*seed=*/321, /*verbose=*/false, dn::ScalingMode::L2);
-    gen_none.generateAndStore(K, p, /*l_tag=*/0);
-    gen_l2.generateAndStore(K, p, /*l_tag=*/0);
+    gen_none.generate_and_store(K, p, /*l_tag=*/0);
+    gen_l2.generate_and_store(K, p, /*l_tag=*/0);
 
     for (std::size_t k = 0; k < K; ++k) {
-        expectCenteredAndScaled(gen_none.getStored(k), dn::ScalingMode::L2,
+        expectCenteredAndScaled(gen_none.get_stored(k), dn::ScalingMode::L2,
                                 "NONE/initial k=" + std::to_string(k));
-        EXPECT_TRUE(gen_none.getStored(k) == gen_l2.getStored(k))
+        EXPECT_TRUE(gen_none.get_stored(k) == gen_l2.get_stored(k))
             << "NONE dummies differ from L2 dummies for k=" << k;
     }
 }
 
 
 /** @brief HCONCAT expansions: appended blocks must satisfy the same scaling
- *         invariant as the initial block (expandInto normalizes only the new
+ *         invariant as the initial block (expand_into normalizes only the new
  *         block — this test catches any miss). */
 TEST(DummyScaling, ExpandStoredKeepsAllBlocksOnScale) {
     const std::size_t n = 35, p = 20, K = 2, L_max = 5;
 
     for (const auto& mc : kModes) {
-        DummyGenerator gen(n, dummygen::DummyDistribution::Normal(),
+        DummyGenerator gen(n, dummygen::DummyDistribution::normal(),
                            /*seed=*/11, /*verbose=*/false, mc.mode);
-        gen.generateAndStore(K, p, /*l_tag=*/0);
-        for (std::size_t L = 2; L <= L_max; ++L) { gen.expandStored(p); }
+        gen.generate_and_store(K, p, /*l_tag=*/0);
+        for (std::size_t L = 2; L <= L_max; ++L) { gen.expand_stored(p); }
 
         for (std::size_t k = 0; k < K; ++k) {
-            ASSERT_EQ(gen.getStored(k).cols(),
+            ASSERT_EQ(gen.get_stored(k).cols(),
                       static_cast<Eigen::Index>(L_max * p));
-            expectCenteredAndScaled(gen.getStored(k), mc.mode,
+            expectCenteredAndScaled(gen.get_stored(k), mc.mode,
                                     std::string(mc.name) + "/expanded k="
                                         + std::to_string(k));
         }
@@ -165,15 +165,15 @@ TEST(DummyScaling, PermutationPreservesScaleAndContentExactly) {
     const std::size_t n = 30, p = 15, K = 5;
 
     for (const auto& mc : kModes) {
-        DummyGenerator gen(n, dummygen::DummyDistribution::Normal(),
+        DummyGenerator gen(n, dummygen::DummyDistribution::normal(),
                            /*seed=*/7, /*verbose=*/false, mc.mode);
 
         const std::size_t base_id = 99u;
         Eigen::MatrixXd base = gen.generate(p, base_id);
-        gen.storeBaseDummies(base, base_id);
+        gen.store_base_dummies(base, base_id);
 
         for (std::size_t k = 0; k < K; ++k) {
-            const Eigen::MatrixXd Dk = gen.getPermuted(k, p);
+            const Eigen::MatrixXd Dk = gen.get_permuted(k, p);
 
             // Scaling preserved (fp-exact up to summation order)
             expectCenteredAndScaled(Dk, mc.mode,
@@ -190,7 +190,7 @@ TEST(DummyScaling, PermutationPreservesScaleAndContentExactly) {
         }
 
         // k = 0 must be the base verbatim
-        EXPECT_TRUE(gen.getPermuted(0, p) == base);
+        EXPECT_TRUE(gen.get_permuted(0, p) == base);
     }
 }
 
@@ -201,18 +201,18 @@ TEST(DummyScaling, ExpandBaseDummiesGrownBaseOnScale) {
     const std::size_t n = 30, p = 15, L_max = 4;
 
     for (const auto& mc : kModes) {
-        DummyGenerator gen(n, dummygen::DummyDistribution::Normal(),
+        DummyGenerator gen(n, dummygen::DummyDistribution::normal(),
                            /*seed=*/13, /*verbose=*/false, mc.mode);
 
         const std::size_t base_id = 5u;
-        gen.storeBaseDummies(gen.generate(p, base_id), base_id);
-        for (std::size_t L = 2; L <= L_max; ++L) { gen.expandBaseDummies(p); }
+        gen.store_base_dummies(gen.generate(p, base_id), base_id);
+        for (std::size_t L = 2; L <= L_max; ++L) { gen.expand_base_dummies(p); }
 
-        const Eigen::MatrixXd grown = gen.getPermuted(0, L_max * p);
+        const Eigen::MatrixXd grown = gen.get_permuted(0, L_max * p);
         expectCenteredAndScaled(grown, mc.mode,
                                 std::string(mc.name) + "/grown base");
 
-        const Eigen::MatrixXd permuted = gen.getPermuted(2, L_max * p);
+        const Eigen::MatrixXd permuted = gen.get_permuted(2, L_max * p);
         expectCenteredAndScaled(permuted, mc.mode,
                                 std::string(mc.name) + "/permuted grown base",
                                 1e-12);
@@ -220,22 +220,22 @@ TEST(DummyScaling, ExpandBaseDummiesGrownBaseOnScale) {
 }
 
 
-/** @brief mmap parity: permuteInto must produce the identical matrix as
- *         getPermuted for every experiment (scaling rides along). */
+/** @brief mmap parity: permute_into must produce the identical matrix as
+ *         get_permuted for every experiment (scaling rides along). */
 TEST(DummyScaling, PermuteIntoMatchesGetPermuted) {
     const std::size_t n = 25, p = 12, K = 4;
 
     for (const auto& mc : kModes) {
-        DummyGenerator gen(n, dummygen::DummyDistribution::Normal(),
+        DummyGenerator gen(n, dummygen::DummyDistribution::normal(),
                            /*seed=*/3, /*verbose=*/false, mc.mode);
         const std::size_t base_id = 17u;
-        gen.storeBaseDummies(gen.generate(p, base_id), base_id);
+        gen.store_base_dummies(gen.generate(p, base_id), base_id);
 
         for (std::size_t k = 0; k < K; ++k) {
             Eigen::MatrixXd target(n, p);
-            gen.permuteInto(target, k, p);
-            EXPECT_TRUE(target == gen.getPermuted(k, p))
-                << mc.name << ": permuteInto != getPermuted at k=" << k;
+            gen.permute_into(target, k, p);
+            EXPECT_TRUE(target == gen.get_permuted(k, p))
+                << mc.name << ": permute_into != get_permuted at k=" << k;
         }
     }
 }

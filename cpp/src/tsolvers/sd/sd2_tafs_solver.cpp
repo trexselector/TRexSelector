@@ -27,7 +27,7 @@ SD2_TAFS_Solver::SD2_TAFS_Solver(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eige
     real_state_.assign(p_original_, kInactive);
 }
 
-SD2_TAFS_Solver::Candidate SD2_TAFS_Solver::findBestNonPool() const {
+SD2_TAFS_Solver::Candidate SD2_TAFS_Solver::find_best_non_pool() const {
     Candidate best{};
 
     // All reals — active ones included (re-selection blends them further).
@@ -45,11 +45,11 @@ SD2_TAFS_Solver::Candidate SD2_TAFS_Solver::findBestNonPool() const {
     return best;
 }
 
-void SD2_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
+void SD2_TAFS_Solver::execute_step(std::size_t T_stop, bool early_stop) {
     while (currentStep_ < maxSteps_ && actives_.size() < effective_n_ &&
           (!early_stop || count_active_dummies_ < T_stop)) {
 
-        Candidate best = findBestNonPool();
+        Candidate best = find_best_non_pool();
 
         bool dummy_wins = false;
         double Cmax = best.abs_corr;
@@ -57,7 +57,7 @@ void SD2_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
         std::size_t pool_idx = 0;
 
         if (policy_ == SD2GenPolicy::OnDemand) {
-            expandPool(best.abs_corr);
+            expand_pool(best.abs_corr);
             double pool_max = 0.0;
             for (std::size_t q = 0; q < pool_.size(); ++q) {
                 const double ac = std::abs(pool_[q].corr);
@@ -68,7 +68,7 @@ void SD2_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
                 Cmax = pool_max;
             }
         } else {
-            if (geometricExpansion(best.abs_corr, winner)) {
+            if (geometric_expansion(best.abs_corr, winner)) {
                 dummy_wins = true;   // a beating pair always exceeds c_ref
                 Cmax = std::abs(winner.corr);
             }
@@ -83,14 +83,14 @@ void SD2_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
             }
             count_active_dummies_++;
 
-            if (!appendToActiveSet(winner.seed, /*is_dummy=*/true, winner.i, winner.j)) {
+            if (!append_to_active_set(winner.seed, /*is_dummy=*/true, winner.i, winner.j)) {
                 // Collinear with the active set (e.g. a duplicate pair):
                 // discard the candidate permanently and continue.
                 --count_active_dummies_;
                 continue;
             }
         } else if (best.is_new) {
-            if (!appendToActiveSet(best.j, /*is_dummy=*/false, -1, -1)) {
+            if (!append_to_active_set(best.j, /*is_dummy=*/false, -1, -1)) {
                 real_state_[best.j] = kBanned;
                 continue;
             }
@@ -101,7 +101,7 @@ void SD2_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
         currentStep_++;
         lambda_.push_back(Cmax);
 
-        afsBlend();
+        afs_blend();
     }
 }
 
@@ -109,12 +109,12 @@ void SD2_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
 // Mathematical Core (Cholesky & blended refit) — dot-free on the dummy path
 // ==========================================================================
 
-bool SD2_TAFS_Solver::appendToActiveSet(std::size_t winning_j, bool is_dummy,
+bool SD2_TAFS_Solver::append_to_active_set(std::size_t winning_j, bool is_dummy,
                                         int pi, int pj) {
     const auto m = static_cast<Eigen::Index>(actives_.size());
 
     double xty = 0.0;
-    if (!pairAppendActive(winning_j, is_dummy, pi, pj, &xty)) {
+    if (!pair_append_active(winning_j, is_dummy, pi, pj, &xty)) {
         return false; // Collinear failure
     }
 
@@ -123,7 +123,7 @@ bool SD2_TAFS_Solver::appendToActiveSet(std::size_t winning_j, bool is_dummy,
     return true;
 }
 
-void SD2_TAFS_Solver::afsBlend() {
+void SD2_TAFS_Solver::afs_blend() {
     const auto m = static_cast<Eigen::Index>(actives_.size());
 
     // nu = OLS(A) via the Cholesky factor R (upper).
@@ -153,7 +153,7 @@ void SD2_TAFS_Solver::afsBlend() {
     r_ = y_ - mu_;
 
     correlations_.noalias() = X_->transpose() * r_;
-    refreshPoolCorrelations();  // no-op under Geometric (pool stays virtual)
+    refresh_pool_correlations();  // no-op under Geometric (pool stays virtual)
 }
 
 } // namespace trex::tsolvers::sd

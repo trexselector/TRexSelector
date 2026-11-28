@@ -86,7 +86,7 @@ protected:
 
     /**
      * @brief Previous projected direction p^{n-1} = X_A d^{n-1}.
-     * Stored after projectDirection() in each iteration to avoid recomputation of
+     * Stored after project_direction() in each iteration to avoid recomputation of
      * the denominator ||p^{n-1}||^2 in b_1.
      */
     Eigen::VectorXd projected_direction_prev_{};
@@ -163,18 +163,18 @@ public:
      * @param T_stop Number of dummies for early stopping (0 = full path).
      * @param early_stop If true, stop when count_active_dummies_ >= T_stop.
      *
-     * @note storePreviousDirection() is placed after projectDirection() and before
-     *       computeStepSize(). This guarantees p^n is fully formed before saving,
+     * @note store_previous_direction() is placed after project_direction() and before
+     *       compute_step_size(). This guarantees p^n is fully formed before saving,
      *       and d^{n-1} / p^{n-1} are available for the next iteration's
-     *       computeGradientDirection() without any dependency hazard.
+     *       compute_gradient_direction() without any dependency hazard.
      *
-     * @note Overrides TSolverGP::executeStep().
+     * @note Overrides TSolverGP::execute_step().
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
-    /** @brief TSolverGP::memoryBytes() plus the previous direction and its
+    /** @brief TSolverGP::get_memory_bytes() plus the previous direction and its
      *  projection. */
-    std::size_t memoryBytes() const noexcept override;
+    std::size_t get_memory_bytes() const noexcept override;
 
 
     // ==================================================================================
@@ -243,9 +243,9 @@ protected:
      *   Falls back to pure gradient (d^n = c^n_A, b_1 = 0) on the first
      *   iteration or when the active set size changed since the last iteration.
      *
-     * @note Overrides TSolverGP::computeGradientDirection().
+     * @note Overrides TSolverGP::compute_gradient_direction().
      */
-    void computeGradientDirection() override;
+    void compute_gradient_direction() override;
 
     /**
      * @brief Compute conjugate correction coefficient b_1 (Eq. 26).
@@ -260,7 +260,7 @@ protected:
      * @return Conjugate correction coefficient b_1. Returns 0.0 if
      *   ||p^{n-1}||^2 < eps_^2 (numerical fallback to pure gradient).
      */
-    double computeB_1();
+    double compute_b_1();
 
     /**
      * @brief Store current direction and projected direction for next iteration.
@@ -269,10 +269,10 @@ protected:
      *   direction_prev_           <- direction_            (d^n  -> d^{n-1})
      *   projected_direction_prev_ <- projected_direction_  (p^n  -> p^{n-1})
      *
-     * @note Must be called after projectDirection() and before computeStepSize()
+     * @note Must be called after project_direction() and before compute_step_size()
      *   so that p^n is fully formed before saving.
      */
-    void storePreviousDirection();
+    void store_previous_direction();
 };
 
 /** @brief Old name of TSolverACGP.

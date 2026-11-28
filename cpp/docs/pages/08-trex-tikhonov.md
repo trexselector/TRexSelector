@@ -34,7 +34,7 @@ made for. The data are drawn with a fixed seed, and the indices are 0-based.
 
 \snippet{trimleft} trex_tikhonov.cpp data
 
-`TRexTikhonovSelector::gammaToK()` builds \f$\boldsymbol K\f$ from a sparse operator
+`TRexTikhonovSelector::gamma_to_K()` builds \f$\boldsymbol K\f$ from a sparse operator
 \f$\boldsymbol\Gamma\f$ and returns it pruned and compressed. The penalty matrix is an
 `Eigen::SparseMatrix<double>` everywhere, in the control and in the solvers.
 
@@ -50,8 +50,8 @@ is fixed here.
 \snippet{trimleft} trex_tikhonov.cpp run
 \output{trex_tikhonov.run.txt}
 
-TRexTikhonovSelector inherits the getters of TRexSelector and adds `getLambda2Used()`,
-`getLambda2CVDiagnostics()`, `getLambda2PilotResult()` and `getDummyClusters()`. A selector runs once,
+TRexTikhonovSelector inherits the getters of TRexSelector and adds `get_lambda2_used()`,
+`get_lambda2_cv_diagnostics()`, `get_lambda2_pilot()` and `get_dummy_clusters()`. A selector runs once,
 as every selector does.
 
 ## Choosing lambda_2
@@ -63,7 +63,7 @@ exist.
   `pilot_grid`, by the selector's own principle: the smallest \f$\lambda_2\f$ whose pilot selection
   count is within `pilot_knee_tolerance` of the largest, the knee of the profile. `pilot_K`,
   `pilot_T` and `pilot_L_multiplier` size the pilot, `pilot_statistic` names the count
-  (`PilotStatistic::MAJORITY`, `CALIBRATED`, `GROUP_MAJORITY`). `runPilotOnly()` runs the pilot
+  (`PilotStatistic::MAJORITY`, `CALIBRATED`, `GROUP_MAJORITY`). `run_pilot_only()` runs the pilot
   without the selection.
 - The k-fold cross-validation rules consume \f$\boldsymbol K\f$: `CV_1SE_IEN_CCD`, `CV_MIN_IEN_CCD`,
   `CV_1SE_TIK_SVD` and `CV_MIN_TIK_SVD`. `cv_n_folds`, `cv_n_lambda1`, `cv_n_lambda2`,
@@ -79,7 +79,7 @@ A supplied `lambda_2` is used as it is, on the scale of the standardized columns
 or the grid of a power rule, is stated for columns of unit norm. Under `ScalingMode::ZSCORE` the
 columns have the squared norm \f$n - 1\f$, so the rules run at the grid times \f$n - 1\f$, and one
 grid means the same shrinkage under every scaling mode. Every rule reports its pick on the scale of a
-supplied value, so `getLambda2Used()` can be passed as `lambda_2`.
+supplied value, so `get_lambda2_used()` can be passed as `lambda_2`.
 
 \snippet{trimleft} trex_tikhonov.cpp pilot
 \output{trex_tikhonov.pilot.txt}
@@ -94,7 +94,7 @@ under the penalty. Two mechanisms take care of that. `cluster_dummies = true` (d
 dummies as per-cluster coloured layers on a correlation clustering of the variables (`prior_groups`,
 or hierarchical clustering with `corr_max` and `hc_linkage`), and every dummy joins the
 \f$\boldsymbol K\f$-coupling of the variable it mirrors (the folded coupling). `cluster_dummies =
-false` exists for validation runs. `getDummyClusters()` reports the clusters of a run.
+false` exists for validation runs. `get_dummy_clusters()` reports the clusters of a run.
 
 ## Group centering
 
@@ -104,7 +104,7 @@ false` exists for validation runs. `getDummyClusters()` reports the clusters of 
 group share a coefficient. The structure needs `prior_groups` (0-based group ids, one per variable),
 and the selector refuses it without them. An all-singleton partition is legitimate, the penalty
 vanishes and the path is the lasso on per-variable cluster dummies.
-`TRexTikhonovSelector::buildGroupCenteringK()` returns this matrix for a group assignment.
+`TRexTikhonovSelector::build_group_centering_K()` returns this matrix for a group assignment.
 
 \snippet{trimleft} trex_tikhonov.cpp group-centering
 \output{trex_tikhonov.group-centering.txt}

@@ -135,7 +135,7 @@ namespace detail {
         const predictor_policy::Normal&,
         int n_threads = ::trex::utils::openmp::get_num_threads()
     ) {
-        dummygen::generate_dummies(X, n, p, base_seed, dummygen::DummyDistribution::Normal(), 0,
+        dummygen::generate_dummies(X, n, p, base_seed, dummygen::DummyDistribution::normal(), 0,
                                    n_threads);
     }
 
@@ -161,7 +161,7 @@ namespace detail {
         int n_threads = ::trex::utils::openmp::get_num_threads()
     ) {
         dummygen::generate_dummies(X, n, p, base_seed,
-            dummygen::DummyDistribution::StudentT(policy.df), 0, n_threads);
+            dummygen::DummyDistribution::student_t(policy.df), 0, n_threads);
     }
 
 
@@ -186,7 +186,7 @@ namespace detail {
         int n_threads = ::trex::utils::openmp::get_num_threads()
     ) {
         dummygen::generate_dummies(X, n, p, base_seed,
-            dummygen::DummyDistribution::Gumbel(policy.location, policy.scale), 0, n_threads);
+            dummygen::DummyDistribution::gumbel(policy.location, policy.scale), 0, n_threads);
     }
 
 
@@ -308,7 +308,7 @@ public:
         int X_seed = -1,
         int dummy_seed = -1,
         const PredictorPolicy& predictor_policy = PredictorPolicy(),
-        const dummygen::DummyDistribution& dummy_dist = dummygen::DummyDistribution::Normal(),
+        const dummygen::DummyDistribution& dummy_dist = dummygen::DummyDistribution::normal(),
         const NoisePolicy& noise_policy = NoisePolicy(),
         int n_threads = ::trex::utils::openmp::get_num_threads()
     ) {
@@ -381,34 +381,34 @@ public:
         const NoisePolicy& noise_policy = NoisePolicy(),
         int n_threads = ::trex::utils::openmp::get_num_threads()
     ) : SyntheticData(n, p, 0, support, coefs, snr, seed, -1, -1, predictor_policy,
-        dummygen::DummyDistribution::Normal(), noise_policy, n_threads) {}
+        dummygen::DummyDistribution::normal(), noise_policy, n_threads) {}
 
     /** @brief Get the predictor matrix reference (read-only) */
-    const Eigen::MatrixXd& getX() const { return X_; }
+    const Eigen::MatrixXd& get_X() const { return X_; }
 
     /** @brief Get the dummy matrix reference (read-only) */
-    const Eigen::MatrixXd& getD() const { return D_; }
+    const Eigen::MatrixXd& get_D() const { return D_; }
 
     /** @brief Get the response vector reference (read-only) */
-    const Eigen::VectorXd& getY() const { return y_; }
+    const Eigen::VectorXd& get_y() const { return y_; }
 
     /** @brief Get the predictor matrix reference (modifiable) */
-    Eigen::MatrixXd& getX() { return X_; }
+    Eigen::MatrixXd& get_X() { return X_; }
 
     /** @brief Get the dummy matrix reference (modifiable) */
-    Eigen::MatrixXd& getD() { return D_; }
+    Eigen::MatrixXd& get_D() { return D_; }
 
     /** @brief Get the response vector reference (modifiable) */
-    Eigen::VectorXd& getY() { return y_; }
+    Eigen::VectorXd& get_y() { return y_; }
 
     /** @brief Check if the dataset has dummy variables */
-    bool hasDummies() const { return D_.cols() > 0; }
+    bool has_dummies() const { return D_.cols() > 0; }
 
     /** @brief Get the signal power */
-    double getSignalPower() const { return signal_power_; }
+    double get_signal_power() const { return signal_power_; }
 
     /** @brief Get the noise standard deviation */
-    double getNoiseStd() const { return noise_std_; }
+    double get_noise_std() const { return noise_std_; }
 
     /** @brief Get the signal-to-noise ratio */
     double snr() const { return (noise_std_ > 0) ?
@@ -482,7 +482,7 @@ public:
      * @param predictor_policy Policy object specifying the distribution for predictor generation.
      *  Default is predictor_policy::Normal().
      * @param dummy_dist Distribution type for dummy generation.
-     *  Default is dummygen::DummyDistribution::Normal().
+     *  Default is dummygen::DummyDistribution::normal().
      * @param noise_policy Policy object specifying the distribution for noise generation.
      *  Default is noisegen::noise_policy::Normal().
      * @param n_threads Thread budget of the generation; the library's default
@@ -506,7 +506,7 @@ public:
         int X_seed = -1,
         int dummy_seed = -1,
         const PredictorPolicy& predictor_policy = PredictorPolicy(),
-        const dummygen::DummyDistribution& dummy_dist = dummygen::DummyDistribution::Normal(),
+        const dummygen::DummyDistribution& dummy_dist = dummygen::DummyDistribution::normal(),
         const NoisePolicy& noise_policy = NoisePolicy(),
         int n_threads = ::trex::utils::openmp::get_num_threads()
     ) : X_filepath_(X_filepath), D_filepath_(D_filepath), y_filepath_(y_filepath),
@@ -535,8 +535,8 @@ public:
         y_mmap_ = std::make_unique<memmap::MemoryMappedMatrix<double>>(y_filepath_, n,
             1, memmap::AccessMode::READ_WRITE);
 
-        auto X_map = X_mmap_->getMap();
-        auto y_map = y_mmap_->getMap();
+        auto X_map = X_mmap_->get_map();
+        auto y_map = y_mmap_->get_map();
 
         detail::generate_predictor_matrix(X_map, n, p, x_gen_seed, predictor_policy, n_threads);
 
@@ -544,7 +544,7 @@ public:
         if (num_dummies > 0 && !D_filepath_.empty()) {
             D_mmap_ = std::make_unique<memmap::MemoryMappedMatrix<double>>(D_filepath_, n,
                 num_dummies, memmap::AccessMode::READ_WRITE);
-            auto D_map = D_mmap_->getMap();
+            auto D_map = D_mmap_->get_map();
             dummygen::generate_dummies(D_map, n, num_dummies, dummy_gen_seed,
                 dummy_dist, 0, n_threads);
         }
@@ -601,40 +601,40 @@ public:
         int n_threads = ::trex::utils::openmp::get_num_threads()
     ) :
     SyntheticDataMapped(X_filepath, "", y_filepath, n, p, 0, support, coefs, snr, seed, -1, -1,
-         predictor_policy, dummygen::DummyDistribution::Normal(), noise_policy, n_threads) {}
+         predictor_policy, dummygen::DummyDistribution::normal(), noise_policy, n_threads) {}
 
     /** @brief Get the memory-mapped predictor matrix. */
-    auto getX() { return X_mmap_->getMap(); }
+    auto get_X() { return X_mmap_->get_map(); }
 
     /** @brief Get the memory-mapped predictor matrix (read-only). */
-    auto getX() const { return X_mmap_->getMap(); }
+    auto get_X() const { return X_mmap_->get_map(); }
 
     /** @brief Get the memory-mapped dummy matrix. */
-    auto getD() {
+    auto get_D() {
         if (!D_mmap_) throw std::runtime_error("Dummy matrix was not allocated/mapped.");
-        return D_mmap_->getMap();
+        return D_mmap_->get_map();
     }
 
     /** @brief Get the memory-mapped dummy matrix (read-only). */
-    auto getD() const {
+    auto get_D() const {
         if (!D_mmap_) throw std::runtime_error("Dummy matrix was not allocated/mapped.");
-        return D_mmap_->getMap();
+        return D_mmap_->get_map();
     }
 
     /** @brief Get the memory-mapped response vector. */
-    auto getY() { return y_mmap_->getMap(); }
+    auto get_y() { return y_mmap_->get_map(); }
 
     /** @brief Get the memory-mapped response vector (read-only). */
-    auto getY() const { return y_mmap_->getMap(); }
+    auto get_y() const { return y_mmap_->get_map(); }
 
     /** @brief Check if the dummy matrix is allocated/mapped. */
-    bool hasDummies() const { return D_mmap_ != nullptr; }
+    bool has_dummies() const { return D_mmap_ != nullptr; }
 
     /** @brief Get the signal power of the generated data. */
-    double getSignalPower() const { return signal_power_; }
+    double get_signal_power() const { return signal_power_; }
 
     /** @brief Get the standard deviation of the noise in the generated data. */
-    double getNoiseStd() const { return noise_std_; }
+    double get_noise_std() const { return noise_std_; }
 
     /** @brief Get the signal-to-noise ratio of the generated data. */
     double snr() const { return (noise_std_ > 0) ?
@@ -679,7 +679,7 @@ inline Eigen::MatrixXd create_dummy_matrix(
     std::size_t n,
     std::size_t num_dummies,
     int seed = -1,
-    const dummygen::DummyDistribution& dummy_dist = dummygen::DummyDistribution::Normal(),
+    const dummygen::DummyDistribution& dummy_dist = dummygen::DummyDistribution::normal(),
     int n_threads = ::trex::utils::openmp::get_num_threads()
 ) {
     Eigen::MatrixXd D(n, num_dummies);
@@ -704,7 +704,7 @@ inline void create_mapped_dummy_matrix(
     std::size_t n,
     std::size_t num_dummies,
     int seed = -1,
-    const dummygen::DummyDistribution& dummy_dist = dummygen::DummyDistribution::Normal(),
+    const dummygen::DummyDistribution& dummy_dist = dummygen::DummyDistribution::normal(),
     int n_threads = ::trex::utils::openmp::get_num_threads()
 ) {
     memmap::MemoryMappedMatrix<double> D_mmap(
@@ -713,7 +713,7 @@ inline void create_mapped_dummy_matrix(
         num_dummies,
         memmap::AccessMode::READ_WRITE
     );
-    auto D_map = D_mmap.getMap();
+    auto D_map = D_mmap.get_map();
     unsigned int base_seed = detail::get_base_seed(seed);
     dummygen::generate_dummies(D_map, n, num_dummies, base_seed, dummy_dist, 0, n_threads);
 }

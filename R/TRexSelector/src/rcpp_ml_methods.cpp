@@ -237,7 +237,7 @@ void zscore_scaler_fit_mmap(
 ) {
     // Read-only: the const map accepts a "readonly" mapping.
     const MmapMatrixD& mmap = *mmap_ptr;
-    ptr->fit(mmap.getMap(), threshold);
+    ptr->fit(mmap.get_map(), threshold);
 }
 
 //' @title Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
@@ -250,7 +250,7 @@ void zscore_scaler_transform_inplace_mmap(
     XPtr<ZScoreScaler> ptr,   // NOLINT(performance-unnecessary-value-param)
     XPtr<MmapMatrixD> mmap_ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    auto map = mmap_ptr->getMap();
+    auto map = mmap_ptr->get_map();
     ptr->transform_inplace(map);
 }
 
@@ -266,7 +266,7 @@ void zscore_scaler_fit_transform_inplace_mmap(
     XPtr<MmapMatrixD> mmap_ptr, // NOLINT(performance-unnecessary-value-param)
     double threshold = 1e-12
 ) {
-    auto map = mmap_ptr->getMap();
+    auto map = mmap_ptr->get_map();
     ptr->fit_transform_inplace(map, threshold);
 }
 
@@ -280,7 +280,7 @@ void zscore_scaler_inverse_transform_inplace_mmap(
     XPtr<ZScoreScaler> ptr,   // NOLINT(performance-unnecessary-value-param)
     XPtr<MmapMatrixD> mmap_ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    auto map = mmap_ptr->getMap();
+    auto map = mmap_ptr->get_map();
     ptr->inverse_transform_inplace(map);
 }
 
@@ -481,7 +481,7 @@ void lpnorm_scaler_fit_mmap(
 ) {
     // Read-only: the const map accepts a "readonly" mapping.
     const MmapMatrixD& mmap = *mmap_ptr;
-    ptr->fit(mmap.getMap(), threshold);
+    ptr->fit(mmap.get_map(), threshold);
 }
 
 //' @title Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
@@ -494,7 +494,7 @@ void lpnorm_scaler_transform_inplace_mmap(
     XPtr<LpNormScaler> ptr,   // NOLINT(performance-unnecessary-value-param)
     XPtr<MmapMatrixD> mmap_ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    auto map = mmap_ptr->getMap();
+    auto map = mmap_ptr->get_map();
     ptr->transform_inplace(map);
 }
 
@@ -510,7 +510,7 @@ void lpnorm_scaler_fit_transform_inplace_mmap(
     XPtr<MmapMatrixD> mmap_ptr, // NOLINT(performance-unnecessary-value-param)
     double threshold = 1e-12
 ) {
-    auto map = mmap_ptr->getMap();
+    auto map = mmap_ptr->get_map();
     ptr->fit_transform_inplace(map, threshold);
 }
 
@@ -524,7 +524,7 @@ void lpnorm_scaler_inverse_transform_inplace_mmap(
     XPtr<LpNormScaler> ptr,   // NOLINT(performance-unnecessary-value-param)
     XPtr<MmapMatrixD> mmap_ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    auto map = mmap_ptr->getMap();
+    auto map = mmap_ptr->get_map();
     ptr->inverse_transform_inplace(map);
 }
 
@@ -593,7 +593,7 @@ void ridge_cv_fit_mmap(
     unsigned int seed
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;   // const overload -> ConstMapType
-    ptr->fit(mmap.getMap(), y, num_folds, n_lambda, lambda_ratio, seed);
+    ptr->fit(mmap.get_map(), y, num_folds, n_lambda, lambda_ratio, seed);
 }
 
 //' @title Get min CV error
@@ -605,7 +605,7 @@ void ridge_cv_fit_mmap(
 double ridge_cv_min(
     XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->cv_min();
+    return ptr->get_cv_min();
 }
 
 //' @title Get 1SE CV error
@@ -617,7 +617,7 @@ double ridge_cv_min(
 double ridge_cv_1se(
     XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->cv_1se();
+    return ptr->get_cv_1se();
 }
 
 //' @title Get min index
@@ -629,7 +629,7 @@ double ridge_cv_1se(
 int ridge_cv_index_min(
     XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return static_cast<int>(ptr->index_min());
+    return static_cast<int>(ptr->get_index_min());
 }
 
 //' @title Get 1SE index
@@ -641,7 +641,7 @@ int ridge_cv_index_min(
 int ridge_cv_index_1se(
     XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return static_cast<int>(ptr->index_1se());
+    return static_cast<int>(ptr->get_index_1se());
 }
 
 //' @title Get Lambdas
@@ -653,7 +653,7 @@ int ridge_cv_index_1se(
 Eigen::VectorXd ridge_cv_get_lambdas(
     XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->lambdas();
+    return ptr->get_lambdas();
 }
 
 //' @title Get CV Errors
@@ -665,7 +665,7 @@ Eigen::VectorXd ridge_cv_get_lambdas(
 Eigen::VectorXd ridge_cv_get_cv_errors(
     XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->cv_mse();
+    return ptr->get_cv_mse();
 }
 
 //' @title Get CV Standard Errors
@@ -677,7 +677,7 @@ Eigen::VectorXd ridge_cv_get_cv_errors(
 Eigen::VectorXd ridge_cv_get_cv_std(
     XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->cv_sem();
+    return ptr->get_cv_sem();
 }
 
 //' @title Interpolation regime of the smallest training fold
@@ -689,19 +689,19 @@ Eigen::VectorXd ridge_cv_get_cv_std(
 bool ridge_cv_interpolates(
     XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->interpolates();
+    return ptr->is_interpolating();
 }
 
 //' @title Selection at a grid edge
 //'
 //' @param ptr XPtr to ridge_cv
-//' @return TRUE when cv_min() or cv_1se() landed on the first or last grid point
+//' @return TRUE when get_cv_min() or get_cv_1se() landed on the first or last grid point
 //' @noRd
 // [[Rcpp::export]]
 bool ridge_cv_selection_at_grid_edge(
     XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->selection_at_grid_edge();
+    return ptr->is_selection_at_grid_edge();
 }
 
 // =================================================================================
@@ -758,7 +758,7 @@ void enet_fit_mmap(
     double tol
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;   // const overload -> ConstMapType
-    ptr->fit(mmap.getMap(), y, alpha, n_lambda, lambda_min_ratio, standardize,
+    ptr->fit(mmap.get_map(), y, alpha, n_lambda, lambda_min_ratio, standardize,
              intercept, use_strong_rule, max_iter, tol);
 }
 
@@ -797,7 +797,7 @@ void enet_fit_grid_mmap(
     double tol
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;
-    ptr->fit(mmap.getMap(), y, lambda_grid, alpha, standardize, intercept,
+    ptr->fit(mmap.get_map(), y, lambda_grid, alpha, standardize, intercept,
              use_strong_rule, max_iter, tol);
 }
 
@@ -807,7 +807,7 @@ void enet_fit_grid_mmap(
 Eigen::MatrixXd enet_get_coef(
     XPtr<enet_path> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->coef();
+    return ptr->get_coef();
 }
 
 //' @title Elastic Net intercepts per lambda
@@ -816,7 +816,7 @@ Eigen::MatrixXd enet_get_coef(
 Eigen::VectorXd enet_get_intercepts(
     XPtr<enet_path> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->intercepts();
+    return ptr->get_intercepts();
 }
 
 //' @title Elastic Net lambda grid (descending)
@@ -825,7 +825,7 @@ Eigen::VectorXd enet_get_intercepts(
 Eigen::VectorXd enet_get_lambdas(
     XPtr<enet_path> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->lambdas();
+    return ptr->get_lambdas();
 }
 
 //' @title Elastic Net deviance-ratio path (glmnet %Dev)
@@ -834,7 +834,7 @@ Eigen::VectorXd enet_get_lambdas(
 Eigen::VectorXd enet_get_dev_ratio(
     XPtr<enet_path> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->dev_ratio();
+    return ptr->get_dev_ratio();
 }
 
 //' @title Whether every lambda converged
@@ -843,7 +843,7 @@ Eigen::VectorXd enet_get_dev_ratio(
 bool enet_converged(
     XPtr<enet_path> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->converged();
+    return ptr->get_converged();
 }
 
 //' @title Number of lambdas whose coordinate descent did not converge
@@ -852,7 +852,7 @@ bool enet_converged(
 int enet_n_nonconverged(
     XPtr<enet_path> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->n_nonconverged();
+    return ptr->get_num_nonconverged();
 }
 
 //' @title Predictions per lambda for new data
@@ -873,7 +873,7 @@ Eigen::MatrixXd enet_predict_mmap(
     XPtr<MmapMatrixD> mmap_ptr  // NOLINT(performance-unnecessary-value-param)
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;
-    return ptr->predict(mmap.getMap());
+    return ptr->predict(mmap.get_map());
 }
 
 // =================================================================================
@@ -930,7 +930,7 @@ void enet_cv_fit_mmap(
     double tol
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;
-    ptr->fit(mmap.getMap(), y, alpha, n_folds, n_lambda, lambda_min_ratio, seed,
+    ptr->fit(mmap.get_map(), y, alpha, n_folds, n_lambda, lambda_min_ratio, seed,
              standardize, intercept, max_iter, tol);
 }
 
@@ -940,7 +940,7 @@ void enet_cv_fit_mmap(
 double enet_cv_min(
     XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->cv_min();
+    return ptr->get_cv_min();
 }
 
 //' @title Elastic Net CV lambda.1se
@@ -949,7 +949,7 @@ double enet_cv_min(
 double enet_cv_1se(
     XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->cv_1se();
+    return ptr->get_cv_1se();
 }
 
 //' @title Elastic Net CV index of lambda.min (0-based)
@@ -958,7 +958,7 @@ double enet_cv_1se(
 int enet_cv_index_min(
     XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return static_cast<int>(ptr->index_min());
+    return static_cast<int>(ptr->get_index_min());
 }
 
 //' @title Elastic Net CV index of lambda.1se (0-based)
@@ -967,7 +967,7 @@ int enet_cv_index_min(
 int enet_cv_index_1se(
     XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return static_cast<int>(ptr->index_1se());
+    return static_cast<int>(ptr->get_index_1se());
 }
 
 //' @title Elastic Net CV lambda grid (descending)
@@ -976,7 +976,7 @@ int enet_cv_index_1se(
 Eigen::VectorXd enet_cv_get_lambdas(
     XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->lambdas();
+    return ptr->get_lambdas();
 }
 
 //' @title Elastic Net CV mean MSE per lambda
@@ -985,7 +985,7 @@ Eigen::VectorXd enet_cv_get_lambdas(
 Eigen::VectorXd enet_cv_get_cv_errors(
     XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->cv_mse();
+    return ptr->get_cv_mse();
 }
 
 //' @title Elastic Net CV standard error per lambda
@@ -994,7 +994,7 @@ Eigen::VectorXd enet_cv_get_cv_errors(
 Eigen::VectorXd enet_cv_get_cv_std(
     XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->cv_sem();
+    return ptr->get_cv_sem();
 }
 
 // =================================================================================
@@ -1041,7 +1041,7 @@ Rcpp::List svd_compute_mmap(
     const MmapMatrixD& mmap = *mmap_ptr;
     SVD solver{static_cast<Eigen::Index>(min_dim_thresh), static_cast<Eigen::Index>(block_size),
                      n_threads};
-    SVDResult res = solver.compute(mmap.getMap(), static_cast<Eigen::Index>(M));
+    SVDResult res = solver.compute(mmap.get_map(), static_cast<Eigen::Index>(M));
     return Rcpp::List::create(
         Rcpp::Named("U") = res.U,
         Rcpp::Named("S") = res.S,
@@ -1099,7 +1099,7 @@ Rcpp::XPtr<PCA> pca_create_mmap(
     bool normalize,
     int n_threads
 ) {
-    auto X_map = mmap_ptr->getMap();   // mutable map over the file
+    auto X_map = mmap_ptr->get_map();   // mutable map over the file
     return Rcpp::XPtr<PCA>(
         new PCA(X_map, static_cast<Eigen::Index>(M), center, normalize, n_threads),
         true, R_NilValue, mmap_ptr);
@@ -1147,7 +1147,7 @@ void pca_restore_mmap(
     Rcpp::XPtr<PCA> ptr,        // NOLINT(performance-unnecessary-value-param)
     XPtr<MmapMatrixD> mmap_ptr  // NOLINT(performance-unnecessary-value-param)
 ) {
-    auto X_map = mmap_ptr->getMap();
+    auto X_map = mmap_ptr->get_map();
     ptr->restore(X_map);
 }
 
@@ -1174,7 +1174,7 @@ Eigen::MatrixXd pca_transform_mmap(
     XPtr<MmapMatrixD> mmap_ptr  // NOLINT(performance-unnecessary-value-param)
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;
-    return ptr->transform(mmap.getMap());
+    return ptr->transform(mmap.get_map());
 }
 
 //' @title Get PCA column means
@@ -1186,7 +1186,7 @@ Eigen::MatrixXd pca_transform_mmap(
 Eigen::VectorXd pca_get_means(
     Rcpp::XPtr<PCA> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->getMeans().transpose();
+    return ptr->get_means().transpose();
 }
 
 //' @title Get PCA column norms
@@ -1198,7 +1198,7 @@ Eigen::VectorXd pca_get_means(
 Eigen::VectorXd pca_get_norms(
     Rcpp::XPtr<PCA> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->getNorms().transpose();
+    return ptr->get_norms().transpose();
 }
 
 //' @title Get PCA loadings
@@ -1210,7 +1210,7 @@ Eigen::VectorXd pca_get_norms(
 Eigen::MatrixXd pca_get_loadings(
     Rcpp::XPtr<PCA> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->getLoadings();
+    return ptr->get_loadings();
 }
 
 //' @title Get PCA explained variance
@@ -1222,7 +1222,7 @@ Eigen::MatrixXd pca_get_loadings(
 Eigen::VectorXd pca_get_explained_variance(
     Rcpp::XPtr<PCA> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return ptr->getExplainedVariance();
+    return ptr->get_explained_variance();
 }
 
 
@@ -1262,5 +1262,5 @@ Eigen::VectorXd ridge_solve_mmap(
     int n_threads
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;
-    return Ridge::solve(mmap.getMap(), y, lambda, n_threads);
+    return Ridge::solve(mmap.get_map(), y, lambda, n_threads);
 }

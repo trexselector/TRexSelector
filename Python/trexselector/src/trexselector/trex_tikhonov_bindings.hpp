@@ -118,34 +118,34 @@ public:
             tik_control, trex_control, seed, verbose) {}
 
     /** @brief The lambda_2 the last run used, on the scale of a supplied value; -1 before a run. */
-    double getLambda2Used() const {
+    double get_lambda2_used() const {
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
-            ->getLambda2Used();
+            ->get_lambda2_used();
     }
 
     /** @brief The lambda_2 tuner health record of the last select(). */
     const trex::ml_methods::model_selection::Lambda2CVDiagnostics&
-    getLambda2CVDiagnostics() const {
+    get_lambda2_cv_diagnostics() const {
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
-            ->getLambda2CVDiagnostics();
+            ->get_lambda2_cv_diagnostics();
     }
 
     /** @brief The lambda_2 pilot record of the last select() (the pilot rule). */
-    const tik::Lambda2PilotResult& getLambda2PilotResult() const {
+    const tik::Lambda2PilotResult& get_lambda2_pilot() const {
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
-            ->getLambda2PilotResult();
+            ->get_lambda2_pilot();
     }
 
     /** @brief Run only the lambda_2 pilot and give X back. */
-    tik::Lambda2PilotResult runPilotOnly() {
+    tik::Lambda2PilotResult run_pilot_only() {
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
-            ->runPilotOnly();
+            ->run_pilot_only();
     }
 
     /** @brief The clusters the dummies of the last run were drawn for. */
-    const tik::DummyClusters& getDummyClusters() const {
+    const tik::DummyClusters& get_dummy_clusters() const {
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
-            ->getDummyClusters();
+            ->get_dummy_clusters();
     }
 };
 
@@ -384,7 +384,7 @@ inline void bind_trex_tikhonov(py::module& m) {
 
     m.def("gamma_to_k",
           [](const Eigen::SparseMatrix<double>& gamma) {
-              return tik::TRexTikhonovSelector::gammaToK(gamma);
+              return tik::TRexTikhonovSelector::gamma_to_K(gamma);
           },
           py::arg("gamma"),
           "Build the penalty matrix K = Gamma^T Gamma from a (q x p) Tikhonov operator Gamma, a scipy.sparse "
@@ -392,7 +392,7 @@ inline void bind_trex_tikhonov(py::module& m) {
 
     m.def("build_group_centering_k",
           [](const std::vector<Eigen::Index>& prior_groups) {
-              return tik::TRexTikhonovSelector::buildGroupCenteringK(prior_groups);
+              return tik::TRexTikhonovSelector::build_group_centering_K(prior_groups);
           },
           py::arg("prior_groups"),
           "Build the GROUP_CENTERING penalty K = blockdiag(I - J/p_m) from a 0-based group assignment. Returns a "
@@ -553,20 +553,20 @@ inline void bind_trex_tikhonov(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
-        .def("getLambda2Used", &PyTRexTikhonovSelector::getLambda2Used, "The lambda_2 the last run used: the "
+        .def("getLambda2Used", &PyTRexTikhonovSelector::get_lambda2_used, "The lambda_2 the last run used: the "
             "supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a "
             "supplied value. -1 before a run.")
-        .def("getLambda2CVDiagnostics", &PyTRexTikhonovSelector::getLambda2CVDiagnostics, "Return the lambda_2 tuner "
-            "health record of the last select().")
-        .def("getLambda2PilotResult", &PyTRexTikhonovSelector::getLambda2PilotResult, "Return the lambda_2 pilot "
+        .def("getLambda2CVDiagnostics", &PyTRexTikhonovSelector::get_lambda2_cv_diagnostics,
+            "Return the lambda_2 tuner health record of the last select().")
+        .def("getLambda2PilotResult", &PyTRexTikhonovSelector::get_lambda2_pilot, "Return the lambda_2 pilot "
             "record "
             "of the last select().")
-        .def("runPilotOnly", &PyTRexTikhonovSelector::runPilotOnly, py::call_guard<py::gil_scoped_release>(),
+        .def("runPilotOnly", &PyTRexTikhonovSelector::run_pilot_only, py::call_guard<py::gil_scoped_release>(),
              "Run only the lambda_2 pilot (the cluster model, the pilot experiments and the pick), give X back and "
              "return the Lambda2PilotResult. It needs lambda_2 < 0 and lambda2_method = PILOT_KNEE (ValueError "
              "otherwise). A selector runs once: after it select() and runPilotOnly() raise RuntimeError, and so "
              "does runPilotOnly() after select().")
-        .def("getDummyClusters", &PyTRexTikhonovSelector::getDummyClusters, "Return the DummyClusters of the last "
+        .def("getDummyClusters", &PyTRexTikhonovSelector::get_dummy_clusters, "Return the DummyClusters of the last "
             "run: the clusters the dummies were drawn for.");
 }
 // =====================================================================================

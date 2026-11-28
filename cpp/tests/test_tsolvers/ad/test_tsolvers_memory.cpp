@@ -3,7 +3,7 @@
 // ========================================================================================
 /**
  * @file test_tsolvers_memory.cpp
- * @brief TSolverBase::memoryBytes(): hand counts at construction, growth bounds,
+ * @brief TSolverBase::get_memory_bytes(): hand counts at construction, growth bounds,
  *        the borrowed X and D, the writer statistics, every T-solver, the
  *        checkpoint. The peak of a step: test_tsolvers_memory_peak.cpp.
  */
@@ -88,9 +88,9 @@ Problem makeProblem(Eigen::Index n, Eigen::Index p, Eigen::Index L, int seed = 4
     datagen::SyntheticData data(
         n, p, L, {0, 1, 2}, {3.0, -2.0, 2.5}, 1.0, seed, -1, -1,
         datagen::predictor_policy::Normal(),
-        datagen::dummygen::DummyDistribution::Normal(),
+        datagen::dummygen::DummyDistribution::normal(),
         datagen::noisegen::noise_policy::Normal());
-    return {data.getX(), data.getD(), data.getY()};
+    return {data.get_X(), data.get_D(), data.get_y()};
 }
 
 /** @brief Maps onto a Problem, as the solvers take them. */
@@ -191,18 +191,18 @@ protected:
 TEST_F(TSolverMemoryHandCount, TLARS) {
     TSolverLARS s(maps.X, maps.D, maps.y, readerOptions());
     // lambda sequence reserved for M + 1 entries, Kahan compensation over P
-    EXPECT_EQ(s.memoryBytes(), baseAtConstruction(n, P, M) + kD * (M + 1) + kD * P);
+    EXPECT_EQ(s.get_memory_bytes(), baseAtConstruction(n, P, M) + kD * (M + 1) + kD * P);
 }
 
 TEST_F(TSolverMemoryHandCount, TOMP) {
     TSolverOMP s(maps.X, maps.D, maps.y, readerOptions());
-    EXPECT_EQ(s.memoryBytes(), baseAtConstruction(n, P, M));
+    EXPECT_EQ(s.get_memory_bytes(), baseAtConstruction(n, P, M));
 }
 
 TEST_F(TSolverMemoryHandCount, TOOLS) {
     TSolverOOLS s(maps.X, maps.D, maps.y, readerOptions());
     // projected norms of all P columns
-    EXPECT_EQ(s.memoryBytes(), baseAtConstruction(n, P, M) + kD * P);
+    EXPECT_EQ(s.get_memory_bytes(), baseAtConstruction(n, P, M) + kD * P);
 }
 
 TEST_F(TSolverMemoryHandCount, TAFSRhoHalf) {
@@ -210,7 +210,7 @@ TEST_F(TSolverMemoryHandCount, TAFSRhoHalf) {
     o.rho_afs = 0.5;
     TSolverAFS s(maps.X, maps.D, maps.y, o);
     // maxSteps = ceil(8 min(max_actives, effective_n) / rho) = 320
-    EXPECT_EQ(s.memoryBytes(), baseAtConstruction(n, P, 320));
+    EXPECT_EQ(s.get_memory_bytes(), baseAtConstruction(n, P, 320));
 }
 
 TEST_F(TSolverMemoryHandCount, TENETAug) {
@@ -233,14 +233,14 @@ TEST_F(TSolverMemoryHandCount, TENETAug) {
     const std::size_t objects = 2 * sizeof(Eigen::Map<Eigen::MatrixXd>) +
                                 sizeof(Eigen::Map<Eigen::VectorXd>) + sizeof(TSolverLASSO);
 
-    EXPECT_EQ(s.memoryBytes(), owned + inner + mirror + objects);
+    EXPECT_EQ(s.get_memory_bytes(), owned + inner + mirror + objects);
 }
 
 // ========================================================================================
-// Growth after executeStep()
+// Growth after execute_step()
 // ========================================================================================
 
-/** @brief Growth over one executeStep(): at least the sizes of what grew (k x k
+/** @brief Growth over one execute_step(): at least the sizes of what grew (k x k
  *  Cholesky factor, path, RSS / R2 / DoF, actions, active set, running
  *  coefficients), at most twice that (geometric capacity growth) plus the
  *  lookup map and one own per-active vector (T-LARS signs, T-OMP cache). */
@@ -249,26 +249,26 @@ void expectGrowthBounds(TSolverOptions options) {
     Problem prob = makeProblem(60, 30, 30, 7);
     Maps m(prob);
     LookupProbe<S> s(m.X, m.D, m.y, options);
-    const std::size_t before = s.memoryBytes();
-    s.executeStep(5, true);
-    ASSERT_GT(s.getNumSteps(), 0u);
-    const std::size_t growth = s.memoryBytes() - before;
+    const std::size_t before = s.get_memory_bytes();
+    s.execute_step(5, true);
+    ASSERT_GT(s.get_num_steps(), 0u);
+    const std::size_t growth = s.get_memory_bytes() - before;
 
-    const std::size_t k = s.getNumActives();
-    const std::size_t steps = s.getRSS().size() - 1;
-    const auto path = s.getBetaPathSparse();
+    const std::size_t k = s.get_num_actives();
+    const std::size_t steps = s.get_rss().size() - 1;
+    const auto path = s.get_beta_path();
     std::size_t path_entries = 0;
     for (std::size_t t = 1; t < path.steps.size(); ++t) {
         path_entries += (kZ + kD) * path.steps[t].idx.size();
     }
-    std::size_t actions = s.getActions().size() * sizeof(std::vector<int>);
-    for (const auto& a : s.getActions()) { actions += sizeof(int) * a.size(); }
+    std::size_t actions = s.get_actions().size() * sizeof(std::vector<int>);
+    for (const auto& a : s.get_actions()) { actions += sizeof(int) * a.size(); }
     const std::size_t running = (kZ + kD) * path.steps.back().idx.size();
 
     const std::size_t lower = kD * k * k + path_entries + steps * sizeof(SparseBetaStep) +
                               steps * (2 * kD + kZ) + actions + kZ * k + running;
-    EXPECT_GE(growth, lower) << s.solverTypeToString();
-    EXPECT_LE(growth, 2 * lower + s.lookupBytes() + 2 * kD * k) << s.solverTypeToString();
+    EXPECT_GE(growth, lower) << s.solver_type_to_string();
+    EXPECT_LE(growth, 2 * lower + s.lookupBytes() + 2 * kD * k) << s.solver_type_to_string();
 }
 
 TEST(TSolverMemoryGrowth, BoundedByActiveSetAndPath) {
@@ -290,7 +290,7 @@ std::size_t constructionBytes(Eigen::Index n, TSolverOptions options) {
     Problem prob = makeProblem(n, 10, 10);
     Maps m(prob);
     S s(m.X, m.D, m.y, options);
-    return s.memoryBytes();
+    return s.get_memory_bytes();
 }
 
 /** @brief Doubling n at P = 20 <= n keeps maxSteps and moves only the y copy
@@ -322,8 +322,8 @@ void expectWriterMinusReader() {
 
     S w(wm.X, wm.D, wm.y, writer);
     S r(rm.X, rm.D, rm.y, reader);
-    ASSERT_TRUE(w.getWarnings().empty()) << w.solverTypeToString();
-    EXPECT_EQ(w.memoryBytes() - r.memoryBytes(), 2 * kD * (10 + 10)) << w.solverTypeToString();
+    ASSERT_TRUE(w.get_warnings().empty()) << w.solver_type_to_string();
+    EXPECT_EQ(w.get_memory_bytes() - r.get_memory_bytes(), 2 * kD * (10 + 10)) << w.solver_type_to_string();
 }
 
 TEST(TSolverMemoryExclusions, WriterMinusReaderIsTheStatistics) {
@@ -373,14 +373,14 @@ TYPED_TEST(TSolverMemoryAll, PositiveAndGrowsWithThePath) {
     Maps m(prob);
     auto solver = makeSolver<TypeParam>(m, TSolverOptions{});
 
-    const std::size_t at_construction = solver->memoryBytes();
+    const std::size_t at_construction = solver->get_memory_bytes();
     EXPECT_GT(at_construction, 0u);
 
-    solver->executeStep(5, true);
-    ASSERT_GT(solver->getNumSteps(), 0u);
+    solver->execute_step(5, true);
+    ASSERT_GT(solver->get_num_steps(), 0u);
     const TSolverBase& base = *solver;
-    EXPECT_EQ(base.memoryBytes(), solver->memoryBytes());
-    EXPECT_GT(solver->memoryBytes(), at_construction);
+    EXPECT_EQ(base.get_memory_bytes(), solver->get_memory_bytes());
+    EXPECT_GT(solver->get_memory_bytes(), at_construction);
 }
 
 /** @brief The report adds no state: the checkpoint written around it is byte
@@ -390,20 +390,20 @@ TYPED_TEST(TSolverMemoryAll, CheckpointUnchanged) {
     Problem prob = makeProblem(50, 10, 10);
     Maps m(prob);
     auto solver = makeSolver<TypeParam>(m, TSolverOptions{});
-    solver->executeStep(5, true);
+    solver->execute_step(5, true);
 
     const std::string stem = ::testing::TempDir() + "memory_checkpoint_" +
-                             solver->solverTypeToString();
+                             solver->solver_type_to_string();
     const std::string first = stem + "_a.bin", second = stem + "_b.bin";
     solver->save(first);
-    const std::size_t held = solver->memoryBytes();
+    const std::size_t held = solver->get_memory_bytes();
     solver->save(second);
     EXPECT_EQ(readFile(first), readFile(second));
-    EXPECT_EQ(solver->memoryBytes(), held);
+    EXPECT_EQ(solver->get_memory_bytes(), held);
 
     TypeParam resumed = TypeParam::load(first, m.X, m.D);
-    EXPECT_GT(resumed.memoryBytes(), 0u);
-    EXPECT_LE(resumed.memoryBytes(), held);
+    EXPECT_GT(resumed.get_memory_bytes(), 0u);
+    EXPECT_LE(resumed.get_memory_bytes(), held);
 
     fs::remove(first);
     fs::remove(second);

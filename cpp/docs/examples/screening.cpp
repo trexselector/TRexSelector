@@ -56,8 +56,8 @@ int main() {
 
     TRexScreeningSelector scr(X_map, y_map, ctrl, /*seed=*/3, /*verbose=*/false);
     scr.select();
-    const auto& res = scr.getScreenResult();
-    print_indices("selected:     ", scr.getSelectedIndices());
+    const auto& res = scr.get_result();
+    print_indices("selected:     ", scr.get_selected_indices());
     std::cout << "estimated FDR: " << res.estimated_FDR << '\n';
     //! [screen]
 
@@ -75,12 +75,12 @@ int main() {
 
     TRexScreeningSelector boot(X_map, y_map, boot_ctrl, 3, false);
     boot.select();
-    const auto& boot_res = boot.getScreenResult();
+    const auto& boot_res = boot.get_result();
     std::cout << std::boolalpha;
     std::cout << "used_bootstrap:   " << boot_res.used_bootstrap << '\n';
     std::cout << "confidence_level: " << boot_res.confidence_level << '\n';
     std::cout << "estimated FDR:    " << boot_res.estimated_FDR << '\n';
-    print_indices("selected:        ", boot.getSelectedIndices());
+    print_indices("selected:        ", boot.get_selected_indices());
     //! [boot]
 
     doc.begin("da");
@@ -91,7 +91,7 @@ int main() {
     TRexScreeningSelector ar(X_map, y_map, ar_ctrl, 3, false);
     ar.select();
     std::cout << std::fixed << std::setprecision(3) << "estimated correlation: "
-              << ar.getScreenResult().estimated_correlation << '\n';
+              << ar.get_result().estimated_correlation << '\n';
     //! [da]
 
     doc.begin("biobank");
@@ -111,7 +111,7 @@ int main() {
     bio_ctrl.trex_screen_ctrl = ctrl;
 
     TRexBiobankScreeningSelector bio(X_map, Y_map, bio_ctrl, 3, false);
-    const std::vector records = bio.screenPhenotypes();
+    const std::vector records = bio.screen_phenotypes();
     std::cout << "records: " << records.size() << '\n';
     //! [biobank]
 

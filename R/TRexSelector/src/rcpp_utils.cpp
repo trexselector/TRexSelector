@@ -46,7 +46,7 @@ using namespace trex::utils::memmap;
 //' @noRd
 // [[Rcpp::export]]
 void rcpp_set_custom_temp_dir(const std::string& temp_dir) {
-    trex::trex_selector_methods::ad::utils::filesystem::TempDirManager::setCustomTempDir(temp_dir);
+    trex::trex_selector_methods::ad::utils::filesystem::TempDirManager::set_custom_temp_dir(temp_dir);
 }
 
 // ========================================================================================
@@ -92,7 +92,7 @@ NumericMatrix mmap_matrix_to_r_matrix(
     XPtr<MemoryMappedMatrix<double>> ptr  // NOLINT(performance-unnecessary-value-param)
 ) {
     const MemoryMappedMatrix<double>& cref = *ptr;
-    auto map = cref.getMap();
+    auto map = cref.get_map();
 
     // Copy the mapped memory safely to a standard R matrix buffer
     NumericMatrix result(static_cast<int>(map.rows()), static_cast<int>(map.cols()));
@@ -119,7 +119,7 @@ void convert_to_memory_mapped_matrix(
     std::size_t cols = mat.ncol();
 
     MemoryMappedMatrix<double> mmap(filename, rows, cols, AccessMode::READ_WRITE);
-    auto map = mmap.getMap();
+    auto map = mmap.get_map();
 
     // R matrices are natively column-major. Stream directly into the mapped region.
     Eigen::Map<Eigen::MatrixXd> r_map(REAL(mat),
@@ -192,7 +192,7 @@ NumericMatrix mmap_matrix_read_range(
     int col_start, int col_count) {
 
     const MemoryMappedMatrix<double>& cref = *ptr;
-    auto map = cref.getMap();
+    auto map = cref.get_map();
 
     // Bounds checking
     if (row_start < 0 || col_start < 0 || row_count < 0 || col_count < 0 ||
@@ -265,7 +265,7 @@ void mmap_matrix_write_range(
     int col_start, int col_count,
     NumericMatrix values // NOLINT(performance-unnecessary-value-param)
 ) {
-    auto map = ptr->getMap();
+    auto map = ptr->get_map();
 
     // Bounds checking
     if (row_start < 0 || col_start < 0 || row_count < 0 || col_count < 0 ||

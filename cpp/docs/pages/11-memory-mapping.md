@@ -20,7 +20,7 @@ or not, so the selectors never see where the design lives, as Figure 1 shows.
 ## Creating and opening a mapped matrix
 
 The class MemoryMappedMatrix, a template on the scalar type and `MemoryMappedMatrix<double>` here,
-creates or opens a file with its dimensions and the access mode. Its `getMap()` is an `Eigen::Map`
+creates or opens a file with its dimensions and the access mode. Its `get_map()` is an `Eigen::Map`
 of the mapping, a zero-copy view that reads and writes the file, so assigning an Eigen matrix to the
 map writes the file. The headers and names of this page:
 
@@ -72,9 +72,9 @@ The default mode `AccessMode::READ_WRITE` serves every use and is the one the ex
 work with. A file opened in `AccessMode::READ_ONLY` serves where nothing is written into it. For the
 selectors that is `ScalingMode::NONE`, under which a selector takes the design as supplied. The file then
 holds the design the selector works on, centered and scaled beforehand, and `center_y()` with
-`center_and_l2_normalize_X()` applies exactly the preprocessing of the selector. `getMap()` of a
-read-only handle throws, because its `Eigen::Map` can be written. `getMapFor(writes)` picks the
-`Eigen::Map` from what the caller states, `getMap()` for a writer and `getReaderMap()` for a reader,
+`center_and_l2_normalize_X()` applies exactly the preprocessing of the selector. `get_map()` of a
+read-only handle throws, because its `Eigen::Map` can be written. `get_map_for(writes)` picks the
+`Eigen::Map` from what the caller states, `get_map()` for a writer and `get_reader_map()` for a reader,
 and `writes_design()` answers the question for a scaling mode. Several processes can share one read-only file, because
 none of them writes into it.
 
@@ -92,7 +92,7 @@ the clustering accepts it as data. The access mode follows the same rule as for 
 T-solver with `normalize = true` or `intercept = true` and the scalers write into the file and need
 `AccessMode::READ_WRITE`, while a T-solver with both options off and the fits of the regressions only
 read it and take a read-only file, for `X` and for `D`.
-`TSolverOptions::writesDesign()` tells the two kinds of solver apart.
+`TSolverOptions::writes_design()` tells the two kinds of solver apart.
 
 \snippet{trimleft} memory_mapping.cpp solver
 \output{memory_mapping.solver.txt}
@@ -103,7 +103,7 @@ A mapped design pays when the design does not fit into memory, when several solv
 and the working set should be loaded once, and when a design is produced by a streaming process and
 read afterwards. For a design that fits comfortably in memory an Eigen matrix is faster, since no
 paging happens. Mapped files are never read into the process heap by the library, so the memory
-footprint of a run is the library's working data, see `memoryBytes()` on the T-solvers. The example
+footprint of a run is the library's working data, see `get_memory_bytes()` on the T-solvers. The example
 program removes its folder of mapped files at the end, after the mapped objects are gone.
 
 ## Examples

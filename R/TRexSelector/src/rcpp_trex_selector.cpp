@@ -181,54 +181,54 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
         std::string type_str = dd["type"];
 
         if (type_str == "Normal") {
-            params.dummy_distribution = DummyDistribution::Normal();
+            params.dummy_distribution = DummyDistribution::normal();
         } else if (type_str == "Uniform") {
             double a = dd.containsElementNamed("a") ?
                             (double)dd["a"] : std::sqrt(3.0);
-            params.dummy_distribution = DummyDistribution::Uniform(a);
+            params.dummy_distribution = DummyDistribution::uniform(a);
         } else if (type_str == "Rademacher") {
-            params.dummy_distribution = DummyDistribution::Rademacher();
+            params.dummy_distribution = DummyDistribution::rademacher();
         } else if (type_str == "StudentT") {
             double df = dd.containsElementNamed("df") ?
                             (double)dd["df"] : 5.0;
-            params.dummy_distribution = DummyDistribution::StudentT(df);
+            params.dummy_distribution = DummyDistribution::student_t(df);
         } else if (type_str == "Laplace") {
             double loc   = dd.containsElementNamed("location") ?
                             (double)dd["location"] : 0.0;
             double scale = dd.containsElementNamed("scale")    ?
                             (double)dd["scale"]    : 1.0 / std::sqrt(2.0);
-            params.dummy_distribution = DummyDistribution::Laplace(loc, scale);
+            params.dummy_distribution = DummyDistribution::laplace(loc, scale);
         } else if (type_str == "Gumbel") {
             double loc   = dd.containsElementNamed("location") ?
                             (double)dd["location"] : 0.0;
             double scale = dd.containsElementNamed("scale")    ?
                             (double)dd["scale"]    : 1.0;
-            params.dummy_distribution = DummyDistribution::Gumbel(loc, scale);
+            params.dummy_distribution = DummyDistribution::gumbel(loc, scale);
         } else if (type_str == "Triangle") {
             double a = dd.containsElementNamed("a") ? (double)dd["a"] : -std::sqrt(6.0);
             double b = dd.containsElementNamed("b") ? (double)dd["b"] : 0.0;
             double c = dd.containsElementNamed("c") ? (double)dd["c"] : std::sqrt(6.0);
-            params.dummy_distribution = DummyDistribution::Triangle(a, b, c);
+            params.dummy_distribution = DummyDistribution::triangle(a, b, c);
         } else if (type_str == "UniformSphere") {
             int dim = dd.containsElementNamed("dim") ? (int)dd["dim"] : 3;
-            params.dummy_distribution = DummyDistribution::UniformSphere(dim);
+            params.dummy_distribution = DummyDistribution::uniform_sphere(dim);
         } else if (type_str == "Mammen") {
             // the two probabilities keep the defaults of the core unless given
-            const DummyDistribution def = DummyDistribution::Mammen();
+            const DummyDistribution def = DummyDistribution::mammen();
             double p1 = dd.containsElementNamed("p1") ? (double)dd["p1"] : def.mammen_param_p1;
             double p2 = dd.containsElementNamed("p2") ? (double)dd["p2"] : def.mammen_param_p2;
-            params.dummy_distribution = DummyDistribution::Mammen(p1, p2);
+            params.dummy_distribution = DummyDistribution::mammen(p1, p2);
         } else if (type_str == "ConstrainedSparseRademacher") {
             // the default of s is the one of the core
             params.dummy_distribution = dd.containsElementNamed("s")
-                ? DummyDistribution::ConstrainedSparseRademacher((double)dd["s"])
-                : DummyDistribution::ConstrainedSparseRademacher();
+                ? DummyDistribution::constrained_sparse_rademacher((double)dd["s"])
+                : DummyDistribution::constrained_sparse_rademacher();
         } else if (type_str == "Logistic") {
             double loc   = dd.containsElementNamed("location") ?
                             (double)dd["location"] : 0.0;
             double scale = dd.containsElementNamed("scale")    ?
                             (double)dd["scale"]    : std::sqrt(3.0) / std::numbers::pi;
-            params.dummy_distribution = DummyDistribution::Logistic(loc, scale);
+            params.dummy_distribution = DummyDistribution::logistic(loc, scale);
         } else {
             Rcpp::stop("Unknown dummy distribution type: " + type_str);
         }
@@ -367,7 +367,7 @@ void trex_selector_restore(
 LogicalVector trex_selector_get_selected_var(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    auto var = r_ptr->getSelectedVar();
+    auto var = r_ptr->get_selected_var();
     LogicalVector res(static_cast<int>(var.size()));
     for (Eigen::Index i = 0; i < var.size(); ++i) {
         res[static_cast<int>(i)] = static_cast<bool>(var[i]);
@@ -385,7 +385,7 @@ LogicalVector trex_selector_get_selected_var(
 IntegerVector trex_selector_get_selected_indices(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    auto indices = r_ptr->getSelectedIndices();
+    auto indices = r_ptr->get_selected_indices();
     IntegerVector res(static_cast<int>(indices.size()));
     for(size_t i = 0; i < indices.size(); ++i) {
         // 1-based indexing for R
@@ -401,7 +401,7 @@ IntegerVector trex_selector_get_selected_indices(
 double trex_selector_get_voting_threshold(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    return r_ptr->getVotingThreshold();
+    return r_ptr->get_v_thresh();
 }
 
 
@@ -411,7 +411,7 @@ double trex_selector_get_voting_threshold(
 int trex_selector_get_t_stop(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    return static_cast<int>(r_ptr->getTStop());
+    return static_cast<int>(r_ptr->get_T_stop());
 }
 
 
@@ -421,7 +421,7 @@ int trex_selector_get_t_stop(
 int trex_selector_get_dummy_multiplier_l(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    return static_cast<int>(r_ptr->getDummyMultiplierL());
+    return static_cast<int>(r_ptr->get_dummy_multiplier_L());
 }
 
 //' @title Get Voting Grid
@@ -430,7 +430,7 @@ int trex_selector_get_dummy_multiplier_l(
 Eigen::VectorXd trex_selector_get_voting_grid(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    return r_ptr->getVotingGrid();
+    return r_ptr->get_voting_grid();
 }
 
 
@@ -442,7 +442,7 @@ Rcpp::NumericMatrix trex_selector_get_fdp_hat_mat(
 ) {
     // Wrapped once from the const reference (a by-value return would copy
     // the T_stop x p matrix twice).
-    return Rcpp::wrap(r_ptr->getFDPHatMat());
+    return Rcpp::wrap(r_ptr->get_FDP_hat_mat());
 }
 
 
@@ -454,7 +454,7 @@ Rcpp::NumericMatrix trex_selector_get_phi_mat(
 ) {
     // Wrapped once from the const reference (a by-value return would copy
     // the T_stop x p matrix twice).
-    return Rcpp::wrap(r_ptr->getPhiMat());
+    return Rcpp::wrap(r_ptr->get_Phi_mat());
 }
 
 
@@ -466,7 +466,7 @@ Rcpp::NumericMatrix trex_selector_get_r_mat(
 ) {
     // Wrapped once from the const reference (a by-value return would copy
     // the T_stop x p matrix twice).
-    return Rcpp::wrap(r_ptr->getRMat());
+    return Rcpp::wrap(r_ptr->get_R_mat());
 }
 
 
@@ -476,7 +476,7 @@ Rcpp::NumericMatrix trex_selector_get_r_mat(
 Eigen::VectorXd trex_selector_get_phi_prime(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    return r_ptr->getPhiPrime();
+    return r_ptr->get_Phi_prime();
 }
 
 
@@ -486,7 +486,7 @@ Eigen::VectorXd trex_selector_get_phi_prime(
 Eigen::VectorXd trex_selector_get_x_means(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    return r_ptr->getXMeans();
+    return r_ptr->get_X_means();
 }
 
 
@@ -496,7 +496,7 @@ Eigen::VectorXd trex_selector_get_x_means(
 Eigen::VectorXd trex_selector_get_x_l2_norms(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    return r_ptr->getXL2Norms();
+    return r_ptr->get_X_scales();
 }
 
 
@@ -506,7 +506,7 @@ Eigen::VectorXd trex_selector_get_x_l2_norms(
 double trex_selector_get_y_mean(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    return r_ptr->getYMean();
+    return r_ptr->get_y_mean();
 }
 
 
@@ -519,7 +519,7 @@ double trex_selector_get_y_mean(
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 double trex_selector_get_tfdr(XPtr<RTRexSelector> r_ptr) {
-    return r_ptr->getTFDR();
+    return r_ptr->get_tFDR();
 }
 // NOLINTEND(performance-unnecessary-value-param)
 
@@ -527,7 +527,7 @@ double trex_selector_get_tfdr(XPtr<RTRexSelector> r_ptr) {
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 int trex_selector_get_k(XPtr<RTRexSelector> r_ptr) {
-    return static_cast<int>(r_ptr->getK());
+    return static_cast<int>(r_ptr->get_K());
 }
 // NOLINTEND(performance-unnecessary-value-param)
 
@@ -535,7 +535,7 @@ int trex_selector_get_k(XPtr<RTRexSelector> r_ptr) {
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 int trex_selector_get_max_num_dummies(XPtr<RTRexSelector> r_ptr) {
-    return static_cast<int>(r_ptr->getMaxNumDummies());
+    return static_cast<int>(r_ptr->get_max_dummy_multiplier());
 }
 // NOLINTEND(performance-unnecessary-value-param)
 
@@ -543,7 +543,7 @@ int trex_selector_get_max_num_dummies(XPtr<RTRexSelector> r_ptr) {
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 bool trex_selector_get_max_t_stop(XPtr<RTRexSelector> r_ptr) {
-    return r_ptr->getMaxTStop();
+    return r_ptr->get_use_max_T_stop();
 }
 // NOLINTEND(performance-unnecessary-value-param)
 
@@ -551,7 +551,7 @@ bool trex_selector_get_max_t_stop(XPtr<RTRexSelector> r_ptr) {
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 bool trex_selector_get_stagnation_check(XPtr<RTRexSelector> r_ptr) {
-    return r_ptr->getStagnationCheck();
+    return r_ptr->get_tloop_stagnation_stop();
 }
 // NOLINTEND(performance-unnecessary-value-param)
 
@@ -559,7 +559,7 @@ bool trex_selector_get_stagnation_check(XPtr<RTRexSelector> r_ptr) {
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 int trex_selector_get_num_selected(XPtr<RTRexSelector> r_ptr) {
-    return static_cast<int>(r_ptr->getNumSelected());
+    return static_cast<int>(r_ptr->get_num_selected());
 }
 // NOLINTEND(performance-unnecessary-value-param)
 
@@ -567,6 +567,6 @@ int trex_selector_get_num_selected(XPtr<RTRexSelector> r_ptr) {
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 int trex_selector_get_num_dummies(XPtr<RTRexSelector> r_ptr) {
-    return static_cast<int>(r_ptr->get()->getNumDummies());
+    return static_cast<int>(r_ptr->get()->get_num_dummies());
 }
 // NOLINTEND(performance-unnecessary-value-param)

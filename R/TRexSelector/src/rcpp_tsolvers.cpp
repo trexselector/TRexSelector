@@ -62,7 +62,7 @@ using namespace trex::tsolvers::ad::linear_model::afs_based;
 static Eigen::Map<Eigen::MatrixXd> design_map_of(SEXP m, const TSolverOptions& opts, const char* name) {
     if (Rf_inherits(m, "mmap_matrix")) {
         XPtr<MemoryMappedMatrix<double>> ptr(m);
-        return ptr->getMapFor(opts.writesDesign());
+        return ptr->get_map_for(opts.writes_design());
     }
     if (!Rf_isMatrix(m) || TYPEOF(m) != REALSXP) {
         stop(std::string(name) + " must be a double matrix or an mmap_matrix.");
@@ -583,7 +583,7 @@ void tsolver_execute_step(
 ) {
     // Treat -1 or any negative as full computation (max size_t)
     std::size_t c_T_stop = (T_stop < 0) ? -1 : static_cast<std::size_t>(T_stop);
-    ptr->solver_->executeStep(c_T_stop, early_stop);
+    ptr->solver_->execute_step(c_T_stop, early_stop);
 }
 
 
@@ -599,7 +599,7 @@ Eigen::VectorXd tsolver_get_beta(
     XPtr<TSolverRcpp> ptr, // NOLINT(performance-unnecessary-value-param)
     int step = -1
 ) {
-    return ptr->solver_->getBeta(step);
+    return ptr->solver_->get_beta(step);
 }
 
 
@@ -612,7 +612,7 @@ Eigen::VectorXd tsolver_get_beta(
 NumericVector tsolver_get_cp(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    auto cp = ptr->solver_->getCp();
+    auto cp = ptr->solver_->get_cp();
     return Rcpp::wrap(cp);
 }
 
@@ -626,7 +626,7 @@ NumericVector tsolver_get_cp(
 NumericVector tsolver_get_rss(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return Rcpp::wrap(ptr->solver_->getRSS());
+    return Rcpp::wrap(ptr->solver_->get_rss());
 }
 
 
@@ -639,7 +639,7 @@ NumericVector tsolver_get_rss(
 NumericVector tsolver_get_r2(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return Rcpp::wrap(ptr->solver_->getR2());
+    return Rcpp::wrap(ptr->solver_->get_r2());
 }
 
 
@@ -652,7 +652,7 @@ NumericVector tsolver_get_r2(
 NumericVector tsolver_get_dof(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return Rcpp::wrap(ptr->solver_->getDoF());
+    return Rcpp::wrap(ptr->solver_->get_dof());
 }
 
 
@@ -665,7 +665,7 @@ NumericVector tsolver_get_dof(
 NumericVector tsolver_get_actives(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return Rcpp::wrap(ptr->solver_->getActives());
+    return Rcpp::wrap(ptr->solver_->get_actives());
 }
 
 
@@ -678,7 +678,7 @@ NumericVector tsolver_get_actives(
 NumericVector tsolver_get_inactives(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return Rcpp::wrap(ptr->solver_->getInactives());
+    return Rcpp::wrap(ptr->solver_->get_inactives());
 }
 
 
@@ -693,7 +693,7 @@ double tsolver_get_intercept(
     XPtr<TSolverRcpp> ptr, // NOLINT(performance-unnecessary-value-param)
     int step = -1
 ) {
-    return ptr->solver_->getIntercept(step);
+    return ptr->solver_->get_intercept(step);
 }
 
 
@@ -702,7 +702,7 @@ double tsolver_get_intercept(
 int tsolver_get_num_steps(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return static_cast<int>(ptr->solver_->getNumSteps());
+    return static_cast<int>(ptr->solver_->get_num_steps());
 }
 
 
@@ -712,7 +712,7 @@ double tsolver_get_memory_bytes(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
     // double: a byte count overflows R's 32-bit integers at 2 GiB
-    return static_cast<double>(ptr->solver_->memoryBytes());
+    return static_cast<double>(ptr->solver_->get_memory_bytes());
 }
 
 
@@ -721,7 +721,7 @@ double tsolver_get_memory_bytes(
 List tsolver_get_actions(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    const auto& actions = ptr->solver_->getActions();
+    const auto& actions = ptr->solver_->get_actions();
     List result(actions.size());
     for (std::size_t i = 0; i < actions.size(); ++i)
         result[i] = Rcpp::wrap(actions[i]);
@@ -739,7 +739,7 @@ NumericVector tsolver_get_lambda(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
     if (auto* p = dynamic_cast<TSolverLARS*>(ptr->solver_)) {
-        return Rcpp::wrap(p->getLambda());
+        return Rcpp::wrap(p->get_lambda());
     }
     stop("tsolver_get_lambda: Solver type does not have a lambda path.");
 }
@@ -751,13 +751,13 @@ int tsolver_get_num_removals(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
     if (auto* p = dynamic_cast<TSolverStagewise*>(ptr->solver_)) {
-        return static_cast<int>(p->getNumRemovals());
+        return static_cast<int>(p->get_num_removals());
     }
     if (auto* p = dynamic_cast<TSolverENET*>(ptr->solver_)) {
-        return static_cast<int>(p->getNumRemovals());
+        return static_cast<int>(p->get_num_removals());
     }
     if (auto* p = dynamic_cast<TSolverLASSO*>(ptr->solver_)) {
-        return static_cast<int>(p->getNumRemovals());
+        return static_cast<int>(p->get_num_removals());
     }
     stop("tsolver_get_num_removals: Solver type does not track removals.");
 }
@@ -769,13 +769,13 @@ double tsolver_get_cycling_ratio(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
     if (auto* p = dynamic_cast<TSolverStagewise*>(ptr->solver_)) {
-        return p->getCyclingRatio();
+        return p->get_cycling_ratio();
     }
     if (auto* p = dynamic_cast<TSolverENET*>(ptr->solver_)) {
-        return p->getCyclingRatio();
+        return p->get_cycling_ratio();
     }
     if (auto* p = dynamic_cast<TSolverLASSO*>(ptr->solver_)) {
-        return p->getCyclingRatio();
+        return p->get_cycling_ratio();
     }
     stop("tsolver_get_cycling_ratio: Solver type does not support getCyclingRatio().");
 }
@@ -787,7 +787,7 @@ double tsolver_tienet_aug_get_lambda2(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
     if (auto* p = dynamic_cast<TSolverIENETAug*>(ptr->solver_)) {
-        return p->getLambda2();
+        return p->get_lambda2();
     }
     stop("tsolver_tienet_aug_get_lambda2: Solver is not a TIENETAug_Solver.");
 }
@@ -800,7 +800,7 @@ IntegerVector tsolver_tienet_aug_get_groups(
 ) {
     if (auto* p = dynamic_cast<TSolverIENETAug*>(ptr->solver_)) {
         // Solver stores 0-based group ids; return 1-based (package convention).
-        const Eigen::VectorXi& g = p->getGroups();
+        const Eigen::VectorXi& g = p->get_groups();
         IntegerVector out(g.size());
         for (Eigen::Index i = 0; i < g.size(); ++i) out[i] = g[i] + 1;
         return out;
@@ -815,7 +815,7 @@ int tsolver_tienet_aug_get_num_groups(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
     if (auto* p = dynamic_cast<TSolverIENETAug*>(ptr->solver_)) {
-        return static_cast<int>(p->getNumGroups());
+        return static_cast<int>(p->get_num_groups());
     }
     stop("tsolver_tienet_aug_get_num_groups: Solver is not a TIENETAug_Solver.");
 }
@@ -963,7 +963,7 @@ void tsolver_load(
 //' @noRd
 // [[Rcpp::export]]
 double tsolver_tienet_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    if (auto* p = dynamic_cast<TSolverIENET*>(ptr->solver_)) return p->getLambda2();
+    if (auto* p = dynamic_cast<TSolverIENET*>(ptr->solver_)) return p->get_lambda2();
     stop("tsolver_tienet_get_lambda2: Solver is not a TIENET_Solver.");
 }
 
@@ -972,7 +972,7 @@ double tsolver_tienet_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance
 // [[Rcpp::export]]
 IntegerVector tsolver_tienet_get_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     if (auto* p = dynamic_cast<TSolverIENET*>(ptr->solver_)) {
-        const Eigen::VectorXi& g = p->getGroups();
+        const Eigen::VectorXi& g = p->get_groups();
         IntegerVector out(g.size());
         for (Eigen::Index i = 0; i < g.size(); ++i) out[i] = g[i] + 1;
         return out;
@@ -984,7 +984,7 @@ IntegerVector tsolver_tienet_get_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(perfo
 //' @noRd
 // [[Rcpp::export]]
 int tsolver_tienet_get_num_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    if (auto* p = dynamic_cast<TSolverIENET*>(ptr->solver_)) return static_cast<int>(p->getNumGroups());
+    if (auto* p = dynamic_cast<TSolverIENET*>(ptr->solver_)) return static_cast<int>(p->get_num_groups());
     stop("tsolver_tienet_get_num_groups: Solver is not a TIENET_Solver.");
 }
 
@@ -992,7 +992,7 @@ int tsolver_tienet_get_num_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(performance
 //' @noRd
 // [[Rcpp::export]]
 double tsolver_tik_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    if (auto* p = dynamic_cast<TSolverTIKNET*>(ptr->solver_)) return p->getLambda2();
+    if (auto* p = dynamic_cast<TSolverTIKNET*>(ptr->solver_)) return p->get_lambda2();
     stop("tsolver_tik_get_lambda2: Solver is not a TIKNET_Solver.");
 }
 
@@ -1004,33 +1004,33 @@ double tsolver_tik_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-un
 //' @noRd
 // [[Rcpp::export]]
 Eigen::VectorXd tsolver_get_residuals(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    return ptr->solver_->getResiduals();
+    return ptr->solver_->get_residuals();
 }
 
 //' @noRd
 // [[Rcpp::export]]
 Eigen::MatrixXd tsolver_get_beta_path(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    return ptr->solver_->getBetaPathSparse().dense();
+    return ptr->solver_->get_beta_path().dense();
 }
 
 //' @noRd
 // [[Rcpp::export]]
 std::vector<double> tsolver_get_cp_with_sigma(XPtr<TSolverRcpp> ptr,
     double sigma_hat_sq) { // NOLINT(performance-unnecessary-value-param)
-    return ptr->solver_->getCp(sigma_hat_sq);
+    return ptr->solver_->get_cp(sigma_hat_sq);
 }
 
 //' @noRd
 // [[Rcpp::export]]
 std::string tsolver_solver_type_to_string(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    return ptr->solver_->solverTypeToString();
+    return ptr->solver_->solver_type_to_string();
 }
 
 //' @noRd
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 std::vector<std::size_t> tsolver_get_dropped_indices(XPtr<TSolverRcpp> ptr) {
-    return ptr->solver_->getDroppedIndices();
+    return ptr->solver_->get_dropped_indices();
 }
 // NOLINTEND(performance-unnecessary-value-param)
 
@@ -1038,7 +1038,7 @@ std::vector<std::size_t> tsolver_get_dropped_indices(XPtr<TSolverRcpp> ptr) {
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 std::vector<std::size_t> tsolver_get_active_predictor_indices(XPtr<TSolverRcpp> ptr) {
-    return ptr->solver_->getActivePredictorIndices();
+    return ptr->solver_->get_active_predictor_indices();
 }
 // NOLINTEND(performance-unnecessary-value-param)
 
@@ -1046,69 +1046,69 @@ std::vector<std::size_t> tsolver_get_active_predictor_indices(XPtr<TSolverRcpp> 
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 std::vector<std::size_t> tsolver_get_active_dummy_indices(XPtr<TSolverRcpp> ptr) {
-    return ptr->solver_->getActiveDummyIndices();
+    return ptr->solver_->get_active_dummy_indices();
 }
 // NOLINTEND(performance-unnecessary-value-param)
 
 //' @noRd
 // [[Rcpp::export]]
 int tsolver_get_num_actives(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    return static_cast<int>(ptr->solver_->getNumActives());
+    return static_cast<int>(ptr->solver_->get_num_actives());
 }
 
 //' @noRd
 // [[Rcpp::export]]
 int tsolver_get_dummy_start_index(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    return static_cast<int>(ptr->solver_->getDummyStartIndex());
+    return static_cast<int>(ptr->solver_->get_dummy_start_index());
 }
 
 //' @noRd
 // [[Rcpp::export]]
 bool tsolver_is_connected(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    return ptr->solver_->isConnected();
+    return ptr->solver_->is_connected();
 }
 
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_set_tolerance(XPtr<TSolverRcpp> ptr, double tol) { // NOLINT(performance-unnecessary-value-param)
-    ptr->solver_->setTolerance(tol);
+    ptr->solver_->set_tolerance(tol);
 }
 
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_set_tie_seed(XPtr<TSolverRcpp> ptr, double seed) { // NOLINT(performance-unnecessary-value-param)
-    ptr->solver_->setTieSeed(static_cast<uint32_t>(seed));
+    ptr->solver_->set_tie_seed(static_cast<uint32_t>(seed));
 }
 
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_set_num_threads(XPtr<TSolverRcpp> ptr, int n_threads) { // NOLINT(performance-unnecessary-value-param)
-    ptr->solver_->setNumThreads(n_threads);
+    ptr->solver_->set_num_threads(n_threads);
 }
 
 //' @noRd
 // [[Rcpp::export]]
 int tsolver_get_num_threads(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    return ptr->solver_->getNumThreads();
+    return ptr->solver_->get_num_threads();
 }
 
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_set_exchangeable_tie(XPtr<TSolverRcpp> ptr, double alpha,
     double floor) { // NOLINT(performance-unnecessary-value-param)
-    ptr->solver_->setExchangeableTie(alpha, floor);
+    ptr->solver_->set_exchangeable_tie(alpha, floor);
 }
 
 //' @noRd
 // [[Rcpp::export]]
 std::vector<std::string> tsolver_get_warnings(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    return ptr->solver_->getWarnings();
+    return ptr->solver_->get_warnings();
 }
 
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_clear_warnings(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    ptr->solver_->clearWarnings();
+    ptr->solver_->clear_warnings();
 }
 
 // ---- family getters ----------------------------------------------------------
@@ -1118,7 +1118,7 @@ void tsolver_clear_warnings(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnec
 int tsolver_lars_get_kahan_refresh_interval(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     auto* s = dynamic_cast<TSolverLARS*>(ptr->solver_);
     if (s == nullptr) stop("get_kahan_refresh_interval: not a LARS-family solver.");
-    return static_cast<int>(s->getKahanRefreshInterval());
+    return static_cast<int>(s->get_kahan_refresh_interval());
 }
 
 //' @noRd
@@ -1127,7 +1127,7 @@ void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr,
     int interval) { // NOLINT(performance-unnecessary-value-param)
     auto* s = dynamic_cast<TSolverLARS*>(ptr->solver_);
     if (s == nullptr) stop("set_kahan_refresh_interval: not a LARS-family solver.");
-    s->setKahanRefreshInterval(static_cast<std::size_t>(interval));
+    s->set_kahan_refresh_interval(static_cast<std::size_t>(interval));
 }
 
 //' @noRd
@@ -1135,14 +1135,14 @@ void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr,
 double tsolver_tenet_get_alpha(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     auto* s = dynamic_cast<TSolverENET*>(ptr->solver_);
     if (s == nullptr) stop("get_alpha: not a TENET solver.");
-    return s->getAlpha();
+    return s->get_alpha();
 }
 
 //' @noRd
 // NOLINTBEGIN(performance-unnecessary-value-param)
 // [[Rcpp::export]]
 Eigen::SparseMatrix<double> tsolver_tik_get_tikhonov_k(XPtr<TSolverRcpp> ptr) {
-    if (auto* a = dynamic_cast<TSolverTIKNET*>(ptr->solver_)) return a->getTikhonovK();
+    if (auto* a = dynamic_cast<TSolverTIKNET*>(ptr->solver_)) return a->get_tikhonov_K();
     stop("get_tikhonov_k: not a TIKNET solver.");
 }
 // NOLINTEND(performance-unnecessary-value-param)

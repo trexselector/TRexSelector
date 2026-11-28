@@ -123,7 +123,7 @@ struct TRexScreeningControl {
     /** @brief Base T-Rex algorithmic control parameters (nested).
      *  T-Rex+Screening accepts `lloop_strategy` in {STANDARD, SEEDED,
      *  PERMUTATION, PERMUTATION_SEEDED} (validated by
-     *  `validateScreenTRexStrategy()`; HCONCAT / SKIPL describe L-loop
+     *  `validate_screening_trex_strategy()`; HCONCAT / SKIPL describe L-loop
      *  growth, which screening does not have). The base class's own
      *  default (STANDARD) already satisfies this, so no override is
      *  needed. `max_dummy_multiplier` is pinned to
@@ -194,10 +194,10 @@ using ScreenTRexSelectionResult [[deprecated("Use TRexScreeningResult")]] = TRex
  *  Getters of the base class after a screening run:
  *  ------------------------------------------------
  *  The screening has no target FDR and no calibration, so the getters of the
- *  base class hold fixed values: getTStop() is 1, getDummyMultiplierL() is 1,
- *  getNumDummies() is p, getVotingThreshold() is 0.5 and getTFDR() is 0.
- *  getRMat() is a 1 x 1 matrix with the number of selected variables,
- *  getPhiPrime() equals the relative occurrences, and getFDPHatMat() is a
+ *  base class hold fixed values: get_T_stop() is 1, get_dummy_multiplier_L() is 1,
+ *  get_num_dummies() is p, get_v_thresh() is 0.5 and get_tFDR() is 0.
+ *  get_R_mat() is a 1 x 1 matrix with the number of selected variables,
+ *  get_Phi_prime() equals the relative occurrences, and get_FDP_hat_mat() is a
  *  1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR
  *  estimate of the run is estimated_FDR of the result.
  *
@@ -320,7 +320,7 @@ public:
      *          to run exactly one fixed-budget experiment set, then selects variables
      *          via ordinary thresholding or bootstrap CI on dummy betas.
      *
-     * @return TRexResult (sliced to base type). Use getScreenResult() for
+     * @return TRexResult (sliced to base type). Use get_result() for
      *         full T-Rex+Screening diagnostics.
      */
     virtual tc::TRexResult select() override;
@@ -334,7 +334,7 @@ public:
      *
      * @return Const reference to TRexScreeningResult.
      */
-    const TRexScreeningResult& getScreenResult() const;
+    const TRexScreeningResult& get_result() const;
 
 
     /**
@@ -351,7 +351,7 @@ public:
      *
      * @return TRexScreeningResult with bootstrap-based selection.
      */
-    TRexScreeningResult applyBootstrapToOrdinaryResult(
+    TRexScreeningResult apply_bootstrap_to_ordinary_result(
         const TRexScreeningResult& ordinary_result
     );
 
@@ -369,7 +369,7 @@ protected:
      *
      * @return ExperimentResults containing phi_T_mat and Phi.
      */
-    er::ExperimentResults runScreenExperiments();
+    er::ExperimentResults run_screening_experiments();
 
 
     /**
@@ -378,7 +378,7 @@ protected:
      * @param Phi        Relative occurrences (p × 1).
      * @param result_out Result object to populate.
      */
-    void performOrdinarySelection(
+    void perform_ordinary_selection(
         const Eigen::VectorXd&    Phi,
         TRexScreeningResult& result_out
     ) const;
@@ -394,7 +394,7 @@ protected:
      * @param beta_means Averaged beta coefficients (p × 1).
      * @param result     Result object to populate with bootstrap diagnostics.
      */
-    void performBootstrapSelection(
+    void perform_bootstrap_selection(
         const Eigen::VectorXd&    Phi,
         const Eigen::VectorXd&    beta_means,
         TRexScreeningResult& result
@@ -406,7 +406,7 @@ protected:
      *
      * @param result Reference to result object (read selected_var, write estimated_FDR).
      */
-    void computeEstimatedFDR(TRexScreeningResult& result) const;
+    void compute_estimated_FDR(TRexScreeningResult& result) const;
 
 
     /**
@@ -421,7 +421,7 @@ protected:
      *
      * @return Pair {lower_bound, upper_bound}.
      */
-    std::pair<double, double> calculateBootstrapCI(
+    std::pair<double, double> calculate_bootstrap_ci(
         const std::vector<double>& boot_means,
         double t0,
         double confidence_level
@@ -448,7 +448,7 @@ protected:
      *
      * @param Phi Relative occurrences (modified in-place).
      */
-    void applyDependencyAwareAdjustment(Eigen::VectorXd& Phi);
+    void apply_dependency_aware_adjustment(Eigen::VectorXd& Phi);
 
     /**
      * @brief Estimate AR(1) correlation coefficient from X.
@@ -457,7 +457,7 @@ protected:
      *
      * @return Absolute average AR(1) autocorrelation.
      */
-    double estimateAR1Correlation() const;
+    double estimate_ar1_corr() const;
 
     /**
      * @brief Estimate equi-correlation coefficient from X.
@@ -466,7 +466,7 @@ protected:
      *
      * @return Average off-diagonal correlation.
      */
-    double estimateEquiCorrelation() const;
+    double estimate_equi_corr() const;
 
     /**
      * @brief Compute DA adjustment deltas for AR(1) strategy.
@@ -479,7 +479,7 @@ protected:
      *
      * @return DA_delta adjustment vector (p × 1).
      */
-    Eigen::VectorXd computeDA_AR1_Delta(
+    Eigen::VectorXd compute_da_ar1_delta(
         const Eigen::VectorXd& Phi, double rho) const;
 
     /**
@@ -493,7 +493,7 @@ protected:
      *
      * @return DA_delta adjustment vector (p × 1).
      */
-    Eigen::VectorXd computeDA_EQUI_Delta(
+    Eigen::VectorXd compute_da_equi_delta(
         const Eigen::VectorXd& Phi, double rho) const;
 
     /**
@@ -503,7 +503,7 @@ protected:
      *
      * @return Average within-block correlation.
      */
-    double estimateBlockEquiCorrelation() const;
+    double estimate_block_equi_corr() const;
 
     /**
      * @brief Compute DA adjustment deltas for block-equi-correlation strategy.
@@ -516,7 +516,7 @@ protected:
      *
      * @return DA_delta adjustment vector (p × 1).
      */
-    Eigen::VectorXd computeDA_BLOCK_EQUI_Delta(
+    Eigen::VectorXd compute_da_block_equi_delta(
         const Eigen::VectorXd& Phi, double rho) const;
 
     /**
@@ -533,7 +533,7 @@ protected:
      *
      * @return DA_delta adjustment vector (p × 1).
      */
-    Eigen::VectorXd computeDA_NN_Delta(
+    Eigen::VectorXd compute_da_nn_delta(
         const Eigen::VectorXd& Phi, double rho) const;
 
 
@@ -548,7 +548,7 @@ protected:
      * @throws std::invalid_argument for unsupported strategies (HCONCAT /
      *         SKIPL, which describe L-loop growth).
      */
-    void validateScreenTRexStrategy() const;
+    void validate_screening_trex_strategy() const;
 
     /**
      * @brief Check the parameters of the dependency-aware variants.
@@ -559,7 +559,7 @@ protected:
      *
      * @throws std::invalid_argument on a value outside its range.
      */
-    void validateScreenDAParameters() const;
+    void validate_screening_da_parameters() const;
 
     /**
      * @brief Check the parameters of the bootstrap: `R_boot` at least 2 and
@@ -570,7 +570,7 @@ protected:
      *
      * @throws std::invalid_argument on a value outside its range.
      */
-    void validateBootstrapParameters() const;
+    void validate_bootstrap_parameters() const;
 
 };
 

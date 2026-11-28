@@ -43,7 +43,7 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
  * @note A variable the NNLS reduction removes from the active set keeps its
  * coefficient (frozen), so the support of the coefficient path can exceed the
  * active set. The selection is read from the coefficient path, as the T-Rex
- * selector and cdiagnostics::selected_variables() do; getActives() lists the
+ * selector and cdiagnostics::selected_variables() do; get_actives() lists the
  * active set only. The dummy count that stops the path at T_stop follows the
  * support as well: a dummy removed with a frozen nonzero coefficient keeps
  * counting, and a frozen dummy that re-enters is not counted twice, so the
@@ -132,7 +132,7 @@ public:
      *
      * @note Internal state is updated in-place; supports warm-starts and serialization.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     // ========================================================================
     // Specific Getters and Setters for T-Stagewise
@@ -193,14 +193,14 @@ protected:
      * @brief Computes the equiangular direction enforcing the stagewise monotonicity constraint.
      *
      * @details Iteratively checks if the unscaled LARS direction is currently aligned with
-     * the signs of current correlations. If a violation occurs, it triggers processStagewiseNNLS()
+     * the signs of current correlations. If a violation occurs, it triggers process_stagewise_nnls()
      * to drop the violating variable and re-solves until a strictly positive active subset is
      * found.
      *
      * @return Valid equiangular direction vector w_A, or an empty vector if the active set
      * becomes empty.
      */
-    Eigen::VectorXd computeStagewiseDirection();
+    Eigen::VectorXd compute_stagewise_direction();
 
 
     /**
@@ -211,7 +211,7 @@ protected:
      *
      * @param directions Vector of current step directions for active coefficients.
      */
-    void processStagewiseNNLS(const Eigen::Ref<const Eigen::VectorXd>& directions);
+    void process_stagewise_nnls(const Eigen::Ref<const Eigen::VectorXd>& directions);
 };
 
 /** @brief Old name of TSolverStagewise.

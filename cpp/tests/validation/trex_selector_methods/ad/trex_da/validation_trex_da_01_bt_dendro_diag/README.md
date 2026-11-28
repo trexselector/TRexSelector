@@ -23,7 +23,7 @@ trial, not repeated across a grid or averaged over MC runs.
 1. **The design matrix $X$, response $y$, and true support** → CSV, so the R script clusters the *exact same* $X$.
 2. **Single-linkage dendrogram merge heights** (correlation distance), computed with the same clustering call the
    selector uses internally.
-3. **The $\rho$-grid** (built exactly as `TRexDASelector::setupDA_BT` does internally) and, for every $\rho$ level, the
+3. **The $\rho$-grid** (built exactly as `TRexDASelector::setup_da_bt` does internally) and, for every $\rho$ level, the
    per-variable group sizes/memberships after cutting the tree at height $=1-\rho$.
 4. **The full `TRexDASelector(BT, Single)` result**: $\rho$-grid, $T_{\text{stop}}$, dummy multiplier $L$, selected
    variables, FDP/TPP, and the chosen $\rho$ threshold.
@@ -39,7 +39,7 @@ $|{\text{Pearson correlation}}|$ exactly).
 Reproduces the same pipeline in R on the identical exported dataset:
 1. Computes the correlation matrix and converts it to a distance ($1-|\rho|$).
 2. Runs single-linkage hierarchical clustering; records dendrogram merge heights.
-3. Builds the same $\rho$-grid as `TRexDASelector::setupDA_BT`; cuts the dendrogram per level; records group
+3. Builds the same $\rho$-grid as `TRexDASelector::setup_da_bt`; cuts the dendrogram per level; records group
    memberships.
 4. Runs T-Rex with method `"trex+DA+BT"`; records the selection result.
 5. Diffs the R-side dendrogram heights and group sizes against the C++ exports, printing a PASS/FAIL summary.

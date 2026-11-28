@@ -54,8 +54,8 @@ struct Data {
         datagen::SyntheticData data(n, p, sup, coefs, /*snr=*/3.0, /*seed=*/4242,
                                     datagen::predictor_policy::Normal(),
                                     datagen::noisegen::noise_policy::Normal());
-        X = data.getX();
-        y = data.getY();
+        X = data.get_X();
+        y = data.get_y();
     }
 };
 
@@ -144,19 +144,19 @@ TEST(TRexRestore, SecondSelectThrows) {
 
     TRexSelector sel(Xm, ym, 0.2, smallControl(), 3, false);
     sel.select();
-    const std::vector<std::size_t> first = sel.getSelectedIndices();
+    const std::vector<std::size_t> first = sel.get_selected_indices();
     const Eigen::MatrixXd X_after = d.X;
 
     EXPECT_THROW(sel.select(), std::runtime_error);
     EXPECT_THROW(sel.select(), std::runtime_error);            // and every later call
-    EXPECT_EQ(sel.getSelectedIndices(), first);                // the results stay
+    EXPECT_EQ(sel.get_selected_indices(), first);                // the results stay
     EXPECT_EQ((d.X - X_after).cwiseAbs().maxCoeff(), 0.0);     // X is left alone
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
 
     // A new selector on the same matrix repeats the run.
     TRexSelector again(Xm, ym, 0.2, smallControl(), 3, false);
     again.select();
-    EXPECT_EQ(again.getSelectedIndices(), first);
+    EXPECT_EQ(again.get_selected_indices(), first);
 }
 
 

@@ -169,9 +169,9 @@ public:
      *               (0 = full solution path, default).
      * @param early_stop If true, stop when count_active_dummies_ >= T_stop. Default true.
      *
-     * @note Overrides base T-LARS executeStep() with variable removal logic.
+     * @note Overrides base T-LARS execute_step() with variable removal logic.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
 
     // ==========================================================================

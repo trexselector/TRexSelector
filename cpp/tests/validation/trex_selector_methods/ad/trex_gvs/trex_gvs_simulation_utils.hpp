@@ -255,8 +255,8 @@ inline GVSSingleRunResult run_gvs_single(
     const auto t1 = std::chrono::steady_clock::now();
     const double elapsed = std::chrono::duration<double>(t1 - t0).count();
 
-    const auto& gvs_res = selector.getGVSResult();
-    const auto& sel_idx = selector.getSelectedIndices();
+    const auto& gvs_res = selector.get_result();
+    const auto& sel_idx = selector.get_selected_indices();
 
     GVSSingleRunResult out;
     out.selected     = sel_idx;
@@ -404,7 +404,7 @@ inline GVSGridPointResult run_gvs_mc_trials(
                                  /*verbose=*/false);
         selector.select();
 
-        const auto& sel_idx = selector.getSelectedIndices();
+        const auto& sel_idx = selector.get_selected_indices();
         fdp_vec[static_cast<std::size_t>(mc)] =
             metrics::fdp(sel_idx, dat.true_support);
         tpp_vec[static_cast<std::size_t>(mc)] =
@@ -850,7 +850,7 @@ inline std::vector<std::vector<GVSGridPointResult>> run_gvs_2d_sweep(
                                          /*verbose=*/false);
                 selector.select();
 
-                const auto& sel_idx = selector.getSelectedIndices();
+                const auto& sel_idx = selector.get_selected_indices();
                 fdp_vec[static_cast<std::size_t>(mc)] =
                     metrics::fdp(sel_idx, dat.true_support);
                 tpp_vec[static_cast<std::size_t>(mc)] =
@@ -1505,8 +1505,8 @@ inline BlockMethodResult run_block_method(
 
     const auto t1 = std::chrono::steady_clock::now();
 
-    const auto& sel_idx  = selector.getSelectedIndices();
-    const auto& gvs_res  = selector.getGVSResult();
+    const auto& sel_idx  = selector.get_selected_indices();
+    const auto& gvs_res  = selector.get_result();
 
     BlockMethodResult out;
     out.coord_fdp     = metrics::fdp(sel_idx, dat.true_support);

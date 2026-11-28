@@ -64,7 +64,7 @@ int main() {
     Eigen::SparseMatrix<double> gamma(p - 1, p);
     gamma.setFromTriplets(entries.begin(), entries.end());
 
-    Eigen::SparseMatrix<double> K = TRexTikhonovSelector::gammaToK(gamma);
+    Eigen::SparseMatrix<double> K = TRexTikhonovSelector::gamma_to_K(gamma);
     std::cout << "K: " << K.rows() << " x " << K.cols() << ", " << K.nonZeros()
               << " nonzeros\n";
     std::cout << Eigen::MatrixXd(K).topLeftCorner(4, 4) << '\n';
@@ -80,11 +80,11 @@ int main() {
     TRexTikhonovSelector tik(X_map, y_map, /*tFDR=*/0.1, tik_ctrl,
                              /*seed=*/4, /*verbose=*/false);
     tik.select();
-    const std::vector<std::size_t>& selected = tik.getSelectedIndices();
+    const std::vector<std::size_t>& selected = tik.get_selected_indices();
     print_indices("selected:", selected);
     std::cout << "FDP: " << metrics::fdp(selected, true_support) << '\n';
     std::cout << "TPP: " << metrics::tpp(selected, true_support) << '\n';
-    std::cout << "lambda_2 used: " << tik.getLambda2Used() << '\n';
+    std::cout << "lambda_2 used: " << tik.get_lambda2_used() << '\n';
     //! [run]
 
     doc.begin("pilot");
@@ -98,8 +98,8 @@ int main() {
 
     TRexTikhonovSelector pilot(X_map, y_map, 0.1, pilot_ctrl, 4, false);
     pilot.select();
-    const auto& pilot_result = pilot.getLambda2PilotResult();
-    std::cout << "lambda_2 used: " << pilot.getLambda2Used() << '\n';
+    const auto& pilot_result = pilot.get_lambda2_pilot();
+    std::cout << "lambda_2 used: " << pilot.get_lambda2_used() << '\n';
     std::cout << "grid:  ";
     for (double l2 : pilot_result.grid) std::cout << ' ' << l2;
     std::cout << "\ncounts:";
@@ -135,7 +135,7 @@ int main() {
 
     TRexTikhonovSelector gc(X_map, y_map, 0.1, gc_ctrl, 4, false);
     gc.select();
-    print_indices("selected:", gc.getSelectedIndices());
+    print_indices("selected:", gc.get_selected_indices());
     //! [group-centering]
 
     return 0;

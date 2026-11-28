@@ -9,6 +9,50 @@ gives the three packages one set of names, C++ first. The version files read C++
 
 ### 2026-11-28
 
+#### The member functions of C++ take their final names
+
+- The fifth step of the naming pass in C++. The 351 member functions that were lowerCamelCase are snake_case
+  now, with the names that R has and that Python takes in its step: `execute_step()` (before
+  `executeStep()`), `get_beta()`, `get_selected_indices()`, `get_map()`, `run_pilot_only()`,
+  `screen_phenotypes()`. 131 of them are public, 186 are private or protected, and 34 belong to the
+  research families VD and SD alone.
+- A state getter is `get_` plus the field name of the list: `get_FDP_hat_mat()`, `get_Phi_prime()`,
+  `get_T_stop()`, `get_tFDR()`, `get_X_scales()` (before `getXL2Norms()`), `get_max_dummy_multiplier()`
+  (`getMaxNumDummies()`), `get_use_max_T_stop()` (`getMaxTStop()`), `get_tloop_stagnation_stop()`
+  (`getStagnationCheck()`) and `get_v_thresh()` (`getVotingThreshold()`). The T-solvers have
+  `get_beta_path()` (`getBetaPathSparse()`) and `get_memory_bytes()` (`memoryBytes()`).
+- The result of a selector is read by one name, `get_result()`. It was `getDAResult()`, `getGVSResult()`,
+  `getScreenResult()` and `getResult()`. The biobank screening has `get_statistics()` (before
+  `getBiobankScreenTRexResult()`).
+- The private and protected names follow the rules of the name list too, which Fabian decided on
+  2026-11-28. A symbol of the papers keeps its case (`compute_FDP_hat()`, `select_from_Phi_T()`,
+  `update_R()`, `build_X_aug()`), the two loops are `run_tloop()` and `run_lloop()` as in
+  `tloop_stagnation_stop`, a tag is lower case (`setup_da_bt()`), the tag of a solver is its name
+  (`compute_step_size_ienet()`, `update_R_tiknet()`), and the words of the list are used
+  (`validate_trex_parameters()`, `estimate_ar1_corr()`, `run_screening_experiments()`).
+- 17 accessors of the ML classes take `get_` or `is_`, as the list says: `get_lambdas()`, `get_coef()`,
+  `get_cv_mse()`, `get_cv_min()`, `get_index_1se()`, `is_low_memory()`, `is_interpolating()` (before
+  `interpolates()`), `get_num_nonconverged()` (`n_nonconverged()`) and `get_num_threads()`
+  (`num_threads()`).
+- The factories of the dummy distribution are lower case: `DummyDistribution::normal()`, `student_t()`,
+  `constrained_sparse_rademacher()`.
+- The 48 member functions of the research families VD and SD follow in this step. 14 of them share their
+  name with a member of the other classes, and a class with two styles inside was not wanted. Their types
+  and enumerations wait until the families are bound. Fabian decided it on 2026-11-28.
+- Every renamed virtual function keeps its old name for one release as a deprecated `final` function that
+  forwards to the new one, 32 in all: the 10 public ones of `TSolverBase` that the design named, and 22
+  protected ones of `TRexSelector`, the T-solvers and the scalers (`evaluateStep()`, `onSelectBegin()`,
+  `updateR()`, `computeScaleStat()`). A user class that overrides an old name therefore fails to compile
+  ("overrides a final function") instead of being ignored without a word. Fabian decided on 2026-11-28 to
+  guard the protected ones as well. Every other member function changes without an alias, and the compiler
+  names each old call.
+- Messages that name a member function carry the new name ("PCA::get_loadings() called before fit().").
+  No test of R or Python held such a text.
+- The R and the Python surface do not change. Their bindings call the new C++ names, and the names that R
+  and Python users write are the old ones until their steps.
+- Tests. A new test runs a solver through the ten old public virtual names and compares it with a run
+  through the new names. C++ 705, R 2,111 and Python 726.
+
 #### The free functions of C++ take their final names, and the metrics get their own folder
 
 - The fourth step of the naming pass in C++. The 41 free functions that the headers declared in

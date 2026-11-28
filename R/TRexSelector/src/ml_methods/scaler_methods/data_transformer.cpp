@@ -37,7 +37,7 @@ DataTransformer& DataTransformer::fit(const Eigen::Ref<const Eigen::MatrixXd>& X
     if (nrows == 0 || ncols == 0) {
         throw std::invalid_argument(get_name() + "::fit: Empty matrix provided");
     }
-    checkFitPreconditions(nrows);
+    check_fit_preconditions(nrows);
 
     // Allocate storage
     centers_.resize(ncols);
@@ -62,7 +62,7 @@ DataTransformer& DataTransformer::fit(const Eigen::Ref<const Eigen::MatrixXd>& X
 
             // Compute the scale statistic around the applied center
             if (scale_) {
-                double stat = computeScaleStat(X.col(j), centers_[j]);
+                double stat = compute_scale_stat(X.col(j), centers_[j]);
 
                 // Degenerate column: force scale 1.0 (still centered, never
                 // divided) and report it — sklearn behavior.

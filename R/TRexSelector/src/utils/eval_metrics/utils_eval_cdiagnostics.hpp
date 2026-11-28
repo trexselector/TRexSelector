@@ -125,7 +125,7 @@ inline void print_vector(
  *
  * @details Each step prints a line with all additions (+k) or drops (-k)
  * performed, shown as 0-based variable indices. Entries are stored as
- * 1-based signed indices (R lars convention, see TSolverBase::getActions()).
+ * 1-based signed indices (R lars convention, see TSolverBase::get_actions()).
  *
  * @param actions Vector of per-step action lists (positive = add, negative = drop).
  */
@@ -196,7 +196,7 @@ inline void print_talgo_demo_config(
 
 /**
  * @brief Variables selected by a fitted solver, split into predictors and
- *        dummies (unified indices; dummies start at getDummyStartIndex()).
+ *        dummies (unified indices; dummies start at get_dummy_start_index()).
  */
 struct Selection {
     /** @brief Selected predictors: active ones in active-set order, then the
@@ -221,8 +221,8 @@ struct Selection {
  *          ahead of its last recorded step (a CD solve at its sweep budget) is
  *          reported by the recorded step.
  *
- * @tparam SolverType Concrete solver type exposing getBetaPathSparse(),
- *                    getActives() and getDummyStartIndex().
+ * @tparam SolverType Concrete solver type exposing get_beta_path(),
+ *                    get_actives() and get_dummy_start_index().
  *
  * @param solver Fitted solver instance.
  *
@@ -231,7 +231,7 @@ struct Selection {
 template<typename SolverType>
 inline Selection selected_variables(const SolverType& solver) {
     Selection sel;
-    const auto path = solver.getBetaPathSparse();
+    const auto path = solver.get_beta_path();
     if (path.steps.empty()) { return sel; }
 
     const auto& last = path.steps.back();
@@ -245,9 +245,9 @@ inline Selection selected_variables(const SolverType& solver) {
         return std::binary_search(support.begin(), support.end(), j);
     };
 
-    const std::size_t dummy_start = solver.getDummyStartIndex();
+    const std::size_t dummy_start = solver.get_dummy_start_index();
     std::vector<std::size_t> listed;
-    for (std::size_t j : solver.getActives()) {
+    for (std::size_t j : solver.get_actives()) {
         if (!in_support(j)) { continue; }
         (j >= dummy_start ? sel.dummies : sel.predictors).push_back(j);
         listed.push_back(j);
@@ -274,8 +274,8 @@ inline Selection selected_variables(const SolverType& solver) {
  * @details The selection is read from the coefficient path
  *          (selected_variables()), as the T-Rex selector reads it.
  *
- * @tparam SolverType Concrete solver type exposing getBetaPathSparse(),
- *                    getActives(), getActions(), and getDummyStartIndex().
+ * @tparam SolverType Concrete solver type exposing get_beta_path(),
+ *                    get_actives(), get_actions(), and get_dummy_start_index().
  *
  * @param solver Fitted solver instance.
  * @param true_support Indices of true non-zero coefficients.
@@ -304,9 +304,9 @@ inline void print_selection(
 
     // 3. Full selection path (with dummies colored)
     // Actions are stored as 1-based signed indices (R lars convention,
-    // see TSolverBase::getActions()); decode with |a| - 1.
-    auto actions = solver.getActions();
-    std::size_t dummy_start = solver.getDummyStartIndex();
+    // see TSolverBase::get_actions()); decode with |a| - 1.
+    auto actions = solver.get_actions();
+    std::size_t dummy_start = solver.get_dummy_start_index();
     std::cout << "\n  Path: [";
     bool first = true;
     for (std::size_t step = 0; step < actions.size(); ++step) {
@@ -361,8 +361,8 @@ inline void print_selection(
  * @details The selected predictors are read from the coefficient path
  *          (selected_variables()), as the T-Rex selector reads them.
  *
- * @tparam TSolver Concrete solver type exposing getBetaPathSparse(),
- *                 getActives() and getDummyStartIndex().
+ * @tparam TSolver Concrete solver type exposing get_beta_path(),
+ *                 get_actives() and get_dummy_start_index().
  *
  * @param solver The solver instance after fitting.
  * @param true_support The indices of the true support variables.

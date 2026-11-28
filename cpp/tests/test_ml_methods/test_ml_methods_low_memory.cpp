@@ -78,12 +78,12 @@ TEST_P(LowMemoryEngine, PathAgreesWithCopyEngine) {
             for (const bool intercept : {true, false}) {
                 ElasticNet copy;      copy.fit(X, y, alpha, 30, -1.0, standardize, intercept, false, 100000, 1e-9);
                 ElasticNet raw(true); raw.fit(X, y, alpha, 30, -1.0, standardize, intercept, false, 100000, 1e-9);
-                ASSERT_EQ(copy.lambdas().size(), raw.lambdas().size()) << GetParam().name;
-                EXPECT_LT(rel_max_diff(copy.lambdas(), raw.lambdas()), 1e-12);
-                EXPECT_LT(rel_max_diff(copy.coef(), raw.coef()), 1e-7)
+                ASSERT_EQ(copy.get_lambdas().size(), raw.get_lambdas().size()) << GetParam().name;
+                EXPECT_LT(rel_max_diff(copy.get_lambdas(), raw.get_lambdas()), 1e-12);
+                EXPECT_LT(rel_max_diff(copy.get_coef(), raw.get_coef()), 1e-7)
                     << GetParam().name << " alpha " << alpha << " std " << standardize << " int " << intercept;
-                EXPECT_LT(rel_max_diff(copy.intercepts(), raw.intercepts()), 1e-7);
-                EXPECT_LT((copy.dev_ratio() - raw.dev_ratio()).cwiseAbs().maxCoeff(), 1e-8);
+                EXPECT_LT(rel_max_diff(copy.get_intercepts(), raw.get_intercepts()), 1e-7);
+                EXPECT_LT((copy.get_dev_ratio() - raw.get_dev_ratio()).cwiseAbs().maxCoeff(), 1e-8);
             }
         }
     }
@@ -93,14 +93,14 @@ TEST_P(LowMemoryEngine, PathAgreesWithCopyEngine) {
 TEST_P(LowMemoryEngine, StrongRuleGridAgrees) {
     Eigen::MatrixXd X; Eigen::VectorXd y; make_data(GetParam(), X, y);
     ElasticNet ref; ref.fit(X, y, 0.8, 25);
-    const Eigen::VectorXd grid = ref.lambdas();
+    const Eigen::VectorXd grid = ref.get_lambdas();
     ElasticNet copy;      copy.fit(X, y, grid, 0.8, true, true, /*strong=*/true, 100000, 1e-9);
     ElasticNet raw(true); raw.fit(X, y, grid, 0.8, true, true, /*strong=*/true, 100000, 1e-9);
-    EXPECT_LT(rel_max_diff(copy.coef(), raw.coef()), 1e-7);
+    EXPECT_LT(rel_max_diff(copy.get_coef(), raw.get_coef()), 1e-7);
     for (Eigen::Index l = 0; l < grid.size(); ++l) {
         for (Eigen::Index j = 0; j < X.cols(); ++j) {
-            const bool a = std::abs(copy.coef()(j, l)) > 1e-9;
-            const bool b = std::abs(raw.coef()(j, l))  > 1e-9;
+            const bool a = std::abs(copy.get_coef()(j, l)) > 1e-9;
+            const bool b = std::abs(raw.get_coef()(j, l))  > 1e-9;
             EXPECT_EQ(a, b) << "active set differs at lambda " << l << " variable " << j;
         }
     }
@@ -112,9 +112,9 @@ TEST_P(LowMemoryEngine, LargeColumnMeansStayAccurate) {
     Eigen::MatrixXd X; Eigen::VectorXd y; make_data(GetParam(), X, y, /*big_means=*/true);
     ElasticNet copy;      copy.fit(X, y, 1.0, 30, -1.0, true, true, false, 100000, 1e-9);
     ElasticNet raw(true); raw.fit(X, y, 1.0, 30, -1.0, true, true, false, 100000, 1e-9);
-    ASSERT_EQ(copy.lambdas().size(), raw.lambdas().size());
-    EXPECT_LT(rel_max_diff(copy.coef(), raw.coef()), 1e-6);
-    EXPECT_LT(rel_max_diff(copy.intercepts(), raw.intercepts()), 1e-6);
+    ASSERT_EQ(copy.get_lambdas().size(), raw.get_lambdas().size());
+    EXPECT_LT(rel_max_diff(copy.get_coef(), raw.get_coef()), 1e-6);
+    EXPECT_LT(rel_max_diff(copy.get_intercepts(), raw.get_intercepts()), 1e-6);
 }
 
 /** @brief Masked fit equals the copy engine on the gathered rows;
@@ -137,11 +137,11 @@ TEST_P(LowMemoryEngine, MaskedFitEqualsGatheredFit) {
     for (std::size_t t = 0; t < test_idx.size(); ++t) X_te.row(static_cast<Eigen::Index>(t)) = X.row(test_idx[t]);
 
     ElasticNet ref; ref.fit(X, y, 0.5, 20);
-    const Eigen::VectorXd grid = ref.lambdas();
+    const Eigen::VectorXd grid = ref.get_lambdas();
     ElasticNet copy; copy.fit(X_tr, y_tr, grid, 0.5, true, true, false, 100000, 1e-9);
     ElasticNet raw(true); raw.fit_masked(X, y, w, grid, 0.5, true, true, false, 100000, 1e-9);
-    EXPECT_LT(rel_max_diff(copy.coef(), raw.coef()), 1e-7);
-    EXPECT_LT(rel_max_diff(copy.intercepts(), raw.intercepts()), 1e-7);
+    EXPECT_LT(rel_max_diff(copy.get_coef(), raw.get_coef()), 1e-7);
+    EXPECT_LT(rel_max_diff(copy.get_intercepts(), raw.get_intercepts()), 1e-7);
     EXPECT_LT(rel_max_diff(copy.predict(X_te), raw.predict_rows(X, test_idx)), 1e-7);
     // predict_rows is the same arithmetic as predict on the gathered rows
     EXPECT_LT(rel_max_diff(raw.predict(X_te), raw.predict_rows(X, test_idx)), 1e-12);
@@ -152,11 +152,11 @@ TEST_P(LowMemoryEngine, CVAgreesWithCopyEngine) {
     Eigen::MatrixXd X; Eigen::VectorXd y; make_data(GetParam(), X, y);
     ElasticNetCV copy;      copy.fit(X, y, 0.5, 5, 30, -1.0, 3u, true, true, 100000, 1e-9);
     ElasticNetCV raw(true); raw.fit(X, y, 0.5, 5, 30, -1.0, 3u, true, true, 100000, 1e-9);
-    ASSERT_EQ(copy.lambdas().size(), raw.lambdas().size());
-    EXPECT_LT(rel_max_diff(copy.cv_mse(), raw.cv_mse()), 1e-7);
-    EXPECT_LT(rel_max_diff(copy.cv_sem(), raw.cv_sem()), 1e-6);
-    EXPECT_EQ(copy.index_min(), raw.index_min());
-    EXPECT_EQ(copy.index_1se(), raw.index_1se());
+    ASSERT_EQ(copy.get_lambdas().size(), raw.get_lambdas().size());
+    EXPECT_LT(rel_max_diff(copy.get_cv_mse(), raw.get_cv_mse()), 1e-7);
+    EXPECT_LT(rel_max_diff(copy.get_cv_sem(), raw.get_cv_sem()), 1e-6);
+    EXPECT_EQ(copy.get_index_min(), raw.get_index_min());
+    EXPECT_EQ(copy.get_index_1se(), raw.get_index_1se());
 }
 
 /** @brief The raw engine reads a const matrix (a read-only view). */
@@ -195,13 +195,13 @@ TEST_P(LowMemoryRidge, CVAgreesWithSVDRoute) {
     Eigen::MatrixXd X; Eigen::VectorXd y; make_data(GetParam(), X, y);
     RidgeCV svd;          svd.fit(X, y, 5, 60, 1000.0, 11u);
     RidgeCV kernel(true); kernel.fit(X, y, 5, 60, 1000.0, 11u);
-    ASSERT_EQ(svd.lambdas().size(), kernel.lambdas().size());
-    EXPECT_LT(rel_max_diff(svd.lambdas(), kernel.lambdas()), 1e-14);   // built the same way
-    EXPECT_LT(rel_max_diff(svd.cv_mse(), kernel.cv_mse()), 1e-7) << GetParam().name;
-    EXPECT_LT(rel_max_diff(svd.cv_sem(), kernel.cv_sem()), 1e-6) << GetParam().name;
-    EXPECT_EQ(svd.index_min(), kernel.index_min()) << GetParam().name;
-    EXPECT_EQ(svd.index_1se(), kernel.index_1se()) << GetParam().name;
-    EXPECT_EQ(svd.interpolates(), kernel.interpolates());
+    ASSERT_EQ(svd.get_lambdas().size(), kernel.get_lambdas().size());
+    EXPECT_LT(rel_max_diff(svd.get_lambdas(), kernel.get_lambdas()), 1e-14);   // built the same way
+    EXPECT_LT(rel_max_diff(svd.get_cv_mse(), kernel.get_cv_mse()), 1e-7) << GetParam().name;
+    EXPECT_LT(rel_max_diff(svd.get_cv_sem(), kernel.get_cv_sem()), 1e-6) << GetParam().name;
+    EXPECT_EQ(svd.get_index_min(), kernel.get_index_min()) << GetParam().name;
+    EXPECT_EQ(svd.get_index_1se(), kernel.get_index_1se()) << GetParam().name;
+    EXPECT_EQ(svd.is_interpolating(), kernel.is_interpolating());
 }
 
 /** @brief Large column means: the two-pass fold statistics stay accurate. */
@@ -209,8 +209,8 @@ TEST_P(LowMemoryRidge, LargeColumnMeansAgree) {
     Eigen::MatrixXd X; Eigen::VectorXd y; make_data(GetParam(), X, y, /*big_means=*/true);
     RidgeCV svd;          svd.fit(X, y, 5, 40, 1000.0, 5u);
     RidgeCV kernel(true); kernel.fit(X, y, 5, 40, 1000.0, 5u);
-    EXPECT_LT(rel_max_diff(svd.cv_mse(), kernel.cv_mse()), 1e-6) << GetParam().name;
-    EXPECT_EQ(svd.index_min(), kernel.index_min());
+    EXPECT_LT(rel_max_diff(svd.get_cv_mse(), kernel.get_cv_mse()), 1e-6) << GetParam().name;
+    EXPECT_EQ(svd.get_index_min(), kernel.get_index_min());
 }
 
 /** @brief The kernel engine reads a const matrix. */

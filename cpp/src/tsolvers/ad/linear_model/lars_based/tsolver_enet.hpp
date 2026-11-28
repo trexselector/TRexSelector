@@ -43,7 +43,7 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
  *  - L2 penalty (Ridge): Gram matrix modification G_A -> G_A + λ₂I
  *  - When λ₂ = 0, reduces to T-Lasso
  *
- * @note getResiduals() returns the AUGMENTED residual vector of length
+ * @note get_residuals() returns the AUGMENTED residual vector of length
  * n + p_total (observation part first, penalty part after), not the
  * n-vector returned by the sibling solvers.
  *
@@ -131,7 +131,7 @@ public:
      * @param T_stop    Number of dummies for early stopping threshold (0 = full path).
      * @param early_stop If true, stop when count_active_dummies_ >= T_stop.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     // ============================================================================
     // Output & Accessors
@@ -141,26 +141,26 @@ public:
      * @brief Compute Mallows' Cp for each step of the solution path.
      * @return Vector of Cp values (NaN for steps where it is undefined).
      */
-    std::vector<double> getCp() const override;
+    std::vector<double> get_cp() const override;
 
     /**
      * @brief Get EN-corrected coefficient vector at a given path step.
      * @param step Path step index (-1 = last step).
      * @return Coefficient vector with EN scaling removed.
      */
-    Eigen::VectorXd getBeta(int step = -1) const override;
+    Eigen::VectorXd get_beta(int step = -1) const override;
 
     /**
      * @brief Get the sparse EN-corrected coefficient path (EN scaling
      * removed, sparse layout).
      */
-    SparseBetaPath getBetaPathSparse() const override;
+    SparseBetaPath get_beta_path() const override;
 
     /**
      * @brief Get elastic net mixing parameter alpha = lambda1 / (lambda1 + lambda2).
      * @return Mixing parameter in [0, 1], or 1.0 if no regularization.
      */
-    double getAlpha() const;
+    double get_alpha() const;
 
     // ============================================================================
     // Serialization & State Management
@@ -217,7 +217,7 @@ protected:
     /**
      * @brief Update correlations using the EN-specific formula after a step.
      */
-    void updateCorrelationsENET();
+    void update_correlations_enet();
 
     /**
      * @brief Update Cholesky factor R with EN Gram matrix scaling.
@@ -225,7 +225,7 @@ protected:
      * @param eps  Numerical tolerance for rank detection.
      * @return Updated Cholesky factor.
      */
-    Eigen::MatrixXd updateR(const Eigen::Ref<const Eigen::VectorXd>& xnew,
+    Eigen::MatrixXd update_R(const Eigen::Ref<const Eigen::VectorXd>& xnew,
                             double eps) override;
 
 private:
@@ -239,14 +239,14 @@ private:
      * @return x if valid.
      * @throws std::invalid_argument if x < 0.
      */
-    double validateLambda2(double x);
+    double validate_lambda2(double x);
 
     /**
      * @brief Compute observation-space equiangular direction for EN.
      * @param w_A Equiangular direction weights for active set.
      * @return u1 vector (size n).
      */
-    Eigen::VectorXd equiangularVectorU1(
+    Eigen::VectorXd equiangular_vector_u1(
         const Eigen::Ref<const Eigen::VectorXd>& w_A) const;
 
     /**
@@ -254,7 +254,7 @@ private:
      * @param w_A Equiangular direction weights for active set.
      * @return u2 vector (size p_total).
      */
-    Eigen::VectorXd equiangularVectorU2(
+    Eigen::VectorXd equiangular_vector_u2(
         const Eigen::Ref<const Eigen::VectorXd>& w_A) const;
 
     /**
@@ -264,7 +264,7 @@ private:
      * @param u2   Penalty-space equiangular vector.
      * @return Minimum positive step size.
      */
-    double computeStepSizeEN(double Cmax,
+    double compute_step_size_enet(double Cmax,
                              const Eigen::Ref<const Eigen::VectorXd>& u1,
                              const Eigen::Ref<const Eigen::VectorXd>& u2) const;
 
@@ -273,7 +273,7 @@ private:
      * set using the EN-specific augmented-residual formula (overrides the
      * plain-residual default used by T-LASSO).
      */
-    void refreshDroppedCorrelation(std::size_t dropped_var) override;
+    void refresh_dropped_correlation(std::size_t dropped_var) override;
 
 // ============================================================================
 };

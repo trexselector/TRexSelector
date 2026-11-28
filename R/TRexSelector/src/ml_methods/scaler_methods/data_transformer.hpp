@@ -46,7 +46,7 @@ namespace scaler_methods {
  * pattern): fit() computes per-column centers and scale statistics, and
  * transform_inplace() / inverse_transform_inplace() apply x' = (x - center) / scale
  * and its inverse. Derived classes only define the scale statistic of a single
- * column (e.g. Bessel-corrected SD, Lp norm) via computeScaleStat().
+ * column (e.g. Bessel-corrected SD, Lp norm) via compute_scale_stat().
  *
  * The `center` / `scale` switches follow R's scale() and sklearn's scalers:
  *  - center: subtract the column mean (centers are 0 when disabled).
@@ -132,8 +132,16 @@ protected:
      *
      * @return The (non-negative) scale statistic.
      */
-    virtual double computeScaleStat(const Eigen::Ref<const Eigen::VectorXd>& col,
+    virtual double compute_scale_stat(const Eigen::Ref<const Eigen::VectorXd>& col,
                                     double center) const = 0;
+
+    /** @brief Old name of compute_scale_stat(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use compute_scale_stat(). */
+    [[deprecated("Use compute_scale_stat()")]]
+    virtual double computeScaleStat(const Eigen::Ref<const Eigen::VectorXd>& col, double center) const final {
+        return compute_scale_stat(col, center);
+    }
 
     /**
      * @brief Validate fit() preconditions beyond non-emptiness.
@@ -141,7 +149,13 @@ protected:
      * @param nrows Number of samples in the matrix passed to fit().
      * @throws std::invalid_argument if the derived statistic is undefined.
      */
-    virtual void checkFitPreconditions(Eigen::Index nrows) const { (void)nrows; }
+    virtual void check_fit_preconditions(Eigen::Index nrows) const { (void)nrows; }
+
+    /** @brief Old name of check_fit_preconditions(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use check_fit_preconditions(). */
+    [[deprecated("Use check_fit_preconditions()")]]
+    virtual void checkFitPreconditions(Eigen::Index nrows) const final { return check_fit_preconditions(nrows); }
 
 public:
 

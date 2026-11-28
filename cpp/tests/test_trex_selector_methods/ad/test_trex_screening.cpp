@@ -188,7 +188,7 @@ TEST(TRexScreeningEstimateTest, Estimate_EmptySelectionReportsOne) {
 
         TRexScreeningSelector selector(X_map, y_map, screen_params, 5, false);
         selector.select();
-        const auto& result = selector.getScreenResult();
+        const auto& result = selector.get_result();
 
         EXPECT_EQ(result.selected_var.sum(), 0);
         EXPECT_DOUBLE_EQ(result.estimated_FDR, 1.0);
@@ -201,7 +201,7 @@ TEST(TRexScreeningEstimateTest, Estimate_EmptySelectionReportsOne) {
     Eigen::Map<Eigen::VectorXd> y_map(y_signal.data(), y_signal.size());
     TRexScreeningSelector selector(X_map, y_map, TRexScreeningControl(), 5, false);
     selector.select();
-    const auto& result = selector.getScreenResult();
+    const auto& result = selector.get_result();
     ASSERT_GT(result.selected_var.sum(), 0);
     EXPECT_DOUBLE_EQ(result.estimated_FDR, 1.0 / static_cast<double>(result.selected_var.sum()));
 }
@@ -323,7 +323,7 @@ TEST(TRexScreeningWindowTest, Method_DA_UnusableCoefficientIsEstimated) {
         testing::internal::CaptureStderr();
         selector.select();
         warning = testing::internal::GetCapturedStderr();
-        return selector.getScreenResult().estimated_correlation;
+        return selector.get_result().estimated_correlation;
     };
 
     const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -420,23 +420,23 @@ TEST_F(TRexScreeningTest, Result_BaseGettersHoldTheFixedValuesOfAScreeningRun) {
 
     TRexScreeningSelector selector(X_map, y_map, screen_params, 42, false);
     selector.select();
-    const auto& res = selector.getScreenResult();
+    const auto& res = selector.get_result();
     const auto p = X.cols();
     const double n_selected = static_cast<double>(res.selected_var.sum());
 
     // One pass at T = 1 and L = p, without a target and without a calibration
-    EXPECT_EQ(selector.getTStop(), 1u);
-    EXPECT_EQ(selector.getDummyMultiplierL(), 1u);
-    EXPECT_EQ(selector.getNumDummies(), static_cast<std::size_t>(p));
-    EXPECT_DOUBLE_EQ(selector.getVotingThreshold(), 0.5);
-    EXPECT_DOUBLE_EQ(selector.getTFDR(), 0.0);
+    EXPECT_EQ(selector.get_T_stop(), 1u);
+    EXPECT_EQ(selector.get_dummy_multiplier_L(), 1u);
+    EXPECT_EQ(selector.get_num_dummies(), static_cast<std::size_t>(p));
+    EXPECT_DOUBLE_EQ(selector.get_v_thresh(), 0.5);
+    EXPECT_DOUBLE_EQ(selector.get_tFDR(), 0.0);
 
-    ASSERT_EQ(selector.getRMat().size(), 1);
-    EXPECT_DOUBLE_EQ(selector.getRMat()(0, 0), n_selected);
-    ASSERT_EQ(selector.getFDPHatMat().size(), 1);
-    EXPECT_DOUBLE_EQ(selector.getFDPHatMat()(0, 0), 0.0);
-    ASSERT_EQ(selector.getPhiMat().rows(), 1);
-    EXPECT_TRUE(selector.getPhiPrime() == selector.getPhiMat().row(0).transpose());
+    ASSERT_EQ(selector.get_R_mat().size(), 1);
+    EXPECT_DOUBLE_EQ(selector.get_R_mat()(0, 0), n_selected);
+    ASSERT_EQ(selector.get_FDP_hat_mat().size(), 1);
+    EXPECT_DOUBLE_EQ(selector.get_FDP_hat_mat()(0, 0), 0.0);
+    ASSERT_EQ(selector.get_Phi_mat().rows(), 1);
+    EXPECT_TRUE(selector.get_Phi_prime() == selector.get_Phi_mat().row(0).transpose());
 
     // The FDR estimate is a field of the result
     EXPECT_DOUBLE_EQ(res.estimated_FDR, 1.0 / std::max(1.0, n_selected));
@@ -454,7 +454,7 @@ TEST_F(TRexScreeningTest, Result_BaseGettersHoldTheFixedValuesOfAScreeningRun) {
     screen_params.cor_coef = 0.5;
     TRexScreeningSelector filtered(X_map, y_map, screen_params, 42, false);
     filtered.select();
-    EXPECT_DOUBLE_EQ(filtered.getScreenResult().estimated_correlation, 0.5);
+    EXPECT_DOUBLE_EQ(filtered.get_result().estimated_correlation, 0.5);
 }
 
 
@@ -491,7 +491,7 @@ TEST_F(TRexScreeningTest, Execution_BootstrapScreenTRexDoesNotThrow) {
     EXPECT_NO_THROW({
         TRexScreeningSelector selector(X_map, y_map, screen_params);
 
-        auto result = selector.getScreenResult();
+        auto result = selector.get_result();
         selector.select();
     });
 }
@@ -544,9 +544,9 @@ TEST_F(TRexScreeningTest, DataIntegrity_XRestoredOnDestruction) {
  * @brief Runs TRexScreeningSelector under a given scaling mode and returns the
  *        selected-variable indicator vector.
  *
- * estimateEquiCorrelation() / estimateBlockEquiCorrelation() accumulate
+ * estimate_equi_corr() / estimate_block_equi_corr() accumulate
  * unit-norm columns (scale-mode agnostic, mirroring
- * TRexDASelector::estimateEquiCorrelation), so L2 and ZSCORE scaling must
+ * TRexDASelector::estimate_equi_corr), so L2 and ZSCORE scaling must
  * yield bit-identical selections for the DA_EQUI and DA_BLOCK_EQUI variants.
  */
 Eigen::VectorXi run_screen_trex_select(Eigen::Index n,
@@ -559,8 +559,8 @@ Eigen::VectorXi run_screen_trex_select(Eigen::Index n,
 
     SyntheticData data(n, p, support, coefs, 1.0, 42);
 
-    auto X = data.getX();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto y = data.get_y();
 
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());

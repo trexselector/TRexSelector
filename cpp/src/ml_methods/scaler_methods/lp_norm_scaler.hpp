@@ -90,7 +90,7 @@ protected:
     // ========================================================================
 
     /** @brief Lp norm (L1 or L2) around the applied center. */
-    double computeScaleStat(const Eigen::Ref<const Eigen::VectorXd>& col,
+    double compute_scale_stat(const Eigen::Ref<const Eigen::VectorXd>& col,
                             double center) const override;
 
     // ========================================================================

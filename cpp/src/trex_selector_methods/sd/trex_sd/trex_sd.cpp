@@ -85,7 +85,7 @@ std::unique_ptr<tsolvers::sd::SDTSolver_Base> TRexSD::make_solver_(
         }
     }
     // The solvers' budget of this run (serial inside a parallel K-loop)
-    solver->setNumThreads(n_inner_resolved_);
+    solver->set_num_threads(n_inner_resolved_);
     return solver;
 }
 
@@ -135,7 +135,7 @@ Eigen::VectorXd TRexSD::Phi_prime_fun_(
             phi_scale(t) = 1.0 - (numer / denom) / delta_mod(t);
         }
     }
-    // Upper clamp only, as trex_core::TRexSelector::computePhiPrime (see there)
+    // Upper clamp only, as trex_core::TRexSelector::compute_Phi_prime (see there)
     return (phi_mod * phi_scale).cwiseMin(1.0);
 }
 
@@ -212,7 +212,7 @@ TRexSD::SelectResult TRexSD::select_var_(
 namespace {
 inline void fill_mask_(const tsolvers::sd::SDTSolver_Base& solver, int p,
                        Eigen::VectorXd& mask) {
-    for (std::size_t j : solver.getSelectedOriginals())
+    for (std::size_t j : solver.get_selected_originals())
         if (j < (std::size_t)p) mask((Eigen::Index)j) = 1.0;
 }
 }  // namespace
@@ -239,7 +239,7 @@ TRexSDResult TRexSD::run_fixed_T_(
     #pragma omp parallel for num_threads(n_threads) schedule(dynamic)
     #endif
     for (int k = 0; k < opt_.K; ++k) {
-        solvers[k]->executeStep((std::size_t)T_fixed, true);
+        solvers[k]->execute_step((std::size_t)T_fixed, true);
         Eigen::VectorXd mask = Eigen::VectorXd::Zero(p);
         fill_mask_(*solvers[k], p, mask);
         #ifdef _OPENMP
@@ -319,7 +319,7 @@ TRexSDResult TRexSD::run_posthoc_(
     #endif
     for (int k = 0; k < opt_.K; ++k) {
         for (int t = 1; t <= Tstop; ++t) {
-            solvers[k]->executeStep((std::size_t)t, true);
+            solvers[k]->execute_step((std::size_t)t, true);
             Eigen::VectorXd mask = Eigen::VectorXd::Zero(p);
             fill_mask_(*solvers[k], p, mask);
             per_solver_phi[k].col(t - 1) = mask;
@@ -402,7 +402,7 @@ TRexSDResult TRexSD::run_early_stop_(
         #endif
         for (int k = 0; k < opt_.K; ++k) {
             for (int s = 0; s < steps; ++s) {
-                solvers[k]->executeStep((std::size_t)(T_stop + s + 1), true);
+                solvers[k]->execute_step((std::size_t)(T_stop + s + 1), true);
                 Eigen::VectorXd mask = Eigen::VectorXd::Zero(p);
                 fill_mask_(*solvers[k], p, mask);
                 local_masks[k].col(s) = mask;
@@ -516,7 +516,7 @@ int TRexSD::calibrate_L_(
         #pragma omp parallel for num_threads(n_threads) schedule(dynamic)
         #endif
         for (int k = 0; k < opt_.K; ++k) {
-            solvers[k]->executeStep(1, true);
+            solvers[k]->execute_step(1, true);
             Eigen::VectorXd mask = Eigen::VectorXd::Zero(p);
             fill_mask_(*solvers[k], p, mask);
             #ifdef _OPENMP

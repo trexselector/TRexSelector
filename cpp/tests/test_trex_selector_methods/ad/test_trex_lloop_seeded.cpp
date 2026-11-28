@@ -54,8 +54,8 @@ std::vector<std::size_t> runSelection(LLoopStrategy strategy, int seed) {
     datagen::SyntheticData data(n, p, sup, coefs, /*snr=*/3.0, /*seed=*/12345,
                                 datagen::predictor_policy::Normal(),
                                 datagen::noisegen::noise_policy::Normal());
-    Eigen::MatrixXd X = data.getX();
-    Eigen::VectorXd y = data.getY();
+    Eigen::MatrixXd X = data.get_X();
+    Eigen::VectorXd y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -67,7 +67,7 @@ std::vector<std::size_t> runSelection(LLoopStrategy strategy, int seed) {
 
     TRexSelector sel(X_map, y_map, /*tFDR=*/0.1, ctrl, seed, /*verbose=*/false);
     sel.select();
-    return sel.getSelectedIndices();
+    return sel.get_selected_indices();
 }
 
 } // namespace
@@ -92,13 +92,13 @@ TEST(LLoopSeeded, PermutationSeededMatchesStoredPermutation) {
  *         aliased DIRECT). Checked at the DummyGenerator level. */
 TEST(LLoopSeeded, SeededPermutationsAreRowPermutationsNotFreshDraws) {
     const std::size_t n = 30, p = 20;
-    DummyGenerator gen(n, dummygen::DummyDistribution::Normal(), /*seed=*/55);
+    DummyGenerator gen(n, dummygen::DummyDistribution::normal(), /*seed=*/55);
 
     const std::uint64_t base_id = 1234u;
     const Eigen::MatrixXd base = gen.generate(p, static_cast<std::size_t>(base_id));
 
     for (std::size_t k = 1; k <= 4; ++k) {
-        const Eigen::MatrixXd Dk = gen.permuteCopy(base, k, base_id);
+        const Eigen::MatrixXd Dk = gen.permute_copy(base, k, base_id);
 
         // A row permutation preserves each column's sorted entries exactly;
         // an independent fresh draw (old buggy behavior) cannot.
@@ -115,9 +115,9 @@ TEST(LLoopSeeded, SeededPermutationsAreRowPermutationsNotFreshDraws) {
     }
 
     // Stateless engines must match the stored path's engines.
-    gen.storeBaseDummies(base, base_id);
+    gen.store_base_dummies(base, base_id);
     for (std::size_t k = 0; k < 5; ++k) {
-        EXPECT_TRUE(gen.permuteCopy(base, k, base_id) == gen.getPermuted(k, p))
+        EXPECT_TRUE(gen.permute_copy(base, k, base_id) == gen.get_permuted(k, p))
             << "stateless and stored permutation engines diverge at k=" << k;
     }
 }
@@ -145,8 +145,8 @@ TRexResult runResult(LLoopStrategy strategy, int seed, bool mmap = false) {
     datagen::SyntheticData data(n, p, sup, coefs, /*snr=*/3.0, /*seed=*/12345,
                                 datagen::predictor_policy::Normal(),
                                 datagen::noisegen::noise_policy::Normal());
-    Eigen::MatrixXd X = data.getX();
-    Eigen::VectorXd y = data.getY();
+    Eigen::MatrixXd X = data.get_X();
+    Eigen::VectorXd y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -194,16 +194,16 @@ TEST(LLoopSeeded, SeededMatchesStandard) {
  *         from the HCONCAT (tag 0) draw it used to equal. */
 TEST(LLoopSeeded, SeededDrawsAreStandardsDraws) {
     const std::size_t n = 30, p = 20, K = 4;
-    DummyGenerator gen(n, dummygen::DummyDistribution::Normal(), /*seed=*/55);
+    DummyGenerator gen(n, dummygen::DummyDistribution::normal(), /*seed=*/55);
     for (std::size_t LL = 1; LL <= 3; ++LL) {
-        gen.generateAndStore(K, LL * p, /*l_tag=*/LL);
+        gen.generate_and_store(K, LL * p, /*l_tag=*/LL);
         for (std::size_t k = 0; k < K; ++k) {
-            const Eigen::MatrixXd seeded = gen.generateSeeded(LL * p, k, LL);
-            EXPECT_TRUE(seeded == gen.getStored(k)) << "LL=" << LL << " k=" << k;
+            const Eigen::MatrixXd seeded = gen.generate_seeded(LL * p, k, LL);
+            EXPECT_TRUE(seeded == gen.get_stored(k)) << "LL=" << LL << " k=" << k;
         }
     }
-    gen.generateAndStore(K, p, /*l_tag=*/0);   // the HCONCAT base
-    EXPECT_FALSE(gen.generateSeeded(p, 0, 1) == gen.getStored(0))
+    gen.generate_and_store(K, p, /*l_tag=*/0);   // the HCONCAT base
+    EXPECT_FALSE(gen.generate_seeded(p, 0, 1) == gen.get_stored(0))
         << "SEEDED at L step 1 must not equal the prefix-stable tag-0 base";
 }
 
@@ -230,8 +230,8 @@ TEST(LLoopSeeded, SeededMatchesStandardInDA) {
         datagen::SyntheticData data(n, p, sup, coefs, 3.0, 12345,
                                     datagen::predictor_policy::Normal(),
                                     datagen::noisegen::noise_policy::Normal());
-        Eigen::MatrixXd X = data.getX();
-        Eigen::VectorXd y = data.getY();
+        Eigen::MatrixXd X = data.get_X();
+        Eigen::VectorXd y = data.get_y();
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
         da::TRexDAControl ctrl;
@@ -257,8 +257,8 @@ TEST(LLoopSeeded, SeededMatchesStandardInGVS) {
         datagen::SyntheticData data(n, p, sup, coefs, 3.0, 12345,
                                     datagen::predictor_policy::Normal(),
                                     datagen::noisegen::noise_policy::Normal());
-        Eigen::MatrixXd X = data.getX();
-        Eigen::VectorXd y = data.getY();
+        Eigen::MatrixXd X = data.get_X();
+        Eigen::VectorXd y = data.get_y();
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
         gvs::TRexGVSControl ctrl;

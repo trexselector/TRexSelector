@@ -123,7 +123,7 @@ TEST(ThreadBudget, GeneratorAndScalerDefaultToOneThread) {
     RuntimeTeamScope runtime;
     ProbeScope probe;
     SyntheticData data = makeData();
-    Eigen::MatrixXd X = data.getX();
+    Eigen::MatrixXd X = data.get_X();
     ZScoreScaler scaler;
     scaler.fit(X);
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
@@ -134,8 +134,8 @@ TEST(ThreadBudget, GeneratorAndScalerDefaultToOneThread) {
 TEST(ThreadBudget, DefaultSelectionStaysOnOneThread) {
     RuntimeTeamScope runtime;
     SyntheticData data = makeData();
-    Eigen::MatrixXd X = data.getX();
-    Eigen::VectorXd y = data.getY();
+    Eigen::MatrixXd X = data.get_X();
+    Eigen::VectorXd y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -153,13 +153,13 @@ TEST(ThreadBudget, ExplicitBudgetFormsATeam) {
     EXPECT_GE(omp::team_probe::max_team(), 2) << "the generator's budget";
 
     omp::team_probe::reset();
-    Eigen::MatrixXd X = data.getX();
+    Eigen::MatrixXd X = data.get_X();
     ZScoreScaler scaler(true, true, 4);
     scaler.fit(X);
     EXPECT_GE(omp::team_probe::max_team(), 2) << "the scaler's budget";
 
     omp::team_probe::reset();
-    Eigen::VectorXd y = data.getY();
+    Eigen::VectorXd y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
     TRexSelector sel(X_map, y_map, 0.2, smallControl(4), 3, /*verbose=*/false);
@@ -201,7 +201,7 @@ TEST(ThreadBudget, SeedingDominatedGeneratorFormsATeam) {
     Eigen::MatrixXd D(n, p);
     {
         ProbeScope probe;
-        dg::generate_dummies(D, n, p, 11u, dg::DummyDistribution::Normal(), 0, 4);
+        dg::generate_dummies(D, n, p, 11u, dg::DummyDistribution::normal(), 0, 4);
         EXPECT_GE(omp::team_probe::max_team(), 2) << "the dummy columns";
     }
     {

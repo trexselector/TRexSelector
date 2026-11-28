@@ -3,8 +3,8 @@
 // ========================================================================================
 /**
  * @file test_tsolvers_memory_peak.cpp
- * @brief Peak heap bytes inside executeStep() against memoryBytes() after it,
- *        measured with a counting allocator. memoryBytes() is the held state;
+ * @brief Peak heap bytes inside execute_step() against get_memory_bytes() after it,
+ *        measured with a counting allocator. get_memory_bytes() is the held state;
  *        the temporaries of a step come on top and are gone when it returns.
  */
 // ========================================================================================
@@ -231,8 +231,8 @@ namespace datagen = trex::utils::datageneration::datagen;
  *  before the solver was constructed. */
 struct Measurement {
     long long held_allocator{0};   // in use after the step (object included)
-    long long peak_step{0};        // high-water mark inside executeStep()
-    std::size_t reported{0};       // memoryBytes() after the step
+    long long peak_step{0};        // high-water mark inside execute_step()
+    std::size_t reported{0};       // get_memory_bytes() after the step
     std::size_t object{0};         // sizeof the solver object
 };
 
@@ -247,9 +247,9 @@ Problem makeProblem(Eigen::Index n, Eigen::Index p, Eigen::Index L) {
     datagen::SyntheticData data(
         n, p, L, {0, 1, 2, 3, 4}, {3.0, -2.0, 2.5, 1.5, -1.5}, 1.0, 11, -1, -1,
         datagen::predictor_policy::Normal(),
-        datagen::dummygen::DummyDistribution::Normal(),
+        datagen::dummygen::DummyDistribution::normal(),
         datagen::noisegen::noise_policy::Normal());
-    Problem prob{data.getX(), data.getD(), data.getY()};
+    Problem prob{data.get_X(), data.get_D(), data.get_y()};
     for (Eigen::MatrixXd* M : {&prob.X, &prob.D}) {
         M->rowwise() -= M->colwise().mean();
         M->array().rowwise() /= M->colwise().norm().array();
@@ -282,7 +282,7 @@ std::unique_ptr<T> makeSolver(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::
 }
 
 // Measured on macOS arm64 and Linux arm64 (2026-09-28), n = 200, p = L = 500,
-// T = 10, peak / (memoryBytes() + sizeof): OMP, MP, OLS, AFS 1.02-1.20; LARS
+// T = 10, peak / (get_memory_bytes() + sizeof): OMP, MP, OLS, AFS 1.02-1.20; LARS
 // family and augmented wrappers 1.00-1.45. Held: 1.00-1.09.
 
 /** @brief Upper bound of peak / held per solver family, with headroom over the
@@ -330,10 +330,10 @@ TYPED_TEST(TSolverMemoryPeak, PeakOfAStepAgainstTheReport) {
     const long long before = g_in_use.load();
     auto solver = makeSolver<TypeParam>(X, D, y);
     g_peak.store(g_in_use.load());
-    solver->executeStep(10, true);
+    solver->execute_step(10, true);
     m.peak_step = g_peak.load() - before;
     m.held_allocator = g_in_use.load() - before;
-    m.reported = solver->memoryBytes();
+    m.reported = solver->get_memory_bytes();
     m.object = sizeof(TypeParam);
 
     const double reported_with_object = static_cast<double>(m.reported + m.object);
@@ -342,8 +342,8 @@ TYPED_TEST(TSolverMemoryPeak, PeakOfAStepAgainstTheReport) {
     ::testing::Test::RecordProperty("memory_bytes", std::to_string(m.reported));
     ::testing::Test::RecordProperty("held_ratio", std::to_string(held_ratio));
     ::testing::Test::RecordProperty("peak_ratio", std::to_string(peak_ratio));
-    std::printf("%-10s memoryBytes %9zu  held/report %.3f  peak/report %.3f\n",
-                solver->solverTypeToString().c_str(), m.reported, held_ratio, peak_ratio);
+    std::printf("%-10s get_memory_bytes %9zu  held/report %.3f  peak/report %.3f\n",
+                solver->solver_type_to_string().c_str(), m.reported, held_ratio, peak_ratio);
 
     // Held: the allocator rounds blocks up
     EXPECT_GE(held_ratio, 0.98);

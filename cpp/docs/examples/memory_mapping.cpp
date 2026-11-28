@@ -47,7 +47,7 @@ void run(DocSections& doc, const fs::path& workdir) {
 
     // The constructor creates the file of n * p doubles, the map writes into it
     MappedMatrix mm(path, n, p, AccessMode::READ_WRITE);
-    mm.getMap() = X;
+    mm.get_map() = X;
     std::cout << mm.rows() << " x " << mm.cols() << '\n';
     std::cout << std::boolalpha
               << (fs::file_size(path) == static_cast<std::uintmax_t>(8 * n * p)) << '\n';
@@ -55,7 +55,7 @@ void run(DocSections& doc, const fs::path& workdir) {
 
     doc.begin("access");
     //! [access]
-    auto view = mm.getMap();                        // an Eigen::Map of the file, no copy
+    auto view = mm.get_map();                        // an Eigen::Map of the file, no copy
     std::cout << std::fixed << std::setprecision(3) << view.block(0, 0, 2, 3) << '\n';
     std::cout << (view.block(0, 0, 2, 3) == X.block(0, 0, 2, 3)) << '\n';
     mm(0, 0) = 42.0;
@@ -91,7 +91,7 @@ void run(DocSections& doc, const fs::path& workdir) {
     std::normal_distribution<double> normal_2(0.0, 1.0);
     const auto draw_2 = [&] { return normal_2(gen_2); };
     Eigen::VectorXd column_2 = Eigen::VectorXd::NullaryExpr(n, draw_2);
-    std::cout << (big.getMap().col(2) - column_2).cwiseAbs().maxCoeff() << '\n';
+    std::cout << (big.get_map().col(2) - column_2).cwiseAbs().maxCoeff() << '\n';
     //! [stream]
 
     doc.begin("select");
@@ -109,7 +109,7 @@ void run(DocSections& doc, const fs::path& workdir) {
     sel_mem.select();
     TRexSelector sel_map(view, y_map, 0.1, ctrl, 3, false);   // the map of the file
     sel_map.select();
-    std::cout << (sel_mem.getSelectedIndices() == sel_map.getSelectedIndices()) << '\n';
+    std::cout << (sel_mem.get_selected_indices() == sel_map.get_selected_indices()) << '\n';
     std::cout << (view - X).cwiseAbs().maxCoeff() << '\n';   // restored up to rounding
     //! [select]
 
@@ -124,7 +124,7 @@ void run(DocSections& doc, const fs::path& workdir) {
     const std::string path_pre = (workdir / "design_pre.bin").string();
     {
         MappedMatrix writer(path_pre, n, p, AccessMode::READ_WRITE);
-        writer.getMap() = X_pre;
+        writer.get_map() = X_pre;
     }
 
     MappedMatrix pre_ro(path_pre, n, p, AccessMode::READ_ONLY);
@@ -132,12 +132,12 @@ void run(DocSections& doc, const fs::path& workdir) {
     TRexControl none = ctrl;
     none.scaling_mode = dn::ScalingMode::NONE;
 
-    auto reader_view = pre_ro.getMapFor(dn::writes_design(none.scaling_mode));   // reads only
+    auto reader_view = pre_ro.get_map_for(dn::writes_design(none.scaling_mode));   // reads only
     TRexSelector sel_ro(reader_view, y_pre_map, 0.1, none, 3, false);
     sel_ro.select();
-    std::cout << (sel_ro.getSelectedIndices() == sel_mem.getSelectedIndices()) << '\n';
+    std::cout << (sel_ro.get_selected_indices() == sel_mem.get_selected_indices()) << '\n';
     try {
-        pre_ro.getMapFor(dn::writes_design(ctrl.scaling_mode));   // L2 writes into the design
+        pre_ro.get_map_for(dn::writes_design(ctrl.scaling_mode));   // L2 writes into the design
     } catch (const std::runtime_error& e) {
         std::cout << wrapped(std::string("error: ") + e.what()) << '\n';
     }
@@ -149,8 +149,8 @@ void run(DocSections& doc, const fs::path& workdir) {
     Eigen::Map<Eigen::MatrixXd> D_map(D.data(), n, p);
 
     TSolverLARS s(view, D_map, y_map);
-    s.executeStep(/*T_stop=*/2);
-    for (std::size_t j : s.getActivePredictorIndices()) std::cout << j << ' ';
+    s.execute_step(/*T_stop=*/2);
+    for (std::size_t j : s.get_active_predictor_indices()) std::cout << j << ' ';
     std::cout << '\n';
     s.restore(view, D_map, y_map);
 
@@ -161,7 +161,7 @@ void run(DocSections& doc, const fs::path& workdir) {
 
     ElasticNet en(/*low_memory=*/true);
     en.fit(view, y, /*alpha=*/1.0, /*n_lambda=*/20);
-    std::cout << en.coef().rows() << " x " << en.coef().cols() << '\n';
+    std::cout << en.get_coef().rows() << " x " << en.get_coef().cols() << '\n';
     //! [solver]
 }
 

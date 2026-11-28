@@ -89,8 +89,8 @@ public:
     /**
      * @brief Get the complete Screening selection result.
      */
-    const TRexScreeningResult& getScreenResult() const {
-        return static_cast<TRexScreeningSelector*>(this->selector_.get())->getScreenResult();
+    const TRexScreeningResult& get_result() const {
+        return static_cast<TRexScreeningSelector*>(this->selector_.get())->get_result();
     }
 };
 
@@ -227,7 +227,7 @@ inline void bind_trex_screen(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
-        .def("getScreenResult", &PyScreenTRexSelector::getScreenResult, "Return the ScreenTRexSelectionResult after "
+        .def("getScreenResult", &PyScreenTRexSelector::get_result, "Return the ScreenTRexSelectionResult after "
             "calling select().");
 }
 

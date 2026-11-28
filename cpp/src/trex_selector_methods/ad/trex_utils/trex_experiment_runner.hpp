@@ -124,7 +124,7 @@ struct ExperimentRunnerConfig {
      *  std::random_device, like the unseeded selector's dummies).
      *  Set from the user's selector seed; experiment k receives
      *  mix_seed64(tie_seed_base, k) so reproducible runs get reproducible
-     *  tie-break shuffles in pruneTiedDummies. */
+     *  tie-break shuffles in prune_tied_dummies. */
     long long tie_seed_base = -1;
 
     // --- Scaling ---
@@ -157,7 +157,7 @@ struct ExperimentRunnerConfig {
 
     // --- General-Tikhonov penalty (TIKNET dispatch) ---
     /** @brief Non-owning pointer to the Tikhonov matrix K (nullptr = none).
-     *  Set by TRexTikhonovSelector::buildRunnerConfig(); forwarded verbatim
+     *  Set by TRexTikhonovSelector::build_runner_config(); forwarded verbatim
      *  into SolverConfig::tikhonov_K. Must outlive the run() call. */
     const Eigen::SparseMatrix<double>* tikhonov_K = nullptr;
 
@@ -192,7 +192,7 @@ struct ExperimentSummary {
     /** @brief selected[t-1] = original-variable indices (< p) active at the
      *  first step where >= t dummies are included; empty when the path
      *  terminated before reaching t dummies (zero contribution — the
-     *  conservative choice, see summarizePath()). */
+     *  conservative choice, see summarize_path()). */
     std::vector<std::vector<std::size_t>> selected;
 
     /** @brief Last-step original-variable coefficients (index, value), only
@@ -275,7 +275,7 @@ public:
         // requested (IN_MEMORY retention needs no disk space).
         if (cfg.use_warm_start
             && warm_start_mgr_.mode() == wsm::WarmStartMode::SERIALIZED) {
-            warm_start_mgr_.initializeTempDirectory();
+            warm_start_mgr_.initialize_temp_directory();
         }
 
         // Dispatch to strategy-specific runner. Each experiment's beta path
@@ -285,27 +285,27 @@ public:
 
         if (cfg.use_memory_mapping && memmap_mgr_ != nullptr) {
             // Memory-mapped path
-            summaries = runMemoryMapped(cfg);
+            summaries = run_memory_mapped(cfg);
         } else {
             // In-memory path
             switch (cfg.strategy) {
                 case ExperimentStrategy::STANDARD:
-                    summaries = runStandard(cfg);
+                    summaries = run_standard(cfg);
                     break;
                 case ExperimentStrategy::PERMUTATION:
-                    summaries = runPermutation(cfg);
+                    summaries = run_permutation(cfg);
                     break;
                 case ExperimentStrategy::PERMUTATION_SEEDED:
-                    summaries = runPermutationSeeded(cfg);
+                    summaries = run_permutation_seeded(cfg);
                     break;
                 case ExperimentStrategy::SEEDED:
-                    summaries = runSeeded(cfg);
+                    summaries = run_seeded(cfg);
                     break;
             }
         }
 
         // Merge the per-experiment summaries (k-order, deterministic)
-        return aggregateResults(summaries, cfg);
+        return aggregate_results(summaries, cfg);
     }
 
 
@@ -345,12 +345,12 @@ private:
      *         beta path is reduced and freed inside its loop iteration, so
      *         at most max_outer_threads paths are alive at once).
      */
-    std::vector<ExperimentSummary> runStandard(const ExperimentRunnerConfig& cfg) {
+    std::vector<ExperimentSummary> run_standard(const ExperimentRunnerConfig& cfg) {
 
         // Validate that K dummies are stored
-        if (!dummy_gen_.hasStored(cfg.K)) {
+        if (!dummy_gen_.has_stored(cfg.K)) {
             throw std::runtime_error(
-                "ExperimentRunner::runStandard: DummyGenerator does not have "
+                "ExperimentRunner::run_standard: DummyGenerator does not have "
                 + std::to_string(cfg.K) + " stored dummy matrices"
             );
         }
@@ -380,8 +380,8 @@ private:
             for (std::size_t k = 0; k < cfg.K; ++k) {
                 if (first_error.raised()) { continue; }
                 try {
-                    summaries[k] = summarizePath(
-                        runSingleExperiment(k, dummy_gen_.getStored(k), cfg),
+                    summaries[k] = summarize_path(
+                        run_single_experiment(k, dummy_gen_.get_stored(k), cfg),
                         cfg);
                 } catch (...) {
                     first_error.capture();
@@ -401,17 +401,17 @@ private:
      *
      * @return Vector of K experiment summaries (one per experiment).
      */
-    std::vector<ExperimentSummary> runPermutation(const ExperimentRunnerConfig& cfg) {
+    std::vector<ExperimentSummary> run_permutation(const ExperimentRunnerConfig& cfg) {
 
         std::vector<ExperimentSummary> summaries(cfg.K);
 
-        // Sequential by design; getPermuted() returns a fresh permuted
+        // Sequential by design; get_permuted() returns a fresh permuted
         // copy per k (base + one working copy alive at a time). The solvers
         // run with their budget cfg.max_inner_threads.
         for (std::size_t k = 0; k < cfg.K; ++k) {
-            summaries[k] = runWithTemporaryDummies(
+            summaries[k] = run_with_temporary_dummies(
                 k, cfg,
-                [&]() { return dummy_gen_.getPermuted(k, cfg.num_dummies); });
+                [&]() { return dummy_gen_.get_permuted(k, cfg.num_dummies); });
         }
 
         return summaries;
@@ -425,7 +425,7 @@ private:
      *
      * @return Vector of K experiment summaries (one per experiment).
      */
-    std::vector<ExperimentSummary> runSeeded(const ExperimentRunnerConfig& cfg) {
+    std::vector<ExperimentSummary> run_seeded(const ExperimentRunnerConfig& cfg) {
 
         std::vector<ExperimentSummary> summaries(cfg.K);
 
@@ -433,9 +433,9 @@ private:
         // cfg.max_inner_threads. The draws are keyed on (k, L step) like
         // STANDARD's stored matrices.
         for (std::size_t k = 0; k < cfg.K; ++k) {
-            summaries[k] = runWithTemporaryDummies(
+            summaries[k] = run_with_temporary_dummies(
                 k, cfg,
-                [&]() { return dummy_gen_.generateSeeded(cfg.num_dummies, k, cfg.seed_factor); });
+                [&]() { return dummy_gen_.generate_seeded(cfg.num_dummies, k, cfg.seed_factor); });
         }
 
         return summaries;
@@ -457,7 +457,7 @@ private:
      *
      * @return Vector of K experiment summaries (one per experiment).
      */
-    std::vector<ExperimentSummary> runPermutationSeeded(
+    std::vector<ExperimentSummary> run_permutation_seeded(
         const ExperimentRunnerConfig& cfg) {
 
         std::vector<ExperimentSummary> summaries(cfg.K);
@@ -470,10 +470,10 @@ private:
             static_cast<std::size_t>(cfg.permutation_base_id));
 
         for (std::size_t k = 0; k < cfg.K; ++k) {
-            summaries[k] = runWithTemporaryDummies(
+            summaries[k] = run_with_temporary_dummies(
                 k, cfg,
                 [&]() {
-                    return dummy_gen_.permuteCopy(base, k,
+                    return dummy_gen_.permute_copy(base, k,
                                                   cfg.permutation_base_id);
                 });
         }
@@ -490,7 +490,7 @@ private:
      *          dummy generation is skipped entirely: the solver already holds
      *          a view of its D_k, whose buffer the WarmStartManager co-retains.
      *          Otherwise the dummies are produced via `make_dummies`, the
-     *          experiment runs, and — if dispatchForExperiment stored a fresh
+     *          experiment runs, and — if dispatch_for_experiment stored a fresh
      *          solver for this slot — the D_k buffer is moved into the manager
      *          so the solver's non-owning view stays valid across T-steps
      *          (moving an Eigen::MatrixXd transfers the heap buffer without
@@ -504,27 +504,27 @@ private:
      *         freed before returning).
      */
     template <typename MakeDummiesFn>
-    ExperimentSummary runWithTemporaryDummies(std::size_t k,
+    ExperimentSummary run_with_temporary_dummies(std::size_t k,
                                               const ExperimentRunnerConfig& cfg,
                                               MakeDummiesFn&& make_dummies) {
 
         const bool in_memory =
             warm_start_mgr_.mode() == wsm::WarmStartMode::IN_MEMORY;
 
-        if (cfg.use_warm_start && in_memory && warm_start_mgr_.hasSolver(k)) {
+        if (cfg.use_warm_start && in_memory && warm_start_mgr_.has_solver(k)) {
             // Warm continuation — cfg.D is unused on this path.
             Eigen::MatrixXd D_unused(0, 0);
-            return summarizePath(runSingleExperiment(k, D_unused, cfg), cfg);
+            return summarize_path(run_single_experiment(k, D_unused, cfg), cfg);
         }
 
         Eigen::MatrixXd D_k = make_dummies();
         ExperimentSummary summary =
-            summarizePath(runSingleExperiment(k, D_k, cfg), cfg);
+            summarize_path(run_single_experiment(k, D_k, cfg), cfg);
 
-        // dispatchForExperiment retained a fresh solver iff hasSolver(k) now
+        // dispatch_for_experiment retained a fresh solver iff has_solver(k) now
         // holds; co-retain D_k's buffer so the solver's view stays valid.
-        if (cfg.use_warm_start && in_memory && warm_start_mgr_.hasSolver(k)) {
-            warm_start_mgr_.retainDummies(k, std::move(D_k));
+        if (cfg.use_warm_start && in_memory && warm_start_mgr_.has_solver(k)) {
+            warm_start_mgr_.retain_dummies(k, std::move(D_k));
         }
 
         return summary;
@@ -545,9 +545,9 @@ private:
      *
      * @return Vector of K experiment summaries (one per experiment).
      */
-    std::vector<ExperimentSummary> runMemoryMapped(const ExperimentRunnerConfig& cfg) {
+    std::vector<ExperimentSummary> run_memory_mapped(const ExperimentRunnerConfig& cfg) {
 
-        if (!memmap_mgr_->isInitialized()) {
+        if (!memmap_mgr_->is_initialized()) {
             throw std::runtime_error(
                 "ExperimentRunner: MemmapManager not initialized");
         }
@@ -556,14 +556,14 @@ private:
 
         // Parallel only over per-experiment files (a shared file is written
         // in sequence); the team size is the outer option capped at K, and
-        // the solvers stay serial inside the team (see runStandard).
-        const bool shared = (memmap_mgr_->numFiles() == 1);
+        // the solvers stay serial inside the team (see run_standard).
+        const bool shared = (memmap_mgr_->num_files() == 1);
         const int outer_threads = static_cast<int>(
             std::min<std::size_t>(static_cast<std::size_t>(std::max(1, cfg.max_outer_threads)),
                                   cfg.K));
         [[maybe_unused]] const bool do_parallel = !shared && (outer_threads > 1);
 
-        // Same OpenMP exception discipline as runStandard: record, drain,
+        // Same OpenMP exception discipline as run_standard: record, drain,
         // throw again after the region (an escaping exception terminates).
         region_error::RegionError first_error;
 
@@ -574,24 +574,24 @@ private:
                 if (first_error.raised()) { continue; }
                 try {
                 // Get memory-mapped D region for experiment k
-                auto D_map = memmap_mgr_->getDMap(k, cfg.num_dummies);
+                auto D_map = memmap_mgr_->get_D_map(k, cfg.num_dummies);
 
                 // Write dummies into the memory-mapped region
-                writeDummiesToMap(k, cfg, D_map);
+                write_dummies_to_map(k, cfg, D_map);
 
                 // Create y map
                 Eigen::Map<Eigen::VectorXd> y_map(y_.data(), y_.size());
 
                 // Build SolverConfig, dispatch, and reduce the path
-                summaries[k] = summarizePath(
-                    dispatchForExperiment(k, X_, D_map, y_map, cfg), cfg);
+                summaries[k] = summarize_path(
+                    dispatch_for_experiment(k, X_, D_map, y_map, cfg), cfg);
 
                 // Flush this experiment's dirty dummy pages to the backing
                 // file and drop their residency — otherwise the K written D
                 // regions stay resident for the whole selector run (K * n *
                 // num_dummies * 8 B; a jetsam kill at large scale). Later
                 // T-steps refault the data from disk.
-                memmap_mgr_->releaseResidency(k);
+                memmap_mgr_->release_residency(k);
                 } catch (...) {
                     first_error.capture();
                 }
@@ -616,7 +616,7 @@ private:
      *
      * @return Sparse beta path.
      */
-    disp::SparseBetaPath runSingleExperiment(
+    disp::SparseBetaPath run_single_experiment(
         std::size_t k,
         const Eigen::MatrixXd& D_k,
         const ExperimentRunnerConfig& cfg) {
@@ -628,7 +628,7 @@ private:
 
         Eigen::Map<Eigen::VectorXd> y_map(y_.data(), y_.size());
 
-        return dispatchForExperiment(k, X_, D_map, y_map, cfg);
+        return dispatch_for_experiment(k, X_, D_map, y_map, cfg);
     }
 
 
@@ -643,7 +643,7 @@ private:
      *          - SERIALIZED mode: the deterministic checkpoint path is passed
      *            as SolverConfig::solver_file (dispatch_solver loads from it
      *            when a saved state is registered, and always re-saves); after
-     *            the run the path is registered so hasSolver(k) reports a
+     *            the run the path is registered so has_solver(k) reports a
      *            resumable state.
      *
      * @param k Experiment index.
@@ -654,7 +654,7 @@ private:
      *
      * @return Sparse beta path from the solver.
      */
-    disp::SparseBetaPath dispatchForExperiment(
+    disp::SparseBetaPath dispatch_for_experiment(
         std::size_t k,
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::MatrixXd>& D,
@@ -662,7 +662,7 @@ private:
         const ExperimentRunnerConfig& cfg) {
 
         const bool warm_available =
-            cfg.use_warm_start && warm_start_mgr_.hasSolver(k);
+            cfg.use_warm_start && warm_start_mgr_.has_solver(k);
 
         disp::SolverConfig solver_cfg{
             .X = X,
@@ -697,12 +697,12 @@ private:
         if (cfg.use_warm_start) {
             if (warm_start_mgr_.mode() == wsm::WarmStartMode::IN_MEMORY) {
                 if (warm_available) {
-                    solver_cfg.warm_solver = warm_start_mgr_.getSolver(k);
+                    solver_cfg.warm_solver = warm_start_mgr_.get_solver(k);
                 } else {
                     solver_cfg.retain_sink = &retained;
                 }
             } else {  // SERIALIZED
-                solver_cfg.solver_file = warm_start_mgr_.plannedSolverFile(k);
+                solver_cfg.solver_file = warm_start_mgr_.planned_solver_file(k);
             }
         }
 
@@ -711,12 +711,12 @@ private:
         // Register the produced warm-start state (per-slot writes; safe for
         // distinct k inside the OpenMP loops — vectors are pre-allocated).
         if (retained) {
-            warm_start_mgr_.storeSolver(k, std::move(retained));
+            warm_start_mgr_.store_solver(k, std::move(retained));
         }
         if (cfg.use_warm_start
             && warm_start_mgr_.mode() == wsm::WarmStartMode::SERIALIZED
             && !solver_cfg.solver_file.empty()) {
-            warm_start_mgr_.registerSolverFile(k);
+            warm_start_mgr_.register_solver_file(k);
         }
 
         return path;
@@ -735,12 +735,12 @@ private:
      *
      *  Standard (incl. SKIP):
      *    Generates all num_dummies columns from scratch into D_map.
-     *    Seed derivation mirrors generateAndStore() via seed_factor.
+     *    Seed derivation mirrors generate_and_store() via seed_factor.
      *
      *  HCONCAT (Standard with existing_cols_on_disk > 0):
      *    The first `existing_cols_on_disk` columns are already on disk
      *    from the prior L-loop iteration.  Only the new rightmost columns
-     *    are generated via expandInto().
+     *    are generated via expand_into().
      *
      *  Permutation:
      *    Row-permutes the base dummy matrix directly into D_map.
@@ -753,7 +753,7 @@ private:
      * @param cfg   Runner configuration.
      * @param D_map Map over the memory-mapped D region for experiment k.
      */
-    void writeDummiesToMap(std::size_t k,
+    void write_dummies_to_map(std::size_t k,
                            const ExperimentRunnerConfig& cfg,
                            Eigen::Map<Eigen::MatrixXd>& D_map
     ) {
@@ -769,7 +769,7 @@ private:
                     // HCONCAT: expand — only write new rightmost columns.
                     // Seeded under the same per-experiment base with global
                     // column offsets (prefix-stable, collision-free).
-                    dummy_gen_.expandInto(
+                    dummy_gen_.expand_into(
                         D_map,
                         cfg.existing_cols_on_disk,
                         k
@@ -778,7 +778,7 @@ private:
                     // Full generation (Standard / SKIP / HCONCAT re-derivation;
                     // for HCONCAT cfg.seed_factor is 0, which reproduces the
                     // incrementally expanded matrix bit-exactly)
-                    dummy_gen_.generateInto(D_map,
+                    dummy_gen_.generate_into(D_map,
                                             k,
                                             cfg.seed_factor);
                 }
@@ -786,7 +786,7 @@ private:
             }
 
             case ExperimentStrategy::PERMUTATION: {
-                dummy_gen_.permuteInto(D_map, k, cfg.num_dummies);
+                dummy_gen_.permute_into(D_map, k, cfg.num_dummies);
                 break;
             }
 
@@ -797,13 +797,13 @@ private:
                 const Eigen::MatrixXd base = dummy_gen_.generate(
                     cfg.num_dummies,
                     static_cast<std::size_t>(cfg.permutation_base_id));
-                dummy_gen_.permuteCopyInto(base, D_map, k,
+                dummy_gen_.permute_copy_into(base, D_map, k,
                                            cfg.permutation_base_id);
                 break;
             }
 
             case ExperimentStrategy::SEEDED: {
-                dummy_gen_.generateSeededInto(D_map, k, cfg.seed_factor);
+                dummy_gen_.generate_seeded_into(D_map, k, cfg.seed_factor);
                 break;
             }
 
@@ -831,7 +831,7 @@ private:
      *
      * @return ExperimentSummary for deterministic k-order merging.
      */
-    ExperimentSummary summarizePath(disp::SparseBetaPath bp,
+    ExperimentSummary summarize_path(disp::SparseBetaPath bp,
                                     const ExperimentRunnerConfig& cfg) const {
 
         const std::size_t p = cfg.p;
@@ -917,7 +917,7 @@ private:
      *          number R's rowMeans() produces. Accumulating 1/K per vote
      *          instead leaves a rounding residue (15 x 0.05 = 0.75 + 1 ulp),
      *          and because the voting grid lives on the same 1/K lattice
-     *          (createVotingGrid), that residue decided the strict `Phi > v`
+     *          (create_voting_grid), that residue decided the strict `Phi > v`
      *          comparison at the ties the lattice makes routine: the classical
      *          runner selected at exact ties, the GVS K-loop (and R) did not
      *          (the Tikhonov-vs-GVS L-loop divergence).
@@ -927,7 +927,7 @@ private:
      *
      * @return ExperimentResults with phi_T_mat (p × T_stop) and Phi.
      */
-    ExperimentResults aggregateResults(
+    ExperimentResults aggregate_results(
         const std::vector<ExperimentSummary>& summaries,
         const ExperimentRunnerConfig& cfg
     ) const {

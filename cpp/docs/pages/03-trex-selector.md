@@ -91,9 +91,9 @@ stagnation stop is a
 \snippet{trimleft} trex_selector.cpp result-fields
 \output{trex_selector.result-fields.txt}
 
-`getFDPHatMat()` is the FDP estimate per stopping time (rows, up to `T_stop`) and voting level
-(columns), `getRMat()` the number of selected variables per stopping time and voting level, and
-`getPhiMat()` the relative occurrence of each variable over the \f$K\f$ experiments after each
+`get_FDP_hat_mat()` is the FDP estimate per stopping time (rows, up to `T_stop`) and voting level
+(columns), `get_R_mat()` the number of selected variables per stopping time and voting level, and
+`get_Phi_mat()` the relative occurrence of each variable over the \f$K\f$ experiments after each
 stopping time. The rows are 0-based, so the row of the last stopping time is `T_stop - 1`.
 
 `T_stop` is the stopping time at which the T-loop stopped, so the random experiments ran until
@@ -102,7 +102,7 @@ estimate at the highest voting level exceeds the target, or earlier at its bound
 stop, and the selection is the cell with the
 largest count among the stopping times before `T_stop` whose estimate does not exceed the target.
 Among equal counts the highest voting level wins, then the latest stopping time. The selection
-therefore sits one stopping time before `T_stop` in most runs and sometimes earlier, and `getRMat()`
+therefore sits one stopping time before `T_stop` in most runs and sometimes earlier, and `get_R_mat()`
 has one row less than the other two matrices.
 
 \snippet{trimleft} trex_selector.cpp matrices
@@ -117,9 +117,9 @@ Relative occurrences at `T_stop`, the last stopping time. The true support has o
 nearly all null variables stay far below the voting level. The selection itself is taken from an
 earlier stopping time, as described above.
 
-`getPhiPrime()` is the calibrated occurrence that enters the FDP estimate (at most 1, possibly
-negative), `getXMeans()`, `getXL2Norms()` and `getYMean()` are the centering and scaling constants the
-selector applied, and `getNumDummies()` is the number of dummies of the last run.
+`get_Phi_prime()` is the calibrated occurrence that enters the FDP estimate (at most 1, possibly
+negative), `get_X_means()`, `get_X_scales()` and `get_y_mean()` are the centering and scaling constants the
+selector applied, and `get_num_dummies()` is the number of dummies of the last run.
 
 ## The L-loop strategies
 
@@ -174,8 +174,8 @@ calibrates a larger \f$L\f$ and runs longer T-loops. The table lists the cells b
 The dummies are standard Normal by default. The `DummyDistribution` struct of the namespace
 `trex::utils::datageneration::dummygen` offers the uniform, Rademacher, Student t, Laplace, Gumbel,
 triangle, uniform sphere, Mammen \cite mammen1993bootstrap, constrained sparse Rademacher and
-logistic distributions through its named constructors, `DummyDistribution::Normal()`,
-`DummyDistribution::StudentT(df)` and so on. The FDR guarantee rests on the exchangeability of dummies and
+logistic distributions through its named constructors, `DummyDistribution::normal()`,
+`DummyDistribution::student_t(df)` and so on. The FDR guarantee rests on the exchangeability of dummies and
 null variables along the path, which the standard Normal provides for the centered and scaled working
 design.
 

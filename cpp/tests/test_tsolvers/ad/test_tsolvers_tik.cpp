@@ -254,12 +254,12 @@ protected:
             {5.0, -3.0, 2.0},
             1.0, 42, -1, -1,
             predictor_policy::Normal(),
-            dummygen::DummyDistribution::Normal(),
+            dummygen::DummyDistribution::normal(),
             noisegen::noise_policy::Normal()
         );
-        X = data.getX();
-        D = data.getD();
-        y = data.getY();
+        X = data.get_X();
+        D = data.get_D();
+        y = data.get_y();
 
         groups.resize(X.cols());
         for (Eigen::Index j = 0; j < X.cols(); ++j) {
@@ -290,7 +290,7 @@ protected:
                                           std::size_t T_final = 6) {
         Mapped mr(X, D, y);
         SolverT ref = make(mr);
-        ref.executeStep(T_final, true);
+        ref.execute_step(T_final, true);
 
         Mapped mp(X, D, y);
         const std::string file =
@@ -299,16 +299,16 @@ protected:
         // reader expects the buffers in the saved (preprocessed) state, and
         // a writer writes X and D back when it is destroyed.
         SolverT part = make(mp);
-        part.executeStep(T_partial, true);
+        part.execute_step(T_partial, true);
         part.save(file);
         ASSERT_TRUE(std::filesystem::exists(file));
 
         SolverT res = SolverT::load(file, mp.Xm, mp.Dm);
-        res.executeStep(T_final, true);
+        res.execute_step(T_final, true);
 
-        EXPECT_EQ(ref.getActions(), res.getActions())
+        EXPECT_EQ(ref.get_actions(), res.get_actions())
             << tag << ": resumed path diverged from the continuous run.";
-        EXPECT_TRUE(ref.getBeta(-1).isApprox(res.getBeta(-1), 1e-9))
+        EXPECT_TRUE(ref.get_beta(-1).isApprox(res.get_beta(-1), 1e-9))
             << tag << ": resumed final beta diverged from the continuous run.";
 
         std::filesystem::remove(file);
@@ -325,14 +325,14 @@ TEST_F(TSolverTikTest, TiknetLambda2ZeroReducesToTlasso) {
     Mapped mt(X, D, y);
     TSolverTIKNET tik(mt.Xm, mt.Dm, mt.ym, groupCenteringK(X.cols(), 5),
                       trex::tsolvers::ad::TSolverOptions{.lambda2 = 0.0});
-    tik.executeStep(5, true);
+    tik.execute_step(5, true);
 
     Mapped ml(X, D, y);
     TSolverLASSO lasso(ml.Xm, ml.Dm, ml.ym);
-    lasso.executeStep(5, true);
+    lasso.execute_step(5, true);
 
-    EXPECT_EQ(tik.getActions(), lasso.getActions());
-    EXPECT_TRUE(tik.getBeta(-1).isApprox(lasso.getBeta(-1), 1e-9));
+    EXPECT_EQ(tik.get_actions(), lasso.get_actions());
+    EXPECT_TRUE(tik.get_beta(-1).isApprox(lasso.get_beta(-1), 1e-9));
 }
 
 
@@ -348,14 +348,14 @@ TEST_F(TSolverTikTest, TiknetGroupMeanKMatchesTienet) {
     Mapped mt(X, D, y);
     TSolverTIKNET tik(mt.Xm, mt.Dm, mt.ym, groupMeanK(X.cols(), 5),
         trex::tsolvers::ad::TSolverOptions{.lambda2 = lambda2});
-    tik.executeStep(5, true);
+    tik.execute_step(5, true);
 
     Mapped mi(X, D, y);
     TSolverIENET ien(mi.Xm, mi.Dm, mi.ym, groups, trex::tsolvers::ad::TSolverOptions{.lambda2 = lambda2});
-    ien.executeStep(5, true);
+    ien.execute_step(5, true);
 
-    EXPECT_EQ(tik.getActions(), ien.getActions());
-    EXPECT_TRUE(tik.getBeta(-1).isApprox(ien.getBeta(-1), 1e-8));
+    EXPECT_EQ(tik.get_actions(), ien.get_actions());
+    EXPECT_TRUE(tik.get_beta(-1).isApprox(ien.get_beta(-1), 1e-8));
 }
 
 
@@ -367,16 +367,16 @@ TEST_F(TSolverTikTest, TiknetIdentityKMatchesTienetSingletonGroups) {
 
     Mapped mt(X, D, y);
     TSolverTIKNET tik(mt.Xm, mt.Dm, mt.ym, identityK(X.cols()), trex::tsolvers::ad::TSolverOptions{.lambda2 = lambda2});
-    tik.executeStep(5, true);
+    tik.execute_step(5, true);
 
     Eigen::VectorXi singleton = Eigen::VectorXi::LinSpaced(
         X.cols(), 0, static_cast<int>(X.cols()) - 1);
     Mapped mi(X, D, y);
     TSolverIENET ien(mi.Xm, mi.Dm, mi.ym, singleton, trex::tsolvers::ad::TSolverOptions{.lambda2 = lambda2});
-    ien.executeStep(5, true);
+    ien.execute_step(5, true);
 
-    EXPECT_EQ(tik.getActions(), ien.getActions());
-    EXPECT_TRUE(tik.getBeta(-1).isApprox(ien.getBeta(-1), 1e-9));
+    EXPECT_EQ(tik.get_actions(), ien.get_actions());
+    EXPECT_TRUE(tik.get_beta(-1).isApprox(ien.get_beta(-1), 1e-9));
 }
 
 
@@ -413,8 +413,8 @@ TEST_F(TSolverTikTest, TiknetGroupMeanKMatchesTienetOnDropPath) {
 
     Mapped mt(dd.X, dd.D, dd.y);
     TSolverTIKNET tik(mt.Xm, mt.Dm, mt.ym, groupMeanK(20, 5), trex::tsolvers::ad::TSolverOptions{.lambda2 = lambda2});
-    tik.executeStep(0, false);
-    ASSERT_GT(tik.getNumRemovals(), 0u)
+    tik.execute_step(0, false);
+    ASSERT_GT(tik.get_num_removals(), 0u)
         << "fixture no longer provokes drops; retune the seed";
 
     Eigen::VectorXi g20(20);
@@ -423,10 +423,10 @@ TEST_F(TSolverTikTest, TiknetGroupMeanKMatchesTienetOnDropPath) {
     }
     Mapped mi(dd.X, dd.D, dd.y);
     TSolverIENET ien(mi.Xm, mi.Dm, mi.ym, g20, trex::tsolvers::ad::TSolverOptions{.lambda2 = lambda2});
-    ien.executeStep(0, false);
+    ien.execute_step(0, false);
 
-    EXPECT_EQ(tik.getActions(), ien.getActions());
-    EXPECT_TRUE(tik.getBeta(-1).isApprox(ien.getBeta(-1), 1e-8));
+    EXPECT_EQ(tik.get_actions(), ien.get_actions());
+    EXPECT_TRUE(tik.get_beta(-1).isApprox(ien.get_beta(-1), 1e-8));
 }
 
 
@@ -439,19 +439,19 @@ TEST_F(TSolverTikTest, TiknetDropRecoveryReentersAndKeepsLambdaMonotone) {
     DropDesign dd(20, 3);
     Mapped mt(dd.X, dd.D, dd.y);
     TSolverTIKNET tik(mt.Xm, mt.Dm, mt.ym, groupMeanK(20, 5), trex::tsolvers::ad::TSolverOptions{.lambda2 = 1.0});
-    tik.executeStep(0, false);
-    ASSERT_GT(tik.getNumRemovals(), 0u)
+    tik.execute_step(0, false);
+    ASSERT_GT(tik.get_num_removals(), 0u)
         << "fixture no longer provokes drops; retune the seed";
 
-    const auto& lambda = tik.getLambda();
+    const auto& lambda = tik.get_lambda();
     for (std::size_t k = 1; k < lambda.size(); ++k) {
         EXPECT_LE(lambda[k], lambda[k - 1] + 1e-8)
             << "lambda jumped upward at step " << k;
     }
 
-    const auto& actions = tik.getActions();
-    EXPECT_EQ(actions.size(), tik.getRSS().size() - 1);
-    EXPECT_EQ(tik.getRSS().size(), tik.getDoF().size());
+    const auto& actions = tik.get_actions();
+    EXPECT_EQ(actions.size(), tik.get_rss().size() - 1);
+    EXPECT_EQ(tik.get_rss().size(), tik.get_dof().size());
     EXPECT_EQ(actions.size(), lambda.size());
 
     bool any_empty = false;
@@ -471,7 +471,7 @@ TEST_F(TSolverTikTest, TiknetDropRecoveryReentersAndKeepsLambdaMonotone) {
     }
     EXPECT_TRUE(any_empty) << "no recovery step recorded";
 
-    Eigen::MatrixXd path = tik.getBetaPathSparse().dense();
+    Eigen::MatrixXd path = tik.get_beta_path().dense();
     bool reentry = false;
     for (std::size_t k = 0; k < actions.size(); ++k) {
         for (int act : actions[k]) {
@@ -506,20 +506,20 @@ TEST_F(TSolverTikTest, TiknetMultiDropPathStaysAligned) {
 
     Mapped mt(dd.X, dd.D, dd.y);
     TSolverTIKNET tik(mt.Xm, mt.Dm, mt.ym, groupMeanK(20, 5), trex::tsolvers::ad::TSolverOptions{.lambda2 = 1.0});
-    tik.executeStep(0, false);
-    ASSERT_GT(tik.getNumRemovals(), 0u)
+    tik.execute_step(0, false);
+    ASSERT_GT(tik.get_num_removals(), 0u)
         << "fixture no longer provokes drops; retune the seed";
 
-    const auto& actions = tik.getActions();
-    const auto& lambda = tik.getLambda();
-    EXPECT_EQ(actions.size(), tik.getRSS().size() - 1);
-    EXPECT_EQ(tik.getRSS().size(), tik.getDoF().size());
+    const auto& actions = tik.get_actions();
+    const auto& lambda = tik.get_lambda();
+    EXPECT_EQ(actions.size(), tik.get_rss().size() - 1);
+    EXPECT_EQ(tik.get_rss().size(), tik.get_dof().size());
     for (std::size_t k = 1; k < lambda.size(); ++k) {
         EXPECT_LE(lambda[k], lambda[k - 1] + 1e-8)
             << "lambda jumped upward at step " << k;
     }
 
-    Eigen::MatrixXd path = tik.getBetaPathSparse().dense();
+    Eigen::MatrixXd path = tik.get_beta_path().dense();
     for (std::size_t k = 0; k < actions.size(); ++k) {
         std::size_t num_drops = 0;
         for (int act : actions[k]) {
@@ -568,9 +568,9 @@ TEST_F(TSolverTikTest, SerializeLoadContinueAcrossDropRecovery_TIKNET) {
             Mapped mp(X, D, y);
             TSolverTIKNET probe(mp.Xm, mp.Dm, mp.ym, groupMeanK(20, 5),
                 trex::tsolvers::ad::TSolverOptions{.lambda2 = 1.0});
-            probe.executeStep(T_partial, true);
-            if (!probe.getActions().empty()) {
-                for (int act : probe.getActions().back()) {
+            probe.execute_step(T_partial, true);
+            if (!probe.get_actions().empty()) {
+                for (int act : probe.get_actions().back()) {
                     if (act < 0) { any_pending_checkpoint = true; }
                 }
             }
@@ -589,24 +589,24 @@ TEST_F(TSolverTikTest, SerializeLoadContinueAcrossDropRecovery_TIKNET) {
 
 /** @brief Near-tie recovery roots: with amplified collinearity the
  *  just-dropped variable sits within fp noise of the equicorrelation level
- *  it left. The capGammaByExcluded floor must discard exactly that noise
+ *  it left. The cap_gamma_by_excluded floor must discard exactly that noise
  *  root — knots stay monotone and the dropped variable is never re-added in
  *  the recovery step immediately following its drop (Efron's lemma). */
 TEST_F(TSolverTikTest, TiknetExcludedCatchUpKeepsKnotsMonotone) {
     DropDesign dd(20, 11, 0.99, 0.98, 0.05);
     Mapped mt(dd.X, dd.D, dd.y);
     TSolverTIKNET tik(mt.Xm, mt.Dm, mt.ym, groupMeanK(20, 5), trex::tsolvers::ad::TSolverOptions{.lambda2 = 0.5});
-    tik.executeStep(0, false);
-    ASSERT_GT(tik.getNumRemovals(), 0u)
+    tik.execute_step(0, false);
+    ASSERT_GT(tik.get_num_removals(), 0u)
         << "fixture no longer provokes drops; retune the seed";
 
-    const auto& lambda = tik.getLambda();
+    const auto& lambda = tik.get_lambda();
     for (std::size_t k = 1; k < lambda.size(); ++k) {
         EXPECT_LE(lambda[k], lambda[k - 1] + 1e-8)
             << "lambda jumped upward at step " << k;
     }
 
-    const auto& actions = tik.getActions();
+    const auto& actions = tik.get_actions();
     for (std::size_t k = 0; k + 1 < actions.size(); ++k) {
         for (int act : actions[k]) {
             if (act < 0) {
@@ -636,21 +636,21 @@ TEST_F(TSolverTikTest, TiknetRankBoundTakesTerminalStep) {
     Mapped m(rb.X, rb.D, rb.y);
     TSolverTIKNET tik(m.Xm, m.Dm, m.ym, identityK(10), trex::tsolvers::ad::TSolverOptions{.normalize = false,
         .intercept = false, .lambda2 = lambda2});
-    tik.executeStep(0, false);
+    tik.execute_step(0, false);
 
-    const auto& dof = tik.getDoF();
+    const auto& dof = tik.get_dof();
     const std::size_t max_dof =
         *std::max_element(dof.begin(), dof.end());
     ASSERT_EQ(max_dof, 22u) << "rank bound not reached; retune the design";
 
-    const auto& lambda = tik.getLambda();
+    const auto& lambda = tik.get_lambda();
     for (std::size_t k = 1; k < lambda.size(); ++k) {
         EXPECT_LE(lambda[k], lambda[k - 1] + 1e-8)
             << "lambda jumped upward at step " << k;
     }
 
-    EXPECT_LT(activeKktResidualIdentityK(m.Xc, m.Dc, m.yc, tik.getBeta(-1),
-                                         tik.getActives(), lambda2),
+    EXPECT_LT(activeKktResidualIdentityK(m.Xc, m.Dc, m.yc, tik.get_beta(-1),
+                                         tik.get_actives(), lambda2),
               1e-6)
         << "path ended before the terminal LS segment of the saturated "
            "active system";
@@ -668,22 +668,22 @@ TEST_F(TSolverTikTest, TiknetRankBoundDropContinuesPath) {
     Mapped m(rb.X, rb.D, rb.y);
     TSolverTIKNET tik(m.Xm, m.Dm, m.ym, identityK(10), trex::tsolvers::ad::TSolverOptions{.normalize = false,
         .intercept = false, .lambda2 = lambda2});
-    tik.executeStep(0, false);
+    tik.execute_step(0, false);
 
-    const auto& dof = tik.getDoF();
+    const auto& dof = tik.get_dof();
     const std::size_t max_dof =
         *std::max_element(dof.begin(), dof.end());
     ASSERT_EQ(max_dof, 22u) << "rank bound not reached; retune the design";
-    EXPECT_GT(tik.getNumRemovals(), 0u)
+    EXPECT_GT(tik.get_num_removals(), 0u)
         << "no drop on the path; retune the seed";
 
-    const auto& lambda = tik.getLambda();
+    const auto& lambda = tik.get_lambda();
     for (std::size_t k = 1; k < lambda.size(); ++k) {
         EXPECT_LE(lambda[k], lambda[k - 1] + 1e-8)
             << "lambda jumped upward at step " << k;
     }
 
-    const auto& actions = tik.getActions();
+    const auto& actions = tik.get_actions();
     std::size_t k_sat = actions.size();
     for (std::size_t k = 0; k + 1 < dof.size(); ++k) {
         if (dof[k + 1] == 22u) {
@@ -699,7 +699,7 @@ TEST_F(TSolverTikTest, TiknetRankBoundDropContinuesPath) {
         }
     }
     const double kkt = activeKktResidualIdentityK(
-        m.Xc, m.Dc, m.yc, tik.getBeta(-1), tik.getActives(), lambda2);
+        m.Xc, m.Dc, m.yc, tik.get_beta(-1), tik.get_actives(), lambda2);
     EXPECT_TRUE(drop_at_or_after_sat || kkt < 1e-6)
         << "neither a drop nor the terminal LS step occurred at the bound "
            "(kkt = " << kkt << ")";
@@ -717,16 +717,16 @@ TEST_F(TSolverTikTest, TiknetIdentityKMatchesTienetSingletonGroupsAtRankBound) {
     Mapped mt(rb.X, rb.D, rb.y);
     TSolverTIKNET tik(mt.Xm, mt.Dm, mt.ym, identityK(10), trex::tsolvers::ad::TSolverOptions{.normalize = false,
         .intercept = false, .lambda2 = lambda2});
-    tik.executeStep(0, false);
+    tik.execute_step(0, false);
 
     Eigen::VectorXi singleton = Eigen::VectorXi::LinSpaced(10, 0, 9);
     Mapped mi(rb.X, rb.D, rb.y);
     TSolverIENET ien(mi.Xm, mi.Dm, mi.ym, singleton, trex::tsolvers::ad::TSolverOptions{.normalize = false,
         .intercept = false, .lambda2 = lambda2});
-    ien.executeStep(0, false);
+    ien.execute_step(0, false);
 
-    EXPECT_EQ(tik.getActions(), ien.getActions());
-    EXPECT_TRUE(tik.getBeta(-1).isApprox(ien.getBeta(-1), 1e-8));
+    EXPECT_EQ(tik.get_actions(), ien.get_actions());
+    EXPECT_TRUE(tik.get_beta(-1).isApprox(ien.get_beta(-1), 1e-8));
 }
 
 

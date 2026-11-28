@@ -21,7 +21,7 @@
  *       clusters = cutree(fit, h = 1 - corr_max)  # CUT POINT
  *       dummy_m ~ MASS::mvrnorm(n, 0, cov(sub_X)) # per-cluster MVN
  *
- *    C++ TRexGVSSelector::setupGVS_Cluster() + finalizeSetup():
+ *    C++ TRexGVSSelector::setup_gvs_cluster() + finalize_setup():
  *       CorrDist  = 1 - |corr| on centred columns (== Pearson)
  *       merges    = cluster<Map, CorrDist, Single>(X)
  *       labels    = cut_tree_by_height(merges, p, 1 - corr_max)   # CUT POINT
@@ -208,7 +208,7 @@ int main(int argc, char** argv)
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         const double inv_nm1 = 1.0 / static_cast<double>(X.rows() - 1);
 
-        // C++ single-linkage dendrogram (identical to TRexGVSSelector::runClustering)
+        // C++ single-linkage dendrogram (identical to TRexGVSSelector::run_clustering)
         const std::vector<hac::MergeStep> merges =
             hac::AgglomerativeClustering::cluster<MapType, CorrDist,
                                                   hac::LinkageMethod::SINGLE>(X_map);

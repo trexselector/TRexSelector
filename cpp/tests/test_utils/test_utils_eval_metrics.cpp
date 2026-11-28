@@ -155,9 +155,9 @@ struct SelectionProbe {
     Path path;
     std::vector<std::size_t> actives;
     std::size_t dummy_start = 10;
-    Path getBetaPathSparse() const { return path; }
-    const std::vector<std::size_t>& getActives() const { return actives; }
-    std::size_t getDummyStartIndex() const { return dummy_start; }
+    Path get_beta_path() const { return path; }
+    const std::vector<std::size_t>& get_actives() const { return actives; }
+    std::size_t get_dummy_start_index() const { return dummy_start; }
 };
 
 /** @brief The selection is the support of the last recorded step

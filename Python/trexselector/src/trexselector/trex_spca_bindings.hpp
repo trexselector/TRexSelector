@@ -91,7 +91,7 @@ public:
     }
 
     /** @brief Return the result from the last select() call. */
-    const TRexSPCAResult& getResult() const {
+    const TRexSPCAResult& get_result() const {
         if (!has_result_)
             throw std::runtime_error("Call select() before accessing results.");
         return result_;
@@ -258,7 +258,7 @@ inline void bind_trex_spca(py::module& m) {
              "design in place and restores it on return, whatever the scaling mode.")
         .def("select",    &PyTRexSPCASelector::select,
              "Run the T-Rex sparse PCA selection.")
-        .def("getResult", &PyTRexSPCASelector::getResult,
+        .def("getResult", &PyTRexSPCASelector::get_result,
              py::return_value_policy::reference_internal,
              "The TRexSPCAResult of the last select().");
 }

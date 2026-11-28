@@ -51,12 +51,12 @@ public:
         dir_ = fs::temp_directory_path() /
                ("trex_disk_space_test_" + std::to_string(rd()) + "_" + std::to_string(rd()));
         fs::create_directory(dir_);
-        if (as_temp_base_) { txfs::TempDirManager::setCustomTempDir(dir_.string()); }
+        if (as_temp_base_) { txfs::TempDirManager::set_custom_temp_dir(dir_.string()); }
     }
 
     ~PrivateTempDir() {
         // An empty string restores the default base directory.
-        if (as_temp_base_) { txfs::TempDirManager::setCustomTempDir(""); }
+        if (as_temp_base_) { txfs::TempDirManager::set_custom_temp_dir(""); }
         std::error_code ec;
         fs::remove_all(dir_, ec);
     }
@@ -133,7 +133,7 @@ TEST(DiskSpace, MemoryMappedMatrixThatFitsIsCreated) {
     {
         trex::utils::memmap::MemoryMappedMatrix<double> mm(
             file.string(), 8, 4, trex::utils::memmap::AccessMode::READ_WRITE);
-        mm.getMap().setConstant(1.0);
+        mm.get_map().setConstant(1.0);
     }
     EXPECT_EQ(fs::file_size(file), 8u * 4u * sizeof(double));
 }
@@ -141,7 +141,7 @@ TEST(DiskSpace, MemoryMappedMatrixThatFitsIsCreated) {
 /** @brief TempDirManager refuses to create a directory it cannot fill. */
 TEST(DiskSpace, TempDirManagerChecksBeforeCreating) {
     const PrivateTempDir base(true);
-    ASSERT_EQ(fs::canonical(txfs::TempDirManager::baseDir()), fs::canonical(base.path()));
+    ASSERT_EQ(fs::canonical(txfs::TempDirManager::base_dir()), fs::canonical(base.path()));
     EXPECT_THROW(txfs::TempDirManager::create("trex_disk_space_test_", HUGE_BYTES, "The test dir"),
                  std::runtime_error);
     EXPECT_TRUE(fs::is_empty(base.path()));
@@ -155,14 +155,14 @@ TEST(DiskSpace, TempDirManagerChecksBeforeCreating) {
 
 /** @brief The private directory hands the base directory back. */
 TEST(DiskSpace, PrivateTempDirRestoresTheBaseDirectory) {
-    const fs::path before = txfs::TempDirManager::baseDir();
+    const fs::path before = txfs::TempDirManager::base_dir();
     fs::path used;
     {
         const PrivateTempDir base(true);
         used = base.path();
         EXPECT_TRUE(fs::is_directory(used));
     }
-    EXPECT_EQ(txfs::TempDirManager::baseDir(), before);
+    EXPECT_EQ(txfs::TempDirManager::base_dir(), before);
     EXPECT_FALSE(fs::exists(used));
 }
 
@@ -173,7 +173,7 @@ TEST(DiskSpace, MemmapManagerChecksWorstCaseBeforeCreating) {
 
     // K = 20 files of 2^20 x 2^24 doubles (128 TiB each): too large for any disk
     mmm::MemmapManager manager(std::size_t{1} << 20, std::size_t{1} << 24, 20, false, false);
-    EXPECT_EQ(manager.requiredBytes(), (std::size_t{1} << 20) * (std::size_t{1} << 24) * 8u * 20u);
+    EXPECT_EQ(manager.required_bytes(), (std::size_t{1} << 20) * (std::size_t{1} << 24) * 8u * 20u);
     try {
         manager.initialize();
         FAIL() << "expected std::runtime_error";
@@ -182,13 +182,13 @@ TEST(DiskSpace, MemmapManagerChecksWorstCaseBeforeCreating) {
         EXPECT_NE(msg.find("MemmapManager"), std::string::npos) << msg;
         EXPECT_NE(msg.find("max_dummy_multiplier"), std::string::npos) << msg;
     }
-    EXPECT_FALSE(manager.isInitialized());
+    EXPECT_FALSE(manager.is_initialized());
     EXPECT_TRUE(fs::is_empty(base.path()));
 
     // A small manager still initializes and cleans up
     mmm::MemmapManager small(10, 20, 2, false, false);
     EXPECT_NO_THROW(small.initialize());
-    EXPECT_EQ(small.numFiles(), 2u);
+    EXPECT_EQ(small.num_files(), 2u);
     EXPECT_FALSE(fs::is_empty(base.path()));
     small.cleanup();
     EXPECT_TRUE(fs::is_empty(base.path()));

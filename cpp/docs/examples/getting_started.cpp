@@ -55,31 +55,31 @@ int main() {
     TRexSelector sel(X_map, y_map, /*tFDR=*/0.1, TRexControl{},
                      /*seed=*/1234, /*verbose=*/false);
     sel.select();
-    print_indices("selected:", sel.getSelectedIndices());
+    print_indices("selected:", sel.get_selected_indices());
     //! [first-run]
 
     doc.begin("metrics");
     //! [metrics]
-    const std::vector<std::size_t>& selected = sel.getSelectedIndices();
+    const std::vector<std::size_t>& selected = sel.get_selected_indices();
     std::cout << "FDP: " << metrics::fdp(selected, true_support) << '\n';
     std::cout << "TPP: " << metrics::tpp(selected, true_support) << '\n';
     //! [metrics]
 
     doc.begin("result-fields");
     //! [result-fields]
-    std::cout << "selected: " << sel.getNumSelected() << '\n';       // selected variables
-    std::cout << "T_stop:   " << sel.getTStop() << '\n';             // stopping time
-    std::cout << "L:        " << sel.getDummyMultiplierL() << '\n';  // L * p dummies
-    std::cout << "v_thresh: " << sel.getVotingThreshold() << '\n';   // voting level
-    std::cout << "K:        " << sel.getK() << '\n';                 // random experiments
+    std::cout << "selected: " << sel.get_num_selected() << '\n';       // selected variables
+    std::cout << "T_stop:   " << sel.get_T_stop() << '\n';             // stopping time
+    std::cout << "L:        " << sel.get_dummy_multiplier_L() << '\n';  // L * p dummies
+    std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';   // voting level
+    std::cout << "K:        " << sel.get_K() << '\n';                 // random experiments
     //! [result-fields]
 
     doc.begin("matrices");
     //! [matrices]
-    const Eigen::MatrixXd& fdp_hat = sel.getFDPHatMat();   // stopping times x voting levels
-    const Eigen::Index last = static_cast<Eigen::Index>(sel.getTStop()) - 1;
+    const Eigen::MatrixXd& fdp_hat = sel.get_FDP_hat_mat();   // stopping times x voting levels
+    const Eigen::Index last = static_cast<Eigen::Index>(sel.get_T_stop()) - 1;
     std::cout << "FDP_hat_mat: " << fdp_hat.rows() << " x " << fdp_hat.cols() << '\n';
-    std::cout << "voting grid: " << sel.getVotingGrid().head(6).transpose() << '\n';
+    std::cout << "voting grid: " << sel.get_voting_grid().head(6).transpose() << '\n';
     std::cout << "last row:    " << ((fdp_hat.row(last).array() * 1000.0).round() / 1000.0).matrix() << '\n';
     //! [matrices]
 
@@ -91,7 +91,7 @@ int main() {
 
     TRexSelector sel2(X_map, y_map, 0.1, ctrl, 1234, false);
     sel2.select();
-    print_indices("selected:", sel2.getSelectedIndices());
+    print_indices("selected:", sel2.get_selected_indices());
     //! [solver]
 
     return 0;

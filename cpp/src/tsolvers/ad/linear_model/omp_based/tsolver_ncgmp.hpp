@@ -115,10 +115,10 @@ public:
      * @param T_stop The maximum number of iterations to perform.
      * @param early_stop Whether to enable early stopping based on a convergence criterion.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     /** @brief Get the string representation of the solver type. */
-    std::string solverTypeToString() const override {
+    std::string solver_type_to_string() const override {
         return (variant_ == NCGMPVariant::LINE_SEARCH) ? "TNCGMP_LineSearch"
                                                       : "TNCGMP_FullyCorrective";
     }
@@ -175,16 +175,16 @@ protected:
     /** @brief Update the correlations between the residual and the predictors.
      *  Line Search (MP) refreshes all non-dropped variables to allow atom
      *  re-selection; Fully Corrective (OMP) refreshes inactive variables only. */
-    void updateCorrelations();
+    void update_correlations();
 
     /** @brief Update the beta path and residuals. */
-    void updateBetaPathAndResiduals();
+    void update_beta_path_and_residuals();
 
     /** @brief Find tied max correlations. Line Search (MP) scans all non-dropped
      *  variables (re-selection); Fully Corrective (OMP) uses the base
      *  inactive-only scan. */
     std::pair<double, std::vector<std::size_t>>
-        findTiedMaxCorrelations() const override;
+        find_tied_max_correlations() const override;
 };
 
 /** @brief Old name of TSolverNCGMP.

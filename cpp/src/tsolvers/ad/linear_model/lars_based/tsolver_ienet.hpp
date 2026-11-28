@@ -195,27 +195,27 @@ public:
      *                   (0 = full path).
      * @param early_stop If true, stop when count_active_dummies_ >= T_stop.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     // ============================================================================
     // Output & Accessors
     // ============================================================================
 
     /** @brief Group-ridge parameter used. */
-    double getLambda2() const noexcept { return lambda2_; }
+    double get_lambda2() const noexcept { return lambda2_; }
 
     /** @brief 0-based group id per original variable (length p). */
-    const Eigen::VectorXi& getGroups() const noexcept { return groups_; }
+    const Eigen::VectorXi& get_groups() const noexcept { return groups_; }
 
     /** @brief Number of disjoint groups M. */
-    std::size_t getNumGroups() const noexcept { return M_; }
+    std::size_t get_num_groups() const noexcept { return M_; }
 
-    /** @brief Current group sums sigma_m (valid after executeStep()). */
-    const Eigen::VectorXd& getGroupSums() const noexcept { return group_sums_; }
+    /** @brief Current group sums sigma_m (valid after execute_step()). */
+    const Eigen::VectorXd& get_group_sums() const noexcept { return group_sums_; }
 
-    /** @brief TSolverLARS::memoryBytes() plus the group map and the per-group
+    /** @brief TSolverLARS::get_memory_bytes() plus the group map and the per-group
      *  sizes, penalty weights and sums. */
-    std::size_t memoryBytes() const noexcept override;
+    std::size_t get_memory_bytes() const noexcept override;
 
     // ============================================================================
     // Serialization & State Management
@@ -271,30 +271,30 @@ protected:
      * @brief Active set update with the IEN Cholesky rank-1 update: the
      * cross-products of same-group active members and the new diagonal entry
      * receive the within-group coupling lambda2 / p_m. Mirrors
-     * TSolverLARS::updateActiveSet otherwise (collinear rejection via the
+     * TSolverLARS::update_active_set otherwise (collinear rejection via the
      * pivot guard, sign tracking, dummy counting).
      *
      * @param new_vars Candidate indices for addition.
      * @return Vector of actions for this step.
      */
-    std::vector<int> updateActiveSetIEN(const std::vector<std::size_t>& new_vars);
+    std::vector<int> update_active_set_ienet(const std::vector<std::size_t>& new_vars);
 
     /**
      * @brief IEN Cholesky rank-1 update for the group Gram matrix
      * G_A = X_A^T X_A + lambda2 W_A (needs the entering variable's index for
-     * its group, hence not an override of the column-only updateR()).
+     * its group, hence not an override of the column-only update_R()).
      *
      * @param j_new Entering unified column index.
      * @param eps   Numerical tolerance for collinearity detection.
      * @return Updated (k+1 x k+1) upper-triangular Cholesky factor.
      */
-    Eigen::MatrixXd updateRIEN(std::size_t j_new, double eps);
+    Eigen::MatrixXd update_R_ienet(std::size_t j_new, double eps);
 
     /**
      * @brief Compute the group direction sums tau_m = sum_{i in G_m ∩ A} w_i
      * for the current step (O(q_k)).
      */
-    void computeGroupDirSums(const Eigen::Ref<const Eigen::VectorXd>& w_A);
+    void compute_group_dir_sums(const Eigen::Ref<const Eigen::VectorXd>& w_A);
 
     /**
      * @brief Maximal feasible step size with the IEN joining rate
@@ -305,7 +305,7 @@ protected:
      * @param u    Equiangular predictor combination (observation space).
      * @return Pair of {gamma, projection vector a over inactives}.
      */
-    std::pair<double, Eigen::VectorXd> computeStepSizeIEN(
+    std::pair<double, Eigen::VectorXd> compute_step_size_ienet(
         double Cmax,
         const Eigen::Ref<const Eigen::VectorXd>& u) const;
 
@@ -315,14 +315,14 @@ protected:
      * c_j = x_j^T r - (lambda2/p_m) sigma_m every kahan_refresh_interval_
      * steps. Assumes group_sums_ are already advanced to the current step.
      */
-    void updateCorrelationsIEN(double gamma,
+    void update_correlations_ienet(double gamma,
                                const Eigen::Ref<const Eigen::VectorXd>& a);
 
     /**
      * @brief Refresh the modified correlation of a variable removed from the
      * active set (overrides the plain-residual default of T-LASSO).
      */
-    void refreshDroppedCorrelation(std::size_t dropped_var) override;
+    void refresh_dropped_correlation(std::size_t dropped_var) override;
 };
 
 /** @brief Old name of TSolverIENET.

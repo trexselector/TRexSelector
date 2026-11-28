@@ -44,7 +44,7 @@ TEST(PCATest, Dimensions_ResultShapes) {
 }
 
 
-/** @brief Test getLoadings() and getMeans() are accessible after fit(). */
+/** @brief Test get_loadings() and get_means() are accessible after fit(). */
 TEST(PCATest, Dimensions_GetterShapesAfterFit) {
     const Eigen::Index n = 40, p = 15, M = 4;
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(n, p);
@@ -52,11 +52,11 @@ TEST(PCATest, Dimensions_GetterShapesAfterFit) {
     PCA pca(X, M);
     pca.fit();
 
-    EXPECT_EQ(pca.getLoadings().rows(), p);
-    EXPECT_EQ(pca.getLoadings().cols(), M);
-    EXPECT_EQ(pca.getMeans().size(), p);
-    EXPECT_EQ(pca.getNorms().size(), p);
-    EXPECT_EQ(pca.getExplainedVariance().size(), M);
+    EXPECT_EQ(pca.get_loadings().rows(), p);
+    EXPECT_EQ(pca.get_loadings().cols(), M);
+    EXPECT_EQ(pca.get_means().size(), p);
+    EXPECT_EQ(pca.get_norms().size(), p);
+    EXPECT_EQ(pca.get_explained_variance().size(), M);
 }
 
 
@@ -76,11 +76,11 @@ TEST(PCATest, Centering_MeansStoredCorrectly) {
     PCA pca(X, M, /*center=*/true, /*normalize=*/false);
     pca.fit();
 
-    EXPECT_TRUE(pca.getMeans().isApprox(expected_mean, 1e-12));
+    EXPECT_TRUE(pca.get_means().isApprox(expected_mean, 1e-12));
 }
 
 
-/** @brief Test when center=false, getMeans() returns a zero vector. */
+/** @brief Test when center=false, get_means() returns a zero vector. */
 TEST(PCATest, Centering_NoCenterMeansIsZero) {
     const Eigen::Index n = 30, p = 10, M = 3;
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(n, p);
@@ -90,7 +90,7 @@ TEST(PCATest, Centering_NoCenterMeansIsZero) {
     pca.fit();
 
     EXPECT_TRUE(
-        pca.getMeans().isApprox(Eigen::RowVectorXd::Zero(p), 1e-12)
+        pca.get_means().isApprox(Eigen::RowVectorXd::Zero(p), 1e-12)
     );
 }
 
@@ -99,7 +99,7 @@ TEST(PCATest, Centering_NoCenterMeansIsZero) {
 // Normalisation
 // ========================================================================================
 
-/** @brief Test when normalize=true, getNorms() stores the correct column L2 norms. */
+/** @brief Test when normalize=true, get_norms() stores the correct column L2 norms. */
 TEST(PCATest, Normalisation_NormsStoredCorrectly) {
     const Eigen::Index n = 30, p = 10, M = 3;
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(n, p);
@@ -110,11 +110,11 @@ TEST(PCATest, Normalisation_NormsStoredCorrectly) {
     PCA pca(X, M, /*center=*/true, /*normalize=*/true);
     pca.fit();
 
-    EXPECT_TRUE(pca.getNorms().isApprox(expected_norms, 1e-10));
+    EXPECT_TRUE(pca.get_norms().isApprox(expected_norms, 1e-10));
 }
 
 
-/** @brief Test when normalize=false, getNorms() returns a ones vector. */
+/** @brief Test when normalize=false, get_norms() returns a ones vector. */
 TEST(PCATest, Normalisation_NoNormalizeNormsAreOnes) {
     const Eigen::Index n = 30, p = 10, M = 3;
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(n, p);
@@ -123,7 +123,7 @@ TEST(PCATest, Normalisation_NoNormalizeNormsAreOnes) {
     pca.fit();
 
     EXPECT_TRUE(
-        pca.getNorms().isApprox(Eigen::RowVectorXd::Ones(p), 1e-12)
+        pca.get_norms().isApprox(Eigen::RowVectorXd::Ones(p), 1e-12)
     );
 }
 
@@ -434,14 +434,14 @@ TEST(PCATest, DestructorWritesBack) {
 }
 
 
-/** @brief readOnly(): no preprocessing, X never written, restore a no-op;
+/** @brief read_only(): no preprocessing, X never written, restore a no-op;
  *         the fit equals the mutable object's fit with both flags off. */
 TEST(PCATest, ReadOnlyNeverWrites) {
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(30, 8);
     const Eigen::MatrixXd X0 = X;
     const Eigen::MatrixXd& Xc = X0;   // a const matrix is accepted
     {
-        PCA ro = PCA::readOnly(Xc, 3);
+        PCA ro = PCA::read_only(Xc, 3);
         const PCAResult r = ro.fit();
         EXPECT_EQ((X0 - Xc).cwiseAbs().maxCoeff(), 0.0);
         EXPECT_NO_THROW(ro.restore(X));   // nothing to undo: a no-op
@@ -490,18 +490,18 @@ TEST(PCATest, Exceptions_RestoreWrongDimensions) {
 
 
 /**
- * @brief Test getMeans()/getNorms() are accessible before fit() (set in constructor);
- *        getLoadings()/getExplainedVariance() still throw before fit().
+ * @brief Test get_means()/getNorms() are accessible before fit() (set in constructor);
+ *        get_loadings()/getExplainedVariance() still throw before fit().
  */
 TEST(PCATest, Exceptions_GettersBeforeFit) {
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(20, 10);
     PCA pca(X, 3);
     // means_ and norms_ are set by the constructor — no throw expected.
-    EXPECT_NO_THROW(pca.getMeans());
-    EXPECT_NO_THROW(pca.getNorms());
+    EXPECT_NO_THROW(pca.get_means());
+    EXPECT_NO_THROW(pca.get_norms());
     // loadings_ and explained_variance_ require fit() — throw expected.
-    EXPECT_THROW(pca.getLoadings(),          std::runtime_error);
-    EXPECT_THROW(pca.getExplainedVariance(), std::runtime_error);
+    EXPECT_THROW(pca.get_loadings(),          std::runtime_error);
+    EXPECT_THROW(pca.get_explained_variance(), std::runtime_error);
 }
 
 // ========================================================================================

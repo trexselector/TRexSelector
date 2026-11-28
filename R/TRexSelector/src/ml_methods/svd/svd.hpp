@@ -99,7 +99,7 @@ public:
     }
 
     /** @brief The thread budget of the Eigen products of compute(). */
-    int num_threads() const noexcept { return n_threads_; }
+    int get_num_threads() const noexcept { return n_threads_; }
 
 
     /**

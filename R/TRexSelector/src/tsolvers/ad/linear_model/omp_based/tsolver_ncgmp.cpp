@@ -30,7 +30,7 @@ TSolverNCGMP::TSolverNCGMP(
 
     dropped_indices_.clear();
     if (normalize_ || intercept_) { preprocess(); }
-    initializeInactives();
+    initialize_inactives();
 
     std::size_t p_tot = p_original_ + num_dummies_;
     max_actives_ = std::min(p_tot - dropped_indices_.size(), effective_n_);
@@ -40,8 +40,8 @@ TSolverNCGMP::TSolverNCGMP(
     // 8 x min(max_actives_, effective_n_) steps.
     maxSteps_ = 8 * std::min(max_actives_, effective_n_);
 
-    logInfo(concatMsg(
-            solverTypeToString(), " sequence\n",
+    log_info(concat_msg(
+            solver_type_to_string(), " sequence\n",
             "  Samples (n): ", X.rows(), "\n",
             "  Features (p): ", p_tot, "\n",
             "  Max steps: ", maxSteps_, "\n"
@@ -49,15 +49,15 @@ TSolverNCGMP::TSolverNCGMP(
 
     // Path storage is sparse (per-step support only).
     r_ = y_;
-    initBetaPathStorage();
+    init_beta_path_storage();
 
     double rss = y_.dot(y_);
     RSS_.emplace_back(rss);
     R2_.emplace_back(0.0);
-    DoF_.emplace_back(interceptDoF());
+    DoF_.emplace_back(intercept_dof());
     dummies_at_step_.push_back(0);
 
-    initializeCorrelations();
+    initialize_correlations();
 }
 
 TSolverNCGMP::TSolverNCGMP() : TSolverBase() {}
@@ -66,8 +66,8 @@ TSolverNCGMP::TSolverNCGMP() : TSolverBase() {}
 // Core Algorithm Implementation
 // ============================================================================
 
-void TSolverNCGMP::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverNCGMP::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
 
     // Fully Corrective: collinear rejections must not create standalone
@@ -84,13 +84,13 @@ void TSolverNCGMP::executeStep(std::size_t T_stop, bool early_stop) {
            (!early_stop || T_stop == 0 || count_active_dummies_ < T_stop)) {
 
         // 1. Linear Minimization Oracle (LMO) - Max Correlation
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("Max |corr| approx 0; exiting.");
+            log_info("Max |corr| approx 0; exiting.");
             break;
         }
-        pruneTiedDummies(new_vars, T_stop, early_stop);
-        applyExchangeableTieBreak(new_vars);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
+        apply_exchangeable_tie_break(new_vars);
 
         std::size_t j_new = new_vars[0]; // Take the top tied variable
 
@@ -99,15 +99,15 @@ void TSolverNCGMP::executeStep(std::size_t T_stop, bool early_stop) {
             // -------------------------------------------------------------------
             // x_{t+1} = x_t + gamma * z_t
             double gamma = correlations_(
-                static_cast<Eigen::Index>(j_new)) / getColumn(j_new).squaredNorm();
+                static_cast<Eigen::Index>(j_new)) / get_column(j_new).squaredNorm();
 
             currentStep_++;
 
             // Advance the single touched coefficient and record the step
-            runningBetaRef(j_new) += gamma;
-            recordBetaStep();
+            running_beta_ref(j_new) += gamma;
+            record_beta_step();
 
-            r_ -= gamma * getColumn(j_new);
+            r_ -= gamma * get_column(j_new);
 
             if (std::find(actives_.begin(), actives_.end(), j_new) ==
                 actives_.end()) {
@@ -118,44 +118,44 @@ void TSolverNCGMP::executeStep(std::size_t T_stop, bool early_stop) {
                 std::erase(inactives_, j_new);
                 if (j_new >= dummy_start_idx_) { count_active_dummies_++; }
             }
-            actions_.push_back({actionAdd(j_new)});
+            actions_.push_back({action_add(j_new)});
 
-            updateInactiveSet();
+            update_inactive_set();
 
         } else {
             // Variant 1: Fully Corrective (Orthogonal Matching Pursuit)
             // -------------------------------------------------------------------
-            Eigen::MatrixXd newR = updateR(getColumn(j_new), eps_);
+            Eigen::MatrixXd newR = update_R(get_column(j_new), eps_);
 
             if (last_updateR_rank_ == static_cast<int>(actives_.size())) {
                 dropped_indices_.push_back(j_new);
-                pending_drop_actions.push_back(actionDrop(j_new));
+                pending_drop_actions.push_back(action_drop(j_new));
                 any_dropped_ = true;
-                logWarning(concatMsg("Variable ", j_new, " collinear; dropped."));
-                updateInactiveSet();
+                log_warning(concat_msg("Variable ", j_new, " collinear; dropped."));
+                update_inactive_set();
                 continue; // Skip residual update, try next iteration
             } else {
                 R_ = std::move(newR);
                 actives_.push_back(j_new);
-                pending_drop_actions.push_back(actionAdd(j_new));
+                pending_drop_actions.push_back(action_add(j_new));
                 actions_.push_back(std::move(pending_drop_actions));
                 pending_drop_actions.clear();
                 std::erase(inactives_, j_new);
                 if (j_new >= dummy_start_idx_) { count_active_dummies_++; }
             }
             currentStep_++;
-            updateBetaPathAndResiduals();
-            updateInactiveSet();
+            update_beta_path_and_residuals();
+            update_inactive_set();
         }
 
         // Diagnostics
         double rss = r_.dot(r_);
         RSS_.push_back(rss);
         R2_.push_back(1.0 - rss / RSS_[0]);
-        updateDummyTracking();
-        DoF_.push_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.push_back(actives_.size() + intercept_dof());
 
-        updateCorrelations();
+        update_correlations();
     }
 }
 
@@ -163,43 +163,43 @@ void TSolverNCGMP::executeStep(std::size_t T_stop, bool early_stop) {
 // Math Helpers
 // ==================================================================================
 
-void TSolverNCGMP::updateCorrelations() {
+void TSolverNCGMP::update_correlations() {
     if (variant_ == NCGMPVariant::LINE_SEARCH) {
         // MP re-selection: refresh ALL non-dropped variables (actives included)
-        refreshAllCorrelations();
+        refresh_all_correlations();
     } else {
         // Fully Corrective (OMP): inactive variables only
-        refreshInactiveCorrelations();
+        refresh_inactive_correlations();
     }
 }
 
 
 std::pair<double, std::vector<std::size_t>>
-TSolverNCGMP::findTiedMaxCorrelations() const {
+TSolverNCGMP::find_tied_max_correlations() const {
     // Line Search (MP) allows re-selection: scan all non-dropped variables.
     // Fully Corrective (OMP) uses the base inactive-only scan.
     return (variant_ == NCGMPVariant::LINE_SEARCH)
-               ? findTiedMaxCorrelationsAllNonDropped()
-               : TSolverBase::findTiedMaxCorrelations();
+               ? find_tied_max_correlations_all_non_dropped()
+               : TSolverBase::find_tied_max_correlations();
 }
 
-void TSolverNCGMP::updateBetaPathAndResiduals() {
+void TSolverNCGMP::update_beta_path_and_residuals() {
     std::size_t k = actives_.size();
     Eigen::VectorXd b(k);
     for (std::size_t i = 0; i < k; ++i) {
-        b(static_cast<Eigen::Index>(i)) = getColumn(actives_[i]).dot(y_);
+        b(static_cast<Eigen::Index>(i)) = get_column(actives_[i]).dot(y_);
     }
 
-    Eigen::VectorXd u = backsolveT(R_, b);
+    Eigen::VectorXd u = backsolve_T(R_, b);
     Eigen::VectorXd beta_A = backsolve(R_, u);
 
     // Full OLS refit: the step's support IS the active set.
-    setRunningBeta(actives_, beta_A);
-    recordBetaStep();
+    set_running_beta(actives_, beta_A);
+    record_beta_step();
 
     r_ = y_;
     for (std::size_t i = 0; i < k; ++i) {
-        r_ -= getColumn(actives_[i]) * beta_A(static_cast<Eigen::Index>(i));
+        r_ -= get_column(actives_[i]) * beta_A(static_cast<Eigen::Index>(i));
     }
 }
 
@@ -207,12 +207,12 @@ void TSolverNCGMP::updateBetaPathAndResiduals() {
 // Serialization
 // ==================================================================================
 
-void TSolverNCGMP::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverNCGMP::save(const std::string& filename) const { save_impl(*this, filename); }
 
 TSolverNCGMP TSolverNCGMP::load(const std::string& filename,
                                   Eigen::Map<Eigen::MatrixXd>& X,
                                   Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverNCGMP>(filename, X, D);
+    return load_impl<TSolverNCGMP>(filename, X, D);
 }
 
 // ==================================================================================

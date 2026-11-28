@@ -75,7 +75,7 @@ protected:
     SolverTypeOMPBased algo_type_{SolverTypeOMPBased::TOMP};
 
     /** @brief Cache of X_A^T y in active-set order for the refit in
-     *  updateBetaPath(). Not serialized: a loaded solver recomputes it on
+     *  update_beta_path(). Not serialized: a loaded solver recomputes it on
      *  its next step with the same dot products. */
     std::vector<double> xty_active_{};
 
@@ -142,14 +142,14 @@ public:
      * @note Internal state is updated in-place; supports warm-starts and
      * serialization.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     /**
      * @brief Get the string representation of the solver type based on TOMP class.
      *
      * @return String representation of the solver type.
      */
-    std::string solverTypeToString() const override {
+    std::string solver_type_to_string() const override {
         switch (algo_type_) {
             case SolverTypeOMPBased::TOMP:      return "TOMP";
             case SolverTypeOMPBased::TGP:       return "TGP";
@@ -160,8 +160,8 @@ public:
         }
     }
 
-    /** @brief TSolverBase::memoryBytes() plus the X_A^T y cache of the refit. */
-    std::size_t memoryBytes() const noexcept override;
+    /** @brief TSolverBase::get_memory_bytes() plus the X_A^T y cache of the refit. */
+    std::size_t get_memory_bytes() const noexcept override;
 
     // ==========================================================================
     // Serialization
@@ -225,7 +225,13 @@ protected:
     /**
      * @brief Update the correlation vector X^T r for all inactives.
      */
-    virtual void updateCorrelations();
+    virtual void update_correlations();
+
+    /** @brief Old name of update_correlations(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use update_correlations(). */
+    [[deprecated("Use update_correlations()")]]
+    virtual void updateCorrelations() final { return update_correlations(); }
 
     /**
      * @brief Attempt to update the active set by adding new variables and performing Cholesky
@@ -235,17 +241,37 @@ protected:
      *
      * @return Vector of actions for this step: positive index = accepted, negative = dropped.
      */
-    virtual std::vector<int> updateActiveSet(const std::vector<std::size_t>& new_vars);
+    virtual std::vector<int> update_active_set(const std::vector<std::size_t>& new_vars);
+
+    /** @brief Old name of update_active_set(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use update_active_set(). */
+    [[deprecated("Use update_active_set()")]]
+    virtual std::vector<int> updateActiveSet(const std::vector<std::size_t>& new_vars) final {
+        return update_active_set(new_vars);
+    }
 
     /**
      * @brief Update residuals for OMP algorithm.
      */
-    virtual void updateResiduals();
+    virtual void update_residuals();
+
+    /** @brief Old name of update_residuals(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use update_residuals(). */
+    [[deprecated("Use update_residuals()")]]
+    virtual void updateResiduals() final { return update_residuals(); }
 
     /**
      * @brief Update the beta path for OMP algorithm.
      */
-    virtual void updateBetaPath();
+    virtual void update_beta_path();
+
+    /** @brief Old name of update_beta_path(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use update_beta_path(). */
+    [[deprecated("Use update_beta_path()")]]
+    virtual void updateBetaPath() final { return update_beta_path(); }
 };
 
 /** @brief Old name of TSolverOMP.

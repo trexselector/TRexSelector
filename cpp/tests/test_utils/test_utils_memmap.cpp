@@ -47,7 +47,7 @@ TEST(MemMapTest, WriteAndRead) {
         EXPECT_EQ(mm_write.cols(), cols);
         EXPECT_EQ(mm_write.size(), rows * cols);
 
-        Eigen::Map<Eigen::MatrixXd> mat = mm_write.getMap();
+        Eigen::Map<Eigen::MatrixXd> mat = mm_write.get_map();
         mat.setConstant(3.14159);
         mat(0, 0) = 42.0;
 
@@ -60,7 +60,7 @@ TEST(MemMapTest, WriteAndRead) {
             temp_file, rows, cols, trex::utils::memmap::AccessMode::READ_ONLY
         );
 
-        const auto mat = mm_read.getMap();
+        const auto mat = mm_read.get_map();
         EXPECT_DOUBLE_EQ(mat(0, 0), 42.0);
         EXPECT_DOUBLE_EQ(mat(1, 1), 3.14159);
         EXPECT_DOUBLE_EQ(mat(rows - 1, cols - 1), 3.14159);
@@ -88,7 +88,7 @@ TEST(MemMapTest, SerializationCompatibility) {
         trex::utils::memmap::MemoryMappedMatrix<double> mm_write(
             temp_file, rows, cols, trex::utils::memmap::AccessMode::READ_WRITE
         );
-        auto mat = mm_write.getMap();
+        auto mat = mm_write.get_map();
         mat = original_matrix;
     }
 
@@ -98,7 +98,7 @@ TEST(MemMapTest, SerializationCompatibility) {
         const trex::utils::memmap::MemoryMappedMatrix<double> mm_read(
             temp_file, rows, cols, trex::utils::memmap::AccessMode::READ_ONLY
         );
-        const auto mapped_data = mm_read.getMap();
+        const auto mapped_data = mm_read.get_map();
 
         // Convert to concrete matrix for serialization
         Eigen::MatrixXd mat_to_serialize = mapped_data;
@@ -140,7 +140,7 @@ TEST(MemMapTest, SafeDeletion) {
         );
 
         // Touch the map
-        auto mat = mm.getMap();
+        auto mat = mm.get_map();
         mat.setZero();
 
         EXPECT_TRUE(std::filesystem::exists(temp_file));
@@ -158,7 +158,7 @@ TEST(MemMapTest, SafeDeletion) {
 
 
 /** @brief A memory-mapped file opened ReadOnly refuses the writable view and
- *  hands out the reader view. getMapFor() picks the view from the caller's
+ *  hands out the reader view. get_map_for() picks the view from the caller's
  *  statement. */
 TEST(MemMapTest, ReadOnlyFileHandsOutAReaderMap) {
     using trex::utils::memmap::AccessMode;
@@ -171,21 +171,21 @@ TEST(MemMapTest, ReadOnlyFileHandsOutAReaderMap) {
     {
         MemoryMappedMatrix<double> writer(temp_file, rows, cols, AccessMode::READ_WRITE);
         EXPECT_EQ(writer.mode(), AccessMode::READ_WRITE);
-        writer.getMapFor(true).setConstant(2.5);
-        writer.getMapFor(true)(1, 2) = -7.0;
-        EXPECT_DOUBLE_EQ(writer.getReaderMap()(1, 2), -7.0);
+        writer.get_map_for(true).setConstant(2.5);
+        writer.get_map_for(true)(1, 2) = -7.0;
+        EXPECT_DOUBLE_EQ(writer.get_reader_map()(1, 2), -7.0);
     }
     {
         MemoryMappedMatrix<double> reader(temp_file, rows, cols, AccessMode::READ_ONLY);
         EXPECT_EQ(reader.mode(), AccessMode::READ_ONLY);
 
-        EXPECT_THROW(reader.getMap(), std::runtime_error);
-        EXPECT_THROW(reader.getMapFor(true), std::runtime_error);
+        EXPECT_THROW(reader.get_map(), std::runtime_error);
+        EXPECT_THROW(reader.get_map_for(true), std::runtime_error);
 
-        const Eigen::Map<Eigen::MatrixXd> view = reader.getReaderMap();
+        const Eigen::Map<Eigen::MatrixXd> view = reader.get_reader_map();
         EXPECT_DOUBLE_EQ(view(0, 0), 2.5);
         EXPECT_DOUBLE_EQ(view(1, 2), -7.0);
-        EXPECT_DOUBLE_EQ(reader.getMapFor(false)(rows - 1, cols - 1), 2.5);
+        EXPECT_DOUBLE_EQ(reader.get_map_for(false)(rows - 1, cols - 1), 2.5);
     }
 
     std::filesystem::remove(temp_file);

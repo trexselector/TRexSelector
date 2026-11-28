@@ -288,7 +288,7 @@ public:
      *
      * @return Const reference to TRexSPCAResult.
      */
-    const TRexSPCAResult& getResult() const noexcept { return result_; }
+    const TRexSPCAResult& get_result() const noexcept { return result_; }
 
 
 private:
@@ -339,7 +339,7 @@ private:
      * @param active_set Selected variable indices.
      * @param v_out      Output loading vector (p x 1), written in-place.
      */
-    void assembleActiveSetLoadings(const Eigen::Ref<const Eigen::MatrixXd>& X_ref,
+    void assemble_active_set_loadings(const Eigen::Ref<const Eigen::MatrixXd>& X_ref,
                                    const Eigen::Ref<const Eigen::VectorXd>& z_m,
                                    const std::vector<Eigen::Index>& active_set,
                                    Eigen::Ref<Eigen::VectorXd> v_out) const;
@@ -351,7 +351,7 @@ private:
      * @param active_size Cardinality of the active set |A|.
      * @param v_out       Output loading vector (p x 1), written in-place.
      */
-    void assembleThresholdedLoadings(const Eigen::Ref<const Eigen::VectorXd>& ord_v,
+    void assemble_thresholded_loadings(const Eigen::Ref<const Eigen::VectorXd>& ord_v,
                                      Eigen::Index active_size,
                                      Eigen::Ref<Eigen::VectorXd> v_out) const;
 
@@ -361,7 +361,7 @@ private:
      * @param result  TRexSPCAResult to update (Z must already be assembled).
      * @param X_ref   Centered design matrix (n x p) for total variance computation.
      */
-    void adjustExplainedVariance(TRexSPCAResult& result,
+    void adjust_explained_variance(TRexSPCAResult& result,
                                  const Eigen::Ref<const Eigen::MatrixXd>& X_ref) const;
 };
 

@@ -58,8 +58,8 @@ namespace model_selection {
  *   which case this class throws.
  *
  *   **Public interface**:
- *   `fit()`, `cv_min()`, `cv_1se()`, `lambdas()`, `cv_mse()`, `cv_sem()`,
- *   `index_min()`, `index_1se()`.
+ *   `fit()`, `get_cv_min()`, `get_cv_1se()`, `get_lambdas()`, `get_cv_mse()`, `get_cv_sem()`,
+ *   `get_index_min()`, `get_index_1se()`.
  *
  *  References:
  *  -----------
@@ -107,10 +107,10 @@ public:
     }
 
     /** @brief The thread budget of the Eigen products of fit(). */
-    int num_threads() const noexcept { return n_threads_; }
+    int get_num_threads() const noexcept { return n_threads_; }
 
     /** @brief Whether the kernel (no gathered fold) engine is selected. */
-    bool low_memory() const noexcept { return low_memory_; }
+    bool is_low_memory() const noexcept { return low_memory_; }
 
     /**
      * @brief Fit K-fold cross-validated ridge over a default lambda grid.
@@ -249,7 +249,7 @@ public:
 
         // Dimensional regime: with round-robin folds the largest test fold is
         // ceil(n / n_folds), so the smallest training fold is what decides
-        // whether the lambda -> 0 end interpolates. See interpolates().
+        // whether the lambda -> 0 end interpolates. See is_interpolating().
         {
             const Eigen::Index n_test_max =
                 (n + static_cast<Eigen::Index>(n_folds) - 1) /
@@ -452,16 +452,16 @@ public:
     // ------------------------------------------------------------
 
     /** @brief Lambda grid that was searched. */
-    const Eigen::VectorXd& lambdas() const noexcept { return lambdas_; }
+    const Eigen::VectorXd& get_lambdas() const noexcept { return lambdas_; }
 
     /** @brief Per-lambda mean CV-MSE across folds. */
-    const Eigen::VectorXd& cv_mse() const noexcept { return cv_mse_; }
+    const Eigen::VectorXd& get_cv_mse() const noexcept { return cv_mse_; }
 
     /** @brief Per-lambda standard error of the CV-MSE mean across folds. */
-    const Eigen::VectorXd& cv_sem() const noexcept { return cv_sem_; }
+    const Eigen::VectorXd& get_cv_sem() const noexcept { return cv_sem_; }
 
     /** @brief Lambda minimising the mean CV-MSE (glmnet's `lambda.min`). */
-    double cv_min() const {
+    double get_cv_min() const {
         check_fitted();
         return lambdas_(idx_min_);
     }
@@ -469,16 +469,16 @@ public:
     /** @brief Largest lambda whose mean CV-MSE is within one SE of the CV-min
      *         (glmnet's `lambda.1se`).
      */
-    double cv_1se() const {
+    double get_cv_1se() const {
         check_fitted();
         return lambdas_(idx_1se_);
     }
 
     /** @brief Index of the lambda minimising mean CV-MSE. */
-    Eigen::Index index_min() const noexcept { return idx_min_; }
+    Eigen::Index get_index_min() const noexcept { return idx_min_; }
 
     /** @brief Index of the largest lambda within one SE of the minimum. */
-    Eigen::Index index_1se() const noexcept { return idx_1se_; }
+    Eigen::Index get_index_1se() const noexcept { return idx_1se_; }
 
     /** @brief True when the ridge fit INTERPOLATES its training folds in the
      *         lambda -> 0 limit, i.e. p >= the smallest training-fold size.
@@ -490,19 +490,19 @@ public:
      *  an error and the curve still has a genuine interior minimum (unlike
      *  `tikhonov_cv_svd::contrast_interpolates()`, where the curve goes flat
      *  and any pick is floor-driven) — but combined with
-     *  `selection_at_grid_edge()` it tells you whether `cv_min()` is a real
+     *  `is_selection_at_grid_edge()` it tells you whether `get_cv_min()` is a real
      *  minimum or the grid simply running out.
      *
      *  Measured on both regimes of the T-Rex demo designs, the
      *  picks are comfortably interior — idx_min 558/1000 at n=150,p=100 and
      *  179/1000 at n=200,p=500 — so no grid retuning was warranted. This
      *  accessor exists to make that verifiable per run rather than assumed. */
-    bool interpolates() const noexcept { return interpolates_; }
+    bool is_interpolating() const noexcept { return interpolates_; }
 
-    /** @brief True when `cv_min()` or `cv_1se()` landed on the FIRST or LAST
+    /** @brief True when `get_cv_min()` or `get_cv_1se()` landed on the FIRST or LAST
      *         grid point — the pick is then the grid boundary, not an
      *         optimum, and `lambda_ratio` / `n_lambda` need widening. */
-    bool selection_at_grid_edge() const noexcept {
+    bool is_selection_at_grid_edge() const noexcept {
         const Eigen::Index K = lambdas_.size();
         if (K == 0) { return false; }
         return idx_min_ == 0 || idx_min_ == K - 1 ||

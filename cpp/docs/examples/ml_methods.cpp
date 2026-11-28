@@ -87,36 +87,36 @@ int main() {
 
     RidgeCV cv;
     cv.fit(X, y, /*n_folds=*/5, /*n_lambda=*/50);
-    std::cout << std::setprecision(4) << "lambda_min: " << cv.cv_min()
-              << "  lambda_1se: " << cv.cv_1se() << std::setprecision(3) << '\n';
+    std::cout << std::setprecision(4) << "lambda_min: " << cv.get_cv_min()
+              << "  lambda_1se: " << cv.get_cv_1se() << std::setprecision(3) << '\n';
     //! [ridge]
 
     doc.begin("ridge-curve");
     //! [ridge-curve]
-    const Eigen::VectorXd& errors = cv.cv_mse();
-    std::cout << "grid points: " << cv.lambdas().size() << '\n';
-    std::cout << "CV error at lambda_min: " << errors(cv.index_min())
-              << " (standard error " << cv.cv_sem()(cv.index_min()) << ")\n";
-    std::cout << "CV error at lambda_1se: " << errors(cv.index_1se()) << '\n';
+    const Eigen::VectorXd& errors = cv.get_cv_mse();
+    std::cout << "grid points: " << cv.get_lambdas().size() << '\n';
+    std::cout << "CV error at lambda_min: " << errors(cv.get_index_min())
+              << " (standard error " << cv.get_cv_sem()(cv.get_index_min()) << ")\n";
+    std::cout << "CV error at lambda_1se: " << errors(cv.get_index_1se()) << '\n';
     std::cout << "largest CV error on the grid: " << errors.maxCoeff() << '\n';
 
     std::ofstream curve_csv(std::string(DOC_OUTPUT_DIR) + "/ml_methods.figure_ridge.csv");
     for (Eigen::Index i = 0; i < errors.size(); ++i) {   // the data of the figure: lambda, error
-        curve_csv << cv.lambdas()[i] << ',' << errors[i] << '\n';
+        curve_csv << cv.get_lambdas()[i] << ',' << errors[i] << '\n';
     }
     std::ofstream curve_meta(std::string(DOC_OUTPUT_DIR) + "/ml_methods.figure_ridge.meta.txt");
-    curve_meta << "cv_min " << cv.cv_min() << "\ncv_1se " << cv.cv_1se() << '\n';
+    curve_meta << "cv_min " << cv.get_cv_min() << "\ncv_1se " << cv.get_cv_1se() << '\n';
     //! [ridge-curve]
 
     doc.begin("enet");
     //! [enet]
     ElasticNet en;
     en.fit(X, y, /*alpha=*/0.5, /*n_lambda=*/50);
-    const Eigen::MatrixXd& B = en.coef();   // the path can stop before n_lambda points
+    const Eigen::MatrixXd& B = en.get_coef();   // the path can stop before n_lambda points
     const Eigen::Index last = B.cols() - 1;
     std::cout << "coefficient path: " << B.rows() << " x " << B.cols() << '\n';
-    std::cout << "grid points:      " << en.lambdas().size() << '\n';
-    std::cout << std::boolalpha << "converged:        " << en.converged() << '\n';
+    std::cout << "grid points:      " << en.get_lambdas().size() << '\n';
+    std::cout << std::boolalpha << "converged:        " << en.get_converged() << '\n';
     std::cout << "last point, first five coefficients: "
               << B.col(last).head(5).transpose() << '\n';
     std::cout << "predictions of three rows at the last point: "
@@ -127,8 +127,8 @@ int main() {
     //! [enet-cv]
     ElasticNetCV encv;
     encv.fit(X, y, /*alpha=*/0.5, /*n_folds=*/5, /*n_lambda=*/50);
-    std::cout << std::setprecision(4) << "lambda_min: " << encv.cv_min()
-              << "  lambda_1se: " << encv.cv_1se() << std::setprecision(3) << '\n';
+    std::cout << std::setprecision(4) << "lambda_min: " << encv.get_cv_min()
+              << "  lambda_1se: " << encv.get_cv_1se() << std::setprecision(3) << '\n';
     //! [enet-cv]
 
     doc.begin("svd");
@@ -146,9 +146,9 @@ int main() {
     PCA pca(X, /*M=*/3, /*center=*/true, /*normalize=*/true);
     PCAResult res = pca.fit();
     std::cout << "scores:   " << res.Z.rows() << " x " << res.Z.cols() << '\n';
-    std::cout << "loadings: " << pca.getLoadings().rows() << " x "
-              << pca.getLoadings().cols() << '\n';
-    std::cout << "explained variance: " << pca.getExplainedVariance().transpose() << '\n';
+    std::cout << "loadings: " << pca.get_loadings().rows() << " x "
+              << pca.get_loadings().cols() << '\n';
+    std::cout << "explained variance: " << pca.get_explained_variance().transpose() << '\n';
     std::cout << "two rows transformed:\n" << pca.transform(X_raw.topRows(2)) << '\n';
 
     pca.restore(X);

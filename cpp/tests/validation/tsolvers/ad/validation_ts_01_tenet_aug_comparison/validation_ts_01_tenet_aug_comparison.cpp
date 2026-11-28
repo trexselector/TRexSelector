@@ -93,7 +93,7 @@ enum class ScalerType {
  * @param true_beta_X    True p-dimensional beta in the ORIGINAL (raw) space.
  * @param scaler_type    Which standardiser to apply.
  * @param lambda2        Elastic-net L2 (ridge) regularisation parameter.
- * @param T_stop         Dummy-entry threshold passed to executeStep().
+ * @param T_stop         Dummy-entry threshold passed to execute_step().
  * @param p              Number of original X predictors.
  */
 void run_comparison(
@@ -156,7 +156,7 @@ void run_comparison(
     std::cout << "Running TSolverENET   (Gram-based EN)...\n";
     tsolvers::TSolverENET tenet(X_map, D_map, y_map,
         trex::tsolvers::ad::TSolverOptions{.normalize = false, .intercept = false, .lambda2 = lambda2});
-    tenet.executeStep(T_stop, /*early_stop=*/false);
+    tenet.execute_step(T_stop, /*early_stop=*/false);
 
     // ------------------------------------------------------------------
     // TSolverENETAug — augmented-LASSO elastic net
@@ -165,7 +165,7 @@ void run_comparison(
     std::cout << "Running TSolverENETAug (augmented LASSO)...\n";
     tsolvers::TSolverENETAug tenet_aug(X_map, D_map, y_map,
         trex::tsolvers::ad::TSolverOptions{.normalize = false, .intercept = false, .lambda2 = lambda2});
-    tenet_aug.executeStep(T_stop, /*early_stop=*/false);
+    tenet_aug.execute_step(T_stop, /*early_stop=*/false);
 
     // ------------------------------------------------------------------
     // Method 3: plain TLASSO on MANUALLY-augmented matrices.
@@ -210,16 +210,16 @@ void run_comparison(
 
     tsolvers::TSolverLASSO tlasso_aug(Xa_map, Da_map, ya_map,
         trex::tsolvers::ad::TSolverOptions{.normalize = false, .intercept = false});
-    tlasso_aug.executeStep(T_stop, /*early_stop=*/false);
+    tlasso_aug.execute_step(T_stop, /*early_stop=*/false);
 
     // ------------------------------------------------------------------
     // Retrieve beta-coefficient paths
     // Each returns a (p + L) × n_steps matrix: columns = steps, rows = predictors.
     // The manual TLASSO path is de-normalised by /d2 (R: lasso_star$beta / d2).
     // ------------------------------------------------------------------
-    const Eigen::MatrixXd path_tenet  = tenet.getBetaPathSparse().dense();
-    const Eigen::MatrixXd path_aug    = tenet_aug.getBetaPathSparse().dense();
-    const Eigen::MatrixXd path_manual = tlasso_aug.getBetaPathSparse().dense() / d2;
+    const Eigen::MatrixXd path_tenet  = tenet.get_beta_path().dense();
+    const Eigen::MatrixXd path_aug    = tenet_aug.get_beta_path().dense();
+    const Eigen::MatrixXd path_manual = tlasso_aug.get_beta_path().dense() / d2;
 
     const Eigen::Index n_steps = std::min({
         path_tenet.cols(), path_aug.cols(), path_manual.cols() });
@@ -356,7 +356,7 @@ int main() {
     constexpr std::size_t p       = 150;
     constexpr std::size_t L       = 3*p;
     constexpr double      lambda2 = 100.01;
-    // T_stop = 10 (dummy-entry threshold), but every executeStep() call below
+    // T_stop = 10 (dummy-entry threshold), but every execute_step() call below
     // passes early_stop=false, which bypasses this threshold entirely — so each
     // solver runs its full natural path (until no inactive variables remain or
     // the active-set/rank limit is reached), independent of T_stop.
@@ -388,14 +388,14 @@ int main() {
         /*X_seed=*/-1,
         /*dummy_seed=*/-1,
         datagen::predictor_policy::Normal(),
-        datagen::dummygen::DummyDistribution::Normal(),
+        datagen::dummygen::DummyDistribution::normal(),
         datagen::noisegen::noise_policy::Normal()
     );
 
     // Raw copies — each run_comparison call gets a fresh by-value copy.
-    const Eigen::MatrixXd X_raw = data.getX();
-    const Eigen::MatrixXd D_raw = data.getD();
-    const Eigen::VectorXd y_raw = data.getY();
+    const Eigen::MatrixXd X_raw = data.get_X();
+    const Eigen::MatrixXd D_raw = data.get_D();
+    const Eigen::VectorXd y_raw = data.get_y();
 
     // Scenario 1: Z-score scaling  (ZScoreScaler: centre + sample SD)
     run_comparison(

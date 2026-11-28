@@ -86,7 +86,7 @@ protected:
      *  Fisher-Yates at k = 1 (same distributions, same order), so both
      *  solvers consume the identical RNG stream: after swap(c[0], c[a]),
      *  c[0] = a; after swap(c[1], c[b]), c[1] = (b == a ? 0 : b). */
-    PairDummy generatePair(uint64_t seed) {
+    PairDummy generate_pair(uint64_t seed) {
         const std::size_t n = static_cast<std::size_t>(y_.size());
 
         std::uniform_int_distribution<std::size_t> first_draw(0, n - 1);
@@ -103,7 +103,7 @@ protected:
      *  drift): one subtraction per pair. Used by the refit solvers
      *  (OMP/AFS); LARS maintains them incrementally. No-op under the
      *  Geometric policy (the pool stays virtual). */
-    void refreshPoolCorrelations() {
+    void refresh_pool_correlations() {
         // An O(pool) loop: serial
         for (std::size_t i = 0; i < pool_.size(); ++i) {
             pool_[i].corr = dummy_scale_ * (r_(pool_[i].i) - r_(pool_[i].j));
@@ -115,7 +115,7 @@ protected:
      * the total budget L_max is exhausted (fixed-L race semantics,
      * generation stops at the first beater).
      */
-    void expandPool(double c_ref) {
+    void expand_pool(double c_ref) {
         double c_Q_max = 0.0;
         for (const auto& dummy : pool_) {
             c_Q_max = std::max(c_Q_max, std::abs(dummy.corr));
@@ -123,7 +123,7 @@ protected:
 
         while (c_Q_max <= c_ref && virtual_seed_counter_ < L_max_) {
             uint64_t next_j = dummy_start_idx_ + virtual_seed_counter_++;
-            PairDummy new_dummy = generatePair(next_j);
+            PairDummy new_dummy = generate_pair(next_j);
             new_dummy.corr = dummy_scale_ * (r_(new_dummy.i) - r_(new_dummy.j));
 
             c_Q_max = std::max(c_Q_max, std::abs(new_dummy.corr));
@@ -133,7 +133,7 @@ protected:
 
     /** @brief Argmax of |correlation| over inactive reals and the pool.
      *  @return (Cmax, winning global index, winner is a dummy, pool index). */
-    std::tuple<double, std::size_t, bool, std::size_t> findGlobalWinner() const {
+    std::tuple<double, std::size_t, bool, std::size_t> find_global_winner() const {
         double Cmax = 0.0;
         std::size_t winning_j = 0;
         bool is_dummy = false;
@@ -159,7 +159,7 @@ protected:
     // ==========================================================================
     // Geometric policy: exact pair null via the sorted residual
     // ==========================================================================
-    void buildBeatingSet(double c_threshold, BeatingSet& bs) const {
+    void build_beating_set(double c_threshold, BeatingSet& bs) const {
         const auto n = static_cast<std::size_t>(y_.size());
         bs.sorted.resize(n);
         for (std::size_t i = 0; i < n; ++i) {
@@ -185,7 +185,7 @@ protected:
             : 0.0;
     }
 
-    PairDummy sampleBeatingPair(const BeatingSet& bs) {
+    PairDummy sample_beating_pair(const BeatingSet& bs) {
         // Uniform over the 2 * one_side ordered beating pairs (both orientations).
         std::uniform_int_distribution<std::size_t> rank_draw(0, 2 * bs.one_side - 1);
         std::size_t rank = rank_draw(dummy_rng_);
@@ -205,9 +205,9 @@ protected:
         return PairDummy{0, plus, minus, corr};
     }
 
-    bool geometricExpansion(double c_ref, PairDummy& winner) {
+    bool geometric_expansion(double c_ref, PairDummy& winner) {
         BeatingSet bs;
-        buildBeatingSet(c_ref, bs);
+        build_beating_set(c_ref, bs);
         std::uniform_real_distribution<double> unif(0.0, 1.0);
 
         // 1. Standing virtual pool: P(one of F frozen draws beats) = 1-(1-pi)^F.
@@ -217,7 +217,7 @@ protected:
             const double p_hit =
                 1.0 - std::pow(1.0 - bs.pi, static_cast<double>(virtual_pool_));
             if (unif(dummy_rng_) < p_hit) {
-                winner = sampleBeatingPair(bs);
+                winner = sample_beating_pair(bs);
                 winner.seed = dummy_start_idx_ + L_max_ + geom_win_counter_++;
                 --virtual_pool_;
                 return true;
@@ -238,7 +238,7 @@ protected:
                 const auto g = static_cast<std::size_t>(draws);
                 virtual_seed_counter_ += g;
                 virtual_pool_ += g - 1;
-                winner = sampleBeatingPair(bs);
+                winner = sample_beating_pair(bs);
                 winner.seed = dummy_start_idx_ + L_max_ + geom_win_counter_++;
                 return true;
             }
@@ -272,7 +272,7 @@ protected:
      *         universe has only C(n,2) distinct dummies, so duplicates are
      *         a real possibility).
      */
-    bool pairAppendActive(std::size_t winning_j, bool is_dummy, int pi, int pj,
+    bool pair_append_active(std::size_t winning_j, bool is_dummy, int pi, int pj,
                           double* xty_out = nullptr) {
         const std::size_t m = actives_.size();
         const double s = dummy_scale_;
@@ -312,7 +312,7 @@ protected:
             }
         }
 
-        if (!tryAppendCholesky(xtx, cross_prod)) return false;
+        if (!try_append_cholesky(xtx, cross_prod)) return false;
 
         actives_.push_back(winning_j);
         if (is_dummy) active_pairs_[winning_j] = {pi, pj};
@@ -345,10 +345,10 @@ public:
     // ==========================================================================
     // Read-only accessors
     // ==========================================================================
-    std::size_t getNumGeneratedDummies() const { return virtual_seed_counter_; }
-    std::size_t getPoolSize() const { return pool_.size(); }
-    std::size_t getLMax() const { return L_max_; }
-    SD2GenPolicy getPolicy() const { return policy_; }
+    std::size_t get_num_generated_dummies() const { return virtual_seed_counter_; }
+    std::size_t get_pool_size() const { return pool_.size(); }
+    std::size_t get_L_max() const { return L_max_; }
+    SD2GenPolicy get_policy() const { return policy_; }
 };
 
 } // namespace trex::tsolvers::sd

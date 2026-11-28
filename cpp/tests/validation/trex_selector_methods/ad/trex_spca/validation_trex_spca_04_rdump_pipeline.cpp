@@ -35,7 +35,7 @@
  *    - cpp_pipeline.csv   : mc,lambda2,k,T_stop,num_dummies,fdr,tpr,indices  (0-based indices)
  *    - cpp_pc1.csv        : mc, then n PC1 score values  (compare |corr| with R's PC1)
  *
- *  Conventions: ALL variable indices are 0-based (matches getSelectedIndices()).
+ *  Conventions: ALL variable indices are 0-based (matches get_selected_indices()).
  *  R side must dump truth/selected indices as `which(...) - 1L`.
  */
 // ==============================================================================
@@ -330,12 +330,12 @@ int main(int argc, char** argv)
 
         TrialOut to;
         to.mc          = mc;
-        to.lambda2     = gvs.getGVSResult().lambda2_used;
-        to.T_stop      = gvs.getTStop();
-        to.num_dummies = gvs.getGVSResult().num_dummies;
+        to.lambda2     = gvs.get_result().lambda2_used;
+        to.T_stop      = gvs.get_T_stop();
+        to.num_dummies = gvs.get_result().num_dummies;
         to.pc1         = y;
 
-        const auto& raw = gvs.getSelectedIndices();  // 0-based
+        const auto& raw = gvs.get_selected_indices();  // 0-based
         to.indices.reserve(raw.size());
         for (std::size_t idx : raw) {
             to.indices.push_back(static_cast<Eigen::Index>(idx));

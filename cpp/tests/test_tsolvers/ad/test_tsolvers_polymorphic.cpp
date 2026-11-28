@@ -147,7 +147,7 @@ protected:
             std::vector<double>{5.0, -3.0, 2.0},
             1.0, 42, -1, -1,
             predictor_policy::Normal(),
-            dummygen::DummyDistribution::Normal(),
+            dummygen::DummyDistribution::normal(),
             noisegen::noise_policy::Normal()
         );
     }
@@ -160,11 +160,11 @@ protected:
 TYPED_TEST_SUITE(TSolverPolymorphicTest, AllSolvers);
 
 
-/** @brief Test to verify that the solver executes `executeStep` without errors. */
+/** @brief Test to verify that the solver executes `execute_step` without errors. */
 TYPED_TEST(TSolverPolymorphicTest, ExecutionSmokeTest) {
-    auto X = this->data->getX();
-    auto D = this->data->getD();
-    auto y = this->data->getY();
+    auto X = this->data->get_X();
+    auto D = this->data->get_D();
+    auto y = this->data->get_y();
 
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());
@@ -172,13 +172,13 @@ TYPED_TEST(TSolverPolymorphicTest, ExecutionSmokeTest) {
 
     auto solver = create_solver<TypeParam>(X_map, D_map, y_map);
 
-    solver->executeStep(5, true);
+    solver->execute_step(5, true);
 
-    EXPECT_GT(solver->getNumSteps(), 0);
-    EXPECT_FALSE(solver->getActions().empty());
+    EXPECT_GT(solver->get_num_steps(), 0);
+    EXPECT_FALSE(solver->get_actions().empty());
 
-    if (solver->getNumSteps() > 0) {
-        EXPECT_GT(solver->getRSS().front(), solver->getRSS().back());
+    if (solver->get_num_steps() > 0) {
+        EXPECT_GT(solver->get_rss().front(), solver->get_rss().back());
     }
 }
 
@@ -187,9 +187,9 @@ TYPED_TEST(TSolverPolymorphicTest, ExecutionSmokeTest) {
            maintains equivalence.
 */
 TYPED_TEST(TSolverPolymorphicTest, SerializationEquivalence) {
-    auto X = this->data->getX();
-    auto D = this->data->getD();
-    auto y = this->data->getY();
+    auto X = this->data->get_X();
+    auto D = this->data->get_D();
+    auto y = this->data->get_y();
 
     auto X2 = X; auto D2 = D; auto y2 = y;
 
@@ -199,7 +199,7 @@ TYPED_TEST(TSolverPolymorphicTest, SerializationEquivalence) {
 
     // 1. Continuous Reference execution
     auto ref_solver = create_solver<TypeParam>(X_map, D_map, y_map);
-    ref_solver->executeStep(8, true);
+    ref_solver->execute_step(8, true);
 
     Eigen::Map<Eigen::MatrixXd> X_map2(X2.data(), X2.rows(), X2.cols());
     Eigen::Map<Eigen::MatrixXd> D_map2(D2.data(), D2.rows(), D2.cols());
@@ -207,25 +207,25 @@ TYPED_TEST(TSolverPolymorphicTest, SerializationEquivalence) {
 
     // 2. Partial execution followed by save and resume
     auto partial_solver = create_solver<TypeParam>(X_map2, D_map2, y_map2);
-    partial_solver->executeStep(4, true);
+    partial_solver->execute_step(4, true);
 
     // Per-type filename: the typed-test instances run concurrently under
     // `ctest -j`, and a shared path makes the save/remove calls race.
     std::string checkpoint = ::testing::TempDir() + "temp_poly_checkpoint_"
-                             + partial_solver->solverTypeToString() + ".bin";
+                             + partial_solver->solver_type_to_string() + ".bin";
 
     partial_solver->save(checkpoint);
     EXPECT_TRUE(fs::exists(checkpoint));
 
     // Reload from file
     TypeParam resumed_solver = TypeParam::load(checkpoint, X_map2, D_map2);
-    resumed_solver.executeStep(8, true);
+    resumed_solver.execute_step(8, true);
 
     // Validate path equality
-    EXPECT_EQ(ref_solver->getActions(), resumed_solver.getActions());
+    EXPECT_EQ(ref_solver->get_actions(), resumed_solver.get_actions());
 
-    auto ref_beta = ref_solver->getBeta(-1);
-    auto res_beta = resumed_solver.getBeta(-1);
+    auto ref_beta = ref_solver->get_beta(-1);
+    auto res_beta = resumed_solver.get_beta(-1);
     EXPECT_TRUE(ref_beta.isApprox(res_beta, 1e-9));
 
     // Cleanup
@@ -234,20 +234,20 @@ TYPED_TEST(TSolverPolymorphicTest, SerializationEquivalence) {
 
 /** @brief Invariant: actives, inactives, and dropped indices must partition the
  *         unified index space after execution — no index in two sets, none missing.
- *         Guards the getInactives() contract for re-selection solvers (TMP, TGP,
+ *         Guards the get_inactives() contract for re-selection solvers (TMP, TGP,
  *         TACGP, TNCGMP), which scan all columns internally.
  */
 TYPED_TEST(TSolverPolymorphicTest, ActiveInactiveDroppedPartition) {
-    auto X = this->data->getX();
-    auto D = this->data->getD();
-    auto y = this->data->getY();
+    auto X = this->data->get_X();
+    auto D = this->data->get_D();
+    auto y = this->data->get_y();
 
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
     auto solver = create_solver<TypeParam>(X_map, D_map, y_map);
-    solver->executeStep(5, true);
+    solver->execute_step(5, true);
 
     const std::size_t p_tot = static_cast<std::size_t>(X.cols() + D.cols());
 
@@ -258,9 +258,9 @@ TYPED_TEST(TSolverPolymorphicTest, ActiveInactiveDroppedPartition) {
                 << "index " << j << " appears in multiple sets (last seen in " << name << ")";
         }
     };
-    insert_all(solver->getActives(), "actives");
-    insert_all(solver->getInactives(), "inactives");
-    insert_all(solver->getDroppedIndices(), "dropped");
+    insert_all(solver->get_actives(), "actives");
+    insert_all(solver->get_inactives(), "inactives");
+    insert_all(solver->get_dropped_indices(), "dropped");
 
     EXPECT_EQ(seen.size(), p_tot) << "actives/inactives/dropped do not cover all indices";
 }
@@ -295,7 +295,7 @@ TYPED_TEST(TSolverPolymorphicTest, PrecenteredCountsInterceptLikeIntercept) {
     trex::tsolvers::ad::TSolverOptions with_intercept = base;
     with_intercept.intercept = true;
     auto fitted = create_solver_with<TypeParam>(Xa_map, Da_map, ya_map, with_intercept);
-    fitted->executeStep(T_stop, true);
+    fitted->execute_step(T_stop, true);
 
     // precentered reader on the caller-centered data
     Eigen::MatrixXd Xb = X0, Db = D0;
@@ -307,13 +307,13 @@ TYPED_TEST(TSolverPolymorphicTest, PrecenteredCountsInterceptLikeIntercept) {
     reader.intercept = false;
     reader.precentered = true;
     auto precentered = create_solver_with<TypeParam>(Xb_map, Db_map, yb_map, reader);
-    precentered->executeStep(T_stop, true);
+    precentered->execute_step(T_stop, true);
 
-    EXPECT_EQ(fitted->getActions(), precentered->getActions());
-    EXPECT_EQ(fitted->getDoF(), precentered->getDoF());
-    EXPECT_EQ(fitted->getNumActives(), precentered->getNumActives());
-    const auto cp_fitted = fitted->getCp();
-    const auto cp_precentered = precentered->getCp();
+    EXPECT_EQ(fitted->get_actions(), precentered->get_actions());
+    EXPECT_EQ(fitted->get_dof(), precentered->get_dof());
+    EXPECT_EQ(fitted->get_num_actives(), precentered->get_num_actives());
+    const auto cp_fitted = fitted->get_cp();
+    const auto cp_precentered = precentered->get_cp();
     ASSERT_EQ(cp_fitted.size(), cp_precentered.size());
     for (std::size_t k = 0; k < cp_fitted.size(); ++k) {
         if (std::isnan(cp_fitted[k])) {
@@ -322,9 +322,9 @@ TYPED_TEST(TSolverPolymorphicTest, PrecenteredCountsInterceptLikeIntercept) {
             EXPECT_EQ(cp_fitted[k], cp_precentered[k]) << "step " << k;
         }
     }
-    EXPECT_EQ(precentered->getDoF().front(), 1u);
+    EXPECT_EQ(precentered->get_dof().front(), 1u);
     if constexpr (!lifts_row_bound<TypeParam>) {
-        EXPECT_LE(precentered->getNumActives(), static_cast<std::size_t>(n - 1));
+        EXPECT_LE(precentered->get_num_actives(), static_cast<std::size_t>(n - 1));
     }
 }
 
@@ -341,10 +341,10 @@ TYPED_TEST(TSolverPolymorphicTest, PathIsIndependentOfTheThreadBudget) {
     constexpr Eigen::Index n = 400, p = 1500, L = 1500;   // 1.2 M entries per pass
     SyntheticData data(n, p, L, std::vector<std::size_t>{3, 17, 41, 77, 101, 150, 222},
                        std::vector<double>{3.0, -2.0, 2.0, -3.0, 2.5, 1.5, -1.5}, 10.0, 7, -1, -1,
-                       predictor_policy::Normal(), dummygen::DummyDistribution::Normal(),
+                       predictor_policy::Normal(), dummygen::DummyDistribution::normal(),
                        noisegen::noise_policy::Normal());
-    const Eigen::MatrixXd X0 = data.getX(), D0 = data.getD();
-    const Eigen::VectorXd y0 = data.getY();
+    const Eigen::MatrixXd X0 = data.get_X(), D0 = data.get_D();
+    const Eigen::VectorXd y0 = data.get_y();
 
     // Writers on private copies: the preprocessing passes take the budget too
     const auto run = [&](int n_threads) {
@@ -355,9 +355,9 @@ TYPED_TEST(TSolverPolymorphicTest, PathIsIndependentOfTheThreadBudget) {
         trex::tsolvers::ad::TSolverOptions opts;
         opts.n_threads = n_threads;
         auto solver = create_solver_with<TypeParam>(Xm, Dm, ym, opts);
-        EXPECT_EQ(solver->getNumThreads(), n_threads);
-        solver->executeStep(4, true);
-        return std::make_pair(solver->getActions(), solver->getBetaPathSparse());
+        EXPECT_EQ(solver->get_num_threads(), n_threads);
+        solver->execute_step(4, true);
+        return std::make_pair(solver->get_actions(), solver->get_beta_path());
     };
     const auto [actions_1, path_1] = run(1);
     const auto [actions_4, path_4] = run(4);

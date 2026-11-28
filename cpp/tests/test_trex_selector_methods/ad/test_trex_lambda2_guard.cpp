@@ -146,8 +146,8 @@ GvsRun runGvs(Design& d, const TRexGVSControl& ctrl) {
     TRexGVSSelector sel(Xm, ym, 0.2, ctrl, 42, false);
     sel.select();
     const std::string err = testing::internal::GetCapturedStderr();
-    return {sel.getLambda2CVDiagnostics(), sel.getGVSResult().lambda2_cv,
-            sel.getGVSResult().lambda2_used, err};
+    return {sel.get_lambda2_cv_diagnostics(), sel.get_result().lambda2_cv,
+            sel.get_result().lambda2_used, err};
 }
 
 } // namespace
@@ -167,7 +167,7 @@ TEST(Lambda2Guard, GvsIenPureNoiseIsABoundaryPickAndWarnsOnce) {
     EXPECT_EQ(r.diag.grid_index, r.diag.grid_size - 1) << "expected the grid ceiling";
 
     EXPECT_EQ(countOf(r.stderr_text, "BOUNDARY pick"), 1u) << r.stderr_text;
-    EXPECT_NE(r.stderr_text.find("TRexGVSSelector::computeLambda2: CV_1SE_IEN_CCD"),
+    EXPECT_NE(r.stderr_text.find("TRexGVSSelector::compute_lambda2: CV_1SE_IEN_CCD"),
               std::string::npos) << r.stderr_text;
     EXPECT_NE(r.stderr_text.find("last point of the lambda_2 grid"), std::string::npos);
     EXPECT_NE(r.stderr_text.find("returned unchanged"), std::string::npos);
@@ -272,16 +272,16 @@ TEST(Lambda2Guard, TikhonovIenPureNoiseIsABoundaryPickAndWarnsOnce) {
     TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, 42, false);
     sel.select();
     const std::string err = testing::internal::GetCapturedStderr();
-    const auto diag = sel.getLambda2CVDiagnostics();
+    const auto diag = sel.get_lambda2_cv_diagnostics();
 
     EXPECT_TRUE(diag.ran);
     EXPECT_EQ(diag.grid_size, 10);
     EXPECT_TRUE(diag.boundary_pick)
         << "grid_index " << diag.grid_index << ", profile_at_edge " << diag.profile_at_edge;
     EXPECT_EQ(countOf(err, "BOUNDARY pick"), 1u) << err;
-    EXPECT_NE(err.find("TRexTikhonovSelector::computeLambda2: CV_1SE_IEN_CCD"),
+    EXPECT_NE(err.find("TRexTikhonovSelector::compute_lambda2: CV_1SE_IEN_CCD"),
               std::string::npos) << err;
-    EXPECT_GT(sel.getLambda2Used(), 0.0);
+    EXPECT_GT(sel.get_lambda2_used(), 0.0);
 #else
     SUCCEED();
 #endif
@@ -386,7 +386,7 @@ TEST(Lambda2Guard, TikhonovDfmaxRatioReachesTheTunerAndNonFiniteThrows) {
         TRexTikhonovSelector sel(Xm, ym, 0.2, c, 42, false);
         sel.select();
         (void)testing::internal::GetCapturedStderr();
-        return std::make_pair(sel.getLambda2CVDiagnostics(), sel.getLambda2Used());
+        return std::make_pair(sel.get_lambda2_cv_diagnostics(), sel.get_lambda2_used());
     };
 
     const auto [diag_08, l2_08] = runTik(0.8);

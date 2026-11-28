@@ -19,44 +19,44 @@ SD_TLARS_Solver::SD_TLARS_Solver(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eige
     for (std::size_t j = 0; j < p_original_; ++j) inactives_.push_back(j);
 }
 
-void SD_TLARS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
+void SD_TLARS_Solver::execute_step(std::size_t T_stop, bool early_stop) {
     while (currentStep_ < maxSteps_ && actives_.size() < effective_n_ &&
           (!early_stop || count_active_dummies_ < T_stop)) {
 
         // Pool correlations are maintained incrementally at the end of each
         // step (c_j -= gamma * a_j, exact since c_j = d^T r), so only the
         // reference bar of the inactive reals is recomputed here.
-        expandPool(inactivesMaxAbsCorr());
-        auto [Cmax, winning_j, is_dummy] = findGlobalWinner();
+        expand_pool(inactives_max_abs_corr());
+        auto [Cmax, winning_j, is_dummy] = find_global_winner();
 
         if (Cmax < 100 * eps_) break;
 
         // Materialize virtual dummy if it won
         if (is_dummy) {
-            if (dummyCacheFull()) break;
-            admitPoolWinner(winning_j);
+            if (dummy_cache_full()) break;
+            admit_pool_winner(winning_j);
         } else {
             std::erase(inactives_, winning_j);
         }
 
-        if (!updateActiveSet(winning_j)) {
+        if (!update_active_set(winning_j)) {
             // Collinear with the active set (e.g. a duplicate sparse dummy —
             // likely for small k, where the pair universe is only C(n,2)):
             // discard the candidate permanently and continue the path.
-            if (is_dummy) rollbackDummyAdmission(winning_j);
+            if (is_dummy) rollback_dummy_admission(winning_j);
             continue;
         }
 
         currentStep_++;
         lambda_.push_back(Cmax);
 
-        Eigen::VectorXd sign_vec = signVector();
-        Eigen::VectorXd w_A = equiangularDirection(sign_vec);
-        Eigen::VectorXd u = equiangularVector(w_A);
+        Eigen::VectorXd sign_vec = sign_vector();
+        Eigen::VectorXd w_A = equiangular_direction(sign_vec);
+        Eigen::VectorXd u = equiangular_vector(w_A);
 
         // Not a structured binding: clang's OpenMP cannot capture those in the
         // parallel correlation update below.
-        std::pair<double, Eigen::VectorXd> step = computeStepSize(Cmax, u);
+        std::pair<double, Eigen::VectorXd> step = compute_step_size(Cmax, u);
         const double gamma = step.first;
         const Eigen::VectorXd& a = step.second;
 
@@ -87,46 +87,46 @@ void SD_TLARS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
 // Mathematical Core (LARS geometry)
 // ==========================================================================
 
-bool SD_TLARS_Solver::updateActiveSet(std::size_t winning_j) {
+bool SD_TLARS_Solver::update_active_set(std::size_t winning_j) {
     // Sign from the correlation (dummies: computed on the fly) — captured
     // BEFORE the append so the collinear-failure path stays side-effect-free.
     double corr = (winning_j < p_original_) ? correlations_(winning_j)
-                                            : getColumn(winning_j).dot(r_);
+                                            : get_column(winning_j).dot(r_);
 
-    if (!appendActiveColumn(winning_j)) return false; // Collinear drop
+    if (!append_active_column(winning_j)) return false; // Collinear drop
 
     Sign_.push_back((corr >= 0) ? 1 : -1);
     return true;
 }
 
-Eigen::VectorXd SD_TLARS_Solver::signVector() const {
+Eigen::VectorXd SD_TLARS_Solver::sign_vector() const {
     Eigen::VectorXd s(Sign_.size());
     for (std::size_t i = 0; i < Sign_.size(); ++i) s(i) = Sign_[i];
     return s;
 }
 
-Eigen::VectorXd SD_TLARS_Solver::equiangularDirection(const Eigen::Ref<const Eigen::VectorXd>& sign) {
+Eigen::VectorXd SD_TLARS_Solver::equiangular_direction(const Eigen::Ref<const Eigen::VectorXd>& sign) {
     Eigen::VectorXd GAi_s = R_.triangularView<Eigen::Upper>().solve(
                             R_.transpose().triangularView<Eigen::Lower>().solve(sign));
     A_A_ = 1.0 / std::sqrt(sign.dot(GAi_s));
     return A_A_ * GAi_s;
 }
 
-Eigen::VectorXd SD_TLARS_Solver::equiangularVector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const {
+Eigen::VectorXd SD_TLARS_Solver::equiangular_vector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const {
     Eigen::VectorXd u = Eigen::VectorXd::Zero(X_->rows());
     for (std::size_t k = 0; k < actives_.size(); ++k) {
-        u += w_A(k) * getColumn(actives_[k]);
+        u += w_A(k) * get_column(actives_[k]);
     }
     return u;
 }
 
-std::pair<double, Eigen::VectorXd> SD_TLARS_Solver::computeStepSize(double Cmax,
+std::pair<double, Eigen::VectorXd> SD_TLARS_Solver::compute_step_size(double Cmax,
     const Eigen::Ref<const Eigen::VectorXd>& u) {
     Eigen::VectorXd a(inactives_.size());
     double gamma = std::numeric_limits<double>::max();
 
     // The step-length search is a pass over the inactive columns
-    [[maybe_unused]] const int nt = threadsFor(
+    [[maybe_unused]] const int nt = threads_for(
         static_cast<double>(X_->rows()) * static_cast<double>(inactives_.size()));
     #pragma omp parallel num_threads(nt) if (nt > 1)
     {
@@ -136,7 +136,7 @@ std::pair<double, Eigen::VectorXd> SD_TLARS_Solver::computeStepSize(double Cmax,
         #pragma omp for schedule(static) nowait
         for (std::size_t i = 0; i < inactives_.size(); ++i) {
             std::size_t j = inactives_[i];
-            double a_j = getColumn(j).dot(u);
+            double a_j = get_column(j).dot(u);
             a(i) = a_j;
 
             double c_j = correlations_(j);

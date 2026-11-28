@@ -96,7 +96,7 @@ inline void bind_utils_module(py::module& m) {
                      static_cast<const double*>(buf.ptr),
                      static_cast<Eigen::Index>(row_count),
                      static_cast<Eigen::Index>(col_count));
-                 self.getMap().block(
+                 self.get_map().block(
                      static_cast<Eigen::Index>(row_start),
                      static_cast<Eigen::Index>(col_start),
                      static_cast<Eigen::Index>(row_count),
@@ -111,7 +111,7 @@ inline void bind_utils_module(py::module& m) {
         // Expose zero-copy numpy array mapped to the memory
         .def("to_numpy", [](MemoryMappedMatrix<double>& mmap_mat) -> py::array_t<double> {
             const bool read_only = mmap_mat.mode() == AccessMode::READ_ONLY;
-            auto map = mmap_mat.getMapFor(!read_only);
+            auto map = mmap_mat.get_map_for(!read_only);
             // Create a NumPy array sharing the buffer, with Fortran (column-major) strides
             py::array_t<double> view(
                 {map.rows(), map.cols()},                        // shape
@@ -194,7 +194,7 @@ inline void bind_utils_module(py::module& m) {
                      static_cast<const double*>(buf.ptr),
                      static_cast<Eigen::Index>(row_count),
                      static_cast<Eigen::Index>(col_count));
-                 self.getMap().block(
+                 self.get_map().block(
                      static_cast<Eigen::Index>(row_start),
                      static_cast<Eigen::Index>(col_start),
                      static_cast<Eigen::Index>(row_count),
@@ -219,7 +219,7 @@ inline void bind_utils_module(py::module& m) {
         py::buffer_info f_buf = f_arr.request();
 
         MemoryMappedMatrix<double> mmap(filename, rows, cols, AccessMode::READ_WRITE);
-        auto map = mmap.getMap();
+        auto map = mmap.get_map();
         std::memcpy(map.data(), f_buf.ptr, rows * cols * sizeof(double));
     }, py::arg("array"),
        py::arg("filename"),

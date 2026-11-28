@@ -108,7 +108,7 @@ TRexSelector::TRexSelector(
     trex_ctrl_([&]() {
         auto ctrl = trex_control;
         // values below 1 throw, the outer count is capped at K
-        ctrl.resolveThreadOptions();
+        ctrl.resolve_thread_options();
         // Resolve the AUTO stagnation default by solver family: greedy
         // solvers need the noise-trap guard; equiangular LARS-path solvers
         // terminate properly on their own (as in the 1.x versions and the paper).
@@ -134,7 +134,7 @@ TRexSelector::TRexSelector(
 {
     // 1. Validate
     // -----------------------------------------------------
-    validateTRexParameters();
+    validate_trex_parameters();
 
     // 2. Data Preprocessing: Normalize X, center y
     // -----------------------------------------------------
@@ -163,7 +163,7 @@ TRexSelector::TRexSelector(
 
     // The dummy generator's regions run on the selector's inner budget
     // (serial inside a parallel K-loop, see threads_for()).
-    dummy_gen_.setNumThreads(trex_ctrl_.max_inner_threads);
+    dummy_gen_.set_num_threads(trex_ctrl_.max_inner_threads);
 
     // 3. Initialize memory-mapped D manager (if requested)
     // -----------------------------------------------------
@@ -215,7 +215,7 @@ TRexSelector::~TRexSelector() {
     // Helper modules clean up via their own destructors.
 
     // Restore X to original scale (necessary since we use a Map).
-    denormalizeAndReleaseX();
+    denormalize_and_release_X();
 }
 
 
@@ -223,7 +223,7 @@ TRexSelector::~TRexSelector() {
 // Denormalize + release the shared-buffer claim (single source of truth)
 // ===================================================================================
 
-void TRexSelector::denormalizeAndReleaseX() {
+void TRexSelector::denormalize_and_release_X() {
     if (X_is_normalized_) {
         dn::denormalize_X(*X_, norm_params_, trex_ctrl_.max_inner_threads);
         X_is_normalized_ = false;
@@ -234,13 +234,13 @@ void TRexSelector::denormalizeAndReleaseX() {
 
 void TRexSelector::restore() {
     if (X_is_normalized_) {
-        denormalizeAndReleaseX();
+        denormalize_and_release_X();
         released_ = true;   // the normalized view is gone: select() must refuse
     }
 }
 
 
-void TRexSelector::beginRun() {
+void TRexSelector::begin_run() {
     if (released_) {
         throw std::runtime_error(
             "TRexSelector::select(): restore() gave X back before select() ran; "
@@ -257,10 +257,10 @@ void TRexSelector::beginRun() {
 }
 
 
-void TRexSelector::giveXBackAfterError() noexcept {
+void TRexSelector::give_X_back_after_error() noexcept {
     try {
         if (X_is_normalized_) {
-            denormalizeAndReleaseX();
+            denormalize_and_release_X();
             released_ = true;   // the normalized view is gone: select() must refuse
         }
     } catch (...) {
@@ -273,7 +273,7 @@ void TRexSelector::giveXBackAfterError() noexcept {
  // Validation
  // ===================================================================================
 
-void TRexSelector::validateTRexParameters() const {
+void TRexSelector::validate_trex_parameters() const {
 
     if (n_ == 0 || p_ == 0) {
         throw std::invalid_argument("Feature matrix X must have non-zero dimensions.");
@@ -374,45 +374,45 @@ void TRexSelector::validateTRexParameters() const {
 
 TRexResult TRexSelector::select() {
 
-    beginRun();
+    begin_run();
     const GiveXBackOnError give_x_back(*this);
 
     // 1. Voting grid and optimization point
     // -----------------------------------------------------
-    voting_grid_ = createVotingGrid();
+    voting_grid_ = create_voting_grid();
     const std::size_t v_len = voting_grid_.size();
-    setPercentOptPoint(v_len, trex_ctrl_.opt_threshold);
+    set_percent_opt_point(v_len, trex_ctrl_.opt_threshold);
 
     // 1a. Variant-specific lifecycle hook (default: no-op).
     // -----------------------------------------------------
-    onSelectBegin();
+    on_select_begin();
 
     // 2. L-Loop: calibrate num_dummies_ with T_stop = 1
     // -----------------------------------------------------
-    if (verbose_) { printProgress("L-loop: Calibrating number of dummies..."); }
+    if (verbose_) { print_progress("L-loop: Calibrating number of dummies..."); }
 
     Eigen::VectorXd FDP_hat;
     er::ExperimentResults exp_results;
-    runLLoop(FDP_hat, exp_results);
+    run_lloop(FDP_hat, exp_results);
 
     if (verbose_) {
-        printProgress("L-loop: converged with " +
+        print_progress("L-loop: converged with " +
                       std::to_string(num_dummies_) + " dummies.\n");
     }
 
     // 3. T-Loop: calibrate T_stop >= 1
     // -----------------------------------------------------
-    runTLoop(FDP_hat, exp_results);
+    run_tloop(FDP_hat, exp_results);
 
     // 4. Final phi_T_mat and Phi_prime
     // -----------------------------------------------------
-    Phi_prime_ = computePhiPrime(exp_results.phi_T_mat,
+    Phi_prime_ = compute_Phi_prime(exp_results.phi_T_mat,
                                  exp_results.Phi,
                                  num_dummies_);
 
     // 5. Variable selection & Store results
     // -----------------------------------------------------
-    TRexResult result = selectedVariables(
+    TRexResult result = selected_variables(
         FDP_hat_mat_,
         Phi_mat_,
         voting_grid_,
@@ -427,17 +427,17 @@ TRexResult TRexSelector::select() {
     result.Phi_prime = Phi_prime_;
     result.voting_grid = voting_grid_;
 
-    storeResults(result);
+    store_results(result);
     if (verbose_) {
-        printProgress("Selection complete. Selected "
-                      + std::to_string(getNumSelected()) + " variables.");
+        print_progress("Selection complete. Selected "
+                      + std::to_string(get_num_selected()) + " variables.");
     }
 
     // 5a. Variant-specific result widening / cleanup hook (default: returns
     //     `result` unchanged). Fires while X is still normalized so subclasses
     //     can rely on `*X_` reflecting the operating data.
     // -----------------------------------------------------
-    result = finalizeSelectionResult(std::move(result));
+    result = finalize_selection_result(std::move(result));
 
     // 6. Cleanup helpers
     // -----------------------------------------------------
@@ -446,18 +446,18 @@ TRexResult TRexSelector::select() {
 
     // 7. Restore X to original scale
     // -----------------------------------------------------
-    if (verbose_) { printProgress("Denormalizing X to original scale.\n"); }
-    denormalizeAndReleaseX();
+    if (verbose_) { print_progress("Denormalizing X to original scale.\n"); }
+    denormalize_and_release_X();
 
     return result;
 }
 
 
 // ===================================================================================
-// buildRunnerConfig — populates ExperimentRunnerConfig
+// build_runner_config — populates ExperimentRunnerConfig
 // ===================================================================================
 
-er::ExperimentRunnerConfig TRexSelector::buildRunnerConfig(
+er::ExperimentRunnerConfig TRexSelector::build_runner_config(
     std::size_t num_dummies,
     std::size_t T_stop,
     bool use_warm_start,
@@ -520,11 +520,11 @@ er::ExperimentRunnerConfig TRexSelector::buildRunnerConfig(
 // Voting grid helpers
 // ===================================================================================
 
-Eigen::VectorXd TRexSelector::createVotingGrid() const {
-    return createVotingGrid(trex_ctrl_.K);
+Eigen::VectorXd TRexSelector::create_voting_grid() const {
+    return create_voting_grid(trex_ctrl_.K);
 }
 
-Eigen::VectorXd TRexSelector::createVotingGrid(std::size_t K) const {
+Eigen::VectorXd TRexSelector::create_voting_grid(std::size_t K) const {
     // Machine epsilon on purpose (not eps_ = solver tolerance): the sentinel
     // must stay above the last regular grid point 1 - 1/K for any K, which a
     // large user-supplied solver tol (e.g. 1e-2 with K >= 100) would violate,
@@ -534,7 +534,7 @@ Eigen::VectorXd TRexSelector::createVotingGrid(std::size_t K) const {
 
     // Regular grid points: 0.5, 0.5 + 1/K, ... strictly below 1.0, each one
     // computed as ONE correctly rounded division (K + 2i) / (2K). Phi is the
-    // correctly rounded m / K (ExperimentRunner::aggregateResults), so a
+    // correctly rounded m / K (ExperimentRunner::aggregate_results), so a
     // mathematical tie m / K == 0.5 + i / K yields the identical double and
     // the strict `Phi > v` excludes it, as the definition and R do; distinct
     // rationals with these denominators are never rounded together. The
@@ -562,7 +562,7 @@ Eigen::VectorXd TRexSelector::createVotingGrid(std::size_t K) const {
 }
 
 
-void TRexSelector::setPercentOptPoint(std::size_t v_len, double threshold) {
+void TRexSelector::set_percent_opt_point(std::size_t v_len, double threshold) {
     opt_point_ = 0;
     for (Eigen::Index i = 0; i < static_cast<Eigen::Index>(v_len); ++i) {
         if (voting_grid_(i) <= threshold) { opt_point_ = i; }
@@ -575,7 +575,7 @@ void TRexSelector::setPercentOptPoint(std::size_t v_len, double threshold) {
 // FDP Computation
 // ===================================================================================
 
-Eigen::VectorXd TRexSelector::computeFDPHat(
+Eigen::VectorXd TRexSelector::compute_FDP_hat(
     const Eigen::VectorXd& voting_grid,
     const Eigen::VectorXd& Phi,
     const Eigen::VectorXd& Phi_prime) const
@@ -620,7 +620,7 @@ Eigen::VectorXd TRexSelector::computeFDPHat(
 // Phi Prime Computation
 // ===================================================================================
 
-Eigen::VectorXd TRexSelector::computePhiPrime(
+Eigen::VectorXd TRexSelector::compute_Phi_prime(
     const Eigen::MatrixXd& phi_T_mat,
     const Eigen::VectorXd& Phi,
     std::size_t num_dummies) const
@@ -676,7 +676,7 @@ Eigen::VectorXd TRexSelector::computePhiPrime(
 // Variable Selection
 // ===================================================================================
 
-TRexResult TRexSelector::selectedVariables(
+TRexResult TRexSelector::selected_variables(
     const Eigen::MatrixXd& FDP_hat_mat,
     const Eigen::MatrixXd& Phi_mat,
     const Eigen::VectorXd& voting_grid,
@@ -685,7 +685,7 @@ TRexResult TRexSelector::selectedVariables(
 {
     if (FDP_hat_mat.rows() == 0 || Phi_mat.rows() == 0) {
         if (verbose_) {
-            printProgress(
+            print_progress(
                 "Warning: No valid T-steps recorded. Returning empty selection."
             );
         }
@@ -770,7 +770,7 @@ TRexResult TRexSelector::selectedVariables(
 }
 
 
-TRexResult TRexSelector::selectFromPhiT(
+TRexResult TRexSelector::select_from_Phi_T(
     const Eigen::MatrixXd& phi_T_mat,
     std::size_t num_dummies,
     const Eigen::VectorXd& voting_grid,
@@ -781,12 +781,12 @@ TRexResult TRexSelector::selectFromPhiT(
     Eigen::MatrixXd FDP_mat(T, voting_grid.size());
     for (Eigen::Index t = 0; t < T; ++t) {
         const Eigen::VectorXd Phi_t       = phi_T_mat.col(t);
-        const Eigen::VectorXd Phi_prime_t = computePhiPrime(
+        const Eigen::VectorXd Phi_prime_t = compute_Phi_prime(
             phi_T_mat.leftCols(t + 1), Phi_t, num_dummies);
         Phi_mat.row(t) = Phi_t.transpose();
-        FDP_mat.row(t) = computeFDPHat(voting_grid, Phi_t, Phi_prime_t).transpose();
+        FDP_mat.row(t) = compute_FDP_hat(voting_grid, Phi_t, Phi_prime_t).transpose();
     }
-    return selectedVariables(FDP_mat, Phi_mat, voting_grid,
+    return selected_variables(FDP_mat, Phi_mat, voting_grid,
                              static_cast<std::size_t>(T), drop_last_row);
 }
 
@@ -795,7 +795,7 @@ TRexResult TRexSelector::selectFromPhiT(
 // Per-Iteration Step + Accumulator Hooks (overridable)
 // ===================================================================================
 
-TRexSelector::StepView TRexSelector::evaluateStep(
+TRexSelector::StepView TRexSelector::evaluate_step(
     std::size_t num_dummies,
     std::size_t T_stop,
     bool use_warm_start,
@@ -803,22 +803,22 @@ TRexSelector::StepView TRexSelector::evaluateStep(
     std::size_t seed_factor,
     std::size_t existing_on_disk)
 {
-    auto cfg = buildRunnerConfig(
+    auto cfg = build_runner_config(
         num_dummies, T_stop, use_warm_start, strategy,
         seed_factor, existing_on_disk);
 
     StepView view;
     view.exp_results = experiment_runner_->run(cfg);
     view.Phi         = view.exp_results.Phi;
-    view.Phi_prime   = computePhiPrime(view.exp_results.phi_T_mat,
+    view.Phi_prime   = compute_Phi_prime(view.exp_results.phi_T_mat,
                                        view.exp_results.Phi,
                                        num_dummies);
-    view.FDP_hat     = computeFDPHat(voting_grid_, view.Phi, view.Phi_prime);
+    view.FDP_hat     = compute_FDP_hat(voting_grid_, view.Phi, view.Phi_prime);
     return view;
 }
 
 
-void TRexSelector::initTAccumulators(std::size_t capacity, std::size_t v_len) {
+void TRexSelector::init_T_accumulators(std::size_t capacity, std::size_t v_len) {
     Phi_mat_     = Eigen::MatrixXd::Zero(static_cast<Eigen::Index>(capacity),
                                          static_cast<Eigen::Index>(p_));
     FDP_hat_mat_ = Eigen::MatrixXd::Zero(static_cast<Eigen::Index>(capacity),
@@ -826,7 +826,7 @@ void TRexSelector::initTAccumulators(std::size_t capacity, std::size_t v_len) {
 }
 
 
-void TRexSelector::growTAccumulators(std::size_t old_capacity,
+void TRexSelector::grow_T_accumulators(std::size_t old_capacity,
                                      std::size_t new_capacity)
 {
     const auto old_cap = static_cast<Eigen::Index>(old_capacity);
@@ -838,13 +838,13 @@ void TRexSelector::growTAccumulators(std::size_t old_capacity,
 }
 
 
-void TRexSelector::appendTRow(Eigen::Index row_idx, const StepView& view) {
+void TRexSelector::append_T_row(Eigen::Index row_idx, const StepView& view) {
     Phi_mat_.row(row_idx)     = view.Phi;
     FDP_hat_mat_.row(row_idx) = view.FDP_hat;
 }
 
 
-void TRexSelector::trimTAccumulators(Eigen::Index n_rows) {
+void TRexSelector::trim_T_accumulators(Eigen::Index n_rows) {
     Phi_mat_.conservativeResize(n_rows, Eigen::NoChange);
     FDP_hat_mat_.conservativeResize(n_rows, Eigen::NoChange);
 }
@@ -854,13 +854,13 @@ void TRexSelector::trimTAccumulators(Eigen::Index n_rows) {
 // Variant Hooks (default implementations)
 // ===================================================================================
 
-void TRexSelector::onSelectBegin() {
+void TRexSelector::on_select_begin() {
     // Default: no-op. Subclasses (e.g. GVS) may override to perform one-shot
     // setup before the L-loop runs.
 }
 
 
-void TRexSelector::prepareDummiesForLStep(LStepContext& ctx) {
+void TRexSelector::prepare_dummies_for_L_step(LStepContext& ctx) {
     // Default: dispatch on strategy and perform the canonical T-Rex dummy
     // work via `dummy_gen_`. Whenever fresh dummy data is produced we
     // invalidate `warm_start_mgr_` so the experiment runner builds new
@@ -868,11 +868,11 @@ void TRexSelector::prepareDummiesForLStep(LStepContext& ctx) {
     ctx.existing_on_disk = 0;
 
     // In memory-mapped mode the runner writes the dummies straight into the
-    // mmap regions by seeded regeneration (generateInto / expandInto) — the
+    // mmap regions by seeded regeneration (generate_into / expand_into) — the
     // in-RAM copies below would never be read, yet cost K * n * num_dummies
     // doubles of heap (~75 GiB at n=5000, p=100000, K=20: a jetsam kill).
     // Skip the stores; only bookkeeping (invalidation, existing_on_disk)
-    // remains. PERMUTATION is the exception: permuteInto reads the single
+    // remains. PERMUTATION is the exception: permute_into reads the single
     // stored base matrix.
     const bool mmap_mode = trex_ctrl_.use_memory_mapping;
 
@@ -882,7 +882,7 @@ void TRexSelector::prepareDummiesForLStep(LStepContext& ctx) {
             // STANDARD: fresh dummies each iteration (l_tag = L_iter).
             // SKIPL: one-shot at L_max * p; ctx.L_iter equals
             // max_dummy_multiplier, so seeding is equivalent to a STANDARD
-            // run at the same LL level (deriveBlockSeed64(k, L) packs both
+            // run at the same LL level (derive_block_seed64(k, L) packs both
             // into disjoint bit fields) — the two branches are the same
             // call, SKIPL just fires it once.
             // Invalidate BEFORE mutating the stored matrices: retained
@@ -891,7 +891,7 @@ void TRexSelector::prepareDummiesForLStep(LStepContext& ctx) {
             // transiently.
             warm_start_mgr_.invalidate();
             if (!mmap_mode) {
-                dummy_gen_.generateAndStore(trex_ctrl_.K,
+                dummy_gen_.generate_and_store(trex_ctrl_.K,
                                             ctx.num_dummies,
                                             /*l_tag=*/ctx.L_iter);
             }
@@ -902,20 +902,20 @@ void TRexSelector::prepareDummiesForLStep(LStepContext& ctx) {
                 // Initial dummies: K matrices of size n x p (prefix-stable
                 // l_tag = 0; expansions continue the same seed domain).
                 if (!mmap_mode) {
-                    dummy_gen_.generateAndStore(trex_ctrl_.K,
+                    dummy_gen_.generate_and_store(trex_ctrl_.K,
                                                 p_,
                                                 /*l_tag=*/0);
                 }
                 ctx.existing_on_disk = 0;
             } else {
                 // Append p new columns to each stored matrix:
-                // [D_k_old | D_k_new]. Invalidate BEFORE expandStored: the
+                // [D_k_old | D_k_new]. Invalidate BEFORE expand_stored: the
                 // resize reallocates the buffers that retained solvers view.
                 // New columns are seeded under the same per-experiment base
                 // with global column offsets — no cross-block collisions.
                 warm_start_mgr_.invalidate();
                 if (!mmap_mode) {
-                    dummy_gen_.expandStored(p_);
+                    dummy_gen_.expand_stored(p_);
                 }
                 ctx.existing_on_disk = (ctx.L_iter - 1) * p_;
             }
@@ -924,13 +924,13 @@ void TRexSelector::prepareDummiesForLStep(LStepContext& ctx) {
         case LLoopStrategy::PERMUTATION: {
             if (ctx.L_iter == 1) {
                 Eigen::MatrixXd base = dummy_gen_.generate(p_, permutation_base_seed_);
-                dummy_gen_.storeBaseDummies(std::move(base), permutation_base_seed_);
+                dummy_gen_.store_base_dummies(std::move(base), permutation_base_seed_);
             } else {
                 // Expand: append p new columns to the stored base, generated
                 // under the SAME base id with global column offsets — the
                 // grown base stays in one injective seed domain (no duplicate
                 // columns between initial base and expansions by construction).
-                dummy_gen_.expandBaseDummies(p_);
+                dummy_gen_.expand_base_dummies(p_);
             }
             warm_start_mgr_.invalidate();
             break;
@@ -943,18 +943,18 @@ void TRexSelector::prepareDummiesForLStep(LStepContext& ctx) {
         }
         default: {
             throw std::invalid_argument(
-                "TRexSelector::prepareDummiesForLStep: unsupported L-loop strategy.");
+                "TRexSelector::prepare_dummies_for_L_step: unsupported L-loop strategy.");
         }
     }
 }
 
 
-TRexResult TRexSelector::finalizeSelectionResult(
+TRexResult TRexSelector::finalize_selection_result(
     TRexResult&& base_result)
 {
     // Default: pass-through. Subclasses (e.g. GVS) may override to widen
     // into a derived result struct and to release variant-specific
-    // resources allocated in `onSelectBegin()` / the L-loop.
+    // resources allocated in `on_select_begin()` / the L-loop.
     return base_result;
 }
 
@@ -963,30 +963,30 @@ TRexResult TRexSelector::finalizeSelectionResult(
 // L-Loop Strategy Dispatcher
 // ===================================================================================
 
-void TRexSelector::runLLoop(
+void TRexSelector::run_lloop(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results)
 {
     switch (trex_ctrl_.lloop_strategy) {
         case LLoopStrategy::SKIPL: {
-            runLLoopCalibration_SKIPL(FDP_hat, exp_results);
+            run_lloop_calibration_skipl(FDP_hat, exp_results);
             break;
         }
         case LLoopStrategy::STANDARD: {
-            runLLoopCalibration_Standard(FDP_hat, exp_results);
+            run_lloop_calibration_standard(FDP_hat, exp_results);
             break;
         }
         case LLoopStrategy::HCONCAT: {
-            runLLoopCalibration_HCONCAT(FDP_hat, exp_results);
+            run_lloop_calibration_hconcat(FDP_hat, exp_results);
             break;
         }
         case LLoopStrategy::PERMUTATION: {
-            runLLoopCalibration_Permutation(FDP_hat, exp_results);
+            run_lloop_calibration_permutation(FDP_hat, exp_results);
             break;
         }
         case LLoopStrategy::SEEDED:              // independent dummies, seed-derived
         case LLoopStrategy::PERMUTATION_SEEDED: {
-            runLLoopCalibration_Seeded(FDP_hat, exp_results);
+            run_lloop_calibration_seeded(FDP_hat, exp_results);
             break;
         }
         default: {
@@ -1000,7 +1000,7 @@ void TRexSelector::runLLoop(
 // L-Loop: SKIPL
 // ===================================================================================
 
-void TRexSelector::runLLoopCalibration_SKIPL(
+void TRexSelector::run_lloop_calibration_skipl(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results)
 {
@@ -1008,7 +1008,7 @@ void TRexSelector::runLLoopCalibration_SKIPL(
     T_stop_ = 1;
 
     if (verbose_) {
-        printProgress("L-Loop: SKIPL strategy. Fixed dummies = "
+        print_progress("L-Loop: SKIPL strategy. Fixed dummies = "
                       + std::to_string(num_dummies_));
     }
 
@@ -1018,10 +1018,10 @@ void TRexSelector::runLLoopCalibration_SKIPL(
     lctx.L_iter      = trex_ctrl_.max_dummy_multiplier;
     lctx.num_dummies = num_dummies_;
     lctx.strategy    = LLoopStrategy::SKIPL;
-    prepareDummiesForLStep(lctx);
+    prepare_dummies_for_L_step(lctx);
 
     // Per-step body via virtual hook (subclasses may inject deflation).
-    StepView view = evaluateStep(num_dummies_, T_stop_,
+    StepView view = evaluate_step(num_dummies_, T_stop_,
                                  /*use_warm_start=*/false,
                                  er::ExperimentStrategy::STANDARD,
                                  /*seed_factor=*/trex_ctrl_.max_dummy_multiplier,
@@ -1040,7 +1040,7 @@ void TRexSelector::runLLoopCalibration_SKIPL(
 // L-Loop: Unified driver
 // ===================================================================================
 
-void TRexSelector::runLLoopCalibration(
+void TRexSelector::run_lloop_calibration(
     const LLoopPolicyContext& ctx,
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results)
@@ -1058,7 +1058,7 @@ void TRexSelector::runLLoopCalibration(
             ctx.seed_factor_uses_LL ? dummy_multiplier_LL_ : 0;
 
         // Per-step body via virtual hook (subclasses may inject deflation).
-        StepView view = evaluateStep(num_dummies_, T_stop_,
+        StepView view = evaluate_step(num_dummies_, T_stop_,
                                      /*use_warm_start=*/false,
                                      ctx.strategy, seed_factor, existing_on_disk);
         lloop_last_Phi_ = view.Phi;
@@ -1070,7 +1070,7 @@ void TRexSelector::runLLoopCalibration(
             oss << "Appended dummies: " << num_dummies_
                 << " | FDP_hat(T = 1) = "
                 << FDP_hat(static_cast<Eigen::Index>(opt_point_));
-            printProgress(oss.str());
+            print_progress(oss.str());
         }
 
         ++dummy_multiplier_LL_;
@@ -1085,7 +1085,7 @@ void TRexSelector::runLLoopCalibration(
 // L-Loop: STANDARD
 // ===================================================================================
 
-void TRexSelector::runLLoopCalibration_Standard(
+void TRexSelector::run_lloop_calibration_standard(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results
     )
@@ -1105,11 +1105,11 @@ void TRexSelector::runLLoopCalibration_Standard(
         lctx.L_iter      = LL;
         lctx.num_dummies = num_dummies;
         lctx.strategy    = LLoopStrategy::STANDARD;
-        prepareDummiesForLStep(lctx);
+        prepare_dummies_for_L_step(lctx);
         existing_on_disk_out = lctx.existing_on_disk;
     };
 
-    runLLoopCalibration(ctx, FDP_hat, exp_results);
+    run_lloop_calibration(ctx, FDP_hat, exp_results);
 }
 
 
@@ -1117,7 +1117,7 @@ void TRexSelector::runLLoopCalibration_Standard(
 // L-Loop: HCONCAT
 // ===================================================================================
 
-void TRexSelector::runLLoopCalibration_HCONCAT(
+void TRexSelector::run_lloop_calibration_hconcat(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results
     )
@@ -1142,11 +1142,11 @@ void TRexSelector::runLLoopCalibration_HCONCAT(
         lctx.L_iter      = LL;
         lctx.num_dummies = num_dummies;
         lctx.strategy    = LLoopStrategy::HCONCAT;
-        prepareDummiesForLStep(lctx);
+        prepare_dummies_for_L_step(lctx);
         existing_on_disk_out = lctx.existing_on_disk;
     };
 
-    runLLoopCalibration(ctx, FDP_hat, exp_results);
+    run_lloop_calibration(ctx, FDP_hat, exp_results);
 }
 
 
@@ -1154,7 +1154,7 @@ void TRexSelector::runLLoopCalibration_HCONCAT(
 // L-Loop: PERMUTATION
 // ===================================================================================
 
-void TRexSelector::runLLoopCalibration_Permutation(
+void TRexSelector::run_lloop_calibration_permutation(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results
     )
@@ -1176,14 +1176,14 @@ void TRexSelector::runLLoopCalibration_Permutation(
         lctx.L_iter      = LL;
         lctx.num_dummies = num_dummies;
         lctx.strategy    = LLoopStrategy::PERMUTATION;
-        prepareDummiesForLStep(lctx);
+        prepare_dummies_for_L_step(lctx);
         existing_on_disk_out = lctx.existing_on_disk;
     };
 
-    runLLoopCalibration(ctx, FDP_hat, exp_results);
+    run_lloop_calibration(ctx, FDP_hat, exp_results);
 
     if (verbose_) {
-        printProgress("L-loop converged: " + std::to_string(num_dummies_)
+        print_progress("L-loop converged: " + std::to_string(num_dummies_)
                       + " dummies (base stored, K permutations on-demand).");
     }
 }
@@ -1193,7 +1193,7 @@ void TRexSelector::runLLoopCalibration_Permutation(
 // L-Loop: SEEDED / PERMUTATION_SEEDED
 // ===================================================================================
 
-void TRexSelector::runLLoopCalibration_Seeded(
+void TRexSelector::run_lloop_calibration_seeded(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results)
 {
@@ -1225,14 +1225,14 @@ void TRexSelector::runLLoopCalibration_Seeded(
         lctx.L_iter      = LL;
         lctx.num_dummies = num_dummies;
         lctx.strategy    = hook_strategy;
-        prepareDummiesForLStep(lctx);
+        prepare_dummies_for_L_step(lctx);
         existing_on_disk_out = lctx.existing_on_disk;
     };
 
-    runLLoopCalibration(ctx, FDP_hat, exp_results);
+    run_lloop_calibration(ctx, FDP_hat, exp_results);
 
     if (verbose_) {
-        printProgress("L-loop converged: " + std::to_string(num_dummies_)
+        print_progress("L-loop converged: " + std::to_string(num_dummies_)
                       + " dummies (seeded regeneration).");
     }
 }
@@ -1242,13 +1242,13 @@ void TRexSelector::runLLoopCalibration_Seeded(
 // T-Loop Calibration
 // ===================================================================================
 
-void TRexSelector::runTLoop(
+void TRexSelector::run_tloop(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results
     )
 {
     if (verbose_) {
-        printProgress("T-loop: Calibrating stopping threshold (T_stop)...");
+        print_progress("T-loop: Calibrating stopping threshold (T_stop)...");
     }
 
     const Eigen::Index v_len = static_cast<Eigen::Index>(voting_grid_.size());
@@ -1263,7 +1263,7 @@ void TRexSelector::runTLoop(
     // Capacity-doubling accumulators (delegated to virtual hooks so subclasses
     // can grow side accumulators in lock-step).
     std::size_t capacity = std::min<std::size_t>(20, max_T);
-    initTAccumulators(capacity, static_cast<std::size_t>(v_len));
+    init_T_accumulators(capacity, static_cast<std::size_t>(v_len));
 
     std::size_t prev_num_selected = 0;
     std::size_t stagnant_iterations = 0;
@@ -1294,7 +1294,7 @@ void TRexSelector::runTLoop(
     seed.exp_results = exp_results;
     seed.Phi         = lloop_last_Phi_;
     seed.FDP_hat     = FDP_hat;
-    appendTRow(0, seed);
+    append_T_row(0, seed);
     Eigen::Index row_idx = 1;
 
     // Initialise stagnation baseline from the seed row so the first body
@@ -1341,7 +1341,7 @@ void TRexSelector::runTLoop(
                 : dummy_multiplier_LL_;
         // Warm starts across T-steps retain each experiment's dummy matrix
         // in RAM (the retained solver holds a non-owning view into it, see
-        // runWithTemporaryDummies). For the seeded / permutation family
+        // run_with_temporary_dummies). For the seeded / permutation family
         // in IN_MEMORY mode that would silently keep K matrices resident —
         // exactly the footprint those strategies exist to avoid (SEEDED:
         // one matrix at a time; PERMUTATION: base + one working copy).
@@ -1351,7 +1351,7 @@ void TRexSelector::runTLoop(
         // dummy retention — and keep the continuation.
         const bool tloop_warm_start =
             !(shared_dummy_file && !trex_ctrl_.use_memory_mapping);
-        StepView view = evaluateStep(num_dummies_, T_stop_, tloop_warm_start,
+        StepView view = evaluate_step(num_dummies_, T_stop_, tloop_warm_start,
                                      exp_strategy,
                                      /*seed_factor=*/tloop_seed_factor,
                                      /*existing_on_disk=*/
@@ -1383,11 +1383,11 @@ void TRexSelector::runTLoop(
         if (static_cast<std::size_t>(row_idx) >= capacity) {
             const std::size_t new_capacity =
                 std::min(capacity * 2, max_T);
-            growTAccumulators(capacity, new_capacity);
+            grow_T_accumulators(capacity, new_capacity);
             capacity = new_capacity;
         }
 
-        appendTRow(row_idx, view);
+        append_T_row(row_idx, view);
         ++row_idx;
 
         // Stagnation check (AUTO already resolved by solver family in the
@@ -1397,7 +1397,7 @@ void TRexSelector::runTLoop(
                 ++stagnant_iterations;
                 if (stagnant_iterations >= trex_ctrl_.tloop_max_stagnant_steps) {
                     if (verbose_) {
-                        printProgress("T-loop EARLY STOP: Stagnation detected");
+                        print_progress("T-loop EARLY STOP: Stagnation detected");
                     }
                     break;
                 }
@@ -1417,12 +1417,12 @@ void TRexSelector::runTLoop(
             if (stagnant_iterations > 0) {
                 oss << " (stagnant: " << stagnant_iterations << ")";
             }
-            printProgress(oss.str());
+            print_progress(oss.str());
         }
     }
 
     // Trim
-    trimTAccumulators(row_idx);
+    trim_T_accumulators(row_idx);
 
     if (verbose_) {
         std::string reason;
@@ -1431,7 +1431,7 @@ void TRexSelector::runTLoop(
         }
         else if (T_stop_ >= max_T) { reason = " (reached max_T)"; }
         else { reason = " (FDP > target FDR)"; }
-        printProgress(
+        print_progress(
             "T-loop converged at T_stop = " +
             std::to_string(T_stop_) + reason + "\n"
         );
@@ -1443,15 +1443,15 @@ void TRexSelector::runTLoop(
 // Utility methods
 // ===================================================================================
 
-void TRexSelector::storeResults(const TRexResult& result) {
+void TRexSelector::store_results(const TRexResult& result) {
     selected_var_ = result.selected_var;
     voting_threshold_ = result.v_thresh;
     R_mat_ = result.R_mat;
-    updateSelectedIndices();
+    update_selected_indices();
 }
 
 
-void TRexSelector::updateSelectedIndices() {
+void TRexSelector::update_selected_indices() {
     selected_indices_.clear();
     for (Eigen::Index j = 0; j < selected_var_.size(); ++j) {
         if (selected_var_(j) == 1) {
@@ -1461,7 +1461,7 @@ void TRexSelector::updateSelectedIndices() {
 }
 
 
-void TRexSelector::printProgress(const std::string& message) const {
+void TRexSelector::print_progress(const std::string& message) const {
     if (verbose_) {
         TREX_INFO( "[T-Rex Selector] " << message << "\n");
     }

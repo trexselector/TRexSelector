@@ -376,7 +376,7 @@ inline TRexControl make_trex_control(std::size_t K = 20) {
     ctrl.K                        = K;
     ctrl.max_dummy_multiplier     = 10;
     ctrl.use_max_T_stop           = true;
-    ctrl.dummy_distribution       = dummygen::DummyDistribution::Normal();
+    ctrl.dummy_distribution       = dummygen::DummyDistribution::normal();
     ctrl.lloop_strategy           = LLoopStrategy::STANDARD;
     ctrl.tloop_stagnation_stop    = true;
     ctrl.tloop_max_stagnant_steps = 7;
@@ -469,11 +469,11 @@ inline GridPointResult run_mc_trials(
                                 verbose);
         selector.select();
 
-        auto sel_idx = selector.getSelectedIndices();
+        auto sel_idx = selector.get_selected_indices();
         fdp_vec[mc] = metrics::fdp(sel_idx, dat.true_support);
         tpp_vec[mc] = metrics::tpp(sel_idx, dat.true_support);
-        L_vec[mc]   = static_cast<double>(selector.getDummyMultiplierL());
-        T_vec[mc]   = static_cast<double>(selector.getTStop());
+        L_vec[mc]   = static_cast<double>(selector.get_dummy_multiplier_L());
+        T_vec[mc]   = static_cast<double>(selector.get_T_stop());
     }
 
     // Compute mean
@@ -565,11 +565,11 @@ inline GridPointResult run_mc_trials_base(
                                 verbose);
         selector.select();
 
-        auto sel_idx = selector.getSelectedIndices();
+        auto sel_idx = selector.get_selected_indices();
         fdp_vec[mc] = metrics::fdp(sel_idx, dat.true_support);
         tpp_vec[mc] = metrics::tpp(sel_idx, dat.true_support);
-        L_vec[mc]   = static_cast<double>(selector.getDummyMultiplierL());
-        T_vec[mc]   = static_cast<double>(selector.getTStop());
+        L_vec[mc]   = static_cast<double>(selector.get_dummy_multiplier_L());
+        T_vec[mc]   = static_cast<double>(selector.get_T_stop());
     }
 
     // Compute mean

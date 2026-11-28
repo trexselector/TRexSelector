@@ -44,7 +44,7 @@
  *  center-only with their REALIZED column norms (the chi fluctuation of the
  *  MVN draw is part of the dummy null distribution; equalizing the norms
  *  made dummies systematically less competitive and inflated the realized
- *  FDR — see TRexGVSSelector::prepareDummiesForLStep).
+ *  FDR — see TRexGVSSelector::prepare_dummies_for_L_step).
  */
 // ===================================================================================
 

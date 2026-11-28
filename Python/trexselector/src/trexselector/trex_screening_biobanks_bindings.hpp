@@ -169,16 +169,16 @@ public:
     /**
      * @brief Execute the Biobank Screening mapping for the loaded phenotype.
      */
-    TRexBiobankScreeningResult screenPhenotype() {
-        return selector_->screenPhenotype();
+    TRexBiobankScreeningResult screen_phenotype() {
+        return selector_->screen_phenotype();
     }
 
 
     /**
      * @brief Execute multi-phenotype bounds sequence mapping.
      */
-    std::vector<TRexBiobankScreeningResult> screenPhenotypes() {
-        return selector_->screenPhenotypes();
+    std::vector<TRexBiobankScreeningResult> screen_phenotypes() {
+        return selector_->screen_phenotypes();
     }
 };
 
@@ -316,9 +316,9 @@ inline void bind_trex_screening_biobanks(py::module& m) {
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              ("Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. " +
               kReaderSelectorDoc).c_str())
-        .def("screenPhenotype", &PyBiobankScreenTRex::screenPhenotype, py::call_guard<py::gil_scoped_release>(), "Run "
+        .def("screenPhenotype", &PyBiobankScreenTRex::screen_phenotype, py::call_guard<py::gil_scoped_release>(), "Run "
             "screening for the single loaded phenotype.")
-        .def("screenPhenotypes", &PyBiobankScreenTRex::screenPhenotypes, py::call_guard<py::gil_scoped_release>(),
+        .def("screenPhenotypes", &PyBiobankScreenTRex::screen_phenotypes, py::call_guard<py::gil_scoped_release>(),
             "Run "
             ""
             "screening for all loaded phenotypes.");

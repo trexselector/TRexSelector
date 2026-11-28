@@ -73,11 +73,11 @@ public:
     }
 
     // The budget of the next fit(); a fitted PCA keeps the budget it was fitted with
-    void setNumThreads(int n_threads) {
+    void set_num_threads(int n_threads) {
         if (n_threads < 1) throw std::invalid_argument("PCA: n_threads must be >= 1.");
         n_threads_ = n_threads;
     }
-    int getNumThreads() const { return n_threads_; }
+    int get_num_threads() const { return n_threads_; }
 
     Eigen::MatrixXd transform(const Eigen::Ref<const Eigen::MatrixXd>& X_new) const {
         ensureFitted();
@@ -89,10 +89,10 @@ public:
         pca_->restore(*x_map_);
     }
 
-    const Eigen::RowVectorXd& getMeans() const { ensureFitted(); return pca_->getMeans(); }
-    const Eigen::RowVectorXd& getNorms() const { ensureFitted(); return pca_->getNorms(); }
-    const Eigen::MatrixXd&     getLoadings() const { ensureFitted(); return pca_->getLoadings(); }
-    const Eigen::VectorXd&     getExplainedVariance() const { ensureFitted(); return pca_->getExplainedVariance(); }
+    const Eigen::RowVectorXd& get_means() const { ensureFitted(); return pca_->get_means(); }
+    const Eigen::RowVectorXd& get_norms() const { ensureFitted(); return pca_->get_norms(); }
+    const Eigen::MatrixXd&     get_loadings() const { ensureFitted(); return pca_->get_loadings(); }
+    const Eigen::VectorXd&     get_explained_variance() const { ensureFitted(); return pca_->get_explained_variance(); }
 
 private:
     void ensureFitted() const {
@@ -360,15 +360,15 @@ inline void bind_ml_methods(py::module& m) {
              "utils.get_num_threads(), initially 1).")
         .def("set_num_threads", &RidgeCV::set_num_threads, py::arg("n_threads"),
              "Set the thread budget of the fit's matrix products (>= 1).")
-        .def("num_threads", &RidgeCV::num_threads,
+        .def("num_threads", &RidgeCV::get_num_threads,
              "The thread budget of the fit's matrix products.")
         .def("set_low_memory", &RidgeCV::set_low_memory, py::arg("low_memory"),
              "Switch the fold engine; takes effect at the next fit().")
-        .def("low_memory", &RidgeCV::low_memory,
+        .def("low_memory", &RidgeCV::is_low_memory,
              "Whether the kernel fold engine is selected.")
-        .def("interpolates", &RidgeCV::interpolates,
+        .def("interpolates", &RidgeCV::is_interpolating,
              "Whether the smallest training fold has p >= n_train, so the lambda -> 0 end of the grid interpolates.")
-        .def("selection_at_grid_edge", &RidgeCV::selection_at_grid_edge,
+        .def("selection_at_grid_edge", &RidgeCV::is_selection_at_grid_edge,
              "Whether lambda.min or lambda.1se sits on the first or last grid point.")
         .def("fit",
             [](RidgeCV& self, Eigen::Ref<const Eigen::MatrixXd> X,
@@ -382,13 +382,13 @@ inline void bind_ml_methods(py::module& m) {
             py::arg("n_lambda") = 100, py::arg("lambda_ratio") = 1000.0,
             py::arg("seed") = 0, py::return_value_policy::reference_internal,
             "Fit K-fold CV over a log-spaced ridge grid.")
-        .def("cv_min", &RidgeCV::cv_min, "lambda minimizing mean CV MSE.")
-        .def("cv_1se", &RidgeCV::cv_1se, "Largest lambda within 1 SE of the min.")
-        .def("index_min", &RidgeCV::index_min, "0-based index of lambda.min.")
-        .def("index_1se", &RidgeCV::index_1se, "0-based index of lambda.1se.")
-        .def("lambdas", &RidgeCV::lambdas, "Lambda grid used (descending).")
-        .def("cv_mse", &RidgeCV::cv_mse, "Mean CV MSE per lambda.")
-        .def("cv_sem", &RidgeCV::cv_sem, "Standard error of the CV MSE per lambda.");
+        .def("cv_min", &RidgeCV::get_cv_min, "lambda minimizing mean CV MSE.")
+        .def("cv_1se", &RidgeCV::get_cv_1se, "Largest lambda within 1 SE of the min.")
+        .def("index_min", &RidgeCV::get_index_min, "0-based index of lambda.min.")
+        .def("index_1se", &RidgeCV::get_index_1se, "0-based index of lambda.1se.")
+        .def("lambdas", &RidgeCV::get_lambdas, "Lambda grid used (descending).")
+        .def("cv_mse", &RidgeCV::get_cv_mse, "Mean CV MSE per lambda.")
+        .def("cv_sem", &RidgeCV::get_cv_sem, "Standard error of the CV MSE per lambda.");
 
     /**
      * @brief Elastic-net coordinate-descent path (glmnet-equivalent).
@@ -425,11 +425,11 @@ inline void bind_ml_methods(py::module& m) {
              "initially 1).")
         .def("set_num_threads", &ElasticNet::set_num_threads, py::arg("n_threads"),
              "Set the thread budget of the fit's matrix products (>= 1).")
-        .def("num_threads", &ElasticNet::num_threads,
+        .def("num_threads", &ElasticNet::get_num_threads,
              "The thread budget of the fit's matrix products.")
         .def("set_low_memory", &ElasticNet::set_low_memory, py::arg("low_memory"),
              "Switch the engine; takes effect at the next fit().")
-        .def("low_memory", &ElasticNet::low_memory,
+        .def("low_memory", &ElasticNet::is_low_memory,
              "Whether the raw-X (no working copy) engine is selected.")
         .def("fit",
             [](ElasticNet& self, Eigen::Ref<const Eigen::MatrixXd> X,
@@ -465,16 +465,16 @@ inline void bind_ml_methods(py::module& m) {
             py::return_value_policy::reference_internal,
             "Fit the EN path at an explicit lambda grid (sorted descending "
             "internally); use to evaluate at exactly glmnet's lambda sequence.")
-        .def("coef", &ElasticNet::coef,
+        .def("coef", &ElasticNet::get_coef,
              "Coefficient path in original predictor scale (p x n_lambda).")
-        .def("intercepts", &ElasticNet::intercepts,
+        .def("intercepts", &ElasticNet::get_intercepts,
              "Intercept per lambda (zero if intercept=False).")
-        .def("lambdas", &ElasticNet::lambdas, "Lambda grid used (descending).")
-        .def("dev_ratio", &ElasticNet::dev_ratio,
+        .def("lambdas", &ElasticNet::get_lambdas, "Lambda grid used (descending).")
+        .def("dev_ratio", &ElasticNet::get_dev_ratio,
              "Fraction of null deviance explained per fitted lambda (glmnet %Dev).")
-        .def("converged", &ElasticNet::converged,
+        .def("converged", &ElasticNet::get_converged,
              "True if every lambda reached the convergence tolerance.")
-        .def("n_nonconverged", &ElasticNet::n_nonconverged,
+        .def("n_nonconverged", &ElasticNet::get_num_nonconverged,
              "Number of lambda points that hit max_iter without converging.")
         .def("predict",
             [](const ElasticNet& self, Eigen::Ref<const Eigen::MatrixXd> X_new) {
@@ -519,15 +519,15 @@ inline void bind_ml_methods(py::module& m) {
              "library's default budget, utils.get_num_threads(), initially 1).")
         .def("set_num_threads", &ElasticNetCV::set_num_threads, py::arg("n_threads"),
              "Set the thread budget of the matrix products of the fit and its folds (>= 1).")
-        .def("num_threads", &ElasticNetCV::num_threads,
+        .def("num_threads", &ElasticNetCV::get_num_threads,
              "The thread budget of the matrix products of the fit and its folds.")
         .def("set_low_memory", &ElasticNetCV::set_low_memory, py::arg("low_memory"),
              "Switch the engine; takes effect at the next fit().")
-        .def("low_memory", &ElasticNetCV::low_memory,
+        .def("low_memory", &ElasticNetCV::is_low_memory,
              "Whether the raw-X engine is selected.")
-        .def("selection_at_grid_edge", &ElasticNetCV::selection_at_grid_edge,
+        .def("selection_at_grid_edge", &ElasticNetCV::is_selection_at_grid_edge,
              "Whether lambda.min or lambda.1se sits on the first or last grid point.")
-        .def("grid_truncated", &ElasticNetCV::grid_truncated,
+        .def("grid_truncated", &ElasticNetCV::is_grid_truncated,
              "Whether the deviance rules stopped the path before the requested n_lambda.")
         .def("fit",
             [](ElasticNetCV& self, Eigen::Ref<const Eigen::MatrixXd> X,
@@ -547,13 +547,13 @@ inline void bind_ml_methods(py::module& m) {
             py::return_value_policy::reference_internal,
             "Fit K-fold CV over a glmnet-style EN grid (alpha: 1 = lasso, "
             "0 = ridge).")
-        .def("cv_min", &ElasticNetCV::cv_min, "lambda minimizing mean CV MSE.")
-        .def("cv_1se", &ElasticNetCV::cv_1se, "Largest lambda within 1 SE of the min.")
-        .def("index_min", &ElasticNetCV::index_min, "0-based index of lambda.min.")
-        .def("index_1se", &ElasticNetCV::index_1se, "0-based index of lambda.1se.")
-        .def("lambdas", &ElasticNetCV::lambdas, "Lambda grid used (descending).")
-        .def("cv_mse", &ElasticNetCV::cv_mse, "Mean CV MSE per lambda.")
-        .def("cv_sem", &ElasticNetCV::cv_sem, "Standard error of the CV MSE per lambda.");
+        .def("cv_min", &ElasticNetCV::get_cv_min, "lambda minimizing mean CV MSE.")
+        .def("cv_1se", &ElasticNetCV::get_cv_1se, "Largest lambda within 1 SE of the min.")
+        .def("index_min", &ElasticNetCV::get_index_min, "0-based index of lambda.min.")
+        .def("index_1se", &ElasticNetCV::get_index_1se, "0-based index of lambda.1se.")
+        .def("lambdas", &ElasticNetCV::get_lambdas, "Lambda grid used (descending).")
+        .def("cv_mse", &ElasticNetCV::get_cv_mse, "Mean CV MSE per lambda.")
+        .def("cv_sem", &ElasticNetCV::get_cv_sem, "Standard error of the CV MSE per lambda.");
 
 
     // =================================================================================
@@ -602,7 +602,7 @@ inline void bind_ml_methods(py::module& m) {
              "designs; block_size is the column block of the block-wise passes.")
         .def("set_num_threads", &SVD::set_num_threads, py::arg("n_threads"),
              "Set the thread budget of the matrix products (>= 1).")
-        .def("num_threads", &SVD::num_threads,
+        .def("num_threads", &SVD::get_num_threads,
              "The thread budget of the matrix products.")
         .def("compute",
             [](SVD& self,
@@ -646,9 +646,9 @@ inline void bind_ml_methods(py::module& m) {
              py::arg("n_threads") = py::none(),
              "n_threads: the thread budget of the matrix products of fit() and transform() "
              "(None: the library's default budget, utils.get_num_threads(), initially 1).")
-        .def("set_num_threads", &PyPCA::setNumThreads, py::arg("n_threads"),
+        .def("set_num_threads", &PyPCA::set_num_threads, py::arg("n_threads"),
              "Set the thread budget of the next fit() (>= 1).")
-        .def("get_num_threads", &PyPCA::getNumThreads,
+        .def("get_num_threads", &PyPCA::get_num_threads,
              "The thread budget of the matrix products.")
         .def("fit",
             [](PyPCA& self, Eigen::Ref<Eigen::MatrixXd> X, Eigen::Index M) {
@@ -663,11 +663,11 @@ inline void bind_ml_methods(py::module& m) {
             },
             py::arg("X_new"))
         .def("restore", &PyPCA::restore)
-        .def("get_mean",               &PyPCA::getMeans)
-        .def("get_means",              &PyPCA::getMeans)
-        .def("get_norms",              &PyPCA::getNorms)
-        .def("get_loadings",           &PyPCA::getLoadings)
-        .def("get_explained_variance", &PyPCA::getExplainedVariance);
+        .def("get_mean",               &PyPCA::get_means)
+        .def("get_means",              &PyPCA::get_means)
+        .def("get_norms",              &PyPCA::get_norms)
+        .def("get_loadings",           &PyPCA::get_loadings)
+        .def("get_explained_variance", &PyPCA::get_explained_variance);
 
 
     // =================================================================================

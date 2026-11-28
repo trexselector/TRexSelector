@@ -9,9 +9,9 @@
  *
  * @details The selectors resolve lambda_2 internally and used to expose only
  *  the pick, so a boundary solution or a binding path truncation was
- *  invisible to the caller. This struct is what `computeLambda2()` fills in
- *  addition to the value; see `TRexGVSSelector::getLambda2CVDiagnostics()`
- *  and `TRexTikhonovSelector::getLambda2CVDiagnostics()`.
+ *  invisible to the caller. This struct is what `compute_lambda2()` fills in
+ *  addition to the value; see `TRexGVSSelector::get_lambda2_cv_diagnostics()`
+ *  and `TRexTikhonovSelector::get_lambda2_cv_diagnostics()`.
  *
  *  Boundary-pick guard (warning-only by design): a pick is boundary-dominated
  *  when the CHOSEN lambda_2 sits on the first or last point of its grid
@@ -160,7 +160,7 @@ inline std::string boundary_pick_message(const Lambda2CVDiagnostics& d,
     if (!d.boundary_pick) { return {}; }
 
     std::ostringstream os;
-    os << class_tag << "::computeLambda2: " << method
+    os << class_tag << "::compute_lambda2: " << method
        << " returned lambda_2 = " << lambda2 << " as a BOUNDARY pick";
     if (d.at_grid_edge) {
         // "first" / "last" by index: the IEN tuner's grid ascends, the EN
@@ -192,7 +192,7 @@ inline std::string boundary_pick_message(const Lambda2CVDiagnostics& d,
         os << ", lengthen the lambda_1 path (cv_n_lambda1)";
     }
     os << ", or refine the lambda_2 grid (cv_n_lambda2 / cv_n_lambda); "
-          "read getLambda2CVDiagnostics().";
+          "read get_lambda2_cv_diagnostics().";
     return os.str();
 }
 

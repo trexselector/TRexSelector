@@ -37,8 +37,8 @@ dependency-aware control TRexDAControl nests the base control as `trex_ctrl`.
 \snippet{trimleft} trex_da.cpp compare
 \output{trex_da.compare.txt}
 
-TRexDASelector inherits the getters of TRexSelector (`getSelectedIndices()`, `getFDPHatMat()`,
-`getTStop()`, `getDummyMultiplierL()`, ...), and `getDAResult()` returns the `TRexDAResult` with
+TRexDASelector inherits the getters of TRexSelector (`get_selected_indices()`, `get_FDP_hat_mat()`,
+`get_T_stop()`, `get_dummy_multiplier_L()`, ...), and `get_result()` returns the `TRexDAResult` with
 the record of the dependency estimation.
 
 \snippet{trimleft} trex_da.cpp da-result
@@ -74,8 +74,8 @@ The binary tree method, the nearest-neighbour method and the prior groups evalua
 whole grid of correlation thresholds. The L-loop and the T-loop read the FDP estimate at one of them,
 the reference threshold, which sits at three quarters of the grid (element 15 of the default 20). The
 selection then searches all cells of stopping time, voting level and threshold, and `rho_thresh` is
-the threshold of the cell it takes. `getFDPHatMat()`, `getPhiMat()` and `getPhiPrime()` therefore
-hold the values at the reference threshold, while `getRMat()`, `getVotingThreshold()` and the
+the threshold of the cell it takes. `get_FDP_hat_mat()`, `get_Phi_mat()` and `get_Phi_prime()` therefore
+hold the values at the reference threshold, while `get_R_mat()`, `get_v_thresh()` and the
 selection belong to `rho_thresh`. The values at every threshold are in `FDP_hat_array_BT`,
 `Phi_array_BT` and `R_array_BT` of the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these
 methods.

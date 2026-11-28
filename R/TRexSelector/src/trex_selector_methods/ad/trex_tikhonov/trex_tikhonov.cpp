@@ -88,7 +88,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
         cdum::validate_prior_groups(trex_tik_ctrl_.prior_groups, p_,
                                   "TRexTikhonovSelector");
         Eigen::SparseMatrix<double> K_gc =
-            buildGroupCenteringK(trex_tik_ctrl_.prior_groups);
+            build_group_centering_K(trex_tik_ctrl_.prior_groups);
         if (trex_tik_ctrl_.tikhonov_K.nonZeros() != 0) {
             // A supplied matrix has to be the centering matrix: the selector
             // runs on the centering matrix of prior_groups, so another one
@@ -128,7 +128,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
         !zero_K_from_singleton_groups) {
         throw std::invalid_argument(
             "TRexTikhonovSelector: tikhonov_K is empty; supply a p x p PSD "
-            "penalty matrix (e.g. via gammaToK()).");
+            "penalty matrix (e.g. via gamma_to_K()).");
     }
     if (trex_tik_ctrl_.tikhonov_K.rows() != p_idx ||
         trex_tik_ctrl_.tikhonov_K.cols() != p_idx) {
@@ -140,7 +140,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     trex_tik_ctrl_.tikhonov_K.makeCompressed();
 
     // The content of a supplied K is checked once, here. The solvers of the
-    // selector skip their own check (buildRunnerConfig()). The centering
+    // selector skip their own check (build_runner_config()). The centering
     // matrix is built above and valid by construction.
     if (!group_centering) {
         trex::tsolvers::ad::solver_utils::tikhonov::validate_tikhonov_K(
@@ -196,7 +196,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     }
 
     // ---- Pilot rule gates -------------------------------------------------
-    if (pilotRequested()) {
+    if (pilot_requested()) {
         (void)validate_lambda2_grid(trex_tik_ctrl_.pilot_grid);
         if (trex_tik_ctrl_.pilot_K < 2) {
             throw std::invalid_argument(
@@ -250,7 +250,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     }
     // The sizes a cross-validation rule needs, checked here so that the
     // error does not come from the tuner in the middle of select().
-    if (trex_tik_ctrl_.lambda_2 < 0.0 && !pilotRequested()) {
+    if (trex_tik_ctrl_.lambda_2 < 0.0 && !pilot_requested()) {
         const int folds = trex_tik_ctrl_.cv_n_folds;
         if (folds < 2 || static_cast<std::size_t>(folds) > n_) {
             throw std::invalid_argument(
@@ -286,10 +286,10 @@ TRexTikhonovSelector::TRexTikhonovSelector(
 
 
 // ===================================================================================
-// gammaToK — K = Gamma^T Gamma
+// gamma_to_K — K = Gamma^T Gamma
 // ===================================================================================
 
-Eigen::SparseMatrix<double> TRexTikhonovSelector::gammaToK(
+Eigen::SparseMatrix<double> TRexTikhonovSelector::gamma_to_K(
     const Eigen::SparseMatrix<double>& gamma)
 {
     Eigen::SparseMatrix<double> K =
@@ -300,10 +300,10 @@ Eigen::SparseMatrix<double> TRexTikhonovSelector::gammaToK(
 
 
 // ===================================================================================
-// buildGroupCenteringK — K_GC = blockdiag(I - J/p_m)
+// build_group_centering_K — K_GC = blockdiag(I - J/p_m)
 // ===================================================================================
 
-Eigen::SparseMatrix<double> TRexTikhonovSelector::buildGroupCenteringK(
+Eigen::SparseMatrix<double> TRexTikhonovSelector::build_group_centering_K(
     const std::vector<Eigen::Index>& prior_groups)
 {
     const auto p = static_cast<Eigen::Index>(prior_groups.size());
@@ -340,33 +340,33 @@ Eigen::SparseMatrix<double> TRexTikhonovSelector::buildGroupCenteringK(
 
 
 // ===================================================================================
-// onSelectBegin — resolve lambda_2 before the L-loop
+// on_select_begin — resolve lambda_2 before the L-loop
 // ===================================================================================
 
-void TRexTikhonovSelector::onSelectBegin() {
+void TRexTikhonovSelector::on_select_begin() {
 
     // 1. Dummy cluster model (X_ is already centered + scaled by the base
     //    constructor, so both the HAC distance and Sigma_m are valid).
     if (trex_tik_ctrl_.cluster_dummies) {
         if (verbose_) {
-            printProgress("Tikhonov: Setting up dummy cluster structure...");
+            print_progress("Tikhonov: Setting up dummy cluster structure...");
         }
-        setupClusterModel();
+        setup_cluster_model();
         if (verbose_) {
-            printProgress("Tikhonov: dummy clusters M = " +
+            print_progress("Tikhonov: dummy clusters M = " +
                           std::to_string(clusters_list_.size()));
         }
     }
 
     // 2. lambda_2 (working scale). Timed here rather than inside
-    //    computeLambda2(), so a CV tuner's (or the pilot's) cost is
+    //    compute_lambda2(), so a CV tuner's (or the pilot's) cost is
     //    attributable on its own instead of hiding inside the first solver
     //    run. The pilot needs the cluster model of step 1 (its dummies are
     //    drawn by the same generator) and the runner, hence its place here.
     {
         const auto t0 = std::chrono::steady_clock::now();
         lambda2_pilot_ = Lambda2PilotResult{};
-        lambda2_ = pilotRequested() ? runLambda2Pilot() : computeLambda2();
+        lambda2_ = pilot_requested() ? run_lambda2_pilot() : compute_lambda2();
         lambda2_cv_diag_.seconds =
             std::chrono::duration<double>(
                 std::chrono::steady_clock::now() - t0).count();
@@ -374,16 +374,16 @@ void TRexTikhonovSelector::onSelectBegin() {
     if (verbose_) {
         std::ostringstream oss;
         oss << "Tikhonov: lambda_2 = " << lambda2_;
-        printProgress(oss.str());
+        print_progress(oss.str());
     }
 }
 
 
 // ===================================================================================
-// setupClusterModel — dummy clustering + per-cluster Cholesky factors
+// setup_cluster_model — dummy clustering + per-cluster Cholesky factors
 // ===================================================================================
 
-void TRexTikhonovSelector::setupClusterModel() {
+void TRexTikhonovSelector::setup_cluster_model() {
 
     if (!trex_tik_ctrl_.prior_groups.empty()) {
         clusters_list_ = cdum::clusters_from_prior_groups(
@@ -395,7 +395,7 @@ void TRexTikhonovSelector::setupClusterModel() {
             merges, p_, trex_tik_ctrl_.corr_max);
     }
 
-    // The record of getDummyClusters().
+    // The record of get_dummy_clusters().
     dummy_clusters_.max_clusters = clusters_list_.size();
     dummy_clusters_.groups_vec.resize(static_cast<Eigen::Index>(p_));
     for (std::size_t m = 0; m < clusters_list_.size(); ++m) {
@@ -415,17 +415,17 @@ void TRexTikhonovSelector::setupClusterModel() {
     // (mmap pre-allocated at maximum dimensions, filled per L-iteration) —
     // draws per-cluster colored MVN layers on the shared streams instead of
     // i.i.d. columns. No hook override is needed; the base
-    // prepareDummiesForLStep / ExperimentRunner machinery runs unchanged.
-    dummy_gen_.setClusterModel(clusters_list_,
+    // prepare_dummies_for_L_step / ExperimentRunner machinery runs unchanged.
+    dummy_gen_.set_cluster_model(clusters_list_,
                                std::move(cholesky_lower_list), p_);
 }
 
 
 // ===================================================================================
-// buildRunnerConfig — base config + Tikhonov injection
+// build_runner_config — base config + Tikhonov injection
 // ===================================================================================
 
-er::ExperimentRunnerConfig TRexTikhonovSelector::buildRunnerConfig(
+er::ExperimentRunnerConfig TRexTikhonovSelector::build_runner_config(
     std::size_t num_dummies,
     std::size_t T_stop,
     bool use_warm_start,
@@ -433,12 +433,12 @@ er::ExperimentRunnerConfig TRexTikhonovSelector::buildRunnerConfig(
     std::size_t seed_factor,
     std::size_t existing_cols_on_disk) const
 {
-    er::ExperimentRunnerConfig cfg = tc::TRexSelector::buildRunnerConfig(
+    er::ExperimentRunnerConfig cfg = tc::TRexSelector::build_runner_config(
         num_dummies, T_stop, use_warm_start, strategy, seed_factor,
         existing_cols_on_disk);
 
     // The K matrix lives in trex_tik_ctrl_ and outlives every run() call;
-    // lambda2_ was resolved in onSelectBegin().
+    // lambda2_ was resolved in on_select_begin().
     cfg.tikhonov_K            = &trex_tik_ctrl_.tikhonov_K;
     cfg.tikhonov_K_validated  = true;   // checked once in the constructor
     cfg.solver_params.lambda2 = lambda2_;
@@ -456,7 +456,7 @@ namespace {
 /** @brief The boundary-pick guard (warning-only): one warning
  *  when the returned lambda_2 sits on its grid boundary or, for the IEN
  *  tuner, when its profiled lambda_1 optimum sits on the truncation edge.
- *  The pick is returned unchanged; getLambda2CVDiagnostics() carries the
+ *  The pick is returned unchanged; get_lambda2_cv_diagnostics() carries the
  *  flags. Not gated on verbose: a boundary pick is a result-quality
  *  condition the caller must see. */
 void warn_if_boundary_pick(const ms::Lambda2CVDiagnostics& d,
@@ -469,7 +469,7 @@ void warn_if_boundary_pick(const ms::Lambda2CVDiagnostics& d,
 } // namespace
 
 
-double TRexTikhonovSelector::computeLambda2() const {
+double TRexTikhonovSelector::compute_lambda2() const {
 
     lambda2_cv_diag_ = ms::Lambda2CVDiagnostics{};
 
@@ -484,7 +484,7 @@ double TRexTikhonovSelector::computeLambda2() const {
     // to unit L2, so their pick refers to columns of unit norm;
     // the ZSCORE working scale (squared column norm n - 1 instead of 1)
     // needs the (n - 1) factor — same conversion as the IEN-geometry
-    // methods in TRexGVSSelector::computeLambda2(). L2 and NONE (user-managed
+    // methods in TRexGVSSelector::compute_lambda2(). L2 and NONE (user-managed
     // design, unit-L2-commensurate by contract) need no factor.
     const double scale_adjust = lambda2_scale_factor(
         trex_ctrl_.scaling_mode == dn::ScalingMode::ZSCORE, n_);
@@ -515,7 +515,7 @@ double TRexTikhonovSelector::computeLambda2() const {
                 (trex_tik_ctrl_.lambda2_method ==
                  TikhonovLambda2Method::CV_1SE_IEN_CCD);
             lambda2_cv_diag_ = cv.diagnostics(one_se);
-            const double l2 = one_se ? cv.cv_1se() : cv.cv_min();
+            const double l2 = one_se ? cv.get_cv_1se() : cv.get_cv_min();
             warn_if_boundary_pick(lambda2_cv_diag_,
                                one_se ? "CV_1SE_IEN_CCD" : "CV_MIN_IEN_CCD",
                                l2 * scale_adjust);
@@ -535,7 +535,7 @@ double TRexTikhonovSelector::computeLambda2() const {
                    resolved_cv_seed_);
             if (cv.contrast_interpolates()) {
                 throw std::invalid_argument(
-                    "TRexTikhonovSelector::computeLambda2: CV_*_TIK_SVD is "
+                    "TRexTikhonovSelector::compute_lambda2: CV_*_TIK_SVD is "
                     "structurally uninformative on this design "
                     "(null_dim >= n_train: the unpenalized null-space block "
                     "interpolates the training folds). Use CV_*_IEN_CCD "
@@ -546,9 +546,9 @@ double TRexTikhonovSelector::computeLambda2() const {
                 (trex_tik_ctrl_.lambda2_method ==
                  TikhonovLambda2Method::CV_1SE_TIK_SVD);
             ms::record_grid_pick(lambda2_cv_diag_,
-                                 one_se ? cv.index_1se() : cv.index_min(),
-                                 cv.lambdas().size());
-            const double l2 = one_se ? cv.cv_1se() : cv.cv_min();
+                                 one_se ? cv.get_index_1se() : cv.get_index_min(),
+                                 cv.get_lambdas().size());
+            const double l2 = one_se ? cv.get_cv_1se() : cv.get_cv_min();
             warn_if_boundary_pick(lambda2_cv_diag_,
                                one_se ? "CV_1SE_TIK_SVD" : "CV_MIN_TIK_SVD",
                                l2 * scale_adjust);
@@ -556,11 +556,11 @@ double TRexTikhonovSelector::computeLambda2() const {
         }
         case TikhonovLambda2Method::PILOT_KNEE:
             throw std::logic_error(
-                "TRexTikhonovSelector::computeLambda2: the pilot rule is "
-                "resolved by runLambda2Pilot(), not here.");
+                "TRexTikhonovSelector::compute_lambda2: the pilot rule is "
+                "resolved by run_lambda2_pilot(), not here.");
     }
     throw std::invalid_argument(
-        "TRexTikhonovSelector::computeLambda2: unknown TikhonovLambda2Method.");
+        "TRexTikhonovSelector::compute_lambda2: unknown TikhonovLambda2Method.");
 }
 
 
@@ -568,13 +568,13 @@ double TRexTikhonovSelector::computeLambda2() const {
 // lambda_2 pilot — the power rule read off a few random experiments
 // ===================================================================================
 
-bool TRexTikhonovSelector::pilotRequested() const noexcept {
+bool TRexTikhonovSelector::pilot_requested() const noexcept {
     return trex_tik_ctrl_.lambda_2 < 0.0 &&
            trex_tik_ctrl_.lambda2_method == TikhonovLambda2Method::PILOT_KNEE;
 }
 
 
-std::size_t TRexTikhonovSelector::pilotDummyTag() const {
+std::size_t TRexTikhonovSelector::pilot_dummy_tag() const {
     // The tag under which the main strategy draws its FIRST block of p
     // dummies per experiment (trex_dummy_generator.hpp, tag conventions):
     // prefix-stable strategies live under tag 0 (in cluster mode layer li
@@ -596,12 +596,12 @@ std::size_t TRexTikhonovSelector::pilotDummyTag() const {
             break;
     }
     throw std::logic_error(
-        "TRexTikhonovSelector::pilotDummyTag: the PERMUTATION family has no "
+        "TRexTikhonovSelector::pilot_dummy_tag: the PERMUTATION family has no "
         "shared pilot block (refused at construction).");
 }
 
 
-double TRexTikhonovSelector::runLambda2Pilot() {
+double TRexTikhonovSelector::run_lambda2_pilot() {
 
     const TRexTikhonovControl& c = trex_tik_ctrl_;
     const std::size_t K_pilot = std::min(c.pilot_K, trex_ctrl_.K);
@@ -616,8 +616,8 @@ double TRexTikhonovSelector::runLambda2Pilot() {
         trex_ctrl_.scaling_mode == dn::ScalingMode::ZSCORE, n_);
     std::vector<double> grid = validate_lambda2_grid(c.pilot_grid);
     for (double& value : grid) { value *= grid_scale; }
-    const Eigen::VectorXd     v_grid = createVotingGrid(K_pilot);
-    const std::size_t tag = c.pilot_shared_dummies ? pilotDummyTag()
+    const Eigen::VectorXd     v_grid = create_voting_grid(K_pilot);
+    const std::size_t tag = c.pilot_shared_dummies ? pilot_dummy_tag()
                                                    : kPilotDummyTag;
     const std::size_t G = grid.size();
     const auto t_all = std::chrono::steady_clock::now();
@@ -643,13 +643,13 @@ double TRexTikhonovSelector::runLambda2Pilot() {
     // so they are dropped first (the pilot runs cold anyway).
     warm_start_mgr_.invalidate();
     if (!trex_ctrl_.use_memory_mapping) {
-        dummy_gen_.generateAndStore(K_pilot, L_0, tag);
+        dummy_gen_.generate_and_store(K_pilot, L_0, tag);
     }
 
     for (std::size_t g = 0; g < G; ++g) {
         const auto t0 = std::chrono::steady_clock::now();
-        lambda2_ = grid[g];   // buildRunnerConfig() injects it into the solver
-        er::ExperimentRunnerConfig cfg = buildRunnerConfig(
+        lambda2_ = grid[g];   // build_runner_config() injects it into the solver
+        er::ExperimentRunnerConfig cfg = build_runner_config(
             L_0, T_pilot, /*use_warm_start=*/false,
             er::ExperimentStrategy::STANDARD, /*seed_factor=*/tag,
             /*existing_cols_on_disk=*/0);
@@ -663,7 +663,7 @@ double TRexTikhonovSelector::runLambda2Pilot() {
             res.curve_soft[g][t] = col.sum();
         }
         res.calibrated[g] = static_cast<std::size_t>(
-            selectFromPhiT(exp.phi_T_mat, L_0, v_grid,
+            select_from_Phi_T(exp.phi_T_mat, L_0, v_grid,
                            /*drop_last_row=*/false).selected_var.sum());
         if (c.prior_groups.size() == static_cast<std::size_t>(p_)) {
             const Eigen::VectorXd phi_T =
@@ -699,7 +699,7 @@ double TRexTikhonovSelector::runLambda2Pilot() {
     // the store, so the store is emptied explicitly.
     warm_start_mgr_.invalidate();
     if (!trex_ctrl_.use_memory_mapping) {
-        dummy_gen_.clearStored();
+        dummy_gen_.clear_stored();
     }
     lambda2_cv_diag_     = ms::Lambda2CVDiagnostics{};
     lambda2_cv_diag_.ran = true;
@@ -714,7 +714,7 @@ double TRexTikhonovSelector::runLambda2Pilot() {
             oss << " " << grid[g] << ":" << res.counts[g];
         }
         oss << " -> pick " << res.lambda2;
-        printProgress(oss.str());
+        print_progress(oss.str());
     }
 
     lambda2_pilot_ = std::move(res);
@@ -722,23 +722,23 @@ double TRexTikhonovSelector::runLambda2Pilot() {
 }
 
 
-const Lambda2PilotResult& TRexTikhonovSelector::runPilotOnly() {
-    if (!pilotRequested()) {
+const Lambda2PilotResult& TRexTikhonovSelector::run_pilot_only() {
+    if (!pilot_requested()) {
         throw std::invalid_argument(
-            "TRexTikhonovSelector::runPilotOnly: requires lambda_2 < 0 and "
+            "TRexTikhonovSelector::run_pilot_only: requires lambda_2 < 0 and "
             "lambda2_method = PILOT_KNEE.");
     }
-    beginRun();
+    begin_run();
     const GiveXBackOnError give_x_back(*this);
     if (trex_tik_ctrl_.cluster_dummies) {
-        setupClusterModel();
+        setup_cluster_model();
     }
     const auto t0 = std::chrono::steady_clock::now();
     lambda2_pilot_ = Lambda2PilotResult{};
-    lambda2_ = runLambda2Pilot();
+    lambda2_ = run_lambda2_pilot();
     lambda2_cv_diag_.seconds = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - t0).count();
-    denormalizeAndReleaseX();
+    denormalize_and_release_X();
     return lambda2_pilot_;
 }
 

@@ -268,31 +268,31 @@ inline void print_results(
     {
         std::ostringstream ss;
         ss << "\nAdjusted Relative Occurrences (Phi_prime):\n"
-           << selector.getPhiPrime().transpose() << "\n";
+           << selector.get_Phi_prime().transpose() << "\n";
         out(ss.str());
     }
 
     {
         std::ostringstream ss;
-        ss << "\nPhi Matrix (Phi):\n" << selector.getPhiMat() << "\n";
+        ss << "\nPhi Matrix (Phi):\n" << selector.get_Phi_mat() << "\n";
         out(ss.str());
     }
 
     {
         std::ostringstream ss;
-        ss << "\nEstimated FDP Matrix (FDP_hat):\n" << selector.getFDPHatMat() << "\n";
+        ss << "\nEstimated FDP Matrix (FDP_hat):\n" << selector.get_FDP_hat_mat() << "\n";
         out(ss.str());
     }
 
     {
         std::ostringstream ss;
-        ss << "\nR Matrix (R):\n" << selector.getRMat() << "\n";
+        ss << "\nR Matrix (R):\n" << selector.get_R_mat() << "\n";
         out(ss.str());
     }
 
     {
         std::ostringstream ss;
-        ss << "\nVoting Grid:\n" << selector.getVotingGrid().transpose() << "\n";
+        ss << "\nVoting Grid:\n" << selector.get_voting_grid().transpose() << "\n";
         out(ss.str());
     }
 }
@@ -634,11 +634,11 @@ inline TrexGridPointResult run_mc_trials_trex(
                               -1, false);
         selector.select();
 
-        const auto sel  = selector.getSelectedIndices();
+        const auto sel  = selector.get_selected_indices();
         fdp_vec[mc] = metrics::fdp(sel, dat.true_support);
         tpp_vec[mc] = metrics::tpp(sel, dat.true_support);
-        L_vec[mc]   = static_cast<double>(selector.getDummyMultiplierL());
-        T_vec[mc]   = static_cast<double>(selector.getTStop());
+        L_vec[mc]   = static_cast<double>(selector.get_dummy_multiplier_L());
+        T_vec[mc]   = static_cast<double>(selector.get_T_stop());
     }
 
     // Compute means
@@ -732,11 +732,11 @@ inline TrexGridPointResult run_mc_trials_trex_mmap(
         TRexSelector selector(X_map, y_map, tFDR, trex_ctrl, -1, false);
         selector.select();
 
-        const auto sel  = selector.getSelectedIndices();
+        const auto sel  = selector.get_selected_indices();
         fdp_vec[mc] = metrics::fdp(sel, dat.true_support);
         tpp_vec[mc] = metrics::tpp(sel, dat.true_support);
-        L_vec[mc]   = static_cast<double>(selector.getDummyMultiplierL());
-        T_vec[mc]   = static_cast<double>(selector.getTStop());
+        L_vec[mc]   = static_cast<double>(selector.get_dummy_multiplier_L());
+        T_vec[mc]   = static_cast<double>(selector.get_T_stop());
     }
 
     // Compute means

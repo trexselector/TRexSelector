@@ -8,7 +8,7 @@
  *        hundreds of solver instances; repeated per-instance warnings would
  *        otherwise drown the simulation output). Muting only affects the
  *        console print — solvers still record every warning in their
- *        warnings_ vector for programmatic retrieval (getWarnings()).
+ *        warnings_ vector for programmatic retrieval (get_warnings()).
  */
 //===================================================================================
 #ifndef TREX_UTILS_LOGGING_LOGGER_HPP

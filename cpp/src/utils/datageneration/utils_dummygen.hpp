@@ -330,7 +330,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for Normal distribution.
      */
-    static DummyDistribution Normal() {
+    static DummyDistribution normal() {
         return DummyDistribution(Type::NORMAL);
     }
 
@@ -347,7 +347,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for Uniform distribution.
      */
-    static DummyDistribution Uniform(double a = std::sqrt(3.0)) {
+    static DummyDistribution uniform(double a = std::sqrt(3.0)) {
         if (a <= 0.0) {
             throw std::invalid_argument("Uniform distribution parameter a must be > 0.");
         }
@@ -368,7 +368,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for Rademacher distribution.
      */
-    static DummyDistribution Rademacher() {
+    static DummyDistribution rademacher() {
         return DummyDistribution(Type::RADEMACHER);
     }
 
@@ -386,7 +386,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for Student's t-distribution.
      */
-    static DummyDistribution StudentT(double df = 5.0) {
+    static DummyDistribution student_t(double df = 5.0) {
         if (df <= 0.0) {
             throw std::invalid_argument("Student-t degrees of freedom must be > 0.");
         }
@@ -409,7 +409,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for Laplace distribution.
      */
-    static DummyDistribution Laplace(double location = 0.0, double scale = 1.0 / std::sqrt(2.0)) {
+    static DummyDistribution laplace(double location = 0.0, double scale = 1.0 / std::sqrt(2.0)) {
         if (scale <= 0.0) {
             throw std::invalid_argument("Laplace distribution scale parameter must be > 0.");
         }
@@ -434,7 +434,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for Gumbel distribution.
      */
-    static DummyDistribution Gumbel(double location = 0.0, double scale = 1.0) {
+    static DummyDistribution gumbel(double location = 0.0, double scale = 1.0) {
         if (scale <= 0.0) {
             throw std::invalid_argument("Gumbel distribution scale parameter must be > 0.");
         }
@@ -463,7 +463,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for Triangle distribution.
      */
-    static DummyDistribution Triangle(
+    static DummyDistribution triangle(
         double a = -std::sqrt(6.0),
         double b = 0.0,
         double c = std::sqrt(6.0)
@@ -494,7 +494,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for uniform distribution on the unit sphere.
      */
-    static DummyDistribution UniformSphere(int dim = 3) {
+    static DummyDistribution uniform_sphere(int dim = 3) {
         if (dim < 2) {
             throw std::invalid_argument("Sphere dimension must be >= 2.");
         }
@@ -522,7 +522,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for Mammen distribution.
      */
-    static DummyDistribution Mammen(
+    static DummyDistribution mammen(
         double p1 = (std::sqrt(5.0) + 1.0) / (2.0 * std::sqrt(5.0)),
         double p2 = (std::sqrt(5.0) - 1.0) / (2.0 * std::sqrt(5.0))
     ) {
@@ -546,7 +546,7 @@ struct DummyDistribution {
      *
      * @throws std::invalid_argument if s is not in (0, 1].
      */
-    static DummyDistribution ConstrainedSparseRademacher(const double s = 0.1) {
+    static DummyDistribution constrained_sparse_rademacher(const double s = 0.1) {
         if (s <= 0.0 || s > 1.0) {
             throw std::invalid_argument("Sparsity parameter s must be in (0, 1].");
         }
@@ -574,7 +574,7 @@ struct DummyDistribution {
      *
      * @return DummyDistribution instance for Logistic distribution.
      */
-    static DummyDistribution Logistic(
+    static DummyDistribution logistic(
         double location = 0.0,
         double scale = std::sqrt(3.0) / std::numbers::pi
     ) {
@@ -637,7 +637,7 @@ inline void generate_dummies(
     std::size_t n,
     std::size_t p,
     std::uint64_t base_seed,
-    const DummyDistribution& dist = DummyDistribution::Normal(),
+    const DummyDistribution& dist = DummyDistribution::normal(),
     std::size_t col_offset = 0,
     int n_threads = ::trex::utils::openmp::get_num_threads()
 ) {

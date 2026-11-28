@@ -88,13 +88,13 @@ public:
     }
 
     /** @brief The thread budget of the Eigen products of fit(). */
-    int num_threads() const noexcept { return n_threads_; }
+    int get_num_threads() const noexcept { return n_threads_; }
 
     /** @brief Switch the engine (see the constructor); takes effect at the next fit(). */
     void set_low_memory(bool low_memory) noexcept { low_memory_ = low_memory; }
 
     /** @brief Whether the raw-X (no working copy) engine is selected. */
-    bool low_memory() const noexcept { return low_memory_; }
+    bool is_low_memory() const noexcept { return low_memory_; }
 
     /**
      * @brief Fit the elastic-net path over an auto-generated glmnet-style grid.
@@ -301,23 +301,23 @@ public:
     // public member accessors ------------------------------------------------
 
     /** @brief @f$\lambda@f$ grid actually used (descending). */
-    const Eigen::VectorXd& lambdas() const noexcept { return lambdas_; }
+    const Eigen::VectorXd& get_lambdas() const noexcept { return lambdas_; }
 
     /** @brief Coefficient path in ORIGINAL predictor scale (p x n_lambda). */
-    const Eigen::MatrixXd& coef() const noexcept { return beta_; }
+    const Eigen::MatrixXd& get_coef() const noexcept { return beta_; }
 
     /** @brief Intercepts per @f$\lambda@f$ (n_lambda); zero if intercept=false. */
-    const Eigen::VectorXd& intercepts() const noexcept { return a0_; }
+    const Eigen::VectorXd& get_intercepts() const noexcept { return a0_; }
 
     /** @brief Fraction of null deviance explained at each fitted @f$\lambda@f$
      *         (glmnet `%Dev`); length equals the possibly-truncated grid. */
-    const Eigen::VectorXd& dev_ratio() const noexcept { return dev_ratio_; }
+    const Eigen::VectorXd& get_dev_ratio() const noexcept { return dev_ratio_; }
 
     /** @brief True if every @f$\lambda@f$ reached the convergence tolerance. */
-    bool converged() const noexcept { return n_nonconverged_ == 0; }
+    bool get_converged() const noexcept { return n_nonconverged_ == 0; }
 
     /** @brief Number of @f$\lambda@f$ points that hit `max_iter` without converging. */
-    int n_nonconverged() const noexcept { return n_nonconverged_; }
+    int get_num_nonconverged() const noexcept { return n_nonconverged_; }
 
     /** @brief Predictions for new data: (X_new * beta).colwise() + a0. */
     Eigen::MatrixXd predict(Eigen::Ref<const Eigen::MatrixXd> X_new) const {
@@ -864,13 +864,13 @@ public:
     }
 
     /** @brief The thread budget of the Eigen products of fit(). */
-    int num_threads() const noexcept { return n_threads_; }
+    int get_num_threads() const noexcept { return n_threads_; }
 
     /** @brief Switch the engine; takes effect at the next fit(). */
     void set_low_memory(bool low_memory) noexcept { low_memory_ = low_memory; }
 
     /** @brief Whether the raw-X engine is selected. */
-    bool low_memory() const noexcept { return low_memory_; }
+    bool is_low_memory() const noexcept { return low_memory_; }
 
     /**
      * @brief Fit K-fold CV over a glmnet-style grid using CD per fold.
@@ -917,7 +917,7 @@ public:
             full.set_num_threads(n_threads_);
             full.fit(X, y, alpha, n_lambda, lambda_min_ratio,
                      standardize, intercept, /*use_strong_rule=*/false, max_iter, tol);
-            lambdas_ = full.lambdas();
+            lambdas_ = full.get_lambdas();
         }
         const Eigen::Index K = lambdas_.size();
 
@@ -1016,17 +1016,17 @@ public:
     }
 
     // public member accessors ------------------------------------------------
-    const Eigen::VectorXd& lambdas()  const noexcept { return lambdas_; }
-    const Eigen::VectorXd& cv_mse()   const noexcept { return cv_mse_; }
-    const Eigen::VectorXd& cv_sem()   const noexcept { return cv_sem_; }
+    const Eigen::VectorXd& get_lambdas()  const noexcept { return lambdas_; }
+    const Eigen::VectorXd& get_cv_mse()   const noexcept { return cv_mse_; }
+    const Eigen::VectorXd& get_cv_sem()   const noexcept { return cv_sem_; }
 
-    double cv_min() const { check_fitted(); return lambdas_(idx_min_); }
-    double cv_1se() const { check_fitted(); return lambdas_(idx_1se_); }
+    double get_cv_min() const { check_fitted(); return lambdas_(idx_min_); }
+    double get_cv_1se() const { check_fitted(); return lambdas_(idx_1se_); }
 
-    Eigen::Index index_min() const noexcept { return idx_min_; }
-    Eigen::Index index_1se() const noexcept { return idx_1se_; }
+    Eigen::Index get_index_min() const noexcept { return idx_min_; }
+    Eigen::Index get_index_1se() const noexcept { return idx_1se_; }
 
-    /** @brief True when `cv_min()` or `cv_1se()` landed on the FIRST or LAST
+    /** @brief True when `get_cv_min()` or `get_cv_1se()` landed on the FIRST or LAST
      *         grid point — the pick is the grid boundary, not an optimum.
      *
      * @details Deliberately the ONLY dimensional diagnostic on this class.
@@ -1048,7 +1048,7 @@ public:
      *  Verified on both regimes (n=150,p=100 and n=200,p=500):
      *  picks interior at idx_min 61/100 and 88/100, idx_1se 50/100 and
      *  53/100 — no edge, no retuning warranted. */
-    bool selection_at_grid_edge() const noexcept {
+    bool is_selection_at_grid_edge() const noexcept {
         const Eigen::Index K = lambdas_.size();
         if (K == 0) { return false; }
         return idx_min_ == 0 || idx_min_ == K - 1 ||
@@ -1056,9 +1056,9 @@ public:
     }
 
     /** @brief True when glmnet's fdev/devmax rules truncated the full-data
-     *         grid, so `lambdas()` is shorter than the requested `n_lambda`.
+     *         grid, so `get_lambdas()` is shorter than the requested `n_lambda`.
      *
-     * @details Read this together with `selection_at_grid_edge()`, because on
+     * @details Read this together with `is_selection_at_grid_edge()`, because on
      *  this class the two causes of a last-index pick are different things:
      *
      *   - at-edge AND truncated  -> BENIGN. The deviance rules stopped the
@@ -1068,7 +1068,7 @@ public:
      *     with the CV still improving; widen `lambda_min_ratio`.
      *   - idx_min_ == 0 (largest lambda) is always the range ceiling,
      *     truncation cannot cause it. */
-    bool grid_truncated() const noexcept {
+    bool is_grid_truncated() const noexcept {
         return lambdas_.size() < n_lambda_requested_;
     }
 

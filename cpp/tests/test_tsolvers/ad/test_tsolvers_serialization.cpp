@@ -49,12 +49,12 @@ protected:
             {4.0, -2.5, 3.1},
             1.0, 42, -1, -1,
             predictor_policy::Normal(),
-            dummygen::DummyDistribution::Normal(),
+            dummygen::DummyDistribution::normal(),
             noisegen::noise_policy::Normal()
         );
-        X = data.getX();
-        D = data.getD();
-        y = data.getY();
+        X = data.get_X();
+        D = data.get_D();
+        y = data.get_y();
     }
 };
 
@@ -76,7 +76,7 @@ TEST_F(TSolverSerializationTest, ExpectResumePathMatchesContinuousPath) {
 
     // 1. Continuous Reference execution to T_stop = 10
     TSolverLARS ref_solver(X_map, D_map, y_map);
-    ref_solver.executeStep(10, true);
+    ref_solver.execute_step(10, true);
 
     Eigen::Map<Eigen::MatrixXd> X_map2(X2.data(), X2.rows(), X2.cols());
     Eigen::Map<Eigen::MatrixXd> D_map2(D2.data(), D2.rows(), D2.cols());
@@ -84,7 +84,7 @@ TEST_F(TSolverSerializationTest, ExpectResumePathMatchesContinuousPath) {
 
     // 2. Partial execution followed by save and resume
     TSolverLARS partial_solver(X_map2, D_map2, y_map2);
-    partial_solver.executeStep(5, true);
+    partial_solver.execute_step(5, true);
 
     std::string checkpoint = ::testing::TempDir() + "temp_tlars_checkpoint.bin";
     partial_solver.save(checkpoint);
@@ -96,16 +96,16 @@ TEST_F(TSolverSerializationTest, ExpectResumePathMatchesContinuousPath) {
     TSolverLARS resumed_solver = TSolverLARS::load(checkpoint, X_map2, D_map2);
 
     // Verify it picked up correctly
-    EXPECT_EQ(resumed_solver.getNumSteps(), partial_solver.getNumSteps());
+    EXPECT_EQ(resumed_solver.get_num_steps(), partial_solver.get_num_steps());
 
     // Continue execution to T_stop = 10
-    resumed_solver.executeStep(10, true);
+    resumed_solver.execute_step(10, true);
 
     // Assert parity against the uninterrupted run
-    EXPECT_EQ(ref_solver.getNumSteps(), resumed_solver.getNumSteps());
+    EXPECT_EQ(ref_solver.get_num_steps(), resumed_solver.get_num_steps());
 
-    auto ref_beta = ref_solver.getBeta(-1);
-    auto res_beta = resumed_solver.getBeta(-1);
+    auto ref_beta = ref_solver.get_beta(-1);
+    auto res_beta = resumed_solver.get_beta(-1);
 
     // Exact state mapping implies minimal floating point drift
     EXPECT_TRUE(ref_beta.isApprox(res_beta, 1e-9));

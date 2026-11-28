@@ -37,15 +37,15 @@ void print_indices(const char* label, const std::vector<std::size_t>& indices) {
 template <class Solver, class... Args>
 void run_reader(const char* name, Args&... args) {
     Solver solver(args...);
-    solver.executeStep(3);
-    std::cout << std::left << std::setw(11) << name << std::setw(6) << solver.getNumSteps();
-    print_indices(" ", solver.getActivePredictorIndices());
+    solver.execute_step(3);
+    std::cout << std::left << std::setw(11) << name << std::setw(6) << solver.get_num_steps();
+    print_indices(" ", solver.get_active_predictor_indices());
 }
 
 // Writes a snapshot of a path for the figure of the page: the dense coefficients, one row per
 // step with the all-zero start first, and the code of the variable that enters at each step.
 void write_snapshot(const lars::TSolverLARS& solver, const std::string& tag) {
-    const Eigen::MatrixXd path = solver.getBetaPathSparse().dense();   // (p + L) x (steps + 1)
+    const Eigen::MatrixXd path = solver.get_beta_path().dense();   // (p + L) x (steps + 1)
     const std::string base = std::string(DOC_OUTPUT_DIR) + "/tsolvers.figure_" + tag;
     std::ofstream csv(base + ".csv");
     for (Eigen::Index s = 0; s < path.cols(); ++s) {
@@ -53,7 +53,7 @@ void write_snapshot(const lars::TSolverLARS& solver, const std::string& tag) {
         csv << '\n';
     }
     std::ofstream actions(base + ".actions.txt");
-    for (const auto& step : solver.getActions()) actions << step.front() << '\n';
+    for (const auto& step : solver.get_actions()) actions << step.front() << '\n';
 }
 //! [helpers]
 
@@ -85,18 +85,18 @@ int main() {
     doc.begin("path");
     //! [path]
     lars::TSolverLARS solver(X_map, D_map, y_map);
-    solver.executeStep(/*T_stop=*/3);
-    std::cout << "steps:             " << solver.getNumSteps() << '\n';
-    print_indices("active predictors:", solver.getActivePredictorIndices());
-    print_indices("active dummies:   ", solver.getActiveDummyIndices());
+    solver.execute_step(/*T_stop=*/3);
+    std::cout << "steps:             " << solver.get_num_steps() << '\n';
+    print_indices("active predictors:", solver.get_active_predictor_indices());
+    print_indices("active dummies:   ", solver.get_active_dummy_indices());
     //! [path]
 
     doc.begin("actives");
     //! [actives]
-    print_indices("actives:          ", solver.getActives());
-    std::cout << "dummy start index: " << solver.getDummyStartIndex() << '\n';
+    print_indices("actives:          ", solver.get_actives());
+    std::cout << "dummy start index: " << solver.get_dummy_start_index() << '\n';
     std::cout << "first actions:    ";
-    const auto& actions = solver.getActions();   // one list of signed codes per step
+    const auto& actions = solver.get_actions();   // one list of signed codes per step
     for (std::size_t s = 0; s < 4 && s < actions.size(); ++s) {
         for (int code : actions[s]) std::cout << ' ' << code;
     }
@@ -105,20 +105,20 @@ int main() {
 
     doc.begin("beta");
     //! [beta]
-    const auto path = solver.getBetaPathSparse();
+    const auto path = solver.get_beta_path();
     std::cout << "beta path: " << path.steps.size() << " steps of "
               << path.p_total << " coefficients\n";
-    const Eigen::VectorXd beta_hat = solver.getBeta();   // the last step
+    const Eigen::VectorXd beta_hat = solver.get_beta();   // the last step
     std::cout << std::fixed << std::setprecision(3) << "beta on the support:";
     for (std::size_t j : true_support) {
         std::cout << ' ' << beta_hat[static_cast<Eigen::Index>(j)];
     }
     std::cout << '\n';
 
-    const std::vector<double>& lam = solver.getLambda();   // one value per step
+    const std::vector<double>& lam = solver.get_lambda();   // one value per step
     const std::size_t k = lam.size();                       // the others start at step zero
-    const auto rss = solver.getRSS(), r2 = solver.getR2(), cp = solver.getCp();
-    const auto dof = solver.getDoF();
+    const auto rss = solver.get_rss(), r2 = solver.get_r2(), cp = solver.get_cp();
+    const auto dof = solver.get_dof();
     const auto tail = [k](const auto& v, std::size_t s) {
         return v[v.size() - k + s];
     };
@@ -133,23 +133,23 @@ int main() {
     doc.begin("figure");
     //! [figure]
     lars::TSolverLARS s(X_map, D_map, y_map);
-    s.executeStep(/*T_stop=*/1);
+    s.execute_step(/*T_stop=*/1);
     write_snapshot(s, "T1");
-    s.executeStep(/*T_stop=*/3);
+    s.execute_step(/*T_stop=*/3);
     write_snapshot(s, "T3");
     s.restore(X_map, D_map, y_map);
     std::ofstream meta(std::string(DOC_OUTPUT_DIR) + "/tsolvers.figure.meta.txt");
     meta << "p " << p << "\ntrue_support";
     for (std::size_t j : true_support) meta << ' ' << j;
     meta << '\n';
-    std::cout << "snapshots written, " << s.getNumSteps() << " steps after the continuation\n";
+    std::cout << "snapshots written, " << s.get_num_steps() << " steps after the continuation\n";
     //! [figure]
 
     doc.begin("options");
     //! [options]
     lars::TSolverENET en(X_map, D_map, y_map, TSolverOptions{.lambda2 = 0.5});
-    en.executeStep(3);
-    print_indices("active predictors:", en.getActivePredictorIndices());
+    en.execute_step(3);
+    print_indices("active predictors:", en.get_active_predictor_indices());
     en.restore(X_map, D_map, y_map);
     //! [options]
 
@@ -216,20 +216,20 @@ int main() {
     const std::string state_file = (work_dir / "tlars_state.bin").string();
 
     lars::TSolverLARS a(X_map, D_map, yc_map, reader_opts);
-    a.executeStep(2);
+    a.execute_step(2);
     a.save(state_file);
     lars::TSolverLARS b = lars::TSolverLARS::load(state_file, X_map, D_map);
-    std::cout << "steps after load: " << b.getNumSteps() << '\n';
-    b.executeStep(4);
+    std::cout << "steps after load: " << b.get_num_steps() << '\n';
+    b.execute_step(4);
     lars::TSolverLARS c(X_map, D_map, yc_map, reader_opts);
-    c.executeStep(4);
-    std::cout << std::boolalpha << "same actives: " << (b.getActives() == c.getActives())
+    c.execute_step(4);
+    std::cout << std::boolalpha << "same actives: " << (b.get_actives() == c.get_actives())
               << '\n';
     //! [save-load]
 
     doc.begin("memory");
     //! [memory]
-    std::cout << "bytes held: " << a.memoryBytes() << '\n';
+    std::cout << "bytes held: " << a.get_memory_bytes() << '\n';
     //! [memory]
 
     doc.begin("cleanup");

@@ -312,7 +312,7 @@ time.
   their work in the same unit with the measured cost of a random draw (about 80 entries) and
   of seeding an engine (up to 32,000), so they split from a few thousand entries.
 * `TSolverOptions::n_threads = m` is the same budget for a T-solver used on its own, and
-  `TSolverBase::setNumThreads()` changes it on a live solver.
+  `TSolverBase::set_num_threads()` changes it on a live solver.
 * Every other kernel (the scalers, the clustering, the ML regressions, the data normalizer, the
   dummy and data generators) runs on the library's default budget, which starts at 1, so the
   library is single-threaded by default on every machine. `trex::utils::openmp::set_num_threads(m)`

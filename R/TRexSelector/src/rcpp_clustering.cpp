@@ -260,7 +260,7 @@ NumericMatrix rcpp_agglomerative_cluster_mmap(
     // Read-only view of the file: the const overload returns a const map, so
     // a "readonly" mapping is accepted (the clustering never writes).
     const trex::utils::memmap::MemoryMappedMatrix<double>& mmap = *data_ptr;
-    const auto data = mmap.getMap();
+    const auto data = mmap.get_map();
 
     // Cast integers back to C++ enums for dispatch
     LinkageMethod method = static_cast<LinkageMethod>(method_idx);

@@ -110,17 +110,17 @@ public:
     /**
      * @brief Get the complete GVS selection result.
      */
-    const TRexGVSResult& getGVSResult() const {
-        return static_cast<TRexGVSSelector*>(this->selector_.get())->getGVSResult();
+    const TRexGVSResult& get_result() const {
+        return static_cast<TRexGVSSelector*>(this->selector_.get())->get_result();
     }
 
     /**
      * @brief The lambda_2 tuner health record of the last select().
      */
     const trex::ml_methods::model_selection::Lambda2CVDiagnostics&
-    getLambda2CVDiagnostics() const {
+    get_lambda2_cv_diagnostics() const {
         return static_cast<TRexGVSSelector*>(this->selector_.get())
-            ->getLambda2CVDiagnostics();
+            ->get_lambda2_cv_diagnostics();
     }
 };
 
@@ -323,9 +323,9 @@ inline void bind_trex_gvs(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
-        .def("getGVSResult", &PyTRexGVSSelector::getGVSResult, "Return the GVSSelectionResult after calling select().")
-        .def("getLambda2CVDiagnostics", &PyTRexGVSSelector::getLambda2CVDiagnostics, "Return the lambda_2 tuner health "
-            "record of the last select().");
+        .def("getGVSResult", &PyTRexGVSSelector::get_result, "Return the GVSSelectionResult after calling select().")
+        .def("getLambda2CVDiagnostics", &PyTRexGVSSelector::get_lambda2_cv_diagnostics,
+            "Return the lambda_2 tuner health record of the last select().");
 }
 // =====================================================================================
 #endif /* End of TREX_PYTHON_TREX_GVS_BINDINGS_HPP */

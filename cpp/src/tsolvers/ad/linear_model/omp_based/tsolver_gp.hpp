@@ -177,11 +177,11 @@ public:
      * @note Overrides base class T-OMP with T-GP from Blumensath & Davies (2008).
      *       Uses gradient direction d^n = c^n_A instead of orthogonal projections.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
-    /** @brief TSolverOMP::memoryBytes() plus the direction, its projection and
+    /** @brief TSolverOMP::get_memory_bytes() plus the direction, its projection and
      *  the active coefficients. */
-    std::size_t memoryBytes() const noexcept override;
+    std::size_t get_memory_bytes() const noexcept override;
 
     // ==================================================================================
     // De-/Serialization
@@ -251,14 +251,20 @@ protected:
      *
      * @note Overriden by descendant TSolverACGP to add conjugate correction.
      */
-    virtual void computeGradientDirection();
+    virtual void compute_gradient_direction();
+
+    /** @brief Old name of compute_gradient_direction(), kept for one release. It is final,
+     *  so an override of the old name fails to compile.
+     *  @deprecated Use compute_gradient_direction(). */
+    [[deprecated("Use compute_gradient_direction()")]]
+    virtual void computeGradientDirection() final { return compute_gradient_direction(); }
 
     /**
      * @brief Project direction into data space: c^{n} = X_A * d^{n}.
      *
      * @note Used for step size computation and residual updates.
      */
-    void projectDirection();
+    void project_direction();
 
     /**
      * @brief Compute step size alpha^{n} for current directional update.
@@ -268,12 +274,12 @@ protected:
      *
      * @return Step size alpha^{n} for directional update.
      */
-    double computeStepSize();
+    double compute_step_size();
 
     /**
      * @brief Update active coefficients: beta_A^n = beta_A^{n-1} + alpha^n * d^n.
      */
-    void updateActiveCoefficients();
+    void update_active_coefficients();
 
     // ==================================================================================
     // Overrides of Base Class Methods
@@ -287,7 +293,7 @@ protected:
      * @note GP override: searches all non-dropped variables to allow re-selection.
      *       Base class only searches inactives.
      */
-    std::pair<double, std::vector<std::size_t>> findTiedMaxCorrelations() const override;
+    std::pair<double, std::vector<std::size_t>> find_tied_max_correlations() const override;
 
     /**
      * @brief Update the active set by adding new variables.
@@ -300,13 +306,13 @@ protected:
      *          correlation |c^{n}|.
      *
      * @note No Cholesky factorization is performed. Collinearity is handled
-     *       implicitly via ||p^n||^2 ≈ 0 in computeStepSize().
+     *       implicitly via ||p^n||^2 ≈ 0 in compute_step_size().
      *
      * @param new_vars Candidate indices for addition (may contain multiple tied atoms).
      *
      * @return Vector of actions for this step: positive index = accepted (no drops in pure GP).
      */
-    std::vector<int> updateActiveSet(const std::vector<std::size_t>& new_vars) override;
+    std::vector<int> update_active_set(const std::vector<std::size_t>& new_vars) override;
 
     /**
      * @brief Update residual using GP directional update:
@@ -314,14 +320,14 @@ protected:
      *
      * @note GP override: uses incremental directional update instead of full recomputation.
      */
-    void updateResiduals() override;
+    void update_residuals() override;
 
     /**
      * @brief Record the sparse path step from active_coefficients_ over actives_.
      *
      * @note GP override: avoids Cholesky solve, directly uses active_coefficients_.
      */
-    void updateBetaPath() override;
+    void update_beta_path() override;
 
     /**
      * @brief Update correlations c^{n} = X^{T} r^{n} for ALL non-dropped variables.
@@ -329,7 +335,7 @@ protected:
      * @note GP override: computes for all variables (not just inactives) to allow re-selection.
      *       Base class TSolverOMP only updates inactives.
      */
-    void updateCorrelations() override;
+    void update_correlations() override;
 
 };
 

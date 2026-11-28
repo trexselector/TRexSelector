@@ -19,7 +19,7 @@ SD2_TOMP_Solver::SD2_TOMP_Solver(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eige
     for (std::size_t j = 0; j < p_original_; ++j) inactives_.push_back(j);
 }
 
-void SD2_TOMP_Solver::executeStep(std::size_t T_stop, bool early_stop) {
+void SD2_TOMP_Solver::execute_step(std::size_t T_stop, bool early_stop) {
     while (currentStep_ < maxSteps_ && actives_.size() < effective_n_ &&
           (!early_stop || count_active_dummies_ < T_stop)) {
 
@@ -30,8 +30,8 @@ void SD2_TOMP_Solver::executeStep(std::size_t T_stop, bool early_stop) {
         PairDummy geom_winner{};
 
         if (policy_ == SD2GenPolicy::OnDemand) {
-            expandPool(inactivesMaxAbsCorr());
-            std::tie(Cmax, winning_j, is_dummy, pool_idx) = findGlobalWinner();
+            expand_pool(inactives_max_abs_corr());
+            std::tie(Cmax, winning_j, is_dummy, pool_idx) = find_global_winner();
         } else {
             for (std::size_t j : inactives_) {
                 if (std::abs(correlations_(j)) > Cmax) {
@@ -39,7 +39,7 @@ void SD2_TOMP_Solver::executeStep(std::size_t T_stop, bool early_stop) {
                     winning_j = j;
                 }
             }
-            if (geometricExpansion(Cmax, geom_winner)) {
+            if (geometric_expansion(Cmax, geom_winner)) {
                 is_dummy = true;
                 winning_j = geom_winner.seed;
                 Cmax = std::abs(geom_winner.corr);
@@ -63,7 +63,7 @@ void SD2_TOMP_Solver::executeStep(std::size_t T_stop, bool early_stop) {
             std::erase(inactives_, winning_j);
         }
 
-        if (!appendToActiveSet(winning_j, is_dummy, pi, pj)) {
+        if (!append_to_active_set(winning_j, is_dummy, pi, pj)) {
             // Collinear with the active set (e.g. a duplicate pair — the
             // universe has only C(n,2) distinct dummies): discard the
             // candidate permanently and continue the path.
@@ -74,7 +74,7 @@ void SD2_TOMP_Solver::executeStep(std::size_t T_stop, bool early_stop) {
         currentStep_++;
         lambda_.push_back(Cmax);
 
-        olsRefit();
+        ols_refit();
     }
 }
 
@@ -82,12 +82,12 @@ void SD2_TOMP_Solver::executeStep(std::size_t T_stop, bool early_stop) {
 // Mathematical Core (Cholesky & OLS refit) — dot-free on the dummy path
 // ==========================================================================
 
-bool SD2_TOMP_Solver::appendToActiveSet(std::size_t winning_j, bool is_dummy,
+bool SD2_TOMP_Solver::append_to_active_set(std::size_t winning_j, bool is_dummy,
                                         int pi, int pj) {
     const auto m = static_cast<Eigen::Index>(actives_.size());
 
     double xty = 0.0;
-    if (!pairAppendActive(winning_j, is_dummy, pi, pj, &xty)) {
+    if (!pair_append_active(winning_j, is_dummy, pi, pj, &xty)) {
         return false; // Collinear failure
     }
 
@@ -96,7 +96,7 @@ bool SD2_TOMP_Solver::appendToActiveSet(std::size_t winning_j, bool is_dummy,
     return true;
 }
 
-void SD2_TOMP_Solver::olsRefit() {
+void SD2_TOMP_Solver::ols_refit() {
     const auto m = static_cast<Eigen::Index>(actives_.size());
 
     // z = (X_A^T X_A)^{-1} X_A^T y via the Cholesky factor R (upper).
@@ -123,7 +123,7 @@ void SD2_TOMP_Solver::olsRefit() {
     r_ = y_ - mu_;
 
     correlations_.noalias() = X_->transpose() * r_;
-    refreshPoolCorrelations();  // no-op under Geometric (pool stays virtual)
+    refresh_pool_correlations();  // no-op under Geometric (pool stays virtual)
 }
 
 } // namespace trex::tsolvers::sd

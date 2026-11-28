@@ -63,15 +63,15 @@ TSolverLARS::TSolverLARS(
     // 1. Inherited proprocessing handles X, D, y centering and normalization
     dropped_indices_.clear();
     if (normalize_ || intercept_) { preprocess(); }
-    initializeInactives();
+    initialize_inactives();
 
     // 2. State Limit
     std::size_t p_total = p_original_ + num_dummies_;
     max_actives_ = std::min(p_total - dropped_indices_.size(), effective_n_);
     maxSteps_ = 8 * std::min(max_actives_, effective_n_);
 
-    logInfo(concatMsg(
-            solverTypeToString(), " sequence\n",
+    log_info(concat_msg(
+            solver_type_to_string(), " sequence\n",
             "  Samples (n): ", X.rows(), "\n",
             "  Features (p): ", p_total, " (",
             p_original_, " real + ",
@@ -81,19 +81,19 @@ TSolverLARS::TSolverLARS(
 
     // 3. Initialize shared path state variables
     r_ = y_;
-    initBetaPathStorage();
+    init_beta_path_storage();
 
     double rss = y_.dot(y_);
     RSS_.emplace_back(rss);
     R2_.emplace_back(0.0);
-    DoF_.emplace_back(interceptDoF());
+    DoF_.emplace_back(intercept_dof());
     dummies_at_step_.reserve(maxSteps_ + 1);
     dummies_at_step_.push_back(0);
 
     // 4. Initialize LARS specific states
     lambda_.reserve(maxSteps_ + 1);
     correlation_compensation_ = Eigen::VectorXd::Zero(static_cast<Eigen::Index>(p_total));
-    initializeCorrelations();
+    initialize_correlations();
 }
 
 
@@ -105,8 +105,8 @@ TSolverLARS::TSolverLARS() : TSolverBase(), algo_type_(SolverTypeLarsBased::TLAR
 // Core Algorithm Implementation
 // ============================================================================
 
-void TSolverLARS::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverLARS::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
 
     // Set openMP dominance for the entire algorithm
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
@@ -121,12 +121,12 @@ void TSolverLARS::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // STEP 1: Max correlation among inactives
         // ========================================================
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("Max |corr| approx. 0 or no variables to add; terminating.");
+            log_info("Max |corr| approx. 0 or no variables to add; terminating.");
             break;
         }
-        pruneTiedDummies(new_vars, T_stop, early_stop);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
 
         // Increment step counter and record lambdas
         currentStep_++;
@@ -135,9 +135,9 @@ void TSolverLARS::executeStep(std::size_t T_stop, bool early_stop) {
         // ========================================================
         // STEP 2: Active set update
         // ========================================================
-        actions_.emplace_back(updateActiveSet(new_vars));
+        actions_.emplace_back(update_active_set(new_vars));
         if (actives_.empty() || R_.size() == 0) {
-            logWarning("Active set or Cholesky is empty; aborting.");
+            log_warning("Active set or Cholesky is empty; aborting.");
             // Roll back the aborted step so actions_/lambda_ stay aligned
             // with the diagnostics arrays (rejections remain recorded in
             // dropped_indices_) and rebuild inactives_ so dropped columns
@@ -145,23 +145,23 @@ void TSolverLARS::executeStep(std::size_t T_stop, bool early_stop) {
             actions_.pop_back();
             lambda_.pop_back();
             currentStep_--;
-            updateInactiveSet();
+            update_inactive_set();
             break;
         }
 
         // ========================================================
         // STEP 3: Equi-angular computations
         // ========================================================
-        Eigen::VectorXd sign_vec = signVector();
-        Eigen::VectorXd w_A = equiangularDirection(sign_vec);
-        Eigen::VectorXd u = equiangularVector(w_A);
-        auto [gamma, a] = computeStepSize(Cmax, u);
+        Eigen::VectorXd sign_vec = sign_vector();
+        Eigen::VectorXd w_A = equiangular_direction(sign_vec);
+        Eigen::VectorXd u = equiangular_vector(w_A);
+        auto [gamma, a] = compute_step_size(Cmax, u);
 
         // ========================================================
         // STEP 4: Updates paths and residuals
         // ========================================================
-        updateBetaPath(w_A, gamma);
-        recordBetaStep();
+        update_beta_path(w_A, gamma);
+        record_beta_step();
         r_ -= gamma * u;
 
         // ========================================================
@@ -170,14 +170,14 @@ void TSolverLARS::executeStep(std::size_t T_stop, bool early_stop) {
         double rss = r_.dot(r_);
         RSS_.push_back(rss);
         R2_.push_back(1.0 - rss / RSS_[0]);
-        updateDummyTracking();
-        DoF_.push_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.push_back(actives_.size() + intercept_dof());
 
         // ========================================================
         // STEP 6: Update inactives and correlations
         // ========================================================
-        updateCorrelations(gamma, a);
-        updateInactiveSet();
+        update_correlations(gamma, a);
+        update_inactive_set();
     }
 }
 
@@ -185,19 +185,19 @@ void TSolverLARS::executeStep(std::size_t T_stop, bool early_stop) {
 // Helper Implementations
 // ============================================================================
 
-void TSolverLARS::updateCorrelations(
+void TSolverLARS::update_correlations(
     double gamma,
     const Eigen::Ref<const Eigen::VectorXd>& a
 ) {
     std::size_t num_inactives = inactives_.size();
 
     if ((currentStep_ % kahan_refresh_interval_) == 0) {
-        [[maybe_unused]] const int nt = threadsFor(static_cast<double>(X_->rows()) *
+        [[maybe_unused]] const int nt = threads_for(static_cast<double>(X_->rows()) *
                                   static_cast<double>(num_inactives));
         #pragma omp parallel for schedule(static) num_threads(nt) if (nt > 1)
         for (std::size_t i = 0; i < num_inactives; ++i) {
             Eigen::Index j = static_cast<Eigen::Index>(inactives_[i]);
-            correlations_(j) = getColumn(j).dot(r_);
+            correlations_(j) = get_column(j).dot(r_);
             correlation_compensation_(j) = 0.0;
         }
     } else {
@@ -214,27 +214,27 @@ void TSolverLARS::updateCorrelations(
 }
 
 
-std::vector<int> TSolverLARS::updateActiveSet (const std::vector<std::size_t>& new_vars) {
+std::vector<int> TSolverLARS::update_active_set (const std::vector<std::size_t>& new_vars) {
     std::vector<int> actions_this_step;
     any_dropped_ = false;
 
     for (auto j_new : new_vars) {
-        // updateR never mutates R_, so only the rank needs restoring on rejection
+        // update_R never mutates R_, so only the rank needs restoring on rejection
         int rankR_backup = last_updateR_rank_;
         std::size_t active_size_backup = actives_.size();
 
-        Eigen::MatrixXd newR = updateR(getColumn(j_new), eps_);
+        Eigen::MatrixXd newR = update_R(get_column(j_new), eps_);
 
         if (last_updateR_rank_ == static_cast<int>(active_size_backup)) {
             last_updateR_rank_ = rankR_backup;
             dropped_indices_.push_back(j_new);
-            actions_this_step.push_back(actionDrop(j_new));
+            actions_this_step.push_back(action_drop(j_new));
             any_dropped_ = true;
-            logWarning(concatMsg("Variable ", j_new, " collinear; dropped."));
+            log_warning(concat_msg("Variable ", j_new, " collinear; dropped."));
         } else {
             R_ = std::move(newR);
             actives_.push_back(j_new);
-            actions_this_step.push_back(actionAdd(j_new));
+            actions_this_step.push_back(action_add(j_new));
             Sign_.push_back((correlations_(static_cast<Eigen::Index>(j_new)) >= 0) ?
                                 1 : -1);
             num_additions_++;
@@ -242,23 +242,23 @@ std::vector<int> TSolverLARS::updateActiveSet (const std::vector<std::size_t>& n
 
             // A dummy counts toward T while it is active or carries a frozen
             // nonzero coefficient; one that re-enters frozen is counted already
-            if (j_new >= dummy_start_idx_ && runningBeta(j_new) == 0.0) count_active_dummies_++;
+            if (j_new >= dummy_start_idx_ && running_beta(j_new) == 0.0) count_active_dummies_++;
         }
     }
     return actions_this_step;
 }
 
 
-void TSolverLARS::updateBetaPath(const Eigen::Ref<const Eigen::VectorXd>& w_A, double gamma) {
+void TSolverLARS::update_beta_path(const Eigen::Ref<const Eigen::VectorXd>& w_A, double gamma) {
     // Advance the running sparse coefficients in place; the caller records
-    // the step snapshot (after any same-step LASSO drops) via recordBetaStep().
+    // the step snapshot (after any same-step LASSO drops) via record_beta_step().
     for (std::size_t k = 0; k < actives_.size(); ++k) {
-        runningBetaRef(actives_[k]) += gamma * w_A(static_cast<Eigen::Index>(k));
+        running_beta_ref(actives_[k]) += gamma * w_A(static_cast<Eigen::Index>(k));
     }
 }
 
 
-Eigen::VectorXd TSolverLARS::signVector() const {
+Eigen::VectorXd TSolverLARS::sign_vector() const {
     Eigen::VectorXd sign_vec(static_cast<Eigen::Index>(Sign_.size()));
     for (std::size_t i = 0; i < Sign_.size(); ++i) {
         sign_vec(static_cast<Eigen::Index>(i)) = static_cast<double>(Sign_[i]);
@@ -267,7 +267,7 @@ Eigen::VectorXd TSolverLARS::signVector() const {
 }
 
 
-Eigen::VectorXd TSolverLARS::equiangularDirection(const Eigen::Ref<const Eigen::VectorXd>& sign) {
+Eigen::VectorXd TSolverLARS::equiangular_direction(const Eigen::Ref<const Eigen::VectorXd>& sign) {
 
     std::size_t m = R_.rows();
     if (m == 1) {
@@ -277,25 +277,25 @@ Eigen::VectorXd TSolverLARS::equiangularDirection(const Eigen::Ref<const Eigen::
         A_A_ = 1.0 / std::sqrt(sign(0) * GAi_s(0));
         return A_A_ * GAi_s;
     } else {
-        Eigen::VectorXd GAi_s = backsolve(R_, backsolveT(R_, sign));
+        Eigen::VectorXd GAi_s = backsolve(R_, backsolve_T(R_, sign));
         A_A_ = 1.0 / std::sqrt(sign.dot(GAi_s));
         return A_A_ * GAi_s;
     }
 }
 
 
-Eigen::VectorXd TSolverLARS::equiangularVector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const {
+Eigen::VectorXd TSolverLARS::equiangular_vector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const {
     Eigen::VectorXd u = Eigen::VectorXd::Zero(X_->rows());
 
     for (std::size_t k = 0; k < static_cast<std::size_t>(actives_.size()); ++k) {
         u += w_A(static_cast<Eigen::Index>(k)) *
-             getColumn(actives_[k]);
+             get_column(actives_[k]);
     }
     return u;
 }
 
 
-std::pair<double, Eigen::VectorXd> TSolverLARS::computeStepSize(
+std::pair<double, Eigen::VectorXd> TSolverLARS::compute_step_size(
     double Cmax,
     const Eigen::Ref<const Eigen::VectorXd>& u) const
 {
@@ -304,7 +304,7 @@ std::pair<double, Eigen::VectorXd> TSolverLARS::computeStepSize(
     Eigen::VectorXd a(num_inactives);
     double gamma = std::numeric_limits<double>::max();
 
-    [[maybe_unused]] const int nt = threadsFor(static_cast<double>(X_->rows()) *
+    [[maybe_unused]] const int nt = threads_for(static_cast<double>(X_->rows()) *
                               static_cast<double>(num_inactives));
     #pragma omp parallel num_threads(nt) if (nt > 1)
     {
@@ -313,7 +313,7 @@ std::pair<double, Eigen::VectorXd> TSolverLARS::computeStepSize(
         #pragma omp for schedule(static) nowait
         for (std::size_t i = 0; i < num_inactives; ++i) {
             std::size_t j = inactives_[i];
-            double a_j = getColumn(j).dot(u);
+            double a_j = get_column(j).dot(u);
             a(static_cast<Eigen::Index>(i)) = a_j;
             double c_j = correlations_(static_cast<Eigen::Index>(j));
 
@@ -343,11 +343,11 @@ std::pair<double, Eigen::VectorXd> TSolverLARS::computeStepSize(
             // gamma = Cmax / A_A. Expected on small designs
             // (p + num_dummies <= n - 1) driven to deep T_stop — not an
             // anomaly, hence verbose-only.
-            logInfo("Inactive set empty; taking terminal LS step.");
+            log_info("Inactive set empty; taking terminal LS step.");
         } else {
             // Candidates existed but every step-size root was filtered
             // (<= eps or non-finite): genuine numerical degeneracy.
-            logWarning("No valid gamma among " + std::to_string(num_inactives)
+            log_warning("No valid gamma among " + std::to_string(num_inactives)
                        + " inactive candidates; using fallback step.");
         }
         return {Cmax / A_A_, a};
@@ -361,17 +361,17 @@ std::pair<double, Eigen::VectorXd> TSolverLARS::computeStepSize(
 // Shared LASSO-style drop machinery
 // ============================================================================
 
-double TSolverLARS::computeGammaSignChange(
+double TSolverLARS::compute_gamma_sign_change(
     double gamhat,
     std::vector<bool>& drops,
     const Eigen::Ref<const Eigen::VectorXd>& w_A) const
 {
     // Extract current beta values for active variables (the running sparse
-    // coefficients still hold the previous step here — updateBetaPath() has
+    // coefficients still hold the previous step here — update_beta_path() has
     // not run yet for this step).
     Eigen::VectorXd beta_curr(static_cast<Eigen::Index>(actives_.size()));
     for (std::size_t i = 0; i < actives_.size(); ++i) {
-        beta_curr(static_cast<Eigen::Index>(i)) = runningBeta(actives_[i]);
+        beta_curr(static_cast<Eigen::Index>(i)) = running_beta(actives_[i]);
     }
 
     // Zero crossing: z = -beta / w (step size where beta + gamma * w = 0)
@@ -397,7 +397,7 @@ double TSolverLARS::computeGammaSignChange(
 }
 
 
-void TSolverLARS::processLassoDrops(std::vector<bool>& drops) {
+void TSolverLARS::process_lasso_drops(std::vector<bool>& drops) {
     // Track this call's drops for the recovery-step candidate exclusion
     last_dropped_vars_.clear();
 
@@ -410,23 +410,23 @@ void TSolverLARS::processLassoDrops(std::vector<bool>& drops) {
         // Track if dropping a dummy
         if (dropped_var >= dummy_start_idx_ && count_active_dummies_ > 0) {
             count_active_dummies_--;
-            logInfo(concatMsg("Dummy variable ", dropped_var,
+            log_info(concat_msg("Dummy variable ", dropped_var,
                               " removed from active set (count: ",
                               count_active_dummies_, ")"));
         }
 
         // Downdate Cholesky factor and zero the coefficient at this step
-        // (the drop happens before the caller's recordBetaStep(), so the
+        // (the drop happens before the caller's record_beta_step(), so the
         // recorded snapshot omits the dropped variable).
-        R_ = downdateR(R_, i, eps_);
-        removeRunningBeta(dropped_var);
+        R_ = downdate_R(R_, i, eps_);
+        remove_running_beta(dropped_var);
 
         // Record negative action (removal) and re-add to inactives_ (cycling)
-        actions_.back().push_back(actionDrop(dropped_var));
+        actions_.back().push_back(action_drop(dropped_var));
         inactives_.push_back(dropped_var);
 
         // Refresh correlation for potential re-entry
-        refreshDroppedCorrelation(dropped_var);
+        refresh_dropped_correlation(dropped_var);
 
         actives_.erase(actives_.begin() + static_cast<Eigen::Index>(i));
         Sign_.erase(Sign_.begin() + static_cast<Eigen::Index>(i));
@@ -435,14 +435,14 @@ void TSolverLARS::processLassoDrops(std::vector<bool>& drops) {
 }
 
 
-double TSolverLARS::capGammaByExcluded(
+double TSolverLARS::cap_gamma_by_excluded(
     double gamma, double Cmax,
     const std::vector<std::pair<double, double>>& ac,
     double floor_rel) const {
 
     const double floor = floor_rel * (Cmax / A_A_);
     for (const auto& [a_v, c_v] : ac) {
-        // Same linear roots as computeStepSize; keep the smallest root
+        // Same linear roots as compute_step_size; keep the smallest root
         // above the relative floor -- the gamma ~ 0 root is the excluded
         // variable's own fp-noise crossing at the breakpoint it just left.
         const double denom1 = A_A_ - a_v;
@@ -460,9 +460,9 @@ double TSolverLARS::capGammaByExcluded(
 }
 
 
-void TSolverLARS::refreshDroppedCorrelation(std::size_t dropped_var) {
+void TSolverLARS::refresh_dropped_correlation(std::size_t dropped_var) {
     Eigen::Index j = static_cast<Eigen::Index>(dropped_var);
-    correlations_(j) = getColumn(dropped_var).dot(r_);
+    correlations_(j) = get_column(dropped_var).dot(r_);
     correlation_compensation_(j) = 0.0;
 }
 
@@ -471,9 +471,9 @@ void TSolverLARS::refreshDroppedCorrelation(std::size_t dropped_var) {
 // Setter
 // ============================================================================
 
-void TSolverLARS::setKahanRefreshInterval(std::size_t interval) {
+void TSolverLARS::set_kahan_refresh_interval(std::size_t interval) {
     if (interval < 1) {
-        logWarning(concatMsg(
+        log_warning(concat_msg(
             "Kahan refresh interval must be at least 1; keeping current value (",
             kahan_refresh_interval_, ")."
         ));
@@ -481,7 +481,7 @@ void TSolverLARS::setKahanRefreshInterval(std::size_t interval) {
     }
 
     if (interval > 100) {
-        logWarning(concatMsg(
+        log_warning(concat_msg(
             "Kahan refresh interval (", interval,
             ") is large; numerical drift may accumulate. Recommended range: 10-50."
         ));
@@ -495,9 +495,9 @@ void TSolverLARS::setKahanRefreshInterval(std::size_t interval) {
 // Memory report
 // ============================================================================
 
-std::size_t TSolverLARS::memoryBytes() const noexcept {
+std::size_t TSolverLARS::get_memory_bytes() const noexcept {
     using solver_utils::memory_bytes::bytes_of;
-    return TSolverBase::memoryBytes() + bytes_of(lambda_) +
+    return TSolverBase::get_memory_bytes() + bytes_of(lambda_) +
            bytes_of(correlation_compensation_) + bytes_of(Sign_) +
            bytes_of(last_dropped_vars_);
 }
@@ -507,13 +507,13 @@ std::size_t TSolverLARS::memoryBytes() const noexcept {
 // Serialization Implementation
 // ============================================================================
 
-void TSolverLARS::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverLARS::save(const std::string& filename) const { save_impl(*this, filename); }
 
 
 TSolverLARS TSolverLARS::load(const std::string& filename,
                               Eigen::Map<Eigen::MatrixXd>& X,
                               Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverLARS>(filename, X, D);
+    return load_impl<TSolverLARS>(filename, X, D);
 }
 
 // ==========================================================================

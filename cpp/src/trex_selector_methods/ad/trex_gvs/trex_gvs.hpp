@@ -79,13 +79,13 @@
  *      dummy-layer cache, and a private warm-start cache of in-memory solvers
  *      (TENET / TENETAug / TIENET / TIENETAug). The
  *      inherited `MemmapManager` IS
- *      reused (re-allocated in `onSelectBegin()` with n rows, and torn down
+ *      reused (re-allocated in `on_select_begin()` with n rows, and torn down
  *      by the base class at the end of `select()`); see `gvs_use_mmap_`.
  *
  *    - Supported L-loop strategies:
  *      `LLoopStrategy::STANDARD`, `HCONCAT`, `SKIPL`, and `SEEDED`.
  *      `STANDARD` and `SEEDED` are equivalent inside GVS (the overridden
- *      `evaluateStep` consumes `D_solver_bufs_` rather than streaming dummies from disk).
+ *      `evaluate_step` consumes `D_solver_bufs_` rather than streaming dummies from disk).
  *      This equivalence includes the MEMORY profile: GVS keeps one dummy
  *      buffer (or one mmap file) per experiment under both, so SEEDED's
  *      usual one-matrix-at-a-time saving does not apply here.
@@ -96,9 +96,9 @@
  *
  *    - Memory mapping is supported uniformly across all four allowed L-loop strategies.
  *      When enabled, K independent (non-shared) D files are allocated up-front
- *      in `onSelectBegin()` with n rows (the solvers own any augmented
+ *      in `on_select_begin()` with n rows (the solvers own any augmented
  *      buffers internally); each L-loop step fills the per-K columns in place
- *      via `assembleDummyBlock`.
+ *      via `assemble_dummy_block`.
  *
  *    - The lambda_2 ridge parameter is resolved as follows:
  *        * lambda_2 <  0 (default -1): "not supplied" sentinel ->
@@ -535,10 +535,10 @@ struct TRexGVSResult : public tc::TRexResult {
  *
  *  Inherits from TRexSelector. The base `select()` orchestration is reused;
  *  GVS plugs in via the variant hooks:
- *  `onSelectBegin()`,
- *  `prepareDummiesForLStep()`,
- *  `evaluateStep()`, and
- *  `finalizeSelectionResult()`.
+ *  `on_select_begin()`,
+ *  `prepare_dummies_for_L_step()`,
+ *  `evaluate_step()`, and
+ *  `finalize_selection_result()`.
  *  The inherited `DummyGenerator` and `ExperimentRunner` are bypassed
  *  (GVS uses cluster-aware MVN dummy generation, an in-memory K-experiment
  *  loop, and an in-memory solver warm-start cache).
@@ -626,14 +626,14 @@ public:
      *
      * @details `select()` itself is inherited from `TRexSelector`; this
      * accessor exposes the widened GVS-specific result populated by
-     * `finalizeSelectionResult()`.
+     * `finalize_selection_result()`.
      */
-    const TRexGVSResult& getGVSResult() const noexcept { return gvs_result_; }
+    const TRexGVSResult& get_result() const noexcept { return gvs_result_; }
 
     /** @brief Health record of the lambda_2 resolution of the last
      *  `select()` call. Available after `select()`; also mirrored into
-     *  `getGVSResult().lambda2_cv`. */
-    const ms::Lambda2CVDiagnostics& getLambda2CVDiagnostics() const noexcept {
+     *  `get_result().lambda2_cv`. */
+    const ms::Lambda2CVDiagnostics& get_lambda2_cv_diagnostics() const noexcept {
         return lambda2_cv_diag_;
     }
 
@@ -650,11 +650,11 @@ protected:
     /** @brief Pre-computed group structure. */
     GVSSetupResult gvs_setup_;
 
-    /** @brief Resolved lambda_2 in LARS units (> 0 after computeLambda2()). */
+    /** @brief Resolved lambda_2 in LARS units (> 0 after compute_lambda2()). */
     double lambda2_{0.0};
 
-    /** @brief Health record of the last `computeLambda2()` call. Mutable
-     *  because `computeLambda2()` is const — it reports what it did
+    /** @brief Health record of the last `compute_lambda2()` call. Mutable
+     *  because `compute_lambda2()` is const — it reports what it did
      *  alongside the value it returns. */
     mutable ms::Lambda2CVDiagnostics lambda2_cv_diag_;
 
@@ -683,7 +683,7 @@ protected:
      *  the base control parameter to the parent constructor. The base
      *  copy is forced to `false` so that the inherited `memmap_mgr_` is
      *  not auto-allocated with the base layout; GVS re-allocates it in
-     *  `onSelectBegin()` with per-experiment (shared = false) files, a
+     *  `on_select_begin()` with per-experiment (shared = false) files, a
      *  hard requirement of its parallel-K loop and its no-rewrite T-steps
      *  (see the warning at the allocation site in trex_gvs.cpp).
      */
@@ -722,29 +722,29 @@ protected:
     // ============================================================
 
     /** @brief Validate GVS-specific parameters; throws std::invalid_argument. */
-    void validateGVSParameters() const;
+    void validate_gvs_parameters() const;
 
-    /** @brief Dispatch to setupGVS_PriorGroups() or setupGVS_Cluster(). */
-    void setupGVS();
+    /** @brief Dispatch to setup_gvs_prior_groups() or setup_gvs_cluster(). */
+    void setup_gvs();
 
     /** @brief Route 1: build clusters from user-supplied prior_groups. */
-    void setupGVS_PriorGroups();
+    void setup_gvs_prior_groups();
 
     /** @brief Route 2: hierarchical clustering on the |cor(X)| distance. */
-    void setupGVS_Cluster();
+    void setup_gvs_cluster();
 
     /** @brief Run hierarchical clustering with the configured linkage. */
-    std::vector<hac::MergeStep> runClustering() const;
+    std::vector<hac::MergeStep> run_clustering() const;
 
     /** @brief Common post-clustering finalization: per-cluster Sigma_m,
      *  Cholesky factors, IEN_cl_id_vectors, groups_vec.
      */
-    void finalizeSetup();
+    void finalize_setup();
 
     /** @brief Resolve lambda_2 -- user-supplied or auto-computed via CV.
      *  Returns a non-negative scalar in LARS units (0 => degenerate TLASSO).
      */
-    double computeLambda2() const;
+    double compute_lambda2() const;
 
     /** @brief Assemble experiment `k`'s plain (n x L) dummy block into `dst`
      *  (an owning `Eigen::MatrixXd` or an `Eigen::Map` over mmap storage):
@@ -753,12 +753,12 @@ protected:
      *
      *  Column scaling is the CALLER's choice: the EN variants and the
      *  native IEN (TIENET) center afterwards (norm fluctuation kept, see
-     *  prepareDummiesForLStep); the augmented IEN (TIENET_AUG) passes the
+     *  prepare_dummies_for_L_step); the augmented IEN (TIENET_AUG) passes the
      *  block raw (the wrapper centers its owned data-block copies before
      *  augmentation).
      */
     template <typename Derived>
-    void assembleDummyBlock(std::size_t k,
+    void assemble_dummy_block(std::size_t k,
                             Eigen::MatrixBase<Derived>& dst) const;
 
 
@@ -800,7 +800,7 @@ protected:
      * @param use_warm_start  If true and solvers_cache_ is populated, reuse
      *                        existing solver instances; else build fresh.
      */
-    ExpAgg runKExperiments(std::size_t T_stop,
+    ExpAgg run_K_experiments(std::size_t T_stop,
                            std::size_t num_dummies,
                            bool        use_warm_start);
 
@@ -817,7 +817,7 @@ protected:
      *
      * @return (p x T_stop) binary contribution matrix (0 or 1, NOT divided by K).
      */
-    static Eigen::MatrixXd extractPhiContribFromPath(
+    static Eigen::MatrixXd extract_Phi_contrib_from_path(
         const tsolvers::ad::SparseBetaPath& beta_path,
         std::size_t            p,
         std::size_t            num_dummies,
@@ -837,7 +837,7 @@ protected:
      * @details Called once at the start of the inherited `select()`,
      *  immediately after the voting-grid setup.
      */
-    void onSelectBegin() override;
+    void on_select_begin() override;
 
     /**
      * @brief Per-L-iteration dummy preparation for GVS.
@@ -850,21 +850,21 @@ protected:
      *  `LL = max_dummy_multiplier`. PERMUTATION and PERMUTATION_SEEDED are
      *  rejected in the constructor; reaching them here triggers a defensive
      *  `std::logic_error`. Also (re)builds `D_solver_bufs_` for the K
-     *  experiments and clears `solvers_cache_` so the next `evaluateStep()`
+     *  experiments and clears `solvers_cache_` so the next `evaluate_step()`
      *  call starts with fresh solvers.
      */
-    void prepareDummiesForLStep(LStepContext& ctx) override;
+    void prepare_dummies_for_L_step(LStepContext& ctx) override;
 
     /**
-     * @brief Override the inherited `evaluateStep` so that the inherited
+     * @brief Override the inherited `evaluate_step` so that the inherited
      *        L-loop and T-loop drivers can call into GVS machinery.
      *
      * @details
      *  `strategy`, `seed_factor`, and `existing_on_disk` are ignored: GVS
      *  uses its own per-experiment dummy cache populated by
-     *  `prepareDummiesForLStep()`.
+     *  `prepare_dummies_for_L_step()`.
      */
-    StepView evaluateStep(std::size_t                num_dummies,
+    StepView evaluate_step(std::size_t                num_dummies,
                           std::size_t                T_stop,
                           bool                       use_warm_start,
                           tc::er::ExperimentStrategy strategy,
@@ -881,7 +881,7 @@ protected:
      *  `TRexResult` so that the inherited `select()` can continue with
      *  warm-start cleanup and X denormalization.
      */
-    tc::TRexResult finalizeSelectionResult(
+    tc::TRexResult finalize_selection_result(
         tc::TRexResult&& base_result) override;
 
 // -----------------------------------------------------------------------

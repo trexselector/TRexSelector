@@ -79,7 +79,7 @@ TRexDASelector::TRexDASelector(
         trex_da_ctrl_.method = DAMethod::PRIOR_GROUPS;
     }
 
-    validateDAParameters();
+    validate_da_parameters();
 }
 
 
@@ -87,7 +87,7 @@ TRexDASelector::TRexDASelector(
 // Validation
 // ===================================================================================
 
-void TRexDASelector::validateDAParameters() const {
+void TRexDASelector::validate_da_parameters() const {
 
     // The constructor sets PRIOR_GROUPS when groups are supplied, so the
     // method without groups was chosen by hand.
@@ -149,13 +149,13 @@ void TRexDASelector::validateDAParameters() const {
 
 
 // ===================================================================================
-// Hook override: onSelectBegin — dependency-structure setup before the L-loop
+// Hook override: on_select_begin — dependency-structure setup before the L-loop
 // ===================================================================================
 
-void TRexDASelector::onSelectBegin() {
+void TRexDASelector::on_select_begin() {
 
-    if (verbose_) { printProgress("DA: Building dependency structure..."); }
-    setupDA();
+    if (verbose_) { print_progress("DA: Building dependency structure..."); }
+    setup_da();
 
     if (verbose_) {
         std::string method_str;
@@ -166,7 +166,7 @@ void TRexDASelector::onSelectBegin() {
             case DAMethod::NN:           method_str = "NN";           break;
             case DAMethod::PRIOR_GROUPS: method_str = "PRIOR_GROUPS"; break;
         }
-        printProgress("DA: Method = " + method_str +
+        print_progress("DA: Method = " + method_str +
                       (da_setup_.use_BT_style
                           ? " (BT-style, rho_grid_len = " +
                             std::to_string(da_setup_.rho_grid_len) + ")"
@@ -176,10 +176,10 @@ void TRexDASelector::onSelectBegin() {
 
 
 // ===================================================================================
-// Hook override: evaluateStep — experiment + DA deflation + FDP
+// Hook override: evaluate_step — experiment + DA deflation + FDP
 // ===================================================================================
 
-TRexDASelector::StepView TRexDASelector::evaluateStep(
+TRexDASelector::StepView TRexDASelector::evaluate_step(
     std::size_t num_dummies,
     std::size_t T_stop,
     bool use_warm_start,
@@ -187,20 +187,20 @@ TRexDASelector::StepView TRexDASelector::evaluateStep(
     std::size_t seed_factor,
     std::size_t existing_on_disk)
 {
-    auto cfg = buildRunnerConfig(num_dummies, T_stop, use_warm_start,
+    auto cfg = build_runner_config(num_dummies, T_stop, use_warm_start,
                                  strategy, seed_factor, existing_on_disk);
 
     StepView view;
     view.exp_results = experiment_runner_->run(cfg);
 
     // DA deflation
-    DACorrectionResult da_corr = daCorrect(view.exp_results.phi_T_mat,
+    DACorrectionResult da_corr = da_correct(view.exp_results.phi_T_mat,
                                            view.exp_results.Phi,
                                            T_stop);
 
     if (da_setup_.use_BT_style) {
         auto [phi_prime_bt,
-              fdp_hat_bt] = computeFDP_BT(da_corr, num_dummies);
+              fdp_hat_bt] = compute_FDP_bt(da_corr, num_dummies);
 
         Phi_BT_last_       = std::move(da_corr.Phi_BT);
         Phi_prime_BT_last_ = std::move(phi_prime_bt);
@@ -212,10 +212,10 @@ TRexDASelector::StepView TRexDASelector::evaluateStep(
         view.FDP_hat   = FDP_hat_BT_last_.col(opt_BT);
     } else {
         view.Phi       = da_corr.Phi;
-        view.Phi_prime = computePhiPrime(da_corr.phi_T_mat,
+        view.Phi_prime = compute_Phi_prime(da_corr.phi_T_mat,
                                          da_corr.Phi,
                                          num_dummies);
-        view.FDP_hat   = computeFDPHat(voting_grid_,
+        view.FDP_hat   = compute_FDP_hat(voting_grid_,
                                        view.Phi,
                                        view.Phi_prime);
     }
@@ -229,8 +229,8 @@ TRexDASelector::StepView TRexDASelector::evaluateStep(
 // Overrides: T-loop accumulators (extend base with BT side accumulators)
 // ===================================================================================
 
-void TRexDASelector::initTAccumulators(std::size_t capacity, std::size_t v_len) {
-    TRexSelector::initTAccumulators(capacity, v_len);
+void TRexDASelector::init_T_accumulators(std::size_t capacity, std::size_t v_len) {
+    TRexSelector::init_T_accumulators(capacity, v_len);
 
     if (da_setup_.use_BT_style) {
         const auto cap_idx = static_cast<Eigen::Index>(capacity);
@@ -248,9 +248,9 @@ void TRexDASelector::initTAccumulators(std::size_t capacity, std::size_t v_len) 
 }
 
 
-void TRexDASelector::growTAccumulators(std::size_t old_capacity,
+void TRexDASelector::grow_T_accumulators(std::size_t old_capacity,
                                        std::size_t new_capacity) {
-    TRexSelector::growTAccumulators(old_capacity, new_capacity);
+    TRexSelector::grow_T_accumulators(old_capacity, new_capacity);
 
     if (!da_setup_.use_BT_style) return;
 
@@ -265,8 +265,8 @@ void TRexDASelector::growTAccumulators(std::size_t old_capacity,
 }
 
 
-void TRexDASelector::appendTRow(Eigen::Index row_idx, const StepView& view) {
-    TRexSelector::appendTRow(row_idx, view);
+void TRexDASelector::append_T_row(Eigen::Index row_idx, const StepView& view) {
+    TRexSelector::append_T_row(row_idx, view);
 
     if (!da_setup_.use_BT_style) return;
 
@@ -278,8 +278,8 @@ void TRexDASelector::appendTRow(Eigen::Index row_idx, const StepView& view) {
 }
 
 
-void TRexDASelector::trimTAccumulators(Eigen::Index n_rows) {
-    TRexSelector::trimTAccumulators(n_rows);
+void TRexDASelector::trim_T_accumulators(Eigen::Index n_rows) {
+    TRexSelector::trim_T_accumulators(n_rows);
 
     if (!da_setup_.use_BT_style) return;
 
@@ -291,23 +291,23 @@ void TRexDASelector::trimTAccumulators(Eigen::Index n_rows) {
 
 
 // ===================================================================================
-// Hook override: finalizeSelectionResult — DA selection + result widening
+// Hook override: finalize_selection_result — DA selection + result widening
 // ===================================================================================
 //
 // The inherited select() has already run the standard pipeline: it computed a
 // raw (undeflated) Phi_prime_, a base 2D selection on the canonical channel,
 // and stored both into `base_result`. This hook replaces them with the
-// DA-corrected quantities: the deflated Phi_prime from the last evaluateStep,
+// DA-corrected quantities: the deflated Phi_prime from the last evaluate_step,
 // and the 3D (T, v, rho) selection for BT-style methods. Cleanup and X
 // denormalization remain with the inherited select().
 
-tc::TRexResult TRexDASelector::finalizeSelectionResult(
+tc::TRexResult TRexDASelector::finalize_selection_result(
     tc::TRexResult&& base_result)
 {
     const bool use_BT = da_setup_.use_BT_style;
 
     // 1. Final Phi_prime: overwrite the raw value the base pipeline computed
-    //    with the deflated one cached by evaluateStep().
+    //    with the deflated one cached by evaluate_step().
     if (use_BT) {
         Phi_prime_ = Phi_prime_BT_last_.col(
             static_cast<Eigen::Index>(da_setup_.opt_point_BT));
@@ -319,7 +319,7 @@ tc::TRexResult TRexDASelector::finalizeSelectionResult(
     if (use_BT) {
         // 3D argmax over (T, v, rho); discards the base 2D selection that
         // the inherited select() computed on the canonical opt-rho channel.
-        da_result_ = selectVariables_BT(
+        da_result_ = select_variables_bt(
             fdp_acc_bt_,
             phi_acc_bt_,
             voting_grid_,
@@ -327,7 +327,7 @@ tc::TRexResult TRexDASelector::finalizeSelectionResult(
             T_stop_);
     } else {
         // AR1/EQUI: the base 2D selection in `base_result` was computed on
-        // the DEFLATED accumulators (evaluateStep feeds deflated rows), so
+        // the DEFLATED accumulators (evaluate_step feeds deflated rows), so
         // it is already the DA selection — adopt it.
         da_result_.selected_var = base_result.selected_var;
         da_result_.v_thresh     = base_result.v_thresh;
@@ -357,11 +357,11 @@ tc::TRexResult TRexDASelector::finalizeSelectionResult(
 
     // Re-store: for BT-style this replaces the base 2D selection recorded by
     // the inherited select() with the DA selection.
-    storeResults(da_result_);
+    store_results(da_result_);
 
     if (verbose_) {
-        printProgress("DA: Selection complete. Selected " +
-                      std::to_string(getNumSelected()) + " variables.");
+        print_progress("DA: Selection complete. Selected " +
+                      std::to_string(get_num_selected()) + " variables.");
     }
 
     // 4. Return the base-sliced result (cleanup + denormalization follow in
@@ -385,15 +385,15 @@ tc::TRexResult TRexDASelector::finalizeSelectionResult(
 // DA Setup — Dispatcher
 // ===================================================================================
 
-void TRexDASelector::setupDA() {
+void TRexDASelector::setup_da() {
     if (!trex_da_ctrl_.prior_groups.empty()) {
-        setupDA_PriorGroups();
+        setup_da_prior_groups();
     } else {
         switch (trex_da_ctrl_.method) {
-            case DAMethod::BT:           setupDA_BT();   break;
-            case DAMethod::NN:           setupDA_NN();   break;
-            case DAMethod::AR1:          setupDA_AR1();  break;
-            case DAMethod::EQUI:         setupDA_EQUI(); break;
+            case DAMethod::BT:           setup_da_bt();   break;
+            case DAMethod::NN:           setup_da_nn();   break;
+            case DAMethod::AR1:          setup_da_ar1();  break;
+            case DAMethod::EQUI:         setup_da_equi(); break;
             case DAMethod::PRIOR_GROUPS:
                 throw std::logic_error("PRIOR_GROUPS method requires prior_groups to be set.");
         }
@@ -418,7 +418,7 @@ void TRexDASelector::setupDA() {
 // neighbourhoods (coarsest cut) down to the conservative rho = 1 singleton
 // anchor, exactly like DA-BT.
 
-void TRexDASelector::setupDA_PriorGroups() {
+void TRexDASelector::setup_da_prior_groups() {
     const auto p = static_cast<Eigen::Index>(p_);
     const std::size_t grid_len = trex_da_ctrl_.hc_grid_length;
     const auto& levels = trex_da_ctrl_.prior_groups;
@@ -450,7 +450,7 @@ void TRexDASelector::setupDA_PriorGroups() {
     pooled_heights.reserve(static_cast<std::size_t>(p));
     for (std::size_t g = 0; g < num_groups; ++g) {
         if (constraint_groups[g].size() < 2) { continue; }
-        merges[g] = clusterColumns(constraint_groups[g]);
+        merges[g] = cluster_columns(constraint_groups[g]);
         for (const auto& m : merges[g]) {
             pooled_heights.push_back(m.distance);
         }
@@ -533,7 +533,7 @@ void TRexDASelector::setupDA_PriorGroups() {
     }
 
     if (verbose_) {
-        printProgress(
+        print_progress(
             "DA-PRIOR_GROUPS: constrained sub-clustering complete. " +
             std::to_string(num_groups) + " constraint groups, grid length = " +
             std::to_string(grid_len) + ", rho_grid in [" +
@@ -548,12 +548,12 @@ void TRexDASelector::setupDA_PriorGroups() {
 // DA Setup 2: BT (dendrogram-based)
 // ===================================================================================
 
-void TRexDASelector::setupDA_BT() {
+void TRexDASelector::setup_da_bt() {
     const auto p = static_cast<Eigen::Index>(p_);
     const std::size_t grid_len = trex_da_ctrl_.hc_grid_length;
 
     // Run hierarchical clustering using correlation distance
-    auto merges = runClustering();
+    auto merges = run_clustering();
 
     // Build rho_grid from dendrogram heights
     // heights are sorted ascending (merge distances in [0, 1] for correlation)
@@ -623,7 +623,7 @@ void TRexDASelector::setupDA_BT() {
     }
 
     if (verbose_) {
-        printProgress("DA-BT: Clustering complete. Grid length = " +
+        print_progress("DA-BT: Clustering complete. Grid length = " +
                       std::to_string(grid_len) + ", rho_grid in [" +
                       std::to_string(da_setup_.rho_grid(0)) + ", " +
                       std::to_string(da_setup_.rho_grid(
@@ -636,7 +636,7 @@ void TRexDASelector::setupDA_BT() {
 // DA Setup 3: NN (nearest-neighbour threshold sweep)
 // ===================================================================================
 
-void TRexDASelector::setupDA_NN() {
+void TRexDASelector::setup_da_nn() {
     const auto p = static_cast<Eigen::Index>(p_);
     const std::size_t grid_len = trex_da_ctrl_.hc_grid_length;
 
@@ -715,7 +715,7 @@ void TRexDASelector::setupDA_NN() {
     }
 
     if (verbose_) {
-        printProgress(
+        print_progress(
             "DA-NN: Pairwise correlations computed. Grid length = " +
             std::to_string(grid_len)
         );
@@ -727,14 +727,14 @@ void TRexDASelector::setupDA_NN() {
 // DA Setup 4: AR(1)
 // ===================================================================================
 
-void TRexDASelector::setupDA_AR1() {
+void TRexDASelector::setup_da_ar1() {
     da_setup_.use_BT_style = false;
     da_setup_.rho_grid_len = 0;
     da_setup_.kap = 0;
 
     // Estimate AR(1) coefficient if not supplied or not usable
-    if (estimatesCorrelation()) {
-        da_setup_.cor_coef = estimateAR1Correlation();
+    if (estimates_corr()) {
+        da_setup_.cor_coef = estimate_ar1_corr();
     } else {
         da_setup_.cor_coef = trex_da_ctrl_.cor_coef;
     }
@@ -744,7 +744,7 @@ void TRexDASelector::setupDA_AR1() {
     da_setup_.kap = dw::ar1_half_width(da_setup_.cor_coef, trex_da_ctrl_.rho_thr_DA, p_);
 
     if (verbose_) {
-        printProgress(
+        print_progress(
             "DA-AR1: cor_coef = " + std::to_string(da_setup_.cor_coef) +
             ", kap = " + std::to_string(da_setup_.kap)
         );
@@ -756,20 +756,20 @@ void TRexDASelector::setupDA_AR1() {
 // DA Setup 5: Equicorrelation
 // ===================================================================================
 
-void TRexDASelector::setupDA_EQUI() {
+void TRexDASelector::setup_da_equi() {
     da_setup_.use_BT_style = false;
     da_setup_.rho_grid_len = 0;
     da_setup_.kap = 0;
 
     // Estimate equicorrelation if not supplied or not usable
-    if (estimatesCorrelation()) {
-        da_setup_.cor_coef = estimateEquiCorrelation();
+    if (estimates_corr()) {
+        da_setup_.cor_coef = estimate_equi_corr();
     } else {
         da_setup_.cor_coef = trex_da_ctrl_.cor_coef;
     }
 
     if (verbose_) {
-        printProgress(
+        print_progress(
             "DA-EQUI: cor_coef = " + std::to_string(da_setup_.cor_coef) +
             " (threshold = " + std::to_string(trex_da_ctrl_.rho_thr_DA) + ")"
         );
@@ -781,7 +781,7 @@ void TRexDASelector::setupDA_EQUI() {
 // Correlation: supplied or estimated
 // ===================================================================================
 
-bool TRexDASelector::estimatesCorrelation() const {
+bool TRexDASelector::estimates_corr() const {
     const double supplied = trex_da_ctrl_.cor_coef;
     if (supplied == tc::AUTO_ESTIMATE_CORRELATION) { return true; }
     if (dw::is_corr_coef(supplied)) { return false; }
@@ -798,7 +798,7 @@ bool TRexDASelector::estimatesCorrelation() const {
 // Correlation Estimation — AR(1)
 // ===================================================================================
 
-double TRexDASelector::estimateAR1Correlation() const {
+double TRexDASelector::estimate_ar1_corr() const {
     // Row-wise Yule-Walker:
     // --------------------
     // ρ̂_i = Σ_{t=0}^{p-2} x_{i, t} * x_{i, t + 1} / Σ_{t=0}^{p-1} x_{i, t}^2
@@ -839,7 +839,7 @@ double TRexDASelector::estimateAR1Correlation() const {
 // Correlation Estimation — Equicorrelation
 // ===================================================================================
 
-double TRexDASelector::estimateEquiCorrelation() const {
+double TRexDASelector::estimate_equi_corr() const {
     // Mean of the off-diagonal entries of the Pearson correlation matrix.
     //
     // Let u_j = x_j / ||x_j|| be the unit-norm version of each (already
@@ -879,7 +879,7 @@ double TRexDASelector::estimateEquiCorrelation() const {
 // Clustering Dispatch
 // ===================================================================================
 
-std::vector<hac::MergeStep> TRexDASelector::runClustering() const {
+std::vector<hac::MergeStep> TRexDASelector::run_clustering() const {
     using MapType = Eigen::Map<Eigen::MatrixXd>;
     using CorrDist = hac::DistancePolicy<MapType, hac::DistanceMetric::CORRELATION>;
 
@@ -910,7 +910,7 @@ std::vector<hac::MergeStep> TRexDASelector::runClustering() const {
 }
 
 
-std::vector<hac::MergeStep> TRexDASelector::clusterColumns(
+std::vector<hac::MergeStep> TRexDASelector::cluster_columns(
     const std::vector<Eigen::Index>& cols) const
 {
     // Materialise the column subset; the correlation distance is invariant to
@@ -955,7 +955,7 @@ std::vector<hac::MergeStep> TRexDASelector::clusterColumns(
 // DA Correction
 // ===================================================================================
 
-DACorrectionResult TRexDASelector::daCorrect(
+DACorrectionResult TRexDASelector::da_correct(
     const Eigen::MatrixXd& phi_T_mat,
     const Eigen::VectorXd& Phi,
     std::size_t T_stop) const
@@ -1069,7 +1069,7 @@ DACorrectionResult TRexDASelector::daCorrect(
 // FDP Computation for BT-style
 // ===================================================================================
 
-std::pair<Eigen::MatrixXd, Eigen::MatrixXd> TRexDASelector::computeFDP_BT(
+std::pair<Eigen::MatrixXd, Eigen::MatrixXd> TRexDASelector::compute_FDP_bt(
     const DACorrectionResult& da_corr,
     std::size_t num_dummies) const
 {
@@ -1084,12 +1084,12 @@ std::pair<Eigen::MatrixXd, Eigen::MatrixXd> TRexDASelector::computeFDP_BT(
     Eigen::MatrixXd FDP_hat_BT(v_len, static_cast<Eigen::Index>(rho_grid_len));
 
     for (std::size_t r = 0; r < rho_grid_len; ++r) {
-        Eigen::VectorXd phi_prime_r = computePhiPrime(
+        Eigen::VectorXd phi_prime_r = compute_Phi_prime(
             da_corr.phi_T_array_BT[r],
             da_corr.Phi_BT.col(static_cast<Eigen::Index>(r)),
             num_dummies);
 
-        Eigen::VectorXd fdp_hat_r = computeFDPHat(
+        Eigen::VectorXd fdp_hat_r = compute_FDP_hat(
             voting_grid_,
             da_corr.Phi_BT.col(static_cast<Eigen::Index>(r)),
             phi_prime_r);
@@ -1106,7 +1106,7 @@ std::pair<Eigen::MatrixXd, Eigen::MatrixXd> TRexDASelector::computeFDP_BT(
 // Variable Selection for BT-style
 // ===================================================================================
 
-TRexDAResult TRexDASelector::selectVariables_BT(
+TRexDAResult TRexDASelector::select_variables_bt(
     const std::vector<Eigen::MatrixXd>& FDP_hat_array_BT,
     const std::vector<Eigen::MatrixXd>& Phi_array_BT,
     const Eigen::VectorXd& voting_grid,

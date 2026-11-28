@@ -101,12 +101,12 @@ public:
     TSolverOOLS& operator=(TSolverOOLS&&) = delete;
 
     /** @brief Get the string representation of the solver type. */
-    std::string solverTypeToString() const override {
+    std::string solver_type_to_string() const override {
         return "TOOLS";
     }
 
-    /** @brief TSolverOMP::memoryBytes() plus the projected norms of all columns. */
-    std::size_t memoryBytes() const noexcept override;
+    /** @brief TSolverOMP::get_memory_bytes() plus the projected norms of all columns. */
+    std::size_t get_memory_bytes() const noexcept override;
 
     // ==========================================================================
     // Serialization
@@ -170,13 +170,13 @@ protected:
      * |x_j^T r| / ||P_perp x_j|| (candidates with a numerically vanishing
      * projection are excluded).
      */
-    std::pair<double, std::vector<std::size_t>> findTiedMaxCorrelations() const override;
+    std::pair<double, std::vector<std::size_t>> find_tied_max_correlations() const override;
 
     /**
      * @brief Downdate proj_sq_ for the active positions added since the last
      * call, fused with the refresh of the correlations X^T r of the inactives.
      */
-    void updateCorrelations() override;
+    void update_correlations() override;
 };
 
 /** @brief Old name of TSolverOOLS.

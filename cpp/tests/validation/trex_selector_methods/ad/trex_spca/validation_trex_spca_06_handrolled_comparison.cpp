@@ -134,7 +134,7 @@ HandRolledResult run_handrolled(Eigen::MatrixXd& Xc,
             tg::TRexGVSSelector gvs(X_map, y_map, tFDR,
                                     make_legacy_gvs_ctrl(), -1, false);
             gvs.select();
-            for (std::size_t idx : gvs.getSelectedIndices())
+            for (std::size_t idx : gvs.get_selected_indices())
                 active_set.push_back(static_cast<Eigen::Index>(idx));
         } // destructor restores Xc to its centered state
 

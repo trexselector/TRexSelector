@@ -79,7 +79,7 @@ static TRexControl make_base_trex_control(TSolverType solver) {
     ctrl.K                        = 20;
     ctrl.max_dummy_multiplier     = 10;
     ctrl.use_max_T_stop           = true;
-    ctrl.dummy_distribution       = dummygen::DummyDistribution::Normal();
+    ctrl.dummy_distribution       = dummygen::DummyDistribution::normal();
     ctrl.lloop_strategy           = LLoopStrategy::STANDARD;
     ctrl.tloop_stagnation_stop    = true;
     ctrl.tloop_max_stagnant_steps = 7;
@@ -110,7 +110,7 @@ static std::vector<std::size_t> run_once(const Eigen::MatrixXd& X,
     TRexSelector selector(Xmap, ymap, tFDR, ctrl, seed, /*verbose=*/false);
     selector.select();
 
-    std::vector<std::size_t> sel = selector.getSelectedIndices();
+    std::vector<std::size_t> sel = selector.get_selected_indices();
     std::sort(sel.begin(), sel.end());
     return sel;
 }
@@ -170,8 +170,8 @@ void demo_trex_scaling_comparison(std::size_t num_trials,
             const int data_seed = static_cast<int>(1000u * (si + 1) + t);
             datagen::SyntheticData data(n, p, true_support, true_coefs,
                                         snr, data_seed);
-            const Eigen::MatrixXd X = data.getX();
-            const Eigen::VectorXd y = data.getY();
+            const Eigen::MatrixXd X = data.get_X();
+            const Eigen::VectorXd y = data.get_y();
 
             // Same fixed selector seed for both modes → identical dummy draws.
             const int sel_seed = 7000 + data_seed;

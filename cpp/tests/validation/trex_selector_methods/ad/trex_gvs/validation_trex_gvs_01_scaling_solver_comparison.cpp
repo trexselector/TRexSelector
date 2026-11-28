@@ -190,8 +190,8 @@ static GVSScalingRun run_gvs_scaled(
         seed, /*verbose=*/false);
     selector.select();
 
-    const auto& gvs_res = selector.getGVSResult();
-    const auto& sel_idx = selector.getSelectedIndices();
+    const auto& gvs_res = selector.get_result();
+    const auto& sel_idx = selector.get_selected_indices();
 
     GVSScalingRun out;
     out.selected = sel_idx;

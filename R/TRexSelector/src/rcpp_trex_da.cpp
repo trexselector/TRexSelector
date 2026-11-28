@@ -54,7 +54,7 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
     }
 
     // Prior-groups constraints: a list of integer label vectors, each of
-    // length p. When supplied, the core routes through setupDA_PriorGroups(),
+    // length p. When supplied, the core routes through setup_da_prior_groups(),
     // the da_method field is ignored, and hierarchical sub-clustering runs
     // within the finest common refinement of the supplied levels. Labels are
     // matched by equality (and must be non-negative), so the 1-based labels
@@ -170,21 +170,21 @@ XPtr<RTRexSelector> trex_da_to_base_ptr(XPtr<RTRexDASelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 double trex_da_get_rho_thresh(XPtr<RTRexDASelector> r_ptr) {
-    return r_ptr->get()->getDAResult().rho_thresh;
+    return r_ptr->get()->get_result().rho_thresh;
 }
 
 //' @title Get DA Rho Grid
 //' @noRd
 // [[Rcpp::export]]
 Eigen::VectorXd trex_da_get_rho_grid(XPtr<RTRexDASelector> r_ptr) {
-    return r_ptr->get()->getDAResult().rho_grid;
+    return r_ptr->get()->get_result().rho_grid;
 }
 
 //' @title Get DA Method String
 //' @noRd
 // [[Rcpp::export]]
 std::string trex_da_get_method_string(XPtr<RTRexDASelector> r_ptr) {
-    DAMethod m = r_ptr->get()->getDAResult().method;
+    DAMethod m = r_ptr->get()->get_result().method;
     if (m == DAMethod::BT) return "BT";
     if (m == DAMethod::AR1) return "AR1";
     if (m == DAMethod::EQUI) return "EQUI";
@@ -197,26 +197,26 @@ std::string trex_da_get_method_string(XPtr<RTRexDASelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 double trex_da_get_cor_coef(XPtr<RTRexDASelector> r_ptr) {
-    return r_ptr->get()->getDAResult().cor_coef;
+    return r_ptr->get()->get_result().cor_coef;
 }
 
 //' @title Get DA FDP Hat Array BT
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::NumericVector trex_da_get_fdp_hat_array_bt(XPtr<RTRexDASelector> r_ptr) {
-    return da_array_from_matrices(r_ptr->get()->getDAResult().FDP_hat_array_BT);
+    return da_array_from_matrices(r_ptr->get()->get_result().FDP_hat_array_BT);
 }
 
 //' @title Get DA Phi Array BT
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::NumericVector trex_da_get_phi_array_bt(XPtr<RTRexDASelector> r_ptr) {
-    return da_array_from_matrices(r_ptr->get()->getDAResult().Phi_array_BT);
+    return da_array_from_matrices(r_ptr->get()->get_result().Phi_array_BT);
 }
 
 //' @title Get DA R Array BT
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::NumericVector trex_da_get_r_array_bt(XPtr<RTRexDASelector> r_ptr) {
-    return da_array_from_matrices(r_ptr->get()->getDAResult().R_array_BT);
+    return da_array_from_matrices(r_ptr->get()->get_result().R_array_BT);
 }

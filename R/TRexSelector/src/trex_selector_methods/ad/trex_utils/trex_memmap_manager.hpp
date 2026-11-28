@@ -81,7 +81,7 @@ public:
 
     /** @brief RAII destructor — delegates to non-throwing cleanup. */
     ~MemmapManager() noexcept {
-        internalCleanup(false);
+        internal_cleanup(false);
     }
 
     // =========================================================================
@@ -89,19 +89,19 @@ public:
     // =========================================================================
 
     /** @brief Check if the manager has been initialized */
-    bool isInitialized() const { return initialized_; }
+    bool is_initialized() const { return initialized_; }
 
     /** @brief Get the number of currently mapped files */
-    std::size_t numFiles() const { return D_memmaps_.size(); }
+    std::size_t num_files() const { return D_memmaps_.size(); }
 
     /** @brief Returns the path to the current temporary directory. */
-    const std::string& getTempDir() const { return temp_dir_; }
+    const std::string& get_temp_dir() const { return temp_dir_; }
 
     /**
      * @brief Bytes the dummy files may occupy at most: every file filled up to
      *        the dummy cap (n x max_dummies doubles per file).
      */
-    std::size_t requiredBytes() const {
+    std::size_t required_bytes() const {
         namespace ca = trex::utils::checked_arith;
         const std::size_t num_files = shared_ ? 1 : K_;
         return ca::checked_mul(ca::checked_bytes(n_, max_dummies_, sizeof(double), "MemmapManager"),
@@ -120,12 +120,12 @@ public:
         // 1. Create a safe temporary directory once the worst case fits on its volume
         std::size_t num_files = shared_ ? 1 : K_;
         temp_dir_ = txfs::TempDirManager::create(
-            "trex_memmap_", requiredBytes(),
+            "trex_memmap_", required_bytes(),
             "MemmapManager: the memory-mapped dummy matrices (" + std::to_string(num_files) +
                 " file(s) of " + std::to_string(n_) + " x " + std::to_string(max_dummies_) +
                 " doubles at the dummy cap)",
             "Free disk space, point the temporary directory to a larger volume (TMPDIR; "
-            "TempDirManager::setCustomTempDir in C++), or lower max_dummy_multiplier or K.");
+            "TempDirManager::set_custom_temp_dir in C++), or lower max_dummy_multiplier or K.");
 
         // 2. Initialize memory-mapped files on disk
         namespace fs = std::filesystem;
@@ -149,8 +149,8 @@ public:
      * @details Returns a true Eigen::Map (not a Block expression) over the first
      *          num_dummies columns.  This is valid because the underlying storage is
      *          column-major, so those columns are contiguous in memory.  Callers can
-     *          pass the result by non-const lvalue reference to dispatchForExperiment
-     *          and writeDummiesToMap.
+     *          pass the result by non-const lvalue reference to dispatch_for_experiment
+     *          and write_dummies_to_map.
      *
      * @param k           Index of the experiment (0-based; maps to file 0 if shared).
      * @param num_dummies Number of dummy columns to include in the map (must be <= max_dummies_).
@@ -159,7 +159,7 @@ public:
      *
      * @throws std::runtime_error if idx is out of range or the matrix is uninitialized.
      */
-    Eigen::Map<Eigen::MatrixXd> getDMap(std::size_t k, std::size_t num_dummies) {
+    Eigen::Map<Eigen::MatrixXd> get_D_map(std::size_t k, std::size_t num_dummies) {
         std::size_t idx = shared_ ? 0 : k;
 
         if (idx >= D_memmaps_.size() || !D_memmaps_[idx]) {
@@ -167,7 +167,7 @@ public:
         }
 
         return Eigen::Map<Eigen::MatrixXd>(
-            D_memmaps_[idx]->getMap().data(),
+            D_memmaps_[idx]->get_map().data(),
             static_cast<Eigen::Index>(n_),
             static_cast<Eigen::Index>(num_dummies)
         );
@@ -186,13 +186,13 @@ public:
      *
      * @param k Index of the experiment (maps to file 0 if shared).
      */
-    void releaseResidency(std::size_t k) {
+    void release_residency(std::size_t k) {
         std::size_t idx = shared_ ? 0 : k;
         if (idx >= D_memmaps_.size() || !D_memmaps_[idx]) {
             throw std::runtime_error(
                 "MemmapManager: Invalid map index or uninitialized matrix.");
         }
-        D_memmaps_[idx]->releaseResidency();
+        D_memmaps_[idx]->release_residency();
     }
 
     /**
@@ -201,7 +201,7 @@ public:
      * @throws std::runtime_error on filesystem errors.
      */
     void cleanup() {
-        internalCleanup(true);
+        internal_cleanup(true);
     }
 
 private:
@@ -210,7 +210,7 @@ private:
      *
      * @param throw_on_error If true, exceptions during cleanup will be propagated.
      */
-    void internalCleanup(bool throw_on_error) {
+    void internal_cleanup(bool throw_on_error) {
         // 1. Release file handles (unmaps memory via MemoryMappedMatrix destructors)
         D_memmaps_.clear();
 

@@ -117,7 +117,7 @@ Vec TRexVD::Phi_prime_fun_(
         }
     }
     // Upper clamp only (Phi' > 1 -> 1): deliberate deviation from the
-    // virtual-dummies reference, matching trex_core::TRexSelector::computePhiPrime
+    // virtual-dummies reference, matching trex_core::TRexSelector::compute_Phi_prime
     // (see the rationale there). Parity tests against the vd_selectors Python
     // package must account for this wherever the unclipped Phi_prime exceeds 1.
     return (phi_mod * phi_scale).cwiseMin(1.0);

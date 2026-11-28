@@ -17,21 +17,21 @@
  *    - Center + L2-normalize all generated dummies (i.i.d. mode).
  *    - Store / manage the base dummy matrix for PERMUTATION strategies.
  *    - Store / manage K pre-generated dummy matrices for STANDARD/HCONCAT/SKIP.
- *    - Cluster mode (setClusterModel): draw per-cluster colored MVN layers
+ *    - Cluster mode (set_cluster_model): draw per-cluster colored MVN layers
  *      instead of i.i.d. columns — same convention and streams as the GVS
  *      cluster dummies (trex_cluster_dummies.hpp); blocks are centered only
  *      (realized norms kept), and the PERMUTATION-family entry points throw.
  *
  *  Ownership model:
  *  TRexSelector owns a DummyGenerator member. Derived TRex classes that
- *  need different dummy generation configure it (setClusterModel) or
+ *  need different dummy generation configure it (set_cluster_model) or
  *  bypass it with their own machinery (TRexGVSSelector).
  *
  *  Thread safety:
  *  The generation methods are const and thread-safe (each call uses its
  *  own RNG state derived from the seed; the cluster model is read-only
- *  after setup). Mutating methods (storeBaseDummies, setClusterModel,
- *  clearClusterModel) are not thread-safe. They must be called outside
+ *  after setup). Mutating methods (store_base_dummies, set_cluster_model,
+ *  clear_cluster_model) are not thread-safe. They must be called outside
  *  parallel regions.
  */
 // ===================================================================================
@@ -93,7 +93,7 @@ public:
      */
     explicit DummyGenerator(
         std::size_t n,
-        dummygen::DummyDistribution distribution = dummygen::DummyDistribution::Normal(),
+        dummygen::DummyDistribution distribution = dummygen::DummyDistribution::normal(),
         int seed = -1,
         bool verbose = false,
         data_normalizer::ScalingMode scaling_mode = data_normalizer::ScalingMode::L2)
@@ -126,16 +126,16 @@ public:
 
     /** @brief Set the thread budget of the generation and normalization
      *  regions (>= 1); a selector passes its max_inner_threads. */
-    void setNumThreads(int n_threads) {
+    void set_num_threads(int n_threads) {
         if (n_threads < 1) {
             throw std::invalid_argument(
-                "DummyGenerator::setNumThreads: n_threads must be >= 1.");
+                "DummyGenerator::set_num_threads: n_threads must be >= 1.");
         }
         n_threads_ = n_threads;
     }
 
     /** @brief The thread budget of the generation and normalization regions. */
-    int getNumThreads() const noexcept { return n_threads_; }
+    int get_num_threads() const noexcept { return n_threads_; }
 
 
     // ==========================================================================
@@ -159,7 +159,7 @@ public:
     {
 
         Eigen::MatrixXd D(n_, num_dummies);
-        generateInto(D, experiment_id);
+        generate_into(D, experiment_id);
         return D;
     }
 
@@ -177,12 +177,12 @@ public:
      *
      * @return Normalized dummy matrix (n × num_dummies).
      */
-    Eigen::MatrixXd generateSeeded(std::size_t num_dummies,
+    Eigen::MatrixXd generate_seeded(std::size_t num_dummies,
                                     std::size_t experiment_id,
                                     std::size_t l_tag) const {
 
         Eigen::MatrixXd D(n_, num_dummies);
-        generateSeededInto(D, experiment_id, l_tag);
+        generate_seeded_into(D, experiment_id, l_tag);
         return D;
     }
 
@@ -200,7 +200,7 @@ public:
      * @param target         Matrix to write into (n × num_dummies, pre-sized).
      * @param experiment_id  Experiment index (for seed derivation).
      */
-    void generateInto(Eigen::Ref<Eigen::MatrixXd> target,
+    void generate_into(Eigen::Ref<Eigen::MatrixXd> target,
                       std::size_t experiment_id) const {
 
         if (cluster_mode_) {
@@ -209,11 +209,11 @@ public:
             // per-cluster MVN convention, so fail loudly instead of drawing
             // an i.i.d. base silently.
             throw std::logic_error(
-                "DummyGenerator::generateInto: permutation-family base "
+                "DummyGenerator::generate_into: permutation-family base "
                 "generation is unsupported in cluster mode.");
         }
 
-        const std::uint64_t base_seed = deriveBlockSeed64(experiment_id, 0);
+        const std::uint64_t base_seed = derive_block_seed64(experiment_id, 0);
 
         dummygen::generate_dummies(
             target, n_,
@@ -235,16 +235,16 @@ public:
      * @brief Generate dummies into target with explicit L-loop tag.
      *
      * @details Used by memory-mapped Standard/SKIPL/HCONCAT strategies to
-     *          mirror the seed derivation of generateAndStore(K, num_dummies,
+     *          mirror the seed derivation of generate_and_store(K, num_dummies,
      *          l_tag). With l_tag = 0 (HCONCAT convention) a full generation
-     *          reproduces bit-exactly the matrix an incremental expandInto()
+     *          reproduces bit-exactly the matrix an incremental expand_into()
      *          build would produce — in-memory and memory-mapped paths agree.
      *
      * @param target       Matrix to write into (n × num_dummies, pre-sized).
      * @param experiment_k Experiment index k.
      * @param l_tag        L-loop tag (0 = prefix-stable; L_iter for STANDARD).
      */
-    void generateInto(Eigen::Ref<Eigen::MatrixXd> target,
+    void generate_into(Eigen::Ref<Eigen::MatrixXd> target,
                       std::size_t experiment_k,
                       std::size_t l_tag) const {
 
@@ -254,12 +254,12 @@ public:
             // stable per-layer streams (HCONCAT re-derivation) — a full
             // generation reproduces the incrementally expanded matrix
             // bit-exactly, mirroring the i.i.d. contract.
-            clusterGenerateInto(target, experiment_k, l_tag,
+            cluster_generate_into(target, experiment_k, l_tag,
                                 /*first_layer=*/0);
             return;
         }
 
-        const std::uint64_t base_seed = deriveBlockSeed64(experiment_k, l_tag);
+        const std::uint64_t base_seed = derive_block_seed64(experiment_k, l_tag);
 
         dummygen::generate_dummies(
             target, n_,
@@ -287,14 +287,14 @@ public:
      *          the SAME per-experiment base (l_tag = 0) with the global column
      *          offset, so the grown design lives in one injective seed domain:
      *          duplicate columns across blocks are impossible by construction,
-     *          and a later full generateInto(k, l_tag = 0) reproduces the
+     *          and a later full generate_into(k, l_tag = 0) reproduces the
      *          identical matrix.
      *
      * @param target        Full D map (n × total_cols, pre-sized to new total).
      * @param existing_cols Number of columns already written from prior L.
      * @param experiment_k  Experiment index k.
      */
-    void expandInto(Eigen::Ref<Eigen::MatrixXd> target,
+    void expand_into(Eigen::Ref<Eigen::MatrixXd> target,
                     std::size_t existing_cols,
                     std::size_t experiment_k) const {
 
@@ -307,10 +307,10 @@ public:
             // i.i.d. column-offset expansion).
             if (existing_cols % cluster_layer_cols_ != 0) {
                 throw std::invalid_argument(
-                    "DummyGenerator::expandInto: existing_cols must be a "
+                    "DummyGenerator::expand_into: existing_cols must be a "
                     "multiple of the layer width p in cluster mode.");
             }
-            clusterGenerateInto(target, experiment_k, /*l_tag=*/0,
+            cluster_generate_into(target, experiment_k, /*l_tag=*/0,
                                 existing_cols / cluster_layer_cols_);
             return;
         }
@@ -318,8 +318,8 @@ public:
         const std::size_t new_cols = total_cols - existing_cols;
 
         // Same base as the initial block; new columns are distinguished by
-        // their global column offset (same derivation as expandStored)
-        const std::uint64_t base_seed = deriveBlockSeed64(experiment_k, 0);
+        // their global column offset (same derivation as expand_stored)
+        const std::uint64_t base_seed = derive_block_seed64(experiment_k, 0);
 
         // Generate only the new rightmost columns
         auto new_block = target.rightCols(static_cast<Eigen::Index>(new_cols));
@@ -343,8 +343,8 @@ public:
      * @brief Generate SEEDED-strategy dummies directly into an existing matrix.
      *
      * @details The storage-free twin of STANDARD: the draws are keyed on
-     *          (experiment k, L step) through `deriveBlockSeed64(experiment_id,
-     *          l_tag)`, exactly as generateAndStore(K, num_dummies, l_tag)
+     *          (experiment k, L step) through `derive_block_seed64(experiment_id,
+     *          l_tag)`, exactly as generate_and_store(K, num_dummies, l_tag)
      *          keys the stored matrices, so a SEEDED run and a STANDARD run
      *          with the same seed draw bit-identical dummies at every L step
      *          and differ only in storage. The key honours the user-supplied
@@ -357,18 +357,18 @@ public:
      * @param l_tag          The L step (num_dummies / p), the tag STANDARD
      *                       uses for the same step.
      */
-    void generateSeededInto(Eigen::Ref<Eigen::MatrixXd> target,
+    void generate_seeded_into(Eigen::Ref<Eigen::MatrixXd> target,
                             std::size_t experiment_id,
                             std::size_t l_tag) const {
 
         if (cluster_mode_) {
             // All layers from the single (k, l_tag) stream, as STANDARD does
-            clusterGenerateInto(target, experiment_id, l_tag,
+            cluster_generate_into(target, experiment_id, l_tag,
                                 /*first_layer=*/0);
             return;
         }
 
-        const std::uint64_t seed_k = deriveBlockSeed64(experiment_id, l_tag);
+        const std::uint64_t seed_k = derive_block_seed64(experiment_id, l_tag);
 
         dummygen::generate_dummies(
             target, n_,
@@ -397,17 +397,17 @@ public:
      * @param k            Experiment index [0, K).
      * @param num_dummies  Expected number of dummy columns (validated).
      */
-    void permuteInto(Eigen::Ref<Eigen::MatrixXd> target,
+    void permute_into(Eigen::Ref<Eigen::MatrixXd> target,
                      std::size_t k,
                      std::size_t num_dummies) const {
 
         if (!base_initialized_) {
             throw std::logic_error(
-                "DummyGenerator::permuteInto: base dummies not initialized");
+                "DummyGenerator::permute_into: base dummies not initialized");
         }
         if (static_cast<std::size_t>(base_dummies_perm_.cols()) != num_dummies) {
             throw std::invalid_argument(
-                "DummyGenerator::permuteInto: size mismatch, expected "
+                "DummyGenerator::permute_into: size mismatch, expected "
                 + std::to_string(num_dummies) + " cols, got "
                 + std::to_string(base_dummies_perm_.cols()));
         }
@@ -419,7 +419,7 @@ public:
             // Deterministic row permutation directly into target
             // (full 64-bit seed path; see dummygen::make_column_engine)
             std::mt19937 rng = dummygen::make_column_engine(base_seed_perm_, k);
-            applyRowPermutationInto(base_dummies_perm_, target, rng, n_threads_);
+            apply_row_permutation_into(base_dummies_perm_, target, rng, n_threads_);
         }
     }
 
@@ -444,7 +444,7 @@ public:
      * @param l_tag         L-loop tag for seed mixing (0 = none, prefix-stable;
      *                      L_iter for STANDARD).
      */
-    void generateAndStore(std::size_t K,
+    void generate_and_store(std::size_t K,
                           std::size_t num_dummies,
                           std::size_t l_tag = 0) {
 
@@ -453,7 +453,7 @@ public:
 
         for (std::size_t k = 0; k < K; ++k) {
             Eigen::MatrixXd D(n_, num_dummies);
-            generateInto(D, k, l_tag);
+            generate_into(D, k, l_tag);
             stored_dummies_.emplace_back(std::move(D));
         }
     }
@@ -469,7 +469,7 @@ public:
      *          column offset, so the whole grown D_k lives in one injective
      *          seed domain: bit-identical columns across expansion blocks are
      *          impossible by construction (the former per-block 32-bit reseed
-     *          could collide), and a full generateInto(k, l_tag = 0) of the
+     *          could collide), and a full generate_into(k, l_tag = 0) of the
      *          final size reproduces the identical matrix (memory-mapped path
      *          equivalence).
      *
@@ -479,18 +479,18 @@ public:
      *          buffer. Any retained warm-start solver holds a non-owning view
      *          into the old buffer, so the caller MUST invalidate the
      *          WarmStartManager BEFORE calling this (see
-     *          TRexSelector::prepareDummiesForLStep, HCONCAT case).
+     *          TRexSelector::prepare_dummies_for_L_step, HCONCAT case).
      *
      * @param p_new  Number of new dummy columns to append per matrix.
      *
      * @throws std::runtime_error if stored_dummies_ is empty.
      */
-    void expandStored(std::size_t p_new) {
+    void expand_stored(std::size_t p_new) {
 
         if (stored_dummies_.empty()) {
             throw std::runtime_error(
-                "DummyGenerator::expandStored: no stored dummies to expand."
-                " Call generateAndStore() first.");
+                "DummyGenerator::expand_stored: no stored dummies to expand."
+                " Call generate_and_store() first.");
         }
 
         const std::size_t K = stored_dummies_.size();
@@ -503,7 +503,7 @@ public:
             stored_dummies_[k].conservativeResize(Eigen::NoChange,
                 static_cast<Eigen::Index>(old_cols + p_new));
 
-            expandInto(stored_dummies_[k], old_cols, k);
+            expand_into(stored_dummies_[k], old_cols, k);
         }
     }
 
@@ -517,10 +517,10 @@ public:
      *
      *  @throws std::out_of_range if k is out of bounds.
      */
-    const Eigen::MatrixXd& getStored(std::size_t k) const {
+    const Eigen::MatrixXd& get_stored(std::size_t k) const {
         if (k >= stored_dummies_.size()) {
             throw std::out_of_range(
-                "DummyGenerator::getStored: k=" + std::to_string(k)
+                "DummyGenerator::get_stored: k=" + std::to_string(k)
                 + " >= stored size " + std::to_string(stored_dummies_.size()));
         }
         return stored_dummies_[k];
@@ -528,7 +528,7 @@ public:
 
 
     /** @brief Number of currently stored dummy matrices. */
-    std::size_t numStored() const noexcept { return stored_dummies_.size(); }
+    std::size_t num_stored() const noexcept { return stored_dummies_.size(); }
 
 
     /**
@@ -538,7 +538,7 @@ public:
      *
      *  @return True if K dummies are stored, false otherwise.
      */
-    bool hasStored(std::size_t K) const noexcept {
+    bool has_stored(std::size_t K) const noexcept {
         return stored_dummies_.size() == K;
     }
 
@@ -549,7 +549,7 @@ public:
      *         a main run whose strategy never overwrites the store (SEEDED).
      *         Invalidate the WarmStartManager first.
      */
-    void clearStored() noexcept {
+    void clear_stored() noexcept {
         stored_dummies_.clear();
         stored_dummies_.shrink_to_fit();
     }
@@ -572,12 +572,12 @@ public:
      *          skipped).
      *
      *          Stream discipline (see cluster_dummies::make_layer_stream):
-     *          fresh-per-iteration entry points (generateAndStore /
-     *          generateInto with l_tag = LL, generateSeededInto with
+     *          fresh-per-iteration entry points (generate_and_store /
+     *          generate_into with l_tag = LL, generate_seeded_into with
      *          LL = cols / p) draw all LL layers from the single (k, LL)
      *          stream — bit-identical to TRexGVSSelector's STANDARD hook for
-     *          equal (seed, k, LL). Prefix-stable entry points (expandStored
-     *          / expandInto, generateInto with l_tag = 0) draw layer li from
+     *          equal (seed, k, LL). Prefix-stable entry points (expand_stored
+     *          / expand_into, generate_into with l_tag = 0) draw layer li from
      *          the (k, li + 1) stream, so incremental expansion and full
      *          re-derivation agree bit-exactly — the memory-mapped and
      *          in-memory paths coincide, and match GVS's HCONCAT hook.
@@ -595,21 +595,21 @@ public:
      * @throws std::invalid_argument on a size mismatch between the cluster
      *         lists or a cluster/column count inconsistency.
      */
-    void setClusterModel(
+    void set_cluster_model(
         std::vector<std::vector<Eigen::Index>> clusters_list,
         std::vector<Eigen::MatrixXd> cholesky_lower_list,
         std::size_t layer_cols)
     {
         if (clusters_list.size() != cholesky_lower_list.size()) {
             throw std::invalid_argument(
-                "DummyGenerator::setClusterModel: clusters_list and "
+                "DummyGenerator::set_cluster_model: clusters_list and "
                 "cholesky_lower_list must have equal length.");
         }
         std::size_t total = 0;
         for (const auto& cols : clusters_list) total += cols.size();
         if (total != layer_cols) {
             throw std::invalid_argument(
-                "DummyGenerator::setClusterModel: cluster sizes sum to "
+                "DummyGenerator::set_cluster_model: cluster sizes sum to "
                 + std::to_string(total) + " but layer_cols = "
                 + std::to_string(layer_cols) + ".");
         }
@@ -623,7 +623,7 @@ public:
 
     /** @brief Disable cluster mode and release the cluster model
      *  (generation reverts to the canonical i.i.d. streams). */
-    void clearClusterModel() noexcept {
+    void clear_cluster_model() noexcept {
         cluster_mode_ = false;
         cluster_cols_.clear();
         cluster_chol_.clear();
@@ -632,7 +632,7 @@ public:
 
 
     /** @brief Whether cluster-aware generation is active. */
-    bool isClusterMode() const noexcept { return cluster_mode_; }
+    bool is_cluster_mode() const noexcept { return cluster_mode_; }
 
 
     // ==========================================================================
@@ -644,10 +644,10 @@ public:
      *
      * @param base_dummies  The base dummy matrix (n × num_dummies).
      * @param base_seed     Seed used to generate it (for reproducibility;
-     *                      also the id under which expandBaseDummies() grows
+     *                      also the id under which expand_base_dummies() grows
      *                      the base prefix-stably).
      */
-    void storeBaseDummies(Eigen::MatrixXd base_dummies,
+    void store_base_dummies(Eigen::MatrixXd base_dummies,
                           std::uint64_t base_seed)
     {
         base_dummies_perm_ = std::move(base_dummies);
@@ -661,7 +661,7 @@ public:
      *
      * @details Grows base_dummies_perm_ to [base_old | new_cols].  The new
      *          columns are generated under the SAME base id that produced the
-     *          initial base (deriveBlockSeed64(base_seed_perm_, 0)) with the
+     *          initial base (derive_block_seed64(base_seed_perm_, 0)) with the
      *          global column offset, so the grown base lives in one injective
      *          seed domain — duplicate columns between the original base and
      *          any expansion are impossible by construction (the former
@@ -669,25 +669,25 @@ public:
      *          expansion is prefix-stable across L iterations.
      *
      *          Row permutations per experiment are applied downstream by
-     *          getPermuted()/permuteInto() and are unaffected.
+     *          get_permuted()/permuteInto() and are unaffected.
      *
      * @param p_new  Number of new dummy columns to append.
      *
      * @throws std::logic_error if no base dummies are stored.
      */
-    void expandBaseDummies(std::size_t p_new) {
+    void expand_base_dummies(std::size_t p_new) {
 
         if (!base_initialized_) {
             throw std::logic_error(
-                "DummyGenerator::expandBaseDummies: base dummies not initialized");
+                "DummyGenerator::expand_base_dummies: base dummies not initialized");
         }
         if (cluster_mode_) {
             // Defense in depth: the initial base draw already throws in
-            // cluster mode (see generateInto), but expandInto has a working
+            // cluster mode (see generate_into), but expand_into has a working
             // cluster branch (HCONCAT) that would otherwise silently append
             // cluster layers onto a permutation base.
             throw std::logic_error(
-                "DummyGenerator::expandBaseDummies: permutation-family base "
+                "DummyGenerator::expand_base_dummies: permutation-family base "
                 "expansion is unsupported in cluster mode.");
         }
 
@@ -697,7 +697,7 @@ public:
         base_dummies_perm_.conservativeResize(Eigen::NoChange,
             static_cast<Eigen::Index>(old_cols + p_new));
 
-        expandInto(base_dummies_perm_, old_cols,
+        expand_into(base_dummies_perm_, old_cols,
                    static_cast<std::size_t>(base_seed_perm_));
     }
 
@@ -715,17 +715,17 @@ public:
      *
      * @return Permuted dummy matrix (n × num_dummies).
      */
-    Eigen::MatrixXd getPermuted(std::size_t k,
+    Eigen::MatrixXd get_permuted(std::size_t k,
                                 std::size_t num_dummies) const
     {
 
         if (!base_initialized_) {
             throw std::logic_error(
-                "DummyGenerator::getPermuted: base dummies not initialized");
+                "DummyGenerator::get_permuted: base dummies not initialized");
         }
         if (static_cast<std::size_t>(base_dummies_perm_.cols()) != num_dummies) {
             throw std::invalid_argument(
-                "DummyGenerator::getPermuted: size mismatch, expected "
+                "DummyGenerator::get_permuted: size mismatch, expected "
                 + std::to_string(num_dummies) + " cols, got "
                 + std::to_string(base_dummies_perm_.cols()));
         }
@@ -738,12 +738,12 @@ public:
         // Experiments k > 0: deterministic row permutation
         // (full 64-bit seed path; see dummygen::make_column_engine)
         std::mt19937 rng = dummygen::make_column_engine(base_seed_perm_, k);
-        return applyRowPermutation(base_dummies_perm_, rng, n_threads_);
+        return apply_row_permutation(base_dummies_perm_, rng, n_threads_);
     }
 
 
     /** @brief Whether base dummies are initialized for permutation. */
-    bool hasBaseDummies() const noexcept { return base_initialized_; }
+    bool has_base_dummies() const noexcept { return base_initialized_; }
 
 
     // ==========================================================================
@@ -753,7 +753,7 @@ public:
     /**
      * @brief Row-permute a caller-supplied base matrix for experiment k.
      *
-     * @details Stateless companion of getPermuted() for the
+     * @details Stateless companion of get_permuted() for the
      *          PERMUTATION_SEEDED strategy: the caller re-derives the base
      *          from the seed (generate(num_dummies, base_id) is prefix-stable
      *          under l_tag = 0) and this method applies the SAME deterministic
@@ -768,26 +768,26 @@ public:
      *
      * @return Row-permuted copy (n × num_dummies).
      */
-    Eigen::MatrixXd permuteCopy(const Eigen::MatrixXd& base,
+    Eigen::MatrixXd permute_copy(const Eigen::MatrixXd& base,
                                 std::size_t k,
                                 std::uint64_t base_id) const {
         if (k == 0) { return base; }
         std::mt19937 rng = dummygen::make_column_engine(base_id, k);
-        return applyRowPermutation(base, rng, n_threads_);
+        return apply_row_permutation(base, rng, n_threads_);
     }
 
 
     /**
      * @brief Row-permute a caller-supplied base directly into target (zero-copy).
      *
-     * @details Memory-mapped variant of permuteCopy(); same permutation keys.
+     * @details Memory-mapped variant of permute_copy(); same permutation keys.
      *
      * @param base     Base dummy matrix (n × num_dummies), already normalized.
      * @param target   Matrix to write into (n × num_dummies, pre-sized).
      * @param k        Experiment index [0, K); k == 0 copies the base.
      * @param base_id  Seed id that generated the base (permutation engine key).
      */
-    void permuteCopyInto(const Eigen::MatrixXd& base,
+    void permute_copy_into(const Eigen::MatrixXd& base,
                          Eigen::Ref<Eigen::MatrixXd> target,
                          std::size_t k,
                          std::uint64_t base_id) const {
@@ -796,12 +796,12 @@ public:
             return;
         }
         std::mt19937 rng = dummygen::make_column_engine(base_id, k);
-        applyRowPermutationInto(base, target, rng, n_threads_);
+        apply_row_permutation_into(base, target, rng, n_threads_);
     }
 
 
     /** @brief Get the base permutation seed (full 64-bit id). */
-    std::uint64_t baseSeedPerm() const noexcept { return base_seed_perm_; }
+    std::uint64_t base_seed_perm() const noexcept { return base_seed_perm_; }
 
 
     // ==========================================================================
@@ -818,7 +818,7 @@ public:
         base_dummies_perm_.resize(0, 0);
         base_initialized_ = false;
         base_seed_perm_ = 0;
-        clearClusterModel();
+        clear_cluster_model();
     }
 
 
@@ -938,7 +938,7 @@ private:
      *
      * @return 64-bit block base seed.
      */
-    std::uint64_t deriveBlockSeed64(std::size_t experiment_id,
+    std::uint64_t derive_block_seed64(std::size_t experiment_id,
                                     std::size_t l_tag = 0) const {
         const std::uint64_t packed =
             (static_cast<std::uint64_t>(l_tag) << 32)
@@ -973,14 +973,14 @@ private:
      * @throws std::invalid_argument on a row/column geometry mismatch.
      * @throws std::logic_error if l_tag > 0 is combined with first_layer > 0.
      */
-    void clusterGenerateInto(Eigen::Ref<Eigen::MatrixXd> target,
+    void cluster_generate_into(Eigen::Ref<Eigen::MatrixXd> target,
                              std::size_t experiment_k,
                              std::size_t l_tag,
                              std::size_t first_layer) const {
 
         if (static_cast<std::size_t>(target.rows()) != n_) {
             throw std::invalid_argument(
-                "DummyGenerator::clusterGenerateInto: target rows "
+                "DummyGenerator::cluster_generate_into: target rows "
                 + std::to_string(target.rows()) + " != n = "
                 + std::to_string(n_) + ".");
         }
@@ -989,7 +989,7 @@ private:
         if (cluster_layer_cols_ == 0 ||
             total_cols % cluster_layer_cols_ != 0) {
             throw std::invalid_argument(
-                "DummyGenerator::clusterGenerateInto: target cols "
+                "DummyGenerator::cluster_generate_into: target cols "
                 + std::to_string(total_cols) + " is not a multiple of the "
                 "layer width p = " + std::to_string(cluster_layer_cols_)
                 + ".");
@@ -997,7 +997,7 @@ private:
         const std::size_t LL = total_cols / cluster_layer_cols_;
         if (l_tag > 0 && first_layer > 0) {
             throw std::logic_error(
-                "DummyGenerator::clusterGenerateInto: the fresh-per-"
+                "DummyGenerator::cluster_generate_into: the fresh-per-"
                 "iteration scheme (l_tag > 0) regenerates all layers; "
                 "first_layer must be 0.");
         }
@@ -1045,13 +1045,13 @@ private:
      *
      * @return Row-permuted matrix (n × L).
      */
-    static Eigen::MatrixXd applyRowPermutation(
+    static Eigen::MatrixXd apply_row_permutation(
         const Eigen::MatrixXd& dummies,
         std::mt19937& rng,
         int n_threads) {
 
         Eigen::MatrixXd result(dummies.rows(), dummies.cols());
-        applyRowPermutationInto(dummies, result, rng, n_threads);
+        apply_row_permutation_into(dummies, result, rng, n_threads);
         return result;
     }
 
@@ -1070,7 +1070,7 @@ private:
      * @param rng     Random engine (seeded deterministically).
      * @param n_threads Thread budget of the row loop (>= 1).
      */
-    static void applyRowPermutationInto(
+    static void apply_row_permutation_into(
         const Eigen::MatrixXd& source,
         Eigen::Ref<Eigen::MatrixXd> target,
         std::mt19937& rng,

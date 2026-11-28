@@ -44,8 +44,8 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     seed_(seed),
     verbose_(verbose)
 {
-    validateBiobankStrategy();
-    printProgressMessage(
+    validate_biobank_strategy();
+    print_progress_message(
         "Biobank screening: Single phenotype mode"
     );
 }
@@ -64,8 +64,8 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     seed_(seed),
     verbose_(verbose)
 {
-    validateBiobankStrategy();
-    printProgressMessage(
+    validate_biobank_strategy();
+    print_progress_message(
         "Biobank screening: Multiple phenotype mode"
     );
 }
@@ -75,9 +75,9 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
 // Validation
 // ======================================================================
 
-void TRexBiobankScreeningSelector::validateBiobankStrategy() const {
+void TRexBiobankScreeningSelector::validate_biobank_strategy() const {
     // Mirror TRexScreeningSelector's gate HERE: the per-phenotype selectors are
-    // only constructed inside screenPhenotype()/screenAllPhenotypes(), so an
+    // only constructed inside screen_phenotype()/screenAllPhenotypes(), so an
     // unsupported strategy would otherwise surface mid-loop — after
     // phenotype 0 has already been screened.
     switch (bio_ctrl_.trex_screen_ctrl.trex_ctrl.lloop_strategy) {
@@ -85,7 +85,7 @@ void TRexBiobankScreeningSelector::validateBiobankStrategy() const {
         case tc::LLoopStrategy::SEEDED:
         case tc::LLoopStrategy::PERMUTATION:
         case tc::LLoopStrategy::PERMUTATION_SEEDED:
-            break;  // Supported (see TRexScreeningSelector::validateScreenTRexStrategy)
+            break;  // Supported (see TRexScreeningSelector::validate_screening_trex_strategy)
         default:
             throw std::invalid_argument(
                 "TRexBiobankScreeningSelector: only the STANDARD, SEEDED, PERMUTATION, "
@@ -102,23 +102,23 @@ void TRexBiobankScreeningSelector::validateBiobankStrategy() const {
 // Main Screening Methods
 // ======================================================================
 
-TRexBiobankScreeningResult TRexBiobankScreeningSelector::screenPhenotype() {
+TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_phenotype() {
     if (Y_ != nullptr) {
         throw std::runtime_error(
-            "TRexBiobankScreeningSelector::screenPhenotype() called without Y matrix. "
-            "Use screenPhenotypes() instead."
+            "TRexBiobankScreeningSelector::screen_phenotype() called without Y matrix. "
+            "Use screen_phenotypes() instead."
         );
     }
 
-    return screenSinglePhenotype(y_, 0);
+    return screen_single_phenotype(y_, 0);
 }
 
 
-std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screenPhenotypes() {
+std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phenotypes() {
     if (Y_ == nullptr) {
         throw std::runtime_error(
-            "TRexBiobankScreeningSelector::screenPhenotypes() called without Y matrix. "
-            "Use screenPhenotype() for single phenotype."
+            "TRexBiobankScreeningSelector::screen_phenotypes() called without Y matrix. "
+            "Use screen_phenotype() for single phenotype."
         );
     }
 
@@ -136,14 +136,14 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screenPhen
 
     for (std::size_t pheno_idx = 0; pheno_idx < num_phenotypes; ++pheno_idx) {
         if (verbose_) {
-            printProgressMessage(
+            print_progress_message(
                 "Screening phenotype " + std::to_string(pheno_idx + 1) +
                 "/" + std::to_string(num_phenotypes)
             );
         }
 
         Eigen::VectorXd y_col = Y_->col(static_cast<Eigen::Index>(pheno_idx));
-        results.push_back(screenSinglePhenotype(y_col, pheno_idx));
+        results.push_back(screen_single_phenotype(y_col, pheno_idx));
 
         if (verbose_) {
             const auto& res = results.back();
@@ -164,7 +164,7 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screenPhen
 // Seed per phenotype
 // ======================================================================
 
-int TRexBiobankScreeningSelector::phenotypeSeed(std::size_t phenotype_index) const {
+int TRexBiobankScreeningSelector::phenotype_seed(std::size_t phenotype_index) const {
     // A negative seed lets every selector draw its own entropy.
     if (seed_ < 0) { return seed_; }
 
@@ -179,7 +179,7 @@ int TRexBiobankScreeningSelector::phenotypeSeed(std::size_t phenotype_index) con
 // Algorithm 1
 // ======================================================================
 
-TRexBiobankScreeningResult TRexBiobankScreeningSelector::screenSinglePhenotype(
+TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_single_phenotype(
     const Eigen::VectorXd& y,
     std::size_t phenotype_index
 ) {
@@ -196,7 +196,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screenSinglePhenotype(
     // =========================================================
 
     if (verbose_) {
-        printProgressMessage("  Running T-Rex+Screening (K experiments)...");
+        print_progress_message("  Running T-Rex+Screening (K experiments)...");
     }
 
     // Run ordinary T-Rex+Screening (collects Phi, beta_mat, dummy_betas)
@@ -206,27 +206,27 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screenSinglePhenotype(
         *X_,
         y_map,
         bio_ctrl_.trex_screen_ctrl,
-        phenotypeSeed(phenotype_index),
+        phenotype_seed(phenotype_index),
         false
     );
 
     sctrex.select();
-    auto result_sct_ordinary = sctrex.getScreenResult();
+    auto result_sct_ordinary = sctrex.get_result();
 
     // Derive bootstrap result from the SAME experiment data
     if (verbose_) {
-        printProgressMessage("  Applying bootstrap screening to shared data...");
+        print_progress_message("  Applying bootstrap screening to shared data...");
     }
 
     auto result_sct_bootstrap =
-        sctrex.applyBootstrapToOrdinaryResult(result_sct_ordinary);
+        sctrex.apply_bootstrap_to_ordinary_result(result_sct_ordinary);
 
 
     // =========================================================
     // 2.2: Apply Algorithm 1 decision logic
     // =========================================================
 
-    return applyDecisionLogic(
+    return apply_decision_logic(
         result_sct_bootstrap,
         result_sct_ordinary,
         y,
@@ -235,7 +235,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screenSinglePhenotype(
 }
 
 
-TRexBiobankScreeningResult TRexBiobankScreeningSelector::runFallbackTRexSelector(
+TRexBiobankScreeningResult TRexBiobankScreeningSelector::run_fallback_trex_selector(
     const Eigen::VectorXd& y,
     std::size_t phenotype_index
 ) {
@@ -251,7 +251,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::runFallbackTRexSelector
         y_map,
         bio_ctrl_.target_FDR_trex,
         bio_ctrl_.trex_screen_ctrl.trex_ctrl,
-        phenotypeSeed(phenotype_index),
+        phenotype_seed(phenotype_index),
         false
     );
 
@@ -261,7 +261,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::runFallbackTRexSelector
     // Prepare result structure
     TRexBiobankScreeningResult result;
     result.phenotype_index = phenotype_index;
-    result.selected_indices = trex_selector.getSelectedIndices();
+    result.selected_indices = trex_selector.get_selected_indices();
     result.estimated_FDR = bio_ctrl_.target_FDR_trex;
     result.method_used = "T-Rex (fallback)";
     result.used_fallback_trex = true;
@@ -269,7 +269,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::runFallbackTRexSelector
 }
 
 
-std::vector<std::size_t> TRexBiobankScreeningSelector::selectedVarsToIndices(
+std::vector<std::size_t> TRexBiobankScreeningSelector::selected_vars_to_indices(
     const Eigen::VectorXi& mask
 ) const {
     std::vector<std::size_t> indices;
@@ -284,7 +284,7 @@ std::vector<std::size_t> TRexBiobankScreeningSelector::selectedVarsToIndices(
 }
 
 
-TRexBiobankScreeningResult TRexBiobankScreeningSelector::applyDecisionLogic(
+TRexBiobankScreeningResult TRexBiobankScreeningSelector::apply_decision_logic(
     const ts::TRexScreeningResult& sctrex_result_bootstrap,
     const ts::TRexScreeningResult& sctrex_result_ordinary,
     const Eigen::VectorXd& y,
@@ -308,9 +308,9 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::applyDecisionLogic(
 
     // Store selected indices from both methods
     final_result.selected_indices_screen_ordinary =
-        selectedVarsToIndices(sctrex_result_ordinary.selected_var);
+        selected_vars_to_indices(sctrex_result_ordinary.selected_var);
     final_result.selected_indices_screen_bootstrap =
-        selectedVarsToIndices(sctrex_result_bootstrap.selected_var);
+        selected_vars_to_indices(sctrex_result_bootstrap.selected_var);
 
 
     // ==================================================
@@ -370,7 +370,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::applyDecisionLogic(
     }
 
     // Run fallback
-    TRexBiobankScreeningResult trex_res = runFallbackTRexSelector(y, phenotype_index);
+    TRexBiobankScreeningResult trex_res = run_fallback_trex_selector(y, phenotype_index);
 
     // Merge results into existing object to preserve diagnostics
     final_result.selected_indices = trex_res.selected_indices;
@@ -386,7 +386,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::applyDecisionLogic(
 // Statistics
 // ======================================================================
 
-TRexBiobankScreeningStatistics TRexBiobankScreeningSelector::getBiobankScreenTRexResult(
+TRexBiobankScreeningStatistics TRexBiobankScreeningSelector::get_statistics(
     const std::vector<TRexBiobankScreeningResult>& results
 ) const {
     TRexBiobankScreeningStatistics stats;
@@ -427,7 +427,7 @@ TRexBiobankScreeningStatistics TRexBiobankScreeningSelector::getBiobankScreenTRe
 // Utilities
 // ======================================================================
 
-void TRexBiobankScreeningSelector::printProgressMessage(const std::string& msg) const {
+void TRexBiobankScreeningSelector::print_progress_message(const std::string& msg) const {
     if (verbose_) {
         TREX_INFO( msg << "\n");
     }

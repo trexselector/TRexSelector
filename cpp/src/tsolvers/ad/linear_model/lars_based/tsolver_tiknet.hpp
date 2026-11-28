@@ -138,7 +138,7 @@ protected:
 
     /** @brief Base variable of unified column t (identity for reals,
      *  (t - p) mod p for dummy copies — FOLDED layered convention). */
-    std::size_t foldedBase(std::size_t t) const noexcept {
+    std::size_t folded_base(std::size_t t) const noexcept {
         return (t < p_original_) ? t : (t - p_original_) % p_original_;
     }
 
@@ -204,26 +204,26 @@ public:
      *                   (0 = full path).
      * @param early_stop If true, stop when count_active_dummies_ >= T_stop.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     // ============================================================================
     // Output & Accessors
     // ============================================================================
 
     /** @brief Quadratic penalty weight used. */
-    double getLambda2() const noexcept { return lambda2_; }
+    double get_lambda2() const noexcept { return lambda2_; }
 
     /** @brief The sparse Tikhonov matrix K. */
-    const Eigen::SparseMatrix<double>& getTikhonovK() const noexcept {
+    const Eigen::SparseMatrix<double>& get_tikhonov_K() const noexcept {
         return tikhonov_K_;
     }
 
-    /** @brief Current folded coefficient sums s (valid after executeStep()). */
-    const Eigen::VectorXd& getFoldedSums() const noexcept { return folded_s_; }
+    /** @brief Current folded coefficient sums s (valid after execute_step()). */
+    const Eigen::VectorXd& get_folded_sums() const noexcept { return folded_s_; }
 
-    /** @brief TSolverLARS::memoryBytes() plus the copy of K, the folded sums,
+    /** @brief TSolverLARS::get_memory_bytes() plus the copy of K, the folded sums,
      *  the coupling state and the direction and gather workspaces. */
-    std::size_t memoryBytes() const noexcept override;
+    std::size_t get_memory_bytes() const noexcept override;
 
     // ============================================================================
     // Serialization & State Management
@@ -304,33 +304,33 @@ protected:
     /**
      * @brief Active set update with the TIK Cholesky rank-1 update: the
      * cross-products receive lambda2 * K_{b(t), b(u)} and the new diagonal
-     * entry lambda2 * K_{bb}. Mirrors TSolverLARS::updateActiveSet
+     * entry lambda2 * K_{bb}. Mirrors TSolverLARS::update_active_set
      * otherwise (collinear rejection via the pivot guard, sign tracking,
      * dummy counting).
      *
      * @param new_vars Candidate indices for addition.
      * @return Vector of actions for this step.
      */
-    std::vector<int> updateActiveSetTIK(const std::vector<std::size_t>& new_vars);
+    std::vector<int> update_active_set_tiknet(const std::vector<std::size_t>& new_vars);
 
     /**
      * @brief TIK Cholesky rank-1 update for the penalized Gram matrix
      * G_A = X_A^T X_A + lambda2 * K-tilde_A (needs the entering variable's
      * index for its base, hence not an override of the column-only
-     * updateR()).
+     * update_R()).
      *
      * @param j_new Entering unified column index.
      * @param eps   Numerical tolerance for collinearity detection.
      * @return Updated (k+1 x k+1) upper-triangular Cholesky factor.
      */
-    Eigen::MatrixXd updateRTIK(std::size_t j_new, double eps);
+    Eigen::MatrixXd update_R_tiknet(std::size_t j_new, double eps);
 
     /**
      * @brief Compute the folded direction sums tau_b = sum of w_t over
      * active t with base b, and refresh ktau_ = K tau
      * (O(q_k + nnz over active bases)).
      */
-    void computeFoldedDirSums(const Eigen::Ref<const Eigen::VectorXd>& w_A);
+    void compute_folded_dir_sums(const Eigen::Ref<const Eigen::VectorXd>& w_A);
 
     /**
      * @brief Maximal feasible step size with the TIK joining rate
@@ -341,7 +341,7 @@ protected:
      * @param u    Equiangular predictor combination (observation space).
      * @return Pair of {gamma, projection vector a over inactives}.
      */
-    std::pair<double, Eigen::VectorXd> computeStepSizeTIK(
+    std::pair<double, Eigen::VectorXd> compute_step_size_tiknet(
         double Cmax,
         const Eigen::Ref<const Eigen::VectorXd>& u) const;
 
@@ -353,14 +353,14 @@ protected:
      * first). Assumes folded_s_ / ks_ are already advanced to the current
      * step.
      */
-    void updateCorrelationsTIK(double gamma,
+    void update_correlations_tiknet(double gamma,
                                const Eigen::Ref<const Eigen::VectorXd>& a);
 
     /**
      * @brief Refresh the modified correlation of a variable removed from the
      * active set (overrides the plain-residual default of T-LASSO).
      */
-    void refreshDroppedCorrelation(std::size_t dropped_var) override;
+    void refresh_dropped_correlation(std::size_t dropped_var) override;
 };
 
 /** @brief Old name of TSolverTIKNET.

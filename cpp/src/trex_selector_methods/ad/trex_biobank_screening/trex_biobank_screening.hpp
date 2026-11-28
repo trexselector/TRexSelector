@@ -215,7 +215,7 @@ protected:
     TRexBiobankScreeningControl bio_ctrl_;
 
     /** @brief Random seed for reproducibility. Phenotype i runs with
-     *  seed + i, see phenotypeSeed(). */
+     *  seed + i, see phenotype_seed(). */
     int seed_;
 
     /** @brief Verbosity flag */
@@ -252,7 +252,7 @@ public:
      * @param X Design matrix (n x p)
      * @param Y Phenotype matrix (n x q). Only read, one column at a time, so
      *          its memory may be read-only, for example a memory-mapped file
-     *          opened ReadOnly (MemoryMappedMatrix::getReaderMap()).
+     *          opened ReadOnly (MemoryMappedMatrix::get_reader_map()).
      * @param bio_ctrl Control parameters for the biobank screening (moved)
      * @param seed Random seed. A negative value (default: -1) gives a run that is
      *             not reproducible.
@@ -307,9 +307,9 @@ public:
      * @return Screening result with selected variables and metadata.
      *
      * @throws std::runtime_error if called with multiple phenotypes
-     *         (use screenPhenotypes() instead).
+     *         (use screen_phenotypes() instead).
      */
-    TRexBiobankScreeningResult screenPhenotype();
+    TRexBiobankScreeningResult screen_phenotype();
 
 
     /**
@@ -317,9 +317,9 @@ public:
      *
      * @return Screening results for all phenotypes with selected variables and metadata.
      *
-     * @throws std::runtime_error if called without Y matrix (use screenPhenotype() instead).
+     * @throws std::runtime_error if called without Y matrix (use screen_phenotype() instead).
      */
-    std::vector<TRexBiobankScreeningResult> screenPhenotypes();
+    std::vector<TRexBiobankScreeningResult> screen_phenotypes();
 
 
     // ======================================================================
@@ -339,7 +339,7 @@ public:
      *
      * @return TRexBiobankScreeningStatistics object containing summary statistics.
      */
-    TRexBiobankScreeningStatistics getBiobankScreenTRexResult(
+    TRexBiobankScreeningStatistics get_statistics(
         const std::vector<TRexBiobankScreeningResult>& results
     ) const;
 
@@ -361,7 +361,7 @@ protected:
      *
      * @return The seed for that phenotype.
      */
-    int phenotypeSeed(std::size_t phenotype_index) const;
+    int phenotype_seed(std::size_t phenotype_index) const;
 
     /** @brief Screen a single phenotype column.
      *
@@ -370,7 +370,7 @@ protected:
      *
      * @return Result from Screening after applying Algorithm 1.
      */
-    TRexBiobankScreeningResult screenSinglePhenotype(
+    TRexBiobankScreeningResult screen_single_phenotype(
         const Eigen::VectorXd& y,
         std::size_t phenotype_index
     );
@@ -382,7 +382,7 @@ protected:
      *
      * @return Vector of indices where mask == 1.
      */
-    std::vector<std::size_t> selectedVarsToIndices(const Eigen::VectorXi& mask) const;
+    std::vector<std::size_t> selected_vars_to_indices(const Eigen::VectorXi& mask) const;
 
 
     /**
@@ -400,7 +400,7 @@ protected:
      *
      * @return Final screening result after applying decision logic.
      */
-    TRexBiobankScreeningResult applyDecisionLogic(
+    TRexBiobankScreeningResult apply_decision_logic(
         const ts::TRexScreeningResult& sctrex_result_bootstrap,
         const ts::TRexScreeningResult& sctrex_result_ordinary,
         const Eigen::VectorXd& y,
@@ -416,7 +416,7 @@ protected:
      *
      * @return Result from T-REx selector.
      */
-    TRexBiobankScreeningResult runFallbackTRexSelector(
+    TRexBiobankScreeningResult run_fallback_trex_selector(
         const Eigen::VectorXd& y,
         std::size_t phenotype_idx
     );
@@ -426,7 +426,7 @@ protected:
      *
      * @param msg Message to print
      */
-    void printProgressMessage(const std::string& msg) const;
+    void print_progress_message(const std::string& msg) const;
 
     /** @brief Validate the configured dummy strategy at construction.
      *
@@ -436,7 +436,7 @@ protected:
      *
      * @throws std::invalid_argument on an unsupported lloop_strategy.
      */
-    void validateBiobankStrategy() const;
+    void validate_biobank_strategy() const;
 
 };
 

@@ -185,12 +185,12 @@ TEST_P(MLReference, RidgeCV) {
     RidgeCV cv;
     cv.fit(X, y, /*n_folds=*/5, /*n_lambda=*/60, /*lambda_ratio=*/1000.0, /*seed=*/11u);
     Stream s;
-    s.add("lambdas", cv.lambdas()); s.add("cv_mse", cv.cv_mse()); s.add("cv_sem", cv.cv_sem());
-    s.add("cv_min", cv.cv_min()); s.add("cv_1se", cv.cv_1se());
-    s.add("index_min", static_cast<std::int64_t>(cv.index_min()));
-    s.add("index_1se", static_cast<std::int64_t>(cv.index_1se()));
-    s.add("interpolates", cv.interpolates());
-    s.add("at_edge", cv.selection_at_grid_edge());
+    s.add("lambdas", cv.get_lambdas()); s.add("cv_mse", cv.get_cv_mse()); s.add("cv_sem", cv.get_cv_sem());
+    s.add("cv_min", cv.get_cv_min()); s.add("cv_1se", cv.get_cv_1se());
+    s.add("index_min", static_cast<std::int64_t>(cv.get_index_min()));
+    s.add("index_1se", static_cast<std::int64_t>(cv.get_index_1se()));
+    s.add("interpolates", cv.is_interpolating());
+    s.add("at_edge", cv.is_selection_at_grid_edge());
     compare_or_record(std::string("ridge_cv_") + GetParam().name, s);
 }
 
@@ -201,24 +201,24 @@ TEST_P(MLReference, ElasticNetPathAndGrid) {
            /*standardize=*/true, /*intercept=*/true, /*use_strong_rule=*/false,
            /*max_iter=*/100000, /*tol=*/1e-7);
     Stream s;
-    s.add("lambdas", en.lambdas()); s.add("coef", en.coef()); s.add("intercepts", en.intercepts());
-    s.add("dev_ratio", en.dev_ratio()); s.add("converged", en.converged());
-    s.add("n_nonconverged", static_cast<std::int64_t>(en.n_nonconverged()));
+    s.add("lambdas", en.get_lambdas()); s.add("coef", en.get_coef()); s.add("intercepts", en.get_intercepts());
+    s.add("dev_ratio", en.get_dev_ratio()); s.add("converged", en.get_converged());
+    s.add("n_nonconverged", static_cast<std::int64_t>(en.get_num_nonconverged()));
     const Eigen::MatrixXd X_new = X.topRows(std::min<Eigen::Index>(7, X.rows()));
     s.add("predict", en.predict(X_new));
 
     // Explicit grid at a subset of the auto grid, no standardization, strong rule
-    const Eigen::VectorXd grid = en.lambdas().segment(5, 10);
+    const Eigen::VectorXd grid = en.get_lambdas().segment(5, 10);
     ElasticNet en2;
     en2.fit(X, y, grid, /*alpha=*/0.7, /*standardize=*/false, /*intercept=*/true,
             /*use_strong_rule=*/true, /*max_iter=*/100000, /*tol=*/1e-7);
-    s.add("grid_lambdas", en2.lambdas()); s.add("grid_coef", en2.coef());
-    s.add("grid_intercepts", en2.intercepts());
+    s.add("grid_lambdas", en2.get_lambdas()); s.add("grid_coef", en2.get_coef());
+    s.add("grid_intercepts", en2.get_intercepts());
 
     // No intercept
     ElasticNet en3;
     en3.fit(X, y, /*alpha=*/1.0, /*n_lambda=*/20, -1.0, true, /*intercept=*/false, false, 100000, 1e-7);
-    s.add("noint_coef", en3.coef()); s.add("noint_intercepts", en3.intercepts());
+    s.add("noint_coef", en3.get_coef()); s.add("noint_intercepts", en3.get_intercepts());
     compare_or_record(std::string("enet_") + GetParam().name, s);
 }
 
@@ -228,11 +228,11 @@ TEST_P(MLReference, ElasticNetCV) {
     cv.fit(X, y, /*alpha=*/0.5, /*n_folds=*/5, /*n_lambda=*/40, -1.0, /*seed=*/3u,
            true, true, 100000, 1e-7);
     Stream s;
-    s.add("lambdas", cv.lambdas()); s.add("cv_mse", cv.cv_mse()); s.add("cv_sem", cv.cv_sem());
-    s.add("cv_min", cv.cv_min()); s.add("cv_1se", cv.cv_1se());
-    s.add("index_min", static_cast<std::int64_t>(cv.index_min()));
-    s.add("index_1se", static_cast<std::int64_t>(cv.index_1se()));
-    s.add("at_edge", cv.selection_at_grid_edge()); s.add("truncated", cv.grid_truncated());
+    s.add("lambdas", cv.get_lambdas()); s.add("cv_mse", cv.get_cv_mse()); s.add("cv_sem", cv.get_cv_sem());
+    s.add("cv_min", cv.get_cv_min()); s.add("cv_1se", cv.get_cv_1se());
+    s.add("index_min", static_cast<std::int64_t>(cv.get_index_min()));
+    s.add("index_1se", static_cast<std::int64_t>(cv.get_index_1se()));
+    s.add("at_edge", cv.is_selection_at_grid_edge()); s.add("truncated", cv.is_grid_truncated());
     compare_or_record(std::string("enet_cv_") + GetParam().name, s);
 }
 
@@ -256,7 +256,7 @@ TEST_P(MLReference, PCA) {
     {
         PCA pca(X, M, /*center=*/true, /*normalize=*/true);
         s.add("pre_X", X);                                     // the in-place preprocessing
-        s.add("means", pca.getMeans().transpose()); s.add("norms", pca.getNorms().transpose());
+        s.add("means", pca.get_means().transpose()); s.add("norms", pca.get_norms().transpose());
         const PCAResult r = pca.fit();
         s.add("Z", r.Z); s.add("V", r.V); s.add("ev", r.explained_variance);
         s.add("transform", pca.transform(X0.topRows(6)));

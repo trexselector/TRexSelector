@@ -25,11 +25,11 @@ TSolverGP::TSolverGP(SolverTypeOMPBased solver_type)
     : TSolverOMP(solver_type) {}
 
 // ==================================================================================
-// Main Algorithm: executeStep()
+// Main Algorithm: execute_step()
 // ==================================================================================
 
-void TSolverGP::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverGP::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
     // Set openMP dominance for the entire algorithm
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
 
@@ -41,22 +41,22 @@ void TSolverGP::executeStep(std::size_t T_stop, bool early_stop) {
         // STEP 1: Find max abs correlation |c^{n}| among ALL variables
         // =============================================================
 
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("Max |corr| approx 0 or no variables to add; exiting.");
             break;
         }
 
-        pruneTiedDummies(new_vars, T_stop, early_stop);
-        applyExchangeableTieBreak(new_vars);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
+        apply_exchangeable_tie_break(new_vars);
 
         // =============================================================
         // STEP 2: Update active set (with inherited dummy tracking)
         // =============================================================
 
-        actions_.emplace_back(updateActiveSet(new_vars));
+        actions_.emplace_back(update_active_set(new_vars));
         if (actives_.empty()) {
-            logWarning("Active set is empty; aborting.");
+            log_warning("Active set is empty; aborting.");
             break;
         }
 
@@ -64,21 +64,21 @@ void TSolverGP::executeStep(std::size_t T_stop, bool early_stop) {
         // STEP 3: Compute gradient direction: d^{n} = c^{n}_A
         // ===========================================================
 
-        computeGradientDirection();
+        compute_gradient_direction();
 
         // ===========================================================
         // STEP 4: Projected direction: p^{n} = X_A * d^{n}
         // ===========================================================
-        projectDirection();
+        project_direction();
 
         // ===========================================================
         // STEP 5: Compute step size
         // alpha^{n} = <r^{n-1}, p^{n}> / ||p^{n}||^2
         // ===========================================================
 
-        step_size_ = computeStepSize();  // alpha_n = <r, c> / ||c||^2
+        step_size_ = compute_step_size();  // alpha_n = <r, c> / ||c||^2
         if (std::abs(step_size_) < eps_) {
-            logInfo("Step size approx 0; exiting.");
+            log_info("Step size approx 0; exiting.");
             break;
         }
 
@@ -87,34 +87,34 @@ void TSolverGP::executeStep(std::size_t T_stop, bool early_stop) {
         // beta^{n}_A = beta^{n-1}_A + alpha^{n} * d^{n}
         // ==========================================================
 
-        updateActiveCoefficients();
+        update_active_coefficients();
 
         // ==========================================================
         // STEP 7: Update residuals:
         // r^{n} = r^{n-1} - alpha^{n} * p^{n}
         // ==========================================================
 
-        updateResiduals();
+        update_residuals();
 
         // ==========================================================
         // STEP 8: Update path and diagnostics
         // ==========================================================
 
         currentStep_++;
-        updateBetaPath();
+        update_beta_path();
 
         double rss = r_.dot(r_);
         RSS_.emplace_back(rss);
         R2_.emplace_back(1.0 - rss / RSS_[0]);
-        updateDummyTracking();
-        DoF_.emplace_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.emplace_back(actives_.size() + intercept_dof());
 
         // ==========================================================
         // STEP 9: Update correlations for ALL variables
         // c^{n} = X^{T} * r
         // ==========================================================
 
-        updateCorrelations();
+        update_correlations();
     }
 }
 
@@ -123,7 +123,7 @@ void TSolverGP::executeStep(std::size_t T_stop, bool early_stop) {
 // GP-Specific Helper Methods
 // ==================================================================================
 
-void TSolverGP::computeGradientDirection() {
+void TSolverGP::compute_gradient_direction() {
 
     // Gradient for active variables: d^{n} = c^{n}_A = X^{T}_A r
     Eigen::Index k = static_cast<Eigen::Index>(actives_.size());
@@ -135,7 +135,7 @@ void TSolverGP::computeGradientDirection() {
 }
 
 
-void TSolverGP::projectDirection() {
+void TSolverGP::project_direction() {
 
     // Projected direction into data space: p^{n} = X_A * d^{n}
     Eigen::Index n = X_->rows();
@@ -145,18 +145,18 @@ void TSolverGP::projectDirection() {
     // p^{n} = X_A * d^{n} (manual loop for memory efficiency in p >> n)
     for (Eigen::Index i = 0; i < static_cast<Eigen::Index>(actives_.size()); ++i) {
         projected_direction_ += direction_[i] *
-                                getColumn(static_cast<Eigen::Index>(actives_[i]));
+                                get_column(static_cast<Eigen::Index>(actives_[i]));
     }
 }
 
 
-double TSolverGP::computeStepSize() {
+double TSolverGP::compute_step_size() {
     // Step size: alpha^{n} = <r^{n-1}, p^{n}> / ||p^{n}||^2
     double numerator = r_.dot(projected_direction_);
     double denominator = projected_direction_.squaredNorm();
 
     if (denominator < eps_) { // implicit collinearity check
-        logWarning("||p^{n}||^2 ~0; numerical issue.");
+        log_warning("||p^{n}||^2 ~0; numerical issue.");
         return 0.0; // no update
     }
 
@@ -165,7 +165,7 @@ double TSolverGP::computeStepSize() {
     // Sanity check: a huge step is amplified numerical garbage, not progress.
     // Returning 0 makes the caller terminate cleanly with the path intact.
     if (std::abs(step) > 1e10) {
-        logWarning("Computed step size is huge; terminating path.");
+        log_warning("Computed step size is huge; terminating path.");
         return 0.0;
     }
 
@@ -173,7 +173,7 @@ double TSolverGP::computeStepSize() {
 }
 
 
-void TSolverGP::updateActiveCoefficients() {
+void TSolverGP::update_active_coefficients() {
     std::size_t k = actives_.size();
 
     // Ensure active_coefficients_ has correct size
@@ -189,17 +189,17 @@ void TSolverGP::updateActiveCoefficients() {
 }
 
 
-void TSolverGP::updateResiduals() {
+void TSolverGP::update_residuals() {
     // GP residual update: r^{n} = r^{n-1} - alpha^{n} * p^{n}
     r_.noalias() -= step_size_ * projected_direction_;
 }
 
 
-void TSolverGP::updateBetaPath() {
+void TSolverGP::update_beta_path() {
     // active_coefficients_ is already the sparse coefficient vector over
     // actives_ — snapshot it directly.
-    setRunningBeta(actives_, active_coefficients_);
-    recordBetaStep();
+    set_running_beta(actives_, active_coefficients_);
+    record_beta_step();
 }
 
 
@@ -208,13 +208,13 @@ void TSolverGP::updateBetaPath() {
 // ==================================================================================
 
 std::pair<double, std::vector<std::size_t>>
-TSolverGP::findTiedMaxCorrelations() const {
+TSolverGP::find_tied_max_correlations() const {
     // Scan ALL non-dropped variables (atom re-selection is allowed in GP)
-    return findTiedMaxCorrelationsAllNonDropped();
+    return find_tied_max_correlations_all_non_dropped();
 }
 
 
-std::vector<int> TSolverGP::updateActiveSet(const std::vector<std::size_t>& new_vars) {
+std::vector<int> TSolverGP::update_active_set(const std::vector<std::size_t>& new_vars) {
 
     std::vector<int> actions_this_step;
 
@@ -224,7 +224,7 @@ std::vector<int> TSolverGP::updateActiveSet(const std::vector<std::size_t>& new_
                                actives_.end(), j_new)
                                != actives_.end());
 
-        actions_this_step.push_back(actionAdd(j_new));
+        actions_this_step.push_back(action_add(j_new));
 
         if (!already_active) {
             // New atom: add directly
@@ -251,9 +251,9 @@ std::vector<int> TSolverGP::updateActiveSet(const std::vector<std::size_t>& new_
 }
 
 
-void TSolverGP::updateCorrelations() {
+void TSolverGP::update_correlations() {
     // c^n = X^T r for ALL non-dropped variables (to allow re-selection)
-    refreshAllCorrelations();
+    refresh_all_correlations();
 }
 
 
@@ -261,9 +261,9 @@ void TSolverGP::updateCorrelations() {
 // Memory report
 // ==================================================================================
 
-std::size_t TSolverGP::memoryBytes() const noexcept {
+std::size_t TSolverGP::get_memory_bytes() const noexcept {
     using solver_utils::memory_bytes::bytes_of;
-    return TSolverOMP::memoryBytes() + bytes_of(direction_) +
+    return TSolverOMP::get_memory_bytes() + bytes_of(direction_) +
            bytes_of(projected_direction_) + bytes_of(active_coefficients_);
 }
 
@@ -272,13 +272,13 @@ std::size_t TSolverGP::memoryBytes() const noexcept {
 // De-/Serialization
 // ==================================================================================
 
-void TSolverGP::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverGP::save(const std::string& filename) const { save_impl(*this, filename); }
 
 
 TSolverGP TSolverGP::load(const std::string& filename,
                             Eigen::Map<Eigen::MatrixXd>& X,
                             Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverGP>(filename, X, D);
+    return load_impl<TSolverGP>(filename, X, D);
 }
 
 // ==================================================================================

@@ -30,11 +30,11 @@ TSolverMP::TSolverMP(SolverTypeOMPBased solver_type)
     : TSolverOMP(solver_type) {}
 
 // ==================================================================================
-// Main Algorithm: executeStep()
+// Main Algorithm: execute_step()
 // ==================================================================================
 
-void TSolverMP::executeStep(std::size_t T_stop, bool early_stop) {
-    validateConnected();
+void TSolverMP::execute_step(std::size_t T_stop, bool early_stop) {
+    validate_connected();
     EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
 
     while (currentStep_ < maxSteps_ &&
@@ -44,14 +44,14 @@ void TSolverMP::executeStep(std::size_t T_stop, bool early_stop) {
         // ==========================================================
         // STEP 1: Find max |c^{n}| among ALL variables
         // ==========================================================
-        auto [Cmax, new_vars] = findTiedMaxCorrelations();
+        auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            logInfo("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("Max |corr| approx 0 or no variables to add; exiting.");
             break;
         }
 
-        pruneTiedDummies(new_vars, T_stop, early_stop);
-        applyExchangeableTieBreak(new_vars);
+        prune_tied_dummies(new_vars, T_stop, early_stop);
+        apply_exchangeable_tie_break(new_vars);
 
         // MP: single-atom update — take primary atom after tie-breaking
         const std::size_t col_idx = new_vars[0];
@@ -59,9 +59,9 @@ void TSolverMP::executeStep(std::size_t T_stop, bool early_stop) {
         // ==========================================================
         // STEP 2: Update active set (with inherited dummy tracking)
         // ==========================================================
-        actions_.emplace_back(updateActiveSet({col_idx}));
+        actions_.emplace_back(update_active_set({col_idx}));
         if (actives_.empty()) {
-            logWarning("Active set is empty; aborting.");
+            log_warning("Active set is empty; aborting.");
             break;
         }
 
@@ -71,7 +71,7 @@ void TSolverMP::executeStep(std::size_t T_stop, bool early_stop) {
         // ==========================================================
         step_size_ = correlations_[static_cast<Eigen::Index>(col_idx)];
         if (std::abs(step_size_) < eps_) {
-            logInfo("Step size approx 0; exiting.");
+            log_info("Step size approx 0; exiting.");
             break;
         }
 
@@ -82,30 +82,30 @@ void TSolverMP::executeStep(std::size_t T_stop, bool early_stop) {
             actives_.begin(), actives_.end(), col_idx);
         std::size_t atom_idx = static_cast<std::size_t>(
             std::distance(actives_.begin(), it));
-        incrementCoefficient(atom_idx);
+        increment_coefficient(atom_idx);
 
         // ==========================================================
         // STEP 5: Subtract atom contribution from residual:
         // r^{n} = r^{n-1} - alpha^{n} * x_{i^{n}}
         // ==========================================================
-        subtractAtom(col_idx);
+        subtract_atom(col_idx);
 
         // ==========================================================
         // STEP 6: Path and diagnostics
         // ==========================================================
         currentStep_++;
-        updateBetaPath();
+        update_beta_path();
 
         double rss = r_.dot(r_);
         RSS_.emplace_back(rss);
         R2_.emplace_back(1.0 - rss / RSS_[0]);
-        updateDummyTracking();
-        DoF_.emplace_back(actives_.size() + interceptDoF());
+        update_dummy_tracking();
+        DoF_.emplace_back(actives_.size() + intercept_dof());
 
         // ==========================================================
         // STEP 7: Update correlations c^{n} = X^T r for ALL variables
         // ==========================================================
-        updateCorrelations();
+        update_correlations();
     }
 }
 
@@ -113,21 +113,21 @@ void TSolverMP::executeStep(std::size_t T_stop, bool early_stop) {
 // MP-Specific Helper Methods
 // ==================================================================================
 
-void TSolverMP::incrementCoefficient(std::size_t atom_idx) {
+void TSolverMP::increment_coefficient(std::size_t atom_idx) {
     // beta_A^{n}[i^{n}] = beta_A^{n-1}[i^{n}] + alpha^{n}
     active_coefficients_[static_cast<Eigen::Index>(atom_idx)] += step_size_;
 }
 
-void TSolverMP::subtractAtom(std::size_t col_idx) {
+void TSolverMP::subtract_atom(std::size_t col_idx) {
     // r^{n} = r^{n-1} - alpha^{n} * x_{i^{n}}
-    r_.noalias() -= step_size_ * getColumn(col_idx);
+    r_.noalias() -= step_size_ * get_column(col_idx);
 }
 
-void TSolverMP::updateBetaPath() {
+void TSolverMP::update_beta_path() {
     // active_coefficients_ is already the sparse coefficient vector over
     // actives_ — snapshot it directly.
-    setRunningBeta(actives_, active_coefficients_);
-    recordBetaStep();
+    set_running_beta(actives_, active_coefficients_);
+    record_beta_step();
 }
 
 // ==================================================================================
@@ -135,13 +135,13 @@ void TSolverMP::updateBetaPath() {
 // ==================================================================================
 
 std::pair<double, std::vector<std::size_t>>
-TSolverMP::findTiedMaxCorrelations() const {
+TSolverMP::find_tied_max_correlations() const {
     // Scan ALL non-dropped variables (atom re-selection is allowed in MP)
-    return findTiedMaxCorrelationsAllNonDropped();
+    return find_tied_max_correlations_all_non_dropped();
 }
 
 std::vector<int>
-TSolverMP::updateActiveSet(const std::vector<std::size_t>& new_vars) {
+TSolverMP::update_active_set(const std::vector<std::size_t>& new_vars) {
 
     std::vector<int> actions_this_step;
 
@@ -150,7 +150,7 @@ TSolverMP::updateActiveSet(const std::vector<std::size_t>& new_vars) {
                                          actives_.end(), j_new)
                                 != actives_.end());
 
-        actions_this_step.push_back(actionAdd(j_new));
+        actions_this_step.push_back(action_add(j_new));
 
         if (!already_active) {
             // New atom: append to active set, initialize coefficient to 0
@@ -177,17 +177,17 @@ TSolverMP::updateActiveSet(const std::vector<std::size_t>& new_vars) {
     return actions_this_step;
 }
 
-void TSolverMP::updateCorrelations() {
+void TSolverMP::update_correlations() {
     // c^n = X^T r for ALL non-dropped variables (to allow re-selection)
-    refreshAllCorrelations();
+    refresh_all_correlations();
 }
 
 // ==================================================================================
 // Memory report
 // ==================================================================================
 
-std::size_t TSolverMP::memoryBytes() const noexcept {
-    return TSolverOMP::memoryBytes() +
+std::size_t TSolverMP::get_memory_bytes() const noexcept {
+    return TSolverOMP::get_memory_bytes() +
            solver_utils::memory_bytes::bytes_of(active_coefficients_);
 }
 
@@ -195,12 +195,12 @@ std::size_t TSolverMP::memoryBytes() const noexcept {
 // De-/Serialization
 // ==================================================================================
 
-void TSolverMP::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverMP::save(const std::string& filename) const { save_impl(*this, filename); }
 
 TSolverMP TSolverMP::load(const std::string& filename,
                             Eigen::Map<Eigen::MatrixXd>& X,
                             Eigen::Map<Eigen::MatrixXd>& D) {
-    return loadImpl<TSolverMP>(filename, X, D);
+    return load_impl<TSolverMP>(filename, X, D);
 }
 
 // ==================================================================================

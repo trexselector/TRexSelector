@@ -105,10 +105,10 @@ public:
      * @param T_stop Maximum number of steps to execute. If 0, no limit is applied.
      * @param early_stop Whether to stop early if the stopping criterion is met.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     /** @brief Return a string identifier for the solver type. */
-    std::string solverTypeToString() const override {
+    std::string solver_type_to_string() const override {
         return "TAFS";
     }
 
@@ -161,7 +161,7 @@ protected:
     // ==========================================================================
 
     /** @brief Updates the correlation vector against the current residual. */
-    void updateCorrelations();
+    void update_correlations();
 };
 
 /** @brief Old name of TSolverAFS.

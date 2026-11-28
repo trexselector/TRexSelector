@@ -109,10 +109,10 @@ public:
 
     /** @brief Get Eigen::Map view (column-major) for writing.
      *  Refused for a file opened ReadOnly. */
-    MapType getMap();
+    MapType get_map();
 
     /** @brief Get const Eigen::Map view (column-major) */
-    ConstMapType getMap() const;
+    ConstMapType get_map() const;
 
     /**
      * @brief Get an Eigen::Map view for code that only reads the matrix.
@@ -123,18 +123,18 @@ public:
      *  code that writes nothing into the matrix may use it: a selector
      *  under ScalingMode::NONE, a T-solver with normalize and intercept off.
      */
-    MapType getReaderMap();
+    MapType get_reader_map();
 
     /**
      * @brief Get the view for code that states whether it writes the matrix.
      *
      * @param writes True if the code writes into the matrix.
      *
-     * @return getMap() for a writer, getReaderMap() otherwise.
+     * @return get_map() for a writer, get_reader_map() otherwise.
      *
      * @throws std::runtime_error for a writer on a file opened ReadOnly.
      */
-    MapType getMapFor(bool writes);
+    MapType get_map_for(bool writes);
 
     /** @brief Access mode the file was opened with */
     AccessMode mode() const { return mode_; }
@@ -175,7 +175,7 @@ public:
      * advises the kernel to evict the region. The mapping stays valid — the
      * next access refaults the data from disk.
      */
-    void releaseResidency();
+    void release_residency();
 
 
 private:
@@ -210,7 +210,7 @@ private:
     void initialize();
 
     /** @brief Apply access hints to the memory-mapped file */
-    void applyAccessHints();
+    void apply_access_hints();
 
 };
 

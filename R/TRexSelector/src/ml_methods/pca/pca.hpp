@@ -156,7 +156,7 @@ public:
      * @param X Input data matrix (n x p), read only; must outlive fit().
      * @param M Number of principal components to retain, M <= min(n, p).
      */
-    static PCA readOnly(Eigen::Ref<const Eigen::MatrixXd> X, Eigen::Index M) {
+    static PCA read_only(Eigen::Ref<const Eigen::MatrixXd> X, Eigen::Index M) {
         return PCA(ReadOnlyTag{}, X, M);
     }
 
@@ -319,20 +319,20 @@ public:
      * @brief Column means computed at construction (zero-vector when center=false).
      *        Available immediately after construction, before fit().
      */
-    const Eigen::RowVectorXd& getMeans() const { return means_; }
+    const Eigen::RowVectorXd& get_means() const { return means_; }
 
     /**
      * @brief Column L2 norms computed at construction (ones-vector when normalize=false).
      *        Available immediately after construction, before fit().
      */
-    const Eigen::RowVectorXd& getNorms() const { return norms_; }
+    const Eigen::RowVectorXd& get_norms() const { return norms_; }
 
     /**
      * @brief Principal component loadings (p x M right singular vectors).
      * @throws std::runtime_error if called before fit().
      */
-    const Eigen::MatrixXd& getLoadings() const {
-        if (!fitted_) throw std::runtime_error("PCA::getLoadings() called before fit().");
+    const Eigen::MatrixXd& get_loadings() const {
+        if (!fitted_) throw std::runtime_error("PCA::get_loadings() called before fit().");
         return loadings_;
     }
 
@@ -340,8 +340,8 @@ public:
      * @brief Explained variance per component (eigenvalues of sample covariance).
      * @throws std::runtime_error if called before fit().
      */
-    const Eigen::VectorXd& getExplainedVariance() const {
-        if (!fitted_) throw std::runtime_error("PCA::getExplainedVariance() called before fit().");
+    const Eigen::VectorXd& get_explained_variance() const {
+        if (!fitted_) throw std::runtime_error("PCA::get_explained_variance() called before fit().");
         return explained_variance_;
     }
 
@@ -399,7 +399,7 @@ private:
     // Private helpers
     // ===================================================================================
 
-    /** @brief Tag of the read-only constructor (see readOnly()). */
+    /** @brief Tag of the read-only constructor (see read_only()). */
     struct ReadOnlyTag {};
 
     /** @brief Read-only construction: no preprocessing, no write pointer. */

@@ -13,12 +13,12 @@ private:
     double A_A_{0.0};
     std::vector<int> Sign_;
 
-    bool updateActiveSet(std::size_t winning_j);
+    bool update_active_set(std::size_t winning_j);
 
-    Eigen::VectorXd signVector() const;
-    Eigen::VectorXd equiangularDirection(const Eigen::Ref<const Eigen::VectorXd>& sign);
-    Eigen::VectorXd equiangularVector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const;
-    std::pair<double, Eigen::VectorXd> computeStepSize(double Cmax, const Eigen::Ref<const Eigen::VectorXd>& u);
+    Eigen::VectorXd sign_vector() const;
+    Eigen::VectorXd equiangular_direction(const Eigen::Ref<const Eigen::VectorXd>& sign);
+    Eigen::VectorXd equiangular_vector(const Eigen::Ref<const Eigen::VectorXd>& w_A) const;
+    std::pair<double, Eigen::VectorXd> compute_step_size(double Cmax, const Eigen::Ref<const Eigen::VectorXd>& u);
 
 public:
     /**
@@ -30,7 +30,7 @@ public:
      * @param rho_d Dummy non-zero fraction (2k ~= rho_d * n). Pass 0 to
      *              auto-calibrate k from the data via sd_calibration
      *              (pilot screen + MC; seconds at large p). The result is
-     *              readable via getAutoCalibration().
+     *              readable via get_auto_calibration().
      * @param L_max Total dummy budget. Pass 0 for the auto budget:
      *              the calibration's L when rho_d == 0, else 2p.
      * @param T_stop Early-stopping threshold T: the number of included
@@ -46,7 +46,7 @@ public:
                     double rho_d, std::size_t L_max, std::size_t T_stop, bool intercept = true,
                     uint64_t seed = 0);
 
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 };
 
 } // namespace trex::tsolvers::sd

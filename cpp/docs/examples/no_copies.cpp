@@ -92,8 +92,8 @@ int main() {
     opts.precentered = true;
     TSolverLARS r1(X_map, D_map, yc_map, opts);
     TSolverLASSO r2(X_map, D_map, yc_map, opts);
-    r1.executeStep(/*T_stop=*/2);
-    r2.executeStep(2);
+    r1.execute_step(/*T_stop=*/2);
+    r2.execute_step(2);
 
     sx.inverse_transform_inplace(X_map);
     sd.inverse_transform_inplace(D_map);
@@ -106,12 +106,12 @@ int main() {
     cv_a.fit(X, y, /*n_folds=*/5, /*n_lambda=*/30);
     RidgeCV cv_b(true);
     cv_b.fit(X, y, 5, 30);
-    std::cout << cv_a.cv_mse().isApprox(cv_b.cv_mse()) << '\n';
+    std::cout << cv_a.get_cv_mse().isApprox(cv_b.get_cv_mse()) << '\n';
     //! [low-memory]
 
     doc.begin("bytes");
     //! [bytes]
-    std::cout << r1.memoryBytes() << '\n';
+    std::cout << r1.get_memory_bytes() << '\n';
     //! [bytes]
 
     return 0;

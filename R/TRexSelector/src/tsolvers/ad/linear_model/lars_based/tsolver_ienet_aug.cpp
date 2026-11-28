@@ -35,7 +35,7 @@ using MapVecXd = Eigen::Map<Eigen::VectorXd>;
 // Static helpers
 // ============================================================================
 
-Eigen::MatrixXd TSolverIENETAug::buildGroupBlock(
+Eigen::MatrixXd TSolverIENETAug::build_group_block(
     const Eigen::VectorXi& groups,
     std::size_t M,
     double lambda2)
@@ -63,7 +63,7 @@ Eigen::MatrixXd TSolverIENETAug::buildGroupBlock(
 
 // ----------------------------------------------------------------------------
 
-void TSolverIENETAug::centerAndScaleColumns(Eigen::MatrixXd& A,
+void TSolverIENETAug::center_and_scale_columns(Eigen::MatrixXd& A,
                                              double eps,
                                              TSolverScalingMode scaling_mode,
                                              bool center,
@@ -92,7 +92,7 @@ void TSolverIENETAug::centerAndScaleColumns(Eigen::MatrixXd& A,
 
 // ----------------------------------------------------------------------------
 
-void TSolverIENETAug::buildMaps() {
+void TSolverIENETAug::build_maps() {
     X_aug_map_ = std::make_unique<MapMatXd>(
         X_aug_owned_.data(), X_aug_owned_.rows(), X_aug_owned_.cols());
     D_aug_map_ = std::make_unique<MapMatXd>(
@@ -101,7 +101,7 @@ void TSolverIENETAug::buildMaps() {
         y_aug_owned_.data(), y_aug_owned_.size());
 }
 
-void TSolverIENETAug::buildInnerSolver(bool normalize,
+void TSolverIENETAug::build_inner_solver(bool normalize,
                                         bool intercept,
                                         bool precentered,
                                         bool verbose,
@@ -148,7 +148,7 @@ TSolverIENETAug::TSolverIENETAug(
     const bool        use_lars_inner = options.tenet_aug_use_lars;
     eps_ = options.tol;
     // The wrapper builds its base by hand: the budget is set here and on the inner solver
-    n_threads_ = resolveThreadBudget(options.n_threads);
+    n_threads_ = resolve_thread_budget(options.n_threads);
     if (lambda2 < 0.0) {
         throw std::invalid_argument("TSolverIENETAug: lambda2 must be non-negative.");
     }
@@ -199,7 +199,7 @@ TSolverIENETAug::TSolverIENETAug(
     intercept_       = intercept;
     precentered_     = precentered;
     verbose_         = verbose;
-    effective_n_     = static_cast<std::size_t>(X.rows()) - interceptDoF();
+    effective_n_     = static_cast<std::size_t>(X.rows()) - intercept_dof();
 
     // Inner-solver preprocessing configuration. Defaults to the caller's
     // request (used only for the non-augmented lambda2 == 0 path, where the
@@ -232,7 +232,7 @@ TSolverIENETAug::TSolverIENETAug(
         const auto L_idx = static_cast<Eigen::Index>(L);
         const auto M_idx = static_cast<Eigen::Index>(M);
 
-        const Eigen::MatrixXd B = buildGroupBlock(groups_, M_, lambda2_);
+        const Eigen::MatrixXd B = build_group_block(groups_, M_, lambda2_);
 
         // Standardize the DATA blocks FIRST (family convention: X is
         // L2-normalized once, D likewise, y centered — honoring the caller's
@@ -255,8 +255,8 @@ TSolverIENETAug::TSolverIENETAug(
         Eigen::MatrixXd X_data = X;
         Eigen::MatrixXd D_data = D;
         Eigen::VectorXd y_data = y;
-        centerAndScaleColumns(X_data, eps_, scaling_mode, intercept, normalize);
-        centerAndScaleColumns(D_data, eps_, scaling_mode, intercept, normalize);
+        center_and_scale_columns(X_data, eps_, scaling_mode, intercept, normalize);
+        center_and_scale_columns(D_data, eps_, scaling_mode, intercept, normalize);
         if (intercept) { y_data.array() -= y_data.mean(); }
 
         // X_aug = [ X ; B ]  ((n + M) x p). No global 1/sqrt(1+lambda2)
@@ -286,69 +286,69 @@ TSolverIENETAug::TSolverIENETAug(
         inner_precentered = false;
     }
 
-    buildMaps();
-    buildInnerSolver(inner_normalize, inner_intercept, inner_precentered, verbose,
+    build_maps();
+    build_inner_solver(inner_normalize, inner_intercept, inner_precentered, verbose,
                      scaling_mode, options.tie_seed, options.n_threads);
-    syncDiagnosticsFromInner();
+    sync_diagnostics_from_inner();
 }
 
 // ============================================================================
 // Core interface delegation
 // ============================================================================
 
-void TSolverIENETAug::executeStep(std::size_t T_stop, bool early_stop) {
-    inner_->executeStep(T_stop, early_stop);
-    syncDiagnosticsFromInner();
+void TSolverIENETAug::execute_step(std::size_t T_stop, bool early_stop) {
+    inner_->execute_step(T_stop, early_stop);
+    sync_diagnostics_from_inner();
 }
 
 
-void TSolverIENETAug::syncDiagnosticsFromInner() {
+void TSolverIENETAug::sync_diagnostics_from_inner() {
     if (!inner_) { return; }
 
-    RSS_             = inner_->getRSS();
-    R2_              = inner_->getR2();
-    DoF_             = inner_->getDoF();
+    RSS_             = inner_->get_rss();
+    R2_              = inner_->get_r2();
+    DoF_             = inner_->get_dof();
     // For lambda2 > 0 the inner solver runs intercept-free on the augmented
     // system; the wrapper's model carries the intercept of the centered data
     // blocks (intercept or precentered), as the pathwise solvers count it.
-    if (lambda2_ > 0.0 && interceptDoF() == 1) {
+    if (lambda2_ > 0.0 && intercept_dof() == 1) {
         for (std::size_t& dof : DoF_) { ++dof; }
     }
-    actions_         = inner_->getActions();
-    actives_         = inner_->getActives();
-    inactives_       = inner_->getInactives();
-    dropped_indices_ = inner_->getDroppedIndices();
-    r_               = inner_->getResiduals();
-    currentStep_     = inner_->getNumSteps();
-    count_active_dummies_ = inner_->getActiveDummyIndices().size();
-    is_connected_    = inner_->isConnected();
-    warnings_        = inner_->getWarnings();
+    actions_         = inner_->get_actions();
+    actives_         = inner_->get_actives();
+    inactives_       = inner_->get_inactives();
+    dropped_indices_ = inner_->get_dropped_indices();
+    r_               = inner_->get_residuals();
+    currentStep_     = inner_->get_num_steps();
+    count_active_dummies_ = inner_->get_active_dummy_indices().size();
+    is_connected_    = inner_->is_connected();
+    warnings_        = inner_->get_warnings();
 }
 
 
-double TSolverIENETAug::getIntercept(int step) const {
-    return inner_->getIntercept(step);
+double TSolverIENETAug::get_intercept(int step) const {
+    return inner_->get_intercept(step);
 }
 
-SparseBetaPath TSolverIENETAug::getBetaPathSparse() const {
+SparseBetaPath TSolverIENETAug::get_beta_path() const {
     // Coefficients on the normalized augmented-column scale (no global
     // rescaling factor exists for the IEN; see the class documentation).
-    return inner_->getBetaPathSparse();
+    return inner_->get_beta_path();
 }
 
-Eigen::VectorXd TSolverIENETAug::getBeta(int step) const {
-    return inner_->getBeta(step);
+Eigen::VectorXd TSolverIENETAug::get_beta(int step) const {
+    return inner_->get_beta(step);
 }
 
 // ============================================================================
 // Memory report
 // ============================================================================
 
-std::size_t TSolverIENETAug::memoryBytes() const noexcept {
+std::size_t TSolverIENETAug::get_memory_bytes() const noexcept {
     using solver_utils::memory_bytes::bytes_of;
 
     // Base part: the diagnostic mirror (X_, D_ are never connected here)
-    std::size_t bytes = TSolverBase::memoryBytes() + bytes_of(groups_) +
+    std::size_t bytes = TSolverBase::get_memory_bytes() + bytes_of(groups_) +
                         bytes_of(X_aug_owned_) + bytes_of(D_aug_owned_) +
                         bytes_of(y_aug_owned_);
 
@@ -358,7 +358,7 @@ std::size_t TSolverIENETAug::memoryBytes() const noexcept {
     if (y_aug_map_) { bytes += sizeof(MapVecXd); }
     if (inner_) {
         bytes += (use_lars_inner_ ? sizeof(TSolverLARS) : sizeof(TSolverLASSO)) +
-                 inner_->memoryBytes();
+                 inner_->get_memory_bytes();
     }
     return bytes;
 }
@@ -367,7 +367,7 @@ std::size_t TSolverIENETAug::memoryBytes() const noexcept {
 // De-/Serialization
 // ============================================================================
 
-void TSolverIENETAug::save(const std::string& filename) const { saveImpl(*this, filename); }
+void TSolverIENETAug::save(const std::string& filename) const { save_impl(*this, filename); }
 
 
 TSolverIENETAug TSolverIENETAug::load(
@@ -379,7 +379,7 @@ TSolverIENETAug TSolverIENETAug::load(
     std::ifstream is(filename, std::ios::binary);
     if (!is.is_open()) {
         throw std::runtime_error(
-            solver.concatMsg(solver.solverTypeToString(),
+            solver.concat_msg(solver.solver_type_to_string(),
                              "::load: Cannot open '", filename, "'")
         );
     }
@@ -391,7 +391,7 @@ TSolverIENETAug TSolverIENETAug::load(
     if (static_cast<std::size_t>(X.cols()) != solver.p_original_ ||
         static_cast<std::size_t>(D.cols()) != solver.num_dummies_) {
         throw std::runtime_error(
-            solver.concatMsg(solver.solverTypeToString(),
+            solver.concat_msg(solver.solver_type_to_string(),
                              "::load: X/D dimensions do not match serialized state.")
         );
     }

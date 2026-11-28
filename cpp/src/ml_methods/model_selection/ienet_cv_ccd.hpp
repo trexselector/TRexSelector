@@ -94,12 +94,12 @@
  *   **Caveat.**  Prediction-CV — even in the correct penalty geometry — is
  *   biased toward smaller lambda2 than the selection-optimal value for
  *   terminating selectors: it validates shrinkage, not support recovery.
- *   Empirically `cv_min()` can pin to the LOWER grid edge; prefer the 1SE
- *   rule (`cv_1se()`), which counteracts the bias.
+ *   Empirically `get_cv_min()` can pin to the LOWER grid edge; prefer the 1SE
+ *   rule (`get_cv_1se()`), which counteracts the bias.
  *
  *   **Public interface** (parity with `ElasticNetCV` / `RidgeCV`):
- *   `fit()`, `cv_min()`, `cv_1se()`, `lambdas()`, `cv_mse()`, `cv_sem()`,
- *   `index_min()`, `index_1se()`; additionally `lambda1s()`,
+ *   `fit()`, `get_cv_min()`, `get_cv_1se()`, `get_lambdas()`, `get_cv_mse()`, `get_cv_sem()`,
+ *   `get_index_min()`, `get_index_1se()`; additionally `lambda1s()`,
  *   `lambda1_profile()`, `lambda1_at_min()`, `lambda1_at_1se()`,
  *   `cv_mse_full()`.
  */
@@ -155,7 +155,7 @@ public:
     }
 
     /** @brief The thread budget of the Eigen products of fit(). */
-    int num_threads() const noexcept { return n_threads_; }
+    int get_num_threads() const noexcept { return n_threads_; }
 
     /**
      * @brief Fit the IEN path with the group-mean penalty (TIENET geometry).
@@ -248,20 +248,20 @@ public:
     const Eigen::VectorXd& lambda1s() const noexcept { return lambda1s_; }
 
     /** @brief Coefficient path in ORIGINAL predictor scale (p x n_lambda1). */
-    const Eigen::MatrixXd& coef() const noexcept { return beta_; }
+    const Eigen::MatrixXd& get_coef() const noexcept { return beta_; }
 
     /** @brief Coefficient path on the STANDARDIZED (solver) scale
      *         (p x n_lambda1) — the scale on which K acts. */
     const Eigen::MatrixXd& coef_std() const noexcept { return beta_std_; }
 
     /** @brief Intercepts per lambda1 (n_lambda1). */
-    const Eigen::VectorXd& intercepts() const noexcept { return a0_; }
+    const Eigen::VectorXd& get_intercepts() const noexcept { return a0_; }
 
     /** @brief True if every lambda1 reached the convergence tolerance. */
-    bool converged() const noexcept { return n_nonconverged_ == 0; }
+    bool get_converged() const noexcept { return n_nonconverged_ == 0; }
 
     /** @brief Number of lambda1 points that hit `max_iter`. */
-    int n_nonconverged() const noexcept { return n_nonconverged_; }
+    int get_num_nonconverged() const noexcept { return n_nonconverged_; }
 
     /** @brief Fraction of null deviance explained per lambda1 point (full
      *         grid length; constant past a truncation). */
@@ -661,7 +661,7 @@ public:
     }
 
     /** @brief The thread budget of the Eigen products of fit(). */
-    int num_threads() const noexcept { return n_threads_; }
+    int get_num_threads() const noexcept { return n_threads_; }
 
     /**
      * @brief Fit K-fold CV with the group-mean penalty (TIENET geometry).
@@ -781,26 +781,26 @@ public:
     // public member accessors ------------------------------------------------
 
     /** @brief lambda2 grid that was searched (ascending, solver scale). */
-    const Eigen::VectorXd& lambdas() const noexcept { return lambdas_; }
+    const Eigen::VectorXd& get_lambdas() const noexcept { return lambdas_; }
 
     /** @brief Profiled mean CV-MSE per lambda2 (min over the lambda1 path). */
-    const Eigen::VectorXd& cv_mse() const noexcept { return cv_mse_; }
+    const Eigen::VectorXd& get_cv_mse() const noexcept { return cv_mse_; }
 
     /** @brief SEM of the CV-MSE mean at the profiled lambda1, per lambda2. */
-    const Eigen::VectorXd& cv_sem() const noexcept { return cv_sem_; }
+    const Eigen::VectorXd& get_cv_sem() const noexcept { return cv_sem_; }
 
     /** @brief lambda2 minimising the profiled CV-MSE (`lambda.min`),
      *         directly consumable by TSolverIENET. */
-    double cv_min() const { check_fitted(); return lambdas_(idx_min_); }
+    double get_cv_min() const { check_fitted(); return lambdas_(idx_min_); }
 
     /** @brief Largest lambda2 within one SE of the CV-min (`lambda.1se`). */
-    double cv_1se() const { check_fitted(); return lambdas_(idx_1se_); }
+    double get_cv_1se() const { check_fitted(); return lambdas_(idx_1se_); }
 
     /** @brief Index of the lambda2 minimising the profiled CV-MSE. */
-    Eigen::Index index_min() const noexcept { return idx_min_; }
+    Eigen::Index get_index_min() const noexcept { return idx_min_; }
 
     /** @brief Index of the largest lambda2 within one SE of the minimum. */
-    Eigen::Index index_1se() const noexcept { return idx_1se_; }
+    Eigen::Index get_index_1se() const noexcept { return idx_1se_; }
 
     /** @brief Shared lambda1 path (descending, solver scale). */
     const Eigen::VectorXd& lambda1s() const noexcept { return lambda1s_; }
@@ -866,13 +866,13 @@ public:
         return profile_at_edge_[static_cast<std::size_t>(k2)] != 0;
     }
 
-    /** @brief True when `cv_min()` or `cv_1se()` landed on the FIRST or LAST
+    /** @brief True when `get_cv_min()` or `get_cv_1se()` landed on the FIRST or LAST
      *         lambda2 grid point — the pick is the grid boundary, not an
      *         optimum (parity with `ElasticNetCV` / `RidgeCV` /
      *         `tikhonov_cv_svd`). A flat profiled curve (low SNR) lands
      *         here with `n_profile_at_edge() == 0`, which is why the guard
      *         (`diagnostics()`) reads both. */
-    bool selection_at_grid_edge() const noexcept {
+    bool is_selection_at_grid_edge() const noexcept {
         const Eigen::Index K = lambdas_.size();
         if (K == 0) { return false; }
         return idx_min_ == 0 || idx_min_ == K - 1 ||
@@ -883,8 +883,8 @@ public:
      *         the caller uses; `seconds` is the caller's to fill (this
      *         class does not time itself).
      *
-     * @param one_se True when the caller returns `cv_1se()`, false for
-     *        `cv_min()`: the grid-pick fields (`grid_index`, `at_grid_edge`,
+     * @param one_se True when the caller returns `get_cv_1se()`, false for
+     *        `get_cv_min()`: the grid-pick fields (`grid_index`, `at_grid_edge`,
      *        `profile_at_edge`, `profile_at_support_cap`, `boundary_pick`)
      *        describe THAT pick. */
     Lambda2CVDiagnostics diagnostics(bool one_se) const {

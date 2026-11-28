@@ -27,7 +27,7 @@ SD_TAFS_Solver::SD_TAFS_Solver(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen:
     real_state_.assign(p_original_, kInactive);
 }
 
-SD_TAFS_Solver::Candidate SD_TAFS_Solver::findBestNonPool() const {
+SD_TAFS_Solver::Candidate SD_TAFS_Solver::find_best_non_pool() const {
     Candidate best{};
 
     // All reals — active ones included (re-selection blends them further).
@@ -48,14 +48,14 @@ SD_TAFS_Solver::Candidate SD_TAFS_Solver::findBestNonPool() const {
     return best;
 }
 
-void SD_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
+void SD_TAFS_Solver::execute_step(std::size_t T_stop, bool early_stop) {
     while (currentStep_ < maxSteps_ && actives_.size() < effective_n_ &&
           (!early_stop || count_active_dummies_ < T_stop)) {
 
         // c_ref is the best non-pool candidate (reals and active dummies):
         // fresh dummies must beat it to win.
-        Candidate best = findBestNonPool();
-        expandPool(best.abs_corr);
+        Candidate best = find_best_non_pool();
+        expand_pool(best.abs_corr);
 
         double pool_max = 0.0;
         std::size_t pool_idx = 0;
@@ -69,20 +69,20 @@ void SD_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
         if (Cmax < 100 * eps_) break;
 
         if (pool_wins) {
-            if (dummyCacheFull()) break;
+            if (dummy_cache_full()) break;
 
             const std::size_t winning_j = pool_Q_[pool_idx].seed;
-            VirtualDummy d = admitPoolWinner(winning_j);
+            VirtualDummy d = admit_pool_winner(winning_j);
 
-            if (!appendToActiveSet(winning_j)) {
+            if (!append_to_active_set(winning_j)) {
                 // Collinear with the active set (e.g. a duplicate sparse
                 // dummy): discard the candidate permanently and continue.
-                rollbackDummyAdmission(winning_j);
+                rollback_dummy_admission(winning_j);
                 continue;
             }
             active_dummy_recs_.push_back(std::move(d));
         } else if (best.is_new) {
-            if (!appendToActiveSet(best.j)) {
+            if (!append_to_active_set(best.j)) {
                 real_state_[best.j] = kBanned;
                 continue;
             }
@@ -93,7 +93,7 @@ void SD_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
         currentStep_++;
         lambda_.push_back(Cmax);
 
-        afsBlend();
+        afs_blend();
     }
 }
 
@@ -101,18 +101,18 @@ void SD_TAFS_Solver::executeStep(std::size_t T_stop, bool early_stop) {
 // Mathematical Core (Cholesky append & blended refit)
 // ==========================================================================
 
-bool SD_TAFS_Solver::appendToActiveSet(std::size_t winning_j) {
+bool SD_TAFS_Solver::append_to_active_set(std::size_t winning_j) {
     const auto m = static_cast<Eigen::Index>(actives_.size());
 
     double xty = 0.0;
-    if (!appendActiveColumn(winning_j, &xty)) return false; // Collinear failure
+    if (!append_active_column(winning_j, &xty)) return false; // Collinear failure
 
     Xty_active_.conservativeResize(m + 1);
     Xty_active_(m) = xty;
     return true;
 }
 
-void SD_TAFS_Solver::afsBlend() {
+void SD_TAFS_Solver::afs_blend() {
     const auto m = static_cast<Eigen::Index>(actives_.size());
 
     // nu = OLS(A) via the Cholesky factor R (upper).
@@ -129,13 +129,13 @@ void SD_TAFS_Solver::afsBlend() {
 
     Eigen::VectorXd Xa_nu = Eigen::VectorXd::Zero(y_.size());
     for (Eigen::Index i = 0; i < m; ++i) {
-        Xa_nu += nu(i) * getColumn(actives_[static_cast<std::size_t>(i)]);
+        Xa_nu += nu(i) * get_column(actives_[static_cast<std::size_t>(i)]);
     }
     mu_ = (1.0 - rho_) * mu_ + rho_ * Xa_nu;
     r_ = y_ - mu_;
 
     correlations_.noalias() = X_->transpose() * r_;
-    refreshPoolCorrelations();
+    refresh_pool_correlations();
 }
 
 } // namespace trex::tsolvers::sd

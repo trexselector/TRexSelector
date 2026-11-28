@@ -108,15 +108,15 @@ int main() {
     const std::string path = (workdir / "X.bin").string();
     {
         MemoryMappedMatrix<double> file(path, n, p, AccessMode::READ_WRITE);
-        file.getMap() = X;                                 // writes the design into the file
-        Eigen::Map<Eigen::MatrixXd> X_file = file.getMap();
+        file.get_map() = X;                                 // writes the design into the file
+        Eigen::Map<Eigen::MatrixXd> X_file = file.get_map();
 
         TRexSPCASelector mapped(X_file, 2, 0.1, spca_ctrl, 9, false);
         const auto& mapped_res = mapped.select();
         const bool same_sets = mapped_res.active_sets == res.active_sets;
         std::cout << std::boolalpha;
         std::cout << "same active sets: " << same_sets << '\n';
-        std::cout << "file restored:    " << file.getMap().isApprox(X) << '\n';
+        std::cout << "file restored:    " << file.get_map().isApprox(X) << '\n';
     }
     fs::remove_all(workdir);
     //! [mmap]

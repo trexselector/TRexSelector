@@ -48,13 +48,13 @@ TEST(TSolverMmapTest, ValidateMapMutation) {
         {5.0, 2.0},
         1.0, 42, -1, -1,
         predictor_policy::Normal(),
-        dummygen::DummyDistribution::Normal(),
+        dummygen::DummyDistribution::normal(),
         noisegen::noise_policy::Normal()
     );
 
-    auto X = data.getX();
-    auto D = data.getD();
-    auto y = data.getY();
+    auto X = data.get_X();
+    auto D = data.get_D();
+    auto y = data.get_y();
 
     // Modify to be un-centered
     X.array() += 10.0;
@@ -97,18 +97,18 @@ TEST(TSolverMmapTest, ValidateDiskMappedDataExecution) {
         );
 
         // 2. Retrieve Eigen::Map objects mapped over the file descriptors
-        auto X_map = data.getX();
-        auto D_map = data.getD();
-        Eigen::Map<Eigen::VectorXd> y_map(data.getY().data(), data.rows());
+        auto X_map = data.get_X();
+        auto D_map = data.get_D();
+        Eigen::Map<Eigen::VectorXd> y_map(data.get_y().data(), data.rows());
 
         // 3. Feed the memory-mapped views to the solver
         TSolverLARS solver(X_map, D_map, y_map);
-        solver.executeStep(5, true);
+        solver.execute_step(5, true);
 
         // 4. Verify that execution over mapped memory succeeds correctly
-        EXPECT_EQ(solver.getActiveDummyIndices().size(), 5);
-        EXPECT_FALSE(solver.getActions().empty());
-        EXPECT_GT(solver.getRSS().front(), solver.getRSS().back());
+        EXPECT_EQ(solver.get_active_dummy_indices().size(), 5);
+        EXPECT_FALSE(solver.get_actions().empty());
+        EXPECT_GT(solver.get_rss().front(), solver.get_rss().back());
 
     } // the scoping block ensures SyntheticDataMapped instances destruct
       // and close their file handles before we attempt fs::remove()
@@ -133,7 +133,7 @@ TEST(TSolverMmapTest, ReaderRunsOnReadOnlyMemoryMappedFiles) {
         {5.0, 2.0},
         1.0, 42, -1, -1,
         predictor_policy::Normal(),
-        dummygen::DummyDistribution::Normal(),
+        dummygen::DummyDistribution::normal(),
         noisegen::noise_policy::Normal()
     );
     // Centered columns of unit norm: the state a reader expects.
@@ -142,9 +142,9 @@ TEST(TSolverMmapTest, ReaderRunsOnReadOnlyMemoryMappedFiles) {
         M.colwise().normalize();
         return M;
     };
-    const Eigen::MatrixXd X = standardize(data.getX());
-    const Eigen::MatrixXd D = standardize(data.getD());
-    Eigen::VectorXd y = data.getY();
+    const Eigen::MatrixXd X = standardize(data.get_X());
+    const Eigen::MatrixXd D = standardize(data.get_D());
+    Eigen::VectorXd y = data.get_y();
     y.array() -= y.mean();
 
     const std::string X_file = (fs::path(::testing::TempDir()) / "tsolver_readonly_X.bin").string();
@@ -154,16 +154,16 @@ TEST(TSolverMmapTest, ReaderRunsOnReadOnlyMemoryMappedFiles) {
     {
         mm::MemoryMappedMatrix<double> X_writer(X_file, X.rows(), X.cols(), mm::AccessMode::READ_WRITE);
         mm::MemoryMappedMatrix<double> D_writer(D_file, D.rows(), D.cols(), mm::AccessMode::READ_WRITE);
-        X_writer.getMap() = X;
-        D_writer.getMap() = D;
+        X_writer.get_map() = X;
+        D_writer.get_map() = D;
     }
 
     trex::tsolvers::ad::TSolverOptions reader;
     reader.normalize = false;
     reader.intercept = false;
     trex::tsolvers::ad::TSolverOptions writer;  // normalize and intercept on
-    EXPECT_FALSE(reader.writesDesign());
-    EXPECT_TRUE(writer.writesDesign());
+    EXPECT_FALSE(reader.writes_design());
+    EXPECT_TRUE(writer.writes_design());
 
     // The in-memory reference
     Eigen::MatrixXd X_memory = X;
@@ -173,28 +173,28 @@ TEST(TSolverMmapTest, ReaderRunsOnReadOnlyMemoryMappedFiles) {
     Eigen::Map<Eigen::MatrixXd> D_memory_map(D_memory.data(), D_memory.rows(), D_memory.cols());
     Eigen::Map<Eigen::VectorXd> y_memory_map(y_memory.data(), y_memory.size());
     TSolverLASSO reference(X_memory_map, D_memory_map, y_memory_map, reader);
-    reference.executeStep(5, true);
+    reference.execute_step(5, true);
 
     {
         mm::MemoryMappedMatrix<double> X_mapped(X_file, X.rows(), X.cols(), mm::AccessMode::READ_ONLY);
         mm::MemoryMappedMatrix<double> D_mapped(D_file, D.rows(), D.cols(), mm::AccessMode::READ_ONLY);
 
-        EXPECT_THROW(X_mapped.getMapFor(writer.writesDesign()), std::runtime_error);
+        EXPECT_THROW(X_mapped.get_map_for(writer.writes_design()), std::runtime_error);
 
-        auto X_map = X_mapped.getMapFor(reader.writesDesign());
-        auto D_map = D_mapped.getMapFor(reader.writesDesign());
+        auto X_map = X_mapped.get_map_for(reader.writes_design());
+        auto D_map = D_mapped.get_map_for(reader.writes_design());
         Eigen::VectorXd y_run = y;
         Eigen::Map<Eigen::VectorXd> y_map(y_run.data(), y_run.size());
         {
             TSolverLASSO solver(X_map, D_map, y_map, reader);
-            solver.executeStep(5, true);
-            EXPECT_EQ(solver.getActions(), reference.getActions());
-            EXPECT_TRUE(solver.getBeta(-1).isApprox(reference.getBeta(-1)));
+            solver.execute_step(5, true);
+            EXPECT_EQ(solver.get_actions(), reference.get_actions());
+            EXPECT_TRUE(solver.get_beta(-1).isApprox(reference.get_beta(-1)));
         }
 
         // The files are as they were.
-        EXPECT_TRUE(X_mapped.getReaderMap() == X);
-        EXPECT_TRUE(D_mapped.getReaderMap() == D);
+        EXPECT_TRUE(X_mapped.get_reader_map() == X);
+        EXPECT_TRUE(D_mapped.get_reader_map() == D);
     }
 
     EXPECT_TRUE(fs::remove(X_file));

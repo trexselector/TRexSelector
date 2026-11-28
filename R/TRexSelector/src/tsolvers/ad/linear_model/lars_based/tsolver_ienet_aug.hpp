@@ -52,7 +52,7 @@
  *  augmented columns are NOT re-normalized. The inner solver then runs with
  *  `normalize = false, intercept = false`. This makes the wrapper exactly
  *  equivalent to the native pathwise TSolverIENET. The augmented copies are
- *  owned, so memoryBytes() grows with 8 (n + M)(p + L + 1) bytes (M = 0 at
+ *  owned, so get_memory_bytes() grows with 8 (n + M)(p + L + 1) bytes (M = 0 at
  *  lambda2 = 0).
  *
  *  NOTE: the 1.x versions (lm_dummy.R, GVS_type == "IEN") instead
@@ -166,7 +166,7 @@ class TSolverIENETAug : public TSolverBase {
      * @param lambda2 Group-ridge parameter.
      * @return B, shape (M x p).
      */
-    static Eigen::MatrixXd buildGroupBlock(
+    static Eigen::MatrixXd build_group_block(
         const Eigen::VectorXi& groups,
         std::size_t M,
         double lambda2);
@@ -186,22 +186,22 @@ class TSolverIENETAug : public TSolverBase {
      * @param center       Center the columns (intercept convention).
      * @param scale        Rescale the columns (normalize convention).
      */
-    static void centerAndScaleColumns(Eigen::MatrixXd& A, double eps,
+    static void center_and_scale_columns(Eigen::MatrixXd& A, double eps,
                                       TSolverScalingMode scaling_mode,
                                       bool center = true, bool scale = true);
 
     /** @brief Construct Eigen::Maps from the three owned buffers. */
-    void buildMaps();
+    void build_maps();
 
     /**
      * @brief Copy the inner solver's diagnostic state into the inherited
-     * TSolverBase members so all base getters (getRSS, getActives,
-     * getNumSteps, ...) report the inner solver's progress.
+     * TSolverBase members so all base getters (get_rss, get_actives,
+     * get_num_steps, ...) report the inner solver's progress.
      *
-     * Called after construction, after every executeStep(), and after
+     * Called after construction, after every execute_step(), and after
      * deserialization.
      */
-    void syncDiagnosticsFromInner();
+    void sync_diagnostics_from_inner();
 
     /**
      * @brief Create the inner solver, forwarding preprocessing flags.
@@ -214,7 +214,7 @@ class TSolverIENETAug : public TSolverBase {
      * @param tie_seed Seed of the inner tie-break engine (TSolverOptions::tie_seed).
      * @param n_threads Thread budget of the inner solver (TSolverOptions::n_threads).
      */
-    void buildInnerSolver(bool normalize, bool intercept, bool precentered,
+    void build_inner_solver(bool normalize, bool intercept, bool precentered,
                           bool verbose, TSolverScalingMode scaling_mode, long long tie_seed,
                           int n_threads);
 
@@ -266,7 +266,7 @@ public:
      * @brief Default constructor for Cereal deserialization.
      *
      * @note After deserialization the Maps and inner solver are rebuilt
-     * automatically by the serialize() template (via buildMaps()).
+     * automatically by the serialize() template (via build_maps()).
      */
     TSolverIENETAug() = default;
 
@@ -298,10 +298,10 @@ public:
      * @param T_stop    Maximum number of dummy entries allowed in the active set.
      * @param early_stop If true, stop as soon as T_stop dummies have entered.
      */
-    void executeStep(std::size_t T_stop = 0, bool early_stop = true) override;
+    void execute_step(std::size_t T_stop = 0, bool early_stop = true) override;
 
     /** @brief Return the solver type as a string. */
-    std::string solverTypeToString() const override { return "TIENETAug"; }
+    std::string solver_type_to_string() const override { return "TIENETAug"; }
 
     // ========================================================================
     // Solution extraction overrides
@@ -315,53 +315,53 @@ public:
      * Zou-Hastie d2 of TENETAug). The T-Rex framework consumes only the
      * active/inactive pattern, which is scale-invariant.
      */
-    SparseBetaPath getBetaPathSparse() const override;
+    SparseBetaPath get_beta_path() const override;
 
     /**
      * @brief Return coefficients at a given step (normalized augmented scale).
      * @param step Step index (-1 = last step).
      * @return Vector (p + L).
      */
-    Eigen::VectorXd getBeta(int step = -1) const override;
+    Eigen::VectorXd get_beta(int step = -1) const override;
 
     /**
      * @brief Return the intercept at a given step (forwards to the inner solver).
      * @param step Step index (-1 = last step).
      */
-    double getIntercept(int step = -1) const override;
+    double get_intercept(int step = -1) const override;
 
     /** @brief Set the tolerance on the wrapper and on the inner solver. */
-    void setTolerance(double tol) override { eps_ = tol; inner_->setTolerance(tol); }
+    void set_tolerance(double tol) override { eps_ = tol; inner_->set_tolerance(tol); }
 
     /** @brief Set the thread budget on the wrapper and on the inner solver
      *  (the inner solver owns every region). */
-    void setNumThreads(int n_threads) override {
-        TSolverBase::setNumThreads(n_threads);
-        inner_->setNumThreads(n_threads);
+    void set_num_threads(int n_threads) override {
+        TSolverBase::set_num_threads(n_threads);
+        inner_->set_num_threads(n_threads);
     }
 
     /** @brief Set the tie-breaking seed on the inner solver (the wrapper's own
      *  random engine is unused). */
-    void setTieSeed(uint32_t seed) override { inner_->setTieSeed(seed); }
+    void set_tie_seed(uint32_t seed) override { inner_->set_tie_seed(seed); }
 
     /** @brief The owned augmented X, D and y, the group vector, the wrapper's
      *  diagnostic mirror, the inner solver object and view objects (heap
-     *  allocations of the wrapper) and inner_->memoryBytes(); the inner X and
+     *  allocations of the wrapper) and inner_->get_memory_bytes(); the inner X and
      *  D view the owned copies, so nothing is counted twice. */
-    std::size_t memoryBytes() const noexcept override;
+    std::size_t get_memory_bytes() const noexcept override;
 
     // ========================================================================
     // IEN-specific getters
     // ========================================================================
 
     /** @brief Group-ridge parameter used. */
-    double getLambda2() const noexcept { return lambda2_; }
+    double get_lambda2() const noexcept { return lambda2_; }
 
     /** @brief 0-based group id per original variable (length p). */
-    const Eigen::VectorXi& getGroups() const noexcept { return groups_; }
+    const Eigen::VectorXi& get_groups() const noexcept { return groups_; }
 
     /** @brief Number of disjoint groups M. */
-    std::size_t getNumGroups() const noexcept { return M_; }
+    std::size_t get_num_groups() const noexcept { return M_; }
 
     // ========================================================================
     // Cereal serialization
@@ -400,10 +400,10 @@ public:
         // and the freshly deserialized inner solver is always disconnected.
         if constexpr (Archive::is_loading::value) {
             if (X_aug_owned_.size() > 0) {
-                buildMaps();
+                build_maps();
                 if (inner_) {
                     inner_->reconnect(*X_aug_map_, *D_aug_map_);
-                    syncDiagnosticsFromInner();
+                    sync_diagnostics_from_inner();
                 }
             }
         }

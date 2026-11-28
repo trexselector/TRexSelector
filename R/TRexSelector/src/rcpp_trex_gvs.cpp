@@ -203,7 +203,7 @@ void trex_gvs_select(XPtr<RTRexGVSSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 double trex_gvs_get_lambda2_used(XPtr<RTRexGVSSelector> r_ptr) {
-    return r_ptr->get()->getGVSResult().lambda2_used;
+    return r_ptr->get()->get_result().lambda2_used;
 }
 
 //' @title Get the lambda_2 tuner diagnostics
@@ -211,14 +211,14 @@ double trex_gvs_get_lambda2_used(XPtr<RTRexGVSSelector> r_ptr) {
 // [[Rcpp::export]]
 Rcpp::List trex_gvs_get_lambda2_cv_diagnostics(XPtr<RTRexGVSSelector> r_ptr) {
     return lambda2_cv_diagnostics_to_list(
-        r_ptr->get()->getLambda2CVDiagnostics());
+        r_ptr->get()->get_lambda2_cv_diagnostics());
 }
 
 //' @title Get gvs_type
 //' @noRd
 // [[Rcpp::export]]
 std::string trex_gvs_get_gvs_type(XPtr<RTRexGVSSelector> r_ptr) {
-    switch(r_ptr->get()->getGVSResult().gvs_type) {
+    switch(r_ptr->get()->get_result().gvs_type) {
         case GVSType::EN: return "EN";
         case GVSType::IEN: return "IEN";
     }
@@ -229,14 +229,14 @@ std::string trex_gvs_get_gvs_type(XPtr<RTRexGVSSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 int trex_gvs_get_max_clusters(XPtr<RTRexGVSSelector> r_ptr) {
-    return static_cast<int>(r_ptr->get()->getGVSResult().max_clusters);
+    return static_cast<int>(r_ptr->get()->get_result().max_clusters);
 }
 
 //' @title Get Selected Indices
 //' @noRd
 // [[Rcpp::export]]
 IntegerVector trex_gvs_get_selected_indices(XPtr<RTRexGVSSelector> r_ptr) {
-    const auto& indices = r_ptr->get()->getSelectedIndices();
+    const auto& indices = r_ptr->get()->get_selected_indices();
     IntegerVector r_indices(indices.size());
     for (size_t i = 0; i < indices.size(); ++i) {
         r_indices[i] = indices[i] + 1; // 1-based indexing for R
@@ -248,7 +248,7 @@ IntegerVector trex_gvs_get_selected_indices(XPtr<RTRexGVSSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 IntegerVector trex_gvs_get_groups(XPtr<RTRexGVSSelector> r_ptr) {
-    const Eigen::VectorXi& g = r_ptr->get()->getGVSResult().groups_vec;
+    const Eigen::VectorXi& g = r_ptr->get()->get_result().groups_vec;
     IntegerVector r_groups(g.size());
     for (Eigen::Index i = 0; i < g.size(); ++i) {
         r_groups[i] = g[i] + 1; // 0-based cluster IDs -> 1-based for R
@@ -261,12 +261,12 @@ IntegerVector trex_gvs_get_groups(XPtr<RTRexGVSSelector> r_ptr) {
 // [[Rcpp::export]]
 CharacterVector trex_gvs_get_group_labels(XPtr<RTRexGVSSelector> r_ptr) {
     const std::vector<std::string>& labels =
-        r_ptr->get()->getGVSResult().group_labels;
+        r_ptr->get()->get_result().group_labels;
     return CharacterVector(labels.begin(), labels.end());
 }
 
 //' @noRd
 // [[Rcpp::export]]
 std::string trex_gvs_get_hc_method_used(XPtr<RTRexGVSSelector> r_ptr) { // NOLINT(performance-unnecessary-value-param)
-    return r_ptr->get()->getGVSResult().hc_method_used;
+    return r_ptr->get()->get_result().hc_method_used;
 }

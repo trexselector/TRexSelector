@@ -79,7 +79,7 @@ T-Rex+SPCA is defined on the elastic net, and `gvs_ctrl.gvs_type = GVSType::IEN`
 
 ## Memory-mapped data
 
-`X` may be the `getMap()` view of a MemoryMappedMatrix opened in `AccessMode::READ_WRITE` (see
+`X` may be the `get_map()` view of a MemoryMappedMatrix opened in `AccessMode::READ_WRITE` (see
 \ref memory_mapping "the memory-mapping page"). It is centered in the file during `select()` and
 restored. The centering happens under every scaling mode, so a file opened in
 `AccessMode::READ_ONLY` does not serve. Assigning a matrix to the map writes it into the file.

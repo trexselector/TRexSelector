@@ -12,10 +12,10 @@
  * Covers:
  *  - mix_seed64 injectivity in the index for a fixed base (block-level and
  *    column-level uniqueness by construction).
- *  - HCONCAT expandStored: no duplicate columns across expansion blocks;
+ *  - HCONCAT expand_stored: no duplicate columns across expansion blocks;
  *    prefix stability; equivalence with a one-shot full generation
  *    (memory-mapped path contract).
- *  - PERMUTATION expandBaseDummies: same guarantees for the shared base.
+ *  - PERMUTATION expand_base_dummies: same guarantees for the shared base.
  *  - Distinct dummies across the K experiments.
  */
 // ========================================================================================
@@ -94,18 +94,18 @@ TEST(DummySeeding, HconcatExpandStoredNoDuplicatesAndPrefixStable) {
     // depend on the base, this just varies the inputs.
     for (int rep = 0; rep < 5; ++rep) {
         DummyGenerator gen(n);
-        gen.generateAndStore(K, p, /*l_tag=*/0);
+        gen.generate_and_store(K, p, /*l_tag=*/0);
 
         std::vector<Eigen::MatrixXd> after_first_block;
         after_first_block.reserve(K);
         for (std::size_t k = 0; k < K; ++k) {
-            after_first_block.push_back(gen.getStored(k));
+            after_first_block.push_back(gen.get_stored(k));
         }
 
-        for (std::size_t L = 2; L <= L_max; ++L) { gen.expandStored(p); }
+        for (std::size_t L = 2; L <= L_max; ++L) { gen.expand_stored(p); }
 
         for (std::size_t k = 0; k < K; ++k) {
-            const Eigen::MatrixXd& D = gen.getStored(k);
+            const Eigen::MatrixXd& D = gen.get_stored(k);
             ASSERT_EQ(D.cols(), static_cast<Eigen::Index>(L_max * p));
 
             // 1. No duplicate columns anywhere in the grown design
@@ -126,15 +126,15 @@ TEST(DummySeeding, HconcatExpandStoredNoDuplicatesAndPrefixStable) {
 TEST(DummySeeding, HconcatFullGenerationMatchesIncrementalBuild) {
     const std::size_t n = 25, p = 40, K = 3, L_max = 4;
 
-    DummyGenerator gen(n, dummygen::DummyDistribution::Normal(), /*seed=*/1234);
+    DummyGenerator gen(n, dummygen::DummyDistribution::normal(), /*seed=*/1234);
 
-    gen.generateAndStore(K, p, /*l_tag=*/0);
-    for (std::size_t L = 2; L <= L_max; ++L) { gen.expandStored(p); }
+    gen.generate_and_store(K, p, /*l_tag=*/0);
+    for (std::size_t L = 2; L <= L_max; ++L) { gen.expand_stored(p); }
 
     for (std::size_t k = 0; k < K; ++k) {
         Eigen::MatrixXd full(n, L_max * p);
-        gen.generateInto(full, k, /*l_tag=*/0);
-        EXPECT_TRUE(full == gen.getStored(k))
+        gen.generate_into(full, k, /*l_tag=*/0);
+        EXPECT_TRUE(full == gen.get_stored(k))
             << "one-shot generation diverges from incremental build, k=" << k;
     }
 }
@@ -145,15 +145,15 @@ TEST(DummySeeding, HconcatFullGenerationMatchesIncrementalBuild) {
 TEST(DummySeeding, PermutationExpandBaseNoDuplicatesAndPrefixStable) {
     const std::size_t n = 30, p = 50, L_max = 5;
 
-    DummyGenerator gen(n, dummygen::DummyDistribution::Normal(), /*seed=*/77);
+    DummyGenerator gen(n, dummygen::DummyDistribution::normal(), /*seed=*/77);
 
     const std::size_t base_id = 424242u;
     Eigen::MatrixXd base = gen.generate(p, base_id);
-    gen.storeBaseDummies(base, base_id);
+    gen.store_base_dummies(base, base_id);
 
-    for (std::size_t L = 2; L <= L_max; ++L) { gen.expandBaseDummies(p); }
+    for (std::size_t L = 2; L <= L_max; ++L) { gen.expand_base_dummies(p); }
 
-    const Eigen::MatrixXd grown = gen.getPermuted(0, L_max * p);
+    const Eigen::MatrixXd grown = gen.get_permuted(0, L_max * p);
     EXPECT_EQ(countDuplicateColumnPairs(grown), 0)
         << "duplicate columns in expanded PERMUTATION base";
     EXPECT_TRUE(grown.leftCols(p) == base)
@@ -166,12 +166,12 @@ TEST(DummySeeding, PermutationExpandBaseNoDuplicatesAndPrefixStable) {
 TEST(DummySeeding, ExperimentsReceiveDistinctDummies) {
     const std::size_t n = 20, p = 30, K = 8;
 
-    DummyGenerator gen(n, dummygen::DummyDistribution::Normal(), /*seed=*/5);
-    gen.generateAndStore(K, p, /*l_tag=*/0);
+    DummyGenerator gen(n, dummygen::DummyDistribution::normal(), /*seed=*/5);
+    gen.generate_and_store(K, p, /*l_tag=*/0);
 
     for (std::size_t a = 0; a < K; ++a) {
         for (std::size_t b = a + 1; b < K; ++b) {
-            EXPECT_FALSE(gen.getStored(a) == gen.getStored(b))
+            EXPECT_FALSE(gen.get_stored(a) == gen.get_stored(b))
                 << "experiments " << a << " and " << b
                 << " received identical dummy matrices";
         }
@@ -185,12 +185,12 @@ TEST(DummySeeding, ExperimentsReceiveDistinctDummies) {
 TEST(DummySeeding, LTagSeparatesStandardIterationsAndReproduces) {
     const std::size_t n = 20, p = 30;
 
-    DummyGenerator gen(n, dummygen::DummyDistribution::Normal(), /*seed=*/99);
+    DummyGenerator gen(n, dummygen::DummyDistribution::normal(), /*seed=*/99);
 
     Eigen::MatrixXd d_tag1(n, p), d_tag2(n, p), d_tag1_again(n, p);
-    gen.generateInto(d_tag1, /*experiment_k=*/0, /*l_tag=*/1);
-    gen.generateInto(d_tag2, /*experiment_k=*/0, /*l_tag=*/2);
-    gen.generateInto(d_tag1_again, /*experiment_k=*/0, /*l_tag=*/1);
+    gen.generate_into(d_tag1, /*experiment_k=*/0, /*l_tag=*/1);
+    gen.generate_into(d_tag2, /*experiment_k=*/0, /*l_tag=*/2);
+    gen.generate_into(d_tag1_again, /*experiment_k=*/0, /*l_tag=*/1);
 
     EXPECT_FALSE(d_tag1 == d_tag2) << "distinct l_tags produced identical dummies";
     EXPECT_TRUE(d_tag1 == d_tag1_again) << "same l_tag failed to reproduce";
