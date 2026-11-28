@@ -95,13 +95,13 @@ struct TRexSPCAResult {
      *  r_mm^2 / (n - 1), with r_mm the m-th diagonal element of R in the QR
      *  decomposition Z = QR. The adjustment accounts for sparse components
      *  that are not orthogonal. */
-    Eigen::VectorXd adjusted_ev;
+    Eigen::VectorXd adjusted_explained_variance;
 
     /** @brief Cumulative adjusted explained variance as a fraction of the
      *  total variance of the centered X (length M), between 0 and 1. It is
      *  not the PEV of Definition 1 of the paper, whose denominator (signal
      *  EV plus mixed EV) needs the true support. */
-    Eigen::VectorXd cumulative_ev;
+    Eigen::VectorXd cumulative_explained_variance;
 };
 
 
@@ -119,7 +119,7 @@ struct TRexSPCAControl {
     // ====================================
 
     /** @brief Assembly of the sparse loading vectors (default: ActiveSet). */
-    SPCAMode mode = SPCAMode::ACTIVE_SET;
+    SPCAMode spca_mode = SPCAMode::ACTIVE_SET;
 
     /** @brief Ridge penalty of the loading assembly in ActiveSet mode
      *  (default: 1e-6), in the regression
@@ -138,9 +138,9 @@ struct TRexSPCAControl {
      *
      *  - gvs_ctrl.gvs_type must be EN (the default). The constructor refuses
      *    IEN, because the method is defined on the elastic net.
-     *  - gvs_ctrl.en_solver and gvs_ctrl.trex_ctrl.solver_type have no
-     *    effect: the selector replaces them by `en_solver` of this control.
-     *  - gvs_ctrl.lambda_2: a negative value (default: -1) lets the rule
+     *  - gvs_ctrl.en_solver_type and gvs_ctrl.trex_ctrl.solver_type have no
+     *    effect: the selector replaces them by `en_solver_type` of this control.
+     *  - gvs_ctrl.lambda2: a negative value (default: -1) lets the rule
      *    gvs_ctrl.lambda2_method choose it, 0 is the T-LASSO without the
      *    ridge part, and a positive value is used as it is. A supplied value
      *    refers to the scale of the standardized columns. Under
@@ -158,11 +158,11 @@ struct TRexSPCAControl {
      *  - TENET_AUG: the elastic net as a LASSO on row-augmented data, the
      *    form of the paper.
      *  - TENET: the elastic net on the Gram matrix, with the ridge part in
-     *    the Cholesky update of X_A^T X_A + lambda_2 * I.
+     *    the Cholesky update of X_A^T X_A + lambda2 * I.
      *
      *  The two solve the same elastic net problem.
      */
-    tg::ENSolverType en_solver = tg::ENSolverType::TENET_AUG;
+    tg::ENSolverType en_solver_type = tg::ENSolverType::TENET_AUG;
 
     // The base control is gvs_ctrl.trex_ctrl. A second copy at this level
     // could differ from it.
@@ -307,7 +307,7 @@ private:
     const double tFDR_;
 
     /** @brief Algorithmic control parameters. */
-    TRexSPCAControl spca_ctrl_;
+    TRexSPCAControl spca_control_;
 
     /** @brief Random seed. A negative value gives a run that is not reproducible. */
     const int seed_;

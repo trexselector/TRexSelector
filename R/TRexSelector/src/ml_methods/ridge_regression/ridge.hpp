@@ -151,7 +151,7 @@ private:
      * @brief Solves the Ridge Regression problem in the dual form, which can be more efficient
      *        when n < p.
      *
-     * @details The fallback from LLT -> LDLT addess the lambda_2 trap. In the case that active
+     * @details The fallback from LLT -> LDLT addess the lambda2 trap. In the case that active
      *          subset contains perfectly correlated variables and lambda2 = 10^{-6} does not
      *          guarantee positive-definitness, the standard LLT will encounter an
      *          Eigen::NumericalIssue

@@ -104,7 +104,7 @@ public:
     /**
      * @brief Constructor. Reads the massive dataset once, projects it to 64D, and stores in RAM.
      */
-    ProjectedGeometricUpdatePolicy(const MatrixType& data, bool /*use_mmap*/ = false,
+    ProjectedGeometricUpdatePolicy(const MatrixType& data, bool /*use_memory_mapping*/ = false,
                                    bool verbose = true,
                                    int n_threads = ::trex::utils::openmp::get_num_threads())
         : num_original_(data.cols()), n_threads_(n_threads)

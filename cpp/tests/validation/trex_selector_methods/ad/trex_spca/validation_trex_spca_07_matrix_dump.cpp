@@ -7,7 +7,7 @@
  * @brief Dump the C++ GVS selector's internal calibration matrices per trial.
  *
  * @details Split-pipeline probe for the residual C++-vs-CRAN-R FDR gap on the
- *  SPCA benchmark: runs TRexGVSSelector (EN/TENET, R's lambda_2) on the
+ *  SPCA benchmark: runs TRexGVSSelector (EN/TENET, R's lambda2) on the
  *  rdump10 X/PC1 data — exactly like validation_trex_spca_04 — and dumps, per
  *  trial, T_stop, the voting grid, Phi_mat (T x p), FDP_hat_mat (T x v) and
  *  the selected set. An R script can then replay the CRAN reference
@@ -120,9 +120,9 @@ int main(int argc, char** argv) {
         tg::TRexGVSControl ctrl;
         ctrl.gvs_type              = tg::GVSType::EN;
         const bool use_aug = std::getenv("USE_AUG") != nullptr;
-        ctrl.en_solver             = use_aug ? tg::ENSolverType::TENET_AUG
+        ctrl.en_solver_type             = use_aug ? tg::ENSolverType::TENET_AUG
                                              : tg::ENSolverType::TENET;
-        ctrl.lambda_2              = lam[static_cast<std::size_t>(mc)];
+        ctrl.lambda2              = lam[static_cast<std::size_t>(mc)];
         ctrl.trex_ctrl.solver_type = use_aug ? disp::TSolverType::TENET_AUG
                                              : disp::TSolverType::TENET;
 

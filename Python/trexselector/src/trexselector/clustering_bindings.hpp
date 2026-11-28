@@ -101,7 +101,7 @@ inline std::vector<MergeStep> linkage_to_merge_steps(const Eigen::MatrixXd& link
  *
  * @param transposed_data The transposed input matrix where columns represent observations.
  * @param method The runtime-selected linkage method specifying the cluster merging criterion.
- * @param use_mmap Boolean flag indicating whether to use memory-mapping for very large datasets.
+ * @param use_memory_mapping Boolean flag indicating whether to use memory-mapping for very large datasets.
  * @param verbose Print the backend's allocation line.
  *
  * @return A sequence of merge steps representing the hierarchical clustering.
@@ -110,7 +110,7 @@ template <typename TransposedType, DistanceMetric MetricEnum>
 std::vector<MergeStep> internal_dispatch_linkage(
     const TransposedType& transposed_data,
     LinkageMethod method,
-    bool use_mmap,
+    bool use_memory_mapping,
     bool verbose,
     int n_threads) {
 
@@ -125,7 +125,7 @@ std::vector<MergeStep> internal_dispatch_linkage(
             if constexpr (MetricEnum == DistanceMetric::EUCLIDEAN ||
                           MetricEnum == DistanceMetric::CORRELATION_LSH_APPROX) {
                 return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                        LinkageMethod::WARD>(transposed_data, use_mmap, verbose, n_threads);
+                        LinkageMethod::WARD>(transposed_data, use_memory_mapping, verbose, n_threads);
             } else {
                 throw std::invalid_argument(
                     "Ward linkage strictly requires Euclidean distance "
@@ -134,21 +134,21 @@ std::vector<MergeStep> internal_dispatch_linkage(
             }
         case LinkageMethod::AVERAGE:
             return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                    LinkageMethod::AVERAGE>(transposed_data, use_mmap, verbose, n_threads);
+                    LinkageMethod::AVERAGE>(transposed_data, use_memory_mapping, verbose, n_threads);
         case LinkageMethod::COMPLETE:
             return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                    LinkageMethod::COMPLETE>(transposed_data, use_mmap, verbose, n_threads);
+                    LinkageMethod::COMPLETE>(transposed_data, use_memory_mapping, verbose, n_threads);
         case LinkageMethod::SINGLE:
             return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                     LinkageMethod::SINGLE>(transposed_data, use_mmap, verbose, n_threads);
+                     LinkageMethod::SINGLE>(transposed_data, use_memory_mapping, verbose, n_threads);
         case LinkageMethod::WPGMA:
             return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                     LinkageMethod::WPGMA>(transposed_data, use_mmap, verbose, n_threads);
+                     LinkageMethod::WPGMA>(transposed_data, use_memory_mapping, verbose, n_threads);
         case LinkageMethod::MEDIAN:
             // Median strictly requires (squared) Euclidean geometry
             if constexpr (MetricEnum == DistanceMetric::EUCLIDEAN) {
                 return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                         LinkageMethod::MEDIAN>(transposed_data, use_mmap, verbose, n_threads);
+                         LinkageMethod::MEDIAN>(transposed_data, use_memory_mapping, verbose, n_threads);
             } else {
                 throw std::invalid_argument("Median linkage strictly requires Euclidean distance.");
             }
@@ -156,7 +156,7 @@ std::vector<MergeStep> internal_dispatch_linkage(
             // Centroid strictly requires (squared) Euclidean geometry
             if constexpr (MetricEnum == DistanceMetric::EUCLIDEAN) {
                 return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                         LinkageMethod::CENTROID>(transposed_data, use_mmap, verbose, n_threads);
+                         LinkageMethod::CENTROID>(transposed_data, use_memory_mapping, verbose, n_threads);
             } else {
                 throw std::invalid_argument("Centroid linkage strictly requires Euclidean distance.");
             }
@@ -176,7 +176,7 @@ std::vector<MergeStep> internal_dispatch_linkage(
  * @param data The input data matrix where rows are objects and columns are features.
  * @param method The runtime-selected linkage method specifying the cluster merging criterion.
  * @param metric The requested distance metric to compute pairwise distances.
- * @param use_mmap Boolean flag indicating whether to use memory-mapping for very large datasets.
+ * @param use_memory_mapping Boolean flag indicating whether to use memory-mapping for very large datasets.
  *
  * @return An Eigen::MatrixXd of shape [N-1, 4] representing the hierarchical linkage.
  *         Columns correspond to [cluster1, cluster2, distance, new_cluster_size].
@@ -185,7 +185,7 @@ inline Eigen::MatrixXd py_agglomerative_cluster(
     Eigen::Ref<const Eigen::MatrixXd> data,
     LinkageMethod method,
     DistanceMetric metric,
-    bool use_mmap = false,
+    bool use_memory_mapping = false,
     bool verbose = false,
     std::optional<int> n_threads_opt = std::nullopt) {
 
@@ -204,23 +204,25 @@ inline Eigen::MatrixXd py_agglomerative_cluster(
     switch (metric) {
         case DistanceMetric::EUCLIDEAN:
             merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::EUCLIDEAN>(transposed_data, method, use_mmap, verbose, n_threads);
+                        DistanceMetric::EUCLIDEAN>(transposed_data, method, use_memory_mapping, verbose, n_threads);
             break;
         case DistanceMetric::CORRELATION:
             merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::CORRELATION>(transposed_data, method, use_mmap, verbose, n_threads);
+                        DistanceMetric::CORRELATION>(transposed_data, method, use_memory_mapping, verbose, n_threads);
             break;
         case DistanceMetric::MANHATTAN:
             merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::MANHATTAN>(transposed_data, method, use_mmap, verbose, n_threads);
+                        DistanceMetric::MANHATTAN>(transposed_data, method, use_memory_mapping, verbose, n_threads);
             break;
         case DistanceMetric::CORRELATION_LSH_FILTER:
             merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::CORRELATION_LSH_FILTER>(transposed_data, method, use_mmap, verbose, n_threads);
+                        DistanceMetric::CORRELATION_LSH_FILTER>(transposed_data, method, use_memory_mapping,
+                                                                verbose, n_threads);
             break;
         case DistanceMetric::CORRELATION_LSH_APPROX:
             merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::CORRELATION_LSH_APPROX>(transposed_data, method, use_mmap, verbose, n_threads);
+                        DistanceMetric::CORRELATION_LSH_APPROX>(transposed_data, method, use_memory_mapping,
+                                                                verbose, n_threads);
             break;
         default:
             throw std::invalid_argument("Unknown DistanceMetric");
@@ -234,22 +236,22 @@ inline Eigen::MatrixXd py_agglomerative_cluster(
  * @brief Cuts a hierarchical clustering linkage matrix to form a specified number of flat clusters.
  *
  * @details Takes a SciPy-compatible linkage matrix and recursively flattens the
- *          dendrogram to extract exactly `num_clusters` discrete groups.
+ *          dendrogram to extract exactly `n_clusters` discrete groups.
  *
  * @param linkage The linkage matrix generated by `py_agglomerative_cluster`.
- * @param num_orig_objs The original number of objects (rows) in the dataset.
- * @param num_clusters The desired number of flat clusters to extract.
+ * @param n_objects The original number of objects (rows) in the dataset.
+ * @param n_clusters The desired number of flat clusters to extract.
  *
  * @return A vector of integer cluster labels corresponding to each original object.
  */
 inline std::vector<int> py_cut_tree(
-    const Eigen::MatrixXd& linkage, int num_orig_objs, int num_clusters) {
+    const Eigen::MatrixXd& linkage, int n_objects, int n_clusters) {
 
     auto merges = linkage_to_merge_steps(linkage);
 
     // DendrogramUtils::cut_tree returns std::vector<Eigen::Index>
     auto clusters = DendrogramUtils::cut_tree(
-        merges, num_orig_objs, num_clusters);
+        merges, n_objects, n_clusters);
 
     // Cast Eigen::Index to int for standard numpy int32 array output
     std::vector<int> out(clusters.size());

@@ -151,35 +151,35 @@ inline std::vector<std::size_t> random_support(int s, int p, std::mt19937& rng) 
 /**
  * @brief Parameterized cluster support.
  *
- * Distributes s active predictors into num_clusters clusters, each of random
+ * Distributes s active predictors into n_clusters clusters, each of random
  * size in [1, max_cluster_size]. Cluster anchors are placed at random
  * positions within evenly-spaced zones across [0, p). Produces a natural
  * mixture of singletons and small groups.
  *
  * @param s                Number of active predictors.
  * @param p                Total number of predictors.
- * @param num_clusters     Number of clusters (0 = auto: ceil(s / max_cluster_size)).
+ * @param n_clusters     Number of clusters (0 = auto: ceil(s / max_cluster_size)).
  * @param max_cluster_size Maximum elements per cluster (2 or 3 recommended).
  * @param rng              Random number generator (modified in-place).
  */
 inline std::vector<std::size_t> clustered_support(int s,
                                                   int p,
-                                                  int num_clusters,
+                                                  int n_clusters,
                                                   int max_cluster_size,
                                                   std::mt19937& rng)
 {
-    if (num_clusters <= 0) {
-        num_clusters = (s + max_cluster_size - 1) / max_cluster_size;
+    if (n_clusters <= 0) {
+        n_clusters = (s + max_cluster_size - 1) / max_cluster_size;
     }
-    num_clusters = std::min(num_clusters, s);
+    n_clusters = std::min(n_clusters, s);
 
-    // Distribute s elements across num_clusters, each size in [1, max_cluster_size]
-    std::vector<int> sizes(static_cast<std::size_t>(num_clusters), 1);
-    int remaining = s - num_clusters;
+    // Distribute s elements across n_clusters, each size in [1, max_cluster_size]
+    std::vector<int> sizes(static_cast<std::size_t>(n_clusters), 1);
+    int remaining = s - n_clusters;
 
     std::vector<int> expandable;
-    expandable.reserve(static_cast<std::size_t>(num_clusters));
-    for (int c = 0; c < num_clusters; ++c) {
+    expandable.reserve(static_cast<std::size_t>(n_clusters));
+    for (int c = 0; c < n_clusters; ++c) {
         expandable.push_back(c);
     }
 
@@ -195,18 +195,18 @@ inline std::vector<std::size_t> clustered_support(int s,
         }
     }
 
-    // Spill-over: if s > num_clusters * max_cluster_size, extend last cluster
+    // Spill-over: if s > n_clusters * max_cluster_size, extend last cluster
     if (remaining > 0) {
         sizes.back() += remaining;
     }
 
     // Place clusters in evenly-spaced zones
-    const int spacing = p / num_clusters;
+    const int spacing = p / n_clusters;
 
     std::vector<std::size_t> sup;
     sup.reserve(static_cast<std::size_t>(s));
 
-    for (int c = 0; c < num_clusters; ++c) {
+    for (int c = 0; c < n_clusters; ++c) {
         int zone_start = c * spacing;
         int max_anchor = zone_start + spacing
                        - sizes[static_cast<std::size_t>(c)];
@@ -326,7 +326,7 @@ inline std::string support_policy_label(SupportPolicy pol) {
  * @param p                 Total number of predictors.
  * @param max_gap           Maximum gap for CappedSpread policy (unused for OnePerBlock).
  * @param seed              Trial seed (used only by stochastic policies).
- * @param num_clusters      Number of clusters for Clustered policy (0 = auto).
+ * @param n_clusters      Number of clusters for Clustered policy (0 = auto).
  * @param max_cluster_size  Maximum cluster size for Clustered policy.
  * @param block_size        Block size for OnePerBlock policy (0 = auto: p/s).
  */
@@ -335,7 +335,7 @@ inline std::vector<std::size_t> make_support(SupportPolicy policy,
                                              int p,
                                              int max_gap,
                                              unsigned seed,
-                                             int num_clusters = 0,
+                                             int n_clusters = 0,
                                              int max_cluster_size = 3,
                                              int block_size = 0) {
     switch (policy) {
@@ -356,7 +356,7 @@ inline std::vector<std::size_t> make_support(SupportPolicy policy,
 
         case SupportPolicy::Clustered: {
             std::mt19937 rng(seed + 500000u);
-            return clustered_support(s, p, num_clusters,
+            return clustered_support(s, p, n_clusters,
                                      max_cluster_size, rng);
         }
     }
@@ -387,7 +387,7 @@ inline TRexControl make_trex_control(std::size_t K = 20) {
 /** @brief DA binary tree (BT) control parameters. */
 inline TRexDAControl make_da_bt_control() {
     TRexDAControl da;
-    da.method     = DAMethod::BT;
+    da.da_method     = DAMethod::BT;
     da.hc_linkage = hac::LinkageMethod::AVERAGE;
     return da;
 }

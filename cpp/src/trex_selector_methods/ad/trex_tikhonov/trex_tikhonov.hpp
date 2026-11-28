@@ -29,7 +29,7 @@
 // Hierarchical clustering types (LinkageMethod for the dummy clustering)
 #include <ml_methods/clustering/hierarchical/agglomerative/agglomerative_types.hpp>
 
-// lambda_2 tuner health record
+// lambda2 tuner health record
 #include <ml_methods/model_selection/lambda2_cv_diagnostics.hpp>
 
 // The pick of the power / pilot rules (selector-free)
@@ -53,12 +53,12 @@ namespace ms = trex::ml_methods::model_selection;
 // ===================================================================================
 
 /**
- * @brief Rule that chooses the penalty weight `lambda_2` when no value is
- *        supplied (`lambda_2 < 0`). The pilot rule reads it off a few random
+ * @brief Rule that chooses the penalty weight `lambda2` when no value is
+ *        supplied (`lambda2 < 0`). The pilot rule reads it off a few random
  *        experiments per value of `pilot_grid`. The four cross-validation
  *        rules tune on the normalized data before the random experiments.
  *        Every rule reports its pick on the working scale of the run (see
- *        the class documentation, "lambda_2").
+ *        the class documentation, "lambda2").
  */
 enum class TikhonovLambda2Method {
     /** @brief IEN-geometry coordinate-descent CV (lambda1 profiled), 1SE. */
@@ -70,7 +70,7 @@ enum class TikhonovLambda2Method {
     /** @brief Generalized-Tikhonov SVD ridge CV (lambda1 = 0 backbone), min. */
     CV_MIN_TIK_SVD,
     /** @brief Pilot rule (the default): over `pilot_grid`, the smallest
-     *  lambda_2 whose pilot selection count is within
+     *  lambda2 whose pilot selection count is within
      *  `pilot_knee_tolerance` of the largest. */
     PILOT_KNEE
 };
@@ -96,7 +96,7 @@ enum class PilotStatistic {
      *  ahead, a group that enters as a minority contributes nothing. The
      *  false positives a group prior admits under crosstalk are scattered
      *  members of null groups correlated with an active one (a few per
-     *  touched group); they inflate MAJORITY as lambda_2 grows and pull a
+     *  touched group); they inflate MAJORITY as lambda2 grows and pull a
      *  count-based pick upward in exactly the trials that are false-
      *  positive-prone, whereas an active group crosses the fraction as a
      *  whole. Needs `prior_groups` (refused otherwise). Falls to zero when
@@ -108,11 +108,11 @@ enum class PilotStatistic {
 /** @brief What the pilot of the last select() / run_pilot_only() did. */
 struct Lambda2PilotResult {
 
-    /** @brief A pilot executed (false: lambda_2 came from the caller or a
+    /** @brief A pilot executed (false: lambda2 came from the caller or a
      *  CV tuner). */
     bool ran = false;
 
-    /** @brief The lambda_2 values the pilot ran at, ascending and
+    /** @brief The lambda2 values the pilot ran at, ascending and
      *  de-duplicated: `pilot_grid` times `grid_scale`. */
     std::vector<double> grid;
 
@@ -154,7 +154,7 @@ struct Lambda2PilotResult {
     /** @brief Index of the pick into `grid`. */
     std::size_t index = 0;
 
-    /** @brief The picked lambda_2, `grid[index]`, on the working scale. */
+    /** @brief The picked lambda2, `grid[index]`, on the working scale. */
     double lambda2 = 0.0;
 
     /** @brief The pick sits on the first grid point. */
@@ -172,7 +172,7 @@ struct Lambda2PilotResult {
      *  capped at min(L_0, ceil(n / 2)). */
     std::size_t T_pilot = 0;
 
-    /** @brief Number of pilot dummies, `pilot_L_multiplier` times p. */
+    /** @brief Number of pilot dummies, `pilot_dummy_multiplier` times p. */
     std::size_t L_0 = 0;
 
     /** @brief Seed tag under which the pilot dummies were drawn. */
@@ -191,15 +191,15 @@ struct DummyClusters {
 
     /** @brief Cluster of each variable (0-based, length p). Empty when the
      *  dummies are not drawn per cluster or no run was made. */
-    Eigen::VectorXi groups_vec;
+    Eigen::VectorXi assigned_groups;
 
     /** @brief Number of clusters M (0 when there are none). */
-    std::size_t max_clusters = 0;
+    std::size_t num_groups = 0;
 
     /** @brief Origin of the clusters: "prior" when `prior_groups` was
      *  supplied, else the linkage of the clustering, "single", "complete",
      *  "average" or "wpgma". Empty when there are no clusters. */
-    std::string hc_method_used;
+    std::string hc_linkage_used;
 };
 
 
@@ -250,7 +250,7 @@ struct TRexTikhonovControl {
      *  with K_GC, and another matrix is refused at construction. */
     Eigen::SparseMatrix<double> tikhonov_K;
 
-    /** @brief User-supplied lambda_2.
+    /** @brief User-supplied lambda2.
      *  - `< 0` (default `-1.0`): not supplied, `lambda2_method` chooses it.
      *  - `== 0`: no penalty, the lasso path of the solver.
      *  - `> 0` : used as it is.
@@ -258,22 +258,22 @@ struct TRexTikhonovControl {
      *  standardized columns. Under ScalingMode::ZSCORE the columns have the
      *  squared norm n - 1, so the same shrinkage needs the value times n - 1.
      *  The rules report their pick on this scale. */
-    double lambda_2 = -1.0;
+    double lambda2 = -1.0;
 
-    /** @brief Selection rule for auto-computing `lambda_2` when
-     *  `lambda_2 < 0`. Default: PILOT_KNEE, the knee of the pilot profile;
+    /** @brief Selection rule for auto-computing `lambda2` when
+     *  `lambda2 < 0`. Default: PILOT_KNEE, the knee of the pilot profile;
      *  the CV tuners (well-posed in any p/n regime) are the alternatives. */
     TikhonovLambda2Method lambda2_method = TikhonovLambda2Method::PILOT_KNEE;
 
-    /** @brief Number of folds for the lambda_2 CV, 2 to n. Default: 10. */
+    /** @brief Number of folds for the lambda2 CV, 2 to n. Default: 10. */
     int cv_n_folds = 10;
 
-    /** @brief lambda_2 grid size for the CV_*_TIK_SVD analytic scan.
+    /** @brief lambda2 grid size for the CV_*_TIK_SVD analytic scan.
      *  Default: 100. */
     Eigen::Index cv_n_lambda = 100;
 
-    /** @brief lambda_2 grid size for the CV_*_IEN_CCD 2D tuner. The scan is
-     *  warm-started across the lambda_2 grid with glmnet-style path
+    /** @brief lambda2 grid size for the CV_*_IEN_CCD 2D tuner. The scan is
+     *  warm-started across the lambda2 grid with glmnet-style path
      *  truncation decided by a full-data reference scan (cv.glmnet
      *  grid-once semantics), so cost grows sublinearly in this value.
      *  Default: 100 — resolution parity with the tuner's internal lambda_1
@@ -286,7 +286,7 @@ struct TRexTikhonovControl {
      *  glmnet's nlambda = 100 resolution. Cost in this value is U-shaped
      *  (coarser steps degrade the pathwise warm starts faster than the point
      *  count falls); 40 is the smallest length that still reproduces the
-     *  100-point grid's lambda_2 picks exactly. Default: 40. */
+     *  100-point grid's lambda2 picks exactly. Default: 40. */
     Eigen::Index cv_n_lambda1 = 40;
 
     /** @brief Support cap of the CV_*_IEN_CCD 2D tuner as a fraction of the
@@ -305,11 +305,11 @@ struct TRexTikhonovControl {
 
     // ----- Pilot rule (lambda2_method = PILOT_KNEE) -----
 
-    /** @brief lambda_2 candidates, stated for columns of unit L2 norm.
+    /** @brief lambda2 candidates, stated for columns of unit L2 norm.
      *  Under ScalingMode::ZSCORE the pilot runs at these values times n - 1,
      *  as the CV tuners return their pick, so one grid means the same
      *  shrinkage under every scaling mode. The pick is reported on the
-     *  working scale and can be supplied as `lambda_2`. Sorted and
+     *  working scale and can be supplied as `lambda2`. Sorted and
      *  de-duplicated internally. Keep 0 on it so that "no penalty" is an
      *  admissible answer: a prior that misfits the truth loses power
      *  monotonically and the rule then switches it off. Default:
@@ -325,9 +325,9 @@ struct TRexTikhonovControl {
      *  count at this t; the counts at every t <= pilot_T are recorded. */
     std::size_t pilot_T = 5;
 
-    /** @brief Pilot dummies L_0 = pilot_L_multiplier * p (in
+    /** @brief Pilot dummies L_0 = pilot_dummy_multiplier * p (in
      *  [1, trex_ctrl.max_dummy_multiplier]). */
-    std::size_t pilot_L_multiplier = 1;
+    std::size_t pilot_dummy_multiplier = 1;
 
     /** @brief Selections below the largest pilot count that still count as
      *  "on the plateau" (>= 0); 0 reads the largest count. */
@@ -343,7 +343,7 @@ struct TRexTikhonovControl {
     /** @brief false (default): the pilot draws its dummies from a reserved
      *  seed stream, independent of the main run's — conditional on the
      *  pick, the main run is a standard T-Rex whose dummies are independent
-     *  of the pick, and its selection equals a fixed-lambda_2 run's at that
+     *  of the pick, and its selection equals a fixed-lambda2 run's at that
      *  value with the same seed. true: the pilot reuses the main strategy's
      *  first dummy block (HCONCAT / STANDARD / SKIPL / SEEDED; the
      *  PERMUTATION family is refused). */
@@ -413,7 +413,7 @@ using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = T
  *
  * @brief T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov):
  *        FDR-controlled variable selection with the penalty
- *        (lambda_2 / 2) * beta^T K beta, whose positive semi-definite matrix
+ *        (lambda2 / 2) * beta^T K beta, whose positive semi-definite matrix
  *        K carries the structure among the variables.
  *
  * @details
@@ -448,30 +448,30 @@ using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = T
  *  covariance of the dummies within a cluster. With
  *  `cluster_dummies = false` the two run as well.
  *
- *  lambda_2. A supplied value is used as it is. Otherwise `lambda2_method`
+ *  lambda2. A supplied value is used as it is. Otherwise `lambda2_method`
  *  chooses it before the L-loop, on the normalized data:
  *    - PILOT_KNEE (default), the pilot rule. For every value of
  *      `pilot_grid`, `pilot_K` random experiments run with L_0 = p dummies
  *      to the stopping time `pilot_T`, on one set of dummies, and the
  *      variables ahead of the dummies in more than half of the experiments
  *      are counted (`pilot_statistic`). The pick is the knee of this
- *      profile, the smallest lambda_2 whose count is within
+ *      profile, the smallest lambda2 whose count is within
  *      `pilot_knee_tolerance` of the largest. It costs about
  *      |grid| x pilot_K paths, a fraction of one selection per grid value.
  *      The pilot dummies come from a seed stream of their own, so the main
- *      run is a T-Rex run at a fixed lambda_2 whose dummies do not depend on
+ *      run is a T-Rex run at a fixed lambda2 whose dummies do not depend on
  *      the pick. The pick itself depends on y and lies outside the FDR
- *      guarantee of a fixed lambda_2. In simulations the pick cost nothing
+ *      guarantee of a fixed lambda2. In simulations the pick cost nothing
  *      under the global null and at most 0.02 of true positive rate
  *      against the best fixed value under the alternatives. The record is
  *      in get_lambda2_pilot(), and tikhonov_lambda2_power_rule() runs
  *      the same rule on full selections.
  *    - CV_*_IEN_CCD: cross-validation with the lambda_1 path profiled out
- *      per lambda_2 candidate, well-posed for every p and n.
+ *      per lambda2 candidate, well-posed for every p and n.
  *    - CV_*_TIK_SVD: analytic ridge cross-validation (lambda_1 = 0), exact
  *      for n > p and refused when the unpenalized null space interpolates
  *      the training folds.
- *  The scale. A supplied `lambda_2` refers to the scale of the standardized
+ *  The scale. A supplied `lambda2` refers to the scale of the standardized
  *  columns: under ScalingMode::ZSCORE the columns have the squared norm
  *  n - 1, so the same shrinkage needs the value times n - 1. `pilot_grid`
  *  is stated for columns of unit norm, and the pilot rule and the
@@ -483,7 +483,7 @@ using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = T
  *  Architecture. Unlike TRexGVSSelector, which has its own loop over the
  *  random experiments, this class reuses the machinery of the base class
  *  (L-loop, T-loop, warm starts, the ExperimentRunner): build_runner_config()
- *  hands the penalty matrix and the resolved lambda_2 to the solver
+ *  hands the penalty matrix and the resolved lambda2 to the solver
  *  dispatch, and the cluster model enters through the DummyGenerator
  *  (set_cluster_model() in on_select_begin()), which serves every strategy and
  *  the memory-mapped writers.
@@ -529,7 +529,7 @@ public:
      * @throws std::invalid_argument on an empty or mis-dimensioned
      *         `tikhonov_K`, a `tikhonov_K` that is not finite, not symmetric
      *         or not positive semi-definite, a supplied `tikhonov_K` under
-     *         GROUP_CENTERING that is not the centering matrix, a `lambda_2`
+     *         GROUP_CENTERING that is not the centering matrix, a `lambda2`
      *         that is not finite, a `solver_type` other than TIKNET,
      *         malformed `prior_groups` /
      *         `corr_max`, an unsupported
@@ -558,13 +558,13 @@ public:
     static Eigen::SparseMatrix<double> build_group_centering_K(
         const std::vector<Eigen::Index>& prior_groups);
 
-    /** @brief The lambda_2 the last select() / run_pilot_only() used: the
+    /** @brief The lambda2 the last select() / run_pilot_only() used: the
      *  supplied value, or the pick of the pilot rule or of a
      *  cross-validation rule, on the scale of a supplied value. -1 before
      *  a run. */
     double get_lambda2_used() const noexcept { return lambda2_; }
 
-    /** @brief Health record of the lambda_2 resolution of the last
+    /** @brief Health record of the lambda2 resolution of the last
      *  `select()` call (`ran == false`: the value came from the caller). */
     const ms::Lambda2CVDiagnostics& get_lambda2_cv_diagnostics() const noexcept {
         return lambda2_cv_diag_;
@@ -585,14 +585,14 @@ public:
     }
 
     /**
-     * @brief Run ONLY the lambda_2 pilot (cluster model + pilot experiments
+     * @brief Run ONLY the lambda2 pilot (cluster model + pilot experiments
      *        + pick) and release X, without the main selection.
      *
      * @details For callers that want the pick alone (a study that scores it
      *   against selections it already has). A selector runs once: after
      *   `run_pilot_only()` a call of `select()` or of `run_pilot_only()` throws,
      *   and so does `run_pilot_only()` after `select()`.
-     *   Requires `lambda_2 < 0` and the pilot rule as `lambda2_method`.
+     *   Requires `lambda2 < 0` and the pilot rule as `lambda2_method`.
      *
      * @throws std::invalid_argument when the control does not request the
      *         pilot rule.
@@ -605,7 +605,7 @@ protected:
 
     /** @brief Builds the dummy cluster model (prior groups or
      *  correlation-HAC on the normalized X), installs it into the base
-     *  DummyGenerator (cluster mode), and resolves lambda_2 (CV on the
+     *  DummyGenerator (cluster mode), and resolves lambda2 (CV on the
      *  normalized X / centered y) before the L-loop runs. The base dummy
      *  hook and ExperimentRunner then run unchanged — the generator draws
      *  cluster layers for every strategy and the memory-mapped writers. */
@@ -624,18 +624,18 @@ protected:
 
 private:
 
-    /** @brief lambda_2 resolution (user value or sparse-K CV tuners). */
+    /** @brief lambda2 resolution (user value or sparse-K CV tuners). */
     double compute_lambda2() const;
 
-    /** @brief The control requests the pilot rule (lambda_2 < 0 and
+    /** @brief The control requests the pilot rule (lambda2 < 0 and
      *  lambda2_method = PILOT_KNEE). */
     bool pilot_requested() const noexcept;
 
-    /** @brief The lambda_2 pilot: for every grid point, `pilot_K` random
+    /** @brief The lambda2 pilot: for every grid point, `pilot_K` random
      *  experiments with L_0 dummies to T_pilot on ONE stored dummy set,
      *  the counts of `PilotStatistic`, then the pick. Leaves the main run's
      *  dummy streams untouched (reserved tag, or the strategy's own first
-     *  block when `pilot_shared_dummies`). Returns the picked lambda_2 and
+     *  block when `pilot_shared_dummies`). Returns the picked lambda2 and
      *  fills `lambda2_pilot_`. */
     double run_lambda2_pilot();
 
@@ -657,7 +657,7 @@ private:
 
     /** @brief Tikhonov control parameters (owns the K matrix the runner
      *  configs point into). */
-    TRexTikhonovControl trex_tik_ctrl_;
+    TRexTikhonovControl tikhonov_control_;
 
     /** @brief Resolved CV fold-permutation seed. */
     unsigned int resolved_cv_seed_{0};

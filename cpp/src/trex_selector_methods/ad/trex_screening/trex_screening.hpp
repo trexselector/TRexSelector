@@ -59,7 +59,7 @@ enum class ScreeningMethod {
 
     /** @brief Screening with the dependency-aware filter of the nearest
      *  neighbors: a variable is compared with the neighbors inside the AR(1)
-     *  window whose sample correlation reaches rho_thr_DA, and a variable
+     *  window whose sample correlation reaches rho_thresh_da, and a variable
      *  without such a neighbor keeps its relative occurrence. With a
      *  threshold at or above the correlation of the data no neighbor is
      *  left, and the variant selects as TREX. */
@@ -79,7 +79,7 @@ struct TRexScreeningControl {
      *  selects nothing: the filter lowers the ordinary count that the
      *  confidence level has to reach, and in simulations no level reached it
      *  in 90 % to 100 % of the runs. */
-    bool use_bootstrap_CI = false;
+    bool use_bootstrap_ci = false;
 
     /** @brief Number of bootstrap resamples, at least 2 (default: 1000). */
     std::size_t R_boot = 1000;
@@ -88,12 +88,12 @@ struct TRexScreeningControl {
     double ci_grid_step = 0.001;
 
     /** @brief Variant of the screening (default: TREX). See ScreeningMethod. */
-    ScreeningMethod trex_method = ScreeningMethod::TREX;
+    ScreeningMethod screening_method = ScreeningMethod::TREX;
 
     /** @brief Correlation threshold of the dependency-aware variants (default: 0.02).
      *  TREX_DA_AR1: the window around a variable reaches
-     *  ceil(log(rho_thr_DA) / log(|cor_coef|)) columns to each side, up to
-     *  the first lag whose correlation |cor_coef|^lag has fallen to the
+     *  ceil(log(rho_thresh_da) / log(|corr_coef|)) columns to each side, up to
+     *  the first lag whose correlation |corr_coef|^lag has fallen to the
      *  threshold, range [0, 1).
      *  TREX_DA_NN: the same window, of which the variables stay whose sample
      *  correlation with the variable reaches the threshold, range [0, 1). A
@@ -103,9 +103,9 @@ struct TRexScreeningControl {
      *  to guard against. At the default the variant selected as TREX_DA_AR1
      *  in simulations.
      *  TREX_DA_EQUI and TREX_DA_BLOCK_EQUI: the filter is skipped when
-     *  |cor_coef| does not exceed the threshold, range [0, 1].
+     *  |corr_coef| does not exceed the threshold, range [0, 1].
      */
-    double rho_thr_DA = 0.02;
+    double rho_thresh_da = 0.02;
 
     /** @brief Manually specified correlation coefficient.
      *  AUTO_ESTIMATE_CORRELATION (−2.0) triggers automatic estimation. The
@@ -113,7 +113,7 @@ struct TRexScreeningControl {
      *  A supplied value outside [−1, 1] gives a warning and is replaced by
      *  the estimate.
      */
-    double cor_coef = tc::AUTO_ESTIMATE_CORRELATION;
+    double corr_coef = tc::AUTO_ESTIMATE_CORRELATION;
 
     /** @brief Number of blocks for block-equicorrelated DA variant (default: 5).
      *  TREX_DA_BLOCK_EQUI takes values between 1 and the number of variables.
@@ -152,7 +152,7 @@ struct TRexScreeningResult : public tc::TRexResult {
 
     /** @brief Whether the confidence-based screening (bootstrap) made the
      *  selection. */
-    bool used_bootstrap = false;
+    bool bootstrap_used = false;
 
     /** @brief Confidence level that the grid search of the bootstrap picked.
      *  0 without the bootstrap. */
@@ -160,7 +160,7 @@ struct TRexScreeningResult : public tc::TRexResult {
 
     /** @brief Coefficients of the variables, averaged over the K experiments
      *  (one per variable, p x 1). */
-    Eigen::VectorXd beta_mat;
+    Eigen::VectorXd avg_beta;
 
     /** @brief Non-zero coefficients of the dummies, collected over the K
      *  experiments. They are the sample of the bootstrap. */
@@ -168,7 +168,7 @@ struct TRexScreeningResult : public tc::TRexResult {
 
     /** @brief Correlation coefficient of the dependency-aware variants: the
      *  supplied value, or the estimate from the data. 0 for TREX. */
-    double estimated_correlation = 0.0;
+    double corr_coef_used = 0.0;
 };
 
 /** @brief Old name of TRexScreeningResult.
@@ -253,7 +253,7 @@ protected:
     // ==========================================================================
 
     /** @brief T-Rex+Screening control parameters (nests the base trex_ctrl). */
-    TRexScreeningControl trex_screen_ctrl_;
+    TRexScreeningControl screening_control_;
 
     /** @brief Sum of betas for original features across K experiments (p × 1). */
     Eigen::MatrixXd accumulated_beta_mat_;
@@ -262,7 +262,7 @@ protected:
     std::vector<double> collected_dummy_betas_;
 
     /** @brief Full T-Rex+Screening result from the last select() call. */
-    TRexScreeningResult screen_result_;
+    TRexScreeningResult screening_result_;
 
 public:
     // ==========================================================================
@@ -364,7 +364,7 @@ protected:
     /**
      * @brief Run K experiments at T=1, L=p and collect beta statistics.
      *
-     * @details  Uses ExperimentRunner with collect_screen_betas=true.
+     * @details  Uses ExperimentRunner with collect_screening_betas=true.
      *           Populates accumulated_beta_mat_ and collected_dummy_betas_.
      *
      * @return ExperimentResults containing phi_T_mat and Phi.
@@ -553,7 +553,7 @@ protected:
     /**
      * @brief Check the parameters of the dependency-aware variants.
      *
-     * `rho_thr_DA` must be in [0, 1], and in [0, 1) for TREX_DA_AR1 and
+     * `rho_thresh_da` must be in [0, 1], and in [0, 1) for TREX_DA_AR1 and
      * TREX_DA_NN, whose window has no lag left at a threshold of 1.
      * `n_blocks` must be in [1, p] for TREX_DA_BLOCK_EQUI.
      *
@@ -566,7 +566,7 @@ protected:
      *        `ci_grid_step` in (0, 1].
      *
      * The biobank screening applies the bootstrap to every phenotype, so the
-     * check runs whether or not `use_bootstrap_CI` is set.
+     * check runs whether or not `use_bootstrap_ci` is set.
      *
      * @throws std::invalid_argument on a value outside its range.
      */

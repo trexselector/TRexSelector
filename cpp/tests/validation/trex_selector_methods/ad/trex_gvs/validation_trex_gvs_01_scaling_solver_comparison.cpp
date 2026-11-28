@@ -55,7 +55,7 @@ struct GVSScalingRun {
     std::size_t T_stop = 0;
     std::size_t num_dummies = 0;
     std::size_t M_found = 0;
-    Eigen::VectorXi groups_vec;
+    Eigen::VectorXi assigned_groups;
 };
 
 // =============================================================================
@@ -142,7 +142,7 @@ static TRexGVSControl make_en_gvs_ctrl(
 {
     TRexGVSControl gvs_ctrl;
     gvs_ctrl.gvs_type = GVSType::EN;
-    gvs_ctrl.en_solver = solver;
+    gvs_ctrl.en_solver_type = solver;
     gvs_ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
     gvs_ctrl.corr_max = preset.corr_max;
     gvs_ctrl.hc_linkage = hac::LinkageMethod::SINGLE;
@@ -195,13 +195,13 @@ static GVSScalingRun run_gvs_scaled(
 
     GVSScalingRun out;
     out.selected = sel_idx;
-    out.fdp = rates::fdp(sel_idx, dat.true_support);
-    out.tpp = rates::tpp(sel_idx, dat.true_support);
+    out.fdp = metrics::fdp(sel_idx, dat.true_support);
+    out.tpp = metrics::tpp(sel_idx, dat.true_support);
     out.lambda2_used = gvs_res.lambda2_used;
     out.T_stop = gvs_res.T_stop;
     out.num_dummies = gvs_res.num_dummies;
-    out.M_found = gvs_res.max_clusters;
-    out.groups_vec = gvs_res.groups_vec;
+    out.M_found = gvs_res.num_groups;
+    out.assigned_groups = gvs_res.assigned_groups;
     return out;
 }
 
@@ -231,13 +231,13 @@ static void run_part1_clustering_integrity(const ScalingBugPreset& preset)
         dat, preset.tFDR, gvs_ctrl, trex_ctrl, ScalingMode::ZSCORE, seed);
 
     const bool labels_match =
-        (run_l2.groups_vec.size() == run_zs.groups_vec.size()) &&
-        (run_l2.groups_vec == run_zs.groups_vec);
+        (run_l2.assigned_groups.size() == run_zs.assigned_groups.size()) &&
+        (run_l2.assigned_groups == run_zs.assigned_groups);
 
     std::size_t M = 0;
     std::size_t max_size = 0;
 
-    const auto& g = run_l2.groups_vec;
+    const auto& g = run_l2.assigned_groups;
     const int gmax = g.size() ? g.maxCoeff() : -1;
     std::vector<std::size_t> sizes(static_cast<std::size_t>(gmax + 1), 0);
 
@@ -256,7 +256,7 @@ static void run_part1_clustering_integrity(const ScalingBugPreset& preset)
     std::cout << " clusters (z-score) : " << run_zs.M_found << "\n";
     std::cout << " distinct labels    : " << M
               << " (largest cluster = " << max_size << " vars)\n";
-    std::cout << " groups_vec identical : "
+    std::cout << " assigned_groups identical : "
               << (labels_match
                   ? "YES -> clustering NOT corrupted by scaling"
                   : "NO -> clustering DIFFERS (investigate!)")

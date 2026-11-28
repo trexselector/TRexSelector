@@ -67,7 +67,7 @@ int main() {
 
     TRexGVSControl gvs_ctrl;
     gvs_ctrl.gvs_type = GVSType::EN;
-    gvs_ctrl.lambda_2 = 1.0;
+    gvs_ctrl.lambda2 = 1.0;
     gvs_ctrl.trex_ctrl.K = 10;
 
     TRexGVSSelector gvs(X_map, y_map, 0.1, gvs_ctrl, /*seed=*/5, /*verbose=*/false);
@@ -82,12 +82,12 @@ int main() {
     //! [en-result]
     const auto& res = gvs.get_result();
     std::cout << "gvs_type:       " << (res.gvs_type == GVSType::EN ? "EN" : "IEN") << '\n';
-    std::cout << "max_clusters:   " << res.max_clusters << '\n';
-    std::cout << "hc_method_used: " << res.hc_method_used << '\n';
+    std::cout << "max_clusters:   " << res.num_groups << '\n';
+    std::cout << "hc_linkage_used: " << res.hc_linkage_used << '\n';
     std::cout << "lambda2_used:   " << res.lambda2_used << '\n';
 
     std::map<int, int> cluster_sizes;   // label -> number of members
-    for (int label : res.groups_vec) ++cluster_sizes[label];
+    for (int label : res.assigned_groups) ++cluster_sizes[label];
     std::cout << "first clusters:";
     int shown = 0;
     for (const auto& [label, size] : cluster_sizes) {
@@ -111,7 +111,7 @@ int main() {
     std::cout << "lambda2_used:      " << cv.get_result().lambda2_used << '\n';
     std::cout << "ran:               " << diag.ran << '\n';
     std::cout << "seconds:           " << diag.seconds << '\n';
-    std::cout << "n_profile_at_edge: " << diag.n_profile_at_edge << '\n';
+    std::cout << "num_profile_at_edge: " << diag.num_profile_at_edge << '\n';
     std::cout << "grid position:     " << diag.grid_index << " of " << diag.grid_size << '\n';
     std::cout << "boundary_pick:     " << diag.boundary_pick << '\n';
     //! [cv]

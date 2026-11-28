@@ -253,16 +253,16 @@ inline int get_num_threads() {
 
 /**
  * @brief Set the library's default thread budget.
- * @param num_threads The budget, at least 1.
+ * @param n_threads The budget, at least 1.
  * @return The previous budget.
- * @throws std::invalid_argument when num_threads is below 1.
+ * @throws std::invalid_argument when n_threads is below 1.
  */
-inline int set_num_threads(int num_threads) {
-    if (num_threads < 1) {
+inline int set_num_threads(int n_threads) {
+    if (n_threads < 1) {
         throw std::invalid_argument(
-            "set_num_threads: num_threads must be >= 1. Got: " + std::to_string(num_threads));
+            "set_num_threads: n_threads must be >= 1. Got: " + std::to_string(n_threads));
     }
-    return detail::default_threads().exchange(num_threads, std::memory_order_relaxed);
+    return detail::default_threads().exchange(n_threads, std::memory_order_relaxed);
 }
 
 /**

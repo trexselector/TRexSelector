@@ -83,16 +83,16 @@ inline std::vector<hac::MergeStep> run_corr_hac(
     switch (linkage) {
         case hac::LinkageMethod::SINGLE:
             return hac::AgglomerativeClustering::cluster<
-                MapType, CorrDist, hac::LinkageMethod::SINGLE>(X, /*use_mmap=*/false, verbose);
+                MapType, CorrDist, hac::LinkageMethod::SINGLE>(X, /*use_memory_mapping=*/false, verbose);
         case hac::LinkageMethod::COMPLETE:
             return hac::AgglomerativeClustering::cluster<
-                MapType, CorrDist, hac::LinkageMethod::COMPLETE>(X, /*use_mmap=*/false, verbose);
+                MapType, CorrDist, hac::LinkageMethod::COMPLETE>(X, /*use_memory_mapping=*/false, verbose);
         case hac::LinkageMethod::AVERAGE:
             return hac::AgglomerativeClustering::cluster<
-                MapType, CorrDist, hac::LinkageMethod::AVERAGE>(X, /*use_mmap=*/false, verbose);
+                MapType, CorrDist, hac::LinkageMethod::AVERAGE>(X, /*use_memory_mapping=*/false, verbose);
         case hac::LinkageMethod::WPGMA:
             return hac::AgglomerativeClustering::cluster<
-                MapType, CorrDist, hac::LinkageMethod::WPGMA>(X, /*use_mmap=*/false, verbose);
+                MapType, CorrDist, hac::LinkageMethod::WPGMA>(X, /*use_memory_mapping=*/false, verbose);
         default:
             throw std::invalid_argument(
                 "cluster_dummies::run_corr_hac: unsupported linkage method.");

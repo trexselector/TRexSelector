@@ -83,7 +83,7 @@ namespace rerr = trex::trex_selector_methods::ad::utils::region_error;
 //      GVS re-allocates the manager in `on_select_begin()` with the
 //      per-experiment (shared = false) files its parallel-K loop and its
 //      no-rewrite T-steps require.
-//   2. For `gvs_type == EN`, `solver_type` is DERIVED from `en_solver`
+//   2. For `gvs_type == EN`, `solver_type` is DERIVED from `en_solver_type`
 //      (the single EN-solver knob). The pre-derivation value may only be
 //      the neutral default (TENET) or already consistent; an explicitly
 //      conflicting EN-family value throws so a `solver_type = TENET_AUG`
@@ -97,7 +97,7 @@ static tc::TRexControl prepare_base_control(
     q.use_memory_mapping = false;
 
     if (g.gvs_type == GVSType::EN) {
-        const disp::TSolverType derived = to_solver_type(g.en_solver);
+        const disp::TSolverType derived = to_solver_type(g.en_solver_type);
         const bool en_family =
             q.solver_type == disp::TSolverType::TENET ||
             q.solver_type == disp::TSolverType::TENET_AUG;
@@ -106,8 +106,8 @@ static tc::TRexControl prepare_base_control(
             q.solver_type != derived) {
             throw std::invalid_argument(
                 "TRexGVSSelector: gvs_type = EN selects its solver via "
-                "en_solver (TENET / TENET_AUG); trex_ctrl.solver_type "
-                "is derived from it. Set en_solver instead of solver_type."
+                "en_solver_type (TENET / TENET_AUG); trex_ctrl.solver_type "
+                "is derived from it. Set en_solver_type instead of solver_type."
             );
         }
         if (en_family) q.solver_type = derived;
@@ -132,12 +132,12 @@ TRexGVSSelector::TRexGVSSelector(
     tc::TRexSelector(X, y, tFDR,
                      prepare_base_control(trex_gvs_ctrl),
                      seed, verbose),
-    trex_gvs_ctrl_(std::move(trex_gvs_ctrl)),
-    gvs_use_mmap_(trex_gvs_ctrl_.trex_ctrl.use_memory_mapping)
+    gvs_control_(std::move(trex_gvs_ctrl)),
+    gvs_use_memory_mapping_(gvs_control_.trex_ctrl.use_memory_mapping)
 {
     // Resolve CV fold-permutation seed (analogous to permutation_base_seed_ in base).
-    if (trex_gvs_ctrl_.cv_seed >= 0) {
-        resolved_cv_seed_ = static_cast<unsigned int>(trex_gvs_ctrl_.cv_seed);
+    if (gvs_control_.cv_seed >= 0) {
+        resolved_cv_seed_ = static_cast<unsigned int>(gvs_control_.cv_seed);
     } else if (seed_ >= 0) {
         resolved_cv_seed_ = trex::utils::datageneration::dummygen::mix_seed(
             static_cast<std::uint32_t>(seed_), 1u);
@@ -145,16 +145,16 @@ TRexGVSSelector::TRexGVSSelector(
         resolved_cv_seed_ = std::random_device{}();
     }
     // ---- Solver-type compatibility checks ---------------------------------
-    if (trex_gvs_ctrl_.gvs_type == GVSType::EN) {
-        // EN: prepare_base_control() already derived the frozen trex_ctrl_
-        // .solver_type from en_solver (throwing on an explicit conflict).
+    if (gvs_control_.gvs_type == GVSType::EN) {
+        // EN: prepare_base_control() already derived the frozen trex_control_
+        // .solver_type from en_solver_type (throwing on an explicit conflict).
         // What remains to reject here is a non-EN-family solver_type that
         // the derivation deliberately left untouched (e.g. TLARS, TOMP).
-        if (trex_ctrl_.solver_type != disp::TSolverType::TENET &&
-            trex_ctrl_.solver_type != disp::TSolverType::TENET_AUG) {
+        if (trex_control_.solver_type != disp::TSolverType::TENET &&
+            trex_control_.solver_type != disp::TSolverType::TENET_AUG) {
             throw std::invalid_argument(
                 "TRexGVSSelector: gvs_type = EN drives the ENET solver "
-                "family only; select the variant via en_solver "
+                "family only; select the variant via en_solver_type "
                 "(TENET / TENET_AUG) and leave solver_type at its "
                 "default."
             );
@@ -164,8 +164,8 @@ TRexGVSSelector::TRexGVSSelector(
         // TIENET (native pathwise LARS-IEN) or TIENET_AUG (group penalty
         // absorbed into the row-augmented system built by TSolverIENETAug).
         // Both solve the same IEN problem family.
-        if (trex_ctrl_.solver_type != disp::TSolverType::TIENET &&
-            trex_ctrl_.solver_type != disp::TSolverType::TIENET_AUG) {
+        if (trex_control_.solver_type != disp::TSolverType::TIENET &&
+            trex_control_.solver_type != disp::TSolverType::TIENET_AUG) {
             throw std::invalid_argument(
                 "TRexGVSSelector: gvs_type = IEN requires solver_type = "
                 "TIENET (native pathwise) or TIENET_AUG (row-augmented)."
@@ -173,19 +173,19 @@ TRexGVSSelector::TRexGVSSelector(
         }
     }
 
-    // ---- lambda_2 rule by track -------------------------------------------
+    // ---- lambda2 rule by track -------------------------------------------
     // The struct default CV_1SE_CCD is the EN-geometry tuner; on the IEN track
     // it stands for the IEN-geometry tuner CV_1SE_IEN_CCD (the rule of every
     // surface). The IEN-geometry tuners consume the group structure, so the
     // EN track refuses them here, before any work.
     const bool ien_rule =
-        trex_gvs_ctrl_.lambda2_method == GVSLambda2Method::CV_1SE_IEN_CCD ||
-        trex_gvs_ctrl_.lambda2_method == GVSLambda2Method::CV_MIN_IEN_CCD ||
-        trex_gvs_ctrl_.lambda2_method == GVSLambda2Method::CV_1SE_TIK_SVD ||
-        trex_gvs_ctrl_.lambda2_method == GVSLambda2Method::CV_MIN_TIK_SVD;
-    if (trex_gvs_ctrl_.gvs_type == GVSType::IEN) {
-        if (trex_gvs_ctrl_.lambda2_method == GVSLambda2Method::CV_1SE_CCD) {
-            trex_gvs_ctrl_.lambda2_method = GVSLambda2Method::CV_1SE_IEN_CCD;
+        gvs_control_.lambda2_method == GVSLambda2Method::CV_1SE_IEN_CCD ||
+        gvs_control_.lambda2_method == GVSLambda2Method::CV_MIN_IEN_CCD ||
+        gvs_control_.lambda2_method == GVSLambda2Method::CV_1SE_TIK_SVD ||
+        gvs_control_.lambda2_method == GVSLambda2Method::CV_MIN_TIK_SVD;
+    if (gvs_control_.gvs_type == GVSType::IEN) {
+        if (gvs_control_.lambda2_method == GVSLambda2Method::CV_1SE_CCD) {
+            gvs_control_.lambda2_method = GVSLambda2Method::CV_1SE_IEN_CCD;
         }
     } else if (ien_rule) {
         throw std::invalid_argument(
@@ -196,7 +196,7 @@ TRexGVSSelector::TRexGVSSelector(
 
     // ---- Memory mapping --------------------------------------------------
     // The user-requested flag is captured in the member-initializer list as
-    // `gvs_use_mmap_` (read from the *original* parameter copy). The flag
+    // `gvs_use_memory_mapping_` (read from the *original* parameter copy). The flag
     // passed to the base ctor was stripped via prepare_base_control() so the
     // base does not pre-allocate `memmap_mgr_` with the base layout — GVS
     // re-allocates the manager in `on_select_begin()` with per-experiment
@@ -217,8 +217,8 @@ TRexGVSSelector::TRexGVSSelector(
     // Rejected: PERMUTATION, PERMUTATION_SEEDED. Row permutations of the
     // base dummy matrix would destroy the per-cluster MVN covariance
     // structure that the GVS dummies are explicitly designed to mirror.
-    if (trex_ctrl_.lloop_strategy == tc::LLoopStrategy::PERMUTATION ||
-        trex_ctrl_.lloop_strategy == tc::LLoopStrategy::PERMUTATION_SEEDED) {
+    if (trex_control_.lloop_strategy == tc::LLoopStrategy::PERMUTATION ||
+        trex_control_.lloop_strategy == tc::LLoopStrategy::PERMUTATION_SEEDED) {
         throw std::invalid_argument(
             "TRexGVSSelector: PERMUTATION and PERMUTATION_SEEDED L-loop "
             "strategies are not supported. Row permutation of the base "
@@ -237,45 +237,45 @@ TRexGVSSelector::TRexGVSSelector(
 
 void TRexGVSSelector::validate_gvs_parameters() const {
 
-    if (trex_gvs_ctrl_.corr_max < 0.0 || trex_gvs_ctrl_.corr_max > 1.0) {
+    if (gvs_control_.corr_max < 0.0 || gvs_control_.corr_max > 1.0) {
         throw std::invalid_argument(
             "TRexGVSSelector: corr_max must be in [0, 1]. Got: " +
-            std::to_string(trex_gvs_ctrl_.corr_max));
+            std::to_string(gvs_control_.corr_max));
     }
 
     // Reject Ward (non-Euclidean correlation distance).
-    if (trex_gvs_ctrl_.hc_linkage != hac::LinkageMethod::SINGLE &&
-        trex_gvs_ctrl_.hc_linkage != hac::LinkageMethod::COMPLETE &&
-        trex_gvs_ctrl_.hc_linkage != hac::LinkageMethod::AVERAGE &&
-        trex_gvs_ctrl_.hc_linkage != hac::LinkageMethod::WPGMA) {
+    if (gvs_control_.hc_linkage != hac::LinkageMethod::SINGLE &&
+        gvs_control_.hc_linkage != hac::LinkageMethod::COMPLETE &&
+        gvs_control_.hc_linkage != hac::LinkageMethod::AVERAGE &&
+        gvs_control_.hc_linkage != hac::LinkageMethod::WPGMA) {
         throw std::invalid_argument(
             "TRexGVSSelector: unsupported linkage method. "
             "Supported: Single, Complete, Average, WPGMA.");
     }
 
-    // Note: lambda_2 < 0 is the "auto-compute" sentinel. It is a valid input,
-    // so it is not rejected here. lambda_2 == 0 is the degenerate (pure-TLASSO)
-    // case, lambda_2 > 0 is a fixed ridge penalty.
+    // Note: lambda2 < 0 is the "auto-compute" sentinel. It is a valid input,
+    // so it is not rejected here. lambda2 == 0 is the degenerate (pure-TLASSO)
+    // case, lambda2 > 0 is a fixed ridge penalty.
 
     // Support cap of the IEN-geometry tuner: any finite value (<= 0 disables).
-    if (!std::isfinite(trex_gvs_ctrl_.cv_dfmax_ratio)) {
+    if (!std::isfinite(gvs_control_.cv_dfmax_ratio)) {
         throw std::invalid_argument(
             "TRexGVSSelector: cv_dfmax_ratio must be finite (<= 0 disables "
             "the support cap). Got: " +
-            std::to_string(trex_gvs_ctrl_.cv_dfmax_ratio));
+            std::to_string(gvs_control_.cv_dfmax_ratio));
     }
 
     // Validate prior_groups (length p, 0-based, contiguous in [0, M-1]).
-    if (!trex_gvs_ctrl_.prior_groups.empty()) {
-        if (trex_gvs_ctrl_.prior_groups.size() != p_) {
+    if (!gvs_control_.prior_groups.empty()) {
+        if (gvs_control_.prior_groups.size() != p_) {
             throw std::invalid_argument(
                 "TRexGVSSelector: prior_groups length must equal p = " +
                 std::to_string(p_) +
-                ". Got: " + std::to_string(trex_gvs_ctrl_.prior_groups.size()));
+                ". Got: " + std::to_string(gvs_control_.prior_groups.size()));
         }
 
         Eigen::Index max_id = -1;
-        for (auto id : trex_gvs_ctrl_.prior_groups) {
+        for (auto id : gvs_control_.prior_groups) {
             if (id < 0) {
                 throw std::invalid_argument(
                     "TRexGVSSelector: prior_groups must be 0-based "
@@ -286,7 +286,7 @@ void TRexGVSSelector::validate_gvs_parameters() const {
 
         // check: every id in [0, max_id] must appear at least once.
         std::vector<bool> seen(static_cast<std::size_t>(max_id + 1), false);
-        for (auto id : trex_gvs_ctrl_.prior_groups) {
+        for (auto id : gvs_control_.prior_groups) {
             seen[static_cast<std::size_t>(id)] = true;
         }
         for (std::size_t m = 0; m < seen.size(); ++m) {
@@ -298,8 +298,8 @@ void TRexGVSSelector::validate_gvs_parameters() const {
         }
 
         // check: every label in group_labels (if provided) they must correspond to a cluster ID.
-        if (!trex_gvs_ctrl_.group_labels.empty() &&
-            trex_gvs_ctrl_.group_labels.size() !=
+        if (!gvs_control_.group_labels.empty() &&
+            gvs_control_.group_labels.size() !=
                 static_cast<std::size_t>(max_id + 1)) {
             throw std::invalid_argument(
                 "TRexGVSSelector: group_labels.size() must equal the number "
@@ -314,7 +314,7 @@ void TRexGVSSelector::validate_gvs_parameters() const {
 // ===================================================================================
 
 void TRexGVSSelector::setup_gvs() {
-    if (!trex_gvs_ctrl_.prior_groups.empty()) {
+    if (!gvs_control_.prior_groups.empty()) {
         setup_gvs_prior_groups();
     } else {
         setup_gvs_cluster();
@@ -325,30 +325,30 @@ void TRexGVSSelector::setup_gvs() {
 
 void TRexGVSSelector::setup_gvs_prior_groups() {
 
-    gvs_setup_.hc_method_used = "prior";
+    gvs_setup_.hc_linkage_used = "prior";
 
     // Determine M
     Eigen::Index max_id = -1;
-    for (auto id : trex_gvs_ctrl_.prior_groups) {
+    for (auto id : gvs_control_.prior_groups) {
         if (id > max_id) max_id = id;
     }
     const std::size_t M = static_cast<std::size_t>(max_id + 1);
-    gvs_setup_.max_clusters = M;
+    gvs_setup_.num_groups = M;
 
     // Variables by cluster
     gvs_setup_.clusters_list.assign(M, {});
     for (Eigen::Index j = 0;
          j < static_cast<Eigen::Index>(p_); ++j) {
-        const Eigen::Index id = trex_gvs_ctrl_.prior_groups[static_cast<std::size_t>(j)];
+        const Eigen::Index id = gvs_control_.prior_groups[static_cast<std::size_t>(j)];
         gvs_setup_.clusters_list[static_cast<std::size_t>(id)].push_back(j);
     }
 
     // Groups_vec
-    gvs_setup_.groups_vec.resize(static_cast<Eigen::Index>(p_));
+    gvs_setup_.assigned_groups.resize(static_cast<Eigen::Index>(p_));
     for (Eigen::Index j = 0;
          j < static_cast<Eigen::Index>(p_); ++j) {
-        gvs_setup_.groups_vec(j) = static_cast<int>(
-            trex_gvs_ctrl_.prior_groups[static_cast<std::size_t>(j)]);
+        gvs_setup_.assigned_groups(j) = static_cast<int>(
+            gvs_control_.prior_groups[static_cast<std::size_t>(j)]);
     }
 }
 
@@ -356,19 +356,19 @@ void TRexGVSSelector::setup_gvs_prior_groups() {
 std::vector<hac::MergeStep> TRexGVSSelector::run_clustering() const {
     // Shared correlation-HAC dispatch (trex_cluster_dummies.hpp) — the same
     // machinery TRexTikhonovSelector uses for its cluster-aware dummies.
-    return cdum::run_corr_hac(*X_, trex_gvs_ctrl_.hc_linkage, verbose_);
+    return cdum::run_corr_hac(*X_, gvs_control_.hc_linkage, verbose_);
 }
 
 
 void TRexGVSSelector::setup_gvs_cluster() {
 
     // Linkage tag
-    gvs_setup_.hc_method_used = cdum::linkage_name(trex_gvs_ctrl_.hc_linkage);
+    gvs_setup_.hc_linkage_used = cdum::linkage_name(gvs_control_.hc_linkage);
 
     auto merges = run_clustering();
 
     // Cut at height = 1 - corr_max
-    const double height = 1.0 - trex_gvs_ctrl_.corr_max;
+    const double height = 1.0 - gvs_control_.corr_max;
 
     // Determine cluster labels
     auto labels = hac::DendrogramUtils::cut_tree_by_height(
@@ -377,19 +377,19 @@ void TRexGVSSelector::setup_gvs_cluster() {
     auto clusters = hac::DendrogramUtils::group_indices_by_label(labels);
 
     gvs_setup_.clusters_list  = std::move(clusters);
-    gvs_setup_.max_clusters   = gvs_setup_.clusters_list.size();
+    gvs_setup_.num_groups   = gvs_setup_.clusters_list.size();
 
     // Groups vector
-    gvs_setup_.groups_vec.resize(static_cast<Eigen::Index>(p_));
+    gvs_setup_.assigned_groups.resize(static_cast<Eigen::Index>(p_));
     for (Eigen::Index j = 0; j < static_cast<Eigen::Index>(labels.size()); ++j) {
-        gvs_setup_.groups_vec(j) = static_cast<int>(labels[static_cast<std::size_t>(j)]);
+        gvs_setup_.assigned_groups(j) = static_cast<int>(labels[static_cast<std::size_t>(j)]);
     }
 }
 
 
 void TRexGVSSelector::finalize_setup() {
 
-    const std::size_t M = gvs_setup_.max_clusters;
+    const std::size_t M = gvs_setup_.num_groups;
     const auto p_idx = static_cast<Eigen::Index>(p_);
 
     // Per-cluster sizes
@@ -399,7 +399,7 @@ void TRexGVSSelector::finalize_setup() {
     }
 
     // Per-cluster Sigma_m and Cholesky factor L_m on X_ (already normalized
-    // per trex_ctrl_.scaling_mode; the shared estimator adapts to either
+    // per trex_control_.scaling_mode; the shared estimator adapts to either
     // mode — see trex_cluster_dummies.hpp).
     gvs_setup_.cholesky_lower_list = cdum::build_cluster_choleskys(
         *X_, gvs_setup_.clusters_list, n_, "TRexGVSSelector");
@@ -415,8 +415,8 @@ void TRexGVSSelector::finalize_setup() {
     }
 
     // Group labels (carry through if supplied).
-    if (trex_gvs_ctrl_.group_labels.size() == M) { // supplied labels match number of clusters
-        gvs_setup_.group_labels = trex_gvs_ctrl_.group_labels;
+    if (gvs_control_.group_labels.size() == M) { // supplied labels match number of clusters
+        gvs_setup_.group_labels = gvs_control_.group_labels;
     } else {
         gvs_setup_.group_labels.clear();
     }
@@ -424,14 +424,14 @@ void TRexGVSSelector::finalize_setup() {
 
 
 // ===================================================================================
-// lambda_2 (LARS units) -- user supplied or auto-computed via the rule
+// lambda2 (LARS units) -- user supplied or auto-computed via the rule
 // selected in TRexGVSControl::lambda2_method.
 // ===================================================================================
 
 namespace {
 
 /** @brief The boundary-pick guard (warning-only): one warning
- *  when the returned lambda_2 sits on its grid boundary or, for the IEN
+ *  when the returned lambda2 sits on its grid boundary or, for the IEN
  *  tuner, when its profiled lambda_1 optimum sits on the truncation edge.
  *  The pick is returned unchanged; get_lambda2_cv_diagnostics() carries the
  *  flags. Not gated on verbose: a boundary pick is a result-quality
@@ -450,20 +450,20 @@ double TRexGVSSelector::compute_lambda2() const {
 
     lambda2_cv_diag_ = ms::Lambda2CVDiagnostics{};
 
-    if (trex_gvs_ctrl_.lambda_2 >= 0.0) {
-        // Fixed user value (>= 0). lambda_2 == 0 -> degenerate TLASSO (no ridge).
-        // Interpreted in the WORKING column scale (trex_ctrl_.scaling_mode):
+    if (gvs_control_.lambda2 >= 0.0) {
+        // Fixed user value (>= 0). lambda2 == 0 -> degenerate TLASSO (no ridge).
+        // Interpreted in the WORKING column scale (trex_control_.scaling_mode):
         // under ZSCORE the columns have squared norm (n-1) instead of 1, so a
         // value calibrated for unit-L2 columns must be multiplied by (n-1) by
         // the caller if the same effective shrinkage is desired.
-        return trex_gvs_ctrl_.lambda_2;
+        return gvs_control_.lambda2;
     }
-    // lambda_2 < 0: "not supplied" sentinel -> auto-compute below.
+    // lambda2 < 0: "not supplied" sentinel -> auto-compute below.
 
-    // Auto-compute lambda_2 and convert to LARS units:
+    // Auto-compute lambda2 and convert to LARS units:
     //   lambda_lars = lambda_cv * p / 2 * scale_adjust
     //
-    // CV is entered with X centered and scaled per trex_ctrl_.scaling_mode and
+    // CV is entered with X centered and scaled per trex_control_.scaling_mode and
     // y centered, as prepared by the base-class constructor. Each CV method
     // extracts per-fold copies of (X_train, X_test, y_train, y_test) and
     // re-normalises them to UNIT L2 for itself (so no fold leaks global
@@ -492,70 +492,70 @@ double TRexGVSSelector::compute_lambda2() const {
     //
     // Both EN and IEN fit on the original (X, y).  Fitting on the IEN augmented reference
     // system [X; G_ref] was investigated and reverted: for high-correlation DGPs (rho ≈ 0.99)
-    // it inflates lambda_2 by ~3 orders of magnitude, driving all active-group columns to
+    // it inflates lambda2 by ~3 orders of magnitude, driving all active-group columns to
     // near-identical normalised structure (bottom row ≈ 0.97), which collapses T-Rex FDR
-    // control in the same way as small lambda_2.
+    // control in the same way as small lambda2.
     //
-    // IEN lambda_2 sensitivity (inherited from the 1.x versions of the R
+    // IEN lambda2 sensitivity (inherited from the 1.x versions of the R
     // package, which use the SAME CV value and the SAME * p/2 conversion for both
     // EN and IEN even though the IEN appends only M << p ridge rows): the IEN
-    // group-indicator rows scale with sqrt(lambda_2), so a large CV-chosen lambda_2 (typical
+    // group-indicator rows scale with sqrt(lambda2), so a large CV-chosen lambda2 (typical
     // for n > p designs) can make the shared bottom rows dominate the
     // augmented column geometry — each active's group-aligned dummies become
     // nearly collinear with the active itself and the FDP estimate never
     // drops below the target. If the IEN track selects nothing, supply a
-    // smaller fixed lambda_2 (see the EndToEnd_IEN test for a worked example).
+    // smaller fixed lambda2 (see the EndToEnd_IEN test for a worked example).
 
     // ---- IEN-geometry tuners (solver scale; NO p/2 conversion) -------------
     // Both consume the group structure (gvs_setup_ is populated before this
-    // call) and return lambda_2 on the unit-L2 solver scale — directly
+    // call) and return lambda2 on the unit-L2 solver scale — directly
     // consumable by TIENET / TIENET_AUG; only the ZSCORE
     // working-scale factor (n-1) applies (X_ columns then have squared norm
     // n-1 instead of 1).
     const bool ien_method =
-        (trex_gvs_ctrl_.lambda2_method == GVSLambda2Method::CV_1SE_IEN_CCD ||
-         trex_gvs_ctrl_.lambda2_method == GVSLambda2Method::CV_MIN_IEN_CCD ||
-         trex_gvs_ctrl_.lambda2_method == GVSLambda2Method::CV_1SE_TIK_SVD ||
-         trex_gvs_ctrl_.lambda2_method == GVSLambda2Method::CV_MIN_TIK_SVD);
+        (gvs_control_.lambda2_method == GVSLambda2Method::CV_1SE_IEN_CCD ||
+         gvs_control_.lambda2_method == GVSLambda2Method::CV_MIN_IEN_CCD ||
+         gvs_control_.lambda2_method == GVSLambda2Method::CV_1SE_TIK_SVD ||
+         gvs_control_.lambda2_method == GVSLambda2Method::CV_MIN_TIK_SVD);
     if (ien_method) {
-        if (trex_gvs_ctrl_.gvs_type != GVSType::IEN) {
+        if (gvs_control_.gvs_type != GVSType::IEN) {
             throw std::invalid_argument(
-                "TRexGVSSelector::compute_lambda2: the IEN-geometry lambda_2 "
+                "TRexGVSSelector::compute_lambda2: the IEN-geometry lambda2 "
                 "methods (CV_*_IEN_CCD / CV_*_TIK_SVD) require gvs_type = IEN "
                 "(they consume the group structure).");
         }
 
         const double scale_adjust_ien =
-            (trex_ctrl_.scaling_mode == dn::ScalingMode::ZSCORE && n_ > 1)
+            (trex_control_.scaling_mode == dn::ScalingMode::ZSCORE && n_ > 1)
                 ? static_cast<double>(n_ - 1)
                 : 1.0;
 
-        switch (trex_gvs_ctrl_.lambda2_method) {
+        switch (gvs_control_.lambda2_method) {
             case GVSLambda2Method::CV_1SE_IEN_CCD:
             case GVSLambda2Method::CV_MIN_IEN_CCD: {
-                // 2D (lambda_2 x lambda_1) CV with lambda_1 profiled out;
-                // well-posed in any p/n regime. The lambda_2 grid size is
+                // 2D (lambda2 x lambda_1) CV with lambda_1 profiled out;
+                // well-posed in any p/n regime. The lambda2 grid size is
                 // ctrl.cv_n_lambda2 (NOT cv_n_lambda — the scan is a 2D
                 // surface); the nuisance lambda_1 path length is
                 // ctrl.cv_n_lambda1. The scan is warm-started across
-                // lambda_2 with the glmnet fdev/devmax/dfmax truncation of a
+                // lambda2 with the glmnet fdev/devmax/dfmax truncation of a
                 // full-data reference scan (cv.glmnet grid-once semantics);
                 // the dfmax support cap (ctrl.cv_dfmax_ratio) is what makes
                 // it affordable. max_iter / tol are the tuner's defaults.
                 ms::ienet_cv_ccd cv;
-                cv.set_num_threads(trex_ctrl_.max_inner_threads);
-                cv.fit(*X_, y_, gvs_setup_.groups_vec,
-                       trex_gvs_ctrl_.cv_n_folds,
-                       trex_gvs_ctrl_.cv_n_lambda2,
+                cv.set_num_threads(trex_control_.max_inner_threads);
+                cv.fit(*X_, y_, gvs_setup_.assigned_groups,
+                       gvs_control_.cv_n_folds,
+                       gvs_control_.cv_n_lambda2,
                        /*lambda2_ratio=*/1e4,
-                       trex_gvs_ctrl_.cv_n_lambda1,
+                       gvs_control_.cv_n_lambda1,
                        /*lambda1_min_ratio=*/-1.0,
                        resolved_cv_seed_,
                        /*max_iter=*/100000,
                        /*tol=*/1e-4,
-                       trex_gvs_ctrl_.cv_dfmax_ratio);
+                       gvs_control_.cv_dfmax_ratio);
                 const bool one_se =
-                    (trex_gvs_ctrl_.lambda2_method ==
+                    (gvs_control_.lambda2_method ==
                      GVSLambda2Method::CV_1SE_IEN_CCD);
                 lambda2_cv_diag_ = cv.diagnostics(one_se);
                 const double l2 = one_se ? cv.get_cv_1se() : cv.get_cv_min();
@@ -571,10 +571,10 @@ double TRexGVSSelector::compute_lambda2() const {
                 // block can interpolate the training folds (p - M >=
                 // n_train): any pick there is floor-driven, so refuse.
                 ms::tikhonov_cv_svd cv;
-                cv.set_num_threads(trex_ctrl_.max_inner_threads);
-                cv.fit(*X_, y_, gvs_setup_.groups_vec,
-                       trex_gvs_ctrl_.cv_n_folds,
-                       trex_gvs_ctrl_.cv_n_lambda,
+                cv.set_num_threads(trex_control_.max_inner_threads);
+                cv.fit(*X_, y_, gvs_setup_.assigned_groups,
+                       gvs_control_.cv_n_folds,
+                       gvs_control_.cv_n_lambda,
                        /*lambda_ratio=*/1e4,
                        resolved_cv_seed_);
                 if (cv.contrast_interpolates()) {
@@ -587,7 +587,7 @@ double TRexGVSSelector::compute_lambda2() const {
                 }
                 lambda2_cv_diag_.ran = true;
                 const bool one_se =
-                    (trex_gvs_ctrl_.lambda2_method ==
+                    (gvs_control_.lambda2_method ==
                      GVSLambda2Method::CV_1SE_TIK_SVD);
                 ms::record_grid_pick(lambda2_cv_diag_,
                                      one_se ? cv.get_index_1se() : cv.get_index_min(),
@@ -604,14 +604,14 @@ double TRexGVSSelector::compute_lambda2() const {
 
     double lambda_cv = 0.0;
     const char* method_name = "";
-    switch (trex_gvs_ctrl_.lambda2_method) {
+    switch (gvs_control_.lambda2_method) {
         // == SVD-based CV (RidgeCV, JacobiSVD direct ridge) =====================
         case GVSLambda2Method::CV_MIN_SVD: {
             ms::RidgeCV cv;
-            cv.set_num_threads(trex_ctrl_.max_inner_threads);
+            cv.set_num_threads(trex_control_.max_inner_threads);
             cv.fit(*X_, y_,
-                   trex_gvs_ctrl_.cv_n_folds,
-                   trex_gvs_ctrl_.cv_n_lambda,
+                   gvs_control_.cv_n_folds,
+                   gvs_control_.cv_n_lambda,
                    /*lambda_ratio=*/1000.0,
                    resolved_cv_seed_);
             lambda_cv = cv.get_cv_min();
@@ -622,10 +622,10 @@ double TRexGVSSelector::compute_lambda2() const {
         case GVSLambda2Method::CV_1SE_SVD: {
             // Largest lambda within 1 SE of the CV minimum (SVD path).
             ms::RidgeCV cv;
-            cv.set_num_threads(trex_ctrl_.max_inner_threads);
+            cv.set_num_threads(trex_control_.max_inner_threads);
             cv.fit(*X_, y_,
-                   trex_gvs_ctrl_.cv_n_folds,
-                   trex_gvs_ctrl_.cv_n_lambda,
+                   gvs_control_.cv_n_folds,
+                   gvs_control_.cv_n_lambda,
                    /*lambda_ratio=*/1000.0,
                    resolved_cv_seed_);
             lambda_cv = cv.get_cv_1se();
@@ -637,11 +637,11 @@ double TRexGVSSelector::compute_lambda2() const {
         // == CCD-based CV (ElasticNetCV, alpha=0, glmnet-faithful) ===========
         case GVSLambda2Method::CV_MIN_CCD: {
             ms::ElasticNetCV cv;
-            cv.set_num_threads(trex_ctrl_.max_inner_threads);
+            cv.set_num_threads(trex_control_.max_inner_threads);
             cv.fit(*X_, y_,
                    /*alpha=*/0.0,
-                   trex_gvs_ctrl_.cv_n_folds,
-                   trex_gvs_ctrl_.cv_n_lambda,
+                   gvs_control_.cv_n_folds,
+                   gvs_control_.cv_n_lambda,
                    /*lambda_min_ratio=*/-1.0,   // auto: 1e-4 (n>p) or 1e-2 (n<=p)
                    resolved_cv_seed_);
             lambda_cv = cv.get_cv_min();
@@ -655,11 +655,11 @@ double TRexGVSSelector::compute_lambda2() const {
         case GVSLambda2Method::CV_1SE_CCD: {
             // glmnet-faithful 1SE rule via coordinate descent (default). See CV_MIN_CCD.
             ms::ElasticNetCV cv;
-            cv.set_num_threads(trex_ctrl_.max_inner_threads);
+            cv.set_num_threads(trex_control_.max_inner_threads);
             cv.fit(*X_, y_,
                    /*alpha=*/0.0,
-                   trex_gvs_ctrl_.cv_n_folds,
-                   trex_gvs_ctrl_.cv_n_lambda,
+                   gvs_control_.cv_n_folds,
+                   gvs_control_.cv_n_lambda,
                    /*lambda_min_ratio=*/-1.0,
                    resolved_cv_seed_);
             lambda_cv = cv.get_cv_1se();
@@ -678,7 +678,7 @@ double TRexGVSSelector::compute_lambda2() const {
     // Working-scale conversion (see the scale_adjust note above). L2 and
     // NONE (unit-L2-commensurate by contract) need no factor.
     const double scale_adjust =
-        (trex_ctrl_.scaling_mode == dn::ScalingMode::ZSCORE && n_ > 1)
+        (trex_control_.scaling_mode == dn::ScalingMode::ZSCORE && n_ > 1)
             ? static_cast<double>(n_ - 1)
             : 1.0;
 
@@ -823,26 +823,26 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
     std::size_t num_dummies,
     bool        use_warm_start)
 {
-    const std::size_t K                      = trex_ctrl_.K;
+    const std::size_t K                      = trex_control_.K;
     const auto p_idx     = static_cast<Eigen::Index>(p_);
     const auto T_idx     = static_cast<Eigen::Index>(T_stop);
-    const bool ien                           = (trex_gvs_ctrl_.gvs_type == GVSType::IEN);
+    const bool ien                           = (gvs_control_.gvs_type == GVSType::IEN);
     const bool ien_native = ien &&
-        (trex_ctrl_.solver_type == disp::TSolverType::TIENET);
-    // EN variants branch on en_solver, the single EN axis (the frozen
-    // trex_ctrl_.solver_type was derived from it in prepare_base_control()).
-    const bool en_aug   = (trex_gvs_ctrl_.gvs_type == GVSType::EN &&
-                            trex_gvs_ctrl_.en_solver == ENSolverType::TENET_AUG);
+        (trex_control_.solver_type == disp::TSolverType::TIENET);
+    // EN variants branch on en_solver_type, the single EN axis (the frozen
+    // trex_control_.solver_type was derived from it in prepare_base_control()).
+    const bool en_aug   = (gvs_control_.gvs_type == GVSType::EN &&
+                            gvs_control_.en_solver_type == ENSolverType::TENET_AUG);
 
     // Single scaling convention for the whole pipeline: X (base class),
     // dummies D_k (prepare_dummies_for_L_step), and the solvers below all follow
-    // trex_ctrl_.scaling_mode. The solvers receive already-scaled X/D_k
+    // trex_control_.scaling_mode. The solvers receive already-scaled X/D_k
     // (normalize=false, intercept=false), so this only governs any internal
     // augmented-column handling; propagating it keeps the convention coherent
     // (mirrors the base-class conversion in trex.cpp buildSolverConfig()).
     // NONE (user-managed, unit-L2-commensurate by contract) maps to L2.
     const tsolvers::ad::TSolverScalingMode solver_scaling =
-        (trex_ctrl_.scaling_mode == dn::ScalingMode::ZSCORE)
+        (trex_control_.scaling_mode == dn::ScalingMode::ZSCORE)
             ? tsolvers::ad::TSolverScalingMode::ZSCORE
             : tsolvers::ad::TSolverScalingMode::L2;
 
@@ -861,9 +861,9 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
     // option (capped at K) when the experiments are parallel; inside the
     // team every solver stays serial, so no nested team forms.
     const int outer_threads = static_cast<int>(std::min<std::size_t>(
-        static_cast<std::size_t>(std::max(1, trex_ctrl_.max_outer_threads)), K));
+        static_cast<std::size_t>(std::max(1, trex_control_.max_outer_threads)), K));
     [[maybe_unused]] const bool do_parallel =
-        trex_ctrl_.parallel_rnd_experiments && (outer_threads > 1);
+        trex_control_.parallel_rnd_experiments && (outer_threads > 1);
 
     // An exception may not leave an OpenMP structured block — even an
     // INACTIVE region (if(false), single thread): the runtime calls
@@ -903,10 +903,10 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
                 opts.intercept          = false;
                 // X_ and y_ are centered in every mode except NONE, D_k
                 // always: the design has rank n - 1.
-                opts.precentered        = (trex_ctrl_.scaling_mode != dn::ScalingMode::NONE);
+                opts.precentered        = (trex_control_.scaling_mode != dn::ScalingMode::NONE);
                 opts.verbose            = false;
                 opts.scaling_mode       = solver_scaling;
-                opts.tenet_aug_use_lars = trex_gvs_ctrl_.tenet_aug_use_lars;
+                opts.tenet_aug_use_lars = gvs_control_.tenet_aug_use_lars;
                 // Per-experiment deterministic tie-break seed, derived from
                 // the selector seed exactly as the base ExperimentRunner does
                 // (dispatch_for_experiment); -1 seeds the solver from
@@ -920,7 +920,7 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
                     : -1LL;
                 // The inner split of the cores is the solver's budget; inside
                 // the parallel K-loop its regions stay serial anyway.
-                opts.n_threads = trex_ctrl_.max_inner_threads;
+                opts.n_threads = trex_control_.max_inner_threads;
                 if (ien_native) {
                     // IEN native: pathwise LARS-IEN (no augmented copies).
                     // X is the shared base-normalized map, D_k was CENTERED
@@ -935,7 +935,7 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
                         *X_solver_map_,
                         *D_solver_maps_[k],
                         *y_solver_map_,
-                        gvs_setup_.groups_vec,
+                        gvs_setup_.assigned_groups,
                         opts
                     );
                 } else if (ien) {
@@ -955,7 +955,7 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
                         *X_solver_map_,
                         *D_solver_maps_[k],
                         *y_solver_map_,
-                        gvs_setup_.groups_vec,
+                        gvs_setup_.assigned_groups,
                         ien_aug_opts
                     );
                 } else if (en_aug) {
@@ -1007,7 +1007,7 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
             // otherwise the K written D regions stay resident for the whole
             // selector run. The cached solvers keep valid Eigen::Maps into
             // the region — later T-steps simply refault the data from disk.
-            if (gvs_use_mmap_) {
+            if (gvs_use_memory_mapping_) {
                 memmap_mgr_->release_residency(k);
             }
             } catch (...) {
@@ -1074,14 +1074,14 @@ TRexGVSSelector::StepView TRexGVSSelector::evaluate_step(
 
 void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
 {
-    const std::size_t K     = trex_ctrl_.K;
+    const std::size_t K     = trex_control_.K;
     const std::size_t LL    = ctx.L_iter;
 
-    const bool ien = (trex_gvs_ctrl_.gvs_type == GVSType::IEN);
+    const bool ien = (gvs_control_.gvs_type == GVSType::IEN);
     // The native IEN solver (pathwise LARS-IEN) consumes the center-only
     // D_k directly; only the TIENETAug wrapper takes it raw.
     const bool ien_native = ien &&
-        (trex_ctrl_.solver_type == disp::TSolverType::TIENET);
+        (trex_control_.solver_type == disp::TSolverType::TIENET);
 
     // Fresh dummy data invalidates the cached solvers. Clear them BEFORE the
     // dummy buffers they view are reassigned below, so no dangling view
@@ -1095,7 +1095,7 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
     // HCONCAT is the only append-only strategy. PERMUTATION variants are
     // rejected in the constructor and trigger a defensive throw here.
     bool redraw_all = false;
-    switch (trex_ctrl_.lloop_strategy) {
+    switch (trex_control_.lloop_strategy) {
         case tc::LLoopStrategy::STANDARD:
         case tc::LLoopStrategy::SKIPL:
         case tc::LLoopStrategy::SEEDED:
@@ -1160,7 +1160,7 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
     // wrapper centers its owned copies itself (normalize=false,
     // intercept=true) before appending the group-ridge rows, yielding the
     // identical center-only convention.
-    if (gvs_use_mmap_) {
+    if (gvs_use_memory_mapping_) {
         // Memory-mapped path: write directly into the per-K mmap buffers
         // pre-allocated in on_select_begin() (n rows each).
         D_solver_bufs_.clear();
@@ -1183,7 +1183,7 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
             // unit-normalizing each dummy column erased that fluctuation and
             // made dummies systematically less competitive in the EN path --
             // measured on the trex_spca rdump10 head-to-head (identical X and
-            // lambda_2): PC1 FDR inflated from ~0.10 (the 1.x versions of the R
+            // lambda2): PC1 FDR inflated from ~0.10 (the 1.x versions of the R
             // package, which keep the fluctuation) to ~0.13. Center-only matches
             // their pipeline (dummies are centered by the augmented scale() there).
             // Applies to the EN variants AND the native IEN solver
@@ -1253,11 +1253,11 @@ void TRexGVSSelector::on_select_begin() {
     setup_gvs();
 
     if (verbose_) {
-        print_progress("GVS: Method = " + gvs_setup_.hc_method_used +
-                      ", M = " + std::to_string(gvs_setup_.max_clusters));
+        print_progress("GVS: Method = " + gvs_setup_.hc_linkage_used +
+                      ", M = " + std::to_string(gvs_setup_.num_groups));
     }
 
-    // 2. lambda_2 (LARS units). Timed here rather than inside
+    // 2. lambda2 (LARS units). Timed here rather than inside
     //    compute_lambda2(), so a CV tuner's cost is attributable on its own
     //    instead of hiding inside the first solver run.
     {
@@ -1269,7 +1269,7 @@ void TRexGVSSelector::on_select_begin() {
     }
     if (verbose_) {
         std::ostringstream oss;
-        oss << "GVS: lambda_2 (LARS units) = " << lambda2_;
+        oss << "GVS: lambda2 (LARS units) = " << lambda2_;
         print_progress(oss.str());
     }
 
@@ -1294,10 +1294,10 @@ void TRexGVSSelector::on_select_begin() {
     //    existing_on_disk entirely), so a shared file would hand every
     //    experiment the LAST experiment's dummies, the exact stale-dummy
     //    bug once fixed in the core T-loop.
-    if (gvs_use_mmap_) {
-        const std::size_t max_dummies = trex_ctrl_.max_dummy_multiplier * p_;
+    if (gvs_use_memory_mapping_) {
+        const std::size_t max_dummies = trex_control_.max_dummy_multiplier * p_;
         memmap_mgr_ = std::make_unique<mm::MemmapManager>(
-            n_, max_dummies, trex_ctrl_.K, /*shared=*/false, verbose_);
+            n_, max_dummies, trex_control_.K, /*shared=*/false, verbose_);
         memmap_mgr_->initialize();
     }
 }
@@ -1316,7 +1316,7 @@ tc::TRexResult TRexGVSSelector::finalize_selection_result(
     gvs_result_.R_mat          = base_result.R_mat;
     gvs_result_.T_stop         = base_result.T_stop;
     gvs_result_.num_dummies    = base_result.num_dummies;
-    gvs_result_.dummy_factor_L = dummy_multiplier_LL_;
+    gvs_result_.dummy_multiplier_L = dummy_multiplier_LL_;
     gvs_result_.Phi_prime      = base_result.Phi_prime;
     gvs_result_.voting_grid    = base_result.voting_grid;
     gvs_result_.FDP_hat_mat    = base_result.FDP_hat_mat;
@@ -1324,11 +1324,11 @@ tc::TRexResult TRexGVSSelector::finalize_selection_result(
 
     // GVS-specific fields.
     gvs_result_.lambda2_used   = lambda2_;
-    gvs_result_.lambda2_cv     = lambda2_cv_diag_;
-    gvs_result_.gvs_type       = trex_gvs_ctrl_.gvs_type;
-    gvs_result_.max_clusters   = gvs_setup_.max_clusters;
-    gvs_result_.hc_method_used = gvs_setup_.hc_method_used;
-    gvs_result_.groups_vec     = gvs_setup_.groups_vec;
+    gvs_result_.lambda2_cv_diagnostics     = lambda2_cv_diag_;
+    gvs_result_.gvs_type       = gvs_control_.gvs_type;
+    gvs_result_.num_groups   = gvs_setup_.num_groups;
+    gvs_result_.hc_linkage_used = gvs_setup_.hc_linkage_used;
+    gvs_result_.assigned_groups     = gvs_setup_.assigned_groups;
     gvs_result_.group_labels   = gvs_setup_.group_labels;
 
     if (verbose_) {
@@ -1347,9 +1347,9 @@ tc::TRexResult TRexGVSSelector::finalize_selection_result(
     dummy_layers_.clear();
 
     // Return the (also-updated) base-sliced result.  We propagate the
-    // dummy_factor_L the GVS hook has just resolved so any base consumer
+    // dummy_multiplier_L the GVS hook has just resolved so any base consumer
     // that inspects the TRexResult sees the correct value.
-    base_result.dummy_factor_L = dummy_multiplier_LL_;
+    base_result.dummy_multiplier_L = dummy_multiplier_LL_;
     return base_result;
 }
 

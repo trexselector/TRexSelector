@@ -133,7 +133,7 @@ inline constexpr double DA_EXCH_TIE_ALPHA = 0.25;
 struct TRexDAControl {
 
     /** @brief Dependency-aware method (default: BT). Ignored when prior_groups is non-empty. */
-    DAMethod method = DAMethod::BT;
+    DAMethod da_method = DAMethod::BT;
 
     /** @brief Correlation coefficient for AR1/EQUI.
      *  AUTO_ESTIMATE_CORRELATION (-2.0) = auto-estimate from X. Both methods
@@ -146,18 +146,18 @@ struct TRexDAControl {
      *  averaged over the rows. The 1.x versions of the R package fit an
      *  AR(1) model per row via `arima(..., method="ML")` instead. The two
      *  estimators agree asymptotically and can differ slightly on short
-     *  rows. Supply cor_coef to reproduce a result of those versions.
+     *  rows. Supply corr_coef to reproduce a result of those versions.
      */
-    double cor_coef = tc::AUTO_ESTIMATE_CORRELATION;
+    double corr_coef = tc::AUTO_ESTIMATE_CORRELATION;
 
     /** @brief Correlation threshold of the AR1 and EQUI methods (default: 0.02).
      *  AR1: the window around a variable reaches
-     *  ceil(log(rho_thr_DA) / log(|cor_coef|)) columns to each side, up to
-     *  the first lag whose correlation |cor_coef|^lag has fallen to the
+     *  ceil(log(rho_thresh_da) / log(|corr_coef|)) columns to each side, up to
+     *  the first lag whose correlation |corr_coef|^lag has fallen to the
      *  threshold, range [0, 1). EQUI: the correction is skipped when
-     *  |cor_coef| does not exceed the threshold, range [0, 1].
+     *  |corr_coef| does not exceed the threshold, range [0, 1].
      */
-    double rho_thr_DA = 0.02;
+    double rho_thresh_da = 0.02;
 
     /** @brief Linkage of the hierarchical clustering (default: Single). Used
      *  by BT and by prior groups.
@@ -221,7 +221,7 @@ using TRexDAControlParameter [[deprecated("Use TRexDAControl")]] = TRexDAControl
  */
 struct DASetupResult {
     /** @brief True for BT, NN, or PRIOR_GROUPS (3D calibration paths). */
-    bool use_BT_style = false;
+    bool use_bt_style = false;
 
     /** @brief Group-mate indices: gr_j_list[j][rho_level] = vector of neighbour
      *  indices for variable j.
@@ -235,10 +235,10 @@ struct DASetupResult {
     std::size_t rho_grid_len = 0;
 
     /** @brief Reference index into rho_grid for the 75 % operating point. */
-    std::size_t opt_point_BT = 0;
+    std::size_t opt_point_bt = 0;
 
     /** @brief Estimated or user-supplied correlation coefficient. */
-    double cor_coef = tc::AUTO_ESTIMATE_CORRELATION;
+    double corr_coef_used = tc::AUTO_ESTIMATE_CORRELATION;
 
     /** @brief AR(1) window half-width (0 unless AR1). */
     std::size_t kap = 0;
@@ -261,13 +261,13 @@ struct DACorrectionResult {
     Eigen::VectorXd Phi;
 
     /** @brief BT-style only: deflated Phi per rho level (p x rho_grid_len). */
-    Eigen::MatrixXd Phi_BT;
+    Eigen::MatrixXd Phi_bt;
 
     /** @brief BT-style only: deflated phi_T_mat per rho level.
-     *  phi_T_array_BT[rho] is a (p x T_stop) matrix, every column deflated
+     *  phi_T_array_bt[rho] is a (p x T_stop) matrix, every column deflated
      *  with the penalty of the last step.
      */
-    std::vector<Eigen::MatrixXd> phi_T_array_BT;
+    std::vector<Eigen::MatrixXd> phi_T_array_bt;
 };
 
 
@@ -296,34 +296,34 @@ struct TRexDAResult : public tc::TRexResult {
     /** @brief Dependency-aware method of the run. PRIOR_GROUPS when prior
      *  groups were supplied.
      */
-    DAMethod method = DAMethod::BT;
+    DAMethod da_method_used = DAMethod::BT;
 
     /** @brief Correlation coefficient of the methods AR1 and EQUI: the
      *  supplied value, or the estimate from the data when -2 requested it.
      *  The other methods do not use it and return the value of the control.
      */
-    double cor_coef = tc::AUTO_ESTIMATE_CORRELATION;
+    double corr_coef_used = tc::AUTO_ESTIMATE_CORRELATION;
 
     /** @brief FDP estimates of the methods BT, NN and PRIOR_GROUPS: one
      *  matrix per correlation threshold (rho_grid), with one row per
      *  stopping time (T_stop) and one column per voting level
      *  (voting_grid). Empty for AR1 and EQUI.
      */
-    std::vector<Eigen::MatrixXd> FDP_hat_array_BT;
+    std::vector<Eigen::MatrixXd> FDP_hat_array_bt;
 
     /** @brief Dependency-aware relative occurrences of the methods BT, NN
      *  and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid),
      *  with one row per stopping time (T_stop) and one column per variable.
      *  Empty for AR1 and EQUI.
      */
-    std::vector<Eigen::MatrixXd> Phi_array_BT;
+    std::vector<Eigen::MatrixXd> Phi_array_bt;
 
     /** @brief Numbers of selected variables of the methods BT, NN and
      *  PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with
      *  one row per stopping time that can be selected (T_stop - 1) and one
      *  column per voting level (voting_grid). Empty for AR1 and EQUI.
      */
-    std::vector<Eigen::MatrixXd> R_array_BT;
+    std::vector<Eigen::MatrixXd> R_array_bt;
 
     /** @brief Virtual destructor. */
     ~TRexDAResult() override = default;
@@ -353,8 +353,8 @@ struct TRexDAResult : public tc::TRexResult {
  *  is the threshold of the cell it takes.
  *  get_FDP_hat_mat(), get_Phi_mat() and get_Phi_prime() therefore hold the values at the
  *  reference threshold, while get_R_mat(), the voting threshold and the selection
- *  belong to rho_thresh. The values at every threshold are in FDP_hat_array_BT,
- *  Phi_array_BT and R_array_BT of the result, whose FDP_hat_mat and Phi_mat are
+ *  belong to rho_thresh. The values at every threshold are in FDP_hat_array_bt,
+ *  Phi_array_bt and R_array_bt of the result, whose FDP_hat_mat and Phi_mat are
  *  empty for these methods.
  *
  *  FDR limitation (BT, NN and PRIOR_GROUPS):
@@ -509,7 +509,7 @@ protected:
     // ============================================================
 
     /** @brief DA-specific control parameters (nests the base trex_ctrl). */
-    TRexDAControl trex_da_ctrl_;
+    TRexDAControl da_control_;
 
     /** @brief Precomputed neighborhood / correlation structure. */
     DASetupResult da_setup_;
@@ -525,20 +525,20 @@ protected:
     /** @brief BT-style snapshot from the most recent evaluate_step call:
      *  deflated Phi per rho level (p x rho_grid_len). Empty for non-BT.
      */
-    Eigen::MatrixXd Phi_BT_last_;
+    Eigen::MatrixXd Phi_bt_last_;
 
     /** @brief BT-style snapshot from the most recent evaluate_step call:
      *  Phi_prime per rho level (p x rho_grid_len). Empty for non-BT.
      */
-    Eigen::MatrixXd Phi_prime_BT_last_;
+    Eigen::MatrixXd Phi_prime_bt_last_;
 
     /** @brief BT-style snapshot from the most recent evaluate_step call:
      *  FDP estimates per rho level (v_len x rho_grid_len). Empty for non-BT.
      */
-    Eigen::MatrixXd FDP_hat_BT_last_;
+    Eigen::MatrixXd FDP_hat_bt_last_;
 
     /** @brief Canonical Phi_prime from the most recent evaluate_step call.
-     *  For BT-style this is the column at opt_point_BT; for non-BT this is
+     *  For BT-style this is the column at opt_point_bt; for non-BT this is
      *  the standard 1D Phi_prime computed on the deflated phi_T_mat.
      */
     Eigen::VectorXd Phi_prime_last_;
@@ -548,12 +548,12 @@ protected:
     // ============================================================
 
     /** @brief BT-style accumulator: phi_acc_bt_[r] = (capacity x p) of
-     *  deflated Phi rows over the T-loop. Allocated only when use_BT_style.
+     *  deflated Phi rows over the T-loop. Allocated only when use_bt_style.
      */
     std::vector<Eigen::MatrixXd> phi_acc_bt_;
 
     /** @brief BT-style accumulator: fdp_acc_bt_[r] = (capacity x v_len) of
-     *  FDP rows over the T-loop. Allocated only when use_BT_style.
+     *  FDP rows over the T-loop. Allocated only when use_bt_style.
      */
     std::vector<Eigen::MatrixXd> fdp_acc_bt_;
 
@@ -590,9 +590,9 @@ protected:
      * @brief Override: run experiment, apply DA deflation, compute FDP.
      *
      * @details
-     *  BT-style: stashes full 2D matrices (Phi_BT_last_,
-     *  Phi_prime_BT_last_, FDP_hat_BT_last_) and writes the column at
-     *  `opt_point_BT` into the canonical view (Phi, Phi_prime, FDP_hat).
+     *  BT-style: stashes full 2D matrices (Phi_bt_last_,
+     *  Phi_prime_bt_last_, FDP_hat_bt_last_) and writes the column at
+     *  `opt_point_bt` into the canonical view (Phi, Phi_prime, FDP_hat).
      *  Non-BT: writes deflated 1D channel into the view.
      *
      *  Always caches `Phi_prime_last_` for later result assembly.
@@ -604,15 +604,15 @@ protected:
                           std::size_t seed_factor,
                           std::size_t existing_on_disk) override;
 
-    /** @brief Override: also allocate BT accumulators when use_BT_style. */
+    /** @brief Override: also allocate BT accumulators when use_bt_style. */
     void init_T_accumulators(std::size_t capacity, std::size_t v_len) override;
 
     /** @brief Override: also grow BT accumulators in lock-step. */
     void grow_T_accumulators(std::size_t old_capacity,
                            std::size_t new_capacity) override;
 
-    /** @brief Override: also append BT rows from Phi_BT_last_ /
-     *  FDP_hat_BT_last_ for every rho level. */
+    /** @brief Override: also append BT rows from Phi_bt_last_ /
+     *  FDP_hat_bt_last_ for every rho level. */
     void append_T_row(Eigen::Index row_idx, const StepView& view) override;
 
     /** @brief Override: also trim BT accumulators. */
@@ -689,10 +689,10 @@ protected:
     /**
      * @brief Compute Phi_prime and FDP_hat across the rho_grid for BT-style methods.
      *
-     * @param da_corr   DA correction result (contains phi_T_array_BT, Phi_BT).
+     * @param da_corr   DA correction result (contains phi_T_array_bt, Phi_bt).
      * @param num_dummies Number of dummy variables used.
      *
-     * @return Pair of (Phi_prime_BT, FDP_hat_BT) where each is a matrix (p x rho_grid_len)
+     * @return Pair of (Phi_prime_bt, FDP_hat_bt) where each is a matrix (p x rho_grid_len)
      *         and (V_len x rho_grid_len), respectively.
      */
     std::pair<Eigen::MatrixXd, Eigen::MatrixXd> compute_FDP_bt(
@@ -707,8 +707,8 @@ protected:
     /**
      * @brief Select variables over the 3D grid (T, V, rho_grid) for BT-style methods.
      *
-     * @param FDP_hat_array_BT  FDP estimates: one (T_stop x V_len) matrix per rho level.
-     * @param Phi_array_BT      Deflated Phi: one (T_stop x p) matrix per rho level.
+     * @param FDP_hat_array_bt  FDP estimates: one (T_stop x V_len) matrix per rho level.
+     * @param Phi_array_bt      Deflated Phi: one (T_stop x p) matrix per rho level.
      * @param voting_grid       Voting grid V.
      * @param rho_grid          Correlation-level grid.
      * @param T_stop            Stopping time.
@@ -716,8 +716,8 @@ protected:
      * @return TRexDAResult with selected variables, thresholds, and R_array.
      */
     TRexDAResult select_variables_bt(
-        const std::vector<Eigen::MatrixXd>& FDP_hat_array_BT,
-        const std::vector<Eigen::MatrixXd>& Phi_array_BT,
+        const std::vector<Eigen::MatrixXd>& FDP_hat_array_bt,
+        const std::vector<Eigen::MatrixXd>& Phi_array_bt,
         const Eigen::VectorXd& voting_grid,
         const Eigen::VectorXd& rho_grid,
         std::size_t T_stop) const;
@@ -727,7 +727,7 @@ protected:
     // Correlation Estimation Helpers
     // ============================================================
 
-    /** @brief Whether the coefficient is estimated: `cor_coef` is the
+    /** @brief Whether the coefficient is estimated: `corr_coef` is the
      *  sentinel AUTO_ESTIMATE_CORRELATION, or it lies outside [-1, 1], which
      *  also prints a warning.
      */

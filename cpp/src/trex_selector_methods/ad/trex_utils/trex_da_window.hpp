@@ -17,9 +17,9 @@
  *
  *  Under an AR(1) model two variables at lag k have the correlation |rho|^k.
  *  The window of a variable holds the neighbors whose correlation reaches the
- *  threshold rho_thr, which gives the half-width
+ *  threshold rho_thresh, which gives the half-width
  *
- *      kappa = ceil(log(rho_thr) / log(|rho|)),   rho_thr in [0, 1).
+ *      kappa = ceil(log(rho_thresh) / log(|rho|)),   rho_thresh in [0, 1).
  */
 // ===================================================================================
 
@@ -40,49 +40,49 @@ namespace trex::trex_selector_methods::ad::utils::da_window {
  * The dependency-aware selectors replace a supplied coefficient outside
  * [-1, 1] by their estimate and warn about it. A NaN is not usable either.
  *
- * @param cor_coef Supplied coefficient.
+ * @param corr_coef Supplied coefficient.
  *
- * @return True if cor_coef lies in [-1, 1].
+ * @return True if corr_coef lies in [-1, 1].
  */
-inline bool is_corr_coef(double cor_coef) noexcept {
-    return cor_coef >= -1.0 && cor_coef <= 1.0;
+inline bool is_corr_coef(double corr_coef) noexcept {
+    return corr_coef >= -1.0 && corr_coef <= 1.0;
 }
 
 /**
  * @brief Half-width of the AR(1) sliding window.
  *
- * @param cor_coef AR(1) coefficient. Its magnitude is used.
- * @param rho_thr  Correlation threshold in [0, 1).
+ * @param corr_coef AR(1) coefficient. Its magnitude is used.
+ * @param rho_thresh  Correlation threshold in [0, 1).
  * @param p        Number of variables, the largest half-width returned.
  *
- * @return ceil(log(rho_thr) / log(|cor_coef|)), at least 1 and at most p.
+ * @return ceil(log(rho_thresh) / log(|corr_coef|)), at least 1 and at most p.
  *         A zero coefficient gives 1 (the limit of the formula). A zero
- *         threshold or |cor_coef| >= 1 gives p (every lag reaches the
+ *         threshold or |corr_coef| >= 1 gives p (every lag reaches the
  *         threshold).
  *
- * @throws std::invalid_argument if rho_thr is outside [0, 1) or cor_coef is
+ * @throws std::invalid_argument if rho_thresh is outside [0, 1) or corr_coef is
  *         not a number.
  */
-inline std::size_t ar1_half_width(double cor_coef, double rho_thr, std::size_t p) {
-    if (!(rho_thr >= 0.0 && rho_thr < 1.0)) {
+inline std::size_t ar1_half_width(double corr_coef, double rho_thresh, std::size_t p) {
+    if (!(rho_thresh >= 0.0 && rho_thresh < 1.0)) {
         throw std::invalid_argument(
             "AR(1) window: the threshold must be in [0, 1). Got: " +
-             std::to_string(rho_thr));
+             std::to_string(rho_thresh));
     }
 
-    const double rho_abs = std::abs(cor_coef);
+    const double rho_abs = std::abs(corr_coef);
     if (!(rho_abs >= 0.0)) {
         throw std::invalid_argument("AR(1) window: the coefficient is not a number.");
     }
 
     // Every lag reaches the threshold: full window.
-    if (rho_thr == 0.0 || rho_abs >= 1.0) { return p; }
+    if (rho_thresh == 0.0 || rho_abs >= 1.0) { return p; }
 
-    // Limit of the formula as |cor_coef| -> 0+: the minimal window.
+    // Limit of the formula as |corr_coef| -> 0+: the minimal window.
     if (rho_abs == 0.0) { return 1; }
 
     // Both logarithms are negative and finite here, so the ratio is positive.
-    const double half_width = std::ceil(std::log(rho_thr) / std::log(rho_abs));
+    const double half_width = std::ceil(std::log(rho_thresh) / std::log(rho_abs));
     return half_width < static_cast<double>(p) ? static_cast<std::size_t>(half_width) : p;
 }
 

@@ -6,9 +6,9 @@
  *
  * @brief Unit tests for TRexTikhonovSelector (general-Tikhonov T-Rex):
  * construction validation, the collapse onto the lasso base run at
- * lambda_2 = 0, the cluster-aware dummy path (gates, layer correlation,
+ * lambda2 = 0, the cluster-aware dummy path (gates, layer correlation,
  * prior-groups end-to-end), planted-group recovery with an informed K, and
- * the CV lambda_2 path.
+ * the CV lambda2 path.
  */
 // ========================================================================================
 
@@ -173,7 +173,7 @@ TEST_F(TRexTikhonovTest, Validation_ContentOfKIsCheckedAtConstruction) {
     const auto expect_refused = [&](const Eigen::SparseMatrix<double>& K) {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = K;
-        ctrl.lambda_2   = 1.0;
+        ctrl.lambda2   = 1.0;
         try {
             TRexTikhonovSelector sel(X_map, y_map, 0.1, ctrl, 1, false);
             ADD_FAILURE() << "the matrix was accepted";
@@ -197,13 +197,13 @@ TEST_F(TRexTikhonovTest, Validation_ContentOfKIsCheckedAtConstruction) {
          {identityK(10), groupMeanK(10, 5), TRexTikhonovSelector::build_group_centering_K(halves)}) {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = good;
-        ctrl.lambda_2   = 1.0;
+        ctrl.lambda2   = 1.0;
         EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, 1, false));
     }
 }
 
 
-/** @brief lambda_2 is a finite number: a value >= 0 or the negative
+/** @brief lambda2 is a finite number: a value >= 0 or the negative
  *  sentinel of the rules. NaN and infinity are refused at construction. */
 TEST_F(TRexTikhonovTest, Validation_Lambda2MustBeFinite) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -211,15 +211,15 @@ TEST_F(TRexTikhonovTest, Validation_Lambda2MustBeFinite) {
     for (const double bad : {nan, inf, -inf}) {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = identityK(10);
-        ctrl.lambda_2   = bad;
+        ctrl.lambda2   = bad;
         EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, 1, false), std::invalid_argument)
-            << "lambda_2 = " << bad;
+            << "lambda2 = " << bad;
     }
     for (const double good : {-1.0, 0.0, 2.5}) {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = identityK(10);
-        ctrl.lambda_2   = good;
-        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, 1, false)) << "lambda_2 = " << good;
+        ctrl.lambda2   = good;
+        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, 1, false)) << "lambda2 = " << good;
     }
 }
 
@@ -231,7 +231,7 @@ TEST_F(TRexTikhonovTest, Validation_LinkageAndCvSizesAreCheckedAtConstruction) {
     const auto base = [] {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = identityK(10);
-        ctrl.lambda_2   = 1.0;
+        ctrl.lambda2   = 1.0;
         return ctrl;
     };
     const auto refused = [&](const TRexTikhonovControl& ctrl) {
@@ -260,9 +260,9 @@ TEST_F(TRexTikhonovTest, Validation_LinkageAndCvSizesAreCheckedAtConstruction) {
         accepted(ctrl);
     }
 
-    // The sizes of the cross-validation: used when a CV rule chooses lambda_2.
+    // The sizes of the cross-validation: used when a CV rule chooses lambda2.
     auto cv = base();
-    cv.lambda_2 = -1.0;
+    cv.lambda2 = -1.0;
     cv.lambda2_method = TikhonovLambda2Method::CV_1SE_IEN_CCD;
     accepted(cv);
     for (const int folds : {0, 1, 31}) {                      // n = 30
@@ -277,10 +277,10 @@ TEST_F(TRexTikhonovTest, Validation_LinkageAndCvSizesAreCheckedAtConstruction) {
     { auto ctrl = cv; ctrl.cv_n_lambda = 0; refused(ctrl); }
     { auto ctrl = cv; ctrl.cv_n_lambda2 = 0; accepted(ctrl); } // the IEN grid is not used
 
-    // A fixed lambda_2 and the pilot rule use none of them.
+    // A fixed lambda2 and the pilot rule use none of them.
     for (const double lambda2 : {1.0, -1.0}) {
         auto ctrl = base();
-        ctrl.lambda_2 = lambda2;                              // -1 with the default PILOT_KNEE
+        ctrl.lambda2 = lambda2;                              // -1 with the default PILOT_KNEE
         ctrl.cv_n_folds = 0;
         ctrl.cv_n_lambda = 0;
         accepted(ctrl);
@@ -299,7 +299,7 @@ TEST_F(TRexTikhonovTest, GroupCentering_SuppliedMatrixMustBeTheCenteringMatrix) 
         ctrl.penalty_structure = TikhonovPenaltyStructure::GROUP_CENTERING;
         ctrl.prior_groups      = groups;
         ctrl.tikhonov_K        = K;
-        ctrl.lambda_2          = 1.0;
+        ctrl.lambda2          = 1.0;
         ctrl.trex_ctrl.K       = 5;
         return ctrl;
     };
@@ -337,7 +337,7 @@ TEST_F(TRexTikhonovTest, LLoopStrategies_WithAndWithoutClusterDummies) {
         Eigen::Map<Eigen::VectorXd> ym(yc.data(), yc.size());
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K      = identityK(Xc.cols());
-        ctrl.lambda_2        = 1.0;
+        ctrl.lambda2        = 1.0;
         ctrl.cluster_dummies = cluster_dummies;
         ctrl.trex_ctrl.K                    = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 3;
@@ -368,7 +368,7 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
     const auto control = [&] {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K  = identityK(p);
-        ctrl.lambda_2    = 1.0;
+        ctrl.lambda2    = 1.0;
         ctrl.trex_ctrl.K = 5;
         return ctrl;
     };
@@ -384,18 +384,18 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
 
     // Before a run the record is empty.
     const DummyClusters before = run(control(), /*select=*/false);
-    EXPECT_EQ(before.groups_vec.size(), 0);
-    EXPECT_EQ(before.max_clusters, 0U);
-    EXPECT_TRUE(before.hc_method_used.empty());
+    EXPECT_EQ(before.assigned_groups.size(), 0);
+    EXPECT_EQ(before.num_groups, 0U);
+    EXPECT_TRUE(before.hc_linkage_used.empty());
 
     // Supplied groups are reported as they are.
     auto with_groups = control();
     for (Eigen::Index j = 0; j < p; ++j) { with_groups.prior_groups.push_back(j / 5); }
     const DummyClusters prior = run(with_groups, true);
-    ASSERT_EQ(prior.groups_vec.size(), p);
-    for (Eigen::Index j = 0; j < p; ++j) { EXPECT_EQ(prior.groups_vec(j), j / 5); }
-    EXPECT_EQ(prior.max_clusters, 4U);
-    EXPECT_EQ(prior.hc_method_used, "prior");
+    ASSERT_EQ(prior.assigned_groups.size(), p);
+    for (Eigen::Index j = 0; j < p; ++j) { EXPECT_EQ(prior.assigned_groups(j), j / 5); }
+    EXPECT_EQ(prior.num_groups, 4U);
+    EXPECT_EQ(prior.hc_linkage_used, "prior");
 
     // Found clusters: a partition into max_clusters non-empty clusters. With
     // single linkage no two variables of different clusters correlate above
@@ -408,26 +408,26 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
         found_ctrl.hc_linkage = linkage;
         found_ctrl.corr_max   = 0.5;
         const DummyClusters found = run(found_ctrl, true);
-        ASSERT_EQ(found.groups_vec.size(), p);
-        ASSERT_GE(found.max_clusters, 1U);
-        std::vector<std::size_t> size(found.max_clusters, 0);
+        ASSERT_EQ(found.assigned_groups.size(), p);
+        ASSERT_GE(found.num_groups, 1U);
+        std::vector<std::size_t> size(found.num_groups, 0);
         for (Eigen::Index j = 0; j < p; ++j) {
-            ASSERT_GE(found.groups_vec(j), 0);
-            ASSERT_LT(static_cast<std::size_t>(found.groups_vec(j)), found.max_clusters);
-            ++size[static_cast<std::size_t>(found.groups_vec(j))];
+            ASSERT_GE(found.assigned_groups(j), 0);
+            ASSERT_LT(static_cast<std::size_t>(found.assigned_groups(j)), found.num_groups);
+            ++size[static_cast<std::size_t>(found.assigned_groups(j))];
         }
         for (const std::size_t s : size) { EXPECT_GE(s, 1U); }
         if (linkage == hac::LinkageMethod::SINGLE) {
-            EXPECT_EQ(found.hc_method_used, "single");
+            EXPECT_EQ(found.hc_linkage_used, "single");
             for (Eigen::Index a = 0; a < p; ++a) {
                 for (Eigen::Index b = a + 1; b < p; ++b) {
-                    if (found.groups_vec(a) != found.groups_vec(b)) {
+                    if (found.assigned_groups(a) != found.assigned_groups(b)) {
                         EXPECT_LE(std::abs(corr(a, b)), 0.5 + 1e-9) << "variables " << a << " and " << b;
                     }
                 }
             }
         } else {
-            EXPECT_EQ(found.hc_method_used, "complete");
+            EXPECT_EQ(found.hc_linkage_used, "complete");
         }
     }
 
@@ -435,9 +435,9 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
     auto iid = control();
     iid.cluster_dummies = false;
     const DummyClusters none = run(iid, true);
-    EXPECT_EQ(none.groups_vec.size(), 0);
-    EXPECT_EQ(none.max_clusters, 0U);
-    EXPECT_TRUE(none.hc_method_used.empty());
+    EXPECT_EQ(none.assigned_groups.size(), 0);
+    EXPECT_EQ(none.num_groups, 0U);
+    EXPECT_TRUE(none.hc_linkage_used.empty());
 }
 
 
@@ -465,13 +465,13 @@ TEST_F(TRexTikhonovTest, GammaToK_FirstDifferenceGivesLaplacian) {
 
 
 // ========================================================================================
-// lambda_2 = 0: the lasso
+// lambda2 = 0: the lasso
 // ========================================================================================
 
-/** @brief With lambda_2 = 0 the penalty vanishes and the solver runs its
+/** @brief With lambda2 = 0 the penalty vanishes and the solver runs its
  *  lasso path. With i.i.d. dummies (`cluster_dummies = false`) the selector
  *  then works on the dummies of the plain TRexSelector, so it selects what
- *  that selector selects with TLASSO. For lambda_2 > 0 there is no such
+ *  that selector selects with TLASSO. For lambda2 > 0 there is no such
  *  collapse onto the elastic net, also not for K = I: in the FOLDED coupling
  *  a dummy shares the penalty of its variable. */
 TEST_F(TRexTikhonovTest, Equivalence_ZeroLambda2MatchesLassoBaseRun) {
@@ -487,7 +487,7 @@ TEST_F(TRexTikhonovTest, Equivalence_ZeroLambda2MatchesLassoBaseRun) {
 
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = identityK(40);
-        ctrl.lambda_2   = 0.0;
+        ctrl.lambda2   = 0.0;
         ctrl.cluster_dummies = false;   // i.i.d. dummies, as the base selector draws them
         ctrl.trex_ctrl.K = 20;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -516,7 +516,7 @@ TEST_F(TRexTikhonovTest, Equivalence_ZeroLambda2MatchesLassoBaseRun) {
     ASSERT_EQ(sel_tik.size(), sel_lasso.size());
     EXPECT_GT(sel_tik.sum(), 0) << "the run selected nothing";
     EXPECT_TRUE((sel_tik.array() == sel_lasso.array()).all())
-        << "The Tikhonov run at lambda_2 = 0 diverged from the TLASSO base run.\n"
+        << "The Tikhonov run at lambda2 = 0 diverged from the TLASSO base run.\n"
         << "  Tikhonov n_selected = " << sel_tik.sum() << "\n"
         << "  TLASSO   n_selected = " << sel_lasso.sum();
 }
@@ -557,7 +557,7 @@ TEST_F(TRexTikhonovTest, DefaultRun_ChainLaplacianSelectsThePlantedBlock) {
 
     Eigen::Map<Eigen::MatrixXd> Xm(X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> ym(y.data(), n);
-    TRexTikhonovControl ctrl;                 // lambda_2 < 0: the pilot rule
+    TRexTikhonovControl ctrl;                 // lambda2 < 0: the pilot rule
     ctrl.tikhonov_K = TRexTikhonovSelector::gamma_to_K(gamma);
     ctrl.trex_ctrl.K = 10;
     TRexTikhonovSelector trex(Xm, ym, 0.1, ctrl, 4, false);
@@ -578,7 +578,7 @@ TEST_F(TRexTikhonovTest, DefaultRun_ChainLaplacianSelectsThePlantedBlock) {
 
 /** @brief Group-mean K on a correlated grouped design: the planted actives
  *  (cols 0-5) are recovered with few false selections, and the fixed
- *  lambda_2 is reported back verbatim. */
+ *  lambda2 is reported back verbatim. */
 TEST_F(TRexTikhonovTest, EndToEnd_GroupMeanKRecoversPlanted) {
     const Eigen::Index n = 150, p = 40;
     GroupedData d(n, p, 0.75, 1.0, 7);
@@ -587,7 +587,7 @@ TEST_F(TRexTikhonovTest, EndToEnd_GroupMeanKRecoversPlanted) {
 
     TRexTikhonovControl ctrl;
     ctrl.tikhonov_K = groupMeanK(p, 5);
-    ctrl.lambda_2   = 1.0;
+    ctrl.lambda2   = 1.0;
     ctrl.trex_ctrl.K = 5;
     ctrl.trex_ctrl.max_dummy_multiplier = 2;
 
@@ -614,11 +614,11 @@ TEST_F(TRexTikhonovTest, EndToEnd_GroupMeanKRecoversPlanted) {
 
 
 // ========================================================================================
-// Auto lambda_2 (sparse-K CV tuners)
+// Auto lambda2 (sparse-K CV tuners)
 // ========================================================================================
 
 /** @brief Analytic Tikhonov CV backbone on an n > p design: resolves a
- *  positive lambda_2 and completes selection. */
+ *  positive lambda2 and completes selection. */
 TEST_F(TRexTikhonovTest, AutoLambda2_TikSvdResolvesAndRuns) {
     const Eigen::Index n = 150, p = 40;
     GroupedData d(n, p, 0.75, 1.0, 7);
@@ -627,7 +627,7 @@ TEST_F(TRexTikhonovTest, AutoLambda2_TikSvdResolvesAndRuns) {
 
     TRexTikhonovControl ctrl;
     ctrl.tikhonov_K     = groupMeanK(p, 5);
-    ctrl.lambda_2       = -1.0;   // sentinel -> CV
+    ctrl.lambda2       = -1.0;   // sentinel -> CV
     ctrl.lambda2_method = TikhonovLambda2Method::CV_1SE_TIK_SVD;
     ctrl.cv_n_folds     = 5;
     ctrl.cv_n_lambda    = 50;
@@ -766,7 +766,7 @@ TEST_F(TRexTikhonovTest, ClusterDummies_SeededMatchesStandard) {
 
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = groupMeanK(p, 5);
-        ctrl.lambda_2   = 1.0;
+        ctrl.lambda2   = 1.0;
         ctrl.prior_groups.resize(static_cast<std::size_t>(p));
         for (Eigen::Index j = 0; j < p; ++j) {
             ctrl.prior_groups[static_cast<std::size_t>(j)] = j / 5;
@@ -797,14 +797,14 @@ TEST_F(TRexTikhonovTest, ClusterDummies_SeededMatchesStandard) {
 TEST_F(TRexTikhonovTest, ClusterDummies_MemmapMatchesInMemory) {
     const Eigen::Index n = 150, p = 40;
 
-    auto run_with = [&](LLoopStrategy strategy, bool use_mmap) {
+    auto run_with = [&](LLoopStrategy strategy, bool use_memory_mapping) {
         GroupedData d(n, p, 0.75, 1.0, 7);
         Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = groupMeanK(p, 5);
-        ctrl.lambda_2   = 1.0;
+        ctrl.lambda2   = 1.0;
         ctrl.prior_groups.resize(static_cast<std::size_t>(p));
         for (Eigen::Index j = 0; j < p; ++j) {
             ctrl.prior_groups[static_cast<std::size_t>(j)] = j / 5;
@@ -812,7 +812,7 @@ TEST_F(TRexTikhonovTest, ClusterDummies_MemmapMatchesInMemory) {
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
         ctrl.trex_ctrl.lloop_strategy = strategy;
-        ctrl.trex_ctrl.use_memory_mapping = use_mmap;
+        ctrl.trex_ctrl.use_memory_mapping = use_memory_mapping;
 
         TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
         return trex.select().selected_var;
@@ -837,7 +837,7 @@ TEST_F(TRexTikhonovTest, ClusterDummies_MemmapMatchesInMemory) {
 
 
 /** @brief FOLDED dummy coupling with the group-mean K must reproduce
- *  TRexGVSSelector(IEN): identical prior groups, lambda_2 and seed give
+ *  TRexGVSSelector(IEN): identical prior groups, lambda2 and seed give
  *  bit-identical cluster-dummy draws (shared make_layer_stream) and — with
  *  the folded K-coupling being the exact generalization of the GVS layered
  *  group convention — the identical solver problem, so the selected sets
@@ -857,7 +857,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen) {
 
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K   = groupMeanK(p, 5);
-        ctrl.lambda_2     = 1.0;
+        ctrl.lambda2     = 1.0;
         ctrl.prior_groups = prior_groups;
         // The defaults under test: cluster dummies, FOLDED coupling, TIKNET.
         ctrl.trex_ctrl.K = 5;
@@ -874,7 +874,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen) {
         gvs::TRexGVSControl ctrl;
         ctrl.gvs_type     = gvs::GVSType::IEN;
         ctrl.prior_groups = prior_groups;
-        ctrl.lambda_2     = 1.0;
+        ctrl.lambda2     = 1.0;
         ctrl.trex_ctrl.solver_type = disp::TSolverType::TIENET;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -930,7 +930,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_Singletons) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K   = K;
-        ctrl.lambda_2     = 10.0;
+        ctrl.lambda2     = 10.0;
         ctrl.prior_groups = prior_groups;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -944,7 +944,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_Singletons) {
         gvs::TRexGVSControl ctrl;
         ctrl.gvs_type     = gvs::GVSType::IEN;
         ctrl.prior_groups = prior_groups;
-        ctrl.lambda_2     = 10.0;
+        ctrl.lambda2     = 10.0;
         ctrl.trex_ctrl.solver_type = disp::TSolverType::TIENET;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -967,7 +967,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_Singletons) {
  *  experiments, HCONCAT, T-loop stagnation stop, tFDR = 0.1) on the demo
  *  partition shape (4 groups of 5 against 80 singleton nulls), with the
  *  L-loop CAPPED at L = p (max_dummy_multiplier = 1): over 40 seeds and
- *  lambda_2 in {10, 0} the Tikhonov and GVS selectors select IDENTICAL
+ *  lambda2 in {10, 0} the Tikhonov and GVS selectors select IDENTICAL
  *  sets. Together with the DISABLED test below this pins WHERE the two
  *  selectors part company: only when the L-loop extends the cluster
  *  dummies beyond L = p (found in the TRex_Tikhonov demos). */
@@ -1012,7 +1012,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_DemoControl_Lcapp
                 Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
                 TRexTikhonovControl ctrl;
                 ctrl.tikhonov_K   = K;
-                ctrl.lambda_2     = lambda2;
+                ctrl.lambda2     = lambda2;
                 ctrl.prior_groups = prior_groups;
                 demo_control(ctrl.trex_ctrl, 1);
                 TRexTikhonovSelector trex(Xm, ym, 0.1, ctrl, 42, false);
@@ -1025,7 +1025,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_DemoControl_Lcapp
                 gvs::TRexGVSControl ctrl;
                 ctrl.gvs_type     = gvs::GVSType::IEN;
                 ctrl.prior_groups = prior_groups;
-                ctrl.lambda_2     = lambda2;
+                ctrl.lambda2     = lambda2;
                 ctrl.trex_ctrl.solver_type = disp::TSolverType::TIENET;
                 demo_control(ctrl.trex_ctrl, 1);
                 gvs::TRexGVSSelector trex(Xm, ym, 0.1, ctrl, 42, false);
@@ -1045,8 +1045,8 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_DemoControl_Lcapp
 
 /** @brief The same configuration with the L-loop allowed to grow
  *  (max_dummy_multiplier = 10) on the six seeds that used to diverge
- *  (6 of 160 over seeds 1-80 x lambda_2 {10, 0}; both directions,
- *  lambda_2 = 0 included). Root cause: the dummies and the
+ *  (6 of 160 over seeds 1-80 x lambda2 {10, 0}; both directions,
+ *  lambda2 = 0 included). Root cause: the dummies and the
  *  per-experiment paths were identical; the classical runner accumulated
  *  Phi as K additions of 1/K, leaving a rounding residue that decided the
  *  strict `Phi > v` comparison at the ties the 1/K voting lattice makes
@@ -1098,13 +1098,13 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupK_LGrowth) {
         Eigen::Map<Eigen::VectorXd> ym2(y2.data(), y2.size());
 
         TRexTikhonovControl tc;
-        tc.tikhonov_K = K; tc.lambda_2 = c.lambda2; tc.prior_groups = prior_groups;
+        tc.tikhonov_K = K; tc.lambda2 = c.lambda2; tc.prior_groups = prior_groups;
         demo_control(tc.trex_ctrl);
         TRexTikhonovSelector tik(Xm1, ym1, 0.1, tc, 42, false);
 
         gvs::TRexGVSControl gc;
         gc.gvs_type = gvs::GVSType::IEN; gc.prior_groups = prior_groups;
-        gc.lambda_2 = c.lambda2;
+        gc.lambda2 = c.lambda2;
         gc.trex_ctrl.solver_type = disp::TSolverType::TIENET;
         demo_control(gc.trex_ctrl);
         gvs::TRexGVSSelector g(Xm2, ym2, 0.1, gc, 42, false);
@@ -1112,7 +1112,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupK_LGrowth) {
         const Eigen::VectorXi sel_tik = tik.select().selected_var;
         const Eigen::VectorXi sel_gvs = g.select().selected_var;
         EXPECT_TRUE((sel_tik.array() == sel_gvs.array()).all())
-            << "lambda_2 " << c.lambda2 << ", seed " << c.seed
+            << "lambda2 " << c.lambda2 << ", seed " << c.seed
             << ": Tikhonov n_selected = " << sel_tik.sum()
             << ", GVS n_selected = " << sel_gvs.sum();
     }
@@ -1124,7 +1124,7 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupK_LGrowth) {
  *  is legitimate, not an error: every block of K_GC = I - J/p_m vanishes,
  *  K is the zero matrix, and the path is the plain lasso on per-variable
  *  cluster dummies. Construction must therefore succeed, the run selects,
- *  and lambda_2 has no effect on it. */
+ *  and lambda2 has no effect on it. */
 TEST_F(TRexTikhonovTest, GroupCentering_AllSingletonGroupsIsZeroKLasso) {
     const Eigen::Index n = 150, p = 40;
 
@@ -1142,7 +1142,7 @@ TEST_F(TRexTikhonovTest, GroupCentering_AllSingletonGroupsIsZeroKLasso) {
         TRexTikhonovControl ctrl;
         ctrl.penalty_structure = TikhonovPenaltyStructure::GROUP_CENTERING;
         ctrl.prior_groups      = singletons;
-        ctrl.lambda_2          = lambda2;
+        ctrl.lambda2          = lambda2;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
         TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
@@ -1156,9 +1156,9 @@ TEST_F(TRexTikhonovTest, GroupCentering_AllSingletonGroupsIsZeroKLasso) {
     ASSERT_EQ(sel_10.size(), p);
     EXPECT_GT(sel_10.sum(), 0) << "zero-K lasso path selected nothing";
     EXPECT_TRUE((sel_10.array() == sel_0.array()).all())
-        << "lambda_2 changed the run although K is zero.\n"
-        << "  lambda_2 = 10: n_selected = " << sel_10.sum() << "\n"
-        << "  lambda_2 = 0:  n_selected = " << sel_0.sum();
+        << "lambda2 changed the run although K is zero.\n"
+        << "  lambda2 = 10: n_selected = " << sel_10.sum() << "\n"
+        << "  lambda2 = 0:  n_selected = " << sel_0.sum();
 }
 
 
@@ -1172,7 +1172,7 @@ TEST_F(TRexTikhonovTest, ClusterDummies_PriorGroupsEndToEndRecovers) {
 
     TRexTikhonovControl ctrl;
     ctrl.tikhonov_K = groupMeanK(p, 5);
-    ctrl.lambda_2   = 1.0;
+    ctrl.lambda2   = 1.0;
     ctrl.prior_groups.resize(static_cast<std::size_t>(p));
     for (Eigen::Index j = 0; j < p; ++j) {
         ctrl.prior_groups[static_cast<std::size_t>(j)] = j / 5;
@@ -1199,7 +1199,7 @@ TEST_F(TRexTikhonovTest, ClusterDummies_PriorGroupsEndToEndRecovers) {
 
 
 /** @brief The profiled IEN-CCD tuner (recommended default) resolves a
- *  positive lambda_2 and completes selection. */
+ *  positive lambda2 and completes selection. */
 TEST_F(TRexTikhonovTest, AutoLambda2_IenCcdResolvesAndRuns) {
     const Eigen::Index n = 150, p = 40;
     GroupedData d(n, p, 0.75, 1.0, 7);
@@ -1208,7 +1208,7 @@ TEST_F(TRexTikhonovTest, AutoLambda2_IenCcdResolvesAndRuns) {
 
     TRexTikhonovControl ctrl;
     ctrl.tikhonov_K     = groupMeanK(p, 5);
-    ctrl.lambda_2       = -1.0;
+    ctrl.lambda2       = -1.0;
     ctrl.lambda2_method = TikhonovLambda2Method::CV_1SE_IEN_CCD;
     ctrl.cv_n_folds     = 5;
     ctrl.trex_ctrl.K = 3;
@@ -1224,7 +1224,7 @@ TEST_F(TRexTikhonovTest, AutoLambda2_IenCcdResolvesAndRuns) {
 
 /** @brief GROUP_CENTERING, which builds K_GC itself, must reproduce the
  *  SPARSE_GENERAL run with the explicit K_GC matrix: identical data, seed,
- *  lambda_2 and cluster dummies give the identical solver problem. */
+ *  lambda2 and cluster dummies give the identical solver problem. */
 TEST_F(TRexTikhonovTest, Equivalence_GroupCenteringMatchesSparseCenteringMatrix) {
     const Eigen::Index n = 150, p = 40;
 
@@ -1244,7 +1244,7 @@ TEST_F(TRexTikhonovTest, Equivalence_GroupCenteringMatchesSparseCenteringMatrix)
             ctrl.tikhonov_K =
                 TRexTikhonovSelector::build_group_centering_K(prior_groups);
         }   // GROUP_CENTERING: K left empty -> built internally
-        ctrl.lambda_2     = 2.0;
+        ctrl.lambda2     = 2.0;
         ctrl.prior_groups = prior_groups;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -1287,7 +1287,7 @@ TEST_F(TRexTikhonovTest, EndToEnd_TiknetKgcRecoversPlanted) {
     TRexTikhonovControl ctrl;
     ctrl.penalty_structure = TikhonovPenaltyStructure::GROUP_CENTERING;
     ctrl.prior_groups      = prior_groups;   // defines K_GC + cluster dummies
-    ctrl.lambda_2          = 2.0;
+    ctrl.lambda2          = 2.0;
     ctrl.trex_ctrl.solver_type = disp::TSolverType::TIKNET;
     ctrl.trex_ctrl.K = 5;
     ctrl.trex_ctrl.max_dummy_multiplier = 2;

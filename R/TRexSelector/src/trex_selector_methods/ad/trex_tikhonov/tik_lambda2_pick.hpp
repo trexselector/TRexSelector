@@ -7,17 +7,17 @@
 /**
  * @file tik_lambda2_pick.hpp
  *
- * @brief The pick of a lambda_2 from a selection-count profile over a grid —
+ * @brief The pick of a lambda2 from a selection-count profile over a grid —
  *        the pure part of the power rule, shared by the external wrapper
  *        (tik_lambda2_power_rule.hpp, one full selection per grid point) and
  *        the in-selector pilot rule (TRexTikhonovSelector, a few random
  *        experiments per grid point).
  *
  * @details With `n_k` the selection count at the k-th grid point (ascending
- *   lambda_2), the pick is the knee of the profile: the smallest k with
+ *   lambda2), the pick is the knee of the profile: the smallest k with
  *   n_k >= max_k n_k - tolerance (the "minimum sufficient shrinkage"
  *   reading). A tolerance of 0 reads the largest selection, ties resolved
- *   toward the smallest lambda_2 (the least reliance on the prior).
+ *   toward the smallest lambda2 (the least reliance on the prior).
  *
  *   Selector-free on purpose: this header includes nothing of the T-Rex, so
  *   the selector can include it.
@@ -53,15 +53,15 @@ struct Lambda2PickInfo {
     std::size_t index = 0;
 
     /** @brief The largest selection count on the grid. */
-    std::size_t max_selected = 0;
+    std::size_t max_num_selected = 0;
 
     /** @brief Grid points within the tolerance of the maximum (at
      *  tolerance 0: the points attaining it). */
-    std::size_t n_ties = 0;
+    std::size_t num_ties = 0;
 };
 
 /**
- * @brief Read the pick off a selection-count profile (ascending lambda_2).
+ * @brief Read the pick off a selection-count profile (ascending lambda2).
  *
  * @param counts         Selection counts per grid point.
  * @param knee_tolerance The plateau tolerance in selections (>= 0); 0 reads
@@ -79,8 +79,8 @@ inline Lambda2PickInfo pick_lambda2_index(const std::vector<std::size_t>& counts
         throw std::invalid_argument("pick_lambda2_index: knee_tolerance must be >= 0");
     }
     Lambda2PickInfo info;
-    info.max_selected = *std::max_element(counts.begin(), counts.end());
-    const double threshold = static_cast<double>(info.max_selected) - knee_tolerance;
+    info.max_num_selected = *std::max_element(counts.begin(), counts.end());
+    const double threshold = static_cast<double>(info.max_num_selected) - knee_tolerance;
     bool found = false;
     for (std::size_t k = 0; k < counts.size(); ++k) {
         if (static_cast<double>(counts[k]) >= threshold) {
@@ -88,7 +88,7 @@ inline Lambda2PickInfo pick_lambda2_index(const std::vector<std::size_t>& counts
                 info.index = k;
                 found      = true;
             }
-            ++info.n_ties;
+            ++info.num_ties;
         }
     }
     return info;
@@ -156,7 +156,7 @@ inline GroupMajorityCount group_majority_count(const Eigen::VectorXd& phi,
 }
 
 /**
- * @brief The default lambda_2 grid of the pilot rule and of the power rule.
+ * @brief The default lambda2 grid of the pilot rule and of the power rule.
  *        It holds 0, so that "no penalty" is an admissible answer.
  */
 inline std::vector<double> default_lambda2_grid()
@@ -165,7 +165,7 @@ inline std::vector<double> default_lambda2_grid()
 }
 
 /**
- * @brief The factor between a lambda_2 for columns of unit L2 norm and the
+ * @brief The factor between a lambda2 for columns of unit L2 norm and the
  *        working scale of a run: n - 1 under the z-score scaling, whose
  *        columns have the squared norm n - 1, and 1 otherwise.
  *
@@ -178,7 +178,7 @@ inline double lambda2_scale_factor(bool zscore, std::size_t n)
 }
 
 /**
- * @brief The validated, ascending, de-duplicated lambda_2 grid.
+ * @brief The validated, ascending, de-duplicated lambda2 grid.
  *
  * @throws std::invalid_argument on an empty grid or a negative / non-finite
  *         value.
@@ -186,11 +186,11 @@ inline double lambda2_scale_factor(bool zscore, std::size_t n)
 inline std::vector<double> validate_lambda2_grid(const std::vector<double>& grid_in)
 {
     if (grid_in.empty()) {
-        throw std::invalid_argument("validate_lambda2_grid: the lambda_2 grid is empty");
+        throw std::invalid_argument("validate_lambda2_grid: the lambda2 grid is empty");
     }
     for (const double v : grid_in) {
         if (!(v >= 0.0) || !fpc::isfinite(v)) {
-            throw std::invalid_argument("validate_lambda2_grid: lambda_2 values must be finite and >= 0");
+            throw std::invalid_argument("validate_lambda2_grid: lambda2 values must be finite and >= 0");
         }
     }
     std::vector<double> grid = grid_in;

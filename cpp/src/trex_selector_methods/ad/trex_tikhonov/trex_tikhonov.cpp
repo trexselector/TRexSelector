@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-// lambda_2 CV tuners (sparse-K overloads)
+// lambda2 CV tuners (sparse-K overloads)
 #include <ml_methods/model_selection/ienet_cv_ccd.hpp>
 #include <ml_methods/model_selection/tikhonov_cv_svd.hpp>
 
@@ -61,43 +61,43 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     bool                          verbose
 ) :
     tc::TRexSelector(X, y, tFDR, trex_tik_ctrl.trex_ctrl, seed, verbose),
-    trex_tik_ctrl_(std::move(trex_tik_ctrl))
+    tikhonov_control_(std::move(trex_tik_ctrl))
 {
-    // ---- lambda_2 ----------------------------------------------------------
+    // ---- lambda2 ----------------------------------------------------------
     // A value >= 0 is used as it is, a negative one is the sentinel of the
     // rules. NaN and infinity are neither.
-    if (!std::isfinite(trex_tik_ctrl_.lambda_2)) {
+    if (!std::isfinite(tikhonov_control_.lambda2)) {
         throw std::invalid_argument(
-            "TRexTikhonovSelector: lambda_2 must be finite. A value >= 0 is "
+            "TRexTikhonovSelector: lambda2 must be finite. A value >= 0 is "
             "used as it is, a negative value lets lambda2_method choose it. "
-            "Got: " + std::to_string(trex_tik_ctrl_.lambda_2));
+            "Got: " + std::to_string(tikhonov_control_.lambda2));
     }
 
     // ---- Penalty matrix / structure ---------------------------------------
     const auto p_idx = static_cast<Eigen::Index>(p_);
-    const bool group_centering = trex_tik_ctrl_.penalty_structure ==
+    const bool group_centering = tikhonov_control_.penalty_structure ==
                                  TikhonovPenaltyStructure::GROUP_CENTERING;
     if (group_centering) {
         // Groups are REQUIRED (they define K_GC). K is built internally
         // when absent.
-        if (trex_tik_ctrl_.prior_groups.empty()) {
+        if (tikhonov_control_.prior_groups.empty()) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: penalty_structure = GROUP_CENTERING "
                 "requires prior_groups (they define K_GC).");
         }
-        cdum::validate_prior_groups(trex_tik_ctrl_.prior_groups, p_,
+        cdum::validate_prior_groups(tikhonov_control_.prior_groups, p_,
                                   "TRexTikhonovSelector");
         Eigen::SparseMatrix<double> K_gc =
-            build_group_centering_K(trex_tik_ctrl_.prior_groups);
-        if (trex_tik_ctrl_.tikhonov_K.nonZeros() != 0) {
+            build_group_centering_K(tikhonov_control_.prior_groups);
+        if (tikhonov_control_.tikhonov_K.nonZeros() != 0) {
             // A supplied matrix has to be the centering matrix: the selector
             // runs on the centering matrix of prior_groups, so another one
             // would be replaced without a word.
-            bool same = trex_tik_ctrl_.tikhonov_K.rows() == p_idx &&
-                        trex_tik_ctrl_.tikhonov_K.cols() == p_idx;
+            bool same = tikhonov_control_.tikhonov_K.rows() == p_idx &&
+                        tikhonov_control_.tikhonov_K.cols() == p_idx;
             if (same) {
                 const Eigen::SparseMatrix<double> diff =
-                    trex_tik_ctrl_.tikhonov_K - K_gc;
+                    tikhonov_control_.tikhonov_K - K_gc;
                 for (int j = 0; j < diff.outerSize() && same; ++j) {
                     for (Eigen::SparseMatrix<double>::InnerIterator it(diff, j); it; ++it) {
                         if (!(std::abs(it.value()) <= 1e-10)) { same = false; break; }
@@ -113,7 +113,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
                     "the selector builds it.");
             }
         }
-        trex_tik_ctrl_.tikhonov_K = std::move(K_gc);
+        tikhonov_control_.tikhonov_K = std::move(K_gc);
     }
     // An ALL-SINGLETON partition under GROUP_CENTERING is legitimate: every
     // block of K_GC = I - J/p_m vanishes, the penalty is identically zero and
@@ -122,48 +122,48 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     // p x p sparse matrix without nonzeros, which every consumer handles;
     // only the user-supplied SPARSE_GENERAL route requires a non-empty K.
     const bool zero_K_from_singleton_groups =
-        trex_tik_ctrl_.penalty_structure == TikhonovPenaltyStructure::GROUP_CENTERING
-        && trex_tik_ctrl_.tikhonov_K.nonZeros() == 0;
-    if (trex_tik_ctrl_.tikhonov_K.nonZeros() == 0 &&
+        tikhonov_control_.penalty_structure == TikhonovPenaltyStructure::GROUP_CENTERING
+        && tikhonov_control_.tikhonov_K.nonZeros() == 0;
+    if (tikhonov_control_.tikhonov_K.nonZeros() == 0 &&
         !zero_K_from_singleton_groups) {
         throw std::invalid_argument(
             "TRexTikhonovSelector: tikhonov_K is empty; supply a p x p PSD "
             "penalty matrix (e.g. via gamma_to_K()).");
     }
-    if (trex_tik_ctrl_.tikhonov_K.rows() != p_idx ||
-        trex_tik_ctrl_.tikhonov_K.cols() != p_idx) {
+    if (tikhonov_control_.tikhonov_K.rows() != p_idx ||
+        tikhonov_control_.tikhonov_K.cols() != p_idx) {
         throw std::invalid_argument(
             "TRexTikhonovSelector: tikhonov_K must be p x p "
             "(p = X.cols(); finiteness, symmetry, and PSD are enforced by "
             "the solver constructors).");
     }
-    trex_tik_ctrl_.tikhonov_K.makeCompressed();
+    tikhonov_control_.tikhonov_K.makeCompressed();
 
     // The content of a supplied K is checked once, here. The solvers of the
     // selector skip their own check (build_runner_config()). The centering
     // matrix is built above and valid by construction.
     if (!group_centering) {
         trex::tsolvers::ad::solver_utils::tikhonov::validate_tikhonov_K(
-            trex_tik_ctrl_.tikhonov_K, "TRexTikhonovSelector");
+            tikhonov_control_.tikhonov_K, "TRexTikhonovSelector");
     }
 
     // ---- Solver gate ------------------------------------------------------
     // TIKNET, the homotopy solver, is the one solver of the selector.
-    if (trex_ctrl_.solver_type != disp::TSolverType::TIKNET) {
+    if (trex_control_.solver_type != disp::TSolverType::TIKNET) {
         throw std::invalid_argument(
             "TRexTikhonovSelector: solver_type must be TIKNET, the "
             "solver of the general Tikhonov penalty.");
     }
 
     // ---- Cluster-aware dummy gates ----------------------------------------
-    if (trex_tik_ctrl_.cluster_dummies) {
+    if (tikhonov_control_.cluster_dummies) {
         // All stored, on-demand, and memory-mapped strategies are served by
         // the DummyGenerator cluster mode (deterministic layer streams; the
         // mmap writer regenerates layers bit-exactly). Only the PERMUTATION
         // variants are rejected: K row-permuted copies of ONE base cannot
         // carry the per-cluster MVN convention (same reasoning as
         // TRexGVSSelector).
-        switch (trex_ctrl_.lloop_strategy) {
+        switch (trex_control_.lloop_strategy) {
             case tc::LLoopStrategy::PERMUTATION:
             case tc::LLoopStrategy::PERMUTATION_SEEDED:
                 throw std::invalid_argument(
@@ -174,16 +174,16 @@ TRexTikhonovSelector::TRexTikhonovSelector(
             default:
                 break;
         }
-        cdum::validate_prior_groups(trex_tik_ctrl_.prior_groups, p_,
+        cdum::validate_prior_groups(tikhonov_control_.prior_groups, p_,
                                   "TRexTikhonovSelector");
         // The clustering runs only without supplied groups.
-        if (trex_tik_ctrl_.prior_groups.empty()) {
-            if (!(trex_tik_ctrl_.corr_max >= 0.0 && trex_tik_ctrl_.corr_max <= 1.0)) {
+        if (tikhonov_control_.prior_groups.empty()) {
+            if (!(tikhonov_control_.corr_max >= 0.0 && tikhonov_control_.corr_max <= 1.0)) {
                 throw std::invalid_argument(
                     "TRexTikhonovSelector: corr_max must be in [0, 1]. Got: " +
-                    std::to_string(trex_tik_ctrl_.corr_max));
+                    std::to_string(tikhonov_control_.corr_max));
             }
-            const hac::LinkageMethod linkage = trex_tik_ctrl_.hc_linkage;
+            const hac::LinkageMethod linkage = tikhonov_control_.hc_linkage;
             if (linkage != hac::LinkageMethod::SINGLE &&
                 linkage != hac::LinkageMethod::COMPLETE &&
                 linkage != hac::LinkageMethod::AVERAGE &&
@@ -197,42 +197,42 @@ TRexTikhonovSelector::TRexTikhonovSelector(
 
     // ---- Pilot rule gates -------------------------------------------------
     if (pilot_requested()) {
-        (void)validate_lambda2_grid(trex_tik_ctrl_.pilot_grid);
-        if (trex_tik_ctrl_.pilot_K < 2) {
+        (void)validate_lambda2_grid(tikhonov_control_.pilot_grid);
+        if (tikhonov_control_.pilot_K < 2) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: pilot_K must be >= 2 (it is capped at "
                 "trex_ctrl.K).");
         }
-        if (trex_tik_ctrl_.pilot_L_multiplier < 1 ||
-            trex_tik_ctrl_.pilot_L_multiplier > trex_ctrl_.max_dummy_multiplier) {
+        if (tikhonov_control_.pilot_dummy_multiplier < 1 ||
+            tikhonov_control_.pilot_dummy_multiplier > trex_control_.max_dummy_multiplier) {
             throw std::invalid_argument(
-                "TRexTikhonovSelector: pilot_L_multiplier must be in "
+                "TRexTikhonovSelector: pilot_dummy_multiplier must be in "
                 "[1, trex_ctrl.max_dummy_multiplier].");
         }
-        if (trex_tik_ctrl_.pilot_T < 1) {
+        if (tikhonov_control_.pilot_T < 1) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: pilot_T must be >= 1.");
         }
-        if (!(trex_tik_ctrl_.pilot_knee_tolerance >= 0.0)) {
+        if (!(tikhonov_control_.pilot_knee_tolerance >= 0.0)) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: pilot_knee_tolerance must be >= 0.");
         }
-        if (trex_tik_ctrl_.pilot_statistic == PilotStatistic::GROUP_MAJORITY) {
-            if (trex_tik_ctrl_.prior_groups.size() != static_cast<std::size_t>(p_)) {
+        if (tikhonov_control_.pilot_statistic == PilotStatistic::GROUP_MAJORITY) {
+            if (tikhonov_control_.prior_groups.size() != static_cast<std::size_t>(p_)) {
                 throw std::invalid_argument(
                     "TRexTikhonovSelector: PilotStatistic::GROUP_MAJORITY reads "
                     "the pilot count per group and needs prior_groups (one id "
                     "per predictor).");
             }
-            if (!(trex_tik_ctrl_.pilot_group_fraction > 0.0 &&
-                  trex_tik_ctrl_.pilot_group_fraction <= 1.0)) {
+            if (!(tikhonov_control_.pilot_group_fraction > 0.0 &&
+                  tikhonov_control_.pilot_group_fraction <= 1.0)) {
                 throw std::invalid_argument(
                     "TRexTikhonovSelector: pilot_group_fraction must be in (0, 1].");
             }
         }
-        if (trex_tik_ctrl_.pilot_shared_dummies &&
-            (trex_ctrl_.lloop_strategy == tc::LLoopStrategy::PERMUTATION ||
-             trex_ctrl_.lloop_strategy == tc::LLoopStrategy::PERMUTATION_SEEDED)) {
+        if (tikhonov_control_.pilot_shared_dummies &&
+            (trex_control_.lloop_strategy == tc::LLoopStrategy::PERMUTATION ||
+             trex_control_.lloop_strategy == tc::LLoopStrategy::PERMUTATION_SEEDED)) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: pilot_shared_dummies has no first "
                 "block to share under the PERMUTATION family; use the "
@@ -242,31 +242,31 @@ TRexTikhonovSelector::TRexTikhonovSelector(
 
     // ---- CV tuner gates ---------------------------------------------------
     // Support cap of the IEN-geometry tuner: any finite value (<= 0 disables).
-    if (!std::isfinite(trex_tik_ctrl_.cv_dfmax_ratio)) {
+    if (!std::isfinite(tikhonov_control_.cv_dfmax_ratio)) {
         throw std::invalid_argument(
             "TRexTikhonovSelector: cv_dfmax_ratio must be finite (<= 0 "
             "disables the support cap). Got: " +
-            std::to_string(trex_tik_ctrl_.cv_dfmax_ratio));
+            std::to_string(tikhonov_control_.cv_dfmax_ratio));
     }
     // The sizes a cross-validation rule needs, checked here so that the
     // error does not come from the tuner in the middle of select().
-    if (trex_tik_ctrl_.lambda_2 < 0.0 && !pilot_requested()) {
-        const int folds = trex_tik_ctrl_.cv_n_folds;
+    if (tikhonov_control_.lambda2 < 0.0 && !pilot_requested()) {
+        const int folds = tikhonov_control_.cv_n_folds;
         if (folds < 2 || static_cast<std::size_t>(folds) > n_) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: cv_n_folds must be in [2, n]. Got: " +
                 std::to_string(folds));
         }
         const bool ien_rule =
-            trex_tik_ctrl_.lambda2_method == TikhonovLambda2Method::CV_1SE_IEN_CCD ||
-            trex_tik_ctrl_.lambda2_method == TikhonovLambda2Method::CV_MIN_IEN_CCD;
-        if (ien_rule && (trex_tik_ctrl_.cv_n_lambda2 < 1 ||
-                         trex_tik_ctrl_.cv_n_lambda1 < 1)) {
+            tikhonov_control_.lambda2_method == TikhonovLambda2Method::CV_1SE_IEN_CCD ||
+            tikhonov_control_.lambda2_method == TikhonovLambda2Method::CV_MIN_IEN_CCD;
+        if (ien_rule && (tikhonov_control_.cv_n_lambda2 < 1 ||
+                         tikhonov_control_.cv_n_lambda1 < 1)) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: cv_n_lambda2 and cv_n_lambda1 must be "
                 ">= 1 for the rules CV_1SE_IEN_CCD and CV_MIN_IEN_CCD.");
         }
-        if (!ien_rule && trex_tik_ctrl_.cv_n_lambda < 1) {
+        if (!ien_rule && tikhonov_control_.cv_n_lambda < 1) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: cv_n_lambda must be >= 1 for the rules "
                 "CV_1SE_TIK_SVD and CV_MIN_TIK_SVD.");
@@ -274,8 +274,8 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     }
 
     // ---- CV fold seed (mirrors TRexGVSSelector) ---------------------------
-    if (trex_tik_ctrl_.cv_seed >= 0) {
-        resolved_cv_seed_ = static_cast<unsigned int>(trex_tik_ctrl_.cv_seed);
+    if (tikhonov_control_.cv_seed >= 0) {
+        resolved_cv_seed_ = static_cast<unsigned int>(tikhonov_control_.cv_seed);
     } else if (seed_ >= 0) {
         resolved_cv_seed_ = trex::utils::datageneration::dummygen::mix_seed(
             static_cast<std::uint32_t>(seed_), 1u);
@@ -340,14 +340,14 @@ Eigen::SparseMatrix<double> TRexTikhonovSelector::build_group_centering_K(
 
 
 // ===================================================================================
-// on_select_begin — resolve lambda_2 before the L-loop
+// on_select_begin — resolve lambda2 before the L-loop
 // ===================================================================================
 
 void TRexTikhonovSelector::on_select_begin() {
 
     // 1. Dummy cluster model (X_ is already centered + scaled by the base
     //    constructor, so both the HAC distance and Sigma_m are valid).
-    if (trex_tik_ctrl_.cluster_dummies) {
+    if (tikhonov_control_.cluster_dummies) {
         if (verbose_) {
             print_progress("Tikhonov: Setting up dummy cluster structure...");
         }
@@ -358,7 +358,7 @@ void TRexTikhonovSelector::on_select_begin() {
         }
     }
 
-    // 2. lambda_2 (working scale). Timed here rather than inside
+    // 2. lambda2 (working scale). Timed here rather than inside
     //    compute_lambda2(), so a CV tuner's (or the pilot's) cost is
     //    attributable on its own instead of hiding inside the first solver
     //    run. The pilot needs the cluster model of step 1 (its dummies are
@@ -373,7 +373,7 @@ void TRexTikhonovSelector::on_select_begin() {
     }
     if (verbose_) {
         std::ostringstream oss;
-        oss << "Tikhonov: lambda_2 = " << lambda2_;
+        oss << "Tikhonov: lambda2 = " << lambda2_;
         print_progress(oss.str());
     }
 }
@@ -385,26 +385,26 @@ void TRexTikhonovSelector::on_select_begin() {
 
 void TRexTikhonovSelector::setup_cluster_model() {
 
-    if (!trex_tik_ctrl_.prior_groups.empty()) {
+    if (!tikhonov_control_.prior_groups.empty()) {
         clusters_list_ = cdum::clusters_from_prior_groups(
-            trex_tik_ctrl_.prior_groups, p_);
+            tikhonov_control_.prior_groups, p_);
     } else {
         const auto merges = cdum::run_corr_hac(
-            *X_, trex_tik_ctrl_.hc_linkage, verbose_);
+            *X_, tikhonov_control_.hc_linkage, verbose_);
         clusters_list_ = cdum::clusters_from_hac(
-            merges, p_, trex_tik_ctrl_.corr_max);
+            merges, p_, tikhonov_control_.corr_max);
     }
 
     // The record of get_dummy_clusters().
-    dummy_clusters_.max_clusters = clusters_list_.size();
-    dummy_clusters_.groups_vec.resize(static_cast<Eigen::Index>(p_));
+    dummy_clusters_.num_groups = clusters_list_.size();
+    dummy_clusters_.assigned_groups.resize(static_cast<Eigen::Index>(p_));
     for (std::size_t m = 0; m < clusters_list_.size(); ++m) {
         for (const Eigen::Index j : clusters_list_[m]) {
-            dummy_clusters_.groups_vec(j) = static_cast<int>(m);
+            dummy_clusters_.assigned_groups(j) = static_cast<int>(m);
         }
     }
-    dummy_clusters_.hc_method_used = trex_tik_ctrl_.prior_groups.empty()
-        ? cdum::linkage_name(trex_tik_ctrl_.hc_linkage) : "prior";
+    dummy_clusters_.hc_linkage_used = tikhonov_control_.prior_groups.empty()
+        ? cdum::linkage_name(tikhonov_control_.hc_linkage) : "prior";
 
     auto cholesky_lower_list = cdum::build_cluster_choleskys(
         *X_, clusters_list_, n_, "TRexTikhonovSelector");
@@ -437,9 +437,9 @@ er::ExperimentRunnerConfig TRexTikhonovSelector::build_runner_config(
         num_dummies, T_stop, use_warm_start, strategy, seed_factor,
         existing_cols_on_disk);
 
-    // The K matrix lives in trex_tik_ctrl_ and outlives every run() call;
+    // The K matrix lives in tikhonov_control_ and outlives every run() call;
     // lambda2_ was resolved in on_select_begin().
-    cfg.tikhonov_K            = &trex_tik_ctrl_.tikhonov_K;
+    cfg.tikhonov_K            = &tikhonov_control_.tikhonov_K;
     cfg.tikhonov_K_validated  = true;   // checked once in the constructor
     cfg.solver_params.lambda2 = lambda2_;
 
@@ -448,13 +448,13 @@ er::ExperimentRunnerConfig TRexTikhonovSelector::build_runner_config(
 
 
 // ===================================================================================
-// lambda_2 — user supplied or auto-computed via the sparse-K tuners
+// lambda2 — user supplied or auto-computed via the sparse-K tuners
 // ===================================================================================
 
 namespace {
 
 /** @brief The boundary-pick guard (warning-only): one warning
- *  when the returned lambda_2 sits on its grid boundary or, for the IEN
+ *  when the returned lambda2 sits on its grid boundary or, for the IEN
  *  tuner, when its profiled lambda_1 optimum sits on the truncation edge.
  *  The pick is returned unchanged; get_lambda2_cv_diagnostics() carries the
  *  flags. Not gated on verbose: a boundary pick is a result-quality
@@ -473,13 +473,13 @@ double TRexTikhonovSelector::compute_lambda2() const {
 
     lambda2_cv_diag_ = ms::Lambda2CVDiagnostics{};
 
-    if (trex_tik_ctrl_.lambda_2 >= 0.0) {
-        // Fixed user value (>= 0); lambda_2 == 0 -> pure lasso path.
+    if (tikhonov_control_.lambda2 >= 0.0) {
+        // Fixed user value (>= 0); lambda2 == 0 -> pure lasso path.
         // Used as it is, on the scale of the standardized columns.
-        return trex_tik_ctrl_.lambda_2;
+        return tikhonov_control_.lambda2;
     }
 
-    // CV is entered with X centered + scaled per trex_ctrl_.scaling_mode and
+    // CV is entered with X centered + scaled per trex_control_.scaling_mode and
     // y centered (base-class constructor). The tuners re-normalize per fold
     // to unit L2, so their pick refers to columns of unit norm;
     // the ZSCORE working scale (squared column norm n - 1 instead of 1)
@@ -487,32 +487,32 @@ double TRexTikhonovSelector::compute_lambda2() const {
     // methods in TRexGVSSelector::compute_lambda2(). L2 and NONE (user-managed
     // design, unit-L2-commensurate by contract) need no factor.
     const double scale_adjust = lambda2_scale_factor(
-        trex_ctrl_.scaling_mode == dn::ScalingMode::ZSCORE, n_);
+        trex_control_.scaling_mode == dn::ScalingMode::ZSCORE, n_);
 
-    switch (trex_tik_ctrl_.lambda2_method) {
+    switch (tikhonov_control_.lambda2_method) {
         case TikhonovLambda2Method::CV_1SE_IEN_CCD:
         case TikhonovLambda2Method::CV_MIN_IEN_CCD: {
-            // 2D (lambda_2 x lambda_1) CV with lambda_1 profiled out;
-            // well-posed in any p/n regime. The lambda_2 grid size is
+            // 2D (lambda2 x lambda_1) CV with lambda_1 profiled out;
+            // well-posed in any p/n regime. The lambda2 grid size is
             // ctrl.cv_n_lambda2; the nuisance lambda_1 path length is
-            // ctrl.cv_n_lambda1. Warm-started across lambda_2 with the
+            // ctrl.cv_n_lambda1. Warm-started across lambda2 with the
             // glmnet fdev/devmax/dfmax truncation of a full-data reference
             // scan; the dfmax support cap (ctrl.cv_dfmax_ratio) is what makes
             // it affordable. max_iter / tol are the tuner's defaults.
             ms::ienet_cv_ccd cv;
-            cv.set_num_threads(trex_ctrl_.max_inner_threads);
-            cv.fit(*X_, y_, trex_tik_ctrl_.tikhonov_K,
-                   trex_tik_ctrl_.cv_n_folds,
-                   trex_tik_ctrl_.cv_n_lambda2,
+            cv.set_num_threads(trex_control_.max_inner_threads);
+            cv.fit(*X_, y_, tikhonov_control_.tikhonov_K,
+                   tikhonov_control_.cv_n_folds,
+                   tikhonov_control_.cv_n_lambda2,
                    /*lambda2_ratio=*/1e4,
-                   trex_tik_ctrl_.cv_n_lambda1,
+                   tikhonov_control_.cv_n_lambda1,
                    /*lambda1_min_ratio=*/-1.0,
                    resolved_cv_seed_,
                    /*max_iter=*/100000,
                    /*tol=*/1e-4,
-                   trex_tik_ctrl_.cv_dfmax_ratio);
+                   tikhonov_control_.cv_dfmax_ratio);
             const bool one_se =
-                (trex_tik_ctrl_.lambda2_method ==
+                (tikhonov_control_.lambda2_method ==
                  TikhonovLambda2Method::CV_1SE_IEN_CCD);
             lambda2_cv_diag_ = cv.diagnostics(one_se);
             const double l2 = one_se ? cv.get_cv_1se() : cv.get_cv_min();
@@ -527,10 +527,10 @@ double TRexTikhonovSelector::compute_lambda2() const {
             // null-space block interpolates the training folds (any pick
             // there is floor-driven).
             ms::tikhonov_cv_svd cv;
-            cv.set_num_threads(trex_ctrl_.max_inner_threads);
-            cv.fit(*X_, y_, trex_tik_ctrl_.tikhonov_K,
-                   trex_tik_ctrl_.cv_n_folds,
-                   trex_tik_ctrl_.cv_n_lambda,
+            cv.set_num_threads(trex_control_.max_inner_threads);
+            cv.fit(*X_, y_, tikhonov_control_.tikhonov_K,
+                   tikhonov_control_.cv_n_folds,
+                   tikhonov_control_.cv_n_lambda,
                    /*lambda_ratio=*/1e4,
                    resolved_cv_seed_);
             if (cv.contrast_interpolates()) {
@@ -543,7 +543,7 @@ double TRexTikhonovSelector::compute_lambda2() const {
             }
             lambda2_cv_diag_.ran = true;
             const bool one_se =
-                (trex_tik_ctrl_.lambda2_method ==
+                (tikhonov_control_.lambda2_method ==
                  TikhonovLambda2Method::CV_1SE_TIK_SVD);
             ms::record_grid_pick(lambda2_cv_diag_,
                                  one_se ? cv.get_index_1se() : cv.get_index_min(),
@@ -565,12 +565,12 @@ double TRexTikhonovSelector::compute_lambda2() const {
 
 
 // ===================================================================================
-// lambda_2 pilot — the power rule read off a few random experiments
+// lambda2 pilot — the power rule read off a few random experiments
 // ===================================================================================
 
 bool TRexTikhonovSelector::pilot_requested() const noexcept {
-    return trex_tik_ctrl_.lambda_2 < 0.0 &&
-           trex_tik_ctrl_.lambda2_method == TikhonovLambda2Method::PILOT_KNEE;
+    return tikhonov_control_.lambda2 < 0.0 &&
+           tikhonov_control_.lambda2_method == TikhonovLambda2Method::PILOT_KNEE;
 }
 
 
@@ -581,16 +581,16 @@ std::size_t TRexTikhonovSelector::pilot_dummy_tag() const {
     // draws from stream li + 1, so one layer is stream 1 either way);
     // STANDARD redraws under tag L_iter; SKIPL under the maximum multiplier;
     // SEEDED in cluster mode derives the tag from the requested width.
-    switch (trex_ctrl_.lloop_strategy) {
+    switch (trex_control_.lloop_strategy) {
         case tc::LLoopStrategy::HCONCAT:
             return 0;
         case tc::LLoopStrategy::STANDARD:
-            return trex_tik_ctrl_.pilot_L_multiplier;
+            return tikhonov_control_.pilot_dummy_multiplier;
         case tc::LLoopStrategy::SKIPL:
-            return trex_ctrl_.max_dummy_multiplier;
+            return trex_control_.max_dummy_multiplier;
         case tc::LLoopStrategy::SEEDED:
-            return trex_tik_ctrl_.cluster_dummies
-                       ? trex_tik_ctrl_.pilot_L_multiplier : 0;
+            return tikhonov_control_.cluster_dummies
+                       ? tikhonov_control_.pilot_dummy_multiplier : 0;
         case tc::LLoopStrategy::PERMUTATION:
         case tc::LLoopStrategy::PERMUTATION_SEEDED:
             break;
@@ -603,9 +603,9 @@ std::size_t TRexTikhonovSelector::pilot_dummy_tag() const {
 
 double TRexTikhonovSelector::run_lambda2_pilot() {
 
-    const TRexTikhonovControl& c = trex_tik_ctrl_;
-    const std::size_t K_pilot = std::min(c.pilot_K, trex_ctrl_.K);
-    const std::size_t L_0     = c.pilot_L_multiplier * p_;
+    const TRexTikhonovControl& c = tikhonov_control_;
+    const std::size_t K_pilot = std::min(c.pilot_K, trex_control_.K);
+    const std::size_t L_0     = c.pilot_dummy_multiplier * p_;
     const std::size_t half_n  = (n_ + 1) / 2;   // ceil(n / 2), the T-loop's cap
     const std::size_t T_pilot =
         std::max<std::size_t>(1, std::min({c.pilot_T, L_0, half_n}));
@@ -613,7 +613,7 @@ double TRexTikhonovSelector::run_lambda2_pilot() {
     // working scale, as the CV rules return their pick: times n - 1 under
     // ZSCORE, so one grid means the same shrinkage in every scaling mode.
     const double grid_scale = lambda2_scale_factor(
-        trex_ctrl_.scaling_mode == dn::ScalingMode::ZSCORE, n_);
+        trex_control_.scaling_mode == dn::ScalingMode::ZSCORE, n_);
     std::vector<double> grid = validate_lambda2_grid(c.pilot_grid);
     for (double& value : grid) { value *= grid_scale; }
     const Eigen::VectorXd     v_grid = create_voting_grid(K_pilot);
@@ -639,10 +639,10 @@ double TRexTikhonovSelector::run_lambda2_pilot() {
     res.probe_seconds.assign(G, 0.0);
 
     // One dummy set for every candidate (common random numbers): the probes
-    // differ by lambda_2 alone. Retained warm-start solvers view the store,
+    // differ by lambda2 alone. Retained warm-start solvers view the store,
     // so they are dropped first (the pilot runs cold anyway).
     warm_start_mgr_.invalidate();
-    if (!trex_ctrl_.use_memory_mapping) {
+    if (!trex_control_.use_memory_mapping) {
         dummy_gen_.generate_and_store(K_pilot, L_0, tag);
     }
 
@@ -698,7 +698,7 @@ double TRexTikhonovSelector::run_lambda2_pilot() {
     // rewrites its dummies from scratch, and a SEEDED main run never touches
     // the store, so the store is emptied explicitly.
     warm_start_mgr_.invalidate();
-    if (!trex_ctrl_.use_memory_mapping) {
+    if (!trex_control_.use_memory_mapping) {
         dummy_gen_.clear_stored();
     }
     lambda2_cv_diag_     = ms::Lambda2CVDiagnostics{};
@@ -708,7 +708,7 @@ double TRexTikhonovSelector::run_lambda2_pilot() {
 
     if (verbose_) {
         std::ostringstream oss;
-        oss << "Tikhonov: lambda_2 pilot (K " << K_pilot << ", T " << T_pilot
+        oss << "Tikhonov: lambda2 pilot (K " << K_pilot << ", T " << T_pilot
             << ", L_0 " << L_0 << ") counts:";
         for (std::size_t g = 0; g < G; ++g) {
             oss << " " << grid[g] << ":" << res.counts[g];
@@ -725,12 +725,12 @@ double TRexTikhonovSelector::run_lambda2_pilot() {
 const Lambda2PilotResult& TRexTikhonovSelector::run_pilot_only() {
     if (!pilot_requested()) {
         throw std::invalid_argument(
-            "TRexTikhonovSelector::run_pilot_only: requires lambda_2 < 0 and "
+            "TRexTikhonovSelector::run_pilot_only: requires lambda2 < 0 and "
             "lambda2_method = PILOT_KNEE.");
     }
     begin_run();
     const GiveXBackOnError give_x_back(*this);
-    if (trex_tik_ctrl_.cluster_dummies) {
+    if (tikhonov_control_.cluster_dummies) {
         setup_cluster_model();
     }
     const auto t0 = std::chrono::steady_clock::now();

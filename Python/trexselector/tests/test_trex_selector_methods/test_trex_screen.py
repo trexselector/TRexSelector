@@ -129,7 +129,7 @@ def test_screen_rejects_invalid_rho_threshold(signal_data, method, rho_thr):
     screen_ctrl = trexselector.ScreenTRexControlParameter()
     screen_ctrl.trex_method = method
     screen_ctrl.rho_thr_DA = rho_thr
-    with pytest.raises(ValueError, match="rho_thr_DA"):
+    with pytest.raises(ValueError, match="rho_thresh_da"):
         trexselector.TRexScreeningSelector(X, y, screen_control=screen_ctrl, verbose=False)
 
 
@@ -191,15 +191,15 @@ def test_screen_unusable_coefficient_is_estimated(signal_data, method, capfd):
         return coefficient, capfd.readouterr().err
 
     estimated, warning = run(-2.0)
-    assert "cor_coef" not in warning
+    assert "corr_coef" not in warning
     for unusable in (-1.5, 1.5, -2.5, float("nan")):
         coefficient, warning = run(unusable)
         assert coefficient == pytest.approx(estimated)
-        assert "cor_coef" in warning
+        assert "corr_coef" in warning
 
     coefficient, warning = run(-0.5)
     assert coefficient == pytest.approx(-0.5)
-    assert "cor_coef" not in warning
+    assert "corr_coef" not in warning
 
 
 @pytest.mark.parametrize("field, value", [

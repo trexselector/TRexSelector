@@ -115,7 +115,7 @@ public:
     }
 
     /**
-     * @brief The lambda_2 tuner health record of the last select().
+     * @brief The lambda2 tuner health record of the last select().
      */
     const trex::ml_methods::model_selection::Lambda2CVDiagnostics&
     get_lambda2_cv_diagnostics() const {
@@ -152,7 +152,7 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readonly("seconds", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::seconds, "Wall-clock "
             "seconds spent resolving lambda_2.")
         .def_readonly("n_profile_at_edge",
-            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::n_profile_at_edge, "lambda_2 "
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::num_profile_at_edge, "lambda_2 "
             ""
             "values whose profiled lambda_1 optimum landed on a truncation edge (0 = healthy).")
         .def_readonly("support_cap", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::support_cap, "Support "
@@ -209,7 +209,7 @@ inline void bind_trex_gvs(py::module& m) {
         .def(py::init<>())
         .def_readwrite("gvs_type",    &TRexGVSControl::gvs_type,    "Penalty of the grouped selection: EN "
             "(elastic net, default) or IEN (informed elastic net).")
-        .def_readwrite("en_solver",   &TRexGVSControl::en_solver,   "EN solver variant when gvs_type == EN: "
+        .def_readwrite("en_solver",   &TRexGVSControl::en_solver_type,   "EN solver variant when gvs_type == EN: "
             "TENET (default) or TENET_AUG.")
         .def_readwrite("corr_max",    &TRexGVSControl::corr_max,    "Correlation threshold of the automatic "
             "clustering (default 0.5). The dendrogram is cut at the height 1 - corr_max. With Single linkage "
@@ -219,7 +219,7 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readwrite("hc_linkage",  &TRexGVSControl::hc_linkage,
             "Linkage of the hierarchical clustering: Single (default), Complete, Average or WPGMA. Used when no\n"
             "groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.")
-        .def_readwrite("lambda_2", &TRexGVSControl::lambda_2, "Ridge L2 penalty (< 0 = auto-select, 0 = "
+        .def_readwrite("lambda_2", &TRexGVSControl::lambda2, "Ridge L2 penalty (< 0 = auto-select, 0 = "
             "pure TLASSO, > 0 = fixed). A supplied value refers to the scale of the standardized columns. Under "
             "ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value "
             "times n - 1.")
@@ -262,17 +262,17 @@ inline void bind_trex_gvs(py::module& m) {
             "select(): the supplied value, or the pick of the cross-validation rule lambda2_method.")
         .def_readonly("gvs_type", &TRexGVSResult::gvs_type, "Penalty of the grouped selection "
             "that was applied, EN or IEN.")
-        .def_readonly("max_clusters", &TRexGVSResult::max_clusters, "Number of groups M, "
+        .def_readonly("max_clusters", &TRexGVSResult::num_groups, "Number of groups M, "
             "supplied or found by the clustering.")
-        .def_readonly("hc_method_used", &TRexGVSResult::hc_method_used, "Origin of the groups: "
+        .def_readonly("hc_method_used", &TRexGVSResult::hc_linkage_used, "Origin of the groups: "
             "\"prior\" when they were supplied, else the linkage of the clustering, \"single\", \"complete\", "
             "\"average\" or \"wpgma\".")
-        .def_readonly("groups_vec", &TRexGVSResult::groups_vec, "Group assignment vector "
+        .def_readonly("groups_vec", &TRexGVSResult::assigned_groups, "Group assignment vector "
             "(0-based "
             "group index per predictor).")
         .def_readonly("group_labels", &TRexGVSResult::group_labels, "Names of the groups "
             "(length max_clusters), or an empty list when none were supplied.")
-        .def_readonly("lambda2_cv", &TRexGVSResult::lambda2_cv, "Health record of the lambda_2 "
+        .def_readonly("lambda2_cv", &TRexGVSResult::lambda2_cv_diagnostics, "Health record of the lambda_2 "
             "tuner (Lambda2CVDiagnostics).");
 
     py::class_<PyTRexGVSSelector, PyTRexSelector>(m, "TRexGVSSelector",

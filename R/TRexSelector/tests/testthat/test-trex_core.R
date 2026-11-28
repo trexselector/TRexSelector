@@ -123,11 +123,11 @@ test_that("TRexSelector correctly guards against edge-case hyperparameter inputs
   # opt_threshold bounds constraints ([0, 1])
   expect_error(
     TRexSelector$new(X, y, verbose = FALSE, control = trex_control(opt_threshold = -0.5)),
-    "opt_threshold"
+    "opt_thresh"
   )
   expect_error(
     TRexSelector$new(X, y, verbose = FALSE, control = trex_control(opt_threshold = 1.5)),
-    "opt_threshold"
+    "opt_thresh"
   )
 
   # tloop_max_stagnant_steps is at least 1

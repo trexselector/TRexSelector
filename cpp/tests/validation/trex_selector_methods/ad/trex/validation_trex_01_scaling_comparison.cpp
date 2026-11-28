@@ -84,7 +84,7 @@ static TRexControl make_base_trex_control(TSolverType solver) {
     ctrl.tloop_stagnation_stop    = true;
     ctrl.tloop_max_stagnant_steps = 7;
     ctrl.parallel_rnd_experiments = false;
-    ctrl.opt_threshold            = 0.75;
+    ctrl.opt_thresh            = 0.75;
     ctrl.use_memory_mapping       = false;
     ctrl.solver_type              = solver;
     return ctrl;

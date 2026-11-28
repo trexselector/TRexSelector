@@ -10,7 +10,7 @@
  *
  * @details Mirrors the R surface (rcpp_trex_tikhonov.cpp): the control struct
  *          with its nested base control merged from a separate `trex_control`
- *          argument, the lambda_2 getters (used value, CV diagnostics, pilot
+ *          argument, the lambda2 getters (used value, CV diagnostics, pilot
  *          record) and the two K builders. The penalty matrix K crosses the
  *          boundary as a dense p x p array and is converted with
  *          sparseView() (no SciPy dependency), the same convention as the
@@ -71,7 +71,7 @@ public:
      * @param X Reference to the design matrix (n × p).
      * @param y Reference to the response vector (n × 1).
      * @param tFDR Target False Discovery Rate threshold.
-     * @param tik_control Tikhonov-specific control (K or penalty structure, lambda_2 rule, dummies).
+     * @param tik_control Tikhonov-specific control (K or penalty structure, lambda2 rule, dummies).
      * @param trex_control Base control that replaces the nested one of tik_control, or none.
      * @param seed Random seed for reproducible computations.
      * @param verbose If true, prompts standard out messaging during select().
@@ -117,26 +117,26 @@ public:
             selector_design_ref(X, trex_control ? *trex_control : tik_control.trex_ctrl), y, tFDR,
             tik_control, trex_control, seed, verbose) {}
 
-    /** @brief The lambda_2 the last run used, on the scale of a supplied value; -1 before a run. */
+    /** @brief The lambda2 the last run used, on the scale of a supplied value; -1 before a run. */
     double get_lambda2_used() const {
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
             ->get_lambda2_used();
     }
 
-    /** @brief The lambda_2 tuner health record of the last select(). */
+    /** @brief The lambda2 tuner health record of the last select(). */
     const trex::ml_methods::model_selection::Lambda2CVDiagnostics&
     get_lambda2_cv_diagnostics() const {
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
             ->get_lambda2_cv_diagnostics();
     }
 
-    /** @brief The lambda_2 pilot record of the last select() (the pilot rule). */
+    /** @brief The lambda2 pilot record of the last select() (the pilot rule). */
     const tik::Lambda2PilotResult& get_lambda2_pilot() const {
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
             ->get_lambda2_pilot();
     }
 
-    /** @brief Run only the lambda_2 pilot and give X back. */
+    /** @brief Run only the lambda2 pilot and give X back. */
     tik::Lambda2PilotResult run_pilot_only() {
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
             ->run_pilot_only();
@@ -202,8 +202,8 @@ inline void bind_trex_tikhonov(py::module& m) {
         "How the knee was read off a selection-count profile (the pilot rule and the power rule).")
         .def(py::init<>())
         .def_readonly("index",        &tik::Lambda2PickInfo::index,        "0-based index of the pick on the grid.")
-        .def_readonly("max_selected", &tik::Lambda2PickInfo::max_selected, "Largest selection count on the grid.")
-        .def_readonly("n_ties",       &tik::Lambda2PickInfo::n_ties,       "Grid values within the tolerance of the "
+        .def_readonly("max_selected", &tik::Lambda2PickInfo::max_num_selected, "Largest selection count on the grid.")
+        .def_readonly("n_ties",       &tik::Lambda2PickInfo::num_ties,       "Grid values within the tolerance of the "
             "maximum (at tolerance 0: the values attaining it).");
 
     py::class_<tik::Lambda2Probe>(m, "Lambda2Probe",
@@ -211,7 +211,7 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def(py::init<>())
         .def_readonly("lambda2",  &tik::Lambda2Probe::lambda2,  "The lambda_2 this probe ran at: the grid value "
             "times grid_scale of the result.")
-        .def_readonly("selected", &tik::Lambda2Probe::selected, "The selected variables (0-based, ascending).")
+        .def_readonly("selected", &tik::Lambda2Probe::selected_indices, "The selected variables (0-based, ascending).")
         .def_readonly("T_stop",   &tik::Lambda2Probe::T_stop,   "The calibrated stopping time of the run.")
         .def_readonly("seconds",  &tik::Lambda2Probe::seconds,  "Wall-clock seconds of the run.");
 
@@ -286,11 +286,11 @@ inline void bind_trex_tikhonov(py::module& m) {
         "The clusters of the variables for which the dummies of a run were drawn. The fields have the names of "
             "the GVS result.")
         .def(py::init<>())
-        .def_readonly("groups_vec",     &tik::DummyClusters::groups_vec,     "Cluster of each variable (0-based, "
+        .def_readonly("groups_vec",     &tik::DummyClusters::assigned_groups,     "Cluster of each variable (0-based, "
             "length p). Empty when the dummies are not drawn per cluster or no run was made.")
-        .def_readonly("max_clusters",   &tik::DummyClusters::max_clusters,   "Number of clusters (0 when there are "
+        .def_readonly("max_clusters",   &tik::DummyClusters::num_groups,   "Number of clusters (0 when there are "
             "none).")
-        .def_readonly("hc_method_used", &tik::DummyClusters::hc_method_used, "Origin of the clusters: \"prior\" "
+        .def_readonly("hc_method_used", &tik::DummyClusters::hc_linkage_used, "Origin of the clusters: \"prior\" "
             "when prior_groups was supplied, else the linkage of the clustering, \"single\", \"complete\", "
             "\"average\" or \"wpgma\". Empty when there are no clusters.");
 
@@ -312,7 +312,7 @@ inline void bind_trex_tikhonov(py::module& m) {
                 "entries, symmetry, positive semi-definiteness). Optional under GROUP_CENTERING, where the "
                 "selector builds the centering matrix from prior_groups when it is left out. A supplied matrix "
                 "is compared with that matrix, and another matrix raises ValueError.")
-        .def_readwrite("lambda_2",        &tik::TRexTikhonovControl::lambda_2,        "Weight of the "
+        .def_readwrite("lambda_2",        &tik::TRexTikhonovControl::lambda2,        "Weight of the "
             "penalty. A negative value (default -1) lets lambda2_method choose it, 0 is no penalty (the lasso path "
             "of the solver), and a positive value is used as it is. It must be finite. A supplied value refers to "
             "the scale of the standardized columns: under ScalingMode.ZSCORE the columns have the squared norm "
@@ -343,7 +343,7 @@ inline void bind_trex_tikhonov(py::module& m) {
             "grid value (default 10; at least 2, capped at K of the base control).")
         .def_readwrite("pilot_T",         &tik::TRexTikhonovControl::pilot_T,         "Stopping time of the "
             "pilot paths (default 5; at least 1, capped at min(L_0, ceil(n / 2))).")
-        .def_readwrite("pilot_L_multiplier", &tik::TRexTikhonovControl::pilot_L_multiplier, "Pilot "
+        .def_readwrite("pilot_L_multiplier", &tik::TRexTikhonovControl::pilot_dummy_multiplier, "Pilot "
             "dummies L_0 = pilot_L_multiplier times p (default 1; in [1, max_dummy_multiplier] of the base "
             "control).")
         .def_readwrite("pilot_knee_tolerance", &tik::TRexTikhonovControl::pilot_knee_tolerance, "Pilot "

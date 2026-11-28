@@ -46,14 +46,14 @@ the record of the dependency estimation.
 
 ## The dependency methods
 
-`method` of TRexDAControl chooses how the dependency is handled, with the DAMethod enum.
+`da_method` of TRexDAControl chooses how the dependency is handled, with the DAMethod enum.
 
 | Method | Dependency model | Parameters |
 | --- | --- | --- |
 | `BT` (default) | binary tree: hierarchical clustering of the variables at correlation thresholds, the threshold is calibrated on a grid | `hc_linkage`, `hc_grid_length` |
 | `NN` | nearest neighbours: a correlation-threshold sweep of the same form | `hc_grid_length` |
-| `AR1` | first-order autoregressive: a variable is compared with its neighbours inside a window | `cor_coef` (estimated when `-2`), `rho_thr_DA` |
-| `EQUI` | equi-correlated: a variable is compared with all other variables | `cor_coef` (estimated when `-2`), `rho_thr_DA` |
+| `AR1` | first-order autoregressive: a variable is compared with its neighbours inside a window | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
+| `EQUI` | equi-correlated: a variable is compared with all other variables | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
 
 Each method stands for the dependency model of its paper and is made for data that follow that
 model. The binary tree method follows the hierarchical graphical model of \cite machkour2025datrex.
@@ -76,17 +76,17 @@ the reference threshold, which sits at three quarters of the grid (element 15 of
 selection then searches all cells of stopping time, voting level and threshold, and `rho_thresh` is
 the threshold of the cell it takes. `get_FDP_hat_mat()`, `get_Phi_mat()` and `get_Phi_prime()` therefore
 hold the values at the reference threshold, while `get_R_mat()`, `get_v_thresh()` and the
-selection belong to `rho_thresh`. The values at every threshold are in `FDP_hat_array_BT`,
-`Phi_array_BT` and `R_array_BT` of the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these
+selection belong to `rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`,
+`Phi_array_bt` and `R_array_bt` of the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these
 methods.
 
 The autoregressive and equi-correlated methods draw the same independent dummies as the other methods
 and penalize the relative occurrences. The autoregressive method compares a variable with the
-neighbours inside a window that reaches `ceil(log(rho_thr_DA) / log(|cor_coef|))` columns to each
-side, up to the first lag whose correlation `|cor_coef|^lag` has fallen to `rho_thr_DA`, a threshold
+neighbours inside a window that reaches `ceil(log(rho_thresh_da) / log(|corr_coef|))` columns to each
+side, up to the first lag whose correlation `|corr_coef|^lag` has fallen to `rho_thresh_da`, a threshold
 in \f$[0, 1)\f$. The equi-correlated method compares a variable with all other variables and is
-skipped when `|cor_coef|` does not exceed `rho_thr_DA`. Both methods use the magnitude of the
-coefficient. Setting `cor_coef` to `-2` (the constant `AUTO_ESTIMATE_CORRELATION`) estimates the
+skipped when `|corr_coef|` does not exceed `rho_thresh_da`. Both methods use the magnitude of the
+coefficient. Setting `corr_coef` to `-2` (the constant `AUTO_ESTIMATE_CORRELATION`) estimates the
 coefficient from the data, and any other value outside \f$[-1, 1]\f$ gives a warning and is replaced
 by the estimate.
 

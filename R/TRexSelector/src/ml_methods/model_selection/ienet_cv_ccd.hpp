@@ -76,7 +76,7 @@
  *      the cap frontier — while the held-out MSE minimum sits nine grid
  *      points BEFORE it and rises monotonically thereafter.  The capped tail
  *      is overfit territory the CV profile cannot select;
- *      `n_profile_at_edge()` reports any lambda2 whose profiled optimum did
+ *      `num_profile_at_edge()` reports any lambda2 whose profiled optimum did
  *      land on a truncation edge.
  *
  *   Held-out MSE is scored at every (lambda2, lambda1) of the fixed grid and
@@ -854,13 +854,13 @@ public:
      *  deviance rule, or the end of the lambda1 grid) was binding for that
      *  many lambda2 values — the tuner's answer there is a boundary solution.
      *  Raise `dfmax_ratio` or lower `lambda1_min_ratio` if it is not zero. */
-    Eigen::Index n_profile_at_edge() const noexcept {
-        return n_profile_at_edge_;
+    Eigen::Index num_profile_at_edge() const noexcept {
+        return num_profile_at_edge_;
     }
 
     /** @brief True when the profiled lambda1 optimum of lambda2 grid point
      *         @p k2 landed on the last computed path point (one of the
-     *         `n_profile_at_edge()` cases). */
+     *         `num_profile_at_edge()` cases). */
     bool profile_at_edge(Eigen::Index k2) const {
         check_fitted();
         return profile_at_edge_[static_cast<std::size_t>(k2)] != 0;
@@ -870,7 +870,7 @@ public:
      *         lambda2 grid point — the pick is the grid boundary, not an
      *         optimum (parity with `ElasticNetCV` / `RidgeCV` /
      *         `tikhonov_cv_svd`). A flat profiled curve (low SNR) lands
-     *         here with `n_profile_at_edge() == 0`, which is why the guard
+     *         here with `num_profile_at_edge() == 0`, which is why the guard
      *         (`diagnostics()`) reads both. */
     bool is_selection_at_grid_edge() const noexcept {
         const Eigen::Index K = lambdas_.size();
@@ -891,7 +891,7 @@ public:
         check_fitted();
         Lambda2CVDiagnostics d;
         d.ran               = true;
-        d.n_profile_at_edge = n_profile_at_edge_;
+        d.num_profile_at_edge = num_profile_at_edge_;
         d.support_cap       = support_cap_;
         d.dfmax_ratio       = dfmax_ratio_;
         d.low_dimensional   = low_dimensional_;
@@ -1009,7 +1009,7 @@ private:
         //     3e-2            5.5 s   lambda2_1se 1.0992
         // The deep range is not merely slower, it is LESS accurate at fixed
         // grid size: the 40 points land where the profile is flat instead of
-        // where it turns. n_profile_at_edge() stayed 0 throughout, i.e. the
+        // where it turns. num_profile_at_edge() stayed 0 throughout, i.e. the
         // truncation never bound on the answer — that accessor is the guard
         // if a future design does push the range too far.
         const double l1mr = (lambda1_min_ratio > 0.0)
@@ -1156,12 +1156,12 @@ private:
         // COMPUTED point (index len - 1) — never deeper. A profiled optimum
         // sitting exactly there means the truncation was binding for that
         // lambda2 and the tuner would have preferred a smaller lambda1;
-        // n_profile_at_edge() surfaces that instead of hiding it.
+        // num_profile_at_edge() surfaces that instead of hiding it.
         cv_mse_.resize(K2);
         cv_sem_.resize(K2);
         lambda1_profile_.resize(K2);
         profile_at_edge_.assign(static_cast<std::size_t>(K2), 0);
-        n_profile_at_edge_ = 0;
+        num_profile_at_edge_ = 0;
         for (Eigen::Index k2 = 0; k2 < K2; ++k2) {
             Eigen::Index k1_best = 0;
             double best = std::numeric_limits<double>::max();
@@ -1175,7 +1175,7 @@ private:
             lambda1_profile_(k2) = lambda1s_(k1_best);
             if (k1_best == k1_len[static_cast<std::size_t>(k2)] - 1) {
                 profile_at_edge_[static_cast<std::size_t>(k2)] = 1;
-                ++n_profile_at_edge_;
+                ++num_profile_at_edge_;
             }
         }
 
@@ -1231,7 +1231,7 @@ private:
     Eigen::VectorXi path_lengths_;     ///< fitted lambda1 prefix per lambda2
     Eigen::Index    idx_min_ = 0;
     Eigen::Index    idx_1se_ = 0;
-    Eigen::Index    n_profile_at_edge_ = 0;
+    Eigen::Index    num_profile_at_edge_ = 0;
     std::vector<char> profile_at_edge_; ///< per lambda2: profiled optimum on the truncation edge
     std::vector<char> stopped_on_cap_;  ///< per lambda2: reference path stopped on the support cap
     Eigen::Index    support_cap_       = -1;

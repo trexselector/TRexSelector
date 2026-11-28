@@ -253,15 +253,15 @@ def test_da_unusable_coefficient_is_estimated(signal_data, fast_control, method,
         return coefficient, capfd.readouterr().err
 
     estimated, warning = run(-2.0)
-    assert "cor_coef" not in warning
+    assert "corr_coef" not in warning
     for unusable in (-1.5, 1.5, -2.5, float("nan")):
         coefficient, warning = run(unusable)
         assert coefficient == pytest.approx(estimated)
-        assert "cor_coef" in warning
+        assert "corr_coef" in warning
 
     coefficient, warning = run(-0.5)
     assert coefficient == pytest.approx(-0.5)
-    assert "cor_coef" not in warning
+    assert "corr_coef" not in warning
 
 
 def test_da_ar1_rejects_unit_threshold(signal_data):
@@ -270,7 +270,7 @@ def test_da_ar1_rejects_unit_threshold(signal_data):
     da_ctrl = trexselector.TRexDAControlParameter()
     da_ctrl.method = trexselector.DAMethod.AR1
     da_ctrl.rho_thr_DA = 1.0
-    with pytest.raises(ValueError, match="rho_thr_DA"):
+    with pytest.raises(ValueError, match="rho_thresh_da"):
         trexselector.TRexDASelector(X, y, da_control=da_ctrl, verbose=False)
 
     da_ctrl.method = trexselector.DAMethod.EQUI

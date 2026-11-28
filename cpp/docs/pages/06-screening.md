@@ -36,7 +36,7 @@ the estimated FDR.
 \snippet{trimleft} screening.cpp screen
 \output{screening.screen.txt}
 
-`beta_mat` holds the coefficients of the original variables at the stop, averaged over the
+`avg_beta` holds the coefficients of the original variables at the stop, averaged over the
 experiments, and `dummy_betas` the non-zero coefficients of the dummies collected during the
 screening, the material the estimate is read off. The dummies are fresh per experiment under the
 default L-loop strategy `STANDARD`.
@@ -46,7 +46,7 @@ default L-loop strategy `STANDARD`.
 
 ### A bootstrap confidence interval
 
-`use_bootstrap_CI = true` in the TRexScreeningControl selects by the coefficients instead of
+`use_bootstrap_ci = true` in the TRexScreeningControl selects by the coefficients instead of
 the vote. The non-zero dummy coefficients of the experiments are resampled `R_boot` times, at least
 twice, for a confidence interval of their mean, and a variable is selected when its averaged
 coefficient lies outside that interval. `confidence_level` is the smallest level at which the
@@ -60,18 +60,18 @@ nothing, because the filter lowers the ordinary count that the confidence level 
 
 ### Dependent variables
 
-`trex_method` makes the screening dependency-aware, with the ScreeningMethod enum. The dummies stay
+`screening_method` makes the screening dependency-aware, with the ScreeningMethod enum. The dummies stay
 the same independent dummies, and the variants lower the relative occurrence of a variable that
 resembles its correlated neighbours. `TREX_DA_AR1` compares a variable with the neighbours inside a
-window, which holds the lags whose correlation `|cor_coef|^lag` reaches `rho_thr_DA`. `TREX_DA_NN`
-keeps the neighbours of that window whose sample correlation reaches `rho_thr_DA`, and a variable
+window, which holds the lags whose correlation `|corr_coef|^lag` reaches `rho_thresh_da`. `TREX_DA_NN`
+keeps the neighbours of that window whose sample correlation reaches `rho_thresh_da`, and a variable
 without such a neighbour keeps its relative occurrence. With a threshold at or above the correlation
 of the data no neighbour is left, and `TREX_DA_NN` selects as `TREX`, so the threshold stays below
 the correlation that the filter is meant to guard against. At the default the variant selected as
 `TREX_DA_AR1` in simulations. `TREX_DA_EQUI` compares a variable with all
 other variables and `TREX_DA_BLOCK_EQUI` with the variables of its block out of `n_blocks`, and both
-are skipped when `|cor_coef|` does not exceed `rho_thr_DA`. Setting `cor_coef` to `-2`, the default,
-estimates the coefficient from the data, and `estimated_correlation` reports the coefficient that was
+are skipped when `|corr_coef|` does not exceed `rho_thresh_da`. Setting `corr_coef` to `-2`, the default,
+estimates the coefficient from the data, and `corr_coef_used` reports the coefficient that was
 used. The design of this page has independent columns, so the estimate is close to zero.
 
 \snippet{trimleft} screening.cpp da
@@ -105,13 +105,13 @@ record per phenotype.
 Each record names the phenotype, the method that produced the result and whether the fallback ran.
 For a screening result `estimated_FDR` is the estimate of the accepted variant. For a fallback result
 it is the target level `target_FDR_trex`, at which the T-Rex selector controls the FDR. An estimate
-can equal the target, so `used_fallback_trex` tells the two cases apart.
+can equal the target, so `fallback_used` tells the two cases apart.
 
 \snippet{trimleft} screening.cpp records
 \output{screening.records.txt}
 
 The record also keeps the ordinary and the bootstrap screening results
-(`selected_indices_screen_ordinary`, `estimated_FDR_screen_bootstrap`, ...), so the decision can be
+(`selected_indices_ordinary`, `estimated_FDR_bootstrap`, ...), so the decision can be
 audited. For a single phenotype `screen_phenotype()` returns one record instead of a vector.
 
 ## Large designs

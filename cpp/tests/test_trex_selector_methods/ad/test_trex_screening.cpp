@@ -81,28 +81,28 @@ TEST_F(TRexScreeningTest, Validation_ThrowsOnInvalidLLoopStrategy) {
 }
 
 
-/** @brief `rho_thr_DA` is checked at construction: [0, 1], and [0, 1) for
+/** @brief `rho_thresh_da` is checked at construction: [0, 1], and [0, 1) for
  *  TREX_DA_AR1, whose window has no lag left at a threshold of 1. */
 TEST_F(TRexScreeningTest, Validation_ThrowsOnInvalidRhoThreshold) {
     TRexScreeningControl screen_params;
 
     for (const double bad : {-0.1, 1.5, std::numeric_limits<double>::quiet_NaN()}) {
-        screen_params.rho_thr_DA = bad;
+        screen_params.rho_thresh_da = bad;
         for (const auto method : {ScreeningMethod::TREX, ScreeningMethod::TREX_DA_AR1,
                                   ScreeningMethod::TREX_DA_EQUI}) {
-            screen_params.trex_method = method;
+            screen_params.screening_method = method;
             EXPECT_THROW(TRexScreeningSelector(X_map, y_map, screen_params), std::invalid_argument);
         }
     }
 
-    screen_params.rho_thr_DA = 1.0;
-    screen_params.trex_method = ScreeningMethod::TREX_DA_AR1;
+    screen_params.rho_thresh_da = 1.0;
+    screen_params.screening_method = ScreeningMethod::TREX_DA_AR1;
     EXPECT_THROW(TRexScreeningSelector(X_map, y_map, screen_params), std::invalid_argument);
-    screen_params.trex_method = ScreeningMethod::TREX_DA_NN;
+    screen_params.screening_method = ScreeningMethod::TREX_DA_NN;
     EXPECT_THROW(TRexScreeningSelector(X_map, y_map, screen_params), std::invalid_argument);
-    screen_params.trex_method = ScreeningMethod::TREX_DA_EQUI;
+    screen_params.screening_method = ScreeningMethod::TREX_DA_EQUI;
     EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params));
-    screen_params.trex_method = ScreeningMethod::TREX_DA_BLOCK_EQUI;
+    screen_params.screening_method = ScreeningMethod::TREX_DA_BLOCK_EQUI;
     EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params));
 }
 
@@ -111,7 +111,7 @@ TEST_F(TRexScreeningTest, Validation_ThrowsOnInvalidRhoThreshold) {
  *  variants do not read `n_blocks`. */
 TEST_F(TRexScreeningTest, Validation_ThrowsOnInvalidBlockCount) {
     TRexScreeningControl screen_params;
-    screen_params.trex_method = ScreeningMethod::TREX_DA_BLOCK_EQUI;
+    screen_params.screening_method = ScreeningMethod::TREX_DA_BLOCK_EQUI;
 
     for (const std::size_t bad : {std::size_t{0}, std::size_t{21}}) {  // p = 20
         screen_params.n_blocks = bad;
@@ -123,7 +123,7 @@ TEST_F(TRexScreeningTest, Validation_ThrowsOnInvalidBlockCount) {
     }
 
     screen_params.n_blocks = 0;
-    screen_params.trex_method = ScreeningMethod::TREX;
+    screen_params.screening_method = ScreeningMethod::TREX;
     EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params));
 }
 
@@ -135,7 +135,7 @@ TEST_F(TRexScreeningTest, Validation_ThrowsOnInvalidBlockCount) {
 TEST_F(TRexScreeningTest, Validation_ThrowsOnInvalidBootstrapParameters) {
     for (const bool use_bootstrap : {false, true}) {
         TRexScreeningControl screen_params;
-        screen_params.use_bootstrap_CI = use_bootstrap;
+        screen_params.use_bootstrap_ci = use_bootstrap;
 
         for (const std::size_t bad : {std::size_t{0}, std::size_t{1}}) {
             screen_params.R_boot = bad;
@@ -183,7 +183,7 @@ TEST(TRexScreeningEstimateTest, Estimate_EmptySelectionReportsOne) {
         Eigen::Map<Eigen::VectorXd> y_map(y_run.data(), y_run.size());
 
         TRexScreeningControl screen_params;
-        screen_params.use_bootstrap_CI = use_bootstrap;
+        screen_params.use_bootstrap_ci = use_bootstrap;
         screen_params.R_boot = 100;
 
         TRexScreeningSelector selector(X_map, y_map, screen_params, 5, false);
@@ -217,23 +217,23 @@ TEST(TRexScreeningWindowTest, Method_DA_AR1_WindowEdges) {
     const Eigen::VectorXd y0 =
         3.0 * X0.col(0) - 2.0 * X0.col(7) + 2.5 * X0.col(15) + 0.1 * Eigen::VectorXd::Random(n);
 
-    auto run = [&](double cor_coef, double rho_thr_DA) {
+    auto run = [&](double corr_coef, double rho_thresh_da) {
         Eigen::MatrixXd X = X0;
         Eigen::VectorXd y = y0;
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
         TRexScreeningControl screen_params;
-        screen_params.trex_method = ScreeningMethod::TREX_DA_AR1;
-        screen_params.cor_coef = cor_coef;
-        screen_params.rho_thr_DA = rho_thr_DA;
+        screen_params.screening_method = ScreeningMethod::TREX_DA_AR1;
+        screen_params.corr_coef = corr_coef;
+        screen_params.rho_thresh_da = rho_thresh_da;
         screen_params.trex_ctrl.K = 10;
 
         TRexScreeningSelector selector(X_map, y_map, screen_params, 7, false);
         return selector.select();
     };
 
-    // The window follows |cor_coef|.
+    // The window follows |corr_coef|.
     const auto pos = run(0.5, 0.02);
     const auto neg = run(-0.5, 0.02);
     EXPECT_EQ(pos.selected_var, neg.selected_var);
@@ -259,16 +259,16 @@ TEST(TRexScreeningWindowTest, Method_DA_NN_GroupsAndEmptyGroup) {
     std::srand(13);
 
     auto run = [&](const Eigen::MatrixXd& X0, const Eigen::VectorXd& y0, ScreeningMethod method,
-                   double cor_coef, double rho_thr_DA) {
+                   double corr_coef, double rho_thresh_da) {
         Eigen::MatrixXd X = X0;
         Eigen::VectorXd y = y0;
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
         TRexScreeningControl screen_params;
-        screen_params.trex_method = method;
-        screen_params.cor_coef = cor_coef;
-        screen_params.rho_thr_DA = rho_thr_DA;
+        screen_params.screening_method = method;
+        screen_params.corr_coef = corr_coef;
+        screen_params.rho_thresh_da = rho_thresh_da;
         screen_params.trex_ctrl.K = 10;
 
         TRexScreeningSelector selector(X_map, y_map, screen_params, 7, false);
@@ -308,22 +308,22 @@ TEST(TRexScreeningWindowTest, Method_DA_UnusableCoefficientIsEstimated) {
     const Eigen::MatrixXd X0 = Eigen::MatrixXd::Random(60, 30);
     const Eigen::VectorXd y0 = 3.0 * X0.col(0) - 2.0 * X0.col(7) + 0.1 * Eigen::VectorXd::Random(60);
 
-    auto coefficient = [&](ScreeningMethod method, double cor_coef, std::string& warning) {
+    auto coefficient = [&](ScreeningMethod method, double corr_coef, std::string& warning) {
         Eigen::MatrixXd X = X0;
         Eigen::VectorXd y = y0;
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
         TRexScreeningControl screen_params;
-        screen_params.trex_method = method;
-        screen_params.cor_coef = cor_coef;
+        screen_params.screening_method = method;
+        screen_params.corr_coef = corr_coef;
         screen_params.trex_ctrl.K = 5;
 
         TRexScreeningSelector selector(X_map, y_map, screen_params, 7, false);
         testing::internal::CaptureStderr();
         selector.select();
         warning = testing::internal::GetCapturedStderr();
-        return selector.get_result().estimated_correlation;
+        return selector.get_result().corr_coef_used;
     };
 
     const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -335,7 +335,7 @@ TEST(TRexScreeningWindowTest, Method_DA_UnusableCoefficientIsEstimated) {
 
         for (const double unusable : {-1.5, 1.5, -2.5, nan}) {
             EXPECT_DOUBLE_EQ(coefficient(method, unusable, warning), estimated);
-            EXPECT_NE(warning.find("cor_coef"), std::string::npos);
+            EXPECT_NE(warning.find("corr_coef"), std::string::npos);
         }
 
         EXPECT_DOUBLE_EQ(coefficient(method, -0.5, warning), -0.5);
@@ -356,8 +356,8 @@ TEST_F(TRexScreeningTest, Equivalence_PermutationSeededMatchesPermutation) {
         Eigen::Map<Eigen::VectorXd> ym(yc.data(), yc.size());
 
         TRexScreeningControl screen_params;
-        screen_params.trex_method = ScreeningMethod::TREX;
-        screen_params.use_bootstrap_CI = false;
+        screen_params.screening_method = ScreeningMethod::TREX;
+        screen_params.use_bootstrap_ci = false;
         screen_params.trex_ctrl.K = 5;
         screen_params.trex_ctrl.lloop_strategy = strategy;
 
@@ -390,8 +390,8 @@ TEST_F(TRexScreeningTest, Equivalence_SeededMatchesStandard) {
         Eigen::Map<Eigen::VectorXd> ym(yc.data(), yc.size());
 
         TRexScreeningControl screen_params;
-        screen_params.trex_method = ScreeningMethod::TREX;
-        screen_params.use_bootstrap_CI = false;
+        screen_params.screening_method = ScreeningMethod::TREX;
+        screen_params.use_bootstrap_ci = false;
         screen_params.trex_ctrl.K = 5;
         screen_params.trex_ctrl.lloop_strategy = strategy;
 
@@ -442,27 +442,27 @@ TEST_F(TRexScreeningTest, Result_BaseGettersHoldTheFixedValuesOfAScreeningRun) {
     EXPECT_DOUBLE_EQ(res.estimated_FDR, 1.0 / std::max(1.0, n_selected));
 
     // The fields of the screening without bootstrap and without a filter
-    EXPECT_FALSE(res.used_bootstrap);
+    EXPECT_FALSE(res.bootstrap_used);
     EXPECT_DOUBLE_EQ(res.confidence_level, 0.0);
-    EXPECT_DOUBLE_EQ(res.estimated_correlation, 0.0);
-    EXPECT_EQ(res.beta_mat.size(), p);
+    EXPECT_DOUBLE_EQ(res.corr_coef_used, 0.0);
+    EXPECT_EQ(res.avg_beta.size(), p);
     EXPECT_GT(res.dummy_betas.size(), 0);
     EXPECT_TRUE((res.dummy_betas.array() != 0.0).all());
 
     // A supplied coefficient of a dependency-aware variant is reported as it is
-    screen_params.trex_method = ScreeningMethod::TREX_DA_AR1;
-    screen_params.cor_coef = 0.5;
+    screen_params.screening_method = ScreeningMethod::TREX_DA_AR1;
+    screen_params.corr_coef = 0.5;
     TRexScreeningSelector filtered(X_map, y_map, screen_params, 42, false);
     filtered.select();
-    EXPECT_DOUBLE_EQ(filtered.get_result().estimated_correlation, 0.5);
+    EXPECT_DOUBLE_EQ(filtered.get_result().corr_coef_used, 0.5);
 }
 
 
 /** @brief Test execution of Ordinary Screening */
 TEST_F(TRexScreeningTest, Execution_OrdinaryScreenTRexDoesNotThrow) {
     TRexScreeningControl screen_params;
-    screen_params.trex_method = ScreeningMethod::TREX;
-    screen_params.use_bootstrap_CI = false;
+    screen_params.screening_method = ScreeningMethod::TREX;
+    screen_params.use_bootstrap_ci = false;
     screen_params.trex_ctrl.K = 5; // Reduced K for quick unit testing
     screen_params.trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
 
@@ -482,8 +482,8 @@ TEST_F(TRexScreeningTest, Execution_OrdinaryScreenTRexDoesNotThrow) {
 /** @brief Test of Boostrap CI Screening */
 TEST_F(TRexScreeningTest, Execution_BootstrapScreenTRexDoesNotThrow) {
     TRexScreeningControl screen_params;
-    screen_params.trex_method = ScreeningMethod::TREX;
-    screen_params.use_bootstrap_CI = true;
+    screen_params.screening_method = ScreeningMethod::TREX;
+    screen_params.use_bootstrap_ci = true;
     screen_params.R_boot = 50; // Small bootstrap resamples for fast testing
     screen_params.trex_ctrl.K = 5;
     screen_params.trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
@@ -571,7 +571,7 @@ Eigen::VectorXi run_screen_trex_select(Eigen::Index n,
     trex_ctrl.scaling_mode = scaling_mode;
 
     TRexScreeningControl screen_ctrl;
-    screen_ctrl.trex_method = method;
+    screen_ctrl.screening_method = method;
     screen_ctrl.trex_ctrl = trex_ctrl;
 
     TRexScreeningSelector selector(X_map, y_map, screen_ctrl, 42, false);

@@ -7,15 +7,15 @@
 /**
  * @file tik_lambda2_power_rule.hpp
  *
- * @brief Data-driven lambda_2 for the Tikhonov T-Rex (and for the elastic-net
+ * @brief Data-driven lambda2 for the Tikhonov T-Rex (and for the elastic-net
  *        ridge weight of the GVS T-Rex) by the selector's own principle: on a
- *        grid of lambda_2 values, take the smallest one whose FDR-controlled
+ *        grid of lambda2 values, take the smallest one whose FDR-controlled
  *        selection is within a tolerance of the LARGEST (the knee).
  *
  * @details
  *   **Why not a fit criterion.** In the Tikhonov T-Rex the quadratic weight
- *   lambda_2 does not decide how much noise enters the selection — the dummies
- *   do that, at every lambda_2 — it decides how many true members of a
+ *   lambda2 does not decide how much noise enters the selection — the dummies
+ *   do that, at every lambda2 — it decides how many true members of a
  *   structured group the path reaches before the dummies stop it. Prediction
  *   criteria (cross-validation of the ridge or of a post-selection refit, BIC
  *   and its relatives) judge a fitted estimate and are known to land two
@@ -25,15 +25,15 @@
  *   itself chooses its internal parameters (the stopping time and the voting
  *   level) by maximizing the number of selected variables subject to the
  *   estimated FDP;
- *   this header applies the same rule to lambda_2.
+ *   this header applies the same rule to lambda2.
  *
- *   **The rule.** For every lambda_2 on a user grid one full selection is run
+ *   **The rule.** For every lambda2 on a user grid one full selection is run
  *   with the SAME seed, so the probes differ by the penalty alone (common
  *   dummies: the base DummyGenerator's HCONCAT streams are prefix-stable in
  *   the seed). With `n_k = |selection at grid point k|` the pick is the knee,
  *   the smallest k with n_k >= max_k n_k - knee_tolerance (the "minimum
  *   sufficient shrinkage" reading of the profile); `knee_tolerance = 0`
- *   reads the largest selection, ties resolved toward the smallest lambda_2
+ *   reads the largest selection, ties resolved toward the smallest lambda2
  *   (the least reliance on the prior). The knee at tolerance 1 is the
  *   default: in simulations it kept the power of the largest selection and
  *   halved the excess FDR the largest selection pays at high SNR.
@@ -45,8 +45,8 @@
  *
  *   **FDR status.** Every probe is an FDR-controlled selection at the target.
  *   The pick over the grid depends on y and is therefore OUTSIDE the
- *   fixed-lambda_2 guarantee; under the global null the union bound gives
- *   P(any selection) <= |grid| x P(any selection at one lambda_2), and under
+ *   fixed-lambda2 guarantee; under the global null the union bound gives
+ *   P(any selection) <= |grid| x P(any selection at one lambda2), and under
  *   an alternative the exposure is the spread of the counts across the grid,
  *   which on structured designs is dominated by true positives. The rule is
  *   validated in simulations. A sample-splitting use (pick on one half of
@@ -85,7 +85,7 @@ namespace trex_tikhonov {
 /** @brief The grid and the rule. */
 struct Lambda2PowerRuleConfig {
 
-    /** @brief lambda_2 candidates (>= 0, finite; sorted ascending and
+    /** @brief lambda2 candidates (>= 0, finite; sorted ascending and
      *  de-duplicated by the driver), stated for columns of unit L2 norm.
      *  Under ScalingMode::ZSCORE the probes run at these values times
      *  n - 1, as the pilot rule does. Include 0 when "no penalty" must be
@@ -107,12 +107,12 @@ struct Lambda2PowerRuleConfig {
 /** @brief One grid point's selection. */
 struct Lambda2Probe {
 
-    /** @brief The lambda_2 this probe ran at: the grid value times
+    /** @brief The lambda2 this probe ran at: the grid value times
      *  `Lambda2PowerRuleResult::grid_scale`. */
     double lambda2 = 0.0;
 
     /** @brief The selected original variables (0-based, ascending). */
-    std::vector<std::size_t> selected;
+    std::vector<std::size_t> selected_indices;
 
     /** @brief The calibrated stopping time T_stop of the run. */
     std::size_t T_stop = 0;
@@ -124,8 +124,8 @@ struct Lambda2Probe {
 /** @brief The profile and the pick. */
 struct Lambda2PowerRuleResult {
 
-    /** @brief The chosen lambda_2, on the working scale of the runs. Supplied
-     *  as `lambda_2`, it reproduces the selection at the pick. */
+    /** @brief The chosen lambda2, on the working scale of the runs. Supplied
+     *  as `lambda2`, it reproduces the selection at the pick. */
     double lambda2 = 0.0;
 
     /** @brief The factor between the grid of the config and the values the
@@ -135,7 +135,7 @@ struct Lambda2PowerRuleResult {
     /** @brief Index of the pick into `probes`. */
     std::size_t index = 0;
 
-    /** @brief Every grid point's selection, ascending in lambda_2. */
+    /** @brief Every grid point's selection, ascending in lambda2. */
     std::vector<Lambda2Probe> probes;
 
     /** @brief The pick diagnostics. */
@@ -151,14 +151,14 @@ struct Lambda2PowerRuleResult {
     /** @brief Wall-clock seconds of the whole profile. */
     double seconds = 0.0;
 
-    /** @brief The selection at the chosen lambda_2. */
-    [[nodiscard]] const std::vector<std::size_t>& selection() const { return probes[index].selected; }
+    /** @brief The selection at the chosen lambda2. */
+    [[nodiscard]] const std::vector<std::size_t>& selection() const { return probes[index].selected_indices; }
 
-    /** @brief The selection counts, ascending in lambda_2. */
+    /** @brief The selection counts, ascending in lambda2. */
     [[nodiscard]] std::vector<std::size_t> counts() const
     {
         std::vector<std::size_t> c(probes.size());
-        for (std::size_t k = 0; k < probes.size(); ++k) { c[k] = probes[k].selected.size(); }
+        for (std::size_t k = 0; k < probes.size(); ++k) { c[k] = probes[k].selected_indices.size(); }
         return c;
     }
 };
@@ -199,7 +199,7 @@ inline void require_shared_seed(int seed, const char* who)
  * @brief Profile a selector over the grid and pick.
  *
  * @tparam Probe  Callable `Lambda2Probe(double lambda2)` running ONE full
- *                selection at the given lambda_2 (same data, same seed) and
+ *                selection at the given lambda2 (same data, same seed) and
  *                returning at least `selected` and `T_stop`; `lambda2` and
  *                `seconds` are filled in here.
  * @param cfg    The grid and the tolerance of the knee.
@@ -224,7 +224,7 @@ Lambda2PowerRuleResult run_lambda2_power_rule(const Lambda2PowerRuleConfig& cfg,
         Lambda2Probe pr = probe(l2);
         pr.lambda2 = l2;
         pr.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        std::sort(pr.selected.begin(), pr.selected.end());
+        std::sort(pr.selected_indices.begin(), pr.selected_indices.end());
         res.probes.push_back(std::move(pr));
     }
 
@@ -250,7 +250,7 @@ Lambda2PowerRuleResult run_lambda2_power_rule(const Lambda2PowerRuleConfig& cfg,
  *              contract), so X is unchanged after the call and never copied.
  * @param y     Response (n), mapped.
  * @param tFDR  Target FDR.
- * @param ctrl  Tikhonov control; `lambda_2` is overwritten per probe, the
+ * @param ctrl  Tikhonov control; `lambda2` is overwritten per probe, the
  *              rest (penalty structure, K, groups, dummies, base control)
  *              is shared by every probe.
  * @param seed  Selector seed, the SAME for every probe (common dummies).
@@ -274,11 +274,11 @@ inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(Eigen::Map<Eigen::Matr
             trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode::ZSCORE,
         static_cast<std::size_t>(X.rows()));
     return run_lambda2_power_rule(cfg, [&](double l2) {
-        ctrl.lambda_2 = l2;
+        ctrl.lambda2 = l2;
         TRexTikhonovSelector selector(X, y, tFDR, ctrl, seed, verbose);
         selector.select();
         Lambda2Probe pr;
-        pr.selected = selector.get_selected_indices();
+        pr.selected_indices = selector.get_selected_indices();
         pr.T_stop   = selector.get_T_stop();
         return pr;
     }, grid_scale);
@@ -304,7 +304,7 @@ inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(const Eigen::MatrixXd&
 /**
  * @brief The rule on a TRexGVSSelector (the elastic-net / informed-elastic-net
  *        ridge weight), on the caller's buffers. Same contract as the
- *        Tikhonov overload; `lambda_2 = 0` on the grid is the plain lasso
+ *        Tikhonov overload; `lambda2 = 0` on the grid is the plain lasso
  *        T-Rex.
  *
  * @throws std::invalid_argument when seed < 0.
@@ -323,11 +323,11 @@ inline Lambda2PowerRuleResult gvs_lambda2_power_rule(Eigen::Map<Eigen::MatrixXd>
             trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode::ZSCORE,
         static_cast<std::size_t>(X.rows()));
     return run_lambda2_power_rule(cfg, [&](double l2) {
-        ctrl.lambda_2 = l2;
+        ctrl.lambda2 = l2;
         trex_gvs::TRexGVSSelector selector(X, y, tFDR, ctrl, seed, verbose);
         selector.select();
         Lambda2Probe pr;
-        pr.selected = selector.get_selected_indices();
+        pr.selected_indices = selector.get_selected_indices();
         pr.T_stop   = selector.get_result().T_stop;
         return pr;
     }, grid_scale);

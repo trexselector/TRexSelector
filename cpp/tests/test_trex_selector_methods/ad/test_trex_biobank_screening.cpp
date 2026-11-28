@@ -74,7 +74,7 @@ TEST_F(TRexBiobankScreeningTest, Validation_ThrowsOnMismatchedPhenotypeCalls) {
 /** @brief Standard single execution works cleanly */
 TEST_F(TRexBiobankScreeningTest, Execution_SinglePhenotypeDoesNotThrow) {
     TRexBiobankScreeningControl control;
-    control.trex_screen_ctrl.trex_method = ScreeningMethod::TREX;
+    control.trex_screen_ctrl.screening_method = ScreeningMethod::TREX;
 
     // As identified, we must override internal defaults to standard!
     control.trex_screen_ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
@@ -154,10 +154,10 @@ TEST(TRexBiobankScreeningSeedTest, Execution_PhenotypesUseIndependentSeeds) {
     };
     auto same = [](const TRexBiobankScreeningResult& a, const TRexBiobankScreeningResult& b) {
         return a.selected_indices == b.selected_indices
-            && a.selected_indices_screen_ordinary == b.selected_indices_screen_ordinary
-            && a.selected_indices_screen_bootstrap == b.selected_indices_screen_bootstrap
-            && a.estimated_FDR_screen_ordinary == b.estimated_FDR_screen_ordinary
-            && a.estimated_FDR_screen_bootstrap == b.estimated_FDR_screen_bootstrap
+            && a.selected_indices_ordinary == b.selected_indices_ordinary
+            && a.selected_indices_bootstrap == b.selected_indices_bootstrap
+            && a.estimated_FDR_ordinary == b.estimated_FDR_ordinary
+            && a.estimated_FDR_bootstrap == b.estimated_FDR_bootstrap
             && a.method_used == b.method_used;
     };
 
@@ -184,10 +184,10 @@ TEST(TRexBiobankScreeningSeedTest, Execution_PhenotypesUseIndependentSeeds) {
     for (std::size_t i = 0; i < results.size(); ++i) {
         const auto& expected = singles[i];
         EXPECT_EQ(results[i].selected_indices, expected.selected_indices) << "phenotype " << i;
-        EXPECT_EQ(results[i].selected_indices_screen_ordinary, expected.selected_indices_screen_ordinary);
-        EXPECT_EQ(results[i].selected_indices_screen_bootstrap, expected.selected_indices_screen_bootstrap);
-        EXPECT_DOUBLE_EQ(results[i].estimated_FDR_screen_ordinary, expected.estimated_FDR_screen_ordinary);
-        EXPECT_DOUBLE_EQ(results[i].estimated_FDR_screen_bootstrap, expected.estimated_FDR_screen_bootstrap);
+        EXPECT_EQ(results[i].selected_indices_ordinary, expected.selected_indices_ordinary);
+        EXPECT_EQ(results[i].selected_indices_bootstrap, expected.selected_indices_bootstrap);
+        EXPECT_DOUBLE_EQ(results[i].estimated_FDR_ordinary, expected.estimated_FDR_ordinary);
+        EXPECT_DOUBLE_EQ(results[i].estimated_FDR_bootstrap, expected.estimated_FDR_bootstrap);
         EXPECT_EQ(results[i].method_used, expected.method_used);
     }
 }
@@ -222,10 +222,10 @@ TEST(TRexBiobankScreeningEstimateTest, Execution_EmptyScreeningFallsBack) {
     TRexBiobankScreeningSelector selector(X_map, y_map, control, 5, false);
     const auto result = selector.screen_phenotype();
 
-    EXPECT_TRUE(result.selected_indices_screen_ordinary.empty());
-    EXPECT_DOUBLE_EQ(result.estimated_FDR_screen_ordinary, 1.0);
-    EXPECT_DOUBLE_EQ(result.estimated_FDR_screen_bootstrap, 1.0);
-    EXPECT_TRUE(result.used_fallback_trex);
+    EXPECT_TRUE(result.selected_indices_ordinary.empty());
+    EXPECT_DOUBLE_EQ(result.estimated_FDR_ordinary, 1.0);
+    EXPECT_DOUBLE_EQ(result.estimated_FDR_bootstrap, 1.0);
+    EXPECT_TRUE(result.fallback_used);
     EXPECT_EQ(result.method_used, "T-Rex (fallback)");
 
     // A fallback result reports the target level, and the flag marks it.
@@ -236,13 +236,13 @@ TEST(TRexBiobankScreeningEstimateTest, Execution_EmptyScreeningFallsBack) {
 /** @brief The decision rule of the class documentation: a variant is accepted
  *  inside the bounds, the larger accepted estimate wins, the bootstrap variant
  *  on a tie, and the T-Rex selector runs otherwise. Both variants are computed
- *  whatever use_bootstrap_CI says. */
+ *  whatever use_bootstrap_ci says. */
 TEST_F(TRexBiobankScreeningTest, Execution_FollowsTheDocumentedDecisionRule) {
     auto run = [&](double lower, double upper, bool use_bootstrap) {
         TRexBiobankScreeningControl control;
         control.lower_bound_FDR = lower;
         control.upper_bound_FDR = upper;
-        control.trex_screen_ctrl.use_bootstrap_CI = use_bootstrap;
+        control.trex_screen_ctrl.use_bootstrap_ci = use_bootstrap;
         control.trex_screen_ctrl.R_boot = 100;
         control.trex_screen_ctrl.trex_ctrl.K = 5;
         TRexBiobankScreeningSelector selector(X_map, y_map, control, 5, false);
@@ -253,8 +253,8 @@ TEST_F(TRexBiobankScreeningTest, Execution_FollowsTheDocumentedDecisionRule) {
         {0.01, 0.05}, {0.05, 0.15}, {0.1, 0.25}, {0.15, 0.3}, {0.2, 1.0}, {0.3, 0.5}};
     for (const auto& [lower, upper] : windows) {
         const auto res = run(lower, upper, false);
-        const double ordinary = res.estimated_FDR_screen_ordinary;
-        const double bootstrap = res.estimated_FDR_screen_bootstrap;
+        const double ordinary = res.estimated_FDR_ordinary;
+        const double bootstrap = res.estimated_FDR_bootstrap;
         const bool ok_ordinary = lower <= ordinary && ordinary <= upper;
         const bool ok_bootstrap = lower <= bootstrap && bootstrap <= upper;
         std::string expected = "T-Rex (fallback)";
@@ -264,12 +264,12 @@ TEST_F(TRexBiobankScreeningTest, Execution_FollowsTheDocumentedDecisionRule) {
             expected = "Screen-TRex (ordinary)";
         }
         EXPECT_EQ(res.method_used, expected) << "window [" << lower << ", " << upper << "]";
-        EXPECT_EQ(res.used_fallback_trex, expected == "T-Rex (fallback)");
+        EXPECT_EQ(res.fallback_used, expected == "T-Rex (fallback)");
 
         const auto with_flag = run(lower, upper, true);
         EXPECT_EQ(with_flag.method_used, res.method_used);
         EXPECT_EQ(with_flag.selected_indices, res.selected_indices);
-        EXPECT_DOUBLE_EQ(with_flag.estimated_FDR_screen_bootstrap, bootstrap);
+        EXPECT_DOUBLE_EQ(with_flag.estimated_FDR_bootstrap, bootstrap);
     }
 }
 
@@ -290,7 +290,7 @@ TEST_F(TRexBiobankScreeningTest, Execution_FallbackLogicActivation) {
 
     // Verify Algorithm 1 dumped us into the full T-Rex calculation tree
     EXPECT_EQ(result.method_used, "T-Rex (fallback)");
-    EXPECT_TRUE(result.used_fallback_trex);
+    EXPECT_TRUE(result.fallback_used);
 }
 
 

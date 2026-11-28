@@ -14,7 +14,7 @@
  *
  *      step 1  load centered X_i.csv  (n x p, R-generated, already centered)
  *      step 2  ordinary PCA on X      ->  PC1 scores  y = Z[:,0]   (== R: X %*% svd(X)$v[,1])
- *      step 3  lambda_2  (LARS units): either auto CV (glmnet-style, == R cv.glmnet*p/2)
+ *      step 3  lambda2  (LARS units): either auto CV (glmnet-style, == R cv.glmnet*p/2)
  *                                      or a fixed value supplied per-trial from R
  *      step 4  TRexGVSSelector (GVSType::EN, TENET_AUG) on (X, y)  ->  selected indices
  *      step 5  FDR / TPR of the PC1 support vs the R-dumped truth (optional)
@@ -291,10 +291,10 @@ int main(int argc, char** argv)
         pca_ns::PCAResult ord = pca_ns::PCA(X, M, /*center=*/false, /*normalize=*/false).fit();
         Eigen::VectorXd y = ord.Z.col(0);
 
-        // step 3: lambda_2 (LARS units)
+        // step 3: lambda2 (LARS units)
         tg::TRexGVSControl gvs_ctrl;
         gvs_ctrl.gvs_type   = tg::GVSType::EN;
-        gvs_ctrl.en_solver  = tg::ENSolverType::TENET_AUG;
+        gvs_ctrl.en_solver_type  = tg::ENSolverType::TENET_AUG;
         gvs_ctrl.corr_max   = corr_max;
         gvs_ctrl.tenet_aug_use_lars = tenet_aug_lars;
         if (use_r_lambda2) {
@@ -304,9 +304,9 @@ int main(int argc, char** argv)
                     "--use-r-lambda2 set but r_lambda2.csv has no row for mc=" +
                     std::to_string(mc));
             }
-            gvs_ctrl.lambda_2 = it->second;            // fixed: removes CV-fold RNG
+            gvs_ctrl.lambda2 = it->second;            // fixed: removes CV-fold RNG
         } else {
-            gvs_ctrl.lambda_2       = -1.0;            // <0 sentinel: auto-compute via CV
+            gvs_ctrl.lambda2       = -1.0;            // <0 sentinel: auto-compute via CV
             gvs_ctrl.lambda2_method = tg::GVSLambda2Method::CV_1SE_CCD;
             gvs_ctrl.cv_n_folds     = 10;
             gvs_ctrl.cv_seed        = seed_base + mc;  // deterministic folds

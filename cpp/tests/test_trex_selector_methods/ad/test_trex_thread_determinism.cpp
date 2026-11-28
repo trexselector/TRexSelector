@@ -107,7 +107,7 @@ void expectSameSelection(const TRexResult& ref,
     expectBitwiseEqual(ref.selected_var, run.selected_var, "selected_var");
     EXPECT_EQ(ref.T_stop, run.T_stop);
     EXPECT_EQ(ref.v_thresh, run.v_thresh);
-    EXPECT_EQ(ref.dummy_factor_L, run.dummy_factor_L);
+    EXPECT_EQ(ref.dummy_multiplier_L, run.dummy_multiplier_L);
     EXPECT_EQ(ref.num_dummies, run.num_dummies);
     expectBitwiseEqual(ref.Phi_mat, run.Phi_mat, "Phi_mat");
     expectBitwiseEqual(ref.FDP_hat_mat, run.FDP_hat_mat, "FDP_hat_mat");
@@ -160,7 +160,7 @@ TEST(TRexThreadDeterminismTest, DependencyAwareSelector) {
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
             da::TRexDAControl ctrl;
-            ctrl.method = da::DAMethod::AR1;
+            ctrl.da_method = da::DAMethod::AR1;
             applySetting(ctrl.trex_ctrl, s);
             da::TRexDASelector sel(Xm, ym, 0.1, ctrl, 42, false);
             return sel.select();
@@ -179,7 +179,7 @@ TEST(TRexThreadDeterminismTest, GroupedVariableSelector) {
             Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
             gvs::TRexGVSControl ctrl;
             ctrl.gvs_type = gvs::GVSType::EN;
-            ctrl.lambda_2 = 1.0;
+            ctrl.lambda2 = 1.0;
             applySetting(ctrl.trex_ctrl, s);
             gvs::TRexGVSSelector sel(Xm, ym, 0.1, ctrl, 42, false);
             return sel.select();
@@ -197,7 +197,7 @@ TEST(TRexThreadDeterminismTest, ScreeningSelector) {
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
             scr::TRexScreeningControl ctrl;
-            ctrl.trex_method = scr::ScreeningMethod::TREX;
+            ctrl.screening_method = scr::ScreeningMethod::TREX;
             applySetting(ctrl.trex_ctrl, s);
             ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
             scr::TRexScreeningSelector sel(Xm, ym, ctrl, 42, false);
@@ -207,7 +207,7 @@ TEST(TRexThreadDeterminismTest, ScreeningSelector) {
         [](const scr::TRexScreeningResult& ref, const scr::TRexScreeningResult& run) {
             expectBitwiseEqual(ref.selected_var, run.selected_var, "selected_var");
             EXPECT_EQ(ref.estimated_FDR, run.estimated_FDR);
-            expectBitwiseEqual(ref.beta_mat, run.beta_mat, "beta_mat");
+            expectBitwiseEqual(ref.avg_beta, run.avg_beta, "beta_mat");
         });
 }
 
@@ -221,7 +221,7 @@ TEST(TRexThreadDeterminismTest, BiobankScreeningSelector) {
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
             bio::TRexBiobankScreeningControl ctrl;
-            ctrl.trex_screen_ctrl.trex_method = scr::ScreeningMethod::TREX;
+            ctrl.trex_screen_ctrl.screening_method = scr::ScreeningMethod::TREX;
             applySetting(ctrl.trex_screen_ctrl.trex_ctrl, s);
             ctrl.trex_screen_ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
             bio::TRexBiobankScreeningSelector sel(Xm, ym, ctrl, 42, false);
@@ -242,7 +242,7 @@ TEST(TRexThreadDeterminismTest, SparsePcaSelector) {
             Eigen::MatrixXd X = pb.X;
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             spca::TRexSPCAControl ctrl;
-            ctrl.gvs_ctrl.lambda_2 = 1.0;
+            ctrl.gvs_ctrl.lambda2 = 1.0;
             applySetting(ctrl.gvs_ctrl.trex_ctrl, s);
             spca::TRexSPCASelector sel(Xm, 2, 0.1, ctrl, 42, false);
             return sel.select();
@@ -268,7 +268,7 @@ TEST(TRexThreadDeterminismTest, TikhonovSelector) {
             Eigen::SparseMatrix<double> K(p, p);
             K.setIdentity();
             ctrl.tikhonov_K = K;
-            ctrl.lambda_2 = 1.0;
+            ctrl.lambda2 = 1.0;
             applySetting(ctrl.trex_ctrl, s);
             tik::TRexTikhonovSelector sel(Xm, ym, 0.1, ctrl, 42, false);
             return sel.select();

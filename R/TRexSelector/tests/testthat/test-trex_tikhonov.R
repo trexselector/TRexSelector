@@ -384,7 +384,7 @@ test_that("the Tikhonov selector checks K, lambda_2 and the CV sizes at construc
   expect_error(build(tikhonov_K = K_neg, lambda_2 = 1), "TRexTikhonovSelector.*positive semi-definite")
   # lambda_2 must be finite
   for (bad in c(NaN, Inf, -Inf)) {
-    expect_error(build(tikhonov_K = diag(p), lambda_2 = bad), "lambda_2 must be finite")
+    expect_error(build(tikhonov_K = diag(p), lambda_2 = bad), "lambda2 must be finite")
   }
   # The folds of a cross-validation rule
   expect_error(build(tikhonov_K = diag(p), lambda2_method = "CV_1SE_IEN_CCD", cv_n_folds = 1),

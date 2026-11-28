@@ -120,7 +120,7 @@ distance, which is what the grouped and the dependency-aware selectors do.
 \snippet{trimleft} ml_methods.cpp hac-vars
 \output{ml_methods.hac-vars.txt}
 
-`use_mmap = true` keeps the intermediate distances in memory-mapped files, and a memory-mapped data
+`use_memory_mapping = true` keeps the intermediate distances in memory-mapped files, and a memory-mapped data
 matrix is clustered in place.
 
 ## Examples

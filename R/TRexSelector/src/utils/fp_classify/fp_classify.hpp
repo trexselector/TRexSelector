@@ -25,7 +25,7 @@
  *  argument before the memcpy, and the whole classifier folds to a
  *  constant — observed with Homebrew LLVM in a Release -ffast-math build:
  *  isfinite(+inf) == true for an infinity handed in by a caller, so a
- *  validator using it let an infinite lambda_2 through. The argument is
+ *  validator using it let an infinite lambda2 through. The argument is
  *  therefore read back through a `volatile` first (detail::to_bits): the
  *  value loaded from volatile storage carries no class assumption, and the
  *  bit test survives. One store and one load per call — the same idiom as

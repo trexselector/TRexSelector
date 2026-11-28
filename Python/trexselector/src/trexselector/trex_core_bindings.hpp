@@ -239,7 +239,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             out["X"]        = X;
             out["y"]        = y;
             out["X_means"]  = params.X_means;
-            out["X_scales"] = params.X_l2norms;
+            out["X_scales"] = params.X_scales;
             out["y_mean"]   = params.y_mean;
             return out;
         },
@@ -424,7 +424,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "multiplier L: the L-loop adds dummies up to this multiple of p (default 10).")
         .def_readwrite("use_max_T_stop", &TRexControl::use_max_T_stop, "If true (default), the T-loop ends at "
             "ceil(n / 2) at the latest. If false, it can run up to the number of dummies.")
-        .def_readwrite("opt_threshold", &TRexControl::opt_threshold,
+        .def_readwrite("opt_threshold", &TRexControl::opt_thresh,
             "Reference voting level of the L-loop (default 0.75, in [0, 1]). The L-loop raises L until "
             "the FDP estimate at the largest voting level that does not exceed opt_threshold is at or "
             "below tFDR.")
@@ -487,7 +487,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "1, mostly from T_stop - 1 and sometimes from an earlier one (see select()).")
         .def_readonly("num_dummies", &TRexResult::num_dummies,
             "Total number of dummy variables used (L * p).")
-        .def_readonly("dummy_factor_L", &TRexResult::dummy_factor_L,
+        .def_readonly("dummy_factor_L", &TRexResult::dummy_multiplier_L,
             "Dummy multiplier L determined by the L-loop.")
         .def_readonly("fdp_hat_mat", &TRexResult::FDP_hat_mat,
             "Estimated FDP per stopping time (rows) and voting level (columns), T_stop x "

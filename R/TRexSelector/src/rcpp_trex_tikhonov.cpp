@@ -65,7 +65,7 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
     }
 
     if (control.containsElementNamed("lambda_2")) {
-        params.lambda_2 = control["lambda_2"];
+        params.lambda2 = control["lambda_2"];
     }
 
     if (control.containsElementNamed("lambda2_method")) {
@@ -131,7 +131,7 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
         params.pilot_T = as_count("pilot_T");
     }
     if (control.containsElementNamed("pilot_L_multiplier")) {
-        params.pilot_L_multiplier = as_count("pilot_L_multiplier");
+        params.pilot_dummy_multiplier = as_count("pilot_L_multiplier");
     }
     if (control.containsElementNamed("pilot_knee_tolerance")) {
         params.pilot_knee_tolerance =
@@ -339,8 +339,8 @@ static Rcpp::List pilot_result_to_list(const Lambda2PilotResult& r) {
     put("probe_seconds",     Rcpp::wrap(r.probe_seconds));
     put("index",             Rcpp::wrap(static_cast<int>(r.index) + 1));  // 1-based
     put("lambda2",           Rcpp::wrap(r.lambda2));
-    put("max_selected",      Rcpp::wrap(static_cast<double>(r.pick.max_selected)));
-    put("n_ties",            Rcpp::wrap(static_cast<double>(r.pick.n_ties)));
+    put("max_selected",      Rcpp::wrap(static_cast<double>(r.pick.max_num_selected)));
+    put("n_ties",            Rcpp::wrap(static_cast<double>(r.pick.num_ties)));
     put("at_lower_end",      Rcpp::wrap(r.at_lower_end));
     put("at_upper_end",      Rcpp::wrap(r.at_upper_end));
     put("K_pilot",           Rcpp::wrap(static_cast<double>(r.K_pilot)));
@@ -375,14 +375,14 @@ Rcpp::List trex_tikhonov_run_pilot_only(XPtr<RTRexTikhonovSelector> r_ptr) {
 // [[Rcpp::export]]
 Rcpp::List trex_tikhonov_get_dummy_clusters(XPtr<RTRexTikhonovSelector> r_ptr) {
     const DummyClusters& c = r_ptr->get()->get_dummy_clusters();
-    Rcpp::IntegerVector groups(c.groups_vec.size());
-    for (Eigen::Index i = 0; i < c.groups_vec.size(); ++i) {
-        groups[i] = c.groups_vec[i] + 1;  // 0-based cluster IDs -> 1-based for R
+    Rcpp::IntegerVector groups(c.assigned_groups.size());
+    for (Eigen::Index i = 0; i < c.assigned_groups.size(); ++i) {
+        groups[i] = c.assigned_groups[i] + 1;  // 0-based cluster IDs -> 1-based for R
     }
     return Rcpp::List::create(
         Rcpp::Named("groups")         = groups,
-        Rcpp::Named("max_clusters")   = static_cast<int>(c.max_clusters),
-        Rcpp::Named("hc_method_used") = c.hc_method_used
+        Rcpp::Named("max_clusters")   = static_cast<int>(c.num_groups),
+        Rcpp::Named("hc_method_used") = c.hc_linkage_used
     );
 }
 
@@ -404,11 +404,11 @@ static Rcpp::List power_rule_result_to_list(const Lambda2PowerRuleResult& r) {
         const Lambda2Probe& pr = r.probes[static_cast<std::size_t>(k)];
         probes[k] = Rcpp::List::create(
             Rcpp::Named("lambda2")  = pr.lambda2,
-            Rcpp::Named("selected") = one_based(pr.selected),
+            Rcpp::Named("selected") = one_based(pr.selected_indices),
             Rcpp::Named("T_stop")   = static_cast<double>(pr.T_stop),
             Rcpp::Named("seconds")  = pr.seconds);
         lambdas[k] = pr.lambda2;
-        counts[k]  = static_cast<double>(pr.selected.size());
+        counts[k]  = static_cast<double>(pr.selected_indices.size());
     }
     return Rcpp::List::create(
         Rcpp::Named("lambda2")      = r.lambda2,
@@ -418,8 +418,8 @@ static Rcpp::List power_rule_result_to_list(const Lambda2PowerRuleResult& r) {
         Rcpp::Named("grid_scale")   = r.grid_scale,
         Rcpp::Named("counts")       = counts,
         Rcpp::Named("probes")       = probes,
-        Rcpp::Named("max_selected") = static_cast<double>(r.pick.max_selected),
-        Rcpp::Named("n_ties")       = static_cast<double>(r.pick.n_ties),
+        Rcpp::Named("max_selected") = static_cast<double>(r.pick.max_num_selected),
+        Rcpp::Named("n_ties")       = static_cast<double>(r.pick.num_ties),
         Rcpp::Named("at_lower_end") = r.at_lower_end,
         Rcpp::Named("at_upper_end") = r.at_upper_end,
         Rcpp::Named("seconds")      = r.seconds

@@ -185,17 +185,17 @@ test_that("TRexDASelector correctly guards against invalid DA parameters", {
   # Invalid DA threshold parameter bounds (rho_thr_DA must be [0, 1])
   expect_error(
     TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thr_DA = -0.5), verbose = FALSE),
-    "rho_thr_DA"
+    "rho_thresh_da"
   )
   expect_error(
     TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thr_DA = 1.5), verbose = FALSE),
-    "rho_thr_DA"
+    "rho_thresh_da"
   )
   # AR1 takes thresholds in [0, 1): at 1 the window holds no neighbor. EQUI accepts 1
   # (X + 0 is a copy, so the selector that stays alive does not hold X).
   expect_error(
     TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "AR1", rho_thr_DA = 1), verbose = FALSE),
-    "rho_thr_DA"
+    "rho_thresh_da"
   )
   expect_no_error(
     TRexDASelector$new(X + 0, y, da_control = trex_da_control(da_method = "EQUI", rho_thr_DA = 1), verbose = FALSE)
@@ -344,17 +344,17 @@ test_that("TRexDASelector replaces a cor_coef outside [-1, 1] by the estimate wi
 
   for (da_method in c("AR1", "EQUI")) {
     estimated <- run(da_method, -2)
-    expect_false(grepl("cor_coef", estimated$warning_text), label = paste(da_method, "sentinel is silent"))
+    expect_false(grepl("corr_coef", estimated$warning_text), label = paste(da_method, "sentinel is silent"))
 
     for (unusable in c(-1.5, 1.5, -2.5)) {
       replaced <- run(da_method, unusable)
       expect_equal(replaced$cor_coef, estimated$cor_coef, label = paste(da_method, unusable, "estimate"))
-      expect_match(replaced$warning_text, "cor_coef", label = paste(da_method, unusable, "warning"))
+      expect_match(replaced$warning_text, "corr_coef", label = paste(da_method, unusable, "warning"))
     }
 
     supplied <- run(da_method, -0.5)
     expect_equal(supplied$cor_coef, -0.5)
-    expect_false(grepl("cor_coef", supplied$warning_text))
+    expect_false(grepl("corr_coef", supplied$warning_text))
   }
 })
 

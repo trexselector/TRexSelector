@@ -31,7 +31,7 @@ active. The group labels and the variable indices are 0-based.
 
 `gvs_type = GVSType::EN` is the default. The selector clusters the variables by correlation (single
 linkage, cut at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by
-`en_solver` (`ENSolverType::TENET` by default and `TENET_AUG`, the row-augmented form, which select
+`en_solver_type` (`ENSolverType::TENET` by default and `TENET_AUG`, the row-augmented form, which select
 the same variables). The elastic-net penalty \f$\lambda_2\f$ is fixed here. The group control is a
 TRexGVSControl, which nests the base control as `trex_ctrl`, and `get_result()` returns
 the `TRexGVSResult` after `select()`.
@@ -44,15 +44,15 @@ The result records the clustering and the penalty.
 \snippet{trimleft} trex_gvs.cpp en-result
 \output{trex_gvs.en-result.txt}
 
-## Choosing lambda_2
+## Choosing lambda2
 
-A negative `lambda_2` (the default `-1`) lets the selector determine the penalty. `lambda2_method`
+A negative `lambda2` (the default `-1`) lets the selector determine the penalty. `lambda2_method`
 names the rule. For the elastic net the default is `GVSLambda2Method::CV_1SE_CCD`, a ridge
 cross-validation by coordinate descent read with the one-standard-error rule, with `CV_MIN_CCD`,
 `CV_1SE_SVD` and `CV_MIN_SVD` as alternatives. The one-standard-error rule is preferred because the
 minimum rule tends to pin the penalty to the floor of the grid. `cv_n_folds`, `cv_n_lambda` and
-`cv_seed` control the cross-validation. `get_lambda2_cv_diagnostics()` (also `lambda2_cv` of the
-result) is the health record of the tuner: whether it ran, its seconds, and `n_profile_at_edge`, the
+`cv_seed` control the cross-validation. `get_lambda2_cv_diagnostics()` (also `lambda2_cv_diagnostics` of the
+result) is the health record of the tuner: whether it ran, its seconds, and `num_profile_at_edge`, the
 number of \f$\lambda_2\f$ values whose profiled \f$\lambda_1\f$ optimum sat on a truncation edge of
 the path (0 is healthy).
 

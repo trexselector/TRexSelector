@@ -68,8 +68,8 @@ int main() {
     std::cout << "Z: " << res.Z.rows() << " x " << res.Z.cols() << '\n';
     std::cout << "V: " << res.V.rows() << " x " << res.V.cols() << '\n';
     std::cout << std::fixed << std::setprecision(3);
-    std::cout << "adjusted_ev:   " << res.adjusted_ev.transpose() << '\n';
-    std::cout << "cumulative_ev: " << res.cumulative_ev.transpose() << '\n';
+    std::cout << "adjusted_explained_variance:   " << res.adjusted_explained_variance.transpose() << '\n';
+    std::cout << "cumulative_explained_variance: " << res.cumulative_explained_variance.transpose() << '\n';
     //! [fields]
 
     doc.begin("loadings");
@@ -91,13 +91,13 @@ int main() {
     doc.begin("thresholded");
     //! [thresholded]
     TRexSPCAControl thr_ctrl;
-    thr_ctrl.mode = SPCAMode::THRESHOLDED;
+    thr_ctrl.spca_mode = SPCAMode::THRESHOLDED;
     thr_ctrl.gvs_ctrl.trex_ctrl.K = 10;
 
     TRexSPCASelector thr(X_map, 2, 0.1, thr_ctrl, 9, false);
     const auto& thr_res = thr.select();
     print_active_sets(thr_res.active_sets);
-    std::cout << "cumulative_ev: " << thr_res.cumulative_ev.transpose() << '\n';
+    std::cout << "cumulative_explained_variance: " << thr_res.cumulative_explained_variance.transpose() << '\n';
     //! [thresholded]
 
     doc.begin("mmap");

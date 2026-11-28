@@ -194,7 +194,7 @@ TEST(RidgeSolverTest, PrimalDualConsistency_ClosedFormMatch) {
 
 
 /**
- * @brief The "lambda_2 trap" from the solver's documentation: a perfectly duplicated
+ * @brief The "lambda2 trap" from the solver's documentation: a perfectly duplicated
  *        column with a tiny lambda keeps X^T X + lambda I positive-definite but
  *        extremely ill-conditioned. Whether LLT succeeds or the LDLT fallback kicks
  *        in, the returned solution must satisfy the ridge KKT condition.

@@ -64,19 +64,19 @@ TRexDASelector::TRexDASelector(
     bool verbose
 ) :
     TRexSelector(X, y, tFDR, with_dependency_aware_band(trex_da_ctrl.trex_ctrl), seed, verbose),
-    trex_da_ctrl_(std::move(trex_da_ctrl))
+    da_control_(std::move(trex_da_ctrl))
 {
     // The stored control shows the band the run uses.
-    trex_da_ctrl_.trex_ctrl.solver_params.exch_tie_alpha = trex_ctrl_.solver_params.exch_tie_alpha;
+    da_control_.trex_ctrl.solver_params.exch_tie_alpha = trex_control_.solver_params.exch_tie_alpha;
 
     // Resolve hc_grid_length default
-    if (trex_da_ctrl_.hc_grid_length == 0) {
-        trex_da_ctrl_.hc_grid_length = std::min<std::size_t>(20, p_);
+    if (da_control_.hc_grid_length == 0) {
+        da_control_.hc_grid_length = std::min<std::size_t>(20, p_);
     }
 
     // Prior groups override method
-    if (!trex_da_ctrl_.prior_groups.empty()) {
-        trex_da_ctrl_.method = DAMethod::PRIOR_GROUPS;
+    if (!da_control_.prior_groups.empty()) {
+        da_control_.da_method = DAMethod::PRIOR_GROUPS;
     }
 
     validate_da_parameters();
@@ -91,15 +91,15 @@ void TRexDASelector::validate_da_parameters() const {
 
     // The constructor sets PRIOR_GROUPS when groups are supplied, so the
     // method without groups was chosen by hand.
-    if (trex_da_ctrl_.method == DAMethod::PRIOR_GROUPS &&
-        trex_da_ctrl_.prior_groups.empty()) {
+    if (da_control_.da_method == DAMethod::PRIOR_GROUPS &&
+        da_control_.prior_groups.empty()) {
         throw std::invalid_argument(
             "The method PRIOR_GROUPS requires prior_groups. The selector sets "
             "the method itself when prior_groups is supplied.");
     }
 
-    if (!trex_da_ctrl_.prior_groups.empty()) {
-        for (const auto& level : trex_da_ctrl_.prior_groups) {
+    if (!da_control_.prior_groups.empty()) {
+        for (const auto& level : da_control_.prior_groups) {
             if (level.size() != p_) {
                 throw std::invalid_argument(
                     "Each prior_groups level must have length p = " +
@@ -117,25 +117,25 @@ void TRexDASelector::validate_da_parameters() const {
     }
 
     // Written so that a NaN fails the check as well.
-    if (!(trex_da_ctrl_.rho_thr_DA >= 0.0 && trex_da_ctrl_.rho_thr_DA <= 1.0)) {
+    if (!(da_control_.rho_thresh_da >= 0.0 && da_control_.rho_thresh_da <= 1.0)) {
         throw std::invalid_argument(
-            "rho_thr_DA must be in [0, 1]. Got: " +
-            std::to_string(trex_da_ctrl_.rho_thr_DA));
+            "rho_thresh_da must be in [0, 1]. Got: " +
+            std::to_string(da_control_.rho_thresh_da));
     }
 
     // AR1: a threshold of 1 gives a window of half-width 0, which holds no
     // neighbor and switches the correction off.
-    if (trex_da_ctrl_.method == DAMethod::AR1 && trex_da_ctrl_.rho_thr_DA >= 1.0) {
+    if (da_control_.da_method == DAMethod::AR1 && da_control_.rho_thresh_da >= 1.0) {
         throw std::invalid_argument(
-            "rho_thr_DA must be in [0, 1) for the AR1 method. Got: " +
-            std::to_string(trex_da_ctrl_.rho_thr_DA));
+            "rho_thresh_da must be in [0, 1) for the AR1 method. Got: " +
+            std::to_string(da_control_.rho_thresh_da));
     }
 
     // Check linkage method is one of the supported ones (BT and PRIOR_GROUPS
     // both run hierarchical clustering with this linkage).
-    if (trex_da_ctrl_.method == DAMethod::BT ||
-        trex_da_ctrl_.method == DAMethod::PRIOR_GROUPS) {
-        auto lm = trex_da_ctrl_.hc_linkage;
+    if (da_control_.da_method == DAMethod::BT ||
+        da_control_.da_method == DAMethod::PRIOR_GROUPS) {
+        auto lm = da_control_.hc_linkage;
         if (lm != hac::LinkageMethod::SINGLE &&
             lm != hac::LinkageMethod::COMPLETE &&
             lm != hac::LinkageMethod::AVERAGE &&
@@ -159,7 +159,7 @@ void TRexDASelector::on_select_begin() {
 
     if (verbose_) {
         std::string method_str;
-        switch (trex_da_ctrl_.method) {
+        switch (da_control_.da_method) {
             case DAMethod::AR1:          method_str = "AR1";          break;
             case DAMethod::EQUI:         method_str = "EQUI";         break;
             case DAMethod::BT:           method_str = "BT";           break;
@@ -167,7 +167,7 @@ void TRexDASelector::on_select_begin() {
             case DAMethod::PRIOR_GROUPS: method_str = "PRIOR_GROUPS"; break;
         }
         print_progress("DA: Method = " + method_str +
-                      (da_setup_.use_BT_style
+                      (da_setup_.use_bt_style
                           ? " (BT-style, rho_grid_len = " +
                             std::to_string(da_setup_.rho_grid_len) + ")"
                           : ""));
@@ -198,18 +198,18 @@ TRexDASelector::StepView TRexDASelector::evaluate_step(
                                            view.exp_results.Phi,
                                            T_stop);
 
-    if (da_setup_.use_BT_style) {
+    if (da_setup_.use_bt_style) {
         auto [phi_prime_bt,
               fdp_hat_bt] = compute_FDP_bt(da_corr, num_dummies);
 
-        Phi_BT_last_       = std::move(da_corr.Phi_BT);
-        Phi_prime_BT_last_ = std::move(phi_prime_bt);
-        FDP_hat_BT_last_   = std::move(fdp_hat_bt);
+        Phi_bt_last_       = std::move(da_corr.Phi_bt);
+        Phi_prime_bt_last_ = std::move(phi_prime_bt);
+        FDP_hat_bt_last_   = std::move(fdp_hat_bt);
 
-        const auto opt_BT = static_cast<Eigen::Index>(da_setup_.opt_point_BT);
-        view.Phi       = Phi_BT_last_.col(opt_BT);
-        view.Phi_prime = Phi_prime_BT_last_.col(opt_BT);
-        view.FDP_hat   = FDP_hat_BT_last_.col(opt_BT);
+        const auto opt_bt = static_cast<Eigen::Index>(da_setup_.opt_point_bt);
+        view.Phi       = Phi_bt_last_.col(opt_bt);
+        view.Phi_prime = Phi_prime_bt_last_.col(opt_bt);
+        view.FDP_hat   = FDP_hat_bt_last_.col(opt_bt);
     } else {
         view.Phi       = da_corr.Phi;
         view.Phi_prime = compute_Phi_prime(da_corr.phi_T_mat,
@@ -232,7 +232,7 @@ TRexDASelector::StepView TRexDASelector::evaluate_step(
 void TRexDASelector::init_T_accumulators(std::size_t capacity, std::size_t v_len) {
     TRexSelector::init_T_accumulators(capacity, v_len);
 
-    if (da_setup_.use_BT_style) {
+    if (da_setup_.use_bt_style) {
         const auto cap_idx = static_cast<Eigen::Index>(capacity);
         const auto p_idx   = static_cast<Eigen::Index>(p_);
         const auto v_idx   = static_cast<Eigen::Index>(v_len);
@@ -252,7 +252,7 @@ void TRexDASelector::grow_T_accumulators(std::size_t old_capacity,
                                        std::size_t new_capacity) {
     TRexSelector::grow_T_accumulators(old_capacity, new_capacity);
 
-    if (!da_setup_.use_BT_style) return;
+    if (!da_setup_.use_bt_style) return;
 
     const auto old_cap = static_cast<Eigen::Index>(old_capacity);
     const auto new_cap = static_cast<Eigen::Index>(new_capacity);
@@ -268,12 +268,12 @@ void TRexDASelector::grow_T_accumulators(std::size_t old_capacity,
 void TRexDASelector::append_T_row(Eigen::Index row_idx, const StepView& view) {
     TRexSelector::append_T_row(row_idx, view);
 
-    if (!da_setup_.use_BT_style) return;
+    if (!da_setup_.use_bt_style) return;
 
     for (std::size_t r = 0; r < da_setup_.rho_grid_len; ++r) {
         const auto rc = static_cast<Eigen::Index>(r);
-        phi_acc_bt_[r].row(row_idx) = Phi_BT_last_.col(rc).transpose();
-        fdp_acc_bt_[r].row(row_idx) = FDP_hat_BT_last_.col(rc).transpose();
+        phi_acc_bt_[r].row(row_idx) = Phi_bt_last_.col(rc).transpose();
+        fdp_acc_bt_[r].row(row_idx) = FDP_hat_bt_last_.col(rc).transpose();
     }
 }
 
@@ -281,7 +281,7 @@ void TRexDASelector::append_T_row(Eigen::Index row_idx, const StepView& view) {
 void TRexDASelector::trim_T_accumulators(Eigen::Index n_rows) {
     TRexSelector::trim_T_accumulators(n_rows);
 
-    if (!da_setup_.use_BT_style) return;
+    if (!da_setup_.use_bt_style) return;
 
     for (std::size_t r = 0; r < da_setup_.rho_grid_len; ++r) {
         phi_acc_bt_[r].conservativeResize(n_rows, Eigen::NoChange);
@@ -304,19 +304,19 @@ void TRexDASelector::trim_T_accumulators(Eigen::Index n_rows) {
 tc::TRexResult TRexDASelector::finalize_selection_result(
     tc::TRexResult&& base_result)
 {
-    const bool use_BT = da_setup_.use_BT_style;
+    const bool use_bt = da_setup_.use_bt_style;
 
     // 1. Final Phi_prime: overwrite the raw value the base pipeline computed
     //    with the deflated one cached by evaluate_step().
-    if (use_BT) {
-        Phi_prime_ = Phi_prime_BT_last_.col(
-            static_cast<Eigen::Index>(da_setup_.opt_point_BT));
+    if (use_bt) {
+        Phi_prime_ = Phi_prime_bt_last_.col(
+            static_cast<Eigen::Index>(da_setup_.opt_point_bt));
     } else {
         Phi_prime_ = Phi_prime_last_;
     }
 
     // 2. Variable selection
-    if (use_BT) {
+    if (use_bt) {
         // 3D argmax over (T, v, rho); discards the base 2D selection that
         // the inherited select() computed on the canonical opt-rho channel.
         da_result_ = select_variables_bt(
@@ -338,18 +338,18 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
     // 3. Common fields
     da_result_.T_stop         = T_stop_;
     da_result_.num_dummies    = num_dummies_;
-    da_result_.dummy_factor_L = dummy_multiplier_LL_;
+    da_result_.dummy_multiplier_L = dummy_multiplier_LL_;
     da_result_.Phi_prime      = Phi_prime_;
     da_result_.voting_grid    = voting_grid_;
-    da_result_.method         = trex_da_ctrl_.method;
-    da_result_.cor_coef       = da_setup_.cor_coef;
+    da_result_.da_method_used         = da_control_.da_method;
+    da_result_.corr_coef_used       = da_setup_.corr_coef_used;
     da_result_.rho_grid       = da_setup_.rho_grid;
 
-    if (use_BT) {
+    if (use_bt) {
         da_result_.FDP_hat_mat      = Eigen::MatrixXd();  // Not used for BT
         da_result_.Phi_mat          = Eigen::MatrixXd();
-        da_result_.FDP_hat_array_BT = fdp_acc_bt_;
-        da_result_.Phi_array_BT     = phi_acc_bt_;
+        da_result_.FDP_hat_array_bt = fdp_acc_bt_;
+        da_result_.Phi_array_bt     = phi_acc_bt_;
     } else {
         da_result_.FDP_hat_mat = FDP_hat_mat_;
         da_result_.Phi_mat     = Phi_mat_;
@@ -371,7 +371,7 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
     base_result.R_mat          = da_result_.R_mat;
     base_result.T_stop         = da_result_.T_stop;
     base_result.num_dummies    = da_result_.num_dummies;
-    base_result.dummy_factor_L = da_result_.dummy_factor_L;
+    base_result.dummy_multiplier_L = da_result_.dummy_multiplier_L;
     base_result.FDP_hat_mat    = da_result_.FDP_hat_mat;
     base_result.Phi_mat        = da_result_.Phi_mat;
     base_result.Phi_prime      = da_result_.Phi_prime;
@@ -386,10 +386,10 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
 // ===================================================================================
 
 void TRexDASelector::setup_da() {
-    if (!trex_da_ctrl_.prior_groups.empty()) {
+    if (!da_control_.prior_groups.empty()) {
         setup_da_prior_groups();
     } else {
-        switch (trex_da_ctrl_.method) {
+        switch (da_control_.da_method) {
             case DAMethod::BT:           setup_da_bt();   break;
             case DAMethod::NN:           setup_da_nn();   break;
             case DAMethod::AR1:          setup_da_ar1();  break;
@@ -420,8 +420,8 @@ void TRexDASelector::setup_da() {
 
 void TRexDASelector::setup_da_prior_groups() {
     const auto p = static_cast<Eigen::Index>(p_);
-    const std::size_t grid_len = trex_da_ctrl_.hc_grid_length;
-    const auto& levels = trex_da_ctrl_.prior_groups;
+    const std::size_t grid_len = da_control_.hc_grid_length;
+    const auto& levels = da_control_.prior_groups;
 
     // 1. Constraint partition: finest common refinement of all levels. Two
     //    variables share a constraint group iff they share a label on EVERY
@@ -482,7 +482,7 @@ void TRexDASelector::setup_da_prior_groups() {
         }
     }
 
-    da_setup_.use_BT_style = true;
+    da_setup_.use_bt_style = true;
     da_setup_.rho_grid_len = grid_len;
     // Reference element round(0.75 * L) counted from 1, so the index is raw - 1.
     // std::round takes a half up. The 1.x versions of the R package round it to
@@ -490,12 +490,12 @@ void TRexDASelector::setup_da_prior_groups() {
     {
         std::size_t raw = static_cast<std::size_t>(
             std::round(0.75 * static_cast<double>(grid_len)));
-        da_setup_.opt_point_BT = (raw > 0) ? raw - 1 : 0;
+        da_setup_.opt_point_bt = (raw > 0) ? raw - 1 : 0;
     }
-    if (da_setup_.opt_point_BT >= grid_len) {
-        da_setup_.opt_point_BT = grid_len - 1;
+    if (da_setup_.opt_point_bt >= grid_len) {
+        da_setup_.opt_point_bt = grid_len - 1;
     }
-    da_setup_.cor_coef = trex_da_ctrl_.cor_coef;
+    da_setup_.corr_coef_used = da_control_.corr_coef;
     da_setup_.kap = 0;
 
     // 4. Per-rho neighbourhoods: cut each group's dendrogram at 1 - rho and
@@ -550,7 +550,7 @@ void TRexDASelector::setup_da_prior_groups() {
 
 void TRexDASelector::setup_da_bt() {
     const auto p = static_cast<Eigen::Index>(p_);
-    const std::size_t grid_len = trex_da_ctrl_.hc_grid_length;
+    const std::size_t grid_len = da_control_.hc_grid_length;
 
     // Run hierarchical clustering using correlation distance
     auto merges = run_clustering();
@@ -583,7 +583,7 @@ void TRexDASelector::setup_da_bt() {
         }
     }
 
-    da_setup_.use_BT_style = true;
+    da_setup_.use_bt_style = true;
     da_setup_.rho_grid_len = grid_len;
     // Reference element round(0.75 * L) counted from 1, so the index is raw - 1.
     // std::round takes a half up. The 1.x versions of the R package round it to
@@ -591,12 +591,12 @@ void TRexDASelector::setup_da_bt() {
     {
         std::size_t raw = static_cast<std::size_t>(
             std::round(0.75 * static_cast<double>(grid_len)));
-        da_setup_.opt_point_BT = (raw > 0) ? raw - 1 : 0;
+        da_setup_.opt_point_bt = (raw > 0) ? raw - 1 : 0;
     }
-    if (da_setup_.opt_point_BT >= grid_len) {
-        da_setup_.opt_point_BT = grid_len - 1;
+    if (da_setup_.opt_point_bt >= grid_len) {
+        da_setup_.opt_point_bt = grid_len - 1;
     }
-    da_setup_.cor_coef = trex_da_ctrl_.cor_coef;
+    da_setup_.corr_coef_used = da_control_.corr_coef;
     da_setup_.kap = 0;
 
     // For each rho level, cut dendrogram and build group-mate lists
@@ -638,13 +638,13 @@ void TRexDASelector::setup_da_bt() {
 
 void TRexDASelector::setup_da_nn() {
     const auto p = static_cast<Eigen::Index>(p_);
-    const std::size_t grid_len = trex_da_ctrl_.hc_grid_length;
+    const std::size_t grid_len = da_control_.hc_grid_length;
 
     // Build rho_grid = linspace(0, 1, grid_len)
     da_setup_.rho_grid = Eigen::VectorXd::LinSpaced(
         static_cast<Eigen::Index>(grid_len), 0.0, 1.0);
 
-    da_setup_.use_BT_style = true;
+    da_setup_.use_bt_style = true;
     da_setup_.rho_grid_len = grid_len;
     // Reference element round(0.75 * L) counted from 1, so the index is raw - 1.
     // std::round takes a half up. The 1.x versions of the R package round it to
@@ -652,12 +652,12 @@ void TRexDASelector::setup_da_nn() {
     {
         std::size_t raw = static_cast<std::size_t>(
             std::round(0.75 * static_cast<double>(grid_len)));
-        da_setup_.opt_point_BT = (raw > 0) ? raw - 1 : 0;
+        da_setup_.opt_point_bt = (raw > 0) ? raw - 1 : 0;
     }
-    if (da_setup_.opt_point_BT >= grid_len) {
-        da_setup_.opt_point_BT = grid_len - 1;
+    if (da_setup_.opt_point_bt >= grid_len) {
+        da_setup_.opt_point_bt = grid_len - 1;
     }
-    da_setup_.cor_coef = trex_da_ctrl_.cor_coef;
+    da_setup_.corr_coef_used = da_control_.corr_coef;
     da_setup_.kap = 0;
 
     // Build gr_j_list per variable: for each j, compute the true Pearson
@@ -689,7 +689,7 @@ void TRexDASelector::setup_da_nn() {
     // Team of the correlation scan: the selector's inner budget, or 1 below
     // the work threshold (p * p dot products of length n)
     [[maybe_unused]] const int nt = trex::utils::openmp::threads_for(
-        trex_ctrl_.max_inner_threads,
+        trex_control_.max_inner_threads,
         static_cast<double>(p) * static_cast<double>(p) * static_cast<double>(X_->rows()));
 
     #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
@@ -728,24 +728,24 @@ void TRexDASelector::setup_da_nn() {
 // ===================================================================================
 
 void TRexDASelector::setup_da_ar1() {
-    da_setup_.use_BT_style = false;
+    da_setup_.use_bt_style = false;
     da_setup_.rho_grid_len = 0;
     da_setup_.kap = 0;
 
     // Estimate AR(1) coefficient if not supplied or not usable
     if (estimates_corr()) {
-        da_setup_.cor_coef = estimate_ar1_corr();
+        da_setup_.corr_coef_used = estimate_ar1_corr();
     } else {
-        da_setup_.cor_coef = trex_da_ctrl_.cor_coef;
+        da_setup_.corr_coef_used = da_control_.corr_coef;
     }
 
-    // Window half-width kap = ceil(log(rho_thr_DA) / log(|cor_coef|)), from the
+    // Window half-width kap = ceil(log(rho_thresh_da) / log(|corr_coef|)), from the
     // function shared with the screening selector.
-    da_setup_.kap = dw::ar1_half_width(da_setup_.cor_coef, trex_da_ctrl_.rho_thr_DA, p_);
+    da_setup_.kap = dw::ar1_half_width(da_setup_.corr_coef_used, da_control_.rho_thresh_da, p_);
 
     if (verbose_) {
         print_progress(
-            "DA-AR1: cor_coef = " + std::to_string(da_setup_.cor_coef) +
+            "DA-AR1: corr_coef = " + std::to_string(da_setup_.corr_coef_used) +
             ", kap = " + std::to_string(da_setup_.kap)
         );
     }
@@ -757,21 +757,21 @@ void TRexDASelector::setup_da_ar1() {
 // ===================================================================================
 
 void TRexDASelector::setup_da_equi() {
-    da_setup_.use_BT_style = false;
+    da_setup_.use_bt_style = false;
     da_setup_.rho_grid_len = 0;
     da_setup_.kap = 0;
 
     // Estimate equicorrelation if not supplied or not usable
     if (estimates_corr()) {
-        da_setup_.cor_coef = estimate_equi_corr();
+        da_setup_.corr_coef_used = estimate_equi_corr();
     } else {
-        da_setup_.cor_coef = trex_da_ctrl_.cor_coef;
+        da_setup_.corr_coef_used = da_control_.corr_coef;
     }
 
     if (verbose_) {
         print_progress(
-            "DA-EQUI: cor_coef = " + std::to_string(da_setup_.cor_coef) +
-            " (threshold = " + std::to_string(trex_da_ctrl_.rho_thr_DA) + ")"
+            "DA-EQUI: corr_coef = " + std::to_string(da_setup_.corr_coef_used) +
+            " (threshold = " + std::to_string(da_control_.rho_thresh_da) + ")"
         );
     }
 }
@@ -782,13 +782,13 @@ void TRexDASelector::setup_da_equi() {
 // ===================================================================================
 
 bool TRexDASelector::estimates_corr() const {
-    const double supplied = trex_da_ctrl_.cor_coef;
+    const double supplied = da_control_.corr_coef;
     if (supplied == tc::AUTO_ESTIMATE_CORRELATION) { return true; }
     if (dw::is_corr_coef(supplied)) { return false; }
 
-    TREX_WARN("[TRexDASelector Warning] cor_coef = " << supplied
+    TREX_WARN("[TRexDASelector Warning] corr_coef = " << supplied
         << " is not a correlation coefficient in [-1, 1]. The coefficient is "
-           "estimated from the data instead (set cor_coef to -2 to request the "
+           "estimated from the data instead (set corr_coef to -2 to request the "
            "estimate).");
     return true;
 }
@@ -883,7 +883,7 @@ std::vector<hac::MergeStep> TRexDASelector::run_clustering() const {
     using MapType = Eigen::Map<Eigen::MatrixXd>;
     using CorrDist = hac::DistancePolicy<MapType, hac::DistanceMetric::CORRELATION>;
 
-    switch (trex_da_ctrl_.hc_linkage) {
+    switch (da_control_.hc_linkage) {
         case hac::LinkageMethod::SINGLE:
             return hac::AgglomerativeClustering::cluster<
                 MapType, CorrDist, hac::LinkageMethod::SINGLE>(*X_,
@@ -923,7 +923,7 @@ std::vector<hac::MergeStep> TRexDASelector::cluster_columns(
     using CorrDist =
         hac::DistancePolicy<Eigen::MatrixXd, hac::DistanceMetric::CORRELATION>;
 
-    switch (trex_da_ctrl_.hc_linkage) {
+    switch (da_control_.hc_linkage) {
         case hac::LinkageMethod::SINGLE:
             return hac::AgglomerativeClustering::cluster<
                 Eigen::MatrixXd, CorrDist, hac::LinkageMethod::SINGLE>(
@@ -969,11 +969,11 @@ DACorrectionResult TRexDASelector::da_correct(
 
 
     // ── AR1 and EQUI ────────────────────────────────────────────────────────
-    const bool is_ar1  = trex_da_ctrl_.method == DAMethod::AR1;
-    const bool is_equi = trex_da_ctrl_.method == DAMethod::EQUI &&
-                         std::abs(da_setup_.cor_coef) > trex_da_ctrl_.rho_thr_DA;
+    const bool is_ar1  = da_control_.da_method == DAMethod::AR1;
+    const bool is_equi = da_control_.da_method == DAMethod::EQUI &&
+                         std::abs(da_setup_.corr_coef_used) > da_control_.rho_thresh_da;
 
-    if (!da_setup_.use_BT_style && (is_ar1 || is_equi)) {
+    if (!da_setup_.use_bt_style && (is_ar1 || is_equi)) {
         // Comparison set of j: the window [j - kap, j + kap] for AR1 and all
         // variables for EQUI, without j itself.
         const auto kap = static_cast<Eigen::Index>(da_setup_.kap);
@@ -1001,7 +1001,7 @@ DACorrectionResult TRexDASelector::da_correct(
 
 
     // ── BT-style (BT, NN, PRIOR_GROUPS) ─────────────────────────────────────
-    if (da_setup_.use_BT_style) {
+    if (da_setup_.use_bt_style) {
         const std::size_t rho_grid_len = da_setup_.rho_grid_len;
 
         // DA_delta_mat_BT: p x rho_grid_len.
@@ -1010,8 +1010,8 @@ DACorrectionResult TRexDASelector::da_correct(
         // Phi_j'|) over the group mates, and Psi = 1/2 for an EMPTY group.
         // Hence delta stays at 2.0 for group-less variables — dividing by 2 IS
         // the paper's maximal penalty (it anchors the FDR proof at
-        // rho_thr = 1, where all groups are empty), not a "skip".
-        Eigen::MatrixXd delta_BT = Eigen::MatrixXd::Constant(
+        // rho_thresh = 1, where all groups are empty), not a "skip".
+        Eigen::MatrixXd delta_bt = Eigen::MatrixXd::Constant(
             p, static_cast<Eigen::Index>(rho_grid_len), 2.0);
 
         for (Eigen::Index j = 0; j < p; ++j) {
@@ -1023,39 +1023,39 @@ DACorrectionResult TRexDASelector::da_correct(
                         double diff = std::abs(Phi(j) - Phi(k));
                         if (diff < min_diff) { min_diff = diff; }
                     }
-                    delta_BT(j, static_cast<Eigen::Index>(r)) = 2.0 - min_diff;
+                    delta_bt(j, static_cast<Eigen::Index>(r)) = 2.0 - min_diff;
                 }
                 // else: delta stays at 2.0 == the empty-group penalty
                 //       Psi = 1/2 of Definition 1 (see block comment above).
             }
         }
 
-        // phi_T_array_BT: for each rho level, phi_T_mat / delta_col (broadcast across T).
+        // phi_T_array_bt: for each rho level, phi_T_mat / delta_col (broadcast across T).
         // delta comes from the last step (Phi) and deflates every step, as for
         // AR1 and EQUI above. This keeps the increments of the history
         // non-negative (see the class docs for the per-step alternative).
-        result.phi_T_array_BT.resize(rho_grid_len);
+        result.phi_T_array_bt.resize(rho_grid_len);
         for (std::size_t r = 0; r < rho_grid_len; ++r) {
-            result.phi_T_array_BT[r].resize(p, T);
+            result.phi_T_array_bt[r].resize(p, T);
             for (Eigen::Index j = 0; j < p; ++j) {
-                double d = delta_BT(j, static_cast<Eigen::Index>(r));
+                double d = delta_bt(j, static_cast<Eigen::Index>(r));
                 if (d > eps_) {
-                    result.phi_T_array_BT[r].row(j) = phi_T_mat.row(j) / d;
+                    result.phi_T_array_bt[r].row(j) = phi_T_mat.row(j) / d;
                 } else {
-                    result.phi_T_array_BT[r].row(j) = phi_T_mat.row(j);
+                    result.phi_T_array_bt[r].row(j) = phi_T_mat.row(j);
                 }
             }
         }
 
-        // Phi_BT: p x rho_grid_len
-        result.Phi_BT.resize(p, static_cast<Eigen::Index>(rho_grid_len));
+        // Phi_bt: p x rho_grid_len
+        result.Phi_bt.resize(p, static_cast<Eigen::Index>(rho_grid_len));
         for (std::size_t r = 0; r < rho_grid_len; ++r) {
             for (Eigen::Index j = 0; j < p; ++j) {
-                double d = delta_BT(j, static_cast<Eigen::Index>(r));
+                double d = delta_bt(j, static_cast<Eigen::Index>(r));
                 if (d > eps_) {
-                    result.Phi_BT(j, static_cast<Eigen::Index>(r)) = Phi(j) / d;
+                    result.Phi_bt(j, static_cast<Eigen::Index>(r)) = Phi(j) / d;
                 } else {
-                    result.Phi_BT(j, static_cast<Eigen::Index>(r)) = Phi(j);
+                    result.Phi_bt(j, static_cast<Eigen::Index>(r)) = Phi(j);
                 }
             }
         }
@@ -1077,28 +1077,28 @@ std::pair<Eigen::MatrixXd, Eigen::MatrixXd> TRexDASelector::compute_FDP_bt(
     const auto p = static_cast<Eigen::Index>(p_);
     const auto v_len = static_cast<Eigen::Index>(voting_grid_.size());
 
-    // Phi_prime_BT: p x rho_grid_len
-    Eigen::MatrixXd Phi_prime_BT(p, static_cast<Eigen::Index>(rho_grid_len));
+    // Phi_prime_bt: p x rho_grid_len
+    Eigen::MatrixXd Phi_prime_bt(p, static_cast<Eigen::Index>(rho_grid_len));
 
-    // FDP_hat_BT: v_len x rho_grid_len
-    Eigen::MatrixXd FDP_hat_BT(v_len, static_cast<Eigen::Index>(rho_grid_len));
+    // FDP_hat_bt: v_len x rho_grid_len
+    Eigen::MatrixXd FDP_hat_bt(v_len, static_cast<Eigen::Index>(rho_grid_len));
 
     for (std::size_t r = 0; r < rho_grid_len; ++r) {
         Eigen::VectorXd phi_prime_r = compute_Phi_prime(
-            da_corr.phi_T_array_BT[r],
-            da_corr.Phi_BT.col(static_cast<Eigen::Index>(r)),
+            da_corr.phi_T_array_bt[r],
+            da_corr.Phi_bt.col(static_cast<Eigen::Index>(r)),
             num_dummies);
 
         Eigen::VectorXd fdp_hat_r = compute_FDP_hat(
             voting_grid_,
-            da_corr.Phi_BT.col(static_cast<Eigen::Index>(r)),
+            da_corr.Phi_bt.col(static_cast<Eigen::Index>(r)),
             phi_prime_r);
 
-        Phi_prime_BT.col(static_cast<Eigen::Index>(r)) = phi_prime_r;
-        FDP_hat_BT.col(static_cast<Eigen::Index>(r)) = fdp_hat_r;
+        Phi_prime_bt.col(static_cast<Eigen::Index>(r)) = phi_prime_r;
+        FDP_hat_bt.col(static_cast<Eigen::Index>(r)) = fdp_hat_r;
     }
 
-    return {Phi_prime_BT, FDP_hat_BT};
+    return {Phi_prime_bt, FDP_hat_bt};
 }
 
 
@@ -1107,14 +1107,14 @@ std::pair<Eigen::MatrixXd, Eigen::MatrixXd> TRexDASelector::compute_FDP_bt(
 // ===================================================================================
 
 TRexDAResult TRexDASelector::select_variables_bt(
-    const std::vector<Eigen::MatrixXd>& FDP_hat_array_BT,
-    const std::vector<Eigen::MatrixXd>& Phi_array_BT,
+    const std::vector<Eigen::MatrixXd>& FDP_hat_array_bt,
+    const std::vector<Eigen::MatrixXd>& Phi_array_bt,
     const Eigen::VectorXd& voting_grid,
     const Eigen::VectorXd& rho_grid,
     std::size_t T_stop) const
 {
-    // FDP_hat_array_BT[rho] = (T_stop × V_len)
-    // Phi_array_BT[rho]     = (T_stop × p)
+    // FDP_hat_array_bt[rho] = (T_stop × V_len)
+    // Phi_array_bt[rho]     = (T_stop × p)
     const auto p = static_cast<Eigen::Index>(p_);
     const std::size_t rho_grid_len = static_cast<std::size_t>(rho_grid.size());
     const auto v_len = static_cast<Eigen::Index>(voting_grid.size());
@@ -1122,8 +1122,8 @@ TRexDAResult TRexDASelector::select_variables_bt(
     // Number of T rows to use (remove last if T_stop > 1, matching R convention)
     std::size_t n_T = (T_stop > 1) ? (T_stop - 1) : T_stop;
     // don't exceed actual rows
-    if (!FDP_hat_array_BT.empty()) {
-        n_T = std::min(n_T, static_cast<std::size_t>(FDP_hat_array_BT[0].rows()));
+    if (!FDP_hat_array_bt.empty()) {
+        n_T = std::min(n_T, static_cast<std::size_t>(FDP_hat_array_bt[0].rows()));
     }
 
     // Build R_array (counts of variables with Phi > V).
@@ -1134,7 +1134,7 @@ TRexDAResult TRexDASelector::select_variables_bt(
         for (Eigen::Index TT = 0; TT < static_cast<Eigen::Index>(n_T); ++TT) {
             for (Eigen::Index VV = 0; VV < v_len; ++VV) {
                 R_array[r](TT, VV) = static_cast<double>(
-                    (Phi_array_BT[r].row(TT).array() > voting_grid(VV)).count());
+                    (Phi_array_bt[r].row(TT).array() > voting_grid(VV)).count());
             }
         }
     }
@@ -1153,7 +1153,7 @@ TRexDAResult TRexDASelector::select_variables_bt(
     for (std::size_t r = 0; r < rho_grid_len; ++r) {
         for (Eigen::Index TT = 0; TT < static_cast<Eigen::Index>(n_T); ++TT) {
             for (Eigen::Index VV = 0; VV < v_len; ++VV) {
-                if (FDP_hat_array_BT[r](TT, VV) <= tFDR_) {
+                if (FDP_hat_array_bt[r](TT, VV) <= tFDR_) {
                     any_feasible = true;
                     if (R_array[r](TT, VV) > val_max) {
                         val_max = R_array[r](TT, VV);
@@ -1164,7 +1164,7 @@ TRexDAResult TRexDASelector::select_variables_bt(
     }
 
     TRexDAResult result;
-    result.R_array_BT = R_array;
+    result.R_array_bt = R_array;
 
     if (!any_feasible) {
         // No FDP-feasible cell exists -> no selection.
@@ -1176,11 +1176,11 @@ TRexDAResult TRexDASelector::select_variables_bt(
 
     // Steps 2-3: scan the R_array for cells equal to val_max and pick the winner
     // by tie-break priority max VV -> max RR (rho) -> max TT. Candidate eligibility
-    // depends on trex_da_ctrl_.bt_selection_mode: FeasibleOnly (default) restricts to
+    // depends on da_control_.bt_selection_mode: FeasibleOnly (default) restricts to
     // FDP-feasible cells (the rule of Algorithm 1). RFaithful (deprecated) also admits
     // infeasible cells, as the 1.x versions of the R package do.
     const bool feasible_only =
-        (trex_da_ctrl_.bt_selection_mode == BTSelectionMode::FeasibleOnly);
+        (da_control_.bt_selection_mode == BTSelectionMode::FeasibleOnly);
 
     bool found = false;
     Eigen::Index best_TT = 0, best_VV = -1;
@@ -1192,7 +1192,7 @@ TRexDAResult TRexDASelector::select_variables_bt(
                     continue;
                 }
                 if (feasible_only &&
-                    FDP_hat_array_BT[r](TT, VV) > tFDR_) {
+                    FDP_hat_array_bt[r](TT, VV) > tFDR_) {
                     continue;
                 }
                 if (!found ||
@@ -1212,7 +1212,7 @@ TRexDAResult TRexDASelector::select_variables_bt(
     double best_threshold = voting_grid(best_VV);
     result.selected_var = Eigen::VectorXi::Zero(p);
     for (Eigen::Index j = 0; j < p; ++j) {
-        if (Phi_array_BT[best_RR](best_TT, j) > best_threshold) {
+        if (Phi_array_bt[best_RR](best_TT, j) > best_threshold) {
             result.selected_var(j) = 1;
         }
     }

@@ -230,15 +230,15 @@ public:
      */
     static std::vector<MergeStep> format_nnchain_merges(
         const std::vector<MergeStep>& nn_merges,
-        Eigen::Index num_orig_objs)
+        Eigen::Index n_objects)
     {
         // 1. Find a representative leaf for every node in the tree
-        std::vector<Eigen::Index> leaf_rep(num_orig_objs * 2 - 1);
-        for (Eigen::Index i = 0; i < num_orig_objs; ++i) {
+        std::vector<Eigen::Index> leaf_rep(n_objects * 2 - 1);
+        for (Eigen::Index i = 0; i < n_objects; ++i) {
             leaf_rep[i] = i;
         }
 
-        Eigen::Index current_id = num_orig_objs;
+        Eigen::Index current_id = n_objects;
         for (const auto& m : nn_merges) {
             leaf_rep[current_id] = leaf_rep[m.cluster1];
             current_id++;
@@ -265,8 +265,8 @@ public:
         // 4. Rebuild the standard chronological merge sequence
         std::vector<MergeStep> standard_merges;
         standard_merges.reserve(nn_merges.size());
-        UnionFind uf(num_orig_objs);
-        Eigen::Index new_cluster_id = num_orig_objs;
+        UnionFind uf(n_objects);
+        Eigen::Index new_cluster_id = n_objects;
 
         for (const auto& edge : edges) {
             Eigen::Index root_u = uf.find(edge.u);
@@ -371,8 +371,8 @@ public:
      * @brief Extracts flat cluster labels by cutting the dendrogram to form K clusters.
      *
      * @param merges The standard (N-1) merge matrix (from NNChain or pointer_to_merge_matrix).
-     * @param num_orig_objs The number of original variables/objects (N).
-     * @param num_clusters The desired number of clusters (K).
+     * @param n_objects The number of original variables/objects (N).
+     * @param n_clusters The desired number of clusters (K).
      *
      * @return std::vector<Eigen::Index> An array of size N where index `i` contains the
      * assigned cluster label (0 to K-1) for the original variable/object `i`.
@@ -381,27 +381,27 @@ public:
      */
     static std::vector<Eigen::Index> cut_tree(
         const std::vector<MergeStep>& merges,
-        Eigen::Index num_orig_objs,
-        Eigen::Index num_clusters)
+        Eigen::Index n_objects,
+        Eigen::Index n_clusters)
     {
-        if (num_clusters < 1 || num_clusters > num_orig_objs) {
+        if (n_clusters < 1 || n_clusters > n_objects) {
             throw std::invalid_argument(
                 "Requested number of clusters must be between 1 and the number of original objects."
             );
         }
-        validate_merges(merges, num_orig_objs, num_orig_objs - num_clusters);
+        validate_merges(merges, n_objects, n_objects - n_clusters);
 
-        Eigen::Index n = num_orig_objs;
+        Eigen::Index n = n_objects;
 
         // If K == N, every object is its own cluster
-        if (num_clusters == n) {
+        if (n_clusters == n) {
             std::vector<Eigen::Index> labels(n);
             std::iota(labels.begin(), labels.end(), 0);
             return labels;
         }
 
         // Merge number for exactly K active trees
-        Eigen::Index merges_to_process = n - num_clusters;
+        Eigen::Index merges_to_process = n - n_clusters;
 
         // Use Union-Find to merge
         UnionFind uf(n);
@@ -454,7 +454,7 @@ public:
      * @brief Extracts flat cluster labels by cutting the dendrogram at a specific height (distance).
      *
      * @param merges The standard (N-1) sorted merge matrix.
-     * @param num_orig_objs The number of original variables/objects.
+     * @param n_objects The number of original variables/objects.
      * @param height The maximum distance threshold. Merges above this distance are severed.
      *
      * @return std::vector<Eigen::Index> An array of size N where index `i` contains the cluster
@@ -462,7 +462,7 @@ public:
      */
     static std::vector<Eigen::Index> cut_tree_by_height(
         const std::vector<MergeStep>& merges,
-        Eigen::Index num_orig_objs,
+        Eigen::Index n_objects,
         double height
     ) {
         // The scan below stops at the first merge above `height`, which is
@@ -488,10 +488,10 @@ public:
         }
 
         // If we processed M merges on N objects, we are left with exactly N - M clusters
-        Eigen::Index resulting_k = num_orig_objs - merges_to_process;
+        Eigen::Index resulting_k = n_objects - merges_to_process;
 
         // Reuse K-cluster cutting
-        return cut_tree(merges, num_orig_objs, resulting_k);
+        return cut_tree(merges, n_objects, resulting_k);
     }
 
     /**

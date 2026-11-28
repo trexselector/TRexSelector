@@ -205,15 +205,15 @@ inline std::vector<DemoSolverInfo> make_default_solvers_to_test() {
  * @details Columns: variable_index, phi_prime, selected, true_positive
  */
 inline void save_selection_csv(
-    const std::string&              filepath,
+    const std::string&              filename,
     Eigen::Index                    p,
     const Eigen::VectorXd&          phi_prime,
     const std::vector<std::size_t>& selected_indices,
     const std::vector<std::size_t>& true_support)
 {
-    std::ofstream csv(filepath);
+    std::ofstream csv(filename);
     if (!csv.is_open()) {
-        std::cout << "[Warning] Could not open CSV file: " << filepath << "\n";
+        std::cout << "[Warning] Could not open CSV file: " << filename << "\n";
         return;
     }
     csv << "variable_index,phi_prime,selected,true_positive\n";
@@ -229,7 +229,7 @@ inline void save_selection_csv(
         csv << i << "," << phi_prime(i) << ","
             << (is_sel ? 1 : 0) << "," << (is_true ? 1 : 0) << "\n";
     }
-    std::cout << "[Info] CSV saved to:                  " << filepath << "\n";
+    std::cout << "[Info] CSV saved to:                  " << filename << "\n";
 }
 
 

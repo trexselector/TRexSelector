@@ -92,11 +92,11 @@ test_that("TRexScreeningSelector correctly guards against invalid parameters", {
   guard <- function(...) {
     TRexScreeningSelector$new(X, y, screen_control = trex_screen_control(...), verbose = FALSE)
   }
-  expect_error(guard(trex_method = "TREX_DA_EQUI", rho_thr_DA = -0.5), "rho_thr_DA")
-  expect_error(guard(trex_method = "TREX_DA_EQUI", rho_thr_DA = 1.5), "rho_thr_DA")
-  expect_error(guard(trex_method = "TREX", rho_thr_DA = 1.5), "rho_thr_DA")
-  expect_error(guard(trex_method = "TREX_DA_AR1", rho_thr_DA = 1), "rho_thr_DA")
-  expect_error(guard(trex_method = "TREX_DA_NN", rho_thr_DA = 1), "rho_thr_DA")
+  expect_error(guard(trex_method = "TREX_DA_EQUI", rho_thr_DA = -0.5), "rho_thresh_da")
+  expect_error(guard(trex_method = "TREX_DA_EQUI", rho_thr_DA = 1.5), "rho_thresh_da")
+  expect_error(guard(trex_method = "TREX", rho_thr_DA = 1.5), "rho_thresh_da")
+  expect_error(guard(trex_method = "TREX_DA_AR1", rho_thr_DA = 1), "rho_thresh_da")
+  expect_error(guard(trex_method = "TREX_DA_NN", rho_thr_DA = 1), "rho_thresh_da")
 
   # The bootstrap needs at least two resamples and a grid step in (0, 1], whether or not it is on
   expect_error(guard(R_boot = 1), "R_boot")
@@ -133,17 +133,17 @@ test_that("TRexScreeningSelector replaces a cor_coef outside [-1, 1] by the esti
 
   for (trex_method in c("TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN")) {
     estimated <- run(trex_method, -2)
-    expect_false(grepl("cor_coef", estimated$warning_text), label = paste(trex_method, "sentinel is silent"))
+    expect_false(grepl("corr_coef", estimated$warning_text), label = paste(trex_method, "sentinel is silent"))
 
     for (unusable in c(-1.5, 1.5, -2.5)) {
       replaced <- run(trex_method, unusable)
       expect_equal(replaced$cor_coef, estimated$cor_coef, label = paste(trex_method, unusable, "estimate"))
-      expect_match(replaced$warning_text, "cor_coef", label = paste(trex_method, unusable, "warning"))
+      expect_match(replaced$warning_text, "corr_coef", label = paste(trex_method, unusable, "warning"))
     }
 
     supplied <- run(trex_method, -0.5)
     expect_equal(supplied$cor_coef, -0.5)
-    expect_false(grepl("cor_coef", supplied$warning_text))
+    expect_false(grepl("corr_coef", supplied$warning_text))
   }
 })
 

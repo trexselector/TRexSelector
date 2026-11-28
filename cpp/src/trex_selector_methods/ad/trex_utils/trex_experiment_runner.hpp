@@ -173,7 +173,7 @@ struct ExperimentRunnerConfig {
     /** @brief If true, also accumulate per-experiment beta sums and non-zero dummy betas.
      *  Used by TRexScreeningSelector for bootstrap and mean-coefficient computation.
      *  Only meaningful when T_stop == 1. */
-    bool collect_screen_betas = false;
+    bool collect_screening_betas = false;
 };
 
 
@@ -196,11 +196,11 @@ struct ExperimentSummary {
     std::vector<std::vector<std::size_t>> selected;
 
     /** @brief Last-step original-variable coefficients (index, value), only
-     *  filled when ExperimentRunnerConfig::collect_screen_betas is true. */
+     *  filled when ExperimentRunnerConfig::collect_screening_betas is true. */
     std::vector<std::pair<std::size_t, double>> last_orig_betas;
 
     /** @brief Last-step non-zero dummy coefficients (index, value), sorted
-     *  by index; only filled when collect_screen_betas is true. */
+     *  by index; only filled when collect_screening_betas is true. */
     std::vector<std::pair<std::size_t, double>> last_dummy_betas;
 };
 
@@ -215,11 +215,11 @@ struct ExperimentResults {
     Eigen::VectorXd Phi;
 
     /** @brief Sum of original-feature betas over K experiments (p × 1).
-     *  Non-empty only when ExperimentRunnerConfig::collect_screen_betas is true. */
+     *  Non-empty only when ExperimentRunnerConfig::collect_screening_betas is true. */
     Eigen::VectorXd beta_sums;
 
     /** @brief All non-zero dummy betas across K experiments.
-     *  Non-empty only when ExperimentRunnerConfig::collect_screen_betas is true. */
+     *  Non-empty only when ExperimentRunnerConfig::collect_screening_betas is true. */
     std::vector<double> dummy_betas;
 };
 
@@ -823,7 +823,7 @@ private:
      * @details For each T from 1...T_stop: find the first step where at
      *          least T dummies are active and record which original
      *          predictors (j < p) have nonzero coefficients at that step.
-     *          When cfg.collect_screen_betas is set, the last step's
+     *          When cfg.collect_screening_betas is set, the last step's
      *          coefficients are captured as well (T-Rex+Screening).
      *
      * @param bp Sparse beta path from the solver (consumed by value).
@@ -888,7 +888,7 @@ private:
         }
 
         // --- Optional T-Rex+Screening beta collection (last path step) ---
-        if (cfg.collect_screen_betas) {
+        if (cfg.collect_screening_betas) {
             const auto& last = bp.steps.back();
             for (std::size_t e = 0; e < last.idx.size(); ++e) {
                 if (last.idx[e] < p) {
@@ -956,7 +956,7 @@ private:
         results.Phi = results.phi_T_mat.col(static_cast<Eigen::Index>(T_stop - 1));
 
         // --- Optional T-Rex+Screening beta collection ---
-        if (cfg.collect_screen_betas) {
+        if (cfg.collect_screening_betas) {
             Eigen::VectorXd b_sums =
                 Eigen::VectorXd::Zero(static_cast<Eigen::Index>(p));
             std::vector<double> d_betas;

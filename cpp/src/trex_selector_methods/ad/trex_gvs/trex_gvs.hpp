@@ -80,7 +80,7 @@
  *      (TENET / TENETAug / TIENET / TIENETAug). The
  *      inherited `MemmapManager` IS
  *      reused (re-allocated in `on_select_begin()` with n rows, and torn down
- *      by the base class at the end of `select()`); see `gvs_use_mmap_`.
+ *      by the base class at the end of `select()`); see `gvs_use_memory_mapping_`.
  *
  *    - Supported L-loop strategies:
  *      `LLoopStrategy::STANDARD`, `HCONCAT`, `SKIPL`, and `SEEDED`.
@@ -100,17 +100,17 @@
  *      buffers internally); each L-loop step fills the per-K columns in place
  *      via `assemble_dummy_block`.
  *
- *    - The lambda_2 ridge parameter is resolved as follows:
- *        * lambda_2 <  0 (default -1): "not supplied" sentinel ->
+ *    - The lambda2 ridge parameter is resolved as follows:
+ *        * lambda2 <  0 (default -1): "not supplied" sentinel ->
  *          auto-computed via k-fold CV on the centered +
  *          z-score/L2-normalised (X, y). The EN-shaped tuners (CV_*_SVD /
  *          CV_*_CCD) convert by p / 2 to LARS units (as `lm_dummy` of the
  *          1.x versions of the R package does);
  *          the IEN-geometry tuners (CV_*_IEN_CCD / CV_*_TIK_SVD) return
- *          lambda_2 on the SOLVER scale directly (no p/2 conversion, only
+ *          lambda2 on the SOLVER scale directly (no p/2 conversion, only
  *          the ZSCORE working-scale factor);
- *        * lambda_2 == 0: degenerate case -> pure T-LASSO (no ridge);
- *        * lambda_2 >  0: fixed ridge penalty.
+ *        * lambda2 == 0: degenerate case -> pure T-LASSO (no ridge);
+ *        * lambda2 >  0: fixed ridge penalty.
  *
  *  Indexing convention:
  *    - All cluster IDs and column indices are 0-based throughout the C++ API.
@@ -177,7 +177,7 @@ enum class GVSType {
  *
  * @details The single EN-solver axis: when `gvs_type == EN`, the nested
  *  `trex_ctrl.solver_type` is DERIVED from this enum (see `to_solver_type()`),
- *  so `en_solver` is the only knob a caller sets. Both variants solve
+ *  so `en_solver_type` is the only knob a caller sets. Both variants solve
  *  the same elastic-net problem and must produce the same active sets for
  *  lambda2 > 0.
  */
@@ -203,10 +203,10 @@ enum class ENSolverType {
  *
  * @details Used by `TRexGVSSelector` to derive the nested
  *  `trex_ctrl.solver_type` when `gvs_type == EN`, and by `TRexSPCASelector` when
- *  forwarding its `en_solver` knob to the per-PC GVS runs.
+ *  forwarding its `en_solver_type` knob to the per-PC GVS runs.
  */
-inline constexpr disp::TSolverType to_solver_type(ENSolverType en_solver) {
-    switch (en_solver) {
+inline constexpr disp::TSolverType to_solver_type(ENSolverType en_solver_type) {
+    switch (en_solver_type) {
         case ENSolverType::TENET_AUG: return disp::TSolverType::TENET_AUG;
         case ENSolverType::TENET:
         default:                      return disp::TSolverType::TENET;
@@ -215,7 +215,7 @@ inline constexpr disp::TSolverType to_solver_type(ENSolverType en_solver) {
 
 
 /**
- * @brief Selection rule for the ridge regularisation parameter `lambda_2`
+ * @brief Selection rule for the ridge regularisation parameter `lambda2`
  *        when no user-supplied value is given.
  *
  * @details
@@ -230,10 +230,10 @@ inline constexpr disp::TSolverType to_solver_type(ENSolverType en_solver) {
  *                 `lm_dummy` of the 1.x versions of the R package does.
  *
  *   IEN-geometry methods (`gvs_type == IEN` only — they consume the group
- *   structure; the selected lambda_2 is on the SOLVER scale and needs NO p/2
+ *   structure; the selected lambda2 is on the SOLVER scale and needs NO p/2
  *   conversion, only the ZSCORE working-scale factor):
  *   - `CV_1SE_IEN_CCD` / `CV_MIN_IEN_CCD` : coordinate-descent IEN CV
- *                 (`ienet_cv_ccd`): per lambda_2 candidate the full lambda_1
+ *                 (`ienet_cv_ccd`): per lambda2 candidate the full lambda_1
  *                 path is fitted per fold and profiled out. Well-posed in any
  *                 p/n regime — the recommended IEN tuner.
  *   - `CV_1SE_TIK_SVD` / `CV_MIN_TIK_SVD` : analytic generalized-Tikhonov
@@ -287,7 +287,7 @@ struct TRexGVSControl {
      *  from it via `to_solver_type()` (an explicitly conflicting EN-family
      *  `solver_type` throws). Ignored when gvs_type == IEN. Default: TENET.
      */
-    ENSolverType en_solver = ENSolverType::TENET;
+    ENSolverType en_solver_type = ENSolverType::TENET;
 
     /** @brief Correlation threshold of the automatic clustering (only when
      *  groups are not provided). The dendrogram is cut at the height
@@ -298,7 +298,7 @@ struct TRexGVSControl {
      *
      *  Default 0.5 matches the 1.x versions of the R package
      *  (`trex(..., corr_max = 0.5)`). The EUSIPCO 2022 T-Rex+GVS paper used
-     *  rho_thr = 1/3 for its GWAS experiments. Supply that value to
+     *  rho_thresh = 1/3 for its GWAS experiments. Supply that value to
      *  reproduce them.
      */
     double corr_max = 0.5;
@@ -313,7 +313,7 @@ struct TRexGVSControl {
      */
     hac::LinkageMethod hc_linkage = hac::LinkageMethod::SINGLE;
 
-    /** @brief User-supplied lambda_2.
+    /** @brief User-supplied lambda2.
      *  - `< 0` (default `-1.0`): sentinel meaning "not supplied"; triggers
      *    auto-computation via `lambda2_method`. The EN-shaped tuners scale
      *    the CV pick by p / 2 to LARS units; the IEN-geometry tuners return
@@ -328,9 +328,9 @@ struct TRexGVSControl {
      *  A negative sentinel (rather than NaN) is used so the value stays
      *  well-defined under aggressive floating-point optimisation.
      */
-    double lambda_2 = -1.0;
+    double lambda2 = -1.0;
 
-    /** @brief Selection rule for auto-computing `lambda_2` when `lambda_2 < 0`.
+    /** @brief Selection rule for auto-computing `lambda2` when `lambda2 < 0`.
      *         Options (see the `GVSLambda2Method` enum for details):
      *          - CV_1SE_SVD / CV_MIN_SVD : JacobiSVD ridge CV (RidgeCV);
      *            for numerical validation.
@@ -353,15 +353,15 @@ struct TRexGVSControl {
      */
     int cv_n_folds = 10;
 
-    /** @brief Number of points on the lambda_2 grid of the rules CV_*_SVD,
+    /** @brief Number of points on the lambda2 grid of the rules CV_*_SVD,
      *  CV_*_CCD and CV_*_TIK_SVD. Default: 1000. The rules CV_*_IEN_CCD use
      *  cv_n_lambda2.
      */
     Eigen::Index cv_n_lambda = 1000;
 
-    /** @brief Number of points on the geometric lambda_2 grid searched by
+    /** @brief Number of points on the geometric lambda2 grid searched by
      *  the IEN-geometry 2D tuner (CV_*_IEN_CCD). The scan is warm-started
-     *  across the lambda_2 grid with glmnet-style path truncation decided
+     *  across the lambda2 grid with glmnet-style path truncation decided
      *  by a full-data reference scan (cv.glmnet grid-once semantics), so
      *  the cost grows sublinearly in this value. Default: 100 — resolution
      *  parity with the tuner's internal lambda_1 path and glmnet's nlambda.
@@ -374,7 +374,7 @@ struct TRexGVSControl {
      *  it does not need glmnet's nlambda = 100 resolution. Cost in this
      *  value is U-shaped (coarser steps degrade the pathwise warm starts
      *  faster than the point count falls); 40 is the smallest length that
-     *  still reproduces the 100-point grid's lambda_2 picks exactly.
+     *  still reproduces the 100-point grid's lambda2 picks exactly.
      *  Default: 40.
      */
     Eigen::Index cv_n_lambda1 = 40;
@@ -410,7 +410,7 @@ struct TRexGVSControl {
     std::vector<std::string> group_labels;
 
     /** @brief Diagnostic option for the augmented solvers
-     *  (`en_solver == TENET_AUG`, or `gvs_type == IEN` with
+     *  (`en_solver_type == TENET_AUG`, or `gvs_type == IEN` with
      *  `solver_type == TIENET_AUG`). When true, the augmented system is
      *  solved with a pure-LARS inner solver (never drops variables, matching
      *  `trex(type = "lar")` of the 1.x versions of the R package) instead of
@@ -421,14 +421,14 @@ struct TRexGVSControl {
 
     /** @brief Base T-Rex algorithmic control parameters (nested).
      *  Solver selection is split by gvs_type:
-     *    - `GVSType::EN`  : `solver_type` is DERIVED from `en_solver`
+     *    - `GVSType::EN`  : `solver_type` is DERIVED from `en_solver_type`
      *      (`to_solver_type()`); leave it at the default. An explicitly
      *      conflicting EN-family value throws, steering callers to the
-     *      `en_solver` knob.
+     *      `en_solver_type` knob.
      *    - `GVSType::IEN` : `solver_type` IS the knob — TIENET (native
      *      pathwise) or TIENET_AUG (row-augmented).
      *  The default here overrides the base class's own default (TLARS) with
-     *  TENET, matching the default `gvs_type = EN` / `en_solver = TENET`, so
+     *  TENET, matching the default `gvs_type = EN` / `en_solver_type = TENET`, so
      *  a fully-defaulted `TRexGVSControl` constructs without
      *  throwing.
      */
@@ -471,7 +471,7 @@ struct GVSSetupResult {
     Eigen::MatrixXd IEN_cl_id_vectors;
 
     /** @brief Number of clusters M. */
-    std::size_t max_clusters = 0;
+    std::size_t num_groups = 0;
 
     /** @brief Group labels carried through from the control parameters.
      *  Allowed to be empty.
@@ -479,10 +479,10 @@ struct GVSSetupResult {
     std::vector<std::string> group_labels;
 
     /** @brief Linkage method used; "prior" if Route 1. */
-    std::string hc_method_used;
+    std::string hc_linkage_used;
 
     /** @brief 0-based cluster assignment per variable, length p. */
-    Eigen::VectorXi groups_vec;
+    Eigen::VectorXi assigned_groups;
 };
 
 
@@ -495,27 +495,27 @@ struct GVSSetupResult {
  */
 struct TRexGVSResult : public tc::TRexResult {
 
-    /** @brief lambda_2 of the last select(): the supplied value, or the
+    /** @brief lambda2 of the last select(): the supplied value, or the
      *  pick of the cross-validation rule `lambda2_method`. */
     double lambda2_used = 0.0;
 
-    /** @brief What the lambda_2 tuner did to arrive at `lambda2_used`
+    /** @brief What the lambda2 tuner did to arrive at `lambda2_used`
      *  (`ran == false`: the value came from the caller). */
-    ms::Lambda2CVDiagnostics lambda2_cv;
+    ms::Lambda2CVDiagnostics lambda2_cv_diagnostics;
 
     /** @brief Penalty of the grouped selection that was applied. */
     GVSType gvs_type = GVSType::EN;
 
     /** @brief Number of groups M, supplied or found by the clustering. */
-    std::size_t max_clusters = 0;
+    std::size_t num_groups = 0;
 
     /** @brief Origin of the groups: "prior" when they were supplied, else
      *  the linkage of the clustering, "single", "complete", "average" or
      *  "wpgma". */
-    std::string hc_method_used;
+    std::string hc_linkage_used;
 
     /** @brief 0-based cluster assignment per variable (length p). */
-    Eigen::VectorXi groups_vec;
+    Eigen::VectorXi assigned_groups;
 
     /** @brief Group labels (may be empty if not supplied). */
     std::vector<std::string> group_labels;
@@ -543,7 +543,7 @@ struct TRexGVSResult : public tc::TRexResult {
  *  (GVS uses cluster-aware MVN dummy generation, an in-memory K-experiment
  *  loop, and an in-memory solver warm-start cache).
  *  The inherited `MemmapManager` IS reused when the user requests memory mapping;
- *  see `gvs_use_mmap_`.
+ *  see `gvs_use_memory_mapping_`.
  *
  *  References:
  *  -----------
@@ -630,7 +630,7 @@ public:
      */
     const TRexGVSResult& get_result() const noexcept { return gvs_result_; }
 
-    /** @brief Health record of the lambda_2 resolution of the last
+    /** @brief Health record of the lambda2 resolution of the last
      *  `select()` call. Available after `select()`; also mirrored into
      *  `get_result().lambda2_cv`. */
     const ms::Lambda2CVDiagnostics& get_lambda2_cv_diagnostics() const noexcept {
@@ -645,12 +645,12 @@ protected:
     // ============================================================
 
     /** @brief GVS-specific control parameters (nests the base trex_ctrl). */
-    TRexGVSControl trex_gvs_ctrl_;
+    TRexGVSControl gvs_control_;
 
     /** @brief Pre-computed group structure. */
     GVSSetupResult gvs_setup_;
 
-    /** @brief Resolved lambda_2 in LARS units (> 0 after compute_lambda2()). */
+    /** @brief Resolved lambda2 in LARS units (> 0 after compute_lambda2()). */
     double lambda2_{0.0};
 
     /** @brief Health record of the last `compute_lambda2()` call. Mutable
@@ -660,7 +660,7 @@ protected:
 
     /** @brief Resolved CV fold-permutation seed.
      *
-     *  Computed once in the constructor from `trex_gvs_ctrl_.cv_seed` and `seed_`:
+     *  Computed once in the constructor from `gvs_control_.cv_seed` and `seed_`:
      *  - `cv_seed >= 0`: used directly (explicit override).
      *  - `cv_seed < 0 && seed_ >= 0`: `mix_seed(seed_, 1u)` (deterministic).
      *  - `cv_seed < 0 && seed_ < 0`:  `std::random_device{}()` (entropy).
@@ -687,7 +687,7 @@ protected:
      *  hard requirement of its parallel-K loop and its no-rewrite T-steps
      *  (see the warning at the allocation site in trex_gvs.cpp).
      */
-    bool gvs_use_mmap_{false};
+    bool gvs_use_memory_mapping_{false};
 
     // ----- Solver-side buffers + Maps (must outlive any cached solver) -----
 
@@ -737,11 +737,11 @@ protected:
     std::vector<hac::MergeStep> run_clustering() const;
 
     /** @brief Common post-clustering finalization: per-cluster Sigma_m,
-     *  Cholesky factors, IEN_cl_id_vectors, groups_vec.
+     *  Cholesky factors, IEN_cl_id_vectors, assigned_groups.
      */
     void finalize_setup();
 
-    /** @brief Resolve lambda_2 -- user-supplied or auto-computed via CV.
+    /** @brief Resolve lambda2 -- user-supplied or auto-computed via CV.
      *  Returns a non-negative scalar in LARS units (0 => degenerate TLASSO).
      */
     double compute_lambda2() const;
@@ -831,7 +831,7 @@ protected:
     // ============================================================
 
     /**
-     * @brief Lifecycle hook: cluster discovery, lambda_2 resolution, and
+     * @brief Lifecycle hook: cluster discovery, lambda2 resolution, and
      *        solver-side Map setup.
      *
      * @details Called once at the start of the inherited `select()`,

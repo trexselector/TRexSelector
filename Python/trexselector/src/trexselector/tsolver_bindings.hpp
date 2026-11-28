@@ -320,15 +320,15 @@ public:
     /**
      * @brief Serialize calculation state directly to disk utilizing Cereal.
      */
-    void save(const std::string& filepath) const {
-        solver_->save(filepath);
+    void save(const std::string& filename) const {
+        solver_->save(filename);
     }
 
     /**
      * @brief Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.
      */
-    void load(const std::string& filepath) {
-        solver_ = std::make_unique<Solver>(Solver::load(filepath, *X_map_, *D_map_));
+    void load(const std::string& filename) {
+        solver_ = std::make_unique<Solver>(Solver::load(filename, *X_map_, *D_map_));
     }
 };
 

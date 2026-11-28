@@ -168,11 +168,11 @@ List biobank_result_to_record(const TRexBiobankScreeningResult& res) {
         Named("selected_indices") = convert_indices_1based(res.selected_indices),
         Named("estimated_FDR") = res.estimated_FDR,
         Named("method_used") = res.method_used,
-        Named("estimated_FDR_screen_ordinary") = res.estimated_FDR_screen_ordinary,
-        Named("estimated_FDR_screen_bootstrap") = res.estimated_FDR_screen_bootstrap,
-        Named("selected_indices_screen_ordinary") = convert_indices_1based(res.selected_indices_screen_ordinary),
-        Named("selected_indices_screen_bootstrap") = convert_indices_1based(res.selected_indices_screen_bootstrap),
-        Named("used_fallback_trex") = res.used_fallback_trex
+        Named("estimated_FDR_screen_ordinary") = res.estimated_FDR_ordinary,
+        Named("estimated_FDR_screen_bootstrap") = res.estimated_FDR_bootstrap,
+        Named("selected_indices_screen_ordinary") = convert_indices_1based(res.selected_indices_ordinary),
+        Named("selected_indices_screen_bootstrap") = convert_indices_1based(res.selected_indices_bootstrap),
+        Named("used_fallback_trex") = res.fallback_used
     );
 }
 

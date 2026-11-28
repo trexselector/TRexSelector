@@ -25,10 +25,10 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
 
     if (control.containsElementNamed("da_method")) {
         std::string method = control["da_method"];
-        if (method == "BT") params.method = DAMethod::BT;
-        else if (method == "AR1") params.method = DAMethod::AR1;
-        else if (method == "EQUI") params.method = DAMethod::EQUI;
-        else if (method == "NN") params.method = DAMethod::NN;
+        if (method == "BT") params.da_method = DAMethod::BT;
+        else if (method == "AR1") params.da_method = DAMethod::AR1;
+        else if (method == "EQUI") params.da_method = DAMethod::EQUI;
+        else if (method == "NN") params.da_method = DAMethod::NN;
         else Rcpp::stop("Unknown DAMethod: " + method);
     }
 
@@ -40,8 +40,8 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
             Rcpp::stop("Unknown bt_selection_mode: " + mode + "\nSupported: FeasibleOnly, RFaithful.");
     }
 
-    if (control.containsElementNamed("cor_coef")) params.cor_coef = control["cor_coef"];
-    if (control.containsElementNamed("rho_thr_DA")) params.rho_thr_DA = control["rho_thr_DA"];
+    if (control.containsElementNamed("cor_coef")) params.corr_coef = control["cor_coef"];
+    if (control.containsElementNamed("rho_thr_DA")) params.rho_thresh_da = control["rho_thr_DA"];
 
     if (control.containsElementNamed("hc_grid_length")) {
         params.hc_grid_length =
@@ -184,7 +184,7 @@ Eigen::VectorXd trex_da_get_rho_grid(XPtr<RTRexDASelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 std::string trex_da_get_method_string(XPtr<RTRexDASelector> r_ptr) {
-    DAMethod m = r_ptr->get()->get_result().method;
+    DAMethod m = r_ptr->get()->get_result().da_method_used;
     if (m == DAMethod::BT) return "BT";
     if (m == DAMethod::AR1) return "AR1";
     if (m == DAMethod::EQUI) return "EQUI";
@@ -197,26 +197,26 @@ std::string trex_da_get_method_string(XPtr<RTRexDASelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 double trex_da_get_cor_coef(XPtr<RTRexDASelector> r_ptr) {
-    return r_ptr->get()->get_result().cor_coef;
+    return r_ptr->get()->get_result().corr_coef_used;
 }
 
 //' @title Get DA FDP Hat Array BT
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::NumericVector trex_da_get_fdp_hat_array_bt(XPtr<RTRexDASelector> r_ptr) {
-    return da_array_from_matrices(r_ptr->get()->get_result().FDP_hat_array_BT);
+    return da_array_from_matrices(r_ptr->get()->get_result().FDP_hat_array_bt);
 }
 
 //' @title Get DA Phi Array BT
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::NumericVector trex_da_get_phi_array_bt(XPtr<RTRexDASelector> r_ptr) {
-    return da_array_from_matrices(r_ptr->get()->get_result().Phi_array_BT);
+    return da_array_from_matrices(r_ptr->get()->get_result().Phi_array_bt);
 }
 
 //' @title Get DA R Array BT
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::NumericVector trex_da_get_r_array_bt(XPtr<RTRexDASelector> r_ptr) {
-    return da_array_from_matrices(r_ptr->get()->get_result().R_array_BT);
+    return da_array_from_matrices(r_ptr->get()->get_result().R_array_bt);
 }

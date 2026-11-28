@@ -55,7 +55,7 @@ struct TRexBiobankScreeningResult {
      * @details The estimate of the accepted screening variant, or, for a
      *  fallback result, the target level `target_FDR_trex`, at which the
      *  T-Rex selector controls the FDR. An estimate can equal the target, so
-     *  `used_fallback_trex` tells the two cases apart.
+     *  `fallback_used` tells the two cases apart.
      */
     double estimated_FDR;
 
@@ -65,29 +65,29 @@ struct TRexBiobankScreeningResult {
 
     /** @brief Estimated FDR of the ordinary screening, stored for every
      *  phenotype, a fallback result included. */
-    double estimated_FDR_screen_ordinary;
+    double estimated_FDR_ordinary;
 
     /** @brief Estimated FDR of the bootstrap screening, stored for every
      *  phenotype, a fallback result included. */
-    double estimated_FDR_screen_bootstrap;
+    double estimated_FDR_bootstrap;
 
     /** @brief Selected indices from ordinary T-Rex+Screening
      *
      * @details Stored for every phenotype, also when another method gave the
      *  final selection.
      */
-    std::vector<std::size_t> selected_indices_screen_ordinary;
+    std::vector<std::size_t> selected_indices_ordinary;
 
     /** @brief Selected indices from bootstrap T-Rex+Screening
      *
      * @details Stored for every phenotype, also when another method gave the
      *  final selection.
      */
-    std::vector<std::size_t> selected_indices_screen_bootstrap;
+    std::vector<std::size_t> selected_indices_bootstrap;
 
     /** @brief True if the fallback T-Rex selector gave the final selection.
      *  `estimated_FDR` then holds the target level and not an estimate. */
-    bool used_fallback_trex;
+    bool fallback_used;
 };
 
 /** @brief Old name of TRexBiobankScreeningResult.
@@ -122,7 +122,7 @@ struct TRexBiobankScreeningControl {
     /** @brief Control parameters forwarded to the T-Rex+Screening selector (nests
      *  its own base trex_ctrl, shared by both the T-Rex+Screening path and the
      *  fallback plain T-Rex path — single source of truth for the base
-     *  algorithmic control). Its use_bootstrap_CI has no effect here: the
+     *  algorithmic control). Its use_bootstrap_ci has no effect here: the
      *  biobank screening computes the ordinary and the bootstrap variant for
      *  every phenotype. */
     ts::TRexScreeningControl trex_screen_ctrl;
@@ -147,20 +147,20 @@ struct TRexBiobankScreeningStatistics {
     std::size_t num_phenotypes;
 
     /** @brief Number using ordinary T-Rex+Screening result. */
-    std::size_t num_used_screen_ordinary = 0;
+    std::size_t num_ordinary_used = 0;
 
     /** @brief Number using bootstrap-CI T-Rex+Screening result. */
-    std::size_t num_used_screen_bootstrap = 0;
+    std::size_t num_bootstrap_used = 0;
 
     /** @brief Number of phenotypes using fallback T-REx result. */
-    std::size_t num_used_trex = 0;
+    std::size_t num_trex_used = 0;
 
     /** @brief Average of `estimated_FDR` across all phenotypes: estimates
      *  for screening results and the target level for fallback results. */
     double avg_estimated_FDR;
 
     /** @brief Average number of selected variables across all phenotypes. */
-    double avg_selected_count;
+    double avg_num_selected;
 };
 
 /**
@@ -212,7 +212,7 @@ protected:
     Eigen::Map<Eigen::MatrixXd>* Y_;
 
     /** @brief Control parameters for the biobank screening */
-    TRexBiobankScreeningControl bio_ctrl_;
+    TRexBiobankScreeningControl biobank_screening_control_;
 
     /** @brief Random seed for reproducibility. Phenotype i runs with
      *  seed + i, see phenotype_seed(). */

@@ -223,19 +223,19 @@ inline void bind_trex_screening_biobanks(py::module& m) {
             "used_fallback_trex tells the two cases apart.")
         .def_readonly("method_used", &TRexBiobankScreeningResult::method_used, "Method that gave the final selection: "
             "'Screen-TRex (ordinary)', 'Screen-TRex (bootstrap-CI)' or 'T-Rex (fallback)'.")
-        .def_readonly("estimated_FDR_screen_ordinary", &TRexBiobankScreeningResult::estimated_FDR_screen_ordinary,
+        .def_readonly("estimated_FDR_screen_ordinary", &TRexBiobankScreeningResult::estimated_FDR_ordinary,
             "Estimated FDR of the ordinary screening, stored for every phenotype, a fallback result included.")
-        .def_readonly("estimated_FDR_screen_bootstrap", &TRexBiobankScreeningResult::estimated_FDR_screen_bootstrap,
+        .def_readonly("estimated_FDR_screen_bootstrap", &TRexBiobankScreeningResult::estimated_FDR_bootstrap,
             "Estimated FDR of the bootstrap screening, stored for every phenotype, a fallback result included.")
         .def_readonly("selected_indices_screen_ordinary",
-            &TRexBiobankScreeningResult::selected_indices_screen_ordinary,
+            &TRexBiobankScreeningResult::selected_indices_ordinary,
             "Selected indices of the ordinary screening (0-based), stored for every phenotype, also when another "
             "method gave the final selection.")
         .def_readonly("selected_indices_screen_bootstrap",
-            &TRexBiobankScreeningResult::selected_indices_screen_bootstrap,
+            &TRexBiobankScreeningResult::selected_indices_bootstrap,
             "Selected indices of the bootstrap screening (0-based), stored for every phenotype, also when another "
             "method gave the final selection.")
-        .def_readonly("used_fallback_trex", &TRexBiobankScreeningResult::used_fallback_trex,
+        .def_readonly("used_fallback_trex", &TRexBiobankScreeningResult::fallback_used,
             "True if the fallback T-Rex selector gave the final selection. estimated_FDR then holds the target "
             "level and not an estimate.");
 

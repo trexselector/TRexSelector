@@ -50,7 +50,7 @@ protected:
     /** @brief Returns a TRexSPCAControl tuned for fast unit testing. */
     static TRexSPCAControl fast_ctrl(SPCAMode mode = SPCAMode::ACTIVE_SET) {
         TRexSPCAControl ctrl;
-        ctrl.mode                           = mode;
+        ctrl.spca_mode                           = mode;
         ctrl.lambda2_ridge_loadings         = 1e-6;
         ctrl.gvs_ctrl.trex_ctrl.K                    = 3;
         ctrl.gvs_ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -177,8 +177,8 @@ TEST_F(TRexSPCATest, Dimensions_ResultMatricesCorrectShape) {
     EXPECT_EQ(result.V.rows(), p);
     EXPECT_EQ(result.V.cols(), M);
     EXPECT_EQ(result.active_sets.size(), static_cast<std::size_t>(M));
-    EXPECT_EQ(result.adjusted_ev.size(),  M);
-    EXPECT_EQ(result.cumulative_ev.size(), M);
+    EXPECT_EQ(result.adjusted_explained_variance.size(),  M);
+    EXPECT_EQ(result.cumulative_explained_variance.size(), M);
 }
 
 
@@ -223,7 +223,7 @@ TEST_F(TRexSPCATest, ExplainedVariance_AdjustedNonNegative) {
     auto result = spca.select();
 
     for (Eigen::Index k = 0; k < M; ++k) {
-        EXPECT_GE(result.adjusted_ev(k), 0.0);
+        EXPECT_GE(result.adjusted_explained_variance(k), 0.0);
     }
 }
 
@@ -235,7 +235,7 @@ TEST_F(TRexSPCATest, ExplainedVariance_CumulativeMonotoneInUnitInterval) {
 
     double prev = 0.0;
     for (Eigen::Index k = 0; k < M; ++k) {
-        double cum = result.cumulative_ev(k);
+        double cum = result.cumulative_explained_variance(k);
         EXPECT_GE(cum, prev - 1e-12); // non-decreasing (with numerical tolerance)
         EXPECT_GE(cum, 0.0);
         EXPECT_LE(cum, 1.0 + 1e-12);
@@ -349,7 +349,7 @@ TEST_F(TRexSPCATest, Exceptions_TargetFDROutsideUnitInterval) {
     }
 }
 
-/** @brief The rules of the informed elastic net for lambda_2 are refused at
+/** @brief The rules of the informed elastic net for lambda2 are refused at
  *         construction, and the four rules of the elastic net are accepted. */
 TEST_F(TRexSPCATest, Exceptions_IENRulesRejectedAtConstruction) {
     using Rule = tg::GVSLambda2Method;
@@ -391,8 +391,8 @@ TEST_F(TRexSPCATest, LLoopStrategies_FourRunAndPermutationsAreRefused) {
 // Documented behaviour of the control and the result
 // ========================================================================================
 
-/** @brief The nested gvs_ctrl.en_solver and gvs_ctrl.trex_ctrl.solver_type
- *         have no effect: the selector replaces them by en_solver. */
+/** @brief The nested gvs_ctrl.en_solver_type and gvs_ctrl.trex_ctrl.solver_type
+ *         have no effect: the selector replaces them by en_solver_type. */
 TEST_F(TRexSPCATest, Control_NestedSolverFieldsHaveNoEffect) {
     using SolverType = decltype(tc::TRexControl::solver_type);
 
@@ -404,12 +404,12 @@ TEST_F(TRexSPCATest, Control_NestedSolverFieldsHaveNoEffect) {
     };
 
     TRexSPCAControl plain = fast_ctrl();
-    plain.gvs_ctrl.lambda_2 = 1.0;
+    plain.gvs_ctrl.lambda2 = 1.0;
 
     // A nested solver type outside the elastic-net family would end a
     // T-Rex+GVS run with an error.
     TRexSPCAControl nested = plain;
-    nested.gvs_ctrl.en_solver = tg::ENSolverType::TENET_AUG;
+    nested.gvs_ctrl.en_solver_type = tg::ENSolverType::TENET_AUG;
     nested.gvs_ctrl.trex_ctrl.solver_type = SolverType::TLASSO;
 
     const TRexSPCAResult a = run(plain);
@@ -418,7 +418,7 @@ TEST_F(TRexSPCATest, Control_NestedSolverFieldsHaveNoEffect) {
     EXPECT_EQ(a.V, b.V);
 }
 
-/** @brief cumulative_ev is the running sum of adjusted_ev over the total
+/** @brief cumulative_explained_variance is the running sum of adjusted_explained_variance over the total
  *         variance of the centered X, a fraction and not a percentage. */
 TEST_F(TRexSPCATest, ExplainedVariance_CumulativeIsFractionOfTotalVariance) {
     Eigen::MatrixXd Xf = plantedFactorX();
@@ -432,9 +432,9 @@ TEST_F(TRexSPCATest, ExplainedVariance_CumulativeIsFractionOfTotalVariance) {
 
     double running = 0.0;
     for (Eigen::Index m = 0; m < M; ++m) {
-        running += result.adjusted_ev(m);
-        EXPECT_NEAR(result.cumulative_ev(m), running / total_variance, 1e-12);
-        EXPECT_LE(result.cumulative_ev(m), 1.0 + 1e-12);
+        running += result.adjusted_explained_variance(m);
+        EXPECT_NEAR(result.cumulative_explained_variance(m), running / total_variance, 1e-12);
+        EXPECT_LE(result.cumulative_explained_variance(m), 1.0 + 1e-12);
     }
 }
 
@@ -468,12 +468,12 @@ TEST_F(TRexSPCATest, Result_ComponentWithoutSelectionIsZero) {
             if (result.active_sets[static_cast<std::size_t>(m)].empty()) {
                 EXPECT_EQ(result.V.col(m).norm(), 0.0) << "tFDR = " << tFDR;
                 EXPECT_EQ(result.Z.col(m).norm(), 0.0) << "tFDR = " << tFDR;
-                EXPECT_EQ(result.adjusted_ev(m), 0.0) << "tFDR = " << tFDR;
-                EXPECT_EQ(result.cumulative_ev(m), previous) << "tFDR = " << tFDR;
+                EXPECT_EQ(result.adjusted_explained_variance(m), 0.0) << "tFDR = " << tFDR;
+                EXPECT_EQ(result.cumulative_explained_variance(m), previous) << "tFDR = " << tFDR;
             } else {
                 EXPECT_NEAR(result.V.col(m).norm(), 1.0, 1e-12) << "tFDR = " << tFDR;
             }
-            previous = result.cumulative_ev(m);
+            previous = result.cumulative_explained_variance(m);
         }
     }
 }

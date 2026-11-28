@@ -50,7 +50,7 @@ template <DistanceMetric Metric, LinkageMethod Method>
 std::vector<MergeStep> run(const Eigen::MatrixXd& data) {
     return AgglomerativeClustering::cluster<
         Eigen::MatrixXd, DistancePolicy<Eigen::MatrixXd, Metric>, Method>(
-            data, /*use_mmap=*/false, /*verbose=*/false);
+            data, /*use_memory_mapping=*/false, /*verbose=*/false);
 }
 
 }  // namespace
@@ -166,7 +166,7 @@ TEST(AgglomerativeGuardsTest, RamBufferBeyondPhysicalMemoryIsRefused) {
         const std::string msg = e.what();
         EXPECT_NE(msg.find("64.00 GiB"), std::string::npos) << msg;
         EXPECT_NE(msg.find("16.00 GiB"), std::string::npos) << msg;
-        EXPECT_NE(msg.find("use_mmap = true"), std::string::npos) << msg;
+        EXPECT_NE(msg.find("use_memory_mapping = true"), std::string::npos) << msg;
     }
 
     // End to end: 1,000,000 objects need a tiled matrix of about 7 TiB. The
@@ -178,7 +178,7 @@ TEST(AgglomerativeGuardsTest, RamBufferBeyondPhysicalMemoryIsRefused) {
     using Policy = BlockTiledMatrixPolicy<
         Eigen::MatrixXd, DistancePolicy<Eigen::MatrixXd, DistanceMetric::EUCLIDEAN>,
         LinkageMethod::AVERAGE>;
-    EXPECT_THROW([&] { Policy policy(data, /*use_mmap=*/false, /*verbose=*/false); }(),
+    EXPECT_THROW([&] { Policy policy(data, /*use_memory_mapping=*/false, /*verbose=*/false); }(),
                  std::runtime_error);
 }
 

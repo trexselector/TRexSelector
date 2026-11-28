@@ -36,9 +36,9 @@ TRexSPCAControl parse_spca_control(const Rcpp::List& spca_ctrl_list) {
     if (spca_ctrl_list.containsElementNamed("mode")) {
         std::string mode_str = spca_ctrl_list["mode"];
         if (mode_str == "ActiveSet") {
-            ctrl.mode = SPCAMode::ACTIVE_SET;
+            ctrl.spca_mode = SPCAMode::ACTIVE_SET;
         } else if (mode_str == "Thresholded") {
-            ctrl.mode = SPCAMode::THRESHOLDED;
+            ctrl.spca_mode = SPCAMode::THRESHOLDED;
         } else {
             Rcpp::stop("Unknown SPCAMode: '" + mode_str +
                        "'. Use 'ActiveSet' or 'Thresholded'.");
@@ -62,15 +62,15 @@ TRexSPCAControl parse_spca_control(const Rcpp::List& spca_ctrl_list) {
     }
 
     if (spca_ctrl_list.containsElementNamed("lambda_2")) {
-        ctrl.gvs_ctrl.lambda_2 = spca_ctrl_list["lambda_2"];
+        ctrl.gvs_ctrl.lambda2 = spca_ctrl_list["lambda_2"];
     }
 
     if (spca_ctrl_list.containsElementNamed("en_solver")) {
         std::string solver = spca_ctrl_list["en_solver"];
         if (solver == "TENET") {
-            ctrl.en_solver = tg::ENSolverType::TENET;
+            ctrl.en_solver_type = tg::ENSolverType::TENET;
         } else if (solver == "TENET_AUG") {
-            ctrl.en_solver = tg::ENSolverType::TENET_AUG;
+            ctrl.en_solver_type = tg::ENSolverType::TENET_AUG;
         } else {
             Rcpp::stop("Unknown ENSolverType: '" + solver +
                        "'. Use 'TENET' or 'TENET_AUG'.");
@@ -149,8 +149,8 @@ static Rcpp::List spca_select_on_map(
         Rcpp::Named("Z")            = res.Z,
         Rcpp::Named("V")            = res.V,
         Rcpp::Named("active_sets")  = active_sets_r,
-        Rcpp::Named("adjusted_ev")  = res.adjusted_ev,
-        Rcpp::Named("cumulative_ev")= res.cumulative_ev
+        Rcpp::Named("adjusted_ev")  = res.adjusted_explained_variance,
+        Rcpp::Named("cumulative_ev")= res.cumulative_explained_variance
     );
 }
 

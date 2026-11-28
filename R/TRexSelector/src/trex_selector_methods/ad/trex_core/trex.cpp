@@ -105,7 +105,7 @@ TRexSelector::TRexSelector(
     n_(static_cast<std::size_t>(X_->rows())),
     p_(static_cast<std::size_t>(X_->cols())),
     tFDR_(tFDR),
-    trex_ctrl_([&]() {
+    trex_control_([&]() {
         auto ctrl = trex_control;
         // values below 1 throw, the outer count is capped at K
         ctrl.resolve_thread_options();
@@ -122,12 +122,12 @@ TRexSelector::TRexSelector(
 
     // --- Helper modules ---
     dummy_gen_(n_,
-               trex_ctrl_.dummy_distribution,
+               trex_control_.dummy_distribution,
                seed_,
                verbose_,
-               trex_ctrl_.scaling_mode),
-    warm_start_mgr_(trex_ctrl_.K,
-                    trex_ctrl_.use_memory_mapping
+               trex_control_.scaling_mode),
+    warm_start_mgr_(trex_control_.K,
+                    trex_control_.use_memory_mapping
                         ? wsm::WarmStartMode::SERIALIZED
                         : wsm::WarmStartMode::IN_MEMORY,
                     verbose_)
@@ -149,31 +149,31 @@ TRexSelector::TRexSelector(
         ~ClaimGuard() { if (armed) { release_buffer(ptr); } }
     } claim_guard{X_->data()};
 
-    eps_ = (trex_ctrl_.solver_params.tol > 0.0) ?
-            trex_ctrl_.solver_params.tol : std::numeric_limits<double>::epsilon();
+    eps_ = (trex_control_.solver_params.tol > 0.0) ?
+            trex_control_.solver_params.tol : std::numeric_limits<double>::epsilon();
     // Under ScalingMode::NONE both calls leave the data untouched and store
     // the identity parameters (user-managed design); X and y are still
     // validated (non-finite entries and dead columns throw). The buffer
     // claim is kept in every mode: one live selector per X buffer.
-    dn::center_y(y_, norm_params_, trex_ctrl_.scaling_mode);
+    dn::center_y(y_, norm_params_, trex_control_.scaling_mode);
     dn::center_and_l2_normalize_X(*X_, norm_params_, eps_,
-                             verbose_, trex_ctrl_.scaling_mode,
-                             trex_ctrl_.max_inner_threads);
+                             verbose_, trex_control_.scaling_mode,
+                             trex_control_.max_inner_threads);
     X_is_normalized_ = true;
 
     // The dummy generator's regions run on the selector's inner budget
     // (serial inside a parallel K-loop, see threads_for()).
-    dummy_gen_.set_num_threads(trex_ctrl_.max_inner_threads);
+    dummy_gen_.set_num_threads(trex_control_.max_inner_threads);
 
     // 3. Initialize memory-mapped D manager (if requested)
     // -----------------------------------------------------
-    if (trex_ctrl_.use_memory_mapping) {
-        const std::size_t max_dummies = trex_ctrl_.max_dummy_multiplier * p_;
-        const bool shared = (trex_ctrl_.lloop_strategy == LLoopStrategy::PERMUTATION
-                          || trex_ctrl_.lloop_strategy == LLoopStrategy::PERMUTATION_SEEDED
-                          || trex_ctrl_.lloop_strategy == LLoopStrategy::SEEDED);
+    if (trex_control_.use_memory_mapping) {
+        const std::size_t max_dummies = trex_control_.max_dummy_multiplier * p_;
+        const bool shared = (trex_control_.lloop_strategy == LLoopStrategy::PERMUTATION
+                          || trex_control_.lloop_strategy == LLoopStrategy::PERMUTATION_SEEDED
+                          || trex_control_.lloop_strategy == LLoopStrategy::SEEDED);
         memmap_mgr_ = std::make_unique<mm::MemmapManager>(
-            n_, max_dummies, trex_ctrl_.K, shared, verbose_);
+            n_, max_dummies, trex_control_.K, shared, verbose_);
         memmap_mgr_->initialize();
     }
 
@@ -225,7 +225,7 @@ TRexSelector::~TRexSelector() {
 
 void TRexSelector::denormalize_and_release_X() {
     if (X_is_normalized_) {
-        dn::denormalize_X(*X_, norm_params_, trex_ctrl_.max_inner_threads);
+        dn::denormalize_X(*X_, norm_params_, trex_control_.max_inner_threads);
         X_is_normalized_ = false;
         release_buffer(X_->data());
     }
@@ -296,55 +296,55 @@ void TRexSelector::validate_trex_parameters() const {
             "Target FDR tFDR must be in [0, 1]. Got: " + std::to_string(tFDR_));
     }
 
-    if (trex_ctrl_.K < 2) {
+    if (trex_control_.K < 2) {
         throw std::invalid_argument(
             "Number of random experiments K must be >= 2. Got: "
-            + std::to_string(trex_ctrl_.K));
+            + std::to_string(trex_control_.K));
     }
 
-    if (trex_ctrl_.max_dummy_multiplier == 0) {
+    if (trex_control_.max_dummy_multiplier == 0) {
         throw std::invalid_argument(
             "max_dummy_multiplier must be >= 1. Got: "
-            + std::to_string(trex_ctrl_.max_dummy_multiplier));
+            + std::to_string(trex_control_.max_dummy_multiplier));
     }
 
-    if (trex_ctrl_.opt_threshold < 0.0 || trex_ctrl_.opt_threshold > 1.0) {
+    if (trex_control_.opt_thresh < 0.0 || trex_control_.opt_thresh > 1.0) {
         throw std::invalid_argument(
-            "Optimization threshold opt_threshold must be in [0, 1]. Got: "
-            + std::to_string(trex_ctrl_.opt_threshold));
+            "Optimization threshold opt_thresh must be in [0, 1]. Got: "
+            + std::to_string(trex_control_.opt_thresh));
     }
 
-    if (trex_ctrl_.tloop_max_stagnant_steps == 0) {
+    if (trex_control_.tloop_max_stagnant_steps == 0) {
         throw std::invalid_argument(
             "tloop_max_stagnant_steps must be >= 1. Got: 0");
     }
 
     // Only strictly validate solver params if present
-    // (Assuming lambda2, rho_afs, and ncgmp_variant are inside trex_ctrl_.solver_params)
-    if (trex_ctrl_.solver_params.lambda2 < 0.0) {
+    // (Assuming lambda2, rho_afs, and ncgmp_variant are inside trex_control_.solver_params)
+    if (trex_control_.solver_params.lambda2 < 0.0) {
         throw std::invalid_argument(
             "lambda2 must be >= 0.0. Got: "
-            + std::to_string(trex_ctrl_.solver_params.lambda2));
+            + std::to_string(trex_control_.solver_params.lambda2));
     }
 
-    if (trex_ctrl_.solver_params.rho_afs < 0.0 || trex_ctrl_.solver_params.rho_afs > 1.0) {
+    if (trex_control_.solver_params.rho_afs < 0.0 || trex_control_.solver_params.rho_afs > 1.0) {
         throw std::invalid_argument(
             "rho_afs must be in [0, 1]. Got: "
-            + std::to_string(trex_ctrl_.solver_params.rho_afs));
+            + std::to_string(trex_control_.solver_params.rho_afs));
     }
 
-    if (trex_ctrl_.solver_params.ncgmp_variant != 0 &&
-        trex_ctrl_.solver_params.ncgmp_variant != 1) {
+    if (trex_control_.solver_params.ncgmp_variant != 0 &&
+        trex_control_.solver_params.ncgmp_variant != 1) {
         throw std::invalid_argument(
             "ncgmp_variant must be 0 or 1. Got: "
-            + std::to_string(trex_ctrl_.solver_params.ncgmp_variant));
+            + std::to_string(trex_control_.solver_params.ncgmp_variant));
     }
 
     // Warn when stagnation detection is (explicitly) disabled for greedy
     // solvers. The AUTO default never triggers this: it resolves to enabled
     // for exactly the solvers is_greedy_solver() flags.
-    if (!trex_ctrl_.tloop_stagnation_stop.value_or(false) &&
-        is_greedy_solver(trex_ctrl_.solver_type)) {
+    if (!trex_control_.tloop_stagnation_stop.value_or(false) &&
+        is_greedy_solver(trex_control_.solver_type)) {
         TREX_WARN( "[TRexSelector Warning] tloop_stagnation_stop is disabled "
                      "for a greedy solver. Greedy solvers tend to run into a noise trap "
                      "and select until all allowed dummies are selected. "
@@ -356,10 +356,10 @@ void TRexSelector::validate_trex_parameters() const {
     // solver without the stagnation stop runs deep into the T-loop. There the null mass
     // above Phi = 0.5 exceeds what FDP_hat books (T-LARS at tFDR 0.1: FDR 0.09-0.10 at
     // 10 p, 0.11-0.14 at 20 p). Greedy solvers are covered by the warning above.
-    if (trex_ctrl_.lloop_strategy == LLoopStrategy::SKIPL &&
-        trex_ctrl_.max_dummy_multiplier >= 10 &&
-        !trex_ctrl_.tloop_stagnation_stop.value_or(false) &&
-        !is_greedy_solver(trex_ctrl_.solver_type)) {
+    if (trex_control_.lloop_strategy == LLoopStrategy::SKIPL &&
+        trex_control_.max_dummy_multiplier >= 10 &&
+        !trex_control_.tloop_stagnation_stop.value_or(false) &&
+        !is_greedy_solver(trex_control_.solver_type)) {
         TREX_WARN( "[TRexSelector Warning] lloop_strategy SKIPL with max_dummy_multiplier >= 10 "
                      "and tloop_stagnation_stop disabled can exceed the target FDR, because the "
                      "T-loop runs deep and FDP_hat falls below the realized FDP. Consider "
@@ -381,7 +381,7 @@ TRexResult TRexSelector::select() {
     // -----------------------------------------------------
     voting_grid_ = create_voting_grid();
     const std::size_t v_len = voting_grid_.size();
-    set_percent_opt_point(v_len, trex_ctrl_.opt_threshold);
+    set_percent_opt_point(v_len, trex_control_.opt_thresh);
 
     // 1a. Variant-specific lifecycle hook (default: no-op).
     // -----------------------------------------------------
@@ -421,7 +421,7 @@ TRexResult TRexSelector::select() {
 
     result.T_stop = T_stop_;
     result.num_dummies = num_dummies_;
-    result.dummy_factor_L = dummy_multiplier_LL_;
+    result.dummy_multiplier_L = dummy_multiplier_LL_;
     result.FDP_hat_mat = FDP_hat_mat_;
     result.Phi_mat = Phi_mat_;
     result.Phi_prime = Phi_prime_;
@@ -466,34 +466,34 @@ er::ExperimentRunnerConfig TRexSelector::build_runner_config(
     std::size_t existing_cols_on_disk) const
 {
     er::ExperimentRunnerConfig cfg;
-    cfg.K                     = trex_ctrl_.K;
+    cfg.K                     = trex_control_.K;
     cfg.num_dummies           = num_dummies;
     cfg.T_stop                = T_stop;
     cfg.p                     = p_;
     cfg.strategy              = strategy;
     cfg.seed_factor           = seed_factor;
     cfg.existing_cols_on_disk = existing_cols_on_disk;
-    cfg.solver_type           = trex_ctrl_.solver_type;
-    cfg.solver_params         = trex_ctrl_.solver_params;
+    cfg.solver_type           = trex_control_.solver_type;
+    cfg.solver_params         = trex_control_.solver_params;
     // Solver-side convention. The solvers receive pre-scaled X / D
     // (normalize = false, intercept = false), so this only governs internal
     // augmented-column handling. NONE maps to L2: the user-managed design is
     // unit-L2-commensurate by contract (see dn::ScalingMode).
-    cfg.scaling_mode          = (trex_ctrl_.scaling_mode == dn::ScalingMode::ZSCORE)
+    cfg.scaling_mode          = (trex_control_.scaling_mode == dn::ScalingMode::ZSCORE)
                                     ? trex::tsolvers::ad::TSolverScalingMode::ZSCORE
                                     : trex::tsolvers::ad::TSolverScalingMode::L2;
     // The constructor centered X and y in every mode except NONE (the
     // user-managed design is left untouched): the solvers then run on
     // centered data of rank n - 1.
-    cfg.precentered           = (trex_ctrl_.scaling_mode != dn::ScalingMode::NONE);
+    cfg.precentered           = (trex_control_.scaling_mode != dn::ScalingMode::NONE);
     cfg.use_warm_start        = use_warm_start;
-    cfg.use_memory_mapping    = trex_ctrl_.use_memory_mapping;
+    cfg.use_memory_mapping    = trex_control_.use_memory_mapping;
     // The K-loop runs on max_outer_threads threads only when the experiments
     // are parallel; the solvers' budget is max_inner_threads in both modes
     // (inert inside a parallel K-loop, where the solvers stay serial).
-    cfg.max_outer_threads     = trex_ctrl_.parallel_rnd_experiments
-                                    ? trex_ctrl_.max_outer_threads : 1;
-    cfg.max_inner_threads     = trex_ctrl_.max_inner_threads;
+    cfg.max_outer_threads     = trex_control_.parallel_rnd_experiments
+                                    ? trex_control_.max_outer_threads : 1;
+    cfg.max_inner_threads     = trex_control_.max_inner_threads;
     cfg.verbose               = verbose_;
     // Deterministic tie-break shuffles for user-seeded runs: experiment k
     // derives mix_seed64(seed_, k) in the runner. seed_ < 0 seeds the
@@ -521,7 +521,7 @@ er::ExperimentRunnerConfig TRexSelector::build_runner_config(
 // ===================================================================================
 
 Eigen::VectorXd TRexSelector::create_voting_grid() const {
-    return create_voting_grid(trex_ctrl_.K);
+    return create_voting_grid(trex_control_.K);
 }
 
 Eigen::VectorXd TRexSelector::create_voting_grid(std::size_t K) const {
@@ -709,7 +709,7 @@ TRexResult TRexSelector::selected_variables(
     // (FDP_hat_mat[-T_stop, , drop = FALSE]). After an exit by the FDP rule it
     // is the step that broke the rule. After an exit at T_max or by the
     // stagnation stop it is a feasible step and is dropped all the same, which
-    // mirrors the 1.x versions. A fixed-T budget (lambda_2 pilot) keeps every row.
+    // mirrors the 1.x versions. A fixed-T budget (lambda2 pilot) keeps every row.
     if (safe_T > 1 && drop_last_row) { --safe_T; }
 
     Eigen::MatrixXd FDP_use = FDP_hat_mat.topRows(safe_T);
@@ -874,7 +874,7 @@ void TRexSelector::prepare_dummies_for_L_step(LStepContext& ctx) {
     // Skip the stores; only bookkeeping (invalidation, existing_on_disk)
     // remains. PERMUTATION is the exception: permute_into reads the single
     // stored base matrix.
-    const bool mmap_mode = trex_ctrl_.use_memory_mapping;
+    const bool mmap_mode = trex_control_.use_memory_mapping;
 
     switch (ctx.strategy) {
         case LLoopStrategy::SKIPL:
@@ -891,7 +891,7 @@ void TRexSelector::prepare_dummies_for_L_step(LStepContext& ctx) {
             // transiently.
             warm_start_mgr_.invalidate();
             if (!mmap_mode) {
-                dummy_gen_.generate_and_store(trex_ctrl_.K,
+                dummy_gen_.generate_and_store(trex_control_.K,
                                             ctx.num_dummies,
                                             /*l_tag=*/ctx.L_iter);
             }
@@ -902,7 +902,7 @@ void TRexSelector::prepare_dummies_for_L_step(LStepContext& ctx) {
                 // Initial dummies: K matrices of size n x p (prefix-stable
                 // l_tag = 0; expansions continue the same seed domain).
                 if (!mmap_mode) {
-                    dummy_gen_.generate_and_store(trex_ctrl_.K,
+                    dummy_gen_.generate_and_store(trex_control_.K,
                                                 p_,
                                                 /*l_tag=*/0);
                 }
@@ -967,7 +967,7 @@ void TRexSelector::run_lloop(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results)
 {
-    switch (trex_ctrl_.lloop_strategy) {
+    switch (trex_control_.lloop_strategy) {
         case LLoopStrategy::SKIPL: {
             run_lloop_calibration_skipl(FDP_hat, exp_results);
             break;
@@ -1004,7 +1004,7 @@ void TRexSelector::run_lloop_calibration_skipl(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results)
 {
-    num_dummies_ = trex_ctrl_.max_dummy_multiplier * p_;
+    num_dummies_ = trex_control_.max_dummy_multiplier * p_;
     T_stop_ = 1;
 
     if (verbose_) {
@@ -1015,7 +1015,7 @@ void TRexSelector::run_lloop_calibration_skipl(
     // Per-step dummy work via virtual hook (subclasses may override; default
     // generates K dummy matrices sized num_dummies via dummy_gen_).
     LStepContext lctx;
-    lctx.L_iter      = trex_ctrl_.max_dummy_multiplier;
+    lctx.L_iter      = trex_control_.max_dummy_multiplier;
     lctx.num_dummies = num_dummies_;
     lctx.strategy    = LLoopStrategy::SKIPL;
     prepare_dummies_for_L_step(lctx);
@@ -1024,7 +1024,7 @@ void TRexSelector::run_lloop_calibration_skipl(
     StepView view = evaluate_step(num_dummies_, T_stop_,
                                  /*use_warm_start=*/false,
                                  er::ExperimentStrategy::STANDARD,
-                                 /*seed_factor=*/trex_ctrl_.max_dummy_multiplier,
+                                 /*seed_factor=*/trex_control_.max_dummy_multiplier,
                                  /*existing_on_disk=*/0);
     lloop_last_Phi_ = view.Phi;
     exp_results = std::move(view.exp_results);
@@ -1032,7 +1032,7 @@ void TRexSelector::run_lloop_calibration_skipl(
 
     // Set dummy_multiplier_LL_ so the T-loop uses the same seed_factor as the
     // initial generation (rather than inheriting the 0-initialised default).
-    dummy_multiplier_LL_ = trex_ctrl_.max_dummy_multiplier;
+    dummy_multiplier_LL_ = trex_control_.max_dummy_multiplier;
 }
 
 
@@ -1045,7 +1045,7 @@ void TRexSelector::run_lloop_calibration(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results)
 {
-    while (dummy_multiplier_LL_ <= trex_ctrl_.max_dummy_multiplier &&
+    while (dummy_multiplier_LL_ <= trex_control_.max_dummy_multiplier &&
           (FDP_hat.size() == 0 ||
            FDP_hat(static_cast<Eigen::Index>(opt_point_)) > tFDR_)) {
 
@@ -1205,7 +1205,7 @@ void TRexSelector::run_lloop_calibration_seeded(
     // this method; mirror that disambiguation when forwarding to the hook and
     // when choosing the runner strategy.
     const bool independent =
-        (trex_ctrl_.lloop_strategy == LLoopStrategy::SEEDED);
+        (trex_control_.lloop_strategy == LLoopStrategy::SEEDED);
     const LLoopStrategy hook_strategy = independent
             ? LLoopStrategy::SEEDED
             : LLoopStrategy::PERMUTATION_SEEDED;
@@ -1253,7 +1253,7 @@ void TRexSelector::run_tloop(
 
     const Eigen::Index v_len = static_cast<Eigen::Index>(voting_grid_.size());
 
-    std::size_t max_T = trex_ctrl_.use_max_T_stop
+    std::size_t max_T = trex_control_.use_max_T_stop
         ? std::min(
             num_dummies_,
             static_cast<std::size_t>(std::ceil(static_cast<double>(n_) / 2.0))
@@ -1270,7 +1270,7 @@ void TRexSelector::run_tloop(
 
     // Determine L-loop strategy
     er::ExperimentStrategy exp_strategy;
-    switch (trex_ctrl_.lloop_strategy) {
+    switch (trex_control_.lloop_strategy) {
         case LLoopStrategy::PERMUTATION:
             exp_strategy = er::ExperimentStrategy::PERMUTATION;
             break;
@@ -1332,11 +1332,11 @@ void TRexSelector::run_tloop(
         // against D_{K-1}; force the per-k rewrite instead (deterministic
         // regeneration, so content is exact).
         const bool shared_dummy_file =
-            (trex_ctrl_.lloop_strategy == LLoopStrategy::SEEDED
-             || trex_ctrl_.lloop_strategy == LLoopStrategy::PERMUTATION
-             || trex_ctrl_.lloop_strategy == LLoopStrategy::PERMUTATION_SEEDED);
+            (trex_control_.lloop_strategy == LLoopStrategy::SEEDED
+             || trex_control_.lloop_strategy == LLoopStrategy::PERMUTATION
+             || trex_control_.lloop_strategy == LLoopStrategy::PERMUTATION_SEEDED);
         const std::size_t tloop_seed_factor =
-            (trex_ctrl_.lloop_strategy == LLoopStrategy::HCONCAT)
+            (trex_control_.lloop_strategy == LLoopStrategy::HCONCAT)
                 ? 0
                 : dummy_multiplier_LL_;
         // Warm starts across T-steps retain each experiment's dummy matrix
@@ -1350,7 +1350,7 @@ void TRexSelector::run_tloop(
         // CPU). Memory-mapped runs use SERIALIZED warm starts — no in-RAM
         // dummy retention — and keep the continuation.
         const bool tloop_warm_start =
-            !(shared_dummy_file && !trex_ctrl_.use_memory_mapping);
+            !(shared_dummy_file && !trex_control_.use_memory_mapping);
         StepView view = evaluate_step(num_dummies_, T_stop_, tloop_warm_start,
                                      exp_strategy,
                                      /*seed_factor=*/tloop_seed_factor,
@@ -1392,10 +1392,10 @@ void TRexSelector::run_tloop(
 
         // Stagnation check (AUTO already resolved by solver family in the
         // constructor)
-        if (trex_ctrl_.tloop_stagnation_stop.value_or(false) && T_stop_ > 1) {
+        if (trex_control_.tloop_stagnation_stop.value_or(false) && T_stop_ > 1) {
             if (num_selected <= prev_num_selected) {
                 ++stagnant_iterations;
-                if (stagnant_iterations >= trex_ctrl_.tloop_max_stagnant_steps) {
+                if (stagnant_iterations >= trex_control_.tloop_max_stagnant_steps) {
                     if (verbose_) {
                         print_progress("T-loop EARLY STOP: Stagnation detected");
                     }
@@ -1426,7 +1426,7 @@ void TRexSelector::run_tloop(
 
     if (verbose_) {
         std::string reason;
-        if (stagnant_iterations >= trex_ctrl_.tloop_max_stagnant_steps) {
+        if (stagnant_iterations >= trex_control_.tloop_max_stagnant_steps) {
             reason = " (early stop: stagnation)";
         }
         else if (T_stop_ >= max_T) { reason = " (reached max_T)"; }
@@ -1445,7 +1445,7 @@ void TRexSelector::run_tloop(
 
 void TRexSelector::store_results(const TRexResult& result) {
     selected_var_ = result.selected_var;
-    voting_threshold_ = result.v_thresh;
+    v_thresh_ = result.v_thresh;
     R_mat_ = result.R_mat;
     update_selected_indices();
 }

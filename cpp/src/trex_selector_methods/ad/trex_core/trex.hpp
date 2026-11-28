@@ -141,8 +141,8 @@ struct TRexControl {
 
     /** @brief Reference voting level of the L-loop (default: 0.75, in [0, 1]).
      *  The L-loop raises L until the FDP estimate at the largest voting level
-     *  that does not exceed opt_threshold is at or below tFDR. */
-    double opt_threshold = 0.75;
+     *  that does not exceed opt_thresh is at or below tFDR. */
+    double opt_thresh = 0.75;
 
     // ===================================
     // Dummy Generation
@@ -307,7 +307,7 @@ struct TRexResult {
     std::size_t num_dummies;
 
     /** @brief Dummy multiplier L determined by the L-loop. */
-    std::size_t dummy_factor_L;
+    std::size_t dummy_multiplier_L;
 
     /** @brief Estimated FDP per stopping time (rows) and voting level
      *  (columns), T_stop × v_len. */
@@ -383,7 +383,7 @@ protected:
     const double tFDR_;
 
     /** @brief Algorithmic control parameters. */
-    const TRexControl trex_ctrl_;
+    const TRexControl trex_control_;
 
     /** @brief Random seed. */
     const int seed_;
@@ -471,7 +471,7 @@ protected:
     Eigen::VectorXd voting_grid_;
 
     /** @brief Voting threshold. */
-    double voting_threshold_{0.0};
+    double v_thresh_{0.0};
 
     /** @brief Estimated FDP matrix. */
     Eigen::MatrixXd FDP_hat_mat_;
@@ -636,22 +636,22 @@ public:
     double get_tFDR() const noexcept { return tFDR_; }
 
     /** @brief Get number of random experiments K. */
-    std::size_t get_K() const noexcept { return trex_ctrl_.K; }
+    std::size_t get_K() const noexcept { return trex_control_.K; }
 
     /** @brief Get the cap of the dummy multiplier (max_dummy_multiplier): the
      *  L-loop adds dummies up to this multiple of p. The value is a multiplier,
      *  not a number of dummies. */
-    std::size_t get_max_dummy_multiplier() const noexcept { return trex_ctrl_.max_dummy_multiplier; }
+    std::size_t get_max_dummy_multiplier() const noexcept { return trex_control_.max_dummy_multiplier; }
 
     /** @brief Check whether the bound on the stopping time is on
      *  (use_max_T_stop): the T-loop then ends at ceiling(n/2) at the latest.
      *  The value is a flag, not a stopping time. */
-    bool get_use_max_T_stop() const noexcept { return trex_ctrl_.use_max_T_stop; }
+    bool get_use_max_T_stop() const noexcept { return trex_control_.use_max_T_stop; }
 
     /** @brief Check if stagnation check is enabled (AUTO is resolved by
      *  solver family in the constructor, so this is always definite). */
     bool get_tloop_stagnation_stop() const noexcept {
-        return trex_ctrl_.tloop_stagnation_stop.value_or(false);
+        return trex_control_.tloop_stagnation_stop.value_or(false);
     }
 
     // ============================================================
@@ -664,7 +664,7 @@ public:
     /** @brief Get the scale divisors of the design matrix columns: the L2
      *  norms of the centered columns under ScalingMode::L2, the sample
      *  standard deviations under ZSCORE, ones under NONE. */
-    const Eigen::VectorXd& get_X_scales() const noexcept { return norm_params_.X_l2norms; }
+    const Eigen::VectorXd& get_X_scales() const noexcept { return norm_params_.X_scales; }
 
     /** @brief Get mean of the response vector (0 under ScalingMode::NONE). */
     double get_y_mean() const noexcept { return norm_params_.y_mean; }
@@ -694,7 +694,7 @@ public:
     const Eigen::VectorXd& get_voting_grid() const noexcept { return voting_grid_; }
 
     /** @brief Get voting threshold. */
-    double get_v_thresh() const noexcept { return voting_threshold_; }
+    double get_v_thresh() const noexcept { return v_thresh_; }
 
     /** @brief Get FDP hat matrix. */
     const Eigen::MatrixXd& get_FDP_hat_mat() const noexcept { return FDP_hat_mat_; }
@@ -722,7 +722,7 @@ protected:
     Eigen::VectorXd create_voting_grid() const;
 
     /** @brief The same grid for an arbitrary number of experiments K (a
-     *  sub-run with fewer experiments, e.g. a lambda_2 pilot, aggregates
+     *  sub-run with fewer experiments, e.g. a lambda2 pilot, aggregates
      *  its Phi at resolution 1/K and needs the matching grid). */
     Eigen::VectorXd create_voting_grid(std::size_t K) const;
 
@@ -773,7 +773,7 @@ protected:
      *        by the FDP rule that row is the step that broke the rule. After
      *        an exit at T_max or by the stagnation stop it is a feasible step
      *        and is dropped all the same, which mirrors the 1.x versions. A
-     *        run over a FIXED T budget, such as a lambda_2 pilot, passes
+     *        run over a FIXED T budget, such as a lambda2 pilot, passes
      *        false: none of its rows is a boundary step.
      *
      * @return Selection result containing selected variables and related information.
@@ -794,7 +794,7 @@ protected:
      * @details The path to T dummies has every shorter path as a prefix, so
      *   `phi_T_mat.leftCols(t + 1)` is what a run stopped at t + 1 dummies
      *   would return, and row t of the accumulators equals the main T-loop's
-     *   row t. Used by the lambda_2 pilot of the Tikhonov selector; a GVS
+     *   row t. Used by the lambda2 pilot of the Tikhonov selector; a GVS
      *   pilot would call it the same way.
      *
      * @param phi_T_mat   p x T relative-occurrence matrix of one runner call.
@@ -1199,7 +1199,7 @@ protected:
      *
      * @note Virtual so selector variants can post-process the config
      *       (TRexTikhonovSelector injects its Tikhonov matrix and the
-     *       CV-resolved lambda_2).
+     *       CV-resolved lambda2).
      *
      * @return Populated ExperimentRunnerConfig.
      */

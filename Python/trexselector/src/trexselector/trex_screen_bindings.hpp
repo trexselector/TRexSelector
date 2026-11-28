@@ -121,7 +121,7 @@ inline void bind_trex_screen(py::module& m) {
     py::class_<TRexScreeningControl>(m, "ScreenTRexControlParameter", "Control parameters for "
         "TRexScreeningSelector.")
         .def(py::init<>())
-        .def_readwrite("use_bootstrap_CI", &TRexScreeningControl::use_bootstrap_CI, "Whether the "
+        .def_readwrite("use_bootstrap_CI", &TRexScreeningControl::use_bootstrap_ci, "Whether the "
             "confidence-based screening (bootstrap) makes the selection (default False). The FDR estimate stays one "
             "over the number of selected variables. With a dependency-aware variant it mostly selects nothing: the "
             "filter lowers the ordinary count that the confidence level has to reach, and in simulations no level "
@@ -130,9 +130,9 @@ inline void bind_trex_screen(py::module& m) {
             "(default 1000).")
         .def_readwrite("ci_grid_step", &TRexScreeningControl::ci_grid_step, "Step of the grid over the "
             "confidence level, in (0, 1] (default 0.001).")
-        .def_readwrite("trex_method", &TRexScreeningControl::trex_method, "Variant of the screening (default "
+        .def_readwrite("trex_method", &TRexScreeningControl::screening_method, "Variant of the screening (default "
             "TREX). See ScreenTRexMethod.")
-        .def_readwrite("rho_thr_DA", &TRexScreeningControl::rho_thr_DA, "Correlation threshold of the "
+        .def_readwrite("rho_thr_DA", &TRexScreeningControl::rho_thresh_da, "Correlation threshold of the "
             "dependency-aware variants (default 0.02). TREX_DA_AR1: the window around a variable reaches "
             "ceil(log(rho_thr_DA) / log(abs(cor_coef))) columns to each side, up to the first lag whose correlation "
             "abs(cor_coef)**lag has fallen to the threshold, range [0, 1). TREX_DA_NN: the same window, of which "
@@ -142,7 +142,7 @@ inline void bind_trex_screen(py::module& m) {
             "is meant to guard against. At the default the variant selected as TREX_DA_AR1 in simulations. "
             "TREX_DA_EQUI and TREX_DA_BLOCK_EQUI: the filter is skipped when abs(cor_coef) does not exceed the "
             "threshold, range [0, 1].")
-        .def_readwrite("cor_coef",   &TRexScreeningControl::cor_coef,   "Correlation coefficient of the "
+        .def_readwrite("cor_coef",   &TRexScreeningControl::corr_coef,   "Correlation coefficient of the "
             "dependency-aware variants; setting the parameter to -2 estimates it from the data. The variants use the "
             "magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced "
             "by the estimate.")
@@ -159,15 +159,15 @@ inline void bind_trex_screen(py::module& m) {
             "one over the number of selected variables. An empty selection reports 1. It rests on the expected "
             "number of false discoveries, about one, and is no bound on the FDP of a run (see the notes of "
             "TRexScreeningSelector).")
-        .def_readonly("used_bootstrap", &TRexScreeningResult::used_bootstrap, "Whether the confidence-based "
+        .def_readonly("used_bootstrap", &TRexScreeningResult::bootstrap_used, "Whether the confidence-based "
             "screening (bootstrap) made the selection.")
         .def_readonly("confidence_level", &TRexScreeningResult::confidence_level, "Confidence level that the "
             "grid search of the bootstrap picked. 0 without the bootstrap.")
-        .def_readonly("beta_mat", &TRexScreeningResult::beta_mat, "Coefficients of the variables, averaged "
+        .def_readonly("beta_mat", &TRexScreeningResult::avg_beta, "Coefficients of the variables, averaged "
             "over the K experiments (one per variable).")
         .def_readonly("dummy_betas", &TRexScreeningResult::dummy_betas, "Non-zero coefficients of the dummies, "
             "collected over the K experiments. They are the sample of the bootstrap.")
-        .def_readonly("estimated_correlation", &TRexScreeningResult::estimated_correlation, "Correlation "
+        .def_readonly("estimated_correlation", &TRexScreeningResult::corr_coef_used, "Correlation "
             "coefficient of the dependency-aware variants: the supplied value, or the estimate from the data. 0 "
             "for TREX.");
 

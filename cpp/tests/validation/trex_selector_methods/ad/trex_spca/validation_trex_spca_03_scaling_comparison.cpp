@@ -16,7 +16,7 @@
  *               i.e. glmnet `standardize=TRUE`.
  *
  *  Motivation: plain LASSO selection is invariant under uniform column scaling,
- *  but the Elastic-Net ridge term is NOT. lambda_2 is calibrated by
+ *  but the Elastic-Net ridge term is NOT. lambda2 is calibrated by
  *  ridge_cv_glmnet in the unit-SD (glmnet) world; applying it to a unit-L2 X
  *  mismatches the data:ridge ratio in the augmented system. This demo checks
  *  whether switching to z-score scaling pulls the -10 dB FDR toward the target.
@@ -112,7 +112,7 @@ void demo_trex_spca_scaling_sweep(const SimConfig&           cfg,
         auto r1 = run_mc_trials_trex_spca(
             cfg.num_MC, snr_lbl + " [ENaug-Act-L2]",
             make_data, cfg.tFDR, SPCAMode::ACTIVE_SET, offset,
-            cfg.lambda_2, ENSolverType::TENET_AUG, ScalingMode::L2);
+            cfg.lambda2, ENSolverType::TENET_AUG, ScalingMode::L2);
         fdr_map["ENaug-Act-L2"](ei) = r1.avg_fdr;
         tpr_map["ENaug-Act-L2"](ei) = r1.avg_tpr;
         pev_map["ENaug-Act-L2"](ei) = r1.avg_pev;
@@ -121,7 +121,7 @@ void demo_trex_spca_scaling_sweep(const SimConfig&           cfg,
         auto r2 = run_mc_trials_trex_spca(
             cfg.num_MC, snr_lbl + " [ENaug-Act-Z]",
             make_data, cfg.tFDR, SPCAMode::ACTIVE_SET, offset,
-            cfg.lambda_2, ENSolverType::TENET_AUG, ScalingMode::ZSCORE);
+            cfg.lambda2, ENSolverType::TENET_AUG, ScalingMode::ZSCORE);
         fdr_map["ENaug-Act-Z"](ei) = r2.avg_fdr;
         tpr_map["ENaug-Act-Z"](ei) = r2.avg_tpr;
         pev_map["ENaug-Act-Z"](ei) = r2.avg_pev;
@@ -130,7 +130,7 @@ void demo_trex_spca_scaling_sweep(const SimConfig&           cfg,
         auto r3 = run_mc_trials_trex_spca(
             cfg.num_MC, snr_lbl + " [ENaug-Thr-L2]",
             make_data, cfg.tFDR, SPCAMode::THRESHOLDED, offset,
-            cfg.lambda_2, ENSolverType::TENET_AUG, ScalingMode::L2);
+            cfg.lambda2, ENSolverType::TENET_AUG, ScalingMode::L2);
         fdr_map["ENaug-Thr-L2"](ei) = r3.avg_fdr;
         tpr_map["ENaug-Thr-L2"](ei) = r3.avg_tpr;
         pev_map["ENaug-Thr-L2"](ei) = r3.avg_pev;
@@ -139,7 +139,7 @@ void demo_trex_spca_scaling_sweep(const SimConfig&           cfg,
         auto r4 = run_mc_trials_trex_spca(
             cfg.num_MC, snr_lbl + " [ENaug-Thr-Z]",
             make_data, cfg.tFDR, SPCAMode::THRESHOLDED, offset,
-            cfg.lambda_2, ENSolverType::TENET_AUG, ScalingMode::ZSCORE);
+            cfg.lambda2, ENSolverType::TENET_AUG, ScalingMode::ZSCORE);
         fdr_map["ENaug-Thr-Z"](ei) = r4.avg_fdr;
         tpr_map["ENaug-Thr-Z"](ei) = r4.avg_tpr;
         pev_map["ENaug-Thr-Z"](ei) = r4.avg_pev;
@@ -170,7 +170,7 @@ int main() {
     cfg.tFDR              = 0.10;
     cfg.num_MC            = 200;
     cfg.base_seed         = 42;
-    cfg.lambda_2          = -1.0; // < 0 triggers k-fold CV for lambda_2 selection (0 = no ridge)
+    cfg.lambda2          = -1.0; // < 0 triggers k-fold CV for lambda2 selection (0 = no ridge)
 
     const std::vector<double> snr_values = {-10.0, -7, -5.0, -3,
                                             0.0,

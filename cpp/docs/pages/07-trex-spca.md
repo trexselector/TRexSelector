@@ -54,21 +54,21 @@ falls on its true support. The true supports are variables 0 to 9 and 30 to 39.
 \image html trex_spca_loadings.png "Figure 1: The two sparse loading vectors. The true supports are variables 0 to 9 and 30 to 39." width=90%
 
 Sparse components are not orthogonal in general, so the explained variance is adjusted for the
-non-orthogonality by a QR decomposition of the scores. `adjusted_ev` is the marginal adjusted
-variance per component and `cumulative_ev` the cumulative fraction of the total variance of the
+non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the marginal adjusted
+variance per component and `cumulative_explained_variance` the cumulative fraction of the total variance of the
 centered design.
 
 ## The control
 
 TRexSPCAControl sets the inner machinery.
 
-- `mode`: `SPCAMode::ACTIVE_SET` (default) assembles the loading by a ridge regression of the
+- `spca_mode`: `SPCAMode::ACTIVE_SET` (default) assembles the loading by a ridge regression of the
   component on the selected variables with penalty `lambda2_ridge_loadings`, `SPCAMode::THRESHOLDED`
   keeps the top \f$|A|\f$ ordinary loadings and normalizes them.
-- `gvs_ctrl.lambda_2` and `gvs_ctrl.lambda2_method`: the elastic-net penalty of the inner group
-  selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda_2 < 0`).
+- `gvs_ctrl.lambda2` and `gvs_ctrl.lambda2_method`: the elastic-net penalty of the inner group
+  selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda2 < 0`).
   A value of 0 is the lasso case without the ridge part.
-- `en_solver`: `ENSolverType::TENET_AUG` (default) or `TENET`, two forms of the same elastic net.
+- `en_solver_type`: `ENSolverType::TENET_AUG` (default) or `TENET`, two forms of the same elastic net.
 - `gvs_ctrl.trex_ctrl.K` and `gvs_ctrl.trex_ctrl.max_dummy_multiplier`: the random experiments and
   the dummy cap of the inner selector.
 

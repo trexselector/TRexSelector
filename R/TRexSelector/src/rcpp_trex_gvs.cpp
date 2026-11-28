@@ -30,8 +30,8 @@ TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
 
     if (control.containsElementNamed("en_solver")) {
         std::string solver = control["en_solver"];
-        if (solver == "TENET") params.en_solver = ENSolverType::TENET;
-        else if (solver == "TENET_AUG") params.en_solver = ENSolverType::TENET_AUG;
+        if (solver == "TENET") params.en_solver_type = ENSolverType::TENET;
+        else if (solver == "TENET_AUG") params.en_solver_type = ENSolverType::TENET_AUG;
         else Rcpp::stop("Unknown ENSolverType: '" + solver +
                         "'. Use 'TENET' or 'TENET_AUG'.");
     }
@@ -46,7 +46,7 @@ TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
         params.hc_linkage = parse_hc_linkage(Rcpp::as<std::string>(control["hc_linkage"]), "GVS");
     }
 
-    if (control.containsElementNamed("lambda_2")) params.lambda_2 = control["lambda_2"];
+    if (control.containsElementNamed("lambda_2")) params.lambda2 = control["lambda_2"];
 
     if (control.containsElementNamed("lambda2_method")) {
         std::string method_str = control["lambda2_method"];
@@ -122,7 +122,7 @@ Rcpp::List lambda2_cv_diagnostics_to_list(
     return Rcpp::List::create(
         Rcpp::Named("ran")               = d.ran,
         Rcpp::Named("seconds")           = d.seconds,
-        Rcpp::Named("n_profile_at_edge") = static_cast<int>(d.n_profile_at_edge),
+        Rcpp::Named("n_profile_at_edge") = static_cast<int>(d.num_profile_at_edge),
         Rcpp::Named("support_cap")       = static_cast<int>(d.support_cap),
         Rcpp::Named("dfmax_ratio")       = d.dfmax_ratio,
         Rcpp::Named("low_dimensional")   = d.low_dimensional,
@@ -229,7 +229,7 @@ std::string trex_gvs_get_gvs_type(XPtr<RTRexGVSSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 int trex_gvs_get_max_clusters(XPtr<RTRexGVSSelector> r_ptr) {
-    return static_cast<int>(r_ptr->get()->get_result().max_clusters);
+    return static_cast<int>(r_ptr->get()->get_result().num_groups);
 }
 
 //' @title Get Selected Indices
@@ -248,7 +248,7 @@ IntegerVector trex_gvs_get_selected_indices(XPtr<RTRexGVSSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 IntegerVector trex_gvs_get_groups(XPtr<RTRexGVSSelector> r_ptr) {
-    const Eigen::VectorXi& g = r_ptr->get()->get_result().groups_vec;
+    const Eigen::VectorXi& g = r_ptr->get()->get_result().assigned_groups;
     IntegerVector r_groups(g.size());
     for (Eigen::Index i = 0; i < g.size(); ++i) {
         r_groups[i] = g[i] + 1; // 0-based cluster IDs -> 1-based for R
@@ -268,5 +268,5 @@ CharacterVector trex_gvs_get_group_labels(XPtr<RTRexGVSSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 std::string trex_gvs_get_hc_method_used(XPtr<RTRexGVSSelector> r_ptr) { // NOLINT(performance-unnecessary-value-param)
-    return r_ptr->get()->get_result().hc_method_used;
+    return r_ptr->get()->get_result().hc_linkage_used;
 }

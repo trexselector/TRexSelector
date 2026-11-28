@@ -74,7 +74,7 @@ int main() {
     //! [run]
     TRexTikhonovControl tik_ctrl;
     tik_ctrl.tikhonov_K = K;
-    tik_ctrl.lambda_2 = 1.0;
+    tik_ctrl.lambda2 = 1.0;
     tik_ctrl.trex_ctrl.K = 10;
 
     TRexTikhonovSelector tik(X_map, y_map, /*tFDR=*/0.1, tik_ctrl,
@@ -84,7 +84,7 @@ int main() {
     print_indices("selected:", selected);
     std::cout << "FDP: " << metrics::fdp(selected, true_support) << '\n';
     std::cout << "TPP: " << metrics::tpp(selected, true_support) << '\n';
-    std::cout << "lambda_2 used: " << tik.get_lambda2_used() << '\n';
+    std::cout << "lambda2 used: " << tik.get_lambda2_used() << '\n';
     //! [run]
 
     doc.begin("pilot");
@@ -99,7 +99,7 @@ int main() {
     TRexTikhonovSelector pilot(X_map, y_map, 0.1, pilot_ctrl, 4, false);
     pilot.select();
     const auto& pilot_result = pilot.get_lambda2_pilot();
-    std::cout << "lambda_2 used: " << pilot.get_lambda2_used() << '\n';
+    std::cout << "lambda2 used: " << pilot.get_lambda2_used() << '\n';
     std::cout << "grid:  ";
     for (double l2 : pilot_result.grid) std::cout << ' ' << l2;
     std::cout << "\ncounts:";
@@ -116,7 +116,7 @@ int main() {
     cfg.grid = {0.0, 1.0, 10.0};
 
     const auto profile = tikhonov_lambda2_power_rule(X_map, y_map, 0.1, rule_ctrl, 4, cfg);
-    std::cout << "lambda_2: " << profile.lambda2 << '\n';
+    std::cout << "lambda2: " << profile.lambda2 << '\n';
     std::cout << "counts:  ";
     for (std::size_t c : profile.counts()) std::cout << ' ' << c;
     std::cout << '\n';
@@ -130,7 +130,7 @@ int main() {
     TRexTikhonovControl gc_ctrl;
     gc_ctrl.penalty_structure = TikhonovPenaltyStructure::GROUP_CENTERING;
     gc_ctrl.prior_groups = groups;
-    gc_ctrl.lambda_2 = 1.0;
+    gc_ctrl.lambda2 = 1.0;
     gc_ctrl.trex_ctrl.K = 10;
 
     TRexTikhonovSelector gc(X_map, y_map, 0.1, gc_ctrl, 4, false);

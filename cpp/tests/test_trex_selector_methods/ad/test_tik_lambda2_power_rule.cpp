@@ -4,7 +4,7 @@
 /**
  * @file test_tik_lambda2_power_rule.cpp
  *
- * @brief Unit tests for the lambda_2 power rule (tik_lambda2_power_rule.hpp)
+ * @brief Unit tests for the lambda2 power rule (tik_lambda2_power_rule.hpp)
  * and the post-selection fit criteria (post_selection_criteria.hpp): the
  * pick logic on synthetic profiles, the driver's grid handling, the rule on
  * the Tikhonov selector with a fitting prior (K_center on whole active
@@ -173,15 +173,15 @@ TEST(TikLambda2PowerRule, PickIndex_ToleranceZeroTiesToSmallest) {
     const std::vector<std::size_t> counts = {3, 5, 5, 4};
     const auto pick = pick_lambda2_index(counts, 0.0);
     EXPECT_EQ(pick.index, 1U);
-    EXPECT_EQ(pick.max_selected, 5U);
-    EXPECT_EQ(pick.n_ties, 2U);
+    EXPECT_EQ(pick.max_num_selected, 5U);
+    EXPECT_EQ(pick.num_ties, 2U);
 }
 
 TEST(TikLambda2PowerRule, PickIndex_KneeTakesTheFirstOnThePlateau) {
     const std::vector<std::size_t> a = {3, 5, 5, 4};
     const auto pa = pick_lambda2_index(a, 1.0);
     EXPECT_EQ(pa.index, 1U);
-    EXPECT_EQ(pa.n_ties, 3U);   // 5, 5, 4 are within one selection of the maximum
+    EXPECT_EQ(pa.num_ties, 3U);   // 5, 5, 4 are within one selection of the maximum
 
     const std::vector<std::size_t> b = {4, 5, 5, 4};
     EXPECT_EQ(pick_lambda2_index(b, 1.0).index, 0U);
@@ -205,15 +205,17 @@ TEST(TikLambda2PowerRule, PickIndex_Validation) {
 TEST(TikLambda2PowerRule, Driver_SortsDeduplicatesAndFlagsBoundaries) {
     Lambda2PowerRuleConfig cfg;
     cfg.grid = {10.0, 0.0, 1.0, 10.0, 100.0};
-    cfg.knee_tolerance = 0.0;   // the largest selection, ties toward the smallest lambda_2
+    cfg.knee_tolerance = 0.0;   // the largest selection, ties toward the smallest lambda2
     const std::map<double, std::size_t> counts = {{0.0, 2}, {1.0, 6}, {10.0, 7}, {100.0, 7}};
 
     std::vector<double> visited;
     const auto res = run_lambda2_power_rule(cfg, [&](double l2) {
         visited.push_back(l2);
         Lambda2Probe pr;
-        pr.selected.assign(counts.at(l2), 0);
-        for (std::size_t i = 0; i < pr.selected.size(); ++i) { pr.selected[i] = pr.selected.size() - i; }
+        pr.selected_indices.assign(counts.at(l2), 0);
+        for (std::size_t i = 0; i < pr.selected_indices.size(); ++i) {
+            pr.selected_indices[i] = pr.selected_indices.size() - i;
+        }
         pr.T_stop = 3;
         return pr;
     });
@@ -224,8 +226,8 @@ TEST(TikLambda2PowerRule, Driver_SortsDeduplicatesAndFlagsBoundaries) {
     ASSERT_EQ(res.probes.size(), 4U);
     EXPECT_DOUBLE_EQ(res.lambda2, 10.0);
     EXPECT_EQ(res.index, 2U);
-    EXPECT_EQ(res.pick.max_selected, 7U);
-    EXPECT_EQ(res.pick.n_ties, 2U);
+    EXPECT_EQ(res.pick.max_num_selected, 7U);
+    EXPECT_EQ(res.pick.num_ties, 2U);
     EXPECT_FALSE(res.at_lower_end);
     EXPECT_FALSE(res.at_upper_end);
     EXPECT_EQ(res.selection().size(), 7U);
@@ -236,7 +238,7 @@ TEST(TikLambda2PowerRule, Driver_SortsDeduplicatesAndFlagsBoundaries) {
     cfg.knee_tolerance = 1.0;   // the knee: within one selection of the maximum
     const auto knee = run_lambda2_power_rule(cfg, [&](double l2) {
         Lambda2Probe pr;
-        pr.selected.assign(counts.at(l2), 0);
+        pr.selected_indices.assign(counts.at(l2), 0);
         return pr;
     });
     EXPECT_DOUBLE_EQ(knee.lambda2, 1.0);
@@ -275,7 +277,7 @@ TEST(TikLambda2PowerRule, DefaultGridIsTheGridOfThePilotRule) {
 // ========================================================================================
 
 /** @brief K_center on whole active blocks: the rule picks a positive
- *  lambda_2 whose selection is larger than the lasso's (lambda_2 = 0) and
+ *  lambda2 whose selection is larger than the lasso's (lambda2 = 0) and
  *  carries more true positives. */
 TEST(TikLambda2PowerRule, Tikhonov_CenteringPrior_PicksPositiveLambda2WithMorePower) {
     const BlockData d = testDesign();
@@ -286,12 +288,12 @@ TEST(TikLambda2PowerRule, Tikhonov_CenteringPrior_PicksPositiveLambda2WithMorePo
 
     ASSERT_EQ(res.probes.size(), 4U);
     EXPECT_GT(res.lambda2, 0.0);
-    EXPECT_GT(res.pick.max_selected, res.probes[0].selected.size());
-    EXPECT_GT(truePositives(res.selection(), d.support), truePositives(res.probes[0].selected, d.support));
+    EXPECT_GT(res.pick.max_num_selected, res.probes[0].selected_indices.size());
+    EXPECT_GT(truePositives(res.selection(), d.support), truePositives(res.probes[0].selected_indices, d.support));
     for (const auto& pr : res.probes) { EXPECT_GT(pr.seconds, 0.0); }
 }
 
-/** @brief The group-mean prior on the same truth loses power as lambda_2
+/** @brief The group-mean prior on the same truth loses power as lambda2
  *  grows (one representative per block); the rule switches it off. */
 TEST(TikLambda2PowerRule, Tikhonov_GroupMeanPrior_SwitchedOff) {
     const BlockData d = testDesign();
@@ -303,7 +305,7 @@ TEST(TikLambda2PowerRule, Tikhonov_GroupMeanPrior_SwitchedOff) {
     ASSERT_EQ(res.probes.size(), 3U);
     EXPECT_DOUBLE_EQ(res.lambda2, 0.0);
     EXPECT_TRUE(res.at_lower_end);
-    EXPECT_LT(res.probes[2].selected.size(), res.probes[0].selected.size());
+    EXPECT_LT(res.probes[2].selected_indices.size(), res.probes[0].selected_indices.size());
 }
 
 /** @brief The same seed reproduces every probe and the pick. */
@@ -318,7 +320,7 @@ TEST(TikLambda2PowerRule, Tikhonov_SharedSeedReproduces) {
     EXPECT_DOUBLE_EQ(a.lambda2, b.lambda2);
     ASSERT_EQ(a.probes.size(), b.probes.size());
     for (std::size_t k = 0; k < a.probes.size(); ++k) {
-        EXPECT_EQ(a.probes[k].selected, b.probes[k].selected);
+        EXPECT_EQ(a.probes[k].selected_indices, b.probes[k].selected_indices);
         EXPECT_EQ(a.probes[k].T_stop, b.probes[k].T_stop);
     }
 }
@@ -344,7 +346,7 @@ TEST(TikLambda2PowerRule, GridMeansTheSameShrinkageUnderZscore) {
     for (std::size_t k = 0; k < a.probes.size(); ++k) {
         EXPECT_DOUBLE_EQ(a.probes[k].lambda2, cfg.grid[k]);
         EXPECT_DOUBLE_EQ(b.probes[k].lambda2, cfg.grid[k] * n_minus_1);
-        EXPECT_EQ(a.probes[k].selected, b.probes[k].selected) << "grid value " << cfg.grid[k];
+        EXPECT_EQ(a.probes[k].selected_indices, b.probes[k].selected_indices) << "grid value " << cfg.grid[k];
     }
     EXPECT_EQ(a.index, b.index);
     EXPECT_DOUBLE_EQ(b.lambda2, a.lambda2 * n_minus_1);
@@ -361,7 +363,7 @@ TEST(TikLambda2PowerRule, GridMeansTheSameShrinkageUnderZscore) {
     ASSERT_EQ(ga.probes.size(), gb.probes.size());
     for (std::size_t k = 0; k < ga.probes.size(); ++k) {
         EXPECT_DOUBLE_EQ(gb.probes[k].lambda2, cfg.grid[k] * n_minus_1);
-        EXPECT_EQ(ga.probes[k].selected, gb.probes[k].selected) << "grid value " << cfg.grid[k];
+        EXPECT_EQ(ga.probes[k].selected_indices, gb.probes[k].selected_indices) << "grid value " << cfg.grid[k];
     }
 }
 
@@ -389,7 +391,7 @@ TEST(TikLambda2PowerRule, Gvs_ElasticNetRuleRuns) {
     const BlockData d = testDesign();
     gvs::TRexGVSControl ctrl;
     ctrl.gvs_type     = gvs::GVSType::EN;
-    ctrl.en_solver    = gvs::ENSolverType::TENET;
+    ctrl.en_solver_type    = gvs::ENSolverType::TENET;
     ctrl.prior_groups = d.groups;
     ctrl.trex_ctrl    = baseControl();
     ctrl.trex_ctrl.solver_type = TSolverType::TENET;
@@ -400,8 +402,8 @@ TEST(TikLambda2PowerRule, Gvs_ElasticNetRuleRuns) {
 
     ASSERT_EQ(res.probes.size(), 3U);
     const auto counts = res.counts();
-    EXPECT_EQ(res.pick.max_selected, *std::max_element(counts.begin(), counts.end()));
-    EXPECT_EQ(res.selection().size(), res.pick.max_selected);
+    EXPECT_EQ(res.pick.max_num_selected, *std::max_element(counts.begin(), counts.end()));
+    EXPECT_EQ(res.selection().size(), res.pick.max_num_selected);
     EXPECT_DOUBLE_EQ(res.probes[res.index].lambda2, res.lambda2);
 }
 
@@ -471,7 +473,7 @@ namespace {
 TRexTikhonovControl pilotControl(TRexTikhonovControl ctrl, TikhonovLambda2Method method,
                                           std::vector<double> grid, std::size_t K_pilot, std::size_t T_pilot = 3)
 {
-    ctrl.lambda_2       = -1.0;
+    ctrl.lambda2       = -1.0;
     ctrl.lambda2_method = method;
     ctrl.pilot_grid     = std::move(grid);
     ctrl.pilot_K        = K_pilot;
@@ -510,7 +512,7 @@ const std::vector<double> kPilotGrid = {0.0, 1.0, 10.0, 100.0};
 } // namespace
 
 /** @brief K_center on whole active blocks: the pilot picks a positive
- *  lambda_2 whose count beats the lambda_2 = 0 probe's, and the selection
+ *  lambda2 whose count beats the lambda2 = 0 probe's, and the selection
  *  at the pick carries more true positives than the lasso's. */
 TEST(TikLambda2Pilot, CenteringPrior_PicksPositiveLambda2WithMorePower) {
     const BlockData d = testDesign();
@@ -518,15 +520,15 @@ TEST(TikLambda2Pilot, CenteringPrior_PicksPositiveLambda2WithMorePower) {
                                                           kPilotGrid, 5), 2026);
     ASSERT_TRUE(pilot.pilot.ran);
     EXPECT_GT(pilot.lambda2, 0.0);
-    EXPECT_GT(pilot.pilot.pick.max_selected, pilot.pilot.counts[0]);
+    EXPECT_GT(pilot.pilot.pick.max_num_selected, pilot.pilot.counts[0]);
 
     auto lasso = centeringControl(d.groups);
-    lasso.lambda_2 = 0.0;
+    lasso.lambda2 = 0.0;
     const SelectorRun lasso_run = runSelector(d, lasso, 2026);
     EXPECT_GT(truePositives(pilot.selected, d.support), truePositives(lasso_run.selected, d.support));
 }
 
-/** @brief The group-mean prior loses power as lambda_2 grows; the pilot
+/** @brief The group-mean prior loses power as lambda2 grows; the pilot
  *  switches it off. */
 TEST(TikLambda2Pilot, GroupMeanPrior_SwitchedOff) {
     const BlockData d = testDesign();
@@ -537,7 +539,7 @@ TEST(TikLambda2Pilot, GroupMeanPrior_SwitchedOff) {
     EXPECT_LT(r.pilot.counts[2], r.pilot.counts[0]);
 }
 
-/** @brief The main run after a pilot equals a fixed-lambda_2 run at the
+/** @brief The main run after a pilot equals a fixed-lambda2 run at the
  *  pick with the same seed: the pilot leaves the main dummy streams
  *  untouched, with independent and with shared pilot dummies. */
 TEST(TikLambda2Pilot, MainRunEqualsFixedLambda2Run) {
@@ -548,7 +550,7 @@ TEST(TikLambda2Pilot, MainRunEqualsFixedLambda2Run) {
         const SelectorRun pilot = runSelector(d, ctrl, 2026);
 
         auto fixed = centeringControl(d.groups);
-        fixed.lambda_2 = pilot.lambda2;
+        fixed.lambda2 = pilot.lambda2;
         const SelectorRun ref = runSelector(d, fixed, 2026);
         EXPECT_EQ(pilot.selected, ref.selected) << "shared = " << shared;
         EXPECT_EQ(pilot.T_stop, ref.T_stop) << "shared = " << shared;
@@ -585,10 +587,10 @@ TEST(TikLambda2Pilot, GridMeansTheSameShrinkageUnderZscore) {
     EXPECT_DOUBLE_EQ(z.lambda2, l2.lambda2 * n_minus_1);
     EXPECT_EQ(z.selected, l2.selected);
 
-    // The pick is on the working scale: supplied as lambda_2 it gives the run.
+    // The pick is on the working scale: supplied as lambda2 it gives the run.
     auto fixed = centeringControl(d.groups);
     fixed.trex_ctrl.scaling_mode = ScalingMode::ZSCORE;
-    fixed.lambda_2 = z.lambda2;
+    fixed.lambda2 = z.lambda2;
     EXPECT_EQ(runSelector(d, fixed, 2026).selected, z.selected);
 }
 
@@ -622,7 +624,7 @@ TEST(TikLambda2Pilot, CvPickIsConvertedUnderZscore) {
     const BlockData d = testDesign();
     const double n_minus_1 = static_cast<double>(d.X.rows() - 1);
     auto ctrl = centeringControl(d.groups);
-    ctrl.lambda_2       = -1.0;
+    ctrl.lambda2       = -1.0;
     ctrl.lambda2_method = TikhonovLambda2Method::CV_1SE_IEN_CCD;
     ctrl.cv_seed        = 3;
     const SelectorRun l2 = runSelector(d, ctrl, 2026);
@@ -677,7 +679,7 @@ TEST(TikLambda2Pilot, PickConsistentWithPickIndex) {
 }
 
 /** @brief Under the global null every count is zero and the pick is the
- *  smallest lambda_2 at any tolerance. */
+ *  smallest lambda2 at any tolerance. */
 TEST(TikLambda2Pilot, NullCountsPickSmallestLambda2) {
     const BlockData d(100, 200, 5, 0.7, 0, 1.0, std::sqrt(38.0), 11);
     for (const double tol : {0.0, 1.0}) {
@@ -697,7 +699,7 @@ TEST(TikLambda2Pilot, KneeToleranceMaps) {
     EXPECT_EQ(runSelector(d, loose, 2026).pilot.index, 0U);
 
     auto tight = loose;
-    tight.pilot_knee_tolerance = 0.0;   // the largest count, ties toward the smallest lambda_2
+    tight.pilot_knee_tolerance = 0.0;   // the largest count, ties toward the smallest lambda2
     const SelectorRun t   = runSelector(d, tight, 2026);
     const auto first_max  = std::max_element(t.pilot.counts.begin(), t.pilot.counts.end());
     EXPECT_EQ(t.pilot.index, static_cast<std::size_t>(std::distance(t.pilot.counts.begin(), first_max)));
@@ -707,7 +709,7 @@ TEST(TikLambda2Pilot, KneeToleranceMaps) {
 TEST(TikLambda2Pilot, UserLambda2Bypasses) {
     const BlockData d = testDesign();
     auto ctrl = pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, kPilotGrid, 5);
-    ctrl.lambda_2 = 3.0;
+    ctrl.lambda2 = 3.0;
     const SelectorRun r = runSelector(d, ctrl, 2026);
     EXPECT_DOUBLE_EQ(r.lambda2, 3.0);
     EXPECT_FALSE(r.pilot.ran);
@@ -727,9 +729,9 @@ TEST(TikLambda2Pilot, Validation) {
     expect_throw(pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, {-1.0, 1.0}, 5));
     expect_throw(pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, kPilotGrid, 1));
     auto bad_L = pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, kPilotGrid, 5);
-    bad_L.pilot_L_multiplier = 0;
+    bad_L.pilot_dummy_multiplier = 0;
     expect_throw(bad_L);
-    bad_L.pilot_L_multiplier = bad_L.trex_ctrl.max_dummy_multiplier + 1;
+    bad_L.pilot_dummy_multiplier = bad_L.trex_ctrl.max_dummy_multiplier + 1;
     expect_throw(bad_L);
     auto bad_T = pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, kPilotGrid, 5, 0);
     expect_throw(bad_T);
@@ -768,7 +770,7 @@ TEST(TikLambda2Pilot, GroupMajorityCountPure) {
 }
 
 /** @brief The group-majority statistic in the pilot: never above the member
- *  count, the pick read off it, the main run still the fixed-lambda_2 run at
+ *  count, the pick read off it, the main run still the fixed-lambda2 run at
  *  the pick; refused without a partition or with a fraction outside (0, 1]. */
 TEST(TikLambda2Pilot, GroupMajorityStatistic) {
     const BlockData d = testDesign();
@@ -793,7 +795,7 @@ TEST(TikLambda2Pilot, GroupMajorityStatistic) {
     EXPECT_EQ(m.pilot.curve_majority, r.pilot.curve_majority);
 
     auto fixed = centeringControl(d.groups);
-    fixed.lambda_2 = r.lambda2;
+    fixed.lambda2 = r.lambda2;
     EXPECT_EQ(r.selected, runSelector(d, fixed, 2026).selected);
 
     const auto expect_throw = [&](const TRexTikhonovControl& c) {
@@ -873,7 +875,7 @@ TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
         Eigen::MatrixXd X = d.X;
         Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
         auto fixed = ctrl;
-        fixed.lambda_2 = 1.0;
+        fixed.lambda2 = 1.0;
         TRexTikhonovSelector selector(Xm, ym, 0.1, fixed, 2026, false);
         EXPECT_THROW(selector.run_pilot_only(), std::invalid_argument);
         EXPECT_NO_THROW(selector.select());

@@ -77,7 +77,7 @@ int main() {
     plain.select();
 
     TRexDAControl da_ctrl;
-    da_ctrl.method = DAMethod::BT;
+    da_ctrl.da_method = DAMethod::BT;
     da_ctrl.trex_ctrl = ctrl;
     TRexDASelector da(X_map, y_map, 0.1, da_ctrl, 7, false);
     da.select();
@@ -100,7 +100,7 @@ int main() {
     doc.begin("da-result");
     //! [da-result]
     const auto& da_result = da.get_result();
-    std::cout << "method:     " << da_method_name(da_result.method) << '\n';
+    std::cout << "method:     " << da_method_name(da_result.da_method_used) << '\n';
     std::cout << "rho_thresh: " << std::setprecision(4) << da_result.rho_thresh << '\n';
     std::cout << "rho_grid:   " << std::setprecision(3)
               << da_result.rho_grid.transpose() << '\n';
@@ -109,12 +109,12 @@ int main() {
     doc.begin("ar1");
     //! [ar1]
     TRexDAControl ar1_ctrl;
-    ar1_ctrl.method = DAMethod::AR1;
+    ar1_ctrl.da_method = DAMethod::AR1;
     ar1_ctrl.trex_ctrl = ctrl;
     TRexDASelector ar1(X_map, y_map, 0.1, ar1_ctrl, 7, false);
     ar1.select();
     print_indices("selected:", ar1.get_selected_indices());
-    std::cout << "cor_coef: " << std::setprecision(3) << ar1.get_result().cor_coef << '\n';
+    std::cout << "corr_coef: " << std::setprecision(3) << ar1.get_result().corr_coef_used << '\n';
     //! [ar1]
 
     doc.begin("prior-groups");
@@ -128,7 +128,7 @@ int main() {
     TRexDASelector pg(X_map, y_map, 0.1, pg_ctrl, 7, false);
     pg.select();
     print_indices("selected:", pg.get_selected_indices());
-    std::cout << "method:   " << da_method_name(pg.get_result().method) << '\n';
+    std::cout << "method:   " << da_method_name(pg.get_result().da_method_used) << '\n';
     //! [prior-groups]
 
     doc.begin("greedy");
@@ -138,7 +138,7 @@ int main() {
     greedy_ctrl.K = 10;
 
     TRexDAControl bt_ctrl;
-    bt_ctrl.method = DAMethod::BT;
+    bt_ctrl.da_method = DAMethod::BT;
     bt_ctrl.trex_ctrl = greedy_ctrl;
     TRexDASelector greedy(X_map, y_map, 0.1, bt_ctrl, 7, false);
     greedy.select();

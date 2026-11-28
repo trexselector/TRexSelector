@@ -435,7 +435,7 @@ Rcpp::List rcpp_normalize_design(
         Rcpp::Named("X")        = X,
         Rcpp::Named("y")        = y,
         Rcpp::Named("X_means")  = params.X_means,
-        Rcpp::Named("X_scales") = params.X_l2norms,
+        Rcpp::Named("X_scales") = params.X_scales,
         Rcpp::Named("y_mean")   = params.y_mean
     );
 }

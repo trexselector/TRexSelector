@@ -251,7 +251,7 @@ struct SimConfig {
     Eigen::Index overlap_pool_size = 30;    ///< Shared candidate-index pool size
     double       tFDR              = 0.10;  ///< Target FDR for T-Rex SPCA
     /// Ridge penalty (LARS units); < 0 = auto-compute via CV, 0 = no ridge, > 0 = fixed
-    double       lambda_2          = -1.0;
+    double       lambda2          = -1.0;
     std::size_t  num_MC            = 100;   ///< Monte Carlo trials
     int          base_seed         = 42;    ///< Base RNG seed
 };
@@ -462,9 +462,9 @@ inline SPCAGridPointResult aggregate_mc(
  * @param tFDR              Target FDR for T-Rex SPCA.
  * @param mode              Loading assembly mode (ActiveSet or Thresholded).
  * @param base_seed_offset  Base seed; trial mc uses base_seed_offset + mc * 1000.
- * @param lambda_2          Ridge penalty (LARS units); < 0 = auto-compute via CV
+ * @param lambda2          Ridge penalty (LARS units); < 0 = auto-compute via CV
  *                          (default), 0 = no ridge (pure T-LASSO), > 0 = fixed.
- * @param en_solver         EN solver variant (TENET or TENET_AUG; default TENET_AUG).
+ * @param en_solver_type         EN solver variant (TENET or TENET_AUG; default TENET_AUG).
  * @param scaling_mode      Column scaling for X/dummies inside the per-PC
  *                          T-Rex selector (L2 or ZSCORE; default L2).
  *
@@ -477,8 +477,8 @@ inline SPCAGridPointResult run_mc_trials_trex_spca(
     double                tFDR,
     SPCAMode              mode,
     unsigned              base_seed_offset,
-    double                lambda_2    = -1.0,
-    ENSolverType          en_solver   = ENSolverType::TENET,
+    double                lambda2    = -1.0,
+    ENSolverType          en_solver_type   = ENSolverType::TENET,
     ScalingMode           scaling_mode = ScalingMode::L2
 ) {
 
@@ -503,14 +503,14 @@ inline SPCAGridPointResult run_mc_trials_trex_spca(
         center_columns(dat.X);
 
         TRexSPCAControl ctrl;
-        ctrl.mode                    = mode;
-        ctrl.en_solver               = en_solver;
+        ctrl.spca_mode                    = mode;
+        ctrl.en_solver_type               = en_solver_type;
         // TRexSPCAControl has no top-level trex_ctrl of its own --
         // the base control parameters live under gvs_ctrl.trex_ctrl (GVS
         // sub-selector), avoiding a duplicate/out-of-sync copy.
         ctrl.gvs_ctrl.trex_ctrl.scaling_mode = scaling_mode;
         ctrl.gvs_ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
-        ctrl.gvs_ctrl.lambda_2       = lambda_2;   // < 0: auto-compute via CV; 0: no ridge; > 0: fixed
+        ctrl.gvs_ctrl.lambda2       = lambda2;   // < 0: auto-compute via CV; 0: no ridge; > 0: fixed
 
         Eigen::Map<Eigen::MatrixXd> X_map(dat.X.data(), dat.X.rows(), dat.X.cols());
         // Selector seed -1: hardware entropy per trial, so the computer-generated

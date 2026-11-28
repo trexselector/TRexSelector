@@ -63,21 +63,21 @@ int main() {
 
     doc.begin("mats");
     //! [mats]
-    std::cout << "beta_mat:    " << res.beta_mat.size() << '\n';
+    std::cout << "beta_mat:    " << res.avg_beta.size() << '\n';
     std::cout << "dummy_betas: " << res.dummy_betas.size() << '\n';
     //! [mats]
 
     doc.begin("boot");
     //! [boot]
     TRexScreeningControl boot_ctrl = ctrl;
-    boot_ctrl.use_bootstrap_CI = true;
+    boot_ctrl.use_bootstrap_ci = true;
     boot_ctrl.R_boot = 200;
 
     TRexScreeningSelector boot(X_map, y_map, boot_ctrl, 3, false);
     boot.select();
     const auto& boot_res = boot.get_result();
     std::cout << std::boolalpha;
-    std::cout << "used_bootstrap:   " << boot_res.used_bootstrap << '\n';
+    std::cout << "used_bootstrap:   " << boot_res.bootstrap_used << '\n';
     std::cout << "confidence_level: " << boot_res.confidence_level << '\n';
     std::cout << "estimated FDR:    " << boot_res.estimated_FDR << '\n';
     print_indices("selected:        ", boot.get_selected_indices());
@@ -86,12 +86,12 @@ int main() {
     doc.begin("da");
     //! [da]
     TRexScreeningControl ar_ctrl = ctrl;
-    ar_ctrl.trex_method = ScreeningMethod::TREX_DA_AR1;
+    ar_ctrl.screening_method = ScreeningMethod::TREX_DA_AR1;
 
     TRexScreeningSelector ar(X_map, y_map, ar_ctrl, 3, false);
     ar.select();
     std::cout << std::fixed << std::setprecision(3) << "estimated correlation: "
-              << ar.get_result().estimated_correlation << '\n';
+              << ar.get_result().corr_coef_used << '\n';
     //! [da]
 
     doc.begin("biobank");
@@ -125,7 +125,7 @@ int main() {
                   << std::setw(9) << r.selected_indices.size()
                   << std::setw(15) << r.estimated_FDR
                   << std::setw(28) << r.method_used
-                  << (r.used_fallback_trex ? "true" : "false") << '\n';
+                  << (r.fallback_used ? "true" : "false") << '\n';
     }
     print_indices("selected for 'strong':", records[0].selected_indices);
     //! [records]

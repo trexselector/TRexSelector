@@ -84,7 +84,7 @@ void runGvs(bool parallel) {
 
     gvs::TRexGVSControl ctrl;
     ctrl.gvs_type = gvs::GVSType::EN;
-    ctrl.lambda_2 = 1.0;
+    ctrl.lambda2 = 1.0;
     ctrl.trex_ctrl.K = 3;
     ctrl.trex_ctrl.max_dummy_multiplier = 2;
     if (parallel) {

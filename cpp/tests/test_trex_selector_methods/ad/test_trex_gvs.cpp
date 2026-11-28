@@ -80,16 +80,16 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnSolverMismatch) {
 }
 
 
-/** @brief EN selects its solver via en_solver alone; solver_type is derived.
- *  An EN-family solver_type that conflicts with en_solver must throw
+/** @brief EN selects its solver via en_solver_type alone; solver_type is derived.
+ *  An EN-family solver_type that conflicts with en_solver_type must throw
  *  instead of being silently downgraded. */
 TEST_F(TRexGVSTest, Validation_EnSolverIsTheSingleENAxis) {
 
-    // en_solver alone selects each variant (solver_type left at default).
+    // en_solver_type alone selects each variant (solver_type left at default).
     for (auto en : {ENSolverType::TENET, ENSolverType::TENET_AUG}) {
         TRexGVSControl ctrl;
         ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver = en;
+        ctrl.en_solver_type = en;
         EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, 0.1, ctrl));
     }
 
@@ -97,16 +97,16 @@ TEST_F(TRexGVSTest, Validation_EnSolverIsTheSingleENAxis) {
     {
         TRexGVSControl ctrl;
         ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver = ENSolverType::TENET_AUG;
+        ctrl.en_solver_type = ENSolverType::TENET_AUG;
         ctrl.trex_ctrl.solver_type = TSolverType::TENET_AUG;
         EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, 0.1, ctrl));
     }
 
-    // Conflict: solver_type = TENET_AUG with en_solver = TENET throws.
+    // Conflict: solver_type = TENET_AUG with en_solver_type = TENET throws.
     {
         TRexGVSControl ctrl;
         ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver = ENSolverType::TENET;
+        ctrl.en_solver_type = ENSolverType::TENET;
         ctrl.trex_ctrl.solver_type = TSolverType::TENET_AUG;
         EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, ctrl),
                      std::invalid_argument);
@@ -180,7 +180,7 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnUnsupportedSolver_TLARS) {
 
 /** @brief A fully-defaulted TRexGVSControl (no field overrides) must
  *  construct without throwing: the nested trex_ctrl's smart default
- *  (solver_type = TENET) matches the default gvs_type = EN / en_solver =
+ *  (solver_type = TENET) matches the default gvs_type = EN / en_solver_type =
  *  TENET, unlike the base class's own default (TLARS). */
 TEST_F(TRexGVSTest, Construction_DefaultParametersDoNotThrow) {
     EXPECT_NO_THROW({
@@ -280,7 +280,7 @@ struct GroupedData {
 /** @brief Run select() end-to-end for one GVS variant and check that the
  *  planted active groups are recovered with few false selections. */
 void run_gvs_select_e2e(GVSType gvs_type,
-                        ENSolverType en_solver,
+                        ENSolverType en_solver_type,
                         TSolverType solver_type,
                         bool use_lars_inner = false,
                         double fixed_lambda2 = -1.0,
@@ -293,9 +293,9 @@ void run_gvs_select_e2e(GVSType gvs_type,
 
     TRexGVSControl ctrl;
     ctrl.gvs_type  = gvs_type;
-    ctrl.en_solver = en_solver;
+    ctrl.en_solver_type = en_solver_type;
     ctrl.tenet_aug_use_lars = use_lars_inner;
-    ctrl.lambda_2 = fixed_lambda2;   // < 0 -> auto (CV via lambda2_method)
+    ctrl.lambda2 = fixed_lambda2;   // < 0 -> auto (CV via lambda2_method)
     ctrl.lambda2_method = lambda2_method;
     ctrl.trex_ctrl.solver_type = solver_type;
     ctrl.trex_ctrl.K = 5;
@@ -310,8 +310,8 @@ void run_gvs_select_e2e(GVSType gvs_type,
     EXPECT_EQ(g.gvs_type, gvs_type);
     EXPECT_GT(g.lambda2_used, 0.0);
     if (fixed_lambda2 > 0.0) { EXPECT_DOUBLE_EQ(g.lambda2_used, fixed_lambda2); }
-    EXPECT_GE(g.max_clusters, 2u);
-    EXPECT_EQ(g.groups_vec.size(), p);
+    EXPECT_GE(g.num_groups, 2u);
+    EXPECT_EQ(g.assigned_groups.size(), p);
     for (Eigen::Index j = 0; j < result.Phi_prime.size(); ++j) {
         EXPECT_LE(result.Phi_prime(j), 1.0);
     }
@@ -354,13 +354,13 @@ TEST_F(TRexGVSTest, EndToEnd_EN_TENETAug_LarsInner) {
 
 /** @brief IEN (TIENETAug solver) recovers the planted groups.
  *
- *  lambda_2 is pinned instead of CV-resolved: the IEN group-indicator rows
- *  scale with sqrt(lambda_2), and the ridge-CV value (~26 in LARS units on
+ *  lambda2 is pinned instead of CV-resolved: the IEN group-indicator rows
+ *  scale with sqrt(lambda2), and the ridge-CV value (~26 in LARS units on
  *  this n > p design; identical to what the R reference would choose, since
  *  both use the same CV and the same * p/2 conversion for EN and IEN) makes
  *  the shared bottom rows dominate the augmented geometry — dummies become
  *  nearly collinear with their actives and nothing is selectable. Recovery
- *  is perfect for lambda_2 <~ 2 on this design. Known lambda_2 sensitivity
+ *  is perfect for lambda2 <~ 2 on this design. Known lambda2 sensitivity
  *  of the IEN track, inherited from the reference (see compute_lambda2()). */
 TEST_F(TRexGVSTest, EndToEnd_IEN_TIENETAug) {
     run_gvs_select_e2e(GVSType::IEN, ENSolverType::TENET,
@@ -369,7 +369,7 @@ TEST_F(TRexGVSTest, EndToEnd_IEN_TIENETAug) {
 }
 
 /** @brief IEN with the native pathwise TIENET solver recovers the planted
- *  groups (same lambda_2 pinning rationale as the TIENETAug test above). */
+ *  groups (same lambda2 pinning rationale as the TIENETAug test above). */
 TEST_F(TRexGVSTest, EndToEnd_IEN_TIENET) {
     run_gvs_select_e2e(GVSType::IEN, ENSolverType::TENET,
                        TSolverType::TIENET,
@@ -380,11 +380,11 @@ TEST_F(TRexGVSTest, EndToEnd_IEN_TIENET) {
  *  prepare_dummies_for_L_step writes the same cluster-MVN layers into the
  *  per-experiment mmap files as into the in-RAM buffers, and the T-steps
  *  reuse them without rewrite in both modes. Covers EN (TENET) and IEN
- *  (TIENET, pinned lambda_2). */
+ *  (TIENET, pinned lambda2). */
 TEST_F(TRexGVSTest, MemmapMatchesInMemory) {
 
     auto run_with = [&](GVSType gvs_type, TSolverType solver_type,
-                        double fixed_lambda2, bool use_mmap) {
+                        double fixed_lambda2, bool use_memory_mapping) {
         const Eigen::Index n = 150, p = 40;
         GroupedData d(n, p, 0.75, 1.0, 7);
         Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
@@ -392,11 +392,11 @@ TEST_F(TRexGVSTest, MemmapMatchesInMemory) {
 
         TRexGVSControl ctrl;
         ctrl.gvs_type  = gvs_type;
-        ctrl.lambda_2  = fixed_lambda2;
+        ctrl.lambda2  = fixed_lambda2;
         ctrl.trex_ctrl.solver_type = solver_type;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        ctrl.trex_ctrl.use_memory_mapping = use_mmap;
+        ctrl.trex_ctrl.use_memory_mapping = use_memory_mapping;
     
         TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
         return trex.select().selected_var;
@@ -424,9 +424,9 @@ TEST_F(TRexGVSTest, MemmapMatchesInMemory) {
 }
 
 
-/** @brief THE auto-lambda_2 milestone: with the IEN-geometry profiled CV
+/** @brief THE auto-lambda2 milestone: with the IEN-geometry profiled CV
  *  (ienet_cv_ccd, 1SE) the IEN track recovers the planted groups WITHOUT a
- *  hand-pinned lambda_2 — the EN-shaped ridge CV chose ~26 on this design
+ *  hand-pinned lambda2 — the EN-shaped ridge CV chose ~26 on this design
  *  and collapsed the selection (see EndToEnd_IEN_TIENETAug's rationale). */
 TEST_F(TRexGVSTest, EndToEnd_IEN_AutoLambda2_IenCcd) {
     run_gvs_select_e2e(GVSType::IEN, ENSolverType::TENET,
@@ -435,7 +435,7 @@ TEST_F(TRexGVSTest, EndToEnd_IEN_AutoLambda2_IenCcd) {
                        GVSLambda2Method::CV_1SE_IEN_CCD);
 }
 
-/** @brief Auto-lambda_2 via the analytic Tikhonov backbone (n > p here, so
+/** @brief Auto-lambda2 via the analytic Tikhonov backbone (n > p here, so
  *  the contrast block cannot interpolate and the curve is informative). */
 TEST_F(TRexGVSTest, EndToEnd_IEN_AutoLambda2_TikSvd) {
     run_gvs_select_e2e(GVSType::IEN, ENSolverType::TENET,
@@ -445,7 +445,7 @@ TEST_F(TRexGVSTest, EndToEnd_IEN_AutoLambda2_TikSvd) {
 }
 
 
-/** @brief The IEN-geometry lambda_2 methods require gvs_type = IEN (they
+/** @brief The IEN-geometry lambda2 methods require gvs_type = IEN (they
  *  consume the group structure); EN rejects them at construction, before any
  *  work, and compute_lambda2() keeps its own guard. */
 TEST_F(TRexGVSTest, Validation_ThrowsOnIenLambdaMethodForEN) {
@@ -476,7 +476,7 @@ TEST_F(TRexGVSTest, EndToEnd_TIENETMatchesTIENETAug) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         TRexGVSControl ctrl;
         ctrl.gvs_type  = GVSType::IEN;
-        ctrl.lambda_2  = 1.0;                    // FIXED, > 0
+        ctrl.lambda2  = 1.0;                    // FIXED, > 0
         ctrl.trex_ctrl.solver_type = st;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -500,13 +500,13 @@ TEST_F(TRexGVSTest, EndToEnd_TIENETMatchesTIENETAug) {
 TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET) {
     const Eigen::Index n = 150, p = 40;
 
-    auto run_variant = [&](ENSolverType en_solver, TSolverType st) {
+    auto run_variant = [&](ENSolverType en_solver_type, TSolverType st) {
         GroupedData d(n, p, 0.75, 1.0, 7);
         Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         TRexGVSControl ctrl;
         ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver = en_solver;
+        ctrl.en_solver_type = en_solver_type;
         ctrl.trex_ctrl.solver_type = st;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -524,9 +524,9 @@ TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET) {
 }
 
 
-/** @brief DIAGNOSTIC: equivalence must also hold at a FIXED lambda_2 (the doc
+/** @brief DIAGNOSTIC: equivalence must also hold at a FIXED lambda2 (the doc
  *  claims mathematical equivalence for any lambda2 > 0). Reproduces the R
- *  conditions where a divergence was observed: fixed lambda_2 = 0.1, small
+ *  conditions where a divergence was observed: fixed lambda2 = 0.1, small
  *  design, default-ish K / dummy multiplier. */
 TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET_FixedLambda2) {
     const Eigen::Index n = 60, p = 15;
@@ -544,13 +544,13 @@ TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET_FixedLambda2) {
             yd(i) = 3.0 * Xd(i, 0) - 2.0 * Xd(i, 1) + 2.0 * Xd(i, 4) + N01(rng);
     }
 
-    auto run_variant = [&](ENSolverType en_solver, TSolverType st) {
+    auto run_variant = [&](ENSolverType en_solver_type, TSolverType st) {
         Eigen::Map<Eigen::MatrixXd> Xm(Xd.data(), Xd.rows(), Xd.cols());
         Eigen::Map<Eigen::VectorXd> ym(yd.data(), yd.size());
         TRexGVSControl ctrl;
         ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver = en_solver;
-        ctrl.lambda_2  = 0.1;                    // FIXED, > 0
+        ctrl.en_solver_type = en_solver_type;
+        ctrl.lambda2  = 0.1;                    // FIXED, > 0
         ctrl.trex_ctrl.solver_type = st;
         ctrl.trex_ctrl.K = 20;
         ctrl.trex_ctrl.max_dummy_multiplier = 10;
@@ -564,7 +564,7 @@ TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET_FixedLambda2) {
         run_variant(ENSolverType::TENET_AUG, TSolverType::TENET_AUG);
 
     EXPECT_TRUE((sel_tenet.array() == sel_aug.array()).all())
-        << "TENET and TENETAug diverged at fixed lambda_2 = 0.1.\n"
+        << "TENET and TENETAug diverged at fixed lambda2 = 0.1.\n"
         << "  TENET     n_selected = " << sel_tenet.sum() << "\n"
         << "  TENETAug  n_selected = " << sel_aug.sum();
 }
@@ -577,12 +577,12 @@ TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET_FixedLambda2) {
 namespace {
 
 /** @brief Run one GVS EN selection on shared grouped data with the given
- *         scaling mode; auto-CV lambda_2 (< 0 sentinel). Copies X/y because
+ *         scaling mode; auto-CV lambda2 (< 0 sentinel). Copies X/y because
  *         the selector normalizes X in place. */
 Eigen::VectorXi run_gvs_with_mode(
     const GroupedData& d,
     trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode mode,
-    ENSolverType en_solver,
+    ENSolverType en_solver_type,
     TSolverType st,
     int seed) {
 
@@ -593,8 +593,8 @@ Eigen::VectorXi run_gvs_with_mode(
 
     TRexGVSControl ctrl;
     ctrl.gvs_type  = GVSType::EN;
-    ctrl.en_solver = en_solver;
-    ctrl.lambda_2  = -1.0;  // auto (ridge CV)
+    ctrl.en_solver_type = en_solver_type;
+    ctrl.lambda2  = -1.0;  // auto (ridge CV)
     ctrl.trex_ctrl.solver_type  = st;
     ctrl.trex_ctrl.K = 5;
     ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -608,7 +608,7 @@ Eigen::VectorXi run_gvs_with_mode(
 
 
 /** @brief GVS end-to-end under ZSCORE: the whole pipeline (X normalization,
- *         scale-adaptive Sigma, MVN dummies, working-scale lambda_2) must
+ *         scale-adaptive Sigma, MVN dummies, working-scale lambda2) must
  *         recover the planted groups just like the L2 run. */
 TEST_F(TRexGVSTest, EndToEnd_EN_TENET_ZScore) {
     namespace dnm = trex::trex_selector_methods::ad::utils::data_normalizer;
@@ -627,7 +627,7 @@ TEST_F(TRexGVSTest, EndToEnd_EN_TENET_ZScore) {
 }
 
 
-/** @brief Scaling-mode parity: with auto-CV lambda_2 the ZSCORE run must
+/** @brief Scaling-mode parity: with auto-CV lambda2 the ZSCORE run must
  *         select EXACTLY the same variables as the L2 run. lambda_cv is
  *         computed on the CV's internal unit-L2 scale in both modes; the
  *         (n-1) working-scale conversion in compute_lambda2 makes the ZSCORE
@@ -641,11 +641,11 @@ TEST_F(TRexGVSTest, ScalingModeParity_EN_AutoLambda2) {
         {ENSolverType::TENET,     TSolverType::TENET},
         {ENSolverType::TENET_AUG, TSolverType::TENET_AUG},
     };
-    for (const auto& [en_solver, st] : variants) {
+    for (const auto& [en_solver_type, st] : variants) {
         const Eigen::VectorXi sel_l2 =
-            run_gvs_with_mode(d, dnm::ScalingMode::L2, en_solver, st, 42);
+            run_gvs_with_mode(d, dnm::ScalingMode::L2, en_solver_type, st, 42);
         const Eigen::VectorXi sel_z =
-            run_gvs_with_mode(d, dnm::ScalingMode::ZSCORE, en_solver, st, 42);
+            run_gvs_with_mode(d, dnm::ScalingMode::ZSCORE, en_solver_type, st, 42);
 
         EXPECT_TRUE((sel_l2.array() == sel_z.array()).all())
             << "L2 vs ZSCORE selections diverged (solver "
@@ -656,9 +656,9 @@ TEST_F(TRexGVSTest, ScalingModeParity_EN_AutoLambda2) {
 }
 
 
-/** @brief IEN scaling-mode parity at FIXED lambda_2. A fixed lambda_2 is
- *         interpreted in working-scale units, so L2 with lambda_2 and ZSCORE
- *         with (n-1) * lambda_2 describe the same group-augmented geometry
+/** @brief IEN scaling-mode parity at FIXED lambda2. A fixed lambda2 is
+ *         interpreted in working-scale units, so L2 with lambda2 and ZSCORE
+ *         with (n-1) * lambda2 describe the same group-augmented geometry
  *         up to one global column-scale factor sqrt(n-1) (the MVN dummies
  *         scale along automatically: Sigma_m is estimated on the normalized
  *         X, and the same seed reproduces the same standard-normal draws).
@@ -676,7 +676,7 @@ TEST_F(TRexGVSTest, ScalingModeParity_IEN_FixedLambda2) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         TRexGVSControl ctrl;
         ctrl.gvs_type = GVSType::IEN;
-        ctrl.lambda_2 = lambda2;                 // FIXED, working-scale units
+        ctrl.lambda2 = lambda2;                 // FIXED, working-scale units
         ctrl.trex_ctrl.solver_type = st;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -702,7 +702,7 @@ TEST_F(TRexGVSTest, ScalingModeParity_IEN_FixedLambda2) {
 }
 
 /** @brief The result names the origin of the groups, their number and the
- *         supplied lambda_2. */
+ *         supplied lambda2. */
 TEST_F(TRexGVSTest, Result_NamesTheOriginOfTheGroups) {
     namespace hac = trex::ml_methods::clustering::hierarchical::agglomerative;
     const Eigen::Index n = 150, p = 40;
@@ -710,7 +710,7 @@ TEST_F(TRexGVSTest, Result_NamesTheOriginOfTheGroups) {
         GroupedData d(n, p, 0.75, 1.0, 7);
         Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
-        ctrl.lambda_2 = 1.0;
+        ctrl.lambda2 = 1.0;
         ctrl.trex_ctrl.K = 5;
         ctrl.trex_ctrl.max_dummy_multiplier = 2;
         TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
@@ -723,11 +723,11 @@ TEST_F(TRexGVSTest, Result_NamesTheOriginOfTheGroups) {
     for (Eigen::Index j = 0; j < p; ++j) { prior.prior_groups.push_back(j / 5); }
     prior.group_labels = {"a", "b", "c", "d", "e", "f", "g", "h"};
     const auto with_prior = run(prior);
-    EXPECT_EQ(with_prior.hc_method_used, "prior");
-    EXPECT_EQ(with_prior.max_clusters, 8u);
+    EXPECT_EQ(with_prior.hc_linkage_used, "prior");
+    EXPECT_EQ(with_prior.num_groups, 8u);
     EXPECT_EQ(with_prior.group_labels, prior.group_labels);
     EXPECT_DOUBLE_EQ(with_prior.lambda2_used, 1.0);
-    EXPECT_FALSE(with_prior.lambda2_cv.ran);
+    EXPECT_FALSE(with_prior.lambda2_cv_diagnostics.ran);
 
     // Clustering: the linkage in lower case
     const std::pair<hac::LinkageMethod, const char*> linkages[] = {
@@ -740,13 +740,13 @@ TEST_F(TRexGVSTest, Result_NamesTheOriginOfTheGroups) {
         TRexGVSControl ctrl;
         ctrl.hc_linkage = linkage;
         const auto res = run(ctrl);
-        EXPECT_EQ(res.hc_method_used, name);
+        EXPECT_EQ(res.hc_linkage_used, name);
         EXPECT_TRUE(res.group_labels.empty());
     }
 }
 
 
-/** @brief The lambda_2 rule resolves by track in the constructor: the struct
+/** @brief The lambda2 rule resolves by track in the constructor: the struct
  *  default CV_1SE_CCD stands for CV_1SE_IEN_CCD on the IEN track (the run
  *  equals an explicit CV_1SE_IEN_CCD run), and the IEN-geometry tuners are
  *  refused on the EN track before any work. */

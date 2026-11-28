@@ -147,7 +147,7 @@ struct GVSSimConfig {
     /** @brief Fixed SNR for rho-sweep simulations. */
     double snr = 1.0;
     /** @brief EN solver variant (only applies to GVSType::EN). */
-    ENSolverType en_solver = ENSolverType::TENET;
+    ENSolverType en_solver_type = ENSolverType::TENET;
 };
 
 
@@ -163,7 +163,7 @@ struct GVSSingleRunResult {
     double fdp = 0.0;
     /** @brief Realised true positive proportion. */
     double tpp = 0.0;
-    /** @brief lambda_2 resolved by the selector. */
+    /** @brief lambda2 resolved by the selector. */
     double lambda2_used = 0.0;
     /** @brief Calibrated stopping time. */
     std::size_t T_stop = 0;
@@ -240,7 +240,7 @@ inline GVSSingleRunResult run_gvs_single(
     const auto t0 = std::chrono::steady_clock::now();
 
     // IEN requires TLASSO (augmented system absorbs the L2 penalty).
-    // EN solver variant is controlled by gvs_ctrl.en_solver (default: TENET_AUG).
+    // EN solver variant is controlled by gvs_ctrl.en_solver_type (default: TENET_AUG).
     // TRexGVSControl nests its own trex_ctrl member.
     TRexGVSControl trex_gvs_ctrl = gvs_ctrl;
     trex_gvs_ctrl.trex_ctrl = trex_ctrl;
@@ -265,7 +265,7 @@ inline GVSSingleRunResult run_gvs_single(
     out.lambda2_used = gvs_res.lambda2_used;
     out.T_stop       = gvs_res.T_stop;
     out.num_dummies  = gvs_res.num_dummies;
-    out.M_found      = gvs_res.max_clusters;
+    out.M_found      = gvs_res.num_groups;
     out.elapsed_sec  = elapsed;
 
     return out;
@@ -392,7 +392,7 @@ inline GVSGridPointResult run_gvs_mc_trials(
         trex_gvs_ctrl.cv_seed = trial_seed;
         if (trex_gvs_ctrl.gvs_type == GVSType::EN)
             trex_gvs_ctrl.trex_ctrl.solver_type =
-                (trex_gvs_ctrl.en_solver == ENSolverType::TENET_AUG)
+                (trex_gvs_ctrl.en_solver_type == ENSolverType::TENET_AUG)
                     ? TSolverType::TENET_AUG
                     : TSolverType::TENET;
         else
@@ -839,7 +839,7 @@ inline std::vector<std::vector<GVSGridPointResult>> run_gvs_2d_sweep(
                 trex_gvs_ctrl.cv_seed = trial_seed;
                 if (trex_gvs_ctrl.gvs_type == GVSType::EN)
                     trex_gvs_ctrl.trex_ctrl.solver_type =
-                        (trex_gvs_ctrl.en_solver == ENSolverType::TENET_AUG)
+                        (trex_gvs_ctrl.en_solver_type == ENSolverType::TENET_AUG)
                             ? TSolverType::TENET_AUG
                             : TSolverType::TENET;
                 else
@@ -1167,7 +1167,7 @@ struct BlockBenchConfig {
     int    base_seed       = 2026; ///< Seed for trial 0; trial i uses base_seed + i.
     double corr_max        = 0.5;  ///< corr_max for HAC auto-clustering.
     double b               = 3.0;  ///< Nonzero coefficient magnitude.
-    ENSolverType en_solver = ENSolverType::TENET_AUG; ///< EN solver variant (only applies to GVSType::EN).
+    ENSolverType en_solver_type = ENSolverType::TENET_AUG; ///< EN solver variant (only applies to GVSType::EN).
 };
 
 
@@ -1190,7 +1190,7 @@ struct BlockBenchConfig {
  *   null_block_activation = (null blocks with ≥1 selected var) / null_block_count
  *
  * Group-recovery diagnostic:
- *   block_purity_rate = (true blocks where all members share same groups_vec value)
+ *   block_purity_rate = (true blocks where all members share same assigned_groups value)
  *                       / G
  *   (= 1.0 by definition for oracle runs)
  *
@@ -1409,28 +1409,28 @@ inline double compute_null_block_activation(
 
 
 /**
- * @brief Fraction of true blocks whose members all share the same groups_vec value.
+ * @brief Fraction of true blocks whose members all share the same assigned_groups value.
  *
- * A block is "pure" if groups_vec(base) == groups_vec(base+1) == … == groups_vec(base+block_size-1).
+ * A block is "pure" if assigned_groups(base) == assigned_groups(base+1) == … == assigned_groups(base+block_size-1).
  * This is always 1.0 for oracle runs (prior_groups supplied).
  *
- * @param groups_vec  Cluster assignment per variable (length p, from TRexGVSResult).
+ * @param assigned_groups  Cluster assignment per variable (length p, from TRexGVSResult).
  * @param G           Total number of blocks.
  * @param block_size  Variables per block.
  * @return block_purity_rate in [0, 1].
  */
 inline double compute_block_purity_rate(
-    const Eigen::VectorXi& groups_vec,
+    const Eigen::VectorXi& assigned_groups,
     int                    G,
     int                    block_size)
 {
     int pure = 0;
     for (int k = 0; k < G; ++k) {
         const int base  = k * block_size;
-        const int first = groups_vec(base);
+        const int first = assigned_groups(base);
         bool is_pure    = true;
         for (int jj = 1; jj < block_size; ++jj) {
-            if (groups_vec(base + jj) != first) { is_pure = false; break; }
+            if (assigned_groups(base + jj) != first) { is_pure = false; break; }
         }
         if (is_pure) ++pure;
     }
@@ -1493,7 +1493,7 @@ inline BlockMethodResult run_block_method(
     trex_gvs_ctrl.trex_ctrl = trex_ctrl;
     if (trex_gvs_ctrl.gvs_type == GVSType::EN)
         trex_gvs_ctrl.trex_ctrl.solver_type =
-            (trex_gvs_ctrl.en_solver == ENSolverType::TENET_AUG)
+            (trex_gvs_ctrl.en_solver_type == ENSolverType::TENET_AUG)
                 ? TSolverType::TENET_AUG
                 : TSolverType::TENET;
     else
@@ -1521,12 +1521,12 @@ inline BlockMethodResult run_block_method(
                                                          block_size);
     out.null_block_activation = compute_null_block_activation(sel_idx, dat.active_blocks,
                                                                G, block_size);
-    out.block_purity_rate     = compute_block_purity_rate(gvs_res.groups_vec,
+    out.block_purity_rate     = compute_block_purity_rate(gvs_res.assigned_groups,
                                                            G, block_size);
 
     out.lambda2_used = gvs_res.lambda2_used;
     out.T_stop       = gvs_res.T_stop;
-    out.M_found      = gvs_res.max_clusters;
+    out.M_found      = gvs_res.num_groups;
     out.elapsed_sec  =
         std::chrono::duration<double>(t1 - t0).count();
 
@@ -1563,7 +1563,7 @@ inline BlockTrialResult run_block_single(
     const TRexControl& trex_ctrl,
     double                      corr_max,
     int                         seed,
-    ENSolverType                en_solver = ENSolverType::TENET_AUG)
+    ENSolverType                en_solver_type = ENSolverType::TENET_AUG)
 {
     Eigen::Map<Eigen::MatrixXd> X_map(
         const_cast<double*>(dat.X.data()), dat.X.rows(), dat.X.cols());
@@ -1576,7 +1576,7 @@ inline BlockTrialResult run_block_single(
     gvs_en.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
     gvs_en.corr_max       = corr_max;
     gvs_en.hc_linkage     = hac::LinkageMethod::SINGLE;
-    gvs_en.en_solver      = en_solver;
+    gvs_en.en_solver_type      = en_solver_type;
 
     TRexGVSControl gvs_ien;
     gvs_ien.gvs_type       = GVSType::IEN;
@@ -1683,7 +1683,7 @@ inline BlockGridResult run_block_mc(
                                           cfg.tFDR, trex_ctrl,
                                           cfg.corr_max,
                                           static_cast<int>(trial_seed),
-                                          cfg.en_solver);
+                                          cfg.en_solver_type);
         const std::size_t idx = static_cast<std::size_t>(mc);
 
         m1_cfdp[idx] = res.M1.coord_fdp;    m1_ctpr[idx] = res.M1.coord_tpr;

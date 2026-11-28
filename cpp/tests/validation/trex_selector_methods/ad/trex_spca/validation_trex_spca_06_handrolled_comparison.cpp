@@ -23,14 +23,14 @@
  *      step by step:
  *        1. thin SVD of centered X  ->  V_ord (p x M), Z_ord = X V_ord;
  *        2. per PC m: TRexGVSSelector(EN/TENET, corr_max 0.5, Single linkage,
- *           lambda_2 = -1 -> internal 10-fold CV, CV_1SE_CCD) on (X, Z_ord[,m]);
+ *           lambda2 = -1 -> internal 10-fold CV, CV_1SE_CCD) on (X, Z_ord[,m]);
  *        3. ActiveSet assembly: ridge (lambda 1e-6) restricted to the active
  *           columns, normalized (legacy: solve(X_A'X_A + 1e-6 I) X_A'y);
  *           Thresholded assembly: top-|A| entries of V_ord[,m], normalized;
  *        4. scores Z_est = X V_est; PC1 FDR/TPR + QR-adjusted cumulative PEV.
  *
  *    Method B — the TRexSPCASelector class with identical control parameters
- *      (EN/TENET, lambda_2 = -1, CV_1SE_CCD, default L2 selector scaling),
+ *      (EN/TENET, lambda2 = -1, CV_1SE_CCD, default L2 selector scaling),
  *      both SPCAMode::ACTIVE_SET and SPCAMode::THRESHOLDED.
  *
  *  If class and hand-rolled agree, the TRexSPCASelector class is a faithful
@@ -81,13 +81,13 @@ namespace {
 
 /** @brief GVS control mirroring the legacy trex(..., method="trex+GVS",
  *         GVS_type="EN") call: EN/TENET, corr_max 0.5, Single linkage,
- *         lambda_2 auto via internal 10-fold CV (CV_1SE_CCD). */
+ *         lambda2 auto via internal 10-fold CV (CV_1SE_CCD). */
 tg::TRexGVSControl make_legacy_gvs_ctrl()
 {
     tg::TRexGVSControl ctrl;
     ctrl.gvs_type              = tg::GVSType::EN;
-    ctrl.en_solver             = tg::ENSolverType::TENET;
-    ctrl.lambda_2              = -1.0;
+    ctrl.en_solver_type             = tg::ENSolverType::TENET;
+    ctrl.lambda2              = -1.0;
     ctrl.lambda2_method        = tg::GVSLambda2Method::CV_1SE_CCD;
     ctrl.trex_ctrl.solver_type = disp::TSolverType::TENET;
     return ctrl;
@@ -184,9 +184,9 @@ SPCASingleResult run_class(const Eigen::MatrixXd& Xc,
     Eigen::MatrixXd X_work = Xc;  // class centers (no-op) and restores
 
     TRexSPCAControl ctrl;
-    ctrl.mode                    = mode;
-    ctrl.en_solver               = ENSolverType::TENET;
-    ctrl.gvs_ctrl.lambda_2       = -1.0;
+    ctrl.spca_mode                    = mode;
+    ctrl.en_solver_type               = ENSolverType::TENET;
+    ctrl.gvs_ctrl.lambda2       = -1.0;
     ctrl.gvs_ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
     // Selector scaling: library default (L2) — matches the legacy lm_dummy.R
     // column centering + L2 normalization. NO demo-level z-scoring anywhere.

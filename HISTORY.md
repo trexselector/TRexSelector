@@ -9,6 +9,53 @@ gives the three packages one set of names, C++ first. The version files read C++
 
 ### 2026-11-28
 
+#### The struct fields of C++ take their final names
+
+- The sixth step of the naming pass in C++. 56 public fields take their names, 43 of them rows of the name
+  list, with one word per concept. In the controls: `lambda2` (before `lambda_2`), `corr_coef`
+  (`cor_coef`), `rho_thresh_da` (`rho_thr_DA`), `da_method` (`method`), `screening_method`
+  (`trex_method`), `en_solver_type` (`en_solver`), `spca_mode` (`mode`), `opt_thresh` (`opt_threshold`),
+  `pilot_dummy_multiplier` (`pilot_L_multiplier`) and `use_bootstrap_ci`. In the results:
+  `dummy_multiplier_L` (`dummy_factor_L`), `assigned_groups` (`groups_vec`), `num_groups`
+  (`max_clusters`), `hc_linkage_used`, `lambda2_cv_diagnostics` (`lambda2_cv`), `da_method_used`
+  (`method`), `corr_coef_used` (`cor_coef`, `estimated_correlation`), `FDP_hat_array_bt`, `avg_beta`
+  (`beta_mat`), `bootstrap_used`, `adjusted_explained_variance` and, in the biobank screening,
+  `selected_indices_ordinary`, `fallback_used` and `num_trex_used`. In the records:
+  `num_profile_at_edge`, `max_num_selected`, `num_ties`, `X_scales` and `scaling_mode`.
+- A field changes without an alias, because C++ has none for a data member. The compiler names every old
+  use.
+- One row of the list was wrong and is corrected. The field `selected` of `Lambda2Probe`, one grid point of
+  the lambda2 pilot, is the vector of the selected indices and no count, so it is `selected_indices` and
+  not `num_selected`. Fabian decided it on 2026-11-28.
+- The fields of helper structs that hold the same quantities follow (`GVSSetupResult`, `DummyClusters`,
+  `DASetupResult`), and so do 19 private data members with a word that the list replaces (`trex_control_`
+  for `trex_ctrl_`, `tikhonov_control_`, `screening_control_`, `use_memory_mapping_`, `D_filename_`,
+  `Phi_bt_last_`). An object of a memory-mapped type keeps its name (`X_mmap_`). Fabian decided this
+  scope on 2026-11-28.
+- The parameters of the functions in the headers take the argument names of the list, which Fabian decided
+  on the same day: `n_threads` in `set_num_threads()`, `filename` (before `filepath`, with the getters
+  `X_filename()` and `D_filename()`), `n_clusters`, `n_objects`, `use_memory_mapping`, `corr_coef` and
+  `rho_thresh`. The constructor parameters change when the controls stand side by side.
+- The fields that leave a control (`trex_ctrl`, `gvs_ctrl`, `trex_screen_ctrl`, `target_FDR_trex`) stay
+  until the constructors take the controls side by side.
+- Messages that name a field carry the new name, as the messages with a class name did, which Fabian
+  decided on 2026-11-28 ("TRexTikhonovSelector: lambda2 must be finite", "rho_thresh_da must be in
+  [0, 1]"). R and Python users read these messages while they still write `lambda_2` and `rho_thr_DA`
+  until their steps. 17 lines of the R tests and 10 lines of the Python tests held the old word in such a
+  message and changed with it. Eight of them are negative checks (the warning must not name the
+  coefficient), which would have passed for the wrong reason with the old word.
+- Many of these words are also something else (`method`, `mode`, `selected`), so no tool can rename them by
+  name. For them the compiler led the work: every translation unit was compiled for syntax alone, and
+  exactly the 237 uses that the compiler reported as missing members were renamed. The pass covers the
+  library, the tests, the R and the Python binding sources, the examples of the guide and the 13
+  validation programs, 137 units in all.
+- That pass found a leftover of the step of the free functions. Two validation programs still called the
+  metrics through the alias `rates`, which that step had removed from their shared headers. The
+  validation programs are not part of the build, so no round had compiled them. They compile again.
+- The R and the Python surface do not change. The names that R and Python users write are the old ones
+  until their steps.
+- Tests. C++ 705, R 2,111 and Python 726.
+
 #### The member functions of C++ take their final names
 
 - The fifth step of the naming pass in C++. The 351 member functions that were lowerCamelCase are snake_case

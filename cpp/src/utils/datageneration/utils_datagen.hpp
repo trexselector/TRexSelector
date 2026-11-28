@@ -440,7 +440,7 @@ private:
     std::unique_ptr<memmap::MemoryMappedMatrix<double>> y_mmap_;
 
     /** @brief File paths for the memory-mapped matrices */
-    std::string X_filepath_, D_filepath_, y_filepath_;
+    std::string X_filename_, D_filename_, y_filename_;
 
     /** @brief Number of rows */
     Eigen::Index n_;
@@ -464,9 +464,9 @@ public:
      * @tparam PredictorPolicy Type of distribution for predictor generation.
      * @tparam NoisePolicy Type of distribution for noise generation.
      *
-     * @param X_filepath File path for memory-mapped predictor matrix.
-     * @param D_filepath File path for memory-mapped dummy matrix (ignored if num_dummies is 0).
-     * @param y_filepath File path for memory-mapped response vector.
+     * @param X_filename File path for memory-mapped predictor matrix.
+     * @param D_filename File path for memory-mapped dummy matrix (ignored if num_dummies is 0).
+     * @param y_filename File path for memory-mapped response vector.
      * @param n Number of rows (samples).
      * @param p Number of predictor columns.
      * @param num_dummies Number of dummy predictor columns (set to 0 for no dummies).
@@ -493,9 +493,9 @@ public:
         typename NoisePolicy = noisegen::noise_policy::Normal
     >
     SyntheticDataMapped(
-        const std::string& X_filepath,
-        const std::string& D_filepath,
-        const std::string& y_filepath,
+        const std::string& X_filename,
+        const std::string& D_filename,
+        const std::string& y_filename,
         Eigen::Index n,
         Eigen::Index p,
         Eigen::Index num_dummies,
@@ -509,7 +509,7 @@ public:
         const dummygen::DummyDistribution& dummy_dist = dummygen::DummyDistribution::normal(),
         const NoisePolicy& noise_policy = NoisePolicy(),
         int n_threads = ::trex::utils::openmp::get_num_threads()
-    ) : X_filepath_(X_filepath), D_filepath_(D_filepath), y_filepath_(y_filepath),
+    ) : X_filename_(X_filename), D_filename_(D_filename), y_filename_(y_filename),
         n_(n), p_(p), num_dummies_(num_dummies) {
 
         detail::validate_support(support, coefs, p);
@@ -529,10 +529,10 @@ public:
                                       std::random_device{}();
 
         // Map X and Y
-        X_mmap_ = std::make_unique<memmap::MemoryMappedMatrix<double>>(X_filepath_, n,
+        X_mmap_ = std::make_unique<memmap::MemoryMappedMatrix<double>>(X_filename_, n,
             p, memmap::AccessMode::READ_WRITE);
 
-        y_mmap_ = std::make_unique<memmap::MemoryMappedMatrix<double>>(y_filepath_, n,
+        y_mmap_ = std::make_unique<memmap::MemoryMappedMatrix<double>>(y_filename_, n,
             1, memmap::AccessMode::READ_WRITE);
 
         auto X_map = X_mmap_->get_map();
@@ -541,8 +541,8 @@ public:
         detail::generate_predictor_matrix(X_map, n, p, x_gen_seed, predictor_policy, n_threads);
 
         // Map D (Only if requested)
-        if (num_dummies > 0 && !D_filepath_.empty()) {
-            D_mmap_ = std::make_unique<memmap::MemoryMappedMatrix<double>>(D_filepath_, n,
+        if (num_dummies > 0 && !D_filename_.empty()) {
+            D_mmap_ = std::make_unique<memmap::MemoryMappedMatrix<double>>(D_filename_, n,
                 num_dummies, memmap::AccessMode::READ_WRITE);
             auto D_map = D_mmap_->get_map();
             dummygen::generate_dummies(D_map, n, num_dummies, dummy_gen_seed,
@@ -561,14 +561,14 @@ public:
     }
 
     /**
-     * @brief Constructor WITHOUT dummies (Delegates to main constructor with empty D_filepath
+     * @brief Constructor WITHOUT dummies (Delegates to main constructor with empty D_filename
      * and 0 dummies).
      *
      * @tparam PredictorPolicy Type of distribution for predictor generation.
      * @tparam NoisePolicy Type of distribution for noise generation.
      *
-     * @param X_filepath File path for memory-mapped predictor matrix.
-     * @param y_filepath File path for memory-mapped response vector.
+     * @param X_filename File path for memory-mapped predictor matrix.
+     * @param y_filename File path for memory-mapped response vector.
      * @param n Number of rows (samples).
      * @param p Number of predictor columns.
      * @param support Indices of the true predictors.
@@ -588,8 +588,8 @@ public:
         typename NoisePolicy = noisegen::noise_policy::Normal
     >
     SyntheticDataMapped(
-        const std::string& X_filepath,
-        const std::string& y_filepath,
+        const std::string& X_filename,
+        const std::string& y_filename,
         Eigen::Index n,
         Eigen::Index p,
         const std::vector<std::size_t>& support,
@@ -600,7 +600,7 @@ public:
         const NoisePolicy& noise_policy = NoisePolicy(),
         int n_threads = ::trex::utils::openmp::get_num_threads()
     ) :
-    SyntheticDataMapped(X_filepath, "", y_filepath, n, p, 0, support, coefs, snr, seed, -1, -1,
+    SyntheticDataMapped(X_filename, "", y_filename, n, p, 0, support, coefs, snr, seed, -1, -1,
          predictor_policy, dummygen::DummyDistribution::normal(), noise_policy, n_threads) {}
 
     /** @brief Get the memory-mapped predictor matrix. */
@@ -650,13 +650,13 @@ public:
     Eigen::Index num_dummies() const { return num_dummies_; }
 
     /** @brief Get the file path of the memory-mapped predictor matrix. */
-    const std::string& X_filepath() const { return X_filepath_; }
+    const std::string& X_filename() const { return X_filename_; }
 
     /** @brief Get the file path of the memory-mapped dummy matrix. */
-    const std::string& D_filepath() const { return D_filepath_; }
+    const std::string& D_filename() const { return D_filename_; }
 
     /** @brief Get the file path of the memory-mapped response vector. */
-    const std::string& y_filepath() const { return y_filepath_; }
+    const std::string& y_filename() const { return y_filename_; }
 };
 
 
@@ -691,7 +691,7 @@ inline Eigen::MatrixXd create_dummy_matrix(
 /**
  * @brief Create a mapped dummy matrix object
  *
- * @param D_filepath File path for memory-mapped dummy matrix.
+ * @param D_filename File path for memory-mapped dummy matrix.
  * @param n  Number of rows (samples).
  * @param num_dummies Number of dummy predictors (columns).
  * @param seed Random seed for dummy generation.
@@ -700,7 +700,7 @@ inline Eigen::MatrixXd create_dummy_matrix(
  *  (openmp::get_num_threads(), initially 1) unless given.
  */
 inline void create_mapped_dummy_matrix(
-    const std::string& D_filepath,
+    const std::string& D_filename,
     std::size_t n,
     std::size_t num_dummies,
     int seed = -1,
@@ -708,7 +708,7 @@ inline void create_mapped_dummy_matrix(
     int n_threads = ::trex::utils::openmp::get_num_threads()
 ) {
     memmap::MemoryMappedMatrix<double> D_mmap(
-        D_filepath,
+        D_filename,
         n,
         num_dummies,
         memmap::AccessMode::READ_WRITE

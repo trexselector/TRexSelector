@@ -122,7 +122,7 @@ int main() {
     MapT Xmap(Xc.data(), Xc.rows(), Xc.cols());
 
     auto merges = hac::AgglomerativeClustering::cluster<
-        MapT, CorrDist, hac::LinkageMethod::SINGLE>(Xmap, /*use_mmap=*/false,
+        MapT, CorrDist, hac::LinkageMethod::SINGLE>(Xmap, /*use_memory_mapping=*/false,
                                                     /*verbose=*/false);
 
     {
@@ -226,8 +226,8 @@ int main() {
 
     const auto& res     = selector.get_result();
     const auto  sel_idx = selector.get_selected_indices();
-    const double fdp    = rates::fdp(sel_idx, dat.true_support);
-    const double tpp    = rates::tpp(sel_idx, dat.true_support);
+    const double fdp    = metrics::fdp(sel_idx, dat.true_support);
+    const double tpp    = metrics::tpp(sel_idx, dat.true_support);
 
     std::cout << "selector result:\n"
               << "  T_stop=" << selector.get_T_stop()

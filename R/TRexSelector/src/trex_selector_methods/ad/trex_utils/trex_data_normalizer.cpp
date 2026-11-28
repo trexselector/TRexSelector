@@ -165,13 +165,13 @@ void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
     // ---------------------------------------------------------------------
     // Record the parameters; NONE stores the identity and leaves X as is.
     // ---------------------------------------------------------------------
-    params.mode = mode;
+    params.scaling_mode = mode;
     params.X_means.resize(p);
-    params.X_l2norms.resize(p);
+    params.X_scales.resize(p);
 
     if (mode == ScalingMode::NONE) {
         params.X_means.setZero();
-        params.X_l2norms.setOnes();
+        params.X_scales.setOnes();
         return;
     }
 
@@ -195,7 +195,7 @@ void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
         //   L2     -> ||x_c||
         //   ZSCORE -> ||x_c|| / sqrt(n-1)  (sample SD)
         double scale_j = X.col(j).norm() / sd_factor;
-        params.X_l2norms(j) = scale_j;
+        params.X_scales(j) = scale_j;
 
         // Normalize column j
         X.col(j).array() /= scale_j;
@@ -207,7 +207,7 @@ void denormalize_X(Eigen::Ref<Eigen::MatrixXd> X,
                   const NormalizationParams& params,
                   int n_threads)
 {
-    if (params.mode == ScalingMode::NONE) { return; }  // identity parameters
+    if (params.scaling_mode == ScalingMode::NONE) { return; }  // identity parameters
 
     const Eigen::Index p = X.cols();
     [[maybe_unused]] const int nt = ::trex::utils::openmp::threads_for(
@@ -219,7 +219,7 @@ void denormalize_X(Eigen::Ref<Eigen::MatrixXd> X,
         auto col = X.col(j);
 
         // Scale back from unit L2 norm
-        col.array() *= params.X_l2norms(j);
+        col.array() *= params.X_scales(j);
 
         // Add back the mean
         col.array() += params.X_means(j);
@@ -287,7 +287,7 @@ void center_y(Eigen::VectorXd& y, NormalizationParams& params, ScalingMode mode)
 }
 
 void decenter_y(Eigen::VectorXd& y, const NormalizationParams& params) {
-    if (params.mode == ScalingMode::NONE) { return; }
+    if (params.scaling_mode == ScalingMode::NONE) { return; }
     y.array() += params.y_mean;
 }
 

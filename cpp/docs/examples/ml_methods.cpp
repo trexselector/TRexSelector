@@ -172,7 +172,7 @@ int main() {
     constexpr auto ward = hac::LinkageMethod::WARD;
     std::vector<hac::MergeStep> merges =
         hac::AgglomerativeClustering::cluster<Eigen::MatrixXd, Euclid, ward>(
-            Zt, /*use_mmap=*/false, /*verbose=*/false);
+            Zt, /*use_memory_mapping=*/false, /*verbose=*/false);
     std::cout << "merge steps: " << merges.size() << '\n';
 
     std::vector<Eigen::Index> labels = hac::DendrogramUtils::cut_tree(merges, 60, 3);

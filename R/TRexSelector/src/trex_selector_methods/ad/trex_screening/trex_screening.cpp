@@ -71,7 +71,7 @@ TRexScreeningSelector::TRexScreeningSelector(
                      prepare_screening_base_control(trex_screen_ctrl),
                      seed,
                      verbose),
-    trex_screen_ctrl_(trex_screen_ctrl)
+    screening_control_(trex_screen_ctrl)
 {
     validate_screening_trex_strategy();
     validate_screening_da_parameters();
@@ -98,7 +98,7 @@ void TRexScreeningSelector::validate_screening_trex_strategy() const {
     // HCONCAT and SKIPL describe L-loop GROWTH (append per L-iteration /
     // jump to max_dummy_multiplier * p) and have no meaning at a single
     // L step; they are rejected so a user setting is never silently ignored.
-    switch (trex_ctrl_.lloop_strategy) {
+    switch (trex_control_.lloop_strategy) {
         case tc::LLoopStrategy::STANDARD:
         case tc::LLoopStrategy::SEEDED:
         case tc::LLoopStrategy::PERMUTATION:
@@ -111,34 +111,34 @@ void TRexScreeningSelector::validate_screening_trex_strategy() const {
                 "supported (HCONCAT / SKIPL describe L-loop growth, which "
                 "screening does not have: it runs a single pass at L = p, "
                 "T = 1). Got lloop_strategy = "
-                + std::to_string(static_cast<int>(trex_ctrl_.lloop_strategy)));
+                + std::to_string(static_cast<int>(trex_control_.lloop_strategy)));
     }
 }
 
 
 void TRexScreeningSelector::validate_screening_da_parameters() const {
-    const double rho_thr = trex_screen_ctrl_.rho_thr_DA;
+    const double rho_thresh = screening_control_.rho_thresh_da;
 
     // Written so that a NaN fails the check as well.
-    if (!(rho_thr >= 0.0 && rho_thr <= 1.0)) {
+    if (!(rho_thresh >= 0.0 && rho_thresh <= 1.0)) {
         throw std::invalid_argument(
-            "TRexScreeningSelector: rho_thr_DA must be in [0, 1]. Got: " +
-            std::to_string(rho_thr));
+            "TRexScreeningSelector: rho_thresh_da must be in [0, 1]. Got: " +
+            std::to_string(rho_thresh));
     }
 
     // TREX_DA_AR1 and TREX_DA_NN: a threshold of 1 leaves no lag for the window.
     const bool uses_window =
-        trex_screen_ctrl_.trex_method == ScreeningMethod::TREX_DA_AR1 ||
-        trex_screen_ctrl_.trex_method == ScreeningMethod::TREX_DA_NN;
-    if (uses_window && rho_thr >= 1.0) {
+        screening_control_.screening_method == ScreeningMethod::TREX_DA_AR1 ||
+        screening_control_.screening_method == ScreeningMethod::TREX_DA_NN;
+    if (uses_window && rho_thresh >= 1.0) {
         throw std::invalid_argument(
-            "TRexScreeningSelector: rho_thr_DA must be in [0, 1) for TREX_DA_AR1 and "
-            "TREX_DA_NN. Got: " + std::to_string(rho_thr));
+            "TRexScreeningSelector: rho_thresh_da must be in [0, 1) for TREX_DA_AR1 and "
+            "TREX_DA_NN. Got: " + std::to_string(rho_thresh));
     }
 
     // TREX_DA_BLOCK_EQUI: the block sizes divide p by n_blocks.
-    const std::size_t n_blocks = trex_screen_ctrl_.n_blocks;
-    if (trex_screen_ctrl_.trex_method == ScreeningMethod::TREX_DA_BLOCK_EQUI &&
+    const std::size_t n_blocks = screening_control_.n_blocks;
+    if (screening_control_.screening_method == ScreeningMethod::TREX_DA_BLOCK_EQUI &&
         (n_blocks < 1 || n_blocks > p_)) {
         throw std::invalid_argument(
             "TRexScreeningSelector: n_blocks must be in [1, p] for TREX_DA_BLOCK_EQUI. Got: " +
@@ -149,15 +149,15 @@ void TRexScreeningSelector::validate_screening_da_parameters() const {
 
 void TRexScreeningSelector::validate_bootstrap_parameters() const {
     // The standard error of the bootstrap needs two resamples.
-    if (trex_screen_ctrl_.R_boot < 2) {
+    if (screening_control_.R_boot < 2) {
         throw std::invalid_argument(
             "TRexScreeningSelector: R_boot must be at least 2. Got: " +
-            std::to_string(trex_screen_ctrl_.R_boot));
+            std::to_string(screening_control_.R_boot));
     }
 
     // The grid over the confidence level advances by this step. Written so
     // that a NaN fails the check as well.
-    const double step = trex_screen_ctrl_.ci_grid_step;
+    const double step = screening_control_.ci_grid_step;
     if (!(step > 0.0 && step <= 1.0)) {
         throw std::invalid_argument(
             "TRexScreeningSelector: ci_grid_step must be in (0, 1]. Got: " +
@@ -182,15 +182,15 @@ tc::TRexResult TRexScreeningSelector::select() {
 
     if (verbose_) {
         const std::string mode =
-            trex_screen_ctrl_.use_bootstrap_CI ? "Confidence-Based" : "Ordinary";
+            screening_control_.use_bootstrap_ci ? "Confidence-Based" : "Ordinary";
         std::string variant = "TRex";
-        if (trex_screen_ctrl_.trex_method == ScreeningMethod::TREX_DA_AR1) {
+        if (screening_control_.screening_method == ScreeningMethod::TREX_DA_AR1) {
             variant = "DA-AR1";
-        } else if (trex_screen_ctrl_.trex_method == ScreeningMethod::TREX_DA_EQUI) {
+        } else if (screening_control_.screening_method == ScreeningMethod::TREX_DA_EQUI) {
             variant = "DA-EQUI";
-        } else if (trex_screen_ctrl_.trex_method == ScreeningMethod::TREX_DA_BLOCK_EQUI) {
+        } else if (screening_control_.screening_method == ScreeningMethod::TREX_DA_BLOCK_EQUI) {
             variant = "DA-BLOCK-EQUI";
-        } else if (trex_screen_ctrl_.trex_method == ScreeningMethod::TREX_DA_NN) {
+        } else if (screening_control_.screening_method == ScreeningMethod::TREX_DA_NN) {
             variant = "DA-NN";
         }
         print_progress("Starting T-Rex+Screening [" + mode + ", " + variant
@@ -203,66 +203,66 @@ tc::TRexResult TRexScreeningSelector::select() {
     // 3. Compute statistics
     //    beta_means: average over K experiments
     const Eigen::VectorXd beta_means =
-        accumulated_beta_mat_.col(0) / static_cast<double>(trex_ctrl_.K);
+        accumulated_beta_mat_.col(0) / static_cast<double>(trex_control_.K);
 
     //    Phi: relative occurrences at T=1 (p × 1)
     Eigen::VectorXd Phi = exp_results.phi_T_mat.col(0);
 
     // 4. Dependency-Aware adjustment (modifies Phi in-place)
-    if (trex_screen_ctrl_.trex_method != ScreeningMethod::TREX) {
+    if (screening_control_.screening_method != ScreeningMethod::TREX) {
         apply_dependency_aware_adjustment(Phi);
     }
 
     // 5. Selection
-    if (trex_screen_ctrl_.use_bootstrap_CI) {
-        perform_bootstrap_selection(Phi, beta_means, screen_result_);
+    if (screening_control_.use_bootstrap_ci) {
+        perform_bootstrap_selection(Phi, beta_means, screening_result_);
     } else {
-        perform_ordinary_selection(Phi, screen_result_);
+        perform_ordinary_selection(Phi, screening_result_);
     }
 
     // 6. Estimated FDR = 1 / max(1, R)
-    compute_estimated_FDR(screen_result_);
+    compute_estimated_FDR(screening_result_);
 
     // 6b. Always store collected dummy betas in result (needed by biobank bootstrap reuse)
     if (!collected_dummy_betas_.empty()) {
-        screen_result_.dummy_betas = Eigen::Map<Eigen::VectorXd>(
+        screening_result_.dummy_betas = Eigen::Map<Eigen::VectorXd>(
             collected_dummy_betas_.data(),
             static_cast<Eigen::Index>(collected_dummy_betas_.size()));
     }
 
     // 7. Populate TRexResult fields
-    screen_result_.T_stop         = 1;
-    screen_result_.num_dummies    = p_;
-    screen_result_.dummy_factor_L = 1;
-    screen_result_.v_thresh       = 0.5;
-    screen_result_.beta_mat       = beta_means;
+    screening_result_.T_stop         = 1;
+    screening_result_.num_dummies    = p_;
+    screening_result_.dummy_multiplier_L = 1;
+    screening_result_.v_thresh       = 0.5;
+    screening_result_.avg_beta       = beta_means;
 
     // Phi_mat: T_stop × p = 1 × p
-    screen_result_.Phi_mat = Phi.transpose();
+    screening_result_.Phi_mat = Phi.transpose();
 
     // Phi_prime: approximation for T=1 (equals Phi; Phi_prime is unused in selection)
-    screen_result_.Phi_prime = Phi;
+    screening_result_.Phi_prime = Phi;
 
     // R_mat: 1 × 1 with the number of selected variables
-    screen_result_.R_mat =
+    screening_result_.R_mat =
         Eigen::MatrixXd::Ones(1, 1)
-        * static_cast<double>(screen_result_.selected_var.sum());
+        * static_cast<double>(screening_result_.selected_var.sum());
 
     // FDP_hat_mat: not calibrated for T-Rex+Screening (no T-loop / FDR sweep)
-    screen_result_.FDP_hat_mat = Eigen::MatrixXd::Zero(1, 1);
+    screening_result_.FDP_hat_mat = Eigen::MatrixXd::Zero(1, 1);
 
     // voting_grid: standard K-grid (for downstream compatibility)
-    screen_result_.voting_grid = create_voting_grid();
+    screening_result_.voting_grid = create_voting_grid();
 
     // 8. Sync base class result members accessible via getters
-    Phi_mat_     = screen_result_.Phi_mat;
-    FDP_hat_mat_ = screen_result_.FDP_hat_mat;
-    Phi_prime_   = screen_result_.Phi_prime;
-    voting_grid_ = screen_result_.voting_grid;
+    Phi_mat_     = screening_result_.Phi_mat;
+    FDP_hat_mat_ = screening_result_.FDP_hat_mat;
+    Phi_prime_   = screening_result_.Phi_prime;
+    voting_grid_ = screening_result_.voting_grid;
 
     // 9. Store via base class (updates selected_var_, selected_indices_,
-    //    voting_threshold_, R_mat_)
-    store_results(screen_result_);
+    //    v_thresh_, R_mat_)
+    store_results(screening_result_);
 
     if (verbose_) {
         print_progress("T-Rex+Screening: selected "
@@ -276,7 +276,7 @@ tc::TRexResult TRexScreeningSelector::select() {
     // 11. Restore X to original scale (and release the shared-buffer claim)
     denormalize_and_release_X();
 
-    return static_cast<tc::TRexResult>(screen_result_);
+    return static_cast<tc::TRexResult>(screening_result_);
 }
 
 
@@ -285,7 +285,7 @@ tc::TRexResult TRexScreeningSelector::select() {
 // ===================================================================================
 
 const TRexScreeningResult& TRexScreeningSelector::get_result() const {
-    return screen_result_;
+    return screening_result_;
 }
 
 
@@ -298,7 +298,7 @@ TRexScreeningResult TRexScreeningSelector::apply_bootstrap_to_ordinary_result(
 
     // Extract Phi (1 × p row → p × 1 column) and beta_means from ordinary result
     const Eigen::VectorXd Phi        = ordinary_result.Phi_mat.row(0).transpose();
-    const Eigen::VectorXd& beta_means = ordinary_result.beta_mat;
+    const Eigen::VectorXd& beta_means = ordinary_result.avg_beta;
 
     // Perform bootstrap selection using the shared experiment data
     TRexScreeningResult bootstrap_result;
@@ -308,16 +308,16 @@ TRexScreeningResult TRexScreeningSelector::apply_bootstrap_to_ordinary_result(
     // Copy structural fields from the ordinary result
     bootstrap_result.T_stop         = ordinary_result.T_stop;
     bootstrap_result.num_dummies    = ordinary_result.num_dummies;
-    bootstrap_result.dummy_factor_L = ordinary_result.dummy_factor_L;
+    bootstrap_result.dummy_multiplier_L = ordinary_result.dummy_multiplier_L;
     bootstrap_result.v_thresh       = ordinary_result.v_thresh;
-    bootstrap_result.beta_mat       = ordinary_result.beta_mat;
+    bootstrap_result.avg_beta       = ordinary_result.avg_beta;
     bootstrap_result.Phi_mat        = ordinary_result.Phi_mat;
     bootstrap_result.Phi_prime      = ordinary_result.Phi_prime;
     bootstrap_result.R_mat          = Eigen::MatrixXd::Ones(1, 1)
         * static_cast<double>(bootstrap_result.selected_var.sum());
     bootstrap_result.FDP_hat_mat    = Eigen::MatrixXd::Zero(1, 1);
     bootstrap_result.voting_grid    = ordinary_result.voting_grid;
-    bootstrap_result.estimated_correlation = ordinary_result.estimated_correlation;
+    bootstrap_result.corr_coef_used = ordinary_result.corr_coef_used;
 
     return bootstrap_result;
 }
@@ -338,19 +338,19 @@ er::ExperimentResults TRexScreeningSelector::run_screening_experiments() {
     // Memory-mapped path generates directly into mmap files via ExperimentRunner;
     // in-memory path needs dummies pre-generated into DummyGenerator storage.
     er::ExperimentStrategy strategy;
-    const bool use_mmap = trex_ctrl_.use_memory_mapping;
+    const bool use_memory_mapping = trex_control_.use_memory_mapping;
 
-    switch (trex_ctrl_.lloop_strategy) {
+    switch (trex_control_.lloop_strategy) {
         case tc::LLoopStrategy::STANDARD: {
             strategy = er::ExperimentStrategy::STANDARD;
-            if (!use_mmap) {
+            if (!use_memory_mapping) {
                 // Retained solvers would view the stored buffers; screening
                 // runs without warm start, but keep the documented pairing
                 // (see DummyGenerator::generate_and_store's @warning).
                 warm_start_mgr_.invalidate();
                 // The single pass is the first L step: tag 1, as the core
                 // selector keys its first STANDARD iteration
-                dummy_gen_.generate_and_store(trex_ctrl_.K, p_, /*l_tag=*/1);
+                dummy_gen_.generate_and_store(trex_control_.K, p_, /*l_tag=*/1);
             }
             break;
         }
@@ -400,7 +400,7 @@ er::ExperimentResults TRexScreeningSelector::run_screening_experiments() {
         strategy,
         1         // seed_factor: the first L step, the tag of the stored STANDARD draws
     );
-    cfg.collect_screen_betas = true;
+    cfg.collect_screening_betas = true;
 
     // Run K experiments via ExperimentRunner
     er::ExperimentResults results = experiment_runner_->run(cfg);
@@ -421,7 +421,7 @@ void TRexScreeningSelector::perform_ordinary_selection(
     const Eigen::VectorXd&    Phi,
     TRexScreeningResult& result_out
 ) const {
-    result_out.used_bootstrap   = false;
+    result_out.bootstrap_used   = false;
     result_out.confidence_level = 0.0;
     result_out.selected_var     = (Phi.array() > 0.5).cast<int>();
 }
@@ -451,7 +451,7 @@ void TRexScreeningSelector::perform_bootstrap_selection(
     const Eigen::VectorXd&    beta_means,
     TRexScreeningResult& result
 ) {
-    result.used_bootstrap = true;
+    result.bootstrap_used = true;
 
     // Ordinary selection count as upper-bound constraint
     const long R_ordinary =
@@ -463,7 +463,7 @@ void TRexScreeningSelector::perform_bootstrap_selection(
             print_progress("No dummies selected during experiments. "
                           "Falling back to ordinary selection.");
         }
-        result.used_bootstrap = false;
+        result.bootstrap_used = false;
         result.selected_var   = (Phi.array() > 0.5).cast<int>();
         return;
     }
@@ -475,14 +475,14 @@ void TRexScreeningSelector::perform_bootstrap_selection(
 
     // Bootstrap resampling of non-zero dummy betas
     std::vector<double> boot_means;
-    boot_means.reserve(trex_screen_ctrl_.R_boot);
+    boot_means.reserve(screening_control_.R_boot);
 
     std::mt19937_64 gen(
         seed_ >= 0 ? static_cast<uint64_t>(seed_)
                    : static_cast<uint64_t>(std::random_device{}()));
     std::uniform_int_distribution<std::size_t> dist(0, n_dummies - 1);
 
-    for (std::size_t r = 0; r < trex_screen_ctrl_.R_boot; ++r) {
+    for (std::size_t r = 0; r < screening_control_.R_boot; ++r) {
         double sum = 0.0;
         for (std::size_t i = 0; i < n_dummies; ++i) {
             sum += collected_dummy_betas_[dist(gen)];
@@ -496,7 +496,7 @@ void TRexScreeningSelector::perform_bootstrap_selection(
     Eigen::VectorXi optimal_mask =
         Eigen::VectorXi::Zero(static_cast<Eigen::Index>(p_));
 
-    for (double gamma = 0.0; gamma < 1.0; gamma += trex_screen_ctrl_.ci_grid_step) {
+    for (double gamma = 0.0; gamma < 1.0; gamma += screening_control_.ci_grid_step) {
 
         const auto ci = calculate_bootstrap_ci(
             boot_means, t0, gamma);
@@ -575,17 +575,17 @@ void TRexScreeningSelector::apply_dependency_aware_adjustment(Eigen::VectorXd& P
 
     // Use the supplied correlation, or estimate it when the sentinel is set
     // or the supplied value is not a correlation coefficient.
-    double rho = trex_screen_ctrl_.cor_coef;
+    double rho = screening_control_.corr_coef;
     bool estimate = (rho == tc::AUTO_ESTIMATE_CORRELATION);
     if (!estimate && !dw::is_corr_coef(rho)) {
-        TREX_WARN("[TRexScreeningSelector Warning] cor_coef = " << rho
+        TREX_WARN("[TRexScreeningSelector Warning] corr_coef = " << rho
             << " is not a correlation coefficient in [-1, 1]. The coefficient is "
-               "estimated from the data instead (set cor_coef to -2 to request the "
+               "estimated from the data instead (set corr_coef to -2 to request the "
                "estimate).");
         estimate = true;
     }
     if (estimate) {
-        switch (trex_screen_ctrl_.trex_method) {
+        switch (screening_control_.screening_method) {
             case ScreeningMethod::TREX_DA_AR1:
             case ScreeningMethod::TREX_DA_NN:
                 rho = estimate_ar1_corr();
@@ -601,7 +601,7 @@ void TRexScreeningSelector::apply_dependency_aware_adjustment(Eigen::VectorXd& P
                     "TRexScreeningSelector: invalid method for DA adjustment.");
         }
     }
-    screen_result_.estimated_correlation = rho;
+    screening_result_.corr_coef_used = rho;
 
     if (verbose_) {
         print_progress("DA: rho = " + std::to_string(rho));
@@ -609,7 +609,7 @@ void TRexScreeningSelector::apply_dependency_aware_adjustment(Eigen::VectorXd& P
 
     // Compute adjustment deltas
     const Eigen::VectorXd DA_delta = [&]() -> Eigen::VectorXd {
-        switch (trex_screen_ctrl_.trex_method) {
+        switch (screening_control_.screening_method) {
             case ScreeningMethod::TREX_DA_AR1:
                 return compute_da_ar1_delta(Phi, rho);
             case ScreeningMethod::TREX_DA_EQUI:
@@ -720,7 +720,7 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_ar1_delta(
             DA_delta[j] = 2 − min_{k ∈ [j−κ, j+κ], k≠j} |Phi[j] − Phi[k]|
     */
     const auto kap = static_cast<long>(
-        dw::ar1_half_width(rho, trex_screen_ctrl_.rho_thr_DA, p_));
+        dw::ar1_half_width(rho, screening_control_.rho_thresh_da, p_));
 
     if (verbose_) {
         print_progress("DA-AR1: window size κ = " + std::to_string(kap));
@@ -765,8 +765,8 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_nn_delta(
         of the centered X, as in estimate_equi_corr().
     */
     const auto p = static_cast<Eigen::Index>(p_);
-    const double rho_thr = trex_screen_ctrl_.rho_thr_DA;
-    const auto kap = static_cast<Eigen::Index>(dw::ar1_half_width(rho, rho_thr, p_));
+    const double rho_thresh = screening_control_.rho_thresh_da;
+    const auto kap = static_cast<Eigen::Index>(dw::ar1_half_width(rho, rho_thresh, p_));
 
     if (verbose_) {
         print_progress("DA-NN: window size κ = " + std::to_string(kap));
@@ -790,7 +790,7 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_nn_delta(
         for (Eigen::Index k = start; k <= end; ++k) {
             if (k == j) { continue; }
             const double corr = X_->col(j).dot(X_->col(k)) * inv_norms(j) * inv_norms(k);
-            if (std::abs(corr) >= rho_thr) {
+            if (std::abs(corr) >= rho_thresh) {
                 has_neighbor = true;
                 min_diff = std::min(min_diff, std::abs(Phi(j) - Phi(k)));
             }
@@ -815,11 +815,11 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_equi_delta(
     Eigen::VectorXd DA_delta =
         Eigen::VectorXd::Ones(static_cast<Eigen::Index>(p_));
 
-    if (std::abs(rho) <= trex_screen_ctrl_.rho_thr_DA) {
+    if (std::abs(rho) <= screening_control_.rho_thresh_da) {
         if (verbose_) {
             print_progress("DA-EQUI: skipped (|ρ| = "
                 + std::to_string(std::abs(rho)) + " ≤ ρ_thr_DA = "
-                + std::to_string(trex_screen_ctrl_.rho_thr_DA) + ").");
+                + std::to_string(screening_control_.rho_thresh_da) + ").");
         }
         return DA_delta;
     }
@@ -856,7 +856,7 @@ double TRexScreeningSelector::estimate_block_equi_corr() const {
             rho_k = (||row_sums_k||^2 - b_k) / (b_k * (b_k - 1))
         Return weighted average: sum(b_k * rho_k) / p.
     */
-    const std::size_t n_blocks = trex_screen_ctrl_.n_blocks;
+    const std::size_t n_blocks = screening_control_.n_blocks;
     const std::size_t base_size = p_ / n_blocks;
     const std::size_t remainder = p_ % n_blocks;
 
@@ -899,21 +899,21 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_block_equi_delta(
     /*
         Within-block neighbors only.  For each variable j in block k:
             DA_delta[j] = 2 - min_{m in block(k), m != j} |Phi[j] - Phi[m]|
-        Skipped when |rho| <= rho_thr_DA.
+        Skipped when |rho| <= rho_thresh_da.
     */
     Eigen::VectorXd DA_delta =
         Eigen::VectorXd::Ones(static_cast<Eigen::Index>(p_));
 
-    if (std::abs(rho) <= trex_screen_ctrl_.rho_thr_DA) {
+    if (std::abs(rho) <= screening_control_.rho_thresh_da) {
         if (verbose_) {
             print_progress("DA-BLOCK-EQUI: skipped (|rho| = "
-                + std::to_string(std::abs(rho)) + " <= rho_thr_DA = "
-                + std::to_string(trex_screen_ctrl_.rho_thr_DA) + ").");
+                + std::to_string(std::abs(rho)) + " <= rho_thresh_da = "
+                + std::to_string(screening_control_.rho_thresh_da) + ").");
         }
         return DA_delta;
     }
 
-    const std::size_t n_blocks = trex_screen_ctrl_.n_blocks;
+    const std::size_t n_blocks = screening_control_.n_blocks;
     const std::size_t base_size = p_ / n_blocks;
     const std::size_t remainder = p_ % n_blocks;
 

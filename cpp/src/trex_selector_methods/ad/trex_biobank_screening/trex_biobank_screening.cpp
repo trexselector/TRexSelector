@@ -40,7 +40,7 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
 ) : X_(&X),
     y_(y),
     Y_(nullptr),
-    bio_ctrl_(bio_ctrl),
+    biobank_screening_control_(bio_ctrl),
     seed_(seed),
     verbose_(verbose)
 {
@@ -60,7 +60,7 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
 ) : X_(&X),
     y_(),
     Y_(&Y),
-    bio_ctrl_(bio_ctrl),
+    biobank_screening_control_(bio_ctrl),
     seed_(seed),
     verbose_(verbose)
 {
@@ -80,7 +80,7 @@ void TRexBiobankScreeningSelector::validate_biobank_strategy() const {
     // only constructed inside screen_phenotype()/screenAllPhenotypes(), so an
     // unsupported strategy would otherwise surface mid-loop — after
     // phenotype 0 has already been screened.
-    switch (bio_ctrl_.trex_screen_ctrl.trex_ctrl.lloop_strategy) {
+    switch (biobank_screening_control_.trex_screen_ctrl.trex_ctrl.lloop_strategy) {
         case tc::LLoopStrategy::STANDARD:
         case tc::LLoopStrategy::SEEDED:
         case tc::LLoopStrategy::PERMUTATION:
@@ -93,7 +93,7 @@ void TRexBiobankScreeningSelector::validate_biobank_strategy() const {
                 "(screening runs a single pass at L = p, T = 1; HCONCAT / "
                 "SKIPL describe L-loop growth). Got lloop_strategy = "
                 + std::to_string(static_cast<int>(
-                      bio_ctrl_.trex_screen_ctrl.trex_ctrl.lloop_strategy)));
+                      biobank_screening_control_.trex_screen_ctrl.trex_ctrl.lloop_strategy)));
     }
 }
 
@@ -129,9 +129,9 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phe
     if (verbose_) {
         TREX_INFO( "=== Biobank screening (Algorithm 1) ===" );
         TREX_INFO( "Phenotypes: " << num_phenotypes );
-        TREX_INFO( "FDR range: [" << bio_ctrl_.lower_bound_FDR
-                  << ", " << bio_ctrl_.upper_bound_FDR << "]" );
-        TREX_INFO( "Fallback target FDR: " << bio_ctrl_.target_FDR_trex << "\n" );
+        TREX_INFO( "FDR range: [" << biobank_screening_control_.lower_bound_FDR
+                  << ", " << biobank_screening_control_.upper_bound_FDR << "]" );
+        TREX_INFO( "Fallback target FDR: " << biobank_screening_control_.target_FDR_trex << "\n" );
     }
 
     for (std::size_t pheno_idx = 0; pheno_idx < num_phenotypes; ++pheno_idx) {
@@ -151,8 +151,8 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phe
             TREX_INFO( " Selected: " << res.selected_indices.size() );
             TREX_INFO( " Est. FDR: " << std::fixed << std::setprecision(4)
                       << res.estimated_FDR );
-            TREX_INFO( "  α̂ (ordinary): " << res.estimated_FDR_screen_ordinary );
-            TREX_INFO( "  α̂_C (bootstrap): " << res.estimated_FDR_screen_bootstrap << "\n" );
+            TREX_INFO( "  α̂ (ordinary): " << res.estimated_FDR_ordinary );
+            TREX_INFO( "  α̂_C (bootstrap): " << res.estimated_FDR_bootstrap << "\n" );
         }
     }
 
@@ -200,12 +200,12 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_single_phenotype
     }
 
     // Run ordinary T-Rex+Screening (collects Phi, beta_mat, dummy_betas)
-    bio_ctrl_.trex_screen_ctrl.use_bootstrap_CI = false;
+    biobank_screening_control_.trex_screen_ctrl.use_bootstrap_ci = false;
 
     ts::TRexScreeningSelector sctrex(
         *X_,
         y_map,
-        bio_ctrl_.trex_screen_ctrl,
+        biobank_screening_control_.trex_screen_ctrl,
         phenotype_seed(phenotype_index),
         false
     );
@@ -249,8 +249,8 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::run_fallback_trex_selec
     tc::TRexSelector trex_selector(
         *X_,
         y_map,
-        bio_ctrl_.target_FDR_trex,
-        bio_ctrl_.trex_screen_ctrl.trex_ctrl,
+        biobank_screening_control_.target_FDR_trex,
+        biobank_screening_control_.trex_screen_ctrl.trex_ctrl,
         phenotype_seed(phenotype_index),
         false
     );
@@ -262,9 +262,9 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::run_fallback_trex_selec
     TRexBiobankScreeningResult result;
     result.phenotype_index = phenotype_index;
     result.selected_indices = trex_selector.get_selected_indices();
-    result.estimated_FDR = bio_ctrl_.target_FDR_trex;
+    result.estimated_FDR = biobank_screening_control_.target_FDR_trex;
     result.method_used = "T-Rex (fallback)";
-    result.used_fallback_trex = true;
+    result.fallback_used = true;
     return result;
 }
 
@@ -293,23 +293,23 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::apply_decision_logic(
     // 1. Initialize result structure and store diagnostics
     TRexBiobankScreeningResult final_result;
     final_result.phenotype_index = phenotype_index;
-    final_result.used_fallback_trex = false;
+    final_result.fallback_used = false;
 
     // FDR bounds from control
-    const double alpha_l = bio_ctrl_.lower_bound_FDR;
-    const double alpha_u = bio_ctrl_.upper_bound_FDR;
+    const double alpha_l = biobank_screening_control_.lower_bound_FDR;
+    const double alpha_u = biobank_screening_control_.upper_bound_FDR;
 
     // Alpha estimates (Diagnostic storage)
     const double alpha_hat = sctrex_result_ordinary.estimated_FDR;
     const double alpha_hat_C = sctrex_result_bootstrap.estimated_FDR;
 
-    final_result.estimated_FDR_screen_ordinary = alpha_hat;
-    final_result.estimated_FDR_screen_bootstrap = alpha_hat_C;
+    final_result.estimated_FDR_ordinary = alpha_hat;
+    final_result.estimated_FDR_bootstrap = alpha_hat_C;
 
     // Store selected indices from both methods
-    final_result.selected_indices_screen_ordinary =
+    final_result.selected_indices_ordinary =
         selected_vars_to_indices(sctrex_result_ordinary.selected_var);
-    final_result.selected_indices_screen_bootstrap =
+    final_result.selected_indices_bootstrap =
         selected_vars_to_indices(sctrex_result_bootstrap.selected_var);
 
 
@@ -333,7 +333,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::apply_decision_logic(
         const double max_val_bootstrap = std::max(alpha_hat_C, alpha_hat_weighted);
 
         if (std::abs(max_val_bootstrap - alpha_hat_C) <= 1e-10) {
-            final_result.selected_indices = final_result.selected_indices_screen_bootstrap;
+            final_result.selected_indices = final_result.selected_indices_bootstrap;
             final_result.estimated_FDR = alpha_hat_C;
             final_result.method_used = "Screen-TRex (bootstrap-CI)";
             return final_result;
@@ -352,7 +352,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::apply_decision_logic(
         const double max_val_ordinary = std::max(alpha_hat, alpha_hat_C_weighted);
 
         if (std::abs(max_val_ordinary - alpha_hat) <= 1e-10) {
-            final_result.selected_indices = final_result.selected_indices_screen_ordinary;
+            final_result.selected_indices = final_result.selected_indices_ordinary;
             final_result.estimated_FDR = alpha_hat;
             final_result.method_used = "Screen-TRex (ordinary)";
             return final_result;
@@ -376,7 +376,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::apply_decision_logic(
     final_result.selected_indices = trex_res.selected_indices;
     final_result.estimated_FDR = trex_res.estimated_FDR;
     final_result.method_used = trex_res.method_used;
-    final_result.used_fallback_trex = true;
+    final_result.fallback_used = true;
 
     return final_result;
 }
@@ -394,7 +394,7 @@ TRexBiobankScreeningStatistics TRexBiobankScreeningSelector::get_statistics(
 
     if (results.empty()) {
         stats.avg_estimated_FDR = 0.0;
-        stats.avg_selected_count = 0.0;
+        stats.avg_num_selected = 0.0;
         return stats;
     }
 
@@ -406,18 +406,18 @@ TRexBiobankScreeningStatistics TRexBiobankScreeningSelector::get_statistics(
         sum_selected += static_cast<double>(res.selected_indices.size());
 
         // Count which method was used
-        if (res.used_fallback_trex) {
-            ++stats.num_used_trex;
+        if (res.fallback_used) {
+            ++stats.num_trex_used;
         } else if (res.method_used.find("bootstrap") != std::string::npos) {
-            ++stats.num_used_screen_bootstrap;
+            ++stats.num_bootstrap_used;
         } else {
-            ++stats.num_used_screen_ordinary;
+            ++stats.num_ordinary_used;
         }
 
     }
 
     stats.avg_estimated_FDR = sum_fdr / static_cast<double>(results.size());
-    stats.avg_selected_count = sum_selected / static_cast<double>(results.size());
+    stats.avg_num_selected = sum_selected / static_cast<double>(results.size());
 
     return stats;
 }

@@ -417,7 +417,7 @@ def test_the_content_of_k_is_checked_at_construction():
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
 def test_lambda_2_must_be_finite(bad):
     X, y, _, p = _small()
-    with pytest.raises(ValueError, match="lambda_2 must be finite"):
+    with pytest.raises(ValueError, match="lambda2 must be finite"):
         _build(X, y, tikhonov_K=np.eye(p), lambda_2=bad)
 
 

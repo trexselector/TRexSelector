@@ -165,7 +165,7 @@ void expectSameResult(const TRexResult& a,
                       const TRexResult& b, const char* what) {
     EXPECT_TRUE((a.selected_var.array() == b.selected_var.array()).all()) << what;
     EXPECT_EQ(a.T_stop, b.T_stop) << what;
-    EXPECT_EQ(a.dummy_factor_L, b.dummy_factor_L) << what;
+    EXPECT_EQ(a.dummy_multiplier_L, b.dummy_multiplier_L) << what;
     EXPECT_EQ(a.v_thresh, b.v_thresh) << what;
     ASSERT_EQ(a.Phi_mat.rows(), b.Phi_mat.rows()) << what;
     EXPECT_TRUE((a.Phi_mat.array() == b.Phi_mat.array()).all()) << what;
@@ -235,7 +235,7 @@ TEST(LLoopSeeded, SeededMatchesStandardInDA) {
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
         da::TRexDAControl ctrl;
-        ctrl.method = da::DAMethod::AR1;
+        ctrl.da_method = da::DAMethod::AR1;
         ctrl.trex_ctrl.K = 10;
         ctrl.trex_ctrl.max_dummy_multiplier = 3;
         ctrl.trex_ctrl.lloop_strategy = strategy;
@@ -263,7 +263,7 @@ TEST(LLoopSeeded, SeededMatchesStandardInGVS) {
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
         gvs::TRexGVSControl ctrl;
         ctrl.gvs_type = gvs::GVSType::EN;
-        ctrl.lambda_2 = 1.0;
+        ctrl.lambda2 = 1.0;
         ctrl.trex_ctrl.K = 10;
         ctrl.trex_ctrl.max_dummy_multiplier = 3;
         ctrl.trex_ctrl.lloop_strategy = strategy;

@@ -487,10 +487,10 @@ TEST(AgglomerativeDispatcherTest, MmapBackendMatchesRam) {
 
     auto ram_merges = AgglomerativeClustering::cluster<
         Eigen::MatrixXd, CorrPolicy, LinkageMethod::AVERAGE>(
-            data, /*use_mmap=*/false, /*verbose=*/false);
+            data, /*use_memory_mapping=*/false, /*verbose=*/false);
     auto mmap_merges = AgglomerativeClustering::cluster<
         Eigen::MatrixXd, CorrPolicy, LinkageMethod::AVERAGE>(
-            data, /*use_mmap=*/true, /*verbose=*/false);
+            data, /*use_memory_mapping=*/true, /*verbose=*/false);
 
     ASSERT_EQ(ram_merges.size(), mmap_merges.size());
     for (std::size_t i = 0; i < ram_merges.size(); ++i) {

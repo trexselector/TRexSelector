@@ -159,7 +159,7 @@ public:
      * @tparam Method              The linkage method requested by the user.
      *
      * @param data The data matrix (columns are objects to cluster).
-     * @param use_mmap If true, the distance matrix of the matrix-based engines is stored on
+     * @param use_memory_mapping If true, the distance matrix of the matrix-based engines is stored on
      *        disk using memory mapping (default: false).
      * @param verbose If true, emit backend-allocation log messages (default: true).
      * @param n_threads Thread budget of the engine (>= 1); the library's default budget
@@ -167,7 +167,7 @@ public:
      * @return std::vector<MergeStep> The standard, chronologically sorted merge matrix.
      */
     template <typename MatrixType, typename DistancePolicyType, LinkageMethod Method>
-    static std::vector<MergeStep> cluster(const MatrixType& data, bool use_mmap = false,
+    static std::vector<MergeStep> cluster(const MatrixType& data, bool use_memory_mapping = false,
                                           bool verbose = true,
                                           int n_threads = ::trex::utils::openmp::get_num_threads()) {
 
@@ -204,7 +204,7 @@ public:
                 // the Lance-Williams UPGMA formula and violates reducibility, causing NNChain
                 // cycles for non-perfectly-separated data.
                 using Policy = ProjectedGeometricUpdatePolicy<MatrixType, DistancePolicyType, Method>;
-                NNChain<MatrixType, Policy> nnchain(data, use_mmap, verbose, n_threads);
+                NNChain<MatrixType, Policy> nnchain(data, use_memory_mapping, verbose, n_threads);
                 nnchain.cluster();
                 return DendrogramUtils::format_nnchain_merges(nnchain.get_merges(), num_objs);
             }
@@ -218,7 +218,7 @@ public:
                               "(squared Euclidean); other exact metrics are not valid "
                               "in the Lance-Williams recurrence for Ward.");
                 using Policy = BlockTiledMatrixPolicy<MatrixType, DistancePolicyType, Method>;
-                NNChain<MatrixType, Policy> nnchain(data, use_mmap, verbose, n_threads);
+                NNChain<MatrixType, Policy> nnchain(data, use_memory_mapping, verbose, n_threads);
                 nnchain.cluster();
                 return DendrogramUtils::format_nnchain_merges(nnchain.get_merges(), num_objs);
             }
@@ -231,8 +231,8 @@ public:
                            Method == LinkageMethod::WPGMA) {
             using Policy = BlockTiledMatrixPolicy<MatrixType, DistancePolicyType, Method>;
 
-            // Pass the use_mmap flag down through NNChain into the BlockTiled constructor
-            NNChain<MatrixType, Policy> nnchain(data, use_mmap, verbose, n_threads);
+            // Pass the use_memory_mapping flag down through NNChain into the BlockTiled constructor
+            NNChain<MatrixType, Policy> nnchain(data, use_memory_mapping, verbose, n_threads);
             nnchain.cluster();
             return DendrogramUtils::format_nnchain_merges(nnchain.get_merges(),
                                                             num_objs);
@@ -246,7 +246,7 @@ public:
                           "(squared Euclidean); the Lance-Williams centroid/median "
                           "recurrences are not valid for other metrics.");
             using Policy = BlockTiledMatrixPolicy<MatrixType, DistancePolicyType, Method>;
-            GenericLinkage<MatrixType, Policy> generic_linkage(data, use_mmap, verbose, n_threads);
+            GenericLinkage<MatrixType, Policy> generic_linkage(data, use_memory_mapping, verbose, n_threads);
             generic_linkage.cluster();
             return DendrogramUtils::format_nnchain_merges(generic_linkage.get_merges(),
                                                           num_objs);

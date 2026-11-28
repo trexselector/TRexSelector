@@ -76,7 +76,7 @@ namespace detail {
             << "BlockTiledMatrix: the distance matrix needs "
             << static_cast<double>(needed_bytes) / GiB << " GiB of RAM, but the machine has "
             << static_cast<double>(physical_bytes) / GiB
-            << " GiB. Use the memory-mapped backend (use_mmap = true) for this size.";
+            << " GiB. Use the memory-mapped backend (use_memory_mapping = true) for this size.";
         throw std::runtime_error(msg.str());
     }
 
@@ -191,10 +191,10 @@ private:
     static constexpr Eigen::Index BLOCK_SIZE = 256;
 
     // --- Hybrid Backend Storage ---
-    bool use_mmap_;
-    std::vector<RealScalar> ram_backend_; // Used if use_mmap_ == false
+    bool use_memory_mapping_;
+    std::vector<RealScalar> ram_backend_; // Used if use_memory_mapping_ == false
 
-    std::filesystem::path temp_filepath_;
+    std::filesystem::path temp_filename_;
     std::unique_ptr<boost::interprocess::file_mapping> file_mapping_;
     std::unique_ptr<boost::interprocess::mapped_region> mapped_region_;
 
@@ -240,14 +240,14 @@ public:
      * @brief Constructor evaluating the optional memory map flag.
      *
      * @param data The input data matrix (columns are objects to cluster).
-     * @param use_mmap If true, the distance matrix is stored on disk using memory mapping.
+     * @param use_memory_mapping If true, the distance matrix is stored on disk using memory mapping.
      * @param verbose If true, emit backend-allocation log messages (default: true).
      * @param n_threads Thread budget of the distance precomputation and the update passes
      *        (>= 1); the library's default budget unless given.
      */
-    BlockTiledMatrixPolicy(const MatrixType& data, bool use_mmap = false, bool verbose = true,
+    BlockTiledMatrixPolicy(const MatrixType& data, bool use_memory_mapping = false, bool verbose = true,
                            int n_threads = ::trex::utils::openmp::get_num_threads())
-        : use_mmap_(use_mmap), dist_policy_(data, -1, n_threads), n_threads_(n_threads)
+        : use_memory_mapping_(use_memory_mapping), dist_policy_(data, -1, n_threads), n_threads_(n_threads)
     {
         namespace fs = std::filesystem;
         namespace bip = boost::interprocess;
@@ -268,35 +268,35 @@ public:
             total_elements_sz, sizeof(RealScalar), "BlockTiledMatrix");
         Eigen::Index total_elements = static_cast<Eigen::Index>(total_elements_sz);
 
-        if (use_mmap_) {
+        if (use_memory_mapping_) {
             std::uintmax_t file_size_bytes = static_cast<std::uintmax_t>(total_bytes);
 
             std::random_device rd;
             std::mt19937_64 gen(rd());
             std::uniform_int_distribution<uint64_t> dis;
-            temp_filepath_ = trex::utils::get_global_temp_dir() / ("trex_hac_matrix_" +
+            temp_filename_ = trex::utils::get_global_temp_dir() / ("trex_hac_matrix_" +
                              std::to_string(dis(gen)) + ".bin");
 
             {
-                std::ofstream ofs(temp_filepath_, std::ios::out | std::ios::binary);
+                std::ofstream ofs(temp_filename_, std::ios::out | std::ios::binary);
                 if (!ofs.is_open()) throw std::runtime_error("Failed to create mmap file.");
             }
 
             std::error_code ec;
-            fs::resize_file(temp_filepath_, file_size_bytes, ec);
+            fs::resize_file(temp_filename_, file_size_bytes, ec);
             if (ec) {
-                fs::remove(temp_filepath_, ec);
+                fs::remove(temp_filename_, ec);
                 throw std::runtime_error("Failed to allocate disk space.");
             }
 
             try {
                 file_mapping_ = std::make_unique<bip::file_mapping>(
-                                    temp_filepath_.string().c_str(), bip::read_write);
+                                    temp_filename_.string().c_str(), bip::read_write);
                 mapped_region_ = std::make_unique<bip::mapped_region>(
                                     *file_mapping_, bip::read_write);
                 data_ptr_ = static_cast<RealScalar*>(mapped_region_->get_address());
             } catch (const bip::interprocess_exception& e) {
-                fs::remove(temp_filepath_, ec);
+                fs::remove(temp_filename_, ec);
                 throw std::runtime_error(std::string("Boost mmap failed: ") + e.what());
             }
             if (verbose) {
@@ -338,12 +338,12 @@ public:
 
     /** @brief Destructor. Unmaps and removes the temporary mmap file if applicable. */
     ~BlockTiledMatrixPolicy() {
-        if (use_mmap_) {
+        if (use_memory_mapping_) {
             mapped_region_.reset();
             file_mapping_.reset();
             std::error_code ec;
-            if (std::filesystem::exists(temp_filepath_, ec)) {
-                std::filesystem::remove(temp_filepath_, ec);
+            if (std::filesystem::exists(temp_filename_, ec)) {
+                std::filesystem::remove(temp_filename_, ec);
             }
         }
     }

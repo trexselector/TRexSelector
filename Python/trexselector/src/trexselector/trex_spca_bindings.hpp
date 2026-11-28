@@ -135,7 +135,7 @@ inline void bind_trex_spca(py::module& m) {
     py::class_<TRexSPCAControl>(m, "TRexSPCAControlParameter",
         "Control parameters of the T-Rex sparse PCA selector.")
         .def(py::init<>())
-        .def_readwrite("mode",                  &TRexSPCAControl::mode,
+        .def_readwrite("mode",                  &TRexSPCAControl::spca_mode,
                        "Assembly of the sparse loading vectors (default: ActiveSet).")
         .def_readwrite("lambda2_ridge_loadings", &TRexSPCAControl::lambda2_ridge_loadings,
                        "Ridge penalty of the loading assembly in ActiveSet mode (default: 1e-6). "
@@ -159,7 +159,7 @@ inline void bind_trex_spca(py::module& m) {
                        "gvs_ctrl.lambda2_method: CV_1SE_CCD (default), CV_MIN_CCD, CV_1SE_SVD or "
                        "CV_MIN_SVD. The selector raises ValueError for the rules of the informed "
                        "elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).")
-        .def_readwrite("en_solver",             &TRexSPCAControl::en_solver,
+        .def_readwrite("en_solver",             &TRexSPCAControl::en_solver_type,
                        "Elastic net solver of the T-Rex+GVS runs (default: TENET_AUG). TENET_AUG is the "
                        "elastic net as a LASSO on row-augmented data, the form of the paper. TENET is "
                        "the elastic net on the Gram matrix. The two solve the same elastic net problem.");
@@ -185,11 +185,11 @@ inline void bind_trex_spca(py::module& m) {
                        "Selected variables per component (list of M index lists, 0-based), the result "
                        "of the T-Rex+GVS runs. The FDR control holds for these sets. In Thresholded "
                        "mode they can differ from the non-zero entries of V.")
-        .def_readwrite("adjusted_ev",  &TRexSPCAResult::adjusted_ev,
+        .def_readwrite("adjusted_ev",  &TRexSPCAResult::adjusted_explained_variance,
                        "Adjusted explained variance per component (length M): r_mm^2 / (n - 1), with "
                        "r_mm the m-th diagonal element of R in the QR decomposition Z = QR. The "
                        "adjustment accounts for sparse components that are not orthogonal.")
-        .def_readwrite("cumulative_ev",&TRexSPCAResult::cumulative_ev,
+        .def_readwrite("cumulative_ev",&TRexSPCAResult::cumulative_explained_variance,
                        "Cumulative adjusted explained variance as a fraction of the total variance of "
                        "the centered X (length M), between 0 and 1. It is not the PEV of Definition 1 "
                        "of the paper, whose denominator (signal EV plus mixed EV) needs the true "

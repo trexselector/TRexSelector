@@ -51,13 +51,13 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
     : X_(&X)
     , M_(M)
     , tFDR_(tFDR)
-    , spca_ctrl_(std::move(spca_ctrl))
+    , spca_control_(std::move(spca_ctrl))
     , seed_(seed)
     , verbose_(verbose)
     , scaler_(std_scaler::LpNormScaler::NormType::L2,
               /*center=*/true,
               /*scale=*/false,   // center-only: ordinary PCA must be a covariance PCA
-              spca_ctrl_.gvs_ctrl.trex_ctrl.max_inner_threads)
+              spca_control_.gvs_ctrl.trex_ctrl.max_inner_threads)
 {
     if (M_ < 1) {
         throw std::invalid_argument(
@@ -76,7 +76,7 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
 
     // T-Rex+SPCA is defined on the elastic net. An IEN request would change the
     // algorithm, so it is rejected rather than silently run as EN.
-    if (spca_ctrl_.gvs_ctrl.gvs_type != tg::GVSType::EN) {
+    if (spca_control_.gvs_ctrl.gvs_type != tg::GVSType::EN) {
         throw std::invalid_argument(
             "TRexSPCASelector: gvs_ctrl.gvs_type must be EN. T-Rex+SPCA is defined on "
             "the elastic net, and the informed elastic net (IEN) is not supported.");
@@ -85,7 +85,7 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
     // The checks below repeat refusals of the T-Rex+GVS runs. Without them the
     // error comes at the first component inside select(), after the ordinary
     // PCA is computed, and its message names TRexGVSSelector.
-    const auto rule = spca_ctrl_.gvs_ctrl.lambda2_method;
+    const auto rule = spca_control_.gvs_ctrl.lambda2_method;
     if (rule == tg::GVSLambda2Method::CV_1SE_IEN_CCD ||
         rule == tg::GVSLambda2Method::CV_MIN_IEN_CCD ||
         rule == tg::GVSLambda2Method::CV_1SE_TIK_SVD ||
@@ -96,7 +96,7 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
             "CV_1SE_SVD or CV_MIN_SVD.");
     }
 
-    const auto strat = spca_ctrl_.gvs_ctrl.trex_ctrl.lloop_strategy;
+    const auto strat = spca_control_.gvs_ctrl.trex_ctrl.lloop_strategy;
     if (strat == tc::LLoopStrategy::PERMUTATION ||
         strat == tc::LLoopStrategy::PERMUTATION_SEEDED) {
         throw std::invalid_argument(
@@ -162,7 +162,7 @@ const TRexSPCAResult& TRexSPCASelector::select() {
 
     // 1. Compute ordinary PCA on the centered X (no further preprocessing).
     pca::PCAResult ord_pca = pca::PCA(*X_, M_, /*center=*/false, /*normalize=*/false,
-                                      spca_ctrl_.gvs_ctrl.trex_ctrl.max_inner_threads).fit();
+                                      spca_control_.gvs_ctrl.trex_ctrl.max_inner_threads).fit();
 
     // 2. Per-PC loop.
     for (Eigen::Index m = 0; m < M_; ++m) {
@@ -180,15 +180,15 @@ const TRexSPCAResult& TRexSPCASelector::select() {
                 static_cast<std::uint32_t>(seed_), m) & 0x7FFFFFFFu)
             : -1;
 
-        tg::TRexGVSControl gvs_ctrl = spca_ctrl_.gvs_ctrl;
+        tg::TRexGVSControl gvs_ctrl = spca_control_.gvs_ctrl;
 
         // gvs_type is EN (checked in the constructor). The solver variant is
-        // user-selectable via spca_ctrl_.en_solver (TENET / TENET_AUG,
+        // user-selectable via spca_control_.en_solver_type (TENET / TENET_AUG,
         // equivalent for lambda2 > 0). solver_type is set to the matching
         // enumerator so a conflicting value in the forwarded gvs_ctrl can
         // never reach GVS's derivation check.
-        gvs_ctrl.en_solver             = spca_ctrl_.en_solver;
-        gvs_ctrl.trex_ctrl.solver_type = tg::to_solver_type(spca_ctrl_.en_solver);
+        gvs_ctrl.en_solver_type             = spca_control_.en_solver_type;
+        gvs_ctrl.trex_ctrl.solver_type = tg::to_solver_type(spca_control_.en_solver_type);
 
         std::vector<Eigen::Index> active_set;
         {
@@ -213,7 +213,7 @@ const TRexSPCAResult& TRexSPCASelector::select() {
         result_.active_sets[static_cast<std::size_t>(m)] = active_set;
 
         // 4. Assemble sparse loading vector.
-        if (spca_ctrl_.mode == SPCAMode::ACTIVE_SET) {
+        if (spca_control_.spca_mode == SPCAMode::ACTIVE_SET) {
             assemble_active_set_loadings(*X_, z_m, active_set, result_.V.col(m));
         } else {
             assemble_thresholded_loadings(
@@ -266,8 +266,8 @@ void TRexSPCASelector::assemble_active_set_loadings(
 
     // Ridge regression on the active subset; normalize and scatter back.
     Eigen::VectorXd beta_ridge = ridge::Ridge::solve(
-        X_active, z_m, spca_ctrl_.lambda2_ridge_loadings,
-        spca_ctrl_.gvs_ctrl.trex_ctrl.max_inner_threads
+        X_active, z_m, spca_control_.lambda2_ridge_loadings,
+        spca_control_.gvs_ctrl.trex_ctrl.max_inner_threads
     );
     beta_ridge.normalize();
 
@@ -321,8 +321,8 @@ void TRexSPCASelector::adjust_explained_variance(
     Eigen::HouseholderQR<Eigen::MatrixXd> qr(result.Z);
     const Eigen::MatrixXd R = qr.matrixQR().triangularView<Eigen::Upper>();
 
-    result.adjusted_ev   = Eigen::VectorXd::Zero(M_);
-    result.cumulative_ev = Eigen::VectorXd::Zero(M_);
+    result.adjusted_explained_variance   = Eigen::VectorXd::Zero(M_);
+    result.cumulative_explained_variance = Eigen::VectorXd::Zero(M_);
 
     // Total variance of centered X: trace(X^T X) / (n - 1).
     const double total_variance =
@@ -332,10 +332,10 @@ void TRexSPCASelector::adjust_explained_variance(
     for (Eigen::Index k = 0; k < M_; ++k) {
         const double r_kk = R(k, k);
         const double marginal_ev = (r_kk * r_kk) / static_cast<double>(X_ref.rows() - 1);
-        result.adjusted_ev(k) = marginal_ev;
+        result.adjusted_explained_variance(k) = marginal_ev;
 
         cum_ev += marginal_ev;
-        result.cumulative_ev(k) = cum_ev / total_variance;
+        result.cumulative_explained_variance(k) = cum_ev / total_variance;
     }
 }
 

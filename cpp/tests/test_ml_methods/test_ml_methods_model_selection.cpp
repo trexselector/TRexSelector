@@ -741,7 +741,7 @@ TEST(IenetCvCcdTest, DiagnosticsDescribeTheChosenPick) {
         EXPECT_EQ(d.at_grid_edge, idx == 0 || idx == K - 1);
         EXPECT_EQ(d.profile_at_edge, cv.profile_at_edge(idx));
         EXPECT_EQ(d.boundary_pick, d.at_grid_edge || d.profile_at_edge);
-        EXPECT_EQ(d.n_profile_at_edge, cv.n_profile_at_edge());
+        EXPECT_EQ(d.num_profile_at_edge, cv.num_profile_at_edge());
         EXPECT_EQ(d.support_cap, cv.support_cap());
         EXPECT_DOUBLE_EQ(d.dfmax_ratio, 0.8);   // the fit() default, as passed
         EXPECT_TRUE(d.profile_at_edge || !d.profile_at_support_cap);
@@ -751,7 +751,7 @@ TEST(IenetCvCcdTest, DiagnosticsDescribeTheChosenPick) {
 
     Eigen::Index count = 0;
     for (Eigen::Index k = 0; k < K; ++k) { count += cv.profile_at_edge(k) ? 1 : 0; }
-    EXPECT_EQ(count, cv.n_profile_at_edge());
+    EXPECT_EQ(count, cv.num_profile_at_edge());
     EXPECT_EQ(cv.is_selection_at_grid_edge(),
               cv.diagnostics(false).at_grid_edge || cv.diagnostics(true).at_grid_edge);
 
@@ -811,7 +811,7 @@ TEST(Lambda2CvDiagnosticsTest, GridPickRecordAndMessage) {
 /** @brief A pure-noise response (flat CV curve) pins the IEN tuner's 1SE
  *  pick to the lambda2 grid ceiling while the truncation-edge counter can
  *  stay at zero — a failure mode the guard must see through at_grid_edge,
- *  not n_profile_at_edge. */
+ *  not num_profile_at_edge. */
 TEST(IenetCvCcdTest, PureNoisePinsThePickToTheGridCeiling) {
     const Eigen::Index n = 60, p = 24;
     Eigen::MatrixXd X = random_matrix(n, p, 61);
@@ -882,7 +882,7 @@ TEST(IenetCvCcdTest, SparseKOverloadMatchesGroupMode) {
  *  tuner's picks and profiled curve.  It removes only the deep-lambda1 tail
  *  in which nnz exceeds the fold training size — overfit territory whose
  *  held-out MSE lies above the profiled optimum, so the row minimum cannot
- *  live there.  `n_profile_at_edge() == 0` certifies exactly that for this
+ *  live there.  `num_profile_at_edge() == 0` certifies exactly that for this
  *  design; a nonzero count would mean the cap WAS binding on the answer. */
 TEST(IenetCvCcdTest, SupportCapPreservesPicks) {
     const Eigen::Index n = 50, p = 150;
@@ -901,7 +901,7 @@ TEST(IenetCvCcdTest, SupportCapPreservesPicks) {
     EXPECT_EQ(capped.path_lengths().size(), capped.get_lambdas().size());
 
     // ... and it must not have been binding on any profiled optimum.
-    EXPECT_EQ(capped.n_profile_at_edge(), 0);
+    EXPECT_EQ(capped.num_profile_at_edge(), 0);
 
     // Same answer: identical picks and identical profiled curve.
     EXPECT_EQ(capped.get_index_min(), uncapped.get_index_min());
@@ -931,7 +931,7 @@ TEST(IenetCvCcdTest, BindingSupportCapIsReportedAndNamed) {
     ienet_cv_ccd capped;
     capped.fit(X, y, groups, 5, 6, 1e3, 20, -1.0, 9, 100000, 1e-4, 0.05);
     ASSERT_EQ(capped.support_cap(), 2);
-    EXPECT_GT(capped.n_profile_at_edge(), 0);
+    EXPECT_GT(capped.num_profile_at_edge(), 0);
     for (const bool one_se : {false, true}) {
         const auto d = capped.diagnostics(one_se);
         EXPECT_DOUBLE_EQ(d.dfmax_ratio, 0.05);
@@ -1007,7 +1007,7 @@ TEST(RidgeCvSvdTest, DimensionalAndGridCheckers) {
  *  the grid is NOT truncated by the deviance rules, yet cv_min pins to the
  *  very last grid point. Widening the range moves the pick interior and
  *  changes the answer materially (lambda_1se 0.3024 -> 0.1576, a factor
- *  1.9). CV_1SE_CCD is the DEFAULT EN lambda_2 tuner and its output is
+ *  1.9). CV_1SE_CCD is the DEFAULT EN lambda2 tuner and its output is
  *  multiplied by p/2, so this propagates. The grid has NOT been changed —
  *  that is a pipeline-wide decision. If it ever is, this test should start
  *  failing at the "still pinned" assertion, which is the point. */

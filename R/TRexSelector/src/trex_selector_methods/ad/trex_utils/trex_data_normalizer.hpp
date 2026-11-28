@@ -38,7 +38,7 @@ namespace trex::trex_selector_methods::ad::utils::data_normalizer {
  *  or use an intercept-free dictionary (steering vectors, Vandermonde,
  *  Fourier atoms) whose columns must not be centered. The contract under
  *  NONE is that the design is unit-L2-commensurate: the dummy blocks keep
- *  the unit-L2 standard (centered, ||d_j||_2 = 1), the lambda_2 tuners
+ *  the unit-L2 standard (centered, ||d_j||_2 = 1), the lambda2 tuners
  *  report on the unit-L2 scale, and the FDR calibration reference is the
  *  same one the L2 default uses. A design pre-normalized with
  *  center_and_l2_normalize_X / center_y and run under NONE therefore selects
@@ -91,14 +91,14 @@ struct NormalizationParams {
      *  ScalingMode::L2, the sample SD in ScalingMode::ZSCORE, 1.0 in
      *  ScalingMode::NONE). Used as-is by denormalize_X to invert the scaling
      *  regardless of mode. */
-    Eigen::VectorXd X_l2norms;
+    Eigen::VectorXd X_scales;
 
     /** @brief Mean of y (0.0 under ScalingMode::NONE). */
     double y_mean = 0.0;
 
     /** @brief The mode the parameters were recorded under; denormalize_X and
      *  decenter_y return immediately for ScalingMode::NONE. */
-    ScalingMode mode = ScalingMode::L2;
+    ScalingMode scaling_mode = ScalingMode::L2;
 };
 
 // ===========================================================
@@ -107,7 +107,7 @@ struct NormalizationParams {
  * @brief Centers and L2-normalizes columns of X in-place (the user's design).
  *
  * @details A fused single-pass per column: mean → center → L2-norm → scale.
- *          Stores means and norms in params.X_means and params.X_l2norms
+ *          Stores means and norms in params.X_means and params.X_scales
  *          and the mode in params.mode. Parallel across columns via OpenMP
  *          when p > 100. Under ScalingMode::NONE the matrix is left
  *          untouched and the identity parameters are stored.
@@ -170,7 +170,7 @@ void center_and_l2_normalize_matrix(Eigen::Ref<Eigen::MatrixXd> M,
                                 int n_threads = ::trex::utils::openmp::get_num_threads());
 
 /**
- * @brief Reverses column normalization: X = X_normalized * X_l2norms + X_means.
+ * @brief Reverses column normalization: X = X_normalized * X_scales + X_means.
  *
  * @details Returns immediately when params.mode is ScalingMode::NONE (the
  *          parameters are the identity and X was never touched).

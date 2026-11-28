@@ -9,7 +9,7 @@
  * @details
  *  The per-PC GVS(EN) sub-selector can use either of two mathematically
  *  equivalent solvers (for lambda2 > 0), now selectable via
- *  TRexSPCAControl::en_solver:
+ *  TRexSPCAControl::en_solver_type:
  *
  *    - ENSolverType::TENET     — Gram-based EN (Cholesky update on
  *                                X_A^T X_A + lambda2*I).
@@ -74,13 +74,13 @@ run_single_spca(Eigen::MatrixXd X_centered,
                 Eigen::Index    M,
                 double          tFDR,
                 unsigned        seed,
-                ENSolverType    en_solver)
+                ENSolverType    en_solver_type)
 {
     TRexSPCAControl ctrl;
-    ctrl.mode                    = SPCAMode::ACTIVE_SET;
-    ctrl.en_solver               = en_solver;
+    ctrl.spca_mode                    = SPCAMode::ACTIVE_SET;
+    ctrl.en_solver_type               = en_solver_type;
     ctrl.gvs_ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
-    ctrl.gvs_ctrl.lambda_2       = -1.0;  // < 0: auto-compute via CV (0 would mean no ridge)
+    ctrl.gvs_ctrl.lambda2       = -1.0;  // < 0: auto-compute via CV (0 would mean no ridge)
 
     Eigen::Map<Eigen::MatrixXd> X_map(
         X_centered.data(), X_centered.rows(), X_centered.cols());
@@ -216,11 +216,11 @@ void run_mc_comparison(const SimConfig&           cfg,
 
         auto r_aug = run_mc_trials_trex_spca(
             cfg.num_MC, lbl + " [TENET_AUG]", make_data, cfg.tFDR,
-            SPCAMode::ACTIVE_SET, offset, cfg.lambda_2, ENSolverType::TENET_AUG);
+            SPCAMode::ACTIVE_SET, offset, cfg.lambda2, ENSolverType::TENET_AUG);
 
         auto r_tenet = run_mc_trials_trex_spca(
             cfg.num_MC, lbl + " [TENET]", make_data, cfg.tFDR,
-            SPCAMode::ACTIVE_SET, offset, cfg.lambda_2, ENSolverType::TENET);
+            SPCAMode::ACTIVE_SET, offset, cfg.lambda2, ENSolverType::TENET);
 
         std::cout << "  " << std::setw(6) << lbl_ss.str() << "   "
                   << std::setw(7) << r_aug.avg_fdr   << "  "
@@ -253,7 +253,7 @@ int main()
     cfg.tFDR              = 0.10;
     cfg.num_MC            = 200;
     cfg.base_seed         = 42;
-    cfg.lambda_2          = -1.0; // < 0 triggers k-fold CV for lambda_2 selection (0 = no ridge)
+    cfg.lambda2          = -1.0; // < 0 triggers k-fold CV for lambda2 selection (0 = no ridge)
 
     const std::vector<double> snr_values = {-10.0, -5.0, 0.0, 5.0, 10.0};
 

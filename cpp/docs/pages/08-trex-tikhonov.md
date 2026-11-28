@@ -54,15 +54,15 @@ TRexTikhonovSelector inherits the getters of TRexSelector and adds `get_lambda2_
 `get_lambda2_cv_diagnostics()`, `get_lambda2_pilot()` and `get_dummy_clusters()`. A selector runs once,
 as every selector does.
 
-## Choosing lambda_2
+## Choosing lambda2
 
-`lambda_2 < 0` (the default) hands the choice to `lambda2_method`, a `TikhonovLambda2Method`. Three rules
+`lambda2 < 0` (the default) hands the choice to `lambda2_method`, a `TikhonovLambda2Method`. Three rules
 exist.
 
 - `PILOT_KNEE` (the default) reads \f$\lambda_2\f$ off a few random experiments per candidate of
   `pilot_grid`, by the selector's own principle: the smallest \f$\lambda_2\f$ whose pilot selection
   count is within `pilot_knee_tolerance` of the largest, the knee of the profile. `pilot_K`,
-  `pilot_T` and `pilot_L_multiplier` size the pilot, `pilot_statistic` names the count
+  `pilot_T` and `pilot_dummy_multiplier` size the pilot, `pilot_statistic` names the count
   (`PilotStatistic::MAJORITY`, `CALIBRATED`, `GROUP_MAJORITY`). `run_pilot_only()` runs the pilot
   without the selection.
 - The k-fold cross-validation rules consume \f$\boldsymbol K\f$: `CV_1SE_IEN_CCD`, `CV_MIN_IEN_CCD`,
@@ -75,11 +75,11 @@ exist.
   `Lambda2PowerRuleConfig`, whose grid defaults to `default_lambda2_grid()`, the grid of the pilot
   rule. `gvs_lambda2_power_rule()` is the same rule on the T-Rex+GVS selector.
 
-A supplied `lambda_2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid`
+A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid`
 or the grid of a power rule, is stated for columns of unit norm. Under `ScalingMode::ZSCORE` the
 columns have the squared norm \f$n - 1\f$, so the rules run at the grid times \f$n - 1\f$, and one
 grid means the same shrinkage under every scaling mode. Every rule reports its pick on the scale of a
-supplied value, so `get_lambda2_used()` can be passed as `lambda_2`.
+supplied value, so `get_lambda2_used()` can be passed as `lambda2`.
 
 \snippet{trimleft} trex_tikhonov.cpp pilot
 \output{trex_tikhonov.pilot.txt}

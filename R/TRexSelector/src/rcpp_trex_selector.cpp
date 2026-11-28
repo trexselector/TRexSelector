@@ -50,7 +50,7 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
         params.use_max_T_stop = control["use_max_T_stop"];
     }
     if (control.containsElementNamed("opt_threshold")) {
-        params.opt_threshold = control["opt_threshold"];
+        params.opt_thresh = control["opt_threshold"];
     }
 
     // L-Loop Strategy

@@ -137,7 +137,7 @@ struct SelectorRun {
     Eigen::VectorXd phi_prime;
     std::size_t T_stop;
     Eigen::VectorXd X_means;
-    Eigen::VectorXd X_l2norms;
+    Eigen::VectorXd X_scales;
     double y_mean;
 };
 
@@ -183,11 +183,11 @@ TEST(ScalingNone, NormalizerLeavesXAndYUntouchedWithIdentityParams) {
 
     EXPECT_TRUE(d.X == X0);
     EXPECT_TRUE(d.y == y0);
-    EXPECT_EQ(params.mode, dn::ScalingMode::NONE);
+    EXPECT_EQ(params.scaling_mode, dn::ScalingMode::NONE);
     ASSERT_EQ(params.X_means.size(), X0.cols());
-    ASSERT_EQ(params.X_l2norms.size(), X0.cols());
+    ASSERT_EQ(params.X_scales.size(), X0.cols());
     EXPECT_TRUE(params.X_means.isZero(0.0));
-    EXPECT_TRUE((params.X_l2norms.array() == 1.0).all());
+    EXPECT_TRUE((params.X_scales.array() == 1.0).all());
     EXPECT_EQ(params.y_mean, 0.0);
 
     // Denormalization is a no-op (bitwise).
@@ -209,7 +209,7 @@ TEST(ScalingNone, NormalizerL2AndZscoreStillRoundTrip) {
         const Eigen::MatrixXd X0 = d.X;
         dn::NormalizationParams params;
         dn::center_and_l2_normalize_X(d.X, params, 1e-6, false, mode);
-        EXPECT_EQ(params.mode, mode);
+        EXPECT_EQ(params.scaling_mode, mode);
         const double target = (mode == dn::ScalingMode::ZSCORE) ? std::sqrt(59.0) : 1.0;
         for (Eigen::Index j = 0; j < d.X.cols(); ++j) {
             EXPECT_NEAR(d.X.col(j).mean(), 0.0, 1e-12);
@@ -485,7 +485,7 @@ DerivedRun runGvs(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) 
 
     TRexGVSControl ctrl;
     ctrl.gvs_type = GVSType::EN;
-    ctrl.lambda_2 = 0.5;                       // fixed: no CV tuner
+    ctrl.lambda2 = 0.5;                       // fixed: no CV tuner
     ctrl.trex_ctrl.solver_type = disp::TSolverType::TENET;
     ctrl.trex_ctrl.K = 5;
     ctrl.trex_ctrl.max_dummy_multiplier = 2;
@@ -505,7 +505,7 @@ DerivedRun runDa(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
     TRexDAControl ctrl;
-    ctrl.method = DAMethod::BT;
+    ctrl.da_method = DAMethod::BT;
     ctrl.trex_ctrl.K = 5;
     ctrl.trex_ctrl.max_dummy_multiplier = 2;
     ctrl.trex_ctrl.scaling_mode = mode;
@@ -604,7 +604,7 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
             Eigen::VectorXd y = pre.y;
             Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
             trex::trex_selector_methods::ad::trex_da::TRexDAControl ctrl;
-            ctrl.method = trex::trex_selector_methods::ad::trex_da::DAMethod::AR1;
+            ctrl.da_method = trex::trex_selector_methods::ad::trex_da::DAMethod::AR1;
             ctrl.trex_ctrl.K = 10;
             ctrl.trex_ctrl.scaling_mode = dn::ScalingMode::NONE;
             trex::trex_selector_methods::ad::trex_da::TRexDASelector sel(X_map, y_map, 0.2, ctrl, 11, false);

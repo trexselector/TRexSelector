@@ -216,7 +216,7 @@ def test_gvs_en_takes_its_solver_from_en_solver(signal_data):
         trexselector.TRexGVSSelector(X.copy(order="F"), y, gvs_control=_gvs(en, aug),
                                      trex_control=_base(trexselector.SolverTypeForTRex.TENET_AUG), verbose=False)
     # A base control that names another elastic-net solver than en_solver is refused
-    with pytest.raises(ValueError, match="selects its solver via en_solver"):
+    with pytest.raises(ValueError, match="selects its solver via en_solver_type"):
         trexselector.TRexGVSSelector(X, y, gvs_control=_gvs(en),
                                      trex_control=_base(trexselector.SolverTypeForTRex.TENET_AUG), verbose=False)
 

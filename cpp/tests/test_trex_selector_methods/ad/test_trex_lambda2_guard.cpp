@@ -4,7 +4,7 @@
 /**
  * @file test_trex_lambda2_guard.cpp
  *
- * @brief The lambda_2 tuner boundary-pick guard at the selector level
+ * @brief The lambda2 tuner boundary-pick guard at the selector level
  *        (warning-only by design).
  *
  * @details Contracts pinned here:
@@ -18,7 +18,7 @@
  *   - The EN track records the grid pick as well (profile_at_edge stays
  *     false: no nuisance dimension there).
  *   - The Tikhonov selector's IEN tuner warns the same way.
- *   - A fixed lambda_2 never warns and leaves the guard fields at their
+ *   - A fixed lambda2 never warns and leaves the guard fields at their
  *     defaults.
  *   - cv_dfmax_ratio reaches the IEN tuner of both selectors: the default
  *     0.8 is bit-identical to passing 0.8, a larger ratio raises the
@@ -122,7 +122,7 @@ std::size_t countOf(const std::string& hay, const std::string& needle) {
 TRexGVSControl gvsIenControl(GVSLambda2Method method) {
     TRexGVSControl ctrl;
     ctrl.gvs_type       = GVSType::IEN;
-    ctrl.lambda_2       = -1.0;
+    ctrl.lambda2       = -1.0;
     ctrl.lambda2_method = method;
     ctrl.cv_n_lambda2   = 10;
     ctrl.cv_n_lambda1   = 20;
@@ -146,7 +146,7 @@ GvsRun runGvs(Design& d, const TRexGVSControl& ctrl) {
     TRexGVSSelector sel(Xm, ym, 0.2, ctrl, 42, false);
     sel.select();
     const std::string err = testing::internal::GetCapturedStderr();
-    return {sel.get_lambda2_cv_diagnostics(), sel.get_result().lambda2_cv,
+    return {sel.get_lambda2_cv_diagnostics(), sel.get_result().lambda2_cv_diagnostics,
             sel.get_result().lambda2_used, err};
 }
 
@@ -169,7 +169,7 @@ TEST(Lambda2Guard, GvsIenPureNoiseIsABoundaryPickAndWarnsOnce) {
     EXPECT_EQ(countOf(r.stderr_text, "BOUNDARY pick"), 1u) << r.stderr_text;
     EXPECT_NE(r.stderr_text.find("TRexGVSSelector::compute_lambda2: CV_1SE_IEN_CCD"),
               std::string::npos) << r.stderr_text;
-    EXPECT_NE(r.stderr_text.find("last point of the lambda_2 grid"), std::string::npos);
+    EXPECT_NE(r.stderr_text.find("last point of the lambda2 grid"), std::string::npos);
     EXPECT_NE(r.stderr_text.find("returned unchanged"), std::string::npos);
 
     // The pick is returned unchanged and the record rides in the result.
@@ -208,7 +208,7 @@ TEST(Lambda2Guard, GvsEnTrackRecordsTheGridPickAndWarnsIffAtEdge) {
         Design d(150, 40, 0.75, /*signal=*/true, 7);
         TRexGVSControl ctrl;
         ctrl.gvs_type       = GVSType::EN;
-        ctrl.lambda_2       = -1.0;
+        ctrl.lambda2       = -1.0;
         ctrl.lambda2_method = method;
         ctrl.cv_n_lambda    = 50;
         ctrl.trex_ctrl.solver_type = TSolverType::TENET;
@@ -234,7 +234,7 @@ TEST(Lambda2Guard, GvsFixedLambda2NeverWarns) {
 #ifndef CRAN_BUILD
     Design d(150, 40, 0.75, /*signal=*/false, 7);
     auto ctrl = gvsIenControl(GVSLambda2Method::CV_1SE_IEN_CCD);
-    ctrl.lambda_2 = 1.0;
+    ctrl.lambda2 = 1.0;
     const GvsRun r = runGvs(d, ctrl);
     EXPECT_FALSE(r.diag.ran);
     EXPECT_EQ(r.diag.grid_index, -1);
@@ -259,7 +259,7 @@ TEST(Lambda2Guard, TikhonovIenPureNoiseIsABoundaryPickAndWarnsOnce) {
     ctrl.tikhonov_K        = groupMeanK(groups);
     ctrl.prior_groups      = groups;
     ctrl.cluster_dummies   = true;
-    ctrl.lambda_2          = -1.0;
+    ctrl.lambda2          = -1.0;
     ctrl.lambda2_method    = TikhonovLambda2Method::CV_1SE_IEN_CCD;
     ctrl.cv_n_lambda2      = 10;
     ctrl.cv_n_lambda1      = 20;
@@ -308,13 +308,13 @@ TEST(Lambda2Guard, GvsDfmaxRatioDefaultIsExplicitPointEightAndLargerRaisesTheCap
     Design d_08(n, p, 0.75, /*signal=*/true, 11);
     const GvsRun r_08 = runGvs(d_08, ctrl_08);
 
-    // Bit-identical: same lambda_2, same cap, same pick, ratio recorded.
+    // Bit-identical: same lambda2, same cap, same pick, ratio recorded.
     EXPECT_TRUE(r_default.diag.ran);
     EXPECT_EQ(r_default.lambda2_used, r_08.lambda2_used);
     EXPECT_EQ(r_default.diag.support_cap, 43);
     EXPECT_EQ(r_default.diag.support_cap, r_08.diag.support_cap);
     EXPECT_EQ(r_default.diag.grid_index, r_08.diag.grid_index);
-    EXPECT_EQ(r_default.diag.n_profile_at_edge, r_08.diag.n_profile_at_edge);
+    EXPECT_EQ(r_default.diag.num_profile_at_edge, r_08.diag.num_profile_at_edge);
     EXPECT_DOUBLE_EQ(r_default.diag.dfmax_ratio, 0.8);
     EXPECT_FALSE(r_default.diag.low_dimensional);
     EXPECT_DOUBLE_EQ(r_default.result_diag.dfmax_ratio, 0.8);   // carried in the result
@@ -368,7 +368,7 @@ TEST(Lambda2Guard, TikhonovDfmaxRatioReachesTheTunerAndNonFiniteThrows) {
     ctrl.tikhonov_K        = groupMeanK(groups);
     ctrl.prior_groups      = groups;
     ctrl.cluster_dummies   = true;
-    ctrl.lambda_2          = -1.0;
+    ctrl.lambda2          = -1.0;
     ctrl.lambda2_method    = TikhonovLambda2Method::CV_1SE_IEN_CCD;
     ctrl.cv_n_lambda2      = 10;
     ctrl.cv_n_lambda1      = 20;

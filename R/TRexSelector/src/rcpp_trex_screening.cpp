@@ -27,7 +27,7 @@ TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
     TRexScreeningControl params;
 
     if (control.containsElementNamed("use_bootstrap_CI")) {
-        params.use_bootstrap_CI = control["use_bootstrap_CI"];
+        params.use_bootstrap_ci = control["use_bootstrap_CI"];
     }
     if (control.containsElementNamed("R_boot")) {
         // Checked before the conversion: a negative count would wrap around.
@@ -44,25 +44,25 @@ TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
     if (control.containsElementNamed("trex_method")) {
         std::string method = control["trex_method"];
         if (method == "TREX") {
-            params.trex_method = ScreeningMethod::TREX;
+            params.screening_method = ScreeningMethod::TREX;
         } else if (method == "TREX_DA_AR1") {
-            params.trex_method = ScreeningMethod::TREX_DA_AR1;
+            params.screening_method = ScreeningMethod::TREX_DA_AR1;
         } else if (method == "TREX_DA_EQUI") {
-            params.trex_method = ScreeningMethod::TREX_DA_EQUI;
+            params.screening_method = ScreeningMethod::TREX_DA_EQUI;
         } else if (method == "TREX_DA_BLOCK_EQUI") {
-            params.trex_method = ScreeningMethod::TREX_DA_BLOCK_EQUI;
+            params.screening_method = ScreeningMethod::TREX_DA_BLOCK_EQUI;
         } else if (method == "TREX_DA_NN") {
-            params.trex_method = ScreeningMethod::TREX_DA_NN;
+            params.screening_method = ScreeningMethod::TREX_DA_NN;
         } else {
             Rcpp::stop("Unknown ScreenTRexMethod: " + method);
         }
     }
 
     if (control.containsElementNamed("cor_coef")) {
-        params.cor_coef = control["cor_coef"];
+        params.corr_coef = control["cor_coef"];
     }
     if (control.containsElementNamed("rho_thr_DA")) {
-        params.rho_thr_DA = control["rho_thr_DA"];
+        params.rho_thresh_da = control["rho_thr_DA"];
     }
     if (control.containsElementNamed("n_blocks")) {
         // Checked before the conversion: a negative count would wrap around.
@@ -176,7 +176,7 @@ double trex_screening_get_estimated_fdr(XPtr<RTRexScreeningSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 bool trex_screening_get_used_bootstrap(XPtr<RTRexScreeningSelector> r_ptr) {
-    return r_ptr->get()->get_result().used_bootstrap;
+    return r_ptr->get()->get_result().bootstrap_used;
 }
 
 //' @title Get confidence_level
@@ -190,14 +190,14 @@ double trex_screening_get_confidence_level(XPtr<RTRexScreeningSelector> r_ptr) {
 //' @noRd
 // [[Rcpp::export]]
 double trex_screening_get_estimated_correlation(XPtr<RTRexScreeningSelector> r_ptr) {
-    return r_ptr->get()->get_result().estimated_correlation;
+    return r_ptr->get()->get_result().corr_coef_used;
 }
 
 //' @title Get beta_mat
 //' @noRd
 // [[Rcpp::export]]
 Eigen::MatrixXd trex_screening_get_beta_mat(XPtr<RTRexScreeningSelector> r_ptr) {
-    return r_ptr->get()->get_result().beta_mat;
+    return r_ptr->get()->get_result().avg_beta;
 }
 
 //' @title Get dummy_betas
