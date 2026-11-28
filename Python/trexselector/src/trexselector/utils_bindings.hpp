@@ -218,9 +218,11 @@ inline void bind_utils_module(py::module& m) {
         py::array_t<double, py::array::f_style | py::array::forcecast> f_arr(arr);
         py::buffer_info f_buf = f_arr.request();
 
-        MemoryMappedMatrix<double> mmap(filename, rows, cols, AccessMode::READ_WRITE);
-        auto map = mmap.get_map();
-        std::memcpy(map.data(), f_buf.ptr, rows * cols * sizeof(double));
+        // The library reads the view and writes the file
+        const Eigen::Map<const Eigen::MatrixXd> data(static_cast<const double*>(f_buf.ptr),
+                                                     static_cast<Eigen::Index>(rows),
+                                                     static_cast<Eigen::Index>(cols));
+        MemoryMappedMatrix<double>::from_matrix(data, filename);
     }, py::arg("array"),
        py::arg("filename"),
        "Converts a NumPy array to a memory-mapped binary file.");

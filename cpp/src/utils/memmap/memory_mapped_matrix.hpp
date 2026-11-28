@@ -46,6 +46,31 @@ enum class AccessMode {
 
 
 /**
+ * @brief The facts of a memory-mapped matrix and of its backing file, as
+ *        MemoryMappedMatrix::info() returns them.
+ */
+struct MemoryMappedMatrixInfo {
+    /** @brief Path of the backing file. */
+    std::string filename;
+
+    /** @brief Number of rows. */
+    std::size_t rows = 0;
+
+    /** @brief Number of columns. */
+    std::size_t cols = 0;
+
+    /** @brief Size of the matrix in bytes: rows * cols * the size of an element. */
+    std::size_t bytes = 0;
+
+    /** @brief Access mode the file was opened with. */
+    AccessMode mode = AccessMode::READ_WRITE;
+
+    /** @brief False after close() or unlink(). */
+    bool is_open = false;
+};
+
+
+/**
  * @brief Memory-mapped matrix using Boost.Iostreams
  *
  * @details This class provides a memory-mapped matrix interface using Boost.Iostreams.
@@ -90,6 +115,49 @@ public:
         std::size_t rows,
         std::size_t cols,
         AccessMode mode = AccessMode::READ_WRITE
+    );
+
+    /**
+     * @brief Create a new backing file filled with zeros and open it ReadWrite.
+     *
+     * @details The constructor opens an existing file as it is. create()
+     *  always starts from zeros, and it does not touch an existing file
+     *  unless it is told to.
+     *
+     * @param filename The path of the new file.
+     * @param rows Number of rows in the matrix.
+     * @param cols Number of columns in the matrix.
+     * @param overwrite If true, an existing file is replaced (default: false).
+     *
+     * @return The matrix, opened ReadWrite. The object is returned in place,
+     *         without a copy or a move.
+     *
+     * @throws std::runtime_error if the file exists and overwrite is false.
+     */
+    static MemoryMappedMatrix create(
+        const std::string& filename,
+        std::size_t rows,
+        std::size_t cols,
+        bool overwrite = false
+    );
+
+    /**
+     * @brief Write a matrix into a backing file and open it ReadWrite.
+     *
+     * @details An existing file is replaced. A column-major matrix or
+     *  Eigen::Map is read without a copy.
+     *
+     * @param data The matrix to write (not empty).
+     * @param filename The path of the backing file.
+     *
+     * @return The matrix with the shape and the entries of data, opened
+     *         ReadWrite and returned in place.
+     *
+     * @throws std::invalid_argument if data has no entries.
+     */
+    static MemoryMappedMatrix from_matrix(
+        const Eigen::Ref<const MatrixType>& data,
+        const std::string& filename
     );
 
     /** @brief Destructor: closes the memory-mapped file */
@@ -138,6 +206,38 @@ public:
 
     /** @brief Access mode the file was opened with */
     AccessMode mode() const { return mode_; }
+
+    /** @brief Path of the backing file */
+    const std::string& filename() const noexcept { return filename_; }
+
+    /** @brief True until close() or unlink() released the mapping */
+    bool is_open() const noexcept { return mapped_region_ != nullptr; }
+
+    /** @brief The facts of the matrix and of its file in one struct. It
+     *  answers for a closed matrix as well. */
+    MemoryMappedMatrixInfo info() const;
+
+    /**
+     * @brief Write the pages back to the file and release the mapping.
+     *
+     * @details The object stays as a closed handle: rows(), cols(), mode(),
+     *  filename() and info() answer, and every access to the data throws
+     *  std::runtime_error. An Eigen::Map that was handed out before is no
+     *  longer valid. A second call does nothing.
+     */
+    void close();
+
+    /**
+     * @brief Release the mapping and remove the backing file.
+     *
+     * @details The pages are not written back, because the file leaves. The
+     *  object stays as a closed handle, as after close().
+     *
+     * @return True if a file was removed, false if it was already gone.
+     *
+     * @throws std::runtime_error if the file exists and cannot be removed.
+     */
+    bool unlink();
 
     // Raw Pointers
     /** @brief Get raw pointer to data */
@@ -205,6 +305,12 @@ private:
     // =================================================
     // Private Methods
     // =================================================
+
+    /** @brief Constructor of from_matrix(): creates the file and writes data into it. */
+    MemoryMappedMatrix(const Eigen::Ref<const MatrixType>& data, const std::string& filename);
+
+    /** @brief Throws std::runtime_error for a closed matrix. */
+    void require_open() const;
 
     /** @brief Initialize the memory-mapped matrix */
     void initialize();

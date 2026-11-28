@@ -9,6 +9,37 @@ gives the three packages one set of names, C++ first. The version files read C++
 
 ### 2026-11-28
 
+#### The memory-mapped matrix of C++ has its helpers
+
+- The fourth and last part of the seventh step of the naming pass in C++. `MemoryMappedMatrix` has the
+  five helpers of the name list and two accessors, `filename()` and `is_open()`.
+- `from_matrix(data, filename)` writes a matrix into a backing file in one call and returns the handle,
+  opened in `READ_WRITE` mode. It replaces an existing file, as the converters of R and Python did. A
+  column-major matrix or `Eigen::Map` is read without a copy, and a matrix without entries is refused
+  with `std::invalid_argument`.
+- `create(filename, rows, cols, overwrite = false)` allocates a new file of zeros. It refuses an
+  existing file with `std::runtime_error` unless `overwrite` is true, which Fabian decided on
+  2026-11-28. The constructor keeps opening an existing file as it is.
+- `info()` returns a `MemoryMappedMatrixInfo` with `filename`, `rows`, `cols`, `bytes`, `mode` and
+  `is_open`. The claim of a running selector on the buffer is not part of it, because the claim registry
+  lives in the T-solver layer above the utilities. Fabian decided the fields on the same day.
+- `close()` writes the pages back to the file and releases the mapping before the destructor would. The
+  object stays as a closed handle: its facts and `info()` answer, and `get_map()`, `get_reader_map()`,
+  `data()` and the element access throw `std::runtime_error`. A second call does nothing.
+- `unlink()` releases the mapping and removes the file. It returns true when it removed a file and false
+  when the file was already gone, without an error. Fabian decided the behavior of both on 2026-11-28.
+- The class stays without a copy and without a move. The two static functions return the object in
+  place, which C++17 guarantees.
+- The converters in the binding sources of R (`mem_matrix_from()`) and Python
+  (`convert_to_memory_mapped()`) call `from_matrix()` instead of their own copy loops. One error case
+  reads differently on both surfaces: a matrix without entries is refused with a clear message, in
+  Python as `ValueError`, where the mapping failed before with "Boost map failed" (`RuntimeError`) and
+  left an empty file behind.
+- The memory-mapping page of the guide has the section "From a matrix to a closed file" with an example
+  of the five helpers.
+- The names that R and Python users write do not change. They take the helpers in their steps.
+- Tests. C++ 716, five of them new. R 2,111 and Python 726.
+
 #### The C++ metrics have `f1()` and `summary()`
 
 - The third part of the seventh step of the naming pass in C++. `trex::metrics` has

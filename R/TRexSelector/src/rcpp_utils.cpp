@@ -118,14 +118,11 @@ void convert_to_memory_mapped_matrix(
     std::size_t rows = mat.nrow();
     std::size_t cols = mat.ncol();
 
-    MemoryMappedMatrix<double> mmap(filename, rows, cols, AccessMode::READ_WRITE);
-    auto map = mmap.get_map();
-
-    // R matrices are natively column-major. Stream directly into the mapped region.
+    // R matrices are natively column-major: the library reads the view and writes the file.
     Eigen::Map<Eigen::MatrixXd> r_map(REAL(mat),
                                       static_cast<Eigen::Index>(rows),
                                       static_cast<Eigen::Index>(cols));
-    map = r_map;
+    MemoryMappedMatrix<double>::from_matrix(r_map, filename);
 }
 
 

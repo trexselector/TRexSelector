@@ -36,6 +36,21 @@ copies the design. A file opened in `AccessMode::READ_ONLY` refuses element writ
 \snippet{trimleft} memory_mapping.cpp access
 \output{memory_mapping.access.txt}
 
+## From a matrix to a closed file
+
+`from_matrix()` writes an Eigen matrix into a file in one call and returns the handle, opened in
+`AccessMode::READ_WRITE`. It replaces a file that exists. `create()` allocates a new file of zeros
+and refuses a file that exists unless `overwrite = true`, while the constructor opens such a file as
+it is. `info()` returns the facts of the handle in a MemoryMappedMatrixInfo, with the filename, the
+dimensions, the size in bytes, the access mode and whether the mapping is open.
+
+`close()` writes the pages back to the file and releases the mapping before the destructor would.
+The handle then still answers its facts, and every access to the data throws an exception.
+`unlink()` releases the mapping and removes the file, and it returns whether a file was removed.
+
+\snippet{trimleft} memory_mapping.cpp helpers
+\output{memory_mapping.helpers.txt}
+
 ## Streaming a design into the file
 
 A design that does not fit in memory is written column by column. The file is raw doubles in

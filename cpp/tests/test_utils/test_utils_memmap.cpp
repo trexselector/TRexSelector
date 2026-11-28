@@ -14,9 +14,11 @@
 
 // std includes
 #include <filesystem>
+#include <random>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <cereal/archives/portable_binary.hpp>
 
 // ========================================================================================
@@ -189,6 +191,241 @@ TEST(MemMapTest, ReadOnlyFileHandsOutAReaderMap) {
     }
 
     std::filesystem::remove(temp_file);
+}
+
+// =========================================================================================
+// The helpers: from_matrix(), create(), info(), close() and unlink()
+// =========================================================================================
+
+namespace {
+
+/** @brief A folder of its own for the files of one test, removed with the object. The name holds a
+ *  random number, so two runs of the tests on one machine do not share a folder. */
+class ScratchFolder {
+public:
+    explicit ScratchFolder(const std::string& name)
+        : path_(std::filesystem::temp_directory_path() /
+                ("trex_memmap_" + name + "_" + std::to_string(std::random_device{}()))) {
+        std::filesystem::remove_all(path_);
+        std::filesystem::create_directories(path_);
+    }
+    ~ScratchFolder() {
+        std::error_code ec;
+        std::filesystem::remove_all(path_, ec);
+    }
+    ScratchFolder(const ScratchFolder&) = delete;
+    ScratchFolder& operator=(const ScratchFolder&) = delete;
+
+    /** @brief The path of a file in the folder. */
+    std::string file(const std::string& name) const { return (path_ / name).string(); }
+
+private:
+    std::filesystem::path path_;
+};
+
+/** @brief A 3 x 4 matrix with the entries 1 to 12, column by column. */
+Eigen::MatrixXd counting_matrix() {
+    Eigen::MatrixXd data(3, 4);
+    for (Eigen::Index j = 0; j < 4; ++j) {
+        for (Eigen::Index i = 0; i < 3; ++i) { data(i, j) = static_cast<double>(j * 3 + i + 1); }
+    }
+    return data;
+}
+
+} // namespace
+
+
+/** @brief from_matrix() writes the matrix into the file and returns it opened ReadWrite. */
+TEST(MemMapTest, FromMatrixWritesTheDataAndReplacesAFile) {
+    using trex::utils::memmap::AccessMode;
+    using trex::utils::memmap::MemoryMappedMatrix;
+    const ScratchFolder folder("from_matrix");
+    const std::string file = folder.file("data.bin");
+    const Eigen::MatrixXd data = counting_matrix();
+
+    {
+        auto mm = MemoryMappedMatrix<double>::from_matrix(data, file);
+        EXPECT_EQ(mm.rows(), 3u);
+        EXPECT_EQ(mm.cols(), 4u);
+        EXPECT_EQ(mm.mode(), AccessMode::READ_WRITE);
+        EXPECT_EQ(mm.filename(), file);
+        EXPECT_TRUE(mm.is_open());
+        EXPECT_TRUE(mm.get_map() == data);
+        mm(0, 0) = -5.0;   // the returned matrix is writable
+    }
+    EXPECT_EQ(std::filesystem::file_size(file), 12u * sizeof(double));
+
+    // The file holds the data for a later reader, with the entry written through the object
+    {
+        MemoryMappedMatrix<double> reader(file, 3, 4, AccessMode::READ_ONLY);
+        Eigen::MatrixXd expected = data;
+        expected(0, 0) = -5.0;
+        EXPECT_TRUE(reader.get_reader_map() == expected);
+    }
+
+    // An existing file is replaced, also by a matrix of another shape, and a view is read as it is
+    const Eigen::MatrixXd wide = Eigen::MatrixXd::Constant(2, 10, 7.5);
+    const Eigen::Map<const Eigen::MatrixXd> wide_view(wide.data(), 2, 10);
+    {
+        auto mm = MemoryMappedMatrix<double>::from_matrix(wide_view, file);
+        EXPECT_EQ(mm.rows(), 2u);
+        EXPECT_EQ(mm.cols(), 10u);
+        EXPECT_TRUE(mm.get_map() == wide);
+    }
+    EXPECT_EQ(std::filesystem::file_size(file), 20u * sizeof(double));
+
+    // A matrix without entries is refused before a file is touched
+    const std::string none = folder.file("none.bin");
+    EXPECT_THROW(MemoryMappedMatrix<double>::from_matrix(Eigen::MatrixXd(0, 4), none), std::invalid_argument);
+    EXPECT_FALSE(std::filesystem::exists(none));
+}
+
+
+/** @brief create() gives a new file of zeros and does not touch an existing file unless it is told to. */
+TEST(MemMapTest, CreateGivesZerosAndRefusesAnExistingFile) {
+    using trex::utils::memmap::AccessMode;
+    using trex::utils::memmap::MemoryMappedMatrix;
+    const ScratchFolder folder("create");
+    const std::string file = folder.file("zeros.bin");
+
+    {
+        auto mm = MemoryMappedMatrix<double>::create(file, 3, 4);
+        EXPECT_EQ(mm.mode(), AccessMode::READ_WRITE);
+        EXPECT_TRUE(mm.get_map() == Eigen::MatrixXd::Zero(3, 4));
+        mm.get_map().setConstant(9.0);
+    }
+
+    // The file exists now: create() refuses it and leaves its content alone
+    EXPECT_THROW(MemoryMappedMatrix<double>::create(file, 3, 4), std::runtime_error);
+    EXPECT_THROW(MemoryMappedMatrix<double>::create(file, 3, 4, /*overwrite=*/false), std::runtime_error);
+    {
+        MemoryMappedMatrix<double> reader(file, 3, 4, AccessMode::READ_ONLY);
+        EXPECT_TRUE(reader.get_reader_map() == Eigen::MatrixXd::Constant(3, 4, 9.0));
+    }
+
+    // With overwrite the file is replaced by zeros, of the new shape
+    {
+        auto mm = MemoryMappedMatrix<double>::create(file, 5, 2, /*overwrite=*/true);
+        EXPECT_EQ(mm.rows(), 5u);
+        EXPECT_EQ(mm.cols(), 2u);
+        EXPECT_TRUE(mm.get_map() == Eigen::MatrixXd::Zero(5, 2));
+    }
+    EXPECT_EQ(std::filesystem::file_size(file), 10u * sizeof(double));
+}
+
+
+/** @brief info() holds the facts of the matrix and of its file, for an open and for a closed matrix. */
+TEST(MemMapTest, InfoHoldsTheFactsOfTheFile) {
+    using trex::utils::memmap::AccessMode;
+    using trex::utils::memmap::MemoryMappedMatrix;
+    using trex::utils::memmap::MemoryMappedMatrixInfo;
+    const ScratchFolder folder("info");
+    const std::string file = folder.file("data.bin");
+
+    auto mm = MemoryMappedMatrix<double>::from_matrix(counting_matrix(), file);
+    const MemoryMappedMatrixInfo open_info = mm.info();
+    EXPECT_EQ(open_info.filename, file);
+    EXPECT_EQ(open_info.rows, 3u);
+    EXPECT_EQ(open_info.cols, 4u);
+    EXPECT_EQ(open_info.bytes, 12u * sizeof(double));
+    EXPECT_EQ(open_info.bytes, std::filesystem::file_size(file));
+    EXPECT_EQ(open_info.mode, AccessMode::READ_WRITE);
+    EXPECT_TRUE(open_info.is_open);
+
+    mm.close();
+    const MemoryMappedMatrixInfo closed_info = mm.info();
+    EXPECT_FALSE(closed_info.is_open);
+    EXPECT_EQ(closed_info.filename, file);
+    EXPECT_EQ(closed_info.rows, 3u);
+    EXPECT_EQ(closed_info.bytes, 12u * sizeof(double));
+
+    // The element size enters the bytes, and the mode is the one of the object
+    const std::string floats = folder.file("floats.bin");
+    {
+        auto small = MemoryMappedMatrix<float>::create(floats, 2, 3);
+        EXPECT_EQ(small.info().bytes, 6u * sizeof(float));
+    }
+    MemoryMappedMatrix<float> reader(floats, 2, 3, AccessMode::READ_ONLY);
+    EXPECT_EQ(reader.info().mode, AccessMode::READ_ONLY);
+
+    // A default struct is empty and closed
+    const MemoryMappedMatrixInfo none;
+    EXPECT_TRUE(none.filename.empty());
+    EXPECT_EQ(none.bytes, 0u);
+    EXPECT_FALSE(none.is_open);
+}
+
+
+/** @brief close() keeps the data in the file and leaves a handle that answers its facts and refuses
+ *  every access to the data. */
+TEST(MemMapTest, CloseKeepsTheDataAndRefusesAccess) {
+    using trex::utils::memmap::AccessMode;
+    using trex::utils::memmap::MemoryMappedMatrix;
+    const ScratchFolder folder("close");
+    const std::string file = folder.file("data.bin");
+    const Eigen::MatrixXd data = counting_matrix();
+
+    auto mm = MemoryMappedMatrix<double>::create(file, 3, 4);
+    mm.get_map() = data;
+    ASSERT_TRUE(mm.is_open());
+    mm.close();
+    EXPECT_FALSE(mm.is_open());
+    EXPECT_NO_THROW(mm.close());           // a second call does nothing
+    EXPECT_NO_THROW(mm.release_residency());
+
+    // The facts answer
+    EXPECT_EQ(mm.rows(), 3u);
+    EXPECT_EQ(mm.cols(), 4u);
+    EXPECT_EQ(mm.size(), 12u);
+    EXPECT_EQ(mm.mode(), AccessMode::READ_WRITE);
+    EXPECT_EQ(mm.filename(), file);
+
+    // Every access to the data is refused
+    const auto& const_mm = mm;
+    EXPECT_THROW(mm.get_map(), std::runtime_error);
+    EXPECT_THROW(const_mm.get_map(), std::runtime_error);
+    EXPECT_THROW(mm.get_reader_map(), std::runtime_error);
+    EXPECT_THROW(mm.get_map_for(true), std::runtime_error);
+    EXPECT_THROW(mm.get_map_for(false), std::runtime_error);
+    EXPECT_THROW(mm.data(), std::runtime_error);
+    EXPECT_THROW(const_mm.data(), std::runtime_error);
+    EXPECT_THROW(mm(0, 0) = 1.0, std::runtime_error);
+    EXPECT_THROW(const_mm(0, 0), std::runtime_error);
+
+    // The file is released and holds the data
+    EXPECT_TRUE(std::filesystem::exists(file));
+    MemoryMappedMatrix<double> reader(file, 3, 4, AccessMode::READ_ONLY);
+    EXPECT_TRUE(reader.get_reader_map() == data);
+}
+
+
+/** @brief unlink() releases the mapping and removes the file. It says whether a file was removed. */
+TEST(MemMapTest, UnlinkRemovesTheFile) {
+    using trex::utils::memmap::MemoryMappedMatrix;
+    const ScratchFolder folder("unlink");
+    const std::string file = folder.file("data.bin");
+
+    auto mm = MemoryMappedMatrix<double>::from_matrix(counting_matrix(), file);
+    ASSERT_TRUE(std::filesystem::exists(file));
+    EXPECT_TRUE(mm.unlink());              // an open matrix is closed first
+    EXPECT_FALSE(std::filesystem::exists(file));
+    EXPECT_FALSE(mm.is_open());
+    EXPECT_FALSE(mm.info().is_open);
+    EXPECT_THROW(mm.get_map(), std::runtime_error);
+
+    // The file is gone already: no error, and the answer is false
+    EXPECT_FALSE(mm.unlink());
+
+    // After close() the file is still there, and unlink() removes it
+    const std::string second = folder.file("second.bin");
+    auto other = MemoryMappedMatrix<double>::create(second, 2, 2);
+    other.close();
+    ASSERT_TRUE(std::filesystem::exists(second));
+    EXPECT_TRUE(other.unlink());
+    EXPECT_FALSE(std::filesystem::exists(second));
+
+    // The name is free again for create() without overwrite
+    EXPECT_NO_THROW(MemoryMappedMatrix<double>::create(second, 2, 2));
 }
 
 // =========================================================================================

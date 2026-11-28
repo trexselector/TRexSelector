@@ -14,6 +14,8 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string>
+#include <system_error>
 #include <sys/stat.h>
 
 // utils includes
@@ -51,6 +53,57 @@ MemoryMappedMatrix<Scalar>::MemoryMappedMatrix(
 {
     initialize();
     apply_access_hints();
+}
+
+
+template<typename Scalar>
+MemoryMappedMatrix<Scalar>::MemoryMappedMatrix(
+    const Eigen::Ref<const MatrixType>& data,
+    const std::string& filename
+) : MemoryMappedMatrix(filename, static_cast<std::size_t>(data.rows()),
+                       static_cast<std::size_t>(data.cols()), AccessMode::READ_WRITE)
+{
+    get_map() = data;
+}
+
+
+template<typename Scalar>
+MemoryMappedMatrix<Scalar> MemoryMappedMatrix<Scalar>::create(
+    const std::string& filename,
+    std::size_t rows,
+    std::size_t cols,
+    bool overwrite
+) {
+    namespace fs = std::filesystem;
+    if (fs::exists(filename)) {
+        if (!overwrite) {
+            throw std::runtime_error(
+                "MemoryMappedMatrix::create: the file '" + filename + "' exists. Pass overwrite = true "
+                "to replace it, or open it with the constructor.");
+        }
+        // A resize keeps the bytes of an existing file, so the file leaves first
+        std::error_code ec;
+        fs::remove(filename, ec);
+        if (ec) {
+            throw std::runtime_error(
+                "MemoryMappedMatrix::create: could not replace '" + filename + "': " + ec.message());
+        }
+    }
+    return MemoryMappedMatrix(filename, rows, cols, AccessMode::READ_WRITE);
+}
+
+
+template<typename Scalar>
+MemoryMappedMatrix<Scalar> MemoryMappedMatrix<Scalar>::from_matrix(
+    const Eigen::Ref<const MatrixType>& data,
+    const std::string& filename
+) {
+    if (data.size() == 0) {
+        throw std::invalid_argument(
+            "MemoryMappedMatrix::from_matrix: the matrix has no entries (" + std::to_string(data.rows()) +
+            " x " + std::to_string(data.cols()) + ").");
+    }
+    return MemoryMappedMatrix(data, filename);
 }
 
 
@@ -152,6 +205,58 @@ void MemoryMappedMatrix<Scalar>::release_residency() {
 
 
 template<typename Scalar>
+MemoryMappedMatrixInfo MemoryMappedMatrix<Scalar>::info() const {
+    MemoryMappedMatrixInfo result;
+    result.filename = filename_;
+    result.rows = rows_;
+    result.cols = cols_;
+    result.bytes = rows_ * cols_ * sizeof(Scalar);   // cannot wrap, the constructor checked it
+    result.mode = mode_;
+    result.is_open = is_open();
+    return result;
+}
+
+
+template<typename Scalar>
+void MemoryMappedMatrix<Scalar>::close() {
+    if (!mapped_region_) return;
+
+    // Synchronous flush: the data is in the file when close() returns
+    if (mode_ == AccessMode::READ_WRITE && mapped_region_->get_address()) {
+        mapped_region_->flush(0, mapped_region_->get_size(), /*async=*/false);
+    }
+    mapped_region_.reset();
+    file_mapping_.reset();
+}
+
+
+template<typename Scalar>
+bool MemoryMappedMatrix<Scalar>::unlink() {
+    // No flush: the pages of a file that leaves need no write back
+    mapped_region_.reset();
+    file_mapping_.reset();
+
+    std::error_code ec;
+    const bool removed = std::filesystem::remove(filename_, ec);
+    if (ec) {
+        throw std::runtime_error(
+            "MemoryMappedMatrix::unlink: could not remove '" + filename_ + "': " + ec.message());
+    }
+    return removed;
+}
+
+
+template<typename Scalar>
+void MemoryMappedMatrix<Scalar>::require_open() const {
+    if (!mapped_region_) {
+        throw std::runtime_error(
+            "MemoryMappedMatrix: the matrix of the file '" + filename_ + "' is closed. close() and "
+            "unlink() release the mapping, and the data is read through a new object.");
+    }
+}
+
+
+template<typename Scalar>
 void MemoryMappedMatrix<Scalar>::apply_access_hints() {
     if (!mapped_region_ || !mapped_region_->get_address()) return;
 
@@ -169,6 +274,7 @@ void MemoryMappedMatrix<Scalar>::apply_access_hints() {
 
 template<typename Scalar>
 typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_map() {
+    require_open();
     if (mode_ == AccessMode::READ_ONLY) {
         throw std::runtime_error(
             "Cannot return mutable Eigen::Map in ReadOnly mode. A selector that "
@@ -183,6 +289,7 @@ typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_map
 
 template<typename Scalar>
 typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_reader_map() {
+    require_open();
     // The address of a region opened ReadOnly is const: the caller reads only.
     return MapType(
         const_cast<Scalar*>(reinterpret_cast<const Scalar*>(mapped_region_->get_address())),
@@ -196,11 +303,13 @@ typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_map
 
 template<typename Scalar>
 typename MemoryMappedMatrix<Scalar>::ConstMapType MemoryMappedMatrix<Scalar>::get_map() const {
+    require_open();
     return ConstMapType(reinterpret_cast<const Scalar*>(mapped_region_->get_address()), rows_, cols_);
 }
 
 template<typename Scalar>
 Scalar* MemoryMappedMatrix<Scalar>::data() {
+    require_open();
     if (mode_ == AccessMode::READ_ONLY) {
         throw std::runtime_error("Cannot return mutable pointer in ReadOnly mode");
     }
@@ -209,6 +318,7 @@ Scalar* MemoryMappedMatrix<Scalar>::data() {
 
 template<typename Scalar>
 const Scalar* MemoryMappedMatrix<Scalar>::data() const {
+    require_open();
     return reinterpret_cast<const Scalar*>(mapped_region_->get_address());
 }
 
@@ -219,6 +329,7 @@ const Scalar* MemoryMappedMatrix<Scalar>::data() const {
 
 template<typename Scalar>
 Scalar& MemoryMappedMatrix<Scalar>::operator()(std::size_t row, std::size_t col) {
+    require_open();
     if (mode_ == AccessMode::READ_ONLY) {
         throw std::runtime_error("Cannot write element: matrix is in ReadOnly mode");
     }
@@ -234,6 +345,7 @@ Scalar& MemoryMappedMatrix<Scalar>::operator()(std::size_t row, std::size_t col)
 
 template<typename Scalar>
 Scalar MemoryMappedMatrix<Scalar>::operator()(std::size_t row, std::size_t col) const {
+    require_open();
     if (row >= rows_ || col >= cols_) {
         throw std::out_of_range(
             "MemoryMappedMatrix: element (" + std::to_string(row) +

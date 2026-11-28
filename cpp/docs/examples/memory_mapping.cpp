@@ -71,6 +71,31 @@ void run(DocSections& doc, const fs::path& workdir) {
     }
     //! [access]
 
+    doc.begin("helpers");
+    //! [helpers]
+    // from_matrix() writes a matrix into a file and returns the handle, opened in READ_WRITE mode
+    const std::string path_copy = (workdir / "copy.bin").string();
+    auto copy = MappedMatrix::from_matrix(X, path_copy);
+    const auto facts = copy.info();
+    std::cout << facts.rows << " x " << facts.cols << ", " << facts.bytes << " bytes, open: "
+              << facts.is_open << '\n';
+
+    // create() gives a new file of zeros and refuses a file that exists
+    const std::string path_zeros = (workdir / "zeros.bin").string();
+    auto zeros = MappedMatrix::create(path_zeros, n, p);
+    std::cout << zeros.get_map().cwiseAbs().maxCoeff() << '\n';
+    try {
+        MappedMatrix::create(path_zeros, n, p);
+    } catch (const std::runtime_error&) {
+        std::cout << "create() refused the file that exists\n";
+    }
+
+    // close() writes the pages back and releases the mapping, unlink() removes the file as well
+    copy.close();
+    std::cout << copy.is_open() << ' ' << fs::exists(path_copy) << '\n';
+    std::cout << zeros.unlink() << ' ' << fs::exists(path_zeros) << '\n';
+    //! [helpers]
+
     doc.begin("stream");
     //! [stream]
     const std::string path2 = (workdir / "streamed.bin").string();

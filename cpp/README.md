@@ -259,7 +259,8 @@ loop of a simulation study.
 ### Utilities (`src/utils/`)
 
 * `memmap/`: `MemoryMappedMatrix`, the disk-backed design the selectors and T-solvers read without a
-  copy.
+  copy. `from_matrix()` and `create()` build one from a matrix or from zeros, `info()` reports its
+  facts, and `close()` and `unlink()` release the mapping and remove the file.
 * `openmp/`: `set_num_threads()`, `get_num_threads()`, `get_max_threads()` and `threads_for()`, the
   thread budget of every kernel, with stubs for builds without OpenMP (see Threads).
 * `datageneration/`: the dummy, design and noise generators. `serialization/`: the cereal adapters for
