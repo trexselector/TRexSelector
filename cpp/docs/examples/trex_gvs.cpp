@@ -82,10 +82,10 @@ int main() {
     doc.begin("en-result");
     //! [en-result]
     const auto& res = gvs.get_result();
-    std::cout << "gvs_type:       " << (res.gvs_type == GVSType::EN ? "EN" : "IEN") << '\n';
-    std::cout << "max_clusters:   " << res.num_groups << '\n';
+    std::cout << "gvs_type:        " << (res.gvs_type == GVSType::EN ? "EN" : "IEN") << '\n';
+    std::cout << "num_groups:      " << res.num_groups << '\n';
     std::cout << "hc_linkage_used: " << res.hc_linkage_used << '\n';
-    std::cout << "lambda2_used:   " << res.lambda2_used << '\n';
+    std::cout << "lambda2_used:    " << res.lambda2_used << '\n';
 
     std::map<int, int> cluster_sizes;   // label -> number of members
     for (int label : res.assigned_groups) ++cluster_sizes[label];

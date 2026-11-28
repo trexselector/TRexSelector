@@ -1,0 +1,2487 @@
+{
+ "comment": "The C++ names that changed. make_migration.py and migrate_cpp_names.py read this file.",
+ "from_version": "1.0.3",
+ "to_version": "1.1.0",
+ "types": [
+  {
+   "old": "Distribution",
+   "new": "DummyDistribution"
+  },
+  {
+   "old": "enet_gaussian",
+   "new": "ElasticNet"
+  },
+  {
+   "old": "enet_cv_ccd",
+   "new": "ElasticNetCV"
+  },
+  {
+   "old": "lambda2_cv_diagnostics",
+   "new": "Lambda2CVDiagnostics"
+  },
+  {
+   "old": "RidgeSolver",
+   "new": "Ridge"
+  },
+  {
+   "old": "ridge_cv_svd",
+   "new": "RidgeCV"
+  },
+  {
+   "old": "SVDSolver",
+   "new": "SVD"
+  },
+  {
+   "old": "BiobankScreenTRexControl",
+   "new": "TRexBiobankScreeningControl"
+  },
+  {
+   "old": "BiobankScreenTRexResult",
+   "new": "TRexBiobankScreeningResult"
+  },
+  {
+   "old": "BiobankScreenTRex",
+   "new": "TRexBiobankScreeningSelector"
+  },
+  {
+   "old": "BiobankScreenTRexStatistics",
+   "new": "TRexBiobankScreeningStatistics"
+  },
+  {
+   "old": "TRexControlParameter",
+   "new": "TRexControl"
+  },
+  {
+   "old": "TRexDAControlParameter",
+   "new": "TRexDAControl"
+  },
+  {
+   "old": "DASelectionResult",
+   "new": "TRexDAResult"
+  },
+  {
+   "old": "TRexGVSControlParameter",
+   "new": "TRexGVSControl"
+  },
+  {
+   "old": "GVSSelectionResult",
+   "new": "TRexGVSResult"
+  },
+  {
+   "old": "SelectionResult",
+   "new": "TRexResult"
+  },
+  {
+   "old": "ScreenTRexControlParameter",
+   "new": "TRexScreeningControl"
+  },
+  {
+   "old": "ScreenTRexSelectionResult",
+   "new": "TRexScreeningResult"
+  },
+  {
+   "old": "ScreenTRexSelector",
+   "new": "TRexScreeningSelector"
+  },
+  {
+   "old": "TRexSPCAControlParameter",
+   "new": "TRexSPCAControl"
+  },
+  {
+   "old": "TRexSPCA",
+   "new": "TRexSPCASelector"
+  },
+  {
+   "old": "TRexTikhonovControlParameter",
+   "new": "TRexTikhonovControl"
+  },
+  {
+   "old": "TACGP_Solver",
+   "new": "TSolverACGP"
+  },
+  {
+   "old": "TAFS_Solver",
+   "new": "TSolverAFS"
+  },
+  {
+   "old": "TSolver_Base",
+   "new": "TSolverBase"
+  },
+  {
+   "old": "TENET_Solver",
+   "new": "TSolverENET"
+  },
+  {
+   "old": "TENETAug_Solver",
+   "new": "TSolverENETAug"
+  },
+  {
+   "old": "TGP_Solver",
+   "new": "TSolverGP"
+  },
+  {
+   "old": "TIENET_Solver",
+   "new": "TSolverIENET"
+  },
+  {
+   "old": "TIENETAug_Solver",
+   "new": "TSolverIENETAug"
+  },
+  {
+   "old": "TLARS_Solver",
+   "new": "TSolverLARS"
+  },
+  {
+   "old": "TLASSO_Solver",
+   "new": "TSolverLASSO"
+  },
+  {
+   "old": "TMP_Solver",
+   "new": "TSolverMP"
+  },
+  {
+   "old": "TNCGMP_Solver",
+   "new": "TSolverNCGMP"
+  },
+  {
+   "old": "TOMP_Solver",
+   "new": "TSolverOMP"
+  },
+  {
+   "old": "TOOLS_Solver",
+   "new": "TSolverOOLS"
+  },
+  {
+   "old": "SolverOptions",
+   "new": "TSolverOptions"
+  },
+  {
+   "old": "SolverHyperparameters",
+   "new": "TSolverParams"
+  },
+  {
+   "old": "ScalingMode",
+   "new": "TSolverScalingMode"
+  },
+  {
+   "old": "TSTAGEWISE_Solver",
+   "new": "TSolverStagewise"
+  },
+  {
+   "old": "TSTEPWISE_Solver",
+   "new": "TSolverStepwise"
+  },
+  {
+   "old": "TIKNET_Solver",
+   "new": "TSolverTIKNET"
+  }
+ ],
+ "ambiguous_types": {
+  "lambda2_cv_diagnostics": "the word is also a field",
+  "Distribution": "a common word"
+ },
+ "table_only_types": {
+  "ScalingMode": "the mode of the T-solvers alone, the one of the selectors keeps this name"
+ },
+ "enum_types": [
+  {
+   "old": "SolverTypeForTRex",
+   "new": "TSolverType"
+  },
+  {
+   "old": "LambdaSelectionMethod",
+   "new": "GVSLambda2Method"
+  },
+  {
+   "old": "TikLambda2Method",
+   "new": "TikhonovLambda2Method"
+  },
+  {
+   "old": "TikPenaltyStructure",
+   "new": "TikhonovPenaltyStructure"
+  },
+  {
+   "old": "ScreenTRexMethod",
+   "new": "ScreeningMethod"
+  }
+ ],
+ "enumerators": [
+  {
+   "enum": "AccessMode",
+   "old": "ReadOnly",
+   "new": "READ_ONLY"
+  },
+  {
+   "enum": "AccessMode",
+   "old": "ReadWrite",
+   "new": "READ_WRITE"
+  },
+  {
+   "enum": "LinkageMethod",
+   "old": "Ward",
+   "new": "WARD"
+  },
+  {
+   "enum": "LinkageMethod",
+   "old": "Average",
+   "new": "AVERAGE"
+  },
+  {
+   "enum": "LinkageMethod",
+   "old": "Complete",
+   "new": "COMPLETE"
+  },
+  {
+   "enum": "LinkageMethod",
+   "old": "Single",
+   "new": "SINGLE"
+  },
+  {
+   "enum": "LinkageMethod",
+   "old": "Median",
+   "new": "MEDIAN"
+  },
+  {
+   "enum": "LinkageMethod",
+   "old": "Centroid",
+   "new": "CENTROID"
+  },
+  {
+   "enum": "DistanceMetric",
+   "old": "Euclidean",
+   "new": "EUCLIDEAN"
+  },
+  {
+   "enum": "DistanceMetric",
+   "old": "Correlation",
+   "new": "CORRELATION"
+  },
+  {
+   "enum": "DistanceMetric",
+   "old": "Manhattan",
+   "new": "MANHATTAN"
+  },
+  {
+   "enum": "DistanceMetric",
+   "old": "Correlation_LSH_Filter",
+   "new": "CORRELATION_LSH_FILTER"
+  },
+  {
+   "enum": "DistanceMetric",
+   "old": "Correlation_LSH_Approx",
+   "new": "CORRELATION_LSH_APPROX"
+  },
+  {
+   "enum": "NCGMPVariant",
+   "old": "LineSearch",
+   "new": "LINE_SEARCH"
+  },
+  {
+   "enum": "NCGMPVariant",
+   "old": "FullyCorrective",
+   "new": "FULLY_CORRECTIVE"
+  },
+  {
+   "enum": "SPCAMode",
+   "old": "ActiveSet",
+   "new": "ACTIVE_SET"
+  },
+  {
+   "enum": "SPCAMode",
+   "old": "Thresholded",
+   "new": "THRESHOLDED"
+  },
+  {
+   "enum": "ExperimentStrategy",
+   "old": "Standard",
+   "new": "STANDARD"
+  },
+  {
+   "enum": "ExperimentStrategy",
+   "old": "Permutation",
+   "new": "PERMUTATION"
+  },
+  {
+   "enum": "ExperimentStrategy",
+   "old": "PermutationSeeded",
+   "new": "PERMUTATION_SEEDED"
+  },
+  {
+   "enum": "ExperimentStrategy",
+   "old": "Seeded",
+   "new": "SEEDED"
+  },
+  {
+   "enum": "Type",
+   "old": "Normal",
+   "new": "NORMAL"
+  },
+  {
+   "enum": "Type",
+   "old": "Uniform",
+   "new": "UNIFORM"
+  },
+  {
+   "enum": "Type",
+   "old": "Rademacher",
+   "new": "RADEMACHER"
+  },
+  {
+   "enum": "Type",
+   "old": "StudentT",
+   "new": "STUDENT_T"
+  },
+  {
+   "enum": "Type",
+   "old": "Laplace",
+   "new": "LAPLACE"
+  },
+  {
+   "enum": "Type",
+   "old": "Gumbel",
+   "new": "GUMBEL"
+  },
+  {
+   "enum": "Type",
+   "old": "Triangle",
+   "new": "TRIANGLE"
+  },
+  {
+   "enum": "Type",
+   "old": "UniformSphere",
+   "new": "UNIFORM_SPHERE"
+  },
+  {
+   "enum": "Type",
+   "old": "Mammen",
+   "new": "MAMMEN"
+  },
+  {
+   "enum": "Type",
+   "old": "ConstrainedSparseRademacher",
+   "new": "CONSTRAINED_SPARSE_RADEMACHER"
+  },
+  {
+   "enum": "Type",
+   "old": "Logistic",
+   "new": "LOGISTIC"
+  }
+ ],
+ "enum_scopes": {
+  "Type": [
+   "DummyDistribution",
+   "Distribution"
+  ]
+ },
+ "functions": [
+  {
+   "old": "isGreedySolver",
+   "new": "is_greedy_solver"
+  },
+  {
+   "old": "toSolverType",
+   "new": "to_solver_type"
+  },
+  {
+   "old": "buildClusterCholeskys",
+   "new": "build_cluster_choleskys"
+  },
+  {
+   "old": "clustersFromHAC",
+   "new": "clusters_from_hac"
+  },
+  {
+   "old": "clustersFromPriorGroups",
+   "new": "clusters_from_prior_groups"
+  },
+  {
+   "old": "drawClusterDummyLayer",
+   "new": "draw_cluster_dummy_layer"
+  },
+  {
+   "old": "linkageName",
+   "new": "linkage_name"
+  },
+  {
+   "old": "makeLayerStream",
+   "new": "make_layer_stream"
+  },
+  {
+   "old": "runCorrelationHAC",
+   "new": "run_corr_hac"
+  },
+  {
+   "old": "validatePriorGroups",
+   "new": "validate_prior_groups"
+  },
+  {
+   "old": "ar1HalfWidth",
+   "new": "ar1_half_width"
+  },
+  {
+   "old": "isCorrelationCoefficient",
+   "new": "is_corr_coef"
+  },
+  {
+   "old": "centerAndL2NormalizeMatrix",
+   "new": "center_and_l2_normalize_matrix"
+  },
+  {
+   "old": "centerAndL2NormalizeX",
+   "new": "center_and_l2_normalize_X"
+  },
+  {
+   "old": "centerY",
+   "new": "center_y"
+  },
+  {
+   "old": "decenterY",
+   "new": "decenter_y"
+  },
+  {
+   "old": "denormalizeMatrix",
+   "new": "denormalize_matrix"
+  },
+  {
+   "old": "denormalizeX",
+   "new": "denormalize_X"
+  },
+  {
+   "old": "writesDesign",
+   "new": "writes_design"
+  },
+  {
+   "old": "dispatchByType",
+   "new": "dispatch_by_type"
+  },
+  {
+   "old": "dispatchSolver",
+   "new": "dispatch_solver"
+  },
+  {
+   "old": "makeSolverForConfig",
+   "new": "make_solver_for_config"
+  },
+  {
+   "old": "toSolverOptions",
+   "new": "to_solver_options"
+  },
+  {
+   "old": "claimOrThrow",
+   "new": "claim_or_throw"
+  },
+  {
+   "old": "isClaimed",
+   "new": "is_claimed"
+  },
+  {
+   "old": "bytesOf",
+   "new": "bytes_of"
+  },
+  {
+   "old": "heapProduct",
+   "new": "heap_product"
+  },
+  {
+   "old": "centerResponse",
+   "new": "center_response"
+  },
+  {
+   "old": "preprocessMatStatistics",
+   "new": "preprocess_mat_statistics"
+  },
+  {
+   "old": "restoreMatStatistics",
+   "new": "restore_mat_statistics"
+  },
+  {
+   "old": "restoreResponse",
+   "new": "restore_response"
+  },
+  {
+   "old": "validateTikhonovK",
+   "new": "validate_tikhonov_K"
+  },
+  {
+   "old": "availableBytes",
+   "new": "available_bytes"
+  },
+  {
+   "old": "existingDirectory",
+   "new": "existing_directory"
+  },
+  {
+   "old": "formatGiB",
+   "new": "format_gib"
+  },
+  {
+   "old": "requireFreeSpace",
+   "new": "require_free_space"
+  },
+  {
+   "old": "allFinite",
+   "new": "all_finite"
+  },
+  {
+   "old": "setWarningsEnabled",
+   "new": "set_warnings_enabled"
+  },
+  {
+   "old": "warningsEnabled",
+   "new": "warnings_enabled"
+  },
+  {
+   "old": "warningsEnabledFlag",
+   "new": "warnings_enabled_flag"
+  },
+  {
+   "old": "physicalMemoryBytes",
+   "new": "physical_memory_bytes"
+  },
+  {
+   "old": "compute_fdp",
+   "new": "fdp"
+  },
+  {
+   "old": "compute_tpp",
+   "new": "tpp"
+  },
+  {
+   "old": "compute_precision",
+   "new": "precision"
+  },
+  {
+   "old": "compute_recall",
+   "new": "recall"
+  },
+  {
+   "old": "true_positives_count",
+   "new": "true_positives"
+  },
+  {
+   "old": "false_positives_count",
+   "new": "false_positives"
+  },
+  {
+   "old": "false_negatives_count",
+   "new": "false_negatives"
+  }
+ ],
+ "function_notes": {
+  "compute_fdp": "`fdp_dense()` for coefficient vectors",
+  "compute_tpp": "`tpp_dense()` for coefficient vectors"
+ },
+ "common_field_words": [
+  "selected"
+ ],
+ "namespaces": [
+  {
+   "old": "trex::utils::eval::rates",
+   "new": "trex::metrics"
+  },
+  {
+   "old": "trex::utils::eval::counts",
+   "new": "trex::metrics"
+  },
+  {
+   "old": "trex::utils::eval::composites",
+   "new": "trex::metrics"
+  }
+ ],
+ "members": [
+  {
+   "classes": [
+    "TRexScreeningSelector"
+   ],
+   "old": "applyBootstrapToOrdinaryResult",
+   "new": "apply_bootstrap_to_ordinary_result"
+  },
+  {
+   "classes": [
+    "TempDirManager"
+   ],
+   "old": "baseDir",
+   "new": "base_dir"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "baseSeedPerm",
+   "new": "base_seed_perm"
+  },
+  {
+   "classes": [
+    "TRexTikhonovSelector"
+   ],
+   "old": "buildGroupCenteringK",
+   "new": "build_group_centering_K"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "clearClusterModel",
+   "new": "clear_cluster_model"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "clearStored",
+   "new": "clear_stored"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "clearWarnings",
+   "new": "clear_warnings"
+  },
+  {
+   "classes": [
+    "TSolverACGP",
+    "TSolverAFS",
+    "TSolverBase",
+    "TSolverENET",
+    "TSolverENETAug",
+    "TSolverGP",
+    "TSolverIENET",
+    "TSolverIENETAug",
+    "TSolverLARS",
+    "TSolverLASSO",
+    "TSolverMP",
+    "TSolverNCGMP",
+    "TSolverOMP",
+    "TSolverStagewise",
+    "TSolverStepwise",
+    "TSolverTIKNET"
+   ],
+   "old": "executeStep",
+   "new": "execute_step"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "expandBaseDummies",
+   "new": "expand_base_dummies"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "expandInto",
+   "new": "expand_into"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "expandStored",
+   "new": "expand_stored"
+  },
+  {
+   "classes": [
+    "TRexTikhonovSelector"
+   ],
+   "old": "gammaToK",
+   "new": "gamma_to_K"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "generateAndStore",
+   "new": "generate_and_store"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "generateInto",
+   "new": "generate_into"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "generateSeeded",
+   "new": "generate_seeded"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "generateSeededInto",
+   "new": "generate_seeded_into"
+  },
+  {
+   "classes": [
+    "SyntheticData",
+    "SyntheticDataMapped"
+   ],
+   "old": "getD",
+   "new": "get_D"
+  },
+  {
+   "classes": [
+    "MemmapManager"
+   ],
+   "old": "getDMap",
+   "new": "get_D_map"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getFDPHatMat",
+   "new": "get_FDP_hat_mat"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getK",
+   "new": "get_K"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getPhiMat",
+   "new": "get_Phi_mat"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getPhiPrime",
+   "new": "get_Phi_prime"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getRMat",
+   "new": "get_R_mat"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getTStop",
+   "new": "get_T_stop"
+  },
+  {
+   "classes": [
+    "SyntheticData",
+    "SyntheticDataMapped"
+   ],
+   "old": "getX",
+   "new": "get_X"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getXMeans",
+   "new": "get_X_means"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getXL2Norms",
+   "new": "get_X_scales"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getActions",
+   "new": "get_actions"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getActiveDummyIndices",
+   "new": "get_active_dummy_indices"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getActivePredictorIndices",
+   "new": "get_active_predictor_indices"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getActives",
+   "new": "get_actives"
+  },
+  {
+   "classes": [
+    "TSolverENET"
+   ],
+   "old": "getAlpha",
+   "new": "get_alpha"
+  },
+  {
+   "classes": [
+    "TSolverBase",
+    "TSolverENET",
+    "TSolverENETAug",
+    "TSolverIENETAug"
+   ],
+   "old": "getBeta",
+   "new": "get_beta"
+  },
+  {
+   "classes": [
+    "TSolverBase",
+    "TSolverENET",
+    "TSolverENETAug",
+    "TSolverIENETAug"
+   ],
+   "old": "getBetaPathSparse",
+   "new": "get_beta_path"
+  },
+  {
+   "classes": [
+    "TSolverBase",
+    "TSolverENET"
+   ],
+   "old": "getCp",
+   "new": "get_cp"
+  },
+  {
+   "classes": [
+    "TSolverLARS"
+   ],
+   "old": "getCyclingRatio",
+   "new": "get_cycling_ratio"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getDoF",
+   "new": "get_dof"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getDroppedIndices",
+   "new": "get_dropped_indices"
+  },
+  {
+   "classes": [
+    "TRexTikhonovSelector"
+   ],
+   "old": "getDummyClusters",
+   "new": "get_dummy_clusters"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getDummyMultiplierL",
+   "new": "get_dummy_multiplier_L"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getDummyStartIndex",
+   "new": "get_dummy_start_index"
+  },
+  {
+   "classes": [
+    "PCA"
+   ],
+   "old": "getExplainedVariance",
+   "new": "get_explained_variance"
+  },
+  {
+   "classes": [
+    "TSolverTIKNET"
+   ],
+   "old": "getFoldedSums",
+   "new": "get_folded_sums"
+  },
+  {
+   "classes": [
+    "TSolverIENET"
+   ],
+   "old": "getGroupSums",
+   "new": "get_group_sums"
+  },
+  {
+   "classes": [
+    "TSolverIENET",
+    "TSolverIENETAug"
+   ],
+   "old": "getGroups",
+   "new": "get_groups"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getInactives",
+   "new": "get_inactives"
+  },
+  {
+   "classes": [
+    "TSolverBase",
+    "TSolverENETAug",
+    "TSolverIENETAug"
+   ],
+   "old": "getIntercept",
+   "new": "get_intercept"
+  },
+  {
+   "classes": [
+    "TSolverLARS"
+   ],
+   "old": "getKahanRefreshInterval",
+   "new": "get_kahan_refresh_interval"
+  },
+  {
+   "classes": [
+    "TSolverLARS"
+   ],
+   "old": "getLambda",
+   "new": "get_lambda"
+  },
+  {
+   "classes": [
+    "TSolverIENET",
+    "TSolverIENETAug",
+    "TSolverTIKNET"
+   ],
+   "old": "getLambda2",
+   "new": "get_lambda2"
+  },
+  {
+   "classes": [
+    "TRexGVSSelector",
+    "TRexTikhonovSelector"
+   ],
+   "old": "getLambda2CVDiagnostics",
+   "new": "get_lambda2_cv_diagnostics"
+  },
+  {
+   "classes": [
+    "TRexTikhonovSelector"
+   ],
+   "old": "getLambda2PilotResult",
+   "new": "get_lambda2_pilot"
+  },
+  {
+   "classes": [
+    "TRexTikhonovSelector"
+   ],
+   "old": "getLambda2Used",
+   "new": "get_lambda2_used"
+  },
+  {
+   "classes": [
+    "PCA"
+   ],
+   "old": "getLoadings",
+   "new": "get_loadings"
+  },
+  {
+   "classes": [
+    "MemoryMappedMatrix"
+   ],
+   "old": "getMap",
+   "new": "get_map"
+  },
+  {
+   "classes": [
+    "MemoryMappedMatrix"
+   ],
+   "old": "getMapFor",
+   "new": "get_map_for"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getMaxNumDummies",
+   "new": "get_max_dummy_multiplier"
+  },
+  {
+   "classes": [
+    "PCA"
+   ],
+   "old": "getMeans",
+   "new": "get_means"
+  },
+  {
+   "classes": [
+    "TSolverACGP",
+    "TSolverBase",
+    "TSolverENETAug",
+    "TSolverGP",
+    "TSolverIENET",
+    "TSolverIENETAug",
+    "TSolverLARS",
+    "TSolverMP",
+    "TSolverOMP",
+    "TSolverOOLS",
+    "TSolverTIKNET"
+   ],
+   "old": "memoryBytes",
+   "new": "get_memory_bytes"
+  },
+  {
+   "classes": [
+    "SyntheticData",
+    "SyntheticDataMapped"
+   ],
+   "old": "getNoiseStd",
+   "new": "get_noise_std"
+  },
+  {
+   "classes": [
+    "PCA"
+   ],
+   "old": "getNorms",
+   "new": "get_norms"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getNumActives",
+   "new": "get_num_actives"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getNumDummies",
+   "new": "get_num_dummies"
+  },
+  {
+   "classes": [
+    "TSolverIENET",
+    "TSolverIENETAug"
+   ],
+   "old": "getNumGroups",
+   "new": "get_num_groups"
+  },
+  {
+   "classes": [
+    "TSolverLARS"
+   ],
+   "old": "getNumRemovals",
+   "new": "get_num_removals"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getNumSelected",
+   "new": "get_num_selected"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getNumSteps",
+   "new": "get_num_steps"
+  },
+  {
+   "classes": [
+    "DummyGenerator",
+    "TSolverBase"
+   ],
+   "old": "getNumThreads",
+   "new": "get_num_threads"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "getPermuted",
+   "new": "get_permuted"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getR2",
+   "new": "get_r2"
+  },
+  {
+   "classes": [
+    "MemoryMappedMatrix"
+   ],
+   "old": "getReaderMap",
+   "new": "get_reader_map"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getResiduals",
+   "new": "get_residuals"
+  },
+  {
+   "classes": [
+    "TRexDASelector"
+   ],
+   "old": "getDAResult",
+   "new": "get_result"
+  },
+  {
+   "classes": [
+    "TRexGVSSelector"
+   ],
+   "old": "getGVSResult",
+   "new": "get_result"
+  },
+  {
+   "classes": [
+    "TRexSPCASelector"
+   ],
+   "old": "getResult",
+   "new": "get_result"
+  },
+  {
+   "classes": [
+    "TRexScreeningSelector"
+   ],
+   "old": "getScreenResult",
+   "new": "get_result"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getRNG",
+   "new": "get_rng"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getRSS",
+   "new": "get_rss"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getSelectedIndices",
+   "new": "get_selected_indices"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getSelectedVar",
+   "new": "get_selected_var"
+  },
+  {
+   "classes": [
+    "SyntheticData",
+    "SyntheticDataMapped"
+   ],
+   "old": "getSignalPower",
+   "new": "get_signal_power"
+  },
+  {
+   "classes": [
+    "WarmStartManager"
+   ],
+   "old": "getSolver",
+   "new": "get_solver"
+  },
+  {
+   "classes": [
+    "TRexBiobankScreeningSelector"
+   ],
+   "old": "getBiobankScreenTRexResult",
+   "new": "get_statistics"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "getStored",
+   "new": "get_stored"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getTFDR",
+   "new": "get_tFDR"
+  },
+  {
+   "classes": [
+    "MemmapManager"
+   ],
+   "old": "getTempDir",
+   "new": "get_temp_dir"
+  },
+  {
+   "classes": [
+    "TSolverTIKNET"
+   ],
+   "old": "getTikhonovK",
+   "new": "get_tikhonov_K"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getStagnationCheck",
+   "new": "get_tloop_stagnation_stop"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getMaxTStop",
+   "new": "get_use_max_T_stop"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getVotingThreshold",
+   "new": "get_v_thresh"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getVotingGrid",
+   "new": "get_voting_grid"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "getWarnings",
+   "new": "get_warnings"
+  },
+  {
+   "classes": [
+    "SyntheticData",
+    "SyntheticDataMapped"
+   ],
+   "old": "getY",
+   "new": "get_y"
+  },
+  {
+   "classes": [
+    "TRexSelector"
+   ],
+   "old": "getYMean",
+   "new": "get_y_mean"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "hasBaseDummies",
+   "new": "has_base_dummies"
+  },
+  {
+   "classes": [
+    "SyntheticData",
+    "SyntheticDataMapped"
+   ],
+   "old": "hasDummies",
+   "new": "has_dummies"
+  },
+  {
+   "classes": [
+    "WarmStartManager"
+   ],
+   "old": "hasSolver",
+   "new": "has_solver"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "hasStored",
+   "new": "has_stored"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "holdsPreprocessed",
+   "new": "holds_preprocessed"
+  },
+  {
+   "classes": [
+    "WarmStartManager"
+   ],
+   "old": "initializeTempDirectory",
+   "new": "initialize_temp_directory"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "isClusterMode",
+   "new": "is_cluster_mode"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "isConnected",
+   "new": "is_connected"
+  },
+  {
+   "classes": [
+    "MemmapManager"
+   ],
+   "old": "isInitialized",
+   "new": "is_initialized"
+  },
+  {
+   "classes": [
+    "MemmapManager"
+   ],
+   "old": "numFiles",
+   "new": "num_files"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "numStored",
+   "new": "num_stored"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "permuteCopy",
+   "new": "permute_copy"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "permuteCopyInto",
+   "new": "permute_copy_into"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "permuteInto",
+   "new": "permute_into"
+  },
+  {
+   "classes": [
+    "WarmStartManager"
+   ],
+   "old": "plannedSolverFile",
+   "new": "planned_solver_file"
+  },
+  {
+   "classes": [
+    "PCA"
+   ],
+   "old": "readOnly",
+   "new": "read_only"
+  },
+  {
+   "classes": [
+    "WarmStartManager"
+   ],
+   "old": "registerSolverFile",
+   "new": "register_solver_file"
+  },
+  {
+   "classes": [
+    "MemmapManager",
+    "MemoryMappedMatrix"
+   ],
+   "old": "releaseResidency",
+   "new": "release_residency"
+  },
+  {
+   "classes": [
+    "MemmapManager"
+   ],
+   "old": "requiredBytes",
+   "new": "required_bytes"
+  },
+  {
+   "classes": [
+    "TRexControl"
+   ],
+   "old": "resolveThreadOptions",
+   "new": "resolve_thread_options"
+  },
+  {
+   "classes": [
+    "WarmStartManager"
+   ],
+   "old": "retainDummies",
+   "new": "retain_dummies"
+  },
+  {
+   "classes": [
+    "TRexTikhonovSelector"
+   ],
+   "old": "runPilotOnly",
+   "new": "run_pilot_only"
+  },
+  {
+   "classes": [
+    "TRexBiobankScreeningSelector"
+   ],
+   "old": "screenPhenotype",
+   "new": "screen_phenotype"
+  },
+  {
+   "classes": [
+    "TRexBiobankScreeningSelector"
+   ],
+   "old": "screenPhenotypes",
+   "new": "screen_phenotypes"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "setClusterModel",
+   "new": "set_cluster_model"
+  },
+  {
+   "classes": [
+    "TempDirManager"
+   ],
+   "old": "setCustomTempDir",
+   "new": "set_custom_temp_dir"
+  },
+  {
+   "classes": [
+    "TSolverBase"
+   ],
+   "old": "setExchangeableTie",
+   "new": "set_exchangeable_tie"
+  },
+  {
+   "classes": [
+    "TSolverLARS"
+   ],
+   "old": "setKahanRefreshInterval",
+   "new": "set_kahan_refresh_interval"
+  },
+  {
+   "classes": [
+    "WarmStartManager"
+   ],
+   "old": "setMode",
+   "new": "set_mode"
+  },
+  {
+   "classes": [
+    "DummyGenerator",
+    "TSolverBase",
+    "TSolverENETAug",
+    "TSolverIENETAug"
+   ],
+   "old": "setNumThreads",
+   "new": "set_num_threads"
+  },
+  {
+   "classes": [
+    "TSolverBase",
+    "TSolverENETAug",
+    "TSolverIENETAug"
+   ],
+   "old": "setTieSeed",
+   "new": "set_tie_seed"
+  },
+  {
+   "classes": [
+    "TSolverBase",
+    "TSolverENETAug",
+    "TSolverIENETAug"
+   ],
+   "old": "setTolerance",
+   "new": "set_tolerance"
+  },
+  {
+   "classes": [
+    "WarmStartManager"
+   ],
+   "old": "solverFile",
+   "new": "solver_file"
+  },
+  {
+   "classes": [
+    "TSolverAFS",
+    "TSolverBase",
+    "TSolverENETAug",
+    "TSolverIENETAug",
+    "TSolverLARS",
+    "TSolverNCGMP",
+    "TSolverOMP",
+    "TSolverOOLS"
+   ],
+   "old": "solverTypeToString",
+   "new": "solver_type_to_string"
+  },
+  {
+   "classes": [
+    "DummyGenerator"
+   ],
+   "old": "storeBaseDummies",
+   "new": "store_base_dummies"
+  },
+  {
+   "classes": [
+    "WarmStartManager"
+   ],
+   "old": "storeSolver",
+   "new": "store_solver"
+  },
+  {
+   "classes": [
+    "TSolverOptions"
+   ],
+   "old": "writesDesign",
+   "new": "writes_design"
+  }
+ ],
+ "family_members": [
+  {
+   "classes": [
+    "SD2PairSolver_Base",
+    "SDGeneralSolver_Base"
+   ],
+   "old": "getLMax",
+   "new": "get_L_max"
+  },
+  {
+   "classes": [
+    "SDTSolver_Base"
+   ],
+   "old": "getXColumnNorm",
+   "new": "get_X_column_norm"
+  },
+  {
+   "classes": [
+    "SDGeneralSolver_Base"
+   ],
+   "old": "getAutoCalibration",
+   "new": "get_auto_calibration"
+  },
+  {
+   "classes": [
+    "SDTSolver_Base"
+   ],
+   "old": "getBetaPathCompact",
+   "new": "get_beta_path_compact"
+  },
+  {
+   "classes": [
+    "SDTSolver_Base"
+   ],
+   "old": "getDummyScale",
+   "new": "get_dummy_scale"
+  },
+  {
+   "classes": [
+    "SDTSolver_Base"
+   ],
+   "old": "getNumActiveDummies",
+   "new": "get_num_active_dummies"
+  },
+  {
+   "classes": [
+    "SD2PairSolver_Base",
+    "SDGeneralSolver_Base"
+   ],
+   "old": "getNumGeneratedDummies",
+   "new": "get_num_generated_dummies"
+  },
+  {
+   "classes": [
+    "SD2PairSolver_Base"
+   ],
+   "old": "getPolicy",
+   "new": "get_policy"
+  },
+  {
+   "classes": [
+    "SD2PairSolver_Base",
+    "SDGeneralSolver_Base"
+   ],
+   "old": "getPoolSize",
+   "new": "get_pool_size"
+  },
+  {
+   "classes": [
+    "SD2_TAFS_Solver",
+    "SD_TAFS_Solver"
+   ],
+   "old": "getRho",
+   "new": "get_rho"
+  },
+  {
+   "classes": [
+    "SDTSolver_Base"
+   ],
+   "old": "getSelectedOriginals",
+   "new": "get_selected_originals"
+  },
+  {
+   "classes": [
+    "SDTSolver_Base"
+   ],
+   "old": "numOriginalFeatures",
+   "new": "num_original_features"
+  },
+  {
+   "classes": [
+    "SDTSolver_Base"
+   ],
+   "old": "sparsityK",
+   "new": "sparsity_K"
+  }
+ ],
+ "ambiguous_members": [
+  {
+   "classes": [
+    "ElasticNet",
+    "ien_gaussian"
+   ],
+   "old": "coef",
+   "new": "get_coef"
+  },
+  {
+   "classes": [
+    "ElasticNet",
+    "ien_gaussian"
+   ],
+   "old": "converged",
+   "new": "get_converged"
+  },
+  {
+   "classes": [
+    "ElasticNetCV",
+    "RidgeCV",
+    "ienet_cv_ccd",
+    "tikhonov_cv_svd"
+   ],
+   "old": "cv_1se",
+   "new": "get_cv_1se"
+  },
+  {
+   "classes": [
+    "ElasticNetCV",
+    "RidgeCV",
+    "ienet_cv_ccd",
+    "tikhonov_cv_svd"
+   ],
+   "old": "cv_min",
+   "new": "get_cv_min"
+  },
+  {
+   "classes": [
+    "ElasticNetCV",
+    "RidgeCV",
+    "ienet_cv_ccd",
+    "tikhonov_cv_svd"
+   ],
+   "old": "cv_mse",
+   "new": "get_cv_mse"
+  },
+  {
+   "classes": [
+    "ElasticNetCV",
+    "RidgeCV",
+    "ienet_cv_ccd",
+    "tikhonov_cv_svd"
+   ],
+   "old": "cv_sem",
+   "new": "get_cv_sem"
+  },
+  {
+   "classes": [
+    "ElasticNet"
+   ],
+   "old": "dev_ratio",
+   "new": "get_dev_ratio"
+  },
+  {
+   "classes": [
+    "ElasticNetCV"
+   ],
+   "old": "grid_truncated",
+   "new": "is_grid_truncated"
+  },
+  {
+   "classes": [
+    "ElasticNetCV",
+    "RidgeCV",
+    "ienet_cv_ccd",
+    "tikhonov_cv_svd"
+   ],
+   "old": "index_1se",
+   "new": "get_index_1se"
+  },
+  {
+   "classes": [
+    "ElasticNetCV",
+    "RidgeCV",
+    "ienet_cv_ccd",
+    "tikhonov_cv_svd"
+   ],
+   "old": "index_min",
+   "new": "get_index_min"
+  },
+  {
+   "classes": [
+    "ElasticNet",
+    "ien_gaussian"
+   ],
+   "old": "intercepts",
+   "new": "get_intercepts"
+  },
+  {
+   "classes": [
+    "RidgeCV"
+   ],
+   "old": "interpolates",
+   "new": "is_interpolating"
+  },
+  {
+   "classes": [
+    "ElasticNet",
+    "ElasticNetCV",
+    "RidgeCV",
+    "ienet_cv_ccd",
+    "tikhonov_cv_svd"
+   ],
+   "old": "lambdas",
+   "new": "get_lambdas"
+  },
+  {
+   "classes": [
+    "ElasticNet",
+    "ElasticNetCV",
+    "RidgeCV"
+   ],
+   "old": "low_memory",
+   "new": "is_low_memory"
+  },
+  {
+   "classes": [
+    "ElasticNet",
+    "ien_gaussian"
+   ],
+   "old": "n_nonconverged",
+   "new": "get_num_nonconverged"
+  },
+  {
+   "classes": [
+    "ElasticNet",
+    "ElasticNetCV",
+    "RidgeCV",
+    "SVD",
+    "ien_gaussian",
+    "ienet_cv_ccd",
+    "tikhonov_cv_svd"
+   ],
+   "old": "num_threads",
+   "new": "get_num_threads"
+  },
+  {
+   "classes": [
+    "ElasticNetCV",
+    "RidgeCV",
+    "ienet_cv_ccd",
+    "tikhonov_cv_svd"
+   ],
+   "old": "selection_at_grid_edge",
+   "new": "is_selection_at_grid_edge"
+  }
+ ],
+ "factories": {
+  "classes": [
+   "DummyDistribution",
+   "Distribution"
+  ],
+  "names": [
+   {
+    "old": "Normal",
+    "new": "normal"
+   },
+   {
+    "old": "Uniform",
+    "new": "uniform"
+   },
+   {
+    "old": "Rademacher",
+    "new": "rademacher"
+   },
+   {
+    "old": "StudentT",
+    "new": "student_t"
+   },
+   {
+    "old": "Laplace",
+    "new": "laplace"
+   },
+   {
+    "old": "Gumbel",
+    "new": "gumbel"
+   },
+   {
+    "old": "Triangle",
+    "new": "triangle"
+   },
+   {
+    "old": "UniformSphere",
+    "new": "uniform_sphere"
+   },
+   {
+    "old": "Mammen",
+    "new": "mammen"
+   },
+   {
+    "old": "ConstrainedSparseRademacher",
+    "new": "constrained_sparse_rademacher"
+   },
+   {
+    "old": "Logistic",
+    "new": "logistic"
+   }
+  ]
+ },
+ "virtual_guards": [
+  {
+   "old": "computeScaleStat",
+   "new": "compute_scale_stat",
+   "header": "ml_methods/scaler_methods/data_transformer.hpp"
+  },
+  {
+   "old": "checkFitPreconditions",
+   "new": "check_fit_preconditions",
+   "header": "ml_methods/scaler_methods/data_transformer.hpp"
+  },
+  {
+   "old": "onSelectBegin",
+   "new": "on_select_begin",
+   "header": "trex_selector_methods/ad/trex_core/trex.hpp"
+  },
+  {
+   "old": "prepareDummiesForLStep",
+   "new": "prepare_dummies_for_L_step",
+   "header": "trex_selector_methods/ad/trex_core/trex.hpp"
+  },
+  {
+   "old": "finalizeSelectionResult",
+   "new": "finalize_selection_result",
+   "header": "trex_selector_methods/ad/trex_core/trex.hpp"
+  },
+  {
+   "old": "evaluateStep",
+   "new": "evaluate_step",
+   "header": "trex_selector_methods/ad/trex_core/trex.hpp"
+  },
+  {
+   "old": "initTAccumulators",
+   "new": "init_T_accumulators",
+   "header": "trex_selector_methods/ad/trex_core/trex.hpp"
+  },
+  {
+   "old": "growTAccumulators",
+   "new": "grow_T_accumulators",
+   "header": "trex_selector_methods/ad/trex_core/trex.hpp"
+  },
+  {
+   "old": "appendTRow",
+   "new": "append_T_row",
+   "header": "trex_selector_methods/ad/trex_core/trex.hpp"
+  },
+  {
+   "old": "trimTAccumulators",
+   "new": "trim_T_accumulators",
+   "header": "trex_selector_methods/ad/trex_core/trex.hpp"
+  },
+  {
+   "old": "buildRunnerConfig",
+   "new": "build_runner_config",
+   "header": "trex_selector_methods/ad/trex_core/trex.hpp"
+  },
+  {
+   "old": "updateCorrelations",
+   "new": "update_correlations",
+   "header": "tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp"
+  },
+  {
+   "old": "equiangularVector",
+   "new": "equiangular_vector",
+   "header": "tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp"
+  },
+  {
+   "old": "computeStepSize",
+   "new": "compute_step_size",
+   "header": "tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp"
+  },
+  {
+   "old": "refreshDroppedCorrelation",
+   "new": "refresh_dropped_correlation",
+   "header": "tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp"
+  },
+  {
+   "old": "computeGradientDirection",
+   "new": "compute_gradient_direction",
+   "header": "tsolvers/ad/linear_model/omp_based/tsolver_gp.hpp"
+  },
+  {
+   "old": "updateCorrelations",
+   "new": "update_correlations",
+   "header": "tsolvers/ad/linear_model/omp_based/tsolver_omp.hpp"
+  },
+  {
+   "old": "updateActiveSet",
+   "new": "update_active_set",
+   "header": "tsolvers/ad/linear_model/omp_based/tsolver_omp.hpp"
+  },
+  {
+   "old": "updateResiduals",
+   "new": "update_residuals",
+   "header": "tsolvers/ad/linear_model/omp_based/tsolver_omp.hpp"
+  },
+  {
+   "old": "updateBetaPath",
+   "new": "update_beta_path",
+   "header": "tsolvers/ad/linear_model/omp_based/tsolver_omp.hpp"
+  },
+  {
+   "old": "setTolerance",
+   "new": "set_tolerance",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "setTieSeed",
+   "new": "set_tie_seed",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "setNumThreads",
+   "new": "set_num_threads",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "executeStep",
+   "new": "execute_step",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "solverTypeToString",
+   "new": "solver_type_to_string",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "getBeta",
+   "new": "get_beta",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "getIntercept",
+   "new": "get_intercept",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "getBetaPathSparse",
+   "new": "get_beta_path",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "getCp",
+   "new": "get_cp",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "memoryBytes",
+   "new": "get_memory_bytes",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "findTiedMaxCorrelations",
+   "new": "find_tied_max_correlations",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  },
+  {
+   "old": "updateR",
+   "new": "update_R",
+   "header": "tsolvers/ad/tsolver_base.hpp"
+  }
+ ],
+ "fields": [
+  {
+   "struct": "Lambda2CVDiagnostics",
+   "old": "n_profile_at_edge",
+   "new": "num_profile_at_edge"
+  },
+  {
+   "struct": "TRexBiobankScreeningResult",
+   "old": "estimated_FDR_screen_bootstrap",
+   "new": "estimated_FDR_bootstrap"
+  },
+  {
+   "struct": "TRexBiobankScreeningResult",
+   "old": "estimated_FDR_screen_ordinary",
+   "new": "estimated_FDR_ordinary"
+  },
+  {
+   "struct": "TRexBiobankScreeningResult",
+   "old": "selected_indices_screen_bootstrap",
+   "new": "selected_indices_bootstrap"
+  },
+  {
+   "struct": "TRexBiobankScreeningResult",
+   "old": "selected_indices_screen_ordinary",
+   "new": "selected_indices_ordinary"
+  },
+  {
+   "struct": "TRexBiobankScreeningResult",
+   "old": "used_fallback_trex",
+   "new": "fallback_used"
+  },
+  {
+   "struct": "TRexBiobankScreeningStatistics",
+   "old": "avg_selected_count",
+   "new": "avg_num_selected"
+  },
+  {
+   "struct": "TRexBiobankScreeningStatistics",
+   "old": "num_used_screen_bootstrap",
+   "new": "num_bootstrap_used"
+  },
+  {
+   "struct": "TRexBiobankScreeningStatistics",
+   "old": "num_used_screen_ordinary",
+   "new": "num_ordinary_used"
+  },
+  {
+   "struct": "TRexBiobankScreeningStatistics",
+   "old": "num_used_trex",
+   "new": "num_trex_used"
+  },
+  {
+   "struct": "TRexControl",
+   "old": "opt_threshold",
+   "new": "opt_thresh"
+  },
+  {
+   "struct": "TRexResult",
+   "old": "dummy_factor_L",
+   "new": "dummy_multiplier_L"
+  },
+  {
+   "struct": "DACorrectionResult",
+   "old": "Phi_BT",
+   "new": "Phi_bt"
+  },
+  {
+   "struct": "DACorrectionResult",
+   "old": "phi_T_array_BT",
+   "new": "phi_T_array_bt"
+  },
+  {
+   "struct": "DASetupResult",
+   "old": "cor_coef",
+   "new": "corr_coef_used"
+  },
+  {
+   "struct": "DASetupResult",
+   "old": "opt_point_BT",
+   "new": "opt_point_bt"
+  },
+  {
+   "struct": "DASetupResult",
+   "old": "use_BT_style",
+   "new": "use_bt_style"
+  },
+  {
+   "struct": "TRexDAControl",
+   "old": "cor_coef",
+   "new": "corr_coef"
+  },
+  {
+   "struct": "TRexDAControl",
+   "old": "method",
+   "new": "da_method"
+  },
+  {
+   "struct": "TRexDAControl",
+   "old": "rho_thr_DA",
+   "new": "rho_thresh_da"
+  },
+  {
+   "struct": "TRexDAResult",
+   "old": "FDP_hat_array_BT",
+   "new": "FDP_hat_array_bt"
+  },
+  {
+   "struct": "TRexDAResult",
+   "old": "Phi_array_BT",
+   "new": "Phi_array_bt"
+  },
+  {
+   "struct": "TRexDAResult",
+   "old": "R_array_BT",
+   "new": "R_array_bt"
+  },
+  {
+   "struct": "TRexDAResult",
+   "old": "cor_coef",
+   "new": "corr_coef_used"
+  },
+  {
+   "struct": "TRexDAResult",
+   "old": "method",
+   "new": "da_method_used"
+  },
+  {
+   "struct": "GVSSetupResult",
+   "old": "groups_vec",
+   "new": "assigned_groups"
+  },
+  {
+   "struct": "GVSSetupResult",
+   "old": "hc_method_used",
+   "new": "hc_linkage_used"
+  },
+  {
+   "struct": "GVSSetupResult",
+   "old": "max_clusters",
+   "new": "num_groups"
+  },
+  {
+   "struct": "TRexGVSControl",
+   "old": "en_solver",
+   "new": "en_solver_type"
+  },
+  {
+   "struct": "TRexGVSControl",
+   "old": "lambda_2",
+   "new": "lambda2"
+  },
+  {
+   "struct": "TRexGVSResult",
+   "old": "groups_vec",
+   "new": "assigned_groups"
+  },
+  {
+   "struct": "TRexGVSResult",
+   "old": "hc_method_used",
+   "new": "hc_linkage_used"
+  },
+  {
+   "struct": "TRexGVSResult",
+   "old": "lambda2_cv",
+   "new": "lambda2_cv_diagnostics"
+  },
+  {
+   "struct": "TRexGVSResult",
+   "old": "max_clusters",
+   "new": "num_groups"
+  },
+  {
+   "struct": "TRexScreeningControl",
+   "old": "cor_coef",
+   "new": "corr_coef"
+  },
+  {
+   "struct": "TRexScreeningControl",
+   "old": "rho_thr_DA",
+   "new": "rho_thresh_da"
+  },
+  {
+   "struct": "TRexScreeningControl",
+   "old": "trex_method",
+   "new": "screening_method"
+  },
+  {
+   "struct": "TRexScreeningControl",
+   "old": "use_bootstrap_CI",
+   "new": "use_bootstrap_ci"
+  },
+  {
+   "struct": "TRexScreeningResult",
+   "old": "beta_mat",
+   "new": "avg_beta"
+  },
+  {
+   "struct": "TRexScreeningResult",
+   "old": "estimated_correlation",
+   "new": "corr_coef_used"
+  },
+  {
+   "struct": "TRexScreeningResult",
+   "old": "used_bootstrap",
+   "new": "bootstrap_used"
+  },
+  {
+   "struct": "TRexSPCAControl",
+   "old": "mode",
+   "new": "spca_mode"
+  },
+  {
+   "struct": "TRexSPCAResult",
+   "old": "adjusted_ev",
+   "new": "adjusted_explained_variance"
+  },
+  {
+   "struct": "TRexSPCAResult",
+   "old": "cumulative_ev",
+   "new": "cumulative_explained_variance"
+  },
+  {
+   "struct": "DummyClusters",
+   "old": "groups_vec",
+   "new": "assigned_groups"
+  },
+  {
+   "struct": "DummyClusters",
+   "old": "hc_method_used",
+   "new": "hc_linkage_used"
+  },
+  {
+   "struct": "DummyClusters",
+   "old": "max_clusters",
+   "new": "num_groups"
+  },
+  {
+   "struct": "Lambda2PickInfo",
+   "old": "max_selected",
+   "new": "max_num_selected"
+  },
+  {
+   "struct": "Lambda2PickInfo",
+   "old": "n_ties",
+   "new": "num_ties"
+  },
+  {
+   "struct": "Lambda2Probe",
+   "old": "selected",
+   "new": "selected_indices"
+  },
+  {
+   "struct": "TRexTikhonovControl",
+   "old": "lambda_2",
+   "new": "lambda2"
+  },
+  {
+   "struct": "TRexTikhonovControl",
+   "old": "pilot_L_multiplier",
+   "new": "pilot_dummy_multiplier"
+  },
+  {
+   "struct": "NormalizationParams",
+   "old": "X_l2norms",
+   "new": "X_scales"
+  },
+  {
+   "struct": "NormalizationParams",
+   "old": "mode",
+   "new": "scaling_mode"
+  },
+  {
+   "struct": "ExperimentRunnerConfig",
+   "old": "collect_screen_betas",
+   "new": "collect_screening_betas"
+  }
+ ],
+ "removed_fields": [
+  {
+   "struct": "TRexDAControl",
+   "old": "trex_ctrl",
+   "now": "the argument `trex_control` of the constructor"
+  },
+  {
+   "struct": "TRexGVSControl",
+   "old": "trex_ctrl",
+   "now": "the argument `trex_control` of the constructor"
+  },
+  {
+   "struct": "TRexScreeningControl",
+   "old": "trex_ctrl",
+   "now": "the argument `trex_control` of the constructor"
+  },
+  {
+   "struct": "TRexTikhonovControl",
+   "old": "trex_ctrl",
+   "now": "the argument `trex_control` of the constructor"
+  },
+  {
+   "struct": "TRexSPCAControl",
+   "old": "gvs_ctrl",
+   "now": "the argument `gvs_control` of the constructor"
+  },
+  {
+   "struct": "TRexSPCAControl",
+   "old": "en_solver",
+   "now": "`en_solver_type` of the control passed as `gvs_control`, see `default_gvs_control()`"
+  },
+  {
+   "struct": "TRexBiobankScreeningControl",
+   "old": "trex_screen_ctrl",
+   "now": "the argument `screening_control` of the constructor"
+  },
+  {
+   "struct": "TRexBiobankScreeningControl",
+   "old": "target_FDR_trex",
+   "now": "the argument `tFDR` of the constructor"
+  }
+ ],
+ "constructors": [
+  {
+   "name": "TRexDASelector",
+   "old": "(X, y, tFDR, da_ctrl, seed, verbose)",
+   "new": "(X, y, tFDR, da_control, trex_control, seed, verbose)"
+  },
+  {
+   "name": "TRexGVSSelector",
+   "old": "(X, y, tFDR, gvs_ctrl, seed, verbose)",
+   "new": "(X, y, tFDR, gvs_control, trex_control, seed, verbose)"
+  },
+  {
+   "name": "TRexScreeningSelector",
+   "old": "(X, y, screen_ctrl, seed, verbose)",
+   "new": "(X, y, screening_control, trex_control, seed, verbose)"
+  },
+  {
+   "name": "TRexTikhonovSelector",
+   "old": "(X, y, tFDR, tik_ctrl, seed, verbose)",
+   "new": "(X, y, tFDR, tikhonov_control, trex_control, seed, verbose)"
+  },
+  {
+   "name": "TRexSPCASelector",
+   "old": "(X, M, tFDR, spca_ctrl, seed, verbose)",
+   "new": "(X, M, tFDR, spca_control, gvs_control, trex_control, seed, verbose)"
+  },
+  {
+   "name": "TRexBiobankScreeningSelector",
+   "old": "(X, Y, bio_ctrl, seed, verbose)",
+   "new": "(X, Y, tFDR, biobank_screening_control, screening_control, trex_control, seed, verbose)"
+  },
+  {
+   "name": "tikhonov_lambda2_power_rule",
+   "old": "(X, y, tFDR, ctrl, seed, cfg, verbose)",
+   "new": "(X, y, tFDR, ctrl, trex_control, seed, cfg, verbose)"
+  },
+  {
+   "name": "gvs_lambda2_power_rule",
+   "old": "(X, y, tFDR, ctrl, seed, cfg, verbose)",
+   "new": "(X, y, tFDR, ctrl, trex_control, seed, cfg, verbose)"
+  }
+ ],
+ "headers": [
+  {
+   "old": "trex_selector_methods/ad/trex_screening/trex_biobank_screening.hpp",
+   "new": "trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/afs_based/tafs_solver.hpp",
+   "new": "tsolvers/ad/linear_model/afs_based/tsolver_afs.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/lars_based/tenet_aug_solver.hpp",
+   "new": "tsolvers/ad/linear_model/lars_based/tsolver_enet_aug.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/lars_based/tenet_solver.hpp",
+   "new": "tsolvers/ad/linear_model/lars_based/tsolver_enet.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/lars_based/tienet_aug_solver.hpp",
+   "new": "tsolvers/ad/linear_model/lars_based/tsolver_ienet_aug.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/lars_based/tienet_solver.hpp",
+   "new": "tsolvers/ad/linear_model/lars_based/tsolver_ienet.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/lars_based/tiknet_solver.hpp",
+   "new": "tsolvers/ad/linear_model/lars_based/tsolver_tiknet.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/lars_based/tlars_solver.hpp",
+   "new": "tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/lars_based/tlasso_solver.hpp",
+   "new": "tsolvers/ad/linear_model/lars_based/tsolver_lasso.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/lars_based/tstagewise_solver.hpp",
+   "new": "tsolvers/ad/linear_model/lars_based/tsolver_stagewise.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/lars_based/tstepwise_solver.hpp",
+   "new": "tsolvers/ad/linear_model/lars_based/tsolver_stepwise.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/omp_based/tacgp_solver.hpp",
+   "new": "tsolvers/ad/linear_model/omp_based/tsolver_acgp.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/omp_based/tgp_solver.hpp",
+   "new": "tsolvers/ad/linear_model/omp_based/tsolver_gp.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/omp_based/tmp_solver.hpp",
+   "new": "tsolvers/ad/linear_model/omp_based/tsolver_mp.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/omp_based/tncgmp_solver.hpp",
+   "new": "tsolvers/ad/linear_model/omp_based/tsolver_ncgmp.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/omp_based/tomp_solver.hpp",
+   "new": "tsolvers/ad/linear_model/omp_based/tsolver_omp.hpp"
+  },
+  {
+   "old": "tsolvers/ad/linear_model/omp_based/tools_solver.hpp",
+   "new": "tsolvers/ad/linear_model/omp_based/tsolver_ools.hpp"
+  },
+  {
+   "old": "tsolvers/ad/solver_options.hpp",
+   "new": "tsolvers/ad/tsolver_options.hpp"
+  },
+  {
+   "old": "utils/eval_metrics/utils_eval_composites.hpp",
+   "new": "metrics/metrics.hpp"
+  },
+  {
+   "old": "utils/eval_metrics/utils_eval_counts.hpp",
+   "new": "metrics/metrics.hpp"
+  },
+  {
+   "old": "utils/eval_metrics/utils_eval_rates.hpp",
+   "new": "metrics/metrics.hpp"
+  }
+ ]
+}

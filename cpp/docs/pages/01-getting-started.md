@@ -70,6 +70,14 @@ The library builds on Eigen \cite guennebaud2010eigen for its linear algebra, on
 on cereal \cite grant2017cereal for the serialization, and on OpenMP \cite openmp2021spec for its
 parallel regions.
 
+## Coming from 1.0.3
+
+The names of the library changed in this release, so that C++, R and Python share one set of names.
+The file [MIGRATION.md](https://github.com/trexselector/TRexSelector/blob/main/MIGRATION.md) of the
+repository lists every old and new name, and `tools/migration/migrate_cpp_names.py` rewrites the old
+names in user code. Types, enumeration types and enumerators keep their old names for one release
+with a deprecation warning, while functions and struct fields change at once.
+
 ## A first run
 
 The headers of the selector and the metrics, and the names used on this page:

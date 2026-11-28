@@ -196,6 +196,14 @@ sets `TRexSelector_WITH_OPENMP` to tell which.
 
 ---
 
+## Coming from 1.0.3
+
+The names of the library changed in this release, so that C++, R and Python share one set of names.
+[MIGRATION.md](../MIGRATION.md) lists every old and new name. The script
+`tools/migration/migrate_cpp_names.py` rewrites the old names in user code and reports the places that need a
+reader. Types, enumeration types and enumerators keep their old names for one release with a deprecation
+warning, while functions and struct fields change at once.
+
 ## What the Library Provides
 
 The sources under `src/` follow the four exported targets. The R and Python packages bind the

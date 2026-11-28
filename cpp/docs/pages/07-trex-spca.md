@@ -30,11 +30,11 @@ Two latent factors, the first loading on variables 0 to 9 and the second on vari
 
 ## Running the selector
 
-`TRexSPCASelector(X, M, tFDR, spca_ctrl, gvs_ctrl, trex_ctrl, seed, verbose)` takes the design, the
-number of components `M`, the target FDR and three controls, and `select()` extracts the components.
-The elastic-net penalty of the inner selector is chosen by cross-validation by default. `X` is
-centered in place during `select()` and restored on return. The number of random experiments `K` of
-the inner selector is set in the base control `trex_ctrl`.
+`TRexSPCASelector(X, M, tFDR, spca_control, gvs_control, trex_control, seed, verbose)` takes the
+design, the number of components `M`, the target FDR and three controls, and `select()` extracts the
+components. The elastic-net penalty of the inner selector is chosen by cross-validation by default.
+`X` is centered in place during `select()` and restored on return. The number of random experiments
+`K` of the inner selector is set in the base control `trex_control`.
 
 \snippet{trimleft} trex_spca.cpp run
 \output{trex_spca.run.txt}

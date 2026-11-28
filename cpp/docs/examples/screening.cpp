@@ -64,7 +64,7 @@ int main() {
 
     doc.begin("mats");
     //! [mats]
-    std::cout << "beta_mat:    " << res.avg_beta.size() << '\n';
+    std::cout << "avg_beta:    " << res.avg_beta.size() << '\n';
     std::cout << "dummy_betas: " << res.dummy_betas.size() << '\n';
     //! [mats]
 
@@ -78,7 +78,7 @@ int main() {
     boot.select();
     const auto& boot_res = boot.get_result();
     std::cout << std::boolalpha;
-    std::cout << "used_bootstrap:   " << boot_res.bootstrap_used << '\n';
+    std::cout << "bootstrap_used:   " << boot_res.bootstrap_used << '\n';
     std::cout << "confidence_level: " << boot_res.confidence_level << '\n';
     std::cout << "estimated FDR:    " << boot_res.estimated_FDR << '\n';
     print_indices("selected:        ", boot.get_selected_indices());
