@@ -11,6 +11,7 @@
 
 // std includes
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 // Eigen includes
@@ -145,6 +146,61 @@ TEST(EvalMetricsTest, F1Score) {
     EXPECT_DOUBLE_EQ(metrics::f1_score(0.0, 1.0), 0.0);
     EXPECT_DOUBLE_EQ(metrics::f1_score(1.0, 0.0), 0.0);
     EXPECT_DOUBLE_EQ(metrics::f1_score(0.5, 0.5), 0.5);
+}
+
+
+/** @brief F1 of index sets is the harmonic mean of their precision and recall. */
+TEST(EvalMetricsTest, F1OfIndexSets) {
+    std::vector<std::size_t> truth = {1, 3, 5, 7};
+    std::vector<std::size_t> pred = {1, 2, 5};
+
+    // precision 2 / 3 and recall 2 / 4 give 2 * TP / (|selected| + |truth|) = 4 / 7
+    EXPECT_DOUBLE_EQ(metrics::f1(pred, truth), 4.0 / 7.0);
+    EXPECT_DOUBLE_EQ(metrics::f1(pred, truth),
+                     metrics::f1_score(metrics::precision(pred, truth), metrics::recall(pred, truth)));
+    EXPECT_DOUBLE_EQ(metrics::f1(truth, truth), 1.0);
+
+    // No true positive, an empty selection and an empty support give 0
+    EXPECT_DOUBLE_EQ(metrics::f1({0, 2}, truth), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::f1({}, truth), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::f1(pred, {}), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::f1({}, {}), 0.0);
+}
+
+
+/** @brief summary() holds the value of every metric function under the name of that function. */
+TEST(EvalMetricsTest, SummaryHoldsEveryMetric) {
+    const std::vector<std::size_t> truth = {1, 3, 5, 7};
+    const std::vector<std::size_t> pred = {1, 2, 5};
+
+    const metrics::MetricsSummary m = metrics::summary(pred, truth);
+    EXPECT_EQ(m.true_positives, 2u);
+    EXPECT_EQ(m.false_positives, 1u);
+    EXPECT_EQ(m.false_negatives, 2u);
+    EXPECT_DOUBLE_EQ(m.fdp, 1.0 / 3.0);
+    EXPECT_DOUBLE_EQ(m.tpp, 0.5);
+    EXPECT_DOUBLE_EQ(m.precision, 2.0 / 3.0);
+    EXPECT_DOUBLE_EQ(m.f1, 4.0 / 7.0);
+
+    // The conventions of the single functions hold, also for empty sets
+    const std::vector<std::size_t> none;
+    for (const auto& [sel, sup] : {std::pair{pred, truth}, std::pair{none, truth}, std::pair{pred, none},
+                                   std::pair{none, none}, std::pair{truth, truth}}) {
+        const metrics::MetricsSummary s = metrics::summary(sel, sup);
+        EXPECT_EQ(s.true_positives, metrics::true_positives(sel, sup));
+        EXPECT_EQ(s.false_positives, metrics::false_positives(sel, sup));
+        EXPECT_EQ(s.false_negatives, metrics::false_negatives(sel, sup));
+        EXPECT_DOUBLE_EQ(s.fdp, metrics::fdp(sel, sup));
+        EXPECT_DOUBLE_EQ(s.tpp, metrics::tpp(sel, sup));
+        EXPECT_DOUBLE_EQ(s.precision, metrics::precision(sel, sup));
+        EXPECT_DOUBLE_EQ(s.f1, metrics::f1(sel, sup));
+    }
+
+    // A default summary is all zero
+    const metrics::MetricsSummary zero;
+    EXPECT_EQ(zero.true_positives, 0u);
+    EXPECT_DOUBLE_EQ(zero.fdp, 0.0);
+    EXPECT_DOUBLE_EQ(zero.f1, 0.0);
 }
 
 /** @brief Minimal solver surface for cdiagnostics::selected_variables(): a

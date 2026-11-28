@@ -9,8 +9,8 @@
  *
  * @brief Metrics that evaluate a selection against the true support: the counts of
  *        true positives, false positives and false negatives, the false discovery
- *        proportion (FDP), the true positive proportion (TPP), precision, recall
- *        and the F1 score.
+ *        proportion (FDP), the true positive proportion (TPP), precision, recall,
+ *        the F1 score and the summary of all of them.
  */
 // ===================================================================================
 
@@ -336,12 +336,13 @@ inline double recall(
 // ===========================================================
 
 /**
- * @brief F1 score, the harmonic mean of precision and recall.
+ * @brief F1 score of two given values, the harmonic mean of a precision and
+ *        a recall. f1() computes it for a set of selected indices.
  *
  * @param precision The precision value.
  * @param recall The recall value.
  *
- * @return The computed F1 score.
+ * @return The computed F1 score, and 0 when both values are 0.
  */
 inline double f1_score(
     double precision,
@@ -352,6 +353,83 @@ inline double f1_score(
     } else {
         return 2.0 * (precision * recall) / (precision + recall);
     }
+}
+
+
+/**
+ * @brief F1 score of a set of selected indices, the harmonic mean of its
+ *        precision and its recall.
+ *
+ * @param selected_indices Indices of selected variables.
+ * @param true_support Indices of true active variables.
+ *
+ * @return F1 = 2 * precision * recall / (precision + recall), and 0 when
+ *         no selected variable is active.
+ */
+inline double f1(
+    const std::vector<std::size_t>& selected_indices,
+    const std::vector<std::size_t>& true_support
+) {
+    return f1_score(precision(selected_indices, true_support),
+                    recall(selected_indices, true_support));
+}
+
+
+// Summary
+// ===========================================================
+
+/**
+ * @brief The counts and the rates of a selection against the true support.
+ */
+struct MetricsSummary {
+    /** @brief Number of selected variables that are active. */
+    std::size_t true_positives = 0;
+
+    /** @brief Number of selected variables that are not active. */
+    std::size_t false_positives = 0;
+
+    /** @brief Number of active variables that are not selected. */
+    std::size_t false_negatives = 0;
+
+    /** @brief False discovery proportion, fdp(). */
+    double fdp = 0.0;
+
+    /** @brief True positive proportion, tpp(). It equals the recall. */
+    double tpp = 0.0;
+
+    /** @brief Precision, precision(). */
+    double precision = 0.0;
+
+    /** @brief F1 score, f1(). */
+    double f1 = 0.0;
+};
+
+
+/**
+ * @brief All counts and rates of a selection in one call, for the loop of a
+ *        simulation study.
+ *
+ * @details Every field has the value of the function of its name, with the
+ *  same conventions for an empty selection and an empty support.
+ *
+ * @param selected_indices Indices of selected variables.
+ * @param true_support Indices of true active variables.
+ *
+ * @return MetricsSummary with the three counts, FDP, TPP, precision and F1.
+ */
+inline MetricsSummary summary(
+    const std::vector<std::size_t>& selected_indices,
+    const std::vector<std::size_t>& true_support
+) {
+    MetricsSummary result;
+    result.true_positives = true_positives(selected_indices, true_support);
+    result.false_positives = false_positives(selected_indices, true_support);
+    result.false_negatives = false_negatives(selected_indices, true_support);
+    result.fdp = fdp(selected_indices, true_support);
+    result.tpp = tpp(selected_indices, true_support);
+    result.precision = precision(selected_indices, true_support);
+    result.f1 = f1(selected_indices, true_support);
+    return result;
 }
 
 // ===================================================================================

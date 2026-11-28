@@ -9,6 +9,27 @@ gives the three packages one set of names, C++ first. The version files read C++
 
 ### 2026-11-28
 
+#### The C++ metrics have `f1()` and `summary()`
+
+- The third part of the seventh step of the naming pass in C++. `trex::metrics` has
+  `f1(selected_indices, true_support)`, the F1 score of a selection, which takes the index sets like the
+  other metrics. It is the harmonic mean of `precision()` and `recall()`, and 0 when no selected
+  variable is active.
+- `summary(selected_indices, true_support)` returns all counts and rates of a selection in one
+  `MetricsSummary`, for the loop of a simulation study. Its fields carry the names of their functions:
+  `true_positives`, `false_positives`, `false_negatives`, `fdp`, `tpp`, `precision` and `f1`. Fabian
+  decided the name and the fields on 2026-11-28. Every field has the value of its function, with the
+  same conventions for an empty selection and an empty support. `recall` has no field, because it
+  equals `tpp`.
+- `f1_score(precision, recall)` stays as it is and is not deprecated, which Fabian decided on the same
+  day. It is the function for two given values, and `f1()` calls it.
+- The Monte Carlo example of the T-Rex page of the guide evaluates each trial with `summary()`. Its
+  numbers do not change.
+- Corrected in the guide. The getting-started page still listed the metrics among the utilities under
+  `src/utils/`. They have their own folder `src/metrics/` since the fourth step.
+- The R and the Python surface do not change. They take `f1` and `summary` in their steps.
+- Tests. C++ 711, two of them new. R 2,111 and Python 726.
+
 #### The C++ results carry `T_star`, and every selector with `select()` has `get_result()`
 
 - The second part of the seventh step of the naming pass in C++. `TRexResult` has the field `T_star`

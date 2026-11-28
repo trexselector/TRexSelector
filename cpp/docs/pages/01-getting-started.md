@@ -38,8 +38,9 @@ The library currently has five groups of tools.
 - **Memory-mapped matrices.** Disk-backed designs are accepted everywhere an Eigen map is accepted.
   The algorithms are agnostic to the data representation, so the library processes designs larger
   than the random-access memory (RAM) of the machine out of core, under `src/utils/memmap/`.
-- **Utilities.** The selection metrics (false discovery proportion, true positive proportion,
-  precision and recall), the synthetic data generators and the threading functions under `src/utils/`.
+- **Metrics.** The selection metrics (false discovery proportion, true positive proportion,
+  precision, recall and the F1 score) and their summary under `src/metrics/`.
+- **Utilities.** The synthetic data generators and the threading functions under `src/utils/`.
 
 ## Installation
 
@@ -101,6 +102,9 @@ the FDR and the TPR.
 
 \snippet{trimleft} getting_started.cpp metrics
 \output{getting_started.metrics.txt}
+
+`precision()`, `recall()` and `f1()` of the same namespace complete them, and `summary()` returns
+all counts and rates of a selection in one MetricsSummary.
 
 ## The result fields
 

@@ -198,8 +198,9 @@ int main() {
             ctrl.K = 10;
             TRexSelector s(X_mc_map, y_mc_map, targets[t], ctrl, seed, false);
             s.select();
-            fdr += metrics::fdp(s.get_selected_indices(), true_support) / MC;
-            tpr += metrics::tpp(s.get_selected_indices(), true_support) / MC;
+            const metrics::MetricsSummary m = metrics::summary(s.get_selected_indices(), true_support);
+            fdr += m.fdp / MC;
+            tpr += m.tpp / MC;
         }
         std::cout << std::fixed << "tFDR " << std::setprecision(1) << targets[t]
                   << "   FDR " << std::setprecision(3) << fdr << "   TPR " << tpr << '\n';

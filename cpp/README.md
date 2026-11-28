@@ -251,8 +251,10 @@ informed elastic-net and Tikhonov penalties (`model_selection/`), and `Agglomera
 ### Metrics (`src/metrics/`)
 
 `metrics.hpp` holds the metrics of the namespace `trex::metrics`, which compare a selection with the true
-support. `fdp()`, `tpp()`, `precision()` and `recall()` take index sets, `fdp_dense()` and `tpp_dense()` take
-coefficient vectors, and `true_positives()`, `false_positives()` and `false_negatives()` count.
+support. `fdp()`, `tpp()`, `precision()`, `recall()` and `f1()` take index sets, `fdp_dense()` and
+`tpp_dense()` take coefficient vectors, and `true_positives()`, `false_positives()` and `false_negatives()`
+count. `summary()` returns the counts and the rates of a selection in one `MetricsSummary`, which suits the
+loop of a simulation study.
 
 ### Utilities (`src/utils/`)
 
