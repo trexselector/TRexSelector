@@ -1,14 +1,30 @@
 """
-The deprecation warning of the package.
+The deprecation warning of the package and the old names that stay for one release.
 
 ``trexselector._deprecation.warn_deprecated`` raises one FutureWarning that names the old name and
-its replacement, and it attributes the warning to the first caller outside the package.
+its replacement, and it attributes the warning to the first caller outside the package. The helpers
+``alias_module_names``, ``alias_method``, ``alias_property``, ``alias_enumerator`` and
+``alias_keywords`` leave an old name in its place: it warns and then does what the new name does.
+``trexselector._aliases`` holds the tables of the old names and puts them in place at import.
 """
+import importlib
+import types
 import warnings
 
 import pytest
 
-from trexselector._deprecation import warn_deprecated
+import trexselector
+from trexselector import _aliases
+from trexselector._core import utils as core_utils
+from trexselector._deprecation import (
+    alias_enumerator,
+    alias_keywords,
+    alias_method,
+    alias_module_names,
+    alias_property,
+    warn_deprecated,
+)
+from trexselector.ml_methods import ZScoreScaler
 
 
 def _deprecations(fn):
@@ -35,3 +51,188 @@ def test_warning_turned_into_an_error_raises():
         warnings.simplefilter("error", FutureWarning)
         with pytest.raises(FutureWarning, match="old_name is deprecated"):
             warn_deprecated("old_name", "new_name")
+
+
+# ---------------------------------------------------------------------------------------------------
+# Old names that stay for one release
+# ---------------------------------------------------------------------------------------------------
+
+def _one_warning(fn, message):
+    """Run fn, check that it raised exactly one FutureWarning with this text at this file, return its value."""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        value = fn()
+    found = [w for w in record if issubclass(w.category, FutureWarning)]
+    assert [str(w.message) for w in found] == [message]
+    assert found[0].filename == __file__
+    return value
+
+
+def _silent(fn):
+    """Run fn, check that it raised no FutureWarning, return its value."""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        value = fn()
+    assert not [w for w in record if issubclass(w.category, FutureWarning)]
+    return value
+
+
+def test_module_alias_gives_the_object_of_the_new_name():
+    module = types.ModuleType("demo_module")
+    module.NewName = object()
+    alias_module_names(module, {"OldName": "NewName"})
+
+    assert _one_warning(lambda: module.OldName, "OldName is deprecated. Use NewName.") is module.NewName
+    assert _silent(lambda: module.NewName) is module.NewName
+    assert "OldName" not in dir(module)
+    with pytest.raises(AttributeError, match="module 'demo_module' has no attribute 'Missing'"):
+        module.Missing
+
+
+def test_module_alias_keeps_an_earlier_one():
+    module = types.ModuleType("demo_module")
+    module.A, module.B = object(), object()
+    alias_module_names(module, {"OldA": "A"})
+    alias_module_names(module, {"OldB": "B"})
+
+    assert _one_warning(lambda: module.OldA, "OldA is deprecated. Use A.") is module.A
+    assert _one_warning(lambda: module.OldB, "OldB is deprecated. Use B.") is module.B
+
+
+def test_module_alias_works_for_a_module_of_the_extension_and_for_an_import():
+    saved = core_utils.__dict__.get("__getattr__")
+    try:
+        alias_module_names(core_utils, {"OldAccessMode": "AccessMode"})
+
+        def import_old():
+            from trexselector._core.utils import OldAccessMode
+            return OldAccessMode
+
+        assert _one_warning(import_old, "OldAccessMode is deprecated. Use AccessMode.") is core_utils.AccessMode
+        assert importlib.import_module("trexselector._core.utils") is core_utils
+    finally:
+        if saved is None:
+            del core_utils.__getattr__
+        else:
+            core_utils.__getattr__ = saved
+
+
+def test_method_alias_calls_the_new_method():
+    class Demo:
+        def new_name(self, a, b=2):
+            return ("new", a, b)
+
+        @staticmethod
+        def make(value):
+            return ("made", value)
+
+    alias_method(Demo, "oldName", "new_name")
+    alias_method(Demo, "Make", "make", static=True)
+    demo = Demo()
+
+    assert _one_warning(lambda: demo.oldName(1, b=5), "Demo.oldName() is deprecated. Use new_name().") == ("new", 1, 5)
+    assert _silent(lambda: demo.new_name(1)) == ("new", 1, 2)
+    assert _one_warning(lambda: Demo.Make(3), "Demo.Make() is deprecated. Use Demo.make().") == ("made", 3)
+    assert Demo.oldName.__name__ == "oldName"
+    assert "Deprecated" in Demo.oldName.__doc__
+
+
+def test_method_alias_works_on_a_class_of_the_extension():
+    try:
+        alias_method(ZScoreScaler, "oldIsFitted", "is_fitted")
+        scaler = ZScoreScaler()
+        message = "ZScoreScaler.oldIsFitted() is deprecated. Use is_fitted()."
+        assert _one_warning(lambda: scaler.oldIsFitted(), message) is False
+        assert _silent(lambda: scaler.is_fitted()) is False
+    finally:
+        del ZScoreScaler.oldIsFitted
+
+
+def test_property_alias_reads_and_writes_the_new_property():
+    class Demo:
+        new_field = 1
+
+    alias_property(Demo, "old_field", "new_field")
+    demo = Demo()
+    message = "Demo.old_field is deprecated. Use new_field."
+
+    assert _one_warning(lambda: demo.old_field, message) == 1
+    _one_warning(lambda: setattr(demo, "old_field", 7), message)
+    assert _silent(lambda: demo.new_field) == 7
+
+
+def test_property_alias_works_on_a_control_of_the_extension():
+    control_class = type(trexselector.TRexControlParameter())
+    try:
+        alias_property(control_class, "old_K", "K")
+        control = control_class()
+        message = f"{control_class.__name__}.old_K is deprecated. Use K."
+        _one_warning(lambda: setattr(control, "old_K", 7), message)
+        assert _silent(lambda: control.K) == 7
+        assert _one_warning(lambda: control.old_K, message) == 7
+    finally:
+        del control_class.old_K
+
+
+def test_enumerator_alias_gives_the_new_enumerator():
+    access_mode = core_utils.AccessMode
+    first = next(iter(access_mode.__members__))
+    try:
+        alias_enumerator(access_mode, "OldSpelling", first)
+        message = f"AccessMode.OldSpelling is deprecated. Use AccessMode.{first}."
+        assert _one_warning(lambda: access_mode.OldSpelling, message) == getattr(access_mode, first)
+        assert "OldSpelling" not in access_mode.__members__
+        assert _silent(lambda: getattr(access_mode, first)).name == first
+    finally:
+        del access_mode.OldSpelling
+
+
+def test_keyword_alias_passes_the_value_on_under_the_new_name():
+    @alias_keywords(old_control="new_control", old_seed="seed")
+    def run(X, new_control=None, seed=-1):
+        return (X, new_control, seed)
+
+    assert _one_warning(lambda: run(1, old_control="c"), "The argument old_control is deprecated. Use new_control.") \
+        == (1, "c", -1)
+    assert _silent(lambda: run(1, new_control="c", seed=3)) == (1, "c", 3)
+    assert _silent(lambda: run(1, "c", 3)) == (1, "c", 3)
+    assert run.__name__ == "run"
+    with pytest.raises(TypeError, match="got the argument 'new_control' and its old name 'old_control'"):
+        run(1, new_control="a", old_control="b")
+
+
+def test_every_old_name_of_the_tables_has_its_target():
+    assert _aliases.missing_targets() == []
+
+
+def test_install_puts_the_tables_in_place_and_can_be_switched_off(monkeypatch):
+    module = types.ModuleType("trexselector._alias_demo")
+
+    class Demo:
+        def new_name(self):
+            return "new"
+
+        new_field = 1
+
+    module.Demo, module.NewName = Demo, object()
+    monkeypatch.setitem(importlib.sys.modules, module.__name__, module)
+    for table, names in ((_aliases.MODULE_NAMES, {module.__name__: {"OldName": "NewName"}}),
+                         (_aliases.METHODS, {(module.__name__, "Demo"): {"oldName": "new_name"}}),
+                         (_aliases.PROPERTIES, {(module.__name__, "Demo"): {"old_field": "new_field"}})):
+        for key, value in names.items():
+            monkeypatch.setitem(table, key, value)
+
+    monkeypatch.setenv(_aliases.SKIP_VARIABLE, "1")
+    _aliases.install()
+    assert not hasattr(Demo, "oldName")
+    assert not hasattr(module, "__getattr__")
+
+    monkeypatch.delenv(_aliases.SKIP_VARIABLE)
+    assert _aliases.missing_targets() == []
+    _aliases.install()
+    assert _one_warning(lambda: module.OldName, "OldName is deprecated. Use NewName.") is module.NewName
+    assert _one_warning(lambda: Demo().oldName(), "Demo.oldName() is deprecated. Use new_name().") == "new"
+    assert _one_warning(lambda: Demo().old_field, "Demo.old_field is deprecated. Use new_field.") == 1
+
+    monkeypatch.setitem(_aliases.METHODS, (module.__name__, "Demo"), {"oldName": "gone"})
+    assert _aliases.missing_targets() == ["trexselector._alias_demo.Demo.gone"]

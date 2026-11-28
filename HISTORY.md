@@ -10,6 +10,29 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-11-28
 
+#### Python can keep an old name for one release
+
+- The first step of the naming pass in Python. The C++ step is complete, and Python follows in seven
+  steps. Python keeps every old name for one release, which Fabian decided on 2026-11-28: an old name
+  warns with a `FutureWarning` that names the new name and then does what the new name does. The warning
+  names no release.
+- This step adds the machinery and renames nothing yet. `trexselector._deprecation` has five helpers
+  beside `warn_deprecated()`: `alias_module_names()` for an old class, enumeration or function of a
+  module, `alias_method()` for an old method, also a static one, `alias_property()` for an old property
+  or field, `alias_enumerator()` for an old enumerator, and `alias_keywords()` for an old keyword of a
+  function or of a constructor.
+- The helpers work on the classes of the compiled extension as well, which the tests check on the
+  module `_core.utils`, on `ZScoreScaler`, on the T-Rex control and on `AccessMode`. An old module name
+  gives the same object as the new one, so `isinstance` holds. An old enumerator is no member of its
+  enumeration and gives the new enumerator.
+- `trexselector._aliases` holds the tables of the old names, which the next steps fill, and `install()`
+  puts them in place when the package is imported. `missing_targets()` lists an old name whose new name
+  does not exist, and a test keeps that list empty.
+- With the environment variable `TREXSELECTOR_NO_OLD_NAMES=1` the old names are left out. The stub
+  generator runs with it, so the stubs describe the new names alone and a type checker points at every
+  old name.
+- Tests. Python 737, eleven of them new. C++ 716 and R 2,111, both unchanged.
+
 #### The C++ names have a migration table and a script
 
 - The eighth and last step of the naming pass in C++. `MIGRATION.md` at the repository root lists every

@@ -79,7 +79,9 @@ emits the lines as adjacent C++ string literals):
 
 After docstring edits the `.pyi` stubs under `Python/trexselector/src/trexselector/_core/` are
 regenerated with pybind11-stubgen, and after roxygen edits `man/` is regenerated with
-`roxygen2::roxygenise("R/TRexSelector", load_code = roxygen2::load_installed)`.
+`roxygen2::roxygenise("R/TRexSelector", load_code = roxygen2::load_installed)`. The stub generator runs with
+`TREXSELECTOR_NO_OLD_NAMES=1`, which leaves the deprecated old names out, so the stubs describe the new names
+alone.
 
 ## Rules
 

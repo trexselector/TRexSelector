@@ -954,3 +954,7 @@ __all__ = [
     "trex_selector_methods",
     "utils",
 ]
+
+# The old names of the package stay for one release and warn (see _aliases.py)
+from . import _aliases
+_aliases.install()
