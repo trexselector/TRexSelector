@@ -459,12 +459,13 @@ inline GridPointResult run_mc_trials(
 
         // TRexDAControl nests its own trex_ctrl member.
         TRexDAControl trex_da_ctrl = da_ctrl;
-        trex_da_ctrl.trex_ctrl = trex_ctrl;
+        auto da_trex_ctrl = TRexDASelector::default_trex_control();
+        da_trex_ctrl = trex_ctrl;
 
         TRexDASelector selector(X_map,
                                 y_map,
                                 tFDR,
-                                trex_da_ctrl,
+                                trex_da_ctrl, da_trex_ctrl,
                                 -1,
                                 verbose);
         selector.select();

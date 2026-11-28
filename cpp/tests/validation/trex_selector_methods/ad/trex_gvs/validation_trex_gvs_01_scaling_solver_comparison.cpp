@@ -182,11 +182,12 @@ static GVSScalingRun run_gvs_scaled(
     trex_ctrl.scaling_mode = scaling;
 
     TRexGVSControl trex_gvs_ctrl = gvs_ctrl;
-    trex_gvs_ctrl.trex_ctrl = trex_ctrl;
+    auto gvs_trex_ctrl = TRexGVSSelector::default_trex_control();
+    gvs_trex_ctrl = trex_ctrl;
 
     TRexGVSSelector selector(
         X_map, y_map, tFDR,
-        trex_gvs_ctrl,
+        trex_gvs_ctrl, gvs_trex_ctrl,
         seed, /*verbose=*/false);
     selector.select();
 

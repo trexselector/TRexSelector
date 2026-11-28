@@ -78,8 +78,7 @@ int main() {
 
     TRexDAControl da_ctrl;
     da_ctrl.da_method = DAMethod::BT;
-    da_ctrl.trex_ctrl = ctrl;
-    TRexDASelector da(X_map, y_map, 0.1, da_ctrl, 7, false);
+    TRexDASelector da(X_map, y_map, 0.1, da_ctrl, ctrl, 7, false);   // the same base control
     da.select();
 
     const auto report = [&](const char* name, const TRexSelector& s) {
@@ -110,8 +109,7 @@ int main() {
     //! [ar1]
     TRexDAControl ar1_ctrl;
     ar1_ctrl.da_method = DAMethod::AR1;
-    ar1_ctrl.trex_ctrl = ctrl;
-    TRexDASelector ar1(X_map, y_map, 0.1, ar1_ctrl, 7, false);
+    TRexDASelector ar1(X_map, y_map, 0.1, ar1_ctrl, ctrl, 7, false);
     ar1.select();
     print_indices("selected:", ar1.get_selected_indices());
     std::cout << "corr_coef: " << std::setprecision(3) << ar1.get_result().corr_coef_used << '\n';
@@ -124,8 +122,7 @@ int main() {
 
     TRexDAControl pg_ctrl;
     pg_ctrl.prior_groups = {blocks};
-    pg_ctrl.trex_ctrl = ctrl;
-    TRexDASelector pg(X_map, y_map, 0.1, pg_ctrl, 7, false);
+    TRexDASelector pg(X_map, y_map, 0.1, pg_ctrl, ctrl, 7, false);
     pg.select();
     print_indices("selected:", pg.get_selected_indices());
     std::cout << "method:   " << da_method_name(pg.get_result().da_method_used) << '\n';
@@ -139,8 +136,7 @@ int main() {
 
     TRexDAControl bt_ctrl;
     bt_ctrl.da_method = DAMethod::BT;
-    bt_ctrl.trex_ctrl = greedy_ctrl;
-    TRexDASelector greedy(X_map, y_map, 0.1, bt_ctrl, 7, false);
+    TRexDASelector greedy(X_map, y_map, 0.1, bt_ctrl, greedy_ctrl, 7, false);
     greedy.select();
     print_indices("selected:", greedy.get_selected_indices());
     //! [greedy]

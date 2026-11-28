@@ -23,6 +23,23 @@ namespace tg = trex::trex_selector_methods::ad::trex_gvs;
 // =============================================================================
 
 /**
+ * @brief The controls of a T-Rex+SPCA run as the binding carries them: the SPCA control, the
+ *        control of the T-Rex+GVS runs with the base control as `trex_ctrl`, and the elastic
+ *        net solver of the R control. The library takes the three controls side by side.
+ */
+struct SPCARunControl : TRexSPCAControl {
+    /** @brief Control of the T-Rex+GVS runs. */
+    struct GVSRunPart : tg::TRexGVSControl {
+        /** @brief The base control, by default the one of the selector. */
+        trex::trex_selector_methods::ad::trex_core::TRexControl trex_ctrl =
+            TRexSPCASelector::default_trex_control();
+    } gvs_ctrl;
+
+    /** @brief Elastic net solver of the T-Rex+GVS runs (default: TENET_AUG). */
+    tg::ENSolverType en_solver_type = tg::ENSolverType::TENET_AUG;
+};
+
+/**
  * @brief Parses an R list into a TRexSPCAControl C++ struct.
  *
  * @param spca_ctrl_list R list of trex_spca_control(): mode, lambda2_ridge_loadings,
@@ -30,8 +47,8 @@ namespace tg = trex::trex_selector_methods::ad::trex_gvs;
  *   max_dummy_multiplier. Other keys are not read.
  * @return Populated TRexSPCAControl instance.
  */
-TRexSPCAControl parse_spca_control(const Rcpp::List& spca_ctrl_list) {
-    TRexSPCAControl ctrl;
+SPCARunControl parse_spca_control(const Rcpp::List& spca_ctrl_list) {
+    SPCARunControl ctrl;
 
     if (spca_ctrl_list.containsElementNamed("mode")) {
         std::string mode_str = spca_ctrl_list["mode"];
@@ -128,9 +145,14 @@ static Rcpp::List spca_select_on_map(
     int seed,
     bool verbose
 ) {
-    TRexSPCAControl ctrl = parse_spca_control(spca_ctrl_list);
+    const SPCARunControl ctrl = parse_spca_control(spca_ctrl_list);
 
-    TRexSPCASelector spca(X_map, static_cast<Eigen::Index>(M), tFDR, ctrl, seed, verbose);
+    // The library takes the three controls side by side. The solver of the R control is the
+    // one of the GVS control.
+    tg::TRexGVSControl gvs_control = ctrl.gvs_ctrl;
+    gvs_control.en_solver_type = ctrl.en_solver_type;
+    TRexSPCASelector spca(X_map, static_cast<Eigen::Index>(M), tFDR, static_cast<const TRexSPCAControl&>(ctrl),
+                          gvs_control, ctrl.gvs_ctrl.trex_ctrl, seed, verbose);
     const TRexSPCAResult& res = spca.select();   // wrapped once below, not copied here
 
     // Convert active sets to R-friendly 1-based integer vectors

@@ -32,7 +32,8 @@ a copy.
 \snippet{trimleft} trex_da.cpp data
 
 The plain selector and the dependency-aware selector on the same data and the same seed. The
-dependency-aware control TRexDAControl nests the base control as `trex_ctrl`.
+constructor of TRexDASelector takes the dependency-aware control TRexDAControl and the base control
+side by side, so both selectors run with the same base control.
 
 \snippet{trimleft} trex_da.cpp compare
 \output{trex_da.compare.txt}

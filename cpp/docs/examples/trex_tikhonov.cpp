@@ -73,11 +73,12 @@ int main() {
     doc.begin("run");
     //! [run]
     TRexTikhonovControl tik_ctrl;
+    auto tik_trex_ctrl = TRexTikhonovSelector::default_trex_control();
     tik_ctrl.tikhonov_K = K;
     tik_ctrl.lambda2 = 1.0;
-    tik_ctrl.trex_ctrl.K = 10;
+    tik_trex_ctrl.K = 10;
 
-    TRexTikhonovSelector tik(X_map, y_map, /*tFDR=*/0.1, tik_ctrl,
+    TRexTikhonovSelector tik(X_map, y_map, /*tFDR=*/0.1, tik_ctrl, tik_trex_ctrl,
                              /*seed=*/4, /*verbose=*/false);
     tik.select();
     const std::vector<std::size_t>& selected = tik.get_selected_indices();
@@ -90,13 +91,14 @@ int main() {
     doc.begin("pilot");
     //! [pilot]
     TRexTikhonovControl pilot_ctrl;
+    auto pilot_trex_ctrl = TRexTikhonovSelector::default_trex_control();
     pilot_ctrl.tikhonov_K = K;
     pilot_ctrl.pilot_grid = {0.0, 1.0, 10.0};
     pilot_ctrl.pilot_K = 4;
     pilot_ctrl.pilot_T = 2;
-    pilot_ctrl.trex_ctrl.K = 10;
+    pilot_trex_ctrl.K = 10;
 
-    TRexTikhonovSelector pilot(X_map, y_map, 0.1, pilot_ctrl, 4, false);
+    TRexTikhonovSelector pilot(X_map, y_map, 0.1, pilot_ctrl, pilot_trex_ctrl, 4, false);
     pilot.select();
     const auto& pilot_result = pilot.get_lambda2_pilot();
     std::cout << "lambda2 used: " << pilot.get_lambda2_used() << '\n';
@@ -110,12 +112,13 @@ int main() {
     doc.begin("power-rule");
     //! [power-rule]
     TRexTikhonovControl rule_ctrl;
+    auto rule_trex_ctrl = TRexTikhonovSelector::default_trex_control();
     rule_ctrl.tikhonov_K = K;
-    rule_ctrl.trex_ctrl.K = 10;
+    rule_trex_ctrl.K = 10;
     Lambda2PowerRuleConfig cfg;
     cfg.grid = {0.0, 1.0, 10.0};
 
-    const auto profile = tikhonov_lambda2_power_rule(X_map, y_map, 0.1, rule_ctrl, 4, cfg);
+    const auto profile = tikhonov_lambda2_power_rule(X_map, y_map, 0.1, rule_ctrl, rule_trex_ctrl, 4, cfg);
     std::cout << "lambda2: " << profile.lambda2 << '\n';
     std::cout << "counts:  ";
     for (std::size_t c : profile.counts()) std::cout << ' ' << c;
@@ -128,12 +131,13 @@ int main() {
     for (Eigen::Index j = 0; j < p; ++j) groups[j] = j / 10;   // six groups of ten
 
     TRexTikhonovControl gc_ctrl;
+    auto gc_trex_ctrl = TRexTikhonovSelector::default_trex_control();
     gc_ctrl.penalty_structure = TikhonovPenaltyStructure::GROUP_CENTERING;
     gc_ctrl.prior_groups = groups;
     gc_ctrl.lambda2 = 1.0;
-    gc_ctrl.trex_ctrl.K = 10;
+    gc_trex_ctrl.K = 10;
 
-    TRexTikhonovSelector gc(X_map, y_map, 0.1, gc_ctrl, 4, false);
+    TRexTikhonovSelector gc(X_map, y_map, 0.1, gc_ctrl, gc_trex_ctrl, 4, false);
     gc.select();
     print_indices("selected:", gc.get_selected_indices());
     //! [group-centering]

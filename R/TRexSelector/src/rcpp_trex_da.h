@@ -43,12 +43,8 @@ public:
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
 
-        // The DA control nests the base T-Rex control (single source of truth)
-        TRexDAControl da_ctrl = da_control;
-        da_ctrl.trex_ctrl = trex_control;
-
         this->selector_ = std::make_unique<TRexDASelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, da_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_), tFDR, da_control, trex_control, seed, verbose
         );
     }
 

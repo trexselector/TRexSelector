@@ -126,10 +126,16 @@ TRexGVSControl gvsIenControl(GVSLambda2Method method) {
     ctrl.lambda2_method = method;
     ctrl.cv_n_lambda2   = 10;
     ctrl.cv_n_lambda1   = 20;
-    ctrl.trex_ctrl.solver_type = TSolverType::TIENET;
-    ctrl.trex_ctrl.K = 3;
-    ctrl.trex_ctrl.max_dummy_multiplier = 2;
     return ctrl;
+}
+
+/** @brief The base control that goes with gvsIenControl(): TIENET, few experiments and dummies. */
+TRexControl gvsIenBaseControl() {
+    TRexControl trex_ctrl = TRexGVSSelector::default_trex_control();
+    trex_ctrl.solver_type = TSolverType::TIENET;
+    trex_ctrl.K = 3;
+    trex_ctrl.max_dummy_multiplier = 2;
+    return trex_ctrl;
 }
 
 struct GvsRun {
@@ -139,11 +145,11 @@ struct GvsRun {
     std::string stderr_text;
 };
 
-GvsRun runGvs(Design& d, const TRexGVSControl& ctrl) {
+GvsRun runGvs(Design& d, const TRexGVSControl& ctrl, const TRexControl& trex_ctrl = gvsIenBaseControl()) {
     Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
     testing::internal::CaptureStderr();
-    TRexGVSSelector sel(Xm, ym, 0.2, ctrl, 42, false);
+    TRexGVSSelector sel(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
     sel.select();
     const std::string err = testing::internal::GetCapturedStderr();
     return {sel.get_lambda2_cv_diagnostics(), sel.get_result().lambda2_cv_diagnostics,
@@ -207,14 +213,15 @@ TEST(Lambda2Guard, GvsEnTrackRecordsTheGridPickAndWarnsIffAtEdge) {
                         GVSLambda2Method::CV_1SE_SVD, GVSLambda2Method::CV_MIN_SVD}) {
         Design d(150, 40, 0.75, /*signal=*/true, 7);
         TRexGVSControl ctrl;
+        auto trex_ctrl = TRexGVSSelector::default_trex_control();
         ctrl.gvs_type       = GVSType::EN;
         ctrl.lambda2       = -1.0;
         ctrl.lambda2_method = method;
         ctrl.cv_n_lambda    = 50;
-        ctrl.trex_ctrl.solver_type = TSolverType::TENET;
-        ctrl.trex_ctrl.K = 3;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        const GvsRun r = runGvs(d, ctrl);
+        trex_ctrl.solver_type = TSolverType::TENET;
+        trex_ctrl.K = 3;
+        trex_ctrl.max_dummy_multiplier = 2;
+        const GvsRun r = runGvs(d, ctrl, trex_ctrl);
         EXPECT_TRUE(r.diag.ran);
         EXPECT_GT(r.diag.grid_size, 0);
         EXPECT_GE(r.diag.grid_index, 0);
@@ -255,6 +262,7 @@ TEST(Lambda2Guard, TikhonovIenPureNoiseIsABoundaryPickAndWarnsOnce) {
     for (Eigen::Index j = 0; j < p; ++j) { groups[static_cast<std::size_t>(j)] = j / 5; }
 
     TRexTikhonovControl ctrl;
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
     ctrl.penalty_structure = TikhonovPenaltyStructure::SPARSE_GENERAL;
     ctrl.tikhonov_K        = groupMeanK(groups);
     ctrl.prior_groups      = groups;
@@ -263,13 +271,13 @@ TEST(Lambda2Guard, TikhonovIenPureNoiseIsABoundaryPickAndWarnsOnce) {
     ctrl.lambda2_method    = TikhonovLambda2Method::CV_1SE_IEN_CCD;
     ctrl.cv_n_lambda2      = 10;
     ctrl.cv_n_lambda1      = 20;
-    ctrl.trex_ctrl.K = 3;
-    ctrl.trex_ctrl.max_dummy_multiplier = 2;
+    trex_ctrl.K = 3;
+    trex_ctrl.max_dummy_multiplier = 2;
 
     Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
     testing::internal::CaptureStderr();
-    TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, 42, false);
+    TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
     sel.select();
     const std::string err = testing::internal::GetCapturedStderr();
     const auto diag = sel.get_lambda2_cv_diagnostics();
@@ -344,7 +352,7 @@ TEST(Lambda2Guard, GvsNonFiniteDfmaxRatioThrows) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         auto ctrl = gvsIenControl(GVSLambda2Method::CV_1SE_IEN_CCD);
         ctrl.cv_dfmax_ratio = bad;
-        EXPECT_THROW({ TRexGVSSelector sel(Xm, ym, 0.2, ctrl, 42, false); },
+        EXPECT_THROW({ TRexGVSSelector sel(Xm, ym, 0.2, ctrl, gvsIenBaseControl(), 42, false); },
                      std::invalid_argument) << "cv_dfmax_ratio = " << bad;
     }
     // A non-positive value is valid: it disables the cap.
@@ -353,7 +361,7 @@ TEST(Lambda2Guard, GvsNonFiniteDfmaxRatioThrows) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
     auto ctrl = gvsIenControl(GVSLambda2Method::CV_1SE_IEN_CCD);
     ctrl.cv_dfmax_ratio = -1.0;
-    EXPECT_NO_THROW({ TRexGVSSelector sel(Xm, ym, 0.2, ctrl, 42, false); });
+    EXPECT_NO_THROW({ TRexGVSSelector sel(Xm, ym, 0.2, ctrl, gvsIenBaseControl(), 42, false); });
 }
 
 
@@ -364,6 +372,7 @@ TEST(Lambda2Guard, TikhonovDfmaxRatioReachesTheTunerAndNonFiniteThrows) {
     for (Eigen::Index j = 0; j < p; ++j) { groups[static_cast<std::size_t>(j)] = j / 5; }
 
     TRexTikhonovControl ctrl;
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
     ctrl.penalty_structure = TikhonovPenaltyStructure::SPARSE_GENERAL;
     ctrl.tikhonov_K        = groupMeanK(groups);
     ctrl.prior_groups      = groups;
@@ -372,8 +381,8 @@ TEST(Lambda2Guard, TikhonovDfmaxRatioReachesTheTunerAndNonFiniteThrows) {
     ctrl.lambda2_method    = TikhonovLambda2Method::CV_1SE_IEN_CCD;
     ctrl.cv_n_lambda2      = 10;
     ctrl.cv_n_lambda1      = 20;
-    ctrl.trex_ctrl.K = 3;
-    ctrl.trex_ctrl.max_dummy_multiplier = 2;
+    trex_ctrl.K = 3;
+    trex_ctrl.max_dummy_multiplier = 2;
     EXPECT_DOUBLE_EQ(ctrl.cv_dfmax_ratio, 0.8);
 
     auto runTik = [&](double ratio) {
@@ -383,7 +392,7 @@ TEST(Lambda2Guard, TikhonovDfmaxRatioReachesTheTunerAndNonFiniteThrows) {
         auto c = ctrl;
         c.cv_dfmax_ratio = ratio;
         testing::internal::CaptureStderr();
-        TRexTikhonovSelector sel(Xm, ym, 0.2, c, 42, false);
+        TRexTikhonovSelector sel(Xm, ym, 0.2, c, trex_ctrl, 42, false);
         sel.select();
         (void)testing::internal::GetCapturedStderr();
         return std::make_pair(sel.get_lambda2_cv_diagnostics(), sel.get_lambda2_used());
@@ -407,7 +416,7 @@ TEST(Lambda2Guard, TikhonovDfmaxRatioReachesTheTunerAndNonFiniteThrows) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         auto c = ctrl;
         c.cv_dfmax_ratio = bad;
-        EXPECT_THROW({ TRexTikhonovSelector sel(Xm, ym, 0.2, c, 42, false); },
+        EXPECT_THROW({ TRexTikhonovSelector sel(Xm, ym, 0.2, c, trex_ctrl, 42, false); },
                      std::invalid_argument) << "cv_dfmax_ratio = " << bad;
     }
 #else

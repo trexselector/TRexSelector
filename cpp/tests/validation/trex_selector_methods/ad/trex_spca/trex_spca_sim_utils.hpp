@@ -504,19 +504,19 @@ inline SPCAGridPointResult run_mc_trials_trex_spca(
 
         TRexSPCAControl ctrl;
         ctrl.spca_mode                    = mode;
-        ctrl.en_solver_type               = en_solver_type;
-        // TRexSPCAControl has no top-level trex_ctrl of its own --
-        // the base control parameters live under gvs_ctrl.trex_ctrl (GVS
-        // sub-selector), avoiding a duplicate/out-of-sync copy.
-        ctrl.gvs_ctrl.trex_ctrl.scaling_mode = scaling_mode;
-        ctrl.gvs_ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
-        ctrl.gvs_ctrl.lambda2       = lambda2;   // < 0: auto-compute via CV; 0: no ridge; > 0: fixed
+        // The control of the T-Rex+GVS runs and the base control stand beside the SPCA control.
+        auto gvs_ctrl = TRexSPCASelector::default_gvs_control();
+        auto trex_ctrl = TRexSPCASelector::default_trex_control();
+        gvs_ctrl.en_solver_type = en_solver_type;
+        trex_ctrl.scaling_mode = scaling_mode;
+        gvs_ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
+        gvs_ctrl.lambda2       = lambda2;   // < 0: auto-compute via CV; 0: no ridge; > 0: fixed
 
         Eigen::Map<Eigen::MatrixXd> X_map(dat.X.data(), dat.X.rows(), dat.X.cols());
         // Selector seed -1: hardware entropy per trial, so the computer-generated
         // dummies are independent across trials (required for valid MC FDR
         // estimates). The data DGP above is what the deterministic seed controls.
-        TRexSPCASelector       spca(X_map, dat.V.cols(), tFDR, ctrl, -1);
+        TRexSPCASelector       spca(X_map, dat.V.cols(), tFDR, ctrl, gvs_ctrl, trex_ctrl, -1);
         TRexSPCAResult res = spca.select();
 
         const auto m   = evaluate_spca(dat.X, res.V, res.Z, dat.V);

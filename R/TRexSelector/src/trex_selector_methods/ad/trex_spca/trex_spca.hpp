@@ -128,44 +128,6 @@ struct TRexSPCAControl {
      */
     double lambda2_ridge_loadings = 1e-6;
 
-
-    // ====================================
-    // T-Rex+GVS Runs
-    // ====================================
-
-    /** @brief Control of the T-Rex+GVS run of each component, with the base
-     *  control in gvs_ctrl.trex_ctrl.
-     *
-     *  - gvs_ctrl.gvs_type must be EN (the default). The constructor refuses
-     *    IEN, because the method is defined on the elastic net.
-     *  - gvs_ctrl.en_solver_type and gvs_ctrl.trex_ctrl.solver_type have no
-     *    effect: the selector replaces them by `en_solver_type` of this control.
-     *  - gvs_ctrl.lambda2: a negative value (default: -1) lets the rule
-     *    gvs_ctrl.lambda2_method choose it, 0 is the T-LASSO without the
-     *    ridge part, and a positive value is used as it is. A supplied value
-     *    refers to the scale of the standardized columns. Under
-     *    ScalingMode::ZSCORE the columns have the squared norm n - 1, so the
-     *    same shrinkage needs the value times n - 1.
-     *  - gvs_ctrl.lambda2_method: CV_1SE_CCD (default), CV_MIN_CCD,
-     *    CV_1SE_SVD or CV_MIN_SVD. The constructor refuses the rules of the
-     *    informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).
-     *  - gvs_ctrl.trex_ctrl.lloop_strategy: see the class documentation.
-     */
-    tg::TRexGVSControl gvs_ctrl;
-
-    /** @brief Elastic net solver of the T-Rex+GVS runs (default: TENET_AUG).
-     *
-     *  - TENET_AUG: the elastic net as a LASSO on row-augmented data, the
-     *    form of the paper.
-     *  - TENET: the elastic net on the Gram matrix, with the ridge part in
-     *    the Cholesky update of X_A^T X_A + lambda2 * I.
-     *
-     *  The two solve the same elastic net problem.
-     */
-    tg::ENSolverType en_solver_type = tg::ENSolverType::TENET_AUG;
-
-    // The base control is gvs_ctrl.trex_ctrl. A second copy at this level
-    // could differ from it.
 };
 
 /** @brief Old name of TRexSPCAControl.
@@ -226,6 +188,21 @@ public:
     // Constructor / Destructor
     // ============================================================
 
+    /** @brief The control of the T-Rex+GVS run of each component when none is passed. It is
+     *  the default of TRexGVSControl with `en_solver_type` TENET_AUG, the elastic net as a
+     *  LASSO on row-augmented data, which is the form of the paper. TENET solves the same
+     *  elastic net problem on the Gram matrix. */
+    static tg::TRexGVSControl default_gvs_control() {
+        tg::TRexGVSControl g;
+        g.en_solver_type = tg::ENSolverType::TENET_AUG;
+        return g;
+    }
+
+    /** @brief The base control that this selector runs with when none is passed: the one of
+     *  the T-Rex+GVS selector. Its `solver_type` has no effect, because the selector sets it
+     *  from `en_solver_type` of the GVS control. */
+    static tc::TRexControl default_trex_control() { return tg::TRexGVSSelector::default_trex_control(); }
+
     /**
      * @brief Construct the T-Rex sparse PCA selector.
      *
@@ -233,8 +210,25 @@ public:
      *                   centered in place during select() and restored on return.
      * @param M          Number of sparse principal components, 1 to min(n, p).
      * @param tFDR       Target FDR level of each component, in [0, 1].
-     * @param spca_ctrl  Control parameters: the loading assembly, the elastic
-     *                   net solver and the control of the T-Rex+GVS runs.
+     * @param spca_control  Control parameters of the loading assembly.
+     * @param gvs_control   Control of the T-Rex+GVS run of each component (default:
+     *                   default_gvs_control()).
+     *                   - gvs_type must be EN (the default). The constructor refuses
+     *                     IEN, because the method is defined on the elastic net.
+     *                   - en_solver_type: the elastic net solver of the runs.
+     *                   - lambda2: a negative value (default: -1) lets the rule
+     *                     lambda2_method choose it, 0 is the T-LASSO without the
+     *                     ridge part, and a positive value is used as it is. A
+     *                     supplied value refers to the scale of the standardized
+     *                     columns. Under ScalingMode::ZSCORE the columns have the
+     *                     squared norm n - 1, so the same shrinkage needs the value
+     *                     times n - 1.
+     *                   - lambda2_method: CV_1SE_CCD (default), CV_MIN_CCD,
+     *                     CV_1SE_SVD or CV_MIN_SVD. The constructor refuses the rules
+     *                     of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).
+     * @param trex_control  Base control of the T-Rex+GVS runs (default:
+     *                   default_trex_control()). For lloop_strategy see the class
+     *                   documentation.
      * @param seed       Random seed. A negative value (default: -1) gives a run
      *                   that is not reproducible. Each component runs with its
      *                   own seed derived from it.
@@ -242,14 +236,16 @@ public:
      *                   T-Rex+GVS runs stay quiet.
      *
      * @throws std::invalid_argument if M is not in 1 to min(n, p), if tFDR is
-     *         not in [0, 1], if gvs_ctrl.gvs_type is IEN, if
-     *         gvs_ctrl.lambda2_method is a rule of the informed elastic net,
+     *         not in [0, 1], if gvs_control.gvs_type is IEN, if
+     *         gvs_control.lambda2_method is a rule of the informed elastic net,
      *         or if the L-loop strategy is PERMUTATION or PERMUTATION_SEEDED.
      */
     TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
              Eigen::Index M,
              double tFDR,
-             TRexSPCAControl spca_ctrl = TRexSPCAControl(),
+             TRexSPCAControl spca_control = TRexSPCAControl(),
+             tg::TRexGVSControl gvs_control = default_gvs_control(),
+             tc::TRexControl trex_control = default_trex_control(),
              int seed = -1,
              bool verbose = false);
 
@@ -308,6 +304,12 @@ private:
 
     /** @brief Algorithmic control parameters. */
     TRexSPCAControl spca_control_;
+
+    /** @brief Control of the T-Rex+GVS run of each component. */
+    tg::TRexGVSControl gvs_control_;
+
+    /** @brief Base control of the T-Rex+GVS runs. */
+    tc::TRexControl trex_control_;
 
     /** @brief Random seed. A negative value gives a run that is not reproducible. */
     const int seed_;

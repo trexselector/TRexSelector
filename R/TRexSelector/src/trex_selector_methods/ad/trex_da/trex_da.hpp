@@ -197,15 +197,6 @@ struct TRexDAControl {
      *  rule.
      */
     BTSelectionMode bt_selection_mode = BTSelectionMode::FeasibleOnly;
-
-    /** @brief Base T-Rex algorithmic control parameters (nested).
-     *  DA imposes no restrictions on solver_type / lloop_strategy, so the
-     *  base class's own defaults are used as-is. One field is resolved: an
-     *  exchangeable-tie band left to the selector
-     *  (solver_params.exch_tie_alpha = -1, the default) runs with
-     *  DA_EXCH_TIE_ALPHA.
-     */
-    tc::TRexControl trex_ctrl;
 };
 
 /** @brief Old name of TRexDAControl.
@@ -447,15 +438,22 @@ public:
     // Constructor / Destructor
     // ============================================================
 
+    /** @brief The base control that this selector runs with when none is passed: the default
+     *  of TRexControl. T-Rex+DA puts no restriction on the solver or the L-loop strategy. */
+    static tc::TRexControl default_trex_control() { return tc::TRexControl(); }
+
     /**
      * @brief Construct a TRexDASelector.
      *
      * @param X             Feature matrix (n x p) — Eigen::Map, not copied.
      * @param y             Response vector (n x 1) — Eigen::Map, copied internally.
      * @param tFDR          Target FDR level (default: 0.1).
-     * @param trex_da_ctrl  DA-specific control parameters, nesting the base
-     *                      T-Rex algorithmic control parameters as
-     *                      `trex_da_ctrl.trex_ctrl`.
+     * @param da_control    DA-specific control parameters.
+     * @param trex_control  Base T-Rex algorithmic control parameters (default:
+     *                      default_trex_control()). One field is resolved: an
+     *                      exchangeable-tie band left to the selector
+     *                      (solver_params.exch_tie_alpha = -1, the default) runs
+     *                      with DA_EXCH_TIE_ALPHA.
      * @param seed          Random seed. A negative value (default: -1) gives a run
      *                      that is not reproducible.
      * @param verbose       Enable verbose output (default: true).
@@ -464,7 +462,8 @@ public:
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::VectorXd>& y,
         double tFDR = 0.1,
-        TRexDAControl trex_da_ctrl = TRexDAControl(),
+        TRexDAControl da_control = TRexDAControl(),
+        tc::TRexControl trex_control = default_trex_control(),
         int  seed    = -1,
         bool verbose = true
     );
@@ -508,7 +507,7 @@ protected:
     // DA Data Members
     // ============================================================
 
-    /** @brief DA-specific control parameters (nests the base trex_ctrl). */
+    /** @brief DA-specific control parameters. The base control is trex_control_ of the base class. */
     TRexDAControl da_control_;
 
     /** @brief Precomputed neighborhood / correlation structure. */

@@ -119,18 +119,6 @@ struct TRexScreeningControl {
      *  TREX_DA_BLOCK_EQUI takes values between 1 and the number of variables.
      */
     std::size_t n_blocks = 5;
-
-    /** @brief Base T-Rex algorithmic control parameters (nested).
-     *  T-Rex+Screening accepts `lloop_strategy` in {STANDARD, SEEDED,
-     *  PERMUTATION, PERMUTATION_SEEDED} (validated by
-     *  `validate_screening_trex_strategy()`; HCONCAT / SKIPL describe L-loop
-     *  growth, which screening does not have). The base class's own
-     *  default (STANDARD) already satisfies this, so no override is
-     *  needed. `max_dummy_multiplier` is pinned to
-     *  1 internally (screening always runs at exactly L = p dummies),
-     *  which also sizes memory-mapped D files at the width actually used.
-     */
-    tc::TRexControl trex_ctrl;
 };
 
 /** @brief Old name of TRexScreeningControl.
@@ -252,7 +240,7 @@ protected:
     // T-Rex+Screening Data Members
     // ==========================================================================
 
-    /** @brief T-Rex+Screening control parameters (nests the base trex_ctrl). */
+    /** @brief T-Rex+Screening control parameters. The base control is trex_control_ of the base class. */
     TRexScreeningControl screening_control_;
 
     /** @brief Sum of betas for original features across K experiments (p × 1). */
@@ -269,16 +257,24 @@ public:
     // Constructor / Destructor
     // ==========================================================================
 
+    /** @brief The base control that this selector runs with when none is passed: the default
+     *  of TRexControl, whose strategy STANDARD is one of the accepted ones. */
+    static tc::TRexControl default_trex_control() { return tc::TRexControl(); }
+
     /**
      * @brief Construct a TRexScreeningSelector.
      *
      * @param X             Feature matrix (n × p) — Eigen::Map, not copied.
      * @param y             Response vector (n × 1) — Eigen::Map, copied internally.
-     * @param trex_screen_ctrl T-Rex+Screening specific parameters, nesting the base
-     *                      algorithmic control (solver, dummy strategy, memmap)
-     *                      as `trex_screen_ctrl.trex_ctrl`. Accepted
+     * @param screening_control T-Rex+Screening specific parameters.
+     * @param trex_control  Base algorithmic control (solver, dummy strategy, memory
+     *                      mapping; default: default_trex_control()). Accepted
      *                      lloop_strategy: STANDARD, SEEDED, PERMUTATION,
-     *                      PERMUTATION_SEEDED.
+     *                      PERMUTATION_SEEDED (HCONCAT and SKIPL describe the growth
+     *                      of the L-loop, which screening does not have).
+     *                      `max_dummy_multiplier` is pinned to 1 internally, because
+     *                      screening always runs at exactly L = p dummies, which
+     *                      also sizes memory-mapped D files at the width in use.
      * @param seed          Random seed. A negative value (default: -1) gives a run
      *                      that is not reproducible.
      * @param verbose       Enable verbose output.
@@ -289,7 +285,8 @@ public:
     TRexScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::VectorXd>& y,
-        TRexScreeningControl   trex_screen_ctrl = TRexScreeningControl(),
+        TRexScreeningControl screening_control = TRexScreeningControl(),
+        tc::TRexControl      trex_control      = default_trex_control(),
         int  seed    = -1,
         bool verbose = true
     );

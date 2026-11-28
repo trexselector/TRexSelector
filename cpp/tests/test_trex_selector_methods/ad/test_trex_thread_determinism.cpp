@@ -160,9 +160,10 @@ TEST(TRexThreadDeterminismTest, DependencyAwareSelector) {
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
             da::TRexDAControl ctrl;
+            auto trex_ctrl = da::TRexDASelector::default_trex_control();
             ctrl.da_method = da::DAMethod::AR1;
-            applySetting(ctrl.trex_ctrl, s);
-            da::TRexDASelector sel(Xm, ym, 0.1, ctrl, 42, false);
+            applySetting(trex_ctrl, s);
+            da::TRexDASelector sel(Xm, ym, 0.1, ctrl, trex_ctrl, 42, false);
             return sel.select();
         },
         expectSameSelection);
@@ -178,10 +179,11 @@ TEST(TRexThreadDeterminismTest, GroupedVariableSelector) {
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
             gvs::TRexGVSControl ctrl;
+            auto trex_ctrl = gvs::TRexGVSSelector::default_trex_control();
             ctrl.gvs_type = gvs::GVSType::EN;
             ctrl.lambda2 = 1.0;
-            applySetting(ctrl.trex_ctrl, s);
-            gvs::TRexGVSSelector sel(Xm, ym, 0.1, ctrl, 42, false);
+            applySetting(trex_ctrl, s);
+            gvs::TRexGVSSelector sel(Xm, ym, 0.1, ctrl, trex_ctrl, 42, false);
             return sel.select();
         },
         expectSameSelection);
@@ -197,10 +199,11 @@ TEST(TRexThreadDeterminismTest, ScreeningSelector) {
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
             scr::TRexScreeningControl ctrl;
+            auto trex_ctrl = scr::TRexScreeningSelector::default_trex_control();
             ctrl.screening_method = scr::ScreeningMethod::TREX;
-            applySetting(ctrl.trex_ctrl, s);
-            ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
-            scr::TRexScreeningSelector sel(Xm, ym, ctrl, 42, false);
+            applySetting(trex_ctrl, s);
+            trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
+            scr::TRexScreeningSelector sel(Xm, ym, ctrl, trex_ctrl, 42, false);
             sel.select();
             return sel.get_result();   // select() slices to the base type
         },
@@ -221,10 +224,12 @@ TEST(TRexThreadDeterminismTest, BiobankScreeningSelector) {
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
             bio::TRexBiobankScreeningControl ctrl;
-            ctrl.trex_screen_ctrl.screening_method = scr::ScreeningMethod::TREX;
-            applySetting(ctrl.trex_screen_ctrl.trex_ctrl, s);
-            ctrl.trex_screen_ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
-            bio::TRexBiobankScreeningSelector sel(Xm, ym, ctrl, 42, false);
+            scr::TRexScreeningControl screening_ctrl;
+            auto trex_ctrl = bio::TRexBiobankScreeningSelector::default_trex_control();
+            screening_ctrl.screening_method = scr::ScreeningMethod::TREX;
+            applySetting(trex_ctrl, s);
+            trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
+            bio::TRexBiobankScreeningSelector sel(Xm, ym, 0.1, ctrl, screening_ctrl, trex_ctrl, 42, false);
             return sel.screen_phenotype();
         },
         [](const bio::TRexBiobankScreeningResult& ref, const bio::TRexBiobankScreeningResult& run) {
@@ -242,9 +247,11 @@ TEST(TRexThreadDeterminismTest, SparsePcaSelector) {
             Eigen::MatrixXd X = pb.X;
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             spca::TRexSPCAControl ctrl;
-            ctrl.gvs_ctrl.lambda2 = 1.0;
-            applySetting(ctrl.gvs_ctrl.trex_ctrl, s);
-            spca::TRexSPCASelector sel(Xm, 2, 0.1, ctrl, 42, false);
+            auto gvs_ctrl = spca::TRexSPCASelector::default_gvs_control();
+            auto trex_ctrl = spca::TRexSPCASelector::default_trex_control();
+            gvs_ctrl.lambda2 = 1.0;
+            applySetting(trex_ctrl, s);
+            spca::TRexSPCASelector sel(Xm, 2, 0.1, ctrl, gvs_ctrl, trex_ctrl, 42, false);
             return sel.select();
         },
         [](const spca::TRexSPCAResult& ref, const spca::TRexSPCAResult& run) {
@@ -265,12 +272,13 @@ TEST(TRexThreadDeterminismTest, TikhonovSelector) {
             Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
             Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
             tik::TRexTikhonovControl ctrl;
+            auto trex_ctrl = tik::TRexTikhonovSelector::default_trex_control();
             Eigen::SparseMatrix<double> K(p, p);
             K.setIdentity();
             ctrl.tikhonov_K = K;
             ctrl.lambda2 = 1.0;
-            applySetting(ctrl.trex_ctrl, s);
-            tik::TRexTikhonovSelector sel(Xm, ym, 0.1, ctrl, 42, false);
+            applySetting(trex_ctrl, s);
+            tik::TRexTikhonovSelector sel(Xm, ym, 0.1, ctrl, trex_ctrl, 42, false);
             return sel.select();
         },
         expectSameSelection);

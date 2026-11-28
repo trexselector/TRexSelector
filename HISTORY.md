@@ -9,6 +9,50 @@ gives the three packages one set of names, C++ first. The version files read C++
 
 ### 2026-11-28
 
+#### The C++ constructors take their controls side by side
+
+- The seventh step of the naming pass in C++ has four parts, and this is the first. A selector that builds
+  on the T-Rex selector no longer nests the base control in its own control. Its constructor takes the
+  two controls as arguments of their own, the control of the method first:
+  `TRexDASelector(X, y, tFDR, da_control, trex_control, seed, verbose)`,
+  `TRexGVSSelector(X, y, tFDR, gvs_control, trex_control, seed, verbose)`,
+  `TRexScreeningSelector(X, y, screening_control, trex_control, seed, verbose)` and
+  `TRexTikhonovSelector(X, y, tFDR, tikhonov_control, trex_control, seed, verbose)`.
+- The fields `trex_ctrl` of `TRexDAControl`, `TRexGVSControl`, `TRexScreeningControl` and
+  `TRexTikhonovControl` leave their structs at once, without a transition, which Fabian decided on
+  2026-11-28. C++ has no alias for a data member, and the compiler names every old use.
+- `TRexSPCASelector(X, M, tFDR, spca_control, gvs_control, trex_control, seed, verbose)` takes three
+  controls. `gvs_ctrl` and `en_solver_type` leave `TRexSPCAControl`, because the elastic net solver of the
+  runs is `en_solver_type` of the GVS control.
+- `TRexBiobankScreeningSelector(X, Y, tFDR, biobank_screening_control, screening_control, trex_control,
+  seed, verbose)` takes the target FDR of the fallback selector as the argument `tFDR`, as every other
+  selector does. `target_FDR_trex` and `trex_screen_ctrl` leave `TRexBiobankScreeningControl`, which keeps
+  the two bounds of the acceptance window.
+- Every selector has the static function `default_trex_control()`, the base control it runs with when none
+  is passed, which Fabian decided on the same day. It is the default of `TRexControl` for the T-Rex
+  selector, T-Rex+DA and the two screening selectors, and it names the solver `TENET` for T-Rex+GVS and
+  T-Rex+SPCA and `TIKNET` for T-Rex+Tikhonov, as the nested controls did before. A fresh `TRexControl`
+  still names `TLARS`, so a base control for T-Rex+Tikhonov starts from
+  `TRexTikhonovSelector::default_trex_control()` or sets the solver.
+- `TRexSPCASelector::default_gvs_control()` is the default of the GVS control of T-Rex+SPCA. It names
+  `en_solver_type = TENET_AUG`, the form of the paper, which was the default of the field that left. A
+  fresh `TRexGVSControl` names `TENET`, the default of T-Rex+GVS, so a GVS control for T-Rex+SPCA that does
+  not start from `default_gvs_control()` runs the Gram form of the same elastic net.
+- `tikhonov_lambda2_power_rule()` and `gvs_lambda2_power_rule()` take the base control behind the control
+  of the method, in their four overloads.
+- The constructor parameters carry the argument names of the list: `da_control`, `gvs_control`,
+  `screening_control`, `biobank_screening_control`, `spca_control`, `tikhonov_control` and `trex_control`.
+- A call that passes a seed by position has to pass a base control in front of it now. The compiler
+  refuses the old call, because an integer does not convert to a control.
+- The R and the Python surface do not change. Their control classes keep the nested shape (`trex_ctrl`,
+  `gvs_ctrl`, `en_solver`, `trex_screen_ctrl`, `target_FDR_trex`) through small structs of the binding
+  sources, which derive from the control of the library and hand the parts to the constructor side by
+  side. Their steps decide the shape for R and Python.
+- The five guide pages of these selectors and their examples show the controls side by side, and the
+  table of the selectors in the C++ README is aligned again.
+- Tests. C++ 706, one more than before, because the defaults of T-Rex+SPCA have a test of their own. R
+  2,111 and Python 726.
+
 #### The struct fields of C++ take their final names
 
 - The sixth step of the naming pass in C++. 56 public fields take their names, 43 of them rows of the name

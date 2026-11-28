@@ -43,8 +43,9 @@ made for. The data are drawn with a fixed seed, and the indices are 0-based.
 
 ## Running the selector
 
-The Tikhonov control is required, because it carries \f$\boldsymbol K\f$. It nests the base control
-as `trex_ctrl`, so the number of random experiments and the solver are set there. The penalty weight
+The Tikhonov control is required, because it carries \f$\boldsymbol K\f$. The base control follows
+it in the constructor and starts from `TRexTikhonovSelector::default_trex_control()`, which names
+the solver of the selector, and the number of random experiments is set there. The penalty weight
 is fixed here.
 
 \snippet{trimleft} trex_tikhonov.cpp run
@@ -112,6 +113,6 @@ vanishes and the path is the lasso on per-variable cluster dummies.
 ## The solver
 
 The selector runs `TSolverType::TIKNET`, the pathwise homotopy algorithm of the Tikhonov net. It is
-the solver of the base control nested in the Tikhonov control, `trex_ctrl`. A fresh
-`TRexControl` names `TLARS`, which the constructor refuses as every other solver, so a base
-control that is assigned to `trex_ctrl` has to set `solver_type` to `TIKNET`.
+the solver of `TRexTikhonovSelector::default_trex_control()`, the default of the base control. A
+fresh `TRexControl` names `TLARS`, which the constructor refuses as every other solver, so a base
+control that does not start from `default_trex_control()` has to set `solver_type` to `TIKNET`.

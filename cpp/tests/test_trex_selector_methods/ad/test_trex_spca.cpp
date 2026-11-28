@@ -50,10 +50,19 @@ protected:
     /** @brief Returns a TRexSPCAControl tuned for fast unit testing. */
     static TRexSPCAControl fast_ctrl(SPCAMode mode = SPCAMode::ACTIVE_SET) {
         TRexSPCAControl ctrl;
-        ctrl.spca_mode                           = mode;
-        ctrl.lambda2_ridge_loadings         = 1e-6;
-        ctrl.gvs_ctrl.trex_ctrl.K                    = 3;
-        ctrl.gvs_ctrl.trex_ctrl.max_dummy_multiplier = 2;
+        ctrl.spca_mode              = mode;
+        ctrl.lambda2_ridge_loadings = 1e-6;
+        return ctrl;
+    }
+
+    /** @brief The GVS control of the T-Rex+GVS runs: the default of the selector. */
+    static tg::TRexGVSControl fast_gvs_ctrl() { return TRexSPCASelector::default_gvs_control(); }
+
+    /** @brief A base control with few experiments and dummies for fast unit testing. */
+    static tc::TRexControl fast_trex_ctrl() {
+        tc::TRexControl ctrl = TRexSPCASelector::default_trex_control();
+        ctrl.K                    = 3;
+        ctrl.max_dummy_multiplier = 2;
         return ctrl;
     }
 
@@ -115,7 +124,7 @@ protected:
         Eigen::MatrixXd Xf = plantedFactorX();
         Eigen::Map<Eigen::MatrixXd> Xf_map(Xf.data(), n_f, p_f);
 
-        TRexSPCASelector spca(Xf_map, M, 0.1, fast_ctrl(mode), seed);
+        TRexSPCASelector spca(Xf_map, M, 0.1, fast_ctrl(mode), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
         auto result = spca.select();
 
         // The planted factor must be picked up, otherwise the invariant below
@@ -148,7 +157,7 @@ protected:
 /** @brief ActiveSet mode runs without throwing on valid inputs. */
 TEST_F(TRexSPCATest, Execution_ActiveSetModeDoesNotThrow) {
     EXPECT_NO_THROW({
-        TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(SPCAMode::ACTIVE_SET), seed);
+        TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(SPCAMode::ACTIVE_SET), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
         spca.select();
     });
 }
@@ -157,7 +166,7 @@ TEST_F(TRexSPCATest, Execution_ActiveSetModeDoesNotThrow) {
 /** @brief Thresholded mode runs without throwing on valid inputs. */
 TEST_F(TRexSPCATest, Execution_ThresholdedModeDoesNotThrow) {
     EXPECT_NO_THROW({
-        TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(SPCAMode::THRESHOLDED), seed);
+        TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(SPCAMode::THRESHOLDED), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
         spca.select();
     });
 }
@@ -169,7 +178,7 @@ TEST_F(TRexSPCATest, Execution_ThresholdedModeDoesNotThrow) {
 
 /** @brief Result matrices have the expected shapes. */
 TEST_F(TRexSPCATest, Dimensions_ResultMatricesCorrectShape) {
-    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), seed);
+    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
     auto result = spca.select();
 
     EXPECT_EQ(result.Z.rows(), n);
@@ -184,7 +193,7 @@ TEST_F(TRexSPCATest, Dimensions_ResultMatricesCorrectShape) {
 
 /** @brief Extracting only one sparse PC (M=1) produces correct shapes. */
 TEST_F(TRexSPCATest, Dimensions_SingleComponentCorrectShape) {
-    TRexSPCASelector spca(X_map, 1, 0.2, fast_ctrl(), seed);
+    TRexSPCASelector spca(X_map, 1, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
     auto result = spca.select();
 
     EXPECT_EQ(result.Z.rows(), n);
@@ -201,7 +210,7 @@ TEST_F(TRexSPCATest, Dimensions_SingleComponentCorrectShape) {
 
 /** @brief All active-set indices are valid column indices of X. */
 TEST_F(TRexSPCATest, ActiveSets_IndicesInBounds) {
-    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), seed);
+    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
     auto result = spca.select();
 
     for (const auto& as : result.active_sets) {
@@ -219,7 +228,7 @@ TEST_F(TRexSPCATest, ActiveSets_IndicesInBounds) {
 
 /** @brief Adjusted explained variances are non-negative. */
 TEST_F(TRexSPCATest, ExplainedVariance_AdjustedNonNegative) {
-    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), seed);
+    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
     auto result = spca.select();
 
     for (Eigen::Index k = 0; k < M; ++k) {
@@ -230,7 +239,7 @@ TEST_F(TRexSPCATest, ExplainedVariance_AdjustedNonNegative) {
 
 /** @brief Cumulative explained variance is monotonically non-decreasing and in [0, 1]. */
 TEST_F(TRexSPCATest, ExplainedVariance_CumulativeMonotoneInUnitInterval) {
-    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), seed);
+    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
     auto result = spca.select();
 
     double prev = 0.0;
@@ -269,7 +278,7 @@ TEST_F(TRexSPCATest, Scores_MatchCenteredXTimesV_Thresholded) {
 /** @brief X is restored to its original values after select() returns. */
 TEST_F(TRexSPCATest, DataIntegrity_XRestoredAfterSelect) {
     Eigen::MatrixXd X_copy = X;
-    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), seed);
+    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
     spca.select();
 
     EXPECT_TRUE(X.isApprox(X_copy, 1e-12))
@@ -280,7 +289,7 @@ TEST_F(TRexSPCATest, DataIntegrity_XRestoredAfterSelect) {
 /** @brief The constructor does not mutate X — centering only happens inside select(). */
 TEST_F(TRexSPCATest, DataIntegrity_ConstructorDoesNotMutateX) {
     Eigen::MatrixXd X_copy = X;
-    { TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), seed); }
+    { TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed); }
 
     EXPECT_TRUE(X.isApprox(X_copy, 1e-12))
         << "X was mutated by TRexSPCASelector constructor or destructor without select().";
@@ -292,7 +301,7 @@ TEST_F(TRexSPCATest, DataIntegrity_XUnchangedOnDestructionWithoutSelect) {
     Eigen::MatrixXd X_copy = X;
 
     {
-        TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), seed);
+        TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
         // Destructor fires here; X_is_centered_ = false, so no inverse_transform.
     }
 
@@ -312,7 +321,7 @@ TEST_F(TRexSPCATest, DataIntegrity_XUnchangedOnDestructionWithoutSelect) {
 /** @brief M > min(n, p) triggers std::invalid_argument in the constructor. */
 TEST_F(TRexSPCATest, Exceptions_InvalidM) {
     EXPECT_THROW(
-        (TRexSPCASelector(X_map, p + 1, 0.2, fast_ctrl(), seed)),
+        (TRexSPCASelector(X_map, p + 1, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed)),
         std::invalid_argument
     );
 }
@@ -320,20 +329,23 @@ TEST_F(TRexSPCATest, Exceptions_InvalidM) {
 /** @brief TRex-SPCA is defined on the elastic net: an IEN request is rejected
  *         at construction instead of being run as EN. */
 TEST_F(TRexSPCATest, Exceptions_IENRejected) {
-    TRexSPCAControl ctrl = fast_ctrl();
-    ctrl.gvs_ctrl.gvs_type = tg::GVSType::IEN;
-    EXPECT_THROW((TRexSPCASelector(X_map, M, 0.2, ctrl, seed)), std::invalid_argument);
+    tg::TRexGVSControl gvs_ctrl = fast_gvs_ctrl();
+    gvs_ctrl.gvs_type = tg::GVSType::IEN;
+    EXPECT_THROW((TRexSPCASelector(X_map, M, 0.2, fast_ctrl(), gvs_ctrl, fast_trex_ctrl(), seed)),
+                 std::invalid_argument);
 
-    ctrl.gvs_ctrl.gvs_type = tg::GVSType::EN;
-    EXPECT_NO_THROW((TRexSPCASelector(X_map, M, 0.2, ctrl, seed)));
+    gvs_ctrl.gvs_type = tg::GVSType::EN;
+    EXPECT_NO_THROW((TRexSPCASelector(X_map, M, 0.2, fast_ctrl(), gvs_ctrl, fast_trex_ctrl(), seed)));
 }
 
 /** @brief M below 1 is refused at construction, before any allocation. */
 TEST_F(TRexSPCATest, Exceptions_MBelowOne) {
-    EXPECT_THROW((TRexSPCASelector(X_map, 0, 0.2, fast_ctrl(), seed)), std::invalid_argument);
-    EXPECT_THROW((TRexSPCASelector(X_map, -1, 0.2, fast_ctrl(), seed)), std::invalid_argument);
-    EXPECT_NO_THROW((TRexSPCASelector(X_map, 1, 0.2, fast_ctrl(), seed)));
-    EXPECT_NO_THROW((TRexSPCASelector(X_map, p, 0.2, fast_ctrl(), seed)));
+    EXPECT_THROW((TRexSPCASelector(X_map, 0, 0.2,
+                                   fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed)), std::invalid_argument);
+    EXPECT_THROW((TRexSPCASelector(X_map, -1, 0.2,
+                                   fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed)), std::invalid_argument);
+    EXPECT_NO_THROW((TRexSPCASelector(X_map, 1, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed)));
+    EXPECT_NO_THROW((TRexSPCASelector(X_map, p, 0.2, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed)));
 }
 
 /** @brief The target FDR is checked at construction: [0, 1] is accepted,
@@ -341,11 +353,13 @@ TEST_F(TRexSPCATest, Exceptions_MBelowOne) {
 TEST_F(TRexSPCATest, Exceptions_TargetFDROutsideUnitInterval) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     for (const double bad : {-0.1, 1.5, nan}) {
-        EXPECT_THROW((TRexSPCASelector(X_map, M, bad, fast_ctrl(), seed)), std::invalid_argument)
+        EXPECT_THROW((TRexSPCASelector(X_map, M, bad,
+                                       fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed)), std::invalid_argument)
             << "tFDR = " << bad;
     }
     for (const double good : {0.0, 0.2, 1.0}) {
-        EXPECT_NO_THROW((TRexSPCASelector(X_map, M, good, fast_ctrl(), seed))) << "tFDR = " << good;
+        EXPECT_NO_THROW((TRexSPCASelector(X_map, M, good,
+                                          fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed))) << "tFDR = " << good;
     }
 }
 
@@ -355,15 +369,16 @@ TEST_F(TRexSPCATest, Exceptions_IENRulesRejectedAtConstruction) {
     using Rule = tg::GVSLambda2Method;
     for (const Rule rule : {Rule::CV_1SE_IEN_CCD, Rule::CV_MIN_IEN_CCD,
                             Rule::CV_1SE_TIK_SVD, Rule::CV_MIN_TIK_SVD}) {
-        TRexSPCAControl ctrl = fast_ctrl();
-        ctrl.gvs_ctrl.lambda2_method = rule;
-        EXPECT_THROW((TRexSPCASelector(X_map, M, 0.2, ctrl, seed)), std::invalid_argument);
+        tg::TRexGVSControl gvs_ctrl = fast_gvs_ctrl();
+        gvs_ctrl.lambda2_method = rule;
+        EXPECT_THROW((TRexSPCASelector(X_map, M, 0.2, fast_ctrl(), gvs_ctrl, fast_trex_ctrl(), seed)),
+                     std::invalid_argument);
     }
     for (const Rule rule : {Rule::CV_1SE_CCD, Rule::CV_MIN_CCD,
                             Rule::CV_1SE_SVD, Rule::CV_MIN_SVD}) {
-        TRexSPCAControl ctrl = fast_ctrl();
-        ctrl.gvs_ctrl.lambda2_method = rule;
-        EXPECT_NO_THROW((TRexSPCASelector(X_map, M, 0.2, ctrl, seed)));
+        tg::TRexGVSControl gvs_ctrl = fast_gvs_ctrl();
+        gvs_ctrl.lambda2_method = rule;
+        EXPECT_NO_THROW((TRexSPCASelector(X_map, M, 0.2, fast_ctrl(), gvs_ctrl, fast_trex_ctrl(), seed)));
     }
 }
 
@@ -372,15 +387,16 @@ TEST_F(TRexSPCATest, Exceptions_IENRulesRejectedAtConstruction) {
 TEST_F(TRexSPCATest, LLoopStrategies_FourRunAndPermutationsAreRefused) {
     using Strategy = tc::LLoopStrategy;
     for (const Strategy strategy : {Strategy::PERMUTATION, Strategy::PERMUTATION_SEEDED}) {
-        TRexSPCAControl ctrl = fast_ctrl();
-        ctrl.gvs_ctrl.trex_ctrl.lloop_strategy = strategy;
-        EXPECT_THROW((TRexSPCASelector(X_map, M, 0.2, ctrl, seed)), std::invalid_argument);
+        tc::TRexControl trex_ctrl = fast_trex_ctrl();
+        trex_ctrl.lloop_strategy = strategy;
+        EXPECT_THROW((TRexSPCASelector(X_map, M, 0.2, fast_ctrl(), fast_gvs_ctrl(), trex_ctrl, seed)),
+                     std::invalid_argument);
     }
     for (const Strategy strategy : {Strategy::STANDARD, Strategy::HCONCAT,
                                     Strategy::SKIPL, Strategy::SEEDED}) {
-        TRexSPCAControl ctrl = fast_ctrl();
-        ctrl.gvs_ctrl.trex_ctrl.lloop_strategy = strategy;
-        TRexSPCASelector spca(X_map, M, 0.2, ctrl, seed);
+        tc::TRexControl trex_ctrl = fast_trex_ctrl();
+        trex_ctrl.lloop_strategy = strategy;
+        TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), fast_gvs_ctrl(), trex_ctrl, seed);
         EXPECT_NO_THROW(spca.select());
         EXPECT_EQ(spca.get_result().active_sets.size(), static_cast<std::size_t>(M));
     }
@@ -391,31 +407,38 @@ TEST_F(TRexSPCATest, LLoopStrategies_FourRunAndPermutationsAreRefused) {
 // Documented behaviour of the control and the result
 // ========================================================================================
 
-/** @brief The nested gvs_ctrl.en_solver_type and gvs_ctrl.trex_ctrl.solver_type
- *         have no effect: the selector replaces them by en_solver_type. */
-TEST_F(TRexSPCATest, Control_NestedSolverFieldsHaveNoEffect) {
+/** @brief solver_type of the base control has no effect: the selector sets it from
+ *         en_solver_type of the GVS control. */
+TEST_F(TRexSPCATest, Control_SolverTypeOfTheBaseControlHasNoEffect) {
     using SolverType = decltype(tc::TRexControl::solver_type);
 
-    auto run = [](const TRexSPCAControl& ctrl) {
+    auto run = [](const tc::TRexControl& trex_ctrl) {
         Eigen::MatrixXd Xf = plantedFactorX();
         Eigen::Map<Eigen::MatrixXd> Xf_map(Xf.data(), n_f, p_f);
-        TRexSPCASelector spca(Xf_map, M, 0.1, ctrl, seed);
+        tg::TRexGVSControl gvs_ctrl = fast_gvs_ctrl();
+        gvs_ctrl.lambda2 = 1.0;
+        TRexSPCASelector spca(Xf_map, M, 0.1, fast_ctrl(), gvs_ctrl, trex_ctrl, seed);
         return spca.select();
     };
 
-    TRexSPCAControl plain = fast_ctrl();
-    plain.gvs_ctrl.lambda2 = 1.0;
+    // A solver type outside the elastic-net family would end a T-Rex+GVS run
+    // with an error.
+    tc::TRexControl other = fast_trex_ctrl();
+    other.solver_type = SolverType::TLASSO;
 
-    // A nested solver type outside the elastic-net family would end a
-    // T-Rex+GVS run with an error.
-    TRexSPCAControl nested = plain;
-    nested.gvs_ctrl.en_solver_type = tg::ENSolverType::TENET_AUG;
-    nested.gvs_ctrl.trex_ctrl.solver_type = SolverType::TLASSO;
-
-    const TRexSPCAResult a = run(plain);
-    const TRexSPCAResult b = run(nested);
+    const TRexSPCAResult a = run(fast_trex_ctrl());
+    const TRexSPCAResult b = run(other);
     EXPECT_EQ(a.active_sets, b.active_sets);
     EXPECT_EQ(a.V, b.V);
+}
+
+/** @brief The default GVS control of the selector names TENET_AUG, the form of the paper, and
+ *         its default base control is the one of the T-Rex+GVS selector. */
+TEST_F(TRexSPCATest, Control_DefaultsOfTheSelector) {
+    EXPECT_EQ(TRexSPCASelector::default_gvs_control().en_solver_type, tg::ENSolverType::TENET_AUG);
+    EXPECT_EQ(tg::TRexGVSControl().en_solver_type, tg::ENSolverType::TENET);
+    EXPECT_EQ(TRexSPCASelector::default_trex_control().solver_type,
+              tg::TRexGVSSelector::default_trex_control().solver_type);
 }
 
 /** @brief cumulative_explained_variance is the running sum of adjusted_explained_variance over the total
@@ -427,7 +450,7 @@ TEST_F(TRexSPCATest, ExplainedVariance_CumulativeIsFractionOfTotalVariance) {
         (Xf.rowwise() - mu).squaredNorm() / static_cast<double>(n_f - 1);
 
     Eigen::Map<Eigen::MatrixXd> Xf_map(Xf.data(), n_f, p_f);
-    TRexSPCASelector spca(Xf_map, M, 0.1, fast_ctrl(), seed);
+    TRexSPCASelector spca(Xf_map, M, 0.1, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
     const TRexSPCAResult result = spca.select();
 
     double running = 0.0;
@@ -442,7 +465,7 @@ TEST_F(TRexSPCATest, ExplainedVariance_CumulativeIsFractionOfTotalVariance) {
 TEST_F(TRexSPCATest, Loadings_ThresholdedKeepsAsManyEntriesAsSelected) {
     Eigen::MatrixXd Xf = plantedFactorX();
     Eigen::Map<Eigen::MatrixXd> Xf_map(Xf.data(), n_f, p_f);
-    TRexSPCASelector spca(Xf_map, M, 0.1, fast_ctrl(SPCAMode::THRESHOLDED), seed);
+    TRexSPCASelector spca(Xf_map, M, 0.1, fast_ctrl(SPCAMode::THRESHOLDED), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
     const TRexSPCAResult result = spca.select();
 
     for (Eigen::Index m = 0; m < M; ++m) {
@@ -460,7 +483,7 @@ TEST_F(TRexSPCATest, Result_ComponentWithoutSelectionIsZero) {
     for (const double tFDR : {0.0, 0.05, 0.2}) {
         Eigen::MatrixXd Xf = plantedFactorX();
         Eigen::Map<Eigen::MatrixXd> Xf_map(Xf.data(), n_f, p_f);
-        TRexSPCASelector spca(Xf_map, 3, tFDR, fast_ctrl(), seed);
+        TRexSPCASelector spca(Xf_map, 3, tFDR, fast_ctrl(), fast_gvs_ctrl(), fast_trex_ctrl(), seed);
         const TRexSPCAResult result = spca.select();
 
         double previous = 0.0;

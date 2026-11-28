@@ -235,11 +235,12 @@ TEST(LLoopSeeded, SeededMatchesStandardInDA) {
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
         da::TRexDAControl ctrl;
+        auto trex_ctrl = da::TRexDASelector::default_trex_control();
         ctrl.da_method = da::DAMethod::AR1;
-        ctrl.trex_ctrl.K = 10;
-        ctrl.trex_ctrl.max_dummy_multiplier = 3;
-        ctrl.trex_ctrl.lloop_strategy = strategy;
-        da::TRexDASelector sel(X_map, y_map, 0.1, ctrl, 42, false);
+        trex_ctrl.K = 10;
+        trex_ctrl.max_dummy_multiplier = 3;
+        trex_ctrl.lloop_strategy = strategy;
+        da::TRexDASelector sel(X_map, y_map, 0.1, ctrl, trex_ctrl, 42, false);
         return sel.select();
     };
     expectSameResult(run(LLoopStrategy::STANDARD), run(LLoopStrategy::SEEDED),
@@ -262,12 +263,13 @@ TEST(LLoopSeeded, SeededMatchesStandardInGVS) {
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
         gvs::TRexGVSControl ctrl;
+        auto trex_ctrl = gvs::TRexGVSSelector::default_trex_control();
         ctrl.gvs_type = gvs::GVSType::EN;
         ctrl.lambda2 = 1.0;
-        ctrl.trex_ctrl.K = 10;
-        ctrl.trex_ctrl.max_dummy_multiplier = 3;
-        ctrl.trex_ctrl.lloop_strategy = strategy;
-        gvs::TRexGVSSelector sel(X_map, y_map, 0.1, ctrl, 42, false);
+        trex_ctrl.K = 10;
+        trex_ctrl.max_dummy_multiplier = 3;
+        trex_ctrl.lloop_strategy = strategy;
+        gvs::TRexGVSSelector sel(X_map, y_map, 0.1, ctrl, trex_ctrl, 42, false);
         return sel.select();
     };
     expectSameResult(run(LLoopStrategy::STANDARD), run(LLoopStrategy::SEEDED),

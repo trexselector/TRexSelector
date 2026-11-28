@@ -118,17 +118,18 @@ int main(int argc, char** argv) {
         }
 
         tg::TRexGVSControl ctrl;
+        auto trex_ctrl = tg::TRexGVSSelector::default_trex_control();
         ctrl.gvs_type              = tg::GVSType::EN;
         const bool use_aug = std::getenv("USE_AUG") != nullptr;
         ctrl.en_solver_type             = use_aug ? tg::ENSolverType::TENET_AUG
                                              : tg::ENSolverType::TENET;
         ctrl.lambda2              = lam[static_cast<std::size_t>(mc)];
-        ctrl.trex_ctrl.solver_type = use_aug ? disp::TSolverType::TENET_AUG
+        trex_ctrl.solver_type = use_aug ? disp::TSolverType::TENET_AUG
                                              : disp::TSolverType::TENET;
 
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
-        tg::TRexGVSSelector gvs(X_map, y_map, 0.10, ctrl, seed_base + mc, false);
+        tg::TRexGVSSelector gvs(X_map, y_map, 0.10, ctrl, trex_ctrl, seed_base + mc, false);
         const auto res = gvs.select();
 
         out << mc << ",meta,0," << res.T_stop << "," << res.num_dummies << ","

@@ -74,8 +74,8 @@ namespace lars = trex::tsolvers::ad::linear_model::lars_based;
 namespace mm  = trex::trex_selector_methods::ad::utils::memmap_manager;
 namespace rerr = trex::trex_selector_methods::ad::utils::region_error;
 
-// Static helper: prepare the nested base control parameters before they are
-// frozen into the base class.
+// Static helper: prepare the base control parameters before they are frozen
+// into the base class.
 //
 //   1. `use_memory_mapping` is forced to false, so the base ctor does not
 //      pre-allocate `memmap_mgr_` with the base layout (shared files for
@@ -91,9 +91,8 @@ namespace rerr = trex::trex_selector_methods::ad::utils::region_error;
 //      values are left for the constructor's IEN/EN family check to reject
 //      with the appropriate message.
 static tc::TRexControl prepare_base_control(
-    const TRexGVSControl& g)
+    const TRexGVSControl& g, tc::TRexControl q)
 {
-    tc::TRexControl q = g.trex_ctrl;
     q.use_memory_mapping = false;
 
     if (g.gvs_type == GVSType::EN) {
@@ -106,7 +105,7 @@ static tc::TRexControl prepare_base_control(
             q.solver_type != derived) {
             throw std::invalid_argument(
                 "TRexGVSSelector: gvs_type = EN selects its solver via "
-                "en_solver_type (TENET / TENET_AUG); trex_ctrl.solver_type "
+                "en_solver_type (TENET / TENET_AUG); trex_control.solver_type "
                 "is derived from it. Set en_solver_type instead of solver_type."
             );
         }
@@ -125,15 +124,16 @@ TRexGVSSelector::TRexGVSSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::VectorXd>& y,
     double                       tFDR,
-    TRexGVSControl      trex_gvs_ctrl,
+    TRexGVSControl               gvs_control,
+    tc::TRexControl              trex_control,
     int                          seed,
     bool                         verbose
 ) :
     tc::TRexSelector(X, y, tFDR,
-                     prepare_base_control(trex_gvs_ctrl),
+                     prepare_base_control(gvs_control, trex_control),
                      seed, verbose),
-    gvs_control_(std::move(trex_gvs_ctrl)),
-    gvs_use_memory_mapping_(gvs_control_.trex_ctrl.use_memory_mapping)
+    gvs_control_(std::move(gvs_control)),
+    gvs_use_memory_mapping_(trex_control.use_memory_mapping)
 {
     // Resolve CV fold-permutation seed (analogous to permutation_base_seed_ in base).
     if (gvs_control_.cv_seed >= 0) {

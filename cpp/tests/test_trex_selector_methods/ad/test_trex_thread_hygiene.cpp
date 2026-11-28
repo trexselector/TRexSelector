@@ -83,16 +83,17 @@ void runGvs(bool parallel) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
     gvs::TRexGVSControl ctrl;
+    auto trex_ctrl = gvs::TRexGVSSelector::default_trex_control();
     ctrl.gvs_type = gvs::GVSType::EN;
     ctrl.lambda2 = 1.0;
-    ctrl.trex_ctrl.K = 3;
-    ctrl.trex_ctrl.max_dummy_multiplier = 2;
+    trex_ctrl.K = 3;
+    trex_ctrl.max_dummy_multiplier = 2;
     if (parallel) {
-        ctrl.trex_ctrl.parallel_rnd_experiments = true;
-        ctrl.trex_ctrl.max_outer_threads = 2;
-        ctrl.trex_ctrl.max_inner_threads = 1;
+        trex_ctrl.parallel_rnd_experiments = true;
+        trex_ctrl.max_outer_threads = 2;
+        trex_ctrl.max_inner_threads = 1;
     }
-    gvs::TRexGVSSelector sel(X_map, y_map, 0.1, ctrl, 42, false);
+    gvs::TRexGVSSelector sel(X_map, y_map, 0.1, ctrl, trex_ctrl, 42, false);
     sel.select();
 }
 

@@ -134,30 +134,31 @@ TEST_F(TRexTikhonovTest, Validation_ThrowsOnBadKOrSolver) {
 
     // Default control: K is empty.
     TRexTikhonovControl ctrl;
-    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl),
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
+    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, trex_ctrl),
                  std::invalid_argument);
 
     // Wrong dimensions (p = 10 here).
     ctrl.tikhonov_K = identityK(11);
-    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl),
+    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, trex_ctrl),
                  std::invalid_argument);
 
     // Correct K, wrong solver.
     ctrl.tikhonov_K = identityK(10);
-    ctrl.trex_ctrl.solver_type = disp::TSolverType::TLARS;
-    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl),
+    trex_ctrl.solver_type = disp::TSolverType::TLARS;
+    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, trex_ctrl),
                  std::invalid_argument);
 
     // Correct K: the default solver, TIKNET, constructs.
-    EXPECT_EQ(TRexTikhonovControl().trex_ctrl.solver_type, disp::TSolverType::TIKNET);
-    ctrl.trex_ctrl.solver_type = disp::TSolverType::TIKNET;
-    EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl));
+    EXPECT_EQ(TRexTikhonovSelector::default_trex_control().solver_type, disp::TSolverType::TIKNET);
+    trex_ctrl.solver_type = disp::TSolverType::TIKNET;
+    EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, trex_ctrl));
 
     // A refused solver leaves X alone, and the message names TIKNET.
     const Eigen::MatrixXd X_before = X;
-    ctrl.trex_ctrl.solver_type = disp::TSolverType::TLARS;
+    trex_ctrl.solver_type = disp::TSolverType::TLARS;
     try {
-        TRexTikhonovSelector refused(X_map, y_map, 0.1, ctrl);
+        TRexTikhonovSelector refused(X_map, y_map, 0.1, ctrl, trex_ctrl);
         FAIL() << "TLARS was accepted";
     } catch (const std::invalid_argument& e) {
         const std::string what = e.what();
@@ -175,7 +176,7 @@ TEST_F(TRexTikhonovTest, Validation_ContentOfKIsCheckedAtConstruction) {
         ctrl.tikhonov_K = K;
         ctrl.lambda2   = 1.0;
         try {
-            TRexTikhonovSelector sel(X_map, y_map, 0.1, ctrl, 1, false);
+            TRexTikhonovSelector sel(X_map, y_map, 0.1, ctrl, TRexTikhonovSelector::default_trex_control(), 1, false);
             ADD_FAILURE() << "the matrix was accepted";
         } catch (const std::invalid_argument& e) {
             EXPECT_NE(std::string(e.what()).find("TRexTikhonovSelector"), std::string::npos) << e.what();
@@ -198,7 +199,8 @@ TEST_F(TRexTikhonovTest, Validation_ContentOfKIsCheckedAtConstruction) {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = good;
         ctrl.lambda2   = 1.0;
-        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, 1, false));
+        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, TRexTikhonovSelector::default_trex_control(), 1,
+                                             false));
     }
 }
 
@@ -212,14 +214,16 @@ TEST_F(TRexTikhonovTest, Validation_Lambda2MustBeFinite) {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = identityK(10);
         ctrl.lambda2   = bad;
-        EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, 1, false), std::invalid_argument)
+        EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, TRexTikhonovSelector::default_trex_control(), 1,
+                                          false), std::invalid_argument)
             << "lambda2 = " << bad;
     }
     for (const double good : {-1.0, 0.0, 2.5}) {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K = identityK(10);
         ctrl.lambda2   = good;
-        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, 1, false)) << "lambda2 = " << good;
+        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, TRexTikhonovSelector::default_trex_control(), 1,
+                                             false)) << "lambda2 = " << good;
     }
 }
 
@@ -235,10 +239,12 @@ TEST_F(TRexTikhonovTest, Validation_LinkageAndCvSizesAreCheckedAtConstruction) {
         return ctrl;
     };
     const auto refused = [&](const TRexTikhonovControl& ctrl) {
-        EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, 1, false), std::invalid_argument);
+        EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, TRexTikhonovSelector::default_trex_control(), 1,
+                                          false), std::invalid_argument);
     };
     const auto accepted = [&](const TRexTikhonovControl& ctrl) {
-        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, 1, false));
+        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, TRexTikhonovSelector::default_trex_control(), 1,
+                                             false));
     };
 
     // The linkage: used when the selector clusters the variables itself.
@@ -294,21 +300,23 @@ TEST_F(TRexTikhonovTest, Validation_LinkageAndCvSizesAreCheckedAtConstruction) {
 TEST_F(TRexTikhonovTest, GroupCentering_SuppliedMatrixMustBeTheCenteringMatrix) {
     const std::vector<Eigen::Index> groups = {0, 0, 0, 0, 0, 1, 1, 1, 1, 1};
     const std::vector<Eigen::Index> other  = {0, 0, 1, 1, 1, 1, 1, 1, 1, 1};
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
+    trex_ctrl.K = 5;
     const auto control = [&](const Eigen::SparseMatrix<double>& K) {
         TRexTikhonovControl ctrl;
         ctrl.penalty_structure = TikhonovPenaltyStructure::GROUP_CENTERING;
         ctrl.prior_groups      = groups;
         ctrl.tikhonov_K        = K;
         ctrl.lambda2          = 1.0;
-        ctrl.trex_ctrl.K       = 5;
         return ctrl;
     };
-    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, control(identityK(10)), 1, false),
+    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, control(identityK(10)), trex_ctrl, 1, false),
                  std::invalid_argument);
     EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1,
-                                      control(TRexTikhonovSelector::build_group_centering_K(other)), 1, false),
+                                      control(TRexTikhonovSelector::build_group_centering_K(other)), trex_ctrl, 1,
+                                      false),
                  std::invalid_argument);
-    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, control(identityK(11)), 1, false),
+    EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, control(identityK(11)), trex_ctrl, 1, false),
                  std::invalid_argument);
 
     // The right matrix and no matrix give the same run.
@@ -317,7 +325,7 @@ TEST_F(TRexTikhonovTest, GroupCentering_SuppliedMatrixMustBeTheCenteringMatrix) 
         Eigen::VectorXd yc = y;
         Eigen::Map<Eigen::MatrixXd> Xm(Xc.data(), Xc.rows(), Xc.cols());
         Eigen::Map<Eigen::VectorXd> ym(yc.data(), yc.size());
-        TRexTikhonovSelector sel(Xm, ym, 0.3, ctrl, 7, false);
+        TRexTikhonovSelector sel(Xm, ym, 0.3, ctrl, trex_ctrl, 7, false);
         sel.select();
         return sel.get_selected_indices();
     };
@@ -336,13 +344,14 @@ TEST_F(TRexTikhonovTest, LLoopStrategies_WithAndWithoutClusterDummies) {
         Eigen::Map<Eigen::MatrixXd> Xm(Xc.data(), Xc.rows(), Xc.cols());
         Eigen::Map<Eigen::VectorXd> ym(yc.data(), yc.size());
         TRexTikhonovControl ctrl;
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
         ctrl.tikhonov_K      = identityK(Xc.cols());
         ctrl.lambda2        = 1.0;
         ctrl.cluster_dummies = cluster_dummies;
-        ctrl.trex_ctrl.K                    = 5;
-        ctrl.trex_ctrl.max_dummy_multiplier = 3;
-        ctrl.trex_ctrl.lloop_strategy       = strategy;
-        TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, 4, false);
+        trex_ctrl.K                    = 5;
+        trex_ctrl.max_dummy_multiplier = 3;
+        trex_ctrl.lloop_strategy       = strategy;
+        TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, trex_ctrl, 4, false);
         sel.select();
         return sel.get_selected_indices();
     };
@@ -365,11 +374,12 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
     namespace hac = trex::ml_methods::clustering::hierarchical::agglomerative;
     const GroupedData d(/*n=*/80, /*p=*/20, /*rho=*/0.9, /*sigma=*/1.0, /*seed=*/5);
     const Eigen::Index p = d.X.cols();
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
+    trex_ctrl.K = 5;
     const auto control = [&] {
         TRexTikhonovControl ctrl;
         ctrl.tikhonov_K  = identityK(p);
         ctrl.lambda2    = 1.0;
-        ctrl.trex_ctrl.K = 5;
         return ctrl;
     };
     const auto run = [&](const TRexTikhonovControl& ctrl, bool select) {
@@ -377,7 +387,7 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
         Eigen::VectorXd y = d.y;
         Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
-        TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, 3, false);
+        TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, trex_ctrl, 3, false);
         if (select) { sel.select(); }
         return sel.get_dummy_clusters();
     };
@@ -486,12 +496,13 @@ TEST_F(TRexTikhonovTest, Equivalence_ZeroLambda2MatchesLassoBaseRun) {
         Eigen::Map<Eigen::VectorXd> ym(yd.data(), yd.size());
 
         TRexTikhonovControl ctrl;
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
         ctrl.tikhonov_K = identityK(40);
         ctrl.lambda2   = 0.0;
         ctrl.cluster_dummies = false;   // i.i.d. dummies, as the base selector draws them
-        ctrl.trex_ctrl.K = 20;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        TRexTikhonovSelector trex(Xm, ym, 0.3, ctrl, 42, false);
+        trex_ctrl.K = 20;
+        trex_ctrl.max_dummy_multiplier = 2;
+        TRexTikhonovSelector trex(Xm, ym, 0.3, ctrl, trex_ctrl, 42, false);
         return trex.select().selected_var;
     };
 
@@ -557,10 +568,11 @@ TEST_F(TRexTikhonovTest, DefaultRun_ChainLaplacianSelectsThePlantedBlock) {
 
     Eigen::Map<Eigen::MatrixXd> Xm(X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> ym(y.data(), n);
-    TRexTikhonovControl ctrl;                 // lambda2 < 0: the pilot rule
+    TRexTikhonovControl ctrl;
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();                 // lambda2 < 0: the pilot rule
     ctrl.tikhonov_K = TRexTikhonovSelector::gamma_to_K(gamma);
-    ctrl.trex_ctrl.K = 10;
-    TRexTikhonovSelector trex(Xm, ym, 0.1, ctrl, 4, false);
+    trex_ctrl.K = 10;
+    TRexTikhonovSelector trex(Xm, ym, 0.1, ctrl, trex_ctrl, 4, false);
     const Eigen::VectorXi selected = trex.select().selected_var;
 
     const int true_positives = selected.segment(20, 10).sum();
@@ -586,12 +598,13 @@ TEST_F(TRexTikhonovTest, EndToEnd_GroupMeanKRecoversPlanted) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
     TRexTikhonovControl ctrl;
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
     ctrl.tikhonov_K = groupMeanK(p, 5);
     ctrl.lambda2   = 1.0;
-    ctrl.trex_ctrl.K = 5;
-    ctrl.trex_ctrl.max_dummy_multiplier = 2;
+    trex_ctrl.K = 5;
+    trex_ctrl.max_dummy_multiplier = 2;
 
-    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
     auto result = trex.select();
 
     ASSERT_EQ(result.selected_var.size(), p);
@@ -626,15 +639,16 @@ TEST_F(TRexTikhonovTest, AutoLambda2_TikSvdResolvesAndRuns) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
     TRexTikhonovControl ctrl;
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
     ctrl.tikhonov_K     = groupMeanK(p, 5);
     ctrl.lambda2       = -1.0;   // sentinel -> CV
     ctrl.lambda2_method = TikhonovLambda2Method::CV_1SE_TIK_SVD;
     ctrl.cv_n_folds     = 5;
     ctrl.cv_n_lambda    = 50;
-    ctrl.trex_ctrl.K = 3;
-    ctrl.trex_ctrl.max_dummy_multiplier = 2;
+    trex_ctrl.K = 3;
+    trex_ctrl.max_dummy_multiplier = 2;
 
-    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
     auto result = trex.select();
 
     ASSERT_EQ(result.selected_var.size(), p);
@@ -659,21 +673,24 @@ TEST_F(TRexTikhonovTest, ClusterDummies_GateThrowsOnUnsupportedConfig) {
 
     {   // PERMUTATION cannot carry cluster-MVN dummies.
         auto ctrl = base;
-        ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::PERMUTATION;
-        EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl),
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
+        trex_ctrl.lloop_strategy = LLoopStrategy::PERMUTATION;
+        EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, trex_ctrl),
                      std::invalid_argument);
     }
     {   // PERMUTATION_SEEDED likewise.
         auto ctrl = base;
-        ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::PERMUTATION_SEEDED;
-        EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl),
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
+        trex_ctrl.lloop_strategy = LLoopStrategy::PERMUTATION_SEEDED;
+        EXPECT_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, trex_ctrl),
                      std::invalid_argument);
     }
     {   // SEEDED and memory mapping are supported.
         auto ctrl = base;
-        ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::SEEDED;
-        ctrl.trex_ctrl.use_memory_mapping = true;
-        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl));
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
+        trex_ctrl.lloop_strategy = LLoopStrategy::SEEDED;
+        trex_ctrl.use_memory_mapping = true;
+        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, trex_ctrl));
     }
     {   // prior_groups length mismatch (p = 10 here).
         auto ctrl = base;
@@ -696,9 +713,10 @@ TEST_F(TRexTikhonovTest, ClusterDummies_GateThrowsOnUnsupportedConfig) {
     }
     {   // With cluster_dummies off, the gated knobs are inert.
         auto ctrl = base;
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
         ctrl.cluster_dummies = false;
-        ctrl.trex_ctrl.lloop_strategy = LLoopStrategy::SEEDED;
-        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl));
+        trex_ctrl.lloop_strategy = LLoopStrategy::SEEDED;
+        EXPECT_NO_THROW(TRexTikhonovSelector(X_map, y_map, 0.1, ctrl, trex_ctrl));
     }
 }
 
@@ -765,17 +783,18 @@ TEST_F(TRexTikhonovTest, ClusterDummies_SeededMatchesStandard) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
         TRexTikhonovControl ctrl;
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
         ctrl.tikhonov_K = groupMeanK(p, 5);
         ctrl.lambda2   = 1.0;
         ctrl.prior_groups.resize(static_cast<std::size_t>(p));
         for (Eigen::Index j = 0; j < p; ++j) {
             ctrl.prior_groups[static_cast<std::size_t>(j)] = j / 5;
         }
-        ctrl.trex_ctrl.K = 5;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        ctrl.trex_ctrl.lloop_strategy = strategy;
+        trex_ctrl.K = 5;
+        trex_ctrl.max_dummy_multiplier = 2;
+        trex_ctrl.lloop_strategy = strategy;
 
-        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
         return trex.select().selected_var;
     };
 
@@ -803,18 +822,19 @@ TEST_F(TRexTikhonovTest, ClusterDummies_MemmapMatchesInMemory) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
         TRexTikhonovControl ctrl;
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
         ctrl.tikhonov_K = groupMeanK(p, 5);
         ctrl.lambda2   = 1.0;
         ctrl.prior_groups.resize(static_cast<std::size_t>(p));
         for (Eigen::Index j = 0; j < p; ++j) {
             ctrl.prior_groups[static_cast<std::size_t>(j)] = j / 5;
         }
-        ctrl.trex_ctrl.K = 5;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        ctrl.trex_ctrl.lloop_strategy = strategy;
-        ctrl.trex_ctrl.use_memory_mapping = use_memory_mapping;
+        trex_ctrl.K = 5;
+        trex_ctrl.max_dummy_multiplier = 2;
+        trex_ctrl.lloop_strategy = strategy;
+        trex_ctrl.use_memory_mapping = use_memory_mapping;
 
-        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
         return trex.select().selected_var;
     };
 
@@ -856,13 +876,14 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
         TRexTikhonovControl ctrl;
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
         ctrl.tikhonov_K   = groupMeanK(p, 5);
         ctrl.lambda2     = 1.0;
         ctrl.prior_groups = prior_groups;
         // The defaults under test: cluster dummies, FOLDED coupling, TIKNET.
-        ctrl.trex_ctrl.K = 5;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        trex_ctrl.K = 5;
+        trex_ctrl.max_dummy_multiplier = 2;
+        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
         return trex.select().selected_var;
     };
 
@@ -872,13 +893,14 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
         gvs::TRexGVSControl ctrl;
+        auto trex_ctrl = gvs::TRexGVSSelector::default_trex_control();
         ctrl.gvs_type     = gvs::GVSType::IEN;
         ctrl.prior_groups = prior_groups;
         ctrl.lambda2     = 1.0;
-        ctrl.trex_ctrl.solver_type = disp::TSolverType::TIENET;
-        ctrl.trex_ctrl.K = 5;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        gvs::TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        trex_ctrl.solver_type = disp::TSolverType::TIENET;
+        trex_ctrl.K = 5;
+        trex_ctrl.max_dummy_multiplier = 2;
+        gvs::TRexGVSSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
         return trex.select().selected_var;
     };
 
@@ -929,12 +951,13 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_Singletons) {
         Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         TRexTikhonovControl ctrl;
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
         ctrl.tikhonov_K   = K;
         ctrl.lambda2     = 10.0;
         ctrl.prior_groups = prior_groups;
-        ctrl.trex_ctrl.K = 5;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        trex_ctrl.K = 5;
+        trex_ctrl.max_dummy_multiplier = 2;
+        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
         return trex.select().selected_var;
     };
     auto run_gvs = [&]() {
@@ -942,13 +965,14 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_Singletons) {
         Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         gvs::TRexGVSControl ctrl;
+        auto trex_ctrl = gvs::TRexGVSSelector::default_trex_control();
         ctrl.gvs_type     = gvs::GVSType::IEN;
         ctrl.prior_groups = prior_groups;
         ctrl.lambda2     = 10.0;
-        ctrl.trex_ctrl.solver_type = disp::TSolverType::TIENET;
-        ctrl.trex_ctrl.K = 5;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        gvs::TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        trex_ctrl.solver_type = disp::TSolverType::TIENET;
+        trex_ctrl.K = 5;
+        trex_ctrl.max_dummy_multiplier = 2;
+        gvs::TRexGVSSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
         return trex.select().selected_var;
     };
 
@@ -1011,11 +1035,12 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_DemoControl_Lcapp
                 Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
                 Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
                 TRexTikhonovControl ctrl;
+                auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
                 ctrl.tikhonov_K   = K;
                 ctrl.lambda2     = lambda2;
                 ctrl.prior_groups = prior_groups;
-                demo_control(ctrl.trex_ctrl, 1);
-                TRexTikhonovSelector trex(Xm, ym, 0.1, ctrl, 42, false);
+                demo_control(trex_ctrl, 1);
+                TRexTikhonovSelector trex(Xm, ym, 0.1, ctrl, trex_ctrl, 42, false);
                 return trex.select().selected_var;
             };
             auto run_gvs = [&]() {
@@ -1023,12 +1048,13 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupKMatchesGvsIen_DemoControl_Lcapp
                 Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
                 Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
                 gvs::TRexGVSControl ctrl;
+                auto trex_ctrl = gvs::TRexGVSSelector::default_trex_control();
                 ctrl.gvs_type     = gvs::GVSType::IEN;
                 ctrl.prior_groups = prior_groups;
                 ctrl.lambda2     = lambda2;
-                ctrl.trex_ctrl.solver_type = disp::TSolverType::TIENET;
-                demo_control(ctrl.trex_ctrl, 1);
-                gvs::TRexGVSSelector trex(Xm, ym, 0.1, ctrl, 42, false);
+                trex_ctrl.solver_type = disp::TSolverType::TIENET;
+                demo_control(trex_ctrl, 1);
+                gvs::TRexGVSSelector trex(Xm, ym, 0.1, ctrl, trex_ctrl, 42, false);
                 return trex.select().selected_var;
             };
             const Eigen::VectorXi sel_tik = run_tik();
@@ -1098,16 +1124,18 @@ TEST_F(TRexTikhonovTest, Equivalence_FoldedGroupK_LGrowth) {
         Eigen::Map<Eigen::VectorXd> ym2(y2.data(), y2.size());
 
         TRexTikhonovControl tc;
+        auto tc_trex = TRexTikhonovSelector::default_trex_control();
         tc.tikhonov_K = K; tc.lambda2 = c.lambda2; tc.prior_groups = prior_groups;
-        demo_control(tc.trex_ctrl);
-        TRexTikhonovSelector tik(Xm1, ym1, 0.1, tc, 42, false);
+        demo_control(tc_trex);
+        TRexTikhonovSelector tik(Xm1, ym1, 0.1, tc, tc_trex, 42, false);
 
         gvs::TRexGVSControl gc;
+        auto gc_trex = gvs::TRexGVSSelector::default_trex_control();
         gc.gvs_type = gvs::GVSType::IEN; gc.prior_groups = prior_groups;
         gc.lambda2 = c.lambda2;
-        gc.trex_ctrl.solver_type = disp::TSolverType::TIENET;
-        demo_control(gc.trex_ctrl);
-        gvs::TRexGVSSelector g(Xm2, ym2, 0.1, gc, 42, false);
+        gc_trex.solver_type = disp::TSolverType::TIENET;
+        demo_control(gc_trex);
+        gvs::TRexGVSSelector g(Xm2, ym2, 0.1, gc, gc_trex, 42, false);
 
         const Eigen::VectorXi sel_tik = tik.select().selected_var;
         const Eigen::VectorXi sel_gvs = g.select().selected_var;
@@ -1140,12 +1168,13 @@ TEST_F(TRexTikhonovTest, GroupCentering_AllSingletonGroupsIsZeroKLasso) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
         TRexTikhonovControl ctrl;
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
         ctrl.penalty_structure = TikhonovPenaltyStructure::GROUP_CENTERING;
         ctrl.prior_groups      = singletons;
         ctrl.lambda2          = lambda2;
-        ctrl.trex_ctrl.K = 5;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        trex_ctrl.K = 5;
+        trex_ctrl.max_dummy_multiplier = 2;
+        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
         return trex.select().selected_var;
     };
 
@@ -1171,16 +1200,17 @@ TEST_F(TRexTikhonovTest, ClusterDummies_PriorGroupsEndToEndRecovers) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
     TRexTikhonovControl ctrl;
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
     ctrl.tikhonov_K = groupMeanK(p, 5);
     ctrl.lambda2   = 1.0;
     ctrl.prior_groups.resize(static_cast<std::size_t>(p));
     for (Eigen::Index j = 0; j < p; ++j) {
         ctrl.prior_groups[static_cast<std::size_t>(j)] = j / 5;
     }
-    ctrl.trex_ctrl.K = 5;
-    ctrl.trex_ctrl.max_dummy_multiplier = 2;
+    trex_ctrl.K = 5;
+    trex_ctrl.max_dummy_multiplier = 2;
 
-    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
     auto result = trex.select();
 
     ASSERT_EQ(result.selected_var.size(), p);
@@ -1207,14 +1237,15 @@ TEST_F(TRexTikhonovTest, AutoLambda2_IenCcdResolvesAndRuns) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
     TRexTikhonovControl ctrl;
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
     ctrl.tikhonov_K     = groupMeanK(p, 5);
     ctrl.lambda2       = -1.0;
     ctrl.lambda2_method = TikhonovLambda2Method::CV_1SE_IEN_CCD;
     ctrl.cv_n_folds     = 5;
-    ctrl.trex_ctrl.K = 3;
-    ctrl.trex_ctrl.max_dummy_multiplier = 2;
+    trex_ctrl.K = 3;
+    trex_ctrl.max_dummy_multiplier = 2;
 
-    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
     auto result = trex.select();
 
     ASSERT_EQ(result.selected_var.size(), p);
@@ -1239,6 +1270,7 @@ TEST_F(TRexTikhonovTest, Equivalence_GroupCenteringMatchesSparseCenteringMatrix)
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
         TRexTikhonovControl ctrl;
+        auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
         ctrl.penalty_structure = structure;
         if (structure == TikhonovPenaltyStructure::SPARSE_GENERAL) {
             ctrl.tikhonov_K =
@@ -1246,9 +1278,9 @@ TEST_F(TRexTikhonovTest, Equivalence_GroupCenteringMatchesSparseCenteringMatrix)
         }   // GROUP_CENTERING: K left empty -> built internally
         ctrl.lambda2     = 2.0;
         ctrl.prior_groups = prior_groups;
-        ctrl.trex_ctrl.K = 5;
-        ctrl.trex_ctrl.max_dummy_multiplier = 2;
-        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        trex_ctrl.K = 5;
+        trex_ctrl.max_dummy_multiplier = 2;
+        TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
         return trex.select().selected_var;
     };
 
@@ -1285,14 +1317,15 @@ TEST_F(TRexTikhonovTest, EndToEnd_TiknetKgcRecoversPlanted) {
     }
 
     TRexTikhonovControl ctrl;
+    auto trex_ctrl = TRexTikhonovSelector::default_trex_control();
     ctrl.penalty_structure = TikhonovPenaltyStructure::GROUP_CENTERING;
     ctrl.prior_groups      = prior_groups;   // defines K_GC + cluster dummies
     ctrl.lambda2          = 2.0;
-    ctrl.trex_ctrl.solver_type = disp::TSolverType::TIKNET;
-    ctrl.trex_ctrl.K = 5;
-    ctrl.trex_ctrl.max_dummy_multiplier = 2;
+    trex_ctrl.solver_type = disp::TSolverType::TIKNET;
+    trex_ctrl.K = 5;
+    trex_ctrl.max_dummy_multiplier = 2;
 
-    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+    TRexTikhonovSelector trex(Xm, ym, 0.2, ctrl, trex_ctrl, 42, false);
     auto result = trex.select();
 
     ASSERT_EQ(result.selected_var.size(), p);

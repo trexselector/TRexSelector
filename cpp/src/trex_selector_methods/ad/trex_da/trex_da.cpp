@@ -59,16 +59,14 @@ TRexDASelector::TRexDASelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::VectorXd>& y,
     double tFDR,
-    TRexDAControl trex_da_ctrl,
+    TRexDAControl da_control,
+    tc::TRexControl trex_control,
     int seed,
     bool verbose
 ) :
-    TRexSelector(X, y, tFDR, with_dependency_aware_band(trex_da_ctrl.trex_ctrl), seed, verbose),
-    da_control_(std::move(trex_da_ctrl))
+    TRexSelector(X, y, tFDR, with_dependency_aware_band(std::move(trex_control)), seed, verbose),
+    da_control_(std::move(da_control))
 {
-    // The stored control shows the band the run uses.
-    da_control_.trex_ctrl.solver_params.exch_tie_alpha = trex_control_.solver_params.exch_tie_alpha;
-
     // Resolve hc_grid_length default
     if (da_control_.hc_grid_length == 0) {
         da_control_.hc_grid_length = std::min<std::size_t>(20, p_);

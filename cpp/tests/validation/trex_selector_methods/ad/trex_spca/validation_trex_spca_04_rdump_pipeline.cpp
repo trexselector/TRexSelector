@@ -293,6 +293,7 @@ int main(int argc, char** argv)
 
         // step 3: lambda2 (LARS units)
         tg::TRexGVSControl gvs_ctrl;
+        auto gvs_trex_ctrl = tg::TRexGVSSelector::default_trex_control();
         gvs_ctrl.gvs_type   = tg::GVSType::EN;
         gvs_ctrl.en_solver_type  = tg::ENSolverType::TENET_AUG;
         gvs_ctrl.corr_max   = corr_max;
@@ -319,12 +320,12 @@ int main(int argc, char** argv)
         if (no_stagnation) {
             trex_ctrl.tloop_stagnation_stop = false;  // run full T-loop like R
         }
-        gvs_ctrl.trex_ctrl = trex_ctrl;
+        gvs_trex_ctrl = trex_ctrl;
 
         // step 4: run the GVS EN selector on (X, y)
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
-        tg::TRexGVSSelector gvs(X_map, y_map, tFDR, gvs_ctrl,
+        tg::TRexGVSSelector gvs(X_map, y_map, tFDR, gvs_ctrl, gvs_trex_ctrl,
                                 /*seed=*/seed_base + mc, /*verbose=*/false);
         gvs.select();
 

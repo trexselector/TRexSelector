@@ -34,17 +34,25 @@ namespace gvs_sd = trex::trex_selector_methods::ad::utils::solver_dispatch;
 // =====================================================================================
 
 /**
- * @brief The control of a GVS run. The C++ constructor takes one control that
- *        nests the base control. Python can pass a base control as a second
+ * @brief The GVS control as the Python class carries it: the control of the library and, as
+ *        `trex_ctrl`, a base control. The library takes the two controls side by side.
+ */
+struct GVSRunControl : TRexGVSControl {
+    /** @brief Base control, which a base control passed to the selector replaces. */
+    TRexControl trex_ctrl = TRexGVSSelector::default_trex_control();
+};
+
+/**
+ * @brief The controls of a GVS run. Python can pass a base control as a second
  *        argument: it then replaces the nested one, as it is. Nothing is
  *        changed in either, and the C++ constructor derives or refuses the
  *        solver.
  */
-inline TRexGVSControl merge_gvs_control(
-    const TRexGVSControl& gvs_control,
+inline GVSRunControl merge_gvs_control(
+    const GVSRunControl& gvs_control,
     const std::optional<TRexControl>& trex_control)
 {
-    TRexGVSControl gvs_ctrl = gvs_control;
+    GVSRunControl gvs_ctrl = gvs_control;
     if (trex_control) { gvs_ctrl.trex_ctrl = *trex_control; }
     return gvs_ctrl;
 }
@@ -70,7 +78,7 @@ public:
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Ref<Eigen::VectorXd> y,
         double tFDR,
-        const TRexGVSControl& gvs_control,
+        const GVSRunControl& gvs_control,
         const std::optional<TRexControl>& trex_control,
         int seed,
         bool verbose
@@ -81,10 +89,11 @@ public:
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                   y.size());
 
-        const TRexGVSControl gvs_ctrl = merge_gvs_control(gvs_control, trex_control);
+        const GVSRunControl gvs_ctrl = merge_gvs_control(gvs_control, trex_control);
 
         this->selector_ = std::make_unique<TRexGVSSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, gvs_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_), tFDR, static_cast<const TRexGVSControl&>(gvs_ctrl),
+            gvs_ctrl.trex_ctrl, seed, verbose
         );
     }
 
@@ -100,7 +109,7 @@ public:
         const DesignArray& X,
         Eigen::Ref<Eigen::VectorXd> y,
         double tFDR,
-        const TRexGVSControl& gvs_control,
+        const GVSRunControl& gvs_control,
         const std::optional<TRexControl>& trex_control,
         int seed,
         bool verbose
@@ -205,7 +214,7 @@ inline void bind_trex_gvs(py::module& m) {
             "geometry), minimum rule.")
         .export_values();
 
-    py::class_<TRexGVSControl>(m, "TRexGVSControlParameter", "Control parameters for TRexGVSSelector.")
+    py::class_<GVSRunControl>(m, "TRexGVSControlParameter", "Control parameters for TRexGVSSelector.")
         .def(py::init<>())
         .def_readwrite("gvs_type",    &TRexGVSControl::gvs_type,    "Penalty of the grouped selection: EN "
             "(elastic net, default) or IEN (informed elastic net).")
@@ -249,7 +258,7 @@ inline void bind_trex_gvs(py::module& m) {
             "solvers, en_solver = TENET_AUG or gvs_type = IEN with the solver TIENET_AUG: use a pure-LARS inner "
             "solver that never drops variables, as trex(type = \"lar\") of the 1.x versions of the R package does "
             "(default False). Ignored for TENET and TIENET.")
-        .def_readwrite("trex_ctrl", &TRexGVSControl::trex_ctrl, "Nested base T-Rex control, whose solver "
+        .def_readwrite("trex_ctrl", &GVSRunControl::trex_ctrl, "Nested base T-Rex control, whose solver "
             "is TENET. It applies when TRexGVSSelector gets no trex_control argument, and that argument replaces it "
             "otherwise. On the EN track its solver_type stays TENET or names the solver of en_solver. On the IEN "
             "track it has to name TIENET or TIENET_AUG. TRexSPCASelector uses it directly.");
@@ -304,10 +313,10 @@ inline void bind_trex_gvs(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector:\n"
         "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double, const TRexGVSControl&,
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double, const GVSRunControl&,
             const std::optional<TRexControl>&, int, bool>(),
              py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("gvs_control") = TRexGVSControl(),
+             py::arg("gvs_control") = GVSRunControl(),
              py::arg("trex_control") = py::none(),
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
@@ -315,10 +324,10 @@ inline void bind_trex_gvs(py::module& m) {
              "base control nested in gvs_control applies. A trex_control that is passed replaces it as it is, and\n"
              "a solver that does not fit the track raises ValueError. A negative seed (default: -1) gives a run\n"
              "that is not reproducible.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, double, const TRexGVSControl&,
+        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, double, const GVSRunControl&,
             const std::optional<TRexControl>&, int, bool>(),
              py::arg("X").noconvert(), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("gvs_control") = TRexGVSControl(),
+             py::arg("gvs_control") = GVSRunControl(),
              py::arg("trex_control") = py::none(),
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),

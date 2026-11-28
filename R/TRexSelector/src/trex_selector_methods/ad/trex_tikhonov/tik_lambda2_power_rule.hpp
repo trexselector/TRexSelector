@@ -251,8 +251,9 @@ Lambda2PowerRuleResult run_lambda2_power_rule(const Lambda2PowerRuleConfig& cfg,
  * @param y     Response (n), mapped.
  * @param tFDR  Target FDR.
  * @param ctrl  Tikhonov control; `lambda2` is overwritten per probe, the
- *              rest (penalty structure, K, groups, dummies, base control)
- *              is shared by every probe.
+ *              rest (penalty structure, K, groups, dummies) is shared by
+ *              every probe.
+ * @param trex_control Base control, shared by every probe.
  * @param seed  Selector seed, the SAME for every probe (common dummies).
  *              Must be >= 0.
  * @param cfg   Grid and tolerance.
@@ -264,18 +265,19 @@ inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(Eigen::Map<Eigen::Matr
                                                           Eigen::Map<Eigen::VectorXd> y,
                                                           double tFDR,
                                                           TRexTikhonovControl ctrl,
+                                                          trex_core::TRexControl trex_control,
                                                           int seed,
                                                           const Lambda2PowerRuleConfig& cfg,
                                                           bool verbose = false)
 {
     require_shared_seed(seed, "tikhonov_lambda2_power_rule");
     const double grid_scale = lambda2_scale_factor(
-        ctrl.trex_ctrl.scaling_mode ==
+        trex_control.scaling_mode ==
             trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode::ZSCORE,
         static_cast<std::size_t>(X.rows()));
     return run_lambda2_power_rule(cfg, [&](double l2) {
         ctrl.lambda2 = l2;
-        TRexTikhonovSelector selector(X, y, tFDR, ctrl, seed, verbose);
+        TRexTikhonovSelector selector(X, y, tFDR, ctrl, trex_control, seed, verbose);
         selector.select();
         Lambda2Probe pr;
         pr.selected_indices = selector.get_selected_indices();
@@ -290,6 +292,7 @@ inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(const Eigen::MatrixXd&
                                                           const Eigen::VectorXd& y,
                                                           double tFDR,
                                                           TRexTikhonovControl ctrl,
+                                                          trex_core::TRexControl trex_control,
                                                           int seed,
                                                           const Lambda2PowerRuleConfig& cfg,
                                                           bool verbose = false)
@@ -298,7 +301,8 @@ inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(const Eigen::MatrixXd&
     Eigen::VectorXd yc = y;
     Eigen::Map<Eigen::MatrixXd> X_map(Xc.data(), Xc.rows(), Xc.cols());
     Eigen::Map<Eigen::VectorXd> y_map(yc.data(), yc.size());
-    return tikhonov_lambda2_power_rule(X_map, y_map, tFDR, std::move(ctrl), seed, cfg, verbose);
+    return tikhonov_lambda2_power_rule(X_map, y_map, tFDR, std::move(ctrl), std::move(trex_control), seed, cfg,
+                                       verbose);
 }
 
 /**
@@ -313,18 +317,19 @@ inline Lambda2PowerRuleResult gvs_lambda2_power_rule(Eigen::Map<Eigen::MatrixXd>
                                                      Eigen::Map<Eigen::VectorXd> y,
                                                      double tFDR,
                                                      trex_gvs::TRexGVSControl ctrl,
+                                                     trex_core::TRexControl trex_control,
                                                      int seed,
                                                      const Lambda2PowerRuleConfig& cfg,
                                                      bool verbose = false)
 {
     require_shared_seed(seed, "gvs_lambda2_power_rule");
     const double grid_scale = lambda2_scale_factor(
-        ctrl.trex_ctrl.scaling_mode ==
+        trex_control.scaling_mode ==
             trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode::ZSCORE,
         static_cast<std::size_t>(X.rows()));
     return run_lambda2_power_rule(cfg, [&](double l2) {
         ctrl.lambda2 = l2;
-        trex_gvs::TRexGVSSelector selector(X, y, tFDR, ctrl, seed, verbose);
+        trex_gvs::TRexGVSSelector selector(X, y, tFDR, ctrl, trex_control, seed, verbose);
         selector.select();
         Lambda2Probe pr;
         pr.selected_indices = selector.get_selected_indices();
@@ -338,6 +343,7 @@ inline Lambda2PowerRuleResult gvs_lambda2_power_rule(const Eigen::MatrixXd& X,
                                                      const Eigen::VectorXd& y,
                                                      double tFDR,
                                                      trex_gvs::TRexGVSControl ctrl,
+                                                     trex_core::TRexControl trex_control,
                                                      int seed,
                                                      const Lambda2PowerRuleConfig& cfg,
                                                      bool verbose = false)
@@ -346,7 +352,8 @@ inline Lambda2PowerRuleResult gvs_lambda2_power_rule(const Eigen::MatrixXd& X,
     Eigen::VectorXd yc = y;
     Eigen::Map<Eigen::MatrixXd> X_map(Xc.data(), Xc.rows(), Xc.cols());
     Eigen::Map<Eigen::VectorXd> y_map(yc.data(), yc.size());
-    return gvs_lambda2_power_rule(X_map, y_map, tFDR, std::move(ctrl), seed, cfg, verbose);
+    return gvs_lambda2_power_rule(X_map, y_map, tFDR, std::move(ctrl), std::move(trex_control), seed, cfg,
+                                       verbose);
 }
 
 }  // namespace trex_tikhonov

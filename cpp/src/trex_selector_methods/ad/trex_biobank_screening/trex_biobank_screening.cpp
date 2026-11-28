@@ -34,13 +34,19 @@ namespace ts = trex::trex_selector_methods::ad::trex_screening;
 TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::VectorXd>& y,
-    TRexBiobankScreeningControl bio_ctrl,
+    double tFDR,
+    TRexBiobankScreeningControl biobank_screening_control,
+    ts::TRexScreeningControl screening_control,
+    tc::TRexControl trex_control,
     int seed,
     bool verbose
 ) : X_(&X),
     y_(y),
     Y_(nullptr),
-    biobank_screening_control_(bio_ctrl),
+    tFDR_(tFDR),
+    biobank_screening_control_(std::move(biobank_screening_control)),
+    screening_control_(std::move(screening_control)),
+    trex_control_(std::move(trex_control)),
     seed_(seed),
     verbose_(verbose)
 {
@@ -54,13 +60,19 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
 TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::MatrixXd>& Y,
-    TRexBiobankScreeningControl bio_ctrl,
+    double tFDR,
+    TRexBiobankScreeningControl biobank_screening_control,
+    ts::TRexScreeningControl screening_control,
+    tc::TRexControl trex_control,
     int seed,
     bool verbose
 ) : X_(&X),
     y_(),
     Y_(&Y),
-    biobank_screening_control_(bio_ctrl),
+    tFDR_(tFDR),
+    biobank_screening_control_(std::move(biobank_screening_control)),
+    screening_control_(std::move(screening_control)),
+    trex_control_(std::move(trex_control)),
     seed_(seed),
     verbose_(verbose)
 {
@@ -80,7 +92,7 @@ void TRexBiobankScreeningSelector::validate_biobank_strategy() const {
     // only constructed inside screen_phenotype()/screenAllPhenotypes(), so an
     // unsupported strategy would otherwise surface mid-loop — after
     // phenotype 0 has already been screened.
-    switch (biobank_screening_control_.trex_screen_ctrl.trex_ctrl.lloop_strategy) {
+    switch (trex_control_.lloop_strategy) {
         case tc::LLoopStrategy::STANDARD:
         case tc::LLoopStrategy::SEEDED:
         case tc::LLoopStrategy::PERMUTATION:
@@ -93,7 +105,7 @@ void TRexBiobankScreeningSelector::validate_biobank_strategy() const {
                 "(screening runs a single pass at L = p, T = 1; HCONCAT / "
                 "SKIPL describe L-loop growth). Got lloop_strategy = "
                 + std::to_string(static_cast<int>(
-                      biobank_screening_control_.trex_screen_ctrl.trex_ctrl.lloop_strategy)));
+                      trex_control_.lloop_strategy)));
     }
 }
 
@@ -131,7 +143,7 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phe
         TREX_INFO( "Phenotypes: " << num_phenotypes );
         TREX_INFO( "FDR range: [" << biobank_screening_control_.lower_bound_FDR
                   << ", " << biobank_screening_control_.upper_bound_FDR << "]" );
-        TREX_INFO( "Fallback target FDR: " << biobank_screening_control_.target_FDR_trex << "\n" );
+        TREX_INFO( "Fallback target FDR: " << tFDR_ << "\n" );
     }
 
     for (std::size_t pheno_idx = 0; pheno_idx < num_phenotypes; ++pheno_idx) {
@@ -200,12 +212,13 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_single_phenotype
     }
 
     // Run ordinary T-Rex+Screening (collects Phi, beta_mat, dummy_betas)
-    biobank_screening_control_.trex_screen_ctrl.use_bootstrap_ci = false;
+    screening_control_.use_bootstrap_ci = false;
 
     ts::TRexScreeningSelector sctrex(
         *X_,
         y_map,
-        biobank_screening_control_.trex_screen_ctrl,
+        screening_control_,
+        trex_control_,
         phenotype_seed(phenotype_index),
         false
     );
@@ -249,8 +262,8 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::run_fallback_trex_selec
     tc::TRexSelector trex_selector(
         *X_,
         y_map,
-        biobank_screening_control_.target_FDR_trex,
-        biobank_screening_control_.trex_screen_ctrl.trex_ctrl,
+        tFDR_,
+        trex_control_,
         phenotype_seed(phenotype_index),
         false
     );
@@ -262,7 +275,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::run_fallback_trex_selec
     TRexBiobankScreeningResult result;
     result.phenotype_index = phenotype_index;
     result.selected_indices = trex_selector.get_selected_indices();
-    result.estimated_FDR = biobank_screening_control_.target_FDR_trex;
+    result.estimated_FDR = tFDR_;
     result.method_used = "T-Rex (fallback)";
     result.fallback_used = true;
     return result;

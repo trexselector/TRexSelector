@@ -33,8 +33,9 @@ active. The group labels and the variable indices are 0-based.
 linkage, cut at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by
 `en_solver_type` (`ENSolverType::TENET` by default and `TENET_AUG`, the row-augmented form, which select
 the same variables). The elastic-net penalty \f$\lambda_2\f$ is fixed here. The group control is a
-TRexGVSControl, which nests the base control as `trex_ctrl`, and `get_result()` returns
-the `TRexGVSResult` after `select()`.
+TRexGVSControl. The base control follows it in the constructor and starts from
+`TRexGVSSelector::default_trex_control()`, and `get_result()` returns the `TRexGVSResult` after
+`select()`.
 
 \snippet{trimleft} trex_gvs.cpp en
 \output{trex_gvs.en.txt}
@@ -63,7 +64,7 @@ the path (0 is healthy).
 
 `gvs_type = GVSType::IEN` encodes the groups in the penalty. The groups come from `prior_groups` in
 the control (one label per variable, numbered 0 to \f$M - 1\f$ without gaps) or from the correlation
-clustering. The solver is set in `trex_ctrl.solver_type`:
+clustering. The solver is set in `solver_type` of the base control:
 `TSolverType::TIENET` (default, the native pathwise form) or
 `TIENET_AUG` (row augmented). The IEN rules of `lambda2_method` (`CV_1SE_IEN_CCD`, the default on
 this track, `CV_MIN_IEN_CCD`, `CV_1SE_TIK_SVD`, `CV_MIN_TIK_SVD`) consume the group structure and

@@ -10,12 +10,12 @@ extern TRexControl parse_control_parameter(const Rcpp::List& control);
 extern void validate_core_solver_type(const TRexControl& params);
 extern TRexScreeningControl parse_screen_parameter(const Rcpp::List& control);
 
-TRexBiobankScreeningControl parse_biobank_screen_parameter(
+BiobankRunControl parse_biobank_screen_parameter(
     const Rcpp::List& biobank_control,
     const Rcpp::List& screen_control,
     const Rcpp::List& trex_control
 ) {
-    TRexBiobankScreeningControl params;
+    BiobankRunControl params;
 
     if (biobank_control.containsElementNamed("target_FDR_trex"))
         params.target_FDR_trex = biobank_control["target_FDR_trex"];
@@ -24,9 +24,8 @@ TRexBiobankScreeningControl parse_biobank_screen_parameter(
     if (biobank_control.containsElementNamed("upper_bound_FDR"))
         params.upper_bound_FDR = biobank_control["upper_bound_FDR"];
 
-    // The T-Rex+Screening control nests the base T-Rex control (single source of
-    // truth shared by the T-Rex+Screening path and the plain T-Rex fallback).
-    params.trex_screen_ctrl = parse_screen_parameter(screen_control);
+    // The base control is shared by the T-Rex+Screening runs and the T-Rex fallback.
+    static_cast<TRexScreeningControl&>(params.trex_screen_ctrl) = parse_screen_parameter(screen_control);
     params.trex_screen_ctrl.trex_ctrl = parse_control_parameter(trex_control);
     validate_core_solver_type(params.trex_screen_ctrl.trex_ctrl);
 
@@ -49,7 +48,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_create(
 ) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexBiobankScreeningControl control = parse_biobank_screen_parameter(biobank_control_list, screen_control_list,
+    BiobankRunControl control = parse_biobank_screen_parameter(biobank_control_list, screen_control_list,
         trex_control_list);
     // Pin X and y until the finalizer has run: the base destructor writes the
     // de-normalized X back through the stored map (GC order is unspecified).
@@ -93,7 +92,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_create(
 ) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::MatrixXd> Y_map = response_map_of(Y);
-    TRexBiobankScreeningControl control = parse_biobank_screen_parameter(biobank_control_list, screen_control_list,
+    BiobankRunControl control = parse_biobank_screen_parameter(biobank_control_list, screen_control_list,
         trex_control_list);
     // Pin X and Y until the finalizer has run (see above).
     return XPtr<RTRexBiobankScreeningSelector>(new RTRexBiobankScreeningSelector(X_map, Y_map, control, seed, verbose),
@@ -118,7 +117,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_mmap_create(
     bool verbose
 ) {
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexBiobankScreeningControl control = parse_biobank_screen_parameter(biobank_control_list, screen_control_list,
+    BiobankRunControl control = parse_biobank_screen_parameter(biobank_control_list, screen_control_list,
         trex_control_list);
     // Pin the mmap holder and y until the finalizer has run.
     return XPtr<RTRexBiobankScreeningSelector>(new RTRexBiobankScreeningSelector(
@@ -138,7 +137,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_mmap_create(
     bool verbose
 ) {
     Eigen::Map<Eigen::MatrixXd> Y_map = response_map_of(Y);
-    TRexBiobankScreeningControl control = parse_biobank_screen_parameter(biobank_control_list, screen_control_list,
+    BiobankRunControl control = parse_biobank_screen_parameter(biobank_control_list, screen_control_list,
         trex_control_list);
     // Pin the mmap holder and Y until the finalizer has run.
     return XPtr<RTRexBiobankScreeningSelector>(new RTRexBiobankScreeningSelector(

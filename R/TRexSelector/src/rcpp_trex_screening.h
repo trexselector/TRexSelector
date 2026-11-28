@@ -29,13 +29,8 @@ public:
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
 
-        // The T-Rex+Screening control nests the base T-Rex control; merge the
-        // separately-supplied trex_control into that nested field.
-        TRexScreeningControl screen_ctrl = screen_control;
-        screen_ctrl.trex_ctrl = trex_control;
-
         this->selector_ = std::make_unique<TRexScreeningSelector>(
-            *(this->X_map_), *(this->y_map_), screen_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_), screen_control, trex_control, seed, verbose
         );
     }
     

@@ -66,11 +66,12 @@ int main() {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
 
     TRexGVSControl gvs_ctrl;
+    auto gvs_trex_ctrl = TRexGVSSelector::default_trex_control();
     gvs_ctrl.gvs_type = GVSType::EN;
     gvs_ctrl.lambda2 = 1.0;
-    gvs_ctrl.trex_ctrl.K = 10;
+    gvs_trex_ctrl.K = 10;
 
-    TRexGVSSelector gvs(X_map, y_map, 0.1, gvs_ctrl, /*seed=*/5, /*verbose=*/false);
+    TRexGVSSelector gvs(X_map, y_map, 0.1, gvs_ctrl, gvs_trex_ctrl, /*seed=*/5, /*verbose=*/false);
     gvs.select();
     const auto& en_selected = gvs.get_selected_indices();
     print_sorted("selected:", en_selected);
@@ -100,11 +101,12 @@ int main() {
     doc.begin("cv");
     //! [cv]
     TRexGVSControl cv_ctrl;
+    auto cv_trex_ctrl = TRexGVSSelector::default_trex_control();
     cv_ctrl.gvs_type = GVSType::EN;
     cv_ctrl.cv_n_lambda = 100;
-    cv_ctrl.trex_ctrl.K = 10;
+    cv_trex_ctrl.K = 10;
 
-    TRexGVSSelector cv(X_map, y_map, 0.1, cv_ctrl, 5, false);
+    TRexGVSSelector cv(X_map, y_map, 0.1, cv_ctrl, cv_trex_ctrl, 5, false);
     cv.select();
     const auto& diag = cv.get_lambda2_cv_diagnostics();
     std::cout << std::boolalpha << std::fixed << std::setprecision(3);
@@ -119,12 +121,13 @@ int main() {
     doc.begin("ien");
     //! [ien]
     TRexGVSControl ien_ctrl;
+    auto ien_trex_ctrl = TRexGVSSelector::default_trex_control();
     ien_ctrl.gvs_type = GVSType::IEN;
     ien_ctrl.prior_groups = std::vector<Eigen::Index>(groups.begin(), groups.end());
-    ien_ctrl.trex_ctrl.solver_type = TSolverType::TIENET;
-    ien_ctrl.trex_ctrl.K = 10;
+    ien_trex_ctrl.solver_type = TSolverType::TIENET;
+    ien_trex_ctrl.K = 10;
 
-    TRexGVSSelector ien(X_map, y_map, 0.1, ien_ctrl, 5, false);
+    TRexGVSSelector ien(X_map, y_map, 0.1, ien_ctrl, ien_trex_ctrl, 5, false);
     ien.select();
     const auto& ien_selected = ien.get_selected_indices();
     print_sorted("selected:", ien_selected);

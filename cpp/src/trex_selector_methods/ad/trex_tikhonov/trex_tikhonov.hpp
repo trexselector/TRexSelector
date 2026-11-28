@@ -317,7 +317,7 @@ struct TRexTikhonovControl {
     std::vector<double> pilot_grid = default_lambda2_grid();
 
     /** @brief Pilot experiments per grid point (>= 2; capped at
-     *  `trex_ctrl.K`). The majority count has resolution 1/pilot_K. */
+     *  `trex_control.K`). The majority count has resolution 1/pilot_K. */
     std::size_t pilot_K = 10;
 
     /** @brief Stopping time of the pilot paths (>= 1; capped at
@@ -326,7 +326,7 @@ struct TRexTikhonovControl {
     std::size_t pilot_T = 5;
 
     /** @brief Pilot dummies L_0 = pilot_dummy_multiplier * p (in
-     *  [1, trex_ctrl.max_dummy_multiplier]). */
+     *  [1, trex_control.max_dummy_multiplier]). */
     std::size_t pilot_dummy_multiplier = 1;
 
     /** @brief Selections below the largest pilot count that still count as
@@ -385,18 +385,6 @@ struct TRexTikhonovControl {
      *  because they are not reducible. Ignored when `prior_groups` is set
      *  or `cluster_dummies == false`. */
     hac::LinkageMethod hc_linkage = hac::LinkageMethod::SINGLE;
-
-    /** @brief Base T-Rex algorithmic control parameters (nested).
-     *  `solver_type` must be TIKNET, the homotopy solver of the general
-     *  Tikhonov penalty, and the default here names it, where the base
-     *  class's own default is TLARS. Every other solver is refused at
-     *  construction. All other base knobs (K, L-loop strategy, warm
-     *  starts, memory mapping, ...) apply unchanged. */
-    tc::TRexControl trex_ctrl = [] {
-        tc::TRexControl t;
-        t.solver_type = disp::TSolverType::TIKNET;
-        return t;
-    }();
 };
 
 /** @brief Old name of TRexTikhonovControl.
@@ -429,7 +417,7 @@ using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = T
  *      smooth.
  *
  *  The solver. TIKNET, the homotopy solver, is the one solver of the
- *  selector and the default of the nested base control. Every other solver
+ *  selector and the solver of default_trex_control(). Every other solver
  *  is refused.
  *
  *  The dummies. By default they are drawn per cluster of correlated
@@ -511,6 +499,15 @@ class TRexTikhonovSelector : public tc::TRexSelector {
 
 public:
 
+    /** @brief The base control that this selector runs with when none is passed. It names the
+     *  solver TIKNET, the homotopy solver of the general Tikhonov penalty, where the default
+     *  of TRexControl names TLARS. Every other solver is refused at construction. */
+    static tc::TRexControl default_trex_control() {
+        tc::TRexControl t;
+        t.solver_type = disp::TSolverType::TIKNET;
+        return t;
+    }
+
     /**
      * @brief Construct a TRexTikhonovSelector.
      *
@@ -519,9 +516,13 @@ public:
      *             select() returns (the contract of the base class).
      * @param y    Response vector (n), Eigen::Map, copied internally.
      * @param tFDR Target FDR level (default: 0.1), in [0, 1].
-     * @param trex_tik_ctrl Tikhonov control parameters. Under SPARSE_GENERAL
+     * @param tikhonov_control Tikhonov control parameters. Under SPARSE_GENERAL
      *             they carry the p x p matrix `tikhonov_K`, under
      *             GROUP_CENTERING the groups.
+     * @param trex_control Base T-Rex algorithmic control parameters (default:
+     *             default_trex_control()). `solver_type` must be TIKNET. All
+     *             other base knobs (K, L-loop strategy, warm starts, memory
+     *             mapping, ...) apply unchanged.
      * @param seed Random seed. A negative value (default: -1) gives a run
      *             that is not reproducible.
      * @param verbose Enable verbose output (default: true).
@@ -540,8 +541,8 @@ public:
     TRexTikhonovSelector(Eigen::Map<Eigen::MatrixXd>& X,
                          Eigen::Map<Eigen::VectorXd>& y,
                          double tFDR = 0.1,
-                         TRexTikhonovControl trex_tik_ctrl =
-                             TRexTikhonovControl(),
+                         TRexTikhonovControl tikhonov_control = TRexTikhonovControl(),
+                         tc::TRexControl trex_control = default_trex_control(),
                          int seed = -1,
                          bool verbose = true);
 

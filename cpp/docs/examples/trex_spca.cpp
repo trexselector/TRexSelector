@@ -56,9 +56,12 @@ int main() {
     doc.begin("run");
     //! [run]
     TRexSPCAControl spca_ctrl;
-    spca_ctrl.gvs_ctrl.trex_ctrl.K = 10;
+    auto gvs_ctrl  = TRexSPCASelector::default_gvs_control();    // the elastic net of each component
+    auto trex_ctrl = TRexSPCASelector::default_trex_control();   // the random experiments
+    trex_ctrl.K = 10;
 
-    TRexSPCASelector spca(X_map, /*M=*/2, /*tFDR=*/0.1, spca_ctrl, /*seed=*/9, /*verbose=*/false);
+    TRexSPCASelector spca(X_map, /*M=*/2, /*tFDR=*/0.1, spca_ctrl, gvs_ctrl, trex_ctrl, /*seed=*/9,
+                          /*verbose=*/false);
     const auto& res = spca.select();
     print_active_sets(res.active_sets);
     //! [run]
@@ -92,9 +95,8 @@ int main() {
     //! [thresholded]
     TRexSPCAControl thr_ctrl;
     thr_ctrl.spca_mode = SPCAMode::THRESHOLDED;
-    thr_ctrl.gvs_ctrl.trex_ctrl.K = 10;
 
-    TRexSPCASelector thr(X_map, 2, 0.1, thr_ctrl, 9, false);
+    TRexSPCASelector thr(X_map, 2, 0.1, thr_ctrl, gvs_ctrl, trex_ctrl, 9, false);
     const auto& thr_res = thr.select();
     print_active_sets(thr_res.active_sets);
     std::cout << "cumulative_explained_variance: " << thr_res.cumulative_explained_variance.transpose() << '\n';
@@ -111,7 +113,7 @@ int main() {
         file.get_map() = X;                                 // writes the design into the file
         Eigen::Map<Eigen::MatrixXd> X_file = file.get_map();
 
-        TRexSPCASelector mapped(X_file, 2, 0.1, spca_ctrl, 9, false);
+        TRexSPCASelector mapped(X_file, 2, 0.1, spca_ctrl, gvs_ctrl, trex_ctrl, 9, false);
         const auto& mapped_res = mapped.select();
         const bool same_sets = mapped_res.active_sets == res.active_sets;
         std::cout << std::boolalpha;

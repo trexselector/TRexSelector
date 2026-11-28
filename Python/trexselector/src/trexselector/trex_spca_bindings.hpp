@@ -23,6 +23,7 @@
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
 #include "deprecation.hpp"
 #include "design_views.hpp"
+#include "trex_gvs_bindings.hpp"
 
 // =====================================================================================
 
@@ -33,6 +34,18 @@ namespace tc = trex::trex_selector_methods::ad::trex_core;
 namespace tg = trex::trex_selector_methods::ad::trex_gvs;
 
 // =====================================================================================
+
+/**
+ * @brief The SPCA control as the Python class carries it: the control of the library, the GVS control
+ *        with its base control as `gvs_ctrl`, and the elastic net solver as `en_solver`. The library
+ *        takes the three controls side by side and reads the solver from the GVS control.
+ */
+struct SPCARunControl : TRexSPCAControl {
+    /** @brief GVS control of each component, with the base control in its field trex_ctrl. */
+    GVSRunControl gvs_ctrl;
+    /** @brief Elastic net solver of the GVS runs. It replaces the solver named in gvs_ctrl. */
+    tg::ENSolverType en_solver_type = tg::ENSolverType::TENET_AUG;
+};
 
 /**
  * @brief Zero-copy Python wrapper for TRexSPCASelector.
@@ -56,12 +69,16 @@ public:
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Index M,
         double tFDR,
-        const TRexSPCAControl& ctrl,
+        const SPCARunControl& ctrl,
         int seed,
         bool verbose
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(), X.rows(), X.cols());
-        selector_ = std::make_unique<TRexSPCASelector>(*X_map_, M, tFDR, ctrl, seed, verbose);
+        // The library takes the three controls side by side.
+        tg::TRexGVSControl gvs_control = ctrl.gvs_ctrl;
+        gvs_control.en_solver_type = ctrl.en_solver_type;
+        selector_ = std::make_unique<TRexSPCASelector>(*X_map_, M, tFDR, static_cast<const TRexSPCAControl&>(ctrl),
+                                                       gvs_control, ctrl.gvs_ctrl.trex_ctrl, seed, verbose);
     }
 
     /**
@@ -74,7 +91,7 @@ public:
         const DesignArray& X,
         Eigen::Index M,
         double tFDR,
-        const TRexSPCAControl& ctrl,
+        const SPCARunControl& ctrl,
         int seed,
         bool verbose
     ) : PyTRexSPCASelector(
@@ -132,7 +149,7 @@ inline void bind_trex_spca(py::module& m) {
     // TRexSPCAControl
     // =========================================================================
 
-    py::class_<TRexSPCAControl>(m, "TRexSPCAControlParameter",
+    py::class_<SPCARunControl>(m, "TRexSPCAControlParameter",
         "Control parameters of the T-Rex sparse PCA selector.")
         .def(py::init<>())
         .def_readwrite("mode",                  &TRexSPCAControl::spca_mode,
@@ -140,7 +157,7 @@ inline void bind_trex_spca(py::module& m) {
         .def_readwrite("lambda2_ridge_loadings", &TRexSPCAControl::lambda2_ridge_loadings,
                        "Ridge penalty of the loading assembly in ActiveSet mode (default: 1e-6). "
                        "Not used in Thresholded mode.")
-        .def_readwrite("gvs_ctrl",              &TRexSPCAControl::gvs_ctrl,
+        .def_readwrite("gvs_ctrl",              &SPCARunControl::gvs_ctrl,
                        "Control of the T-Rex+GVS run of each component (TRexGVSControlParameter), with "
                        "the base control in gvs_ctrl.trex_ctrl.\n"
                        "\n"
@@ -159,7 +176,7 @@ inline void bind_trex_spca(py::module& m) {
                        "gvs_ctrl.lambda2_method: CV_1SE_CCD (default), CV_MIN_CCD, CV_1SE_SVD or "
                        "CV_MIN_SVD. The selector raises ValueError for the rules of the informed "
                        "elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).")
-        .def_readwrite("en_solver",             &TRexSPCAControl::en_solver_type,
+        .def_readwrite("en_solver",             &SPCARunControl::en_solver_type,
                        "Elastic net solver of the T-Rex+GVS runs (default: TENET_AUG). TENET_AUG is the "
                        "elastic net as a LASSO on row-augmented data, the form of the paper. TENET is "
                        "the elastic net on the Gram matrix. The two solve the same elastic net problem.");
@@ -231,11 +248,11 @@ inline void bind_trex_spca(py::module& m) {
         "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
         .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Index, double,
-                      const TRexSPCAControl&, int, bool>(),
+                      const SPCARunControl&, int, bool>(),
              py::arg("X"),
              py::arg("M"),
              py::arg("tFDR"),
-             py::arg("ctrl")    = TRexSPCAControl(),
+             py::arg("ctrl")    = SPCARunControl(),
              py::arg("seed")    = -1,
              py::arg("verbose") = false,
              py::keep_alive<1, 2>(),
@@ -246,11 +263,11 @@ inline void bind_trex_spca(py::module& m) {
              "each component runs with its own seed derived from it. verbose prints one line per "
              "component (default: False), and the T-Rex+GVS runs stay quiet.")
         .def(py::init<const DesignArray&, Eigen::Index, double,
-                      const TRexSPCAControl&, int, bool>(),
+                      const SPCARunControl&, int, bool>(),
              py::arg("X").noconvert(),
              py::arg("M"),
              py::arg("tFDR"),
-             py::arg("ctrl")    = TRexSPCAControl(),
+             py::arg("ctrl")    = SPCARunControl(),
              py::arg("seed")    = -1,
              py::arg("verbose") = false,
              py::keep_alive<1, 2>(),

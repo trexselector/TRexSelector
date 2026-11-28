@@ -205,17 +205,19 @@ names where the language allows it.
 ### Selectors (`src/trex_selector_methods/`)
 
 The augmented-dummy family, `ad/`, is the T-Rex method family of the papers. Each selector takes its
-control struct, which carries the T-solver choice, the dummy settings and the thread budgets.
+control struct. The selectors that build on the T-Rex selector take the base control `TRexControl`
+next to it as an argument of its own, and it carries the T-solver choice, the dummy settings and the
+thread budgets.
 
-| Selector               | Task                                                             | Control                        |
-| ---------------------- | ---------------------------------------------------------------- | ------------------------------ |
-| `TRexSelector`         | FDR-controlled variable selection, the T-Rex selector            | `TRexControl`         |
-| `TRexDASelector`       | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `TRexDAControl`       |
-| `TRexGVSSelector`      | group variable selection (GVS), T-Rex+GVS                        | `TRexGVSControl`      |
-| `TRexScreeningSelector`   | FDR-controlled screening of many variables, T-Rex+Screening      | `TRexScreeningControl`   |
-| `TRexBiobankScreeningSelector`    | phenotype screening of genomic biobank designs                   | `TRexBiobankScreeningControl`     |
-| `TRexSPCASelector`             | sparse principal component analysis (SPCA) under FDR control     | `TRexSPCAControl`     |
-| `TRexTikhonovSelector` | selection with a general Tikhonov penalty matrix                 | `TRexTikhonovControl` |
+| Selector                       | Task                                                             | Control                       |
+| ------------------------------ | ---------------------------------------------------------------- | ----------------------------- |
+| `TRexSelector`                 | FDR-controlled variable selection, the T-Rex selector            | `TRexControl`                 |
+| `TRexDASelector`               | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `TRexDAControl`               |
+| `TRexGVSSelector`              | group variable selection (GVS), T-Rex+GVS                        | `TRexGVSControl`              |
+| `TRexScreeningSelector`        | FDR-controlled screening of many variables, T-Rex+Screening      | `TRexScreeningControl`        |
+| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs                   | `TRexBiobankScreeningControl` |
+| `TRexSPCASelector`             | sparse principal component analysis (SPCA) under FDR control     | `TRexSPCAControl`             |
+| `TRexTikhonovSelector`         | selection with a general Tikhonov penalty matrix                 | `TRexTikhonovControl`         |
 
 Two further families live next to it and are not bound in R or Python yet. The virtual-dummy family,
 `vd/`, holds `TRexVD` with its own solvers (`VD_LARS`, `VD_OMP`, `VD_AFS`, `VD_AFS_Logistic` under

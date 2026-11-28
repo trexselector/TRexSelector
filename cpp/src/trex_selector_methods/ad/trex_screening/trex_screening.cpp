@@ -44,17 +44,15 @@ namespace dummygen = trex::utils::datageneration::dummygen;
 // Constructor
 // ===================================================================================
 
-// Static helper: prepare the nested base control parameters before they are
+// Static helper: prepare the base control parameters before they are
 // frozen into the base class. Screening runs a SINGLE pass at exactly
 // L = p dummies (select() forces num_dummies_ = p_, T_stop_ = 1), so the
 // L-loop growth ceiling is meaningless here — but the base constructor
 // sizes the memory-mapped D files at max_dummy_multiplier * p. Pin the
 // multiplier to 1 so biobank-scale memmap runs are not sized (and their
 // address space not reserved) at 10x the width screening can ever use.
-static tc::TRexControl prepare_screening_base_control(
-    const TRexScreeningControl& s)
+static tc::TRexControl prepare_screening_base_control(tc::TRexControl ctrl)
 {
-    tc::TRexControl ctrl = s.trex_ctrl;
     ctrl.max_dummy_multiplier = 1;
     return ctrl;
 }
@@ -63,15 +61,16 @@ static tc::TRexControl prepare_screening_base_control(
 TRexScreeningSelector::TRexScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::VectorXd>& y,
-    TRexScreeningControl   trex_screen_ctrl,
+    TRexScreeningControl screening_control,
+    tc::TRexControl      trex_control,
     int  seed,
     bool verbose
 ) : tc::TRexSelector(X, y,
                      /*tFDR=*/0.0,  // T-Rex+Screening does not use FDR calibration
-                     prepare_screening_base_control(trex_screen_ctrl),
+                     prepare_screening_base_control(std::move(trex_control)),
                      seed,
                      verbose),
-    screening_control_(trex_screen_ctrl)
+    screening_control_(std::move(screening_control))
 {
     validate_screening_trex_strategy();
     validate_screening_da_parameters();

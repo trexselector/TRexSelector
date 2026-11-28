@@ -125,7 +125,7 @@ TEST(TRexRestore, ScreeningSelectorHonoursRestore) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
     TRexScreeningControl sctrl;
-    TRexScreeningSelector sel(Xm, ym, sctrl, /*seed=*/7);
+    TRexScreeningSelector sel(Xm, ym, sctrl, TRexScreeningSelector::default_trex_control(), /*seed=*/7);
     sel.restore();
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
     EXPECT_THROW(sel.select(), std::runtime_error);
@@ -186,7 +186,7 @@ TEST(TRexRestore, ScreeningSelectorRunsOnce) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
     TRexScreeningControl sctrl;
-    TRexScreeningSelector sel(Xm, ym, sctrl, /*seed=*/7);
+    TRexScreeningSelector sel(Xm, ym, sctrl, TRexScreeningSelector::default_trex_control(), /*seed=*/7);
     EXPECT_NO_THROW(sel.select());
     EXPECT_THROW(sel.select(), std::runtime_error);
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));

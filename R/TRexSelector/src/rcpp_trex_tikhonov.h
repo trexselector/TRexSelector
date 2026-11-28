@@ -22,15 +22,26 @@ using namespace trex::trex_selector_methods::ad::trex_core;
 // ==============================================================================
 
 /**
- * @brief The control of a run. Without a base control the one nested in the
- *        Tikhonov control applies, whose solver is TIKNET. A base control
- *        that is passed replaces the nested one as it is, and the C++
- *        constructor refuses a solver other than TIKNET.
+ * @brief The two controls of a run as the binding carries them: the Tikhonov
+ *        control, and the base control as `trex_ctrl`. The library takes them
+ *        side by side.
  */
-inline TRexTikhonovControl merge_tikhonov_control(
+struct TikhonovRunControl : TRexTikhonovControl {
+    /** @brief The base control, by default the one of the selector (TIKNET). */
+    tc::TRexControl trex_ctrl = TRexTikhonovSelector::default_trex_control();
+};
+
+/**
+ * @brief The control of a run. Without a base control the default of the
+ *        selector applies, whose solver is TIKNET. A base control that is
+ *        passed replaces it as it is, and the C++ constructor refuses a
+ *        solver other than TIKNET.
+ */
+inline TikhonovRunControl merge_tikhonov_control(
     const TRexTikhonovControl& tik_control,
     const std::optional<tc::TRexControl>& trex_control) {
-    TRexTikhonovControl tik_ctrl = tik_control;
+    TikhonovRunControl tik_ctrl;
+    static_cast<TRexTikhonovControl&>(tik_ctrl) = tik_control;
     if (trex_control) {
         tik_ctrl.trex_ctrl = *trex_control;
     }
@@ -50,14 +61,15 @@ public:
         Eigen::Map<Eigen::MatrixXd> X,
         Eigen::Map<Eigen::VectorXd> y,
         double tFDR,
-        const TRexTikhonovControl& tik_ctrl,
+        const TikhonovRunControl& tik_ctrl,
         int seed,
         bool verbose
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
         this->selector_ = std::make_unique<TRexTikhonovSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, tik_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_), tFDR, static_cast<const TRexTikhonovControl&>(tik_ctrl),
+            tik_ctrl.trex_ctrl, seed, verbose
         );
     }
 

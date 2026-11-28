@@ -29,9 +29,9 @@ indices are 0-based.
 
 \snippet{trimleft} screening.cpp data
 
-The screening control nests the base control, so the number of random experiments `K` is set in its
-`trex_ctrl`. `select()` returns the base result, and `get_result()` the screening result with
-the estimated FDR.
+The constructor takes the screening control and the base control side by side, so the number of
+random experiments `K` is set in the base control. `select()` returns the base result, and
+`get_result()` the screening result with the estimated FDR.
 
 \snippet{trimleft} screening.cpp screen
 \output{screening.screen.txt}
@@ -92,9 +92,10 @@ in about 99 % of the runs.
 
 TRexBiobankScreeningSelector screens one or many phenotypes against one genotype matrix. The constructor takes
 `Y` as a vector map for one phenotype or as a matrix map with one column per phenotype. The control
-is a TRexBiobankScreeningControl: the acceptance window of the estimated FDR is `lower_bound_FDR` to
-`upper_bound_FDR`, `target_FDR_trex` is the target of the fallback selector, and the screening
-control with its base control is nested in `trex_screen_ctrl`. The phenotypes draw independent
+is a TRexBiobankScreeningControl, whose `lower_bound_FDR` and `upper_bound_FDR` are the acceptance
+window of the estimated FDR. The argument `tFDR` of the constructor is the target of the fallback
+selector, and the screening control and the base control follow the biobank control as arguments
+of their own. The phenotypes draw independent
 dummies, because phenotype `i` (0-based) runs with `seed + i`, and a single-phenotype run with that
 seed reproduces it. `screen_phenotypes()` returns one
 record per phenotype.
@@ -104,7 +105,7 @@ record per phenotype.
 
 Each record names the phenotype, the method that produced the result and whether the fallback ran.
 For a screening result `estimated_FDR` is the estimate of the accepted variant. For a fallback result
-it is the target level `target_FDR_trex`, at which the T-Rex selector controls the FDR. An estimate
+it is the target level `tFDR`, at which the T-Rex selector controls the FDR. An estimate
 can equal the target, so `fallback_used` tells the two cases apart.
 
 \snippet{trimleft} screening.cpp records

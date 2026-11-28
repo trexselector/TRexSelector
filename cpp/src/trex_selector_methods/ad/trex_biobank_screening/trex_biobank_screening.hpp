@@ -53,7 +53,7 @@ struct TRexBiobankScreeningResult {
     /** @brief FDR level of the final selection.
      *
      * @details The estimate of the accepted screening variant, or, for a
-     *  fallback result, the target level `target_FDR_trex`, at which the
+     *  fallback result, the target level `tFDR` of the selector, at which the
      *  T-Rex selector controls the FDR. An estimate can equal the target, so
      *  `fallback_used` tells the two cases apart.
      */
@@ -100,9 +100,6 @@ using BiobankScreenTRexResult [[deprecated("Use TRexBiobankScreeningResult")]] =
  */
 struct TRexBiobankScreeningControl {
 
-    /** @brief Target FDR level α for fallback T-Rex selector */
-    double target_FDR_trex = 0.1;
-
     /**
      * @brief Lower bound α_l for acceptable estimated FDR.
      *
@@ -118,20 +115,6 @@ struct TRexBiobankScreeningControl {
      *          Algorithm 1 uses this to determine whether to accept T-Rex+Screening result.
      */
     double upper_bound_FDR = 0.15;
-
-    /** @brief Control parameters forwarded to the T-Rex+Screening selector (nests
-     *  its own base trex_ctrl, shared by both the T-Rex+Screening path and the
-     *  fallback plain T-Rex path — single source of truth for the base
-     *  algorithmic control). Its use_bootstrap_ci has no effect here: the
-     *  biobank screening computes the ordinary and the bootstrap variant for
-     *  every phenotype. */
-    ts::TRexScreeningControl trex_screen_ctrl;
-
-    /** @brief Default constructor. The strategy of the nested control is STANDARD, the default of
-     *  the base control. */
-    TRexBiobankScreeningControl() {
-        trex_screen_ctrl.trex_ctrl.lloop_strategy = tc::LLoopStrategy::STANDARD;
-    }
 };
 
 /** @brief Old name of TRexBiobankScreeningControl.
@@ -177,7 +160,7 @@ struct TRexBiobankScreeningStatistics {
  *  its bootstrap variant. A variant is accepted when its estimate lies in
  *  [lower_bound_FDR, upper_bound_FDR]. Of two accepted variants the one with the larger
  *  estimate is taken, and the bootstrap variant on a tie. With no accepted variant the
- *  T-Rex selector runs at target_FDR_trex.
+ *  T-Rex selector runs at the target level tFDR.
  *
  *  Both estimates come from one set of K experiments. The screening runs once, and the
  *  bootstrap variant is derived from its coefficients.
@@ -211,8 +194,19 @@ protected:
     /** @brief Pointer to phenotype matrix for multiple phenotype mode (n x q) */
     Eigen::Map<Eigen::MatrixXd>* Y_;
 
+    /** @brief Target FDR level of the fallback T-Rex selector */
+    double tFDR_;
+
     /** @brief Control parameters for the biobank screening */
     TRexBiobankScreeningControl biobank_screening_control_;
+
+    /** @brief Control parameters of the T-Rex+Screening runs. Its use_bootstrap_ci has no
+     *  effect: the biobank screening computes the ordinary and the bootstrap variant for
+     *  every phenotype. */
+    ts::TRexScreeningControl screening_control_;
+
+    /** @brief Base control, shared by the T-Rex+Screening runs and the fallback T-Rex runs */
+    tc::TRexControl trex_control_;
 
     /** @brief Random seed for reproducibility. Phenotype i runs with
      *  seed + i, see phenotype_seed(). */
@@ -227,12 +221,22 @@ public:
     // Constructors
     // ======================================================================
 
+    /** @brief The base control that this selector runs with when none is passed: the default
+     *  of TRexControl, whose strategy STANDARD is one of the accepted ones. */
+    static tc::TRexControl default_trex_control() { return tc::TRexControl(); }
+
     /**
      * @brief Constructor for single phenotype screening.
      *
      * @param X Design matrix (n x p)
      * @param y Phenotype vector (n x 1)
-     * @param bio_ctrl Control parameters for the biobank screening (moved)
+     * @param tFDR Target FDR level of the fallback T-Rex selector (default: 0.1)
+     * @param biobank_screening_control Control parameters for the biobank screening
+     * @param screening_control Control parameters of the T-Rex+Screening runs. Its
+     *             use_bootstrap_ci has no effect: the biobank screening computes the
+     *             ordinary and the bootstrap variant for every phenotype.
+     * @param trex_control Base control, shared by the T-Rex+Screening runs and the
+     *             fallback T-Rex runs (default: default_trex_control())
      * @param seed Random seed. A negative value (default: -1) gives a run that is
      *             not reproducible.
      * @param verbose If true, print progress messages (default: false)
@@ -240,7 +244,10 @@ public:
     TRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::VectorXd>& y,
-        TRexBiobankScreeningControl bio_ctrl,
+        double tFDR = 0.1,
+        TRexBiobankScreeningControl biobank_screening_control = TRexBiobankScreeningControl(),
+        ts::TRexScreeningControl screening_control = ts::TRexScreeningControl(),
+        tc::TRexControl trex_control = default_trex_control(),
         int seed = -1,
         bool verbose = false
     );
@@ -253,7 +260,11 @@ public:
      * @param Y Phenotype matrix (n x q). Only read, one column at a time, so
      *          its memory may be read-only, for example a memory-mapped file
      *          opened ReadOnly (MemoryMappedMatrix::get_reader_map()).
-     * @param bio_ctrl Control parameters for the biobank screening (moved)
+     * @param tFDR Target FDR level of the fallback T-Rex selector (default: 0.1)
+     * @param biobank_screening_control Control parameters for the biobank screening
+     * @param screening_control Control parameters of the T-Rex+Screening runs
+     * @param trex_control Base control, shared by the T-Rex+Screening runs and the
+     *             fallback T-Rex runs (default: default_trex_control())
      * @param seed Random seed. A negative value (default: -1) gives a run that is
      *             not reproducible.
      *             Phenotype i (0-based) runs with seed + i, so the phenotypes
@@ -264,7 +275,10 @@ public:
     TRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::MatrixXd>& Y,
-        TRexBiobankScreeningControl bio_ctrl,
+        double tFDR = 0.1,
+        TRexBiobankScreeningControl biobank_screening_control = TRexBiobankScreeningControl(),
+        ts::TRexScreeningControl screening_control = ts::TRexScreeningControl(),
+        tc::TRexControl trex_control = default_trex_control(),
         int seed = -1,
         bool verbose = false
     );
