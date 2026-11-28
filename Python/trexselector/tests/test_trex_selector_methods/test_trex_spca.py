@@ -10,11 +10,11 @@ from trexselector import (
     GVSType,
     LLoopStrategy,
     SPCAMode,
-    SolverTypeForTRex,
-    TRexSPCAControlParameter,
+    TSolverType,
+    TRexSPCAControl,
     TRexSPCASelector,
 )
-from trexselector.trex_selector_methods.ad import LambdaSelectionMethod
+from trexselector.trex_selector_methods.ad import GVSLambda2Method
 
 
 # ---------------------------------------------------------------------------
@@ -34,10 +34,10 @@ TFDR = 0.2
 
 
 def make_ctrl(**kwargs):
-    ctrl = TRexSPCAControlParameter()
+    ctrl = TRexSPCAControl()
     ctrl.gvs_ctrl.trex_ctrl.K = kwargs.get("K", 3)
     ctrl.gvs_ctrl.trex_ctrl.max_dummy_multiplier = kwargs.get("max_dummy_multiplier", 3)
-    ctrl.mode = kwargs.get("mode", SPCAMode.ActiveSet)
+    ctrl.mode = kwargs.get("mode", SPCAMode.ACTIVE_SET)
     if "lambda2_ridge_loadings" in kwargs:
         ctrl.lambda2_ridge_loadings = kwargs["lambda2_ridge_loadings"]
     if "gvs_type" in kwargs:
@@ -48,34 +48,34 @@ def make_ctrl(**kwargs):
 
 
 # ---------------------------------------------------------------------------
-# Group 1: TRexSPCAControlParameter defaults
+# Group 1: TRexSPCAControl defaults
 # ---------------------------------------------------------------------------
 
 def test_spca_control_default_mode():
-    ctrl = TRexSPCAControlParameter()
-    assert ctrl.mode == SPCAMode.ActiveSet
+    ctrl = TRexSPCAControl()
+    assert ctrl.mode == SPCAMode.ACTIVE_SET
 
 
 def test_spca_control_default_lambda2_ridge_loadings():
-    ctrl = TRexSPCAControlParameter()
+    ctrl = TRexSPCAControl()
     assert np.isclose(ctrl.lambda2_ridge_loadings, 1e-6)
 
 
 def test_spca_control_default_gvs_type():
-    ctrl = TRexSPCAControlParameter()
+    ctrl = TRexSPCAControl()
     assert ctrl.gvs_ctrl.gvs_type == GVSType.EN
 
 
 def test_spca_control_default_lambda_2():
-    ctrl = TRexSPCAControlParameter()
+    ctrl = TRexSPCAControl()
     # -1.0 is the "not supplied" sentinel that triggers auto-selection of lambda_2.
     assert ctrl.gvs_ctrl.lambda_2 == -1.0
 
 
 def test_spca_control_thresholded_mode():
-    ctrl = TRexSPCAControlParameter()
-    ctrl.mode = SPCAMode.Thresholded
-    assert ctrl.mode == SPCAMode.Thresholded
+    ctrl = TRexSPCAControl()
+    ctrl.mode = SPCAMode.THRESHOLDED
+    assert ctrl.mode == SPCAMode.THRESHOLDED
 
 
 # ---------------------------------------------------------------------------
@@ -91,7 +91,7 @@ def test_spca_select_runs_activeset_en(spca_fixture):
 
 def test_spca_select_runs_thresholded_en(spca_fixture):
     X, _, _ = spca_fixture
-    ctrl = make_ctrl(mode=SPCAMode.Thresholded)
+    ctrl = make_ctrl(mode=SPCAMode.THRESHOLDED)
     sel = TRexSPCASelector(X, ctrl, seed=1)
     sel.select(M, TFDR)  # must not raise
 
@@ -273,7 +273,7 @@ def test_spca_nested_solver_fields_have_no_effect(spca_fixture):
     nested = make_ctrl(lambda_2=1.0)
     nested.gvs_ctrl.en_solver = ENSolverType.TENET_AUG
     # A nested solver type outside the elastic-net family would end a T-Rex+GVS run with an error.
-    nested.gvs_ctrl.trex_ctrl.solver_type = SolverTypeForTRex.TLASSO
+    nested.gvs_ctrl.trex_ctrl.solver_type = TSolverType.TLASSO
 
     a = TRexSPCASelector(X, plain, seed=1).select(M, TFDR)
     with warnings.catch_warnings():
@@ -287,7 +287,7 @@ def test_spca_nested_solver_fields_have_no_effect(spca_fixture):
 def test_spca_rejects_the_rules_of_the_informed_elastic_net(spca_fixture, rule):
     X, _, _ = spca_fixture
     ctrl = make_ctrl()
-    ctrl.gvs_ctrl.lambda2_method = getattr(LambdaSelectionMethod, rule)
+    ctrl.gvs_ctrl.lambda2_method = getattr(GVSLambda2Method, rule)
     with pytest.raises(ValueError, match="rule of the informed elastic net"):
         TRexSPCASelector(X, ctrl, seed=1).select(M, TFDR)
 
@@ -338,7 +338,7 @@ def test_spca_component_without_selection_is_zero(spca_fixture):
 
 def test_spca_thresholded_keeps_as_many_loadings_as_selected(spca_fixture):
     X, _, _ = spca_fixture
-    sel = TRexSPCASelector(X, make_ctrl(mode=SPCAMode.Thresholded), seed=1).select(M, TFDR)
+    sel = TRexSPCASelector(X, make_ctrl(mode=SPCAMode.THRESHOLDED), seed=1).select(M, TFDR)
     assert [int(np.count_nonzero(sel.V[:, m])) for m in range(M)] == [len(a) for a in sel.active_sets]
 
 

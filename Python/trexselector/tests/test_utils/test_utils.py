@@ -50,7 +50,7 @@ def test_memmap_readonly_mode(tmp_path):
     X = np.ones((4, 3), dtype=np.float64)
     filename = str(tmp_path / "readonly.bin")
     numpy_to_memmap(filename, X)  # write first
-    mmap_ro = MemoryMappedMatrix(filename, 4, 3, AccessMode.ReadOnly)
+    mmap_ro = MemoryMappedMatrix(filename, 4, 3, AccessMode.READ_ONLY)
     assert mmap_ro.rows() == 4
     assert mmap_ro.cols() == 3
 
@@ -61,7 +61,7 @@ def test_memmap_readonly_view_is_not_writable(tmp_path):
     writable = numpy_to_memmap(filename, X).to_numpy()
     assert writable.flags.writeable
 
-    view = MemoryMappedMatrix(filename, 4, 3, AccessMode.ReadOnly).to_numpy()
+    view = MemoryMappedMatrix(filename, 4, 3, AccessMode.READ_ONLY).to_numpy()
     assert view.flags.f_contiguous
     assert not view.flags.writeable
     np.testing.assert_array_equal(view, X)
@@ -109,7 +109,7 @@ def test_memmap_setitem_readonly_raises(tmp_path):
     X = np.ones((3, 3), dtype=np.float64)
     filename = str(tmp_path / "ro_write.bin")
     numpy_to_memmap(filename, X)
-    mmap_ro = MemoryMappedMatrix(filename, 3, 3, AccessMode.ReadOnly)
+    mmap_ro = MemoryMappedMatrix(filename, 3, 3, AccessMode.READ_ONLY)
     with pytest.raises(Exception):
         mmap_ro[0, 0] = 5.0
 
@@ -156,7 +156,7 @@ def test_memmap_setitem_block_readonly_raises(tmp_path):
     X = np.ones((4, 4), dtype=np.float64)
     filename = str(tmp_path / "ro_block.bin")
     numpy_to_memmap(filename, X)
-    mmap_ro = MemoryMappedMatrix(filename, 4, 4, AccessMode.ReadOnly)
+    mmap_ro = MemoryMappedMatrix(filename, 4, 4, AccessMode.READ_ONLY)
     with pytest.raises(RuntimeError):
         mmap_ro[0:2, 0:2] = np.zeros((2, 2), dtype=np.float64)
 
@@ -335,7 +335,7 @@ def test_default_thread_budget_is_one_and_the_setter_validates():
 def test_n_threads_argument_of_the_kernels():
     import trexselector as tsn
     from trexselector.ml_methods import (
-        ElasticNet, ElasticNetCV, LpNormScaler, PCA, RidgeCV, RidgeSolver, SVDSolver, ZScoreScaler,
+        ElasticNet, ElasticNetCV, LpNormScaler, PCA, RidgeCV, Ridge, SVD, ZScoreScaler,
     )
     from trexselector.ml_methods.clustering import LinkageMethod, agglomerative_cluster
 
@@ -349,22 +349,22 @@ def test_n_threads_argument_of_the_kernels():
     assert RidgeCV(low_memory=False, n_threads=2).num_threads() == 2
     assert ElasticNet(low_memory=False, n_threads=2).num_threads() == 2
     assert ElasticNetCV(low_memory=False, n_threads=2).num_threads() == 2
-    assert SVDSolver(n_threads=2).num_threads() == 2
+    assert SVD(n_threads=2).num_threads() == 2
     assert PCA(n_threads=2).get_num_threads() == 2
     with pytest.raises(ValueError):
         ZScoreScaler(n_threads=0)
     with pytest.raises(ValueError):
-        agglomerative_cluster(X, LinkageMethod.Average, n_threads=0)
+        agglomerative_cluster(X, LinkageMethod.AVERAGE, n_threads=0)
 
     # A budget changes no result
-    l1 = agglomerative_cluster(X, LinkageMethod.Average)
-    l2 = agglomerative_cluster(X, LinkageMethod.Average, n_threads=2)
+    l1 = agglomerative_cluster(X, LinkageMethod.AVERAGE)
+    l2 = agglomerative_cluster(X, LinkageMethod.AVERAGE, n_threads=2)
     np.testing.assert_array_equal(l1, l2)
     d1 = tsn.normalize_design(X, y)
     d2 = tsn.normalize_design(X, y, n_threads=2)
     np.testing.assert_array_equal(d1["X"], d2["X"])
-    np.testing.assert_array_equal(RidgeSolver.solve(X, y, 0.5, n_threads=2),
-                                  RidgeSolver.solve(X, y, 0.5))
+    np.testing.assert_array_equal(Ridge.solve(X, y, 0.5, n_threads=2),
+                                  Ridge.solve(X, y, 0.5))
 
 
 def test_set_num_threads_restore():

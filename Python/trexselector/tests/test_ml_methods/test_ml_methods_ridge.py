@@ -1,9 +1,9 @@
 """
-Tests for RidgeSolver (trexselector.ml_methods.RidgeSolver).
+Tests for Ridge (trexselector.ml_methods.Ridge).
 """
 import numpy as np
 import pytest
-from trexselector.ml_methods import RidgeSolver
+from trexselector.ml_methods import Ridge
 
 
 # ---------------------------------------------------------------------------
@@ -37,13 +37,13 @@ def wide_regression():
 
 def test_ridge_solve_output_length_tall(tall_regression):
     X, y, n, p = tall_regression
-    beta = RidgeSolver.solve(X, y, lambda_val=0.1)
+    beta = Ridge.solve(X, y, lambda_val=0.1)
     assert beta.shape == (p,)
 
 
 def test_ridge_solve_output_length_wide(wide_regression):
     X, y, n, p = wide_regression
-    beta = RidgeSolver.solve(X, y, lambda_val=1.0)
+    beta = Ridge.solve(X, y, lambda_val=1.0)
     assert beta.shape == (p,)
 
 
@@ -55,7 +55,7 @@ def test_ridge_kkt_primal(tall_regression):
     """(X'X + lambda I) beta == X' y"""
     X, y, _, _ = tall_regression
     lam = 0.5
-    beta = RidgeSolver.solve(X, y, lambda_val=lam)
+    beta = Ridge.solve(X, y, lambda_val=lam)
     lhs = X.T @ X @ beta + lam * beta
     rhs = X.T @ y
     assert np.allclose(lhs, rhs, atol=1e-8)
@@ -65,7 +65,7 @@ def test_ridge_kkt_dual(wide_regression):
     """(X'X + lambda I) beta == X' y  (dual Cholesky path)"""
     X, y, _, _ = wide_regression
     lam = 1.0
-    beta = RidgeSolver.solve(X, y, lambda_val=lam)
+    beta = Ridge.solve(X, y, lambda_val=lam)
     lhs = X.T @ X @ beta + lam * beta
     rhs = X.T @ y
     assert np.allclose(lhs, rhs, atol=1e-8)
@@ -80,8 +80,8 @@ def test_ridge_shrinkage_increases_with_lambda():
     n, p = 30, 5
     X = rng.standard_normal((n, p)).astype(np.float64)
     y = X @ np.ones(p) + rng.standard_normal(n) * 0.1
-    norm_small = np.linalg.norm(RidgeSolver.solve(X, y, lambda_val=1e-4))
-    norm_large = np.linalg.norm(RidgeSolver.solve(X, y, lambda_val=1e4))
+    norm_small = np.linalg.norm(Ridge.solve(X, y, lambda_val=1e-4))
+    norm_large = np.linalg.norm(Ridge.solve(X, y, lambda_val=1e4))
     assert norm_small > norm_large
 
 
@@ -91,6 +91,6 @@ def test_ridge_shrinkage_increases_with_lambda():
 
 def test_ridge_solve_deterministic(tall_regression):
     X, y, _, _ = tall_regression
-    b1 = RidgeSolver.solve(X, y, lambda_val=0.1)
-    b2 = RidgeSolver.solve(X, y, lambda_val=0.1)
+    b1 = Ridge.solve(X, y, lambda_val=0.1)
+    b2 = Ridge.solve(X, y, lambda_val=0.1)
     assert np.allclose(b1, b2)

@@ -41,7 +41,7 @@ def _group_mean_k(groups):
 
 
 def _tik_control(K=None, lambda_2=1.0, **fields):
-    ctrl = tsn.TRexTikhonovControlParameter()
+    ctrl = tsn.TRexTikhonovControl()
     if K is not None:
         ctrl.tikhonov_K = K
     ctrl.lambda_2 = lambda_2
@@ -51,11 +51,11 @@ def _tik_control(K=None, lambda_2=1.0, **fields):
 
 
 def _base_control(K=5, mult=2, solver=None):
-    ctrl = tsn.TRexControlParameter()
+    ctrl = tsn.TRexControl()
     ctrl.K = K
     ctrl.max_dummy_multiplier = mult
     # A base control that is passed has to name the solver of the selector.
-    ctrl.solver_type = solver if solver is not None else tsn.SolverTypeForTRex.TIKNET
+    ctrl.solver_type = solver if solver is not None else tsn.TSolverType.TIKNET
     return ctrl
 
 
@@ -64,14 +64,14 @@ def _base_control(K=5, mult=2, solver=None):
 # ---------------------------------------------------------------------------
 
 def test_control_fields_roundtrip():
-    ctrl = tsn.TRexTikhonovControlParameter()
+    ctrl = tsn.TRexTikhonovControl()
     # defaults mirror the C++ struct
-    assert ctrl.penalty_structure == tsn.TikPenaltyStructure.SPARSE_GENERAL
+    assert ctrl.penalty_structure == tsn.TikhonovPenaltyStructure.SPARSE_GENERAL
     assert ctrl.lambda_2 == pytest.approx(-1.0)
-    assert ctrl.lambda2_method == tsn.TikLambda2Method.PILOT_KNEE
-    assert not hasattr(tsn.TikLambda2Method, "PILOT_MAX")   # the argmax variant is gone
+    assert ctrl.lambda2_method == tsn.TikhonovLambda2Method.PILOT_KNEE
+    assert not hasattr(tsn.TikhonovLambda2Method, "PILOT_MAX")   # the argmax variant is gone
     assert ctrl.cluster_dummies is True
-    assert ctrl.trex_ctrl.solver_type == tsn.SolverTypeForTRex.TIKNET   # the homotopy solver
+    assert ctrl.trex_ctrl.solver_type == tsn.TSolverType.TIKNET   # the homotopy solver
     assert ctrl.tikhonov_K.shape == (0, 0)
     assert ctrl.cv_dfmax_ratio == pytest.approx(0.8)
 
@@ -79,8 +79,8 @@ def test_control_fields_roundtrip():
     ctrl.tikhonov_K = K
     np.testing.assert_allclose(ctrl.tikhonov_K.toarray(), K)   # a dense array is held sparse
 
-    ctrl.penalty_structure = tsn.TikPenaltyStructure.GROUP_CENTERING
-    ctrl.lambda2_method = tsn.TikLambda2Method.PILOT_KNEE
+    ctrl.penalty_structure = tsn.TikhonovPenaltyStructure.GROUP_CENTERING
+    ctrl.lambda2_method = tsn.TikhonovLambda2Method.PILOT_KNEE
     ctrl.pilot_statistic = tsn.PilotStatistic.GROUP_MAJORITY
     ctrl.cv_n_folds = 5
     ctrl.cv_n_lambda1 = 15
@@ -97,8 +97,8 @@ def test_control_fields_roundtrip():
     ctrl.cluster_dummies = False
     ctrl.prior_groups = [0, 0, 1, 1]
     ctrl.corr_max = 0.3
-    assert ctrl.penalty_structure == tsn.TikPenaltyStructure.GROUP_CENTERING
-    assert ctrl.lambda2_method == tsn.TikLambda2Method.PILOT_KNEE
+    assert ctrl.penalty_structure == tsn.TikhonovPenaltyStructure.GROUP_CENTERING
+    assert ctrl.lambda2_method == tsn.TikhonovLambda2Method.PILOT_KNEE
     assert ctrl.pilot_statistic == tsn.PilotStatistic.GROUP_MAJORITY
     assert (ctrl.cv_n_folds, ctrl.cv_n_lambda1, ctrl.cv_n_lambda2, ctrl.cv_seed) == (5, 15, 25, 3)
     assert ctrl.cv_dfmax_ratio == pytest.approx(0.95)
@@ -143,7 +143,7 @@ def test_a_solver_outside_the_family_is_refused(solver):
     X = np.asfortranarray(X)
     X0 = X.copy(order="F")
     tik = _tik_control(_group_mean_k(groups), 1.0, prior_groups=groups)
-    base = _base_control(solver=getattr(tsn.SolverTypeForTRex, solver))
+    base = _base_control(solver=getattr(tsn.TSolverType, solver))
     with pytest.raises(ValueError, match="solver_type must be TIKNET"):
         tsn.TRexTikhonovSelector(X, y, tik_control=tik, trex_control=base, seed=1, verbose=False)
     with pytest.raises(ValueError, match="solver_type must be TIKNET"):
@@ -157,7 +157,7 @@ def test_the_nested_base_control_applies_without_trex_control():
     """Without trex_control the base control of the Tikhonov control is the one of the run, as in C++."""
     X, y, groups = _grouped_data()
     tik = _tik_control(_group_mean_k(groups), 1.0, prior_groups=groups)
-    assert tik.trex_ctrl.solver_type == tsn.SolverTypeForTRex.TIKNET
+    assert tik.trex_ctrl.solver_type == tsn.TSolverType.TIKNET
     tik.trex_ctrl.K = 7
     tik.trex_ctrl.max_dummy_multiplier = 2
 
@@ -176,15 +176,15 @@ def test_the_nested_base_control_applies_without_trex_control():
 
 
 def test_the_default_of_the_base_control_is_refused():
-    """TRexControlParameter() names TLARS, so a base control that is passed has to set the solver."""
+    """TRexControl() names TLARS, so a base control that is passed has to set the solver."""
     X, y, groups = _grouped_data()
     tik = _tik_control(_group_mean_k(groups), 1.0, prior_groups=groups)
-    base = tsn.TRexControlParameter()
-    assert base.solver_type == tsn.SolverTypeForTRex.TLARS
+    base = tsn.TRexControl()
+    assert base.solver_type == tsn.TSolverType.TLARS
     with pytest.raises(ValueError, match="solver_type must be TIKNET"):
         tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tik_control=tik, trex_control=base,
                                  verbose=False)
-    base.solver_type = tsn.SolverTypeForTRex.TIKNET
+    base.solver_type = tsn.TSolverType.TIKNET
     tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tik_control=tik, trex_control=base,
                              verbose=False).restore()
 
@@ -200,7 +200,7 @@ def test_fixed_lambda2_run_and_getters():
                                    trex_control=_base_control(), seed=1, verbose=False)
     assert sel.lambda2_used == pytest.approx(-1.0)          # before select()
     res = sel.select()
-    assert isinstance(res, tsn.SelectionResult)
+    assert isinstance(res, tsn.TRexResult)
     assert sel.lambda2_used == pytest.approx(2.5)
     assert sel.lambda2_cv_diagnostics.ran is False
     assert sel.lambda2_pilot.ran is False
@@ -212,7 +212,7 @@ def test_fixed_lambda2_run_and_getters():
 def test_group_centering_structure_runs():
     X, y, groups = _grouped_data()
     tik = _tik_control(None, 1.0, prior_groups=groups,
-                       penalty_structure=tsn.TikPenaltyStructure.GROUP_CENTERING)
+                       penalty_structure=tsn.TikhonovPenaltyStructure.GROUP_CENTERING)
     sel = tsn.TRexTikhonovSelector(X, y, tik_control=tik,
                                    trex_control=_base_control(), seed=1, verbose=False)
     sel.select()
@@ -251,7 +251,7 @@ def test_build_group_centering_k():
 def test_lambda2_resolves_via_the_ien_tuner():
     X, y, groups = _grouped_data(seed=3)
     tik = _tik_control(_group_mean_k(groups), -1.0, prior_groups=groups,
-                       lambda2_method=tsn.TikLambda2Method.CV_1SE_IEN_CCD,
+                       lambda2_method=tsn.TikhonovLambda2Method.CV_1SE_IEN_CCD,
                        cv_n_folds=5, cv_n_lambda1=15, cv_n_lambda2=12, cv_seed=1,
                        cv_dfmax_ratio=0.9)
     sel = tsn.TRexTikhonovSelector(X, y, tik_control=tik,
@@ -283,7 +283,7 @@ def test_lambda2_resolves_via_the_pilot_rule():
     X, y, groups = _grouped_data(seed=3)
     grid = [0.0, 1.0, 10.0, 100.0]
     tik = _tik_control(_group_mean_k(groups), -1.0, prior_groups=groups,
-                       lambda2_method=tsn.TikLambda2Method.PILOT_KNEE,
+                       lambda2_method=tsn.TikhonovLambda2Method.PILOT_KNEE,
                        pilot_grid=grid, pilot_K=3, pilot_T=2, pilot_L_multiplier=1)
     sel = tsn.TRexTikhonovSelector(X, y, tik_control=tik,
                                    trex_control=_base_control(), seed=1, verbose=False)
@@ -368,7 +368,7 @@ def test_default_run_on_a_chain_laplacian_selects_the_planted_block():
     y = X[:, support].sum(axis=1) + rng.standard_normal(n)
     gamma = np.diff(np.eye(p), axis=0)
 
-    tik = tsn.TRexTikhonovControlParameter()   # lambda_2 < 0: the pilot rule
+    tik = tsn.TRexTikhonovControl()   # lambda_2 < 0: the pilot rule
     tik.tikhonov_K = gamma.T @ gamma
     sel = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tik_control=tik, trex_control=_base_control(K=10, mult=10),
                                    seed=4, verbose=False)
@@ -393,7 +393,7 @@ def _small():
 
 
 def _build(X, y, **fields):
-    tik = tsn.TRexTikhonovControlParameter()
+    tik = tsn.TRexTikhonovControl()
     for name, value in fields.items():
         setattr(tik, name, value)
     return tsn.TRexTikhonovSelector(X, y, tFDR=0.3, tik_control=tik, trex_control=_base_control(K=5, mult=10),
@@ -425,7 +425,7 @@ def test_the_folds_of_a_cv_rule_are_checked_at_construction():
     X, y, n, p = _small()
     for folds in (1, n + 1):
         with pytest.raises(ValueError, match=r"cv_n_folds must be in \[2, n\]"):
-            _build(X, y, tikhonov_K=np.eye(p), lambda2_method=tsn.TikLambda2Method.CV_1SE_IEN_CCD,
+            _build(X, y, tikhonov_K=np.eye(p), lambda2_method=tsn.TikhonovLambda2Method.CV_1SE_IEN_CCD,
                    cv_n_folds=folds)
     # A fixed lambda_2 does not use the folds.
     _build(X, y, tikhonov_K=np.eye(p), lambda_2=1.0, cv_n_folds=1).restore()
@@ -436,7 +436,7 @@ def test_group_centering_refuses_another_matrix():
     groups = [0] * 5 + [1] * 5
 
     def run(K):
-        fields = dict(penalty_structure=tsn.TikPenaltyStructure.GROUP_CENTERING, prior_groups=groups,
+        fields = dict(penalty_structure=tsn.TikhonovPenaltyStructure.GROUP_CENTERING, prior_groups=groups,
                       lambda_2=1.0)
         if K is not None:
             fields["tikhonov_K"] = K
@@ -451,7 +451,7 @@ def test_group_centering_refuses_another_matrix():
 def test_the_power_rule_and_the_pilot_rule_have_one_default_grid():
     import inspect
 
-    grid = list(tsn.TRexTikhonovControlParameter().pilot_grid)
+    grid = list(tsn.TRexTikhonovControl().pilot_grid)
     assert grid == [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0]
     # The grid stands once, in C++. The root functions take it from there when none is passed.
     assert list(tsn.default_lambda2_grid()) == grid
@@ -464,7 +464,7 @@ def test_the_core_power_rule_refuses_a_negative_seed():
     from trexselector.trex_selector_methods import ad as core
 
     X, y, _, p = _small()
-    tik = tsn.TRexTikhonovControlParameter()
+    tik = tsn.TRexTikhonovControl()
     tik.tikhonov_K = np.eye(p)
     base = _base_control(K=5, mult=10)
     with pytest.raises(ValueError, match="seed must be >= 0"):
@@ -481,8 +481,8 @@ def test_a_lambda_2_grid_means_the_same_shrinkage_under_zscore():
     grid = [0.0, 1.0, 10.0]
 
     def controls(mode):
-        tik = tsn.TRexTikhonovControlParameter()
-        tik.penalty_structure = tsn.TikPenaltyStructure.GROUP_CENTERING
+        tik = tsn.TRexTikhonovControl()
+        tik.penalty_structure = tsn.TikhonovPenaltyStructure.GROUP_CENTERING
         tik.prior_groups = list(groups)
         tik.pilot_grid = grid
         tik.pilot_K = 5
@@ -531,12 +531,12 @@ def test_the_penalty_matrix_is_held_and_returned_sparse():
 
     K = _group_mean_k([0, 0, 1, 1, 1])
     for given in (K, sp.csc_matrix(K), sp.csr_matrix(K), sp.coo_matrix(K)):
-        ctrl = tsn.TRexTikhonovControlParameter()
+        ctrl = tsn.TRexTikhonovControl()
         ctrl.tikhonov_K = given
         back = ctrl.tikhonov_K
         assert isinstance(back, sp.csc_matrix)
         np.testing.assert_allclose(back.toarray(), K)
-    assert isinstance(tsn.TRexTikhonovControlParameter().tikhonov_K, sp.csc_matrix)
+    assert isinstance(tsn.TRexTikhonovControl().tikhonov_K, sp.csc_matrix)
 
     gamma = np.diff(np.eye(6), axis=0)
     for given in (gamma, sp.csr_matrix(gamma)):
@@ -568,7 +568,7 @@ def test_a_large_penalty_matrix_stays_sparse():
     K = tsn.build_group_centering_k(groups)
     assert K.shape == (p, p)
     assert K.nnz == p * size
-    ctrl = tsn.TRexTikhonovControlParameter()
+    ctrl = tsn.TRexTikhonovControl()
     ctrl.tikhonov_K = K
     assert ctrl.tikhonov_K.nnz == p * size
     chain = tsn.gamma_to_k(K[:1000, :1000])
@@ -580,8 +580,8 @@ def test_a_large_penalty_matrix_stays_sparse():
 # ---------------------------------------------------------------------------
 
 def _pilot_selector(X, y, groups, **fields):
-    tik = tsn.TRexTikhonovControlParameter()
-    tik.penalty_structure = tsn.TikPenaltyStructure.GROUP_CENTERING
+    tik = tsn.TRexTikhonovControl()
+    tik.penalty_structure = tsn.TikhonovPenaltyStructure.GROUP_CENTERING
     tik.prior_groups = list(groups)
     tik.pilot_grid = [0.0, 1.0, 10.0]
     tik.pilot_K = 5
@@ -598,8 +598,8 @@ def test_run_pilot_only_gives_the_pilot_of_a_selection():
 
     Xf = np.asfortranarray(X.copy())
     X0 = Xf.copy(order="F")
-    tik = tsn.TRexTikhonovControlParameter()
-    tik.penalty_structure = tsn.TikPenaltyStructure.GROUP_CENTERING
+    tik = tsn.TRexTikhonovControl()
+    tik.penalty_structure = tsn.TikhonovPenaltyStructure.GROUP_CENTERING
     tik.prior_groups = list(groups)
     tik.pilot_grid = [0.0, 1.0, 10.0]
     tik.pilot_K = 5
@@ -665,10 +665,10 @@ def test_dummy_clusters_are_reported():
 
 def test_the_gvs_power_rule_runs_the_grid():
     X, y, groups = _grouped_data()
-    gvs = tsn.TRexGVSControlParameter()
+    gvs = tsn.TRexGVSControl()
     gvs.prior_groups = list(groups)
-    base = tsn.TRexControlParameter()
-    base.solver_type = tsn.SolverTypeForTRex.TENET      # a base control names the solver of the track
+    base = tsn.TRexControl()
+    base.solver_type = tsn.TSolverType.TENET      # a base control names the solver of the track
     base.K = 5
     base.max_dummy_multiplier = 2
     grid = [0.0, 1.0, 10.0]

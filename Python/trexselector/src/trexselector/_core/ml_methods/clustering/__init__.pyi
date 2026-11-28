@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy
 import numpy.typing
 import typing
-__all__: list[str] = ['Average', 'Centroid', 'Complete', 'Correlation', 'Correlation_LSH_Approx', 'Correlation_LSH_Filter', 'DistanceMetric', 'Euclidean', 'LinkageMethod', 'Manhattan', 'Median', 'Single', 'WPGMA', 'Ward', 'agglomerative_cluster', 'cut_tree']
+__all__: list[str] = ['AVERAGE', 'CENTROID', 'COMPLETE', 'CORRELATION', 'CORRELATION_LSH_APPROX', 'CORRELATION_LSH_FILTER', 'DistanceMetric', 'EUCLIDEAN', 'LinkageMethod', 'MANHATTAN', 'MEDIAN', 'SINGLE', 'WARD', 'WPGMA', 'agglomerative_cluster', 'cut_tree']
 class DistanceMetric:
     """
     Pairwise distance between data columns for the agglomerative clustering: exact metrics and
@@ -23,22 +23,22 @@ class DistanceMetric:
     
     Members:
     
-      Euclidean
+      EUCLIDEAN
     
-      Correlation
+      CORRELATION
     
-      Manhattan
+      MANHATTAN
     
-      Correlation_LSH_Filter
+      CORRELATION_LSH_FILTER
     
-      Correlation_LSH_Approx
+      CORRELATION_LSH_APPROX
     """
-    Correlation: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.Correlation: 1>
-    Correlation_LSH_Approx: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.Correlation_LSH_Approx: 4>
-    Correlation_LSH_Filter: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.Correlation_LSH_Filter: 3>
-    Euclidean: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.Euclidean: 0>
-    Manhattan: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.Manhattan: 2>
-    __members__: typing.ClassVar[dict[str, DistanceMetric]]  # value = {'Euclidean': <DistanceMetric.Euclidean: 0>, 'Correlation': <DistanceMetric.Correlation: 1>, 'Manhattan': <DistanceMetric.Manhattan: 2>, 'Correlation_LSH_Filter': <DistanceMetric.Correlation_LSH_Filter: 3>, 'Correlation_LSH_Approx': <DistanceMetric.Correlation_LSH_Approx: 4>}
+    CORRELATION: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.CORRELATION: 1>
+    CORRELATION_LSH_APPROX: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.CORRELATION_LSH_APPROX: 4>
+    CORRELATION_LSH_FILTER: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.CORRELATION_LSH_FILTER: 3>
+    EUCLIDEAN: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.EUCLIDEAN: 0>
+    MANHATTAN: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.MANHATTAN: 2>
+    __members__: typing.ClassVar[dict[str, DistanceMetric]]  # value = {'EUCLIDEAN': <DistanceMetric.EUCLIDEAN: 0>, 'CORRELATION': <DistanceMetric.CORRELATION: 1>, 'MANHATTAN': <DistanceMetric.MANHATTAN: 2>, 'CORRELATION_LSH_FILTER': <DistanceMetric.CORRELATION_LSH_FILTER: 3>, 'CORRELATION_LSH_APPROX': <DistanceMetric.CORRELATION_LSH_APPROX: 4>}
     @typing.overload
     def __eq__(self, other: DistanceMetric) -> bool:
         ...
@@ -88,28 +88,28 @@ class LinkageMethod:
     
     Members:
     
-      Ward
+      WARD
     
-      Average
+      AVERAGE
     
-      Complete
+      COMPLETE
     
-      Single
+      SINGLE
     
       WPGMA
     
-      Median
+      MEDIAN
     
-      Centroid
+      CENTROID
     """
-    Average: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.Average: 1>
-    Centroid: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.Centroid: 6>
-    Complete: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.Complete: 2>
-    Median: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.Median: 5>
-    Single: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.Single: 3>
+    AVERAGE: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.AVERAGE: 1>
+    CENTROID: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.CENTROID: 6>
+    COMPLETE: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.COMPLETE: 2>
+    MEDIAN: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.MEDIAN: 5>
+    SINGLE: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.SINGLE: 3>
+    WARD: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.WARD: 0>
     WPGMA: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.WPGMA: 4>
-    Ward: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.Ward: 0>
-    __members__: typing.ClassVar[dict[str, LinkageMethod]]  # value = {'Ward': <LinkageMethod.Ward: 0>, 'Average': <LinkageMethod.Average: 1>, 'Complete': <LinkageMethod.Complete: 2>, 'Single': <LinkageMethod.Single: 3>, 'WPGMA': <LinkageMethod.WPGMA: 4>, 'Median': <LinkageMethod.Median: 5>, 'Centroid': <LinkageMethod.Centroid: 6>}
+    __members__: typing.ClassVar[dict[str, LinkageMethod]]  # value = {'WARD': <LinkageMethod.WARD: 0>, 'AVERAGE': <LinkageMethod.AVERAGE: 1>, 'COMPLETE': <LinkageMethod.COMPLETE: 2>, 'SINGLE': <LinkageMethod.SINGLE: 3>, 'WPGMA': <LinkageMethod.WPGMA: 4>, 'MEDIAN': <LinkageMethod.MEDIAN: 5>, 'CENTROID': <LinkageMethod.CENTROID: 6>}
     @typing.overload
     def __eq__(self, other: LinkageMethod) -> bool:
         ...
@@ -173,15 +173,15 @@ def cut_tree(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[
     """
     Cut a hierarchical linkage matrix to form exactly `num_clusters` flat clusters.
     """
-Average: LinkageMethod  # value = <LinkageMethod.Average: 1>
-Centroid: LinkageMethod  # value = <LinkageMethod.Centroid: 6>
-Complete: LinkageMethod  # value = <LinkageMethod.Complete: 2>
-Correlation: DistanceMetric  # value = <DistanceMetric.Correlation: 1>
-Correlation_LSH_Approx: DistanceMetric  # value = <DistanceMetric.Correlation_LSH_Approx: 4>
-Correlation_LSH_Filter: DistanceMetric  # value = <DistanceMetric.Correlation_LSH_Filter: 3>
-Euclidean: DistanceMetric  # value = <DistanceMetric.Euclidean: 0>
-Manhattan: DistanceMetric  # value = <DistanceMetric.Manhattan: 2>
-Median: LinkageMethod  # value = <LinkageMethod.Median: 5>
-Single: LinkageMethod  # value = <LinkageMethod.Single: 3>
+AVERAGE: LinkageMethod  # value = <LinkageMethod.AVERAGE: 1>
+CENTROID: LinkageMethod  # value = <LinkageMethod.CENTROID: 6>
+COMPLETE: LinkageMethod  # value = <LinkageMethod.COMPLETE: 2>
+CORRELATION: DistanceMetric  # value = <DistanceMetric.CORRELATION: 1>
+CORRELATION_LSH_APPROX: DistanceMetric  # value = <DistanceMetric.CORRELATION_LSH_APPROX: 4>
+CORRELATION_LSH_FILTER: DistanceMetric  # value = <DistanceMetric.CORRELATION_LSH_FILTER: 3>
+EUCLIDEAN: DistanceMetric  # value = <DistanceMetric.EUCLIDEAN: 0>
+MANHATTAN: DistanceMetric  # value = <DistanceMetric.MANHATTAN: 2>
+MEDIAN: LinkageMethod  # value = <LinkageMethod.MEDIAN: 5>
+SINGLE: LinkageMethod  # value = <LinkageMethod.SINGLE: 3>
+WARD: LinkageMethod  # value = <LinkageMethod.WARD: 0>
 WPGMA: LinkageMethod  # value = <LinkageMethod.WPGMA: 4>
-Ward: LinkageMethod  # value = <LinkageMethod.Ward: 0>

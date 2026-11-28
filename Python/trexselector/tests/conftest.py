@@ -17,7 +17,7 @@ def signal_data():
 
 @pytest.fixture
 def fast_control():
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
     return ctrl
 

@@ -195,7 +195,7 @@ inline void bind_trex_gvs(py::module& m) {
             ""
             "or profile_at_edge: the selector warned once and returned the pick unchanged.");
 
-    py::enum_<GVSLambda2Method>(m, "LambdaSelectionMethod", "Rule for auto-selecting the ridge parameter lambda_2 "
+    py::enum_<GVSLambda2Method>(m, "GVSLambda2Method", "Rule for auto-selecting the ridge parameter lambda_2 "
         "when lambda_2 < 0.")
         .value("CV_1SE_SVD", GVSLambda2Method::CV_1SE_SVD, "JacobiSVD ridge CV, 1-SE rule.")
         .value("CV_MIN_SVD", GVSLambda2Method::CV_MIN_SVD, "JacobiSVD ridge CV, minimum-CV-error rule.")
@@ -214,7 +214,7 @@ inline void bind_trex_gvs(py::module& m) {
             "geometry), minimum rule.")
         .export_values();
 
-    py::class_<GVSRunControl>(m, "TRexGVSControlParameter", "Control parameters for TRexGVSSelector.")
+    py::class_<GVSRunControl>(m, "TRexGVSControl", "Control parameters for TRexGVSSelector.")
         .def(py::init<>())
         .def_readwrite("gvs_type",    &TRexGVSControl::gvs_type,    "Penalty of the grouped selection: EN "
             "(elastic net, default) or IEN (informed elastic net).")
@@ -226,7 +226,7 @@ inline void bind_trex_gvs(py::module& m) {
             "two variables of one cluster correlate at least at corr_max, and variables of different clusters can "
             "exceed it.")
         .def_readwrite("hc_linkage",  &TRexGVSControl::hc_linkage,
-            "Linkage of the hierarchical clustering: Single (default), Complete, Average or WPGMA. Used when no\n"
+            "Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used when no\n"
             "groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.")
         .def_readwrite("lambda_2", &TRexGVSControl::lambda2, "Ridge L2 penalty (< 0 = auto-select, 0 = "
             "pure TLASSO, > 0 = fixed). A supplied value refers to the scale of the standardized columns. Under "
@@ -263,8 +263,8 @@ inline void bind_trex_gvs(py::module& m) {
             "otherwise. On the EN track its solver_type stays TENET or names the solver of en_solver. On the IEN "
             "track it has to name TIENET or TIENET_AUG. TRexSPCASelector uses it directly.");
 
-    py::class_<TRexGVSResult, TRexResult>(m, "GVSSelectionResult",
-        "SelectionResult "
+    py::class_<TRexGVSResult, TRexResult>(m, "TRexGVSResult",
+        "TRexResult "
         ""
         "extended with GVS-specific fields.")
         .def_readonly("lambda2_used", &TRexGVSResult::lambda2_used, "lambda_2 of the last "
@@ -293,7 +293,7 @@ inline void bind_trex_gvs(py::module& m) {
         "The solver. On the EN track en_solver of the GVS control chooses it, TENET by default, and\n"
         "the solver_type of the base control stays TENET or names the same solver. On the IEN track\n"
         "the solver_type of the base control names it, TIENET or TIENET_AUG. Every other solver is\n"
-        "refused at construction, also TLARS, the default of TRexControlParameter, and the default\n"
+        "refused at construction, also TLARS, the default of TRexControl, and the default\n"
         "TENET of the nested base control on the IEN track.\n"
         "\n"
         "L-loop strategies. The selector supports STANDARD, HCONCAT, SKIPL and SEEDED, and SEEDED\n"
@@ -332,7 +332,7 @@ inline void bind_trex_gvs(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
-        .def("getGVSResult", &PyTRexGVSSelector::get_result, "Return the GVSSelectionResult after calling select().")
+        .def("getGVSResult", &PyTRexGVSSelector::get_result, "Return the TRexGVSResult after calling select().")
         .def("getLambda2CVDiagnostics", &PyTRexGVSSelector::get_lambda2_cv_diagnostics,
             "Return the lambda_2 tuner health record of the last select().");
 }

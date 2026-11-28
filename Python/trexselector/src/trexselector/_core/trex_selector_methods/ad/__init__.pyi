@@ -7,7 +7,7 @@ import numpy
 import numpy.typing
 import scipy.sparse
 import typing
-__all__: list[str] = ['AR1', 'ActiveSet', 'BT', 'BTSelectionMode', 'BiobankScreenTRexControl', 'BiobankScreenTRexResult', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DASelectionResult', 'DummyClusters', 'DummyDistribution', 'EN', 'ENSolverType', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSSelectionResult', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'LambdaSelectionMethod', 'MAJORITY', 'NN', 'NONE', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreenTRexControlParameter', 'ScreenTRexMethod', 'ScreenTRexSelectionResult', 'SelectionResult', 'SolverHyperparameters', 'SolverTypeForTRex', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningSelector', 'TRexControlParameter', 'TRexDAControlParameter', 'TRexDASelector', 'TRexGVSControlParameter', 'TRexGVSSelector', 'TRexSPCAControlParameter', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControlParameter', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'Thresholded', 'TikLambda2Method', 'TikPenaltyStructure', 'ZSCORE', 'build_group_centering_k', 'default_lambda2_grid', 'gamma_to_k', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
+__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'ENSolverType', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_k', 'default_lambda2_grid', 'gamma_to_k', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
 class BTSelectionMode:
     """
     Deprecated. Which cells of the calibration grid may win the selection of the methods BT, NN and PRIOR_GROUPS. Ignored by AR1 and EQUI.
@@ -55,93 +55,6 @@ class BTSelectionMode:
     @property
     def value(self) -> int:
         ...
-class BiobankScreenTRexControl:
-    """
-    Control parameters for TRexBiobankScreeningSelector.
-    """
-    def __init__(self) -> None:
-        ...
-    @property
-    def lower_bound_FDR(self) -> float:
-        """
-        Lower bound of the accepted range of the FDR estimate of the screening (default 0.05). An estimate below it suggests too little power.
-        """
-    @lower_bound_FDR.setter
-    def lower_bound_FDR(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
-        ...
-    @property
-    def target_FDR_trex(self) -> float:
-        """
-        Target FDR level of the fallback T-Rex selector (default 0.1).
-        """
-    @target_FDR_trex.setter
-    def target_FDR_trex(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
-        ...
-    @property
-    def trex_screen_ctrl(self) -> ScreenTRexControlParameter:
-        """
-        Nested T-Rex+Screening control shared by both the screening and fallback-T-Rex paths. Set the screening method via trex_screen_ctrl.trex_method and the base algorithm (K, solver_type, ...) via trex_screen_ctrl.trex_ctrl. Its lloop_strategy defaults to STANDARD; accepted values are STANDARD, SEEDED, PERMUTATION, and PERMUTATION_SEEDED (validated at construction). Its use_bootstrap_CI has no effect here: the biobank screening computes the ordinary and the bootstrap variant for every phenotype.
-        """
-    @trex_screen_ctrl.setter
-    def trex_screen_ctrl(self, arg0: ScreenTRexControlParameter) -> None:
-        ...
-    @property
-    def upper_bound_FDR(self) -> float:
-        """
-        Upper bound of the accepted range of the FDR estimate of the screening (default 0.15). An estimate above it suggests too many false discoveries.
-        """
-    @upper_bound_FDR.setter
-    def upper_bound_FDR(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
-        ...
-class BiobankScreenTRexResult:
-    """
-    Result for a single phenotype returned by screenPhenotype() or screenPhenotypes().
-    """
-    @property
-    def estimated_FDR(self) -> float:
-        """
-        FDR level of the final selection: the estimate of the accepted screening variant, or, for a fallback result, the target level target_FDR_trex, at which the T-Rex selector controls the FDR. An estimate can equal the target, so used_fallback_trex tells the two cases apart.
-        """
-    @property
-    def estimated_FDR_screen_bootstrap(self) -> float:
-        """
-        Estimated FDR of the bootstrap screening, stored for every phenotype, a fallback result included.
-        """
-    @property
-    def estimated_FDR_screen_ordinary(self) -> float:
-        """
-        Estimated FDR of the ordinary screening, stored for every phenotype, a fallback result included.
-        """
-    @property
-    def method_used(self) -> str:
-        """
-        Method that gave the final selection: 'Screen-TRex (ordinary)', 'Screen-TRex (bootstrap-CI)' or 'T-Rex (fallback)'.
-        """
-    @property
-    def phenotype_index(self) -> int:
-        """
-        0-based column index of the screened phenotype.
-        """
-    @property
-    def selected_indices(self) -> list[int]:
-        """
-        0-based indices of selected predictors.
-        """
-    @property
-    def selected_indices_screen_bootstrap(self) -> list[int]:
-        """
-        Selected indices of the bootstrap screening (0-based), stored for every phenotype, also when another method gave the final selection.
-        """
-    @property
-    def selected_indices_screen_ordinary(self) -> list[int]:
-        """
-        Selected indices of the ordinary screening (0-based), stored for every phenotype, also when another method gave the final selection.
-        """
-    @property
-    def used_fallback_trex(self) -> bool:
-        """
-        True if the fallback T-Rex selector gave the final selection. estimated_FDR then holds the target level and not an estimate.
-        """
 class DAMethod:
     """
     Dependency-aware (DA) methods.
@@ -198,45 +111,6 @@ class DAMethod:
     @property
     def value(self) -> int:
         ...
-class DASelectionResult(SelectionResult):
-    """
-    Result of T-Rex+DA: the SelectionResult with the record of the dependency estimation.
-    """
-    @property
-    def cor_coef(self) -> float:
-        """
-        Correlation coefficient of the methods AR1 and EQUI: the supplied value, or the estimate from the data when -2 requested it. The other methods do not use it and return the value of the control.
-        """
-    @property
-    def fdp_hat_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
-        """
-        FDP estimates of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per stopping time (T_stop) and one column per voting level (voting_grid). Empty for AR1 and EQUI.
-        """
-    @property
-    def method(self) -> DAMethod:
-        """
-        Dependency-aware method of the run. PRIOR_GROUPS when prior groups were supplied.
-        """
-    @property
-    def phi_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
-        """
-        Dependency-aware relative occurrences of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per stopping time (T_stop) and one column per variable. Empty for AR1 and EQUI.
-        """
-    @property
-    def r_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
-        """
-        Numbers of selected variables of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per stopping time that can be selected (T_stop - 1) and one column per voting level (voting_grid). Empty for AR1 and EQUI.
-        """
-    @property
-    def rho_grid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Grid of correlation thresholds of BT, NN and PRIOR_GROUPS: hc_grid_length ascending values. BT and PRIOR_GROUPS take them from the merge heights of the dendrogram (1 - height) and end at 1, NN spaces them equally on [0, 1]. Empty for AR1 and EQUI.
-        """
-    @property
-    def rho_thresh(self) -> float:
-        """
-        Correlation threshold of the selected cell of the calibration grid (BT, NN and PRIOR_GROUPS). -2 for AR1 and EQUI and when no cell meets the target.
-        """
 class DummyClusters:
     """
     The clusters of the variables for which the dummies of a run were drawn. The fields have the names of the GVS result.
@@ -276,40 +150,40 @@ class DummyDistribution:
         
         Members:
         
-          Normal
+          NORMAL
         
-          Uniform
+          UNIFORM
         
-          Rademacher
+          RADEMACHER
         
-          StudentT
+          STUDENT_T
         
-          Laplace
+          LAPLACE
         
-          Gumbel
+          GUMBEL
         
-          Triangle
+          TRIANGLE
         
-          UniformSphere
+          UNIFORM_SPHERE
         
-          Mammen
+          MAMMEN
         
-          ConstrainedSparseRademacher
+          CONSTRAINED_SPARSE_RADEMACHER
         
-          Logistic
+          LOGISTIC
         """
-        ConstrainedSparseRademacher: typing.ClassVar[DummyDistribution.Type]  # value = <Type.ConstrainedSparseRademacher: 9>
-        Gumbel: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Gumbel: 5>
-        Laplace: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Laplace: 4>
-        Logistic: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Logistic: 10>
-        Mammen: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Mammen: 8>
-        Normal: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Normal: 0>
-        Rademacher: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Rademacher: 2>
-        StudentT: typing.ClassVar[DummyDistribution.Type]  # value = <Type.StudentT: 3>
-        Triangle: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Triangle: 6>
-        Uniform: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Uniform: 1>
-        UniformSphere: typing.ClassVar[DummyDistribution.Type]  # value = <Type.UniformSphere: 7>
-        __members__: typing.ClassVar[dict[str, DummyDistribution.Type]]  # value = {'Normal': <Type.Normal: 0>, 'Uniform': <Type.Uniform: 1>, 'Rademacher': <Type.Rademacher: 2>, 'StudentT': <Type.StudentT: 3>, 'Laplace': <Type.Laplace: 4>, 'Gumbel': <Type.Gumbel: 5>, 'Triangle': <Type.Triangle: 6>, 'UniformSphere': <Type.UniformSphere: 7>, 'Mammen': <Type.Mammen: 8>, 'ConstrainedSparseRademacher': <Type.ConstrainedSparseRademacher: 9>, 'Logistic': <Type.Logistic: 10>}
+        CONSTRAINED_SPARSE_RADEMACHER: typing.ClassVar[DummyDistribution.Type]  # value = <Type.CONSTRAINED_SPARSE_RADEMACHER: 9>
+        GUMBEL: typing.ClassVar[DummyDistribution.Type]  # value = <Type.GUMBEL: 5>
+        LAPLACE: typing.ClassVar[DummyDistribution.Type]  # value = <Type.LAPLACE: 4>
+        LOGISTIC: typing.ClassVar[DummyDistribution.Type]  # value = <Type.LOGISTIC: 10>
+        MAMMEN: typing.ClassVar[DummyDistribution.Type]  # value = <Type.MAMMEN: 8>
+        NORMAL: typing.ClassVar[DummyDistribution.Type]  # value = <Type.NORMAL: 0>
+        RADEMACHER: typing.ClassVar[DummyDistribution.Type]  # value = <Type.RADEMACHER: 2>
+        STUDENT_T: typing.ClassVar[DummyDistribution.Type]  # value = <Type.STUDENT_T: 3>
+        TRIANGLE: typing.ClassVar[DummyDistribution.Type]  # value = <Type.TRIANGLE: 6>
+        UNIFORM: typing.ClassVar[DummyDistribution.Type]  # value = <Type.UNIFORM: 1>
+        UNIFORM_SPHERE: typing.ClassVar[DummyDistribution.Type]  # value = <Type.UNIFORM_SPHERE: 7>
+        __members__: typing.ClassVar[dict[str, DummyDistribution.Type]]  # value = {'NORMAL': <Type.NORMAL: 0>, 'UNIFORM': <Type.UNIFORM: 1>, 'RADEMACHER': <Type.RADEMACHER: 2>, 'STUDENT_T': <Type.STUDENT_T: 3>, 'LAPLACE': <Type.LAPLACE: 4>, 'GUMBEL': <Type.GUMBEL: 5>, 'TRIANGLE': <Type.TRIANGLE: 6>, 'UNIFORM_SPHERE': <Type.UNIFORM_SPHERE: 7>, 'MAMMEN': <Type.MAMMEN: 8>, 'CONSTRAINED_SPARSE_RADEMACHER': <Type.CONSTRAINED_SPARSE_RADEMACHER: 9>, 'LOGISTIC': <Type.LOGISTIC: 10>}
         @typing.overload
         def __eq__(self, other: DummyDistribution.Type) -> bool:
             ...
@@ -344,17 +218,17 @@ class DummyDistribution:
         @property
         def value(self) -> int:
             ...
-    ConstrainedSparseRademacher: typing.ClassVar[DummyDistribution.Type]  # value = <Type.ConstrainedSparseRademacher: 9>
-    Gumbel: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Gumbel: 5>
-    Laplace: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Laplace: 4>
-    Logistic: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Logistic: 10>
-    Mammen: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Mammen: 8>
-    Normal: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Normal: 0>
-    Rademacher: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Rademacher: 2>
-    StudentT: typing.ClassVar[DummyDistribution.Type]  # value = <Type.StudentT: 3>
-    Triangle: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Triangle: 6>
-    Uniform: typing.ClassVar[DummyDistribution.Type]  # value = <Type.Uniform: 1>
-    UniformSphere: typing.ClassVar[DummyDistribution.Type]  # value = <Type.UniformSphere: 7>
+    CONSTRAINED_SPARSE_RADEMACHER: typing.ClassVar[DummyDistribution.Type]  # value = <Type.CONSTRAINED_SPARSE_RADEMACHER: 9>
+    GUMBEL: typing.ClassVar[DummyDistribution.Type]  # value = <Type.GUMBEL: 5>
+    LAPLACE: typing.ClassVar[DummyDistribution.Type]  # value = <Type.LAPLACE: 4>
+    LOGISTIC: typing.ClassVar[DummyDistribution.Type]  # value = <Type.LOGISTIC: 10>
+    MAMMEN: typing.ClassVar[DummyDistribution.Type]  # value = <Type.MAMMEN: 8>
+    NORMAL: typing.ClassVar[DummyDistribution.Type]  # value = <Type.NORMAL: 0>
+    RADEMACHER: typing.ClassVar[DummyDistribution.Type]  # value = <Type.RADEMACHER: 2>
+    STUDENT_T: typing.ClassVar[DummyDistribution.Type]  # value = <Type.STUDENT_T: 3>
+    TRIANGLE: typing.ClassVar[DummyDistribution.Type]  # value = <Type.TRIANGLE: 6>
+    UNIFORM: typing.ClassVar[DummyDistribution.Type]  # value = <Type.UNIFORM: 1>
+    UNIFORM_SPHERE: typing.ClassVar[DummyDistribution.Type]  # value = <Type.UNIFORM_SPHERE: 7>
     @staticmethod
     def constrained_sparse_rademacher(s: typing.SupportsFloat | typing.SupportsIndex = 0.1) -> DummyDistribution:
         """
@@ -585,45 +459,71 @@ class ENSolverType:
     @property
     def value(self) -> int:
         ...
-class GVSSelectionResult(SelectionResult):
+class GVSLambda2Method:
     """
-    SelectionResult extended with GVS-specific fields.
+    Rule for auto-selecting the ridge parameter lambda_2 when lambda_2 < 0.
+    
+    Members:
+    
+      CV_1SE_SVD : JacobiSVD ridge CV, 1-SE rule.
+    
+      CV_MIN_SVD : JacobiSVD ridge CV, minimum-CV-error rule.
+    
+      CV_1SE_CCD : Coordinate-descent ridge CV, glmnet-faithful 1-SE rule (default).
+    
+      CV_MIN_CCD : Coordinate-descent ridge CV, glmnet-faithful minimum rule.
+    
+      CV_1SE_IEN_CCD : IEN-geometry coordinate-descent CV (lambda1 profiled, group-consuming), 1-SE rule. IEN default.
+    
+      CV_MIN_IEN_CCD : IEN-geometry coordinate-descent CV (lambda1 profiled, group-consuming), minimum rule.
+    
+      CV_1SE_TIK_SVD : Generalized-Tikhonov SVD ridge CV (IEN geometry), 1-SE rule.
+    
+      CV_MIN_TIK_SVD : Generalized-Tikhonov SVD ridge CV (IEN geometry), minimum rule.
     """
+    CV_1SE_CCD: typing.ClassVar[GVSLambda2Method]  # value = <GVSLambda2Method.CV_1SE_CCD: 2>
+    CV_1SE_IEN_CCD: typing.ClassVar[GVSLambda2Method]  # value = <GVSLambda2Method.CV_1SE_IEN_CCD: 4>
+    CV_1SE_SVD: typing.ClassVar[GVSLambda2Method]  # value = <GVSLambda2Method.CV_1SE_SVD: 0>
+    CV_1SE_TIK_SVD: typing.ClassVar[GVSLambda2Method]  # value = <GVSLambda2Method.CV_1SE_TIK_SVD: 6>
+    CV_MIN_CCD: typing.ClassVar[GVSLambda2Method]  # value = <GVSLambda2Method.CV_MIN_CCD: 3>
+    CV_MIN_IEN_CCD: typing.ClassVar[GVSLambda2Method]  # value = <GVSLambda2Method.CV_MIN_IEN_CCD: 5>
+    CV_MIN_SVD: typing.ClassVar[GVSLambda2Method]  # value = <GVSLambda2Method.CV_MIN_SVD: 1>
+    CV_MIN_TIK_SVD: typing.ClassVar[GVSLambda2Method]  # value = <GVSLambda2Method.CV_MIN_TIK_SVD: 7>
+    __members__: typing.ClassVar[dict[str, GVSLambda2Method]]  # value = {'CV_1SE_SVD': <GVSLambda2Method.CV_1SE_SVD: 0>, 'CV_MIN_SVD': <GVSLambda2Method.CV_MIN_SVD: 1>, 'CV_1SE_CCD': <GVSLambda2Method.CV_1SE_CCD: 2>, 'CV_MIN_CCD': <GVSLambda2Method.CV_MIN_CCD: 3>, 'CV_1SE_IEN_CCD': <GVSLambda2Method.CV_1SE_IEN_CCD: 4>, 'CV_MIN_IEN_CCD': <GVSLambda2Method.CV_MIN_IEN_CCD: 5>, 'CV_1SE_TIK_SVD': <GVSLambda2Method.CV_1SE_TIK_SVD: 6>, 'CV_MIN_TIK_SVD': <GVSLambda2Method.CV_MIN_TIK_SVD: 7>}
+    @typing.overload
+    def __eq__(self, other: GVSLambda2Method) -> bool:
+        ...
+    @typing.overload
+    def __eq__(self, other: typing.Any) -> bool:
+        ...
+    def __getstate__(self) -> int:
+        ...
+    def __hash__(self) -> int:
+        ...
+    def __index__(self) -> int:
+        ...
+    def __init__(self, value: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    def __int__(self) -> int:
+        ...
+    @typing.overload
+    def __ne__(self, other: GVSLambda2Method) -> bool:
+        ...
+    @typing.overload
+    def __ne__(self, other: typing.Any) -> bool:
+        ...
+    def __repr__(self) -> str:
+        ...
+    def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    def __str__(self) -> str:
+        ...
     @property
-    def group_labels(self) -> list[str]:
-        """
-        Names of the groups (length max_clusters), or an empty list when none were supplied.
-        """
+    def name(self) -> str:
+        ...
     @property
-    def groups_vec(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
-        """
-        Group assignment vector (0-based group index per predictor).
-        """
-    @property
-    def gvs_type(self) -> GVSType:
-        """
-        Penalty of the grouped selection that was applied, EN or IEN.
-        """
-    @property
-    def hc_method_used(self) -> str:
-        """
-        Origin of the groups: "prior" when they were supplied, else the linkage of the clustering, "single", "complete", "average" or "wpgma".
-        """
-    @property
-    def lambda2_cv(self) -> Lambda2CVDiagnostics:
-        """
-        Health record of the lambda_2 tuner (Lambda2CVDiagnostics).
-        """
-    @property
-    def lambda2_used(self) -> float:
-        """
-        lambda_2 of the last select(): the supplied value, or the pick of the cross-validation rule lambda2_method.
-        """
-    @property
-    def max_clusters(self) -> int:
-        """
-        Number of groups M, supplied or found by the clustering.
-        """
+    def value(self) -> int:
+        ...
 class GVSType:
     """
     Penalty of the grouped selection of T-Rex+GVS.
@@ -1003,71 +903,6 @@ class Lambda2Probe:
         """
         The selected variables (0-based, ascending).
         """
-class LambdaSelectionMethod:
-    """
-    Rule for auto-selecting the ridge parameter lambda_2 when lambda_2 < 0.
-    
-    Members:
-    
-      CV_1SE_SVD : JacobiSVD ridge CV, 1-SE rule.
-    
-      CV_MIN_SVD : JacobiSVD ridge CV, minimum-CV-error rule.
-    
-      CV_1SE_CCD : Coordinate-descent ridge CV, glmnet-faithful 1-SE rule (default).
-    
-      CV_MIN_CCD : Coordinate-descent ridge CV, glmnet-faithful minimum rule.
-    
-      CV_1SE_IEN_CCD : IEN-geometry coordinate-descent CV (lambda1 profiled, group-consuming), 1-SE rule. IEN default.
-    
-      CV_MIN_IEN_CCD : IEN-geometry coordinate-descent CV (lambda1 profiled, group-consuming), minimum rule.
-    
-      CV_1SE_TIK_SVD : Generalized-Tikhonov SVD ridge CV (IEN geometry), 1-SE rule.
-    
-      CV_MIN_TIK_SVD : Generalized-Tikhonov SVD ridge CV (IEN geometry), minimum rule.
-    """
-    CV_1SE_CCD: typing.ClassVar[LambdaSelectionMethod]  # value = <LambdaSelectionMethod.CV_1SE_CCD: 2>
-    CV_1SE_IEN_CCD: typing.ClassVar[LambdaSelectionMethod]  # value = <LambdaSelectionMethod.CV_1SE_IEN_CCD: 4>
-    CV_1SE_SVD: typing.ClassVar[LambdaSelectionMethod]  # value = <LambdaSelectionMethod.CV_1SE_SVD: 0>
-    CV_1SE_TIK_SVD: typing.ClassVar[LambdaSelectionMethod]  # value = <LambdaSelectionMethod.CV_1SE_TIK_SVD: 6>
-    CV_MIN_CCD: typing.ClassVar[LambdaSelectionMethod]  # value = <LambdaSelectionMethod.CV_MIN_CCD: 3>
-    CV_MIN_IEN_CCD: typing.ClassVar[LambdaSelectionMethod]  # value = <LambdaSelectionMethod.CV_MIN_IEN_CCD: 5>
-    CV_MIN_SVD: typing.ClassVar[LambdaSelectionMethod]  # value = <LambdaSelectionMethod.CV_MIN_SVD: 1>
-    CV_MIN_TIK_SVD: typing.ClassVar[LambdaSelectionMethod]  # value = <LambdaSelectionMethod.CV_MIN_TIK_SVD: 7>
-    __members__: typing.ClassVar[dict[str, LambdaSelectionMethod]]  # value = {'CV_1SE_SVD': <LambdaSelectionMethod.CV_1SE_SVD: 0>, 'CV_MIN_SVD': <LambdaSelectionMethod.CV_MIN_SVD: 1>, 'CV_1SE_CCD': <LambdaSelectionMethod.CV_1SE_CCD: 2>, 'CV_MIN_CCD': <LambdaSelectionMethod.CV_MIN_CCD: 3>, 'CV_1SE_IEN_CCD': <LambdaSelectionMethod.CV_1SE_IEN_CCD: 4>, 'CV_MIN_IEN_CCD': <LambdaSelectionMethod.CV_MIN_IEN_CCD: 5>, 'CV_1SE_TIK_SVD': <LambdaSelectionMethod.CV_1SE_TIK_SVD: 6>, 'CV_MIN_TIK_SVD': <LambdaSelectionMethod.CV_MIN_TIK_SVD: 7>}
-    @typing.overload
-    def __eq__(self, other: LambdaSelectionMethod) -> bool:
-        ...
-    @typing.overload
-    def __eq__(self, other: typing.Any) -> bool:
-        ...
-    def __getstate__(self) -> int:
-        ...
-    def __hash__(self) -> int:
-        ...
-    def __index__(self) -> int:
-        ...
-    def __init__(self, value: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    def __int__(self) -> int:
-        ...
-    @typing.overload
-    def __ne__(self, other: LambdaSelectionMethod) -> bool:
-        ...
-    @typing.overload
-    def __ne__(self, other: typing.Any) -> bool:
-        ...
-    def __repr__(self) -> str:
-        ...
-    def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    def __str__(self) -> str:
-        ...
-    @property
-    def name(self) -> str:
-        ...
-    @property
-    def value(self) -> int:
-        ...
 class PilotStatistic:
     """
     The count the pilot rule picks on, per value of the grid. The record holds all three.
@@ -1124,13 +959,13 @@ class SPCAMode:
     
     Members:
     
-      ActiveSet : Ridge regression of the component on the selected variables, normalized to unit length. The T-Rex PCA of the paper.
+      ACTIVE_SET : Ridge regression of the component on the selected variables, normalized to unit length. The T-Rex PCA of the paper.
     
-      Thresholded : The largest ordinary PCA loadings in absolute value, as many as variables were selected, normalized to unit length. The T-Rex Thresholded PCA of the paper.
+      THRESHOLDED : The largest ordinary PCA loadings in absolute value, as many as variables were selected, normalized to unit length. The T-Rex THRESHOLDED PCA of the paper.
     """
-    ActiveSet: typing.ClassVar[SPCAMode]  # value = <SPCAMode.ActiveSet: 0>
-    Thresholded: typing.ClassVar[SPCAMode]  # value = <SPCAMode.Thresholded: 1>
-    __members__: typing.ClassVar[dict[str, SPCAMode]]  # value = {'ActiveSet': <SPCAMode.ActiveSet: 0>, 'Thresholded': <SPCAMode.Thresholded: 1>}
+    ACTIVE_SET: typing.ClassVar[SPCAMode]  # value = <SPCAMode.ACTIVE_SET: 0>
+    THRESHOLDED: typing.ClassVar[SPCAMode]  # value = <SPCAMode.THRESHOLDED: 1>
+    __members__: typing.ClassVar[dict[str, SPCAMode]]  # value = {'ACTIVE_SET': <SPCAMode.ACTIVE_SET: 0>, 'THRESHOLDED': <SPCAMode.THRESHOLDED: 1>}
     @typing.overload
     def __eq__(self, other: SPCAMode) -> bool:
         ...
@@ -1215,77 +1050,7 @@ class ScalingMode:
     @property
     def value(self) -> int:
         ...
-class ScreenTRexControlParameter:
-    """
-    Control parameters for TRexScreeningSelector.
-    """
-    def __init__(self) -> None:
-        ...
-    @property
-    def R_boot(self) -> int:
-        """
-        Number of bootstrap resamples, at least 2 (default 1000).
-        """
-    @R_boot.setter
-    def R_boot(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    @property
-    def ci_grid_step(self) -> float:
-        """
-        Step of the grid over the confidence level, in (0, 1] (default 0.001).
-        """
-    @ci_grid_step.setter
-    def ci_grid_step(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
-        ...
-    @property
-    def cor_coef(self) -> float:
-        """
-        Correlation coefficient of the dependency-aware variants; setting the parameter to -2 estimates it from the data. The variants use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
-        """
-    @cor_coef.setter
-    def cor_coef(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
-        ...
-    @property
-    def n_blocks(self) -> int:
-        """
-        Number of blocks of TREX_DA_BLOCK_EQUI, between 1 and the number of variables (default 5).
-        """
-    @n_blocks.setter
-    def n_blocks(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    @property
-    def rho_thr_DA(self) -> float:
-        """
-        Correlation threshold of the dependency-aware variants (default 0.02). TREX_DA_AR1: the window around a variable reaches ceil(log(rho_thr_DA) / log(abs(cor_coef))) columns to each side, up to the first lag whose correlation abs(cor_coef)**lag has fallen to the threshold, range [0, 1). TREX_DA_NN: the same window, of which the variables stay whose sample correlation with the variable reaches the threshold, range [0, 1). A threshold at or above the correlation of the data leaves no neighbor, the variant then selects as TREX and the filter protects no longer, so the threshold stays below the correlation that the filter is meant to guard against. At the default the variant selected as TREX_DA_AR1 in simulations. TREX_DA_EQUI and TREX_DA_BLOCK_EQUI: the filter is skipped when abs(cor_coef) does not exceed the threshold, range [0, 1].
-        """
-    @rho_thr_DA.setter
-    def rho_thr_DA(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
-        ...
-    @property
-    def trex_ctrl(self) -> TRexControlParameter:
-        """
-        Nested base T-Rex algorithmic control parameters (overridden by the separate trex_control argument to TRexScreeningSelector).
-        """
-    @trex_ctrl.setter
-    def trex_ctrl(self, arg0: TRexControlParameter) -> None:
-        ...
-    @property
-    def trex_method(self) -> ScreenTRexMethod:
-        """
-        Variant of the screening (default TREX). See ScreenTRexMethod.
-        """
-    @trex_method.setter
-    def trex_method(self, arg0: ScreenTRexMethod) -> None:
-        ...
-    @property
-    def use_bootstrap_CI(self) -> bool:
-        """
-        Whether the confidence-based screening (bootstrap) makes the selection (default False). The FDR estimate stays one over the number of selected variables. With a dependency-aware variant it mostly selects nothing: the filter lowers the ordinary count that the confidence level has to reach, and in simulations no level reached it in 90 % to 100 % of the runs.
-        """
-    @use_bootstrap_CI.setter
-    def use_bootstrap_CI(self, arg0: bool) -> None:
-        ...
-class ScreenTRexMethod:
+class ScreeningMethod:
     """
     Variants of the screening: without or with a dependency-aware filter on the relative occurrences.
     
@@ -1301,14 +1066,14 @@ class ScreenTRexMethod:
     
       TREX_DA_NN : Screening with the dependency-aware filter of the nearest neighbors: a variable is compared with the neighbors inside the AR(1) window whose sample correlation reaches rho_thr_DA, and a variable without such a neighbor keeps its relative occurrence. With a threshold at or above the correlation of the data no neighbor is left, and the variant selects as TREX.
     """
-    TREX: typing.ClassVar[ScreenTRexMethod]  # value = <ScreenTRexMethod.TREX: 0>
-    TREX_DA_AR1: typing.ClassVar[ScreenTRexMethod]  # value = <ScreenTRexMethod.TREX_DA_AR1: 1>
-    TREX_DA_BLOCK_EQUI: typing.ClassVar[ScreenTRexMethod]  # value = <ScreenTRexMethod.TREX_DA_BLOCK_EQUI: 3>
-    TREX_DA_EQUI: typing.ClassVar[ScreenTRexMethod]  # value = <ScreenTRexMethod.TREX_DA_EQUI: 2>
-    TREX_DA_NN: typing.ClassVar[ScreenTRexMethod]  # value = <ScreenTRexMethod.TREX_DA_NN: 4>
-    __members__: typing.ClassVar[dict[str, ScreenTRexMethod]]  # value = {'TREX': <ScreenTRexMethod.TREX: 0>, 'TREX_DA_AR1': <ScreenTRexMethod.TREX_DA_AR1: 1>, 'TREX_DA_EQUI': <ScreenTRexMethod.TREX_DA_EQUI: 2>, 'TREX_DA_BLOCK_EQUI': <ScreenTRexMethod.TREX_DA_BLOCK_EQUI: 3>, 'TREX_DA_NN': <ScreenTRexMethod.TREX_DA_NN: 4>}
+    TREX: typing.ClassVar[ScreeningMethod]  # value = <ScreeningMethod.TREX: 0>
+    TREX_DA_AR1: typing.ClassVar[ScreeningMethod]  # value = <ScreeningMethod.TREX_DA_AR1: 1>
+    TREX_DA_BLOCK_EQUI: typing.ClassVar[ScreeningMethod]  # value = <ScreeningMethod.TREX_DA_BLOCK_EQUI: 3>
+    TREX_DA_EQUI: typing.ClassVar[ScreeningMethod]  # value = <ScreeningMethod.TREX_DA_EQUI: 2>
+    TREX_DA_NN: typing.ClassVar[ScreeningMethod]  # value = <ScreeningMethod.TREX_DA_NN: 4>
+    __members__: typing.ClassVar[dict[str, ScreeningMethod]]  # value = {'TREX': <ScreeningMethod.TREX: 0>, 'TREX_DA_AR1': <ScreeningMethod.TREX_DA_AR1: 1>, 'TREX_DA_EQUI': <ScreeningMethod.TREX_DA_EQUI: 2>, 'TREX_DA_BLOCK_EQUI': <ScreeningMethod.TREX_DA_BLOCK_EQUI: 3>, 'TREX_DA_NN': <ScreeningMethod.TREX_DA_NN: 4>}
     @typing.overload
-    def __eq__(self, other: ScreenTRexMethod) -> bool:
+    def __eq__(self, other: ScreeningMethod) -> bool:
         ...
     @typing.overload
     def __eq__(self, other: typing.Any) -> bool:
@@ -1324,7 +1089,7 @@ class ScreenTRexMethod:
     def __int__(self) -> int:
         ...
     @typing.overload
-    def __ne__(self, other: ScreenTRexMethod) -> bool:
+    def __ne__(self, other: ScreeningMethod) -> bool:
         ...
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
@@ -1341,245 +1106,93 @@ class ScreenTRexMethod:
     @property
     def value(self) -> int:
         ...
-class ScreenTRexSelectionResult(SelectionResult):
+class TRexBiobankScreeningControl:
     """
-    SelectionResult extended with screening-specific fields.
-    """
-    @property
-    def beta_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Coefficients of the variables, averaged over the K experiments (one per variable).
-        """
-    @property
-    def confidence_level(self) -> float:
-        """
-        Confidence level that the grid search of the bootstrap picked. 0 without the bootstrap.
-        """
-    @property
-    def dummy_betas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Non-zero coefficients of the dummies, collected over the K experiments. They are the sample of the bootstrap.
-        """
-    @property
-    def estimated_FDR(self) -> float:
-        """
-        Estimated false discovery rate, one over the number of selected variables. An empty selection reports 1. It rests on the expected number of false discoveries, about one, and is no bound on the FDP of a run (see the notes of TRexScreeningSelector).
-        """
-    @property
-    def estimated_correlation(self) -> float:
-        """
-        Correlation coefficient of the dependency-aware variants: the supplied value, or the estimate from the data. 0 for TREX.
-        """
-    @property
-    def used_bootstrap(self) -> bool:
-        """
-        Whether the confidence-based screening (bootstrap) made the selection.
-        """
-class SelectionResult:
-    """
-    Return value of TRexSelector.select(): selected variables and diagnostic matrices.
-    """
-    @property
-    def T_stop(self) -> int:
-        """
-        Stopping time T_stop: the number of included dummies at which the T-loop stopped, so the random experiments ran until T_stop dummies were included. For T_stop > 1 it is not the stopping time of the selection: the selection is taken from the stopping times 1 to T_stop - 1, mostly from T_stop - 1 and sometimes from an earlier one (see select()).
-        """
-    @property
-    def dummy_factor_L(self) -> int:
-        """
-        Dummy multiplier L determined by the L-loop.
-        """
-    @property
-    def fdp_hat_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        """
-        Estimated FDP per stopping time (rows) and voting level (columns), T_stop x len(voting_grid).
-        """
-    @property
-    def num_dummies(self) -> int:
-        """
-        Total number of dummy variables used (L * p).
-        """
-    @property
-    def phi_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        """
-        Relative occurrences of the variables over the K random experiments per stopping time (rows), T_stop x p.
-        """
-    @property
-    def phi_prime(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Calibrated relative occurrences that enter the FDP estimate (length p), at most 1 and possibly negative.
-        """
-    @property
-    def r_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        """
-        Number of selected variables per stopping time (rows) and voting level (columns), (T_stop - 1) x len(voting_grid). The stopping time T_stop is not part of it. One row for T_stop = 1.
-        """
-    @property
-    def selected_var(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
-        """
-        Selection indicator vector (length p; 1 = selected, 0 = not selected).
-        """
-    @property
-    def v_thresh(self) -> float:
-        """
-        Voting threshold applied to the relative occurrences to obtain the selection.
-        """
-    @property
-    def voting_grid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.
-        """
-class SolverHyperparameters:
-    """
-    Hyperparameters for the selected T-Rex solver.
+    Control parameters for TRexBiobankScreeningSelector.
     """
     def __init__(self) -> None:
         ...
     @property
-    def exch_tie_alpha(self) -> float:
+    def lower_bound_FDR(self) -> float:
         """
-        Exchangeable-tie band width of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS) in pairwise ranking-noise sd units. -1 (default): the selector decides. TRexDASelector runs with 0.25, every other selector without the band. 0 = off, also under T-Rex+DA. The path solvers ignore the option.
+        Lower bound of the accepted range of the FDR estimate of the screening (default 0.05). An estimate below it suggests too little power.
         """
-    @exch_tie_alpha.setter
-    def exch_tie_alpha(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @lower_bound_FDR.setter
+    def lower_bound_FDR(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
-    def exch_tie_floor(self) -> float:
+    def target_FDR_trex(self) -> float:
         """
-        Minimum |correlation| for exchangeable-tie candidates in (0, 1); ignored unless exch_tie_alpha > 0.
+        Target FDR level of the fallback T-Rex selector (default 0.1).
         """
-    @exch_tie_floor.setter
-    def exch_tie_floor(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @target_FDR_trex.setter
+    def target_FDR_trex(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
-    def lambda2(self) -> float:
+    def trex_screen_ctrl(self) -> TRexScreeningControl:
         """
-        L2 penalty for ENET-type solvers.
+        Nested T-Rex+Screening control shared by both the screening and fallback-T-Rex paths. Set the screening method via trex_screen_ctrl.trex_method and the base algorithm (K, solver_type, ...) via trex_screen_ctrl.trex_ctrl. Its lloop_strategy defaults to STANDARD; accepted values are STANDARD, SEEDED, PERMUTATION, and PERMUTATION_SEEDED (validated at construction). Its use_bootstrap_CI has no effect here: the biobank screening computes the ordinary and the bootstrap variant for every phenotype.
         """
-    @lambda2.setter
-    def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @trex_screen_ctrl.setter
+    def trex_screen_ctrl(self, arg0: TRexScreeningControl) -> None:
         ...
     @property
-    def ncgmp_variant(self) -> int:
+    def upper_bound_FDR(self) -> float:
         """
-        NCGMP variant: 0 = LineSearch, 1 = FullyCorrective.
+        Upper bound of the accepted range of the FDR estimate of the screening (default 0.15). An estimate above it suggests too many false discoveries.
         """
-    @ncgmp_variant.setter
-    def ncgmp_variant(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
+    @upper_bound_FDR.setter
+    def upper_bound_FDR(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
-    @property
-    def rho_afs(self) -> float:
-        """
-        Shrinkage step size for AFS solver in (0, 1].
-        """
-    @rho_afs.setter
-    def rho_afs(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
-        ...
-    @property
-    def tenet_aug_use_lars(self) -> bool:
-        """
-        TENET_AUG: False (default) = standard LASSO inner path; True = optional pure-LARS inner path that never drops variables.
-        """
-    @tenet_aug_use_lars.setter
-    def tenet_aug_use_lars(self, arg0: bool) -> None:
-        ...
-    @property
-    def tol(self) -> float:
-        """
-        Numerical tolerance of the selector (default 1e-6): the threshold of its own comparisons and the tolerance of the solvers in its random experiments. A stand-alone solver defaults to machine epsilon (SolverOptions.tol). The two tolerances serve different purposes and differ on purpose.
-        """
-    @tol.setter
-    def tol(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
-        ...
-class SolverTypeForTRex:
+class TRexBiobankScreeningResult:
     """
-    Solver algorithm variants available for T-Rex.
-    
-    Members:
-    
-      TLARS : Terminating LARS.
-    
-      TLASSO : Terminating LASSO.
-    
-      TENET : Terminating Elastic Net.
-    
-      TSTEPWISE : Terminating Stepwise.
-    
-      TSTAGEWISE : Terminating Stagewise.
-    
-      TOMP : Terminating OMP.
-    
-      TGP : Terminating Gradient Pursuit.
-    
-      TACGP : Terminating Approximate Conjugate Gradient Pursuit.
-    
-      TMP : Terminating Matching Pursuit.
-    
-      TNCGMP : Terminating Norm-Corrected Generalized Matching Pursuit.
-    
-      TOOLS : Terminating Orthogonal Least Squares.
-    
-      TAFS : Terminating AFS.
-    
-      TENET_AUG : Terminating Elastic Net via augmented LASSO; accepted wherever TENET runs (LASSO inner path standard, LARS via tenet_aug_use_lars).
-    
-      TIENET : Terminating Informed Elastic Net, native pathwise (GVS-only, gvs_type=IEN; IEN default).
-    
-      TIENET_AUG : Terminating Informed Elastic Net via augmented LASSO (GVS-only, gvs_type=IEN).
-    
-      TIKNET : Terminating Tikhonov Net, native pathwise (sparse-K, FOLDED; TRexTikhonovSelector only).
+    Result for a single phenotype returned by screenPhenotype() or screenPhenotypes().
     """
-    TACGP: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TACGP: 11>
-    TAFS: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TAFS: 15>
-    TENET: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TENET: 2>
-    TENET_AUG: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TENET_AUG: 3>
-    TGP: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TGP: 10>
-    TIENET: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TIENET: 4>
-    TIENET_AUG: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TIENET_AUG: 5>
-    TIKNET: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TIKNET: 6>
-    TLARS: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TLARS: 0>
-    TLASSO: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TLASSO: 1>
-    TMP: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TMP: 12>
-    TNCGMP: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TNCGMP: 13>
-    TOMP: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TOMP: 9>
-    TOOLS: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TOOLS: 14>
-    TSTAGEWISE: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TSTAGEWISE: 8>
-    TSTEPWISE: typing.ClassVar[SolverTypeForTRex]  # value = <SolverTypeForTRex.TSTEPWISE: 7>
-    __members__: typing.ClassVar[dict[str, SolverTypeForTRex]]  # value = {'TLARS': <SolverTypeForTRex.TLARS: 0>, 'TLASSO': <SolverTypeForTRex.TLASSO: 1>, 'TENET': <SolverTypeForTRex.TENET: 2>, 'TSTEPWISE': <SolverTypeForTRex.TSTEPWISE: 7>, 'TSTAGEWISE': <SolverTypeForTRex.TSTAGEWISE: 8>, 'TOMP': <SolverTypeForTRex.TOMP: 9>, 'TGP': <SolverTypeForTRex.TGP: 10>, 'TACGP': <SolverTypeForTRex.TACGP: 11>, 'TMP': <SolverTypeForTRex.TMP: 12>, 'TNCGMP': <SolverTypeForTRex.TNCGMP: 13>, 'TOOLS': <SolverTypeForTRex.TOOLS: 14>, 'TAFS': <SolverTypeForTRex.TAFS: 15>, 'TENET_AUG': <SolverTypeForTRex.TENET_AUG: 3>, 'TIENET': <SolverTypeForTRex.TIENET: 4>, 'TIENET_AUG': <SolverTypeForTRex.TIENET_AUG: 5>, 'TIKNET': <SolverTypeForTRex.TIKNET: 6>}
-    @typing.overload
-    def __eq__(self, other: SolverTypeForTRex) -> bool:
-        ...
-    @typing.overload
-    def __eq__(self, other: typing.Any) -> bool:
-        ...
-    def __getstate__(self) -> int:
-        ...
-    def __hash__(self) -> int:
-        ...
-    def __index__(self) -> int:
-        ...
-    def __init__(self, value: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    def __int__(self) -> int:
-        ...
-    @typing.overload
-    def __ne__(self, other: SolverTypeForTRex) -> bool:
-        ...
-    @typing.overload
-    def __ne__(self, other: typing.Any) -> bool:
-        ...
-    def __repr__(self) -> str:
-        ...
-    def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    def __str__(self) -> str:
-        ...
     @property
-    def name(self) -> str:
-        ...
+    def estimated_FDR(self) -> float:
+        """
+        FDR level of the final selection: the estimate of the accepted screening variant, or, for a fallback result, the target level target_FDR_trex, at which the T-Rex selector controls the FDR. An estimate can equal the target, so used_fallback_trex tells the two cases apart.
+        """
     @property
-    def value(self) -> int:
-        ...
+    def estimated_FDR_screen_bootstrap(self) -> float:
+        """
+        Estimated FDR of the bootstrap screening, stored for every phenotype, a fallback result included.
+        """
+    @property
+    def estimated_FDR_screen_ordinary(self) -> float:
+        """
+        Estimated FDR of the ordinary screening, stored for every phenotype, a fallback result included.
+        """
+    @property
+    def method_used(self) -> str:
+        """
+        Method that gave the final selection: 'Screen-TRex (ordinary)', 'Screen-TRex (bootstrap-CI)' or 'T-Rex (fallback)'.
+        """
+    @property
+    def phenotype_index(self) -> int:
+        """
+        0-based column index of the screened phenotype.
+        """
+    @property
+    def selected_indices(self) -> list[int]:
+        """
+        0-based indices of selected predictors.
+        """
+    @property
+    def selected_indices_screen_bootstrap(self) -> list[int]:
+        """
+        Selected indices of the bootstrap screening (0-based), stored for every phenotype, also when another method gave the final selection.
+        """
+    @property
+    def selected_indices_screen_ordinary(self) -> list[int]:
+        """
+        Selected indices of the ordinary screening (0-based), stored for every phenotype, also when another method gave the final selection.
+        """
+    @property
+    def used_fallback_trex(self) -> bool:
+        """
+        True if the fallback T-Rex selector gave the final selection. estimated_FDR then holds the target level and not an estimate.
+        """
 class TRexBiobankScreeningSelector:
     """
     Biobank screening with the T-Rex selector: per phenotype the fast screening
@@ -1613,44 +1226,44 @@ class TRexBiobankScreeningSelector:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], bio_ctrl: BiobankScreenTRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], bio_ctrl: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
         """
         Construct for a single phenotype (1-D y). X and y are accessed zero-copy. A negative seed (default: -1) gives a run that is not reproducible.
         """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], Y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], bio_ctrl: BiobankScreenTRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], Y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], bio_ctrl: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
         """
         Construct for multiple phenotypes (2-D Y). X and Y are accessed zero-copy. Phenotype i (0-based) runs with seed + i, so the phenotypes draw independent dummies and a single phenotype is reproduced by a single-phenotype run with that seed.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], bio_ctrl: BiobankScreenTRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], bio_ctrl: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
         """
-        Single phenotype (1-D y). Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.ReadOnly. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
-        """
-    @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], Y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], bio_ctrl: BiobankScreenTRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
-        """
-        Multiple phenotypes (2-D Y). Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.ReadOnly. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        Single phenotype (1-D y). Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], Y: numpy.typing.NDArray[numpy.float64], bio_ctrl: BiobankScreenTRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], Y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], bio_ctrl: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
         """
-        Multiple phenotypes (2-D Y) with a response matrix that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.ReadOnly. Y must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector only reads Y.
+        Multiple phenotypes (2-D Y). Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], Y: numpy.typing.NDArray[numpy.float64], bio_ctrl: BiobankScreenTRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], Y: numpy.typing.NDArray[numpy.float64], bio_ctrl: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
         """
-        Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.ReadOnly. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        Multiple phenotypes (2-D Y) with a response matrix that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Y must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector only reads Y.
         """
-    def screenPhenotype(self) -> BiobankScreenTRexResult:
+    @typing.overload
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], Y: numpy.typing.NDArray[numpy.float64], bio_ctrl: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+        """
+        Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        """
+    def screenPhenotype(self) -> TRexBiobankScreeningResult:
         """
         Run screening for the single loaded phenotype.
         """
-    def screenPhenotypes(self) -> list[BiobankScreenTRexResult]:
+    def screenPhenotypes(self) -> list[TRexBiobankScreeningResult]:
         """
         Run screening for all loaded phenotypes.
         """
-class TRexControlParameter:
+class TRexControl:
     """
     Control parameters for the core T-Rex selection algorithm.
     """
@@ -1723,26 +1336,26 @@ class TRexControlParameter:
     @property
     def scaling_mode(self) -> ScalingMode:
         """
-        Working-design convention: L2 (default) or ZSCORE center X and y and scale X; NONE leaves X and y as supplied (user-managed; dummies keep the unit-L2 standard). Non-finite entries and dead columns are rejected in every mode (ValueError). L2 and ZSCORE standardize X in place and restore it, so X must be writable. NONE writes nothing into X, so an array that is not writable serves (the view of a ReadOnly MemoryMappedMatrix).
+        Working-design convention: L2 (default) or ZSCORE center X and y and scale X; NONE leaves X and y as supplied (user-managed; dummies keep the unit-L2 standard). Non-finite entries and dead columns are rejected in every mode (ValueError). L2 and ZSCORE standardize X in place and restore it, so X must be writable. NONE writes nothing into X, so an array that is not writable serves (the view of a READ_ONLY MemoryMappedMatrix).
         """
     @scaling_mode.setter
     def scaling_mode(self, arg0: ScalingMode) -> None:
         ...
     @property
-    def solver_params(self) -> SolverHyperparameters:
+    def solver_params(self) -> TSolverParams:
         """
         Hyperparameters for the selected solver.
         """
     @solver_params.setter
-    def solver_params(self, arg0: SolverHyperparameters) -> None:
+    def solver_params(self, arg0: TSolverParams) -> None:
         ...
     @property
-    def solver_type(self) -> SolverTypeForTRex:
+    def solver_type(self) -> TSolverType:
         """
         Solver of the random experiments (default TLARS).
         """
     @solver_type.setter
-    def solver_type(self, arg0: SolverTypeForTRex) -> None:
+    def solver_type(self, arg0: TSolverType) -> None:
         ...
     @property
     def tloop_max_stagnant_steps(self) -> int:
@@ -1776,7 +1389,7 @@ class TRexControlParameter:
     @use_memory_mapping.setter
     def use_memory_mapping(self, arg0: bool) -> None:
         ...
-class TRexDAControlParameter:
+class TRexDAControl:
     """
     Control parameters for TRexDASelector.
     """
@@ -1809,7 +1422,7 @@ class TRexDAControlParameter:
     @property
     def hc_linkage(self) -> ...:
         """
-        Linkage of the hierarchical clustering: Single (default), Complete, Average or WPGMA. Used by BT
+        Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used by BT
         and by prior groups. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.
         """
     @hc_linkage.setter
@@ -1841,13 +1454,52 @@ class TRexDAControlParameter:
     def rho_thr_DA(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
-    def trex_ctrl(self) -> TRexControlParameter:
+    def trex_ctrl(self) -> TRexControl:
         """
         Nested base T-Rex algorithmic control parameters (overridden by the separate trex_control argument to TRexDASelector).
         """
     @trex_ctrl.setter
-    def trex_ctrl(self, arg0: TRexControlParameter) -> None:
+    def trex_ctrl(self, arg0: TRexControl) -> None:
         ...
+class TRexDAResult(TRexResult):
+    """
+    Result of T-Rex+DA: the TRexResult with the record of the dependency estimation.
+    """
+    @property
+    def cor_coef(self) -> float:
+        """
+        Correlation coefficient of the methods AR1 and EQUI: the supplied value, or the estimate from the data when -2 requested it. The other methods do not use it and return the value of the control.
+        """
+    @property
+    def fdp_hat_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
+        """
+        FDP estimates of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per stopping time (T_stop) and one column per voting level (voting_grid). Empty for AR1 and EQUI.
+        """
+    @property
+    def method(self) -> DAMethod:
+        """
+        Dependency-aware method of the run. PRIOR_GROUPS when prior groups were supplied.
+        """
+    @property
+    def phi_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
+        """
+        Dependency-aware relative occurrences of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per stopping time (T_stop) and one column per variable. Empty for AR1 and EQUI.
+        """
+    @property
+    def r_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
+        """
+        Numbers of selected variables of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per stopping time that can be selected (T_stop - 1) and one column per voting level (voting_grid). Empty for AR1 and EQUI.
+        """
+    @property
+    def rho_grid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Grid of correlation thresholds of BT, NN and PRIOR_GROUPS: hc_grid_length ascending values. BT and PRIOR_GROUPS take them from the merge heights of the dendrogram (1 - height) and end at 1, NN spaces them equally on [0, 1]. Empty for AR1 and EQUI.
+        """
+    @property
+    def rho_thresh(self) -> float:
+        """
+        Correlation threshold of the selected cell of the calibration grid (BT, NN and PRIOR_GROUPS). -2 for AR1 and EQUI and when no cell meets the target.
+        """
 class TRexDASelector(TRexSelector):
     """
     Dependency-aware T-Rex selector (T-Rex+DA): FDR-controlled variable selection for dependent
@@ -1936,21 +1588,21 @@ class TRexDASelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, da_control: TRexDAControlParameter = ..., trex_control: TRexControlParameter = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, da_control: TRexDAControl = ..., trex_control: TRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
         Construct the DA selector. X and y are accessed zero-copy via Eigen::Map. A negative seed
         (default: -1) gives a run that is not reproducible.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, da_control: TRexDAControlParameter = ..., trex_control: TRexControlParameter = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, da_control: TRexDAControl = ..., trex_control: TRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
-        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.ReadOnly. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
-    def getDAResult(self) -> DASelectionResult:
+    def getDAResult(self) -> TRexDAResult:
         """
         Fetch the detailed DA selection result.
         """
-class TRexGVSControlParameter:
+class TRexGVSControl:
     """
     Control parameters for TRexGVSSelector.
     """
@@ -2039,19 +1691,19 @@ class TRexGVSControlParameter:
     @property
     def hc_linkage(self) -> ...:
         """
-        Linkage of the hierarchical clustering: Single (default), Complete, Average or WPGMA. Used when no
+        Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used when no
         groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.
         """
     @hc_linkage.setter
     def hc_linkage(self, arg0: ...) -> None:
         ...
     @property
-    def lambda2_method(self) -> LambdaSelectionMethod:
+    def lambda2_method(self) -> GVSLambda2Method:
         """
         Rule for auto-selecting lambda_2 when lambda_2 < 0.
         """
     @lambda2_method.setter
-    def lambda2_method(self, arg0: LambdaSelectionMethod) -> None:
+    def lambda2_method(self, arg0: GVSLambda2Method) -> None:
         ...
     @property
     def lambda_2(self) -> float:
@@ -2078,13 +1730,52 @@ class TRexGVSControlParameter:
     def tenet_aug_use_lars(self, arg0: bool) -> None:
         ...
     @property
-    def trex_ctrl(self) -> TRexControlParameter:
+    def trex_ctrl(self) -> TRexControl:
         """
         Nested base T-Rex control, whose solver is TENET. It applies when TRexGVSSelector gets no trex_control argument, and that argument replaces it otherwise. On the EN track its solver_type stays TENET or names the solver of en_solver. On the IEN track it has to name TIENET or TIENET_AUG. TRexSPCASelector uses it directly.
         """
     @trex_ctrl.setter
-    def trex_ctrl(self, arg0: TRexControlParameter) -> None:
+    def trex_ctrl(self, arg0: TRexControl) -> None:
         ...
+class TRexGVSResult(TRexResult):
+    """
+    TRexResult extended with GVS-specific fields.
+    """
+    @property
+    def group_labels(self) -> list[str]:
+        """
+        Names of the groups (length max_clusters), or an empty list when none were supplied.
+        """
+    @property
+    def groups_vec(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
+        """
+        Group assignment vector (0-based group index per predictor).
+        """
+    @property
+    def gvs_type(self) -> GVSType:
+        """
+        Penalty of the grouped selection that was applied, EN or IEN.
+        """
+    @property
+    def hc_method_used(self) -> str:
+        """
+        Origin of the groups: "prior" when they were supplied, else the linkage of the clustering, "single", "complete", "average" or "wpgma".
+        """
+    @property
+    def lambda2_cv(self) -> Lambda2CVDiagnostics:
+        """
+        Health record of the lambda_2 tuner (Lambda2CVDiagnostics).
+        """
+    @property
+    def lambda2_used(self) -> float:
+        """
+        lambda_2 of the last select(): the supplied value, or the pick of the cross-validation rule lambda2_method.
+        """
+    @property
+    def max_clusters(self) -> int:
+        """
+        Number of groups M, supplied or found by the clustering.
+        """
 class TRexGVSSelector(TRexSelector):
     """
     T-Rex selector for grouped variable selection (T-Rex+GVS): FDR-controlled variable
@@ -2095,7 +1786,7 @@ class TRexGVSSelector(TRexSelector):
     The solver. On the EN track en_solver of the GVS control chooses it, TENET by default, and
     the solver_type of the base control stays TENET or names the same solver. On the IEN track
     the solver_type of the base control names it, TIENET or TIENET_AUG. Every other solver is
-    refused at construction, also TLARS, the default of TRexControlParameter, and the default
+    refused at construction, also TLARS, the default of TRexControl, and the default
     TENET of the nested base control on the IEN track.
     
     L-loop strategies. The selector supports STANDARD, HCONCAT, SKIPL and SEEDED, and SEEDED
@@ -2117,7 +1808,7 @@ class TRexGVSSelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControlParameter = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControlParameter | None = None, seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControl = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControl | None = None, seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
         Construct the GVS selector. X and y are accessed zero-copy via Eigen::Map. Without trex_control the
         base control nested in gvs_control applies. A trex_control that is passed replaces it as it is, and
@@ -2125,19 +1816,73 @@ class TRexGVSSelector(TRexSelector):
         that is not reproducible.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControlParameter = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControlParameter | None = None, seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControl = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControl | None = None, seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
-        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.ReadOnly. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
-    def getGVSResult(self) -> GVSSelectionResult:
+    def getGVSResult(self) -> TRexGVSResult:
         """
-        Return the GVSSelectionResult after calling select().
+        Return the TRexGVSResult after calling select().
         """
     def getLambda2CVDiagnostics(self) -> Lambda2CVDiagnostics:
         """
         Return the lambda_2 tuner health record of the last select().
         """
-class TRexSPCAControlParameter:
+class TRexResult:
+    """
+    Return value of TRexSelector.select(): selected variables and diagnostic matrices.
+    """
+    @property
+    def T_stop(self) -> int:
+        """
+        Stopping time T_stop: the number of included dummies at which the T-loop stopped, so the random experiments ran until T_stop dummies were included. For T_stop > 1 it is not the stopping time of the selection: the selection is taken from the stopping times 1 to T_stop - 1, mostly from T_stop - 1 and sometimes from an earlier one (see select()).
+        """
+    @property
+    def dummy_factor_L(self) -> int:
+        """
+        Dummy multiplier L determined by the L-loop.
+        """
+    @property
+    def fdp_hat_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        """
+        Estimated FDP per stopping time (rows) and voting level (columns), T_stop x len(voting_grid).
+        """
+    @property
+    def num_dummies(self) -> int:
+        """
+        Total number of dummy variables used (L * p).
+        """
+    @property
+    def phi_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        """
+        Relative occurrences of the variables over the K random experiments per stopping time (rows), T_stop x p.
+        """
+    @property
+    def phi_prime(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Calibrated relative occurrences that enter the FDP estimate (length p), at most 1 and possibly negative.
+        """
+    @property
+    def r_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        """
+        Number of selected variables per stopping time (rows) and voting level (columns), (T_stop - 1) x len(voting_grid). The stopping time T_stop is not part of it. One row for T_stop = 1.
+        """
+    @property
+    def selected_var(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
+        """
+        Selection indicator vector (length p; 1 = selected, 0 = not selected).
+        """
+    @property
+    def v_thresh(self) -> float:
+        """
+        Voting threshold applied to the relative occurrences to obtain the selection.
+        """
+    @property
+    def voting_grid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.
+        """
+class TRexSPCAControl:
     """
     Control parameters of the T-Rex sparse PCA selector.
     """
@@ -2152,9 +1897,9 @@ class TRexSPCAControlParameter:
     def en_solver(self, arg0: ENSolverType) -> None:
         ...
     @property
-    def gvs_ctrl(self) -> TRexGVSControlParameter:
+    def gvs_ctrl(self) -> TRexGVSControl:
         """
-        Control of the T-Rex+GVS run of each component (TRexGVSControlParameter), with the base control in gvs_ctrl.trex_ctrl.
+        Control of the T-Rex+GVS run of each component (TRexGVSControl), with the base control in gvs_ctrl.trex_ctrl.
         
         gvs_ctrl.gvs_type must be GVSType.EN (the default). The selector raises ValueError for IEN, because the method is defined on the elastic net.
         
@@ -2165,12 +1910,12 @@ class TRexSPCAControlParameter:
         gvs_ctrl.lambda2_method: CV_1SE_CCD (default), CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD. The selector raises ValueError for the rules of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).
         """
     @gvs_ctrl.setter
-    def gvs_ctrl(self, arg0: TRexGVSControlParameter) -> None:
+    def gvs_ctrl(self, arg0: TRexGVSControl) -> None:
         ...
     @property
     def lambda2_ridge_loadings(self) -> float:
         """
-        Ridge penalty of the loading assembly in ActiveSet mode (default: 1e-6). Not used in Thresholded mode.
+        Ridge penalty of the loading assembly in ACTIVE_SET mode (default: 1e-6). Not used in THRESHOLDED mode.
         """
     @lambda2_ridge_loadings.setter
     def lambda2_ridge_loadings(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -2178,7 +1923,7 @@ class TRexSPCAControlParameter:
     @property
     def mode(self) -> SPCAMode:
         """
-        Assembly of the sparse loading vectors (default: ActiveSet).
+        Assembly of the sparse loading vectors (default: ACTIVE_SET).
         """
     @mode.setter
     def mode(self, arg0: SPCAMode) -> None:
@@ -2192,7 +1937,7 @@ class TRexSPCAResult:
     @property
     def V(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
-        Sparse loadings (p x M), each column of unit L2 norm. In ActiveSet mode the non-zero entries of column m are the variables of active_sets[m]. In Thresholded mode they are the largest ordinary PCA loadings, as many as active_sets[m] has entries, which can be other variables.
+        Sparse loadings (p x M), each column of unit L2 norm. In ACTIVE_SET mode the non-zero entries of column m are the variables of active_sets[m]. In THRESHOLDED mode they are the largest ordinary PCA loadings, as many as active_sets[m] has entries, which can be other variables.
         """
     @V.setter
     def V(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
@@ -2208,7 +1953,7 @@ class TRexSPCAResult:
     @property
     def active_sets(self) -> list[list[int]]:
         """
-        Selected variables per component (list of M index lists, 0-based), the result of the T-Rex+GVS runs. The FDR control holds for these sets. In Thresholded mode they can differ from the non-zero entries of V.
+        Selected variables per component (list of M index lists, 0-based), the result of the T-Rex+GVS runs. The FDR control holds for these sets. In THRESHOLDED mode they can differ from the non-zero entries of V.
         """
     @active_sets.setter
     def active_sets(self, arg0: collections.abc.Sequence[collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]]) -> None:
@@ -2262,12 +2007,12 @@ class TRexSPCASelector:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, ctrl: TRexSPCAControlParameter = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, ctrl: TRexSPCAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
         """
         Construct the selector. X (n x p) is used without a copy and is centered in place during select() and restored on return. M is the number of sparse principal components, 1 to min(n, p). tFDR is the target FDR level of each component, in [0, 1]. A negative seed (default: -1) gives a run that is not reproducible, and each component runs with its own seed derived from it. verbose prints one line per component (default: False), and the T-Rex+GVS runs stay quiet.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, ctrl: TRexSPCAControlParameter = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, ctrl: TRexSPCAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
         """
         A design that is not writable is refused with ValueError: the selector centers the design in place and restores it on return, whatever the scaling mode.
         """
@@ -2278,6 +2023,110 @@ class TRexSPCASelector:
     def select(self) -> None:
         """
         Run the T-Rex sparse PCA selection.
+        """
+class TRexScreeningControl:
+    """
+    Control parameters for TRexScreeningSelector.
+    """
+    def __init__(self) -> None:
+        ...
+    @property
+    def R_boot(self) -> int:
+        """
+        Number of bootstrap resamples, at least 2 (default 1000).
+        """
+    @R_boot.setter
+    def R_boot(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def ci_grid_step(self) -> float:
+        """
+        Step of the grid over the confidence level, in (0, 1] (default 0.001).
+        """
+    @ci_grid_step.setter
+    def ci_grid_step(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def cor_coef(self) -> float:
+        """
+        Correlation coefficient of the dependency-aware variants; setting the parameter to -2 estimates it from the data. The variants use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
+        """
+    @cor_coef.setter
+    def cor_coef(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def n_blocks(self) -> int:
+        """
+        Number of blocks of TREX_DA_BLOCK_EQUI, between 1 and the number of variables (default 5).
+        """
+    @n_blocks.setter
+    def n_blocks(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def rho_thr_DA(self) -> float:
+        """
+        Correlation threshold of the dependency-aware variants (default 0.02). TREX_DA_AR1: the window around a variable reaches ceil(log(rho_thr_DA) / log(abs(cor_coef))) columns to each side, up to the first lag whose correlation abs(cor_coef)**lag has fallen to the threshold, range [0, 1). TREX_DA_NN: the same window, of which the variables stay whose sample correlation with the variable reaches the threshold, range [0, 1). A threshold at or above the correlation of the data leaves no neighbor, the variant then selects as TREX and the filter protects no longer, so the threshold stays below the correlation that the filter is meant to guard against. At the default the variant selected as TREX_DA_AR1 in simulations. TREX_DA_EQUI and TREX_DA_BLOCK_EQUI: the filter is skipped when abs(cor_coef) does not exceed the threshold, range [0, 1].
+        """
+    @rho_thr_DA.setter
+    def rho_thr_DA(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def trex_ctrl(self) -> TRexControl:
+        """
+        Nested base T-Rex algorithmic control parameters (overridden by the separate trex_control argument to TRexScreeningSelector).
+        """
+    @trex_ctrl.setter
+    def trex_ctrl(self, arg0: TRexControl) -> None:
+        ...
+    @property
+    def trex_method(self) -> ScreeningMethod:
+        """
+        Variant of the screening (default TREX). See ScreeningMethod.
+        """
+    @trex_method.setter
+    def trex_method(self, arg0: ScreeningMethod) -> None:
+        ...
+    @property
+    def use_bootstrap_CI(self) -> bool:
+        """
+        Whether the confidence-based screening (bootstrap) makes the selection (default False). The FDR estimate stays one over the number of selected variables. With a dependency-aware variant it mostly selects nothing: the filter lowers the ordinary count that the confidence level has to reach, and in simulations no level reached it in 90 % to 100 % of the runs.
+        """
+    @use_bootstrap_CI.setter
+    def use_bootstrap_CI(self, arg0: bool) -> None:
+        ...
+class TRexScreeningResult(TRexResult):
+    """
+    TRexResult extended with screening-specific fields.
+    """
+    @property
+    def beta_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Coefficients of the variables, averaged over the K experiments (one per variable).
+        """
+    @property
+    def confidence_level(self) -> float:
+        """
+        Confidence level that the grid search of the bootstrap picked. 0 without the bootstrap.
+        """
+    @property
+    def dummy_betas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Non-zero coefficients of the dummies, collected over the K experiments. They are the sample of the bootstrap.
+        """
+    @property
+    def estimated_FDR(self) -> float:
+        """
+        Estimated false discovery rate, one over the number of selected variables. An empty selection reports 1. It rests on the expected number of false discoveries, about one, and is no bound on the FDP of a run (see the notes of TRexScreeningSelector).
+        """
+    @property
+    def estimated_correlation(self) -> float:
+        """
+        Correlation coefficient of the dependency-aware variants: the supplied value, or the estimate from the data. 0 for TREX.
+        """
+    @property
+    def used_bootstrap(self) -> bool:
+        """
+        Whether the confidence-based screening (bootstrap) made the selection.
         """
 class TRexScreeningSelector(TRexSelector):
     """
@@ -2321,19 +2170,19 @@ class TRexScreeningSelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screen_control: ScreenTRexControlParameter = ..., trex_control: TRexControlParameter = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screen_control: TRexScreeningControl = ..., trex_control: TRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
         Construct the screening selector. X and y are accessed zero-copy via Eigen::Map. A negative
         seed (default: -1) gives a run that is not reproducible.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screen_control: ScreenTRexControlParameter = ..., trex_control: TRexControlParameter = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screen_control: TRexScreeningControl = ..., trex_control: TRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
-        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.ReadOnly. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
-    def getScreenResult(self) -> ScreenTRexSelectionResult:
+    def getScreenResult(self) -> TRexScreeningResult:
         """
-        Return the ScreenTRexSelectionResult after calling select().
+        Return the TRexScreeningResult after calling select().
         """
 class TRexSelector:
     """
@@ -2346,14 +2195,14 @@ class TRexSelector:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, trex_control: TRexControlParameter = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, trex_control: TRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
         Construct the selector. X is used without a copy, y is copied by the selector.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, trex_control: TRexControlParameter = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, trex_control: TRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
-        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.ReadOnly. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
     def getDummyMultiplierL(self) -> int:
         """
@@ -2393,7 +2242,7 @@ class TRexSelector:
         """
     def getRMat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
-        Return the number of selected variables per stopping time (rows) and voting level (columns), see SelectionResult.r_mat.
+        Return the number of selected variables per stopping time (rows) and voting level (columns), see TRexResult.r_mat.
         """
     def getSelectedIndices(self) -> list[int]:
         """
@@ -2413,7 +2262,7 @@ class TRexSelector:
         """
     def getTStop(self) -> int:
         """
-        Return T_stop, the stopping time at which the T-loop stopped. The selection is taken from an earlier one, see SelectionResult.T_stop.
+        Return T_stop, the stopping time at which the T-loop stopped. The selection is taken from an earlier one, see TRexResult.T_stop.
         """
     def getVotingGrid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -2439,13 +2288,13 @@ class TRexSelector:
         """
         Give X back before select(): undo the in-place normalization applied at construction and release the buffer claim (idempotent; a no-op after select(), which restores X itself). A restored selector cannot run: select() then raises, construct a new one. Without it, an unselected selector gives X back only when it is garbage-collected.
         """
-    def select(self) -> SelectionResult:
+    def select(self) -> TRexResult:
         """
-        Run the T-Rex algorithm and return a SelectionResult. A selector runs once: select() gives X back when it ends, so a second call raises RuntimeError instead of running on a design that is no longer standardized. Construct a new selector to run again. A select() that ends with an error gives X back at once (original scale) and retires the selector as well.
+        Run the T-Rex algorithm and return a TRexResult. A selector runs once: select() gives X back when it ends, so a second call raises RuntimeError instead of running on a design that is no longer standardized. Construct a new selector to run again. A select() that ends with an error gives X back at once (original scale) and retires the selector as well.
         
         The T-loop raises the stopping time until the FDP estimate at the highest voting level exceeds tFDR, or until its bound or the stagnation stop ends it, and T_stop is where it stopped. The selection is the cell with the largest number of selected variables among the stopping times 1 to T_stop - 1 (the stopping time 1 for T_stop = 1) and the voting levels whose FDP estimate does not exceed tFDR. Among equal counts the highest voting level wins, then the latest stopping time. The stopping time of the selection is therefore below T_stop, mostly by one and sometimes by more.
         """
-class TRexTikhonovControlParameter:
+class TRexTikhonovControl:
     """
     Control parameters of the Tikhonov selector: the penalty (a p x p PSD matrix tikhonov_K, sparse or dense, or GROUP_CENTERING built from groups), the rule for lambda_2, and the dummies.
     """
@@ -2518,18 +2367,18 @@ class TRexTikhonovControlParameter:
     @property
     def hc_linkage(self) -> ...:
         """
-        Linkage of the hierarchical clustering (ml_methods.clustering.LinkageMethod, default Single). Supported: Single, Complete, Average, WPGMA. Ward is rejected, because its update is valid for squared Euclidean distances only and the correlation distance 1 - abs(cor) is not Euclidean. Ignored when prior_groups is set or cluster_dummies is False.
+        Linkage of the hierarchical clustering (ml_methods.clustering.LinkageMethod, default SINGLE). Supported: SINGLE, COMPLETE, AVERAGE, WPGMA. Ward is rejected, because its update is valid for squared Euclidean distances only and the correlation distance 1 - abs(cor) is not Euclidean. Ignored when prior_groups is set or cluster_dummies is False.
         """
     @hc_linkage.setter
     def hc_linkage(self, arg0: ...) -> None:
         ...
     @property
-    def lambda2_method(self) -> TikLambda2Method:
+    def lambda2_method(self) -> TikhonovLambda2Method:
         """
         Rule that chooses lambda_2 when lambda_2 < 0 (default PILOT_KNEE, the pilot rule; the cross-validation rules are the alternatives).
         """
     @lambda2_method.setter
-    def lambda2_method(self, arg0: TikLambda2Method) -> None:
+    def lambda2_method(self, arg0: TikhonovLambda2Method) -> None:
         ...
     @property
     def lambda_2(self) -> float:
@@ -2540,12 +2389,12 @@ class TRexTikhonovControlParameter:
     def lambda_2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
-    def penalty_structure(self) -> TikPenaltyStructure:
+    def penalty_structure(self) -> TikhonovPenaltyStructure:
         """
         Structural form of the penalty: SPARSE_GENERAL (default, tikhonov_K is the penalty) or GROUP_CENTERING (K from prior_groups, which it requires).
         """
     @penalty_structure.setter
-    def penalty_structure(self, arg0: TikPenaltyStructure) -> None:
+    def penalty_structure(self, arg0: TikhonovPenaltyStructure) -> None:
         ...
     @property
     def pilot_K(self) -> int:
@@ -2628,12 +2477,12 @@ class TRexTikhonovControlParameter:
     def tikhonov_K(self, arg1: scipy.sparse.csc_matrix) -> None:
         ...
     @property
-    def trex_ctrl(self) -> TRexControlParameter:
+    def trex_ctrl(self) -> TRexControl:
         """
         Nested base T-Rex control, whose solver is TIKNET, the one solver of the selector. It applies when TRexTikhonovSelector gets no trex_control argument, and that argument replaces it otherwise.
         """
     @trex_ctrl.setter
-    def trex_ctrl(self, arg0: TRexControlParameter) -> None:
+    def trex_ctrl(self, arg0: TRexControl) -> None:
         ...
 class TRexTikhonovSelector(TRexSelector):
     """
@@ -2646,7 +2495,7 @@ class TRexTikhonovSelector(TRexSelector):
     The penalty. K = Gamma^T Gamma (p x p) for a regularization operator Gamma, see gamma_to_k().
     Special cases: K = I is the ridge part of the elastic net. The group-mean matrix is the penalty of
     the informed elastic net of TRexGVSSelector. The group-centering matrix
-    (TikPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded
+    (TikhonovPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded
     matrix or a graph Laplacian makes neighbouring coefficients smooth.
     
     The solver. TIKNET, the homotopy solver, is the one solver of the selector and the default of the
@@ -2705,14 +2554,14 @@ class TRexTikhonovSelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tik_control: TRexTikhonovControlParameter = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControlParameter | None = None, seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tik_control: TRexTikhonovControl = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControl | None = None, seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
         Construct the Tikhonov selector. X and y are accessed zero-copy via Eigen::Map. Without trex_control the base control nested in tik_control applies, whose solver is TIKNET. A trex_control replaces it as it is, and its solver_type must be TIKNET: any other solver, TLARS included, raises ValueError.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tik_control: TRexTikhonovControlParameter = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControlParameter | None = None, seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tik_control: TRexTikhonovControl = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControl | None = None, seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
-        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.ReadOnly. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
     def getDummyClusters(self) -> DummyClusters:
         """
@@ -2734,30 +2583,125 @@ class TRexTikhonovSelector(TRexSelector):
         """
         Run only the lambda_2 pilot (the cluster model, the pilot experiments and the pick), give X back and return the Lambda2PilotResult. It needs lambda_2 < 0 and lambda2_method = PILOT_KNEE (ValueError otherwise). A selector runs once: after it select() and runPilotOnly() raise RuntimeError, and so does runPilotOnly() after select().
         """
-class TikLambda2Method:
+class TSolverParams:
     """
-    Rule that chooses lambda_2 when no value is supplied (tik_control.lambda_2 < 0). The pilot rule reads it off a few random experiments per value of pilot_grid. The four cross-validation rules tune on the normalized data before the random experiments. Every rule reports its pick on the working scale of the run. The knee of the full selection profile is tikhonov_lambda2_power_rule().
+    Hyperparameters for the selected T-Rex solver.
+    """
+    def __init__(self) -> None:
+        ...
+    @property
+    def exch_tie_alpha(self) -> float:
+        """
+        Exchangeable-tie band width of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS) in pairwise ranking-noise sd units. -1 (default): the selector decides. TRexDASelector runs with 0.25, every other selector without the band. 0 = off, also under T-Rex+DA. The path solvers ignore the option.
+        """
+    @exch_tie_alpha.setter
+    def exch_tie_alpha(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def exch_tie_floor(self) -> float:
+        """
+        Minimum |correlation| for exchangeable-tie candidates in (0, 1); ignored unless exch_tie_alpha > 0.
+        """
+    @exch_tie_floor.setter
+    def exch_tie_floor(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def lambda2(self) -> float:
+        """
+        L2 penalty for ENET-type solvers.
+        """
+    @lambda2.setter
+    def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def ncgmp_variant(self) -> int:
+        """
+        NCGMP variant: 0 = LINE_SEARCH, 1 = FULLY_CORRECTIVE.
+        """
+    @ncgmp_variant.setter
+    def ncgmp_variant(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def rho_afs(self) -> float:
+        """
+        Shrinkage step size for AFS solver in (0, 1].
+        """
+    @rho_afs.setter
+    def rho_afs(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def tenet_aug_use_lars(self) -> bool:
+        """
+        TENET_AUG: False (default) = standard LASSO inner path; True = optional pure-LARS inner path that never drops variables.
+        """
+    @tenet_aug_use_lars.setter
+    def tenet_aug_use_lars(self, arg0: bool) -> None:
+        ...
+    @property
+    def tol(self) -> float:
+        """
+        Numerical tolerance of the selector (default 1e-6): the threshold of its own comparisons and the tolerance of the solvers in its random experiments. A stand-alone solver defaults to machine epsilon (TSolverOptions.tol). The two tolerances serve different purposes and differ on purpose.
+        """
+    @tol.setter
+    def tol(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+class TSolverType:
+    """
+    Solver algorithm variants available for T-Rex.
     
     Members:
     
-      CV_1SE_IEN_CCD : Cross-validation with the lambda_1 path profiled out per lambda_2 candidate, 1-SE rule. Well-posed for every p and n.
+      TLARS : Terminating LARS.
     
-      CV_MIN_IEN_CCD : Cross-validation with the lambda_1 path profiled out, minimum rule.
+      TLASSO : Terminating LASSO.
     
-      CV_1SE_TIK_SVD : Analytic ridge cross-validation (lambda_1 = 0), 1-SE rule. Exact for n > p, refused when the unpenalized null space interpolates the training folds.
+      TENET : Terminating Elastic Net.
     
-      CV_MIN_TIK_SVD : Analytic ridge cross-validation (lambda_1 = 0), minimum rule.
+      TSTEPWISE : Terminating Stepwise.
     
-      PILOT_KNEE : The pilot rule (default): a few random experiments per value of pilot_grid, then the smallest lambda_2 whose count is within pilot_knee_tolerance of the largest.
+      TSTAGEWISE : Terminating Stagewise.
+    
+      TOMP : Terminating OMP.
+    
+      TGP : Terminating Gradient Pursuit.
+    
+      TACGP : Terminating Approximate Conjugate Gradient Pursuit.
+    
+      TMP : Terminating Matching Pursuit.
+    
+      TNCGMP : Terminating Norm-Corrected Generalized Matching Pursuit.
+    
+      TOOLS : Terminating Orthogonal Least Squares.
+    
+      TAFS : Terminating AFS.
+    
+      TENET_AUG : Terminating Elastic Net via augmented LASSO; accepted wherever TENET runs (LASSO inner path standard, LARS via tenet_aug_use_lars).
+    
+      TIENET : Terminating Informed Elastic Net, native pathwise (GVS-only, gvs_type=IEN; IEN default).
+    
+      TIENET_AUG : Terminating Informed Elastic Net via augmented LASSO (GVS-only, gvs_type=IEN).
+    
+      TIKNET : Terminating Tikhonov Net, native pathwise (sparse-K, FOLDED; TRexTikhonovSelector only).
     """
-    CV_1SE_IEN_CCD: typing.ClassVar[TikLambda2Method]  # value = <TikLambda2Method.CV_1SE_IEN_CCD: 0>
-    CV_1SE_TIK_SVD: typing.ClassVar[TikLambda2Method]  # value = <TikLambda2Method.CV_1SE_TIK_SVD: 2>
-    CV_MIN_IEN_CCD: typing.ClassVar[TikLambda2Method]  # value = <TikLambda2Method.CV_MIN_IEN_CCD: 1>
-    CV_MIN_TIK_SVD: typing.ClassVar[TikLambda2Method]  # value = <TikLambda2Method.CV_MIN_TIK_SVD: 3>
-    PILOT_KNEE: typing.ClassVar[TikLambda2Method]  # value = <TikLambda2Method.PILOT_KNEE: 4>
-    __members__: typing.ClassVar[dict[str, TikLambda2Method]]  # value = {'CV_1SE_IEN_CCD': <TikLambda2Method.CV_1SE_IEN_CCD: 0>, 'CV_MIN_IEN_CCD': <TikLambda2Method.CV_MIN_IEN_CCD: 1>, 'CV_1SE_TIK_SVD': <TikLambda2Method.CV_1SE_TIK_SVD: 2>, 'CV_MIN_TIK_SVD': <TikLambda2Method.CV_MIN_TIK_SVD: 3>, 'PILOT_KNEE': <TikLambda2Method.PILOT_KNEE: 4>}
+    TACGP: typing.ClassVar[TSolverType]  # value = <TSolverType.TACGP: 11>
+    TAFS: typing.ClassVar[TSolverType]  # value = <TSolverType.TAFS: 15>
+    TENET: typing.ClassVar[TSolverType]  # value = <TSolverType.TENET: 2>
+    TENET_AUG: typing.ClassVar[TSolverType]  # value = <TSolverType.TENET_AUG: 3>
+    TGP: typing.ClassVar[TSolverType]  # value = <TSolverType.TGP: 10>
+    TIENET: typing.ClassVar[TSolverType]  # value = <TSolverType.TIENET: 4>
+    TIENET_AUG: typing.ClassVar[TSolverType]  # value = <TSolverType.TIENET_AUG: 5>
+    TIKNET: typing.ClassVar[TSolverType]  # value = <TSolverType.TIKNET: 6>
+    TLARS: typing.ClassVar[TSolverType]  # value = <TSolverType.TLARS: 0>
+    TLASSO: typing.ClassVar[TSolverType]  # value = <TSolverType.TLASSO: 1>
+    TMP: typing.ClassVar[TSolverType]  # value = <TSolverType.TMP: 12>
+    TNCGMP: typing.ClassVar[TSolverType]  # value = <TSolverType.TNCGMP: 13>
+    TOMP: typing.ClassVar[TSolverType]  # value = <TSolverType.TOMP: 9>
+    TOOLS: typing.ClassVar[TSolverType]  # value = <TSolverType.TOOLS: 14>
+    TSTAGEWISE: typing.ClassVar[TSolverType]  # value = <TSolverType.TSTAGEWISE: 8>
+    TSTEPWISE: typing.ClassVar[TSolverType]  # value = <TSolverType.TSTEPWISE: 7>
+    __members__: typing.ClassVar[dict[str, TSolverType]]  # value = {'TLARS': <TSolverType.TLARS: 0>, 'TLASSO': <TSolverType.TLASSO: 1>, 'TENET': <TSolverType.TENET: 2>, 'TSTEPWISE': <TSolverType.TSTEPWISE: 7>, 'TSTAGEWISE': <TSolverType.TSTAGEWISE: 8>, 'TOMP': <TSolverType.TOMP: 9>, 'TGP': <TSolverType.TGP: 10>, 'TACGP': <TSolverType.TACGP: 11>, 'TMP': <TSolverType.TMP: 12>, 'TNCGMP': <TSolverType.TNCGMP: 13>, 'TOOLS': <TSolverType.TOOLS: 14>, 'TAFS': <TSolverType.TAFS: 15>, 'TENET_AUG': <TSolverType.TENET_AUG: 3>, 'TIENET': <TSolverType.TIENET: 4>, 'TIENET_AUG': <TSolverType.TIENET_AUG: 5>, 'TIKNET': <TSolverType.TIKNET: 6>}
     @typing.overload
-    def __eq__(self, other: TikLambda2Method) -> bool:
+    def __eq__(self, other: TSolverType) -> bool:
         ...
     @typing.overload
     def __eq__(self, other: typing.Any) -> bool:
@@ -2773,7 +2717,7 @@ class TikLambda2Method:
     def __int__(self) -> int:
         ...
     @typing.overload
-    def __ne__(self, other: TikLambda2Method) -> bool:
+    def __ne__(self, other: TSolverType) -> bool:
         ...
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
@@ -2790,21 +2734,30 @@ class TikLambda2Method:
     @property
     def value(self) -> int:
         ...
-class TikPenaltyStructure:
+class TikhonovLambda2Method:
     """
-    Structural form of the Tikhonov penalty.
+    Rule that chooses lambda_2 when no value is supplied (tik_control.lambda_2 < 0). The pilot rule reads it off a few random experiments per value of pilot_grid. The four cross-validation rules tune on the normalized data before the random experiments. Every rule reports its pick on the working scale of the run. The knee of the full selection profile is tikhonov_lambda2_power_rule().
     
     Members:
     
-      SPARSE_GENERAL : tik_control.tikhonov_K is the p x p PSD penalty matrix (a scipy.sparse matrix or a dense array).
+      CV_1SE_IEN_CCD : Cross-validation with the lambda_1 path profiled out per lambda_2 candidate, 1-SE rule. Well-posed for every p and n.
     
-      GROUP_CENTERING : K = blockdiag(I - J/p_m) over prior_groups: the members of a group share a coefficient. The groups are required, and tikhonov_K may be left out.
+      CV_MIN_IEN_CCD : Cross-validation with the lambda_1 path profiled out, minimum rule.
+    
+      CV_1SE_TIK_SVD : Analytic ridge cross-validation (lambda_1 = 0), 1-SE rule. Exact for n > p, refused when the unpenalized null space interpolates the training folds.
+    
+      CV_MIN_TIK_SVD : Analytic ridge cross-validation (lambda_1 = 0), minimum rule.
+    
+      PILOT_KNEE : The pilot rule (default): a few random experiments per value of pilot_grid, then the smallest lambda_2 whose count is within pilot_knee_tolerance of the largest.
     """
-    GROUP_CENTERING: typing.ClassVar[TikPenaltyStructure]  # value = <TikPenaltyStructure.GROUP_CENTERING: 1>
-    SPARSE_GENERAL: typing.ClassVar[TikPenaltyStructure]  # value = <TikPenaltyStructure.SPARSE_GENERAL: 0>
-    __members__: typing.ClassVar[dict[str, TikPenaltyStructure]]  # value = {'SPARSE_GENERAL': <TikPenaltyStructure.SPARSE_GENERAL: 0>, 'GROUP_CENTERING': <TikPenaltyStructure.GROUP_CENTERING: 1>}
+    CV_1SE_IEN_CCD: typing.ClassVar[TikhonovLambda2Method]  # value = <TikhonovLambda2Method.CV_1SE_IEN_CCD: 0>
+    CV_1SE_TIK_SVD: typing.ClassVar[TikhonovLambda2Method]  # value = <TikhonovLambda2Method.CV_1SE_TIK_SVD: 2>
+    CV_MIN_IEN_CCD: typing.ClassVar[TikhonovLambda2Method]  # value = <TikhonovLambda2Method.CV_MIN_IEN_CCD: 1>
+    CV_MIN_TIK_SVD: typing.ClassVar[TikhonovLambda2Method]  # value = <TikhonovLambda2Method.CV_MIN_TIK_SVD: 3>
+    PILOT_KNEE: typing.ClassVar[TikhonovLambda2Method]  # value = <TikhonovLambda2Method.PILOT_KNEE: 4>
+    __members__: typing.ClassVar[dict[str, TikhonovLambda2Method]]  # value = {'CV_1SE_IEN_CCD': <TikhonovLambda2Method.CV_1SE_IEN_CCD: 0>, 'CV_MIN_IEN_CCD': <TikhonovLambda2Method.CV_MIN_IEN_CCD: 1>, 'CV_1SE_TIK_SVD': <TikhonovLambda2Method.CV_1SE_TIK_SVD: 2>, 'CV_MIN_TIK_SVD': <TikhonovLambda2Method.CV_MIN_TIK_SVD: 3>, 'PILOT_KNEE': <TikhonovLambda2Method.PILOT_KNEE: 4>}
     @typing.overload
-    def __eq__(self, other: TikPenaltyStructure) -> bool:
+    def __eq__(self, other: TikhonovLambda2Method) -> bool:
         ...
     @typing.overload
     def __eq__(self, other: typing.Any) -> bool:
@@ -2820,7 +2773,54 @@ class TikPenaltyStructure:
     def __int__(self) -> int:
         ...
     @typing.overload
-    def __ne__(self, other: TikPenaltyStructure) -> bool:
+    def __ne__(self, other: TikhonovLambda2Method) -> bool:
+        ...
+    @typing.overload
+    def __ne__(self, other: typing.Any) -> bool:
+        ...
+    def __repr__(self) -> str:
+        ...
+    def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    def __str__(self) -> str:
+        ...
+    @property
+    def name(self) -> str:
+        ...
+    @property
+    def value(self) -> int:
+        ...
+class TikhonovPenaltyStructure:
+    """
+    Structural form of the Tikhonov penalty.
+    
+    Members:
+    
+      SPARSE_GENERAL : tik_control.tikhonov_K is the p x p PSD penalty matrix (a scipy.sparse matrix or a dense array).
+    
+      GROUP_CENTERING : K = blockdiag(I - J/p_m) over prior_groups: the members of a group share a coefficient. The groups are required, and tikhonov_K may be left out.
+    """
+    GROUP_CENTERING: typing.ClassVar[TikhonovPenaltyStructure]  # value = <TikhonovPenaltyStructure.GROUP_CENTERING: 1>
+    SPARSE_GENERAL: typing.ClassVar[TikhonovPenaltyStructure]  # value = <TikhonovPenaltyStructure.SPARSE_GENERAL: 0>
+    __members__: typing.ClassVar[dict[str, TikhonovPenaltyStructure]]  # value = {'SPARSE_GENERAL': <TikhonovPenaltyStructure.SPARSE_GENERAL: 0>, 'GROUP_CENTERING': <TikhonovPenaltyStructure.GROUP_CENTERING: 1>}
+    @typing.overload
+    def __eq__(self, other: TikhonovPenaltyStructure) -> bool:
+        ...
+    @typing.overload
+    def __eq__(self, other: typing.Any) -> bool:
+        ...
+    def __getstate__(self) -> int:
+        ...
+    def __hash__(self) -> int:
+        ...
+    def __index__(self) -> int:
+        ...
+    def __init__(self, value: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    def __int__(self) -> int:
+        ...
+    @typing.overload
+    def __ne__(self, other: TikhonovPenaltyStructure) -> bool:
         ...
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
@@ -2849,7 +2849,7 @@ def gamma_to_k(gamma: scipy.sparse.csc_matrix) -> scipy.sparse.csc_matrix:
     """
     Build the penalty matrix K = Gamma^T Gamma from a (q x p) Tikhonov operator Gamma, a scipy.sparse matrix or a dense array. Returns a scipy.sparse.csc_matrix (p x p).
     """
-def gvs_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControlParameter = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControlParameter | None = None, seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
+def gvs_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControl = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControl | None = None, seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
     """
     The power rule on the GVS selector: one FDR-controlled selection per value of grid for lambda_2, the ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then the smallest lambda_2 whose selection is within knee_tolerance selections of the largest. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. gvs_control and trex_control are taken as by TRexGVSSelector (without trex_control the base control nested in gvs_control applies), and lambda_2 of gvs_control is replaced per probe. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside the fixed-lambda_2 FDR guarantee that each probe carries. A negative seed is refused.
     """
@@ -2857,26 +2857,26 @@ def normalize_design(X: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, 
     """
     Apply the selectors' data normalization to copies of X and y and return a dict with keys 'X', 'y' (the normalized copies), 'X_means', 'X_scales' (the per-column divisors: L2 norms for L2, sample SDs for ZSCORE, ones for NONE) and 'y_mean'. Under ScalingMode.NONE the copies equal the inputs and the parameters are the identity. eps is the dead-column threshold on the working L2 norm (the selectors use the solver tolerance, default 1e-6). n_threads is the thread budget of the column passes (None: the library's default budget, utils.get_num_threads(), initially 1). Raises ValueError on a non-finite entry or a dead column (constant under L2 / ZSCORE, all-zero under NONE), naming the column (0-based).
     """
-def tikhonov_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tik_control: TRexTikhonovControlParameter = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControlParameter | None = None, seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
+def tikhonov_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tik_control: TRexTikhonovControl = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControl | None = None, seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
     """
-    The knee of the full lambda_2 profile of the Tikhonov T-Rex: one FDR-controlled selection per grid value with the same seed (common dummies), then the smallest lambda_2 whose selection is within knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest lambda_2). This is the reference rule behind TikLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the fixed-lambda_2 FDR guarantee that each probe carries.
+    The knee of the full lambda_2 profile of the Tikhonov T-Rex: one FDR-controlled selection per grid value with the same seed (common dummies), then the smallest lambda_2 whose selection is within knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest lambda_2). This is the reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the fixed-lambda_2 FDR guarantee that each probe carries.
     """
+ACTIVE_SET: SPCAMode  # value = <SPCAMode.ACTIVE_SET: 0>
 AR1: DAMethod  # value = <DAMethod.AR1: 0>
-ActiveSet: SPCAMode  # value = <SPCAMode.ActiveSet: 0>
 BT: DAMethod  # value = <DAMethod.BT: 2>
 CALIBRATED: PilotStatistic  # value = <PilotStatistic.CALIBRATED: 1>
-CV_1SE_CCD: LambdaSelectionMethod  # value = <LambdaSelectionMethod.CV_1SE_CCD: 2>
-CV_1SE_IEN_CCD: TikLambda2Method  # value = <TikLambda2Method.CV_1SE_IEN_CCD: 0>
-CV_1SE_SVD: LambdaSelectionMethod  # value = <LambdaSelectionMethod.CV_1SE_SVD: 0>
-CV_1SE_TIK_SVD: TikLambda2Method  # value = <TikLambda2Method.CV_1SE_TIK_SVD: 2>
-CV_MIN_CCD: LambdaSelectionMethod  # value = <LambdaSelectionMethod.CV_MIN_CCD: 3>
-CV_MIN_IEN_CCD: TikLambda2Method  # value = <TikLambda2Method.CV_MIN_IEN_CCD: 1>
-CV_MIN_SVD: LambdaSelectionMethod  # value = <LambdaSelectionMethod.CV_MIN_SVD: 1>
-CV_MIN_TIK_SVD: TikLambda2Method  # value = <TikLambda2Method.CV_MIN_TIK_SVD: 3>
+CV_1SE_CCD: GVSLambda2Method  # value = <GVSLambda2Method.CV_1SE_CCD: 2>
+CV_1SE_IEN_CCD: TikhonovLambda2Method  # value = <TikhonovLambda2Method.CV_1SE_IEN_CCD: 0>
+CV_1SE_SVD: GVSLambda2Method  # value = <GVSLambda2Method.CV_1SE_SVD: 0>
+CV_1SE_TIK_SVD: TikhonovLambda2Method  # value = <TikhonovLambda2Method.CV_1SE_TIK_SVD: 2>
+CV_MIN_CCD: GVSLambda2Method  # value = <GVSLambda2Method.CV_MIN_CCD: 3>
+CV_MIN_IEN_CCD: TikhonovLambda2Method  # value = <TikhonovLambda2Method.CV_MIN_IEN_CCD: 1>
+CV_MIN_SVD: GVSLambda2Method  # value = <GVSLambda2Method.CV_MIN_SVD: 1>
+CV_MIN_TIK_SVD: TikhonovLambda2Method  # value = <TikhonovLambda2Method.CV_MIN_TIK_SVD: 3>
 EN: GVSType  # value = <GVSType.EN: 0>
 EQUI: DAMethod  # value = <DAMethod.EQUI: 1>
 FeasibleOnly: BTSelectionMode  # value = <BTSelectionMode.FeasibleOnly: 0>
-GROUP_CENTERING: TikPenaltyStructure  # value = <TikPenaltyStructure.GROUP_CENTERING: 1>
+GROUP_CENTERING: TikhonovPenaltyStructure  # value = <TikhonovPenaltyStructure.GROUP_CENTERING: 1>
 GROUP_MAJORITY: PilotStatistic  # value = <PilotStatistic.GROUP_MAJORITY: 2>
 HCONCAT: LLoopStrategy  # value = <LLoopStrategy.HCONCAT: 2>
 IEN: GVSType  # value = <GVSType.IEN: 1>
@@ -2886,33 +2886,33 @@ NN: DAMethod  # value = <DAMethod.NN: 3>
 NONE: ScalingMode  # value = <ScalingMode.NONE: 2>
 PERMUTATION: LLoopStrategy  # value = <LLoopStrategy.PERMUTATION: 3>
 PERMUTATION_SEEDED: LLoopStrategy  # value = <LLoopStrategy.PERMUTATION_SEEDED: 4>
-PILOT_KNEE: TikLambda2Method  # value = <TikLambda2Method.PILOT_KNEE: 4>
+PILOT_KNEE: TikhonovLambda2Method  # value = <TikhonovLambda2Method.PILOT_KNEE: 4>
 PRIOR_GROUPS: DAMethod  # value = <DAMethod.PRIOR_GROUPS: 4>
 RFaithful: BTSelectionMode  # value = <BTSelectionMode.RFaithful: 1>
 SEEDED: LLoopStrategy  # value = <LLoopStrategy.SEEDED: 5>
 SKIPL: LLoopStrategy  # value = <LLoopStrategy.SKIPL: 0>
-SPARSE_GENERAL: TikPenaltyStructure  # value = <TikPenaltyStructure.SPARSE_GENERAL: 0>
+SPARSE_GENERAL: TikhonovPenaltyStructure  # value = <TikhonovPenaltyStructure.SPARSE_GENERAL: 0>
 STANDARD: LLoopStrategy  # value = <LLoopStrategy.STANDARD: 1>
-TACGP: SolverTypeForTRex  # value = <SolverTypeForTRex.TACGP: 11>
-TAFS: SolverTypeForTRex  # value = <SolverTypeForTRex.TAFS: 15>
+TACGP: TSolverType  # value = <TSolverType.TACGP: 11>
+TAFS: TSolverType  # value = <TSolverType.TAFS: 15>
 TENET: ENSolverType  # value = <ENSolverType.TENET: 0>
 TENET_AUG: ENSolverType  # value = <ENSolverType.TENET_AUG: 1>
-TGP: SolverTypeForTRex  # value = <SolverTypeForTRex.TGP: 10>
-TIENET: SolverTypeForTRex  # value = <SolverTypeForTRex.TIENET: 4>
-TIENET_AUG: SolverTypeForTRex  # value = <SolverTypeForTRex.TIENET_AUG: 5>
-TIKNET: SolverTypeForTRex  # value = <SolverTypeForTRex.TIKNET: 6>
-TLARS: SolverTypeForTRex  # value = <SolverTypeForTRex.TLARS: 0>
-TLASSO: SolverTypeForTRex  # value = <SolverTypeForTRex.TLASSO: 1>
-TMP: SolverTypeForTRex  # value = <SolverTypeForTRex.TMP: 12>
-TNCGMP: SolverTypeForTRex  # value = <SolverTypeForTRex.TNCGMP: 13>
-TOMP: SolverTypeForTRex  # value = <SolverTypeForTRex.TOMP: 9>
-TOOLS: SolverTypeForTRex  # value = <SolverTypeForTRex.TOOLS: 14>
-TREX: ScreenTRexMethod  # value = <ScreenTRexMethod.TREX: 0>
-TREX_DA_AR1: ScreenTRexMethod  # value = <ScreenTRexMethod.TREX_DA_AR1: 1>
-TREX_DA_BLOCK_EQUI: ScreenTRexMethod  # value = <ScreenTRexMethod.TREX_DA_BLOCK_EQUI: 3>
-TREX_DA_EQUI: ScreenTRexMethod  # value = <ScreenTRexMethod.TREX_DA_EQUI: 2>
-TREX_DA_NN: ScreenTRexMethod  # value = <ScreenTRexMethod.TREX_DA_NN: 4>
-TSTAGEWISE: SolverTypeForTRex  # value = <SolverTypeForTRex.TSTAGEWISE: 8>
-TSTEPWISE: SolverTypeForTRex  # value = <SolverTypeForTRex.TSTEPWISE: 7>
-Thresholded: SPCAMode  # value = <SPCAMode.Thresholded: 1>
+TGP: TSolverType  # value = <TSolverType.TGP: 10>
+THRESHOLDED: SPCAMode  # value = <SPCAMode.THRESHOLDED: 1>
+TIENET: TSolverType  # value = <TSolverType.TIENET: 4>
+TIENET_AUG: TSolverType  # value = <TSolverType.TIENET_AUG: 5>
+TIKNET: TSolverType  # value = <TSolverType.TIKNET: 6>
+TLARS: TSolverType  # value = <TSolverType.TLARS: 0>
+TLASSO: TSolverType  # value = <TSolverType.TLASSO: 1>
+TMP: TSolverType  # value = <TSolverType.TMP: 12>
+TNCGMP: TSolverType  # value = <TSolverType.TNCGMP: 13>
+TOMP: TSolverType  # value = <TSolverType.TOMP: 9>
+TOOLS: TSolverType  # value = <TSolverType.TOOLS: 14>
+TREX: ScreeningMethod  # value = <ScreeningMethod.TREX: 0>
+TREX_DA_AR1: ScreeningMethod  # value = <ScreeningMethod.TREX_DA_AR1: 1>
+TREX_DA_BLOCK_EQUI: ScreeningMethod  # value = <ScreeningMethod.TREX_DA_BLOCK_EQUI: 3>
+TREX_DA_EQUI: ScreeningMethod  # value = <ScreeningMethod.TREX_DA_EQUI: 2>
+TREX_DA_NN: ScreeningMethod  # value = <ScreeningMethod.TREX_DA_NN: 4>
+TSTAGEWISE: TSolverType  # value = <TSolverType.TSTAGEWISE: 8>
+TSTEPWISE: TSolverType  # value = <TSolverType.TSTEPWISE: 7>
 ZSCORE: ScalingMode  # value = <ScalingMode.ZSCORE: 1>

@@ -6,57 +6,10 @@ import typing
 from . import afs_based
 from . import lars_based
 from . import omp_based
-__all__: list[str] = ['L2', 'ScalingMode', 'SolverOptions', 'ZSCORE', 'afs_based', 'lars_based', 'omp_based']
-class ScalingMode:
+__all__: list[str] = ['L2', 'TSolverOptions', 'TSolverScalingMode', 'ZSCORE', 'afs_based', 'lars_based', 'omp_based']
+class TSolverOptions:
     """
-    Column scaling convention applied by the solver after centering.
-    
-    Members:
-    
-      L2 : Divide each centered column by its L2 norm (unit L2 norm).
-    
-      ZSCORE : Divide each centered column by its sample SD (n-1).
-    """
-    L2: typing.ClassVar[ScalingMode]  # value = <ScalingMode.L2: 0>
-    ZSCORE: typing.ClassVar[ScalingMode]  # value = <ScalingMode.ZSCORE: 1>
-    __members__: typing.ClassVar[dict[str, ScalingMode]]  # value = {'L2': <ScalingMode.L2: 0>, 'ZSCORE': <ScalingMode.ZSCORE: 1>}
-    @typing.overload
-    def __eq__(self, other: ScalingMode) -> bool:
-        ...
-    @typing.overload
-    def __eq__(self, other: typing.Any) -> bool:
-        ...
-    def __getstate__(self) -> int:
-        ...
-    def __hash__(self) -> int:
-        ...
-    def __index__(self) -> int:
-        ...
-    def __init__(self, value: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    def __int__(self) -> int:
-        ...
-    @typing.overload
-    def __ne__(self, other: ScalingMode) -> bool:
-        ...
-    @typing.overload
-    def __ne__(self, other: typing.Any) -> bool:
-        ...
-    def __repr__(self) -> str:
-        ...
-    def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    def __str__(self) -> str:
-        ...
-    @property
-    def name(self) -> str:
-        ...
-    @property
-    def value(self) -> int:
-        ...
-class SolverOptions:
-    """
-    Every T-solver input except the data X, D and y. Each solver reads the fields it needs and ignores the rest; the defaults are the solver-level defaults. Construct with keywords (`SolverOptions(lambda2=0.5, normalize=False)`) or set attributes.
+    Every T-solver input except the data X, D and y. Each solver reads the fields it needs and ignores the rest; the defaults are the solver-level defaults. Construct with keywords (`TSolverOptions(lambda2=0.5, normalize=False)`) or set attributes.
     """
     @typing.overload
     def __init__(self) -> None:
@@ -66,7 +19,7 @@ class SolverOptions:
     @typing.overload
     def __init__(self, **kwargs) -> None:
         """
-        Keyword constructor: every keyword must name a SolverOptions field.
+        Keyword constructor: every keyword must name a TSolverOptions field.
         """
     def __repr__(self) -> str:
         ...
@@ -113,7 +66,7 @@ class SolverOptions:
     @property
     def ncgmp_variant(self) -> omp_based.NCGMPVariant:
         """
-        TNCGMP variant (NCGMPVariant). Default LineSearch.
+        TNCGMP variant (NCGMPVariant). Default LINE_SEARCH.
         """
     @ncgmp_variant.setter
     def ncgmp_variant(self, arg0: omp_based.NCGMPVariant) -> None:
@@ -143,12 +96,12 @@ class SolverOptions:
     def rho_afs(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
-    def scaling_mode(self) -> ScalingMode:
+    def scaling_mode(self) -> TSolverScalingMode:
         """
-        Column scaling applied when normalize is True: ScalingMode.L2 (default) or ZSCORE.
+        Column scaling applied when normalize is True: TSolverScalingMode.L2 (default) or ZSCORE.
         """
     @scaling_mode.setter
-    def scaling_mode(self, arg0: ScalingMode) -> None:
+    def scaling_mode(self, arg0: TSolverScalingMode) -> None:
         ...
     @property
     def tenet_aug_use_lars(self) -> bool:
@@ -191,5 +144,52 @@ class SolverOptions:
     @verbose.setter
     def verbose(self, arg0: bool) -> None:
         ...
-L2: ScalingMode  # value = <ScalingMode.L2: 0>
-ZSCORE: ScalingMode  # value = <ScalingMode.ZSCORE: 1>
+class TSolverScalingMode:
+    """
+    Column scaling convention applied by the solver after centering.
+    
+    Members:
+    
+      L2 : Divide each centered column by its L2 norm (unit L2 norm).
+    
+      ZSCORE : Divide each centered column by its sample SD (n-1).
+    """
+    L2: typing.ClassVar[TSolverScalingMode]  # value = <TSolverScalingMode.L2: 0>
+    ZSCORE: typing.ClassVar[TSolverScalingMode]  # value = <TSolverScalingMode.ZSCORE: 1>
+    __members__: typing.ClassVar[dict[str, TSolverScalingMode]]  # value = {'L2': <TSolverScalingMode.L2: 0>, 'ZSCORE': <TSolverScalingMode.ZSCORE: 1>}
+    @typing.overload
+    def __eq__(self, other: TSolverScalingMode) -> bool:
+        ...
+    @typing.overload
+    def __eq__(self, other: typing.Any) -> bool:
+        ...
+    def __getstate__(self) -> int:
+        ...
+    def __hash__(self) -> int:
+        ...
+    def __index__(self) -> int:
+        ...
+    def __init__(self, value: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    def __int__(self) -> int:
+        ...
+    @typing.overload
+    def __ne__(self, other: TSolverScalingMode) -> bool:
+        ...
+    @typing.overload
+    def __ne__(self, other: typing.Any) -> bool:
+        ...
+    def __repr__(self) -> str:
+        ...
+    def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    def __str__(self) -> str:
+        ...
+    @property
+    def name(self) -> str:
+        ...
+    @property
+    def value(self) -> int:
+        ...
+L2: TSolverScalingMode  # value = <TSolverScalingMode.L2: 0>
+ZSCORE: TSolverScalingMode  # value = <TSolverScalingMode.ZSCORE: 1>

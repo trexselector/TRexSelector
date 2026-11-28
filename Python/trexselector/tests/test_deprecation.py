@@ -162,7 +162,7 @@ def test_property_alias_reads_and_writes_the_new_property():
 
 
 def test_property_alias_works_on_a_control_of_the_extension():
-    control_class = type(trexselector.TRexControlParameter())
+    control_class = trexselector.TRexControl
     try:
         alias_property(control_class, "old_K", "K")
         control = control_class()

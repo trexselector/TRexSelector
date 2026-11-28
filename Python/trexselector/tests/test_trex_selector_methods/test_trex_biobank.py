@@ -5,17 +5,17 @@ import numpy as np
 import pytest
 from trexselector import (
     TRexBiobankScreeningSelector,
-    BiobankScreenTRexControl,
-    BiobankScreenTRexResult,
+    TRexBiobankScreeningControl,
+    TRexBiobankScreeningResult,
 )
 
 
 # ---------------------------------------------------------------------------
-# BiobankScreenTRexControl defaults
+# TRexBiobankScreeningControl defaults
 # ---------------------------------------------------------------------------
 
 def test_biobank_control_defaults():
-    ctrl = BiobankScreenTRexControl()
+    ctrl = TRexBiobankScreeningControl()
     assert isinstance(ctrl.target_FDR_trex, float)
     assert isinstance(ctrl.lower_bound_FDR, float)
     assert isinstance(ctrl.upper_bound_FDR, float)
@@ -23,7 +23,7 @@ def test_biobank_control_defaults():
 
 
 def test_biobank_control_assignment():
-    ctrl = BiobankScreenTRexControl()
+    ctrl = TRexBiobankScreeningControl()
     ctrl.target_FDR_trex = 0.05
     ctrl.lower_bound_FDR = 0.01
     ctrl.upper_bound_FDR = 0.2
@@ -36,7 +36,7 @@ def test_biobank_nested_screen_control_settable():
     """The nested Screen-TRex control (and its nested base T-Rex control) must
     be reachable and mutable, matching the R package's screen_control/control
     knobs."""
-    ctrl = BiobankScreenTRexControl()
+    ctrl = TRexBiobankScreeningControl()
     ctrl.trex_screen_ctrl.trex_ctrl.K = 7
     ctrl.trex_screen_ctrl.use_bootstrap_CI = True
     assert ctrl.trex_screen_ctrl.trex_ctrl.K == 7
@@ -46,7 +46,7 @@ def test_biobank_nested_screen_control_settable():
 def test_biobank_bio_ctrl_kwarg(signal_data):
     """The control argument is named bio_ctrl (matches the C++ ctor)."""
     X, y, n, p = signal_data
-    ctrl = BiobankScreenTRexControl()
+    ctrl = TRexBiobankScreeningControl()
     ctrl.trex_screen_ctrl.trex_ctrl.K = 5
     sel = TRexBiobankScreeningSelector(X, y, bio_ctrl=ctrl, verbose=False)
     assert sel is not None
@@ -67,14 +67,14 @@ def test_select_returns_result(signal_data):
     sel = TRexBiobankScreeningSelector(X, y, verbose=False)
     res = sel.select()
     assert res is not None
-    assert isinstance(res, BiobankScreenTRexResult)
+    assert isinstance(res, TRexBiobankScreeningResult)
 
 
 def test_result_phenotype_index(signal_data):
     X, y, n, p = signal_data
     sel = TRexBiobankScreeningSelector(X, y, verbose=False)
     res = sel.select()
-    assert isinstance(res, BiobankScreenTRexResult)
+    assert isinstance(res, TRexBiobankScreeningResult)
     assert res.phenotype_index == 0
 
 
@@ -82,7 +82,7 @@ def test_result_selected_indices(signal_data):
     X, y, n, p = signal_data
     sel = TRexBiobankScreeningSelector(X, y, verbose=False)
     res = sel.select()
-    assert isinstance(res, BiobankScreenTRexResult)
+    assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.selected_indices, list)
     if res.selected_indices:
         assert all(0 <= i < p for i in res.selected_indices)
@@ -92,7 +92,7 @@ def test_result_estimated_fdr(signal_data):
     X, y, n, p = signal_data
     sel = TRexBiobankScreeningSelector(X, y, verbose=False)
     res = sel.select()
-    assert isinstance(res, BiobankScreenTRexResult)
+    assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.estimated_FDR, float)
     assert 0.0 <= res.estimated_FDR <= 1.0
 
@@ -101,7 +101,7 @@ def test_result_method_used(signal_data):
     X, y, n, p = signal_data
     sel = TRexBiobankScreeningSelector(X, y, verbose=False)
     res = sel.select()
-    assert isinstance(res, BiobankScreenTRexResult)
+    assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.method_used, str)
     assert len(res.method_used) > 0
 
@@ -110,7 +110,7 @@ def test_result_used_fallback_trex(signal_data):
     X, y, n, p = signal_data
     sel = TRexBiobankScreeningSelector(X, y, verbose=False)
     res = sel.select()
-    assert isinstance(res, BiobankScreenTRexResult)
+    assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.used_fallback_trex, bool)
 
 
@@ -118,7 +118,7 @@ def test_result_auxiliary_index_lists(signal_data):
     X, y, n, p = signal_data
     sel = TRexBiobankScreeningSelector(X, y, verbose=False)
     res = sel.select()
-    assert isinstance(res, BiobankScreenTRexResult)
+    assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.selected_indices_screen_ordinary, list)
     assert isinstance(res.selected_indices_screen_bootstrap, list)
 
@@ -160,7 +160,7 @@ def test_select_2d_result_types(signal_data):
     results = sel.select()
     assert isinstance(results, list)
     for res in results:
-        assert isinstance(res, BiobankScreenTRexResult)
+        assert isinstance(res, TRexBiobankScreeningResult)
         assert isinstance(res.selected_indices, list)
         assert isinstance(res.estimated_FDR, float)
         assert 0.0 <= res.estimated_FDR <= 1.0
@@ -170,7 +170,7 @@ def test_fallback_result_reports_the_target(signal_data):
     """A fallback result reports the target level, the flag marks it, and the screening
     estimates stay in their own fields."""
     X, y, n, p = signal_data
-    ctrl = BiobankScreenTRexControl()
+    ctrl = TRexBiobankScreeningControl()
     ctrl.lower_bound_FDR = 0.0001   # an acceptance window no estimate 1 / R can meet
     ctrl.upper_bound_FDR = 0.0002
     ctrl.target_FDR_trex = 0.2
@@ -189,7 +189,7 @@ def test_phenotypes_use_independent_seeds():
     n, p, seed = 80, 40, 11
     X = np.asfortranarray(rng.standard_normal((n, p)))
     y_noise = rng.standard_normal(n)
-    ctrl = BiobankScreenTRexControl()
+    ctrl = TRexBiobankScreeningControl()
     ctrl.trex_screen_ctrl.R_boot = 100
     ctrl.trex_screen_ctrl.trex_ctrl.K = 10
     fields = ("selected_indices", "selected_indices_screen_ordinary", "selected_indices_screen_bootstrap",
@@ -229,7 +229,7 @@ def _biobank_design():
 
 
 def _biobank_run(X, y, lower, upper, use_bootstrap_ci=False):
-    ctrl = BiobankScreenTRexControl()
+    ctrl = TRexBiobankScreeningControl()
     ctrl.lower_bound_FDR = lower
     ctrl.upper_bound_FDR = upper
     ctrl.trex_screen_ctrl.use_bootstrap_CI = use_bootstrap_ci

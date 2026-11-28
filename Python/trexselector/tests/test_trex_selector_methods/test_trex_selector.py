@@ -4,7 +4,7 @@ Tests for TRexSelector: properties, type checks, and consistency.
 import numpy as np
 import pytest
 import trexselector
-from trexselector import DummyDistribution, SolverTypeForTRex, SolverHyperparameters
+from trexselector import DummyDistribution, TSolverType, TSolverParams
 
 
 # ---------------------------------------------------------------------------
@@ -100,11 +100,11 @@ def test_selected_var_indices_consistent(signal_data, fast_control):
 
 
 # ---------------------------------------------------------------------------
-# TRexControlParameter new fields
+# TRexControl new fields
 # ---------------------------------------------------------------------------
 
 def test_trex_control_new_fields():
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
 
     # Threading
     ctrl.max_outer_threads = 2
@@ -117,11 +117,11 @@ def test_trex_control_new_fields():
     assert ctrl.use_memory_mapping is False
 
     # Solver type
-    ctrl.solver_type = trexselector.SolverTypeForTRex.TLASSO
-    assert ctrl.solver_type == trexselector.SolverTypeForTRex.TLASSO
+    ctrl.solver_type = trexselector.TSolverType.TLASSO
+    assert ctrl.solver_type == trexselector.TSolverType.TLASSO
 
     # Solver hyperparameters
-    hp = trexselector.SolverHyperparameters()
+    hp = trexselector.TSolverParams()
     hp.lambda2 = 0.05
     hp.tol = 1e-8
     ctrl.solver_params = hp
@@ -129,7 +129,7 @@ def test_trex_control_new_fields():
 
     # Dummy distribution
     ctrl.dummy_distribution = trexselector.DummyDistribution.student_t(df=5.0)
-    assert ctrl.dummy_distribution.get_type() == trexselector.DummyDistribution.Type.StudentT
+    assert ctrl.dummy_distribution.get_type() == trexselector.DummyDistribution.Type.STUDENT_T
 
     # Scaling mode
     ctrl.scaling_mode = trexselector.ScalingMode.ZSCORE
@@ -138,16 +138,16 @@ def test_trex_control_new_fields():
 
 def test_trex_control_with_tlasso_solver(signal_data):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
-    ctrl.solver_type = trexselector.SolverTypeForTRex.TLASSO
+    ctrl.solver_type = trexselector.TSolverType.TLASSO
     sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
     res = sel.select()
     assert res is not None
 
 
 # ---------------------------------------------------------------------------
-# SelectionResult fields
+# TRexResult fields
 # ---------------------------------------------------------------------------
 
 def test_selection_result_fields(signal_data, fast_control):
@@ -181,7 +181,7 @@ def test_selection_result_fields(signal_data, fast_control):
 ])
 def test_lloop_strategy_variants(signal_data, strategy):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.lloop_strategy = strategy
     sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
@@ -197,9 +197,9 @@ def test_lloop_strategy_variants(signal_data, strategy):
 ])
 def test_skipl_large_budget_without_stop_warns(signal_data, capfd, strategy, multiplier, stop, expected):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
-    ctrl.solver_type = SolverTypeForTRex.TLARS
+    ctrl.solver_type = TSolverType.TLARS
     ctrl.lloop_strategy = strategy
     ctrl.max_dummy_multiplier = multiplier
     ctrl.tloop_stagnation_stop = stop
@@ -213,7 +213,7 @@ def test_skipl_large_budget_without_stop_warns(signal_data, capfd, strategy, mul
 
 def test_dummy_rademacher_runs(signal_data):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.dummy_distribution = trexselector.DummyDistribution.rademacher()
     sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
@@ -223,7 +223,7 @@ def test_dummy_rademacher_runs(signal_data):
 
 def test_dummy_uniform_runs(signal_data):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.dummy_distribution = trexselector.DummyDistribution.uniform(a=1.5)
     sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
@@ -232,14 +232,14 @@ def test_dummy_uniform_runs(signal_data):
 
 
 # ---------------------------------------------------------------------------
-# SolverTypeForTRex variants (TOMP)
+# TSolverType variants (TOMP)
 # ---------------------------------------------------------------------------
 
 def test_solver_type_tomp(signal_data):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
-    ctrl.solver_type = trexselector.SolverTypeForTRex.TOMP
+    ctrl.solver_type = trexselector.TSolverType.TOMP
     sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
     res = sel.select()
     assert res is not None
@@ -252,72 +252,72 @@ def test_solver_type_tomp(signal_data):
 class TestDummyDistributionFactories:
     def test_normal(self):
         d = DummyDistribution.normal()
-        assert d.get_type() == DummyDistribution.Type.Normal
+        assert d.get_type() == DummyDistribution.Type.NORMAL
 
     def test_rademacher(self):
         d = DummyDistribution.rademacher()
-        assert d.get_type() == DummyDistribution.Type.Rademacher
+        assert d.get_type() == DummyDistribution.Type.RADEMACHER
 
     def test_mammen_default(self):
         d = DummyDistribution.mammen()
-        assert d.get_type() == DummyDistribution.Type.Mammen
+        assert d.get_type() == DummyDistribution.Type.MAMMEN
 
     def test_mammen_custom(self):
         d = DummyDistribution.mammen(p1=0.7, p2=0.3)
-        assert d.get_type() == DummyDistribution.Type.Mammen
+        assert d.get_type() == DummyDistribution.Type.MAMMEN
         assert d.mammen_param_p1 == pytest.approx(0.7)
         assert d.mammen_param_p2 == pytest.approx(0.3)
 
     def test_uniform(self):
         d = DummyDistribution.uniform(a=2.0)
-        assert d.get_type() == DummyDistribution.Type.Uniform
+        assert d.get_type() == DummyDistribution.Type.UNIFORM
         assert d.uniform_a == pytest.approx(2.0)
 
     def test_student_t(self):
         d = DummyDistribution.student_t(df=10.0)
-        assert d.get_type() == DummyDistribution.Type.StudentT
+        assert d.get_type() == DummyDistribution.Type.STUDENT_T
         assert d.student_t_df == pytest.approx(10.0)
 
     def test_laplace(self):
         d = DummyDistribution.laplace(location=0.0, scale=0.5)
-        assert d.get_type() == DummyDistribution.Type.Laplace
+        assert d.get_type() == DummyDistribution.Type.LAPLACE
         assert d.laplace_location == pytest.approx(0.0)
         assert d.laplace_scale == pytest.approx(0.5)
 
     def test_gumbel(self):
         d = DummyDistribution.gumbel(location=1.0, scale=2.0)
-        assert d.get_type() == DummyDistribution.Type.Gumbel
+        assert d.get_type() == DummyDistribution.Type.GUMBEL
         assert d.gumbel_location == pytest.approx(1.0)
         assert d.gumbel_scale == pytest.approx(2.0)
 
     def test_triangle(self):
         d = DummyDistribution.triangle(a=-1.0, b=0.0, c=1.0)
-        assert d.get_type() == DummyDistribution.Type.Triangle
+        assert d.get_type() == DummyDistribution.Type.TRIANGLE
         assert d.triangle_a == pytest.approx(-1.0)
         assert d.triangle_b == pytest.approx(0.0)
         assert d.triangle_c == pytest.approx(1.0)
 
     def test_uniform_sphere(self):
         d = DummyDistribution.uniform_sphere(dim=4)
-        assert d.get_type() == DummyDistribution.Type.UniformSphere
+        assert d.get_type() == DummyDistribution.Type.UNIFORM_SPHERE
         assert d.sphere_dim == 4
 
     def test_constrained_sparse_rademacher(self):
         d = DummyDistribution.constrained_sparse_rademacher(s=0.5)
-        assert d.get_type() == DummyDistribution.Type.ConstrainedSparseRademacher
+        assert d.get_type() == DummyDistribution.Type.CONSTRAINED_SPARSE_RADEMACHER
         assert d.constrained_sparse_rademacher_s == pytest.approx(0.5)
         # the sparsity parameter defaults to 0.1, as in C++ and R
         assert DummyDistribution.constrained_sparse_rademacher().constrained_sparse_rademacher_s == pytest.approx(0.1)
 
     def test_logistic(self):
         d = DummyDistribution.logistic(location=0.0, scale=0.55)
-        assert d.get_type() == DummyDistribution.Type.Logistic
+        assert d.get_type() == DummyDistribution.Type.LOGISTIC
         assert d.logistic_location == pytest.approx(0.0)
         assert d.logistic_scale == pytest.approx(0.55)
 
     def test_default_constructor_is_normal(self):
         d = DummyDistribution()
-        assert d.get_type() == DummyDistribution.Type.Normal
+        assert d.get_type() == DummyDistribution.Type.NORMAL
 
 
 class TestDummyDistributionWritableFields:
@@ -333,7 +333,7 @@ class TestDummyDistributionWritableFields:
 
 
 # ---------------------------------------------------------------------------
-# SolverTypeForTRex — all enum values accessible
+# TSolverType — all enum values accessible
 # ---------------------------------------------------------------------------
 
 class TestSolverTypeForTRex:
@@ -344,24 +344,24 @@ class TestSolverTypeForTRex:
 
     @pytest.mark.parametrize("name", _all_values)
     def test_enum_accessible(self, name):
-        val = getattr(SolverTypeForTRex, name)
+        val = getattr(TSolverType, name)
         assert val is not None
 
     def test_enum_inequality(self):
-        assert SolverTypeForTRex.TLARS != SolverTypeForTRex.TLASSO
+        assert TSolverType.TLARS != TSolverType.TLASSO
 
 
 # ---------------------------------------------------------------------------
-# SolverHyperparameters
+# TSolverParams
 # ---------------------------------------------------------------------------
 
 class TestSolverHyperparameters:
     def test_default_constructor(self):
-        hp = SolverHyperparameters()
+        hp = TSolverParams()
         assert hp is not None
 
     def test_field_assignment(self):
-        hp = SolverHyperparameters()
+        hp = TSolverParams()
         hp.lambda2 = 0.01
         hp.rho_afs = 0.5
         hp.ncgmp_variant = 1
@@ -372,7 +372,7 @@ class TestSolverHyperparameters:
         assert hp.tol == pytest.approx(1e-6)
 
     def test_exchangeable_tie_fields(self):
-        hp = SolverHyperparameters()
+        hp = TSolverParams()
         # Defaults: off, floor 0.5.
         assert hp.exch_tie_alpha == pytest.approx(-1.0)  # left to the selector
         assert hp.exch_tie_floor == pytest.approx(0.5)
@@ -388,16 +388,16 @@ class TestSolverHyperparameters:
 
 def test_aug_solver_runs(signal_data):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
-    ctrl.solver_type = trexselector.SolverTypeForTRex.TENET_AUG
+    ctrl.solver_type = trexselector.TSolverType.TENET_AUG
     sel = trexselector.TRexSelector(X, y, trex_control=ctrl, seed=42, verbose=False)
     res = sel.select()
     assert res is not None
 
 
 def test_tenet_aug_use_lars_bound():
-    hp = trexselector.SolverHyperparameters()
+    hp = trexselector.TSolverParams()
     assert hp.tenet_aug_use_lars is False
     hp.tenet_aug_use_lars = True
     assert hp.tenet_aug_use_lars is True
@@ -406,18 +406,18 @@ def test_tenet_aug_use_lars_bound():
 @pytest.mark.parametrize("solver", ["TIENET", "TIENET_AUG"])
 def test_ien_family_gated_at_construction(signal_data, solver):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
-    ctrl.solver_type = getattr(trexselector.SolverTypeForTRex, solver)
+    ctrl.solver_type = getattr(trexselector.TSolverType, solver)
     with pytest.raises(ValueError, match="GVS|group assignment"):
         trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
 
 
 def test_tikhonov_solver_gated_at_construction(signal_data):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
-    ctrl.solver_type = trexselector.SolverTypeForTRex.TIKNET
+    ctrl.solver_type = trexselector.TSolverType.TIKNET
     with pytest.raises(ValueError, match="Tikhonov"):
         trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
 
@@ -438,7 +438,7 @@ def _planted_design(seed=5, n=300, p=60):
 
 
 def _control(mode, K=20):
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = K
     ctrl.scaling_mode = mode
     return ctrl
@@ -446,7 +446,7 @@ def _control(mode, K=20):
 
 def test_scaling_mode_none_is_exposed():
     assert trexselector.ScalingMode.NONE is not None
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     assert ctrl.scaling_mode == trexselector.ScalingMode.L2  # default unchanged
     ctrl.scaling_mode = trexselector.ScalingMode.NONE
     assert ctrl.scaling_mode == trexselector.ScalingMode.NONE
@@ -617,13 +617,13 @@ def test_the_derived_selectors_run_once(fast_control):
     X0 = X.copy(order="F")
 
     def gvs():
-        ctrl = trexselector.TRexGVSControlParameter()
+        ctrl = trexselector.TRexGVSControl()
         ctrl.lambda_2 = 1.0
         ctrl.trex_ctrl.K = fast_control.K               # the nested base control of the run
         return trexselector.TRexGVSSelector(X, y, tFDR=0.2, gvs_control=ctrl, seed=3, verbose=False)
 
     def tikhonov():
-        ctrl = trexselector.TRexTikhonovControlParameter()
+        ctrl = trexselector.TRexTikhonovControl()
         ctrl.tikhonov_K = np.eye(p)
         ctrl.lambda_2 = 1.0
         ctrl.trex_ctrl.K = fast_control.K       # the nested base control, whose solver is TIKNET
@@ -675,9 +675,9 @@ def test_an_error_inside_the_experiments_raises_and_gives_the_design_back():
     y = X[:, :3].sum(axis=1) + rng.standard_normal(n)
     X0 = X.copy(order="F")
 
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 5
-    ctrl.solver_type = trexselector.SolverTypeForTRex.TAFS
+    ctrl.solver_type = trexselector.TSolverType.TAFS
     ctrl.solver_params.rho_afs = 0.0
     sel = trexselector.TRexSelector(X, y, trex_control=ctrl, seed=4, verbose=False)
     assert not np.allclose(X, X0)                     # standardized in place

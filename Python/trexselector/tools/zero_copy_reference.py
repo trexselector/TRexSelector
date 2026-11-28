@@ -17,8 +17,8 @@ from pathlib import Path
 import numpy as np
 
 from trexselector.ml_methods import (ElasticNet, ElasticNetCV, LpNormScaler,
-                                          NormType, PCA, RidgeCV, RidgeSolver,
-                                          SVDSolver, ZScoreScaler)
+                                          NormType, PCA, RidgeCV, Ridge,
+                                          SVD, ZScoreScaler)
 from trexselector.ml_methods.clustering import (DistanceMetric, LinkageMethod,
                                                      agglomerative_cluster, cut_tree)
 
@@ -62,7 +62,7 @@ def run_case(n, p):
     out.update(ecv_lambdas=ecv.lambdas(), ecv_mse=ecv.cv_mse(), ecv_sem=ecv.cv_sem(),
                ecv_min=np.array([ecv.cv_min(), ecv.cv_1se(), ecv.index_min(), ecv.index_1se()]))
 
-    r = SVDSolver().compute(X, 5)
+    r = SVD().compute(X, 5)
     out.update(svd_U=r.U, svd_S=r.S, svd_V=r.V)
 
     pca = PCA()
@@ -74,7 +74,7 @@ def run_case(n, p):
     pca.restore()
     out["pca_restored_X"] = X.copy(order="F")
 
-    out["ridge"] = np.column_stack([RidgeSolver.solve(X, y, lam) for lam in (1e-2, 1.0, 1e2)])
+    out["ridge"] = np.column_stack([Ridge.solve(X, y, lam) for lam in (1e-2, 1.0, 1e2)])
 
     Xs = X.copy(order="F")
     Xs[:, 1] = 3.0
@@ -91,9 +91,9 @@ def run_case(n, p):
     out["lp_back"] = Xs.copy(order="F")
 
     Xc = np.asfortranarray(X[: min(n, 60)])
-    out["hac_average"] = np.asarray(agglomerative_cluster(Xc, LinkageMethod.Average,
-                                                          DistanceMetric.Euclidean))
-    hw = np.asarray(agglomerative_cluster(Xc, LinkageMethod.Ward, DistanceMetric.Euclidean))
+    out["hac_average"] = np.asarray(agglomerative_cluster(Xc, LinkageMethod.AVERAGE,
+                                                          DistanceMetric.EUCLIDEAN))
+    hw = np.asarray(agglomerative_cluster(Xc, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN))
     out["hac_ward"] = hw
     out["hac_cut"] = np.asarray(cut_tree(hw, Xc.shape[0], 3))
 

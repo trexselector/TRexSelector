@@ -53,18 +53,18 @@ y = X @ beta + rng.standard_normal(n)
 linkage, cut at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by
 `en_solver` (`ENSolverType.TENET` by default and `TENET_AUG`, the row-augmented form, which select
 the same variables). The elastic-net penalty $\lambda_2$ is fixed here. The group control is a
-`TRexGVSControlParameter`, the base control a `TRexControlParameter`, and `select()` returns a
-`GVSSelectionResult`. A base control that is passed has to name a solver of the selector, on this track
-`TENET`, because a fresh `TRexControlParameter()` names `TLARS`, which the selector refuses. Without a
+`TRexGVSControl`, the base control a `TRexControl`, and `select()` returns a
+`TRexGVSResult`. A base control that is passed has to name a solver of the selector, on this track
+`TENET`, because a fresh `TRexControl()` names `TLARS`, which the selector refuses. Without a
 base control the one nested in the group control applies, `gvs_ctrl.trex_ctrl`, whose solver is `TENET`
 already.
 
 ```{code-cell} python
-gvs_ctrl = tsn.TRexGVSControlParameter()
+gvs_ctrl = tsn.TRexGVSControl()
 gvs_ctrl.gvs_type = tsn.GVSType.EN
 gvs_ctrl.lambda_2 = 1.0
-ctrl = tsn.TRexControlParameter()
-ctrl.solver_type = tsn.SolverTypeForTRex.TENET
+ctrl = tsn.TRexControl()
+ctrl.solver_type = tsn.TSolverType.TENET
 ctrl.K = 10
 
 gvs = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=gvs_ctrl, trex_control=ctrl,
@@ -89,7 +89,7 @@ print("first clusters:", dict(zip(labels[:5].tolist(), counts[:5].tolist())))
 ## Choosing lambda_2
 
 A negative `lambda_2` (the default `-1`) lets the selector determine the penalty. `lambda2_method`
-names the rule. For the elastic net the default is `LambdaSelectionMethod.CV_1SE_CCD`, a ridge
+names the rule. For the elastic net the default is `GVSLambda2Method.CV_1SE_CCD`, a ridge
 cross-validation by coordinate descent read with the one-standard-error rule, with `CV_MIN_CCD`,
 `CV_1SE_SVD` and `CV_MIN_SVD` as alternatives. The one-standard-error rule is preferred because the
 minimum rule tends to pin the penalty to the floor of the grid. `cv_n_folds`, `cv_n_lambda` and
@@ -98,7 +98,7 @@ tuner: whether it ran, its seconds, and `n_profile_at_edge`, the number of $\lam
 profiled $\lambda_1$ optimum sat on a truncation edge of the path (0 is healthy).
 
 ```{code-cell} python
-cv_ctrl = tsn.TRexGVSControlParameter()
+cv_ctrl = tsn.TRexGVSControl()
 cv_ctrl.gvs_type = tsn.GVSType.EN
 cv_ctrl.cv_n_lambda = 100
 
@@ -118,19 +118,19 @@ print("boundary_pick:    ", diag.boundary_pick)
 
 `gvs_type = GVSType.IEN` encodes the groups in the penalty. The groups come from `prior_groups` in
 the control (one label per variable, numbered 0 to $M - 1$ without gaps) or from the correlation
-clustering. The solver of this track is named in the base control, `TRexControlParameter.solver_type`:
-`SolverTypeForTRex.TIENET` (the native pathwise form) or `TIENET_AUG` (row augmented). The selector
+clustering. The solver of this track is named in the base control, `TRexControl.solver_type`:
+`TSolverType.TIENET` (the native pathwise form) or `TIENET_AUG` (row augmented). The selector
 refuses every other solver there, so `gvs_type = GVSType.IEN` needs a base control. The IEN rules of
 `lambda2_method` (`CV_1SE_IEN_CCD`, the default on this track, `CV_MIN_IEN_CCD`, `CV_1SE_TIK_SVD`,
 `CV_MIN_TIK_SVD`) consume the group structure and return $\lambda_2$ on the solver scale. The penalty
 is left to the IEN rule here.
 
 ```{code-cell} python
-ien_ctrl = tsn.TRexGVSControlParameter()
+ien_ctrl = tsn.TRexGVSControl()
 ien_ctrl.gvs_type = tsn.GVSType.IEN
 ien_ctrl.prior_groups = groups.tolist()
-ien_base = tsn.TRexControlParameter()
-ien_base.solver_type = tsn.SolverTypeForTRex.TIENET
+ien_base = tsn.TRexControl()
+ien_base.solver_type = tsn.TSolverType.TIENET
 ien_base.K = 10
 
 ien = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=ien_ctrl, trex_control=ien_base,

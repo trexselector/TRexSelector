@@ -17,7 +17,7 @@ from trexselector.ml_methods.clustering import (
 
 def test_ward_returns_correct_shape(cluster_data):
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, LinkageMethod.Ward, DistanceMetric.Euclidean)
+    linkage = agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN)
     assert isinstance(linkage, np.ndarray)
     assert linkage.shape == (n - 1, 4)
 
@@ -25,43 +25,43 @@ def test_ward_returns_correct_shape(cluster_data):
 def test_linkage_column2_nondecreasing(cluster_data):
     """Column 2 (merge height/distance) must be non-decreasing."""
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, LinkageMethod.Ward, DistanceMetric.Euclidean)
+    linkage = agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN)
     heights = linkage[:, 2]
     assert np.all(np.diff(heights) >= -1e-10)
 
 
 @pytest.mark.parametrize("method", [
-    LinkageMethod.Average,
-    LinkageMethod.Complete,
-    LinkageMethod.Single,
+    LinkageMethod.AVERAGE,
+    LinkageMethod.COMPLETE,
+    LinkageMethod.SINGLE,
 ])
 def test_euclidean_methods_correct_shape(cluster_data, method):
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, method, DistanceMetric.Euclidean)
+    linkage = agglomerative_cluster(X, method, DistanceMetric.EUCLIDEAN)
     assert linkage.shape == (n - 1, 4)
 
 
 @pytest.mark.parametrize("method", [
-    LinkageMethod.Average,
-    LinkageMethod.Complete,
-    LinkageMethod.Single,
+    LinkageMethod.AVERAGE,
+    LinkageMethod.COMPLETE,
+    LinkageMethod.SINGLE,
 ])
 def test_correlation_metric_non_ward(cluster_data, method):
     """Non-Ward methods should accept Correlation distance."""
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, method, DistanceMetric.Correlation)
+    linkage = agglomerative_cluster(X, method, DistanceMetric.CORRELATION)
     assert linkage.shape == (n - 1, 4)
 
 
 @pytest.mark.parametrize("method", [
-    LinkageMethod.Average,
-    LinkageMethod.Complete,
-    LinkageMethod.Single,
+    LinkageMethod.AVERAGE,
+    LinkageMethod.COMPLETE,
+    LinkageMethod.SINGLE,
 ])
 def test_manhattan_metric_non_ward(cluster_data, method):
     """Non-Ward methods should accept Manhattan distance."""
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, method, DistanceMetric.Manhattan)
+    linkage = agglomerative_cluster(X, method, DistanceMetric.MANHATTAN)
     assert linkage.shape == (n - 1, 4)
 
 
@@ -69,15 +69,15 @@ def test_ward_requires_euclidean(cluster_data):
     """Ward linkage with non-Euclidean distance must raise."""
     X, n, p = cluster_data
     with pytest.raises(Exception):
-        agglomerative_cluster(X, LinkageMethod.Ward, DistanceMetric.Correlation)
+        agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.CORRELATION)
 
 
 def test_ward_lsh_approx_permitted(cluster_data):
-    """Ward + Correlation_LSH_Approx is the supported exception: the core
+    """Ward + CORRELATION_LSH_APPROX is the supported exception: the core
     dispatcher runs Ward in a 64-D SimHash-projected Euclidean space."""
     X, n, p = cluster_data
     linkage = agglomerative_cluster(
-        X, LinkageMethod.Ward, DistanceMetric.Correlation_LSH_Approx
+        X, LinkageMethod.WARD, DistanceMetric.CORRELATION_LSH_APPROX
     )
     assert linkage.shape == (n - 1, 4)
 
@@ -88,7 +88,7 @@ def test_ward_lsh_approx_permitted(cluster_data):
 
 def test_linkage_indices_valid(cluster_data):
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, LinkageMethod.Ward, DistanceMetric.Euclidean)
+    linkage = agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN)
     # Each row merges two existing clusters; node indices go up to 2*n-2
     max_index = 2 * n - 2
     assert np.all(linkage[:, 0] < max_index)
@@ -102,7 +102,7 @@ def test_linkage_indices_valid(cluster_data):
 @pytest.mark.parametrize("num_clusters", [2, 3, 5])
 def test_cut_tree_returns_correct_length(cluster_data, num_clusters):
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, LinkageMethod.Ward, DistanceMetric.Euclidean)
+    linkage = agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN)
     labels = cut_tree(linkage, n, num_clusters)
     assert isinstance(labels, list)
     assert len(labels) == n
@@ -111,21 +111,21 @@ def test_cut_tree_returns_correct_length(cluster_data, num_clusters):
 @pytest.mark.parametrize("num_clusters", [2, 3, 5])
 def test_cut_tree_num_unique_labels(cluster_data, num_clusters):
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, LinkageMethod.Ward, DistanceMetric.Euclidean)
+    linkage = agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN)
     labels = cut_tree(linkage, n, num_clusters)
     assert len(set(labels)) == num_clusters
 
 
 def test_cut_tree_single_cluster(cluster_data):
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, LinkageMethod.Average, DistanceMetric.Euclidean)
+    linkage = agglomerative_cluster(X, LinkageMethod.AVERAGE, DistanceMetric.EUCLIDEAN)
     labels = cut_tree(linkage, n, 1)
     assert len(set(labels)) == 1
 
 
 def test_cut_tree_all_singletons(cluster_data):
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, LinkageMethod.Average, DistanceMetric.Euclidean)
+    linkage = agglomerative_cluster(X, LinkageMethod.AVERAGE, DistanceMetric.EUCLIDEAN)
     labels = cut_tree(linkage, n, n)
     assert len(set(labels)) == n
 
@@ -140,15 +140,15 @@ def test_non_finite_input_is_rejected(cluster_data):
     bad = X.copy()
     bad[1, 2] = np.nan
     with pytest.raises(ValueError, match="non-finite"):
-        agglomerative_cluster(bad, LinkageMethod.Single, DistanceMetric.Euclidean)
+        agglomerative_cluster(bad, LinkageMethod.SINGLE, DistanceMetric.EUCLIDEAN)
     bad[1, 2] = np.inf
     with pytest.raises(ValueError, match="non-finite"):
-        agglomerative_cluster(bad, LinkageMethod.Average, DistanceMetric.Correlation)
+        agglomerative_cluster(bad, LinkageMethod.AVERAGE, DistanceMetric.CORRELATION)
 
 
 def test_cut_tree_rejects_malformed_linkage(cluster_data):
     X, n, p = cluster_data
-    linkage = agglomerative_cluster(X, LinkageMethod.Single, DistanceMetric.Euclidean)
+    linkage = agglomerative_cluster(X, LinkageMethod.SINGLE, DistanceMetric.EUCLIDEAN)
 
     # Too few rows for the requested cut; the same prefix still cuts coarser.
     with pytest.raises(ValueError, match="rows"):
@@ -192,7 +192,7 @@ def test_verbose_default_is_silent(cluster_data, capfd):
         libc.fflush(None)
         return capfd.readouterr().out
 
-    agglomerative_cluster(X, LinkageMethod.Ward, DistanceMetric.Euclidean)
+    agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN)
     assert "allocated" not in c_stdout()
-    agglomerative_cluster(X, LinkageMethod.Ward, DistanceMetric.Euclidean, verbose=True)
+    agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN, verbose=True)
     assert "allocated" in c_stdout()

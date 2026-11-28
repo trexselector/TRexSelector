@@ -26,15 +26,15 @@ greedy pursuits {cite}`scheidt2026greedy`. The classes live in the four submodul
 
 | Family | Submodule | Classes | Algorithm |
 | --- | --- | --- | --- |
-| LARS | `lars_based` | `TLARS_Solver`, `TLASSO_Solver`, `TSTEPWISE_Solver` | least angle regression and its lasso and stepwise modifications {cite}`efron2004lars,tibshirani1996lasso` |
-| LARS | `lars_based` | `TSTAGEWISE_Solver` | forward stagewise {cite}`hastie2007stagewise,tibshirani2015stagewise` |
-| LARS | `lars_based` | `TENET_Solver`, `TENETAug_Solver` | the elastic net {cite}`zou2005elasticnet`, Gram based and row augmented |
-| LARS | `lars_based` | `TIENET_Solver`, `TIENETAug_Solver` | the informed elastic net {cite}`machkour2023ien`, pathwise and row augmented |
-| LARS | `lars_based` | `TIKNET_Solver` | the Tikhonov net, pathwise |
-| OMP | `omp_based` | `TOMP_Solver`, `TOOLS_Solver` | orthogonal matching pursuit and orthogonal least squares {cite}`pati1993omp,chen1989ols,blumensath2007ompols` |
-| OMP | `omp_based` | `TGP_Solver`, `TACGP_Solver` | gradient and approximate conjugate gradient pursuit {cite}`blumensath2008gp` |
-| OMP | `omp_based` | `TMP_Solver`, `TNCGMP_Solver` | matching pursuit {cite}`mallat1993mp` and non-negative constrained generalized matching pursuit {cite}`locatello2017mpfw` |
-| AFS | `afs_based` | `TAFS_Solver` | adaptive forward stepwise {cite}`zhang2026afs` |
+| LARS | `lars_based` | `TSolverLARS`, `TSolverLASSO`, `TSolverStepwise` | least angle regression and its lasso and stepwise modifications {cite}`efron2004lars,tibshirani1996lasso` |
+| LARS | `lars_based` | `TSolverStagewise` | forward stagewise {cite}`hastie2007stagewise,tibshirani2015stagewise` |
+| LARS | `lars_based` | `TSolverENET`, `TSolverENETAug` | the elastic net {cite}`zou2005elasticnet`, Gram based and row augmented |
+| LARS | `lars_based` | `TSolverIENET`, `TSolverIENETAug` | the informed elastic net {cite}`machkour2023ien`, pathwise and row augmented |
+| LARS | `lars_based` | `TSolverTIKNET` | the Tikhonov net, pathwise |
+| OMP | `omp_based` | `TSolverOMP`, `TSolverOOLS` | orthogonal matching pursuit and orthogonal least squares {cite}`pati1993omp,chen1989ols,blumensath2007ompols` |
+| OMP | `omp_based` | `TSolverGP`, `TSolverACGP` | gradient and approximate conjugate gradient pursuit {cite}`blumensath2008gp` |
+| OMP | `omp_based` | `TSolverMP`, `TSolverNCGMP` | matching pursuit {cite}`mallat1993mp` and non-negative constrained generalized matching pursuit {cite}`locatello2017mpfw` |
+| AFS | `afs_based` | `TSolverAFS` | adaptive forward stepwise {cite}`zhang2026afs` |
 
 The path solvers (LARS family) walk a regularization path, the greedy solvers (OMP and AFS
 families) add one variable per step. The informed solvers take a `groups` array, the Tikhonov
@@ -62,15 +62,15 @@ D = np.asfortranarray(rng.standard_normal((n, L)))
 y = X @ beta + rng.standard_normal(n)
 ```
 
-A solver is constructed on `X`, `D`, `y` and a `SolverOptions` object, and `executeStep()` runs the
+A solver is constructed on `X`, `D`, `y` and a `TSolverOptions` object, and `executeStep()` runs the
 path until `T_stop` dummies are active. The path can be continued by calling `executeStep()` again
 with a larger `T_stop`.
 
 ```{code-cell} python
-from trexselector.tsolvers.ad import SolverOptions
-from trexselector.tsolvers.ad.lars_based import TLARS_Solver
+from trexselector.tsolvers.ad import TSolverOptions
+from trexselector.tsolvers.ad.lars_based import TSolverLARS
 
-solver = TLARS_Solver(X, D, y)
+solver = TSolverLARS(X, D, y)
 solver.executeStep(T_stop=3)
 print("steps:            ", solver.getNumSteps())
 print("active predictors:", solver.getActivePredictorIndices())
@@ -142,7 +142,7 @@ def draw_path(ax, path, entering, title):
     ax.set_xlabel("Step")
 
 
-s = TLARS_Solver(X, D, y)
+s = TSolverLARS(X, D, y)
 s.executeStep(T_stop=1)
 first = snapshot(s)
 s.executeStep(T_stop=3)
@@ -167,7 +167,7 @@ from there, because the continuation walks the stored path on.
 
 ## The options
 
-`SolverOptions` holds every input except the data, the same object for every solver. A solver reads
+`TSolverOptions` holds every input except the data, the same object for every solver. A solver reads
 the fields it needs and ignores the rest. It is constructed with keywords, or its attributes are set
 one by one.
 
@@ -184,9 +184,9 @@ one by one.
 | `verbose` | print the steps |
 
 ```{code-cell} python
-from trexselector.tsolvers.ad.lars_based import TENET_Solver
+from trexselector.tsolvers.ad.lars_based import TSolverENET
 
-en = TENET_Solver(X, D, y, SolverOptions(lambda2=0.5))
+en = TSolverENET(X, D, y, TSolverOptions(lambda2=0.5))
 en.executeStep(T_stop=3)
 print("active predictors:", en.getActivePredictorIndices())
 en.restore(X, D, y)
@@ -201,10 +201,10 @@ claimed array is an error, because a second in-place transformation would move t
 `y` is never written.
 
 ```{code-cell} python
-from trexselector.tsolvers.ad.lars_based import TLASSO_Solver
+from trexselector.tsolvers.ad.lars_based import TSolverLASSO
 
 X_before = X.copy(order="F")
-w = TLASSO_Solver(X, D, y)
+w = TSolverLASSO(X, D, y)
 print("the scaled columns:      ", np.abs(X - X_before).max())
 w.restore(X, D, y)
 print("restored up to rounding: ", np.abs(X - X_before).max())
@@ -221,7 +221,7 @@ sx.fit_transform_inplace(X)
 sd = LpNormScaler(NormType.L2, center=True)
 sd.fit_transform_inplace(D)
 y_c = y - y.mean()
-reader_opts = SolverOptions(normalize=False, intercept=False, precentered=True)
+reader_opts = TSolverOptions(normalize=False, intercept=False, precentered=True)
 ```
 
 With the data pre-scaled, every family runs on the same design.
@@ -230,13 +230,13 @@ With the data pre-scaled, every family runs on the same design.
 from trexselector.tsolvers.ad import lars_based, omp_based, afs_based
 
 constructors = {
-    "TLARS": lars_based.TLARS_Solver, "TLASSO": lars_based.TLASSO_Solver,
-    "TSTEPWISE": lars_based.TSTEPWISE_Solver, "TSTAGEWISE": lars_based.TSTAGEWISE_Solver,
-    "TENET": lars_based.TENET_Solver, "TENETAug": lars_based.TENETAug_Solver,
-    "TOMP": omp_based.TOMP_Solver, "TOOLS": omp_based.TOOLS_Solver,
-    "TGP": omp_based.TGP_Solver, "TACGP": omp_based.TACGP_Solver,
-    "TMP": omp_based.TMP_Solver, "TNCGMP": omp_based.TNCGMP_Solver,
-    "TAFS": afs_based.TAFS_Solver,
+    "TLARS": lars_based.TSolverLARS, "TLASSO": lars_based.TSolverLASSO,
+    "TSTEPWISE": lars_based.TSolverStepwise, "TSTAGEWISE": lars_based.TSolverStagewise,
+    "TENET": lars_based.TSolverENET, "TENETAug": lars_based.TSolverENETAug,
+    "TOMP": omp_based.TSolverOMP, "TOOLS": omp_based.TSolverOOLS,
+    "TGP": omp_based.TSolverGP, "TACGP": omp_based.TSolverACGP,
+    "TMP": omp_based.TSolverMP, "TNCGMP": omp_based.TSolverNCGMP,
+    "TAFS": afs_based.TSolverAFS,
 }
 print(f"{'solver':<11}{'steps':>6}  predictors")
 for name, make in constructors.items():
@@ -248,14 +248,14 @@ for name, make in constructors.items():
 The informed solvers and the Tikhonov solvers take their structure as an extra argument.
 
 ```{code-cell} python
-from trexselector.tsolvers.ad.lars_based import TIENET_Solver, TIKNET_Solver
+from trexselector.tsolvers.ad.lars_based import TSolverIENET, TSolverTIKNET
 
 groups = np.repeat(np.arange(5, dtype=np.int32), 10)
-structured_opts = SolverOptions(normalize=False, intercept=False, precentered=True, lambda2=0.5)
-ien = TIENET_Solver(X, D, y_c, groups, structured_opts)
+structured_opts = TSolverOptions(normalize=False, intercept=False, precentered=True, lambda2=0.5)
+ien = TSolverIENET(X, D, y_c, groups, structured_opts)
 ien.executeStep(T_stop=3)
 print("TIENET:", ien.getActivePredictorIndices())
-tik = TIKNET_Solver(X, D, y_c, np.eye(p), structured_opts)
+tik = TSolverTIKNET(X, D, y_c, np.eye(p), structured_opts)
 tik.executeStep(T_stop=3)
 print("TIKNET:", tik.getActivePredictorIndices())
 ```
@@ -273,14 +273,14 @@ import tempfile
 
 work_dir = tempfile.mkdtemp()
 f = os.path.join(work_dir, "tlars_state.bin")
-a = TLARS_Solver(X, D, y_c, reader_opts)
+a = TSolverLARS(X, D, y_c, reader_opts)
 a.executeStep(T_stop=2)
 a.save(f)
-b = TLARS_Solver(X, D, y_c, reader_opts)
+b = TSolverLARS(X, D, y_c, reader_opts)
 b.load(f)
 print("steps after load:", b.getNumSteps())
 b.executeStep(T_stop=4)
-c = TLARS_Solver(X, D, y_c, reader_opts)
+c = TSolverLARS(X, D, y_c, reader_opts)
 c.executeStep(T_stop=4)
 print("same actives:", b.getActives() == c.getActives())
 ```

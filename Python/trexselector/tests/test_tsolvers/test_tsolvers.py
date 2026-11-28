@@ -4,25 +4,25 @@ Tests for all T-Solver classes: common API + solver-specific getters.
 import numpy as np
 import pytest
 from trexselector.tsolvers.ad.lars_based import (
-    TLARS_Solver,
-    TLASSO_Solver,
-    TSTEPWISE_Solver,
-    TSTAGEWISE_Solver,
-    TENET_Solver,
-    TENETAug_Solver,
+    TSolverLARS,
+    TSolverLASSO,
+    TSolverStepwise,
+    TSolverStagewise,
+    TSolverENET,
+    TSolverENETAug,
 )
 from trexselector.tsolvers.ad.omp_based import (
-    TOMP_Solver,
-    TGP_Solver,
-    TACGP_Solver,
-    TMP_Solver,
-    TOOLS_Solver,
-    TNCGMP_Solver,
+    TSolverOMP,
+    TSolverGP,
+    TSolverACGP,
+    TSolverMP,
+    TSolverOOLS,
+    TSolverNCGMP,
     NCGMPVariant,
 )
-from trexselector.tsolvers.ad.afs_based import TAFS_Solver
-from trexselector.tsolvers.ad import SolverOptions
-from trexselector.tsolvers.ad.lars_based import TIENET_Solver, TIENETAug_Solver, TIKNET_Solver
+from trexselector.tsolvers.ad.afs_based import TSolverAFS
+from trexselector.tsolvers.ad import TSolverOptions
+from trexselector.tsolvers.ad.lars_based import TSolverIENET, TSolverIENETAug, TSolverTIKNET
 
 
 def _groups_for(p):
@@ -44,50 +44,50 @@ def _group_mean_k(p):
 # ---------------------------------------------------------------------------
 
 def make_tlars(X, D, y):
-    return TLARS_Solver(X, D, y)
+    return TSolverLARS(X, D, y)
 
 def make_tlasso(X, D, y):
-    return TLASSO_Solver(X, D, y)
+    return TSolverLASSO(X, D, y)
 
 def make_tstepwise(X, D, y):
-    return TSTEPWISE_Solver(X, D, y)
+    return TSolverStepwise(X, D, y)
 
 def make_tstagewise(X, D, y):
-    return TSTAGEWISE_Solver(X, D, y)
+    return TSolverStagewise(X, D, y)
 
 def make_tenet(X, D, y):
-    return TENET_Solver(X, D, y, SolverOptions(lambda2=0.1))
+    return TSolverENET(X, D, y, TSolverOptions(lambda2=0.1))
 
 def make_tenet_aug(X, D, y):
-    return TENETAug_Solver(X, D, y, SolverOptions(lambda2=0.1))
+    return TSolverENETAug(X, D, y, TSolverOptions(lambda2=0.1))
 
 def make_tomp(X, D, y):
-    return TOMP_Solver(X, D, y)
+    return TSolverOMP(X, D, y)
 
 def make_tgp(X, D, y):
-    return TGP_Solver(X, D, y)
+    return TSolverGP(X, D, y)
 
 def make_tacgp(X, D, y):
-    return TACGP_Solver(X, D, y)
+    return TSolverACGP(X, D, y)
 
 def make_tmp(X, D, y):
-    return TMP_Solver(X, D, y)
+    return TSolverMP(X, D, y)
 
 def make_tools(X, D, y):
-    return TOOLS_Solver(X, D, y)
+    return TSolverOOLS(X, D, y)
 
 def make_tncgmp(X, D, y):
-    return TNCGMP_Solver(X, D, y, SolverOptions(ncgmp_variant=NCGMPVariant.LineSearch))
+    return TSolverNCGMP(X, D, y, TSolverOptions(ncgmp_variant=NCGMPVariant.LINE_SEARCH))
 
 def make_tafs(X, D, y):
-    return TAFS_Solver(X, D, y, SolverOptions(rho_afs=1.0))
+    return TSolverAFS(X, D, y, TSolverOptions(rho_afs=1.0))
 
 # Native IEN and the sparse-K solver.
 def make_tienet(X, D, y):
-    return TIENET_Solver(X, D, y, _groups_for(X.shape[1]), SolverOptions(lambda2=0.5))
+    return TSolverIENET(X, D, y, _groups_for(X.shape[1]), TSolverOptions(lambda2=0.5))
 
 def make_tiknet(X, D, y):
-    return TIKNET_Solver(X, D, y, _group_mean_k(X.shape[1]), SolverOptions(lambda2=0.5))
+    return TSolverTIKNET(X, D, y, _group_mean_k(X.shape[1]), TSolverOptions(lambda2=0.5))
 
 
 STANDARD_SOLVER_FACTORIES = [
@@ -123,31 +123,31 @@ def test_instantiation(solver_data, factory):
 def test_tenet_requires_lambda2(solver_data):
     """TENET needs a lambda2 positional argument."""
     X, D, y, n, p = solver_data
-    # lambda2 lives in SolverOptions (default 0: the lasso path); a negative
+    # lambda2 lives in TSolverOptions (default 0: the lasso path); a negative
     # value is rejected by the solver.
-    assert TENET_Solver(X, D, y) is not None
+    assert TSolverENET(X, D, y) is not None
     with pytest.raises(ValueError):
-        TENET_Solver(X, D, y, SolverOptions(lambda2=-0.1))
+        TSolverENET(X, D, y, TSolverOptions(lambda2=-0.1))
 
 
 def test_tncgmp_line_search(solver_data):
     X, D, y, n, p = solver_data
-    solver = TNCGMP_Solver(X, D, y, SolverOptions(ncgmp_variant=NCGMPVariant.LineSearch))
+    solver = TSolverNCGMP(X, D, y, TSolverOptions(ncgmp_variant=NCGMPVariant.LINE_SEARCH))
     assert solver is not None
 
 
 def test_tncgmp_fully_corrective(solver_data):
     X, D, y, n, p = solver_data
-    solver = TNCGMP_Solver(X, D, y, SolverOptions(ncgmp_variant=NCGMPVariant.FullyCorrective))
+    solver = TSolverNCGMP(X, D, y, TSolverOptions(ncgmp_variant=NCGMPVariant.FULLY_CORRECTIVE))
     assert solver is not None
 
 
 def test_tenet_aug_requires_lambda2(solver_data):
     """TENETAug needs a lambda2 positional argument."""
     X, D, y, n, p = solver_data
-    assert TENETAug_Solver(X, D, y) is not None
+    assert TSolverENETAug(X, D, y) is not None
     with pytest.raises(ValueError):
-        TENETAug_Solver(X, D, y, SolverOptions(lambda2=-0.1))
+        TSolverENETAug(X, D, y, TSolverOptions(lambda2=-0.1))
 
 
 def test_tenet_aug_execute_and_beta(solver_data):
@@ -264,7 +264,7 @@ def test_is_connected(solver_data, factory):
 
 def test_tlars_get_lambda(solver_data):
     X, D, y, n, p = solver_data
-    solver = TLARS_Solver(X, D, y)
+    solver = TSolverLARS(X, D, y)
     solver.executeStep(early_stop=False)
     lam = solver.getLambda()
     assert isinstance(lam, list)
@@ -274,12 +274,12 @@ def test_tlars_get_lambda(solver_data):
 
 # Every solver of the family that records a lambda path returns it, as in R and C++
 LAMBDA_PATH_SOLVERS = [
-    ("TLARS_Solver", lambda X, D, y: TLARS_Solver(X, D, y), 0),
-    ("TLASSO_Solver", lambda X, D, y: TLASSO_Solver(X, D, y), 0),
-    ("TSTEPWISE_Solver", lambda X, D, y: TSTEPWISE_Solver(X, D, y), 0),
-    ("TSTAGEWISE_Solver", lambda X, D, y: TSTAGEWISE_Solver(X, D, y), 0),
+    ("TSolverLARS", lambda X, D, y: TSolverLARS(X, D, y), 0),
+    ("TSolverLASSO", lambda X, D, y: TSolverLASSO(X, D, y), 0),
+    ("TSolverStepwise", lambda X, D, y: TSolverStepwise(X, D, y), 0),
+    ("TSolverStagewise", lambda X, D, y: TSolverStagewise(X, D, y), 0),
     # T-ENET records an initial entry before the first step
-    ("TENET_Solver", lambda X, D, y: TENET_Solver(X, D, y, SolverOptions(lambda2=0.5)), 1),
+    ("TSolverENET", lambda X, D, y: TSolverENET(X, D, y, TSolverOptions(lambda2=0.5)), 1),
 ]
 
 
@@ -297,7 +297,7 @@ def test_lars_family_get_lambda(solver_data, make, extra):
 
 def test_tlars_get_kahan_refresh_interval(solver_data):
     X, D, y, n, p = solver_data
-    solver = TLARS_Solver(X, D, y)
+    solver = TSolverLARS(X, D, y)
     interval = solver.getKahanRefreshInterval()
     assert isinstance(interval, int)
     assert interval >= 1
@@ -305,14 +305,14 @@ def test_tlars_get_kahan_refresh_interval(solver_data):
 
 def test_tlars_set_kahan_refresh_interval(solver_data):
     X, D, y, n, p = solver_data
-    solver = TLARS_Solver(X, D, y)
+    solver = TSolverLARS(X, D, y)
     solver.setKahanRefreshInterval(20)
     assert solver.getKahanRefreshInterval() == 20
 
 
 def test_tlasso_get_num_removals(solver_data):
     X, D, y, n, p = solver_data
-    solver = TLASSO_Solver(X, D, y)
+    solver = TSolverLASSO(X, D, y)
     solver.executeStep(T_stop=0, early_stop=True)
     assert isinstance(solver.getNumRemovals(), int)
     assert solver.getNumRemovals() >= 0
@@ -320,7 +320,7 @@ def test_tlasso_get_num_removals(solver_data):
 
 def test_tlasso_get_cycling_ratio(solver_data):
     X, D, y, n, p = solver_data
-    solver = TLASSO_Solver(X, D, y)
+    solver = TSolverLASSO(X, D, y)
     solver.executeStep(T_stop=0, early_stop=True)
     ratio = solver.getCyclingRatio()
     assert isinstance(ratio, float)
@@ -329,7 +329,7 @@ def test_tlasso_get_cycling_ratio(solver_data):
 
 def test_tstagewise_get_num_removals(solver_data):
     X, D, y, n, p = solver_data
-    solver = TSTAGEWISE_Solver(X, D, y)
+    solver = TSolverStagewise(X, D, y)
     solver.executeStep(T_stop=0, early_stop=True)
     assert isinstance(solver.getNumRemovals(), int)
     assert solver.getNumRemovals() >= 0
@@ -337,7 +337,7 @@ def test_tstagewise_get_num_removals(solver_data):
 
 def test_tstagewise_get_cycling_ratio(solver_data):
     X, D, y, n, p = solver_data
-    solver = TSTAGEWISE_Solver(X, D, y)
+    solver = TSolverStagewise(X, D, y)
     solver.executeStep(T_stop=0, early_stop=True)
     ratio = solver.getCyclingRatio()
     assert isinstance(ratio, float)
@@ -346,14 +346,14 @@ def test_tstagewise_get_cycling_ratio(solver_data):
 
 def test_tenet_get_num_removals(solver_data):
     X, D, y, n, p = solver_data
-    solver = TENET_Solver(X, D, y, SolverOptions(lambda2=0.1))
+    solver = TSolverENET(X, D, y, TSolverOptions(lambda2=0.1))
     solver.executeStep(T_stop=0, early_stop=True)
     assert isinstance(solver.getNumRemovals(), int)
 
 
 def test_tenet_get_cycling_ratio(solver_data):
     X, D, y, n, p = solver_data
-    solver = TENET_Solver(X, D, y, SolverOptions(lambda2=0.1))
+    solver = TSolverENET(X, D, y, TSolverOptions(lambda2=0.1))
     solver.executeStep(T_stop=0, early_stop=True)
     assert isinstance(solver.getCyclingRatio(), float)
 
@@ -474,7 +474,7 @@ def test_tenet_aug_diagnostics_reflect_inner_solver(solver_data):
 def test_tienet_group_getters(solver_data):
     X, D, y, n, p = solver_data
     groups = _groups_for(p)
-    s = TIENET_Solver(X, D, y, groups, SolverOptions(lambda2=0.5))
+    s = TSolverIENET(X, D, y, groups, TSolverOptions(lambda2=0.5))
     s.executeStep(3)
     assert s.getLambda2() == pytest.approx(0.5)
     assert (np.asarray(s.getGroups()) == groups).all()
@@ -486,14 +486,14 @@ def test_tienet_group_getters(solver_data):
 def test_tiknet_takes_a_dense_k(solver_data):
     X, D, y, n, p = solver_data
     K = _group_mean_k(p)
-    s = TIKNET_Solver(X, D, y, K, SolverOptions(lambda2=0.5))
+    s = TSolverTIKNET(X, D, y, K, TSolverOptions(lambda2=0.5))
     s.executeStep(3)
     assert s.getLambda2() == pytest.approx(0.5)
     assert np.allclose(s.getTikhonovK(), K)
     assert s.getNumSteps() > 0
     del s   # a writer holds X and D until it is gone (in-place contract)
     with pytest.raises(ValueError):
-        TIKNET_Solver(X, D, y, -np.eye(p), SolverOptions(lambda2=0.5))
+        TSolverTIKNET(X, D, y, -np.eye(p), TSolverOptions(lambda2=0.5))
 
 
 # ---------------------------------------------------------------------------
@@ -503,13 +503,13 @@ def test_tiknet_takes_a_dense_k(solver_data):
 def test_solver_refuses_an_array_it_cannot_share(solver_data):
     X, D, y, n, p = solver_data
     with pytest.raises(TypeError):
-        TLARS_Solver(np.ascontiguousarray(X), D, y)      # C order, the default layout of NumPy
+        TSolverLARS(np.ascontiguousarray(X), D, y)      # C order, the default layout of NumPy
     with pytest.raises(TypeError):
-        TLARS_Solver(X, np.ascontiguousarray(D), y)
+        TSolverLARS(X, np.ascontiguousarray(D), y)
     with pytest.raises(TypeError):
-        TLARS_Solver(X.astype(np.float32), D, y)         # another type
+        TSolverLARS(X.astype(np.float32), D, y)         # another type
     # One explicit conversion, shared from there on.
-    solver = TLARS_Solver(np.asfortranarray(np.ascontiguousarray(X)), D, y)
+    solver = TSolverLARS(np.asfortranarray(np.ascontiguousarray(X)), D, y)
     solver.executeStep(2, True)
 
 
@@ -531,24 +531,24 @@ def readonly_solver_data(solver_data, tmp_path):
     x_file, d_file = str(tmp_path / "X.bin"), str(tmp_path / "D.bin")
     numpy_to_memmap(x_file, Xs)
     numpy_to_memmap(d_file, Ds)
-    X_view = MemoryMappedMatrix(x_file, n, p, AccessMode.ReadOnly).to_numpy()
-    D_view = MemoryMappedMatrix(d_file, n, D.shape[1], AccessMode.ReadOnly).to_numpy()
+    X_view = MemoryMappedMatrix(x_file, n, p, AccessMode.READ_ONLY).to_numpy()
+    D_view = MemoryMappedMatrix(d_file, n, D.shape[1], AccessMode.READ_ONLY).to_numpy()
     return Xs, Ds, yc, X_view, D_view
 
 
 def test_reader_runs_on_readonly_views(readonly_solver_data):
     Xs, Ds, yc, X_view, D_view = readonly_solver_data
-    reader = SolverOptions(normalize=False, intercept=False)
+    reader = TSolverOptions(normalize=False, intercept=False)
     assert not X_view.flags.writeable and not D_view.flags.writeable
 
-    ref = TLARS_Solver(Xs.copy(order="F"), Ds.copy(order="F"), yc, reader)
+    ref = TSolverLARS(Xs.copy(order="F"), Ds.copy(order="F"), yc, reader)
     ref.executeStep(3, True)
-    solver = TLARS_Solver(X_view, D_view, yc, reader)
+    solver = TSolverLARS(X_view, D_view, yc, reader)
     solver.executeStep(3, True)
     np.testing.assert_array_equal(solver.getBeta(), ref.getBeta())
 
     # One of the two may be an ordinary writable array.
-    mixed = TLARS_Solver(X_view, Ds.copy(order="F"), yc, reader)
+    mixed = TSolverLARS(X_view, Ds.copy(order="F"), yc, reader)
     mixed.executeStep(3, True)
     np.testing.assert_array_equal(mixed.getBeta(), ref.getBeta())
 
@@ -561,13 +561,13 @@ def test_writer_refuses_readonly_views(readonly_solver_data):
     Xs, Ds, yc, X_view, D_view = readonly_solver_data
     # The message names the way out.
     with pytest.raises(ValueError, match="X is not writable.*normalize=False and intercept=False"):
-        TLARS_Solver(X_view, D_view, yc, SolverOptions())
+        TSolverLARS(X_view, D_view, yc, TSolverOptions())
     with pytest.raises(ValueError, match="not writable"):
-        TLARS_Solver(X_view, D_view, yc, SolverOptions(normalize=False))
+        TSolverLARS(X_view, D_view, yc, TSolverOptions(normalize=False))
     with pytest.raises(ValueError, match="not writable"):
-        TLARS_Solver(X_view, D_view, yc, SolverOptions(intercept=False))
+        TSolverLARS(X_view, D_view, yc, TSolverOptions(intercept=False))
     with pytest.raises(ValueError, match="D is not writable"):
-        TLARS_Solver(Xs.copy(order="F"), D_view, yc, SolverOptions())
+        TSolverLARS(Xs.copy(order="F"), D_view, yc, TSolverOptions())
     np.testing.assert_array_equal(X_view, Xs)
     np.testing.assert_array_equal(D_view, Ds)
 
@@ -575,25 +575,25 @@ def test_writer_refuses_readonly_views(readonly_solver_data):
 def test_every_solver_class_reads_readonly_views(readonly_solver_data):
     Xs, Ds, yc, X_view, D_view = readonly_solver_data
     p = Xs.shape[1]
-    reader = SolverOptions(normalize=False, intercept=False)
-    ridge = SolverOptions(normalize=False, intercept=False, lambda2=0.5)
+    reader = TSolverOptions(normalize=False, intercept=False)
+    ridge = TSolverOptions(normalize=False, intercept=False, lambda2=0.5)
     groups, K = _groups_for(p), _group_mean_k(p)
     solvers = [
-        TLASSO_Solver(X_view, D_view, yc, reader),
-        TSTEPWISE_Solver(X_view, D_view, yc, reader),
-        TSTAGEWISE_Solver(X_view, D_view, yc, reader),
-        TENET_Solver(X_view, D_view, yc, ridge),
-        TENETAug_Solver(X_view, D_view, yc, ridge),
-        TIENET_Solver(X_view, D_view, yc, groups, ridge),
-        TIENETAug_Solver(X_view, D_view, yc, groups, ridge),
-        TIKNET_Solver(X_view, D_view, yc, K, ridge),
-        TOMP_Solver(X_view, D_view, yc, reader),
-        TGP_Solver(X_view, D_view, yc, reader),
-        TACGP_Solver(X_view, D_view, yc, reader),
-        TMP_Solver(X_view, D_view, yc, reader),
-        TOOLS_Solver(X_view, D_view, yc, reader),
-        TNCGMP_Solver(X_view, D_view, yc, reader),
-        TAFS_Solver(X_view, D_view, yc, reader),
+        TSolverLASSO(X_view, D_view, yc, reader),
+        TSolverStepwise(X_view, D_view, yc, reader),
+        TSolverStagewise(X_view, D_view, yc, reader),
+        TSolverENET(X_view, D_view, yc, ridge),
+        TSolverENETAug(X_view, D_view, yc, ridge),
+        TSolverIENET(X_view, D_view, yc, groups, ridge),
+        TSolverIENETAug(X_view, D_view, yc, groups, ridge),
+        TSolverTIKNET(X_view, D_view, yc, K, ridge),
+        TSolverOMP(X_view, D_view, yc, reader),
+        TSolverGP(X_view, D_view, yc, reader),
+        TSolverACGP(X_view, D_view, yc, reader),
+        TSolverMP(X_view, D_view, yc, reader),
+        TSolverOOLS(X_view, D_view, yc, reader),
+        TSolverNCGMP(X_view, D_view, yc, reader),
+        TSolverAFS(X_view, D_view, yc, reader),
     ]
     for solver in solvers:
         solver.executeStep(2, True)
@@ -603,7 +603,7 @@ def test_every_solver_class_reads_readonly_views(readonly_solver_data):
 
 def test_tikhonov_validated_skips_the_check_of_the_matrix():
     """A Tikhonov solver trusts a matrix that the caller has checked."""
-    assert SolverOptions().tikhonov_validated is False
+    assert TSolverOptions().tikhonov_validated is False
     rng = np.random.default_rng(71)
     n, p = 30, 6
     K = np.eye(p)
@@ -614,6 +614,6 @@ def test_tikhonov_validated_skips_the_check_of_the_matrix():
                 rng.standard_normal(n))
 
     with pytest.raises(ValueError, match="not symmetric"):
-        TIKNET_Solver(*data(), K, SolverOptions(lambda2=1.0))
-    TIKNET_Solver(*data(), K, SolverOptions(lambda2=1.0, tikhonov_validated=True))
+        TSolverTIKNET(*data(), K, TSolverOptions(lambda2=1.0))
+    TSolverTIKNET(*data(), K, TSolverOptions(lambda2=1.0, tikhonov_validated=True))
 

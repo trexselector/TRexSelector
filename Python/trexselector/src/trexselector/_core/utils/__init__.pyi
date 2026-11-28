@@ -6,18 +6,18 @@ import collections.abc
 import numpy
 import numpy.typing
 import typing
-__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'ReadOnly', 'ReadWrite', 'compute_fdp', 'compute_fdp_dense', 'compute_precision', 'compute_recall', 'compute_tpp', 'compute_tpp_dense', 'convert_to_memory_mapped', 'f1_score', 'false_negatives_count', 'false_positives_count', 'get_max_threads', 'get_num_threads', 'set_num_threads', 'true_positives_count']
+__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'READ_ONLY', 'READ_WRITE', 'compute_fdp', 'compute_fdp_dense', 'compute_precision', 'compute_recall', 'compute_tpp', 'compute_tpp_dense', 'convert_to_memory_mapped', 'f1_score', 'false_negatives_count', 'false_positives_count', 'get_max_threads', 'get_num_threads', 'set_num_threads', 'true_positives_count']
 class AccessMode:
     """
     Members:
     
-      ReadOnly
+      READ_ONLY
     
-      ReadWrite
+      READ_WRITE
     """
-    ReadOnly: typing.ClassVar[AccessMode]  # value = <AccessMode.ReadOnly: 0>
-    ReadWrite: typing.ClassVar[AccessMode]  # value = <AccessMode.ReadWrite: 1>
-    __members__: typing.ClassVar[dict[str, AccessMode]]  # value = {'ReadOnly': <AccessMode.ReadOnly: 0>, 'ReadWrite': <AccessMode.ReadWrite: 1>}
+    READ_ONLY: typing.ClassVar[AccessMode]  # value = <AccessMode.READ_ONLY: 0>
+    READ_WRITE: typing.ClassVar[AccessMode]  # value = <AccessMode.READ_WRITE: 1>
+    __members__: typing.ClassVar[dict[str, AccessMode]]  # value = {'READ_ONLY': <AccessMode.READ_ONLY: 0>, 'READ_WRITE': <AccessMode.READ_WRITE: 1>}
     @typing.overload
     def __eq__(self, other: AccessMode) -> bool:
         ...
@@ -58,8 +58,8 @@ class MemoryMappedMatrix:
     and written in place on disk, and to_numpy() gives a zero-copy view for the out-of-core
     paths.
     
-    AccessMode.ReadWrite (the default) serves every use. The view of a file opened with
-    AccessMode.ReadOnly is not writable, so it is accepted where nothing is written into the
+    AccessMode.READ_WRITE (the default) serves every use. The view of a file opened with
+    AccessMode.READ_ONLY is not writable, so it is accepted where nothing is written into the
     matrix (a selector under ScalingMode.NONE, a T-solver with normalize=False and
     intercept=False, the fits that only read) and refused with ValueError or TypeError
     everywhere else.
@@ -68,7 +68,7 @@ class MemoryMappedMatrix:
     standardize the file in place on one file at the same time, neither through a second
     handle in one process nor in several processes. Each would change the data the other
     works on, and the results come out wrong. To use one design in several processes at
-    once, pre-normalize it with normalize_design(), open the file with AccessMode.ReadOnly
+    once, pre-normalize it with normalize_design(), open the file with AccessMode.READ_ONLY
     and run every selector under ScalingMode.NONE.
     
     References
@@ -86,12 +86,12 @@ class MemoryMappedMatrix:
     @typing.overload
     def __setitem__(self, idx: tuple[typing.SupportsInt | typing.SupportsIndex, typing.SupportsInt | typing.SupportsIndex], value: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Write single element at (row, col) — 0-based indices. Requires ReadWrite mode.
+        Write single element at (row, col) — 0-based indices. Requires READ_WRITE mode.
         """
     @typing.overload
     def __setitem__(self, idx: tuple, value: typing.Annotated[numpy.typing.ArrayLike, numpy.float64]) -> None:
         """
-        Write a 2D NumPy array into the block selected by int/slice indices. Requires ReadWrite mode. Indices are 0-based.
+        Write a 2D NumPy array into the block selected by int/slice indices. Requires READ_WRITE mode. Indices are 0-based.
         """
     def cols(self) -> int:
         ...
@@ -101,11 +101,11 @@ class MemoryMappedMatrix:
         ...
     def to_numpy(self) -> numpy.typing.NDArray[numpy.float64]:
         """
-        Returns a zero-copy NumPy array view of the memory-mapped matrix. The view of a file opened with AccessMode.ReadOnly is not writable.
+        Returns a zero-copy NumPy array view of the memory-mapped matrix. The view of a file opened with AccessMode.READ_ONLY is not writable.
         """
     def write_block(self, row_start: typing.SupportsInt | typing.SupportsIndex, row_count: typing.SupportsInt | typing.SupportsIndex, col_start: typing.SupportsInt | typing.SupportsIndex, col_count: typing.SupportsInt | typing.SupportsIndex, values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64]) -> None:
         """
-        Write a 2D NumPy block into the mmap at (row_start:row_start+row_count, col_start:col_start+col_count). Requires ReadWrite mode. Indices are 0-based.
+        Write a 2D NumPy block into the mmap at (row_start:row_start+row_count, col_start:col_start+col_count). Requires READ_WRITE mode. Indices are 0-based.
         """
 def compute_fdp(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> float:
     """
@@ -153,7 +153,7 @@ def get_max_threads() -> int:
     """
 def get_num_threads() -> int:
     """
-    The library's default thread budget, initially 1. The library is single-threaded by default: every parallel region runs on an explicit budget, a selector's random experiments and inner kernels on TRexControlParameter.max_outer_threads / max_inner_threads, a T-solver on SolverOptions.n_threads, and every method without an option of its own (the scalers, the clustering, the ML regressions, normalize_design) on this default budget, which their n_threads argument overrides per object.
+    The library's default thread budget, initially 1. The library is single-threaded by default: every parallel region runs on an explicit budget, a selector's random experiments and inner kernels on TRexControl.max_outer_threads / max_inner_threads, a T-solver on TSolverOptions.n_threads, and every method without an option of its own (the scalers, the clustering, the ML regressions, normalize_design) on this default budget, which their n_threads argument overrides per object.
     """
 def set_num_threads(num_threads: typing.SupportsInt | typing.SupportsIndex) -> int:
     """
@@ -163,5 +163,5 @@ def true_positives_count(selected_indices: collections.abc.Sequence[typing.Suppo
     """
     Count true positives (selected AND in true support)
     """
-ReadOnly: AccessMode  # value = <AccessMode.ReadOnly: 0>
-ReadWrite: AccessMode  # value = <AccessMode.ReadWrite: 1>
+READ_ONLY: AccessMode  # value = <AccessMode.READ_ONLY: 0>
+READ_WRITE: AccessMode  # value = <AccessMode.READ_WRITE: 1>

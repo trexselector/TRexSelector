@@ -139,7 +139,7 @@ inline void bind_trex_da(py::module& m) {
             "and lowers the power, most with NN at low correlation, where it exceeds the target.")
         .export_values();
 
-    py::class_<DARunControl>(m, "TRexDAControlParameter", "Control parameters for TRexDASelector.")
+    py::class_<DARunControl>(m, "TRexDAControl", "Control parameters for TRexDASelector.")
         .def(py::init<>())
         .def_readwrite("method", &TRexDAControl::da_method, "Dependency-aware method (default: BT). Ignored\n"
             "when prior_groups is set.")
@@ -154,7 +154,7 @@ inline void bind_trex_da(py::module& m) {
             "abs(cor_coef)**lag has fallen to the threshold, range [0, 1). EQUI: the correction is skipped when "
             "abs(cor_coef) does not exceed the threshold, range [0, 1].")
         .def_readwrite("hc_linkage", &TRexDAControl::hc_linkage,
-            "Linkage of the hierarchical clustering: Single (default), Complete, Average or WPGMA. Used by BT\n"
+            "Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used by BT\n"
             "and by prior groups. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.")
         .def_readwrite("hc_grid_length", &TRexDAControl::hc_grid_length, "Number of correlation "
             "thresholds on the calibration grid of BT, NN and prior groups. 0 (default) takes min(20, p).")
@@ -167,8 +167,8 @@ inline void bind_trex_da(py::module& m) {
         .def_readwrite("trex_ctrl", &DARunControl::trex_ctrl, "Nested base T-Rex algorithmic control "
             "parameters (overridden by the separate trex_control argument to TRexDASelector).");
 
-    py::class_<TRexDAResult, TRexResult>(m, "DASelectionResult", "Result of "
-        "T-Rex+DA: the SelectionResult with the record of the dependency estimation.")
+    py::class_<TRexDAResult, TRexResult>(m, "TRexDAResult", "Result of "
+        "T-Rex+DA: the TRexResult with the record of the dependency estimation.")
         .def_readonly("rho_thresh", &TRexDAResult::rho_thresh, "Correlation threshold of the "
             "selected cell of the calibration grid (BT, NN and PRIOR_GROUPS). -2 for AR1 and EQUI and when no cell "
             "meets the target.")

@@ -273,7 +273,7 @@ inline void bind_trex_core(py::module& m_tsm) {
         .export_values();
 
     // Bind TSolverType enum
-    py::enum_<disp::TSolverType>(m_tsm, "SolverTypeForTRex", "Solver algorithm variants available for T-Rex.")
+    py::enum_<disp::TSolverType>(m_tsm, "TSolverType", "Solver algorithm variants available for T-Rex.")
         .value("TLARS",      disp::TSolverType::TLARS,      "Terminating LARS.")
         .value("TLASSO",     disp::TSolverType::TLASSO,     "Terminating LASSO.")
         .value("TENET",      disp::TSolverType::TENET,      "Terminating Elastic Net.")
@@ -300,18 +300,18 @@ inline void bind_trex_core(py::module& m_tsm) {
         .export_values();
 
     // Bind TSolverParams struct
-    py::class_<disp::TSolverParams>(m_tsm, "SolverHyperparameters", "Hyperparameters for the selected T-Rex "
+    py::class_<disp::TSolverParams>(m_tsm, "TSolverParams", "Hyperparameters for the selected T-Rex "
         "solver.")
         .def(py::init<>())
         .def_readwrite("lambda2",       &disp::TSolverParams::lambda2,       "L2 penalty for ENET-type "
             "solvers.")
         .def_readwrite("rho_afs",       &disp::TSolverParams::rho_afs,       "Shrinkage step size for AFS "
             "solver in (0, 1].")
-        .def_readwrite("ncgmp_variant", &disp::TSolverParams::ncgmp_variant, "NCGMP variant: 0 = LineSearch, 1 "
-            "= FullyCorrective.")
+        .def_readwrite("ncgmp_variant", &disp::TSolverParams::ncgmp_variant, "NCGMP variant: 0 = LINE_SEARCH, 1 "
+            "= FULLY_CORRECTIVE.")
         .def_readwrite("tol",           &disp::TSolverParams::tol,           "Numerical tolerance of the "
             "selector (default 1e-6): the threshold of its own comparisons and the tolerance of the solvers in its "
-            "random experiments. A stand-alone solver defaults to machine epsilon (SolverOptions.tol). The "
+            "random experiments. A stand-alone solver defaults to machine epsilon (TSolverOptions.tol). The "
             "two tolerances serve different purposes and differ on purpose.")
         .def_readwrite("exch_tie_alpha", &disp::TSolverParams::exch_tie_alpha, "Exchangeable-tie band width "
             "of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS) in pairwise ranking-noise sd "
@@ -336,17 +336,17 @@ inline void bind_trex_core(py::module& m_tsm) {
 
     py::enum_<dg::DummyDistribution::Type>(dummy_dist, "Type",
         "Dummy distribution type enumeration.")
-        .value("Normal",                      dg::DummyDistribution::Type::NORMAL)
-        .value("Uniform",                     dg::DummyDistribution::Type::UNIFORM)
-        .value("Rademacher",                  dg::DummyDistribution::Type::RADEMACHER)
-        .value("StudentT",                    dg::DummyDistribution::Type::STUDENT_T)
-        .value("Laplace",                     dg::DummyDistribution::Type::LAPLACE)
-        .value("Gumbel",                      dg::DummyDistribution::Type::GUMBEL)
-        .value("Triangle",                    dg::DummyDistribution::Type::TRIANGLE)
-        .value("UniformSphere",               dg::DummyDistribution::Type::UNIFORM_SPHERE)
-        .value("Mammen",                      dg::DummyDistribution::Type::MAMMEN)
-        .value("ConstrainedSparseRademacher", dg::DummyDistribution::Type::CONSTRAINED_SPARSE_RADEMACHER)
-        .value("Logistic",                    dg::DummyDistribution::Type::LOGISTIC)
+        .value("NORMAL",                      dg::DummyDistribution::Type::NORMAL)
+        .value("UNIFORM",                     dg::DummyDistribution::Type::UNIFORM)
+        .value("RADEMACHER",                  dg::DummyDistribution::Type::RADEMACHER)
+        .value("STUDENT_T",                    dg::DummyDistribution::Type::STUDENT_T)
+        .value("LAPLACE",                     dg::DummyDistribution::Type::LAPLACE)
+        .value("GUMBEL",                      dg::DummyDistribution::Type::GUMBEL)
+        .value("TRIANGLE",                    dg::DummyDistribution::Type::TRIANGLE)
+        .value("UNIFORM_SPHERE",               dg::DummyDistribution::Type::UNIFORM_SPHERE)
+        .value("MAMMEN",                      dg::DummyDistribution::Type::MAMMEN)
+        .value("CONSTRAINED_SPARSE_RADEMACHER", dg::DummyDistribution::Type::CONSTRAINED_SPARSE_RADEMACHER)
+        .value("LOGISTIC",                    dg::DummyDistribution::Type::LOGISTIC)
         .export_values();
 
     dummy_dist
@@ -415,7 +415,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "Scale of the logistic distribution (default sqrt(3) / pi).");
 
     // Bind TRexControl
-    py::class_<TRexControl>(m_tsm, "TRexControlParameter", "Control parameters for the core T-Rex selection "
+    py::class_<TRexControl>(m_tsm, "TRexControl", "Control parameters for the core T-Rex selection "
         "algorithm.")
         .def(py::init<>())
         .def_readwrite("K", &TRexControl::K,
@@ -465,12 +465,12 @@ inline void bind_trex_core(py::module& m_tsm) {
             "L2 (default) or ZSCORE center X and y and scale X; NONE leaves X and y as supplied (user-managed; dummies "
             "keep the unit-L2 standard). Non-finite entries and dead columns are rejected in every mode (ValueError). "
             "L2 and ZSCORE standardize X in place and restore it, so X must be writable. NONE writes nothing into X, "
-            "so an array that is not writable serves (the view of a ReadOnly MemoryMappedMatrix).")
+            "so an array that is not writable serves (the view of a READ_ONLY MemoryMappedMatrix).")
         .def_readwrite("dummy_distribution",  &TRexControl::dummy_distribution,  "Distribution used to "
             "generate dummy variables.");
 
     // Bind TRexResult
-    py::class_<TRexResult>(m_tsm, "SelectionResult", "Return value of TRexSelector.select(): "
+    py::class_<TRexResult>(m_tsm, "TRexResult", "Return value of TRexSelector.select(): "
         "selected variables and diagnostic matrices.")
         .def_readonly("selected_var", &TRexResult::selected_var, "Selection indicator vector "
             "(length "
@@ -533,7 +533,7 @@ inline void bind_trex_core(py::module& m_tsm) {
              "select() then raises, construct a new one. Without it, an unselected "
              "selector gives X back only when it is garbage-collected.")
         .def("select", &PyTRexSelector::select, py::call_guard<py::gil_scoped_release>(),
-             "Run the T-Rex algorithm and return a SelectionResult. A selector runs once: select() gives X "
+             "Run the T-Rex algorithm and return a TRexResult. A selector runs once: select() gives X "
              "back when it ends, so a second call raises RuntimeError instead of running on a design that "
              "is no longer standardized. Construct a new selector to run again. A select() that ends with "
              "an error gives X back at once (original scale) and retires the selector as well.\n\nThe "
@@ -566,7 +566,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "Return the number of selected variables.")
         .def("getTStop", &PyTRexSelector::get_T_stop,
             "Return T_stop, the stopping time at which the T-loop stopped. The selection is taken from an "
-            "earlier one, see SelectionResult.T_stop.")
+            "earlier one, see TRexResult.T_stop.")
         .def("getVotingGrid", &PyTRexSelector::get_voting_grid,
             "Return the voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.")
         .def("getVotingThreshold", &PyTRexSelector::get_v_thresh,
@@ -577,7 +577,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "Return the relative occurrences of the variables per stopping time (rows).")
         .def("getRMat", &PyTRexSelector::get_R_mat,
             "Return the number of selected variables per stopping time (rows) and voting level (columns), "
-            "see SelectionResult.r_mat.")
+            "see TRexResult.r_mat.")
         .def("getPhiPrime", &PyTRexSelector::get_Phi_prime,
             "Return the calibrated relative occurrences that enter the FDP estimate, at most 1 and "
             "possibly negative.")

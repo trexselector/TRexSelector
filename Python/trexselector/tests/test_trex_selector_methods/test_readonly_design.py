@@ -11,11 +11,11 @@ from trexselector.trex_selector_methods import ad
 from trexselector.utils import AccessMode, MemoryMappedMatrix, numpy_to_memmap
 
 
-TENET = tsn.SolverTypeForTRex.TENET
+TENET = tsn.TSolverType.TENET
 
 
 def _control(mode, K=10, solver=None):
-    ctrl = tsn.TRexControlParameter()
+    ctrl = tsn.TRexControl()
     ctrl.K = K
     ctrl.scaling_mode = mode
     if solver is not None:
@@ -39,7 +39,7 @@ def readonly_design(tmp_path):
     X_pre = np.asfortranarray(d["X"])
     filename = str(tmp_path / "design.bin")
     numpy_to_memmap(filename, X_pre)
-    mapped = MemoryMappedMatrix(filename, n, p, AccessMode.ReadOnly)
+    mapped = MemoryMappedMatrix(filename, n, p, AccessMode.READ_ONLY)
     return {"X": X_pre, "y": np.asarray(d["y"]), "view": mapped.to_numpy(), "file": filename, "p": p}
 
 
@@ -63,14 +63,14 @@ def test_readonly_view_serves_every_selector_under_none(readonly_design):
     tsn.TRexDASelector(view, y, tFDR=0.2, trex_control=none, seed=11, verbose=False).select()
     tsn.TRexGVSSelector(view, y, tFDR=0.2, trex_control=_control(tsn.ScalingMode.NONE, solver=TENET), seed=11,
                         verbose=False).select()
-    tik_ctrl = tsn.TRexTikhonovControlParameter()
+    tik_ctrl = tsn.TRexTikhonovControl()
     tik_ctrl.tikhonov_K = np.eye(d["p"])
     tik_ctrl.lambda_2 = 0.5
     tik_ctrl.trex_ctrl.scaling_mode = tsn.ScalingMode.NONE   # the nested base control of the run
     tsn.TRexTikhonovSelector(view, y, tFDR=0.2, tik_control=tik_ctrl, seed=11, verbose=False).select()
     tsn.TRexScreeningSelector(view, y, trex_control=none, seed=11, verbose=False).select()
 
-    bio_ctrl = tsn.BiobankScreenTRexControl()
+    bio_ctrl = tsn.TRexBiobankScreeningControl()
     bio_ctrl.trex_screen_ctrl.trex_ctrl.K = 10
     bio_ctrl.trex_screen_ctrl.trex_ctrl.scaling_mode = tsn.ScalingMode.NONE
     tsn.TRexBiobankScreeningSelector(view, y, bio_ctrl=bio_ctrl, seed=11).select()
@@ -97,7 +97,7 @@ def test_readonly_view_is_refused_where_the_design_is_written(readonly_design, m
         tsn.TRexDASelector(view, y, trex_control=ctrl, verbose=False)
     with pytest.raises(ValueError, match="not writable"):
         tsn.TRexGVSSelector(view, y, trex_control=_control(mode, solver=TENET), verbose=False)
-    tik_ctrl = tsn.TRexTikhonovControlParameter()
+    tik_ctrl = tsn.TRexTikhonovControl()
     tik_ctrl.tikhonov_K = np.eye(d["p"])
     tik_ctrl.trex_ctrl.scaling_mode = mode                   # the nested base control of the run
     with pytest.raises(ValueError, match="not writable"):
@@ -105,7 +105,7 @@ def test_readonly_view_is_refused_where_the_design_is_written(readonly_design, m
     with pytest.raises(ValueError, match="not writable"):
         tsn.TRexScreeningSelector(view, y, trex_control=ctrl, verbose=False)
 
-    bio_ctrl = tsn.BiobankScreenTRexControl()
+    bio_ctrl = tsn.TRexBiobankScreeningControl()
     bio_ctrl.trex_screen_ctrl.trex_ctrl.scaling_mode = mode
     with pytest.raises(ValueError, match="not writable"):
         tsn.TRexBiobankScreeningSelector(view, y, bio_ctrl=bio_ctrl)
@@ -165,11 +165,11 @@ def test_biobank_reads_a_response_matrix_that_is_not_writable(tmp_path):
         [4.0 * X[:, k] - 3.0 * X[:, k + 10] + rng.standard_normal(n) for k in range(q)]))
     filename = str(tmp_path / "responses.bin")
     numpy_to_memmap(filename, Y)
-    Y_view = MemoryMappedMatrix(filename, n, q, AccessMode.ReadOnly).to_numpy()
+    Y_view = MemoryMappedMatrix(filename, n, q, AccessMode.READ_ONLY).to_numpy()
     md5 = _md5(filename)
     assert not Y_view.flags.writeable
 
-    ctrl = tsn.BiobankScreenTRexControl()
+    ctrl = tsn.TRexBiobankScreeningControl()
     ctrl.trex_screen_ctrl.R_boot = 100
     ctrl.trex_screen_ctrl.trex_ctrl.K = 10
 
@@ -187,7 +187,7 @@ def test_biobank_reads_a_response_matrix_that_is_not_writable(tmp_path):
     d = tsn.normalize_design(X, Y[:, 0])
     X_pre = np.asfortranarray(d["X"])
     X_pre.setflags(write=False)
-    none = tsn.BiobankScreenTRexControl()
+    none = tsn.TRexBiobankScreeningControl()
     none.trex_screen_ctrl.R_boot = 100
     none.trex_screen_ctrl.trex_ctrl.K = 10
     none.trex_screen_ctrl.trex_ctrl.scaling_mode = tsn.ScalingMode.NONE

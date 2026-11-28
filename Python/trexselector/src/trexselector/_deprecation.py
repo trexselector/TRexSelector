@@ -45,7 +45,10 @@ def alias_module_names(module, aliases: dict) -> None:
     def __getattr__(name):
         new = aliases.get(name)
         if new is not None:
-            warn_deprecated(name, new)
+            # `from package import old` asks twice: the import system first looks whether the name
+            # exists, then the import statement reads it. The first look stays silent.
+            if sys._getframe(1).f_code.co_name != "_handle_fromlist":
+                warn_deprecated(name, new)
             return getattr(module, new)
         if previous is not None:
             return previous(name)

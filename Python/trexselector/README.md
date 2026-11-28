@@ -106,13 +106,13 @@ the T-solver choice, the dummy settings and the thread budgets, and returns a re
 
 | Selector                       | Task                                                             | Control                        |
 | ------------------------------ | ---------------------------------------------------------------- | ------------------------------ |
-| `TRexSelector`                 | FDR-controlled variable selection, the T-Rex selector            | `TRexControlParameter`         |
-| `TRexDASelector`               | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `TRexDAControlParameter`       |
-| `TRexGVSSelector`              | group variable selection (GVS), T-Rex+GVS                        | `TRexGVSControlParameter`      |
-| `TRexScreeningSelector`        | FDR-controlled screening of many variables, T-Rex+Screening      | `ScreenTRexControlParameter`   |
-| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs                   | `BiobankScreenTRexControl`     |
-| `TRexSPCASelector`             | sparse principal component analysis (SPCA) under FDR control     | `TRexSPCAControlParameter`     |
-| `TRexTikhonovSelector`         | selection with a general Tikhonov penalty matrix                 | `TRexTikhonovControlParameter` |
+| `TRexSelector`                 | FDR-controlled variable selection, the T-Rex selector            | `TRexControl`         |
+| `TRexDASelector`               | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `TRexDAControl`       |
+| `TRexGVSSelector`              | group variable selection (GVS), T-Rex+GVS                        | `TRexGVSControl`      |
+| `TRexScreeningSelector`        | FDR-controlled screening of many variables, T-Rex+Screening      | `TRexScreeningControl`   |
+| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs                   | `TRexBiobankScreeningControl`     |
+| `TRexSPCASelector`             | sparse principal component analysis (SPCA) under FDR control     | `TRexSPCAControl`     |
+| `TRexTikhonovSelector`         | selection with a general Tikhonov penalty matrix                 | `TRexTikhonovControl` |
 
 The selector runs K random experiments on a design of p variables, each experiment with its own dummy matrix, and
 its L-loop calibrates the number of dummies as a multiple L of p. The control object sets the strategy of that loop,
@@ -135,20 +135,20 @@ exactly as their stored counterparts for the same seed. The dummies are standard
 
 Each random experiment runs a terminating solver, a T-solver, which stops once a given number of dummies has entered
 its path. Sixteen T-solvers are available as classes of their own under `trexselector.tsolvers.ad`, in three families
-that are its submodules. `SolverOptions` holds their options, and `TRexControlParameter.solver_type` picks the one a
-selector uses, with the `SolverTypeForTRex` enum.
+that are its submodules. `TSolverOptions` holds their options, and `TRexControl.solver_type` picks the one a
+selector uses, with the `TSolverType` enum.
 
-* `lars_based`, least angle regression (LARS) based: `TLARS_Solver`, `TLASSO_Solver`, `TSTEPWISE_Solver`,
-  `TSTAGEWISE_Solver`, `TENET_Solver`, `TENETAug_Solver`, `TIENET_Solver`, `TIENETAug_Solver` and `TIKNET_Solver`.
-* `omp_based`, matching pursuit based: `TOMP_Solver`, `TGP_Solver`, `TACGP_Solver`, `TMP_Solver`, `TOOLS_Solver` and
-  `TNCGMP_Solver`.
-* `afs_based`, adaptive forward stepwise: `TAFS_Solver`.
+* `lars_based`, least angle regression (LARS) based: `TSolverLARS`, `TSolverLASSO`, `TSolverStepwise`,
+  `TSolverStagewise`, `TSolverENET`, `TSolverENETAug`, `TSolverIENET`, `TSolverIENETAug` and `TSolverTIKNET`.
+* `omp_based`, matching pursuit based: `TSolverOMP`, `TSolverGP`, `TSolverACGP`, `TSolverMP`, `TSolverOOLS` and
+  `TSolverNCGMP`.
+* `afs_based`, adaptive forward stepwise: `TSolverAFS`.
 
 ### ML methods
 
 The machine learning (ML) building blocks the selectors share are available on their own under
-`trexselector.ml_methods`: the scalers `ZScoreScaler` and `LpNormScaler`, the decompositions `SVDSolver` and `PCA`,
-the regressions `RidgeSolver` and `ElasticNet` with their cross-validated variants `RidgeCV` and `ElasticNetCV`, and
+`trexselector.ml_methods`: the scalers `ZScoreScaler` and `LpNormScaler`, the decompositions `SVD` and `PCA`,
+the regressions `Ridge` and `ElasticNet` with their cross-validated variants `RidgeCV` and `ElasticNetCV`, and
 agglomerative clustering through `agglomerative_cluster()` and `cut_tree()` of `trexselector.ml_methods.clustering`.
 
 ### Utilities
@@ -163,9 +163,9 @@ agglomerative clustering through `agglomerative_cluster()` and `cut_tree()` of `
 
 ### Threads
 
-The package runs serially by default, and parallel work is opt-in. `TRexControlParameter(parallel_rnd_experiments=True,
+The package runs serially by default, and parallel work is opt-in. `TRexControl(parallel_rnd_experiments=True,
 max_outer_threads=m)` runs the random experiments of a selector on `m` threads, `max_inner_threads=m` and
-`SolverOptions(n_threads=m)` give the T-solvers a budget of `m` threads for their passes over the design, and
+`TSolverOptions(n_threads=m)` give the T-solvers a budget of `m` threads for their passes over the design, and
 `trexselector.utils.set_num_threads(m)` sets the default budget of the scalers, the clustering and the ML methods for
 the process, which `get_num_threads()` reads. `get_max_threads()` reports the threads OpenMP can run on the machine
 and returns 1 without OpenMP (see Installation). Every thread option is a whole number of at least 1, and other values

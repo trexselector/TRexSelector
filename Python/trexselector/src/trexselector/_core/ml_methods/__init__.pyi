@@ -6,7 +6,7 @@ import numpy
 import numpy.typing
 import typing
 from . import clustering
-__all__: list[str] = ['ElasticNet', 'ElasticNetCV', 'L1', 'L2', 'LpNormScaler', 'NormType', 'PCA', 'PCAResult', 'RidgeCV', 'RidgeSolver', 'SVDResult', 'SVDSolver', 'ZScoreScaler', 'clustering']
+__all__: list[str] = ['ElasticNet', 'ElasticNetCV', 'L1', 'L2', 'LpNormScaler', 'NormType', 'PCA', 'PCAResult', 'Ridge', 'RidgeCV', 'SVD', 'SVDResult', 'ZScoreScaler', 'clustering']
 class ElasticNet:
     """
     Elastic-net coordinate-descent path (glmnet-equivalent).
@@ -314,6 +314,23 @@ class PCAResult:
     @explained_variance.setter
     def explained_variance(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
         ...
+class Ridge:
+    """
+    Solves ridge regression for a single lambda value.
+    
+    References
+    ----------
+    A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal
+      Problems," Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article
+      in the Special 40th Anniversary Issue).
+    """
+    @staticmethod
+    def solve(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], lambda_val: typing.SupportsFloat | typing.SupportsIndex, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        n_threads: the thread budget of the matrix products (None: the library's default budget, utils.get_num_threads(), initially 1).
+        """
+    def __init__(self) -> None:
+        ...
 class RidgeCV:
     """
     K-fold cross-validated ridge regression (SVD path per fold).
@@ -389,45 +406,7 @@ class RidgeCV:
         """
         Set the thread budget of the fit's matrix products (>= 1).
         """
-class RidgeSolver:
-    """
-    Solves ridge regression for a single lambda value.
-    
-    References
-    ----------
-    A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal
-      Problems," Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article
-      in the Special 40th Anniversary Issue).
-    """
-    @staticmethod
-    def solve(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], lambda_val: typing.SupportsFloat | typing.SupportsIndex, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        n_threads: the thread budget of the matrix products (None: the library's default budget, utils.get_num_threads(), initially 1).
-        """
-    def __init__(self) -> None:
-        ...
-class SVDResult:
-    def __init__(self) -> None:
-        ...
-    @property
-    def S(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        ...
-    @S.setter
-    def S(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
-        ...
-    @property
-    def U(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        ...
-    @U.setter
-    def U(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
-        ...
-    @property
-    def V(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        ...
-    @V.setter
-    def V(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
-        ...
-class SVDSolver:
+class SVD:
     """
     Computes the top-M truncated SVD of a matrix.
     
@@ -453,6 +432,27 @@ class SVDSolver:
         """
         Set the thread budget of the matrix products (>= 1).
         """
+class SVDResult:
+    def __init__(self) -> None:
+        ...
+    @property
+    def S(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        ...
+    @S.setter
+    def S(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
+        ...
+    @property
+    def U(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        ...
+    @U.setter
+    def U(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
+        ...
+    @property
+    def V(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        ...
+    @V.setter
+    def V(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
+        ...
 class ZScoreScaler:
     def __init__(self, center: bool = True, scale: bool = True, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """

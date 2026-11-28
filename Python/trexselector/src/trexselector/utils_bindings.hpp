@@ -37,8 +37,8 @@ inline void bind_utils_module(py::module& m) {
     using trex::utils::memmap::MemoryMappedMatrix;
 
     py::enum_<AccessMode>(m, "AccessMode")
-        .value("ReadOnly", AccessMode::READ_ONLY)
-        .value("ReadWrite", AccessMode::READ_WRITE)
+        .value("READ_ONLY", AccessMode::READ_ONLY)
+        .value("READ_WRITE", AccessMode::READ_WRITE)
         .export_values();
 
     py::class_<MemoryMappedMatrix<double>>(m, "MemoryMappedMatrix",
@@ -46,8 +46,8 @@ inline void bind_utils_module(py::module& m) {
         "and written in place on disk, and to_numpy() gives a zero-copy view for the out-of-core\n"
         "paths.\n"
         "\n"
-        "AccessMode.ReadWrite (the default) serves every use. The view of a file opened with\n"
-        "AccessMode.ReadOnly is not writable, so it is accepted where nothing is written into the\n"
+        "AccessMode.READ_WRITE (the default) serves every use. The view of a file opened with\n"
+        "AccessMode.READ_ONLY is not writable, so it is accepted where nothing is written into the\n"
         "matrix (a selector under ScalingMode.NONE, a T-solver with normalize=False and\n"
         "intercept=False, the fits that only read) and refused with ValueError or TypeError\n"
         "everywhere else.\n"
@@ -56,7 +56,7 @@ inline void bind_utils_module(py::module& m) {
         "standardize the file in place on one file at the same time, neither through a second\n"
         "handle in one process nor in several processes. Each would change the data the other\n"
         "works on, and the results come out wrong. To use one design in several processes at\n"
-        "once, pre-normalize it with normalize_design(), open the file with AccessMode.ReadOnly\n"
+        "once, pre-normalize it with normalize_design(), open the file with AccessMode.READ_ONLY\n"
         "and run every selector under ScalingMode.NONE.\n"
         "\n"
         "References\n"
@@ -106,7 +106,7 @@ inline void bind_utils_module(py::module& m) {
              py::arg("col_start"), py::arg("col_count"),
              py::arg("values"),
              "Write a 2D NumPy block into the mmap at (row_start:row_start+row_count, "
-             "col_start:col_start+col_count). Requires ReadWrite mode. Indices are 0-based.")
+             "col_start:col_start+col_count). Requires READ_WRITE mode. Indices are 0-based.")
 
         // Expose zero-copy numpy array mapped to the memory
         .def("to_numpy", [](MemoryMappedMatrix<double>& mmap_mat) -> py::array_t<double> {
@@ -119,12 +119,12 @@ inline void bind_utils_module(py::module& m) {
                 map.data(),                                                // pointer to data
                 py::cast(&mmap_mat)                                // base object to tied lifecycle
             );
-            // The view of a file opened ReadOnly is not writable: NumPy refuses
+            // The view of a file opened READ_ONLY is not writable: NumPy refuses
             // to write through it and the bindings that write refuse the view.
             if (read_only) { view.attr("setflags")(py::arg("write") = false); }
             return view;
         }, "Returns a zero-copy NumPy array view of the memory-mapped matrix. The view of a file "
-           "opened with AccessMode.ReadOnly is not writable.")
+           "opened with AccessMode.READ_ONLY is not writable.")
 
         // Element access (Eigen-like interface): mmap[row, col]
         .def("__getitem__",
@@ -142,7 +142,7 @@ inline void bind_utils_module(py::module& m) {
                  self(idx.first, idx.second) = value;
              },
              py::arg("idx"), py::arg("value"),
-             "Write single element at (row, col) — 0-based indices. Requires ReadWrite mode.")
+             "Write single element at (row, col) — 0-based indices. Requires READ_WRITE mode.")
 
         // Block __setitem__: mmap[r1:r2, c1:c2] = arr  (also handles int/slice mix)
         .def("__setitem__",
@@ -202,7 +202,7 @@ inline void bind_utils_module(py::module& m) {
              },
              py::arg("idx"), py::arg("value"),
              "Write a 2D NumPy array into the block selected by int/slice indices. "
-             "Requires ReadWrite mode. Indices are 0-based.");
+             "Requires READ_WRITE mode. Indices are 0-based.");
 
     m.def("convert_to_memory_mapped",
           [](py::array_t<double>& arr, const std::string& filename) {
@@ -293,8 +293,8 @@ inline void bind_utils_module(py::module& m) {
           &trex::utils::openmp::get_num_threads,
           "The library's default thread budget, initially 1. The library is single-threaded "
           "by default: every parallel region runs on an explicit budget, a selector's random "
-          "experiments and inner kernels on TRexControlParameter.max_outer_threads / "
-          "max_inner_threads, a T-solver on SolverOptions.n_threads, and every method without "
+          "experiments and inner kernels on TRexControl.max_outer_threads / "
+          "max_inner_threads, a T-solver on TSolverOptions.n_threads, and every method without "
           "an option of its own (the scalers, the clustering, the ML regressions, "
           "normalize_design) on this default budget, which their n_threads argument "
           "overrides per object.");

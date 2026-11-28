@@ -1,7 +1,7 @@
 from ...._core.tsolvers.ad.afs_based import (
-    TAFS_Solver
+    TSolverAFS
 )
 
 __all__ = [
-    "TAFS_Solver"
+    "TSolverAFS"
 ]

@@ -106,7 +106,7 @@ public:
  * @param m The Python module to bind against.
  */
 inline void bind_trex_screen(py::module& m) {
-    py::enum_<ScreeningMethod>(m, "ScreenTRexMethod", "Variants of the screening: without or with a "
+    py::enum_<ScreeningMethod>(m, "ScreeningMethod", "Variants of the screening: without or with a "
         "dependency-aware filter on the relative occurrences.")
         .value("TREX", ScreeningMethod::TREX, "Screening without a dependency-aware filter.")
         .value("TREX_DA_AR1", ScreeningMethod::TREX_DA_AR1, "Screening with the dependency-aware filter for a "
@@ -123,7 +123,7 @@ inline void bind_trex_screen(py::module& m) {
             "variant selects as TREX.")
         .export_values();
 
-    py::class_<ScreeningRunControl>(m, "ScreenTRexControlParameter", "Control parameters for "
+    py::class_<ScreeningRunControl>(m, "TRexScreeningControl", "Control parameters for "
         "TRexScreeningSelector.")
         .def(py::init<>())
         .def_readwrite("use_bootstrap_CI", &TRexScreeningControl::use_bootstrap_ci, "Whether the "
@@ -136,7 +136,7 @@ inline void bind_trex_screen(py::module& m) {
         .def_readwrite("ci_grid_step", &TRexScreeningControl::ci_grid_step, "Step of the grid over the "
             "confidence level, in (0, 1] (default 0.001).")
         .def_readwrite("trex_method", &TRexScreeningControl::screening_method, "Variant of the screening (default "
-            "TREX). See ScreenTRexMethod.")
+            "TREX). See ScreeningMethod.")
         .def_readwrite("rho_thr_DA", &TRexScreeningControl::rho_thresh_da, "Correlation threshold of the "
             "dependency-aware variants (default 0.02). TREX_DA_AR1: the window around a variable reaches "
             "ceil(log(rho_thr_DA) / log(abs(cor_coef))) columns to each side, up to the first lag whose correlation "
@@ -156,8 +156,8 @@ inline void bind_trex_screen(py::module& m) {
         .def_readwrite("trex_ctrl",  &ScreeningRunControl::trex_ctrl,  "Nested base T-Rex algorithmic control "
             "parameters (overridden by the separate trex_control argument to TRexScreeningSelector).");
 
-    py::class_<TRexScreeningResult, TRexResult>(m, "ScreenTRexSelectionResult",
-        "SelectionResult "
+    py::class_<TRexScreeningResult, TRexResult>(m, "TRexScreeningResult",
+        "TRexResult "
         ""
         "extended with screening-specific fields.")
         .def_readonly("estimated_FDR", &TRexScreeningResult::estimated_FDR, "Estimated false discovery rate, "
@@ -232,7 +232,7 @@ inline void bind_trex_screen(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
-        .def("getScreenResult", &PyScreenTRexSelector::get_result, "Return the ScreenTRexSelectionResult after "
+        .def("getScreenResult", &PyScreenTRexSelector::get_result, "Return the TRexScreeningResult after "
             "calling select().");
 }
 

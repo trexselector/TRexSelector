@@ -119,7 +119,7 @@ std::vector<MergeStep> internal_dispatch_linkage(
     switch (method) {
         case LinkageMethod::WARD:
             // Ward strictly requires Euclidean spatial geometry.
-            // Correlation_LSH_Approx is the one supported exception: the core
+            // CORRELATION_LSH_APPROX is the one supported exception: the core
             // dispatcher routes it to ProjectedGeometricUpdatePolicy (Ward in
             // 64-D SimHash-projected Euclidean space).
             if constexpr (MetricEnum == DistanceMetric::EUCLIDEAN ||
@@ -129,7 +129,7 @@ std::vector<MergeStep> internal_dispatch_linkage(
             } else {
                 throw std::invalid_argument(
                     "Ward linkage strictly requires Euclidean distance "
-                    "(exception: Correlation_LSH_Approx, which runs Ward in a "
+                    "(exception: CORRELATION_LSH_APPROX, which runs Ward in a "
                     "SimHash-projected Euclidean space).");
             }
         case LinkageMethod::AVERAGE:
@@ -280,13 +280,13 @@ inline void bind_clustering(py::module_& m) {
         "  I. Hierarchical Systems,\" Comput. J., vol. 9, pp. 373-380, 1967.\n"
         "D. Müllner, \"Modern Hierarchical, Agglomerative Clustering Algorithms,\" arXiv:1109.2378,\n"
         "  2011.\n")
-        .value("Ward", LinkageMethod::WARD)
-        .value("Average", LinkageMethod::AVERAGE)
-        .value("Complete", LinkageMethod::COMPLETE)
-        .value("Single", LinkageMethod::SINGLE)
+        .value("WARD", LinkageMethod::WARD)
+        .value("AVERAGE", LinkageMethod::AVERAGE)
+        .value("COMPLETE", LinkageMethod::COMPLETE)
+        .value("SINGLE", LinkageMethod::SINGLE)
         .value("WPGMA", LinkageMethod::WPGMA)
-        .value("Median", LinkageMethod::MEDIAN)
-        .value("Centroid", LinkageMethod::CENTROID)
+        .value("MEDIAN", LinkageMethod::MEDIAN)
+        .value("CENTROID", LinkageMethod::CENTROID)
         .export_values();
 
     py::enum_<DistanceMetric>(m, "DistanceMetric",
@@ -301,11 +301,11 @@ inline void bind_clustering(py::module_& m) {
         "  Dimensionality,\" in Proc. 30th ACM Symp. Theory Comput. (STOC), 1998, pp. 604-613.\n"
         "P. Li, T. J. Hastie, and K. W. Church, \"Very Sparse Random Projections,\" in Proc. ACM\n"
         "  SIGKDD Int. Conf. Knowl. Discovery Data Mining (KDD), 2006.\n")
-        .value("Euclidean", DistanceMetric::EUCLIDEAN)
-        .value("Correlation", DistanceMetric::CORRELATION)
-        .value("Manhattan", DistanceMetric::MANHATTAN)
-        .value("Correlation_LSH_Filter", DistanceMetric::CORRELATION_LSH_FILTER)
-        .value("Correlation_LSH_Approx", DistanceMetric::CORRELATION_LSH_APPROX)
+        .value("EUCLIDEAN", DistanceMetric::EUCLIDEAN)
+        .value("CORRELATION", DistanceMetric::CORRELATION)
+        .value("MANHATTAN", DistanceMetric::MANHATTAN)
+        .value("CORRELATION_LSH_FILTER", DistanceMetric::CORRELATION_LSH_FILTER)
+        .value("CORRELATION_LSH_APPROX", DistanceMetric::CORRELATION_LSH_APPROX)
         .export_values();
 
     m.def("agglomerative_cluster", &py_agglomerative_cluster,

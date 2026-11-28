@@ -70,11 +70,11 @@ base control the one nested in the Tikhonov control applies, `tik_ctrl.trex_ctrl
 ```{code-cell} python
 from trexselector.utils import compute_fdp, compute_tpp
 
-tik_ctrl = tsn.TRexTikhonovControlParameter()
+tik_ctrl = tsn.TRexTikhonovControl()
 tik_ctrl.tikhonov_K = K
 tik_ctrl.lambda_2 = 1.0
-ctrl = tsn.TRexControlParameter()
-ctrl.solver_type = tsn.SolverTypeForTRex.TIKNET
+ctrl = tsn.TRexControl()
+ctrl.solver_type = tsn.TSolverType.TIKNET
 ctrl.K = 10
 
 tik = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tik_control=tik_ctrl, trex_control=ctrl,
@@ -92,7 +92,7 @@ selector does.
 
 ## Choosing lambda_2
 
-`lambda_2 < 0` (the default) hands the choice to `lambda2_method`, a `TikLambda2Method`. Three rules
+`lambda_2 < 0` (the default) hands the choice to `lambda2_method`, a `TikhonovLambda2Method`. Three rules
 exist.
 
 - `PILOT_KNEE` (the default) reads $\lambda_2$ off a few random experiments per candidate of
@@ -116,7 +116,7 @@ the same shrinkage under every scaling mode. Every rule reports its pick on the 
 value, so `lambda2_used` can be passed as `lambda_2`.
 
 ```{code-cell} python
-pilot_ctrl = tsn.TRexTikhonovControlParameter()
+pilot_ctrl = tsn.TRexTikhonovControl()
 pilot_ctrl.tikhonov_K = K
 pilot_ctrl.pilot_grid = [0.0, 1.0, 10.0]
 pilot_ctrl.pilot_K = 4
@@ -131,7 +131,7 @@ print("counts:", pilot.lambda2_pilot.counts)
 ```
 
 ```{code-cell} python
-rule_ctrl = tsn.TRexTikhonovControlParameter()
+rule_ctrl = tsn.TRexTikhonovControl()
 rule_ctrl.tikhonov_K = K
 profile = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.1, tik_control=rule_ctrl, trex_control=ctrl,
                                           seed=4, grid=[0.0, 1.0, 10.0])
@@ -150,7 +150,7 @@ exists for validation runs. `dummy_clusters` reports the clusters of a run.
 
 ## Group centering
 
-`penalty_structure = TikPenaltyStructure.GROUP_CENTERING` lets the selector build $\boldsymbol K$
+`penalty_structure = TikhonovPenaltyStructure.GROUP_CENTERING` lets the selector build $\boldsymbol K$
 itself as the block-diagonal centering penalty $\boldsymbol I - \boldsymbol J / p_m$ over the groups
 of `prior_groups`, so the members of a group share a coefficient. The structure needs `prior_groups`
 (0-based group ids, one per variable), and the selector refuses it without them. An all-singleton
@@ -160,8 +160,8 @@ dummies.
 ```{code-cell} python
 groups = np.repeat(np.arange(6), 10)
 
-gc_ctrl = tsn.TRexTikhonovControlParameter()
-gc_ctrl.penalty_structure = tsn.TikPenaltyStructure.GROUP_CENTERING
+gc_ctrl = tsn.TRexTikhonovControl()
+gc_ctrl.penalty_structure = tsn.TikhonovPenaltyStructure.GROUP_CENTERING
 gc_ctrl.prior_groups = groups
 gc_ctrl.lambda_2 = 1.0
 
@@ -173,7 +173,7 @@ gc.selected_indices
 
 ## The solver
 
-The selector runs `SolverTypeForTRex.TIKNET`, the pathwise homotopy algorithm of the Tikhonov net.
+The selector runs `TSolverType.TIKNET`, the pathwise homotopy algorithm of the Tikhonov net.
 It is the solver of the base control nested in the Tikhonov control, which applies when no base
-control is passed. A fresh `TRexControlParameter()` names `TLARS`, which the selector refuses as every
+control is passed. A fresh `TRexControl()` names `TLARS`, which the selector refuses as every
 other solver, so a base control that is passed has to set `solver_type` to `TIKNET`.

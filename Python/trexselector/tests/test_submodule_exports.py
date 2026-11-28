@@ -44,27 +44,27 @@ def test_top_level_submodules_accessible():
 def test_top_level_classes_importable():
     from trexselector import (
         LLoopStrategy,
-        SolverTypeForTRex,
-        SolverHyperparameters,
+        TSolverType,
+        TSolverParams,
         DummyDistribution,
-        TRexControlParameter,
-        SelectionResult,
+        TRexControl,
+        TRexResult,
         TRexSelector,
         TRexDASelector,
-        TRexDAControlParameter,
+        TRexDAControl,
         DAMethod,
-        DASelectionResult,
+        TRexDAResult,
         TRexGVSSelector,
-        TRexGVSControlParameter,
+        TRexGVSControl,
         GVSType,
-        GVSSelectionResult,
+        TRexGVSResult,
         TRexScreeningSelector,
-        ScreenTRexControlParameter,
-        ScreenTRexMethod,
-        ScreenTRexSelectionResult,
+        TRexScreeningControl,
+        ScreeningMethod,
+        TRexScreeningResult,
         TRexBiobankScreeningSelector,
-        BiobankScreenTRexControl,
-        BiobankScreenTRexResult,
+        TRexBiobankScreeningControl,
+        TRexBiobankScreeningResult,
     )
 
     # Spot-check
@@ -75,21 +75,21 @@ def test_top_level_classes_importable():
     assert callable(TRexBiobankScreeningSelector)
     assert callable(DummyDistribution)
     assert callable(LLoopStrategy)
-    assert callable(SolverTypeForTRex)
-    assert callable(SolverHyperparameters)
-    assert callable(TRexControlParameter)
-    assert callable(SelectionResult)
-    assert callable(TRexDAControlParameter)
+    assert callable(TSolverType)
+    assert callable(TSolverParams)
+    assert callable(TRexControl)
+    assert callable(TRexResult)
+    assert callable(TRexDAControl)
     assert callable(DAMethod)
-    assert callable(DASelectionResult)
-    assert callable(TRexGVSControlParameter)
+    assert callable(TRexDAResult)
+    assert callable(TRexGVSControl)
     assert callable(GVSType)
-    assert callable(GVSSelectionResult)
-    assert callable(ScreenTRexControlParameter)
-    assert callable(ScreenTRexMethod)
-    assert callable(ScreenTRexSelectionResult)
-    assert callable(BiobankScreenTRexControl)
-    assert callable(BiobankScreenTRexResult)
+    assert callable(TRexGVSResult)
+    assert callable(TRexScreeningControl)
+    assert callable(ScreeningMethod)
+    assert callable(TRexScreeningResult)
+    assert callable(TRexBiobankScreeningControl)
+    assert callable(TRexBiobankScreeningResult)
 
 
 def test_utils_symbols_importable():
@@ -128,50 +128,50 @@ def test_utils_symbols_importable():
     assert callable(numpy_to_memmap)
     assert callable(convert_to_memory_mapped)
     assert callable(MemoryMappedMatrix)
-    assert AccessMode.ReadOnly is not None
-    assert AccessMode.ReadWrite is not None
+    assert AccessMode.READ_ONLY is not None
+    assert AccessMode.READ_WRITE is not None
 
 
 def test_tsolver_symbols_importable():
-    from trexselector.tsolvers.ad import ScalingMode
+    from trexselector.tsolvers.ad import TSolverScalingMode
     from trexselector.tsolvers.ad.lars_based import (
-        TLARS_Solver,
-        TLASSO_Solver,
-        TSTEPWISE_Solver,
-        TSTAGEWISE_Solver,
-        TENET_Solver,
-        TENETAug_Solver,
-        TIENETAug_Solver,
+        TSolverLARS,
+        TSolverLASSO,
+        TSolverStepwise,
+        TSolverStagewise,
+        TSolverENET,
+        TSolverENETAug,
+        TSolverIENETAug,
     )
     from trexselector.tsolvers.ad.omp_based import (
-        TOMP_Solver,
-        TGP_Solver,
-        TACGP_Solver,
-        TMP_Solver,
-        TOOLS_Solver,
-        TNCGMP_Solver,
+        TSolverOMP,
+        TSolverGP,
+        TSolverACGP,
+        TSolverMP,
+        TSolverOOLS,
+        TSolverNCGMP,
         NCGMPVariant,
     )
-    from trexselector.tsolvers.ad.afs_based import TAFS_Solver
+    from trexselector.tsolvers.ad.afs_based import TSolverAFS
 
-    for cls in (TLARS_Solver, TLASSO_Solver, TSTEPWISE_Solver, TSTAGEWISE_Solver,
-                TENET_Solver, TENETAug_Solver, TIENETAug_Solver, TOMP_Solver,
-                TGP_Solver, TACGP_Solver, TMP_Solver, TOOLS_Solver,
-                TNCGMP_Solver, TAFS_Solver):
+    for cls in (TSolverLARS, TSolverLASSO, TSolverStepwise, TSolverStagewise,
+                TSolverENET, TSolverENETAug, TSolverIENETAug, TSolverOMP,
+                TSolverGP, TSolverACGP, TSolverMP, TSolverOOLS,
+                TSolverNCGMP, TSolverAFS):
         assert callable(cls)
-    assert ScalingMode.L2 is not None
-    assert ScalingMode.ZSCORE is not None
-    from trexselector.tsolvers.ad import SolverOptions
-    from trexselector.tsolvers.ad.lars_based import TIENET_Solver, TIKNET_Solver
-    for cls in (TIENET_Solver, TIKNET_Solver):
+    assert TSolverScalingMode.L2 is not None
+    assert TSolverScalingMode.ZSCORE is not None
+    from trexselector.tsolvers.ad import TSolverOptions
+    from trexselector.tsolvers.ad.lars_based import TSolverIENET, TSolverTIKNET
+    for cls in (TSolverIENET, TSolverTIKNET):
         assert callable(cls)
     # One default inside a selector and in the stand-alone solver; the tolerances differ on purpose
-    opts = SolverOptions()
-    params = trexselector.TRexControlParameter().solver_params
+    opts = TSolverOptions()
+    params = trexselector.TRexControl().solver_params
     assert (opts.lambda2, opts.rho_afs) == (0.1, 0.3)
     assert (params.lambda2, params.rho_afs) == (opts.lambda2, opts.rho_afs)
     assert params.tol == 1e-6 and opts.tol == np.finfo(float).eps
-    assert NCGMPVariant.LineSearch is not None
+    assert NCGMPVariant.LINE_SEARCH is not None
 
 
 def test_ml_methods_symbols_importable():
@@ -195,8 +195,8 @@ def test_clustering_symbols_importable():
     )
     assert callable(agglomerative_cluster)
     assert callable(cut_tree)
-    assert LinkageMethod.Ward is not None
-    assert DistanceMetric.Euclidean is not None
+    assert LinkageMethod.WARD is not None
+    assert DistanceMetric.EUCLIDEAN is not None
 
 
 def test_dummy_mechanism_levels():
@@ -206,33 +206,33 @@ def test_dummy_mechanism_levels():
     from trexselector.trex_selector_methods import ad as selectors_ad
     assert trexselector.tsolvers.__all__ == ["ad"]
     assert trexselector.trex_selector_methods.__all__ == ["ad"]
-    assert tsolvers_ad.lars_based.TLARS_Solver is not None
-    assert tsolvers_ad.SolverOptions is not None
+    assert tsolvers_ad.lars_based.TSolverLARS is not None
+    assert tsolvers_ad.TSolverOptions is not None
     # the root re-exports the AD selectors as the everyday spelling
-    assert trexselector.TRexControlParameter is selectors_ad.TRexControlParameter
-    assert trexselector.SolverTypeForTRex is selectors_ad.SolverTypeForTRex
+    assert trexselector.TRexControl is selectors_ad.TRexControl
+    assert trexselector.TSolverType is selectors_ad.TSolverType
     # the compiled extension carries the same level
-    from trexselector._core.tsolvers.ad.lars_based import TIKNET_Solver
+    from trexselector._core.tsolvers.ad.lars_based import TSolverTIKNET
     from trexselector._core.trex_selector_methods.ad import TRexTikhonovSelector
-    assert callable(TIKNET_Solver) and callable(TRexTikhonovSelector)
+    assert callable(TSolverTIKNET) and callable(TRexTikhonovSelector)
 
 
 def test_tikhonov_symbols_importable():
     from trexselector import (
         TRexTikhonovSelector,
-        TRexTikhonovControlParameter,
-        TikLambda2Method,
+        TRexTikhonovControl,
+        TikhonovLambda2Method,
         PilotStatistic,
-        TikPenaltyStructure,
+        TikhonovPenaltyStructure,
         Lambda2PickInfo,
         Lambda2PilotResult,
         Lambda2CVDiagnostics,
         gamma_to_k,
         build_group_centering_k,
     )
-    for obj in (TRexTikhonovSelector, TRexTikhonovControlParameter, TikLambda2Method,
-                PilotStatistic, TikPenaltyStructure, Lambda2PickInfo, Lambda2PilotResult,
+    for obj in (TRexTikhonovSelector, TRexTikhonovControl, TikhonovLambda2Method,
+                PilotStatistic, TikhonovPenaltyStructure, Lambda2PickInfo, Lambda2PilotResult,
                 Lambda2CVDiagnostics, gamma_to_k, build_group_centering_k):
         assert callable(obj)
-    assert TikLambda2Method.CV_1SE_IEN_CCD is not None
-    assert TikPenaltyStructure.GROUP_CENTERING is not None
+    assert TikhonovLambda2Method.CV_1SE_IEN_CCD is not None
+    assert TikhonovPenaltyStructure.GROUP_CENTERING is not None

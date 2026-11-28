@@ -45,7 +45,7 @@ def numpy_to_memmap(filename: str, data: np.ndarray) -> MemoryMappedMatrix:
     rows, cols = data_np.shape
 
     # Initialize the memory mapped file via the C++ extension
-    mmap_mat = MemoryMappedMatrix(filename, rows, cols, AccessMode.ReadWrite)
+    mmap_mat = MemoryMappedMatrix(filename, rows, cols, AccessMode.READ_WRITE)
 
     # Get the zero-copy view of the memory mapped binary
     mmap_arr = mmap_mat.to_numpy()

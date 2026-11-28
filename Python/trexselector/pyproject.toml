@@ -68,3 +68,5 @@ TREX_PORTABLE_BUILD = "ON"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--verbose"
+# An old name of the package in a test is an error. The tests of the old names record the warning themselves.
+filterwarnings = ["error:.* is deprecated\\. Use .*:FutureWarning"]

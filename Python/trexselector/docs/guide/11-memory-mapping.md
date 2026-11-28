@@ -73,7 +73,7 @@ mm[0, 0] = 42.0
 print(mm[0, 0])
 mm[0, 0] = X[0, 0]
 print(np.max(np.abs(view - X)))
-ro = MemoryMappedMatrix(path, n, p, AccessMode.ReadOnly)
+ro = MemoryMappedMatrix(path, n, p, AccessMode.READ_ONLY)
 try:
     ro[0, 0] = 0.0
 except RuntimeError as e:
@@ -90,20 +90,20 @@ path2 = os.path.join(workdir, "streamed.bin")
 with open(path2, "wb") as con:
     for j in range(p):
         np.random.default_rng(1000 + j).standard_normal(n).tofile(con)
-big = MemoryMappedMatrix(path2, n, p, AccessMode.ReadWrite)
+big = MemoryMappedMatrix(path2, n, p, AccessMode.READ_WRITE)
 print(np.max(np.abs(big.to_numpy()[:, 2] - np.random.default_rng(1000 + 2).standard_normal(n))))
 ```
 
 ## Selectors on a mapped design
 
 The selectors take the view of the handle where they take `X`. A selector centers and scales the
-design in place and restores it when `select()` returns, so the file must be open in `ReadWrite`
+design in place and restores it when `select()` returns, so the file must be open in `READ_WRITE`
 mode (the page on [working without data copies](12-no-copies.md) has the contract).
 
 ```{code-cell} python
 beta = np.r_[np.full(4, 1.5), np.zeros(p - 4)]
 y = X @ beta + rng.standard_normal(n)
-ctrl = tsn.TRexControlParameter()
+ctrl = tsn.TRexControl()
 ctrl.K = 10
 sel_mem = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=3, verbose=False)
 sel_mem.select()
@@ -115,7 +115,7 @@ print(np.max(np.abs(mm.to_numpy() - X)))      # the file is restored up to round
 
 The same holds for `TRexDASelector`, `TRexGVSSelector`, `TRexScreeningSelector`,
 `TRexBiobankScreeningSelector`, `TRexSPCASelector` and `TRexTikhonovSelector`.
-`TRexControlParameter.use_memory_mapping = True` additionally keeps the dummy matrices of the random
+`TRexControl.use_memory_mapping = True` additionally keeps the dummy matrices of the random
 experiments in mapped files, for the case where $K \cdot L \cdot p$ dummy columns do not fit either.
 
 One file serves one selector at a time. Do not run several selectors on the same file at the same
@@ -127,8 +127,8 @@ use one design at once.
 
 ### A read-only file
 
-The default mode `ReadWrite` serves every use and is the one the examples of this guide work with.
-The view of a file opened in `ReadOnly` mode is an array that is not writable, and it serves where
+The default mode `READ_WRITE` serves every use and is the one the examples of this guide work with.
+The view of a file opened in `READ_ONLY` mode is an array that is not writable, and it serves where
 nothing is written into it. For the selectors that is `ScalingMode.NONE`, under which a selector
 takes the design as supplied. The file then holds the design the selector works on, centered and
 scaled beforehand, and `normalize_design()` applies exactly the preprocessing of the selector. Under
@@ -142,9 +142,9 @@ import textwrap
 pre = tsn.normalize_design(X, y)
 path_pre = os.path.join(workdir, "design_pre.bin")
 numpy_to_memmap(path_pre, pre["X"])
-pre_view = MemoryMappedMatrix(path_pre, n, p, AccessMode.ReadOnly).to_numpy()
+pre_view = MemoryMappedMatrix(path_pre, n, p, AccessMode.READ_ONLY).to_numpy()
 print(pre_view.flags.writeable)
-none = tsn.TRexControlParameter()
+none = tsn.TRexControl()
 none.K = 10
 none.scaling_mode = tsn.ScalingMode.NONE
 sel_ro = tsn.TRexSelector(pre_view, pre["y"], tFDR=0.1, trex_control=none, seed=3, verbose=False)
@@ -165,15 +165,15 @@ A T-solver binds a memory-mapped `X` and a memory-mapped `D` as it binds an arra
 scalers transform the file in place, the low-memory engines of the regressions read it in place, and
 the clustering accepts it as data. The access mode follows the same rule as for the selectors. A
 T-solver with `normalize=True` or `intercept=True` and the scalers write into the file and need
-`ReadWrite` mode, while a T-solver with both options off and the fits of the regressions only read
-it and take the view of a `ReadOnly` file, for `X` and for `D`.
+`READ_WRITE` mode, while a T-solver with both options off and the fits of the regressions only read
+it and take the view of a `READ_ONLY` file, for `X` and for `D`.
 
 ```{code-cell} python
-from trexselector.tsolvers.ad.lars_based import TLARS_Solver
+from trexselector.tsolvers.ad.lars_based import TSolverLARS
 from trexselector.ml_methods import ElasticNet, ZScoreScaler
 
 D = np.asfortranarray(rng.standard_normal((n, p)))
-s = TLARS_Solver(view, D, y)
+s = TSolverLARS(view, D, y)
 s.executeStep(T_stop=2)
 print(s.getActivePredictorIndices())
 s.restore(view, D, y)

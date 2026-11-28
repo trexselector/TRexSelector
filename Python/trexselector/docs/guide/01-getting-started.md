@@ -144,15 +144,15 @@ print(np.round(sel.fdp_hat_mat[sel.T_stop - 1], 3))
 | Sparse principal components | `TRexSPCASelector` | T-Rex+SPCA |
 | A structured penalty (smoothness, graph Laplacian, groups) | `TRexTikhonovSelector` | T-Rex+Tikhonov |
 
-The solver inside the random experiments is set in `TRexControlParameter.solver_type`. T-LARS
+The solver inside the random experiments is set in `TRexControl.solver_type`. T-LARS
 (terminating least angle regression) is the default and the solver of the T-Rex paper. T-LASSO adds
 the lasso modification, T-ENET the elastic net, and the orthogonal matching pursuit (OMP) family and
 the adaptive forward stepwise family are greedy and faster per step. The T-solvers page describes
 the families, and every solver can be run on its own.
 
 ```{code-cell} python
-ctrl = tsn.TRexControlParameter()
-ctrl.solver_type = tsn.SolverTypeForTRex.TLASSO
+ctrl = tsn.TRexControl()
+ctrl.solver_type = tsn.TSolverType.TLASSO
 ctrl.K = 10
 sel2 = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=1234, verbose=False)
 sel2.select()

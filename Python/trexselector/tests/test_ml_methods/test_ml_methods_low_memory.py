@@ -73,13 +73,13 @@ def test_ridge_cv_low_memory_agrees():
 
 
 def test_svd_thresholds_select_randomized_path():
-    from trexselector.ml_methods import SVDSolver
+    from trexselector.ml_methods import SVD
     rng = np.random.default_rng(85)
     # a decaying spectrum (rank-4 signal above noise): the randomized route's regime
     A = rng.standard_normal((120, 4)) * np.array([40.0, 30.0, 20.0, 10.0])
     X = np.asfortranarray(A @ rng.standard_normal((4, 80)) + 0.1 * rng.standard_normal((120, 80)))
-    direct = SVDSolver().compute(X, 4)
-    rnd = SVDSolver(min_dim_thresh=16, block_size=32).compute(X, 4)
+    direct = SVD().compute(X, 4)
+    rnd = SVD(min_dim_thresh=16, block_size=32).compute(X, 4)
     assert rnd.U.shape == (120, 4) and rnd.V.shape == (80, 4)
     np.testing.assert_allclose(rnd.U.T @ rnd.U, np.eye(4), atol=1e-10)
     # the smallest retained component is the least accurate one of the

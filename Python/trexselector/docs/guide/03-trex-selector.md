@@ -175,7 +175,7 @@ applied, and `num_dummies` is the number of dummies of the last run.
 
 ## The L-loop strategies
 
-`lloop_strategy` of `TRexControlParameter` says how the dummies of the L-loop are produced, with the
+`lloop_strategy` of `TRexControl` says how the dummies of the L-loop are produced, with the
 `LLoopStrategy` enum.
 
 | Strategy | Dummies | Storage |
@@ -220,7 +220,7 @@ calibrates a larger $L$ and runs longer T-loops. The table lists the cells by si
 
 ```{code-cell} python
 for strategy in (tsn.LLoopStrategy.HCONCAT, tsn.LLoopStrategy.STANDARD, tsn.LLoopStrategy.SEEDED):
-    ctrl = tsn.TRexControlParameter()
+    ctrl = tsn.TRexControl()
     ctrl.lloop_strategy = strategy
     ctrl.K = 10
     s_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=42, verbose=False)
@@ -239,7 +239,7 @@ on the exchangeability of dummies and null variables along the path, which the s
 provides for the centered and scaled working design.
 
 ```{code-cell} python
-ctrl = tsn.TRexControlParameter()
+ctrl = tsn.TRexControl()
 ctrl.dummy_distribution = tsn.DummyDistribution.student_t(3.0)
 ctrl.K = 10
 t_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=42, verbose=False)
@@ -261,7 +261,7 @@ or for a dictionary whose columns must not be centered (steering vectors, Fourie
 d = tsn.normalize_design(X, y, scaling_mode=tsn.ScalingMode.L2)
 print(np.round(d["X"].mean(axis=0)[:3], 12))
 print(np.linalg.norm(d["X"], axis=0)[:3])
-ctrl = tsn.TRexControlParameter()
+ctrl = tsn.TRexControl()
 ctrl.scaling_mode = tsn.ScalingMode.NONE
 n_sel = tsn.TRexSelector(d["X"], d["y"], tFDR=0.1, trex_control=ctrl, seed=42, verbose=False)
 n_sel.select()
@@ -304,7 +304,7 @@ for t, target in enumerate(tFDR_vec):
         rng_mc = np.random.default_rng(seed)
         X_mc = np.asfortranarray(rng_mc.standard_normal((n, p)))
         y_mc = X_mc @ beta + rng_mc.standard_normal(n)
-        ctrl = tsn.TRexControlParameter()
+        ctrl = tsn.TRexControl()
         ctrl.K = 10
         s = tsn.TRexSelector(X_mc, y_mc, tFDR=target, trex_control=ctrl, seed=seed, verbose=False)
         s.select()

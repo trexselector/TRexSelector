@@ -60,13 +60,13 @@ def test_screen_result_fields(signal_data, fast_control):
 # ---------------------------------------------------------------------------
 
 def test_screen_control_n_blocks():
-    ctrl = trexselector.ScreenTRexControlParameter()
+    ctrl = trexselector.TRexScreeningControl()
     ctrl.n_blocks = 5
     assert ctrl.n_blocks == 5
 
 
 def test_screen_control_fields():
-    ctrl = trexselector.ScreenTRexControlParameter()
+    ctrl = trexselector.TRexScreeningControl()
     ctrl.use_bootstrap_CI = False
     ctrl.R_boot = 50
     ctrl.cor_coef = 0.5
@@ -90,23 +90,23 @@ def test_base_properties(signal_data, fast_control):
 
 
 # ---------------------------------------------------------------------------
-# ScreenTRexMethod variants
+# ScreeningMethod variants
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("method", [
-    trexselector.ScreenTRexMethod.TREX,
-    trexselector.ScreenTRexMethod.TREX_DA_AR1,
-    trexselector.ScreenTRexMethod.TREX_DA_EQUI,
-    trexselector.ScreenTRexMethod.TREX_DA_BLOCK_EQUI,
-    trexselector.ScreenTRexMethod.TREX_DA_NN,
+    trexselector.ScreeningMethod.TREX,
+    trexselector.ScreeningMethod.TREX_DA_AR1,
+    trexselector.ScreeningMethod.TREX_DA_EQUI,
+    trexselector.ScreeningMethod.TREX_DA_BLOCK_EQUI,
+    trexselector.ScreeningMethod.TREX_DA_NN,
 ])
 def test_screen_method_variants(signal_data, method):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
-    screen_ctrl = trexselector.ScreenTRexControlParameter()
+    screen_ctrl = trexselector.TRexScreeningControl()
     screen_ctrl.trex_method = method
-    if method == trexselector.ScreenTRexMethod.TREX_DA_BLOCK_EQUI:
+    if method == trexselector.ScreeningMethod.TREX_DA_BLOCK_EQUI:
         screen_ctrl.n_blocks = 2
     sel = trexselector.TRexScreeningSelector(X, y, screen_control=screen_ctrl,
                                                trex_control=ctrl, verbose=False)
@@ -117,16 +117,16 @@ def test_screen_method_variants(signal_data, method):
 
 
 @pytest.mark.parametrize("method, rho_thr", [
-    (trexselector.ScreenTRexMethod.TREX, 1.5),
-    (trexselector.ScreenTRexMethod.TREX_DA_EQUI, -0.5),
-    (trexselector.ScreenTRexMethod.TREX_DA_EQUI, float("nan")),
-    (trexselector.ScreenTRexMethod.TREX_DA_AR1, 1.0),
-    (trexselector.ScreenTRexMethod.TREX_DA_NN, 1.0),
+    (trexselector.ScreeningMethod.TREX, 1.5),
+    (trexselector.ScreeningMethod.TREX_DA_EQUI, -0.5),
+    (trexselector.ScreeningMethod.TREX_DA_EQUI, float("nan")),
+    (trexselector.ScreeningMethod.TREX_DA_AR1, 1.0),
+    (trexselector.ScreeningMethod.TREX_DA_NN, 1.0),
 ])
 def test_screen_rejects_invalid_rho_threshold(signal_data, method, rho_thr):
     """rho_thr_DA is checked at construction: [0, 1], and [0, 1) for TREX_DA_AR1."""
     X, y, n, p = signal_data
-    screen_ctrl = trexselector.ScreenTRexControlParameter()
+    screen_ctrl = trexselector.TRexScreeningControl()
     screen_ctrl.trex_method = method
     screen_ctrl.rho_thr_DA = rho_thr
     with pytest.raises(ValueError, match="rho_thresh_da"):
@@ -137,8 +137,8 @@ def test_screen_rejects_invalid_rho_threshold(signal_data, method, rho_thr):
 def test_screen_rejects_invalid_block_count(signal_data, n_blocks):
     """TREX_DA_BLOCK_EQUI takes between 1 and p blocks (p = 20)."""
     X, y, n, p = signal_data
-    screen_ctrl = trexselector.ScreenTRexControlParameter()
-    screen_ctrl.trex_method = trexselector.ScreenTRexMethod.TREX_DA_BLOCK_EQUI
+    screen_ctrl = trexselector.TRexScreeningControl()
+    screen_ctrl.trex_method = trexselector.ScreeningMethod.TREX_DA_BLOCK_EQUI
     screen_ctrl.n_blocks = n_blocks
     with pytest.raises(ValueError, match="n_blocks"):
         trexselector.TRexScreeningSelector(X, y, screen_control=screen_ctrl, verbose=False)
@@ -147,12 +147,12 @@ def test_screen_rejects_invalid_block_count(signal_data, n_blocks):
 def test_screen_ar1_window_edges(signal_data):
     """TREX_DA_AR1: the window follows abs(cor_coef), and a zero threshold is the full window."""
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 10
 
     def run(cor_coef, rho_thr):
-        screen_ctrl = trexselector.ScreenTRexControlParameter()
-        screen_ctrl.trex_method = trexselector.ScreenTRexMethod.TREX_DA_AR1
+        screen_ctrl = trexselector.TRexScreeningControl()
+        screen_ctrl.trex_method = trexselector.ScreeningMethod.TREX_DA_AR1
         screen_ctrl.cor_coef = cor_coef
         screen_ctrl.rho_thr_DA = rho_thr
         sel = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), screen_control=screen_ctrl,
@@ -169,19 +169,19 @@ def test_screen_ar1_window_edges(signal_data):
 
 
 @pytest.mark.parametrize("method", [
-    trexselector.ScreenTRexMethod.TREX_DA_AR1,
-    trexselector.ScreenTRexMethod.TREX_DA_EQUI,
-    trexselector.ScreenTRexMethod.TREX_DA_BLOCK_EQUI,
-    trexselector.ScreenTRexMethod.TREX_DA_NN,
+    trexselector.ScreeningMethod.TREX_DA_AR1,
+    trexselector.ScreeningMethod.TREX_DA_EQUI,
+    trexselector.ScreeningMethod.TREX_DA_BLOCK_EQUI,
+    trexselector.ScreeningMethod.TREX_DA_NN,
 ])
 def test_screen_unusable_coefficient_is_estimated(signal_data, method, capfd):
     """A cor_coef outside [-1, 1] is replaced by the estimate, with a warning on stderr."""
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 5
 
     def run(cor_coef):
-        screen_ctrl = trexselector.ScreenTRexControlParameter()
+        screen_ctrl = trexselector.TRexScreeningControl()
         screen_ctrl.trex_method = method
         screen_ctrl.cor_coef = cor_coef
         sel = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), screen_control=screen_ctrl,
@@ -214,7 +214,7 @@ def test_screen_unusable_coefficient_is_estimated(signal_data, method, capfd):
 def test_screen_rejects_invalid_bootstrap_parameters(signal_data, field, value, use_bootstrap):
     """R_boot is at least 2 and ci_grid_step lies in (0, 1], whether or not the bootstrap is on."""
     X, y, n, p = signal_data
-    screen_ctrl = trexselector.ScreenTRexControlParameter()
+    screen_ctrl = trexselector.TRexScreeningControl()
     screen_ctrl.use_bootstrap_CI = use_bootstrap
     setattr(screen_ctrl, field, value)
     with pytest.raises(ValueError, match=field):
@@ -234,7 +234,7 @@ def test_screen_empty_selection_reports_one(use_bootstrap):
     basis = np.column_stack([np.ones(n), X])
     y_orth = y_noise - basis @ np.linalg.lstsq(basis, y_noise, rcond=None)[0]
 
-    screen_ctrl = trexselector.ScreenTRexControlParameter()
+    screen_ctrl = trexselector.TRexScreeningControl()
     screen_ctrl.use_bootstrap_CI = use_bootstrap
     screen_ctrl.R_boot = 100
     res = trexselector.TRexScreeningSelector(X.copy(order="F"), y_orth, screen_control=screen_ctrl,
@@ -253,11 +253,11 @@ def test_screen_nn_groups_and_empty_group(signal_data):
     """TREX_DA_NN: a zero threshold keeps every neighbor (equals TREX_DA_AR1), and a variable
     without a correlated neighbor keeps its relative occurrence (equals plain screening)."""
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 10
 
     def run(X_run, y_run, method, rho_thr):
-        screen_ctrl = trexselector.ScreenTRexControlParameter()
+        screen_ctrl = trexselector.TRexScreeningControl()
         screen_ctrl.trex_method = method
         screen_ctrl.cor_coef = 0.5
         screen_ctrl.rho_thr_DA = rho_thr
@@ -265,7 +265,7 @@ def test_screen_nn_groups_and_empty_group(signal_data):
                                                  trex_control=ctrl, seed=7, verbose=False)
         return sel.select()
 
-    method = trexselector.ScreenTRexMethod
+    method = trexselector.ScreeningMethod
     nn_all, ar1_all = run(X, y, method.TREX_DA_NN, 0.0), run(X, y, method.TREX_DA_AR1, 0.0)
     assert np.array_equal(nn_all.selected_var, ar1_all.selected_var)
     np.testing.assert_allclose(nn_all.phi_mat, ar1_all.phi_mat)
@@ -286,10 +286,10 @@ def test_screen_nn_groups_and_empty_group(signal_data):
 def test_screen_auto_estimate_cor(signal_data):
     """cor_coef = -2.0 triggers auto-estimation of the correlation coefficient."""
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 3
-    screen_ctrl = trexselector.ScreenTRexControlParameter()
-    screen_ctrl.trex_method = trexselector.ScreenTRexMethod.TREX_DA_AR1
+    screen_ctrl = trexselector.TRexScreeningControl()
+    screen_ctrl.trex_method = trexselector.ScreeningMethod.TREX_DA_AR1
     screen_ctrl.cor_coef = -2.0  # sentinel: auto-estimate
     sel = trexselector.TRexScreeningSelector(X, y, screen_control=screen_ctrl,
                                                trex_control=ctrl, verbose=False)
@@ -308,7 +308,7 @@ def _screen_design():
 
 
 def _screen_phi(X, y, strategy, seed=3):
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 10
     ctrl.lloop_strategy = getattr(trexselector.LLoopStrategy, strategy)
     sel = trexselector.TRexScreeningSelector(X, y, trex_control=ctrl, seed=seed, verbose=False)
@@ -337,7 +337,7 @@ def test_screen_takes_the_four_strategies_of_the_core():
 def test_screen_refuses_the_growth_strategies(strategy):
     """The screening is one pass at L = p. The root class neither remaps nor changes the control."""
     X, y, n, p = _screen_design()
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.lloop_strategy = getattr(trexselector.LLoopStrategy, strategy)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -349,7 +349,7 @@ def test_screen_refuses_the_growth_strategies(strategy):
 def test_screen_base_attributes_hold_the_fixed_values_of_a_screening_run():
     """One pass at T = 1 and L = p, without a target and without a calibration."""
     X, y, n, p = _screen_design()
-    ctrl = trexselector.TRexControlParameter()
+    ctrl = trexselector.TRexControl()
     ctrl.K = 10
     sel = trexselector.TRexScreeningSelector(X, y, trex_control=ctrl, seed=3, verbose=False)
     res = sel.select()
@@ -376,8 +376,8 @@ def test_screen_base_attributes_hold_the_fixed_values_of_a_screening_run():
     assert np.all(np.asarray(res.dummy_betas) != 0.0)
 
     # A supplied coefficient of a dependency-aware variant is reported as it is
-    screen_ctrl = trexselector.ScreenTRexControlParameter()
-    screen_ctrl.trex_method = trexselector.ScreenTRexMethod.TREX_DA_AR1
+    screen_ctrl = trexselector.TRexScreeningControl()
+    screen_ctrl.trex_method = trexselector.ScreeningMethod.TREX_DA_AR1
     screen_ctrl.cor_coef = 0.5
     filtered = trexselector.TRexScreeningSelector(X, y, screen_control=screen_ctrl, trex_control=ctrl, seed=3,
                                                   verbose=False)

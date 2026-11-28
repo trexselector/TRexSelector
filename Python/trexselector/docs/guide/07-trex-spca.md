@@ -50,10 +50,10 @@ X = (6 * np.outer(Z_true[:, 0], V_true[:, 0]) + 3 * np.outer(Z_true[:, 1], V_tru
 extracts `M` components at the target FDR. The elastic-net penalty of the inner selector is chosen by
 cross-validation by default. `X` is centered in place during `select()` and restored on return. The
 base control of the inner selector, with the number of random experiments `K`, is nested in the
-group control of the `TRexSPCAControlParameter`.
+group control of the `TRexSPCAControl`.
 
 ```{code-cell} python
-spca_ctrl = tsn.TRexSPCAControlParameter()
+spca_ctrl = tsn.TRexSPCAControl()
 spca_ctrl.gvs_ctrl.trex_ctrl.K = 10
 
 spca = tsn.TRexSPCASelector(X, spca_ctrl=spca_ctrl, seed=9)
@@ -97,10 +97,10 @@ variance of the centered `X`.
 
 ## The control
 
-`TRexSPCAControlParameter` sets the inner machinery.
+`TRexSPCAControl` sets the inner machinery.
 
-- `mode`: `SPCAMode.ActiveSet` (default) assembles the loading by a ridge regression of the component
-  on the selected variables with penalty `lambda2_ridge_loadings`, `SPCAMode.Thresholded` keeps the
+- `mode`: `SPCAMode.ACTIVE_SET` (default) assembles the loading by a ridge regression of the component
+  on the selected variables with penalty `lambda2_ridge_loadings`, `SPCAMode.THRESHOLDED` keeps the
   top $|A|$ ordinary loadings and normalizes them.
 - `gvs_ctrl.lambda_2` and `gvs_ctrl.lambda2_method`: the elastic-net penalty of the inner group
   selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda_2 < 0`).
@@ -112,8 +112,8 @@ variance of the centered `X`.
 T-Rex+SPCA is defined on the elastic net, and `gvs_type = GVSType.IEN` is rejected.
 
 ```{code-cell} python
-thr_ctrl = tsn.TRexSPCAControlParameter()
-thr_ctrl.mode = tsn.SPCAMode.Thresholded
+thr_ctrl = tsn.TRexSPCAControl()
+thr_ctrl.mode = tsn.SPCAMode.THRESHOLDED
 thr_ctrl.gvs_ctrl.trex_ctrl.K = 10
 
 thr = tsn.TRexSPCASelector(X, spca_ctrl=thr_ctrl, seed=9)
@@ -124,10 +124,10 @@ print("cumulative_ev:", np.round(thr.cumulative_ev, 3))
 
 ## Memory-mapped data
 
-`X` may be the `to_numpy()` view of a `MemoryMappedMatrix` opened in `AccessMode.ReadWrite` (see
+`X` may be the `to_numpy()` view of a `MemoryMappedMatrix` opened in `AccessMode.READ_WRITE` (see
 [the memory-mapping page](11-memory-mapping.md)). It is centered in the file during `select()` and
 restored. The centering happens under every scaling mode, so the view of a file opened in
-`AccessMode.ReadOnly` is refused. `convert_to_memory_mapped()` writes an array to such a file.
+`AccessMode.READ_ONLY` is refused. `convert_to_memory_mapped()` writes an array to such a file.
 
 ```{code-cell} python
 import os
@@ -139,7 +139,7 @@ workdir = tempfile.mkdtemp()
 path = os.path.join(workdir, "X.bin")
 convert_to_memory_mapped(X, path)
 
-X_map = MemoryMappedMatrix(path, n, p, AccessMode.ReadWrite)
+X_map = MemoryMappedMatrix(path, n, p, AccessMode.READ_WRITE)
 mapped = tsn.TRexSPCASelector(X_map.to_numpy(), spca_ctrl=spca_ctrl, seed=9)
 mapped.select(M=2, tFDR=0.1)
 print("same active sets:", mapped.active_sets == spca.active_sets)

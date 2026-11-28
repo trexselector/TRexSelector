@@ -136,12 +136,12 @@ inline void bind_trex_spca(py::module& m) {
 
     py::enum_<SPCAMode>(m, "SPCAMode",
         "Assembly of the sparse loading vector from the selected set.")
-        .value("ActiveSet",   SPCAMode::ACTIVE_SET,
+        .value("ACTIVE_SET",   SPCAMode::ACTIVE_SET,
                "Ridge regression of the component on the selected variables, normalized to unit "
                "length. The T-Rex PCA of the paper.")
-        .value("Thresholded", SPCAMode::THRESHOLDED,
+        .value("THRESHOLDED", SPCAMode::THRESHOLDED,
                "The largest ordinary PCA loadings in absolute value, as many as variables were "
-               "selected, normalized to unit length. The T-Rex Thresholded PCA of the paper.")
+               "selected, normalized to unit length. The T-Rex THRESHOLDED PCA of the paper.")
         .export_values();
 
 
@@ -149,16 +149,16 @@ inline void bind_trex_spca(py::module& m) {
     // TRexSPCAControl
     // =========================================================================
 
-    py::class_<SPCARunControl>(m, "TRexSPCAControlParameter",
+    py::class_<SPCARunControl>(m, "TRexSPCAControl",
         "Control parameters of the T-Rex sparse PCA selector.")
         .def(py::init<>())
         .def_readwrite("mode",                  &TRexSPCAControl::spca_mode,
-                       "Assembly of the sparse loading vectors (default: ActiveSet).")
+                       "Assembly of the sparse loading vectors (default: ACTIVE_SET).")
         .def_readwrite("lambda2_ridge_loadings", &TRexSPCAControl::lambda2_ridge_loadings,
-                       "Ridge penalty of the loading assembly in ActiveSet mode (default: 1e-6). "
-                       "Not used in Thresholded mode.")
+                       "Ridge penalty of the loading assembly in ACTIVE_SET mode (default: 1e-6). "
+                       "Not used in THRESHOLDED mode.")
         .def_readwrite("gvs_ctrl",              &SPCARunControl::gvs_ctrl,
-                       "Control of the T-Rex+GVS run of each component (TRexGVSControlParameter), with "
+                       "Control of the T-Rex+GVS run of each component (TRexGVSControl), with "
                        "the base control in gvs_ctrl.trex_ctrl.\n"
                        "\n"
                        "gvs_ctrl.gvs_type must be GVSType.EN (the default). The selector raises "
@@ -194,13 +194,13 @@ inline void bind_trex_spca(py::module& m) {
                        "Scores of the sparse components (n x M): column m is the centered X times "
                        "column m of V.")
         .def_readwrite("V",            &TRexSPCAResult::V,
-                       "Sparse loadings (p x M), each column of unit L2 norm. In ActiveSet mode the "
+                       "Sparse loadings (p x M), each column of unit L2 norm. In ACTIVE_SET mode the "
                        "non-zero entries of column m are the variables of active_sets[m]. In "
-                       "Thresholded mode they are the largest ordinary PCA loadings, as many as "
+                       "THRESHOLDED mode they are the largest ordinary PCA loadings, as many as "
                        "active_sets[m] has entries, which can be other variables.")
         .def_readwrite("active_sets",  &TRexSPCAResult::active_sets,
                        "Selected variables per component (list of M index lists, 0-based), the result "
-                       "of the T-Rex+GVS runs. The FDR control holds for these sets. In Thresholded "
+                       "of the T-Rex+GVS runs. The FDR control holds for these sets. In THRESHOLDED "
                        "mode they can differ from the non-zero entries of V.")
         .def_readwrite("adjusted_ev",  &TRexSPCAResult::adjusted_explained_variance,
                        "Adjusted explained variance per component (length M): r_mm^2 / (n - 1), with "

@@ -167,7 +167,7 @@ public:
  *          bind_trex_gvs must have registered Lambda2CVDiagnostics before).
  */
 inline void bind_trex_tikhonov(py::module& m) {
-    py::enum_<tik::TikhonovLambda2Method>(m, "TikLambda2Method",
+    py::enum_<tik::TikhonovLambda2Method>(m, "TikhonovLambda2Method",
         "Rule that chooses lambda_2 when no value is supplied (tik_control.lambda_2 < 0). The pilot rule reads it "
             "off a few random experiments per value of pilot_grid. The four cross-validation rules tune on the "
             "normalized data before the random experiments. Every rule reports its pick on the working scale of "
@@ -199,7 +199,7 @@ inline void bind_trex_tikhonov(py::module& m) {
             "prior_groups.")
         .export_values();
 
-    py::enum_<tik::TikhonovPenaltyStructure>(m, "TikPenaltyStructure",
+    py::enum_<tik::TikhonovPenaltyStructure>(m, "TikhonovPenaltyStructure",
         "Structural form of the Tikhonov penalty.")
         .value("SPARSE_GENERAL",  tik::TikhonovPenaltyStructure::SPARSE_GENERAL,
             "tik_control.tikhonov_K is the p x p PSD penalty matrix (a scipy.sparse matrix or a dense array).")
@@ -304,7 +304,7 @@ inline void bind_trex_tikhonov(py::module& m) {
             "when prior_groups was supplied, else the linkage of the clustering, \"single\", \"complete\", "
             "\"average\" or \"wpgma\". Empty when there are no clusters.");
 
-    py::class_<TikhonovRunControl>(m, "TRexTikhonovControlParameter",
+    py::class_<TikhonovRunControl>(m, "TRexTikhonovControl",
         "Control parameters of the Tikhonov selector: the penalty (a p x p PSD matrix tikhonov_K, sparse or dense, "
             "or GROUP_CENTERING built from groups), the rule for lambda_2, and the dummies.")
         .def(py::init<>())
@@ -384,8 +384,8 @@ inline void bind_trex_tikhonov(py::module& m) {
             "and variables of different clusters can exceed it. Ignored when prior_groups is set or "
             "cluster_dummies is False.")
         .def_readwrite("hc_linkage",      &tik::TRexTikhonovControl::hc_linkage,      "Linkage of the "
-            "hierarchical clustering (ml_methods.clustering.LinkageMethod, default Single). Supported: Single, "
-            "Complete, Average, WPGMA. Ward is rejected, because its update is valid for squared Euclidean "
+            "hierarchical clustering (ml_methods.clustering.LinkageMethod, default SINGLE). Supported: SINGLE, "
+            "COMPLETE, AVERAGE, WPGMA. Ward is rejected, because its update is valid for squared Euclidean "
             "distances only and the correlation distance 1 - abs(cor) is not Euclidean. Ignored when prior_groups "
             "is set or cluster_dummies is False.")
         .def_readwrite("trex_ctrl",       &TikhonovRunControl::trex_ctrl,       "Nested base T-Rex "
@@ -470,8 +470,9 @@ inline void bind_trex_tikhonov(py::module& m) {
           "The knee of the full lambda_2 profile of the Tikhonov T-Rex: one FDR-controlled selection per grid value "
           "with the same seed (common dummies), then the smallest lambda_2 whose selection is within knee_tolerance "
           "selections of the largest (0 reads the largest selection, ties toward the smallest lambda_2). This is the "
-          "reference rule behind TikLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns "
-          "every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the "
+          "reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it "
+          "returns every probe's selection. The grid is stated for columns of unit norm, and under "
+          "ScalingMode.ZSCORE the "
           "probes run at its values times n - 1, as the pilot rule does. "
           "X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X "
           "in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the "
@@ -487,7 +488,7 @@ inline void bind_trex_tikhonov(py::module& m) {
         "The penalty. K = Gamma^T Gamma (p x p) for a regularization operator Gamma, see gamma_to_k().\n"
         "Special cases: K = I is the ridge part of the elastic net. The group-mean matrix is the penalty of\n"
         "the informed elastic net of TRexGVSSelector. The group-centering matrix\n"
-        "(TikPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded\n"
+        "(TikhonovPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded\n"
         "matrix or a graph Laplacian makes neighbouring coefficients smooth.\n"
         "\n"
         "The solver. TIKNET, the homotopy solver, is the one solver of the selector and the default of the\n"

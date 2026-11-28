@@ -578,7 +578,7 @@ inline void bind_ml_methods(py::module& m) {
      * @details Dispatches among direct (tall), Gram (wide), and randomized paths
      *          based on matrix shape.
      */
-    py::class_<SVD>(m, "SVDSolver",
+    py::class_<SVD>(m, "SVD",
         "Computes the top-M truncated SVD of a matrix.\n"
         "\n"
         "References\n"
@@ -680,7 +680,7 @@ inline void bind_ml_methods(py::module& m) {
      *
      * @details Dispatches between primal (n >= p) and dual (n < p) Cholesky solvers.
      */
-    py::class_<Ridge>(m, "RidgeSolver",
+    py::class_<Ridge>(m, "Ridge",
         "Solves ridge regression for a single lambda value.\n"
         "\n"
         "References\n"

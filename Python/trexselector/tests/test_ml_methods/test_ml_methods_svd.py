@@ -1,9 +1,9 @@
 """
-Tests for SVDSolver (trexselector.ml_methods.SVDSolver).
+Tests for SVD (trexselector.ml_methods.SVD).
 """
 import numpy as np
 import pytest
-from trexselector.ml_methods import SVDSolver, SVDResult
+from trexselector.ml_methods import SVD, SVDResult
 
 
 # ---------------------------------------------------------------------------
@@ -28,7 +28,7 @@ def wide_matrix():
 
 def test_svd_result_dimensions_tall(tall_matrix):
     M = 3
-    res = SVDSolver().compute(tall_matrix, M)
+    res = SVD().compute(tall_matrix, M)
     assert isinstance(res, SVDResult)
     assert res.U.shape == (40, M)
     assert res.S.shape == (M,)
@@ -37,7 +37,7 @@ def test_svd_result_dimensions_tall(tall_matrix):
 
 def test_svd_result_dimensions_wide(wide_matrix):
     M = 4
-    res = SVDSolver().compute(wide_matrix, M)
+    res = SVD().compute(wide_matrix, M)
     assert res.U.shape == (10, M)
     assert res.S.shape == (M,)
     assert res.V.shape == (30, M)
@@ -48,12 +48,12 @@ def test_svd_result_dimensions_wide(wide_matrix):
 # ---------------------------------------------------------------------------
 
 def test_svd_singular_values_non_negative(tall_matrix):
-    res = SVDSolver().compute(tall_matrix, 5)
+    res = SVD().compute(tall_matrix, 5)
     assert np.all(res.S >= 0)
 
 
 def test_svd_singular_values_non_increasing(tall_matrix):
-    res = SVDSolver().compute(tall_matrix, 5)
+    res = SVD().compute(tall_matrix, 5)
     assert np.all(np.diff(res.S) <= 0)
 
 
@@ -63,13 +63,13 @@ def test_svd_singular_values_non_increasing(tall_matrix):
 
 def test_svd_U_columns_orthonormal(tall_matrix):
     M = 4
-    U = SVDSolver().compute(tall_matrix, M).U
+    U = SVD().compute(tall_matrix, M).U
     assert np.allclose(U.T @ U, np.eye(M), atol=1e-10)
 
 
 def test_svd_V_columns_orthonormal(tall_matrix):
     M = 4
-    V = SVDSolver().compute(tall_matrix, M).V
+    V = SVD().compute(tall_matrix, M).V
     assert np.allclose(V.T @ V, np.eye(M), atol=1e-10)
 
 
@@ -82,7 +82,7 @@ def test_svd_full_rank_reconstruction():
     n, p = 8, 6
     X = rng.standard_normal((n, p)).astype(np.float64)
     M = min(n, p)
-    res = SVDSolver().compute(X, M)
+    res = SVD().compute(X, M)
     X_rec = res.U @ np.diag(res.S) @ res.V.T
     assert np.allclose(X_rec, X, atol=1e-8)
 
@@ -92,9 +92,9 @@ def test_svd_low_rank_residual_bounded():
     n, p = 30, 10
     X = rng.standard_normal((n, p)).astype(np.float64)
     M = 3
-    res = SVDSolver().compute(X, M)
+    res = SVD().compute(X, M)
     # Residual norm <= sigma_{M+1} * sqrt(rank)
-    res_full = SVDSolver().compute(X, p)
+    res_full = SVD().compute(X, p)
     sigma_next = res_full.S[M]
     residual = np.linalg.norm(X - res.U @ np.diag(res.S) @ res.V.T, 'fro')
     assert residual <= sigma_next * np.sqrt(min(n, p)) + 1e-8

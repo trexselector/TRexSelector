@@ -7,33 +7,33 @@ test-tsolvers-memory.R (same deterministic data, same TLARS count).
 import numpy as np
 import pytest
 
-from trexselector.tsolvers.ad import SolverOptions
-from trexselector.tsolvers.ad.afs_based import TAFS_Solver
+from trexselector.tsolvers.ad import TSolverOptions
+from trexselector.tsolvers.ad.afs_based import TSolverAFS
 from trexselector.tsolvers.ad.lars_based import (
-    TENET_Solver,
-    TENETAug_Solver,
-    TIENET_Solver,
-    TIENETAug_Solver,
-    TIKNET_Solver,
-    TLARS_Solver,
-    TLASSO_Solver,
-    TSTAGEWISE_Solver,
-    TSTEPWISE_Solver,
+    TSolverENET,
+    TSolverENETAug,
+    TSolverIENET,
+    TSolverIENETAug,
+    TSolverTIKNET,
+    TSolverLARS,
+    TSolverLASSO,
+    TSolverStagewise,
+    TSolverStepwise,
 )
 from trexselector.tsolvers.ad.omp_based import (
-    TACGP_Solver,
-    TGP_Solver,
-    TMP_Solver,
-    TNCGMP_Solver,
-    TOMP_Solver,
-    TOOLS_Solver,
+    TSolverACGP,
+    TSolverGP,
+    TSolverMP,
+    TSolverNCGMP,
+    TSolverOMP,
+    TSolverOOLS,
 )
 
 N, P_X, P_D = 20, 10, 10
 
 
 def _reader(**kwargs):
-    return SolverOptions(normalize=False, intercept=False, **kwargs)
+    return TSolverOptions(normalize=False, intercept=False, **kwargs)
 
 
 @pytest.fixture
@@ -60,22 +60,22 @@ _GROUPS = np.repeat(np.arange(P_X // 2, dtype=np.int32), 2)
 _K = np.eye(P_X)
 
 FACTORIES = {
-    "TLARS": lambda X, D, y: TLARS_Solver(X, D, y, _reader()),
-    "TLASSO": lambda X, D, y: TLASSO_Solver(X, D, y, _reader()),
-    "TSTEPWISE": lambda X, D, y: TSTEPWISE_Solver(X, D, y, _reader()),
-    "TSTAGEWISE": lambda X, D, y: TSTAGEWISE_Solver(X, D, y, _reader()),
-    "TENET": lambda X, D, y: TENET_Solver(X, D, y, _reader(lambda2=0.5)),
-    "TENETAug": lambda X, D, y: TENETAug_Solver(X, D, y, _reader(lambda2=0.5)),
-    "TIENET": lambda X, D, y: TIENET_Solver(X, D, y, _GROUPS, _reader(lambda2=0.5)),
-    "TIENETAug": lambda X, D, y: TIENETAug_Solver(X, D, y, _GROUPS, _reader(lambda2=0.5)),
-    "TIKNET": lambda X, D, y: TIKNET_Solver(X, D, y, _K, _reader(lambda2=0.5)),
-    "TOMP": lambda X, D, y: TOMP_Solver(X, D, y, _reader()),
-    "TGP": lambda X, D, y: TGP_Solver(X, D, y, _reader()),
-    "TACGP": lambda X, D, y: TACGP_Solver(X, D, y, _reader()),
-    "TMP": lambda X, D, y: TMP_Solver(X, D, y, _reader()),
-    "TNCGMP": lambda X, D, y: TNCGMP_Solver(X, D, y, _reader()),
-    "TOOLS": lambda X, D, y: TOOLS_Solver(X, D, y, _reader()),
-    "TAFS": lambda X, D, y: TAFS_Solver(X, D, y, _reader(rho_afs=0.5)),
+    "TLARS": lambda X, D, y: TSolverLARS(X, D, y, _reader()),
+    "TLASSO": lambda X, D, y: TSolverLASSO(X, D, y, _reader()),
+    "TSTEPWISE": lambda X, D, y: TSolverStepwise(X, D, y, _reader()),
+    "TSTAGEWISE": lambda X, D, y: TSolverStagewise(X, D, y, _reader()),
+    "TENET": lambda X, D, y: TSolverENET(X, D, y, _reader(lambda2=0.5)),
+    "TENETAug": lambda X, D, y: TSolverENETAug(X, D, y, _reader(lambda2=0.5)),
+    "TIENET": lambda X, D, y: TSolverIENET(X, D, y, _GROUPS, _reader(lambda2=0.5)),
+    "TIENETAug": lambda X, D, y: TSolverIENETAug(X, D, y, _GROUPS, _reader(lambda2=0.5)),
+    "TIKNET": lambda X, D, y: TSolverTIKNET(X, D, y, _K, _reader(lambda2=0.5)),
+    "TOMP": lambda X, D, y: TSolverOMP(X, D, y, _reader()),
+    "TGP": lambda X, D, y: TSolverGP(X, D, y, _reader()),
+    "TACGP": lambda X, D, y: TSolverACGP(X, D, y, _reader()),
+    "TMP": lambda X, D, y: TSolverMP(X, D, y, _reader()),
+    "TNCGMP": lambda X, D, y: TSolverNCGMP(X, D, y, _reader()),
+    "TOOLS": lambda X, D, y: TSolverOOLS(X, D, y, _reader()),
+    "TAFS": lambda X, D, y: TSolverAFS(X, D, y, _reader(rho_afs=0.5)),
 }
 
 
@@ -93,7 +93,7 @@ def test_positive_int_that_grows_with_the_path(gaussian, name):
 
 def test_tlars_construction_formula(deterministic):
     X, D, y = deterministic
-    solver = TLARS_Solver(X, D, y, _reader())
+    solver = TSolverLARS(X, D, y, _reader())
     P = P_X + P_D
     M = 8 * min(P, N)  # step limit 8 min(max_actives, effective_n)
     # y copy and residual (n), correlations, inactive list and Kahan
@@ -105,16 +105,16 @@ def test_tlars_construction_formula(deterministic):
 
 def test_doubling_n_moves_only_the_n_vectors(gaussian):
     X, D, y = gaussian
-    small = TLARS_Solver(X, D, y, _reader()).getMemoryBytes()
+    small = TSolverLARS(X, D, y, _reader()).getMemoryBytes()
     X2 = np.asfortranarray(np.vstack([X, X]))
     D2 = np.asfortranarray(np.vstack([D, D]))
     y2 = np.concatenate([y, y])
-    large = TLARS_Solver(X2, D2, y2, _reader()).getMemoryBytes()
+    large = TSolverLARS(X2, D2, y2, _reader()).getMemoryBytes()
     assert large - small == 2 * 8 * X.shape[0]
 
 
 def test_tenet_aug_counts_its_owned_copies(deterministic):
     X, D, y = deterministic
-    solver = TENETAug_Solver(X, D, y, _reader(lambda2=0.5))
+    solver = TSolverENETAug(X, D, y, _reader(lambda2=0.5))
     P = P_X + P_D
     assert solver.getMemoryBytes() > 8 * (N + P) * (P + 1)

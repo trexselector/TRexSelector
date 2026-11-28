@@ -45,7 +45,7 @@ y = X @ beta + rng.standard_normal(n)
 ```
 
 ```{code-cell} python
-ctrl = tsn.TRexControlParameter()
+ctrl = tsn.TRexControl()
 ctrl.K = 20
 
 scr = tsn.TRexScreeningSelector(X, y, trex_control=ctrl, seed=3, verbose=False)
@@ -66,7 +66,7 @@ print("dummy_betas:", res.dummy_betas.shape)
 
 ### A bootstrap confidence interval
 
-`use_bootstrap_CI = True` in the `ScreenTRexControlParameter` selects by the coefficients instead of
+`use_bootstrap_CI = True` in the `TRexScreeningControl` selects by the coefficients instead of
 the vote. The non-zero dummy coefficients of the experiments are resampled `R_boot` times, at least
 twice, for a confidence interval of their mean, and a variable is selected when its averaged
 coefficient lies outside that interval. `confidence_level` is the smallest level at which the
@@ -76,7 +76,7 @@ is meant for the plain screening. With a dependency-aware variant it mostly sele
 the filter lowers the ordinary count that the confidence level has to reach.
 
 ```{code-cell} python
-boot_ctrl = tsn.ScreenTRexControlParameter()
+boot_ctrl = tsn.TRexScreeningControl()
 boot_ctrl.use_bootstrap_CI = True
 boot_ctrl.R_boot = 200
 
@@ -91,7 +91,7 @@ print("selected:        ", boot.selected_indices)
 
 ### Dependent variables
 
-`trex_method` makes the screening dependency-aware, with the `ScreenTRexMethod` enum. The dummies stay
+`trex_method` makes the screening dependency-aware, with the `ScreeningMethod` enum. The dummies stay
 the same independent dummies, and the variants lower the relative occurrence of a variable that
 resembles its correlated neighbours. `TREX_DA_AR1` compares a variable with the neighbours inside a
 window, which holds the lags whose correlation `abs(cor_coef)**lag` reaches `rho_thr_DA`. `TREX_DA_NN`
@@ -106,8 +106,8 @@ estimates the coefficient from the data, and `estimated_correlation` reports the
 used.
 
 ```{code-cell} python
-ar_ctrl = tsn.ScreenTRexControlParameter()
-ar_ctrl.trex_method = tsn.ScreenTRexMethod.TREX_DA_AR1
+ar_ctrl = tsn.TRexScreeningControl()
+ar_ctrl.trex_method = tsn.ScreeningMethod.TREX_DA_AR1
 
 ar = tsn.TRexScreeningSelector(X, y, screen_control=ar_ctrl, trex_control=ctrl,
                                seed=3, verbose=False)
@@ -130,7 +130,7 @@ in about 99 % of the runs.
 
 `TRexBiobankScreeningSelector` screens one or many phenotypes against one genotype matrix. `Y` is a
 vector for one phenotype or a matrix with one column per phenotype. The control is a
-`BiobankScreenTRexControl`: the acceptance window of the estimated FDR is `lower_bound_FDR` to
+`TRexBiobankScreeningControl`: the acceptance window of the estimated FDR is `lower_bound_FDR` to
 `upper_bound_FDR`, `target_FDR_trex` is the target of the fallback selector, and the screening
 control with its base control is nested in `trex_screen_ctrl`. The phenotypes draw independent
 dummies, because phenotype `i` (0-based) runs with `seed + i`, and a single-phenotype run with that
@@ -140,9 +140,9 @@ seed reproduces it.
 Y = np.column_stack([y, X @ (0.5 * beta) + rng.standard_normal(n), rng.standard_normal(n)])
 phenotypes = ["strong", "weak", "null"]
 
-screen_ctrl = tsn.ScreenTRexControlParameter()
+screen_ctrl = tsn.TRexScreeningControl()
 screen_ctrl.trex_ctrl = ctrl
-bio_ctrl = tsn.BiobankScreenTRexControl()
+bio_ctrl = tsn.TRexBiobankScreeningControl()
 bio_ctrl.lower_bound_FDR = 0.05
 bio_ctrl.upper_bound_FDR = 0.15
 bio_ctrl.target_FDR_trex = 0.1

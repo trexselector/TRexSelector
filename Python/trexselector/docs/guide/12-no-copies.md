@@ -65,7 +65,7 @@ n, p = 80, 40
 X = np.asfortranarray(rng.standard_normal((n, p)))
 y = X[:, 0] * 2 + rng.standard_normal(n)
 X_before = X.copy()
-ctrl = tsn.TRexControlParameter()
+ctrl = tsn.TRexControl()
 ctrl.K = 10
 sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=2, verbose=False)
 print(np.round(np.sqrt((X ** 2).sum(axis=0))[:3], 6))   # the working design: unit columns
@@ -82,13 +82,13 @@ transformation would move the data by rounding. The `restore()` of a T-solver ta
 it was constructed on.
 
 ```{code-cell} python
-from trexselector.tsolvers.ad import SolverOptions
-from trexselector.tsolvers.ad.lars_based import TLARS_Solver, TLASSO_Solver
+from trexselector.tsolvers.ad import TSolverOptions
+from trexselector.tsolvers.ad.lars_based import TSolverLARS, TSolverLASSO
 
 D = np.asfortranarray(rng.standard_normal((n, p)))
-w1 = TLARS_Solver(X, D, y)
+w1 = TSolverLARS(X, D, y)
 try:
-    TLASSO_Solver(X, D, y)
+    TSolverLASSO(X, D, y)
 except RuntimeError as e:
     print("error:", str(e)[:90], "...")
 w1.restore(X, D, y)
@@ -106,9 +106,9 @@ sx.fit_transform_inplace(X)
 sd = LpNormScaler(norm_type=NormType.L2, center=True)
 sd.fit_transform_inplace(D)
 y_c = y - y.mean()
-opts = SolverOptions(normalize=False, intercept=False, precentered=True)
-r1 = TLARS_Solver(X, D, y_c, opts)
-r2 = TLASSO_Solver(X, D, y_c, opts)
+opts = TSolverOptions(normalize=False, intercept=False, precentered=True)
+r1 = TSolverLARS(X, D, y_c, opts)
+r2 = TSolverLASSO(X, D, y_c, opts)
 r1.executeStep(T_stop=2)
 r2.executeStep(T_stop=2)
 sx.inverse_transform_inplace(X)
@@ -131,12 +131,12 @@ pages it needs and the file keeps the data, so the working set of a run is the b
 buffers, never a copy of the design. The accessor `to_numpy()` of the handle is a view of the
 mapping as well, and element access reads from the file, so no accessor copies the design either.
 
-A file opened in `ReadOnly` mode cannot be written and its view is an array that is not writable, so
+A file opened in `READ_ONLY` mode cannot be written and its view is an array that is not writable, so
 it serves exactly the code that only reads. That is a selector under `ScalingMode.NONE`, which takes
 the design as supplied, a T-solver that is a reader, and the fits of the regressions. A selector
 under `ScalingMode.L2` or `ScalingMode.ZSCORE`, a writer among the T-solvers, the in-place scalers
 and `TRexSPCASelector` write into the design, so they refuse such a view with an error and need
-`ReadWrite` mode.
+`READ_WRITE` mode.
 
 ## The low-memory engines
 

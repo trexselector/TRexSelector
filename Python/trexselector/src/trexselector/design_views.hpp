@@ -11,7 +11,7 @@
  *
  * @details
  *  A writable array reaches the bindings as a mutable Eigen::Ref. An array
- *  that is not writable (the view of a ReadOnly MemoryMappedMatrix, a
+ *  that is not writable (the view of a READ_ONLY MemoryMappedMatrix, a
  *  numpy.memmap opened with mode "r", an array with the write flag cleared)
  *  is accepted where nothing is written into it and refused everywhere else.
  *  The library decides what writes: dn::writes_design() for the selectors and
@@ -52,7 +52,7 @@ inline const std::string kSolverDesignRule =
 /** @brief Docstring of the selector constructors that take an array as it is. */
 inline const std::string kReaderSelectorDoc =
     "Construct on a design that is not writable, for example the to_numpy() view of a "
-    "MemoryMappedMatrix opened with AccessMode.ReadOnly. X must be a Fortran-contiguous float64 "
+    "MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 "
     "array and is accessed zero-copy. " + kSelectorDesignRule + " Otherwise ValueError is raised.";
 
 /**
@@ -82,7 +82,7 @@ inline Eigen::Map<Eigen::MatrixXd> reader_design_map(
     }
     if (writes && !X.writeable()) {
         throw py::value_error(
-            std::string(name) + " is not writable (for example the view of a ReadOnly "
+            std::string(name) + " is not writable (for example the view of a READ_ONLY "
             "MemoryMappedMatrix). " + rule);
     }
     // The buffer of an array that is not writable is const: the caller reads only.

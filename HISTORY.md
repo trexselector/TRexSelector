@@ -10,6 +10,34 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-11-28
 
+#### The Python classes and enumerators take their final names
+
+- The second step of the naming pass in Python. 38 classes and enumerations carry the names that C++
+  carries: the controls and results of the selectors (`TRexControl` before `TRexControlParameter`,
+  `TRexResult` before `SelectionResult`, `TRexScreeningControl`, `TRexBiobankScreeningResult`), the 16
+  T-solvers (`TSolverLARS` before `TLARS_Solver`), `TSolverOptions`, `TSolverParams`, `TSolverType`,
+  `ScreeningMethod`, `GVSLambda2Method`, `TikhonovLambda2Method`, `TikhonovPenaltyStructure`, `SVD` and
+  `Ridge`.
+- The scaling mode of the T-solvers is `TSolverScalingMode` in `trexselector.tsolvers.ad`. The scaling
+  mode of the selectors keeps the name `ScalingMode`, and the two are different enumerations.
+- 28 enumerators are written in capitals with underscores, in six enumerations: `AccessMode.READ_ONLY`,
+  `LinkageMethod.WARD`, `DistanceMetric.CORRELATION_LSH_APPROX`, `SPCAMode.ACTIVE_SET`,
+  `NCGMPVariant.LINE_SEARCH` and `DummyDistribution.Type.STUDENT_T`, which the class `DummyDistribution`
+  exports as `DummyDistribution.STUDENT_T`. The enumerators of `BTSelectionMode` keep their case, as in
+  C++, because that type is deprecated as a whole.
+- Every old name stays for one release and warns. An old class name is read from its module and gives the
+  new class, so `isinstance` holds, and an old enumerator gives the new one. The tables in
+  `trexselector._aliases` hold 111 old names in 15 modules and 39 old enumerators, because the 11 of the
+  distribution type stand on the type and on the class that exports them.
+- An import of an old name warns once. The import system asks a package twice for a name, and the first
+  look stays silent.
+- A test that uses an old name by mistake fails now. The pytest configuration turns the deprecation
+  warning of the package into an error, and the tests of the old names record the warning themselves.
+- The stubs carry the new names alone. The guide pages, the README of the package and the docstrings name
+  the new classes and enumerators.
+- The names of methods, properties and fields follow in the next steps.
+- Tests. Python 892, of which 155 walk every old name of the tables. C++ 716 and R 2,111, both unchanged.
+
 #### Python can keep an old name for one release
 
 - The first step of the naming pass in Python. The C++ step is complete, and Python follows in seven

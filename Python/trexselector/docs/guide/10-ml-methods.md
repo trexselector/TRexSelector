@@ -69,15 +69,15 @@ l2.inverse_transform_inplace(X)
 
 ## Ridge regression
 
-`RidgeSolver` solves $\min_{\boldsymbol\beta} \|\boldsymbol y - \boldsymbol X \boldsymbol\beta\|_2^2
+`Ridge` solves $\min_{\boldsymbol\beta} \|\boldsymbol y - \boldsymbol X \boldsymbol\beta\|_2^2
 + \lambda \|\boldsymbol\beta\|_2^2$ for one penalty {cite}`hoerl2000ridge`, by the primal or the
 dual Cholesky path depending on the shape of `X`. `RidgeCV` chooses the penalty by $K$-fold
 cross-validation over a geometric grid and reports the minimum and the one-standard-error rule.
 
 ```{code-cell} python
-from trexselector.ml_methods import RidgeSolver, RidgeCV
+from trexselector.ml_methods import Ridge, RidgeCV
 
-print(np.round(RidgeSolver.solve(X, y, 1.0)[:5], 3))
+print(np.round(Ridge.solve(X, y, 1.0)[:5], 3))
 cv = RidgeCV()
 cv.fit(X, y, n_folds=5, n_lambda=50)
 print("lambda_min:", round(cv.cv_min(), 4), " lambda_1se:", round(cv.cv_1se(), 4))
@@ -136,13 +136,13 @@ without an allocation of the size of `X`.
 
 ## SVD and PCA
 
-`SVDSolver().compute(X, M)` returns the top-$M$ truncated SVD, by a direct, a Gram or a randomized
+`SVD().compute(X, M)` returns the top-$M$ truncated SVD, by a direct, a Gram or a randomized
 path depending on the shape of `X`.
 
 ```{code-cell} python
-from trexselector.ml_methods import SVDSolver, PCA
+from trexselector.ml_methods import SVD, PCA
 
-svd_res = SVDSolver().compute(X, 3)
+svd_res = SVD().compute(X, 3)
 print("U:", svd_res.U.shape, " V:", svd_res.V.shape)
 print("S:", np.round(svd_res.S, 3))
 ```
@@ -181,7 +181,7 @@ from trexselector.ml_methods.clustering import (agglomerative_cluster, cut_tree,
 rng9 = np.random.default_rng(9)
 centers = np.repeat([-3.0, 0.0, 3.0], 20)
 Z = np.asfortranarray(centers[:, None] + rng9.standard_normal((60, 4)))
-linkage = agglomerative_cluster(Z, LinkageMethod.Ward, DistanceMetric.Euclidean)
+linkage = agglomerative_cluster(Z, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN)
 print("linkage:", linkage.shape)
 labels = np.array(cut_tree(linkage, num_orig_objs=60, num_clusters=3))
 truth = np.repeat([0, 1, 2], 20)
@@ -194,8 +194,8 @@ To cluster variables instead of observations, cluster the transposed design with
 distance, which is what the grouped and the dependency-aware selectors do.
 
 ```{code-cell} python
-link_vars = agglomerative_cluster(np.asfortranarray(X.T), LinkageMethod.Single,
-                                  DistanceMetric.Correlation)
+link_vars = agglomerative_cluster(np.asfortranarray(X.T), LinkageMethod.SINGLE,
+                                  DistanceMetric.CORRELATION)
 cut_tree(link_vars, num_orig_objs=p, num_clusters=5)[:6]
 ```
 

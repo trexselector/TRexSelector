@@ -24,21 +24,21 @@ from . import utils
 # the vd / sd families, once bound, stay under trex_selector_methods.vd / .sd.
 from . import trex_selector_methods
 from .trex_selector_methods.ad import (
-    LLoopStrategy, ScalingMode, TRexControlParameter, SelectionResult, TRexSelector as PyTRexSelector,
-    TRexDASelector as PyTRexDASelector, TRexDAControlParameter, DAMethod, BTSelectionMode, DASelectionResult,
-    TRexGVSSelector as PyTRexGVSSelector, TRexGVSControlParameter, GVSType, ENSolverType,
-                        LambdaSelectionMethod, GVSSelectionResult,
-    TRexScreeningSelector as PyTRexScreeningSelector, ScreenTRexControlParameter, ScreenTRexMethod,
-                             ScreenTRexSelectionResult,
-    TRexBiobankScreeningSelector as PyBiobankScreeningSelector, BiobankScreenTRexControl,
-                                    BiobankScreenTRexResult,
-    SolverTypeForTRex, SolverHyperparameters, DummyDistribution,
-    SPCAMode, TRexSPCAControlParameter, TRexSPCAResult,
+    LLoopStrategy, ScalingMode, TRexControl, TRexResult, TRexSelector as PyTRexSelector,
+    TRexDASelector as PyTRexDASelector, TRexDAControl, DAMethod, BTSelectionMode, TRexDAResult,
+    TRexGVSSelector as PyTRexGVSSelector, TRexGVSControl, GVSType, ENSolverType,
+                        GVSLambda2Method, TRexGVSResult,
+    TRexScreeningSelector as PyTRexScreeningSelector, TRexScreeningControl, ScreeningMethod,
+                             TRexScreeningResult,
+    TRexBiobankScreeningSelector as PyBiobankScreeningSelector, TRexBiobankScreeningControl,
+                                    TRexBiobankScreeningResult,
+    TSolverType, TSolverParams, DummyDistribution,
+    SPCAMode, TRexSPCAControl, TRexSPCAResult,
     TRexSPCASelector as PyTRexSPCASelector,
     Lambda2CVDiagnostics,
-    TikLambda2Method, PilotStatistic, TikPenaltyStructure,
+    TikhonovLambda2Method, PilotStatistic, TikhonovPenaltyStructure,
     Lambda2PickInfo, Lambda2PilotResult, Lambda2Probe, Lambda2PowerRuleResult, DummyClusters,
-    TRexTikhonovControlParameter,
+    TRexTikhonovControl,
     TRexTikhonovSelector as PyTRexTikhonovSelector,
     gamma_to_k, build_group_centering_k, default_lambda2_grid,
     tikhonov_lambda2_power_rule as _tikhonov_lambda2_power_rule,
@@ -47,7 +47,7 @@ from .trex_selector_methods.ad import (
 )
 
 
-def _validate_core_solver_type(trex_control: "TRexControlParameter") -> None:
+def _validate_core_solver_type(trex_control: "TRexControl") -> None:
     """Reject solver types the core dispatch cannot serve, at construction.
 
     The shared C++ dispatch throws the same guidance at SELECT time, but from
@@ -57,15 +57,15 @@ def _validate_core_solver_type(trex_control: "TRexControlParameter") -> None:
     bypasses it (the IEN family is exactly its vocabulary).
     """
     st = trex_control.solver_type
-    if st == SolverTypeForTRex.TIENET:
+    if st == TSolverType.TIENET:
         raise ValueError(
             'solver_type = TIENET is a GVS-only solver (needs a group '
             'assignment); use TRexGVSSelector with gvs_type = IEN.')
-    if st == SolverTypeForTRex.TIENET_AUG:
+    if st == TSolverType.TIENET_AUG:
         raise ValueError(
             'solver_type = TIENET_AUG is a GVS-only solver; use '
             'TRexGVSSelector with gvs_type = IEN.')
-    if st == SolverTypeForTRex.TIKNET:
+    if st == TSolverType.TIKNET:
         raise ValueError(
             'solver_type = TIKNET needs a Tikhonov penalty matrix; use '
             'TRexTikhonovSelector.')
@@ -100,7 +100,7 @@ class TRexSelector:
     example the ``to_numpy()`` view of a ``MemoryMappedMatrix``. The selector
     standardizes X in place and restores it, so X must be writable. Under
     ``ScalingMode.NONE`` it writes nothing into X and accepts an array that is not
-    writable, for example the view of a file opened with ``AccessMode.ReadOnly``.
+    writable, for example the view of a file opened with ``AccessMode.READ_ONLY``.
     The selectors derived from this class follow the same rule.
 
     Parameters
@@ -111,7 +111,7 @@ class TRexSelector:
         Response vector. The selector works on a copy of it.
     tFDR : float, default 0.1
         Target FDR level in [0, 1].
-    trex_control : TRexControlParameter, optional
+    trex_control : TRexControl, optional
         Control parameters of the T-Rex selector. The defaults apply when it
         is omitted.
     seed : int, default -1
@@ -125,7 +125,7 @@ class TRexSelector:
     """
 
     def __init__(self, X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
-                 trex_control: TRexControlParameter | None = None,
+                 trex_control: TRexControl | None = None,
                  seed: int = -1, verbose: bool = True):
 
         # Validate data types and ensure Fortran contiguity for Eigen
@@ -134,12 +134,12 @@ class TRexSelector:
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if trex_control is None:
-            trex_control = TRexControlParameter()
+            trex_control = TRexControl()
         _validate_core_solver_type(trex_control)
 
         self._selector = PyTRexSelector(self.X, self.y, tFDR, trex_control, seed, verbose)
 
-    def select(self) -> SelectionResult:
+    def select(self) -> TRexResult:
         """
         Executes the T-Rex selector algorithm.
         Releases the GIL to allow underlying C++ OpenMP multithreading to run in parallel.
@@ -163,7 +163,7 @@ class TRexSelector:
 
         Returns
         -------
-        SelectionResult
+        TRexResult
             The selected variables and the matrices of the calibration.
         """
         return self._selector.select()
@@ -293,10 +293,10 @@ class TRexDASelector(TRexSelector):
         Response vector.
     tFDR : float, default 0.1
         Target FDR level.
-    da_control : TRexDAControlParameter, optional
+    da_control : TRexDAControl, optional
         Control parameters of the dependency-aware correction. The defaults
         apply when it is omitted.
-    trex_control : TRexControlParameter, optional
+    trex_control : TRexControl, optional
         Control parameters of the T-Rex selector. The defaults apply when it
         is omitted.
     seed : int, default -1
@@ -305,17 +305,17 @@ class TRexDASelector(TRexSelector):
         Whether to print progress.
     """
     def __init__(self, X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
-                 da_control: TRexDAControlParameter | None = None,
-                 trex_control: TRexControlParameter | None = None,
+                 da_control: TRexDAControl | None = None,
+                 trex_control: TRexControl | None = None,
                  seed: int = -1, verbose: bool = True):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if da_control is None:
-            da_control = TRexDAControlParameter()
+            da_control = TRexDAControl()
         if trex_control is None:
-            trex_control = TRexControlParameter()
+            trex_control = TRexControl()
         _validate_core_solver_type(trex_control)
 
         self._selector: PyTRexDASelector = PyTRexDASelector(self.X, self.y, tFDR,
@@ -323,14 +323,14 @@ class TRexDASelector(TRexSelector):
                                                             trex_control,
                                                             seed, verbose)
 
-    def select(self) -> DASelectionResult:
+    def select(self) -> TRexDAResult:
         """
         Run the selector. A selector runs once: a second call raises
         ``RuntimeError``, see ``TRexSelector.select``.
 
         Returns
         -------
-        DASelectionResult
+        TRexDAResult
             The selection with the record of the dependency estimation.
         """
         self._selector.select()
@@ -345,9 +345,9 @@ class TRexGVSSelector(TRexSelector):
 
     The solver follows the penalty. On the EN track ``gvs_control.en_solver``
     chooses it, ``TENET`` by default. On the IEN track the base control names
-    it, ``SolverTypeForTRex.TIENET`` or ``TIENET_AUG``, so ``gvs_type = IEN``
+    it, ``TSolverType.TIENET`` or ``TIENET_AUG``, so ``gvs_type = IEN``
     needs a base control with one of them. Every other solver raises
-    ``ValueError``, also ``TLARS``, the default of ``TRexControlParameter``:
+    ``ValueError``, also ``TLARS``, the default of ``TRexControl``:
     a base control that is passed has to name a solver of the track.
 
     Parameters
@@ -358,10 +358,10 @@ class TRexGVSSelector(TRexSelector):
         Response vector.
     tFDR : float, default 0.1
         Target FDR level.
-    gvs_control : TRexGVSControlParameter, optional
+    gvs_control : TRexGVSControl, optional
         Control parameters of the grouped variable selection. The defaults
         apply when it is omitted.
-    trex_control : TRexControlParameter, optional
+    trex_control : TRexControl, optional
         Control parameters of the T-Rex selector. When it is omitted, the
         base control nested in ``gvs_control`` applies
         (``gvs_control.trex_ctrl``, whose solver is TENET). A control that is
@@ -374,15 +374,15 @@ class TRexGVSSelector(TRexSelector):
         Whether to print progress.
     """
     def __init__(self, X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
-                 gvs_control: TRexGVSControlParameter | None = None,
-                 trex_control: TRexControlParameter | None = None,
+                 gvs_control: TRexGVSControl | None = None,
+                 trex_control: TRexControl | None = None,
                  seed: int = -1, verbose: bool = True):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if gvs_control is None:
-            gvs_control = TRexGVSControlParameter()
+            gvs_control = TRexGVSControl()
 
         # The core builds the control of the run and validates its solver:
         # without trex_control the base control nested in gvs_control applies.
@@ -407,14 +407,14 @@ class TRexGVSSelector(TRexSelector):
                                                               trex_control,
                                                               seed, verbose)
 
-    def select(self) -> GVSSelectionResult:
+    def select(self) -> TRexGVSResult:
         """
         Run the selector. A selector runs once: a second call raises
         ``RuntimeError``, see ``TRexSelector.select``.
 
         Returns
         -------
-        GVSSelectionResult
+        TRexGVSResult
             The selection with the GVS-specific fields.
         """
         self._selector.select()
@@ -438,7 +438,7 @@ class TRexGVSSelector(TRexSelector):
         ``cv_dfmax_ratio`` to move it) and ``boundary_pick`` (at_grid_edge
         or profile_at_edge; the selector warned once and returned the pick
         unchanged). The same record is carried in
-        ``GVSSelectionResult.lambda2_cv``.
+        ``TRexGVSResult.lambda2_cv``.
         """
         return self._selector.getLambda2CVDiagnostics()
 
@@ -458,7 +458,7 @@ class TRexTikhonovSelector(TRexSelector):
     weight, the pilot rule by default.
 
     The solver is TIKNET, the homotopy solver. Any other solver raises
-    ``ValueError``, also ``TLARS``, the default of ``TRexControlParameter``:
+    ``ValueError``, also ``TLARS``, the default of ``TRexControl``:
     a base control that is passed has to name the solver.
 
     Parameters
@@ -469,23 +469,23 @@ class TRexTikhonovSelector(TRexSelector):
         Response vector.
     tFDR : float, default 0.1
         Target FDR level.
-    tik_control : TRexTikhonovControlParameter
+    tik_control : TRexTikhonovControl
         Control parameters of the Tikhonov selector. Required, because it
         carries the penalty matrix ``tikhonov_K`` or the penalty structure.
-    trex_control : TRexControlParameter, optional
+    trex_control : TRexControl, optional
         Control parameters of the T-Rex selector. When it is omitted, the
         base control nested in ``tik_control`` applies
         (``tik_control.trex_ctrl``, whose solver is TIKNET). A control that
         is passed replaces the nested one as it is, so its ``solver_type``
-        must be ``SolverTypeForTRex.TIKNET``.
+        must be ``TSolverType.TIKNET``.
     seed : int, default -1
         Random seed. A negative value gives a run that is not reproducible.
     verbose : bool, default True
         Whether to print progress.
     """
     def __init__(self, X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
-                 tik_control: TRexTikhonovControlParameter | None = None,
-                 trex_control: TRexControlParameter | None = None,
+                 tik_control: TRexTikhonovControl | None = None,
+                 trex_control: TRexControl | None = None,
                  seed: int = -1, verbose: bool = True):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
@@ -493,7 +493,7 @@ class TRexTikhonovSelector(TRexSelector):
 
         if tik_control is None:
             raise ValueError(
-                "tik_control is required (a TRexTikhonovControlParameter; it "
+                "tik_control is required (a TRexTikhonovControl; it "
                 "carries the penalty matrix tikhonov_K or the penalty structure).")
         # The core builds the control of the run: without trex_control the base
         # control nested in tik_control applies, and the core validates it.
@@ -532,7 +532,7 @@ class TRexTikhonovSelector(TRexSelector):
         The pilot builds the cluster model, runs the pilot experiments and
         picks lambda_2, and X is given back. It is for a caller who wants the
         pick alone. It needs ``lambda_2 < 0`` and
-        ``lambda2_method = TikLambda2Method.PILOT_KNEE`` in ``tik_control``
+        ``lambda2_method = TikhonovLambda2Method.PILOT_KNEE`` in ``tik_control``
         (``ValueError`` otherwise).
 
         A selector runs once: after ``run_pilot_only()`` a call of ``select()``
@@ -548,8 +548,8 @@ class TRexTikhonovSelector(TRexSelector):
 
 
 def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
-                                tik_control: TRexTikhonovControlParameter | None = None,
-                                trex_control: TRexControlParameter | None = None,
+                                tik_control: TRexTikhonovControl | None = None,
+                                trex_control: TRexControl | None = None,
                                 seed: int = 0,
                                 grid: "list[float] | np.ndarray | None" = None,
                                 knee_tolerance: float = 1.0,
@@ -562,7 +562,7 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     weight alone, and picks the smallest lambda_2 whose selection is within
     ``knee_tolerance`` selections of the largest (the knee of the profile; 0
     reads the largest selection, ties toward the smallest lambda_2). This is
-    the reference rule behind the default ``TikLambda2Method.PILOT_KNEE``,
+    the reference rule behind the default ``TikhonovLambda2Method.PILOT_KNEE``,
     which reads the same knee off a few random experiments per grid value at a
     fraction of the cost; the full profile costs one selection per grid value
     and returns every probe's selection (``Lambda2PowerRuleResult``). The pick
@@ -587,7 +587,7 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     """
     if tik_control is None:
         raise ValueError(
-            "tik_control is required (a TRexTikhonovControlParameter; it "
+            "tik_control is required (a TRexTikhonovControl; it "
             "carries the penalty matrix tikhonov_K or the penalty structure).")
     if seed < 0:
         raise ValueError("seed must be non-negative: the probes share their dummies.")
@@ -599,8 +599,8 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
 
 
 def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
-                           gvs_control: TRexGVSControlParameter | None = None,
-                           trex_control: TRexControlParameter | None = None,
+                           gvs_control: TRexGVSControl | None = None,
+                           trex_control: TRexControl | None = None,
                            seed: int = 0,
                            grid: "list[float] | np.ndarray | None" = None,
                            knee_tolerance: float = 1.0,
@@ -633,7 +633,7 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     and is refused.
     """
     if gvs_control is None:
-        gvs_control = TRexGVSControlParameter()
+        gvs_control = TRexGVSControl()
     if seed < 0:
         raise ValueError("seed must be non-negative: the probes share their dummies.")
     X = np.asfortranarray(X, dtype=np.float64)
@@ -656,10 +656,10 @@ class TRexScreeningSelector(TRexSelector):
         Design matrix, used as described for ``TRexSelector``.
     y : numpy.ndarray of shape (n,)
         Response vector.
-    screen_control : ScreenTRexControlParameter, optional
+    screen_control : TRexScreeningControl, optional
         Control parameters of the screening. The defaults apply when it is
         omitted.
-    trex_control : TRexControlParameter, optional
+    trex_control : TRexControl, optional
         Control parameters of the T-Rex selector. The defaults apply when it
         is omitted.
     seed : int, default -1
@@ -668,17 +668,17 @@ class TRexScreeningSelector(TRexSelector):
         Whether to print progress.
     """
     def __init__(self, X: np.ndarray, y: np.ndarray,
-                 screen_control: ScreenTRexControlParameter | None = None,
-                 trex_control: TRexControlParameter | None = None,
+                 screen_control: TRexScreeningControl | None = None,
+                 trex_control: TRexControl | None = None,
                  seed: int = -1, verbose: bool = True):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if screen_control is None:
-            screen_control = ScreenTRexControlParameter()
+            screen_control = TRexScreeningControl()
         if trex_control is None:
-            trex_control = TRexControlParameter()
+            trex_control = TRexControl()
 
         # The core validates the L-loop strategy. The control is passed on as it is.
         _validate_core_solver_type(trex_control)
@@ -688,14 +688,14 @@ class TRexScreeningSelector(TRexSelector):
                                                                           trex_control,
                                                                           seed, verbose)
 
-    def select(self) -> ScreenTRexSelectionResult:
+    def select(self) -> TRexScreeningResult:
         """
         Run the selector. A selector runs once: a second call raises
         ``RuntimeError``, see ``TRexSelector.select``.
 
         Returns
         -------
-        ScreenTRexSelectionResult
+        TRexScreeningResult
             The selection with the screening-specific fields.
         """
         self._selector.select()
@@ -715,7 +715,7 @@ class TRexBiobankScreeningSelector:
     The inner selectors standardize X in place and restore it, so X must be
     writable. Under ``ScalingMode.NONE`` they write nothing into X and accept an
     array that is not writable, for example the ``to_numpy()`` view of a
-    ``MemoryMappedMatrix`` opened with ``AccessMode.ReadOnly``. A response
+    ``MemoryMappedMatrix`` opened with ``AccessMode.READ_ONLY``. A response
     matrix Y is only read, so it may be such an array under every scaling mode.
 
     Parameters
@@ -725,7 +725,7 @@ class TRexBiobankScreeningSelector:
     Y : numpy.ndarray of shape (n,) or (n, m)
         Response vector of one phenotype, or a matrix with one column per
         phenotype.
-    bio_ctrl : BiobankScreenTRexControl, optional
+    bio_ctrl : TRexBiobankScreeningControl, optional
         Control parameters of the biobank screening. The defaults apply when
         it is omitted.
     seed : int, default -1
@@ -736,12 +736,12 @@ class TRexBiobankScreeningSelector:
     """
 
     def __init__(self, X: np.ndarray, Y,
-                 bio_ctrl: BiobankScreenTRexControl | None = None,
+                 bio_ctrl: TRexBiobankScreeningControl | None = None,
                  seed: int = -1, verbose: bool = False):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
         if bio_ctrl is None:
-            bio_ctrl = BiobankScreenTRexControl()
+            bio_ctrl = TRexBiobankScreeningControl()
 
         _validate_core_solver_type(bio_ctrl.trex_screen_ctrl.trex_ctrl)
 
@@ -752,15 +752,15 @@ class TRexBiobankScreeningSelector:
                                                     bio_ctrl,
                                                     seed, verbose)
 
-    def select(self) -> BiobankScreenTRexResult | list[BiobankScreenTRexResult]:
+    def select(self) -> TRexBiobankScreeningResult | list[TRexBiobankScreeningResult]:
         """
         Run Biobank screening.
 
         Returns
         -------
-        BiobankScreenTRexResult
+        TRexBiobankScreeningResult
             For a 1-D response (single phenotype).
-        list[BiobankScreenTRexResult]
+        list[TRexBiobankScreeningResult]
             For a m-D response (multiple phenotypes).
         """
         if self._is_mD:
@@ -780,7 +780,7 @@ class TRexSPCASelector:
     centers X in place during ``select()`` and restores it on return. The
     centering happens under every scaling mode, so an array that is not
     writable, for example the view of a file opened with
-    ``AccessMode.ReadOnly``, raises ``ValueError`` in ``select()``. Any other
+    ``AccessMode.READ_ONLY``, raises ``ValueError`` in ``select()``. Any other
     array is copied at construction, and the array of the caller is not
     touched.
 
@@ -788,7 +788,7 @@ class TRexSPCASelector:
     ----------
     X : numpy.ndarray of shape (n, p)
         Design matrix.
-    spca_ctrl : TRexSPCAControlParameter, optional
+    spca_ctrl : TRexSPCAControl, optional
         Control parameters: the loading assembly, the elastic net solver and
         the control of the T-Rex+GVS runs (``gvs_ctrl``). The defaults apply
         when it is omitted. A control that the selector refuses
@@ -806,11 +806,11 @@ class TRexSPCASelector:
 
     def __init__(self,
                  X: np.ndarray,
-                 spca_ctrl: TRexSPCAControlParameter | None = None,
+                 spca_ctrl: TRexSPCAControl | None = None,
                  seed: int = -1,
                  verbose: bool = False):
         self.X = np.asfortranarray(X, dtype=np.float64)
-        self._ctrl = spca_ctrl if spca_ctrl is not None else TRexSPCAControlParameter()
+        self._ctrl = spca_ctrl if spca_ctrl is not None else TRexSPCAControl()
         self._seed = seed
         self._verbose = verbose
         self._result: TRexSPCAResult | None = None
@@ -860,9 +860,9 @@ class TRexSPCASelector:
 
     @property
     def V(self) -> np.ndarray:
-        """Sparse loadings (p x M), each column of unit L2 norm. In ActiveSet
+        """Sparse loadings (p x M), each column of unit L2 norm. In ACTIVE_SET
         mode the non-zero entries of column m are the variables of
-        ``active_sets[m]``. In Thresholded mode they are the largest ordinary
+        ``active_sets[m]``. In THRESHOLDED mode they are the largest ordinary
         PCA loadings, as many as ``active_sets[m]`` has entries, which can be
         other variables."""
         if self._result is None:
@@ -873,7 +873,7 @@ class TRexSPCASelector:
     def active_sets(self) -> list[list[int]]:
         """Selected variables per component (list of M index lists, 0-based),
         the result of the T-Rex+GVS runs. The FDR control holds for these sets.
-        In Thresholded mode they can differ from the non-zero entries of
+        In THRESHOLDED mode they can differ from the non-zero entries of
         ``V``."""
         if self._result is None:
             raise RuntimeError("Call select() first.")
@@ -904,41 +904,41 @@ __all__ = [
     "LLoopStrategy",
     "ScalingMode",
     "normalize_design",
-    "SolverTypeForTRex",
-    "SolverHyperparameters",
+    "TSolverType",
+    "TSolverParams",
     "DummyDistribution",
-    "TRexControlParameter",
-    "SelectionResult",
+    "TRexControl",
+    "TRexResult",
     "TRexSelector",
     "TRexDASelector",
-    "TRexDAControlParameter",
+    "TRexDAControl",
     "DAMethod",
     "BTSelectionMode",
-    "DASelectionResult",
+    "TRexDAResult",
     "TRexGVSSelector",
-    "TRexGVSControlParameter",
+    "TRexGVSControl",
     "GVSType",
     "ENSolverType",
-    "LambdaSelectionMethod",
-    "GVSSelectionResult",
+    "GVSLambda2Method",
+    "TRexGVSResult",
     "TRexScreeningSelector",
-    "ScreenTRexControlParameter",
-    "ScreenTRexMethod",
-    "ScreenTRexSelectionResult",
+    "TRexScreeningControl",
+    "ScreeningMethod",
+    "TRexScreeningResult",
     "TRexBiobankScreeningSelector",
-    "BiobankScreenTRexControl",
-    "BiobankScreenTRexResult",
+    "TRexBiobankScreeningControl",
+    "TRexBiobankScreeningResult",
     "SPCAMode",
-    "TRexSPCAControlParameter",
+    "TRexSPCAControl",
     "TRexSPCAResult",
     "TRexSPCASelector",
     "Lambda2CVDiagnostics",
-    "TikLambda2Method",
+    "TikhonovLambda2Method",
     "PilotStatistic",
-    "TikPenaltyStructure",
+    "TikhonovPenaltyStructure",
     "Lambda2PickInfo",
     "Lambda2PilotResult",
-    "TRexTikhonovControlParameter",
+    "TRexTikhonovControl",
     "TRexTikhonovSelector",
     "gamma_to_k",
     "build_group_centering_k",

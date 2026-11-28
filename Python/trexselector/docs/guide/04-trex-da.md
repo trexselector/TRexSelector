@@ -52,12 +52,12 @@ y = X @ beta + rng.standard_normal(n)
 The plain selector and the dependency-aware selector on the same data and the same seed.
 
 ```{code-cell} python
-ctrl = tsn.TRexControlParameter()
+ctrl = tsn.TRexControl()
 ctrl.K = 10
 plain = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=7, verbose=False)
 plain.select()
 
-da_ctrl = tsn.TRexDAControlParameter()
+da_ctrl = tsn.TRexDAControl()
 da_ctrl.method = tsn.DAMethod.BT
 da = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=da_ctrl, trex_control=ctrl, seed=7,
                          verbose=False)
@@ -71,7 +71,7 @@ for name, s in (("T-Rex", plain), ("T-Rex+DA", da)):
 ```
 
 `TRexDASelector` inherits the attributes of `TRexSelector` (`selected_indices`, `fdp_hat_mat`,
-`T_stop`, `L`, ...), and its `select()` returns a `DASelectionResult` with the record of the
+`T_stop`, `L`, ...), and its `select()` returns a `TRexDAResult` with the record of the
 dependency estimation.
 
 ```{code-cell} python
@@ -82,7 +82,7 @@ print(np.round(da_result.rho_grid.ravel(), 3))
 
 ## The dependency methods
 
-`method` of `TRexDAControlParameter` chooses how the dependency is handled, with the `DAMethod`
+`method` of `TRexDAControl` chooses how the dependency is handled, with the `DAMethod`
 enum.
 
 | Method | Dependency model | Parameters |
@@ -103,7 +103,7 @@ made for overlapping groups of highly correlated variables, as they are characte
 returns. The equi-correlated method is made for variables that all share one correlation.
 
 The binary tree method clusters the variables by correlation distance with the linkage `hc_linkage`
-(`LinkageMethod.Single` by default), evaluates the FDP estimate at `hc_grid_length` correlation
+(`LinkageMethod.SINGLE` by default), evaluates the FDP estimate at `hc_grid_length` correlation
 thresholds (the default `0` lets the core take $\min(20, p)$ points) and keeps the threshold
 `rho_thresh`.
 
@@ -127,7 +127,7 @@ coefficient. Setting `cor_coef` to `-2` estimates the coefficient from the data,
 outside $[-1, 1]$ gives a warning and is replaced by the estimate.
 
 ```{code-cell} python
-ar1_ctrl = tsn.TRexDAControlParameter()
+ar1_ctrl = tsn.TRexDAControl()
 ar1_ctrl.method = tsn.DAMethod.AR1
 ar1 = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=ar1_ctrl, trex_control=ctrl, seed=7,
                           verbose=False)
@@ -180,7 +180,7 @@ method applied.
 
 ```{code-cell} python
 blocks = np.repeat(np.arange(1, 11), 10).tolist()
-pg_ctrl = tsn.TRexDAControlParameter()
+pg_ctrl = tsn.TRexDAControl()
 pg_ctrl.prior_groups = [blocks]
 pg = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=pg_ctrl, trex_control=ctrl, seed=7,
                          verbose=False)
@@ -196,7 +196,7 @@ solver (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS) picks the top candidate o
 deterministically and removes that spread. The exchangeable-tie band restores it, since statistically
 indistinguishable top candidates within a correlated cluster are then picked uniformly at random per
 step. T-Rex+DA therefore runs a greedy solver with a band of 0.25 unless the control sets it.
-`exch_tie_alpha` of the solver hyperparameters, `solver_params` of `TRexControlParameter`, takes another
+`exch_tie_alpha` of the solver hyperparameters, `solver_params` of `TRexControl`, takes another
 width, and 0 switches the band off. The path solvers ignore the option.
 
 Without the band the greedy solvers can exceed the target FDR at a high correlation. In a Monte Carlo
@@ -210,10 +210,10 @@ per setting), with an FDR of up to 0.23 for the path solver TLARS and of up to 0
 band.
 
 ```{code-cell} python
-greedy_ctrl = tsn.TRexControlParameter()
-greedy_ctrl.solver_type = tsn.SolverTypeForTRex.TOMP
+greedy_ctrl = tsn.TRexControl()
+greedy_ctrl.solver_type = tsn.TSolverType.TOMP
 greedy_ctrl.K = 10
-bt_ctrl = tsn.TRexDAControlParameter()
+bt_ctrl = tsn.TRexDAControl()
 bt_ctrl.method = tsn.DAMethod.BT
 greedy = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=bt_ctrl, trex_control=greedy_ctrl, seed=7,
                             verbose=False)

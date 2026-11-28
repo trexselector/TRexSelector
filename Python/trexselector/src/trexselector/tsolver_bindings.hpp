@@ -355,13 +355,13 @@ inline const std::string kInPlaceContractDoc =
     "solver resumed with load() is a reader that expects the buffers in the saved "
     "state. y is never written (the solver centers an internal copy). A READER "
     "also accepts X and D that are not writable, for example the to_numpy() view "
-    "of a MemoryMappedMatrix opened with AccessMode.ReadOnly (Fortran-contiguous "
+    "of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous "
     "float64, zero-copy); a WRITER raises ValueError for them.";
 
 /** @brief Docstring of the solver constructors that take X and D as they are. */
 inline const std::string kReaderSolverDoc =
     "Initializes the solver on X and D that are not writable, for example the to_numpy() view "
-    "of a MemoryMappedMatrix opened with AccessMode.ReadOnly. Both must be Fortran-contiguous "
+    "of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous "
     "float64 arrays and are accessed zero-copy. " + kSolverDesignRule +
     " Otherwise ValueError is raised.";
 
@@ -516,7 +516,7 @@ py::class_<PySolverWrapper<Solver>> bind_standard_tsolver(py::module& m, const s
     py::class_<PySolverWrapper<Solver>> cls(m, name.c_str(), class_doc);
     const std::string init_doc =
         "Initializes the solver via zero-copy views of X, D and y; every other input "
-        "comes from `options` (SolverOptions). " + doc + kInPlaceContractDoc;
+        "comes from `options` (TSolverOptions). " + doc + kInPlaceContractDoc;
     cls.def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>,
                       Eigen::Ref<Eigen::VectorXd>, const TSolverOptions&>(),
              py::arg("X"),
@@ -553,7 +553,7 @@ py::class_<PySolverWrapper<Solver>> bind_groups_tsolver(py::module& m, const std
     const std::string init_doc =
         "Initializes the solver via zero-copy views of X, D and y with a 0-based group id per "
         "original variable (`groups`, length p); every other input comes from `options` "
-        "(SolverOptions). " + doc + kInPlaceContractDoc;
+        "(TSolverOptions). " + doc + kInPlaceContractDoc;
     cls.def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>,
                       Eigen::Ref<Eigen::VectorXd>, const Eigen::VectorXi&, const TSolverOptions&>(),
              py::arg("X"), py::arg("D"), py::arg("y"), py::arg("groups"),
@@ -590,7 +590,7 @@ py::class_<PySolverWrapper<Solver>> bind_tikhonov_tsolver(py::module& m, const s
     const std::string init_doc =
         "Initializes the solver via zero-copy views of X, D and y with the p x p PSD Tikhonov "
         "matrix K (a dense array; converted to sparse internally); every other input comes "
-        "from `options` (SolverOptions). " + doc + kInPlaceContractDoc;
+        "from `options` (TSolverOptions). " + doc + kInPlaceContractDoc;
     cls.def(py::init([](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::MatrixXd> D,
                         Eigen::Ref<Eigen::VectorXd> y, const Eigen::MatrixXd& tikhonov_K,
                         const TSolverOptions& options) {
@@ -625,10 +625,10 @@ inline void bind_solver_options(py::module& m) {
     using trex::tsolvers::ad::NCGMPVariant;
     using trex::tsolvers::ad::TSolverScalingMode;
 
-    py::class_<TSolverOptions> cls(m, "SolverOptions",
+    py::class_<TSolverOptions> cls(m, "TSolverOptions",
         "Every T-solver input except the data X, D and y. Each solver reads the fields it "
         "needs and ignores the rest; the defaults are the solver-level defaults. Construct "
-        "with keywords (`SolverOptions(lambda2=0.5, normalize=False)`) or set attributes.");
+        "with keywords (`TSolverOptions(lambda2=0.5, normalize=False)`) or set attributes.");
     cls.def(py::init<>(), "All defaults.")
        .def(py::init([](py::kwargs kwargs) {
                 TSolverOptions o;
@@ -636,12 +636,12 @@ inline void bind_solver_options(py::module& m) {
                 for (auto item : kwargs) {
                     const std::string key = py::str(item.first);
                     if (!py::hasattr(self, key.c_str())) {
-                        throw py::type_error("SolverOptions: unknown option '" + key + "'");
+                        throw py::type_error("TSolverOptions: unknown option '" + key + "'");
                     }
                     py::setattr(self, key.c_str(), item.second);
                 }
                 return o;
-            }), "Keyword constructor: every keyword must name a SolverOptions field.")
+            }), "Keyword constructor: every keyword must name a TSolverOptions field.")
        .def_readwrite("normalize", &TSolverOptions::normalize,
             "Scale each column of X (and D) to unit L2 norm (or unit SD, see scaling_mode), "
             "IN PLACE through the views (the solver becomes a writer and claims the buffers "
@@ -656,7 +656,7 @@ inline void bind_solver_options(py::module& m) {
             "degrees of freedom and Cp include the intercept. The data are not touched. Redundant "
             "when intercept is True. Default False.")
        .def_readwrite("scaling_mode", &TSolverOptions::scaling_mode,
-            "Column scaling applied when normalize is True: ScalingMode.L2 (default) or ZSCORE.")
+            "Column scaling applied when normalize is True: TSolverScalingMode.L2 (default) or ZSCORE.")
        .def_readwrite("verbose", &TSolverOptions::verbose, "Print status and diagnostics. Default False.")
        .def_readwrite("tol", &TSolverOptions::tol,
             "Numerical tolerance of the solver's internal comparisons. Default: machine epsilon. A\n"
@@ -680,7 +680,7 @@ inline void bind_solver_options(py::module& m) {
        .def_readwrite("rho_afs", &TSolverOptions::rho_afs,
             "TAFS shrinkage step in (0, 1]. Default 0.3, as inside the selectors; 1 is forward stepwise.")
        .def_readwrite("ncgmp_variant", &TSolverOptions::ncgmp_variant,
-            "TNCGMP variant (NCGMPVariant). Default LineSearch.")
+            "TNCGMP variant (NCGMPVariant). Default LINE_SEARCH.")
        .def_readwrite("tenet_aug_use_lars", &TSolverOptions::tenet_aug_use_lars,
             "TENETAug / TIENETAug: pure-LARS inner path that never drops variables (True) instead of the LASSO inner "
                 "path (False, default).")
@@ -689,7 +689,7 @@ inline void bind_solver_options(py::module& m) {
             "entries, symmetric, positive semi-definite), and the solver skips its own check. For a caller "
             "that builds many solvers on one matrix, as the T-Rex selector does. Default False.")
        .def("__repr__", [](const TSolverOptions& o) {
-            return "SolverOptions(normalize=" + std::string(o.normalize ? "True" : "False") +
+            return "TSolverOptions(normalize=" + std::string(o.normalize ? "True" : "False") +
                    ", intercept=" + (o.intercept ? "True" : "False") +
                    ", precentered=" + (o.precentered ? "True" : "False") +
                    ", lambda2=" + std::to_string(o.lambda2) +
@@ -710,7 +710,7 @@ inline void bind_tsolvers_module(py::module& m) {
     // Column-scaling convention used by all solver constructors. This is the
     // solver-side enum (solver_utils::preprocessing::TSolverScalingMode); the
     // selector-level trex_selector_methods.ScalingMode mirrors it.
-    py::enum_<TSolverScalingMode>(m, "ScalingMode",
+    py::enum_<TSolverScalingMode>(m, "TSolverScalingMode",
                            "Column scaling convention applied by the solver after centering.")
         .value("L2", TSolverScalingMode::L2,
                "Divide each centered column by its L2 norm (unit L2 norm).")
@@ -728,10 +728,10 @@ inline void bind_tsolvers_module(py::module& m) {
      * @brief Variants defining the internal optimization mode utilized by the TNCGMP solver.
      */
     py::enum_<trex::tsolvers::ad::NCGMPVariant>(m_omp, "NCGMPVariant")
-        .value("LineSearch",
+        .value("LINE_SEARCH",
                trex::tsolvers::ad::NCGMPVariant::LINE_SEARCH,
                "Computes updates using standard backtracking / exact line search.")
-        .value("FullyCorrective",
+        .value("FULLY_CORRECTIVE",
               trex::tsolvers::ad::NCGMPVariant::FULLY_CORRECTIVE,
               "Computes fully corrective projections for all active set members at each step.")
         .export_values();
@@ -744,7 +744,7 @@ inline void bind_tsolvers_module(py::module& m) {
     // -------------------------------------------------------------------------
     using namespace trex::tsolvers::ad::linear_model::lars_based;
 
-    bind_standard_tsolver<TSolverLARS>(m_lars, "TLARS_Solver",
+    bind_standard_tsolver<TSolverLARS>(m_lars, "TSolverLARS",
         "Terminating least angle regression (T-LARS) solver.\n"
         "\n"
         "References\n"
@@ -763,7 +763,7 @@ inline void bind_tsolvers_module(py::module& m) {
              py::arg("interval"),
              "Set the Kahan summation refresh interval (call before executeStep).");
 
-    bind_standard_tsolver<TSolverLASSO>(m_lars, "TLASSO_Solver",
+    bind_standard_tsolver<TSolverLASSO>(m_lars, "TSolverLASSO",
         "Terminating LASSO (T-LASSO) solver: the LARS-LASSO path with variable removals.\n"
         "\n"
         "References\n"
@@ -784,7 +784,7 @@ inline void bind_tsolvers_module(py::module& m) {
         .def("getCyclingRatio", &PySolverWrapper<TSolverLASSO>::get_cycling_ratio,
              "Get the cycling ratio (removals / additions).");
 
-    bind_standard_tsolver<TSolverStepwise>(m_lars, "TSTEPWISE_Solver",
+    bind_standard_tsolver<TSolverStepwise>(m_lars, "TSolverStepwise",
         "Terminating forward stepwise regression (T-Stepwise) solver.\n"
         "\n"
         "References\n"
@@ -797,7 +797,7 @@ inline void bind_tsolvers_module(py::module& m) {
         .def("getLambda", &PySolverWrapper<TSolverStepwise>::get_lambda,
              "Get the regularization parameter sequence (max correlation per step).");
 
-    bind_standard_tsolver<TSolverStagewise>(m_lars, "TSTAGEWISE_Solver",
+    bind_standard_tsolver<TSolverStagewise>(m_lars, "TSolverStagewise",
         "Terminating incremental forward stagewise (T-Stagewise) solver via the LARS-stagewise path.\n"
         "\n"
         "References\n"
@@ -819,7 +819,7 @@ inline void bind_tsolvers_module(py::module& m) {
         .def("getCyclingRatio", &PySolverWrapper<TSolverStagewise>::get_cycling_ratio,
              "Get the cycling ratio (removals / additions).");
 
-    bind_standard_tsolver<TSolverENET>(m_lars, "TENET_Solver",
+    bind_standard_tsolver<TSolverENET>(m_lars, "TSolverENET",
         "Terminating elastic net (T-ENET) solver via the native T-LARS-EN path (L1 + L2 penalty).\n"
         "\n"
         "References\n"
@@ -842,7 +842,7 @@ inline void bind_tsolvers_module(py::module& m) {
         .def("getCyclingRatio", &PySolverWrapper<TSolverENET>::get_cycling_ratio,
              "Get the cycling ratio (removals / additions).");
 
-    bind_standard_tsolver<TSolverENETAug>(m_lars, "TENETAug_Solver",
+    bind_standard_tsolver<TSolverENETAug>(m_lars, "TSolverENETAug",
         "Terminating elastic net (T-ENETAug) solver via row augmentation around an inner T-LASSO.\n"
         "\n"
         "References\n"
@@ -861,7 +861,7 @@ inline void bind_tsolvers_module(py::module& m) {
 
     // TIENETAug: Informed Elastic Net via augmented LASSO (group-ridge penalty);
     // the group vector is data, not an option.
-    py::class_<PySolverWrapper<TSolverIENETAug>> cls_tienet_aug(m_lars, "TIENETAug_Solver",
+    py::class_<PySolverWrapper<TSolverIENETAug>> cls_tienet_aug(m_lars, "TSolverIENETAug",
         "Terminating informed elastic net (T-IENETAug) solver via row augmentation around an inner\n"
         "T-LASSO.\n"
         "\n"
@@ -909,7 +909,7 @@ inline void bind_tsolvers_module(py::module& m) {
              "Get the number of disjoint groups.");
 
     // TIENET: native pathwise LARS-IEN (no augmented copies); groups are data.
-    bind_groups_tsolver<TSolverIENET>(m_lars, "TIENET_Solver",
+    bind_groups_tsolver<TSolverIENET>(m_lars, "TSolverIENET",
         "Terminating informed elastic net (T-IENET) solver via the native pathwise LARS-IEN algorithm.\n"
         "\n"
         "References\n"
@@ -935,7 +935,7 @@ inline void bind_tsolvers_module(py::module& m) {
              "Get the number of disjoint groups.");
 
     // TIKNET: native LARS homotopy under lambda2 * beta' K beta (FOLDED dummies).
-    bind_tikhonov_tsolver<TSolverTIKNET>(m_lars, "TIKNET_Solver",
+    bind_tikhonov_tsolver<TSolverTIKNET>(m_lars, "TSolverTIKNET",
         "Terminating Tikhonov net (T-TIKNET) solver via the native pathwise LARS-TIK algorithm.\n"
         "\n"
         "References\n"
@@ -971,7 +971,7 @@ inline void bind_tsolvers_module(py::module& m) {
     // -------------------------------------------------------------------------
     using namespace trex::tsolvers::ad::linear_model::omp_based;
 
-    bind_standard_tsolver<TSolverOMP>(m_omp, "TOMP_Solver",
+    bind_standard_tsolver<TSolverOMP>(m_omp, "TSolverOMP",
         "Terminating orthogonal matching pursuit (T-OMP) solver.\n"
         "\n"
         "References\n"
@@ -987,7 +987,7 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Discovery Rate Control,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,\n"
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
-    bind_standard_tsolver<TSolverGP>(m_omp, "TGP_Solver",
+    bind_standard_tsolver<TSolverGP>(m_omp, "TSolverGP",
         "Terminating gradient pursuit (T-GP) solver.\n"
         "\n"
         "References\n"
@@ -998,7 +998,7 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Discovery Rate Control,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,\n"
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
-    bind_standard_tsolver<TSolverACGP>(m_omp, "TACGP_Solver",
+    bind_standard_tsolver<TSolverACGP>(m_omp, "TSolverACGP",
         "Terminating approximate conjugate gradient pursuit (T-ACGP) solver.\n"
         "\n"
         "References\n"
@@ -1009,7 +1009,7 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Discovery Rate Control,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,\n"
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
-    bind_standard_tsolver<TSolverMP>(m_omp, "TMP_Solver",
+    bind_standard_tsolver<TSolverMP>(m_omp, "TSolverMP",
         "Terminating matching pursuit (T-MP) solver.\n"
         "\n"
         "References\n"
@@ -1020,7 +1020,7 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Discovery Rate Control,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,\n"
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
-    bind_standard_tsolver<TSolverOOLS>(m_omp, "TOOLS_Solver",
+    bind_standard_tsolver<TSolverOOLS>(m_omp, "TSolverOOLS",
         "Terminating orthogonal least squares (T-OLS) solver.\n"
         "\n"
         "References\n"
@@ -1034,7 +1034,7 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Discovery Rate Control,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,\n"
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
-    bind_standard_tsolver<TSolverNCGMP>(m_omp, "TNCGMP_Solver",
+    bind_standard_tsolver<TSolverNCGMP>(m_omp, "TSolverNCGMP",
         "Terminating norm-corrective generalized matching pursuit (T-NCGMP) solver.\n"
         "\n"
         "References\n"
@@ -1045,7 +1045,7 @@ inline void bind_tsolvers_module(py::module& m) {
         "F. Scheidt and M. Muma, \"Terminating Greedy Pursuits for High-Dimensional False\n"
         "  Discovery Rate Control,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,\n"
         "  pp. 2511-2515.\n",
-        "Reads options.ncgmp_variant (LineSearch or FullyCorrective) and options.exch_tie_alpha / "
+        "Reads options.ncgmp_variant (LINE_SEARCH or FULLY_CORRECTIVE) and options.exch_tie_alpha / "
         "exch_tie_floor, the exchangeable-tie band.");
 
     // -------------------------------------------------------------------------
@@ -1053,7 +1053,7 @@ inline void bind_tsolvers_module(py::module& m) {
     // -------------------------------------------------------------------------
     using namespace trex::tsolvers::ad::linear_model::afs_based;
 
-    bind_standard_tsolver<TSolverAFS>(m_afs, "TAFS_Solver",
+    bind_standard_tsolver<TSolverAFS>(m_afs, "TSolverAFS",
         "Terminating adaptive forward stepwise (T-AFS) solver.\n"
         "\n"
         "References\n"
