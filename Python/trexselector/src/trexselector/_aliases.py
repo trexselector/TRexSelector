@@ -96,8 +96,79 @@ MODULE_NAMES: dict[str, dict[str, str]] = {
     f"{_CORE}.utils": _ACCESS_MODE,
 }
 
+# ---- methods: snake_case, and an accessor of the ML classes starts with get_ or is_ ----
+_TSOLVER_METHODS = {
+    "clearWarnings": "clear_warnings",
+    "executeStep": "execute_step",
+    "getActions": "get_actions",
+    "getActiveDummyIndices": "get_active_dummy_indices",
+    "getActivePredictorIndices": "get_active_predictor_indices",
+    "getActives": "get_actives",
+    "getAlpha": "get_alpha",
+    "getBeta": "get_beta",
+    "getBetaPath": "get_beta_path",
+    "getCp": "get_cp",
+    "getCpWithSigma": "get_cp",
+    "getCyclingRatio": "get_cycling_ratio",
+    "getDoF": "get_dof",
+    "getDroppedIndices": "get_dropped_indices",
+    "getDummyStartIndex": "get_dummy_start_index",
+    "getGroups": "get_groups",
+    "getInactives": "get_inactives",
+    "getIntercept": "get_intercept",
+    "getKahanRefreshInterval": "get_kahan_refresh_interval",
+    "getLambda": "get_lambda",
+    "getLambda2": "get_lambda2",
+    "getMemoryBytes": "get_memory_bytes",
+    "getNumActives": "get_num_actives",
+    "getNumGroups": "get_num_groups",
+    "getNumRemovals": "get_num_removals",
+    "getNumSteps": "get_num_steps",
+    "getNumThreads": "get_num_threads",
+    "getR2": "get_r2",
+    "getResiduals": "get_residuals",
+    "getRSS": "get_rss",
+    "getTikhonovK": "get_tikhonov_K",
+    "getWarnings": "get_warnings",
+    "isConnected": "is_connected",
+    "setExchangeableTie": "set_exchangeable_tie",
+    "setKahanRefreshInterval": "set_kahan_refresh_interval",
+    "setNumThreads": "set_num_threads",
+    "setTieSeed": "set_tie_seed",
+    "setTolerance": "set_tolerance",
+    "solverTypeToString": "solver_type_to_string",
+}
+_ML_METHODS = {
+    "num_threads": "get_num_threads",
+    "get_mean": "get_means",
+    "cv_1se": "get_cv_1se",
+    "cv_min": "get_cv_min",
+    "cv_mse": "get_cv_mse",
+    "cv_sem": "get_cv_sem",
+    "index_1se": "get_index_1se",
+    "index_min": "get_index_min",
+    "lambdas": "get_lambdas",
+    "interpolates": "is_interpolating",
+    "low_memory": "is_low_memory",
+    "selection_at_grid_edge": "is_selection_at_grid_edge",
+    "coef": "get_coef",
+    "converged": "get_converged",
+    "dev_ratio": "get_dev_ratio",
+    "intercepts": "get_intercepts",
+    "n_nonconverged": "get_num_nonconverged",
+    "grid_truncated": "is_grid_truncated",
+}
+
 # (module, class) -> {old name: new name}. A class inside a class is written with a dot.
 METHODS: dict[tuple[str, str], dict[str, str]] = {}
+# The same, for a family of classes that share one table: an old name is put in place where the class has
+# the new one. A T-solver has between 29 and 33 of the 39 methods, and an ML class a part of its table.
+METHODS_WHERE_PRESENT: dict[tuple[str, str], dict[str, str]] = {
+    **{(f"{_CORE}.tsolvers.ad.lars_based", new): _TSOLVER_METHODS for new in _LARS_SOLVERS.values()},
+    **{(f"{_CORE}.tsolvers.ad.omp_based", new): _TSOLVER_METHODS for new in _OMP_SOLVERS.values()},
+    **{(f"{_CORE}.tsolvers.ad.afs_based", new): _TSOLVER_METHODS for new in _AFS_SOLVERS.values()},
+    **{(f"{_CORE}.ml_methods", name): _ML_METHODS for name in ("RidgeCV", "ElasticNet", "ElasticNetCV", "SVD", "PCA")},
+}
 STATIC_METHODS: dict[tuple[str, str], dict[str, str]] = {}
 PROPERTIES: dict[tuple[str, str], dict[str, str]] = {}
 ENUMERATORS: dict[tuple[str, str], dict[str, str]] = {
@@ -131,6 +202,11 @@ def install() -> None:
         cls = _class(module_name, class_name)
         for old, new in names.items():
             alias_method(cls, old, new, static=True)
+    for (module_name, class_name), names in METHODS_WHERE_PRESENT.items():
+        cls = _class(module_name, class_name)
+        for old, new in names.items():
+            if hasattr(cls, new):
+                alias_method(cls, old, new)
 
 
 def _class(module_name: str, class_name: str):
@@ -152,4 +228,14 @@ def missing_targets() -> list[str]:
                 missing.append(f"{module_name}.{class_name}")
                 continue
             missing += [f"{module_name}.{class_name}.{new}" for new in names.values() if not hasattr(cls, new)]
+    used = set()
+    for (module_name, class_name), names in METHODS_WHERE_PRESENT.items():
+        try:
+            cls = _class(module_name, class_name)
+        except AttributeError:
+            missing.append(f"{module_name}.{class_name}")
+            continue
+        used |= {(id(names), new) for new in names.values() if hasattr(cls, new)}
+    for names in {id(names): names for names in METHODS_WHERE_PRESENT.values()}.values():
+        missing += [f"a shared table: {new}" for new in names.values() if (id(names), new) not in used]
     return missing

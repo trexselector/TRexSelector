@@ -27,18 +27,6 @@ class ElasticNet:
         """
         low_memory=False (default): the coordinate descent runs on a centered and standardized working copy of X (one n x p matrix while fitting). low_memory=True: it runs on X itself through the caller's view (a MemoryMappedMatrix.to_numpy() view included) with no allocation of the size of X; same estimator and grid, the two engines agree to rounding (about 1e-12 in the coefficients). n_threads: the thread budget of the fit's matrix products (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
-    def coef(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        """
-        Coefficient path in original predictor scale (p x n_lambda).
-        """
-    def converged(self) -> bool:
-        """
-        True if every lambda reached the convergence tolerance.
-        """
-    def dev_ratio(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Fraction of null deviance explained per fitted lambda (glmnet %Dev).
-        """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], alpha: typing.SupportsFloat | typing.SupportsIndex = 1.0, n_lambda: typing.SupportsInt | typing.SupportsIndex = 100, lambda_min_ratio: typing.SupportsFloat | typing.SupportsIndex = -1.0, standardize: bool = True, intercept: bool = True, use_strong_rule: bool = False, max_iter: typing.SupportsInt | typing.SupportsIndex = 100000, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-07) -> ElasticNet:
         """
         Fit the EN path over an auto-generated glmnet-style lambda grid (alpha: 1 = lasso, 0 = ridge).
@@ -47,25 +35,37 @@ class ElasticNet:
         """
         Fit the EN path at an explicit lambda grid (sorted descending internally); use to evaluate at exactly glmnet's lambda sequence.
         """
-    def intercepts(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def get_coef(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        """
+        Coefficient path in original predictor scale (p x n_lambda).
+        """
+    def get_converged(self) -> bool:
+        """
+        True if every lambda reached the convergence tolerance.
+        """
+    def get_dev_ratio(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Fraction of null deviance explained per fitted lambda (glmnet %Dev).
+        """
+    def get_intercepts(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Intercept per lambda (zero if intercept=False).
         """
-    def lambdas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def get_lambdas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Lambda grid used (descending).
         """
-    def low_memory(self) -> bool:
-        """
-        Whether the raw-X (no working copy) engine is selected.
-        """
-    def n_nonconverged(self) -> int:
+    def get_num_nonconverged(self) -> int:
         """
         Number of lambda points that hit max_iter without converging.
         """
-    def num_threads(self) -> int:
+    def get_num_threads(self) -> int:
         """
         The thread budget of the fit's matrix products.
+        """
+    def is_low_memory(self) -> bool:
+        """
+        Whether the raw-X (no working copy) engine is selected.
         """
     def predict(self, X_new: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
@@ -105,51 +105,51 @@ class ElasticNetCV:
         """
         low_memory=True runs the full-data fit and every fold on X itself with a 0/1 training mask (no allocation of the size of X); see ElasticNet. n_threads: the thread budget of the matrix products of the fit and its folds (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
-    def cv_1se(self) -> float:
-        """
-        Largest lambda within 1 SE of the min.
-        """
-    def cv_min(self) -> float:
-        """
-        lambda minimizing mean CV MSE.
-        """
-    def cv_mse(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Mean CV MSE per lambda.
-        """
-    def cv_sem(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Standard error of the CV MSE per lambda.
-        """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], alpha: typing.SupportsFloat | typing.SupportsIndex = 0.0, n_folds: typing.SupportsInt | typing.SupportsIndex = 10, n_lambda: typing.SupportsInt | typing.SupportsIndex = 100, lambda_min_ratio: typing.SupportsFloat | typing.SupportsIndex = -1.0, seed: typing.SupportsInt | typing.SupportsIndex = 0, standardize: bool = True, intercept: bool = True, max_iter: typing.SupportsInt | typing.SupportsIndex = 100000, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-07) -> ElasticNetCV:
         """
         Fit K-fold CV over a glmnet-style EN grid (alpha: 1 = lasso, 0 = ridge).
         """
-    def grid_truncated(self) -> bool:
+    def get_cv_1se(self) -> float:
         """
-        Whether the deviance rules stopped the path before the requested n_lambda.
+        Largest lambda within 1 SE of the min.
         """
-    def index_1se(self) -> int:
+    def get_cv_min(self) -> float:
+        """
+        lambda minimizing mean CV MSE.
+        """
+    def get_cv_mse(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Mean CV MSE per lambda.
+        """
+    def get_cv_sem(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Standard error of the CV MSE per lambda.
+        """
+    def get_index_1se(self) -> int:
         """
         0-based index of lambda.1se.
         """
-    def index_min(self) -> int:
+    def get_index_min(self) -> int:
         """
         0-based index of lambda.min.
         """
-    def lambdas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def get_lambdas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Lambda grid used (descending).
         """
-    def low_memory(self) -> bool:
-        """
-        Whether the raw-X engine is selected.
-        """
-    def num_threads(self) -> int:
+    def get_num_threads(self) -> int:
         """
         The thread budget of the matrix products of the fit and its folds.
         """
-    def selection_at_grid_edge(self) -> bool:
+    def is_grid_truncated(self) -> bool:
+        """
+        Whether the deviance rules stopped the path before the requested n_lambda.
+        """
+    def is_low_memory(self) -> bool:
+        """
+        Whether the raw-X engine is selected.
+        """
+    def is_selection_at_grid_edge(self) -> bool:
         """
         Whether lambda.min or lambda.1se sits on the first or last grid point.
         """
@@ -275,8 +275,10 @@ class PCA:
         ...
     def get_loadings(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         ...
-    def get_mean(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[1, n]"]:
+    @typing.overload
+    def get_means(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[1, n]"]:
         ...
+    @typing.overload
     def get_means(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[1, n]"]:
         ...
     def get_norms(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[1, n]"]:
@@ -350,51 +352,51 @@ class RidgeCV:
         """
         low_memory=True: the dual (kernel) fold engine — n x n kernels accumulated from column blocks of X read in place, no p-dimensional coefficients; same estimator, grid and rank rule, agreement to numerical precision; memory O(n^2) instead of O(n p), the route for p >> n. n_threads: the thread budget of the fit's matrix products (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
-    def cv_1se(self) -> float:
-        """
-        Largest lambda within 1 SE of the min.
-        """
-    def cv_min(self) -> float:
-        """
-        lambda minimizing mean CV MSE.
-        """
-    def cv_mse(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Mean CV MSE per lambda.
-        """
-    def cv_sem(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Standard error of the CV MSE per lambda.
-        """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], n_folds: typing.SupportsInt | typing.SupportsIndex = 10, n_lambda: typing.SupportsInt | typing.SupportsIndex = 100, lambda_ratio: typing.SupportsFloat | typing.SupportsIndex = 1000.0, seed: typing.SupportsInt | typing.SupportsIndex = 0) -> RidgeCV:
         """
         Fit K-fold CV over a log-spaced ridge grid.
         """
-    def index_1se(self) -> int:
+    def get_cv_1se(self) -> float:
+        """
+        Largest lambda within 1 SE of the min.
+        """
+    def get_cv_min(self) -> float:
+        """
+        lambda minimizing mean CV MSE.
+        """
+    def get_cv_mse(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Mean CV MSE per lambda.
+        """
+    def get_cv_sem(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Standard error of the CV MSE per lambda.
+        """
+    def get_index_1se(self) -> int:
         """
         0-based index of lambda.1se.
         """
-    def index_min(self) -> int:
+    def get_index_min(self) -> int:
         """
         0-based index of lambda.min.
         """
-    def interpolates(self) -> bool:
-        """
-        Whether the smallest training fold has p >= n_train, so the lambda -> 0 end of the grid interpolates.
-        """
-    def lambdas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def get_lambdas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Lambda grid used (descending).
         """
-    def low_memory(self) -> bool:
-        """
-        Whether the kernel fold engine is selected.
-        """
-    def num_threads(self) -> int:
+    def get_num_threads(self) -> int:
         """
         The thread budget of the fit's matrix products.
         """
-    def selection_at_grid_edge(self) -> bool:
+    def is_interpolating(self) -> bool:
+        """
+        Whether the smallest training fold has p >= n_train, so the lambda -> 0 end of the grid interpolates.
+        """
+    def is_low_memory(self) -> bool:
+        """
+        Whether the kernel fold engine is selected.
+        """
+    def is_selection_at_grid_edge(self) -> bool:
         """
         Whether lambda.min or lambda.1se sits on the first or last grid point.
         """
@@ -424,7 +426,7 @@ class SVD:
         """
     def compute(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex) -> SVDResult:
         ...
-    def num_threads(self) -> int:
+    def get_num_threads(self) -> int:
         """
         The thread budget of the matrix products.
         """

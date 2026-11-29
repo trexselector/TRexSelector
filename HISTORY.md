@@ -8,6 +8,29 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-11-29
+
+#### The Python methods of the T-solvers and the ML classes take their final names
+
+- The third step of the naming pass in Python. The methods of the 16 T-solvers are snake_case, as in C++
+  and R: `execute_step()` (before `executeStep()`), `get_beta()`, `get_beta_path()`, `get_num_actives()`,
+  `get_tikhonov_K()`, `set_tolerance()`, `is_connected()` and `solver_type_to_string()`, 38 names in all.
+  A T-solver has between 28 and 32 of them.
+- `getCp()` and `getCpWithSigma(sigma_hat_sq)` are one method now, `get_cp()`, with and without the noise
+  variance. Both old names stay and give what they gave.
+- The accessors of the machine learning (ML) classes start with `get_`, and a question starts with `is_`:
+  `get_lambdas()` (before `lambdas()`), `get_coef()`, `get_cv_mse()`, `get_index_min()`,
+  `get_num_threads()` (before `num_threads()`), `get_num_nonconverged()` (before `n_nonconverged()`),
+  `is_low_memory()`, `is_interpolating()`, `is_grid_truncated()` and `is_selection_at_grid_edge()`, on
+  `RidgeCV`, `ElasticNet`, `ElasticNetCV` and `SVD`. `PCA.get_mean()` is `get_means()`. 18 names in all.
+- Every old method stays for one release and warns. The 21 classes share two tables in
+  `trexselector._aliases`, and an old name is put in place where the class has the new one.
+- The stubs, the docstrings and five guide pages name the new methods, the pages of the T-solvers, the ML
+  methods, the memory-mapped matrices, the copies and the parallelism.
+- Tests. Python 895. Three new tests check on a T-LARS and a T-ENET solver, on a fitted elastic net and
+  on a fitted ridge model that every old method gives what the new one gives, 27 and 29 getters on the
+  two solvers. C++ 716 and R 2,111, both unchanged.
+
 ### 2026-11-28
 
 #### The Python classes and enumerators take their final names

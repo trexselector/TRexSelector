@@ -44,23 +44,23 @@ def run_case(n, p):
 
     cv = RidgeCV()
     cv.fit(X, y, 5, 60, 1000.0, 11)
-    out.update(rcv_lambdas=cv.lambdas(), rcv_mse=cv.cv_mse(), rcv_sem=cv.cv_sem(),
-               rcv_min=np.array([cv.cv_min(), cv.cv_1se(), cv.index_min(), cv.index_1se()]))
+    out.update(rcv_lambdas=cv.get_lambdas(), rcv_mse=cv.get_cv_mse(), rcv_sem=cv.get_cv_sem(),
+               rcv_min=np.array([cv.get_cv_min(), cv.get_cv_1se(), cv.get_index_min(), cv.get_index_1se()]))
 
     en = ElasticNet()
     en.fit(X, y, 0.7, 40, -1.0, True, True, False, 100000, 1e-7)
-    out.update(en_lambdas=en.lambdas(), en_coef=en.coef(), en_a0=en.intercepts(),
-               en_dev=en.dev_ratio(), en_conv=np.array([en.converged(), en.n_nonconverged()]),
+    out.update(en_lambdas=en.get_lambdas(), en_coef=en.get_coef(), en_a0=en.get_intercepts(),
+               en_dev=en.get_dev_ratio(), en_conv=np.array([en.get_converged(), en.get_num_nonconverged()]),
                en_pred=en.predict(np.asfortranarray(X[:7])))
-    grid = en.lambdas()[5:15]
+    grid = en.get_lambdas()[5:15]
     en2 = ElasticNet()
     en2.fit_grid(X, y, grid, 0.7, False, True, True, 100000, 1e-7)
-    out.update(eng_lambdas=en2.lambdas(), eng_coef=en2.coef(), eng_a0=en2.intercepts())
+    out.update(eng_lambdas=en2.get_lambdas(), eng_coef=en2.get_coef(), eng_a0=en2.get_intercepts())
 
     ecv = ElasticNetCV()
     ecv.fit(X, y, 0.5, 5, 40, -1.0, 3, True, True, 100000, 1e-7)
-    out.update(ecv_lambdas=ecv.lambdas(), ecv_mse=ecv.cv_mse(), ecv_sem=ecv.cv_sem(),
-               ecv_min=np.array([ecv.cv_min(), ecv.cv_1se(), ecv.index_min(), ecv.index_1se()]))
+    out.update(ecv_lambdas=ecv.get_lambdas(), ecv_mse=ecv.get_cv_mse(), ecv_sem=ecv.get_cv_sem(),
+               ecv_min=np.array([ecv.get_cv_min(), ecv.get_cv_1se(), ecv.get_index_min(), ecv.get_index_1se()]))
 
     r = SVD().compute(X, 5)
     out.update(svd_U=r.U, svd_S=r.S, svd_V=r.V)

@@ -80,7 +80,7 @@ from trexselector.ml_methods import Ridge, RidgeCV
 print(np.round(Ridge.solve(X, y, 1.0)[:5], 3))
 cv = RidgeCV()
 cv.fit(X, y, n_folds=5, n_lambda=50)
-print("lambda_min:", round(cv.cv_min(), 4), " lambda_1se:", round(cv.cv_1se(), 4))
+print("lambda_min:", round(cv.get_cv_min(), 4), " lambda_1se:", round(cv.get_cv_1se(), 4))
 ```
 
 ```{code-cell} python
@@ -88,9 +88,9 @@ print("lambda_min:", round(cv.cv_min(), 4), " lambda_1se:", round(cv.cv_1se(), 4
 import matplotlib.pyplot as plt
 
 fig, ax = plt.subplots(figsize=(6, 4))
-ax.plot(cv.lambdas(), cv.cv_mse(), label="CV error, 5 folds")
-ax.axvline(cv.cv_min(), color="C1", linestyle="-", label="minimum")
-ax.axvline(cv.cv_1se(), color="C1", linestyle="--", label="one standard error")
+ax.plot(cv.get_lambdas(), cv.get_cv_mse(), label="CV error, 5 folds")
+ax.axvline(cv.get_cv_min(), color="C1", linestyle="-", label="minimum")
+ax.axvline(cv.get_cv_1se(), color="C1", linestyle="--", label="one standard error")
 ax.legend()
 ax.set_xscale("log")
 ax.set_xlabel("Lambda")
@@ -113,10 +113,10 @@ from trexselector.ml_methods import ElasticNet, ElasticNetCV
 
 en = ElasticNet()
 en.fit(X, y, alpha=0.5, n_lambda=50)
-B = en.coef()                     # the path can stop before n_lambda points
+B = en.get_coef()                     # the path can stop before n_lambda points
 print("coefficient path:", B.shape)
-print("grid points:     ", len(en.lambdas()))
-print("converged:       ", en.converged())
+print("grid points:     ", len(en.get_lambdas()))
+print("converged:       ", en.get_converged())
 print("last point, first five coefficients:", np.round(B[:5, -1], 3))
 print("predictions of three rows at the last point:",
       np.round(en.predict(np.asfortranarray(X[:3]))[:, -1], 3))
@@ -128,7 +128,7 @@ print("predictions of three rows at the last point:",
 ```{code-cell} python
 encv = ElasticNetCV()
 encv.fit(X, y, alpha=0.5, n_folds=5, n_lambda=50)
-print("lambda_min:", round(encv.cv_min(), 4), " lambda_1se:", round(encv.cv_1se(), 4))
+print("lambda_min:", round(encv.get_cv_min(), 4), " lambda_1se:", round(encv.get_cv_1se(), 4))
 ```
 
 Both classes accept `low_memory=True` and then run on `X` itself, a memory-mapped matrix included,

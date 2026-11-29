@@ -60,7 +60,7 @@ the synthetic designs) count their work in the same unit with the measured cost 
 (about 80 entries) and of seeding an engine (up to 32,000), so they split from a few thousand
 entries. The budget is live when the experiments run in sequence. Inside parallel experiments the
 solvers stay serial. A T-solver used on its own takes the same budget through
-`TSolverOptions(n_threads=m)`, and `setNumThreads()` changes it on a live solver.
+`TSolverOptions(n_threads=m)`, and `set_num_threads()` changes it on a live solver.
 
 ## Parallel random experiments
 

@@ -153,14 +153,14 @@ def test_tenet_aug_requires_lambda2(solver_data):
 def test_tenet_aug_execute_and_beta(solver_data):
     X, D, y, n, p = solver_data
     solver = make_tenet_aug(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    beta = solver.getBeta()
+    solver.execute_step(T_stop=0, early_stop=True)
+    beta = solver.get_beta()
     assert isinstance(beta, np.ndarray)
-    assert isinstance(solver.solverTypeToString(), str)
+    assert isinstance(solver.solver_type_to_string(), str)
 
 
 # ---------------------------------------------------------------------------
-# Common API after executeStep
+# Common API after execute_step
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("factory", STANDARD_SOLVER_FACTORIES,
@@ -168,7 +168,7 @@ def test_tenet_aug_execute_and_beta(solver_data):
 def test_execute_step_runs(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
+    solver.execute_step(T_stop=0, early_stop=True)
 
 
 @pytest.mark.parametrize("factory", STANDARD_SOLVER_FACTORIES,
@@ -176,8 +176,8 @@ def test_execute_step_runs(solver_data, factory):
 def test_get_num_steps(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(early_stop=False)
-    assert solver.getNumSteps() >= 1
+    solver.execute_step(early_stop=False)
+    assert solver.get_num_steps() >= 1
 
 
 @pytest.mark.parametrize("factory", STANDARD_SOLVER_FACTORIES,
@@ -185,7 +185,7 @@ def test_get_num_steps(solver_data, factory):
 def test_solver_type_to_string(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    s = solver.solverTypeToString()
+    s = solver.solver_type_to_string()
     assert isinstance(s, str)
     assert len(s) > 0
 
@@ -195,8 +195,8 @@ def test_solver_type_to_string(solver_data, factory):
 def test_get_beta_shape(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    beta = solver.getBeta()
+    solver.execute_step(T_stop=0, early_stop=True)
+    beta = solver.get_beta()
     assert isinstance(beta, np.ndarray)
     # Beta covers all p real + p dummy predictors
     assert beta.shape == (p + p,)
@@ -207,12 +207,12 @@ def test_get_beta_shape(solver_data, factory):
 def test_get_beta_path_shape(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(early_stop=False)
-    path = solver.getBetaPath()
+    solver.execute_step(early_stop=False)
+    path = solver.get_beta_path()
     assert isinstance(path, np.ndarray)
     assert path.ndim == 2
     assert path.shape[0] == p + p  # rows = total predictors
-    assert path.shape[1] == solver.getNumSteps() + 1  # +1 for initial zero state
+    assert path.shape[1] == solver.get_num_steps() + 1  # +1 for initial zero state
 
 
 @pytest.mark.parametrize("factory", STANDARD_SOLVER_FACTORIES,
@@ -220,8 +220,8 @@ def test_get_beta_path_shape(solver_data, factory):
 def test_get_rss(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    rss = solver.getRSS()
+    solver.execute_step(T_stop=0, early_stop=True)
+    rss = solver.get_rss()
     assert len(rss) >= 1
     assert all(v >= 0 for v in rss)
 
@@ -231,7 +231,7 @@ def test_get_rss(solver_data, factory):
 def test_get_dummy_start_index(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    idx = solver.getDummyStartIndex()
+    idx = solver.get_dummy_start_index()
     # Dummy columns start after the p real predictors
     assert idx == p
 
@@ -241,9 +241,9 @@ def test_get_dummy_start_index(solver_data, factory):
 def test_get_actives_and_inactives(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    actives = solver.getActives()
-    inactives = solver.getInactives()
+    solver.execute_step(T_stop=0, early_stop=True)
+    actives = solver.get_actives()
+    inactives = solver.get_inactives()
     total = p + p
     assert set(actives) | set(inactives) == set(range(total))
 
@@ -253,8 +253,8 @@ def test_get_actives_and_inactives(solver_data, factory):
 def test_is_connected(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    result = solver.isConnected()
+    solver.execute_step(T_stop=0, early_stop=True)
+    result = solver.is_connected()
     assert isinstance(result, bool)
 
 
@@ -265,8 +265,8 @@ def test_is_connected(solver_data, factory):
 def test_tlars_get_lambda(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverLARS(X, D, y)
-    solver.executeStep(early_stop=False)
-    lam = solver.getLambda()
+    solver.execute_step(early_stop=False)
+    lam = solver.get_lambda()
     assert isinstance(lam, list)
     assert len(lam) >= 1
     assert all(v >= 0 for v in lam)
@@ -288,17 +288,17 @@ LAMBDA_PATH_SOLVERS = [
 def test_lars_family_get_lambda(solver_data, make, extra):
     X, D, y, n, p = solver_data
     solver = make(X, D, y)
-    solver.executeStep(T_stop=3, early_stop=True)
-    lam = solver.getLambda()
+    solver.execute_step(T_stop=3, early_stop=True)
+    lam = solver.get_lambda()
     assert isinstance(lam, list)
-    assert len(lam) == solver.getNumSteps() + extra
+    assert len(lam) == solver.get_num_steps() + extra
     assert all(np.isfinite(v) and v >= 0 for v in lam)
 
 
 def test_tlars_get_kahan_refresh_interval(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverLARS(X, D, y)
-    interval = solver.getKahanRefreshInterval()
+    interval = solver.get_kahan_refresh_interval()
     assert isinstance(interval, int)
     assert interval >= 1
 
@@ -306,23 +306,23 @@ def test_tlars_get_kahan_refresh_interval(solver_data):
 def test_tlars_set_kahan_refresh_interval(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverLARS(X, D, y)
-    solver.setKahanRefreshInterval(20)
-    assert solver.getKahanRefreshInterval() == 20
+    solver.set_kahan_refresh_interval(20)
+    assert solver.get_kahan_refresh_interval() == 20
 
 
 def test_tlasso_get_num_removals(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverLASSO(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    assert isinstance(solver.getNumRemovals(), int)
-    assert solver.getNumRemovals() >= 0
+    solver.execute_step(T_stop=0, early_stop=True)
+    assert isinstance(solver.get_num_removals(), int)
+    assert solver.get_num_removals() >= 0
 
 
 def test_tlasso_get_cycling_ratio(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverLASSO(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    ratio = solver.getCyclingRatio()
+    solver.execute_step(T_stop=0, early_stop=True)
+    ratio = solver.get_cycling_ratio()
     assert isinstance(ratio, float)
     assert ratio >= 0.0
 
@@ -330,16 +330,16 @@ def test_tlasso_get_cycling_ratio(solver_data):
 def test_tstagewise_get_num_removals(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverStagewise(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    assert isinstance(solver.getNumRemovals(), int)
-    assert solver.getNumRemovals() >= 0
+    solver.execute_step(T_stop=0, early_stop=True)
+    assert isinstance(solver.get_num_removals(), int)
+    assert solver.get_num_removals() >= 0
 
 
 def test_tstagewise_get_cycling_ratio(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverStagewise(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    ratio = solver.getCyclingRatio()
+    solver.execute_step(T_stop=0, early_stop=True)
+    ratio = solver.get_cycling_ratio()
     assert isinstance(ratio, float)
     assert ratio >= 0.0
 
@@ -347,19 +347,19 @@ def test_tstagewise_get_cycling_ratio(solver_data):
 def test_tenet_get_num_removals(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverENET(X, D, y, TSolverOptions(lambda2=0.1))
-    solver.executeStep(T_stop=0, early_stop=True)
-    assert isinstance(solver.getNumRemovals(), int)
+    solver.execute_step(T_stop=0, early_stop=True)
+    assert isinstance(solver.get_num_removals(), int)
 
 
 def test_tenet_get_cycling_ratio(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverENET(X, D, y, TSolverOptions(lambda2=0.1))
-    solver.executeStep(T_stop=0, early_stop=True)
-    assert isinstance(solver.getCyclingRatio(), float)
+    solver.execute_step(T_stop=0, early_stop=True)
+    assert isinstance(solver.get_cycling_ratio(), float)
 
 
 # ---------------------------------------------------------------------------
-# getBeta with explicit step index
+# get_beta with explicit step index
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("factory", [make_tlars, make_tlasso, make_tenet],
@@ -367,8 +367,8 @@ def test_tenet_get_cycling_ratio(solver_data):
 def test_get_beta_at_step_0(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    beta_0 = solver.getBeta(step=0)
+    solver.execute_step(T_stop=0, early_stop=True)
+    beta_0 = solver.get_beta(step=0)
     # At step 0 (null model) beta should be all zeros
     assert isinstance(beta_0, np.ndarray)
     assert beta_0.shape == (p + p,)
@@ -379,36 +379,36 @@ def test_get_beta_at_step_0(solver_data, factory):
 def test_get_intercept(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(T_stop=0, early_stop=True)
-    intercept = solver.getIntercept()
+    solver.execute_step(T_stop=0, early_stop=True)
+    intercept = solver.get_intercept()
     assert isinstance(intercept, float)
 
 
 # ---------------------------------------------------------------------------
-# Step-indexed getBeta / getIntercept and betaPath invariants
+# Step-indexed get_beta / get_intercept and betaPath invariants
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("factory", STANDARD_SOLVER_FACTORIES,
                          ids=[f.__name__ for f in STANDARD_SOLVER_FACTORIES])
 def test_get_beta_step_zero_is_zero_vector(solver_data, factory):
-    """getBeta(step=0) must return the all-zero null model for every solver."""
+    """get_beta(step=0) must return the all-zero null model for every solver."""
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(early_stop=False)
-    beta_0 = solver.getBeta(step=0)
+    solver.execute_step(early_stop=False)
+    beta_0 = solver.get_beta(step=0)
     assert isinstance(beta_0, np.ndarray)
     assert beta_0.shape == (p + p,)
-    assert np.allclose(beta_0, 0.0), f"{factory.__name__}: getBeta(0) is not zero: {beta_0}"
+    assert np.allclose(beta_0, 0.0), f"{factory.__name__}: get_beta(0) is not zero: {beta_0}"
 
 
 @pytest.mark.parametrize("factory", STANDARD_SOLVER_FACTORIES,
                          ids=[f.__name__ for f in STANDARD_SOLVER_FACTORIES])
 def test_get_intercept_step_zero_is_zero(solver_data, factory):
-    """getIntercept(step=0) is the null-model intercept (y_mean after centering)."""
+    """get_intercept(step=0) is the null-model intercept (y_mean after centering)."""
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(early_stop=False)
-    intercept_0 = solver.getIntercept(step=0)
+    solver.execute_step(early_stop=False)
+    intercept_0 = solver.get_intercept(step=0)
     assert isinstance(intercept_0, float)
     assert np.isfinite(intercept_0)
 
@@ -419,8 +419,8 @@ def test_beta_path_first_col_is_zero(solver_data, factory):
     """betaPath[:, 0] must be all-zeros (the initial null-model state)."""
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.executeStep(early_stop=False)
-    path = solver.getBetaPath()
+    solver.execute_step(early_stop=False)
+    path = solver.get_beta_path()
     assert np.allclose(path[:, 0], 0.0), (
         f"{factory.__name__}: betaPath[:, 0] is not zero: {path[:, 0]}"
     )
@@ -433,12 +433,12 @@ def test_beta_path_first_col_is_zero(solver_data, factory):
 @pytest.mark.parametrize("factory", STANDARD_SOLVER_FACTORIES,
                          ids=[f.__name__ for f in STANDARD_SOLVER_FACTORIES])
 def test_set_tie_seed(solver_data, factory):
-    """setTieSeed must be exposed on every solver and not interfere with execution."""
+    """set_tie_seed must be exposed on every solver and not interfere with execution."""
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
-    solver.setTieSeed(42)
-    solver.executeStep(2, True)
-    assert solver.getNumSteps() > 0
+    solver.set_tie_seed(42)
+    solver.execute_step(2, True)
+    assert solver.get_num_steps() > 0
 
 
 # ---------------------------------------------------------------------------
@@ -446,24 +446,24 @@ def test_set_tie_seed(solver_data, factory):
 # ---------------------------------------------------------------------------
 
 def test_tenet_aug_diagnostics_reflect_inner_solver(solver_data):
-    """TENETAug historically returned empty diagnostics (getRSS() == [],
-    getNumSteps() == 0) because its inherited base state was never populated."""
+    """TENETAug historically returned empty diagnostics (get_rss() == [],
+    get_num_steps() == 0) because its inherited base state was never populated."""
     X, D, y, n, p = solver_data
     solver = make_tenet_aug(X, D, y)
-    solver.setTieSeed(7)
-    solver.executeStep(2, True)
+    solver.set_tie_seed(7)
+    solver.execute_step(2, True)
 
-    assert solver.getNumSteps() > 0
-    rss = solver.getRSS()
-    assert len(rss) == solver.getNumSteps() + 1
+    assert solver.get_num_steps() > 0
+    rss = solver.get_rss()
+    assert len(rss) == solver.get_num_steps() + 1
     assert rss[0] > rss[-1]
-    assert len(solver.getActives()) > 0
-    assert len(solver.getActions()) == solver.getNumSteps()
-    assert solver.getDummyStartIndex() == p
-    assert solver.isConnected()
+    assert len(solver.get_actives()) > 0
+    assert len(solver.get_actions()) == solver.get_num_steps()
+    assert solver.get_dummy_start_index() == p
+    assert solver.is_connected()
 
     # Exactly T_stop dummies must have entered the active set
-    active_dummies = [j for j in solver.getActives() if j >= p]
+    active_dummies = [j for j in solver.get_actives() if j >= p]
     assert len(active_dummies) == 2
 
 
@@ -475,11 +475,11 @@ def test_tienet_group_getters(solver_data):
     X, D, y, n, p = solver_data
     groups = _groups_for(p)
     s = TSolverIENET(X, D, y, groups, TSolverOptions(lambda2=0.5))
-    s.executeStep(3)
-    assert s.getLambda2() == pytest.approx(0.5)
-    assert (np.asarray(s.getGroups()) == groups).all()
-    assert s.getNumGroups() == len(np.unique(groups))
-    assert s.getNumSteps() > 0
+    s.execute_step(3)
+    assert s.get_lambda2() == pytest.approx(0.5)
+    assert (np.asarray(s.get_groups()) == groups).all()
+    assert s.get_num_groups() == len(np.unique(groups))
+    assert s.get_num_steps() > 0
     del s   # a writer holds X and D until it is gone (in-place contract)
 
 
@@ -487,10 +487,10 @@ def test_tiknet_takes_a_dense_k(solver_data):
     X, D, y, n, p = solver_data
     K = _group_mean_k(p)
     s = TSolverTIKNET(X, D, y, K, TSolverOptions(lambda2=0.5))
-    s.executeStep(3)
-    assert s.getLambda2() == pytest.approx(0.5)
-    assert np.allclose(s.getTikhonovK(), K)
-    assert s.getNumSteps() > 0
+    s.execute_step(3)
+    assert s.get_lambda2() == pytest.approx(0.5)
+    assert np.allclose(s.get_tikhonov_K(), K)
+    assert s.get_num_steps() > 0
     del s   # a writer holds X and D until it is gone (in-place contract)
     with pytest.raises(ValueError):
         TSolverTIKNET(X, D, y, -np.eye(p), TSolverOptions(lambda2=0.5))
@@ -510,7 +510,7 @@ def test_solver_refuses_an_array_it_cannot_share(solver_data):
         TSolverLARS(X.astype(np.float32), D, y)         # another type
     # One explicit conversion, shared from there on.
     solver = TSolverLARS(np.asfortranarray(np.ascontiguousarray(X)), D, y)
-    solver.executeStep(2, True)
+    solver.execute_step(2, True)
 
 
 # ---------------------------------------------------------------------------
@@ -542,15 +542,15 @@ def test_reader_runs_on_readonly_views(readonly_solver_data):
     assert not X_view.flags.writeable and not D_view.flags.writeable
 
     ref = TSolverLARS(Xs.copy(order="F"), Ds.copy(order="F"), yc, reader)
-    ref.executeStep(3, True)
+    ref.execute_step(3, True)
     solver = TSolverLARS(X_view, D_view, yc, reader)
-    solver.executeStep(3, True)
-    np.testing.assert_array_equal(solver.getBeta(), ref.getBeta())
+    solver.execute_step(3, True)
+    np.testing.assert_array_equal(solver.get_beta(), ref.get_beta())
 
     # One of the two may be an ordinary writable array.
     mixed = TSolverLARS(X_view, Ds.copy(order="F"), yc, reader)
-    mixed.executeStep(3, True)
-    np.testing.assert_array_equal(mixed.getBeta(), ref.getBeta())
+    mixed.execute_step(3, True)
+    np.testing.assert_array_equal(mixed.get_beta(), ref.get_beta())
 
     # The files are as they were.
     np.testing.assert_array_equal(X_view, Xs)
@@ -596,7 +596,7 @@ def test_every_solver_class_reads_readonly_views(readonly_solver_data):
         TSolverAFS(X_view, D_view, yc, reader),
     ]
     for solver in solvers:
-        solver.executeStep(2, True)
+        solver.execute_step(2, True)
     np.testing.assert_array_equal(X_view, Xs)
     np.testing.assert_array_equal(D_view, Ds)
 

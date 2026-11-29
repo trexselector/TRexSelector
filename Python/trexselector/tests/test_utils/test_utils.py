@@ -346,10 +346,10 @@ def test_n_threads_argument_of_the_kernels():
     assert ZScoreScaler().get_num_threads() == 1
     assert ZScoreScaler(n_threads=2).get_num_threads() == 2
     assert LpNormScaler(n_threads=3).get_num_threads() == 3
-    assert RidgeCV(low_memory=False, n_threads=2).num_threads() == 2
-    assert ElasticNet(low_memory=False, n_threads=2).num_threads() == 2
-    assert ElasticNetCV(low_memory=False, n_threads=2).num_threads() == 2
-    assert SVD(n_threads=2).num_threads() == 2
+    assert RidgeCV(low_memory=False, n_threads=2).get_num_threads() == 2
+    assert ElasticNet(low_memory=False, n_threads=2).get_num_threads() == 2
+    assert ElasticNetCV(low_memory=False, n_threads=2).get_num_threads() == 2
+    assert SVD(n_threads=2).get_num_threads() == 2
     assert PCA(n_threads=2).get_num_threads() == 2
     with pytest.raises(ValueError):
         ZScoreScaler(n_threads=0)

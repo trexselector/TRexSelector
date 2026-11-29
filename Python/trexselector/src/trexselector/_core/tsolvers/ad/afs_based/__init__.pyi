@@ -33,99 +33,101 @@ class TSolverAFS:
         """
         Initializes the solver on X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous float64 arrays and are accessed zero-copy. A solver with normalize=True or intercept=True standardizes X and D in place, which needs writable arrays. With normalize=False and intercept=False it only reads them and accepts arrays that are not writable. Otherwise ValueError is raised.
         """
-    def clearWarnings(self) -> None:
+    def clear_warnings(self) -> None:
         """
         Clear the recorded warnings.
         """
-    def executeStep(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
+    def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
         Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
         """
-    def getActions(self) -> list[list[int]]:
+    def get_actions(self) -> list[list[int]]:
         """
         Get the integer codes for actions taken at each step. Entries follow the R lars convention: 1-based signed indices, +(j+1) for the addition and -(j+1) for the removal of 0-based variable j (decode with abs(a) - 1).
         """
-    def getActiveDummyIndices(self) -> list[int]:
+    def get_active_dummy_indices(self) -> list[int]:
         """
         Get indices of active dummy variables at the current step.
         """
-    def getActivePredictorIndices(self) -> list[int]:
+    def get_active_predictor_indices(self) -> list[int]:
         """
         Get indices of active predictor (non-dummy) variables at the current step.
         """
-    def getActives(self) -> list[int]:
+    def get_actives(self) -> list[int]:
         """
         Get indices of variables that are active at the current step.
         """
-    def getBeta(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def get_beta(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Retrieves the active regression coefficients (Beta) for a specific step.
         """
-    def getBetaPath(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+    def get_beta_path(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
         Retrieves a historical path history block containing all calculated Beta coefficients across execution steps.
         """
-    def getCp(self) -> list[float]:
+    @typing.overload
+    def get_cp(self) -> list[float]:
         """
         Get the estimated Mallow's Cp values at each step.
         """
-    def getCpWithSigma(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
+    @typing.overload
+    def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
         Get the estimated Mallow's Cp values at each step with provided sigma squared.
         """
-    def getDoF(self) -> list[int]:
+    def get_dof(self) -> list[int]:
         """
         Get the degrees of freedom at each step.
         """
-    def getDroppedIndices(self) -> list[int]:
+    def get_dropped_indices(self) -> list[int]:
         """
         Get indices of variables that were dropped during the execution.
         """
-    def getDummyStartIndex(self) -> int:
+    def get_dummy_start_index(self) -> int:
         """
         Find where dummy variables start within the merged predictor index space.
         """
-    def getInactives(self) -> list[int]:
+    def get_inactives(self) -> list[int]:
         """
         Get indices of variables that are inactive at the current step.
         """
-    def getIntercept(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> float:
+    def get_intercept(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> float:
         """
         Retrieves the calculated model intercept for a specific step.
         """
-    def getMemoryBytes(self) -> int:
+    def get_memory_bytes(self) -> int:
         """
         Heap bytes the solver holds: its copy of y, the residual, correlations, Cholesky factor, coefficient path, diagnostics and reserved capacity. X and D are borrowed and not counted, nor are the temporaries inside a step, so the peak of a step is higher.
         """
-    def getNumActives(self) -> int:
+    def get_num_actives(self) -> int:
         """
         Calculate how many variables are currently active.
         """
-    def getNumSteps(self) -> int:
+    def get_num_steps(self) -> int:
         """
         Quantify the number of path steps successfully taken thus far.
         """
-    def getNumThreads(self) -> int:
+    def get_num_threads(self) -> int:
         """
         The resolved thread budget of the solver's own passes (at least 1).
         """
-    def getR2(self) -> list[float]:
+    def get_r2(self) -> list[float]:
         """
         Get the coefficient of determination (R^2) at each step.
         """
-    def getRSS(self) -> list[float]:
-        """
-        Get the residual sum of squares at each step.
-        """
-    def getResiduals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Get the residual vector at the current step.
         """
-    def getWarnings(self) -> list[str]:
+    def get_rss(self) -> list[float]:
+        """
+        Get the residual sum of squares at each step.
+        """
+    def get_warnings(self) -> list[str]:
         """
         Get all recorded warnings (dropped columns, collinear rejections, ...).
         """
-    def isConnected(self) -> bool:
+    def is_connected(self) -> bool:
         """
         Check whether the solver has mapped access to data predictors.
         """
@@ -145,23 +147,23 @@ class TSolverAFS:
         """
         Serialize calculation state directly to disk utilizing Cereal.
         """
-    def setExchangeableTie(self, alpha: typing.SupportsFloat | typing.SupportsIndex, floor: typing.SupportsFloat | typing.SupportsIndex = 0.5) -> None:
+    def set_exchangeable_tie(self, alpha: typing.SupportsFloat | typing.SupportsIndex, floor: typing.SupportsFloat | typing.SupportsIndex = 0.5) -> None:
         """
         Configure exchangeability-calibrated stochastic tie-breaking for greedy candidate selection (TOMP/TAFS); alpha <= 0 turns it off.
         """
-    def setNumThreads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
+    def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
         Set the thread budget of the solver's own passes over the design: 1 serial, a whole number of at least 1 (other values raise). A pass splits only above about a million entries and never inside a parallel region of the caller.
         """
-    def setTieSeed(self, seed: typing.SupportsInt | typing.SupportsIndex) -> None:
+    def set_tie_seed(self, seed: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
         Set the random seed for reproducible tie-breaking among dummy candidates.
         """
-    def setTolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
         Set the numerical tolerance used for internal numeric comparisons.
         """
-    def solverTypeToString(self) -> str:
+    def solver_type_to_string(self) -> str:
         """
         Returns a string descriptor mapping for the underlying wrapped T-Solver.
         """

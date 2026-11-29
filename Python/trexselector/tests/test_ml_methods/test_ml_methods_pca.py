@@ -63,13 +63,13 @@ def test_pca_stores_column_means(data_30x8):
     col_means = data_30x8.mean(axis=0).copy()
     pca = PCA(center=True)
     pca.fit(data_30x8, 3)
-    assert np.allclose(pca.get_mean(), col_means, atol=1e-12)
+    assert np.allclose(pca.get_means(), col_means, atol=1e-12)
 
 
 def test_pca_no_center_mean_is_zero(data_30x8):
     pca = PCA(center=False)
     pca.fit(data_30x8, 3)
-    assert np.allclose(pca.get_mean(), np.zeros(8), atol=1e-12)
+    assert np.allclose(pca.get_means(), np.zeros(8), atol=1e-12)
 
 
 # ---------------------------------------------------------------------------

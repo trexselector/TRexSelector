@@ -24,13 +24,13 @@ def test_low_memory_path_agrees(data):
     a = ElasticNet()
     a.fit(X, y, 0.7, 30, -1.0, True, True, False, 100000, 1e-9)
     b = ElasticNet(low_memory=True)
-    assert b.low_memory() is True
+    assert b.is_low_memory() is True
     b.fit(X, y, 0.7, 30, -1.0, True, True, False, 100000, 1e-9)
     assert np.array_equal(X, X0)                       # never written
-    np.testing.assert_allclose(b.lambdas(), a.lambdas(), rtol=1e-12)
-    scale = np.abs(a.coef()).max()
-    np.testing.assert_allclose(b.coef(), a.coef(), atol=1e-7 * scale, rtol=0)
-    np.testing.assert_allclose(b.intercepts(), a.intercepts(), rtol=1e-7, atol=1e-9)
+    np.testing.assert_allclose(b.get_lambdas(), a.get_lambdas(), rtol=1e-12)
+    scale = np.abs(a.get_coef()).max()
+    np.testing.assert_allclose(b.get_coef(), a.get_coef(), atol=1e-7 * scale, rtol=0)
+    np.testing.assert_allclose(b.get_intercepts(), a.get_intercepts(), rtol=1e-7, atol=1e-9)
     np.testing.assert_allclose(b.predict(np.asfortranarray(X[:5])),
                                a.predict(np.asfortranarray(X[:5])), rtol=1e-7, atol=1e-9)
 
@@ -41,9 +41,9 @@ def test_low_memory_cv_agrees(data):
     a.fit(X, y, 0.5, 5, 30, -1.0, 3, True, True, 100000, 1e-9)
     b = ElasticNetCV(low_memory=True)
     b.fit(X, y, 0.5, 5, 30, -1.0, 3, True, True, 100000, 1e-9)
-    np.testing.assert_allclose(b.cv_mse(), a.cv_mse(), rtol=1e-7)
-    assert b.index_min() == a.index_min()
-    assert b.index_1se() == a.index_1se()
+    np.testing.assert_allclose(b.get_cv_mse(), a.get_cv_mse(), rtol=1e-7)
+    assert b.get_index_min() == a.get_index_min()
+    assert b.get_index_1se() == a.get_index_1se()
 
 
 def test_low_memory_reads_a_readonly_array(data):
@@ -52,7 +52,7 @@ def test_low_memory_reads_a_readonly_array(data):
     Xro.setflags(write=False)
     b = ElasticNet(low_memory=True)
     b.fit(Xro, y, 1.0, 20)                             # a read-only view is enough
-    assert b.coef().shape[0] == X.shape[1]
+    assert b.get_coef().shape[0] == X.shape[1]
 
 
 def test_ridge_cv_low_memory_agrees():
@@ -64,12 +64,12 @@ def test_ridge_cv_low_memory_agrees():
     a = RidgeCV()
     a.fit(X, y, 5, 40, 1000.0, 4)
     b = RidgeCV(low_memory=True)
-    assert b.low_memory() is True
+    assert b.is_low_memory() is True
     b.fit(X, y, 5, 40, 1000.0, 4)
-    np.testing.assert_allclose(b.lambdas(), a.lambdas(), rtol=1e-14)
-    np.testing.assert_allclose(b.cv_mse(), a.cv_mse(), rtol=1e-7)
-    assert b.index_min() == a.index_min()
-    assert b.index_1se() == a.index_1se()
+    np.testing.assert_allclose(b.get_lambdas(), a.get_lambdas(), rtol=1e-14)
+    np.testing.assert_allclose(b.get_cv_mse(), a.get_cv_mse(), rtol=1e-7)
+    assert b.get_index_min() == a.get_index_min()
+    assert b.get_index_1se() == a.get_index_1se()
 
 
 def test_svd_thresholds_select_randomized_path():
@@ -94,9 +94,9 @@ def test_cv_diagnostics_are_exposed():
     y = X[:, 0] * 2.0 + rng.standard_normal(60)
     r = RidgeCV()
     r.fit(X, y, 5, 30, 1000.0, 1)
-    assert isinstance(r.interpolates(), bool)
-    assert isinstance(r.selection_at_grid_edge(), bool)
+    assert isinstance(r.is_interpolating(), bool)
+    assert isinstance(r.is_selection_at_grid_edge(), bool)
     e = ElasticNetCV()
     e.fit(X, y, 0.5, 5, 30, -1.0, 1, True, True, 100000, 1e-7)
-    assert isinstance(e.selection_at_grid_edge(), bool)
-    assert isinstance(e.grid_truncated(), bool)
+    assert isinstance(e.is_selection_at_grid_edge(), bool)
+    assert isinstance(e.is_grid_truncated(), bool)

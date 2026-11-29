@@ -109,8 +109,8 @@ y_c = y - y.mean()
 opts = TSolverOptions(normalize=False, intercept=False, precentered=True)
 r1 = TSolverLARS(X, D, y_c, opts)
 r2 = TSolverLASSO(X, D, y_c, opts)
-r1.executeStep(T_stop=2)
-r2.executeStep(T_stop=2)
+r1.execute_step(T_stop=2)
+r2.execute_step(T_stop=2)
 sx.inverse_transform_inplace(X)
 sd.inverse_transform_inplace(D)
 print(np.max(np.abs(X - X_before)))
@@ -160,14 +160,14 @@ cv_a = RidgeCV()
 cv_a.fit(X, y, n_folds=5, n_lambda=30)
 cv_b = RidgeCV(low_memory=True)
 cv_b.fit(X, y, n_folds=5, n_lambda=30)
-print(np.allclose(cv_a.cv_mse(), cv_b.cv_mse()))
+print(np.allclose(cv_a.get_cv_mse(), cv_b.get_cv_mse()))
 ```
 
 ## Measuring the footprint
 
-`getMemoryBytes()` reports what a T-solver holds on the heap. `X` and `D` are borrowed and not
+`get_memory_bytes()` reports what a T-solver holds on the heap. `X` and `D` are borrowed and not
 counted.
 
 ```{code-cell} python
-r1.getMemoryBytes()
+r1.get_memory_bytes()
 ```

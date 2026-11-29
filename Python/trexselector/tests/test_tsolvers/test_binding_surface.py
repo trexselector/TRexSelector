@@ -1,8 +1,8 @@
 """Functional tests for the solver binding surface added in 0.2.0.
 
 Covers: TSolverIENETAug, the TENETAug constructor extensions
-(scaling_mode / use_lars_inner) and its save/load, TENET.getAlpha,
-the solver-level TSolverScalingMode enum, setTolerance, and the
+(scaling_mode / use_lars_inner) and its save/load, TENET.get_alpha,
+the solver-level TSolverScalingMode enum, set_tolerance, and the
 active-predictor/dummy index getters.
 """
 import os
@@ -39,37 +39,37 @@ def test_scaling_mode_enum_and_ctor_arg(data):
                         TSolverOptions(scaling_mode=TSolverScalingMode.L2))
     s_z = TSolverLARS(X.copy(order="F"), D.copy(order="F"), y.copy(order="F"),
                        TSolverOptions(scaling_mode=TSolverScalingMode.ZSCORE))
-    s_l2.executeStep(2)
-    s_z.executeStep(2)
+    s_l2.execute_step(2)
+    s_z.execute_step(2)
     # Different scaling conventions must both run; coefficient paths are
     # reported on the original scale and generally differ in later digits.
-    assert s_l2.getNumSteps() > 0
-    assert s_z.getNumSteps() > 0
+    assert s_l2.get_num_steps() > 0
+    assert s_z.get_num_steps() > 0
 
 
 def test_set_tolerance_and_active_index_getters(data):
     X, D, y = data
     s = TSolverLARS(X, D, y)
-    s.setTolerance(1e-12)
-    s.executeStep(2)
+    s.set_tolerance(1e-12)
+    s.execute_step(2)
 
-    predictors = s.getActivePredictorIndices()
-    dummies = s.getActiveDummyIndices()
-    dummy_start = s.getDummyStartIndex()
+    predictors = s.get_active_predictor_indices()
+    dummies = s.get_active_dummy_indices()
+    dummy_start = s.get_dummy_start_index()
 
     assert all(idx < dummy_start for idx in predictors)
     assert all(idx >= dummy_start for idx in dummies)
-    assert len(predictors) + len(dummies) == s.getNumActives()
+    assert len(predictors) + len(dummies) == s.get_num_actives()
 
 
 def test_tenet_get_alpha(data):
     X, D, y = data
     t = TSolverENET(X, D, y, TSolverOptions(lambda2=0.5))
     # Before the path runs there is no lambda1 yet -> alpha defaults to 1.0
-    assert t.getAlpha() == pytest.approx(1.0)
-    t.executeStep(2)
+    assert t.get_alpha() == pytest.approx(1.0)
+    t.execute_step(2)
     # With lambda2 > 0 and a fitted path, alpha = l1 / (l1 + l2) < 1
-    alpha = t.getAlpha()
+    alpha = t.get_alpha()
     assert 0.0 <= alpha < 1.0
 
 
@@ -77,14 +77,14 @@ def test_tenet_aug_ctor_extensions_and_save_load(tmp_path, data):
     X, D, y = data
     ta = TSolverENETAug(X, D, y, TSolverOptions(lambda2=0.5, scaling_mode=TSolverScalingMode.L2,
                                                 tenet_aug_use_lars=True))
-    ta.executeStep(2)
-    assert ta.getNumSteps() > 0
+    ta.execute_step(2)
+    assert ta.get_num_steps() > 0
 
     filepath = os.path.join(tmp_path, "tenet_aug.bin")
     ta.save(filepath)
     ta2 = TSolverENETAug(X, D, y, TSolverOptions(lambda2=0.5))
     ta2.load(filepath)
-    assert np.allclose(ta.getBetaPath(), ta2.getBetaPath())
+    assert np.allclose(ta.get_beta_path(), ta2.get_beta_path())
 
 
 def test_tienet_aug_solver(tmp_path, data):
@@ -92,19 +92,19 @@ def test_tienet_aug_solver(tmp_path, data):
     groups = np.array([0, 0, 1, 1, 2, 2, 3, 3, 4, 4], dtype=np.int32)
 
     ti = TSolverIENETAug(X, D, y, groups, TSolverOptions(lambda2=0.5))
-    ti.executeStep(2)
+    ti.execute_step(2)
 
-    assert ti.solverTypeToString() == "TIENETAug"
-    assert ti.getNumGroups() == 5
-    assert ti.getLambda2() == pytest.approx(0.5)
-    assert (ti.getGroups() == groups).all()
-    assert ti.getNumSteps() > 0
+    assert ti.solver_type_to_string() == "TIENETAug"
+    assert ti.get_num_groups() == 5
+    assert ti.get_lambda2() == pytest.approx(0.5)
+    assert (ti.get_groups() == groups).all()
+    assert ti.get_num_steps() > 0
 
     filepath = os.path.join(tmp_path, "tienet_aug.bin")
     ti.save(filepath)
     ti2 = TSolverIENETAug(X, D, y, groups, TSolverOptions(lambda2=0.5))
     ti2.load(filepath)
-    assert np.allclose(ti.getBetaPath(), ti2.getBetaPath())
+    assert np.allclose(ti.get_beta_path(), ti2.get_beta_path())
 
 
 def test_tienet_aug_rejects_misaligned_dummies(data):
@@ -140,7 +140,7 @@ def test_convert_to_memory_mapped(tmp_path, data):
 
 
 # ---------------------------------------------------------------------------
-# setExchangeableTie (greedy solvers)
+# set_exchangeable_tie (greedy solvers)
 # ---------------------------------------------------------------------------
 
 def _clustered_data(seed=3):
@@ -167,17 +167,17 @@ def test_set_exchangeable_tie_reproducible(make_solver):
 
     def run(alpha, seed):
         s = make_solver(X.copy(order="F"), D.copy(order="F"), y.copy(order="F"))
-        s.setExchangeableTie(alpha, 0.5)
-        s.setTieSeed(seed)
-        s.executeStep(0, True)
-        return [a for step in s.getActions() for a in step]
+        s.set_exchangeable_tie(alpha, 0.5)
+        s.set_tie_seed(seed)
+        s.execute_step(0, True)
+        return [a for step in s.get_actions() for a in step]
 
     # Same seed + same alpha => identical path (RNG-driven but reproducible).
     assert run(0.25, 123) == run(0.25, 123)
     # alpha <= 0 is a no-op: matches a run that never enables the feature.
     s_ref = make_solver(X.copy(order="F"), D.copy(order="F"), y.copy(order="F"))
-    s_ref.executeStep(0, True)
-    ref = [a for step in s_ref.getActions() for a in step]
+    s_ref.execute_step(0, True)
+    ref = [a for step in s_ref.get_actions() for a in step]
     assert run(0.0, 123) == ref
 
 
@@ -205,8 +205,8 @@ def test_every_greedy_solver_draws_its_first_pick_from_the_tie_set(module, name,
         for field, value in extra.items():
             setattr(options, field, type(getattr(options, field))(value))
         s = solver_class(X.copy(order="F"), D.copy(order="F"), y.copy(order="F"), options)
-        s.executeStep(1, True)
-        return abs(s.getActions()[0][0]) - 1
+        s.execute_step(1, True)
+        return abs(s.get_actions()[0][0]) - 1
 
     seeds = range(1, 25)
     off = [first_pick(0.0, seed) for seed in seeds]
@@ -230,8 +230,8 @@ def test_solver_options_keywords_and_fields(data):
     with pytest.raises(TypeError):
         TSolverOptions(lambda_2=0.25)
     t = TSolverENET(X, D, y, o)
-    t.executeStep(2)
-    assert t.getNumSteps() > 0
+    t.execute_step(2)
+    assert t.get_num_steps() > 0
     assert TSolverOptions().precentered is False
     assert TSolverOptions().tie_seed == 0  # fixed default: reproducible tie-breaking
     assert TSolverOptions(precentered=True).precentered is True
@@ -256,14 +256,14 @@ def test_precentered_counts_intercept_like_intercept():
                          TSolverOptions(normalize=False, intercept=True, tie_seed=7))
     reader = TSolverOMP(X, D, y,
                          TSolverOptions(normalize=False, intercept=False, precentered=True, tie_seed=7))
-    fitted.executeStep(30, True)
-    reader.executeStep(30, True)
+    fitted.execute_step(30, True)
+    reader.execute_step(30, True)
 
-    assert reader.getActions() == fitted.getActions()
-    assert list(reader.getDoF()) == list(fitted.getDoF())
-    np.testing.assert_array_equal(np.asarray(reader.getCp()), np.asarray(fitted.getCp()))
-    assert reader.getDoF()[0] == 1
-    assert reader.getNumActives() <= n - 1
+    assert reader.get_actions() == fitted.get_actions()
+    assert list(reader.get_dof()) == list(fitted.get_dof())
+    np.testing.assert_array_equal(np.asarray(reader.get_cp()), np.asarray(fitted.get_cp()))
+    assert reader.get_dof()[0] == 1
+    assert reader.get_num_actives() <= n - 1
 
 
 def test_n_threads_option_and_setters():
@@ -281,8 +281,8 @@ def test_n_threads_option_and_setters():
     def run(n_threads):
         s = TSolverLARS(X.copy(order="F"), D.copy(order="F"), y.copy(),
                          TSolverOptions(n_threads=n_threads))
-        s.executeStep(4, True)
-        return s.getNumThreads(), s.getActions(), s.getBetaPath()
+        s.execute_step(4, True)
+        return s.get_num_threads(), s.get_actions(), s.get_beta_path()
 
     t1, a1, b1 = run(1)
     t4, a4, b4 = run(4)
@@ -293,10 +293,10 @@ def test_n_threads_option_and_setters():
     with pytest.raises(ValueError):
         TSolverLARS(X.copy(order="F"), D.copy(order="F"), y.copy(), TSolverOptions(n_threads=0))
     s = TSolverLARS(X.copy(order="F"), D.copy(order="F"), y.copy(), TSolverOptions(n_threads=3))
-    assert s.getNumThreads() == 3
-    s.setNumThreads(2)
-    assert s.getNumThreads() == 2
+    assert s.get_num_threads() == 3
+    s.set_num_threads(2)
+    assert s.get_num_threads() == 2
     with pytest.raises(ValueError):
-        s.setNumThreads(-1)
+        s.set_num_threads(-1)
     with pytest.raises(ValueError):
-        s.setNumThreads(0)
+        s.set_num_threads(0)

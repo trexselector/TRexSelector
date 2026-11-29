@@ -150,7 +150,7 @@ public:
      * @return Eigen::MatrixXd where each column represents the Beta coefficient state at a
      *         specific step in the sequential path computation.
      */
-    Eigen::MatrixXd getBetaPath() const { return solver_->get_beta_path().dense(); }
+    Eigen::MatrixXd get_beta_path() const { return solver_->get_beta_path().dense(); }
 
     /**
      * @brief Retrieve the string identifier for the underlying T-Solver class used.
@@ -167,7 +167,7 @@ public:
     std::vector<double> get_cp() const { return solver_->get_cp(); }
 
     /** @brief Get the estimated Mallow's Cp values at each step with provided sigma squared. */
-    std::vector<double> getCpWithSigma(double sigma_hat_sq) const {
+    std::vector<double> get_cp_with_sigma(double sigma_hat_sq) const {
         return static_cast<const trex::tsolvers::ad::TSolverBase*>(solver_.get())->get_cp(sigma_hat_sq);
     }
 
@@ -216,7 +216,7 @@ public:
 
     /** @brief Heap bytes the solver holds (TSolverBase::get_memory_bytes(); the
      *  borrowed X and D and the views of this wrapper are not counted). */
-    std::size_t getMemoryBytes() const { return solver_->get_memory_bytes(); }
+    std::size_t get_memory_bytes() const { return solver_->get_memory_bytes(); }
 
     /** @brief Check whether the solver has mapped access to data predictors. */
     bool is_connected() const { return solver_->is_connected(); }
@@ -403,77 +403,77 @@ inline std::pair<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>> solve
 template<typename Solver>
 py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
     py::class_<PySolverWrapper<Solver>>& cls) {
-    cls.def("executeStep", &PySolverWrapper<Solver>::execute_step,
+    cls.def("execute_step", &PySolverWrapper<Solver>::execute_step,
              py::arg("T_stop") = 0,
              py::arg("early_stop") = true,
              "Executes the underlying algorithmic solve mechanics up to constraint `T_stop`."
              " Pass 0 or -1 to calculate the full sequential path.")
-        .def("getBeta", &PySolverWrapper<Solver>::get_beta, py::arg("step") = -1,
+        .def("get_beta", &PySolverWrapper<Solver>::get_beta, py::arg("step") = -1,
              "Retrieves the active regression coefficients (Beta) for a specific step.")
-        .def("getIntercept", &PySolverWrapper<Solver>::get_intercept, py::arg("step") = -1,
+        .def("get_intercept", &PySolverWrapper<Solver>::get_intercept, py::arg("step") = -1,
              "Retrieves the calculated model intercept for a specific step.")
-        .def("getBetaPath", &PySolverWrapper<Solver>::getBetaPath,
+        .def("get_beta_path", &PySolverWrapper<Solver>::get_beta_path,
              "Retrieves a historical path history block containing all calculated Beta coefficients"
              " across execution steps.")
-        .def("solverTypeToString", &PySolverWrapper<Solver>::solver_type_to_string,
+        .def("solver_type_to_string", &PySolverWrapper<Solver>::solver_type_to_string,
              "Returns a string descriptor mapping for the underlying wrapped T-Solver.")
-        .def("getCp", &PySolverWrapper<Solver>::get_cp,
+        .def("get_cp", &PySolverWrapper<Solver>::get_cp,
              "Get the estimated Mallow's Cp values at each step.")
-        .def("getCpWithSigma", &PySolverWrapper<Solver>::getCpWithSigma, py::arg("sigma_hat_sq"),
+        .def("get_cp", &PySolverWrapper<Solver>::get_cp_with_sigma, py::arg("sigma_hat_sq"),
              "Get the estimated Mallow's Cp values at each step with provided sigma squared.")
-        .def("getRSS", &PySolverWrapper<Solver>::get_rss,
+        .def("get_rss", &PySolverWrapper<Solver>::get_rss,
              "Get the residual sum of squares at each step.")
-        .def("getR2", &PySolverWrapper<Solver>::get_r2,
+        .def("get_r2", &PySolverWrapper<Solver>::get_r2,
              "Get the coefficient of determination (R^2) at each step.")
-        .def("getDoF", &PySolverWrapper<Solver>::get_dof,
+        .def("get_dof", &PySolverWrapper<Solver>::get_dof,
              "Get the degrees of freedom at each step.")
-        .def("getResiduals", &PySolverWrapper<Solver>::get_residuals,
+        .def("get_residuals", &PySolverWrapper<Solver>::get_residuals,
              "Get the residual vector at the current step.")
-        .def("getActions", &PySolverWrapper<Solver>::get_actions,
+        .def("get_actions", &PySolverWrapper<Solver>::get_actions,
              "Get the integer codes for actions taken at each step. Entries "
              "follow the R lars convention: 1-based signed indices, +(j+1) "
              "for the addition and -(j+1) for the removal of 0-based "
              "variable j (decode with abs(a) - 1).")
-        .def("getActives", &PySolverWrapper<Solver>::get_actives,
+        .def("get_actives", &PySolverWrapper<Solver>::get_actives,
              "Get indices of variables that are active at the current step.")
-        .def("getInactives", &PySolverWrapper<Solver>::get_inactives,
+        .def("get_inactives", &PySolverWrapper<Solver>::get_inactives,
              "Get indices of variables that are inactive at the current step.")
-        .def("getDroppedIndices", &PySolverWrapper<Solver>::get_dropped_indices,
+        .def("get_dropped_indices", &PySolverWrapper<Solver>::get_dropped_indices,
              "Get indices of variables that were dropped during the execution.")
-        .def("getActivePredictorIndices", &PySolverWrapper<Solver>::get_active_predictor_indices,
+        .def("get_active_predictor_indices", &PySolverWrapper<Solver>::get_active_predictor_indices,
              "Get indices of active predictor (non-dummy) variables at the current step.")
-        .def("getActiveDummyIndices", &PySolverWrapper<Solver>::get_active_dummy_indices,
+        .def("get_active_dummy_indices", &PySolverWrapper<Solver>::get_active_dummy_indices,
              "Get indices of active dummy variables at the current step.")
-        .def("getNumActives", &PySolverWrapper<Solver>::get_num_actives,
+        .def("get_num_actives", &PySolverWrapper<Solver>::get_num_actives,
              "Calculate how many variables are currently active.")
-        .def("getDummyStartIndex", &PySolverWrapper<Solver>::get_dummy_start_index,
+        .def("get_dummy_start_index", &PySolverWrapper<Solver>::get_dummy_start_index,
              "Find where dummy variables start within the merged predictor index space.")
-        .def("getNumSteps", &PySolverWrapper<Solver>::get_num_steps,
+        .def("get_num_steps", &PySolverWrapper<Solver>::get_num_steps,
              "Quantify the number of path steps successfully taken thus far.")
-        .def("getMemoryBytes", &PySolverWrapper<Solver>::getMemoryBytes,
+        .def("get_memory_bytes", &PySolverWrapper<Solver>::get_memory_bytes,
              "Heap bytes the solver holds: its copy of y, the residual, correlations, "
              "Cholesky factor, coefficient path, diagnostics and reserved capacity. X and D "
              "are borrowed and not counted, nor are the temporaries inside a step, so the "
              "peak of a step is higher.")
-        .def("isConnected", &PySolverWrapper<Solver>::is_connected,
+        .def("is_connected", &PySolverWrapper<Solver>::is_connected,
              "Check whether the solver has mapped access to data predictors.")
-        .def("setTolerance", &PySolverWrapper<Solver>::set_tolerance, py::arg("tol"),
+        .def("set_tolerance", &PySolverWrapper<Solver>::set_tolerance, py::arg("tol"),
              "Set the numerical tolerance used for internal numeric comparisons.")
-        .def("setTieSeed", &PySolverWrapper<Solver>::set_tie_seed, py::arg("seed"),
+        .def("set_tie_seed", &PySolverWrapper<Solver>::set_tie_seed, py::arg("seed"),
              "Set the random seed for reproducible tie-breaking among dummy candidates.")
-        .def("setNumThreads", &PySolverWrapper<Solver>::set_num_threads, py::arg("n_threads"),
+        .def("set_num_threads", &PySolverWrapper<Solver>::set_num_threads, py::arg("n_threads"),
              "Set the thread budget of the solver's own passes over the design: 1 serial, a whole "
              "number of at least 1 (other values raise). A pass splits only above about a million "
              "entries and never inside a parallel region of the caller.")
-        .def("getNumThreads", &PySolverWrapper<Solver>::get_num_threads,
+        .def("get_num_threads", &PySolverWrapper<Solver>::get_num_threads,
              "The resolved thread budget of the solver's own passes (at least 1).")
-        .def("setExchangeableTie", &PySolverWrapper<Solver>::set_exchangeable_tie,
+        .def("set_exchangeable_tie", &PySolverWrapper<Solver>::set_exchangeable_tie,
              py::arg("alpha"), py::arg("floor") = 0.5,
              "Configure exchangeability-calibrated stochastic tie-breaking for greedy "
              "candidate selection (TOMP/TAFS); alpha <= 0 turns it off.")
-        .def("getWarnings", &PySolverWrapper<Solver>::get_warnings,
+        .def("get_warnings", &PySolverWrapper<Solver>::get_warnings,
              "Get all recorded warnings (dropped columns, collinear rejections, ...).")
-        .def("clearWarnings", &PySolverWrapper<Solver>::clear_warnings,
+        .def("clear_warnings", &PySolverWrapper<Solver>::clear_warnings,
              "Clear the recorded warnings.")
         .def("reconnect", &PySolverWrapper<Solver>::reconnect, py::arg("X"), py::arg("D"),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
@@ -755,13 +755,13 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n",
         "Plain T-LARS reads no family hyperparameter.")
-        .def("getLambda", &PySolverWrapper<TSolverLARS>::get_lambda,
+        .def("get_lambda", &PySolverWrapper<TSolverLARS>::get_lambda,
              "Get the regularization parameter sequence (max correlation per step).")
-        .def("getKahanRefreshInterval", &PySolverWrapper<TSolverLARS>::get_kahan_refresh_interval,
+        .def("get_kahan_refresh_interval", &PySolverWrapper<TSolverLARS>::get_kahan_refresh_interval,
              "Get the current Kahan summation refresh interval.")
-        .def("setKahanRefreshInterval", &PySolverWrapper<TSolverLARS>::set_kahan_refresh_interval,
+        .def("set_kahan_refresh_interval", &PySolverWrapper<TSolverLARS>::set_kahan_refresh_interval,
              py::arg("interval"),
-             "Set the Kahan summation refresh interval (call before executeStep).");
+             "Set the Kahan summation refresh interval (call before execute_step).");
 
     bind_standard_tsolver<TSolverLASSO>(m_lars, "TSolverLASSO",
         "Terminating LASSO (T-LASSO) solver: the LARS-LASSO path with variable removals.\n"
@@ -777,11 +777,11 @@ inline void bind_tsolvers_module(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector:\n"
         "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def("getLambda", &PySolverWrapper<TSolverLASSO>::get_lambda,
+        .def("get_lambda", &PySolverWrapper<TSolverLASSO>::get_lambda,
              "Get the regularization parameter sequence (max correlation per step).")
-        .def("getNumRemovals", &PySolverWrapper<TSolverLASSO>::get_num_removals,
+        .def("get_num_removals", &PySolverWrapper<TSolverLASSO>::get_num_removals,
              "Get the total number of variable removals during solution path.")
-        .def("getCyclingRatio", &PySolverWrapper<TSolverLASSO>::get_cycling_ratio,
+        .def("get_cycling_ratio", &PySolverWrapper<TSolverLASSO>::get_cycling_ratio,
              "Get the cycling ratio (removals / additions).");
 
     bind_standard_tsolver<TSolverStepwise>(m_lars, "TSolverStepwise",
@@ -794,7 +794,7 @@ inline void bind_tsolvers_module(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector:\n"
         "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def("getLambda", &PySolverWrapper<TSolverStepwise>::get_lambda,
+        .def("get_lambda", &PySolverWrapper<TSolverStepwise>::get_lambda,
              "Get the regularization parameter sequence (max correlation per step).");
 
     bind_standard_tsolver<TSolverStagewise>(m_lars, "TSolverStagewise",
@@ -812,11 +812,11 @@ inline void bind_tsolvers_module(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector:\n"
         "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def("getLambda", &PySolverWrapper<TSolverStagewise>::get_lambda,
+        .def("get_lambda", &PySolverWrapper<TSolverStagewise>::get_lambda,
              "Get the regularization parameter sequence (max correlation per step).")
-        .def("getNumRemovals", &PySolverWrapper<TSolverStagewise>::get_num_removals,
+        .def("get_num_removals", &PySolverWrapper<TSolverStagewise>::get_num_removals,
              "Get the total number of coefficient removals.")
-        .def("getCyclingRatio", &PySolverWrapper<TSolverStagewise>::get_cycling_ratio,
+        .def("get_cycling_ratio", &PySolverWrapper<TSolverStagewise>::get_cycling_ratio,
              "Get the cycling ratio (removals / additions).");
 
     bind_standard_tsolver<TSolverENET>(m_lars, "TSolverENET",
@@ -832,14 +832,14 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n",
         "Reads options.lambda2, the secondary L2 penalty (default 0: the lasso path).")
-        .def("getLambda", &PySolverWrapper<TSolverENET>::get_lambda,
+        .def("get_lambda", &PySolverWrapper<TSolverENET>::get_lambda,
              "Get the regularization parameter sequence: an initial entry followed by the decreasing L1 "
              "penalty per step, so its length is the number of steps plus one.")
-        .def("getAlpha", &PySolverWrapper<TSolverENET>::get_alpha,
+        .def("get_alpha", &PySolverWrapper<TSolverENET>::get_alpha,
              "Get the Elastic Net mixing parameter alpha implied by lambda2.")
-        .def("getNumRemovals", &PySolverWrapper<TSolverENET>::get_num_removals,
+        .def("get_num_removals", &PySolverWrapper<TSolverENET>::get_num_removals,
              "Get the total number of variable removals during solution path.")
-        .def("getCyclingRatio", &PySolverWrapper<TSolverENET>::get_cycling_ratio,
+        .def("get_cycling_ratio", &PySolverWrapper<TSolverENET>::get_cycling_ratio,
              "Get the cycling ratio (removals / additions).");
 
     bind_standard_tsolver<TSolverENETAug>(m_lars, "TSolverENETAug",
@@ -901,11 +901,11 @@ inline void bind_tsolvers_module(py::module& m) {
              kReaderSolverDoc.c_str());
     add_standard_tsolver_methods<TSolverIENETAug>(cls_tienet_aug);
     cls_tienet_aug
-        .def("getLambda2", &PySolverWrapper<TSolverIENETAug>::get_lambda2,
+        .def("get_lambda2", &PySolverWrapper<TSolverIENETAug>::get_lambda2,
              "Get the group-ridge penalty lambda2 used.")
-        .def("getGroups", &PySolverWrapper<TSolverIENETAug>::get_groups,
+        .def("get_groups", &PySolverWrapper<TSolverIENETAug>::get_groups,
              "Get the 0-based group id per original variable (length p).")
-        .def("getNumGroups", &PySolverWrapper<TSolverIENETAug>::get_num_groups,
+        .def("get_num_groups", &PySolverWrapper<TSolverIENETAug>::get_num_groups,
              "Get the number of disjoint groups.");
 
     // TIENET: native pathwise LARS-IEN (no augmented copies); groups are data.
@@ -925,13 +925,13 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n",
         "Reads options.lambda2, the group-ridge penalty.")
-        .def("getLambda", &PySolverWrapper<TSolverIENET>::get_lambda,
+        .def("get_lambda", &PySolverWrapper<TSolverIENET>::get_lambda,
              "Get the regularization parameter sequence (max correlation per step).")
-        .def("getLambda2", &PySolverWrapper<TSolverIENET>::get_lambda2,
+        .def("get_lambda2", &PySolverWrapper<TSolverIENET>::get_lambda2,
              "Get the group-ridge penalty lambda2 used.")
-        .def("getGroups", &PySolverWrapper<TSolverIENET>::get_groups,
+        .def("get_groups", &PySolverWrapper<TSolverIENET>::get_groups,
              "Get the 0-based group id per original variable (length p).")
-        .def("getNumGroups", &PySolverWrapper<TSolverIENET>::get_num_groups,
+        .def("get_num_groups", &PySolverWrapper<TSolverIENET>::get_num_groups,
              "Get the number of disjoint groups.");
 
     // TIKNET: native LARS homotopy under lambda2 * beta' K beta (FOLDED dummies).
@@ -959,11 +959,11 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n",
         "Reads options.lambda2, the quadratic penalty weight; FOLDED dummy coupling only "
         "(D.cols() a multiple of X.cols() when lambda2 > 0).")
-        .def("getLambda", &PySolverWrapper<TSolverTIKNET>::get_lambda,
+        .def("get_lambda", &PySolverWrapper<TSolverTIKNET>::get_lambda,
              "Get the regularization parameter sequence (max correlation per step).")
-        .def("getLambda2", &PySolverWrapper<TSolverTIKNET>::get_lambda2,
+        .def("get_lambda2", &PySolverWrapper<TSolverTIKNET>::get_lambda2,
              "Get the quadratic penalty weight lambda2 used.")
-        .def("getTikhonovK", &PySolverWrapper<TSolverTIKNET>::get_tikhonov_K,
+        .def("get_tikhonov_K", &PySolverWrapper<TSolverTIKNET>::get_tikhonov_K,
              "The Tikhonov matrix K as a dense p x p array.");
 
     // -------------------------------------------------------------------------

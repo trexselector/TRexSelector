@@ -62,8 +62,8 @@ D = np.asfortranarray(rng.standard_normal((n, L)))
 y = X @ beta + rng.standard_normal(n)
 ```
 
-A solver is constructed on `X`, `D`, `y` and a `TSolverOptions` object, and `executeStep()` runs the
-path until `T_stop` dummies are active. The path can be continued by calling `executeStep()` again
+A solver is constructed on `X`, `D`, `y` and a `TSolverOptions` object, and `execute_step()` runs the
+path until `T_stop` dummies are active. The path can be continued by calling `execute_step()` again
 with a larger `T_stop`.
 
 ```{code-cell} python
@@ -71,33 +71,33 @@ from trexselector.tsolvers.ad import TSolverOptions
 from trexselector.tsolvers.ad.lars_based import TSolverLARS
 
 solver = TSolverLARS(X, D, y)
-solver.executeStep(T_stop=3)
-print("steps:            ", solver.getNumSteps())
-print("active predictors:", solver.getActivePredictorIndices())
-print("active dummies:   ", solver.getActiveDummyIndices())
+solver.execute_step(T_stop=3)
+print("steps:            ", solver.get_num_steps())
+print("active predictors:", solver.get_active_predictor_indices())
+print("active dummies:   ", solver.get_active_dummy_indices())
 ```
 
 Indices are 0-based and the dummies continue after the predictors, so the active set of the enlarged
 design runs from 0 to $p + L - 1$.
 
 ```{code-cell} python
-print("actives:          ", solver.getActives())
-print("dummy start index:", solver.getDummyStartIndex())
-print("first actions:    ", solver.getActions()[:4])
+print("actives:          ", solver.get_actives())
+print("dummy start index:", solver.get_dummy_start_index())
+print("first actions:    ", solver.get_actions()[:4])
 ```
 
-`getActions()` records the path as signed codes per step in the convention of the R package lars,
-`+(j + 1)` for the addition and `-(j + 1)` for the removal of the 0-based variable `j`. `getBeta()`
-is the coefficient vector of the last step and `getBetaPath()` the whole path, one column per step
+`get_actions()` records the path as signed codes per step in the convention of the R package lars,
+`+(j + 1)` for the addition and `-(j + 1)` for the removal of the 0-based variable `j`. `get_beta()`
+is the coefficient vector of the last step and `get_beta_path()` the whole path, one column per step
 with the all-zero start.
 
 ```{code-cell} python
-print("beta path:", solver.getBetaPath().shape)
-print("beta on the support:", np.round(solver.getBeta()[true_support], 3))
-lam = solver.getLambda()                     # one value per step
+print("beta path:", solver.get_beta_path().shape)
+print("beta on the support:", np.round(solver.get_beta()[true_support], 3))
+lam = solver.get_lambda()                     # one value per step
 k = len(lam)                                 # the other diagnostics start at the all-zero step
-path_diag = np.column_stack([lam, solver.getRSS()[-k:], solver.getR2()[-k:],
-                             solver.getCp()[-k:], solver.getDoF()[-k:]])
+path_diag = np.column_stack([lam, solver.get_rss()[-k:], solver.get_r2()[-k:],
+                             solver.get_cp()[-k:], solver.get_dof()[-k:]])
 print("lambda, rss, r2, cp, dof per step:")
 print(np.round(path_diag[:5], 3))
 solver.restore(X, D, y)    # give X and D back before the next solver claims them
@@ -116,8 +116,8 @@ import matplotlib.pyplot as plt
 
 def snapshot(solver):
     """The dense path and the variable that enters at each step (0-based)."""
-    path = solver.getBetaPath().copy()                    # (p + L) x (steps + 1)
-    entering = [abs(codes[0]) - 1 for codes in solver.getActions()]
+    path = solver.get_beta_path().copy()                    # (p + L) x (steps + 1)
+    entering = [abs(codes[0]) - 1 for codes in solver.get_actions()]
     return path, entering
 
 
@@ -143,9 +143,9 @@ def draw_path(ax, path, entering, title):
 
 
 s = TSolverLARS(X, D, y)
-s.executeStep(T_stop=1)
+s.execute_step(T_stop=1)
 first = snapshot(s)
-s.executeStep(T_stop=3)
+s.execute_step(T_stop=3)
 second = snapshot(s)
 s.restore(X, D, y)
 
@@ -187,8 +187,8 @@ one by one.
 from trexselector.tsolvers.ad.lars_based import TSolverENET
 
 en = TSolverENET(X, D, y, TSolverOptions(lambda2=0.5))
-en.executeStep(T_stop=3)
-print("active predictors:", en.getActivePredictorIndices())
+en.execute_step(T_stop=3)
+print("active predictors:", en.get_active_predictor_indices())
 en.restore(X, D, y)
 ```
 
@@ -241,8 +241,8 @@ constructors = {
 print(f"{'solver':<11}{'steps':>6}  predictors")
 for name, make in constructors.items():
     s = make(X, D, y_c, reader_opts)
-    s.executeStep(T_stop=3)
-    print(f"{name:<11}{s.getNumSteps():>6}  {s.getActivePredictorIndices()}")
+    s.execute_step(T_stop=3)
+    print(f"{name:<11}{s.get_num_steps():>6}  {s.get_active_predictor_indices()}")
 ```
 
 The informed solvers and the Tikhonov solvers take their structure as an extra argument.
@@ -253,11 +253,11 @@ from trexselector.tsolvers.ad.lars_based import TSolverIENET, TSolverTIKNET
 groups = np.repeat(np.arange(5, dtype=np.int32), 10)
 structured_opts = TSolverOptions(normalize=False, intercept=False, precentered=True, lambda2=0.5)
 ien = TSolverIENET(X, D, y_c, groups, structured_opts)
-ien.executeStep(T_stop=3)
-print("TIENET:", ien.getActivePredictorIndices())
+ien.execute_step(T_stop=3)
+print("TIENET:", ien.get_active_predictor_indices())
 tik = TSolverTIKNET(X, D, y_c, np.eye(p), structured_opts)
-tik.executeStep(T_stop=3)
-print("TIKNET:", tik.getActivePredictorIndices())
+tik.execute_step(T_stop=3)
+print("TIKNET:", tik.get_active_predictor_indices())
 ```
 
 ## Saving and loading
@@ -274,24 +274,24 @@ import tempfile
 work_dir = tempfile.mkdtemp()
 f = os.path.join(work_dir, "tlars_state.bin")
 a = TSolverLARS(X, D, y_c, reader_opts)
-a.executeStep(T_stop=2)
+a.execute_step(T_stop=2)
 a.save(f)
 b = TSolverLARS(X, D, y_c, reader_opts)
 b.load(f)
-print("steps after load:", b.getNumSteps())
-b.executeStep(T_stop=4)
+print("steps after load:", b.get_num_steps())
+b.execute_step(T_stop=4)
 c = TSolverLARS(X, D, y_c, reader_opts)
-c.executeStep(T_stop=4)
-print("same actives:", b.getActives() == c.getActives())
+c.execute_step(T_stop=4)
+print("same actives:", b.get_actives() == c.get_actives())
 ```
 
 ## Memory
 
-`getMemoryBytes()` reports the heap bytes a solver holds (its copy of `y`, the residual, the
+`get_memory_bytes()` reports the heap bytes a solver holds (its copy of `y`, the residual, the
 correlations, the Cholesky factor, the coefficient path). `X` and `D` are borrowed and not counted.
 
 ```{code-cell} python
-a.getMemoryBytes()
+a.get_memory_bytes()
 ```
 
 ```{code-cell} python

@@ -174,8 +174,8 @@ from trexselector.ml_methods import ElasticNet, ZScoreScaler
 
 D = np.asfortranarray(rng.standard_normal((n, p)))
 s = TSolverLARS(view, D, y)
-s.executeStep(T_stop=2)
-print(s.getActivePredictorIndices())
+s.execute_step(T_stop=2)
+print(s.get_active_predictor_indices())
 s.restore(view, D, y)
 z = ZScoreScaler()
 z.fit_transform_inplace(view)
@@ -183,7 +183,7 @@ print(round(float(view[:, 0].mean()), 12))
 z.inverse_transform_inplace(view)
 en = ElasticNet(low_memory=True)
 en.fit(view, y, alpha=1.0, n_lambda=20)
-print(en.coef().shape)
+print(en.get_coef().shape)
 ```
 
 ## When it pays
@@ -192,7 +192,7 @@ A mapped design pays when the design does not fit into memory, when several solv
 and the working set should be loaded once, and when a design is produced by a streaming process and
 read afterwards. For a design that fits comfortably in memory a NumPy array is faster, since no
 paging happens. Mapped files are never read into the process heap by the backend, so the memory
-footprint of a run is the backend's working data, see `getMemoryBytes()` on the T-solvers.
+footprint of a run is the backend's working data, see `get_memory_bytes()` on the T-solvers.
 
 ```{code-cell} python
 :tags: [remove-cell]

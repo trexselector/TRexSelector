@@ -1,4 +1,4 @@
-"""getMemoryBytes(): the heap bytes a T-solver holds (the C++ memoryBytes()).
+"""get_memory_bytes(): the heap bytes a T-solver holds (the C++ memoryBytes()).
 
 X and D are borrowed and not counted. Mirrors
 cpp/tests/test_tsolvers/ad/test_tsolvers_memory.cpp and the R test
@@ -83,12 +83,12 @@ FACTORIES = {
 def test_positive_int_that_grows_with_the_path(gaussian, name):
     X, D, y = gaussian
     solver = FACTORIES[name](X, D, y)
-    before = solver.getMemoryBytes()
+    before = solver.get_memory_bytes()
     assert isinstance(before, int)
     assert before > 0
-    solver.executeStep(3)
-    assert solver.getNumSteps() > 0
-    assert solver.getMemoryBytes() > before
+    solver.execute_step(3)
+    assert solver.get_num_steps() > 0
+    assert solver.get_memory_bytes() > before
 
 
 def test_tlars_construction_formula(deterministic):
@@ -100,16 +100,16 @@ def test_tlars_construction_formula(deterministic):
     # compensation (P each), one path step (48 bytes), one RSS, R2 and DoF
     # entry, dummy record and lambda sequence reserved for M + 1 steps
     expected = 16 * N + 24 * P + 48 + 24 + 16 * (M + 1)
-    assert solver.getMemoryBytes() == expected == 3448
+    assert solver.get_memory_bytes() == expected == 3448
 
 
 def test_doubling_n_moves_only_the_n_vectors(gaussian):
     X, D, y = gaussian
-    small = TSolverLARS(X, D, y, _reader()).getMemoryBytes()
+    small = TSolverLARS(X, D, y, _reader()).get_memory_bytes()
     X2 = np.asfortranarray(np.vstack([X, X]))
     D2 = np.asfortranarray(np.vstack([D, D]))
     y2 = np.concatenate([y, y])
-    large = TSolverLARS(X2, D2, y2, _reader()).getMemoryBytes()
+    large = TSolverLARS(X2, D2, y2, _reader()).get_memory_bytes()
     assert large - small == 2 * 8 * X.shape[0]
 
 
@@ -117,4 +117,4 @@ def test_tenet_aug_counts_its_owned_copies(deterministic):
     X, D, y = deterministic
     solver = TSolverENETAug(X, D, y, _reader(lambda2=0.5))
     P = P_X + P_D
-    assert solver.getMemoryBytes() > 8 * (N + P) * (P + 1)
+    assert solver.get_memory_bytes() > 8 * (N + P) * (P + 1)
