@@ -30,11 +30,11 @@ Two latent factors, the first loading on variables 0 to 9 and the second on vari
 
 ## Running the selector
 
-`TRexSPCASelector(X, M, tFDR, spca_control, gvs_control, trex_control, seed, verbose)` takes the
-design, the number of components `M`, the target FDR and three controls, and `select()` extracts the
+`TRexSPCASelector(X, M, tFDR, spca_control, seed, verbose)` takes the
+design, the number of components `M`, the target FDR and one control, and `select()` extracts the
 components. The elastic-net penalty of the inner selector is chosen by cross-validation by default.
 `X` is centered in place during `select()` and restored on return. The number of random experiments
-`K` of the inner selector is set in the base control `trex_control`.
+`K` of the inner selector is a field of the control.
 
 \snippet{trimleft} trex_spca.cpp run
 \output{trex_spca.run.txt}
@@ -58,27 +58,32 @@ non-orthogonality by a QR decomposition of the scores. `adjusted_explained_varia
 variance per component and `cumulative_explained_variance` the cumulative fraction of the total variance of the
 centered design.
 
-## The controls
+## The control
 
-The constructor takes three controls side by side. TRexSPCAControl sets the assembly of the
-loadings, a TRexGVSControl the group selector of each component and a TRexControl its random
-experiments. The last two start from `TRexSPCASelector::default_gvs_control()` and
-`TRexSPCASelector::default_trex_control()`.
+The constructor takes one control, a TRexSPCAControl. It holds the assembly of the loadings, the
+settings of the group selector of each component (TRexGVSControl) and those of its random
+experiments (TRexControl) on one level.
 
-- `spca_mode` of the SPCA control: `SPCAMode::ACTIVE_SET` (default) assembles the loading by a ridge
+- `spca_mode`: `SPCAMode::ACTIVE_SET` (default) assembles the loading by a ridge
   regression of the component on the selected variables with penalty `lambda2_ridge_loadings`,
   `SPCAMode::THRESHOLDED` keeps the top \f$|A|\f$ ordinary loadings and normalizes them.
-- `lambda2` and `lambda2_method` of the GVS control: the elastic-net penalty of the inner group
+- `lambda2` and `lambda2_method`: the elastic-net penalty of the inner group
   selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda2 < 0`).
   A value of 0 is the lasso case without the ridge part.
-- `en_solver_type` of the GVS control: `ENSolverType::TENET_AUG` or `TENET`, two forms of the same
-  elastic net. `default_gvs_control()` names `TENET_AUG`, the form of the paper, while a fresh
+- `en_solver_type`: `ENSolverType::TENET_AUG` or `TENET`, two forms of the same
+  elastic net. A fresh TRexSPCAControl names `TENET_AUG`, the form of the paper, while a fresh
   TRexGVSControl names `TENET`.
-- `K` and `max_dummy_multiplier` of the base control: the random experiments and the dummy cap of
+- `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of
   the inner selector.
 
-T-Rex+SPCA is defined on the elastic net, and `gvs_type = GVSType::IEN` in the GVS control is
-rejected.
+T-Rex+SPCA is defined on the elastic net, so four inherited settings follow a rule of this selector.
+
+| Field            | Rule under T-Rex+SPCA                                                |
+| ---------------- | -------------------------------------------------------------------- |
+| `gvs_type`       | `EN`. `IEN` is refused.                                              |
+| `lambda2_method` | The four rules of the elastic net. The rules of the IEN are refused. |
+| `solver_type`    | No effect, because the selector sets it from `en_solver_type`.       |
+| `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused.                  |
 
 \snippet{trimleft} trex_spca.cpp thresholded
 \output{trex_spca.thresholded.txt}

@@ -25,18 +25,15 @@ namespace tg = trex::trex_selector_methods::ad::trex_gvs;
 /**
  * @brief The controls of a T-Rex+SPCA run as the binding carries them: the SPCA control, the
  *        control of the T-Rex+GVS runs with the base control as `trex_ctrl`, and the elastic
- *        net solver of the R control. The library takes the three controls side by side.
+ *        net solver of the R control, which is en_solver_type of the library control
+ *        (default: TENET_AUG). The library takes one control.
  */
 struct SPCARunControl : TRexSPCAControl {
     /** @brief Control of the T-Rex+GVS runs. */
     struct GVSRunPart : tg::TRexGVSControl {
-        /** @brief The base control, by default the one of the selector. */
-        trex::trex_selector_methods::ad::trex_core::TRexControl trex_ctrl =
-            TRexSPCASelector::default_trex_control();
+        /** @brief The base control, by default the base part of a fresh SPCA control. */
+        tc::TRexControl trex_ctrl = TRexSPCAControl();
     } gvs_ctrl;
-
-    /** @brief Elastic net solver of the T-Rex+GVS runs (default: TENET_AUG). */
-    tg::ENSolverType en_solver_type = tg::ENSolverType::TENET_AUG;
 };
 
 /**
@@ -147,12 +144,13 @@ static Rcpp::List spca_select_on_map(
 ) {
     const SPCARunControl ctrl = parse_spca_control(spca_ctrl_list);
 
-    // The library takes the three controls side by side. The solver of the R control is the
-    // one of the GVS control.
-    tg::TRexGVSControl gvs_control = ctrl.gvs_ctrl;
-    gvs_control.en_solver_type = ctrl.en_solver_type;
-    TRexSPCASelector spca(X_map, static_cast<Eigen::Index>(M), tFDR, static_cast<const TRexSPCAControl&>(ctrl),
-                          gvs_control, ctrl.gvs_ctrl.trex_ctrl, seed, verbose);
+    // The library takes one control: the GVS fields and the base part from gvs_ctrl, the
+    // loading assembly and the elastic net solver from the R control itself.
+    TRexSPCAControl spca_control = ctrl;
+    static_cast<tg::TRexGVSControl&>(spca_control) = ctrl.gvs_ctrl;
+    static_cast<tc::TRexControl&>(spca_control) = ctrl.gvs_ctrl.trex_ctrl;
+    spca_control.en_solver_type = ctrl.en_solver_type;
+    TRexSPCASelector spca(X_map, static_cast<Eigen::Index>(M), tFDR, spca_control, seed, verbose);
     const TRexSPCAResult& res = spca.select();   // wrapped once below, not copied here
 
     // Convert active sets to R-friendly 1-based integer vectors

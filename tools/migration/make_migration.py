@@ -77,9 +77,9 @@ def cpp_section(d):
     add(bullet(f"A class that overrides one of the {len(d['virtual_guards'])} renamed virtual functions no longer "
                "compiles. The old name stays in the base class as a `final` forwarder, so the override is refused "
                "and not ignored."))
-    add(bullet(f"The constructors take their controls side by side, so {len(d['removed_fields'])} fields left "
-               "their control structs. A call that passes a seed by position needs a base control in front of "
-               "it."))
+    add(bullet(f"Every selector takes one control. The control of a method derives from the control it builds "
+               f"on, so the fields of the {len(d['nested_controls'])} nested controls are fields of the control "
+               "itself."))
     add("")
     add("### The script")
     add("")
@@ -105,7 +105,9 @@ def cpp_section(d):
     add(bullet("A type name that is also a common word or a field."))
     add(bullet("A field whose new name depends on its struct, such as `method` or `mode`."))
     add(bullet("A field that left its struct, with the argument that replaces it."))
-    add(bullet("Every call of a constructor that takes its controls side by side, with the new argument list."))
+    add(bullet("A nested control that is assigned or passed as a whole, and every access through a nested "
+               "control that the script rewrote, to check that the object is a control of the library."))
+    add(bullet("Every call of a constructor with a new argument list."))
     add("")
     add(para("String literals are left alone, and comments are rewritten like code. The compiler reports what the "
              "script does not reach."))
@@ -191,16 +193,24 @@ def cpp_section(d):
                for r in sorted(d["fields"], key=lambda r: (r["struct"].lower(), r["new"].lower()))]))
     add("")
 
+    add("### Nested controls")
+    add("")
+    add(para("The control of a method derives from the control it builds on. A field that was reached through a "
+             "nested control is a field of the control itself, so `ctrl.trex_ctrl.K` is `ctrl.K`. A fresh control "
+             "names the solver of its selector."))
+    add("")
+    add(table(["Struct", "Nested control", "Now"],
+              [[code(r["struct"]), code(r["old"]), "the fields of " + code(r["was"]) + " are fields of the control"]
+               for r in d["nested_controls"]]))
+    add("")
+
     add("### Fields that left their struct")
     add("")
     add(table(["Struct", "Field", "Now"],
               [[code(r["struct"]), code(r["old"]), r["now"]] for r in d["removed_fields"]]))
     add("")
 
-    add("### Constructors and functions with a new argument list")
-    add("")
-    add(para("The base control `TRexControl` is an argument of its own behind the control of the method. Its "
-             "default is `default_trex_control()` of the selector."))
+    add("### Constructors with a new argument list")
     add("")
     add(table(["Name", "Before", "Now"],
               [[code(r["name"]), code(r["old"]), code(r["new"])] for r in d["constructors"]]))

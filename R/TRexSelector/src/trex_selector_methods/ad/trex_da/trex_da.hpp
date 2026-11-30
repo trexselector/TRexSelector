@@ -123,14 +123,15 @@ enum class BTSelectionMode {
 // Control Parameters
 // ===================================================================================
 
-/** @brief Exchangeable-tie band width of a T-Rex+DA run whose base control leaves
+/** @brief Exchangeable-tie band width of a T-Rex+DA run whose control leaves
  *  exch_tie_alpha to the selector (-1). */
 inline constexpr double DA_EXCH_TIE_ALPHA = 0.25;
 
 /**
- * @brief DA-specific control parameters.
+ * @brief Control of the T-Rex+DA selector: the settings of the base control and the
+ *        DA-specific ones on one level.
  */
-struct TRexDAControl {
+struct TRexDAControl : tc::TRexControl {
 
     /** @brief Dependency-aware method (default: BT). Ignored when prior_groups is non-empty. */
     DAMethod da_method = DAMethod::BT;
@@ -442,19 +443,15 @@ public:
     // Constructor / Destructor
     // ============================================================
 
-    /** @brief The base control that this selector runs with when none is passed: the default
-     *  of TRexControl. T-Rex+DA puts no restriction on the solver or the L-loop strategy. */
-    static tc::TRexControl default_trex_control() { return tc::TRexControl(); }
-
     /**
      * @brief Construct a TRexDASelector.
      *
      * @param X             Feature matrix (n x p) — Eigen::Map, not copied.
      * @param y             Response vector (n x 1) — Eigen::Map, copied internally.
      * @param tFDR          Target FDR level (default: 0.1).
-     * @param da_control    DA-specific control parameters.
-     * @param trex_control  Base T-Rex algorithmic control parameters (default:
-     *                      default_trex_control()). One field is resolved: an
+     * @param da_control    Control parameters: the base settings and the DA-specific
+     *                      ones. T-Rex+DA puts no restriction on the solver or the
+     *                      L-loop strategy. One field is resolved: an
      *                      exchangeable-tie band left to the selector
      *                      (solver_params.exch_tie_alpha = -1, the default) runs
      *                      with DA_EXCH_TIE_ALPHA.
@@ -467,7 +464,6 @@ public:
         Eigen::Map<Eigen::VectorXd>& y,
         double tFDR = 0.1,
         TRexDAControl da_control = TRexDAControl(),
-        tc::TRexControl trex_control = default_trex_control(),
         int  seed    = -1,
         bool verbose = true
     );
@@ -511,7 +507,8 @@ protected:
     // DA Data Members
     // ============================================================
 
-    /** @brief DA-specific control parameters. The base control is trex_control_ of the base class. */
+    /** @brief Control as passed. The base settings of the run are read from trex_control_
+     *  of the base class, which holds them resolved. */
     TRexDAControl da_control_;
 
     /** @brief Precomputed neighborhood / correlation structure. */

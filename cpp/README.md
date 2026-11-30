@@ -212,10 +212,10 @@ names where the language allows it.
 
 ### Selectors (`src/trex_selector_methods/`)
 
-The augmented-dummy family, `ad/`, is the T-Rex method family of the papers. Each selector takes its
-control struct. The selectors that build on the T-Rex selector take the base control `TRexControl`
-next to it as an argument of its own, and it carries the T-solver choice, the dummy settings and the
-thread budgets.
+The augmented-dummy family, `ad/`, is the T-Rex method family of the papers. Each selector takes one
+control struct. The control of a selector that builds on the T-Rex selector derives from the base
+control `TRexControl`, so it also carries the T-solver choice, the dummy settings and the thread
+budgets on the same level as its own settings.
 
 | Selector                       | Task                                                             | Control                       |
 | ------------------------------ | ---------------------------------------------------------------- | ----------------------------- |

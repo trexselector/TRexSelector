@@ -46,22 +46,18 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
                    Eigen::Index M,
                    double tFDR,
                    TRexSPCAControl spca_control,
-                   tg::TRexGVSControl gvs_control,
-                   tc::TRexControl trex_control,
                    int seed,
                    bool verbose)
     : X_(&X)
     , M_(M)
     , tFDR_(tFDR)
     , spca_control_(std::move(spca_control))
-    , gvs_control_(std::move(gvs_control))
-    , trex_control_(std::move(trex_control))
     , seed_(seed)
     , verbose_(verbose)
     , scaler_(std_scaler::LpNormScaler::NormType::L2,
               /*center=*/true,
               /*scale=*/false,   // center-only: ordinary PCA must be a covariance PCA
-              trex_control_.max_inner_threads)
+              spca_control_.max_inner_threads)
 {
     if (M_ < 1) {
         throw std::invalid_argument(
@@ -80,27 +76,27 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
 
     // T-Rex+SPCA is defined on the elastic net. An IEN request would change the
     // algorithm, so it is rejected rather than silently run as EN.
-    if (gvs_control_.gvs_type != tg::GVSType::EN) {
+    if (spca_control_.gvs_type != tg::GVSType::EN) {
         throw std::invalid_argument(
-            "TRexSPCASelector: gvs_control.gvs_type must be EN. T-Rex+SPCA is defined on "
+            "TRexSPCASelector: gvs_type must be EN. T-Rex+SPCA is defined on "
             "the elastic net, and the informed elastic net (IEN) is not supported.");
     }
 
     // The checks below repeat refusals of the T-Rex+GVS runs. Without them the
     // error comes at the first component inside select(), after the ordinary
     // PCA is computed, and its message names TRexGVSSelector.
-    const auto rule = gvs_control_.lambda2_method;
+    const auto rule = spca_control_.lambda2_method;
     if (rule == tg::GVSLambda2Method::CV_1SE_IEN_CCD ||
         rule == tg::GVSLambda2Method::CV_MIN_IEN_CCD ||
         rule == tg::GVSLambda2Method::CV_1SE_TIK_SVD ||
         rule == tg::GVSLambda2Method::CV_MIN_TIK_SVD) {
         throw std::invalid_argument(
-            "TRexSPCASelector: gvs_control.lambda2_method is a rule of the informed elastic "
+            "TRexSPCASelector: lambda2_method is a rule of the informed elastic "
             "net, which T-Rex+SPCA does not support. Use CV_1SE_CCD, CV_MIN_CCD, "
             "CV_1SE_SVD or CV_MIN_SVD.");
     }
 
-    const auto strat = trex_control_.lloop_strategy;
+    const auto strat = spca_control_.lloop_strategy;
     if (strat == tc::LLoopStrategy::PERMUTATION ||
         strat == tc::LLoopStrategy::PERMUTATION_SEEDED) {
         throw std::invalid_argument(
@@ -166,7 +162,7 @@ const TRexSPCAResult& TRexSPCASelector::select() {
 
     // 1. Compute ordinary PCA on the centered X (no further preprocessing).
     pca::PCAResult ord_pca = pca::PCA(*X_, M_, /*center=*/false, /*normalize=*/false,
-                                      trex_control_.max_inner_threads).fit();
+                                      spca_control_.max_inner_threads).fit();
 
     // 2. Per-PC loop.
     for (Eigen::Index m = 0; m < M_; ++m) {
@@ -185,18 +181,17 @@ const TRexSPCAResult& TRexSPCASelector::select() {
             : -1;
 
         // gvs_type is EN (checked in the constructor). The solver variant is
-        // gvs_control_.en_solver_type (TENET / TENET_AUG, equivalent for
-        // lambda2 > 0). solver_type of the base control is set to the matching
-        // enumerator, so a conflicting value can never reach the derivation
-        // check of the T-Rex+GVS selector.
-        tc::TRexControl trex_control = trex_control_;
-        trex_control.solver_type = tg::to_solver_type(gvs_control_.en_solver_type);
+        // en_solver_type (TENET / TENET_AUG, equivalent for lambda2 > 0).
+        // solver_type is set to the matching enumerator, so a conflicting
+        // value can never reach the derivation check of the T-Rex+GVS selector.
+        tg::TRexGVSControl gvs_control = spca_control_;   // the GVS part of the control
+        gvs_control.solver_type = tg::to_solver_type(gvs_control.en_solver_type);
 
         std::vector<Eigen::Index> active_set;
         {
             Eigen::Map<Eigen::VectorXd> z_map(z_m.data(), n);
             tg::TRexGVSSelector gvs(*X_, z_map, tFDR_,
-                                    gvs_control_, trex_control,
+                                    gvs_control,
                                     seed_pc, /*verbose=*/false);
             gvs.select();
 
@@ -269,7 +264,7 @@ void TRexSPCASelector::assemble_active_set_loadings(
     // Ridge regression on the active subset; normalize and scatter back.
     Eigen::VectorXd beta_ridge = ridge::Ridge::solve(
         X_active, z_m, spca_control_.lambda2_ridge_loadings,
-        trex_control_.max_inner_threads
+        spca_control_.max_inner_threads
     );
     beta_ridge.normalize();
 

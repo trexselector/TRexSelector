@@ -36,8 +36,6 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Eigen::Map<Eigen::VectorXd>& y,
     double tFDR,
     TRexBiobankScreeningControl biobank_screening_control,
-    ts::TRexScreeningControl screening_control,
-    tc::TRexControl trex_control,
     int seed,
     bool verbose
 ) : X_(&X),
@@ -45,8 +43,6 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Y_(nullptr),
     tFDR_(tFDR),
     biobank_screening_control_(std::move(biobank_screening_control)),
-    screening_control_(std::move(screening_control)),
-    trex_control_(std::move(trex_control)),
     seed_(seed),
     verbose_(verbose)
 {
@@ -62,8 +58,6 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& Y,
     double tFDR,
     TRexBiobankScreeningControl biobank_screening_control,
-    ts::TRexScreeningControl screening_control,
-    tc::TRexControl trex_control,
     int seed,
     bool verbose
 ) : X_(&X),
@@ -71,8 +65,6 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Y_(&Y),
     tFDR_(tFDR),
     biobank_screening_control_(std::move(biobank_screening_control)),
-    screening_control_(std::move(screening_control)),
-    trex_control_(std::move(trex_control)),
     seed_(seed),
     verbose_(verbose)
 {
@@ -92,7 +84,7 @@ void TRexBiobankScreeningSelector::validate_biobank_strategy() const {
     // only constructed inside screen_phenotype()/screenAllPhenotypes(), so an
     // unsupported strategy would otherwise surface mid-loop — after
     // phenotype 0 has already been screened.
-    switch (trex_control_.lloop_strategy) {
+    switch (biobank_screening_control_.lloop_strategy) {
         case tc::LLoopStrategy::STANDARD:
         case tc::LLoopStrategy::SEEDED:
         case tc::LLoopStrategy::PERMUTATION:
@@ -105,7 +97,7 @@ void TRexBiobankScreeningSelector::validate_biobank_strategy() const {
                 "(screening runs a single pass at L = p, T = 1; HCONCAT / "
                 "SKIPL describe L-loop growth). Got lloop_strategy = "
                 + std::to_string(static_cast<int>(
-                      trex_control_.lloop_strategy)));
+                      biobank_screening_control_.lloop_strategy)));
     }
 }
 
@@ -212,13 +204,13 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_single_phenotype
     }
 
     // Run ordinary T-Rex+Screening (collects Phi, beta_mat, dummy_betas)
-    screening_control_.use_bootstrap_ci = false;
+    biobank_screening_control_.use_bootstrap_ci = false;
 
+    // The selector takes the screening part of the control
     ts::TRexScreeningSelector sctrex(
         *X_,
         y_map,
-        screening_control_,
-        trex_control_,
+        biobank_screening_control_,
         phenotype_seed(phenotype_index),
         false
     );
@@ -263,7 +255,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::run_fallback_trex_selec
         *X_,
         y_map,
         tFDR_,
-        trex_control_,
+        biobank_screening_control_,
         phenotype_seed(phenotype_index),
         false
     );

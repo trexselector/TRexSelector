@@ -457,15 +457,14 @@ inline GridPointResult run_mc_trials(
                                              dat.X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(dat.y.data(), dat.y.rows());
 
-        // TRexDAControl nests its own trex_ctrl member.
+        // The base part of the control takes the base control of the run.
         TRexDAControl trex_da_ctrl = da_ctrl;
-        auto da_trex_ctrl = TRexDASelector::default_trex_control();
-        da_trex_ctrl = trex_ctrl;
+        static_cast<TRexControl&>(trex_da_ctrl) = trex_ctrl;
 
         TRexDASelector selector(X_map,
                                 y_map,
                                 tFDR,
-                                trex_da_ctrl, da_trex_ctrl,
+                                trex_da_ctrl,
                                 -1,
                                 verbose);
         selector.select();

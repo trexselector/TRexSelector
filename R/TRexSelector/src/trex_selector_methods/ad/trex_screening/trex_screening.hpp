@@ -71,8 +71,9 @@ enum class ScreeningMethod {
 using ScreenTRexMethod [[deprecated("Use ScreeningMethod")]] = ScreeningMethod;
 
 
-/** @brief Configuration for T-Rex+Screening specific parameters. */
-struct TRexScreeningControl {
+/** @brief Control of the T-Rex+Screening selector: the settings of the base control and
+ *  the screening-specific ones on one level. */
+struct TRexScreeningControl : tc::TRexControl {
     /** @brief Whether the confidence-based screening (bootstrap) makes the
      *  selection (default: false). The FDR estimate stays one over the number
      *  of selected variables. With a dependency-aware variant it mostly
@@ -241,7 +242,8 @@ protected:
     // T-Rex+Screening Data Members
     // ==========================================================================
 
-    /** @brief T-Rex+Screening control parameters. The base control is trex_control_ of the base class. */
+    /** @brief Control as passed. The base settings of the run are read from trex_control_
+     *  of the base class, which holds them resolved. */
     TRexScreeningControl screening_control_;
 
     /** @brief Sum of betas for original features across K experiments (p × 1). */
@@ -258,19 +260,14 @@ public:
     // Constructor / Destructor
     // ==========================================================================
 
-    /** @brief The base control that this selector runs with when none is passed: the default
-     *  of TRexControl, whose strategy STANDARD is one of the accepted ones. */
-    static tc::TRexControl default_trex_control() { return tc::TRexControl(); }
-
     /**
      * @brief Construct a TRexScreeningSelector.
      *
      * @param X             Feature matrix (n × p) — Eigen::Map, not copied.
      * @param y             Response vector (n × 1) — Eigen::Map, copied internally.
-     * @param screening_control T-Rex+Screening specific parameters.
-     * @param trex_control  Base algorithmic control (solver, dummy strategy, memory
-     *                      mapping; default: default_trex_control()). Accepted
-     *                      lloop_strategy: STANDARD, SEEDED, PERMUTATION,
+     * @param screening_control Control parameters: the base settings (solver, dummy
+     *                      strategy, memory mapping) and the screening-specific ones.
+     *                      Accepted lloop_strategy: STANDARD, SEEDED, PERMUTATION,
      *                      PERMUTATION_SEEDED (HCONCAT and SKIPL describe the growth
      *                      of the L-loop, which screening does not have).
      *                      `max_dummy_multiplier` is pinned to 1 internally, because
@@ -287,7 +284,6 @@ public:
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::VectorXd>& y,
         TRexScreeningControl screening_control = TRexScreeningControl(),
-        tc::TRexControl      trex_control      = default_trex_control(),
         int  seed    = -1,
         bool verbose = true
     );

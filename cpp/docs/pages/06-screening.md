@@ -29,9 +29,16 @@ indices are 0-based.
 
 \snippet{trimleft} screening.cpp data
 
-The constructor takes the screening control and the base control side by side, so the number of
-random experiments `K` is set in the base control. `select()` returns the base result, and
-`get_result()` the screening result with the estimated FDR.
+The control is a TRexScreeningControl. It holds the settings of the base control TRexControl and
+the screening settings on one level, so the number of random experiments `K` is set there.
+`select()` returns the base result, and `get_result()` the screening result with the estimated FDR.
+
+Two base settings follow a rule of this selector.
+
+| Field                  | Rule under T-Rex+Screening                                            |
+| ---------------------- | --------------------------------------------------------------------- |
+| `max_dummy_multiplier` | Pinned to 1, because screening runs with exactly \f$L = p\f$ dummies. |
+| `lloop_strategy`       | `HCONCAT` and `SKIPL` are refused.                                    |
 
 \snippet{trimleft} screening.cpp screen
 \output{screening.screen.txt}
@@ -94,8 +101,10 @@ TRexBiobankScreeningSelector screens one or many phenotypes against one genotype
 `Y` as a vector map for one phenotype or as a matrix map with one column per phenotype. The control
 is a TRexBiobankScreeningControl, whose `lower_bound_FDR` and `upper_bound_FDR` are the acceptance
 window of the estimated FDR. The argument `tFDR` of the constructor is the target of the fallback
-selector, and the screening control and the base control follow the biobank control as arguments
-of their own. The phenotypes draw independent
+selector. The control holds the settings of the screening runs and the base settings on the same
+level, and the base settings serve the screening runs and the fallback selector. Its
+`use_bootstrap_ci` has no effect, because both variants are computed for every phenotype, and
+`HCONCAT` and `SKIPL` are refused as under T-Rex+Screening. The phenotypes draw independent
 dummies, because phenotype `i` (0-based) runs with `seed + i`, and a single-phenotype run with that
 seed reproduces it. `screen_phenotypes()` returns one
 record per phenotype.

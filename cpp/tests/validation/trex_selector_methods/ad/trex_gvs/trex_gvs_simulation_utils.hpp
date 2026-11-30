@@ -241,15 +241,14 @@ inline GVSSingleRunResult run_gvs_single(
 
     // IEN requires TLASSO (augmented system absorbs the L2 penalty).
     // EN solver variant is controlled by gvs_ctrl.en_solver_type (default: TENET_AUG).
-    // TRexGVSControl nests its own trex_ctrl member.
+    // The base part of the control takes the base control of the run.
     TRexGVSControl trex_gvs_ctrl = gvs_ctrl;
-    auto gvs_trex_ctrl = TRexGVSSelector::default_trex_control();
-    gvs_trex_ctrl = trex_ctrl;
+    static_cast<TRexControl&>(trex_gvs_ctrl) = trex_ctrl;
     if (trex_gvs_ctrl.gvs_type != GVSType::EN)
-        gvs_trex_ctrl.solver_type = TSolverType::TLASSO;
+        trex_gvs_ctrl.solver_type = TSolverType::TLASSO;
 
     TRexGVSSelector selector(X_map, y_map, tFDR,
-                             trex_gvs_ctrl, gvs_trex_ctrl,
+                             trex_gvs_ctrl,
                              seed, /*verbose=*/false);
     selector.select();
 
@@ -387,21 +386,20 @@ inline GVSGridPointResult run_gvs_mc_trials(
         // Derive solver_type from gvs_ctrl to satisfy the TRexGVSSelector
         // compatibility check (EN→TENET/TENET_AUG, IEN→TLASSO).
         // Per-trial cv_seed ensures unique fold assignments.
-        // TRexGVSControl nests its own trex_ctrl member.
+        // The base part of the control takes the base control of the run.
         TRexGVSControl trex_gvs_ctrl = gvs_ctrl;
-        auto gvs_trex_ctrl = TRexGVSSelector::default_trex_control();
-        gvs_trex_ctrl = trex_ctrl;
+        static_cast<TRexControl&>(trex_gvs_ctrl) = trex_ctrl;
         trex_gvs_ctrl.cv_seed = trial_seed;
         if (trex_gvs_ctrl.gvs_type == GVSType::EN)
-            gvs_trex_ctrl.solver_type =
+            trex_gvs_ctrl.solver_type =
                 (trex_gvs_ctrl.en_solver_type == ENSolverType::TENET_AUG)
                     ? TSolverType::TENET_AUG
                     : TSolverType::TENET;
         else
-            gvs_trex_ctrl.solver_type = TSolverType::TLASSO;
+            trex_gvs_ctrl.solver_type = TSolverType::TLASSO;
 
         TRexGVSSelector selector(X_map, y_map, tFDR,
-                                 trex_gvs_ctrl, gvs_trex_ctrl,
+                                 trex_gvs_ctrl,
                                  static_cast<int>(trial_seed),
                                  /*verbose=*/false);
         selector.select();
@@ -835,20 +833,19 @@ inline std::vector<std::vector<GVSGridPointResult>> run_gvs_2d_sweep(
 
                 // Derive solver_type from gvs_ctrl (EN→TENET/TENET_AUG, IEN→TLASSO).
                 // Per-trial cv_seed ensures unique fold assignments.
-                // TRexGVSControl nests its own trex_ctrl member.
+                // The base part of the control takes the base control of the run.
                 TRexGVSControl trex_gvs_ctrl = gvs_ctrl;
-                auto gvs_trex_ctrl = TRexGVSSelector::default_trex_control();
-                gvs_trex_ctrl = trex_ctrl;
+                static_cast<TRexControl&>(trex_gvs_ctrl) = trex_ctrl;
                 trex_gvs_ctrl.cv_seed = trial_seed;
                 if (trex_gvs_ctrl.gvs_type == GVSType::EN)
-                    gvs_trex_ctrl.solver_type =
+                    trex_gvs_ctrl.solver_type =
                         (trex_gvs_ctrl.en_solver_type == ENSolverType::TENET_AUG)
                             ? TSolverType::TENET_AUG
                             : TSolverType::TENET;
                 else
-                    gvs_trex_ctrl.solver_type = TSolverType::TLASSO;
+                    trex_gvs_ctrl.solver_type = TSolverType::TLASSO;
 
-                TRexGVSSelector selector(X_map, y_map, cfg.tFDR, trex_gvs_ctrl, gvs_trex_ctrl,
+                TRexGVSSelector selector(X_map, y_map, cfg.tFDR, trex_gvs_ctrl,
                                          static_cast<int>(trial_seed),
                                          /*verbose=*/false);
                 selector.select();
@@ -1491,20 +1488,18 @@ inline BlockMethodResult run_block_method(
     const auto t0 = std::chrono::steady_clock::now();
 
     // Derive solver_type from gvs_ctrl (EN→TENET/TENET_AUG, IEN→TLASSO).
-    // TRexGVSControl nests its own trex_ctrl member.
+    // The base part of the control takes the base control of the run.
     TRexGVSControl trex_gvs_ctrl = gvs_ctrl;
-    auto gvs_trex_ctrl = TRexGVSSelector::default_trex_control();
-    gvs_trex_ctrl = trex_ctrl;
+    static_cast<TRexControl&>(trex_gvs_ctrl) = trex_ctrl;
     if (trex_gvs_ctrl.gvs_type == GVSType::EN)
-        gvs_trex_ctrl.solver_type =
+        trex_gvs_ctrl.solver_type =
             (trex_gvs_ctrl.en_solver_type == ENSolverType::TENET_AUG)
                 ? TSolverType::TENET_AUG
                 : TSolverType::TENET;
     else
-        gvs_trex_ctrl.solver_type = TSolverType::TLASSO;
+        trex_gvs_ctrl.solver_type = TSolverType::TLASSO;
 
-    TRexGVSSelector selector(X_map, y_map, tFDR, trex_gvs_ctrl, gvs_trex_ctrl,
-                              seed, /*verbose=*/false);
+    TRexGVSSelector selector(X_map, y_map, tFDR, trex_gvs_ctrl, seed, /*verbose=*/false);
     selector.select();
 
     const auto t1 = std::chrono::steady_clock::now();

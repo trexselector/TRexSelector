@@ -484,15 +484,14 @@ DerivedRun runGvs(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) 
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
     TRexGVSControl ctrl;
-    auto trex_ctrl = TRexGVSSelector::default_trex_control();
     ctrl.gvs_type = GVSType::EN;
     ctrl.lambda2 = 0.5;                       // fixed: no CV tuner
-    trex_ctrl.solver_type = disp::TSolverType::TENET;
-    trex_ctrl.K = 5;
-    trex_ctrl.max_dummy_multiplier = 2;
-    trex_ctrl.scaling_mode = mode;
+    ctrl.solver_type = disp::TSolverType::TENET;
+    ctrl.K = 5;
+    ctrl.max_dummy_multiplier = 2;
+    ctrl.scaling_mode = mode;
 
-    TRexGVSSelector sel(X_map, y_map, 0.2, ctrl, trex_ctrl, 11, false);
+    TRexGVSSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
     (void)sel.select();
     return {sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
 }
@@ -506,13 +505,12 @@ DerivedRun runDa(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
     TRexDAControl ctrl;
-    auto trex_ctrl = TRexDASelector::default_trex_control();
     ctrl.da_method = DAMethod::BT;
-    trex_ctrl.K = 5;
-    trex_ctrl.max_dummy_multiplier = 2;
-    trex_ctrl.scaling_mode = mode;
+    ctrl.K = 5;
+    ctrl.max_dummy_multiplier = 2;
+    ctrl.scaling_mode = mode;
 
-    TRexDASelector sel(X_map, y_map, 0.2, ctrl, trex_ctrl, 11, false);
+    TRexDASelector sel(X_map, y_map, 0.2, ctrl, 11, false);
     (void)sel.select();
     return {sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
 }
@@ -606,11 +604,10 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
             Eigen::VectorXd y = pre.y;
             Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
             trex::trex_selector_methods::ad::trex_da::TRexDAControl ctrl;
-            auto trex_ctrl = trex::trex_selector_methods::ad::trex_da::TRexDASelector::default_trex_control();
             ctrl.da_method = trex::trex_selector_methods::ad::trex_da::DAMethod::AR1;
-            trex_ctrl.K = 10;
-            trex_ctrl.scaling_mode = dn::ScalingMode::NONE;
-            trex::trex_selector_methods::ad::trex_da::TRexDASelector sel(X_map, y_map, 0.2, ctrl, trex_ctrl, 11, false);
+            ctrl.K = 10;
+            ctrl.scaling_mode = dn::ScalingMode::NONE;
+            trex::trex_selector_methods::ad::trex_da::TRexDASelector sel(X_map, y_map, 0.2, ctrl, 11, false);
             EXPECT_NO_THROW(sel.select());
         }
         {
@@ -618,10 +615,9 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
             Eigen::VectorXd y = pre.y;
             Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
             trex::trex_selector_methods::ad::trex_gvs::TRexGVSControl ctrl;
-            auto trex_ctrl = trex::trex_selector_methods::ad::trex_gvs::TRexGVSSelector::default_trex_control();
-            trex_ctrl.K = 10;
-            trex_ctrl.scaling_mode = dn::ScalingMode::NONE;
-            trex::trex_selector_methods::ad::trex_gvs::TRexGVSSelector sel(X_map, y_map, 0.2, ctrl, trex_ctrl, 11,
+            ctrl.K = 10;
+            ctrl.scaling_mode = dn::ScalingMode::NONE;
+            trex::trex_selector_methods::ad::trex_gvs::TRexGVSSelector sel(X_map, y_map, 0.2, ctrl, 11,
                                                                            false);
             EXPECT_NO_THROW(sel.select());
         }

@@ -14,12 +14,15 @@ Rewritten, because the old name cannot be mistaken:
   * member functions that are called on an object (after `.`, `->` or `::`), and an override of a
     renamed virtual function,
   * struct fields in member position (after `.` or `->`),
+  * an access through a nested control, `ctrl.trex_ctrl.K` becomes `ctrl.K`, and the place is listed to
+    check, because the script cannot see whether the object is a control of the library,
   * the include paths of the headers that moved.
 
 Reported with file and line, because the name is also something else or has no successor of the same
 shape: a type name that is a common word, a field such as `method` or `mode` whose new name depends on
-its struct, and a field that left its struct with the constructors that take the controls side by side.
-Every call of such a constructor is listed with its new argument list, to check, also when it is right.
+its struct, a field that left its struct, and a nested control that is assigned or passed as a whole.
+Every call of a constructor with a new argument list is listed with that list, to check, also when it
+is right.
 The compiler reports what neither list holds. `compute_fdp()` and `compute_tpp()` become `fdp()` and
 `tpp()`, the names for index sets. A call with coefficient vectors then does not compile, and its
 names are `fdp_dense()` and `tpp_dense()`.
@@ -48,6 +51,10 @@ EMPTY_CALL = re.compile(r"\s*\(\s*\)")
 # behind a name: a call or the declaration of an object with arguments, `Name(`, `Name x(` or `Name x{`
 CALL = re.compile(r"\s*(?:<[^<>;(){}]*>\s*)?(?:[A-Za-z_]\w*\s*)?[({]")
 INCLUDE = re.compile(r'^([ \t]*#[ \t]*include[ \t]*[<"])([^>"\n]+)([>"])', re.M)
+# behind a nested control: the field that is reached through it
+NEXT_MEMBER = re.compile(r"\s*\.\s*([A-Za-z_]\w*)")
+# stands for a nested control that leaves an access path, together with the dot behind it
+FLATTENED = "\x00nested\x00"
 
 
 class Names:
@@ -72,6 +79,8 @@ class Names:
         self.factory_classes = set(data["factories"]["classes"])
         self.factories = {r["old"]: r["new"] for r in data["factories"]["names"]}
         self.virtuals = {r["old"]: r["new"] for r in data["virtual_guards"]}
+        self.nested = {r["old"] for r in data["nested_controls"]}
+        self.nested_without_effect = {(r["nested"], r["field"]): r["note"] for r in data["nested_without_effect"]}
         self.removed = {}
         for r in data["removed_fields"]:
             self.removed.setdefault(r["old"], []).append((r["struct"], r["now"]))
@@ -139,8 +148,8 @@ def is_override(text, pos):
 
 
 def migrate(text, names, report, calls):
-    """The rewritten text of one file. `report` collects (line, message) for a hand, `calls` the calls of
-    the constructors and functions that take the controls side by side."""
+    """The rewritten text of one file. `report` collects (line, message) for a hand, `calls` the places to
+    check: a call of a constructor with a new argument list, and an access through a nested control."""
     counts = {}
 
     def count(old, new):
@@ -193,6 +202,21 @@ def migrate(text, names, report, calls):
                 return count(tok, names.virtuals[tok])
             if op not in (".", "->") and tok in names.functions:
                 return count(tok, names.functions[tok])
+        if op in (".", "->") and tok in names.nested:            # a nested control of 1.0
+            member = NEXT_MEMBER.match(view, end)
+            if not member:
+                notes.append((line(start), f"`.{tok}` was a nested control. Its fields are fields of the control "
+                              "itself now, and a whole control is assigned to that part of it: "
+                              "`static_cast<Base&>(control) = value`"))
+                return tok
+            dead = names.nested_without_effect.get((tok, member.group(1)))
+            if dead:
+                notes.append((line(start), f"`.{tok}.{member.group(1)}`: {dead}"))
+                return tok
+            checks.append((line(start), f"`.{tok}.` left the access path, because `{member.group(1)}` is a field "
+                           "of the control itself. Check that the object is a control of the library"))
+            count(f".{tok}.", ".")
+            return FLATTENED
         if op in (".", "->"):                                    # a field, also one that is indexed with ()
             if tok in names.removed or tok in names.ambiguous_fields:
                 grouped = {}
@@ -222,6 +246,7 @@ def migrate(text, names, report, calls):
         return m.group(0)                                        # an include line or a literal stays
 
     new_text = LEX.sub(token, text)
+    new_text = re.sub(re.escape(FLATTENED) + r"\s*\.\s*", "", new_text)
     new_text = names.namespace.sub(lambda m: count(m.group(0), (m.group(1) or "") + "metrics"), new_text)
     return new_text, counts
 
@@ -269,7 +294,7 @@ def main(argv):
             print(f"  line {line}: {message}")
     verb = "rewritten" if apply else "to rewrite (run with --apply)"
     print(f"files scanned: {scanned}, with names {verb}: {changed}, names: {rewrites}, places for a hand: {by_hand}, "
-          f"calls to check: {to_check}")
+          f"places to check: {to_check}")
     return 0
 
 

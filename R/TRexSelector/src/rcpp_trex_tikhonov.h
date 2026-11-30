@@ -23,12 +23,12 @@ using namespace trex::trex_selector_methods::ad::trex_core;
 
 /**
  * @brief The two controls of a run as the binding carries them: the Tikhonov
- *        control, and the base control as `trex_ctrl`. The library takes them
- *        side by side.
+ *        control, and the base control as `trex_ctrl`. The library takes one
+ *        control, see with_base_control().
  */
 struct TikhonovRunControl : TRexTikhonovControl {
-    /** @brief The base control, by default the one of the selector (TIKNET). */
-    tc::TRexControl trex_ctrl = TRexTikhonovSelector::default_trex_control();
+    /** @brief The base control, by default the base part of a fresh Tikhonov control (TIKNET). */
+    tc::TRexControl trex_ctrl = TRexTikhonovControl();
 };
 
 /**
@@ -68,8 +68,8 @@ public:
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
         this->selector_ = std::make_unique<TRexTikhonovSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, static_cast<const TRexTikhonovControl&>(tik_ctrl),
-            tik_ctrl.trex_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_), tFDR,
+            with_base_control<TRexTikhonovControl>(tik_ctrl, tik_ctrl.trex_ctrl), seed, verbose
         );
     }
 

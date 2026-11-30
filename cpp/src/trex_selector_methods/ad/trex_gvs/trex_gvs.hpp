@@ -165,7 +165,7 @@ enum class GVSType {
     /** @brief Ordinary Elastic Net; solver variant controlled by ENSolverType. */
     EN,
     /** @brief Informed Elastic Net. Solver variant chosen via
-     *  trex_control.solver_type: TIENET (native pathwise LARS-IEN) or
+     *  solver_type of the control: TIENET (native pathwise LARS-IEN) or
      *  TIENET_AUG (group-informed row-augmented system built inside
      *  TSolverIENETAug). */
     IEN
@@ -176,7 +176,7 @@ enum class GVSType {
  * @brief EN solver variant for GVSType::EN.
  *
  * @details The single EN-solver axis: when `gvs_type == EN`, `solver_type` of the
- *  base control is DERIVED from this enum (see `to_solver_type()`),
+ *  control is DERIVED from this enum (see `to_solver_type()`),
  *  so `en_solver_type` is the only knob a caller sets. Both variants solve
  *  the same elastic-net problem and must produce the same active sets for
  *  lambda2 > 0.
@@ -201,7 +201,7 @@ enum class ENSolverType {
 /**
  * @brief Map an ENSolverType to the corresponding TSolverType enumerator.
  *
- * @details Used by `TRexGVSSelector` to derive `solver_type` of the base control
+ * @details Used by `TRexGVSSelector` to derive `solver_type` of its control
  *  when `gvs_type == EN`, and by `TRexSPCASelector` for the GVS run of each
  *  component.
  */
@@ -272,9 +272,16 @@ using LambdaSelectionMethod [[deprecated("Use GVSLambda2Method")]] = GVSLambda2M
 // ===================================================================================
 
 /**
- * @brief GVS-specific control parameters.
+ * @brief Control of the T-Rex+GVS selector: the settings of the base control and the
+ *        GVS-specific ones on one level.
+ * @details With `GVSType::EN` `solver_type` is DERIVED from `en_solver_type`: leave it at
+ *  TENET, the default here, because a conflicting value throws. With `GVSType::IEN`
+ *  `solver_type` IS the knob, TIENET or TIENET_AUG.
  */
-struct TRexGVSControl {
+struct TRexGVSControl : tc::TRexControl {
+
+    /** @brief A fresh control names the solver TENET, where the base control names TLARS. */
+    TRexGVSControl() { solver_type = disp::TSolverType::TENET; }
 
     /** @brief Penalty of the grouped selection: EN (elastic net) or IEN
      *  (informed elastic net). Default: EN.
@@ -283,7 +290,7 @@ struct TRexGVSControl {
 
     /** @brief EN solver variant when gvs_type == GVSType::EN.
      *  TENET (Gram-based) or TENET_AUG (augmented LASSO).
-     *  This is the SINGLE EN-solver knob: `trex_control.solver_type` is derived
+     *  This is the SINGLE EN-solver knob: `solver_type` is derived
      *  from it via `to_solver_type()` (an explicitly conflicting EN-family
      *  `solver_type` throws). Ignored when gvs_type == IEN. Default: TENET.
      */
@@ -557,29 +564,14 @@ public:
     // Constructor / Destructor
     // ============================================================
 
-    /** @brief The base control that this selector runs with when none is passed. It names the
-     *  solver TENET, where the default of TRexControl names TLARS, so that a selector with
-     *  default arguments constructs without throwing. The solver follows `gvs_type`:
-     *    - `GVSType::EN`  : `solver_type` is DERIVED from `en_solver_type` of the GVS control
-     *      (`to_solver_type()`), so leave it at this default. An explicitly conflicting
-     *      EN-family value throws, steering callers to `en_solver_type`.
-     *    - `GVSType::IEN` : `solver_type` IS the knob, TIENET (native pathwise) or
-     *      TIENET_AUG (row-augmented). */
-    static tc::TRexControl default_trex_control() {
-        tc::TRexControl t;
-        t.solver_type = disp::TSolverType::TENET;
-        return t;
-    }
-
     /**
      * @brief Construct a TRexGVSSelector.
      *
      * @param X            Feature matrix (n x p), Eigen::Map, not copied.
      * @param y            Response vector (n x 1), Eigen::Map, copied internally.
      * @param tFDR         Target FDR level (default: 0.1).
-     * @param gvs_control  GVS-specific control parameters.
-     * @param trex_control Base T-Rex algorithmic control parameters (default:
-     *                     default_trex_control()).
+     * @param gvs_control  Control parameters: the base settings and the GVS-specific
+     *                     ones. For the solver see TRexGVSControl.
      * @param seed         Random seed. A negative value (default: -1) gives a run
      *                     that is not reproducible.
      * @param verbose      Enable verbose output (default: true).
@@ -592,7 +584,6 @@ public:
         Eigen::Map<Eigen::VectorXd>& y,
         double                       tFDR         = 0.1,
         TRexGVSControl               gvs_control  = TRexGVSControl(),
-        tc::TRexControl              trex_control = default_trex_control(),
         int                          seed         = -1,
         bool                         verbose      = true
     );
@@ -640,7 +631,8 @@ protected:
     // GVS Data Members
     // ============================================================
 
-    /** @brief GVS-specific control parameters. The base control is trex_control_ of the base class. */
+    /** @brief Control as passed. The base settings of the run are read from trex_control_
+     *  of the base class, which holds them resolved. */
     TRexGVSControl gvs_control_;
 
     /** @brief Pre-computed group structure. */
@@ -676,7 +668,7 @@ protected:
     std::vector<std::vector<Eigen::MatrixXd>> dummy_layers_;
 
     /** @brief User-requested memory-mapping flag, captured before passing
-     *  the base control parameter to the parent constructor. The base
+     *  the base part of the control to the parent constructor. The base
      *  copy is forced to `false` so that the inherited `memmap_mgr_` is
      *  not auto-allocated with the base layout; GVS re-allocates it in
      *  `on_select_begin()` with per-experiment (shared = false) files, a

@@ -110,9 +110,16 @@ struct TRexSPCAResult {
 // ==============================================================================
 
 /**
- * @brief Control parameters of the T-Rex sparse PCA selector.
+ * @brief Control of the T-Rex sparse PCA selector: the settings of the base control, the
+ *        ones of the T-Rex+GVS run of each component and the ones of the loading assembly
+ *        on one level.
  */
-struct TRexSPCAControl {
+struct TRexSPCAControl : tg::TRexGVSControl {
+
+    /** @brief A fresh control names `en_solver_type` TENET_AUG, the elastic net as a LASSO
+     *  on row-augmented data, which is the form of the paper. The GVS control names TENET,
+     *  which solves the same elastic net problem on the Gram matrix. */
+    TRexSPCAControl() { en_solver_type = tg::ENSolverType::TENET_AUG; }
 
     // ====================================
     // Loading Assembly
@@ -188,21 +195,6 @@ public:
     // Constructor / Destructor
     // ============================================================
 
-    /** @brief The control of the T-Rex+GVS run of each component when none is passed. It is
-     *  the default of TRexGVSControl with `en_solver_type` TENET_AUG, the elastic net as a
-     *  LASSO on row-augmented data, which is the form of the paper. TENET solves the same
-     *  elastic net problem on the Gram matrix. */
-    static tg::TRexGVSControl default_gvs_control() {
-        tg::TRexGVSControl g;
-        g.en_solver_type = tg::ENSolverType::TENET_AUG;
-        return g;
-    }
-
-    /** @brief The base control that this selector runs with when none is passed: the one of
-     *  the T-Rex+GVS selector. Its `solver_type` has no effect, because the selector sets it
-     *  from `en_solver_type` of the GVS control. */
-    static tc::TRexControl default_trex_control() { return tg::TRexGVSSelector::default_trex_control(); }
-
     /**
      * @brief Construct the T-Rex sparse PCA selector.
      *
@@ -210,9 +202,9 @@ public:
      *                   centered in place during select() and restored on return.
      * @param M          Number of sparse principal components, 1 to min(n, p).
      * @param tFDR       Target FDR level of each component, in [0, 1].
-     * @param spca_control  Control parameters of the loading assembly.
-     * @param gvs_control   Control of the T-Rex+GVS run of each component (default:
-     *                   default_gvs_control()).
+     * @param spca_control  Control parameters: the base settings, the settings of the
+     *                   T-Rex+GVS run of each component and the ones of the loading
+     *                   assembly.
      *                   - gvs_type must be EN (the default). The constructor refuses
      *                     IEN, because the method is defined on the elastic net.
      *                   - en_solver_type: the elastic net solver of the runs.
@@ -226,9 +218,9 @@ public:
      *                   - lambda2_method: CV_1SE_CCD (default), CV_MIN_CCD,
      *                     CV_1SE_SVD or CV_MIN_SVD. The constructor refuses the rules
      *                     of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).
-     * @param trex_control  Base control of the T-Rex+GVS runs (default:
-     *                   default_trex_control()). For lloop_strategy see the class
-     *                   documentation.
+     *                   - solver_type has no effect, because the selector sets it
+     *                     from en_solver_type.
+     *                   - For lloop_strategy see the class documentation.
      * @param seed       Random seed. A negative value (default: -1) gives a run
      *                   that is not reproducible. Each component runs with its
      *                   own seed derived from it.
@@ -236,16 +228,14 @@ public:
      *                   T-Rex+GVS runs stay quiet.
      *
      * @throws std::invalid_argument if M is not in 1 to min(n, p), if tFDR is
-     *         not in [0, 1], if gvs_control.gvs_type is IEN, if
-     *         gvs_control.lambda2_method is a rule of the informed elastic net,
+     *         not in [0, 1], if gvs_type is IEN, if
+     *         lambda2_method is a rule of the informed elastic net,
      *         or if the L-loop strategy is PERMUTATION or PERMUTATION_SEEDED.
      */
     TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
              Eigen::Index M,
              double tFDR,
              TRexSPCAControl spca_control = TRexSPCAControl(),
-             tg::TRexGVSControl gvs_control = default_gvs_control(),
-             tc::TRexControl trex_control = default_trex_control(),
              int seed = -1,
              bool verbose = false);
 
@@ -302,14 +292,8 @@ private:
     /** @brief Target false discovery rate. */
     const double tFDR_;
 
-    /** @brief Algorithmic control parameters. */
+    /** @brief Control: base settings, T-Rex+GVS settings and loading assembly. */
     TRexSPCAControl spca_control_;
-
-    /** @brief Control of the T-Rex+GVS run of each component. */
-    tg::TRexGVSControl gvs_control_;
-
-    /** @brief Base control of the T-Rex+GVS runs. */
-    tc::TRexControl trex_control_;
 
     /** @brief Random seed. A negative value gives a run that is not reproducible. */
     const int seed_;

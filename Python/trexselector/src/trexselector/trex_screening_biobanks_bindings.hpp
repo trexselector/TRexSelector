@@ -30,9 +30,9 @@ using namespace trex::trex_selector_methods::ad::trex_biobank_screening;
 // =====================================================================================
 
 /**
- * @brief The biobank control as the Python class carries it: the control of the library, the target
+ * @brief The biobank control as the Python class carries it: the two FDR bounds, the target
  *        FDR of the fallback selector, and the screening control with its base control. The
- *        library takes them side by side.
+ *        library takes one control and the target as an argument.
  */
 struct BiobankRunControl : TRexBiobankScreeningControl {
     /** @brief Target FDR level of the fallback T-Rex selector. */
@@ -40,6 +40,15 @@ struct BiobankRunControl : TRexBiobankScreeningControl {
     /** @brief Control of the T-Rex+Screening runs, with the base control in its field trex_ctrl. */
     ScreeningRunControl trex_screen_ctrl;
 };
+
+/** @brief The control that the library takes: the screening fields and the base part from
+ *  `trex_screen_ctrl`, the two FDR bounds from the control itself. */
+inline TRexBiobankScreeningControl flat_biobank_control(const BiobankRunControl& bio_ctrl) {
+    TRexBiobankScreeningControl flat = bio_ctrl;
+    static_cast<TRexScreeningControl&>(flat) = with_base_control<TRexScreeningControl>(
+        bio_ctrl.trex_screen_ctrl, bio_ctrl.trex_screen_ctrl.trex_ctrl);
+    return flat;
+}
 
 /**
  * @brief Response matrix Y from an array that is taken as it is.
@@ -100,12 +109,8 @@ public:
         y_map_1d_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                      y.size());
 
-        // The library takes the controls side by side.
         selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *X_map_, *y_map_1d_, bio_ctrl.target_FDR_trex,
-            static_cast<const TRexBiobankScreeningControl&>(bio_ctrl),
-            static_cast<const TRexScreeningControl&>(bio_ctrl.trex_screen_ctrl),
-            bio_ctrl.trex_screen_ctrl.trex_ctrl, seed, verbose
+            *X_map_, *y_map_1d_, bio_ctrl.target_FDR_trex, flat_biobank_control(bio_ctrl), seed, verbose
         );
     }
 
@@ -128,12 +133,8 @@ public:
                                                                      Y.rows(),
                                                                      Y.cols());
 
-        // The library takes the controls side by side.
         selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *X_map_, *Y_map_2d_, bio_ctrl.target_FDR_trex,
-            static_cast<const TRexBiobankScreeningControl&>(bio_ctrl),
-            static_cast<const TRexScreeningControl&>(bio_ctrl.trex_screen_ctrl),
-            bio_ctrl.trex_screen_ctrl.trex_ctrl, seed, verbose
+            *X_map_, *Y_map_2d_, bio_ctrl.target_FDR_trex, flat_biobank_control(bio_ctrl), seed, verbose
         );
     }
 

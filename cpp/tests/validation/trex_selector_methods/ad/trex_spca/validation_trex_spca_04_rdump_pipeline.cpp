@@ -293,7 +293,6 @@ int main(int argc, char** argv)
 
         // step 3: lambda2 (LARS units)
         tg::TRexGVSControl gvs_ctrl;
-        auto gvs_trex_ctrl = tg::TRexGVSSelector::default_trex_control();
         gvs_ctrl.gvs_type   = tg::GVSType::EN;
         gvs_ctrl.en_solver_type  = tg::ENSolverType::TENET_AUG;
         gvs_ctrl.corr_max   = corr_max;
@@ -313,20 +312,17 @@ int main(int argc, char** argv)
             gvs_ctrl.cv_seed        = seed_base + mc;  // deterministic folds
         }
 
-        tc::TRexControl trex_ctrl;
-        trex_ctrl.solver_type   = trex::trex_selector_methods::ad::utils::solver_dispatch::
+        gvs_ctrl.solver_type    = trex::trex_selector_methods::ad::utils::solver_dispatch::
                                       TSolverType::TENET_AUG;
-        trex_ctrl.scaling_mode  = zscore ? dn::ScalingMode::ZSCORE : dn::ScalingMode::L2;
+        gvs_ctrl.scaling_mode   = zscore ? dn::ScalingMode::ZSCORE : dn::ScalingMode::L2;
         if (no_stagnation) {
-            trex_ctrl.tloop_stagnation_stop = false;  // run full T-loop like R
+            gvs_ctrl.tloop_stagnation_stop = false;  // run full T-loop like R
         }
-        gvs_trex_ctrl = trex_ctrl;
 
         // step 4: run the GVS EN selector on (X, y)
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
-        tg::TRexGVSSelector gvs(X_map, y_map, tFDR, gvs_ctrl, gvs_trex_ctrl,
-                                /*seed=*/seed_base + mc, /*verbose=*/false);
+        tg::TRexGVSSelector gvs(X_map, y_map, tFDR, gvs_ctrl, /*seed=*/seed_base + mc, /*verbose=*/false);
         gvs.select();
 
         TrialOut to;

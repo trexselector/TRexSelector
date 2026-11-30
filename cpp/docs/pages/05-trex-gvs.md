@@ -32,10 +32,20 @@ active. The group labels and the variable indices are 0-based.
 `gvs_type = GVSType::EN` is the default. The selector clusters the variables by correlation (single
 linkage, cut at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by
 `en_solver_type` (`ENSolverType::TENET` by default and `TENET_AUG`, the row-augmented form, which select
-the same variables). The elastic-net penalty \f$\lambda_2\f$ is fixed here. The group control is a
-TRexGVSControl. The base control follows it in the constructor and starts from
-`TRexGVSSelector::default_trex_control()`, and `get_result()` returns the `TRexGVSResult` after
-`select()`.
+the same variables). The elastic-net penalty \f$\lambda_2\f$ is fixed here. The control is a
+TRexGVSControl. It holds the settings of the base control TRexControl and the group settings on one
+level, so the number of random experiments `K` is set there, and `get_result()` returns the
+`TRexGVSResult` after `select()`.
+
+Two base settings follow a rule of this selector.
+
+| Field            | Rule under T-Rex+GVS                                                           |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `solver_type`    | With `EN` it is derived from `en_solver_type`. With `IEN` it names the solver. |
+| `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused.                            |
+
+A fresh TRexGVSControl names `TSolverType::TENET`, where a fresh TRexControl names `TLARS`. Under
+`EN` the field stays at that default, because a value that conflicts with `en_solver_type` is refused.
 
 \snippet{trimleft} trex_gvs.cpp en
 \output{trex_gvs.en.txt}
@@ -64,7 +74,7 @@ the path (0 is healthy).
 
 `gvs_type = GVSType::IEN` encodes the groups in the penalty. The groups come from `prior_groups` in
 the control (one label per variable, numbered 0 to \f$M - 1\f$ without gaps) or from the correlation
-clustering. The solver is set in `solver_type` of the base control:
+clustering. The solver is set in `solver_type` of the control:
 `TSolverType::TIENET` (default, the native pathwise form) or
 `TIENET_AUG` (row augmented). The IEN rules of `lambda2_method` (`CV_1SE_IEN_CCD`, the default on
 this track, `CV_MIN_IEN_CCD`, `CV_1SE_TIK_SVD`, `CV_MIN_TIK_SVD`) consume the group structure and

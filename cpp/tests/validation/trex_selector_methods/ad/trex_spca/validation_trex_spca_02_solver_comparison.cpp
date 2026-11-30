@@ -78,15 +78,13 @@ run_single_spca(Eigen::MatrixXd X_centered,
 {
     TRexSPCAControl ctrl;
     ctrl.spca_mode                    = SPCAMode::ACTIVE_SET;
-    auto gvs_ctrl = TRexSPCASelector::default_gvs_control();
-    gvs_ctrl.en_solver_type      = en_solver_type;
-    gvs_ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
-    gvs_ctrl.lambda2       = -1.0;  // < 0: auto-compute via CV (0 would mean no ridge)
+    ctrl.en_solver_type = en_solver_type;
+    ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
+    ctrl.lambda2        = -1.0;  // < 0: auto-compute via CV (0 would mean no ridge)
 
     Eigen::Map<Eigen::MatrixXd> X_map(
         X_centered.data(), X_centered.rows(), X_centered.cols());
-    TRexSPCASelector spca(X_map, M, tFDR, ctrl, gvs_ctrl, TRexSPCASelector::default_trex_control(),
-                          static_cast<int>(seed));
+    TRexSPCASelector spca(X_map, M, tFDR, ctrl, static_cast<int>(seed));
     return spca.select().active_sets;
 }
 

@@ -62,12 +62,11 @@ TRexScreeningSelector::TRexScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::VectorXd>& y,
     TRexScreeningControl screening_control,
-    tc::TRexControl      trex_control,
     int  seed,
     bool verbose
 ) : tc::TRexSelector(X, y,
                      /*tFDR=*/0.0,  // T-Rex+Screening does not use FDR calibration
-                     prepare_screening_base_control(std::move(trex_control)),
+                     prepare_screening_base_control(screening_control),
                      seed,
                      verbose),
     screening_control_(std::move(screening_control))

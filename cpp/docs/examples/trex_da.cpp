@@ -76,9 +76,10 @@ int main() {
     TRexSelector plain(X_map, y_map, 0.1, ctrl, /*seed=*/7, /*verbose=*/false);
     plain.select();
 
-    TRexDAControl da_ctrl;
+    TRexDAControl da_ctrl;            // the base settings and the DA settings in one control
+    da_ctrl.K = 10;
     da_ctrl.da_method = DAMethod::BT;
-    TRexDASelector da(X_map, y_map, 0.1, da_ctrl, ctrl, 7, false);   // the same base control
+    TRexDASelector da(X_map, y_map, 0.1, da_ctrl, 7, false);
     da.select();
 
     const auto report = [&](const char* name, const TRexSelector& s) {
@@ -108,8 +109,9 @@ int main() {
     doc.begin("ar1");
     //! [ar1]
     TRexDAControl ar1_ctrl;
+    ar1_ctrl.K = 10;
     ar1_ctrl.da_method = DAMethod::AR1;
-    TRexDASelector ar1(X_map, y_map, 0.1, ar1_ctrl, ctrl, 7, false);
+    TRexDASelector ar1(X_map, y_map, 0.1, ar1_ctrl, 7, false);
     ar1.select();
     print_indices("selected:", ar1.get_selected_indices());
     std::cout << "corr_coef: " << std::setprecision(3) << ar1.get_result().corr_coef_used << '\n';
@@ -121,8 +123,9 @@ int main() {
     for (Eigen::Index j = 0; j < p; ++j) blocks[j] = j / 10 + 1;
 
     TRexDAControl pg_ctrl;
+    pg_ctrl.K = 10;
     pg_ctrl.prior_groups = {blocks};
-    TRexDASelector pg(X_map, y_map, 0.1, pg_ctrl, ctrl, 7, false);
+    TRexDASelector pg(X_map, y_map, 0.1, pg_ctrl, 7, false);
     pg.select();
     print_indices("selected:", pg.get_selected_indices());
     std::cout << "method:   " << da_method_name(pg.get_result().da_method_used) << '\n';
@@ -130,13 +133,11 @@ int main() {
 
     doc.begin("greedy");
     //! [greedy]
-    TRexControl greedy_ctrl;
-    greedy_ctrl.solver_type = TSolverType::TOMP;
-    greedy_ctrl.K = 10;
-
     TRexDAControl bt_ctrl;
+    bt_ctrl.solver_type = TSolverType::TOMP;
+    bt_ctrl.K = 10;
     bt_ctrl.da_method = DAMethod::BT;
-    TRexDASelector greedy(X_map, y_map, 0.1, bt_ctrl, greedy_ctrl, 7, false);
+    TRexDASelector greedy(X_map, y_map, 0.1, bt_ctrl, 7, false);
     greedy.select();
     print_indices("selected:", greedy.get_selected_indices());
     //! [greedy]

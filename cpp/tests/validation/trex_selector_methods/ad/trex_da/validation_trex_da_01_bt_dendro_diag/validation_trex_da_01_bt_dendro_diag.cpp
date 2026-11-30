@@ -219,8 +219,8 @@ int main() {
     trex_ctrl.tloop_stagnation_stop = false;
     trex_ctrl.lloop_strategy        = LLoopStrategy::STANDARD;
 
-    TRexDASelector selector(X_sel, y_sel, tFDR, da_ctrl, trex_ctrl,
-                            static_cast<int>(seed), false);
+    static_cast<TRexControl&>(da_ctrl) = trex_ctrl;   // the base part takes these settings
+    TRexDASelector selector(X_sel, y_sel, tFDR, da_ctrl, static_cast<int>(seed), false);
     selector.select();
 
     const auto& res     = selector.get_result();

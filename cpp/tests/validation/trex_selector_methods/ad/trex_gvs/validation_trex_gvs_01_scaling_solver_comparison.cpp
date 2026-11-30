@@ -181,13 +181,13 @@ static GVSScalingRun run_gvs_scaled(
 
     trex_ctrl.scaling_mode = scaling;
 
+    // The base part of the control takes the base control of the run.
     TRexGVSControl trex_gvs_ctrl = gvs_ctrl;
-    auto gvs_trex_ctrl = TRexGVSSelector::default_trex_control();
-    gvs_trex_ctrl = trex_ctrl;
+    static_cast<TRexControl&>(trex_gvs_ctrl) = trex_ctrl;
 
     TRexGVSSelector selector(
         X_map, y_map, tFDR,
-        trex_gvs_ctrl, gvs_trex_ctrl,
+        trex_gvs_ctrl,
         seed, /*verbose=*/false);
     selector.select();
 

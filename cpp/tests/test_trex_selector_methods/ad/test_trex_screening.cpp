@@ -55,30 +55,44 @@ protected:
 /** @brief Test of validation constraints */
 TEST_F(TRexScreeningTest, Validation_ThrowsOnInvalidLLoopStrategy) {
     TRexScreeningControl screen_params;
-    auto screen_trex_params = TRexScreeningSelector::default_trex_control();
 
     // Supported: STANDARD, SEEDED, PERMUTATION, PERMUTATION_SEEDED.
-    screen_trex_params.lloop_strategy = LLoopStrategy::STANDARD;
-    EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params, screen_trex_params));
+    screen_params.lloop_strategy = LLoopStrategy::STANDARD;
+    EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params));
 
-    screen_trex_params.lloop_strategy = LLoopStrategy::SEEDED;
-    EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params, screen_trex_params));
+    screen_params.lloop_strategy = LLoopStrategy::SEEDED;
+    EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params));
 
-    screen_trex_params.lloop_strategy = LLoopStrategy::PERMUTATION;
-    EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params, screen_trex_params));
+    screen_params.lloop_strategy = LLoopStrategy::PERMUTATION;
+    EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params));
 
-    screen_trex_params.lloop_strategy =
+    screen_params.lloop_strategy =
         LLoopStrategy::PERMUTATION_SEEDED;
-    EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params, screen_trex_params));
+    EXPECT_NO_THROW(TRexScreeningSelector(X_map, y_map, screen_params));
 
     // Unsupported: the L-loop growth strategies.
-    screen_trex_params.lloop_strategy = LLoopStrategy::SKIPL;
-    EXPECT_THROW(TRexScreeningSelector(X_map, y_map, screen_params, screen_trex_params),
+    screen_params.lloop_strategy = LLoopStrategy::SKIPL;
+    EXPECT_THROW(TRexScreeningSelector(X_map, y_map, screen_params),
                                     std::invalid_argument);
 
-    screen_trex_params.lloop_strategy = LLoopStrategy::HCONCAT;
-    EXPECT_THROW(TRexScreeningSelector(X_map, y_map, screen_params, screen_trex_params),
+    screen_params.lloop_strategy = LLoopStrategy::HCONCAT;
+    EXPECT_THROW(TRexScreeningSelector(X_map, y_map, screen_params),
                  std::invalid_argument);
+}
+
+
+/** @brief The base settings are fields of the screening control, and the run takes them.
+ *  The cap of the dummy multiplier is pinned to 1, whatever the control names. */
+TEST_F(TRexScreeningTest, Control_BaseSettingsAreFieldsOfTheControl) {
+    TRexScreeningControl ctrl;
+    EXPECT_EQ(ctrl.solver_type, TRexControl().solver_type);   // no solver of its own
+    ctrl.K = 7;
+    ctrl.max_dummy_multiplier = 3;
+    ctrl.use_max_T_stop = false;
+    TRexScreeningSelector selector(X_map, y_map, ctrl, 42, false);
+    EXPECT_EQ(selector.get_K(), 7U);
+    EXPECT_EQ(selector.get_max_dummy_multiplier(), 1U);
+    EXPECT_FALSE(selector.get_use_max_T_stop());
 }
 
 
@@ -187,8 +201,7 @@ TEST(TRexScreeningEstimateTest, Estimate_EmptySelectionReportsOne) {
         screen_params.use_bootstrap_ci = use_bootstrap;
         screen_params.R_boot = 100;
 
-        TRexScreeningSelector selector(X_map, y_map, screen_params, TRexScreeningSelector::default_trex_control(), 5,
-                                       false);
+        TRexScreeningSelector selector(X_map, y_map, screen_params, 5, false);
         selector.select();
         const auto& result = selector.get_result();
 
@@ -201,8 +214,7 @@ TEST(TRexScreeningEstimateTest, Estimate_EmptySelectionReportsOne) {
     Eigen::VectorXd y_signal = 5.0 * X.col(1) - 5.0 * X.col(9) + 5.0 * X.col(20) + 0.1 * noise;
     Eigen::Map<Eigen::MatrixXd> X_map(X_run.data(), X_run.rows(), X_run.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y_signal.data(), y_signal.size());
-    TRexScreeningSelector selector(X_map, y_map, TRexScreeningControl(), TRexScreeningSelector::default_trex_control(),
-                                   5, false);
+    TRexScreeningSelector selector(X_map, y_map, TRexScreeningControl(), 5, false);
     selector.select();
     const auto& result = selector.get_result();
     ASSERT_GT(result.selected_var.sum(), 0);
@@ -227,13 +239,12 @@ TEST(TRexScreeningWindowTest, Method_DA_AR1_WindowEdges) {
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
         TRexScreeningControl screen_params;
-        auto screen_trex_params = TRexScreeningSelector::default_trex_control();
         screen_params.screening_method = ScreeningMethod::TREX_DA_AR1;
         screen_params.corr_coef = corr_coef;
         screen_params.rho_thresh_da = rho_thresh_da;
-        screen_trex_params.K = 10;
+        screen_params.K = 10;
 
-        TRexScreeningSelector selector(X_map, y_map, screen_params, screen_trex_params, 7, false);
+        TRexScreeningSelector selector(X_map, y_map, screen_params, 7, false);
         return selector.select();
     };
 
@@ -270,13 +281,12 @@ TEST(TRexScreeningWindowTest, Method_DA_NN_GroupsAndEmptyGroup) {
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
         TRexScreeningControl screen_params;
-        auto screen_trex_params = TRexScreeningSelector::default_trex_control();
         screen_params.screening_method = method;
         screen_params.corr_coef = corr_coef;
         screen_params.rho_thresh_da = rho_thresh_da;
-        screen_trex_params.K = 10;
+        screen_params.K = 10;
 
-        TRexScreeningSelector selector(X_map, y_map, screen_params, screen_trex_params, 7, false);
+        TRexScreeningSelector selector(X_map, y_map, screen_params, 7, false);
         return selector.select();
     };
 
@@ -320,12 +330,11 @@ TEST(TRexScreeningWindowTest, Method_DA_UnusableCoefficientIsEstimated) {
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
         TRexScreeningControl screen_params;
-        auto screen_trex_params = TRexScreeningSelector::default_trex_control();
         screen_params.screening_method = method;
         screen_params.corr_coef = corr_coef;
-        screen_trex_params.K = 5;
+        screen_params.K = 5;
 
-        TRexScreeningSelector selector(X_map, y_map, screen_params, screen_trex_params, 7, false);
+        TRexScreeningSelector selector(X_map, y_map, screen_params, 7, false);
         testing::internal::CaptureStderr();
         selector.select();
         warning = testing::internal::GetCapturedStderr();
@@ -362,13 +371,12 @@ TEST_F(TRexScreeningTest, Equivalence_PermutationSeededMatchesPermutation) {
         Eigen::Map<Eigen::VectorXd> ym(yc.data(), yc.size());
 
         TRexScreeningControl screen_params;
-        auto screen_trex_params = TRexScreeningSelector::default_trex_control();
         screen_params.screening_method = ScreeningMethod::TREX;
         screen_params.use_bootstrap_ci = false;
-        screen_trex_params.K = 5;
-        screen_trex_params.lloop_strategy = strategy;
+        screen_params.K = 5;
+        screen_params.lloop_strategy = strategy;
 
-        TRexScreeningSelector selector(Xm, ym, screen_params, screen_trex_params, /*seed=*/42);
+        TRexScreeningSelector selector(Xm, ym, screen_params, /*seed=*/42);
         return selector.select();
     };
 
@@ -397,13 +405,12 @@ TEST_F(TRexScreeningTest, Equivalence_SeededMatchesStandard) {
         Eigen::Map<Eigen::VectorXd> ym(yc.data(), yc.size());
 
         TRexScreeningControl screen_params;
-        auto screen_trex_params = TRexScreeningSelector::default_trex_control();
         screen_params.screening_method = ScreeningMethod::TREX;
         screen_params.use_bootstrap_ci = false;
-        screen_trex_params.K = 5;
-        screen_trex_params.lloop_strategy = strategy;
+        screen_params.K = 5;
+        screen_params.lloop_strategy = strategy;
 
-        TRexScreeningSelector selector(Xm, ym, screen_params, screen_trex_params, /*seed=*/42);
+        TRexScreeningSelector selector(Xm, ym, screen_params, /*seed=*/42);
         return selector.select();
     };
 
@@ -424,10 +431,9 @@ TEST_F(TRexScreeningTest, Equivalence_SeededMatchesStandard) {
  *         run, and the result holds the fields of the screening. */
 TEST_F(TRexScreeningTest, Result_BaseGettersHoldTheFixedValuesOfAScreeningRun) {
     TRexScreeningControl screen_params;
-    auto screen_trex_params = TRexScreeningSelector::default_trex_control();
-    screen_trex_params.K = 5;
+    screen_params.K = 5;
 
-    TRexScreeningSelector selector(X_map, y_map, screen_params, screen_trex_params, 42, false);
+    TRexScreeningSelector selector(X_map, y_map, screen_params, 42, false);
     selector.select();
     const auto& res = selector.get_result();
     const auto p = X.cols();
@@ -463,7 +469,7 @@ TEST_F(TRexScreeningTest, Result_BaseGettersHoldTheFixedValuesOfAScreeningRun) {
     // A supplied coefficient of a dependency-aware variant is reported as it is
     screen_params.screening_method = ScreeningMethod::TREX_DA_AR1;
     screen_params.corr_coef = 0.5;
-    TRexScreeningSelector filtered(X_map, y_map, screen_params, screen_trex_params, 42, false);
+    TRexScreeningSelector filtered(X_map, y_map, screen_params, 42, false);
     filtered.select();
     EXPECT_DOUBLE_EQ(filtered.get_result().corr_coef_used, 0.5);
 }
@@ -472,14 +478,13 @@ TEST_F(TRexScreeningTest, Result_BaseGettersHoldTheFixedValuesOfAScreeningRun) {
 /** @brief Test execution of Ordinary Screening */
 TEST_F(TRexScreeningTest, Execution_OrdinaryScreenTRexDoesNotThrow) {
     TRexScreeningControl screen_params;
-    auto screen_trex_params = TRexScreeningSelector::default_trex_control();
     screen_params.screening_method = ScreeningMethod::TREX;
     screen_params.use_bootstrap_ci = false;
-    screen_trex_params.K = 5; // Reduced K for quick unit testing
-    screen_trex_params.lloop_strategy = LLoopStrategy::STANDARD;
+    screen_params.K = 5; // Reduced K for quick unit testing
+    screen_params.lloop_strategy = LLoopStrategy::STANDARD;
 
     EXPECT_NO_THROW({
-        TRexScreeningSelector selector(X_map, y_map, screen_params, screen_trex_params);
+        TRexScreeningSelector selector(X_map, y_map, screen_params);
         auto result = selector.select();
 
         // Ensure static execution values
@@ -494,15 +499,14 @@ TEST_F(TRexScreeningTest, Execution_OrdinaryScreenTRexDoesNotThrow) {
 /** @brief Test of Boostrap CI Screening */
 TEST_F(TRexScreeningTest, Execution_BootstrapScreenTRexDoesNotThrow) {
     TRexScreeningControl screen_params;
-    auto screen_trex_params = TRexScreeningSelector::default_trex_control();
     screen_params.screening_method = ScreeningMethod::TREX;
     screen_params.use_bootstrap_ci = true;
     screen_params.R_boot = 50; // Small bootstrap resamples for fast testing
-    screen_trex_params.K = 5;
-    screen_trex_params.lloop_strategy = LLoopStrategy::STANDARD;
+    screen_params.K = 5;
+    screen_params.lloop_strategy = LLoopStrategy::STANDARD;
 
     EXPECT_NO_THROW({
-        TRexScreeningSelector selector(X_map, y_map, screen_params, screen_trex_params);
+        TRexScreeningSelector selector(X_map, y_map, screen_params);
 
         auto result = selector.get_result();
         selector.select();
@@ -518,12 +522,11 @@ TEST_F(TRexScreeningTest, DataIntegrity_XRestoredAfterSelect) {
     Eigen::MatrixXd X_copy = X;
 
     TRexScreeningControl screen_params;
-    auto screen_trex_params = TRexScreeningSelector::default_trex_control();
-    screen_trex_params.K = 3;
-    screen_trex_params.max_dummy_multiplier = 2;
-    screen_trex_params.lloop_strategy = LLoopStrategy::STANDARD;
+    screen_params.K = 3;
+    screen_params.max_dummy_multiplier = 2;
+    screen_params.lloop_strategy = LLoopStrategy::STANDARD;
 
-    TRexScreeningSelector selector(X_map, y_map, screen_params, screen_trex_params, 42, false);
+    TRexScreeningSelector selector(X_map, y_map, screen_params, 42, false);
     selector.select();
 
     EXPECT_TRUE(X.isApprox(X_copy, 1e-12))
@@ -537,13 +540,12 @@ TEST_F(TRexScreeningTest, DataIntegrity_XRestoredOnDestruction) {
     Eigen::MatrixXd X_copy = X;
 
     TRexScreeningControl screen_params;
-    auto screen_trex_params = TRexScreeningSelector::default_trex_control();
-    screen_trex_params.K = 3;
-    screen_trex_params.max_dummy_multiplier = 2;
-    screen_trex_params.lloop_strategy = LLoopStrategy::STANDARD;
+    screen_params.K = 3;
+    screen_params.max_dummy_multiplier = 2;
+    screen_params.lloop_strategy = LLoopStrategy::STANDARD;
 
     {
-        TRexScreeningSelector selector(X_map, y_map, screen_params, screen_trex_params, 42, false);
+        TRexScreeningSelector selector(X_map, y_map, screen_params, 42, false);
         // X is now normalized. Destructor fires here.
     }
 
@@ -580,17 +582,14 @@ Eigen::VectorXi run_screen_trex_select(Eigen::Index n,
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
-    TRexControl trex_ctrl;
-    trex_ctrl.K = 3;
-    trex_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
-    trex_ctrl.scaling_mode = scaling_mode;
-
     TRexScreeningControl screen_ctrl;
-    auto screen_trex_ctrl = TRexScreeningSelector::default_trex_control();
-    screen_ctrl.screening_method = method;
-    screen_trex_ctrl = trex_ctrl;
+    screen_ctrl.K = 3;
+    screen_ctrl.lloop_strategy = LLoopStrategy::STANDARD;
+    screen_ctrl.scaling_mode = scaling_mode;
 
-    TRexScreeningSelector selector(X_map, y_map, screen_ctrl, screen_trex_ctrl, 42, false);
+    screen_ctrl.screening_method = method;
+
+    TRexScreeningSelector selector(X_map, y_map, screen_ctrl, 42, false);
     auto result = selector.select();
 
     return result.selected_var;

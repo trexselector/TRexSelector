@@ -57,11 +57,10 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     Eigen::Map<Eigen::VectorXd>& y,
     double                        tFDR,
     TRexTikhonovControl           tikhonov_control,
-    tc::TRexControl               trex_control,
     int                           seed,
     bool                          verbose
 ) :
-    tc::TRexSelector(X, y, tFDR, std::move(trex_control), seed, verbose),
+    tc::TRexSelector(X, y, tFDR, tikhonov_control, seed, verbose),
     tikhonov_control_(std::move(tikhonov_control))
 {
     // ---- lambda2 ----------------------------------------------------------
@@ -202,13 +201,13 @@ TRexTikhonovSelector::TRexTikhonovSelector(
         if (tikhonov_control_.pilot_K < 2) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: pilot_K must be >= 2 (it is capped at "
-                "trex_control.K).");
+                "K).");
         }
         if (tikhonov_control_.pilot_dummy_multiplier < 1 ||
             tikhonov_control_.pilot_dummy_multiplier > trex_control_.max_dummy_multiplier) {
             throw std::invalid_argument(
                 "TRexTikhonovSelector: pilot_dummy_multiplier must be in "
-                "[1, trex_control.max_dummy_multiplier].");
+                "[1, max_dummy_multiplier].");
         }
         if (tikhonov_control_.pilot_T < 1) {
             throw std::invalid_argument(

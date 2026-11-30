@@ -2245,6 +2245,11 @@
   },
   {
    "struct": "TRexSPCAControl",
+   "old": "en_solver",
+   "new": "en_solver_type"
+  },
+  {
+   "struct": "TRexSPCAControl",
    "old": "mode",
    "new": "spca_mode"
   },
@@ -2314,42 +2319,46 @@
    "new": "collect_screening_betas"
   }
  ],
- "removed_fields": [
+ "nested_controls": [
   {
    "struct": "TRexDAControl",
    "old": "trex_ctrl",
-   "now": "the argument `trex_control` of the constructor"
+   "was": "TRexControl"
   },
   {
    "struct": "TRexGVSControl",
    "old": "trex_ctrl",
-   "now": "the argument `trex_control` of the constructor"
+   "was": "TRexControl"
   },
   {
    "struct": "TRexScreeningControl",
    "old": "trex_ctrl",
-   "now": "the argument `trex_control` of the constructor"
+   "was": "TRexControl"
   },
   {
    "struct": "TRexTikhonovControl",
    "old": "trex_ctrl",
-   "now": "the argument `trex_control` of the constructor"
+   "was": "TRexControl"
   },
   {
    "struct": "TRexSPCAControl",
    "old": "gvs_ctrl",
-   "now": "the argument `gvs_control` of the constructor"
-  },
-  {
-   "struct": "TRexSPCAControl",
-   "old": "en_solver",
-   "now": "`en_solver_type` of the control passed as `gvs_control`, see `default_gvs_control()`"
+   "was": "TRexGVSControl"
   },
   {
    "struct": "TRexBiobankScreeningControl",
    "old": "trex_screen_ctrl",
-   "now": "the argument `screening_control` of the constructor"
-  },
+   "was": "TRexScreeningControl"
+  }
+ ],
+ "nested_without_effect": [
+  {
+   "nested": "gvs_ctrl",
+   "field": "en_solver",
+   "note": "it had no effect in 1.0.3, where the selector read `en_solver` of the SPCA control. Delete the statement"
+  }
+ ],
+ "removed_fields": [
   {
    "struct": "TRexBiobankScreeningControl",
    "old": "target_FDR_trex",
@@ -2358,44 +2367,9 @@
  ],
  "constructors": [
   {
-   "name": "TRexDASelector",
-   "old": "(X, y, tFDR, da_ctrl, seed, verbose)",
-   "new": "(X, y, tFDR, da_control, trex_control, seed, verbose)"
-  },
-  {
-   "name": "TRexGVSSelector",
-   "old": "(X, y, tFDR, gvs_ctrl, seed, verbose)",
-   "new": "(X, y, tFDR, gvs_control, trex_control, seed, verbose)"
-  },
-  {
-   "name": "TRexScreeningSelector",
-   "old": "(X, y, screen_ctrl, seed, verbose)",
-   "new": "(X, y, screening_control, trex_control, seed, verbose)"
-  },
-  {
-   "name": "TRexTikhonovSelector",
-   "old": "(X, y, tFDR, tik_ctrl, seed, verbose)",
-   "new": "(X, y, tFDR, tikhonov_control, trex_control, seed, verbose)"
-  },
-  {
-   "name": "TRexSPCASelector",
-   "old": "(X, M, tFDR, spca_ctrl, seed, verbose)",
-   "new": "(X, M, tFDR, spca_control, gvs_control, trex_control, seed, verbose)"
-  },
-  {
    "name": "TRexBiobankScreeningSelector",
    "old": "(X, Y, bio_ctrl, seed, verbose)",
-   "new": "(X, Y, tFDR, biobank_screening_control, screening_control, trex_control, seed, verbose)"
-  },
-  {
-   "name": "tikhonov_lambda2_power_rule",
-   "old": "(X, y, tFDR, ctrl, seed, cfg, verbose)",
-   "new": "(X, y, tFDR, ctrl, trex_control, seed, cfg, verbose)"
-  },
-  {
-   "name": "gvs_lambda2_power_rule",
-   "old": "(X, y, tFDR, ctrl, seed, cfg, verbose)",
-   "new": "(X, y, tFDR, ctrl, trex_control, seed, cfg, verbose)"
+   "new": "(X, Y, tFDR, biobank_screening_control, seed, verbose)"
   }
  ],
  "headers": [

@@ -551,18 +551,13 @@ public:
     // Constructor / Destructor
     // ============================================================
 
-    /** @brief The base control that this selector runs with when none is passed: the default
-     *  of TRexControl. A selector with a solver family of its own has a function of this
-     *  name that names its solver. */
-    static TRexControl default_trex_control() { return TRexControl(); }
-
     /**
      * @brief Construct a TRexSelector object.
      *
      * @param X Design matrix (n x p) — Eigen::Map, not copied.
      * @param y Response vector (n x 1) — Eigen::Map, copied internally.
      * @param tFDR Target False Discovery Rate in [0, 1] (default: 0.1).
-     * @param trex_control Algorithmic control parameters (default: default_trex_control()).
+     * @param trex_control Algorithmic control parameters.
      * @param seed Random seed (default: -1). A seed >= 0 makes the run
      *        deterministic and reproducible: the same seed draws the same
      *        dummies. A negative seed draws them from the hardware entropy
@@ -578,7 +573,7 @@ public:
     TRexSelector(Eigen::Map<Eigen::MatrixXd>& X,
                  Eigen::Map<Eigen::VectorXd>& y,
                  double tFDR = 0.1,
-                 TRexControl trex_control = default_trex_control(),
+                 TRexControl trex_control = TRexControl(),
                  int seed = -1,
                  bool verbose = true);
 

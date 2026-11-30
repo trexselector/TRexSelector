@@ -36,16 +36,24 @@ namespace tg = trex::trex_selector_methods::ad::trex_gvs;
 // =====================================================================================
 
 /**
- * @brief The SPCA control as the Python class carries it: the control of the library, the GVS control
- *        with its base control as `gvs_ctrl`, and the elastic net solver as `en_solver`. The library
- *        takes the three controls side by side and reads the solver from the GVS control.
+ * @brief The SPCA control as the Python class carries it: the fields of the loading assembly, the
+ *        GVS control with its base control as `gvs_ctrl`, and the elastic net solver as `en_solver`,
+ *        which is en_solver_type of the library control. The library takes one control.
  */
 struct SPCARunControl : TRexSPCAControl {
     /** @brief GVS control of each component, with the base control in its field trex_ctrl. */
     GVSRunControl gvs_ctrl;
-    /** @brief Elastic net solver of the GVS runs. It replaces the solver named in gvs_ctrl. */
-    tg::ENSolverType en_solver_type = tg::ENSolverType::TENET_AUG;
 };
+
+/** @brief The control that the library takes: the GVS fields and the base part from `gvs_ctrl`,
+ *  the loading assembly and the elastic net solver from the control itself. */
+inline TRexSPCAControl flat_spca_control(const SPCARunControl& ctrl) {
+    TRexSPCAControl flat = ctrl;
+    static_cast<tg::TRexGVSControl&>(flat) =
+        with_base_control<tg::TRexGVSControl>(ctrl.gvs_ctrl, ctrl.gvs_ctrl.trex_ctrl);
+    flat.en_solver_type = ctrl.en_solver_type;   // replaces the solver named in gvs_ctrl
+    return flat;
+}
 
 /**
  * @brief Zero-copy Python wrapper for TRexSPCASelector.
@@ -74,11 +82,7 @@ public:
         bool verbose
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(), X.rows(), X.cols());
-        // The library takes the three controls side by side.
-        tg::TRexGVSControl gvs_control = ctrl.gvs_ctrl;
-        gvs_control.en_solver_type = ctrl.en_solver_type;
-        selector_ = std::make_unique<TRexSPCASelector>(*X_map_, M, tFDR, static_cast<const TRexSPCAControl&>(ctrl),
-                                                       gvs_control, ctrl.gvs_ctrl.trex_ctrl, seed, verbose);
+        selector_ = std::make_unique<TRexSPCASelector>(*X_map_, M, tFDR, flat_spca_control(ctrl), seed, verbose);
     }
 
     /**

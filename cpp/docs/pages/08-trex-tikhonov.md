@@ -43,10 +43,9 @@ made for. The data are drawn with a fixed seed, and the indices are 0-based.
 
 ## Running the selector
 
-The Tikhonov control is required, because it carries \f$\boldsymbol K\f$. The base control follows
-it in the constructor and starts from `TRexTikhonovSelector::default_trex_control()`, which names
-the solver of the selector, and the number of random experiments is set there. The penalty weight
-is fixed here.
+The Tikhonov control is required, because it carries \f$\boldsymbol K\f$. It holds the settings
+of the base control TRexControl and the Tikhonov settings on one level, so the number of random
+experiments `K` is set there. The penalty weight is fixed here.
 
 \snippet{trimleft} trex_tikhonov.cpp run
 \output{trex_tikhonov.run.txt}
@@ -114,7 +113,12 @@ vanishes and the path is the lasso on per-variable cluster dummies.
 
 ## The solver
 
-The selector runs `TSolverType::TIKNET`, the pathwise homotopy algorithm of the Tikhonov net. It is
-the solver of `TRexTikhonovSelector::default_trex_control()`, the default of the base control. A
-fresh `TRexControl` names `TLARS`, which the constructor refuses as every other solver, so a base
-control that does not start from `default_trex_control()` has to set `solver_type` to `TIKNET`.
+The selector runs `TSolverType::TIKNET`, the pathwise homotopy algorithm of the Tikhonov net. Two
+base settings follow a rule of this selector.
+
+| Field            | Rule under T-Rex+Tikhonov                                                            |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| `solver_type`    | `TIKNET`, the default of a fresh TRexTikhonovControl. Every other solver is refused. |
+| `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused while `cluster_dummies` is on.    |
+
+A fresh TRexControl names `TLARS`.

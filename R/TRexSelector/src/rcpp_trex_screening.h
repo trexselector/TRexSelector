@@ -30,7 +30,7 @@ public:
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
 
         this->selector_ = std::make_unique<TRexScreeningSelector>(
-            *(this->X_map_), *(this->y_map_), screen_control, trex_control, seed, verbose
+            *(this->X_map_), *(this->y_map_), with_base_control(screen_control, trex_control), seed, verbose
         );
     }
     

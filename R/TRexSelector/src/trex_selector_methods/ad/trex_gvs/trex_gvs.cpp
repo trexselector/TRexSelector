@@ -90,9 +90,9 @@ namespace rerr = trex::trex_selector_methods::ad::utils::region_error;
 //      request is never silently downgraded. Non-EN-family
 //      values are left for the constructor's IEN/EN family check to reject
 //      with the appropriate message.
-static tc::TRexControl prepare_base_control(
-    const TRexGVSControl& g, tc::TRexControl q)
+static tc::TRexControl prepare_base_control(const TRexGVSControl& g)
 {
+    tc::TRexControl q = g;   // the base part of the control
     q.use_memory_mapping = false;
 
     if (g.gvs_type == GVSType::EN) {
@@ -105,7 +105,7 @@ static tc::TRexControl prepare_base_control(
             q.solver_type != derived) {
             throw std::invalid_argument(
                 "TRexGVSSelector: gvs_type = EN selects its solver via "
-                "en_solver_type (TENET / TENET_AUG); trex_control.solver_type "
+                "en_solver_type (TENET / TENET_AUG); solver_type "
                 "is derived from it. Set en_solver_type instead of solver_type."
             );
         }
@@ -125,15 +125,14 @@ TRexGVSSelector::TRexGVSSelector(
     Eigen::Map<Eigen::VectorXd>& y,
     double                       tFDR,
     TRexGVSControl               gvs_control,
-    tc::TRexControl              trex_control,
     int                          seed,
     bool                         verbose
 ) :
     tc::TRexSelector(X, y, tFDR,
-                     prepare_base_control(gvs_control, trex_control),
+                     prepare_base_control(gvs_control),
                      seed, verbose),
     gvs_control_(std::move(gvs_control)),
-    gvs_use_memory_mapping_(trex_control.use_memory_mapping)
+    gvs_use_memory_mapping_(gvs_control_.use_memory_mapping)
 {
     // Resolve CV fold-permutation seed (analogous to permutation_base_seed_ in base).
     if (gvs_control_.cv_seed >= 0) {

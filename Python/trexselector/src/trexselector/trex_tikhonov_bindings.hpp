@@ -45,11 +45,12 @@ using trex::trex_selector_methods::ad::trex_core::TRexControl;
 
 /**
  * @brief The Tikhonov control as the Python class carries it: the control of the library and, as
- *        `trex_ctrl`, a base control. The library takes the two controls side by side.
+ *        `trex_ctrl`, a base control. The library takes one control, see with_base_control().
  */
 struct TikhonovRunControl : tik::TRexTikhonovControl {
-    /** @brief Base control, which a base control passed to the selector replaces. */
-    TRexControl trex_ctrl = tik::TRexTikhonovSelector::default_trex_control();
+    /** @brief Base control, which a base control passed to the selector replaces. It starts
+     *  as the base part of a fresh Tikhonov control, which names the solver TIKNET. */
+    TRexControl trex_ctrl = tik::TRexTikhonovControl();
 };
 
 /**
@@ -102,8 +103,8 @@ public:
         const TikhonovRunControl tik_ctrl =
             merge_tikhonov_control(tik_control, trex_control);
         this->selector_ = std::make_unique<tik::TRexTikhonovSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, static_cast<const tik::TRexTikhonovControl&>(tik_ctrl),
-            tik_ctrl.trex_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_), tFDR,
+            with_base_control<tik::TRexTikhonovControl>(tik_ctrl, tik_ctrl.trex_ctrl), seed, verbose
         );
     }
 
@@ -427,8 +428,9 @@ inline void bind_trex_tikhonov(py::module& m) {
               cfg.grid           = grid;
               cfg.knee_tolerance = knee_tolerance;
               const GVSRunControl gvs_ctrl = merge_gvs_control(gvs_control, trex_control);
-              return tik::gvs_lambda2_power_rule(X_map, y_map, tFDR, gvs_ctrl, gvs_ctrl.trex_ctrl, seed, cfg,
-                                                 verbose);
+              return tik::gvs_lambda2_power_rule(
+                  X_map, y_map, tFDR, with_base_control<TRexGVSControl>(gvs_ctrl, gvs_ctrl.trex_ctrl), seed, cfg,
+                  verbose);
           },
           py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
           py::arg("gvs_control") = GVSRunControl(),
@@ -460,8 +462,9 @@ inline void bind_trex_tikhonov(py::module& m) {
               cfg.knee_tolerance = knee_tolerance;
               const TikhonovRunControl tik_ctrl =
                   merge_tikhonov_control(tik_control, trex_control);
-              return tik::tikhonov_lambda2_power_rule(X_map, y_map, tFDR, tik_ctrl, tik_ctrl.trex_ctrl, seed, cfg,
-                                                      verbose);
+              return tik::tikhonov_lambda2_power_rule(
+                  X_map, y_map, tFDR,
+                  with_base_control<tik::TRexTikhonovControl>(tik_ctrl, tik_ctrl.trex_ctrl), seed, cfg, verbose);
           },
           py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
           py::arg("tik_control") = TikhonovRunControl(),

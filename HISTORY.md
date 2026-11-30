@@ -10,6 +10,41 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-11-30
 
+#### Every C++ selector takes one control
+
+- A selector takes one control again, which Fabian decided on 2026-11-30 for a clear interface. The
+  constructors with two or three controls side by side of 2026-11-28 were never released. The control of
+  a method derives from the control it builds on, so every setting is a field on one level:
+  `TRexDAControl`, `TRexGVSControl`, `TRexScreeningControl` and `TRexTikhonovControl` derive from
+  `TRexControl`, `TRexSPCAControl` from `TRexGVSControl`, and `TRexBiobankScreeningControl` from
+  `TRexScreeningControl`.
+- The constructors are `TRexDASelector(X, y, tFDR, da_control, seed, verbose)`, in the same shape
+  `TRexGVSSelector` and `TRexTikhonovSelector`, `TRexScreeningSelector(X, y, screening_control, seed,
+  verbose)`, `TRexSPCASelector(X, M, tFDR, spca_control, seed, verbose)` and
+  `TRexBiobankScreeningSelector(X, Y, tFDR, biobank_screening_control, seed, verbose)`. A constructor call
+  of 1.0.3 keeps its arguments for the first five. `tikhonov_lambda2_power_rule()` and
+  `gvs_lambda2_power_rule()` take one control as well.
+- A fresh control names the solver of its selector: `TENET` in `TRexGVSControl`, `TIKNET` in
+  `TRexTikhonovControl`, and `en_solver_type = TENET_AUG` in `TRexSPCAControl`. The static functions
+  `default_trex_control()` of the seven selectors and `default_gvs_control()` of T-Rex+SPCA leave again.
+  They existed since 2026-11-28 on the development branch alone.
+- Nothing changes in a run. T-Rex+Tikhonov refuses a solver other than `TIKNET`, T-Rex+GVS derives
+  `solver_type` from `en_solver_type` under `EN`, the screening pins the cap of the dummy multiplier, and
+  T-Rex+SPCA refuses the informed elastic net. A base setting that follows such a rule stays a field of
+  the control, which Fabian decided on the same day, and the guide page of each selector lists these
+  fields in a table.
+- A message that named a field with the prefix of its control names the field alone: `solver_type`, `K`,
+  `max_dummy_multiplier`, `gvs_type` and `lambda2_method`.
+- A user of 1.0.3 writes `ctrl.K` where the code read `ctrl.trex_ctrl.K`. `MIGRATION.md` has a table of
+  the six nested controls, and `tools/migration/migrate_cpp_names.py` removes a nested control from an
+  access path and lists the place to check. On the 13 guide examples as they were before the naming pass
+  the script rewrites 335 names, 10 of the 13 then compile, and 14 errors are left, each at a place that
+  the script reports. With the controls side by side 41 errors were left.
+- The R and the Python surface do not change. Their binding sources hand the fields of the method and
+  the base control to the library as one control.
+- Tests. C++ 720, four more than before: for T-Rex+DA, T-Rex+GVS, T-Rex+Screening and T-Rex+Tikhonov a
+  test that the base settings on the control reach the run. R 2,111 and Python 963.
+
 #### The Python fields and properties take their final names
 
 - The fourth step of the naming pass in Python. 44 fields of the controls, results and records carry the

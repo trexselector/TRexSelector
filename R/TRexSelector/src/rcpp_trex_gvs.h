@@ -23,12 +23,12 @@ using namespace trex::trex_selector_methods::ad::trex_core;
 
 /**
  * @brief The two controls of a GVS run as the binding carries them: the GVS
- *        control, and the base control as `trex_ctrl`. The library takes them
- *        side by side.
+ *        control, and the base control as `trex_ctrl`. The library takes one
+ *        control, see with_base_control().
  */
 struct GVSRunControl : TRexGVSControl {
-    /** @brief The base control, by default the one of the selector (TENET). */
-    tc::TRexControl trex_ctrl = TRexGVSSelector::default_trex_control();
+    /** @brief The base control, by default the base part of a fresh GVS control (TENET). */
+    tc::TRexControl trex_ctrl = TRexGVSControl();
 };
 
 /**
@@ -68,8 +68,8 @@ public:
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
         this->selector_ = std::make_unique<TRexGVSSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, static_cast<const TRexGVSControl&>(gvs_ctrl),
-            gvs_ctrl.trex_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_), tFDR,
+            with_base_control<TRexGVSControl>(gvs_ctrl, gvs_ctrl.trex_ctrl), seed, verbose
         );
     }
 

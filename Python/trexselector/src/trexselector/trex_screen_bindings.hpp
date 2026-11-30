@@ -30,11 +30,11 @@ using namespace trex::trex_selector_methods::ad::trex_core;
 
 /**
  * @brief The screening control as the Python class carries it: the control of the library and, as
- *        `trex_ctrl`, a base control. The library takes the two controls side by side.
+ *        `trex_ctrl`, a base control. The library takes one control, see with_base_control().
  */
 struct ScreeningRunControl : TRexScreeningControl {
     /** @brief Base control. The argument trex_control of the selector replaces it. */
-    TRexControl trex_ctrl = TRexScreeningSelector::default_trex_control();
+    TRexControl trex_ctrl;
 };
 
 /**
@@ -66,10 +66,10 @@ public:
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                   y.size());
 
-        // The library takes the two controls side by side.
+        // The library takes one control: the screening fields with trex_control as the base part.
         this->selector_ = std::make_unique<TRexScreeningSelector>(
-            *(this->X_map_), *(this->y_map_), static_cast<const TRexScreeningControl&>(screen_control),
-            trex_control, seed, verbose
+            *(this->X_map_), *(this->y_map_),
+            with_base_control<TRexScreeningControl>(screen_control, trex_control), seed, verbose
         );
     }
 

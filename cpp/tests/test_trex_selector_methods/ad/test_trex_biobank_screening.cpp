@@ -74,15 +74,13 @@ TEST_F(TRexBiobankScreeningTest, Validation_ThrowsOnMismatchedPhenotypeCalls) {
 /** @brief Standard single execution works cleanly */
 TEST_F(TRexBiobankScreeningTest, Execution_SinglePhenotypeDoesNotThrow) {
     TRexBiobankScreeningControl control;
-    TRexScreeningControl screening_control;
-    auto trex_control = TRexBiobankScreeningSelector::default_trex_control();
-    screening_control.screening_method = ScreeningMethod::TREX;
+    control.screening_method = ScreeningMethod::TREX;
 
     // As identified, we must override internal defaults to standard!
-    trex_control.lloop_strategy = LLoopStrategy::STANDARD;
-    trex_control.K = 5;
+    control.lloop_strategy = LLoopStrategy::STANDARD;
+    control.K = 5;
 
-    TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control, screening_control, trex_control);
+    TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control);
     EXPECT_NO_THROW({
         auto result = selector.screen_phenotype();
     });
@@ -106,20 +104,17 @@ public:
 TEST_F(TRexBiobankScreeningTest, Seed_PhenotypeSeedDerivation) {
     TRexBiobankScreeningControl control;
 
-    BiobankScreenTRexProbe seeded(X_map, Y_matrix_map, 0.1, control, TRexScreeningControl(),
-                                  BiobankScreenTRexProbe::default_trex_control(), 11, false);
+    BiobankScreenTRexProbe seeded(X_map, Y_matrix_map, 0.1, control, 11, false);
     EXPECT_EQ(seeded.phenotype_seed(0), 11);
     EXPECT_EQ(seeded.phenotype_seed(1), 12);
     EXPECT_EQ(seeded.phenotype_seed(250), 261);
 
-    BiobankScreenTRexProbe random(X_map, Y_matrix_map, 0.1, control, TRexScreeningControl(),
-                                  BiobankScreenTRexProbe::default_trex_control(), -1, false);
+    BiobankScreenTRexProbe random(X_map, Y_matrix_map, 0.1, control, -1, false);
     EXPECT_EQ(random.phenotype_seed(0), -1);
     EXPECT_EQ(random.phenotype_seed(7), -1);
 
     const int largest = std::numeric_limits<int>::max();
-    BiobankScreenTRexProbe wrapped(X_map, Y_matrix_map, 0.1, control, TRexScreeningControl(),
-                                  BiobankScreenTRexProbe::default_trex_control(), largest, false);
+    BiobankScreenTRexProbe wrapped(X_map, Y_matrix_map, 0.1, control, largest, false);
     EXPECT_EQ(wrapped.phenotype_seed(0), largest);
     EXPECT_EQ(wrapped.phenotype_seed(1), 0);
     EXPECT_EQ(wrapped.phenotype_seed(3), 2);
@@ -145,10 +140,8 @@ TEST(TRexBiobankScreeningSeedTest, Execution_PhenotypesUseIndependentSeeds) {
     for (Eigen::Index i = 0; i < n; ++i) { y(i) = uniform(); }
 
     TRexBiobankScreeningControl control;
-    TRexScreeningControl screening_control;
-    auto trex_control = TRexBiobankScreeningSelector::default_trex_control();
-    screening_control.R_boot = 100;
-    trex_control.K = 10;
+    control.R_boot = 100;
+    control.K = 10;
     const int seed = 11;
 
     auto single = [&](int run_seed) {
@@ -156,8 +149,7 @@ TEST(TRexBiobankScreeningSeedTest, Execution_PhenotypesUseIndependentSeeds) {
         Eigen::VectorXd y_run = y;
         Eigen::Map<Eigen::MatrixXd> X_map(X_run.data(), X_run.rows(), X_run.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y_run.data(), y_run.size());
-        TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control, screening_control, trex_control,
-                                              run_seed, false);
+        TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control, run_seed, false);
         return selector.screen_phenotype();
     };
     auto same = [](const TRexBiobankScreeningResult& a, const TRexBiobankScreeningResult& b) {
@@ -185,7 +177,7 @@ TEST(TRexBiobankScreeningSeedTest, Execution_PhenotypesUseIndependentSeeds) {
     Eigen::MatrixXd Y = y.replicate(1, copies);
     Eigen::Map<Eigen::MatrixXd> X_map(X_run.data(), X_run.rows(), X_run.cols());
     Eigen::Map<Eigen::MatrixXd> Y_map(Y.data(), Y.rows(), Y.cols());
-    TRexBiobankScreeningSelector selector(X_map, Y_map, 0.1, control, screening_control, trex_control, seed, false);
+    TRexBiobankScreeningSelector selector(X_map, Y_map, 0.1, control, seed, false);
     const auto results = selector.screen_phenotypes();
     ASSERT_EQ(results.size(), singles.size());
 
@@ -222,14 +214,12 @@ TEST(TRexBiobankScreeningEstimateTest, Execution_EmptyScreeningFallsBack) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
     TRexBiobankScreeningControl control;
-    TRexScreeningControl screening_control;
-    auto trex_control = TRexBiobankScreeningSelector::default_trex_control();
     control.lower_bound_FDR = 0.0;
     control.upper_bound_FDR = 0.15;
-    screening_control.R_boot = 100;
-    trex_control.K = 5;
+    control.R_boot = 100;
+    control.K = 5;
 
-    TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control, screening_control, trex_control, 5, false);
+    TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control, 5, false);
     const auto result = selector.screen_phenotype();
 
     EXPECT_TRUE(result.selected_indices_ordinary.empty());
@@ -250,14 +240,12 @@ TEST(TRexBiobankScreeningEstimateTest, Execution_EmptyScreeningFallsBack) {
 TEST_F(TRexBiobankScreeningTest, Execution_FollowsTheDocumentedDecisionRule) {
     auto run = [&](double lower, double upper, bool use_bootstrap) {
         TRexBiobankScreeningControl control;
-        TRexScreeningControl screening_control;
-        auto trex_control = TRexBiobankScreeningSelector::default_trex_control();
         control.lower_bound_FDR = lower;
         control.upper_bound_FDR = upper;
-        screening_control.use_bootstrap_ci = use_bootstrap;
-        screening_control.R_boot = 100;
-        trex_control.K = 5;
-        TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control, screening_control, trex_control, 5, false);
+        control.use_bootstrap_ci = use_bootstrap;
+        control.R_boot = 100;
+        control.K = 5;
+        TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control, 5, false);
         return selector.screen_phenotype();
     };
 
@@ -289,17 +277,15 @@ TEST_F(TRexBiobankScreeningTest, Execution_FollowsTheDocumentedDecisionRule) {
 /** @brief Execute fallback testing under impossible bounds */
 TEST_F(TRexBiobankScreeningTest, Execution_FallbackLogicActivation) {
     TRexBiobankScreeningControl control;
-    TRexScreeningControl screening_control;
-    auto trex_control = TRexBiobankScreeningSelector::default_trex_control();
     // Force the decision logic to abandon Screen-TRex by setting impossible bounds:
     control.lower_bound_FDR = 0.99;
     control.upper_bound_FDR = 0.00;
 
     // Prevent the Screen-TRex components from crashing under SKIPL
-    trex_control.lloop_strategy = LLoopStrategy::STANDARD;
-    trex_control.K = 2; // Keep loop overhead low
+    control.lloop_strategy = LLoopStrategy::STANDARD;
+    control.K = 2; // Keep loop overhead low
 
-    TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control, screening_control, trex_control);
+    TRexBiobankScreeningSelector selector(X_map, y_map, 0.1, control);
     auto result = selector.screen_phenotype();
 
     // Verify Algorithm 1 dumped us into the full T-Rex calculation tree
@@ -330,10 +316,8 @@ TEST(TRexBiobankScreeningMemoryMappedTest, Execution_ReadsAReadOnlyMemoryMappedY
     }
 
     TRexBiobankScreeningControl control;
-    TRexScreeningControl screening_control;
-    auto trex_control = TRexBiobankScreeningSelector::default_trex_control();
-    screening_control.R_boot = 100;
-    trex_control.K = 10;
+    control.R_boot = 100;
+    control.K = 10;
     const int seed = 5;
 
     // The reference: Y in memory
@@ -341,8 +325,7 @@ TEST(TRexBiobankScreeningMemoryMappedTest, Execution_ReadsAReadOnlyMemoryMappedY
     Eigen::MatrixXd Y_memory = Y;
     Eigen::Map<Eigen::MatrixXd> X_memory_map(X_memory.data(), n, p);
     Eigen::Map<Eigen::MatrixXd> Y_memory_map(Y_memory.data(), n, q);
-    TRexBiobankScreeningSelector reference(X_memory_map, Y_memory_map, 0.1, control, screening_control, trex_control,
-                                           seed, false);
+    TRexBiobankScreeningSelector reference(X_memory_map, Y_memory_map, 0.1, control, seed, false);
     const auto expected = reference.screen_phenotypes();
 
     const std::string file = (fs::path(::testing::TempDir()) / "biobank_readonly_Y.bin").string();
@@ -356,7 +339,7 @@ TEST(TRexBiobankScreeningMemoryMappedTest, Execution_ReadsAReadOnlyMemoryMappedY
         auto Y_map = mapped.get_reader_map();
         Eigen::MatrixXd X_run = X;
         Eigen::Map<Eigen::MatrixXd> X_map(X_run.data(), n, p);
-        TRexBiobankScreeningSelector selector(X_map, Y_map, 0.1, control, screening_control, trex_control, seed, false);
+        TRexBiobankScreeningSelector selector(X_map, Y_map, 0.1, control, seed, false);
         const auto results = selector.screen_phenotypes();
 
         ASSERT_EQ(results.size(), expected.size());

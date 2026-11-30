@@ -23,7 +23,7 @@ using namespace trex::trex_selector_methods::ad::trex_biobank_screening;
 /**
  * @brief The controls of a biobank screening run as the binding carries them: the control of the
  *        biobank screening, the target FDR of the fallback selector, the screening control and
- *        the base control. The library takes them side by side.
+ *        the base control. The library takes one control and the target as an argument.
  */
 struct BiobankRunControl : TRexBiobankScreeningControl {
     /** @brief Target FDR level of the fallback T-Rex selector. */
@@ -31,9 +31,18 @@ struct BiobankRunControl : TRexBiobankScreeningControl {
 
     /** @brief Control of the T-Rex+Screening runs, with the base control as `trex_ctrl`. */
     struct ScreeningRunControl : TRexScreeningControl {
-        /** @brief The base control, by default the one of the selector. */
-        TRexControl trex_ctrl = TRexBiobankScreeningSelector::default_trex_control();
+        /** @brief The base control. */
+        TRexControl trex_ctrl;
     } trex_screen_ctrl;
+
+    /** @brief The control that the library takes: the screening fields and the base part
+     *  from trex_screen_ctrl, the two FDR bounds from the control itself. */
+    TRexBiobankScreeningControl flat() const {
+        TRexBiobankScreeningControl out = *this;
+        static_cast<TRexScreeningControl&>(out) = trex_screen_ctrl;
+        static_cast<TRexControl&>(out) = trex_screen_ctrl.trex_ctrl;
+        return out;
+    }
 };
 
 /**
@@ -59,10 +68,7 @@ public:
         this->y_map_1d_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
 
         this->selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *(this->X_map_), *(this->y_map_1d_), bio_ctrl.target_FDR_trex,
-            static_cast<const TRexBiobankScreeningControl&>(bio_ctrl),
-            static_cast<const TRexScreeningControl&>(bio_ctrl.trex_screen_ctrl),
-            bio_ctrl.trex_screen_ctrl.trex_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_1d_), bio_ctrl.target_FDR_trex, bio_ctrl.flat(), seed, verbose
         );
     }
 
@@ -78,10 +84,7 @@ public:
         this->Y_map_2d_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(Y);
 
         this->selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *(this->X_map_), *(this->Y_map_2d_), bio_ctrl.target_FDR_trex,
-            static_cast<const TRexBiobankScreeningControl&>(bio_ctrl),
-            static_cast<const TRexScreeningControl&>(bio_ctrl.trex_screen_ctrl),
-            bio_ctrl.trex_screen_ctrl.trex_ctrl, seed, verbose
+            *(this->X_map_), *(this->Y_map_2d_), bio_ctrl.target_FDR_trex, bio_ctrl.flat(), seed, verbose
         );
     }
 

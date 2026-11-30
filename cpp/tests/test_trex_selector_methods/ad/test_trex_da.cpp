@@ -68,17 +68,14 @@ void run_trex_da_test(Eigen::Index n,
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
-    TRexControl trex_ctrl;
-    trex_ctrl.K = K;
-    trex_ctrl.max_dummy_multiplier = 2;
-    trex_ctrl.solver_type = solver;
-
     TRexDAControl da_ctrl;
-    auto da_trex_ctrl = TRexDASelector::default_trex_control();
-    da_ctrl.da_method = method;
-    da_trex_ctrl = trex_ctrl;
+    da_ctrl.K = K;
+    da_ctrl.max_dummy_multiplier = 2;
+    da_ctrl.solver_type = solver;
 
-    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, da_trex_ctrl, 42, false);
+    da_ctrl.da_method = method;
+
+    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, 42, false);
 
     // Test the select() execution safely
     auto result = trex.select();
@@ -155,17 +152,14 @@ Eigen::VectorXi run_trex_da_select(Eigen::Index n,
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
-    TRexControl trex_ctrl;
-    trex_ctrl.K = 3;
-    trex_ctrl.max_dummy_multiplier = 2;
-    trex_ctrl.scaling_mode = scaling_mode;
-
     TRexDAControl da_ctrl;
-    auto da_trex_ctrl = TRexDASelector::default_trex_control();
-    da_ctrl.da_method = method;
-    da_trex_ctrl = trex_ctrl;
+    da_ctrl.K = 3;
+    da_ctrl.max_dummy_multiplier = 2;
+    da_ctrl.scaling_mode = scaling_mode;
 
-    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, da_trex_ctrl, 42, false);
+    da_ctrl.da_method = method;
+
+    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, 42, false);
     trex.select();
 
     return trex.get_result().selected_var;
@@ -215,17 +209,14 @@ Eigen::VectorXi run_trex_da_bt_select(Eigen::Index n,
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
-    TRexControl trex_ctrl;
-    trex_ctrl.K = 3;
-    trex_ctrl.max_dummy_multiplier = 2;
-
     TRexDAControl da_ctrl;
-    auto da_trex_ctrl = TRexDASelector::default_trex_control();
+    da_ctrl.K = 3;
+    da_ctrl.max_dummy_multiplier = 2;
+
     da_ctrl.da_method            = DAMethod::BT;
     da_ctrl.bt_selection_mode = bt_mode;
-    da_trex_ctrl         = trex_ctrl;
 
-    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, da_trex_ctrl, 42, false);
+    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, 42, false);
     trex.select();
 
     return trex.get_result().selected_var;
@@ -260,6 +251,24 @@ TEST(TRexDATest, Method_AR1_SKIPL) {
     run_trex_da_test(150, 300, DAMethod::AR1, 3, LLoopStrategy::SKIPL);
 }
 
+
+/** @brief The base settings are fields of the DA control, and the run takes them. */
+TEST(TRexDATest, Control_BaseSettingsAreFieldsOfTheControl) {
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(20, 10);
+    Eigen::VectorXd y = Eigen::VectorXd::Random(20);
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+
+    TRexDAControl da_ctrl;
+    EXPECT_EQ(da_ctrl.solver_type, TRexControl().solver_type);   // no solver of its own
+    da_ctrl.K = 7;
+    da_ctrl.max_dummy_multiplier = 3;
+    da_ctrl.use_max_T_stop = false;
+    TRexDASelector selector(X_map, y_map, 0.1, da_ctrl, 42, false);
+    EXPECT_EQ(selector.get_K(), 7U);
+    EXPECT_EQ(selector.get_max_dummy_multiplier(), 3U);
+    EXPECT_FALSE(selector.get_use_max_T_stop());
+}
 
 /** @brief Test TRexDASelector validation with invalid parameters */
 TEST(TRexDATest, Validation_ThrowsOnInvalidParameters) {
@@ -334,11 +343,10 @@ TEST(TRexDATest, Result_GridMethodsReportTheReferenceThreshold) {
 
     for (const DAMethod method : {DAMethod::BT, DAMethod::NN}) {
         TRexDAControl da_ctrl;
-        auto da_trex_ctrl = TRexDASelector::default_trex_control();
         da_ctrl.da_method = method;
-        da_trex_ctrl.K = 5;
+        da_ctrl.K = 5;
 
-        TRexDASelector trex(X_map, y_map, 0.2, da_ctrl, da_trex_ctrl, 42, false);
+        TRexDASelector trex(X_map, y_map, 0.2, da_ctrl, 42, false);
         trex.select();
         const auto& res = trex.get_result();
 
@@ -387,11 +395,10 @@ TEST(TRexDATest, Result_TStarIsTheStoppingTimeOfTheSelectedCell) {
 
     for (const DAMethod method : {DAMethod::BT, DAMethod::NN, DAMethod::AR1}) {
         TRexDAControl da_ctrl;
-        auto da_trex_ctrl = TRexDASelector::default_trex_control();
         da_ctrl.da_method = method;
-        da_trex_ctrl.K = 5;
+        da_ctrl.K = 5;
 
-        TRexDASelector trex(X_map, y_map, 0.2, da_ctrl, da_trex_ctrl, 42, false);
+        TRexDASelector trex(X_map, y_map, 0.2, da_ctrl, 42, false);
         const auto returned = trex.select();
         const auto& res = trex.get_result();
         const std::string what = "method " + std::to_string(static_cast<int>(method));
@@ -428,16 +435,13 @@ TEST(TRexDATest, Method_AR1_SKIPL_DoesNotThrow) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
-    TRexControl tc_params;
-    tc_params.lloop_strategy = LLoopStrategy::SKIPL;
-
     TRexDAControl da_params;
-    auto da_trex_params = TRexDASelector::default_trex_control();
+    da_params.lloop_strategy = LLoopStrategy::SKIPL;
+
     da_params.da_method = DAMethod::AR1;
-    da_trex_params = tc_params;
 
     EXPECT_NO_THROW({
-        TRexDASelector selector(X_map, y_map, 0.1, da_params, da_trex_params);
+        TRexDASelector selector(X_map, y_map, 0.1, da_params);
         auto result = selector.select();
         // Since SKIPL is used, verify initialized dummies
         EXPECT_EQ(result.T_stop >= 1, true);
@@ -458,16 +462,13 @@ TEST(TRexDATest, DataIntegrity_XRestoredAfterSelect) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
-    TRexControl trex_ctrl;
-    trex_ctrl.K = 3;
-    trex_ctrl.max_dummy_multiplier = 2;
-
     TRexDAControl da_ctrl;
-    auto da_trex_ctrl = TRexDASelector::default_trex_control();
-    da_ctrl.da_method = DAMethod::AR1;
-    da_trex_ctrl = trex_ctrl;
+    da_ctrl.K = 3;
+    da_ctrl.max_dummy_multiplier = 2;
 
-    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, da_trex_ctrl, 42, false);
+    da_ctrl.da_method = DAMethod::AR1;
+
+    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, 42, false);
     trex.select();
 
     EXPECT_TRUE(X.isApprox(X_copy, 1e-12))
@@ -485,17 +486,14 @@ TEST(TRexDATest, DataIntegrity_XRestoredOnDestruction) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
-    TRexControl trex_ctrl;
-    trex_ctrl.K = 3;
-    trex_ctrl.max_dummy_multiplier = 2;
-
     TRexDAControl da_ctrl;
-    auto da_trex_ctrl = TRexDASelector::default_trex_control();
+    da_ctrl.K = 3;
+    da_ctrl.max_dummy_multiplier = 2;
+
     da_ctrl.da_method = DAMethod::AR1;
-    da_trex_ctrl = trex_ctrl;
 
     {
-        TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, da_trex_ctrl, 42, false);
+        TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, 42, false);
         // X is now normalized. Destructor fires here.
     }
 
@@ -556,7 +554,7 @@ TEST(TRexDATest, Deflation_PenaltyOfTheLastStepForEveryMethod) {
 
         TRexDAControl da_ctrl;
         da_ctrl.da_method = method;
-        TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, TRexDASelectorProbe::default_trex_control(), 42, false);
+        TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
         prepare(trex);
         return trex.da_correct(phi, phi_last, static_cast<std::size_t>(T));
     };
@@ -665,7 +663,7 @@ TEST(TRexDATest, Estimation_AR1YuleWalkerRecoversKnownRho) {
 
     // The constructor normalizes X in place; the estimator runs on the
     // normalized data, exactly as setup_da_ar1() would invoke it.
-    TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, TRexDASelectorProbe::default_trex_control(), 42, false);
+    TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
 
     const double est = trex.estimate_ar1_corr();
     EXPECT_NEAR(est, rho, 0.05)
@@ -694,7 +692,7 @@ TEST(TRexDATest, Setup_AR1WindowFollowsCoefficientMagnitude) {
         da_ctrl.corr_coef = corr_coef;
         da_ctrl.rho_thresh_da = rho_thresh_da;
 
-        TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, TRexDASelectorProbe::default_trex_control(), 42, false);
+        TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
         trex.setup_da();
         return trex.da_setup_.kap;
     };
@@ -728,7 +726,7 @@ TEST(TRexDATest, Setup_UnusableCoefficientIsEstimated) {
         da_ctrl.da_method = method;
         da_ctrl.corr_coef = corr_coef;
 
-        TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, TRexDASelectorProbe::default_trex_control(), 42, false);
+        TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
         testing::internal::CaptureStderr();
         trex.setup_da();
         warning = testing::internal::GetCapturedStderr();
@@ -833,7 +831,7 @@ TEST(TRexDATest, Method_PriorGroups_ConstrainedSubclusteringStructure) {
         da_ctrl.prior_groups[0].push_back(j / group_size);
     }
 
-    TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, TRexDASelectorProbe::default_trex_control(), 42, false);
+    TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
     trex.setup_da();
 
     const auto& setup = trex.da_setup_;
@@ -896,7 +894,7 @@ TEST(TRexDATest, Method_PriorGroups_FinestCommonRefinement) {
         da_ctrl.prior_groups[1].push_back(j % 2);  // parity split
     }
 
-    TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, TRexDASelectorProbe::default_trex_control(), 42, false);
+    TRexDASelectorProbe trex(X_map, y_map, 0.1, da_ctrl, 42, false);
     trex.setup_da();
 
     const auto& setup = trex.da_setup_;
@@ -934,19 +932,16 @@ TEST(TRexDATest, Method_PriorGroups_Select) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
-    TRexControl trex_ctrl;
-    trex_ctrl.K = 3;
-    trex_ctrl.max_dummy_multiplier = 2;
-
     TRexDAControl da_ctrl;
-    auto da_trex_ctrl = TRexDASelector::default_trex_control();
-    da_trex_ctrl = trex_ctrl;
+    da_ctrl.K = 3;
+    da_ctrl.max_dummy_multiplier = 2;
+
     da_ctrl.prior_groups.resize(1);
     for (Eigen::Index j = 0; j < p; ++j) {
         da_ctrl.prior_groups[0].push_back(j / group_size);
     }
 
-    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, da_trex_ctrl, 42, false);
+    TRexDASelector trex(X_map, y_map, 0.1, da_ctrl, 42, false);
     trex.select();
 
     const auto& da_result = trex.get_result();
@@ -1033,10 +1028,9 @@ BandRun runWithBand(const ClusteredDesign& d, const double* alpha) {
     if (alpha != nullptr) { trex_ctrl.solver_params.exch_tie_alpha = *alpha; }
     if constexpr (std::is_same_v<Selector, TRexDASelector>) {
         TRexDAControl da_ctrl;
-        auto da_trex_ctrl = TRexDASelector::default_trex_control();
         da_ctrl.da_method = DAMethod::BT;
-        da_trex_ctrl = trex_ctrl;
-        TRexDASelector selector(X_map, y_map, 0.2, da_ctrl, da_trex_ctrl, 5, false);
+        static_cast<TRexControl&>(da_ctrl) = trex_ctrl;   // the base part takes the shared settings
+        TRexDASelector selector(X_map, y_map, 0.2, da_ctrl, 5, false);
         selector.select();
         return {selector.get_selected_indices(), selector.get_Phi_mat()};
     } else {

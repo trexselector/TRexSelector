@@ -54,6 +54,19 @@ inline Eigen::Map<Eigen::MatrixXd> mapped_design_for(
     return X.get_map_for(dn::writes_design(control.scaling_mode));
 }
 
+/**
+ * @brief The control that the library takes: the fields of the method from `control` and
+ *        `base` as its base part. R passes the control of the method and the base control
+ *        as two lists.
+ */
+template <class Control>
+Control with_base_control(const Control& control,
+                          const trex::trex_selector_methods::ad::trex_core::TRexControl& base) {
+    Control flat = control;
+    static_cast<trex::trex_selector_methods::ad::trex_core::TRexControl&>(flat) = base;
+    return flat;
+}
+
 // ==============================================================================
 
 /**

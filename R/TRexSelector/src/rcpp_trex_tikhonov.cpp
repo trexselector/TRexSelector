@@ -457,7 +457,7 @@ Rcpp::List trex_tikhonov_lambda2_power_rule_impl(
     const TikhonovRunControl tik_ctrl =
         tikhonov_run_control(tik_control_list, trex_control_list);
     return power_rule_result_to_list(tikhonov_lambda2_power_rule(
-        X_map, y_map, tFDR, tik_ctrl, tik_ctrl.trex_ctrl, seed,
+        X_map, y_map, tFDR, with_base_control<TRexTikhonovControl>(tik_ctrl, tik_ctrl.trex_ctrl), seed,
         power_rule_config(std::move(grid), knee_tolerance), verbose));
 }
 
@@ -481,7 +481,8 @@ Rcpp::List trex_tikhonov_lambda2_power_rule_mmap_impl(
         tikhonov_run_control(tik_control_list, trex_control_list);
     // The probes work on the file through its Eigen::Map, as a selector does
     return power_rule_result_to_list(tikhonov_lambda2_power_rule(
-        mapped_design_for(*X_ptr, tik_ctrl.trex_ctrl), y_map, tFDR, tik_ctrl, tik_ctrl.trex_ctrl, seed,
+        mapped_design_for(*X_ptr, tik_ctrl.trex_ctrl), y_map, tFDR,
+        with_base_control<TRexTikhonovControl>(tik_ctrl, tik_ctrl.trex_ctrl), seed,
         power_rule_config(std::move(grid), knee_tolerance), verbose));
 }
 
@@ -504,7 +505,7 @@ Rcpp::List trex_gvs_lambda2_power_rule_impl(
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
     const GVSRunControl gvs_ctrl = gvs_run_control(gvs_control_list, trex_control_list);
     return power_rule_result_to_list(gvs_lambda2_power_rule(
-        X_map, y_map, tFDR, gvs_ctrl, gvs_ctrl.trex_ctrl, seed,
+        X_map, y_map, tFDR, with_base_control<TRexGVSControl>(gvs_ctrl, gvs_ctrl.trex_ctrl), seed,
         power_rule_config(std::move(grid), knee_tolerance), verbose));
 }
 
@@ -526,7 +527,8 @@ Rcpp::List trex_gvs_lambda2_power_rule_mmap_impl(
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
     const GVSRunControl gvs_ctrl = gvs_run_control(gvs_control_list, trex_control_list);
     return power_rule_result_to_list(gvs_lambda2_power_rule(
-        mapped_design_for(*X_ptr, gvs_ctrl.trex_ctrl), y_map, tFDR, gvs_ctrl, gvs_ctrl.trex_ctrl, seed,
+        mapped_design_for(*X_ptr, gvs_ctrl.trex_ctrl), y_map, tFDR,
+        with_base_control<TRexGVSControl>(gvs_ctrl, gvs_ctrl.trex_ctrl), seed,
         power_rule_config(std::move(grid), knee_tolerance), verbose));
 }
 

@@ -32,8 +32,9 @@ a copy.
 \snippet{trimleft} trex_da.cpp data
 
 The plain selector and the dependency-aware selector on the same data and the same seed. The
-constructor of TRexDASelector takes the dependency-aware control TRexDAControl and the base control
-side by side, so both selectors run with the same base control.
+control of TRexDASelector is a TRexDAControl. It holds the settings of the base control TRexControl
+and the dependency-aware settings on one level, so the number of random experiments `K` is set there.
+T-Rex+DA puts no restriction on a base setting.
 
 \snippet{trimleft} trex_da.cpp compare
 \output{trex_da.compare.txt}

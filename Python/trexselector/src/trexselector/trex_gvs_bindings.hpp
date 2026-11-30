@@ -34,12 +34,13 @@ namespace gvs_sd = trex::trex_selector_methods::ad::utils::solver_dispatch;
 // =====================================================================================
 
 /**
- * @brief The GVS control as the Python class carries it: the control of the library and, as
- *        `trex_ctrl`, a base control. The library takes the two controls side by side.
+ * @brief The GVS control as the Python class carries it: the fields of the method and, as
+ *        `trex_ctrl`, a base control. The library takes one control, see with_base_control().
  */
 struct GVSRunControl : TRexGVSControl {
-    /** @brief Base control, which a base control passed to the selector replaces. */
-    TRexControl trex_ctrl = TRexGVSSelector::default_trex_control();
+    /** @brief Base control, which a base control passed to the selector replaces. It starts
+     *  as the base part of a fresh GVS control, which names the solver TENET. */
+    TRexControl trex_ctrl = TRexGVSControl();
 };
 
 /**
@@ -92,8 +93,8 @@ public:
         const GVSRunControl gvs_ctrl = merge_gvs_control(gvs_control, trex_control);
 
         this->selector_ = std::make_unique<TRexGVSSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, static_cast<const TRexGVSControl&>(gvs_ctrl),
-            gvs_ctrl.trex_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_), tFDR,
+            with_base_control<TRexGVSControl>(gvs_ctrl, gvs_ctrl.trex_ctrl), seed, verbose
         );
     }
 
