@@ -10,6 +10,45 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-11-30
 
+#### The Python selectors take one control, and the old control composition is gone
+
+- The fifth step of the naming pass in Python. Every selector of the package takes one control, as in C++
+  since 2026-11-30. `TRexDAControl`, `TRexGVSControl`, `TRexScreeningControl` and `TRexTikhonovControl`
+  derive from `TRexControl`, `TRexSPCAControl` from `TRexGVSControl`, and `TRexBiobankScreeningControl`
+  from `TRexScreeningControl`. Every setting is a field on one level (`control.K`), and
+  `isinstance(control, TRexControl)` holds. A fresh control names the solver of its selector.
+- The constructors are `TRexDASelector(X, y, tFDR, da_control, seed, verbose)`, in the same shape
+  `TRexGVSSelector` with `gvs_control` and `TRexTikhonovSelector` with `tikhonov_control`,
+  `TRexScreeningSelector(X, y, screening_control, seed, verbose)` and
+  `TRexBiobankScreeningSelector(X, Y, tFDR, biobank_screening_control, seed, verbose)`, whose `tFDR` is
+  the target of the fallback selector. `tikhonov_lambda2_power_rule()` and `gvs_lambda2_power_rule()` take
+  one control. `TRexSPCASelector` keeps its constructor until the root classes become the only public
+  ones, and its control is flat already.
+- The old control composition is gone at once, without an alias, which Fabian decided on 2026-11-30
+  ("be radical and change it now for the next release"). It is the one exception to the rule that an old
+  name stays for one release. The nested fields `trex_ctrl` of four controls, `trex_screen_ctrl`,
+  `gvs_ctrl` and `target_FDR_trex` raise `AttributeError`. The argument `trex_control` of the four
+  selectors and of the two power rules raises `TypeError`, and so does a call in the old argument order,
+  with a base control in the place of `seed` or a biobank control in the place of `tFDR`. Each error names
+  what to use, for example "TRexGVSControl.trex_ctrl is gone. Use the fields of the control itself, such
+  as K."
+- A plain rename keeps its warning for one release: the keywords `screen_control`, `tik_control` and
+  `bio_ctrl`, which are `screening_control`, `tikhonov_control` and `biobank_screening_control` now, and
+  the field `en_solver` of the SPCA control, which is `en_solver_type` of the GVS control it derives from.
+- Five keywords of functions and methods take the names of the list, with the old ones as warning
+  aliases: `use_memory_mapping` (before `use_mmap`) of `agglomerative_cluster()`, `n_objects` and
+  `n_clusters` (before `num_orig_objs` and `num_clusters`) of `cut_tree()`, `n_threads` (before
+  `num_threads`) of `utils.set_num_threads()`, and `filename` (before `filepath`) of `save()` and
+  `load()` of the 16 T-solvers.
+- A base setting that follows a rule of a selector stays a field of its control. The page of each
+  selector in the guide lists these fields in a table, as the C++ pages do.
+- `trexselector._deprecation` has `removed_property()`, `removed_keywords()`, `refuse_old_call()` and
+  `alias_keywords_of()`, and `trexselector._aliases` has the tables `REMOVED_PROPERTIES` and `KEYWORDS`.
+  The binding sources lost their six helper structs.
+- Found on the way: the table of the selectors in the README of the package was not aligned since the
+  class names changed. It is aligned again.
+- Tests. Python 979, 16 more than before. C++ 720 and R 2,111 do not change.
+
 #### Every C++ selector takes one control
 
 - A selector takes one control again, which Fabian decided on 2026-11-30 for a clear interface. The

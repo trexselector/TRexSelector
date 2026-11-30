@@ -4,9 +4,13 @@ The old names of the package stay for one release.
 Every old name of the tables in ``trexselector._aliases`` still works: it warns with one
 FutureWarning that names the new name and points at the caller, and it gives what the new name gives.
 The tests walk the tables, so a name that joins a table is tested without a line here.
+
+One kind of name is gone without an alias: the nested controls and the second control argument of a
+selector. The last section checks that each of them raises an error that names what to use.
 """
 import functools
 import importlib
+import re
 import warnings
 
 import pytest
@@ -265,17 +269,17 @@ def _check_the_old_fields(obj, class_name, module_name="trexselector._core.trex_
     return len(names)
 
 
-def test_old_fields_of_the_results_give_what_the_new_ones_give(signal_data, fast_control):
+def test_old_fields_of_the_results_give_what_the_new_ones_give(signal_data, fast):
     import numpy as np
 
     X, y, n, p = signal_data
     seen = set()
 
-    def run(selector_class, *controls):
-        return selector_class(X.copy(order="F"), y.copy(), 0.2, *controls, fast_control, seed=3, verbose=False)
+    def run(selector_class, control):
+        return selector_class(X.copy(order="F"), y.copy(), 0.2, fast(control), seed=3, verbose=False)
 
     # T-Rex: the result and the properties of the selector
-    selector = run(trexselector.TRexSelector)
+    selector = run(trexselector.TRexSelector, trexselector.TRexControl())
     result = selector.select()
     assert _check_the_old_fields(result, "TRexResult") == 5
     assert _check_the_old_fields(selector, "TRexSelector", "trexselector") == 7
@@ -315,8 +319,8 @@ def test_old_fields_of_the_results_give_what_the_new_ones_give(signal_data, fast
 
     # SPCA: the result of the extension and the properties of the selector
     spca_control = trexselector.TRexSPCAControl()
-    spca_control.gvs_ctrl.trex_ctrl.K = 3
-    spca_control.gvs_ctrl.lambda2 = 1.0
+    spca_control.K = 3
+    spca_control.lambda2 = 1.0
     spca = trexselector.TRexSPCASelector(X.copy(order="F"), spca_control, seed=3).select(2, 0.2)
     assert _check_the_old_fields(spca._result, "TRexSPCAResult") == 2
     assert _check_the_old_fields(spca, "TRexSPCASelector", "trexselector") == 2
@@ -328,7 +332,7 @@ def test_old_fields_of_the_results_give_what_the_new_ones_give(signal_data, fast
     tikhonov_control.penalty_structure = trexselector.TikhonovPenaltyStructure.GROUP_CENTERING
     tikhonov_control.prior_groups = groups
     tikhonov_control.lambda2 = 1.0
-    tikhonov_control.trex_ctrl.K = 3
+    tikhonov_control.K = 3
     tikhonov = trexselector.TRexTikhonovSelector(X.copy(order="F"), y.copy(), 0.2, tikhonov_control, seed=3,
                                                  verbose=False)
     tikhonov.select()
@@ -341,3 +345,219 @@ def test_old_fields_of_the_results_give_what_the_new_ones_give(signal_data, fast
 
     # Every class of the table was looked at: a control above, a result or a record here
     assert seen | set(CONTROLS) == {cls for _, cls, _, _ in PROPERTIES}
+
+
+# ---------------------------------------------------------------------------------------------------
+# Old keywords of functions and methods of the extension
+# ---------------------------------------------------------------------------------------------------
+
+KEYWORDS = [(module, name, old, new) for (module, name), names in _aliases.KEYWORDS.items()
+            for old, new in names.items()]
+
+
+def test_the_table_of_the_old_keywords():
+    # use_mmap, num_orig_objs, num_clusters, num_threads, and filepath of save() and load() of 16 T-solvers
+    assert len(KEYWORDS) == 4 + 2 * 16
+    assert {old for _, _, old, _ in KEYWORDS} == {"use_mmap", "num_orig_objs", "num_clusters", "num_threads",
+                                                  "filepath"}
+
+
+def test_old_keywords_of_the_clustering_and_of_the_thread_budget(cluster_data):
+    import numpy as np
+    from trexselector.ml_methods.clustering import LinkageMethod, agglomerative_cluster, cut_tree
+    from trexselector.utils import get_num_threads, set_num_threads
+
+    X, n, p = cluster_data
+    linkage = agglomerative_cluster(X, LinkageMethod.SINGLE, use_memory_mapping=False)
+    old = _one_warning(lambda: agglomerative_cluster(X, LinkageMethod.SINGLE, use_mmap=False),
+                       "The argument use_mmap is deprecated. Use use_memory_mapping.")
+    assert np.array_equal(old, linkage)
+
+    labels = cut_tree(linkage, n_objects=n, n_clusters=3)
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        old = cut_tree(linkage, num_orig_objs=n, num_clusters=3)
+    assert [str(w.message) for w in record] == ["The argument num_orig_objs is deprecated. Use n_objects.",
+                                                "The argument num_clusters is deprecated. Use n_clusters."]
+    assert list(old) == list(labels)
+
+    budget = get_num_threads()
+    try:
+        assert _one_warning(lambda: set_num_threads(num_threads=1),
+                            "The argument num_threads is deprecated. Use n_threads.") == budget
+        assert set_num_threads(n_threads=budget) == 1
+    finally:
+        set_num_threads(budget)
+
+
+def test_old_keyword_of_save_and_load_of_a_tsolver(solver_data, tmp_path):
+    import numpy as np
+    from trexselector.tsolvers.ad.lars_based import TSolverLARS
+
+    X, D, y, n, p = solver_data
+
+    def solver():
+        s = TSolverLARS(X.copy(order="F"), D.copy(order="F"), y.copy())
+        s.execute_step(2, False)
+        return s
+
+    new_file, old_file = str(tmp_path / "new.bin"), str(tmp_path / "old.bin")
+    first = solver()
+    first.save(filename=new_file)
+    _one_warning(lambda: first.save(filepath=old_file), "The argument filepath is deprecated. Use filename.")
+    assert open(new_file, "rb").read() == open(old_file, "rb").read()
+
+    second = solver()
+    _one_warning(lambda: second.load(filepath=old_file), "The argument filepath is deprecated. Use filename.")
+    assert np.array_equal(second.get_beta(), first.get_beta())
+
+
+# ---------------------------------------------------------------------------------------------------
+# Names that are gone: the nested controls and the second control argument of a selector
+# ---------------------------------------------------------------------------------------------------
+
+GONE = [(cls, old, use) for (_, cls), names in _aliases.REMOVED_PROPERTIES.items() for old, use in names.items()]
+
+
+def test_the_table_of_the_fields_that_are_gone():
+    # trex_ctrl of four controls, gvs_ctrl, trex_screen_ctrl and target_FDR_trex
+    assert len(GONE) == 7
+    assert {old for _, old, _ in GONE} == {"trex_ctrl", "gvs_ctrl", "trex_screen_ctrl", "target_FDR_trex"}
+
+
+@pytest.mark.parametrize("class_name, old, use", GONE, ids=[f"{cls}.{old}" for cls, old, _ in GONE])
+def test_a_field_that_is_gone_raises_with_what_to_use(class_name, old, use):
+    control = getattr(trexselector, class_name)()
+    message = re.escape(f"{class_name}.{old} is gone. Use {use}.")
+    with pytest.raises(AttributeError, match=message):
+        getattr(control, old)
+    with pytest.raises(AttributeError, match=message):
+        setattr(control, old, 1)
+    assert not hasattr(control, old)
+
+
+def test_a_derived_control_names_itself_in_the_error():
+    """The SPCA control derives from the GVS control and the biobank control from the screening control."""
+    with pytest.raises(AttributeError, match="TRexSPCAControl.trex_ctrl is gone"):
+        trexselector.TRexSPCAControl().trex_ctrl
+    with pytest.raises(AttributeError, match="TRexBiobankScreeningControl.trex_ctrl is gone"):
+        trexselector.TRexBiobankScreeningControl().trex_ctrl
+
+
+def _tikhonov_control(p):
+    import numpy as np
+
+    control = trexselector.TRexTikhonovControl()
+    control.tikhonov_K = np.eye(p)
+    control.lambda2 = 1.0
+    return control
+
+
+def test_the_argument_trex_control_is_gone(signal_data):
+    X, y, n, p = signal_data
+    base = trexselector.TRexControl()
+    tikhonov = _tikhonov_control(p)
+    calls = {
+        ("TRexDASelector", "da_control"): lambda **kw: trexselector.TRexDASelector(X, y, **kw),
+        ("TRexGVSSelector", "gvs_control"): lambda **kw: trexselector.TRexGVSSelector(X, y, **kw),
+        ("TRexScreeningSelector", "screening_control"): lambda **kw: trexselector.TRexScreeningSelector(X, y, **kw),
+        ("TRexTikhonovSelector", "tikhonov_control"):
+            lambda **kw: trexselector.TRexTikhonovSelector(X, y, tikhonov_control=tikhonov, **kw),
+        ("tikhonov_lambda2_power_rule", "tikhonov_control"):
+            lambda **kw: trexselector.tikhonov_lambda2_power_rule(X, y, tikhonov_control=tikhonov, **kw),
+        ("gvs_lambda2_power_rule", "gvs_control"): lambda **kw: trexselector.gvs_lambda2_power_rule(X, y, **kw),
+    }
+    for (owner, keyword), call in calls.items():
+        message = (f"The argument trex_control of {owner}() is gone. Use the fields of {keyword}, such as "
+                   f"{keyword}.K.")
+        with pytest.raises(TypeError, match=re.escape(message)):
+            call(trex_control=base)
+
+
+def test_a_call_in_the_old_argument_order_is_refused(signal_data):
+    """1.0 passed the base control behind the control of the method, and the biobank control third."""
+    X, y, n, p = signal_data
+    base = trexselector.TRexControl()
+    tikhonov = _tikhonov_control(p)
+    behind = {
+        ("TRexDASelector", "da_control"):
+            lambda: trexselector.TRexDASelector(X, y, 0.1, trexselector.TRexDAControl(), base, 42),
+        ("TRexGVSSelector", "gvs_control"):
+            lambda: trexselector.TRexGVSSelector(X, y, 0.1, trexselector.TRexGVSControl(), base, 42),
+        ("TRexScreeningSelector", "screening_control"):
+            lambda: trexselector.TRexScreeningSelector(X, y, trexselector.TRexScreeningControl(), base, 42),
+        ("TRexTikhonovSelector", "tikhonov_control"):
+            lambda: trexselector.TRexTikhonovSelector(X, y, 0.1, tikhonov, base, 42),
+        ("tikhonov_lambda2_power_rule", "tikhonov_control"):
+            lambda: trexselector.tikhonov_lambda2_power_rule(X, y, 0.1, tikhonov, base, 3),
+        ("gvs_lambda2_power_rule", "gvs_control"):
+            lambda: trexselector.gvs_lambda2_power_rule(X, y, 0.1, trexselector.TRexGVSControl(), base, 3),
+    }
+    for (owner, keyword), call in behind.items():
+        message = (f"{owner}() got a TRexControl in the place of seed, the argument order of an earlier version. "
+                   f"Use the fields of {keyword}, such as {keyword}.K, and pass the seed behind {keyword}.")
+        with pytest.raises(TypeError, match=re.escape(message)):
+            call()
+
+    message = ("TRexBiobankScreeningSelector() got a TRexBiobankScreeningControl in the place of tFDR, the argument "
+               "order of an earlier version. Use the argument tFDR for the target of the fallback selector, and "
+               "pass biobank_screening_control behind it.")
+    with pytest.raises(TypeError, match=re.escape(message)):
+        trexselector.TRexBiobankScreeningSelector(X, y, trexselector.TRexBiobankScreeningControl(), 42)
+
+
+def test_a_renamed_control_keyword_warns_and_gives_the_same_run(signal_data, fast):
+    import numpy as np
+
+    X, y, n, p = signal_data
+
+    def same(a, b):
+        return np.array_equal(np.asarray(a), np.asarray(b))
+
+    def screening(**kw):
+        return trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), seed=3, verbose=False,
+                                                  **kw).select().selected_var
+
+    control = fast(trexselector.TRexScreeningControl())
+    old = _one_warning(lambda: screening(screen_control=control),
+                       "The argument screen_control is deprecated. Use screening_control.")
+    assert same(old, screening(screening_control=control))
+
+    def tikhonov(**kw):
+        return trexselector.TRexTikhonovSelector(X.copy(order="F"), y.copy(), 0.2, seed=3, verbose=False,
+                                                 **kw).select().selected_var
+
+    control = fast(_tikhonov_control(p))
+    old = _one_warning(lambda: tikhonov(tik_control=control),
+                       "The argument tik_control is deprecated. Use tikhonov_control.")
+    assert same(old, tikhonov(tikhonov_control=control))
+
+    def rule(**kw):
+        return trexselector.tikhonov_lambda2_power_rule(X.copy(order="F"), y.copy(), 0.2, seed=3, grid=[0.0, 1.0],
+                                                        **kw).counts()
+
+    old = _one_warning(lambda: rule(tik_control=control),
+                       "The argument tik_control is deprecated. Use tikhonov_control.")
+    assert same(old, rule(tikhonov_control=control))
+
+    def biobank(**kw):
+        return trexselector.TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), seed=3,
+                                                         **kw).select().selected_indices
+
+    control = fast(trexselector.TRexBiobankScreeningControl())
+    old = _one_warning(lambda: biobank(bio_ctrl=control),
+                       "The argument bio_ctrl is deprecated. Use biobank_screening_control.")
+    assert old == biobank(biobank_screening_control=control)
+
+    # The old and the new keyword in one call
+    with pytest.raises(TypeError, match="screening_control.*screen_control"):
+        screening(screen_control=control, screening_control=control)
+
+
+def test_the_old_solver_field_of_the_spca_control_warns_and_sets_the_new_one():
+    """en_solver was a field of the SPCA control. It is en_solver_type of the GVS control it derives from."""
+    control = trexselector.TRexSPCAControl()
+    tenet = trexselector.ENSolverType.TENET
+    _one_warning(lambda: setattr(control, "en_solver", tenet),
+                 "TRexGVSControl.en_solver is deprecated. Use en_solver_type.")
+    assert control.en_solver_type == tenet

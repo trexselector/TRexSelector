@@ -101,18 +101,20 @@ Every selector of the next section follows the same pattern of construction, `se
 
 ### Selectors
 
-Seven selectors cover the T-Rex method family, all at the package root. Each takes a control object, which carries
-the T-solver choice, the dummy settings and the thread budgets, and returns a result object from `select()`.
+Seven selectors cover the T-Rex method family, all at the package root. Each takes one control object and returns a
+result object from `select()`. The control of a selector that builds on the T-Rex selector derives from
+`TRexControl`, so it also carries the T-solver choice, the dummy settings and the thread budgets on the same level
+as its own settings.
 
-| Selector                       | Task                                                             | Control                        |
-| ------------------------------ | ---------------------------------------------------------------- | ------------------------------ |
-| `TRexSelector`                 | FDR-controlled variable selection, the T-Rex selector            | `TRexControl`         |
-| `TRexDASelector`               | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `TRexDAControl`       |
-| `TRexGVSSelector`              | group variable selection (GVS), T-Rex+GVS                        | `TRexGVSControl`      |
-| `TRexScreeningSelector`        | FDR-controlled screening of many variables, T-Rex+Screening      | `TRexScreeningControl`   |
-| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs                   | `TRexBiobankScreeningControl`     |
-| `TRexSPCASelector`             | sparse principal component analysis (SPCA) under FDR control     | `TRexSPCAControl`     |
-| `TRexTikhonovSelector`         | selection with a general Tikhonov penalty matrix                 | `TRexTikhonovControl` |
+| Selector                       | Task                                                             | Control                       |
+| ------------------------------ | ---------------------------------------------------------------- | ----------------------------- |
+| `TRexSelector`                 | FDR-controlled variable selection, the T-Rex selector            | `TRexControl`                 |
+| `TRexDASelector`               | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `TRexDAControl`               |
+| `TRexGVSSelector`              | group variable selection (GVS), T-Rex+GVS                        | `TRexGVSControl`              |
+| `TRexScreeningSelector`        | FDR-controlled screening of many variables, T-Rex+Screening      | `TRexScreeningControl`        |
+| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs                   | `TRexBiobankScreeningControl` |
+| `TRexSPCASelector`             | sparse principal component analysis (SPCA) under FDR control     | `TRexSPCAControl`             |
+| `TRexTikhonovSelector`         | selection with a general Tikhonov penalty matrix                 | `TRexTikhonovControl`         |
 
 The selector runs K random experiments on a design of p variables, each experiment with its own dummy matrix, and
 its L-loop calibrates the number of dummies as a multiple L of p. The control object sets the strategy of that loop,

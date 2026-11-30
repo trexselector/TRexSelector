@@ -8,9 +8,8 @@
  * @file trex_tikhonov_bindings.hpp
  * @brief Pybind11 bindings for TRexTikhonovSelector (general-Tikhonov T-Rex).
  *
- * @details Mirrors the R surface (rcpp_trex_tikhonov.cpp): the control struct
- *          with its nested base control merged from a separate `trex_control`
- *          argument, the lambda2 getters (used value, CV diagnostics, pilot
+ * @details Mirrors the R surface (rcpp_trex_tikhonov.cpp): the control struct,
+ *          which holds the base settings too, the lambda2 getters (used value, CV diagnostics, pilot
  *          record) and the two K builders. The penalty matrix K crosses the
  *          boundary as a dense p x p array and is converted with
  *          sparseView() (no SciPy dependency), the same convention as the
@@ -44,33 +43,6 @@ using trex::trex_selector_methods::ad::trex_core::TRexControl;
 // =====================================================================================
 
 /**
- * @brief The Tikhonov control as the Python class carries it: the control of the library and, as
- *        `trex_ctrl`, a base control. The library takes one control, see with_base_control().
- */
-struct TikhonovRunControl : tik::TRexTikhonovControl {
-    /** @brief Base control, which a base control passed to the selector replaces. It starts
-     *  as the base part of a fresh Tikhonov control, which names the solver TIKNET. */
-    TRexControl trex_ctrl = tik::TRexTikhonovControl();
-};
-
-/**
- * @brief The controls of a run. The nested base control names TIKNET as its
- *        solver. Python can pass a base control as a second argument: it
- *        then replaces the nested one, as it is. Without it the nested
- *        control applies. Nothing is changed in either, and the C++
- *        constructor validates the result.
- */
-inline TikhonovRunControl merge_tikhonov_control(
-    const TikhonovRunControl& tik_control,
-    const std::optional<TRexControl>& trex_control)
-{
-    TikhonovRunControl tik_ctrl = tik_control;
-    if (trex_control) { tik_ctrl.trex_ctrl = *trex_control; }
-    return tik_ctrl;
-}
-
-
-/**
  * @brief Python wrapper class for TRexTikhonovSelector leveraging zero-copy references.
  */
 class PyTRexTikhonovSelector : public PyTRexSelector {
@@ -81,8 +53,8 @@ public:
      * @param X Reference to the design matrix (n × p).
      * @param y Reference to the response vector (n × 1).
      * @param tFDR Target False Discovery Rate threshold.
-     * @param tik_control Tikhonov-specific control (K or penalty structure, lambda2 rule, dummies).
-     * @param trex_control Base control that replaces the nested one of tik_control, or none.
+     * @param tikhonov_control Control: the base settings and the Tikhonov settings (K or penalty
+     *        structure, lambda2 rule, dummies).
      * @param seed Random seed for reproducible computations.
      * @param verbose If true, prompts standard out messaging during select().
      */
@@ -90,8 +62,7 @@ public:
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Ref<Eigen::VectorXd> y,
         double tFDR,
-        const TikhonovRunControl& tik_control,
-        const std::optional<TRexControl>& trex_control,
+        const tik::TRexTikhonovControl& tikhonov_control,
         int seed,
         bool verbose
     ) {
@@ -100,11 +71,8 @@ public:
                                                                   X.cols());
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                   y.size());
-        const TikhonovRunControl tik_ctrl =
-            merge_tikhonov_control(tik_control, trex_control);
         this->selector_ = std::make_unique<tik::TRexTikhonovSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR,
-            with_base_control<tik::TRexTikhonovControl>(tik_ctrl, tik_ctrl.trex_ctrl), seed, verbose
+            *(this->X_map_), *(this->y_map_), tFDR, tikhonov_control, seed, verbose
         );
     }
 
@@ -120,13 +88,11 @@ public:
         const DesignArray& X,
         Eigen::Ref<Eigen::VectorXd> y,
         double tFDR,
-        const TikhonovRunControl& tik_control,
-        const std::optional<TRexControl>& trex_control,
+        const tik::TRexTikhonovControl& tikhonov_control,
         int seed,
         bool verbose
     ) : PyTRexTikhonovSelector(
-            selector_design_ref(X, trex_control ? *trex_control : tik_control.trex_ctrl), y, tFDR,
-            tik_control, trex_control, seed, verbose) {}
+            selector_design_ref(X, tikhonov_control), y, tFDR, tikhonov_control, seed, verbose) {}
 
     /** @brief The lambda2 the last run used, on the scale of a supplied value; -1 before a run. */
     double get_lambda2_used() const {
@@ -169,7 +135,7 @@ public:
  */
 inline void bind_trex_tikhonov(py::module& m) {
     py::enum_<tik::TikhonovLambda2Method>(m, "TikhonovLambda2Method",
-        "Rule that chooses lambda2 when no value is supplied (tik_control.lambda2 < 0). The pilot rule reads it "
+        "Rule that chooses lambda2 when no value is supplied (lambda2 < 0). The pilot rule reads it "
             "off a few random experiments per value of pilot_grid. The four cross-validation rules tune on the "
             "normalized data before the random experiments. Every rule reports its pick on the working scale of "
             "the run. The knee of the full selection profile is tikhonov_lambda2_power_rule().")
@@ -203,7 +169,7 @@ inline void bind_trex_tikhonov(py::module& m) {
     py::enum_<tik::TikhonovPenaltyStructure>(m, "TikhonovPenaltyStructure",
         "Structural form of the Tikhonov penalty.")
         .value("SPARSE_GENERAL",  tik::TikhonovPenaltyStructure::SPARSE_GENERAL,
-            "tik_control.tikhonov_K is the p x p PSD penalty matrix (a scipy.sparse matrix or a dense array).")
+            "tikhonov_K of the control is the p x p PSD penalty matrix (a scipy.sparse matrix or a dense array).")
         .value("GROUP_CENTERING", tik::TikhonovPenaltyStructure::GROUP_CENTERING, "K = blockdiag(I - J/p_m) over "
             "prior_groups: the members of a group share a coefficient. The groups are required, and tikhonov_K "
             "may be left out.")
@@ -307,16 +273,19 @@ inline void bind_trex_tikhonov(py::module& m) {
             "when prior_groups was supplied, else the linkage of the clustering, \"single\", \"complete\", "
             "\"average\" or \"wpgma\". Empty when there are no clusters.");
 
-    py::class_<TikhonovRunControl>(m, "TRexTikhonovControl",
-        "Control parameters of the Tikhonov selector: the penalty (a p x p PSD matrix tikhonov_K, sparse or dense, "
-            "or GROUP_CENTERING built from groups), the rule for lambda2, and the dummies.")
+    py::class_<tik::TRexTikhonovControl, TRexControl>(m, "TRexTikhonovControl",
+        "Control parameters of the Tikhonov selector: the settings of TRexControl, the penalty (a p x p PSD matrix "
+            "tikhonov_K, sparse or dense, or GROUP_CENTERING built from groups), the rule for lambda2, and the "
+            "dummies, on one level. A fresh control names the solver TIKNET, where TRexControl names TLARS. Two "
+            "base settings follow a rule of the selector: solver_type has to be TIKNET, and the L-loop strategies "
+            "PERMUTATION and PERMUTATION_SEEDED are refused while cluster_dummies is on.")
         .def(py::init<>())
         .def_readwrite("penalty_structure", &tik::TRexTikhonovControl::penalty_structure, "Structural form "
             "of the penalty: SPARSE_GENERAL (default, tikhonov_K is the penalty) or GROUP_CENTERING (K from "
             "prior_groups, which it requires).")
         .def_property("tikhonov_K",
-            [](const TikhonovRunControl& c) { return c.tikhonov_K; },
-            [](TikhonovRunControl& c, const Eigen::SparseMatrix<double>& K) {
+            [](const tik::TRexTikhonovControl& c) { return c.tikhonov_K; },
+            [](tik::TRexTikhonovControl& c, const Eigen::SparseMatrix<double>& K) {
                 c.tikhonov_K = K;
             },
             "The p x p PSD penalty matrix K. It is held sparse: assign a scipy.sparse matrix of any format, or a "
@@ -353,7 +322,7 @@ inline void bind_trex_tikhonov(py::module& m) {
             "scaling mode. The pick is reported on the working scale and can be supplied as lambda2. Keep 0 on "
             "the grid so that no penalty is an admissible answer. Default: default_lambda2_grid().")
         .def_readwrite("pilot_K",         &tik::TRexTikhonovControl::pilot_K,         "Pilot experiments per "
-            "grid value (default 10; at least 2, capped at K of the base control).")
+            "grid value (default 10; at least 2, capped at K).")
         .def_readwrite("pilot_T",         &tik::TRexTikhonovControl::pilot_T,         "Stopping time of the "
             "pilot paths (default 5; at least 1, capped at min(L_0, ceil(n / 2))).")
         .def_readwrite("pilot_dummy_multiplier", &tik::TRexTikhonovControl::pilot_dummy_multiplier, "Pilot "
@@ -390,10 +359,7 @@ inline void bind_trex_tikhonov(py::module& m) {
             "hierarchical clustering (ml_methods.clustering.LinkageMethod, default SINGLE). Supported: SINGLE, "
             "COMPLETE, AVERAGE, WPGMA. Ward is rejected, because its update is valid for squared Euclidean "
             "distances only and the correlation distance 1 - abs(cor) is not Euclidean. Ignored when prior_groups "
-            "is set or cluster_dummies is False.")
-        .def_readwrite("trex_ctrl",       &TikhonovRunControl::trex_ctrl,       "Nested base T-Rex "
-            "control, whose solver is TIKNET, the one solver of the selector. It applies when TRexTikhonovSelector "
-            "gets no trex_control argument, and that argument replaces it otherwise.");
+            "is set or cluster_dummies is False.");
 
     m.def("gamma_to_K",
           [](const Eigen::SparseMatrix<double>& gamma) {
@@ -417,8 +383,7 @@ inline void bind_trex_tikhonov(py::module& m) {
 
     m.def("gvs_lambda2_power_rule",
           [](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::VectorXd> y, double tFDR,
-             const GVSRunControl& gvs_control,
-             const std::optional<TRexControl>& trex_control,
+             const TRexGVSControl& gvs_control,
              int seed, const std::vector<double>& grid, double knee_tolerance, bool verbose) {
               // Every probe normalizes X in place and hands it back on return,
               // so X and y are read through maps and never copied.
@@ -427,14 +392,10 @@ inline void bind_trex_tikhonov(py::module& m) {
               tik::Lambda2PowerRuleConfig cfg;
               cfg.grid           = grid;
               cfg.knee_tolerance = knee_tolerance;
-              const GVSRunControl gvs_ctrl = merge_gvs_control(gvs_control, trex_control);
-              return tik::gvs_lambda2_power_rule(
-                  X_map, y_map, tFDR, with_base_control<TRexGVSControl>(gvs_ctrl, gvs_ctrl.trex_ctrl), seed, cfg,
-                  verbose);
+              return tik::gvs_lambda2_power_rule(X_map, y_map, tFDR, gvs_control, seed, cfg, verbose);
           },
           py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
-          py::arg("gvs_control") = GVSRunControl(),
-          py::arg("trex_control") = py::none(),
+          py::arg("gvs_control") = TRexGVSControl(),
           py::arg("seed") = 0,
           py::arg("grid") = tik::default_lambda2_grid(),
           py::arg("knee_tolerance") = 1.0, py::arg("verbose") = false,
@@ -442,16 +403,14 @@ inline void bind_trex_tikhonov(py::module& m) {
           "ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then "
           "the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is "
           "stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. "
-          "gvs_control and trex_control are taken as by TRexGVSSelector (without trex_control the base control "
-          "nested in gvs_control applies), and lambda2 of gvs_control is replaced per probe. X (F-contiguous "
+          "gvs_control is taken as by TRexGVSSelector, and its lambda2 is replaced per probe. X (F-contiguous "
           "float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick "
           "depends on y and lies outside the fixed-lambda2 FDR guarantee that each probe "
           "carries. A negative seed is refused.");
 
     m.def("tikhonov_lambda2_power_rule",
           [](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::VectorXd> y, double tFDR,
-             const TikhonovRunControl& tik_control,
-             const std::optional<TRexControl>& trex_control,
+             const tik::TRexTikhonovControl& tikhonov_control,
              int seed, const std::vector<double>& grid, double knee_tolerance, bool verbose) {
               // Every probe normalizes X in place and hands it back on return,
               // so X and y are read through maps and never copied.
@@ -460,15 +419,10 @@ inline void bind_trex_tikhonov(py::module& m) {
               tik::Lambda2PowerRuleConfig cfg;
               cfg.grid           = grid;
               cfg.knee_tolerance = knee_tolerance;
-              const TikhonovRunControl tik_ctrl =
-                  merge_tikhonov_control(tik_control, trex_control);
-              return tik::tikhonov_lambda2_power_rule(
-                  X_map, y_map, tFDR,
-                  with_base_control<tik::TRexTikhonovControl>(tik_ctrl, tik_ctrl.trex_ctrl), seed, cfg, verbose);
+              return tik::tikhonov_lambda2_power_rule(X_map, y_map, tFDR, tikhonov_control, seed, cfg, verbose);
           },
           py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
-          py::arg("tik_control") = TikhonovRunControl(),
-          py::arg("trex_control") = py::none(),
+          py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
           py::arg("seed") = 0,
           py::arg("grid") = tik::default_lambda2_grid(),
           py::arg("knee_tolerance") = 1.0, py::arg("verbose") = false,
@@ -496,8 +450,8 @@ inline void bind_trex_tikhonov(py::module& m) {
         "(TikhonovPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded\n"
         "matrix or a graph Laplacian makes neighbouring coefficients smooth.\n"
         "\n"
-        "The solver. TIKNET, the homotopy solver, is the one solver of the selector and the default of the\n"
-        "nested base control. Every other solver is refused.\n"
+        "The solver. TIKNET, the homotopy solver, is the one solver of the selector and the default of\n"
+        "TRexTikhonovControl. Every other solver is refused.\n"
         "\n"
         "The dummies. By default they are drawn per cluster of correlated variables, as in TRexGVSSelector\n"
         "(cluster_dummies): the clusters are prior_groups, or come from a hierarchical clustering of the\n"
@@ -551,23 +505,17 @@ inline void bind_trex_tikhonov(py::module& m) {
         "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
         .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double,
-                      const TikhonovRunControl&, const std::optional<TRexControl>&,
-                      int, bool>(),
+                      const tik::TRexTikhonovControl&, int, bool>(),
              py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("tik_control") = TikhonovRunControl(),
-             py::arg("trex_control") = py::none(),
+             py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
-             "Construct the Tikhonov selector. X and y are accessed zero-copy via Eigen::Map. Without "
-             "trex_control the base control nested in tik_control applies, whose solver is TIKNET. A "
-             "trex_control replaces it as it is, and its solver_type must be TIKNET: any other solver, "
-             "TLARS included, raises ValueError.")
+             "Construct the Tikhonov selector. X and y are accessed zero-copy via Eigen::Map. solver_type of "
+             "the control must be TIKNET, its default: any other solver, TLARS included, raises ValueError.")
         .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, double,
-                      const TikhonovRunControl&, const std::optional<TRexControl>&,
-                      int, bool>(),
+                      const tik::TRexTikhonovControl&, int, bool>(),
              py::arg("X").noconvert(), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("tik_control") = TikhonovRunControl(),
-             py::arg("trex_control") = py::none(),
+             py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())

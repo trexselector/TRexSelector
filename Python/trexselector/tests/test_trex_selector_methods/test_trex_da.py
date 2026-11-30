@@ -12,26 +12,26 @@ import trexselector
 # Instantiation
 # ---------------------------------------------------------------------------
 
-def test_instantiation(signal_data, fast_control):
+def test_instantiation(signal_data, fast):
     X, y, n, p = signal_data
-    sel = trexselector.TRexDASelector(X, y, trex_control=fast_control, verbose=False)
+    sel = trexselector.TRexDASelector(X, y, da_control=fast(trexselector.TRexDAControl()), verbose=False)
     assert sel is not None
 
 
-def test_dimension_mismatch_raises(signal_data, fast_control):
+def test_dimension_mismatch_raises(signal_data, fast):
     X, y, n, p = signal_data
     y_bad = np.random.randn(n + 10)
     with pytest.raises(Exception):
-        trexselector.TRexDASelector(X, y_bad, trex_control=fast_control, verbose=False)
+        trexselector.TRexDASelector(X, y_bad, da_control=fast(trexselector.TRexDAControl()), verbose=False)
 
 
 # ---------------------------------------------------------------------------
 # Execution and result fields
 # ---------------------------------------------------------------------------
 
-def test_execution_and_result(signal_data, fast_control):
+def test_execution_and_result(signal_data, fast):
     X, y, n, p = signal_data
-    sel = trexselector.TRexDASelector(X, y, trex_control=fast_control, verbose=False)
+    sel = trexselector.TRexDASelector(X, y, da_control=fast(trexselector.TRexDAControl()), verbose=False)
     res = sel.select()
 
     assert res is not None
@@ -43,9 +43,9 @@ def test_execution_and_result(signal_data, fast_control):
         assert all(0 <= i < p for i in sel.selected_indices)
 
 
-def test_da_result_fields(signal_data, fast_control):
+def test_da_result_fields(signal_data, fast):
     X, y, n, p = signal_data
-    sel = trexselector.TRexDASelector(X, y, trex_control=fast_control, verbose=False)
+    sel = trexselector.TRexDASelector(X, y, da_control=fast(trexselector.TRexDAControl()), verbose=False)
     da_res = sel.select()
     assert da_res is not None
     assert isinstance(da_res.rho_thresh, float)
@@ -68,7 +68,7 @@ def test_da_control_parameter_fields():
     assert ctrl.bt_selection_mode == trexselector.BTSelectionMode.RFaithful
 
 
-def test_r_faithful_is_deprecated(signal_data, fast_control):
+def test_r_faithful_is_deprecated(signal_data, fast):
     """The deprecated selection mode still runs, and it warns when it reaches the selector."""
     X, y, n, p = signal_data
 
@@ -76,8 +76,7 @@ def test_r_faithful_is_deprecated(signal_data, fast_control):
         ctrl = trexselector.TRexDAControl()
         if mode is not None:
             ctrl.bt_selection_mode = mode
-        return trexselector.TRexDASelector(X.copy(order="F"), y.copy(), da_control=ctrl,
-                                           trex_control=fast_control, seed=7, verbose=False)
+        return trexselector.TRexDASelector(X.copy(order="F"), y.copy(), da_control=fast(ctrl), seed=7, verbose=False)
 
     # The default, an explicit FeasibleOnly and a control that is only set stay silent
     with warnings.catch_warnings():
@@ -102,9 +101,9 @@ def test_r_faithful_is_deprecated(signal_data, fast_control):
 # Properties inherited from TRexSelector base
 # ---------------------------------------------------------------------------
 
-def test_base_properties(signal_data, fast_control):
+def test_base_properties(signal_data, fast):
     X, y, n, p = signal_data
-    sel = trexselector.TRexDASelector(X, y, trex_control=fast_control, verbose=False)
+    sel = trexselector.TRexDASelector(X, y, da_control=fast(trexselector.TRexDAControl()), verbose=False)
     sel.select()
 
     assert isinstance(sel.tFDR, float)
@@ -125,12 +124,10 @@ def test_base_properties(signal_data, fast_control):
 ])
 def test_da_method_variants(signal_data, method):
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControl()
-    ctrl.K = 3
     da_ctrl = trexselector.TRexDAControl()
+    da_ctrl.K = 3
     da_ctrl.da_method = method
-    sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl,
-                                        trex_control=ctrl, verbose=False)
+    sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl, verbose=False)
     res = sel.select()
     assert res is not None
     assert res.da_method_used == method
@@ -139,12 +136,10 @@ def test_da_method_variants(signal_data, method):
 def test_da_method_bt_r_array(signal_data):
     """Bootstrap method populates R_array_bt."""
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControl()
-    ctrl.K = 3
     da_ctrl = trexselector.TRexDAControl()
+    da_ctrl.K = 3
     da_ctrl.da_method = trexselector.DAMethod.BT
-    sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl,
-                                        trex_control=ctrl, verbose=False)
+    sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl, verbose=False)
     res = sel.select()
     assert res is not None
     # R_array_bt should be a non-None array when BT method is used
@@ -154,14 +149,12 @@ def test_da_method_bt_r_array(signal_data):
 def test_da_prior_groups(signal_data):
     """PRIOR_GROUPS runs constrained sub-clustering within the given groups."""
     X, y, n, p = signal_data
-    ctrl = trexselector.TRexControl()
-    ctrl.K = 3
     da_ctrl = trexselector.TRexDAControl()
+    da_ctrl.K = 3
     da_ctrl.da_method = trexselector.DAMethod.PRIOR_GROUPS
     # p=20 predictors; assign them to 4 groups
     da_ctrl.prior_groups = [[i % 4 for i in range(p)]]  # one constraint level, 4 groups
-    sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl,
-                                        trex_control=ctrl, verbose=False)
+    sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl, verbose=False)
     res = sel.select()
     assert res is not None
     # Data-driven rho grid: hc_grid_length points (default min(20, p) = 20),
@@ -172,7 +165,7 @@ def test_da_prior_groups(signal_data):
     assert rho_grid[-1] == pytest.approx(1.0)
 
 
-def test_da_ar1_uses_coefficient_magnitude(signal_data, fast_control):
+def test_da_ar1_uses_coefficient_magnitude(signal_data, fast):
     """The AR1 window follows abs(corr_coef): -0.5 and 0.5 give the same result."""
     X, y, n, p = signal_data
 
@@ -180,8 +173,7 @@ def test_da_ar1_uses_coefficient_magnitude(signal_data, fast_control):
         da_ctrl = trexselector.TRexDAControl()
         da_ctrl.da_method = trexselector.DAMethod.AR1
         da_ctrl.corr_coef = corr_coef
-        sel = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), da_control=da_ctrl,
-                                          trex_control=fast_control, seed=7, verbose=False)
+        sel = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), da_control=fast(da_ctrl), seed=7, verbose=False)
         return sel.select()
 
     neg, pos = run(-0.5), run(0.5)
@@ -192,7 +184,7 @@ def test_da_ar1_uses_coefficient_magnitude(signal_data, fast_control):
     assert neg.corr_coef_used == pytest.approx(-0.5)
 
 
-def test_da_rejects_ward_linkage(signal_data, fast_control):
+def test_da_rejects_ward_linkage(signal_data, fast):
     """Ward needs squared Euclidean distances, and the correlation distance is not Euclidean."""
     from trexselector.ml_methods.clustering import LinkageMethod
 
@@ -200,7 +192,7 @@ def test_da_rejects_ward_linkage(signal_data, fast_control):
     da_ctrl = trexselector.TRexDAControl()
     da_ctrl.hc_linkage = LinkageMethod.WARD
     with pytest.raises(Exception, match="Unsupported linkage method"):
-        sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl, trex_control=fast_control,
+        sel = trexselector.TRexDASelector(X, y, da_control=fast(da_ctrl),
                                           verbose=False)
         sel.select()
 
@@ -224,11 +216,10 @@ def test_da_ar1_penalty_of_the_last_step_keeps_the_history_monotone():
         beta[[9, 29, 49]] = 2.0
         y = X @ beta + rng.standard_normal(n)
 
-        ctrl = trexselector.TRexControl()
-        ctrl.K = 10
         da_ctrl = trexselector.TRexDAControl()
+        da_ctrl.K = 10
         da_ctrl.da_method = trexselector.DAMethod.AR1
-        sel = trexselector.TRexDASelector(X, y, tFDR=0.2, da_control=da_ctrl, trex_control=ctrl,
+        sel = trexselector.TRexDASelector(X, y, tFDR=0.2, da_control=da_ctrl,
                                           seed=seed, verbose=False)
         sel.select()
 
@@ -238,7 +229,7 @@ def test_da_ar1_penalty_of_the_last_step_keeps_the_history_monotone():
 
 
 @pytest.mark.parametrize("method", [trexselector.DAMethod.AR1, trexselector.DAMethod.EQUI])
-def test_da_unusable_coefficient_is_estimated(signal_data, fast_control, method, capfd):
+def test_da_unusable_coefficient_is_estimated(signal_data, fast, method, capfd):
     """A corr_coef outside [-1, 1] is replaced by the estimate, with a warning on stderr."""
     X, y, n, p = signal_data
 
@@ -246,8 +237,7 @@ def test_da_unusable_coefficient_is_estimated(signal_data, fast_control, method,
         da_ctrl = trexselector.TRexDAControl()
         da_ctrl.da_method = method
         da_ctrl.corr_coef = corr_coef
-        sel = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), da_control=da_ctrl,
-                                          trex_control=fast_control, seed=7, verbose=False)
+        sel = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), da_control=fast(da_ctrl), seed=7, verbose=False)
         capfd.readouterr()
         coefficient = sel.select().corr_coef_used
         return coefficient, capfd.readouterr().err
@@ -307,9 +297,8 @@ def test_da_grid_methods_report_the_reference_threshold(method):
 
     da_ctrl = trexselector.TRexDAControl()
     da_ctrl.da_method = method
-    ctrl = trexselector.TRexControl()
-    ctrl.K = 5
-    sel = trexselector.TRexDASelector(X, y, tFDR=0.2, da_control=da_ctrl, trex_control=ctrl, seed=42,
+    da_ctrl.K = 5
+    sel = trexselector.TRexDASelector(X, y, tFDR=0.2, da_control=da_ctrl, seed=42,
                                       verbose=False)
     res = sel.select()
 
@@ -334,12 +323,12 @@ def test_da_grid_methods_report_the_reference_threshold(method):
 
 
 @pytest.mark.parametrize("method", [trexselector.DAMethod.AR1, trexselector.DAMethod.EQUI])
-def test_da_window_methods_report_no_grid(signal_data, fast_control, method):
+def test_da_window_methods_report_no_grid(signal_data, fast, method):
     """AR1 and EQUI report -2 as rho_thresh, an empty grid and empty arrays."""
     X, y, n, p = signal_data
     da_ctrl = trexselector.TRexDAControl()
     da_ctrl.da_method = method
-    sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl, trex_control=fast_control, verbose=False)
+    sel = trexselector.TRexDASelector(X, y, da_control=fast(da_ctrl), verbose=False)
     res = sel.select()
     assert res.da_method_used == method
     assert res.rho_thresh == -2.0
@@ -347,13 +336,13 @@ def test_da_window_methods_report_no_grid(signal_data, fast_control, method):
     assert len(res.FDP_hat_array_bt) == 0
 
 
-def test_da_prior_groups_set_the_method(signal_data, fast_control):
+def test_da_prior_groups_set_the_method(signal_data, fast):
     """Supplied prior groups make PRIOR_GROUPS the method of the run."""
     X, y, n, p = signal_data
     da_ctrl = trexselector.TRexDAControl()
     assert da_ctrl.da_method == trexselector.DAMethod.BT
     da_ctrl.prior_groups = [[i % 4 for i in range(p)]]
-    sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl, trex_control=fast_control, verbose=False)
+    sel = trexselector.TRexDASelector(X, y, da_control=fast(da_ctrl), verbose=False)
     res = sel.select()
     assert res.da_method_used == trexselector.DAMethod.PRIOR_GROUPS
 
@@ -374,17 +363,20 @@ def _clustered_design():
 
 def _band_run(selector_class, alpha=None):
     X, y = _clustered_design()
-    ctrl = trexselector.TRexControl()
+    # The same base settings on the control of either selector
+    with_da = selector_class is trexselector.TRexDASelector
+    ctrl = trexselector.TRexDAControl() if with_da else trexselector.TRexControl()
     ctrl.K = 50
     ctrl.max_dummy_multiplier = 2
     ctrl.solver_type = trexselector.TSolverType.TOMP
     if alpha is not None:
         ctrl.solver_params.exch_tie_alpha = alpha
-    kwargs = dict(tFDR=0.2, trex_control=ctrl, seed=5, verbose=False)
-    if selector_class is trexselector.TRexDASelector:
-        da_ctrl = trexselector.TRexDAControl()
-        da_ctrl.da_method = trexselector.DAMethod.BT
-        kwargs["da_control"] = da_ctrl
+    kwargs = dict(tFDR=0.2, seed=5, verbose=False)
+    if with_da:
+        ctrl.da_method = trexselector.DAMethod.BT
+        kwargs["da_control"] = ctrl
+    else:
+        kwargs["trex_control"] = ctrl
     selector = selector_class(X, y, **kwargs)
     selector.select()
     # The occurrences of the selector: for BT they belong to the reference threshold

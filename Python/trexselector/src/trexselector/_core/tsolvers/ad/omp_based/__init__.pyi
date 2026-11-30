@@ -176,7 +176,7 @@ class TSolverACGP:
         """
         Check whether the solver has mapped access to data predictors.
         """
-    def load(self, filepath: str) -> None:
+    def load(self, filename: str) -> None:
         """
         Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.
         """
@@ -188,7 +188,7 @@ class TSolverACGP:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
         """
-    def save(self, filepath: str) -> None:
+    def save(self, filename: str) -> None:
         """
         Serialize calculation state directly to disk utilizing Cereal.
         """
@@ -336,7 +336,7 @@ class TSolverGP:
         """
         Check whether the solver has mapped access to data predictors.
         """
-    def load(self, filepath: str) -> None:
+    def load(self, filename: str) -> None:
         """
         Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.
         """
@@ -348,7 +348,7 @@ class TSolverGP:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
         """
-    def save(self, filepath: str) -> None:
+    def save(self, filename: str) -> None:
         """
         Serialize calculation state directly to disk utilizing Cereal.
         """
@@ -496,7 +496,7 @@ class TSolverMP:
         """
         Check whether the solver has mapped access to data predictors.
         """
-    def load(self, filepath: str) -> None:
+    def load(self, filename: str) -> None:
         """
         Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.
         """
@@ -508,7 +508,7 @@ class TSolverMP:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
         """
-    def save(self, filepath: str) -> None:
+    def save(self, filename: str) -> None:
         """
         Serialize calculation state directly to disk utilizing Cereal.
         """
@@ -657,7 +657,7 @@ class TSolverNCGMP:
         """
         Check whether the solver has mapped access to data predictors.
         """
-    def load(self, filepath: str) -> None:
+    def load(self, filename: str) -> None:
         """
         Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.
         """
@@ -669,7 +669,7 @@ class TSolverNCGMP:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
         """
-    def save(self, filepath: str) -> None:
+    def save(self, filename: str) -> None:
         """
         Serialize calculation state directly to disk utilizing Cereal.
         """
@@ -822,7 +822,7 @@ class TSolverOMP:
         """
         Check whether the solver has mapped access to data predictors.
         """
-    def load(self, filepath: str) -> None:
+    def load(self, filename: str) -> None:
         """
         Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.
         """
@@ -834,7 +834,7 @@ class TSolverOMP:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
         """
-    def save(self, filepath: str) -> None:
+    def save(self, filename: str) -> None:
         """
         Serialize calculation state directly to disk utilizing Cereal.
         """
@@ -985,7 +985,7 @@ class TSolverOOLS:
         """
         Check whether the solver has mapped access to data predictors.
         """
-    def load(self, filepath: str) -> None:
+    def load(self, filename: str) -> None:
         """
         Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.
         """
@@ -997,7 +997,7 @@ class TSolverOOLS:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
         """
-    def save(self, filepath: str) -> None:
+    def save(self, filename: str) -> None:
         """
         Serialize calculation state directly to disk utilizing Cereal.
         """

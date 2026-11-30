@@ -16,7 +16,6 @@ from trexselector import (
 
 def test_biobank_control_defaults():
     ctrl = TRexBiobankScreeningControl()
-    assert isinstance(ctrl.target_FDR_trex, float)
     assert isinstance(ctrl.lower_bound_FDR, float)
     assert isinstance(ctrl.upper_bound_FDR, float)
     assert ctrl.lower_bound_FDR <= ctrl.upper_bound_FDR
@@ -24,31 +23,31 @@ def test_biobank_control_defaults():
 
 def test_biobank_control_assignment():
     ctrl = TRexBiobankScreeningControl()
-    ctrl.target_FDR_trex = 0.05
     ctrl.lower_bound_FDR = 0.01
     ctrl.upper_bound_FDR = 0.2
-    assert ctrl.target_FDR_trex == pytest.approx(0.05)
     assert ctrl.lower_bound_FDR == pytest.approx(0.01)
     assert ctrl.upper_bound_FDR == pytest.approx(0.2)
 
 
-def test_biobank_nested_screen_control_settable():
-    """The nested Screen-TRex control (and its nested base T-Rex control) must
-    be reachable and mutable, matching the R package's screen_control/control
-    knobs."""
+def test_biobank_control_holds_the_screening_and_the_base_settings():
+    """The settings of the screening runs and the base settings are fields of the control."""
+    import trexselector
+
     ctrl = TRexBiobankScreeningControl()
-    ctrl.trex_screen_ctrl.trex_ctrl.K = 7
-    ctrl.trex_screen_ctrl.use_bootstrap_ci = True
-    assert ctrl.trex_screen_ctrl.trex_ctrl.K == 7
-    assert ctrl.trex_screen_ctrl.use_bootstrap_ci is True
+    assert isinstance(ctrl, trexselector.TRexScreeningControl)
+    assert isinstance(ctrl, trexselector.TRexControl)
+    ctrl.K = 7
+    ctrl.use_bootstrap_ci = True
+    assert ctrl.K == 7
+    assert ctrl.use_bootstrap_ci is True
 
 
-def test_biobank_bio_ctrl_kwarg(signal_data):
-    """The control argument is named bio_ctrl (matches the C++ ctor)."""
+def test_biobank_control_keyword(signal_data):
+    """The control argument is named biobank_screening_control, as in C++, and the target is tFDR."""
     X, y, n, p = signal_data
     ctrl = TRexBiobankScreeningControl()
-    ctrl.trex_screen_ctrl.trex_ctrl.K = 5
-    sel = TRexBiobankScreeningSelector(X, y, bio_ctrl=ctrl, verbose=False)
+    ctrl.K = 5
+    sel = TRexBiobankScreeningSelector(X, y, tFDR=0.2, biobank_screening_control=ctrl, verbose=False)
     assert sel is not None
 
 
@@ -173,8 +172,8 @@ def test_fallback_result_reports_the_target(signal_data):
     ctrl = TRexBiobankScreeningControl()
     ctrl.lower_bound_FDR = 0.0001   # an acceptance window no estimate 1 / R can meet
     ctrl.upper_bound_FDR = 0.0002
-    ctrl.target_FDR_trex = 0.2
-    res = TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), bio_ctrl=ctrl, seed=3, verbose=False).select()
+    res = TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), tFDR=0.2, biobank_screening_control=ctrl, seed=3,
+                                       verbose=False).select()
 
     assert res.fallback_used is True
     assert res.method_used == "T-Rex (fallback)"
@@ -190,13 +189,14 @@ def test_phenotypes_use_independent_seeds():
     X = np.asfortranarray(rng.standard_normal((n, p)))
     y_noise = rng.standard_normal(n)
     ctrl = TRexBiobankScreeningControl()
-    ctrl.trex_screen_ctrl.R_boot = 100
-    ctrl.trex_screen_ctrl.trex_ctrl.K = 10
+    ctrl.R_boot = 100
+    ctrl.K = 10
     fields = ("selected_indices", "selected_indices_ordinary", "selected_indices_bootstrap",
               "estimated_FDR_ordinary", "estimated_FDR_bootstrap", "method_used")
 
     def single(run_seed):
-        res = TRexBiobankScreeningSelector(X.copy(order="F"), y_noise.copy(), bio_ctrl=ctrl, seed=run_seed,
+        res = TRexBiobankScreeningSelector(X.copy(order="F"), y_noise.copy(), biobank_screening_control=ctrl,
+                                           seed=run_seed,
                                            verbose=False).select()
         return tuple(getattr(res, field) for field in fields)
 
@@ -213,7 +213,8 @@ def test_phenotypes_use_independent_seeds():
     # Copies of the response: phenotype i runs with seed + i, and the single-phenotype run with
     # that seed reproduces it. With one shared dummy draw the last copy would equal the first.
     Y = np.asfortranarray(np.tile(y_noise[:, None], (1, copies)))
-    multi = TRexBiobankScreeningSelector(X.copy(order="F"), Y, bio_ctrl=ctrl, seed=seed, verbose=False).select()
+    multi = TRexBiobankScreeningSelector(X.copy(order="F"), Y, biobank_screening_control=ctrl, seed=seed,
+                                         verbose=False).select()
     assert len(multi) == copies
     for i, res in enumerate(multi):
         for field, expected in zip(fields, singles[i]):
@@ -232,9 +233,9 @@ def _biobank_run(X, y, lower, upper, use_bootstrap_ci=False):
     ctrl = TRexBiobankScreeningControl()
     ctrl.lower_bound_FDR = lower
     ctrl.upper_bound_FDR = upper
-    ctrl.trex_screen_ctrl.use_bootstrap_ci = use_bootstrap_ci
-    ctrl.trex_screen_ctrl.trex_ctrl.K = 10
-    return TRexBiobankScreeningSelector(X, y, bio_ctrl=ctrl, seed=3).select()
+    ctrl.use_bootstrap_ci = use_bootstrap_ci
+    ctrl.K = 10
+    return TRexBiobankScreeningSelector(X, y, biobank_screening_control=ctrl, seed=3).select()
 
 
 @pytest.mark.parametrize("lower, upper", [(0.01, 0.05), (0.05, 0.15), (0.1, 0.25), (0.15, 0.3), (0.2, 1.0),

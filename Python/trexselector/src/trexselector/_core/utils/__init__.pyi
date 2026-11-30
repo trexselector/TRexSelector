@@ -155,7 +155,7 @@ def get_num_threads() -> int:
     """
     The library's default thread budget, initially 1. The library is single-threaded by default: every parallel region runs on an explicit budget, a selector's random experiments and inner kernels on TRexControl.max_outer_threads / max_inner_threads, a T-solver on TSolverOptions.n_threads, and every method without an option of its own (the scalers, the clustering, the ML regressions, normalize_design) on this default budget, which their n_threads argument overrides per object.
     """
-def set_num_threads(num_threads: typing.SupportsInt | typing.SupportsIndex) -> int:
+def set_num_threads(n_threads: typing.SupportsInt | typing.SupportsIndex) -> int:
     """
     Set the library's default thread budget (>= 1) for the process and return the previous budget; see get_num_threads().
     """

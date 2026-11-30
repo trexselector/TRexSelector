@@ -44,11 +44,21 @@ X = rng.standard_normal((n, p))
 y = X @ beta + rng.standard_normal(n)
 ```
 
+The control is a `TRexScreeningControl`. It holds the settings of the base control `TRexControl` and
+the screening settings on one level, so the number of random experiments `K` is set there.
+
+Two base settings follow a rule of this selector.
+
+| Field                  | Rule under T-Rex+Screening                                        |
+| ---------------------- | ----------------------------------------------------------------- |
+| `max_dummy_multiplier` | Pinned to 1, because screening runs with exactly $L = p$ dummies. |
+| `lloop_strategy`       | `HCONCAT` and `SKIPL` are refused.                                |
+
 ```{code-cell} python
-ctrl = tsn.TRexControl()
+ctrl = tsn.TRexScreeningControl()
 ctrl.K = 20
 
-scr = tsn.TRexScreeningSelector(X, y, trex_control=ctrl, seed=3, verbose=False)
+scr = tsn.TRexScreeningSelector(X, y, screening_control=ctrl, seed=3, verbose=False)
 res = scr.select()
 print("selected:     ", scr.selected_indices)
 print("estimated FDR:", res.estimated_FDR)
@@ -77,11 +87,11 @@ the filter lowers the ordinary count that the confidence level has to reach.
 
 ```{code-cell} python
 boot_ctrl = tsn.TRexScreeningControl()
+boot_ctrl.K = 20
 boot_ctrl.use_bootstrap_ci = True
 boot_ctrl.R_boot = 200
 
-boot = tsn.TRexScreeningSelector(X, y, screen_control=boot_ctrl, trex_control=ctrl,
-                                 seed=3, verbose=False)
+boot = tsn.TRexScreeningSelector(X, y, screening_control=boot_ctrl, seed=3, verbose=False)
 boot_res = boot.select()
 print("bootstrap_used:  ", boot_res.bootstrap_used)
 print("confidence_level:", boot_res.confidence_level)
@@ -107,10 +117,10 @@ used.
 
 ```{code-cell} python
 ar_ctrl = tsn.TRexScreeningControl()
+ar_ctrl.K = 20
 ar_ctrl.screening_method = tsn.ScreeningMethod.TREX_DA_AR1
 
-ar = tsn.TRexScreeningSelector(X, y, screen_control=ar_ctrl, trex_control=ctrl,
-                               seed=3, verbose=False)
+ar = tsn.TRexScreeningSelector(X, y, screening_control=ar_ctrl, seed=3, verbose=False)
 ar_res = ar.select()
 print("estimated correlation:", round(ar_res.corr_coef_used, 3))
 ```
@@ -130,9 +140,12 @@ in about 99 % of the runs.
 
 `TRexBiobankScreeningSelector` screens one or many phenotypes against one genotype matrix. `Y` is a
 vector for one phenotype or a matrix with one column per phenotype. The control is a
-`TRexBiobankScreeningControl`: the acceptance window of the estimated FDR is `lower_bound_FDR` to
-`upper_bound_FDR`, `target_FDR_trex` is the target of the fallback selector, and the screening
-control with its base control is nested in `trex_screen_ctrl`. The phenotypes draw independent
+`TRexBiobankScreeningControl`, whose `lower_bound_FDR` and `upper_bound_FDR` are the acceptance window
+of the estimated FDR. The argument `tFDR` of the constructor is the target of the fallback selector.
+The control holds the settings of the screening runs and the base settings on the same level, and the
+base settings serve the screening runs and the fallback selector. Its `use_bootstrap_ci` has no effect,
+because both variants are computed for every phenotype, and `HCONCAT` and `SKIPL` are refused as under
+T-Rex+Screening. The phenotypes draw independent
 dummies, because phenotype `i` (0-based) runs with `seed + i`, and a single-phenotype run with that
 seed reproduces it.
 
@@ -140,22 +153,20 @@ seed reproduces it.
 Y = np.column_stack([y, X @ (0.5 * beta) + rng.standard_normal(n), rng.standard_normal(n)])
 phenotypes = ["strong", "weak", "null"]
 
-screen_ctrl = tsn.TRexScreeningControl()
-screen_ctrl.trex_ctrl = ctrl
 bio_ctrl = tsn.TRexBiobankScreeningControl()
+bio_ctrl.K = 20
 bio_ctrl.lower_bound_FDR = 0.05
 bio_ctrl.upper_bound_FDR = 0.15
-bio_ctrl.target_FDR_trex = 0.1
-bio_ctrl.trex_screen_ctrl = screen_ctrl
 
-bio = tsn.TRexBiobankScreeningSelector(X, Y, bio_ctrl=bio_ctrl, seed=3, verbose=False)
+bio = tsn.TRexBiobankScreeningSelector(X, Y, tFDR=0.1, biobank_screening_control=bio_ctrl, seed=3,
+                                       verbose=False)
 records = bio.select()
 len(records)
 ```
 
 Each record names the phenotype, the method that produced the result and whether the fallback ran.
 For a screening result `estimated_FDR` is the estimate of the accepted variant. For a fallback result
-it is the target level `target_FDR_trex`, at which the T-Rex selector controls the FDR. An estimate
+it is the target level `tFDR`, at which the T-Rex selector controls the FDR. An estimate
 can equal the target, so `fallback_used` tells the two cases apart.
 
 ```{code-cell} python

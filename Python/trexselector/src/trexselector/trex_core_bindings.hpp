@@ -54,17 +54,6 @@ inline Eigen::Ref<Eigen::MatrixXd> selector_design_ref(
     return reader_design_map(X, dn::writes_design(trex_control.scaling_mode), "X", kSelectorDesignRule);
 }
 
-/**
- * @brief The control that the library takes: the fields of the method from `control` and
- *        `base` as its base part. A Python control carries its base control as a nested field.
- */
-template <class Control>
-Control with_base_control(const Control& control, const TRexControl& base) {
-    Control flat = control;
-    static_cast<TRexControl&>(flat) = base;
-    return flat;
-}
-
 // =====================================================================================
 // Core Class Mapping Wrapper
 // =====================================================================================

@@ -62,10 +62,9 @@ print(K[:4, :4].toarray())
 
 ## Running the selector
 
-The Tikhonov control is required, because it carries $\boldsymbol K$. The penalty weight is fixed
-here. A base control that is passed has to name the solver of the selector, `TIKNET`. Without a
-base control the one nested in the Tikhonov control applies, `tik_ctrl.trex_ctrl`, whose solver is
-`TIKNET` already.
+The Tikhonov control is required, because it carries $\boldsymbol K$. It holds the settings of the
+base control `TRexControl` and the Tikhonov settings on one level, so the number of random experiments
+`K` is set there. The penalty weight is fixed here.
 
 ```{code-cell} python
 from trexselector.utils import compute_fdp, compute_tpp
@@ -73,12 +72,9 @@ from trexselector.utils import compute_fdp, compute_tpp
 tik_ctrl = tsn.TRexTikhonovControl()
 tik_ctrl.tikhonov_K = K
 tik_ctrl.lambda2 = 1.0
-ctrl = tsn.TRexControl()
-ctrl.solver_type = tsn.TSolverType.TIKNET
-ctrl.K = 10
+tik_ctrl.K = 10
 
-tik = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tik_control=tik_ctrl, trex_control=ctrl,
-                               seed=4, verbose=False)
+tik = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=tik_ctrl, seed=4, verbose=False)
 tik.select()
 print("selected:", tik.selected_indices)
 print("FDP:", compute_fdp(tik.selected_indices, true_support))
@@ -121,9 +117,9 @@ pilot_ctrl.tikhonov_K = K
 pilot_ctrl.pilot_grid = [0.0, 1.0, 10.0]
 pilot_ctrl.pilot_K = 4
 pilot_ctrl.pilot_T = 2
+pilot_ctrl.K = 10
 
-pilot = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tik_control=pilot_ctrl, trex_control=ctrl,
-                                 seed=4, verbose=False)
+pilot = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=pilot_ctrl, seed=4, verbose=False)
 pilot.select()
 print("lambda2 used:", pilot.lambda2_used)
 print("grid:  ", pilot.lambda2_pilot.grid)
@@ -133,8 +129,9 @@ print("counts:", pilot.lambda2_pilot.counts)
 ```{code-cell} python
 rule_ctrl = tsn.TRexTikhonovControl()
 rule_ctrl.tikhonov_K = K
-profile = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.1, tik_control=rule_ctrl, trex_control=ctrl,
-                                          seed=4, grid=[0.0, 1.0, 10.0])
+rule_ctrl.K = 10
+profile = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.1, tikhonov_control=rule_ctrl, seed=4,
+                                          grid=[0.0, 1.0, 10.0])
 print("lambda2:", profile.lambda2)
 print("counts:  ", profile.counts())
 ```
@@ -164,16 +161,21 @@ gc_ctrl = tsn.TRexTikhonovControl()
 gc_ctrl.penalty_structure = tsn.TikhonovPenaltyStructure.GROUP_CENTERING
 gc_ctrl.prior_groups = groups
 gc_ctrl.lambda2 = 1.0
+gc_ctrl.K = 10
 
-gc = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tik_control=gc_ctrl, trex_control=ctrl,
-                              seed=4, verbose=False)
+gc = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=gc_ctrl, seed=4, verbose=False)
 gc.select()
 gc.selected_indices
 ```
 
 ## The solver
 
-The selector runs `TSolverType.TIKNET`, the pathwise homotopy algorithm of the Tikhonov net.
-It is the solver of the base control nested in the Tikhonov control, which applies when no base
-control is passed. A fresh `TRexControl()` names `TLARS`, which the selector refuses as every
-other solver, so a base control that is passed has to set `solver_type` to `TIKNET`.
+The selector runs `TSolverType.TIKNET`, the pathwise homotopy algorithm of the Tikhonov net. Two
+base settings follow a rule of this selector.
+
+| Field            | Rule under T-Rex+Tikhonov                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `solver_type`    | `TIKNET`, the default of a fresh `TRexTikhonovControl()`. Every other solver is refused. |
+| `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused while `cluster_dummies` is on.        |
+
+A fresh `TRexControl()` names `TLARS`.

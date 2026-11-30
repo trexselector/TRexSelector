@@ -312,7 +312,7 @@ inline void bind_clustering(py::module_& m) {
           py::arg("data"),
           py::arg("method"),
           py::arg("metric") = DistanceMetric::EUCLIDEAN,
-          py::arg("use_mmap") = false,
+          py::arg("use_memory_mapping") = false,
           py::arg("verbose") = false,
           py::arg("n_threads") = py::none(),
           "Perform hierarchical agglomerative clustering, returning a SciPy-style [N-1, 4] "
@@ -343,8 +343,8 @@ inline void bind_clustering(py::module_& m) {
           "  doi: 10.1002/widm.1219.\n");
 
     m.def("cut_tree", &py_cut_tree,
-          py::arg("linkage"), py::arg("num_orig_objs"), py::arg("num_clusters"),
-          "Cut a hierarchical linkage matrix to form exactly `num_clusters` flat clusters.");
+          py::arg("linkage"), py::arg("n_objects"), py::arg("n_clusters"),
+          "Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters.");
 }
 
 // ========================================================================================

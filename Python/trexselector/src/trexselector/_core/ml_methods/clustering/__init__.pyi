@@ -144,7 +144,7 @@ class LinkageMethod:
     @property
     def value(self) -> int:
         ...
-def agglomerative_cluster(data: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], method: LinkageMethod, metric: DistanceMetric = ..., use_mmap: bool = False, verbose: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+def agglomerative_cluster(data: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], method: LinkageMethod, metric: DistanceMetric = ..., use_memory_mapping: bool = False, verbose: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
     """
     Perform hierarchical agglomerative clustering, returning a SciPy-style [N-1, 4] linkage matrix. verbose=True prints the backend's allocation line (the size of the distance matrix in RAM or in the memory-mapped file). n_threads is the thread budget of the distance loops (None: the library's default budget, utils.get_num_threads(), initially 1).
     
@@ -169,9 +169,9 @@ def agglomerative_cluster(data: typing.Annotated[numpy.typing.NDArray[numpy.floa
       Wiley Interdiscip. Rev. Data Min. Knowl. Discov., vol. 7, no. 6, Art. no. e1219, 2017,
       doi: 10.1002/widm.1219.
     """
-def cut_tree(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], num_orig_objs: typing.SupportsInt | typing.SupportsIndex, num_clusters: typing.SupportsInt | typing.SupportsIndex) -> list[int]:
+def cut_tree(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], n_objects: typing.SupportsInt | typing.SupportsIndex, n_clusters: typing.SupportsInt | typing.SupportsIndex) -> list[int]:
     """
-    Cut a hierarchical linkage matrix to form exactly `num_clusters` flat clusters.
+    Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters.
     """
 AVERAGE: LinkageMethod  # value = <LinkageMethod.AVERAGE: 1>
 CENTROID: LinkageMethod  # value = <LinkageMethod.CENTROID: 6>

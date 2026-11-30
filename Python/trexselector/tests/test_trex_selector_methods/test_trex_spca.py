@@ -5,6 +5,7 @@ import warnings
 
 import numpy as np
 import pytest
+import trexselector
 from trexselector import (
     ENSolverType,
     GVSType,
@@ -35,15 +36,15 @@ TFDR = 0.2
 
 def make_ctrl(**kwargs):
     ctrl = TRexSPCAControl()
-    ctrl.gvs_ctrl.trex_ctrl.K = kwargs.get("K", 3)
-    ctrl.gvs_ctrl.trex_ctrl.max_dummy_multiplier = kwargs.get("max_dummy_multiplier", 3)
+    ctrl.K = kwargs.get("K", 3)
+    ctrl.max_dummy_multiplier = kwargs.get("max_dummy_multiplier", 3)
     ctrl.spca_mode = kwargs.get("mode", SPCAMode.ACTIVE_SET)
     if "lambda2_ridge_loadings" in kwargs:
         ctrl.lambda2_ridge_loadings = kwargs["lambda2_ridge_loadings"]
     if "gvs_type" in kwargs:
-        ctrl.gvs_ctrl.gvs_type = kwargs["gvs_type"]
+        ctrl.gvs_type = kwargs["gvs_type"]
     if "lambda2" in kwargs:
-        ctrl.gvs_ctrl.lambda2 = kwargs["lambda2"]
+        ctrl.lambda2 = kwargs["lambda2"]
     return ctrl
 
 
@@ -63,13 +64,23 @@ def test_spca_control_default_lambda2_ridge_loadings():
 
 def test_spca_control_default_gvs_type():
     ctrl = TRexSPCAControl()
-    assert ctrl.gvs_ctrl.gvs_type == GVSType.EN
+    assert ctrl.gvs_type == GVSType.EN
+
+
+def test_spca_control_holds_the_gvs_and_the_base_settings():
+    """The control derives from the GVS control, and a fresh one names the elastic net of the paper."""
+    ctrl = TRexSPCAControl()
+    assert isinstance(ctrl, trexselector.TRexGVSControl)
+    assert isinstance(ctrl, trexselector.TRexControl)
+    assert ctrl.en_solver_type == ENSolverType.TENET_AUG
+    assert trexselector.TRexGVSControl().en_solver_type == ENSolverType.TENET
+    assert ctrl.K == trexselector.TRexControl().K
 
 
 def test_spca_control_default_lambda_2():
     ctrl = TRexSPCAControl()
     # -1.0 is the "not supplied" sentinel that triggers auto-selection of lambda2.
-    assert ctrl.gvs_ctrl.lambda2 == -1.0
+    assert ctrl.lambda2 == -1.0
 
 
 def test_spca_control_thresholded_mode():
@@ -266,19 +277,18 @@ def test_spca_verbose_prints_one_line_per_component(spca_fixture, capfd):
     assert c_stdout().count("Processing PC") == M
 
 
-def test_spca_nested_solver_fields_have_no_effect(spca_fixture):
-    """The selector replaces gvs_ctrl.en_solver_type and gvs_ctrl.trex_ctrl.solver_type by en_solver."""
+def test_spca_solver_type_has_no_effect(spca_fixture):
+    """The selector sets solver_type from en_solver_type, so a value on the control has no effect."""
     X, _, _ = spca_fixture
     plain = make_ctrl(lambda2=1.0)
-    nested = make_ctrl(lambda2=1.0)
-    nested.gvs_ctrl.en_solver_type = ENSolverType.TENET_AUG
-    # A nested solver type outside the elastic-net family would end a T-Rex+GVS run with an error.
-    nested.gvs_ctrl.trex_ctrl.solver_type = TSolverType.TLASSO
+    other = make_ctrl(lambda2=1.0)
+    # A solver type outside the elastic-net family would end a T-Rex+GVS run with an error.
+    other.solver_type = TSolverType.TLASSO
 
     a = TRexSPCASelector(X, plain, seed=1).select(M, TFDR)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        b = TRexSPCASelector(X, nested, seed=1).select(M, TFDR)
+        b = TRexSPCASelector(X, other, seed=1).select(M, TFDR)
     assert a.active_sets == b.active_sets
     assert np.array_equal(a.V, b.V)
 
@@ -287,7 +297,7 @@ def test_spca_nested_solver_fields_have_no_effect(spca_fixture):
 def test_spca_rejects_the_rules_of_the_informed_elastic_net(spca_fixture, rule):
     X, _, _ = spca_fixture
     ctrl = make_ctrl()
-    ctrl.gvs_ctrl.lambda2_method = getattr(GVSLambda2Method, rule)
+    ctrl.lambda2_method = getattr(GVSLambda2Method, rule)
     with pytest.raises(ValueError, match="rule of the informed elastic net"):
         TRexSPCASelector(X, ctrl, seed=1).select(M, TFDR)
 
@@ -296,7 +306,7 @@ def test_spca_rejects_the_rules_of_the_informed_elastic_net(spca_fixture, rule):
 def test_spca_rejects_the_permutation_strategies(spca_fixture, strategy):
     X, _, _ = spca_fixture
     ctrl = make_ctrl()
-    ctrl.gvs_ctrl.trex_ctrl.lloop_strategy = getattr(LLoopStrategy, strategy)
+    ctrl.lloop_strategy = getattr(LLoopStrategy, strategy)
     with pytest.raises(ValueError, match="PERMUTATION"):
         TRexSPCASelector(X, ctrl, seed=1).select(M, TFDR)
 
@@ -305,7 +315,7 @@ def test_spca_rejects_the_permutation_strategies(spca_fixture, strategy):
 def test_spca_runs_the_strategies_of_the_gvs_selector(spca_fixture, strategy):
     X, _, _ = spca_fixture
     ctrl = make_ctrl()
-    ctrl.gvs_ctrl.trex_ctrl.lloop_strategy = getattr(LLoopStrategy, strategy)
+    ctrl.lloop_strategy = getattr(LLoopStrategy, strategy)
     sel = TRexSPCASelector(X, ctrl, seed=1).select(M, TFDR)
     assert len(sel.active_sets) == M
 

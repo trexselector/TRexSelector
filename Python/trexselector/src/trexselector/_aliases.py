@@ -5,6 +5,10 @@ one release: it warns with a ``FutureWarning`` that names the new name, and then
 name does. The tables of this module hold the old names, and ``install()`` puts them in place when
 the package is imported.
 
+One kind of name has no alias: the nested controls and the second control argument of a selector. A
+control holds every setting on one level since 1.1.0, so these names are gone, and using one raises an
+error that names what to use (``REMOVED_PROPERTIES`` here, ``removed_keywords`` at the selectors).
+
 A table is keyed by the module of the new name, and for the members of a class by ``(module, class)``.
 """
 from __future__ import annotations
@@ -13,7 +17,8 @@ import functools
 import importlib
 import os
 
-from ._deprecation import alias_enumerator, alias_getter, alias_method, alias_module_names, alias_property
+from ._deprecation import (alias_enumerator, alias_getter, alias_keywords_of, alias_method, alias_module_names,
+                           alias_property, removed_property)
 
 _CORE = "trexselector._core"
 
@@ -214,6 +219,33 @@ PROPERTIES: dict[tuple[str, str], dict[str, str]] = {
     ("trexselector", "TRexSPCASelector"): {"adjusted_ev": "adjusted_explained_variance",
                                            "cumulative_ev": "cumulative_explained_variance"},
 }
+# Old keywords of functions and methods of the extension: (module, function or Class.method) -> {old: new}
+_SAVE_AND_LOAD = {"filepath": "filename"}
+KEYWORDS: dict[tuple[str, str], dict[str, str]] = {
+    (f"{_CORE}.ml_methods.clustering", "agglomerative_cluster"): {"use_mmap": "use_memory_mapping"},
+    (f"{_CORE}.ml_methods.clustering", "cut_tree"): {"num_orig_objs": "n_objects", "num_clusters": "n_clusters"},
+    (f"{_CORE}.utils", "set_num_threads"): {"num_threads": "n_threads"},
+    **{(module, f"{cls}.{method}"): _SAVE_AND_LOAD
+       for module, classes in ((f"{_CORE}.tsolvers.ad.lars_based", _LARS_SOLVERS),
+                               (f"{_CORE}.tsolvers.ad.omp_based", _OMP_SOLVERS),
+                               (f"{_CORE}.tsolvers.ad.afs_based", _AFS_SOLVERS))
+       for cls in classes.values() for method in ("save", "load")},
+}
+
+# Fields that are gone, with what to use. A control holds every setting on one level, so the nested
+# controls left. A derived control takes the entries of its base class with it.
+_OWN_FIELDS = "the fields of the control itself, such as {}"
+REMOVED_PROPERTIES: dict[tuple[str, str], dict[str, str]] = {
+    (_AD, "TRexDAControl"): {"trex_ctrl": _OWN_FIELDS.format("K")},
+    (_AD, "TRexGVSControl"): {"trex_ctrl": _OWN_FIELDS.format("K")},
+    (_AD, "TRexScreeningControl"): {"trex_ctrl": _OWN_FIELDS.format("K")},
+    (_AD, "TRexTikhonovControl"): {"trex_ctrl": _OWN_FIELDS.format("K")},
+    (_AD, "TRexSPCAControl"): {"gvs_ctrl": _OWN_FIELDS.format("lambda2")},
+    (_AD, "TRexBiobankScreeningControl"): {
+        "trex_screen_ctrl": _OWN_FIELDS.format("screening_method"),
+        "target_FDR_trex": "the argument tFDR of TRexBiobankScreeningSelector",
+    },
+}
 # an old getter method whose value is a property now
 GETTERS: dict[tuple[str, str], dict[str, str]] = {
     ("trexselector", "TRexGVSSelector"): {"getLambda2CVDiagnostics": "lambda2_cv_diagnostics"},
@@ -250,6 +282,14 @@ def install() -> None:
         cls = _class(module_name, class_name)
         for old, new in names.items():
             alias_method(cls, old, new, static=True)
+    for (module_name, class_name), names in REMOVED_PROPERTIES.items():
+        cls = _class(module_name, class_name)
+        for old, use in names.items():
+            removed_property(cls, old, use)
+    for (module_name, name), names in KEYWORDS.items():
+        owner, _, attribute = name.rpartition(".")
+        module = importlib.import_module(module_name)
+        alias_keywords_of(_class(module_name, owner) if owner else module, attribute, names)
     for (module_name, class_name), names in METHODS_WHERE_PRESENT.items():
         cls = _class(module_name, class_name)
         for old, new in names.items():
@@ -276,6 +316,11 @@ def missing_targets() -> list[str]:
                 missing.append(f"{module_name}.{class_name}")
                 continue
             missing += [f"{module_name}.{class_name}.{new}" for new in names.values() if not hasattr(cls, new)]
+    for (module_name, name) in KEYWORDS:
+        try:
+            _class(module_name, name)
+        except AttributeError:
+            missing.append(f"{module_name}.{name}")
     used = set()
     for (module_name, class_name), names in METHODS_WHERE_PRESENT.items():
         try:

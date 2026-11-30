@@ -49,7 +49,10 @@ beta[true_support] = 2.0
 y = X @ beta + rng.standard_normal(n)
 ```
 
-The plain selector and the dependency-aware selector on the same data and the same seed.
+The plain selector and the dependency-aware selector on the same data and the same seed. The
+control of `TRexDASelector` is a `TRexDAControl`. It holds the settings of the base control
+`TRexControl` and the dependency-aware settings on one level, so the number of random experiments `K`
+is set there. T-Rex+DA puts no restriction on a base setting.
 
 ```{code-cell} python
 ctrl = tsn.TRexControl()
@@ -58,9 +61,9 @@ plain = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=7, verbose=Fals
 plain.select()
 
 da_ctrl = tsn.TRexDAControl()
+da_ctrl.K = 10
 da_ctrl.da_method = tsn.DAMethod.BT
-da = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=da_ctrl, trex_control=ctrl, seed=7,
-                         verbose=False)
+da = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=da_ctrl, seed=7, verbose=False)
 da_result = da.select()
 
 print(f"{'selector':<10} {'selected':>8} {'FDP':>6} {'TPP':>6}")
@@ -128,9 +131,9 @@ outside $[-1, 1]$ gives a warning and is replaced by the estimate.
 
 ```{code-cell} python
 ar1_ctrl = tsn.TRexDAControl()
+ar1_ctrl.K = 10
 ar1_ctrl.da_method = tsn.DAMethod.AR1
-ar1 = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=ar1_ctrl, trex_control=ctrl, seed=7,
-                          verbose=False)
+ar1 = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=ar1_ctrl, seed=7, verbose=False)
 ar1_result = ar1.select()
 print(ar1.selected_indices)
 print(round(ar1_result.corr_coef_used, 3))
@@ -181,9 +184,9 @@ method applied.
 ```{code-cell} python
 blocks = np.repeat(np.arange(1, 11), 10).tolist()
 pg_ctrl = tsn.TRexDAControl()
+pg_ctrl.K = 10
 pg_ctrl.prior_groups = [blocks]
-pg = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=pg_ctrl, trex_control=ctrl, seed=7,
-                         verbose=False)
+pg = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=pg_ctrl, seed=7, verbose=False)
 pg_result = pg.select()
 print(pg.selected_indices)
 print(pg_result.da_method_used)
@@ -210,13 +213,11 @@ per setting), with an FDR of up to 0.23 for the path solver TLARS and of up to 0
 band.
 
 ```{code-cell} python
-greedy_ctrl = tsn.TRexControl()
-greedy_ctrl.solver_type = tsn.TSolverType.TOMP
-greedy_ctrl.K = 10
 bt_ctrl = tsn.TRexDAControl()
+bt_ctrl.solver_type = tsn.TSolverType.TOMP
+bt_ctrl.K = 10
 bt_ctrl.da_method = tsn.DAMethod.BT
-greedy = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=bt_ctrl, trex_control=greedy_ctrl, seed=7,
-                            verbose=False)
+greedy = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=bt_ctrl, seed=7, verbose=False)
 greedy.select()
 greedy.selected_indices
 ```

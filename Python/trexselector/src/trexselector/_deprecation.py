@@ -148,3 +148,69 @@ def alias_keywords(**old_to_new):
         return wrapper
 
     return decorate
+
+
+def alias_keywords_of(owner, name: str, old_to_new: dict) -> None:
+    """Keep old keyword names of ``owner.name``, a function of a module or a method of a class.
+
+    The function is replaced by a wrapper that accepts an old keyword with a warning. A module of the
+    package that holds the same function under the same name gets the wrapper as well.
+    """
+    original = getattr(owner, name)
+    wrapper = alias_keywords(**old_to_new)(original)
+    setattr(owner, name, wrapper)
+    if isinstance(owner, type(sys)):
+        for module_name, module in list(sys.modules.items()):
+            if module_name.partition(".")[0] == _PACKAGE and module.__dict__.get(name) is original:
+                setattr(module, name, wrapper)
+
+
+# ---------------------------------------------------------------------------------------------------
+# Names that are gone. A name whose way of use left with it has no alias. It raises an error that
+# names what to use.
+# ---------------------------------------------------------------------------------------------------
+
+def gone_text(old: str, use: str) -> str:
+    """The text of the error for a name that is gone."""
+    return f"{old} is gone. Use {use}."
+
+
+def removed_property(cls, old: str, use: str) -> None:
+    """Mark a field of a class as gone: reading or writing ``obj.old`` raises ``AttributeError``
+    with what to use. The text names the class of the object, also a derived one."""
+    def refuse(self, *value):
+        raise AttributeError(gone_text(f"{type(self).__name__}.{old}", use))
+
+    setattr(cls, old, property(refuse, refuse, doc=f"Gone. Use {use}."))
+
+
+def removed_keywords(**old_to_use):
+    """Decorator for keywords of a function or of ``__init__`` that are gone.
+
+    ``@removed_keywords(trex_control="the fields of da_control")`` raises ``TypeError`` with what
+    to use when a call passes ``trex_control=...``.
+    """
+    def decorate(function):
+        owner = function.__qualname__.removesuffix(".__init__")
+
+        @functools.wraps(function)
+        def wrapper(*args, **kwargs):
+            for old, use in old_to_use.items():
+                if old in kwargs:
+                    raise TypeError(gone_text(f"The argument {old} of {owner}()", use))
+            return function(*args, **kwargs)
+
+        return wrapper
+
+    return decorate
+
+
+def refuse_old_call(owner: str, value, kinds, place: str, use: str) -> None:
+    """Refuse a call of an old argument order with ``TypeError``.
+
+    The old order is recognized by ``value``, the argument in the place of ``place``, when it is an
+    object of one of ``kinds``, for example a control where the seed stands now.
+    """
+    if isinstance(value, kinds):
+        raise TypeError(f"{owner}() got a {type(value).__name__} in the place of {place}, the argument order "
+                        f"of an earlier version. Use {use}.")

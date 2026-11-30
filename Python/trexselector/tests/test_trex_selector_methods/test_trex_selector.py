@@ -609,7 +609,7 @@ def test_a_selector_runs_once(fast_control):
     assert np.array_equal(np.array(again.select().selected_var), first)
 
 
-def test_the_derived_selectors_run_once(fast_control):
+def test_the_derived_selectors_run_once(fast):
     rng = np.random.default_rng(80)
     n, p = 60, 20
     X = np.asfortranarray(rng.standard_normal((n, p)))
@@ -617,22 +617,20 @@ def test_the_derived_selectors_run_once(fast_control):
     X0 = X.copy(order="F")
 
     def gvs():
-        ctrl = trexselector.TRexGVSControl()
+        ctrl = fast(trexselector.TRexGVSControl())
         ctrl.lambda2 = 1.0
-        ctrl.trex_ctrl.K = fast_control.K               # the nested base control of the run
         return trexselector.TRexGVSSelector(X, y, tFDR=0.2, gvs_control=ctrl, seed=3, verbose=False)
 
     def tikhonov():
-        ctrl = trexselector.TRexTikhonovControl()
+        ctrl = fast(trexselector.TRexTikhonovControl())
         ctrl.tikhonov_K = np.eye(p)
         ctrl.lambda2 = 1.0
-        ctrl.trex_ctrl.K = fast_control.K       # the nested base control, whose solver is TIKNET
-        return trexselector.TRexTikhonovSelector(X, y, tFDR=0.2, tik_control=ctrl, seed=3, verbose=False)
+        return trexselector.TRexTikhonovSelector(X, y, tFDR=0.2, tikhonov_control=ctrl, seed=3, verbose=False)
 
     makers = {
         "screening": lambda: trexselector.TRexScreeningSelector(X, y, seed=3, verbose=False),
-        "da": lambda: trexselector.TRexDASelector(X, y, tFDR=0.2, trex_control=fast_control, seed=3,
-                                                  verbose=False),
+        "da": lambda: trexselector.TRexDASelector(X, y, tFDR=0.2, da_control=fast(trexselector.TRexDAControl()),
+                                                  seed=3, verbose=False),
         "gvs": gvs,
         "tikhonov": tikhonov,
     }

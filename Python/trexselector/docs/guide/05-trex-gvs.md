@@ -52,23 +52,28 @@ y = X @ beta + rng.standard_normal(n)
 `gvs_type = GVSType.EN` is the default. The selector clusters the variables by correlation (single
 linkage, cut at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by
 `en_solver_type` (`ENSolverType.TENET` by default and `TENET_AUG`, the row-augmented form, which select
-the same variables). The elastic-net penalty $\lambda_2$ is fixed here. The group control is a
-`TRexGVSControl`, the base control a `TRexControl`, and `select()` returns a
-`TRexGVSResult`. A base control that is passed has to name a solver of the selector, on this track
-`TENET`, because a fresh `TRexControl()` names `TLARS`, which the selector refuses. Without a
-base control the one nested in the group control applies, `gvs_ctrl.trex_ctrl`, whose solver is `TENET`
-already.
+the same variables). The elastic-net penalty $\lambda_2$ is fixed here. The control is a
+`TRexGVSControl`. It holds the settings of the base control `TRexControl` and the group settings on one
+level, so the number of random experiments `K` is set there, and `select()` returns a `TRexGVSResult`.
+
+Two base settings follow a rule of this selector.
+
+| Field            | Rule under T-Rex+GVS                                                           |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `solver_type`    | With `EN` it is derived from `en_solver_type`. With `IEN` it names the solver. |
+| `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused.                            |
+
+A fresh `TRexGVSControl()` names `TSolverType.TENET`, where a fresh `TRexControl()` names `TLARS`.
+Under `EN` the field stays at that default, because a value that conflicts with `en_solver_type` is
+refused.
 
 ```{code-cell} python
 gvs_ctrl = tsn.TRexGVSControl()
 gvs_ctrl.gvs_type = tsn.GVSType.EN
 gvs_ctrl.lambda2 = 1.0
-ctrl = tsn.TRexControl()
-ctrl.solver_type = tsn.TSolverType.TENET
-ctrl.K = 10
+gvs_ctrl.K = 10
 
-gvs = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=gvs_ctrl, trex_control=ctrl,
-                          seed=5, verbose=False)
+gvs = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=gvs_ctrl, seed=5, verbose=False)
 res = gvs.select()
 print("selected:", sorted(gvs.selected_indices))
 print("FDP:", compute_fdp(gvs.selected_indices, true_support))
@@ -101,9 +106,9 @@ profiled $\lambda_1$ optimum sat on a truncation edge of the path (0 is healthy)
 cv_ctrl = tsn.TRexGVSControl()
 cv_ctrl.gvs_type = tsn.GVSType.EN
 cv_ctrl.cv_n_lambda = 100
+cv_ctrl.K = 10
 
-cv = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=cv_ctrl, trex_control=ctrl,
-                         seed=5, verbose=False)
+cv = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=cv_ctrl, seed=5, verbose=False)
 cv_res = cv.select()
 diag = cv_res.lambda2_cv_diagnostics
 print("lambda2_used:       ", cv_res.lambda2_used)
@@ -118,9 +123,9 @@ print("boundary_pick:      ", diag.boundary_pick)
 
 `gvs_type = GVSType.IEN` encodes the groups in the penalty. The groups come from `prior_groups` in
 the control (one label per variable, numbered 0 to $M - 1$ without gaps) or from the correlation
-clustering. The solver of this track is named in the base control, `TRexControl.solver_type`:
+clustering. The solver of this track is named in `solver_type` of the control:
 `TSolverType.TIENET` (the native pathwise form) or `TIENET_AUG` (row augmented). The selector
-refuses every other solver there, so `gvs_type = GVSType.IEN` needs a base control. The IEN rules of
+refuses every other solver there, so `gvs_type = GVSType.IEN` needs one of the two. The IEN rules of
 `lambda2_method` (`CV_1SE_IEN_CCD`, the default on this track, `CV_MIN_IEN_CCD`, `CV_1SE_TIK_SVD`,
 `CV_MIN_TIK_SVD`) consume the group structure and return $\lambda_2$ on the solver scale. The penalty
 is left to the IEN rule here.
@@ -129,12 +134,10 @@ is left to the IEN rule here.
 ien_ctrl = tsn.TRexGVSControl()
 ien_ctrl.gvs_type = tsn.GVSType.IEN
 ien_ctrl.prior_groups = groups.tolist()
-ien_base = tsn.TRexControl()
-ien_base.solver_type = tsn.TSolverType.TIENET
-ien_base.K = 10
+ien_ctrl.solver_type = tsn.TSolverType.TIENET
+ien_ctrl.K = 10
 
-ien = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=ien_ctrl, trex_control=ien_base,
-                          seed=5, verbose=False)
+ien = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=ien_ctrl, seed=5, verbose=False)
 ien_res = ien.select()
 print("selected:    ", sorted(ien.selected_indices))
 print("lambda2_used:", round(ien_res.lambda2_used, 4))

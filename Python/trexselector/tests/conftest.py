@@ -15,11 +15,21 @@ def signal_data():
     return X, y, n, p
 
 
+def _few_experiments(control):
+    """Set few random experiments on a control of any selector and return it."""
+    control.K = 3
+    return control
+
+
 @pytest.fixture
 def fast_control():
-    ctrl = trexselector.TRexControl()
-    ctrl.K = 3
-    return ctrl
+    return _few_experiments(trexselector.TRexControl())
+
+
+@pytest.fixture
+def fast():
+    """A function that sets few random experiments on the control of any selector."""
+    return _few_experiments
 
 
 @pytest.fixture

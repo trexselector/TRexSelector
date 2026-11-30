@@ -80,10 +80,10 @@ def test_tenet_aug_ctor_extensions_and_save_load(tmp_path, data):
     ta.execute_step(2)
     assert ta.get_num_steps() > 0
 
-    filepath = os.path.join(tmp_path, "tenet_aug.bin")
-    ta.save(filepath)
+    filename = os.path.join(tmp_path, "tenet_aug.bin")
+    ta.save(filename)
     ta2 = TSolverENETAug(X, D, y, TSolverOptions(lambda2=0.5))
-    ta2.load(filepath)
+    ta2.load(filename)
     assert np.allclose(ta.get_beta_path(), ta2.get_beta_path())
 
 
@@ -100,10 +100,10 @@ def test_tienet_aug_solver(tmp_path, data):
     assert (ti.get_groups() == groups).all()
     assert ti.get_num_steps() > 0
 
-    filepath = os.path.join(tmp_path, "tienet_aug.bin")
-    ti.save(filepath)
+    filename = os.path.join(tmp_path, "tienet_aug.bin")
+    ti.save(filename)
     ti2 = TSolverIENETAug(X, D, y, groups, TSolverOptions(lambda2=0.5))
-    ti2.load(filepath)
+    ti2.load(filename)
     assert np.allclose(ti.get_beta_path(), ti2.get_beta_path())
 
 
@@ -134,9 +134,9 @@ def test_convert_to_memory_mapped(tmp_path, data):
     from trexselector.utils import convert_to_memory_mapped
 
     X, _, _ = data
-    filepath = os.path.join(tmp_path, "x.bin")
-    convert_to_memory_mapped(X, filepath)
-    assert os.path.getsize(filepath) == X.shape[0] * X.shape[1] * 8
+    filename = os.path.join(tmp_path, "x.bin")
+    convert_to_memory_mapped(X, filename)
+    assert os.path.getsize(filename) == X.shape[0] * X.shape[1] * 8
 
 
 # ---------------------------------------------------------------------------

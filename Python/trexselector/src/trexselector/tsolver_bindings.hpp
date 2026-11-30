@@ -484,9 +484,9 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "Undo the solver's in-place centering/scaling of X and D (a writer, see the "
              "constructor) and release its claim on the buffers, so that a later writer "
              "may take them; y is not modified. No-op for a reader.")
-        .def("save", &PySolverWrapper<Solver>::save, py::arg("filepath"),
+        .def("save", &PySolverWrapper<Solver>::save, py::arg("filename"),
              "Serialize calculation state directly to disk utilizing Cereal.")
-        .def("load", &PySolverWrapper<Solver>::load, py::arg("filepath"),
+        .def("load", &PySolverWrapper<Solver>::load, py::arg("filename"),
              "Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.");
     return cls;
 }

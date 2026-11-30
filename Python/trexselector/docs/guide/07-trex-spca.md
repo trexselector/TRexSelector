@@ -49,12 +49,11 @@ X = (6 * np.outer(Z_true[:, 0], V_true[:, 0]) + 3 * np.outer(Z_true[:, 1], V_tru
 `TRexSPCASelector(X, spca_ctrl, seed)` takes the design and the control, and `select(M, tFDR)`
 extracts `M` components at the target FDR. The elastic-net penalty of the inner selector is chosen by
 cross-validation by default. `X` is centered in place during `select()` and restored on return. The
-base control of the inner selector, with the number of random experiments `K`, is nested in the
-group control of the `TRexSPCAControl`.
+number of random experiments `K` of the inner selector is a field of the control.
 
 ```{code-cell} python
 spca_ctrl = tsn.TRexSPCAControl()
-spca_ctrl.gvs_ctrl.trex_ctrl.K = 10
+spca_ctrl.K = 10
 
 spca = tsn.TRexSPCASelector(X, spca_ctrl=spca_ctrl, seed=9)
 spca.select(M=2, tFDR=0.1)
@@ -97,24 +96,33 @@ variance of the centered `X`.
 
 ## The control
 
-`TRexSPCAControl` sets the inner machinery.
+`TRexSPCAControl` holds the assembly of the loadings, the settings of the group selector of each
+component (`TRexGVSControl`) and those of its random experiments (`TRexControl`) on one level.
 
 - `spca_mode`: `SPCAMode.ACTIVE_SET` (default) assembles the loading by a ridge regression of the component
   on the selected variables with penalty `lambda2_ridge_loadings`, `SPCAMode.THRESHOLDED` keeps the
   top $|A|$ ordinary loadings and normalizes them.
-- `gvs_ctrl.lambda2` and `gvs_ctrl.lambda2_method`: the elastic-net penalty of the inner group
+- `lambda2` and `lambda2_method`: the elastic-net penalty of the inner group
   selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda2 < 0`).
   A value of 0 is the degenerate lasso case and gives a warning.
-- `en_solver`: `ENSolverType.TENET_AUG` (default) or `TENET`, two forms of the same elastic net.
-- `gvs_ctrl.trex_ctrl.K` and `gvs_ctrl.trex_ctrl.max_dummy_multiplier`: the random experiments and
-  the dummy cap of the inner selector.
+- `en_solver_type`: `ENSolverType.TENET_AUG` or `TENET`, two forms of the same elastic net. A fresh
+  `TRexSPCAControl()` names `TENET_AUG`, the form of the paper, while a fresh `TRexGVSControl()` names
+  `TENET`.
+- `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of the inner selector.
 
-T-Rex+SPCA is defined on the elastic net, and `gvs_type = GVSType.IEN` is rejected.
+T-Rex+SPCA is defined on the elastic net, so four inherited settings follow a rule of this selector.
+
+| Field            | Rule under T-Rex+SPCA                                                |
+| ---------------- | -------------------------------------------------------------------- |
+| `gvs_type`       | `EN`. `IEN` is refused.                                              |
+| `lambda2_method` | The four rules of the elastic net. The rules of the IEN are refused. |
+| `solver_type`    | No effect, because the selector sets it from `en_solver_type`.       |
+| `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused.                  |
 
 ```{code-cell} python
 thr_ctrl = tsn.TRexSPCAControl()
 thr_ctrl.spca_mode = tsn.SPCAMode.THRESHOLDED
-thr_ctrl.gvs_ctrl.trex_ctrl.K = 10
+thr_ctrl.K = 10
 
 thr = tsn.TRexSPCASelector(X, spca_ctrl=thr_ctrl, seed=9)
 thr.select(M=2, tFDR=0.1)

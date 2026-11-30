@@ -11,15 +11,11 @@ from trexselector.trex_selector_methods import ad
 from trexselector.utils import AccessMode, MemoryMappedMatrix, numpy_to_memmap
 
 
-TENET = tsn.TSolverType.TENET
-
-
-def _control(mode, K=10, solver=None):
-    ctrl = tsn.TRexControl()
+def _control(mode, K=10, control=None):
+    """The base settings of the tests on a control: a base control, or the control of a method."""
+    ctrl = tsn.TRexControl() if control is None else control
     ctrl.K = K
     ctrl.scaling_mode = mode
-    if solver is not None:
-        ctrl.solver_type = solver
     return ctrl
 
 
@@ -60,22 +56,24 @@ def test_readonly_view_serves_every_selector_under_none(readonly_design):
     np.testing.assert_array_equal(res.Phi_prime, ref.Phi_prime)
     assert np.flatnonzero(ref.selected_var).size > 0
 
-    tsn.TRexDASelector(view, y, tFDR=0.2, trex_control=none, seed=11, verbose=False).select()
-    tsn.TRexGVSSelector(view, y, tFDR=0.2, trex_control=_control(tsn.ScalingMode.NONE, solver=TENET), seed=11,
+    none_of = lambda control: _control(tsn.ScalingMode.NONE, control=control)   # noqa: E731
+    tsn.TRexDASelector(view, y, tFDR=0.2, da_control=none_of(tsn.TRexDAControl()), seed=11, verbose=False).select()
+    tsn.TRexGVSSelector(view, y, tFDR=0.2, gvs_control=none_of(tsn.TRexGVSControl()), seed=11,
                         verbose=False).select()
     tik_ctrl = tsn.TRexTikhonovControl()
     tik_ctrl.tikhonov_K = np.eye(d["p"])
     tik_ctrl.lambda2 = 0.5
-    tik_ctrl.trex_ctrl.scaling_mode = tsn.ScalingMode.NONE   # the nested base control of the run
-    tsn.TRexTikhonovSelector(view, y, tFDR=0.2, tik_control=tik_ctrl, seed=11, verbose=False).select()
-    tsn.TRexScreeningSelector(view, y, trex_control=none, seed=11, verbose=False).select()
+    tik_ctrl.scaling_mode = tsn.ScalingMode.NONE
+    tsn.TRexTikhonovSelector(view, y, tFDR=0.2, tikhonov_control=tik_ctrl, seed=11, verbose=False).select()
+    tsn.TRexScreeningSelector(view, y, screening_control=none_of(tsn.TRexScreeningControl()), seed=11,
+                              verbose=False).select()
 
     bio_ctrl = tsn.TRexBiobankScreeningControl()
-    bio_ctrl.trex_screen_ctrl.trex_ctrl.K = 10
-    bio_ctrl.trex_screen_ctrl.trex_ctrl.scaling_mode = tsn.ScalingMode.NONE
-    tsn.TRexBiobankScreeningSelector(view, y, bio_ctrl=bio_ctrl, seed=11).select()
+    bio_ctrl.K = 10
+    bio_ctrl.scaling_mode = tsn.ScalingMode.NONE
+    tsn.TRexBiobankScreeningSelector(view, y, biobank_screening_control=bio_ctrl, seed=11).select()
     Y = np.column_stack([y, y[::-1]])
-    results = tsn.TRexBiobankScreeningSelector(view, Y, bio_ctrl=bio_ctrl, seed=11).select()
+    results = tsn.TRexBiobankScreeningSelector(view, Y, biobank_screening_control=bio_ctrl, seed=11).select()
     assert len(results) == 2
 
     # The file is as it was.
@@ -94,23 +92,24 @@ def test_readonly_view_is_refused_where_the_design_is_written(readonly_design, m
     with pytest.raises(ValueError, match="not writable.*ScalingMode.NONE"):
         tsn.TRexSelector(view, y, trex_control=ctrl, verbose=False)
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexDASelector(view, y, trex_control=ctrl, verbose=False)
+        tsn.TRexDASelector(view, y, da_control=_control(mode, control=tsn.TRexDAControl()), verbose=False)
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexGVSSelector(view, y, trex_control=_control(mode, solver=TENET), verbose=False)
+        tsn.TRexGVSSelector(view, y, gvs_control=_control(mode, control=tsn.TRexGVSControl()), verbose=False)
     tik_ctrl = tsn.TRexTikhonovControl()
     tik_ctrl.tikhonov_K = np.eye(d["p"])
-    tik_ctrl.trex_ctrl.scaling_mode = mode                   # the nested base control of the run
+    tik_ctrl.scaling_mode = mode
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexTikhonovSelector(view, y, tik_control=tik_ctrl, verbose=False)
+        tsn.TRexTikhonovSelector(view, y, tikhonov_control=tik_ctrl, verbose=False)
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexScreeningSelector(view, y, trex_control=ctrl, verbose=False)
+        tsn.TRexScreeningSelector(view, y, screening_control=_control(mode, control=tsn.TRexScreeningControl()),
+                                  verbose=False)
 
     bio_ctrl = tsn.TRexBiobankScreeningControl()
-    bio_ctrl.trex_screen_ctrl.trex_ctrl.scaling_mode = mode
+    bio_ctrl.scaling_mode = mode
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexBiobankScreeningSelector(view, y, bio_ctrl=bio_ctrl)
+        tsn.TRexBiobankScreeningSelector(view, y, biobank_screening_control=bio_ctrl)
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexBiobankScreeningSelector(view, np.column_stack([y, y]), bio_ctrl=bio_ctrl)
+        tsn.TRexBiobankScreeningSelector(view, np.column_stack([y, y]), biobank_screening_control=bio_ctrl)
 
     assert _md5(d["file"]) == md5
 
@@ -170,11 +169,11 @@ def test_biobank_reads_a_response_matrix_that_is_not_writable(tmp_path):
     assert not Y_view.flags.writeable
 
     ctrl = tsn.TRexBiobankScreeningControl()
-    ctrl.trex_screen_ctrl.R_boot = 100
-    ctrl.trex_screen_ctrl.trex_ctrl.K = 10
+    ctrl.R_boot = 100
+    ctrl.K = 10
 
     def run(design, response, control=ctrl):
-        return tsn.TRexBiobankScreeningSelector(design, response, bio_ctrl=control, seed=9).select()
+        return tsn.TRexBiobankScreeningSelector(design, response, biobank_screening_control=control, seed=9).select()
 
     expected = run(X.copy(order="F"), Y.copy(order="F"))
     results = run(X.copy(order="F"), Y_view)   # the default scaling, X writable
@@ -188,9 +187,9 @@ def test_biobank_reads_a_response_matrix_that_is_not_writable(tmp_path):
     X_pre = np.asfortranarray(d["X"])
     X_pre.setflags(write=False)
     none = tsn.TRexBiobankScreeningControl()
-    none.trex_screen_ctrl.R_boot = 100
-    none.trex_screen_ctrl.trex_ctrl.K = 10
-    none.trex_screen_ctrl.trex_ctrl.scaling_mode = tsn.ScalingMode.NONE
+    none.R_boot = 100
+    none.K = 10
+    none.scaling_mode = tsn.ScalingMode.NONE
     assert len(run(X_pre, Y_view, none)) == q
 
     # A response vector that is not writable stays refused, as before.

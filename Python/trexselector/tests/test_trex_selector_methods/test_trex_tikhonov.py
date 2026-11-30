@@ -50,13 +50,13 @@ def _tik_control(K=None, lambda2=1.0, **fields):
     return ctrl
 
 
-def _base_control(K=5, mult=2, solver=None):
-    ctrl = tsn.TRexControl()
-    ctrl.K = K
-    ctrl.max_dummy_multiplier = mult
-    # A base control that is passed has to name the solver of the selector.
-    ctrl.solver_type = solver if solver is not None else tsn.TSolverType.TIKNET
-    return ctrl
+def _budget(control, K=5, mult=2, solver=None):
+    """The base settings of the tests on a control: few experiments and dummies, and a solver when one is named."""
+    control.K = K
+    control.max_dummy_multiplier = mult
+    if solver is not None:
+        control.solver_type = solver
+    return control
 
 
 # ---------------------------------------------------------------------------
@@ -71,7 +71,7 @@ def test_control_fields_roundtrip():
     assert ctrl.lambda2_method == tsn.TikhonovLambda2Method.PILOT_KNEE
     assert not hasattr(tsn.TikhonovLambda2Method, "PILOT_MAX")   # the argmax variant is gone
     assert ctrl.cluster_dummies is True
-    assert ctrl.trex_ctrl.solver_type == tsn.TSolverType.TIKNET   # the homotopy solver
+    assert ctrl.solver_type == tsn.TSolverType.TIKNET             # the homotopy solver
     assert ctrl.tikhonov_K.shape == (0, 0)
     assert ctrl.cv_dfmax_ratio == pytest.approx(0.8)
 
@@ -116,22 +116,21 @@ def test_control_fields_roundtrip():
 # Construction gates
 # ---------------------------------------------------------------------------
 
-def test_tik_control_is_required():
+def test_tikhonov_control_is_required():
     X, y, _ = _grouped_data()
-    with pytest.raises(ValueError, match="tik_control is required"):
-        tsn.TRexTikhonovSelector(X, y, trex_control=_base_control(), verbose=False)
+    with pytest.raises(ValueError, match="tikhonov_control is required"):
+        tsn.TRexTikhonovSelector(X, y, verbose=False)
 
 
 def test_empty_or_misdimensioned_k_raises():
     X, y, groups = _grouped_data()
     # SPARSE_GENERAL without a K
     with pytest.raises(Exception):
-        tsn.TRexTikhonovSelector(X, y, tik_control=_tik_control(None, 1.0),
-                                 trex_control=_base_control(), verbose=False)
+        tsn.TRexTikhonovSelector(X, y, tikhonov_control=_budget(_tik_control(None, 1.0)), verbose=False)
     # K of the wrong size
     with pytest.raises(Exception):
-        tsn.TRexTikhonovSelector(X, y, tik_control=_tik_control(np.eye(X.shape[1] - 1), 1.0),
-                                 trex_control=_base_control(), verbose=False)
+        tsn.TRexTikhonovSelector(X, y, tikhonov_control=_budget(_tik_control(np.eye(X.shape[1] - 1), 1.0)),
+                                 verbose=False)
 
 
 @pytest.mark.parametrize("solver", ["TLARS", "TLASSO", "TENET", "TOMP", "TIENET"])
@@ -143,50 +142,31 @@ def test_a_solver_outside_the_family_is_refused(solver):
     X = np.asfortranarray(X)
     X0 = X.copy(order="F")
     tik = _tik_control(_group_mean_k(groups), 1.0, prior_groups=groups)
-    base = _base_control(solver=getattr(tsn.TSolverType, solver))
+    _budget(tik, solver=getattr(tsn.TSolverType, solver))
     with pytest.raises(ValueError, match="solver_type must be TIKNET"):
-        tsn.TRexTikhonovSelector(X, y, tik_control=tik, trex_control=base, seed=1, verbose=False)
+        tsn.TRexTikhonovSelector(X, y, tikhonov_control=tik, seed=1, verbose=False)
     with pytest.raises(ValueError, match="solver_type must be TIKNET"):
-        core.TRexTikhonovSelector(X, y, 0.1, tik, base, 1, False)
+        core.TRexTikhonovSelector(X, y, 0.1, tik, 1, False)
     with pytest.raises(ValueError, match="solver_type must be TIKNET"):
-        tsn.tikhonov_lambda2_power_rule(X, y, tik_control=tik, trex_control=base, seed=1, grid=[0.0, 1.0])
+        tsn.tikhonov_lambda2_power_rule(X, y, tikhonov_control=tik, seed=1, grid=[0.0, 1.0])
     np.testing.assert_allclose(X, X0, atol=1e-12)     # a refused control leaves X alone
 
 
-def test_the_nested_base_control_applies_without_trex_control():
-    """Without trex_control the base control of the Tikhonov control is the one of the run, as in C++."""
+def test_the_base_settings_are_fields_of_the_control():
+    """The base settings of the Tikhonov control are those of the run, and a fresh control names TIKNET."""
     X, y, groups = _grouped_data()
     tik = _tik_control(_group_mean_k(groups), 1.0, prior_groups=groups)
-    assert tik.trex_ctrl.solver_type == tsn.TSolverType.TIKNET
-    tik.trex_ctrl.K = 7
-    tik.trex_ctrl.max_dummy_multiplier = 2
+    assert isinstance(tik, tsn.TRexControl)
+    assert tik.solver_type == tsn.TSolverType.TIKNET
+    assert tsn.TRexControl().solver_type == tsn.TSolverType.TLARS
+    tik.K = 7
+    tik.max_dummy_multiplier = 2
 
-    nested = tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tik_control=tik, seed=1, verbose=False)
-    assert nested.K == 7
-    selected = np.array(nested.select().selected_var)
-
-    # The same control passed as trex_control gives the same run and replaces the nested one.
-    tik.trex_ctrl.K = 3
-    passed = tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tik_control=tik,
-                                      trex_control=_base_control(K=7, mult=2), seed=1, verbose=False)
-    assert passed.K == 7
-    assert np.array_equal(np.array(passed.select().selected_var), selected)
-    # Neither control is changed by the selector.
-    assert tik.trex_ctrl.K == 3
-
-
-def test_the_default_of_the_base_control_is_refused():
-    """TRexControl() names TLARS, so a base control that is passed has to set the solver."""
-    X, y, groups = _grouped_data()
-    tik = _tik_control(_group_mean_k(groups), 1.0, prior_groups=groups)
-    base = tsn.TRexControl()
-    assert base.solver_type == tsn.TSolverType.TLARS
-    with pytest.raises(ValueError, match="solver_type must be TIKNET"):
-        tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tik_control=tik, trex_control=base,
-                                 verbose=False)
-    base.solver_type = tsn.TSolverType.TIKNET
-    tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tik_control=tik, trex_control=base,
-                             verbose=False).restore()
+    sel = tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tikhonov_control=tik, seed=1, verbose=False)
+    assert sel.K == 7
+    sel.select()
+    # The control is not changed by the selector.
+    assert tik.K == 7
 
 
 # ---------------------------------------------------------------------------
@@ -196,8 +176,7 @@ def test_the_default_of_the_base_control_is_refused():
 def test_fixed_lambda2_run_and_getters():
     X, y, groups = _grouped_data()
     tik = _tik_control(_group_mean_k(groups), 2.5, prior_groups=groups)
-    sel = tsn.TRexTikhonovSelector(X, y, tik_control=tik,
-                                   trex_control=_base_control(), seed=1, verbose=False)
+    sel = tsn.TRexTikhonovSelector(X, y, tikhonov_control=_budget(tik), seed=1, verbose=False)
     assert sel.lambda2_used == pytest.approx(-1.0)          # before select()
     res = sel.select()
     assert isinstance(res, tsn.TRexResult)
@@ -213,8 +192,7 @@ def test_group_centering_structure_runs():
     X, y, groups = _grouped_data()
     tik = _tik_control(None, 1.0, prior_groups=groups,
                        penalty_structure=tsn.TikhonovPenaltyStructure.GROUP_CENTERING)
-    sel = tsn.TRexTikhonovSelector(X, y, tik_control=tik,
-                                   trex_control=_base_control(), seed=1, verbose=False)
+    sel = tsn.TRexTikhonovSelector(X, y, tikhonov_control=_budget(tik), seed=1, verbose=False)
     sel.select()
     assert sel.selected_var.shape == (X.shape[1],)
 
@@ -254,8 +232,7 @@ def test_lambda2_resolves_via_the_ien_tuner():
                        lambda2_method=tsn.TikhonovLambda2Method.CV_1SE_IEN_CCD,
                        cv_n_folds=5, cv_n_lambda1=15, cv_n_lambda2=12, cv_seed=1,
                        cv_dfmax_ratio=0.9)
-    sel = tsn.TRexTikhonovSelector(X, y, tik_control=tik,
-                                   trex_control=_base_control(), seed=1, verbose=False)
+    sel = tsn.TRexTikhonovSelector(X, y, tikhonov_control=_budget(tik), seed=1, verbose=False)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")   # a boundary pick may warn on tiny data
         sel.select()
@@ -275,8 +252,7 @@ def test_non_finite_cv_dfmax_ratio_raises():
     tik = _tik_control(_group_mean_k(groups), -1.0, prior_groups=groups,
                        cv_dfmax_ratio=float("nan"))
     with pytest.raises(ValueError, match="cv_dfmax_ratio must be finite"):
-        tsn.TRexTikhonovSelector(X, y, tik_control=tik,
-                                 trex_control=_base_control(), seed=1, verbose=False)
+        tsn.TRexTikhonovSelector(X, y, tikhonov_control=_budget(tik), seed=1, verbose=False)
 
 
 def test_lambda2_resolves_via_the_pilot_rule():
@@ -285,8 +261,7 @@ def test_lambda2_resolves_via_the_pilot_rule():
     tik = _tik_control(_group_mean_k(groups), -1.0, prior_groups=groups,
                        lambda2_method=tsn.TikhonovLambda2Method.PILOT_KNEE,
                        pilot_grid=grid, pilot_K=3, pilot_T=2, pilot_dummy_multiplier=1)
-    sel = tsn.TRexTikhonovSelector(X, y, tik_control=tik,
-                                   trex_control=_base_control(), seed=1, verbose=False)
+    sel = tsn.TRexTikhonovSelector(X, y, tikhonov_control=_budget(tik), seed=1, verbose=False)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         sel.select()
@@ -315,10 +290,10 @@ def test_lambda2_power_rule_profiles_the_grid_and_keeps_the_contract():
     X, y, groups = _grouped_data(seed=3)
     X_before = X.copy()
     tik = _tik_control(_group_mean_k(groups), -1.0, prior_groups=groups)
-    base = _base_control()
+    _budget(tik)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        prof = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.2, tik_control=tik, trex_control=base,
+        prof = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.2, tikhonov_control=tik,
                                                seed=1, grid=[10.0, 0.0, 1.0, 10.0])
     grid = [p.lambda2 for p in prof.probes]
     assert grid == [0.0, 1.0, 10.0]                       # sorted, de-duplicated
@@ -334,13 +309,13 @@ def test_lambda2_power_rule_profiles_the_grid_and_keeps_the_contract():
     # Tolerance 0 reads the largest selection, ties toward the smallest lambda2.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        argmax = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.2, tik_control=tik, trex_control=base,
+        argmax = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.2, tikhonov_control=tik,
                                                  seed=1, grid=[0.0, 1.0, 10.0], knee_tolerance=0.0)
     assert argmax.index == counts.index(max(counts))
 
     # The contract: a fixed-lambda2 run at the pick with the same seed selects the same variables.
-    tik_fixed = _tik_control(_group_mean_k(groups), prof.lambda2, prior_groups=groups)
-    sel = tsn.TRexTikhonovSelector(X, y, tFDR=0.2, tik_control=tik_fixed, trex_control=base,
+    tik_fixed = _budget(_tik_control(_group_mean_k(groups), prof.lambda2, prior_groups=groups))
+    sel = tsn.TRexTikhonovSelector(X, y, tFDR=0.2, tikhonov_control=tik_fixed,
                                    seed=1, verbose=False)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -348,10 +323,10 @@ def test_lambda2_power_rule_profiles_the_grid_and_keeps_the_contract():
     assert sorted(sel.selected_indices) == list(prof.selection())
 
     with pytest.raises(ValueError, match="seed"):
-        tsn.tikhonov_lambda2_power_rule(X, y, tik_control=tik, trex_control=base, seed=-1)
+        tsn.tikhonov_lambda2_power_rule(X, y, tikhonov_control=tik, seed=-1)
     with pytest.raises(ValueError):
-        tsn.tikhonov_lambda2_power_rule(X, y, tik_control=tik, trex_control=base, knee_tolerance=-1.0)
-    with pytest.raises(ValueError, match="tik_control"):
+        tsn.tikhonov_lambda2_power_rule(X, y, tikhonov_control=tik, knee_tolerance=-1.0)
+    with pytest.raises(ValueError, match="tikhonov_control"):
         tsn.tikhonov_lambda2_power_rule(X, y)
 
 
@@ -370,7 +345,7 @@ def test_default_run_on_a_chain_laplacian_selects_the_planted_block():
 
     tik = tsn.TRexTikhonovControl()   # lambda2 < 0: the pilot rule
     tik.tikhonov_K = gamma.T @ gamma
-    sel = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tik_control=tik, trex_control=_base_control(K=10, mult=10),
+    sel = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=_budget(tik, K=10, mult=10),
                                    seed=4, verbose=False)
     sel.select()
 
@@ -396,7 +371,7 @@ def _build(X, y, **fields):
     tik = tsn.TRexTikhonovControl()
     for name, value in fields.items():
         setattr(tik, name, value)
-    return tsn.TRexTikhonovSelector(X, y, tFDR=0.3, tik_control=tik, trex_control=_base_control(K=5, mult=10),
+    return tsn.TRexTikhonovSelector(X, y, tFDR=0.3, tikhonov_control=_budget(tik, K=5, mult=10),
                                     seed=2, verbose=False)
 
 
@@ -466,11 +441,11 @@ def test_the_core_power_rule_refuses_a_negative_seed():
     X, y, _, p = _small()
     tik = tsn.TRexTikhonovControl()
     tik.tikhonov_K = np.eye(p)
-    base = _base_control(K=5, mult=10)
+    _budget(tik, K=5, mult=10)
     with pytest.raises(ValueError, match="seed must be >= 0"):
-        core.tikhonov_lambda2_power_rule(X, y, 0.3, tik, base, -1, [0.0, 1.0], 1.0, False)
+        core.tikhonov_lambda2_power_rule(X, y, 0.3, tik, -1, [0.0, 1.0], 1.0, False)
     # Without a grid the core takes the default grid of the pilot rule.
-    res = core.tikhonov_lambda2_power_rule(X, y, 0.3, tik, base, 3)
+    res = core.tikhonov_lambda2_power_rule(X, y, 0.3, tik, 3)
     assert [pr.lambda2 for pr in res.probes] == list(tik.pilot_grid)
 
 
@@ -486,14 +461,14 @@ def test_a_lambda_2_grid_means_the_same_shrinkage_under_zscore():
         tik.prior_groups = list(groups)
         tik.pilot_grid = grid
         tik.pilot_K = 5
-        base = _base_control(K=10, mult=10)
-        base.scaling_mode = mode
-        return tik, base
+        _budget(tik, K=10, mult=10)
+        tik.scaling_mode = mode
+        return tik
 
     def pilot(mode):
-        tik, base = controls(mode)
-        sel = tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tFDR=0.2, tik_control=tik,
-                                       trex_control=base, seed=5, verbose=False)
+        tik = controls(mode)
+        sel = tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tFDR=0.2, tikhonov_control=tik, seed=5,
+                                       verbose=False)
         selected = np.array(sel.select().selected_var)
         return sel, selected
 
@@ -509,9 +484,9 @@ def test_a_lambda_2_grid_means_the_same_shrinkage_under_zscore():
     assert np.array_equal(sel_z, sel_l2)
 
     def rule(mode):
-        tik, base = controls(mode)
-        return tsn.tikhonov_lambda2_power_rule(np.asfortranarray(X.copy()), y, tFDR=0.2, tik_control=tik,
-                                               trex_control=base, seed=5, grid=grid)
+        tik = controls(mode)
+        return tsn.tikhonov_lambda2_power_rule(np.asfortranarray(X.copy()), y, tFDR=0.2, tikhonov_control=tik, seed=5,
+                                               grid=grid)
 
     a = rule(tsn.ScalingMode.L2)
     b = rule(tsn.ScalingMode.ZSCORE)
@@ -554,8 +529,8 @@ def test_a_sparse_and_a_dense_penalty_matrix_give_the_same_run():
 
     def run(matrix):
         sel = tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tFDR=0.2,
-                                       tik_control=_tik_control(matrix, 1.0, prior_groups=groups),
-                                       trex_control=_base_control(), seed=3, verbose=False)
+                                       tikhonov_control=_budget(_tik_control(matrix, 1.0, prior_groups=groups)),
+                                       seed=3, verbose=False)
         return np.array(sel.select().selected_var)
 
     assert np.array_equal(run(K), run(sp.csr_matrix(K)))
@@ -587,8 +562,8 @@ def _pilot_selector(X, y, groups, **fields):
     tik.pilot_K = 5
     for name, value in fields.items():
         setattr(tik, name, value)
-    return tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tFDR=0.2, tik_control=tik,
-                                    trex_control=_base_control(K=10, mult=10), seed=5, verbose=False)
+    return tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tFDR=0.2,
+                                    tikhonov_control=_budget(tik, K=10, mult=10), seed=5, verbose=False)
 
 
 def test_run_pilot_only_gives_the_pilot_of_a_selection():
@@ -603,7 +578,7 @@ def test_run_pilot_only_gives_the_pilot_of_a_selection():
     tik.prior_groups = list(groups)
     tik.pilot_grid = [0.0, 1.0, 10.0]
     tik.pilot_K = 5
-    only = tsn.TRexTikhonovSelector(Xf, y, tFDR=0.2, tik_control=tik, trex_control=_base_control(K=10, mult=10),
+    only = tsn.TRexTikhonovSelector(Xf, y, tFDR=0.2, tikhonov_control=_budget(tik, K=10, mult=10),
                                     seed=5, verbose=False)
     record = only.run_pilot_only()
     assert record.ran
@@ -649,8 +624,8 @@ def test_dummy_clusters_are_reported():
         tik = _tik_control(np.eye(p), 1.0)
         for name, value in fields.items():
             setattr(tik, name, value)
-        sel = tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tFDR=0.2, tik_control=tik,
-                                       trex_control=_base_control(), seed=5, verbose=False)
+        sel = tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tFDR=0.2, tikhonov_control=_budget(tik), seed=5,
+                                       verbose=False)
         sel.select()
         return sel.dummy_clusters
 
@@ -667,15 +642,14 @@ def test_the_gvs_power_rule_runs_the_grid():
     X, y, groups = _grouped_data()
     gvs = tsn.TRexGVSControl()
     gvs.prior_groups = list(groups)
-    base = tsn.TRexControl()
-    base.solver_type = tsn.TSolverType.TENET      # a base control names the solver of the track
-    base.K = 5
-    base.max_dummy_multiplier = 2
+    assert gvs.solver_type == tsn.TSolverType.TENET   # a fresh GVS control names the solver of the track
+    gvs.K = 5
+    gvs.max_dummy_multiplier = 2
     grid = [0.0, 1.0, 10.0]
 
     def rule(seed=3, **kw):
         return tsn.gvs_lambda2_power_rule(np.asfortranarray(X.copy()), y, tFDR=0.2, gvs_control=gvs,
-                                          trex_control=base, seed=seed, grid=grid, **kw)
+                                          seed=seed, grid=grid, **kw)
 
     a = rule()
     assert [pr.lambda2 for pr in a.probes] == grid

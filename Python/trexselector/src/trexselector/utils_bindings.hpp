@@ -306,7 +306,7 @@ inline void bind_utils_module(py::module& m) {
 
     m.def("set_num_threads",
           &trex::utils::openmp::set_num_threads,
-          py::arg("num_threads"),
+          py::arg("n_threads"),
           "Set the library's default thread budget (>= 1) for the process and return the "
           "previous budget; see get_num_threads().");
 }

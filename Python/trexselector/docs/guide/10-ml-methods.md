@@ -183,7 +183,7 @@ centers = np.repeat([-3.0, 0.0, 3.0], 20)
 Z = np.asfortranarray(centers[:, None] + rng9.standard_normal((60, 4)))
 linkage = agglomerative_cluster(Z, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN)
 print("linkage:", linkage.shape)
-labels = np.array(cut_tree(linkage, num_orig_objs=60, num_clusters=3))
+labels = np.array(cut_tree(linkage, n_objects=60, n_clusters=3))
 truth = np.repeat([0, 1, 2], 20)
 table = np.array([[np.sum((labels == a) & (truth == b)) for b in range(3)] for a in np.unique(labels)])
 print("found clusters (rows) against the true groups (columns):")
@@ -196,10 +196,10 @@ distance, which is what the grouped and the dependency-aware selectors do.
 ```{code-cell} python
 link_vars = agglomerative_cluster(np.asfortranarray(X.T), LinkageMethod.SINGLE,
                                   DistanceMetric.CORRELATION)
-cut_tree(link_vars, num_orig_objs=p, num_clusters=5)[:6]
+cut_tree(link_vars, n_objects=p, n_clusters=5)[:6]
 ```
 
-`use_mmap=True` keeps the intermediate distances in memory-mapped files, and a memory-mapped `data`
+`use_memory_mapping=True` keeps the intermediate distances in memory-mapped files, and a memory-mapped `data`
 matrix is clustered in place.
 
 ## Examples
