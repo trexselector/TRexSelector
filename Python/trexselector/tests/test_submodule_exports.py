@@ -227,12 +227,12 @@ def test_tikhonov_symbols_importable():
         Lambda2PickInfo,
         Lambda2PilotResult,
         Lambda2CVDiagnostics,
-        gamma_to_k,
-        build_group_centering_k,
+        gamma_to_K,
+        build_group_centering_K,
     )
     for obj in (TRexTikhonovSelector, TRexTikhonovControl, TikhonovLambda2Method,
                 PilotStatistic, TikhonovPenaltyStructure, Lambda2PickInfo, Lambda2PilotResult,
-                Lambda2CVDiagnostics, gamma_to_k, build_group_centering_k):
+                Lambda2CVDiagnostics, gamma_to_K, build_group_centering_K):
         assert callable(obj)
     assert TikhonovLambda2Method.CV_1SE_IEN_CCD is not None
     assert TikhonovPenaltyStructure.GROUP_CENTERING is not None

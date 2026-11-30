@@ -50,18 +50,18 @@ def test_da_result_fields(signal_data, fast_control):
     assert da_res is not None
     assert isinstance(da_res.rho_thresh, float)
     assert isinstance(da_res.rho_grid, np.ndarray)
-    assert isinstance(da_res.method, trexselector.DAMethod)
-    assert isinstance(da_res.cor_coef, float)
+    assert isinstance(da_res.da_method_used, trexselector.DAMethod)
+    assert isinstance(da_res.corr_coef_used, float)
 
     # BT arrays may be empty (depends on method) but must be list-like
-    assert isinstance(da_res.fdp_hat_array_bt, list)
-    assert isinstance(da_res.phi_array_bt, list)
+    assert isinstance(da_res.FDP_hat_array_bt, list)
+    assert isinstance(da_res.Phi_array_bt, list)
 
 
 def test_da_control_parameter_fields():
     ctrl = trexselector.TRexDAControl()
-    ctrl.rho_thr_DA = 0.5
-    assert ctrl.rho_thr_DA == pytest.approx(0.5)
+    ctrl.rho_thresh_da = 0.5
+    assert ctrl.rho_thresh_da == pytest.approx(0.5)
 
     # bt_selection_mode
     ctrl.bt_selection_mode = trexselector.BTSelectionMode.RFaithful
@@ -109,9 +109,9 @@ def test_base_properties(signal_data, fast_control):
 
     assert isinstance(sel.tFDR, float)
     assert isinstance(sel.T_stop, int)
-    assert isinstance(sel.L, int)
-    assert isinstance(sel.fdp_hat_mat, np.ndarray)
-    assert isinstance(sel.phi_mat, np.ndarray)
+    assert isinstance(sel.dummy_multiplier_L, int)
+    assert isinstance(sel.FDP_hat_mat, np.ndarray)
+    assert isinstance(sel.Phi_mat, np.ndarray)
 
 
 # ---------------------------------------------------------------------------
@@ -128,27 +128,27 @@ def test_da_method_variants(signal_data, method):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     da_ctrl = trexselector.TRexDAControl()
-    da_ctrl.method = method
+    da_ctrl.da_method = method
     sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl,
                                         trex_control=ctrl, verbose=False)
     res = sel.select()
     assert res is not None
-    assert res.method == method
+    assert res.da_method_used == method
 
 
 def test_da_method_bt_r_array(signal_data):
-    """Bootstrap method populates r_array_bt."""
+    """Bootstrap method populates R_array_bt."""
     X, y, n, p = signal_data
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     da_ctrl = trexselector.TRexDAControl()
-    da_ctrl.method = trexselector.DAMethod.BT
+    da_ctrl.da_method = trexselector.DAMethod.BT
     sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl,
                                         trex_control=ctrl, verbose=False)
     res = sel.select()
     assert res is not None
-    # r_array_bt should be a non-None array when BT method is used
-    assert res.r_array_bt is not None
+    # R_array_bt should be a non-None array when BT method is used
+    assert res.R_array_bt is not None
 
 
 def test_da_prior_groups(signal_data):
@@ -157,7 +157,7 @@ def test_da_prior_groups(signal_data):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     da_ctrl = trexselector.TRexDAControl()
-    da_ctrl.method = trexselector.DAMethod.PRIOR_GROUPS
+    da_ctrl.da_method = trexselector.DAMethod.PRIOR_GROUPS
     # p=20 predictors; assign them to 4 groups
     da_ctrl.prior_groups = [[i % 4 for i in range(p)]]  # one constraint level, 4 groups
     sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl,
@@ -173,23 +173,23 @@ def test_da_prior_groups(signal_data):
 
 
 def test_da_ar1_uses_coefficient_magnitude(signal_data, fast_control):
-    """The AR1 window follows abs(cor_coef): -0.5 and 0.5 give the same result."""
+    """The AR1 window follows abs(corr_coef): -0.5 and 0.5 give the same result."""
     X, y, n, p = signal_data
 
-    def run(cor_coef):
+    def run(corr_coef):
         da_ctrl = trexselector.TRexDAControl()
-        da_ctrl.method = trexselector.DAMethod.AR1
-        da_ctrl.cor_coef = cor_coef
+        da_ctrl.da_method = trexselector.DAMethod.AR1
+        da_ctrl.corr_coef = corr_coef
         sel = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), da_control=da_ctrl,
                                           trex_control=fast_control, seed=7, verbose=False)
         return sel.select()
 
     neg, pos = run(-0.5), run(0.5)
     assert np.array_equal(neg.selected_var, pos.selected_var)
-    np.testing.assert_allclose(neg.phi_prime, pos.phi_prime)
-    np.testing.assert_allclose(neg.phi_mat, pos.phi_mat)
+    np.testing.assert_allclose(neg.Phi_prime, pos.Phi_prime)
+    np.testing.assert_allclose(neg.Phi_mat, pos.Phi_mat)
     # The field reports the coefficient as supplied
-    assert neg.cor_coef == pytest.approx(-0.5)
+    assert neg.corr_coef_used == pytest.approx(-0.5)
 
 
 def test_da_rejects_ward_linkage(signal_data, fast_control):
@@ -227,29 +227,29 @@ def test_da_ar1_penalty_of_the_last_step_keeps_the_history_monotone():
         ctrl = trexselector.TRexControl()
         ctrl.K = 10
         da_ctrl = trexselector.TRexDAControl()
-        da_ctrl.method = trexselector.DAMethod.AR1
+        da_ctrl.da_method = trexselector.DAMethod.AR1
         sel = trexselector.TRexDASelector(X, y, tFDR=0.2, da_control=da_ctrl, trex_control=ctrl,
                                           seed=seed, verbose=False)
         sel.select()
 
-        phi_da = np.asarray(sel.phi_mat)[-1]
-        phi_prime = np.asarray(sel.phi_prime).ravel()
-        assert np.all(phi_prime <= phi_da + 1e-12), f"Phi' above the deflated Phi, seed {seed}"
+        phi_da = np.asarray(sel.Phi_mat)[-1]
+        Phi_prime = np.asarray(sel.Phi_prime).ravel()
+        assert np.all(Phi_prime <= phi_da + 1e-12), f"Phi' above the deflated Phi, seed {seed}"
 
 
 @pytest.mark.parametrize("method", [trexselector.DAMethod.AR1, trexselector.DAMethod.EQUI])
 def test_da_unusable_coefficient_is_estimated(signal_data, fast_control, method, capfd):
-    """A cor_coef outside [-1, 1] is replaced by the estimate, with a warning on stderr."""
+    """A corr_coef outside [-1, 1] is replaced by the estimate, with a warning on stderr."""
     X, y, n, p = signal_data
 
-    def run(cor_coef):
+    def run(corr_coef):
         da_ctrl = trexselector.TRexDAControl()
-        da_ctrl.method = method
-        da_ctrl.cor_coef = cor_coef
+        da_ctrl.da_method = method
+        da_ctrl.corr_coef = corr_coef
         sel = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), da_control=da_ctrl,
                                           trex_control=fast_control, seed=7, verbose=False)
         capfd.readouterr()
-        coefficient = sel.select().cor_coef
+        coefficient = sel.select().corr_coef_used
         return coefficient, capfd.readouterr().err
 
     estimated, warning = run(-2.0)
@@ -268,12 +268,12 @@ def test_da_ar1_rejects_unit_threshold(signal_data):
     """AR1 takes thresholds in [0, 1): at 1 the window holds no neighbor. EQUI accepts 1."""
     X, y, n, p = signal_data
     da_ctrl = trexselector.TRexDAControl()
-    da_ctrl.method = trexselector.DAMethod.AR1
-    da_ctrl.rho_thr_DA = 1.0
+    da_ctrl.da_method = trexselector.DAMethod.AR1
+    da_ctrl.rho_thresh_da = 1.0
     with pytest.raises(ValueError, match="rho_thresh_da"):
         trexselector.TRexDASelector(X, y, da_control=da_ctrl, verbose=False)
 
-    da_ctrl.method = trexselector.DAMethod.EQUI
+    da_ctrl.da_method = trexselector.DAMethod.EQUI
     trexselector.TRexDASelector(X, y, da_control=da_ctrl, verbose=False)
 
 
@@ -281,7 +281,7 @@ def test_da_prior_groups_rejects_negative_labels(signal_data):
     """Negative prior-group labels are rejected at validation."""
     X, y, n, p = signal_data
     da_ctrl = trexselector.TRexDAControl()
-    da_ctrl.method = trexselector.DAMethod.PRIOR_GROUPS
+    da_ctrl.da_method = trexselector.DAMethod.PRIOR_GROUPS
     da_ctrl.prior_groups = [[-1] + [i % 4 for i in range(p - 1)]]
     with pytest.raises(ValueError, match="non-negative"):
         trexselector.TRexDASelector(X, y, da_control=da_ctrl,
@@ -292,7 +292,7 @@ def test_da_prior_groups_method_needs_groups(signal_data):
     """PRIOR_GROUPS without prior_groups is rejected at construction."""
     X, y, n, p = signal_data
     da_ctrl = trexselector.TRexDAControl()
-    da_ctrl.method = trexselector.DAMethod.PRIOR_GROUPS
+    da_ctrl.da_method = trexselector.DAMethod.PRIOR_GROUPS
     with pytest.raises(ValueError, match="requires prior_groups"):
         trexselector.TRexDASelector(X, y, da_control=da_ctrl, verbose=False)
 
@@ -306,7 +306,7 @@ def test_da_grid_methods_report_the_reference_threshold(method):
     y = 5.0 * X[:, 0] - 4.0 * X[:, 1] + 3.0 * X[:, 2] + rng.standard_normal(n)
 
     da_ctrl = trexselector.TRexDAControl()
-    da_ctrl.method = method
+    da_ctrl.da_method = method
     ctrl = trexselector.TRexControl()
     ctrl.K = 5
     sel = trexselector.TRexDASelector(X, y, tFDR=0.2, da_control=da_ctrl, trex_control=ctrl, seed=42,
@@ -315,21 +315,21 @@ def test_da_grid_methods_report_the_reference_threshold(method):
 
     # Grid of 20 thresholds, reference element 15 (index 14)
     assert res.rho_grid.size == 20
-    assert np.array_equal(sel.fdp_hat_mat, res.fdp_hat_array_bt[14])
-    assert np.array_equal(sel.phi_mat, res.phi_array_bt[14])
+    assert np.array_equal(sel.FDP_hat_mat, res.FDP_hat_array_bt[14])
+    assert np.array_equal(sel.Phi_mat, res.Phi_array_bt[14])
 
     # The result holds the arrays, its two base matrices stay empty
-    assert res.fdp_hat_mat.size == 0
-    assert res.phi_mat.size == 0
+    assert res.FDP_hat_mat.size == 0
+    assert res.Phi_mat.size == 0
 
     # One row per stopping time, one less for the selection counts
-    assert res.fdp_hat_array_bt[14].shape[0] == sel.T_stop
-    assert res.r_array_bt[14].shape[0] == max(sel.T_stop - 1, 1)
+    assert res.FDP_hat_array_bt[14].shape[0] == sel.T_stop
+    assert res.R_array_bt[14].shape[0] == max(sel.T_stop - 1, 1)
 
     # The selection counts of the selector belong to the selected threshold
     if res.rho_thresh >= 0:
         grid = res.rho_grid.ravel()
-        assert any(np.array_equal(sel.r_mat, res.r_array_bt[r])
+        assert any(np.array_equal(sel.R_mat, res.R_array_bt[r])
                    for r in range(grid.size) if grid[r] == res.rho_thresh)
 
 
@@ -338,24 +338,24 @@ def test_da_window_methods_report_no_grid(signal_data, fast_control, method):
     """AR1 and EQUI report -2 as rho_thresh, an empty grid and empty arrays."""
     X, y, n, p = signal_data
     da_ctrl = trexselector.TRexDAControl()
-    da_ctrl.method = method
+    da_ctrl.da_method = method
     sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl, trex_control=fast_control, verbose=False)
     res = sel.select()
-    assert res.method == method
+    assert res.da_method_used == method
     assert res.rho_thresh == -2.0
     assert res.rho_grid.size == 0
-    assert len(res.fdp_hat_array_bt) == 0
+    assert len(res.FDP_hat_array_bt) == 0
 
 
 def test_da_prior_groups_set_the_method(signal_data, fast_control):
     """Supplied prior groups make PRIOR_GROUPS the method of the run."""
     X, y, n, p = signal_data
     da_ctrl = trexselector.TRexDAControl()
-    assert da_ctrl.method == trexselector.DAMethod.BT
+    assert da_ctrl.da_method == trexselector.DAMethod.BT
     da_ctrl.prior_groups = [[i % 4 for i in range(p)]]
     sel = trexselector.TRexDASelector(X, y, da_control=da_ctrl, trex_control=fast_control, verbose=False)
     res = sel.select()
-    assert res.method == trexselector.DAMethod.PRIOR_GROUPS
+    assert res.da_method_used == trexselector.DAMethod.PRIOR_GROUPS
 
 
 # ---------------------------------------------------------------------------
@@ -383,12 +383,12 @@ def _band_run(selector_class, alpha=None):
     kwargs = dict(tFDR=0.2, trex_control=ctrl, seed=5, verbose=False)
     if selector_class is trexselector.TRexDASelector:
         da_ctrl = trexselector.TRexDAControl()
-        da_ctrl.method = trexselector.DAMethod.BT
+        da_ctrl.da_method = trexselector.DAMethod.BT
         kwargs["da_control"] = da_ctrl
     selector = selector_class(X, y, **kwargs)
     selector.select()
     # The occurrences of the selector: for BT they belong to the reference threshold
-    return np.asarray(selector.selected_indices).copy(), np.asarray(selector.phi_mat).copy()
+    return np.asarray(selector.selected_indices).copy(), np.asarray(selector.Phi_mat).copy()
 
 
 def _differ(a, b):

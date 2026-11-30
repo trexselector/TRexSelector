@@ -141,18 +141,18 @@ inline void bind_trex_da(py::module& m) {
 
     py::class_<DARunControl>(m, "TRexDAControl", "Control parameters for TRexDASelector.")
         .def(py::init<>())
-        .def_readwrite("method", &TRexDAControl::da_method, "Dependency-aware method (default: BT). Ignored\n"
+        .def_readwrite("da_method", &TRexDAControl::da_method, "Dependency-aware method (default: BT). Ignored\n"
             "when prior_groups is set.")
-        .def_readwrite("cor_coef", &TRexDAControl::corr_coef, "Correlation coefficient of the AR1 and EQUI "
+        .def_readwrite("corr_coef", &TRexDAControl::corr_coef, "Correlation coefficient of the AR1 and EQUI "
             "methods; setting the parameter to -2 estimates it from the data. The estimate is the mean lag-1 "
             "autocorrelation of the rows for AR1 and the mean pairwise correlation of the variables for EQUI. Both "
             "methods use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning "
             "and is replaced by the estimate.")
-        .def_readwrite("rho_thr_DA", &TRexDAControl::rho_thresh_da, "Correlation threshold of the AR1 and "
+        .def_readwrite("rho_thresh_da", &TRexDAControl::rho_thresh_da, "Correlation threshold of the AR1 and "
             "EQUI methods (default 0.02). AR1: the window around a variable reaches "
-            "ceil(log(rho_thr_DA) / log(abs(cor_coef))) columns to each side, up to the first lag whose correlation "
-            "abs(cor_coef)**lag has fallen to the threshold, range [0, 1). EQUI: the correction is skipped when "
-            "abs(cor_coef) does not exceed the threshold, range [0, 1].")
+            "ceil(log(rho_thresh_da) / log(abs(corr_coef))) columns to each side, up to the first lag whose "
+            "correlation abs(corr_coef)**lag has fallen to the threshold, range [0, 1). EQUI: the correction is "
+            "skipped when abs(corr_coef) does not exceed the threshold, range [0, 1].")
         .def_readwrite("hc_linkage", &TRexDAControl::hc_linkage,
             "Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used by BT\n"
             "and by prior groups. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.")
@@ -176,18 +176,18 @@ inline void bind_trex_da(py::module& m) {
             "BT, NN and PRIOR_GROUPS: hc_grid_length ascending values. BT and PRIOR_GROUPS take them from the merge "
             "heights of the dendrogram (1 - height) and end at 1, NN spaces them equally on [0, 1]. Empty for AR1 "
             "and EQUI.")
-        .def_readonly("method", &TRexDAResult::da_method_used, "Dependency-aware method of the run. "
+        .def_readonly("da_method_used", &TRexDAResult::da_method_used, "Dependency-aware method of the run. "
             "PRIOR_GROUPS when prior groups were supplied.")
-        .def_readonly("cor_coef", &TRexDAResult::corr_coef_used, "Correlation coefficient of the "
+        .def_readonly("corr_coef_used", &TRexDAResult::corr_coef_used, "Correlation coefficient of the "
             "methods AR1 and EQUI: the supplied value, or the estimate from the data when -2 requested it. The "
             "other methods do not use it and return the value of the control.")
-        .def_readonly("fdp_hat_array_bt", &TRexDAResult::FDP_hat_array_bt, "FDP estimates of "
+        .def_readonly("FDP_hat_array_bt", &TRexDAResult::FDP_hat_array_bt, "FDP estimates of "
             "the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per "
             "stopping time (T_stop) and one column per voting level (voting_grid). Empty for AR1 and EQUI.")
-        .def_readonly("phi_array_bt", &TRexDAResult::Phi_array_bt, "Dependency-aware relative "
+        .def_readonly("Phi_array_bt", &TRexDAResult::Phi_array_bt, "Dependency-aware relative "
             "occurrences of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), "
             "with one row per stopping time (T_stop) and one column per variable. Empty for AR1 and EQUI.")
-        .def_readonly("r_array_bt", &TRexDAResult::R_array_bt, "Numbers of selected variables "
+        .def_readonly("R_array_bt", &TRexDAResult::R_array_bt, "Numbers of selected variables "
             "of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row "
             "per stopping time that can be selected (T_stop - 1) and one column per voting level (voting_grid). "
             "Empty for AR1 and EQUI.");
@@ -239,8 +239,8 @@ inline void bind_trex_da(py::module& m) {
         "threshold of the cell it takes. The matrices of FDP estimates and relative occurrences of\n"
         "the selector and its Phi' therefore hold the values at the reference threshold, while its\n"
         "matrix of selection counts, the voting threshold and the selection belong to rho_thresh.\n"
-        "The values at every threshold are in fdp_hat_array_bt, phi_array_bt and r_array_bt of the\n"
-        "result, whose fdp_hat_mat and phi_mat are empty for these methods.\n"
+        "The values at every threshold are in FDP_hat_array_bt, Phi_array_bt and R_array_bt of the\n"
+        "result, whose FDP_hat_mat and Phi_mat are empty for these methods.\n"
         "\n"
         "FDR limitation of BT, NN and PRIOR_GROUPS. At a very high correlation within the groups\n"
         "(about 0.9 and above) and with no independent (\"white\") predictors, the selector can\n"

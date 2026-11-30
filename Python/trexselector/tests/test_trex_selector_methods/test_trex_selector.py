@@ -48,7 +48,7 @@ def test_properties_after_selection(signal_data, fast_control):
     assert isinstance(sel.y_mean, float)
     assert isinstance(sel.K, int)
     assert isinstance(sel.T_stop, int)
-    assert isinstance(sel.L, int)
+    assert isinstance(sel.dummy_multiplier_L, int)
     assert isinstance(sel.num_selected, int)
 
     # Vector properties
@@ -56,22 +56,22 @@ def test_properties_after_selection(signal_data, fast_control):
     assert sel.selected_var.shape == (p,)
     assert isinstance(sel.selected_indices, list)
 
-    assert isinstance(sel.x_means, np.ndarray)
-    assert sel.x_means.shape == (p,)
-    assert isinstance(sel.x_l2_norms, np.ndarray)
-    assert sel.x_l2_norms.shape == (p,)
+    assert isinstance(sel.X_means, np.ndarray)
+    assert sel.X_means.shape == (p,)
+    assert isinstance(sel.X_scales, np.ndarray)
+    assert sel.X_scales.shape == (p,)
 
     assert isinstance(sel.voting_grid, np.ndarray)
-    assert isinstance(sel.phi_prime, np.ndarray)
-    assert sel.phi_prime.shape == (p,)
+    assert isinstance(sel.Phi_prime, np.ndarray)
+    assert sel.Phi_prime.shape == (p,)
 
     # Matrix properties
-    assert isinstance(sel.fdp_hat_mat, np.ndarray)
-    assert sel.fdp_hat_mat.ndim == 2
-    assert isinstance(sel.phi_mat, np.ndarray)
-    assert sel.phi_mat.ndim == 2
-    assert isinstance(sel.r_mat, np.ndarray)
-    assert sel.r_mat.ndim == 2
+    assert isinstance(sel.FDP_hat_mat, np.ndarray)
+    assert sel.FDP_hat_mat.ndim == 2
+    assert isinstance(sel.Phi_mat, np.ndarray)
+    assert sel.Phi_mat.ndim == 2
+    assert isinstance(sel.R_mat, np.ndarray)
+    assert sel.R_mat.ndim == 2
 
 
 # ---------------------------------------------------------------------------
@@ -159,11 +159,11 @@ def test_selection_result_fields(signal_data, fast_control):
     assert isinstance(res.v_thresh, float)
     assert isinstance(res.T_stop, int)
     assert isinstance(res.num_dummies, int)
-    assert isinstance(res.dummy_factor_L, int)
-    assert isinstance(res.fdp_hat_mat, np.ndarray)
-    assert isinstance(res.phi_mat, np.ndarray)
-    assert isinstance(res.phi_prime, np.ndarray)
-    assert isinstance(res.r_mat, np.ndarray)
+    assert isinstance(res.dummy_multiplier_L, int)
+    assert isinstance(res.FDP_hat_mat, np.ndarray)
+    assert isinstance(res.Phi_mat, np.ndarray)
+    assert isinstance(res.Phi_prime, np.ndarray)
+    assert isinstance(res.R_mat, np.ndarray)
     assert isinstance(res.voting_grid, np.ndarray)
 
 
@@ -494,7 +494,7 @@ def test_none_on_prenormalized_design_equals_l2_on_raw_design():
 
     assert r_l2.T_stop == r_none.T_stop
     np.testing.assert_array_equal(r_l2.selected_var, r_none.selected_var)
-    np.testing.assert_array_equal(r_l2.phi_prime, r_none.phi_prime)  # bitwise
+    np.testing.assert_array_equal(r_l2.Phi_prime, r_none.Phi_prime)  # bitwise
     selected = np.flatnonzero(r_l2.selected_var)
     assert selected.size > 0
     assert set(selected).issubset({1, 2, 3})
@@ -618,14 +618,14 @@ def test_the_derived_selectors_run_once(fast_control):
 
     def gvs():
         ctrl = trexselector.TRexGVSControl()
-        ctrl.lambda_2 = 1.0
+        ctrl.lambda2 = 1.0
         ctrl.trex_ctrl.K = fast_control.K               # the nested base control of the run
         return trexselector.TRexGVSSelector(X, y, tFDR=0.2, gvs_control=ctrl, seed=3, verbose=False)
 
     def tikhonov():
         ctrl = trexselector.TRexTikhonovControl()
         ctrl.tikhonov_K = np.eye(p)
-        ctrl.lambda_2 = 1.0
+        ctrl.lambda2 = 1.0
         ctrl.trex_ctrl.K = fast_control.K       # the nested base control, whose solver is TIKNET
         return trexselector.TRexTikhonovSelector(X, y, tFDR=0.2, tik_control=ctrl, seed=3, verbose=False)
 

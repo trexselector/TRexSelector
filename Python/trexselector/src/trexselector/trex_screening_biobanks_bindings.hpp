@@ -224,11 +224,11 @@ inline void bind_trex_screening_biobanks(py::module& m) {
         .def_readwrite("trex_screen_ctrl", &BiobankRunControl::trex_screen_ctrl,
                        "Nested T-Rex+Screening control shared by both the screening and "
                        "fallback-T-Rex paths. Set the screening method via "
-                       "trex_screen_ctrl.trex_method and the base algorithm (K, "
+                       "trex_screen_ctrl.screening_method and the base algorithm (K, "
                        "solver_type, ...) via trex_screen_ctrl.trex_ctrl. Its "
                        "lloop_strategy defaults to STANDARD; accepted values are "
                        "STANDARD, SEEDED, PERMUTATION, and PERMUTATION_SEEDED "
-                       "(validated at construction). Its use_bootstrap_CI has no effect "
+                       "(validated at construction). Its use_bootstrap_ci has no effect "
                        "here: the biobank screening computes the ordinary and the "
                        "bootstrap variant for every phenotype.");
 
@@ -241,22 +241,22 @@ inline void bind_trex_screening_biobanks(py::module& m) {
         .def_readonly("estimated_FDR", &TRexBiobankScreeningResult::estimated_FDR, "FDR level of the final selection: "
             "the estimate of the accepted screening variant, or, for a fallback result, the target level "
             "target_FDR_trex, at which the T-Rex selector controls the FDR. An estimate can equal the target, so "
-            "used_fallback_trex tells the two cases apart.")
+            "fallback_used tells the two cases apart.")
         .def_readonly("method_used", &TRexBiobankScreeningResult::method_used, "Method that gave the final selection: "
             "'Screen-TRex (ordinary)', 'Screen-TRex (bootstrap-CI)' or 'T-Rex (fallback)'.")
-        .def_readonly("estimated_FDR_screen_ordinary", &TRexBiobankScreeningResult::estimated_FDR_ordinary,
+        .def_readonly("estimated_FDR_ordinary", &TRexBiobankScreeningResult::estimated_FDR_ordinary,
             "Estimated FDR of the ordinary screening, stored for every phenotype, a fallback result included.")
-        .def_readonly("estimated_FDR_screen_bootstrap", &TRexBiobankScreeningResult::estimated_FDR_bootstrap,
+        .def_readonly("estimated_FDR_bootstrap", &TRexBiobankScreeningResult::estimated_FDR_bootstrap,
             "Estimated FDR of the bootstrap screening, stored for every phenotype, a fallback result included.")
-        .def_readonly("selected_indices_screen_ordinary",
+        .def_readonly("selected_indices_ordinary",
             &TRexBiobankScreeningResult::selected_indices_ordinary,
             "Selected indices of the ordinary screening (0-based), stored for every phenotype, also when another "
             "method gave the final selection.")
-        .def_readonly("selected_indices_screen_bootstrap",
+        .def_readonly("selected_indices_bootstrap",
             &TRexBiobankScreeningResult::selected_indices_bootstrap,
             "Selected indices of the bootstrap screening (0-based), stored for every phenotype, also when another "
             "method gave the final selection.")
-        .def_readonly("used_fallback_trex", &TRexBiobankScreeningResult::fallback_used,
+        .def_readonly("fallback_used", &TRexBiobankScreeningResult::fallback_used,
             "True if the fallback T-Rex selector gave the final selection. estimated_FDR then holds the target "
             "level and not an estimate.");
 

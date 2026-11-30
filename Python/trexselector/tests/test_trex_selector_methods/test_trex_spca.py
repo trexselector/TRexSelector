@@ -37,13 +37,13 @@ def make_ctrl(**kwargs):
     ctrl = TRexSPCAControl()
     ctrl.gvs_ctrl.trex_ctrl.K = kwargs.get("K", 3)
     ctrl.gvs_ctrl.trex_ctrl.max_dummy_multiplier = kwargs.get("max_dummy_multiplier", 3)
-    ctrl.mode = kwargs.get("mode", SPCAMode.ACTIVE_SET)
+    ctrl.spca_mode = kwargs.get("mode", SPCAMode.ACTIVE_SET)
     if "lambda2_ridge_loadings" in kwargs:
         ctrl.lambda2_ridge_loadings = kwargs["lambda2_ridge_loadings"]
     if "gvs_type" in kwargs:
         ctrl.gvs_ctrl.gvs_type = kwargs["gvs_type"]
-    if "lambda_2" in kwargs:
-        ctrl.gvs_ctrl.lambda_2 = kwargs["lambda_2"]
+    if "lambda2" in kwargs:
+        ctrl.gvs_ctrl.lambda2 = kwargs["lambda2"]
     return ctrl
 
 
@@ -53,7 +53,7 @@ def make_ctrl(**kwargs):
 
 def test_spca_control_default_mode():
     ctrl = TRexSPCAControl()
-    assert ctrl.mode == SPCAMode.ACTIVE_SET
+    assert ctrl.spca_mode == SPCAMode.ACTIVE_SET
 
 
 def test_spca_control_default_lambda2_ridge_loadings():
@@ -68,14 +68,14 @@ def test_spca_control_default_gvs_type():
 
 def test_spca_control_default_lambda_2():
     ctrl = TRexSPCAControl()
-    # -1.0 is the "not supplied" sentinel that triggers auto-selection of lambda_2.
-    assert ctrl.gvs_ctrl.lambda_2 == -1.0
+    # -1.0 is the "not supplied" sentinel that triggers auto-selection of lambda2.
+    assert ctrl.gvs_ctrl.lambda2 == -1.0
 
 
 def test_spca_control_thresholded_mode():
     ctrl = TRexSPCAControl()
-    ctrl.mode = SPCAMode.THRESHOLDED
-    assert ctrl.mode == SPCAMode.THRESHOLDED
+    ctrl.spca_mode = SPCAMode.THRESHOLDED
+    assert ctrl.spca_mode == SPCAMode.THRESHOLDED
 
 
 # ---------------------------------------------------------------------------
@@ -107,7 +107,7 @@ def test_spca_rejects_ien(spca_fixture):
 
 def test_spca_select_runs_with_lambda_2_bypass(spca_fixture):
     X, _, _ = spca_fixture
-    ctrl = make_ctrl(lambda_2=0.01)
+    ctrl = make_ctrl(lambda2=0.01)
     sel = TRexSPCASelector(X, ctrl, seed=1)
     sel.select(M, TFDR)  # must not raise
 
@@ -141,8 +141,8 @@ def test_spca_explained_variance_length(spca_fixture):
     X, _, _ = spca_fixture
     sel = TRexSPCASelector(X, make_ctrl(), seed=1)
     sel.select(M, TFDR)
-    assert sel.adjusted_ev.shape == (M,)
-    assert sel.cumulative_ev.shape == (M,)
+    assert sel.adjusted_explained_variance.shape == (M,)
+    assert sel.cumulative_explained_variance.shape == (M,)
 
 
 def test_spca_M1_shapes(spca_fixture):
@@ -175,22 +175,22 @@ def test_spca_adjusted_ev_non_negative(spca_fixture):
     X, _, _ = spca_fixture
     sel = TRexSPCASelector(X, make_ctrl(), seed=1)
     sel.select(M, TFDR)
-    assert np.all(sel.adjusted_ev >= 0)
+    assert np.all(sel.adjusted_explained_variance >= 0)
 
 
 def test_spca_cumulative_ev_non_decreasing(spca_fixture):
     X, _, _ = spca_fixture
     sel = TRexSPCASelector(X, make_ctrl(), seed=1)
     sel.select(M, TFDR)
-    assert np.all(np.diff(sel.cumulative_ev) >= -1e-10)
+    assert np.all(np.diff(sel.cumulative_explained_variance) >= -1e-10)
 
 
 def test_spca_cumulative_ev_in_unit_interval(spca_fixture):
     X, _, _ = spca_fixture
     sel = TRexSPCASelector(X, make_ctrl(), seed=1)
     sel.select(M, TFDR)
-    assert np.all(sel.cumulative_ev >= 0)
-    assert np.all(sel.cumulative_ev <= 1.0 + 1e-10)
+    assert np.all(sel.cumulative_explained_variance >= 0)
+    assert np.all(sel.cumulative_explained_variance <= 1.0 + 1e-10)
 
 
 # ---------------------------------------------------------------------------
@@ -267,11 +267,11 @@ def test_spca_verbose_prints_one_line_per_component(spca_fixture, capfd):
 
 
 def test_spca_nested_solver_fields_have_no_effect(spca_fixture):
-    """The selector replaces gvs_ctrl.en_solver and gvs_ctrl.trex_ctrl.solver_type by en_solver."""
+    """The selector replaces gvs_ctrl.en_solver_type and gvs_ctrl.trex_ctrl.solver_type by en_solver."""
     X, _, _ = spca_fixture
-    plain = make_ctrl(lambda_2=1.0)
-    nested = make_ctrl(lambda_2=1.0)
-    nested.gvs_ctrl.en_solver = ENSolverType.TENET_AUG
+    plain = make_ctrl(lambda2=1.0)
+    nested = make_ctrl(lambda2=1.0)
+    nested.gvs_ctrl.en_solver_type = ENSolverType.TENET_AUG
     # A nested solver type outside the elastic-net family would end a T-Rex+GVS run with an error.
     nested.gvs_ctrl.trex_ctrl.solver_type = TSolverType.TLASSO
 
@@ -315,7 +315,8 @@ def test_spca_cumulative_ev_is_a_fraction_of_the_total_variance(spca_fixture):
     sel = TRexSPCASelector(X, make_ctrl(), seed=1).select(M, TFDR)
     Xc = X - X.mean(axis=0)
     total_variance = np.sum(Xc ** 2) / (n - 1)
-    assert np.allclose(sel.cumulative_ev, np.cumsum(sel.adjusted_ev) / total_variance, rtol=1e-12)
+    assert np.allclose(sel.cumulative_explained_variance,
+                       np.cumsum(sel.adjusted_explained_variance) / total_variance, rtol=1e-12)
     assert np.allclose(sel.Z, Xc @ sel.V, atol=1e-10)
 
 
@@ -329,11 +330,11 @@ def test_spca_component_without_selection_is_zero(spca_fixture):
             if len(sel.active_sets[m]) == 0:
                 assert not sel.V[:, m].any()
                 assert not sel.Z[:, m].any()
-                assert sel.adjusted_ev[m] == 0.0
-                assert sel.cumulative_ev[m] == previous
+                assert sel.adjusted_explained_variance[m] == 0.0
+                assert sel.cumulative_explained_variance[m] == previous
             else:
                 assert np.isclose(np.linalg.norm(sel.V[:, m]), 1.0, atol=1e-12)
-            previous = sel.cumulative_ev[m]
+            previous = sel.cumulative_explained_variance[m]
 
 
 def test_spca_thresholded_keeps_as_many_loadings_as_selected(spca_fixture):

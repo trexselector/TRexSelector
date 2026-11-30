@@ -36,7 +36,7 @@ from ..._core.trex_selector_methods.ad import (
     TRexSPCAControl,
     TRexSPCAResult,
     TRexSPCASelector,
-    # lambda_2 tuner health record (GVS and Tikhonov)
+    # lambda2 tuner health record (GVS and Tikhonov)
     Lambda2CVDiagnostics,
     # Tikhonov-TRex
     TikhonovLambda2Method,
@@ -49,8 +49,8 @@ from ..._core.trex_selector_methods.ad import (
     TRexTikhonovControl,
     TRexTikhonovSelector,
     DummyClusters,
-    gamma_to_k,
-    build_group_centering_k,
+    gamma_to_K,
+    build_group_centering_K,
     default_lambda2_grid,
     tikhonov_lambda2_power_rule,
     gvs_lambda2_power_rule,
@@ -99,8 +99,8 @@ __all__ = [
     "TRexTikhonovControl",
     "TRexTikhonovSelector",
     "DummyClusters",
-    "gamma_to_k",
-    "build_group_centering_k",
+    "gamma_to_K",
+    "build_group_centering_K",
     "default_lambda2_grid",
     "tikhonov_lambda2_power_rule",
     "gvs_lambda2_power_rule",

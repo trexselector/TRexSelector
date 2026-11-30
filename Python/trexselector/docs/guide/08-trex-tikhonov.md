@@ -50,12 +50,12 @@ X = rng.standard_normal((n, p))
 y = X @ beta + rng.standard_normal(n)
 ```
 
-`gamma_to_k()` builds $\boldsymbol K$ from an operator $\boldsymbol\Gamma$ and returns a sparse
+`gamma_to_K()` builds $\boldsymbol K$ from an operator $\boldsymbol\Gamma$ and returns a sparse
 matrix of SciPy. A dense array is accepted everywhere a penalty matrix is.
 
 ```{code-cell} python
 gamma = np.diff(np.eye(p), axis=0)    # first differences, (p - 1) x p
-K = tsn.gamma_to_k(gamma)
+K = tsn.gamma_to_K(gamma)
 print(type(K).__name__, K.shape, "with", K.nnz, "non-zero entries")
 print(K[:4, :4].toarray())
 ```
@@ -72,7 +72,7 @@ from trexselector.utils import compute_fdp, compute_tpp
 
 tik_ctrl = tsn.TRexTikhonovControl()
 tik_ctrl.tikhonov_K = K
-tik_ctrl.lambda_2 = 1.0
+tik_ctrl.lambda2 = 1.0
 ctrl = tsn.TRexControl()
 ctrl.solver_type = tsn.TSolverType.TIKNET
 ctrl.K = 10
@@ -83,22 +83,22 @@ tik.select()
 print("selected:", tik.selected_indices)
 print("FDP:", compute_fdp(tik.selected_indices, true_support))
 print("TPP:", compute_tpp(tik.selected_indices, true_support))
-print("lambda_2 used:", tik.lambda2_used)
+print("lambda2 used:", tik.lambda2_used)
 ```
 
 `TRexTikhonovSelector` inherits the attributes of `TRexSelector` and adds `lambda2_used`,
 `lambda2_cv_diagnostics`, `lambda2_pilot` and `dummy_clusters`. A selector runs once, as every
 selector does.
 
-## Choosing lambda_2
+## Choosing lambda2
 
-`lambda_2 < 0` (the default) hands the choice to `lambda2_method`, a `TikhonovLambda2Method`. Three rules
+`lambda2 < 0` (the default) hands the choice to `lambda2_method`, a `TikhonovLambda2Method`. Three rules
 exist.
 
 - `PILOT_KNEE` (the default) reads $\lambda_2$ off a few random experiments per candidate of
   `pilot_grid`, by the selector's own principle: the smallest $\lambda_2$ whose pilot selection
   count is within `pilot_knee_tolerance` of the largest, the knee of the profile. `pilot_K`,
-  `pilot_T` and `pilot_L_multiplier` size the pilot, `pilot_statistic` names the count
+  `pilot_T` and `pilot_dummy_multiplier` size the pilot, `pilot_statistic` names the count
   (`PilotStatistic.MAJORITY`, `CALIBRATED`, `GROUP_MAJORITY`). `run_pilot_only()` runs the pilot
   without the selection.
 - The k-fold cross-validation rules consume $\boldsymbol K$: `CV_1SE_IEN_CCD`, `CV_MIN_IEN_CCD`,
@@ -109,11 +109,11 @@ exist.
   takes the knee of that profile. It is the reference rule behind the pilot, at the cost of one
   selection per grid value, and it returns every probe's selection.
 
-A supplied `lambda_2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid`
+A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid`
 or the grid of the power rule, is stated for columns of unit norm. Under `ScalingMode.ZSCORE` the
 columns have the squared norm $n - 1$, so the rules run at the grid times $n - 1$, and one grid means
 the same shrinkage under every scaling mode. Every rule reports its pick on the scale of a supplied
-value, so `lambda2_used` can be passed as `lambda_2`.
+value, so `lambda2_used` can be passed as `lambda2`.
 
 ```{code-cell} python
 pilot_ctrl = tsn.TRexTikhonovControl()
@@ -125,7 +125,7 @@ pilot_ctrl.pilot_T = 2
 pilot = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tik_control=pilot_ctrl, trex_control=ctrl,
                                  seed=4, verbose=False)
 pilot.select()
-print("lambda_2 used:", pilot.lambda2_used)
+print("lambda2 used:", pilot.lambda2_used)
 print("grid:  ", pilot.lambda2_pilot.grid)
 print("counts:", pilot.lambda2_pilot.counts)
 ```
@@ -135,7 +135,7 @@ rule_ctrl = tsn.TRexTikhonovControl()
 rule_ctrl.tikhonov_K = K
 profile = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.1, tik_control=rule_ctrl, trex_control=ctrl,
                                           seed=4, grid=[0.0, 1.0, 10.0])
-print("lambda_2:", profile.lambda2)
+print("lambda2:", profile.lambda2)
 print("counts:  ", profile.counts())
 ```
 
@@ -163,7 +163,7 @@ groups = np.repeat(np.arange(6), 10)
 gc_ctrl = tsn.TRexTikhonovControl()
 gc_ctrl.penalty_structure = tsn.TikhonovPenaltyStructure.GROUP_CENTERING
 gc_ctrl.prior_groups = groups
-gc_ctrl.lambda_2 = 1.0
+gc_ctrl.lambda2 = 1.0
 
 gc = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tik_control=gc_ctrl, trex_control=ctrl,
                               seed=4, verbose=False)

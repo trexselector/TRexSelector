@@ -38,9 +38,9 @@ def test_biobank_nested_screen_control_settable():
     knobs."""
     ctrl = TRexBiobankScreeningControl()
     ctrl.trex_screen_ctrl.trex_ctrl.K = 7
-    ctrl.trex_screen_ctrl.use_bootstrap_CI = True
+    ctrl.trex_screen_ctrl.use_bootstrap_ci = True
     assert ctrl.trex_screen_ctrl.trex_ctrl.K == 7
-    assert ctrl.trex_screen_ctrl.use_bootstrap_CI is True
+    assert ctrl.trex_screen_ctrl.use_bootstrap_ci is True
 
 
 def test_biobank_bio_ctrl_kwarg(signal_data):
@@ -111,7 +111,7 @@ def test_result_used_fallback_trex(signal_data):
     sel = TRexBiobankScreeningSelector(X, y, verbose=False)
     res = sel.select()
     assert isinstance(res, TRexBiobankScreeningResult)
-    assert isinstance(res.used_fallback_trex, bool)
+    assert isinstance(res.fallback_used, bool)
 
 
 def test_result_auxiliary_index_lists(signal_data):
@@ -119,8 +119,8 @@ def test_result_auxiliary_index_lists(signal_data):
     sel = TRexBiobankScreeningSelector(X, y, verbose=False)
     res = sel.select()
     assert isinstance(res, TRexBiobankScreeningResult)
-    assert isinstance(res.selected_indices_screen_ordinary, list)
-    assert isinstance(res.selected_indices_screen_bootstrap, list)
+    assert isinstance(res.selected_indices_ordinary, list)
+    assert isinstance(res.selected_indices_bootstrap, list)
 
 
 # ---------------------------------------------------------------------------
@@ -176,11 +176,11 @@ def test_fallback_result_reports_the_target(signal_data):
     ctrl.target_FDR_trex = 0.2
     res = TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), bio_ctrl=ctrl, seed=3, verbose=False).select()
 
-    assert res.used_fallback_trex is True
+    assert res.fallback_used is True
     assert res.method_used == "T-Rex (fallback)"
     assert res.estimated_FDR == pytest.approx(0.2)
-    assert 0.0 < res.estimated_FDR_screen_ordinary <= 1.0
-    assert 0.0 < res.estimated_FDR_screen_bootstrap <= 1.0
+    assert 0.0 < res.estimated_FDR_ordinary <= 1.0
+    assert 0.0 < res.estimated_FDR_bootstrap <= 1.0
 
 
 def test_phenotypes_use_independent_seeds():
@@ -192,8 +192,8 @@ def test_phenotypes_use_independent_seeds():
     ctrl = TRexBiobankScreeningControl()
     ctrl.trex_screen_ctrl.R_boot = 100
     ctrl.trex_screen_ctrl.trex_ctrl.K = 10
-    fields = ("selected_indices", "selected_indices_screen_ordinary", "selected_indices_screen_bootstrap",
-              "estimated_FDR_screen_ordinary", "estimated_FDR_screen_bootstrap", "method_used")
+    fields = ("selected_indices", "selected_indices_ordinary", "selected_indices_bootstrap",
+              "estimated_FDR_ordinary", "estimated_FDR_bootstrap", "method_used")
 
     def single(run_seed):
         res = TRexBiobankScreeningSelector(X.copy(order="F"), y_noise.copy(), bio_ctrl=ctrl, seed=run_seed,
@@ -232,7 +232,7 @@ def _biobank_run(X, y, lower, upper, use_bootstrap_ci=False):
     ctrl = TRexBiobankScreeningControl()
     ctrl.lower_bound_FDR = lower
     ctrl.upper_bound_FDR = upper
-    ctrl.trex_screen_ctrl.use_bootstrap_CI = use_bootstrap_ci
+    ctrl.trex_screen_ctrl.use_bootstrap_ci = use_bootstrap_ci
     ctrl.trex_screen_ctrl.trex_ctrl.K = 10
     return TRexBiobankScreeningSelector(X, y, bio_ctrl=ctrl, seed=3).select()
 
@@ -243,7 +243,7 @@ def test_biobank_follows_the_documented_decision_rule(lower, upper):
     """A variant is accepted inside the bounds, the larger accepted estimate wins, the bootstrap on a tie."""
     X, y = _biobank_design()
     res = _biobank_run(X, y, lower, upper)
-    ordinary, bootstrap = res.estimated_FDR_screen_ordinary, res.estimated_FDR_screen_bootstrap
+    ordinary, bootstrap = res.estimated_FDR_ordinary, res.estimated_FDR_bootstrap
     ok_ordinary = lower <= ordinary <= upper
     ok_bootstrap = lower <= bootstrap <= upper
     if ok_bootstrap and (not ok_ordinary or bootstrap >= ordinary):
@@ -253,16 +253,16 @@ def test_biobank_follows_the_documented_decision_rule(lower, upper):
     else:
         expected = "T-Rex (fallback)"
     assert res.method_used == expected
-    assert res.used_fallback_trex == (expected == "T-Rex (fallback)")
+    assert res.fallback_used == (expected == "T-Rex (fallback)")
 
 
 def test_biobank_computes_both_variants_whatever_use_bootstrap_ci_says():
-    """use_bootstrap_CI of the nested screening control has no effect in the biobank screening."""
+    """use_bootstrap_ci of the nested screening control has no effect in the biobank screening."""
     X, y = _biobank_design()
     off = _biobank_run(X, y, 0.05, 0.15, use_bootstrap_ci=False)
     on = _biobank_run(X, y, 0.05, 0.15, use_bootstrap_ci=True)
-    for field in ("selected_indices", "estimated_FDR", "method_used", "estimated_FDR_screen_ordinary",
-                  "estimated_FDR_screen_bootstrap", "selected_indices_screen_ordinary",
-                  "selected_indices_screen_bootstrap", "used_fallback_trex"):
+    for field in ("selected_indices", "estimated_FDR", "method_used", "estimated_FDR_ordinary",
+                  "estimated_FDR_bootstrap", "selected_indices_ordinary",
+                  "selected_indices_bootstrap", "fallback_used"):
         assert getattr(off, field) == getattr(on, field)
 

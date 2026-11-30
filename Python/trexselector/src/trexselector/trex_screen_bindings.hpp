@@ -118,7 +118,7 @@ inline void bind_trex_screen(py::module& m) {
             "filter for block equi-correlated variables: the same comparison inside contiguous blocks.")
         .value("TREX_DA_NN", ScreeningMethod::TREX_DA_NN, "Screening with the dependency-aware filter of the "
             "nearest neighbors: a variable is compared with the neighbors inside the AR(1) window whose sample "
-            "correlation reaches rho_thr_DA, and a variable without such a neighbor keeps its relative "
+            "correlation reaches rho_thresh_da, and a variable without such a neighbor keeps its relative "
             "occurrence. With a threshold at or above the correlation of the data no neighbor is left, and the "
             "variant selects as TREX.")
         .export_values();
@@ -126,7 +126,7 @@ inline void bind_trex_screen(py::module& m) {
     py::class_<ScreeningRunControl>(m, "TRexScreeningControl", "Control parameters for "
         "TRexScreeningSelector.")
         .def(py::init<>())
-        .def_readwrite("use_bootstrap_CI", &TRexScreeningControl::use_bootstrap_ci, "Whether the "
+        .def_readwrite("use_bootstrap_ci", &TRexScreeningControl::use_bootstrap_ci, "Whether the "
             "confidence-based screening (bootstrap) makes the selection (default False). The FDR estimate stays one "
             "over the number of selected variables. With a dependency-aware variant it mostly selects nothing: the "
             "filter lowers the ordinary count that the confidence level has to reach, and in simulations no level "
@@ -135,19 +135,20 @@ inline void bind_trex_screen(py::module& m) {
             "(default 1000).")
         .def_readwrite("ci_grid_step", &TRexScreeningControl::ci_grid_step, "Step of the grid over the "
             "confidence level, in (0, 1] (default 0.001).")
-        .def_readwrite("trex_method", &TRexScreeningControl::screening_method, "Variant of the screening (default "
+        .def_readwrite("screening_method", &TRexScreeningControl::screening_method, "Variant of the screening (default "
             "TREX). See ScreeningMethod.")
-        .def_readwrite("rho_thr_DA", &TRexScreeningControl::rho_thresh_da, "Correlation threshold of the "
+        .def_readwrite("rho_thresh_da", &TRexScreeningControl::rho_thresh_da, "Correlation threshold of the "
             "dependency-aware variants (default 0.02). TREX_DA_AR1: the window around a variable reaches "
-            "ceil(log(rho_thr_DA) / log(abs(cor_coef))) columns to each side, up to the first lag whose correlation "
-            "abs(cor_coef)**lag has fallen to the threshold, range [0, 1). TREX_DA_NN: the same window, of which "
-            "the variables stay whose sample correlation with the variable reaches the threshold, range [0, 1). "
+            "ceil(log(rho_thresh_da) / log(abs(corr_coef))) columns to each side, up to the first lag whose "
+            "correlation abs(corr_coef)**lag has fallen to the threshold, range [0, 1). TREX_DA_NN: the same "
+            "window, of which the variables stay whose sample correlation with the variable reaches the "
+            "threshold, range [0, 1). "
             "A threshold at or above the correlation of the data leaves no neighbor, the variant then selects as "
             "TREX and the filter protects no longer, so the threshold stays below the correlation that the filter "
             "is meant to guard against. At the default the variant selected as TREX_DA_AR1 in simulations. "
-            "TREX_DA_EQUI and TREX_DA_BLOCK_EQUI: the filter is skipped when abs(cor_coef) does not exceed the "
+            "TREX_DA_EQUI and TREX_DA_BLOCK_EQUI: the filter is skipped when abs(corr_coef) does not exceed the "
             "threshold, range [0, 1].")
-        .def_readwrite("cor_coef",   &TRexScreeningControl::corr_coef,   "Correlation coefficient of the "
+        .def_readwrite("corr_coef",   &TRexScreeningControl::corr_coef,   "Correlation coefficient of the "
             "dependency-aware variants; setting the parameter to -2 estimates it from the data. The variants use the "
             "magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced "
             "by the estimate.")
@@ -164,15 +165,15 @@ inline void bind_trex_screen(py::module& m) {
             "one over the number of selected variables. An empty selection reports 1. It rests on the expected "
             "number of false discoveries, about one, and is no bound on the FDP of a run (see the notes of "
             "TRexScreeningSelector).")
-        .def_readonly("used_bootstrap", &TRexScreeningResult::bootstrap_used, "Whether the confidence-based "
+        .def_readonly("bootstrap_used", &TRexScreeningResult::bootstrap_used, "Whether the confidence-based "
             "screening (bootstrap) made the selection.")
         .def_readonly("confidence_level", &TRexScreeningResult::confidence_level, "Confidence level that the "
             "grid search of the bootstrap picked. 0 without the bootstrap.")
-        .def_readonly("beta_mat", &TRexScreeningResult::avg_beta, "Coefficients of the variables, averaged "
+        .def_readonly("avg_beta", &TRexScreeningResult::avg_beta, "Coefficients of the variables, averaged "
             "over the K experiments (one per variable).")
         .def_readonly("dummy_betas", &TRexScreeningResult::dummy_betas, "Non-zero coefficients of the dummies, "
             "collected over the K experiments. They are the sample of the bootstrap.")
-        .def_readonly("estimated_correlation", &TRexScreeningResult::corr_coef_used, "Correlation "
+        .def_readonly("corr_coef_used", &TRexScreeningResult::corr_coef_used, "Correlation "
             "coefficient of the dependency-aware variants: the supplied value, or the estimate from the data. 0 "
             "for TREX.");
 
@@ -185,8 +186,8 @@ inline void bind_trex_screen(py::module& m) {
         "-----\n"
         "Attributes of the base class after a screening run. The screening has no target FDR and\n"
         "no calibration, so the attributes of TRexSelector hold fixed values: T_stop is 1, L is 1,\n"
-        "num_dummies is p, v_thresh is 0.5 and tFDR is 0. r_mat is a 1 x 1 matrix with the number\n"
-        "of selected variables, phi_prime equals the relative occurrences, and fdp_hat_mat is a\n"
+        "num_dummies is p, v_thresh is 0.5 and tFDR is 0. R_mat is a 1 x 1 matrix with the number\n"
+        "of selected variables, Phi_prime equals the relative occurrences, and FDP_hat_mat is a\n"
         "1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR estimate of the\n"
         "run is estimated_FDR of the result.\n"
         "\n"

@@ -152,7 +152,7 @@ inline void bind_trex_spca(py::module& m) {
     py::class_<SPCARunControl>(m, "TRexSPCAControl",
         "Control parameters of the T-Rex sparse PCA selector.")
         .def(py::init<>())
-        .def_readwrite("mode",                  &TRexSPCAControl::spca_mode,
+        .def_readwrite("spca_mode",                  &TRexSPCAControl::spca_mode,
                        "Assembly of the sparse loading vectors (default: ACTIVE_SET).")
         .def_readwrite("lambda2_ridge_loadings", &TRexSPCAControl::lambda2_ridge_loadings,
                        "Ridge penalty of the loading assembly in ACTIVE_SET mode (default: 1e-6). "
@@ -164,10 +164,10 @@ inline void bind_trex_spca(py::module& m) {
                        "gvs_ctrl.gvs_type must be GVSType.EN (the default). The selector raises "
                        "ValueError for IEN, because the method is defined on the elastic net.\n"
                        "\n"
-                       "gvs_ctrl.en_solver and gvs_ctrl.trex_ctrl.solver_type have no effect: the "
+                       "gvs_ctrl.en_solver_type and gvs_ctrl.trex_ctrl.solver_type have no effect: the "
                        "selector replaces them by en_solver of this control.\n"
                        "\n"
-                       "gvs_ctrl.lambda_2: a negative value (default: -1) lets the rule "
+                       "gvs_ctrl.lambda2: a negative value (default: -1) lets the rule "
                        "gvs_ctrl.lambda2_method choose it, 0 is the T-LASSO without the ridge part, and "
                        "a positive value is used as it is. A supplied value refers to the scale of the "
                        "standardized columns. Under ScalingMode.ZSCORE the columns have the squared "
@@ -202,11 +202,11 @@ inline void bind_trex_spca(py::module& m) {
                        "Selected variables per component (list of M index lists, 0-based), the result "
                        "of the T-Rex+GVS runs. The FDR control holds for these sets. In THRESHOLDED "
                        "mode they can differ from the non-zero entries of V.")
-        .def_readwrite("adjusted_ev",  &TRexSPCAResult::adjusted_explained_variance,
+        .def_readwrite("adjusted_explained_variance",  &TRexSPCAResult::adjusted_explained_variance,
                        "Adjusted explained variance per component (length M): r_mm^2 / (n - 1), with "
                        "r_mm the m-th diagonal element of R in the QR decomposition Z = QR. The "
                        "adjustment accounts for sparse components that are not orthogonal.")
-        .def_readwrite("cumulative_ev",&TRexSPCAResult::cumulative_explained_variance,
+        .def_readwrite("cumulative_explained_variance",&TRexSPCAResult::cumulative_explained_variance,
                        "Cumulative adjusted explained variance as a fraction of the total variance of "
                        "the centered X (length M), between 0 and 1. It is not the PEV of Definition 1 "
                        "of the paper, whose denominator (signal EV plus mixed EV) needs the true "

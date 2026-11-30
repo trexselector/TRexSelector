@@ -141,7 +141,7 @@ public:
  */
 inline void bind_trex_gvs(py::module& m) {
     py::enum_<GVSType>(m, "GVSType", "Penalty of the grouped selection of T-Rex+GVS.")
-        .value("EN", GVSType::EN, "Elastic net. en_solver chooses the solver.")
+        .value("EN", GVSType::EN, "Elastic net. en_solver_type chooses the solver.")
         .value("IEN", GVSType::IEN, "Informed elastic net, with the groups in the penalty (solver via "
             "trex_control.solver_type: TIENET default, TIENET_AUG).")
         .export_values();
@@ -152,16 +152,16 @@ inline void bind_trex_gvs(py::module& m) {
         .export_values();
 
     py::class_<trex::ml_methods::model_selection::Lambda2CVDiagnostics>(m, "Lambda2CVDiagnostics",
-        "Health record of a lambda_2 tuner run: whether it ran, its cost, the truncation-edge count, and the "
+        "Health record of a lambda2 tuner run: whether it ran, its cost, the truncation-edge count, and the "
             "boundary-pick guard fields for the returned pick (grid_index / grid_size, at_grid_edge, profile_at_edge, "
             "boundary_pick).")
         .def(py::init<>())
         .def_readonly("ran", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::ran, "A tuner ran (False: "
-            "lambda_2 came from the caller).")
+            "lambda2 came from the caller).")
         .def_readonly("seconds", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::seconds, "Wall-clock "
-            "seconds spent resolving lambda_2.")
-        .def_readonly("n_profile_at_edge",
-            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::num_profile_at_edge, "lambda_2 "
+            "seconds spent resolving lambda2.")
+        .def_readonly("num_profile_at_edge",
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::num_profile_at_edge, "lambda2 "
             ""
             "values whose profiled lambda_1 optimum landed on a truncation edge (0 = healthy).")
         .def_readonly("support_cap", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::support_cap, "Support "
@@ -176,15 +176,15 @@ inline void bind_trex_gvs(py::module& m) {
             "<= cap: the cap was inert.")
         // Boundary-pick guard: the chosen pick on its grid.
         .def_readonly("grid_index", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::grid_index, "0-based "
-            "index of the returned lambda_2 on the tuner's grid (-1: no tuner ran).")
+            "index of the returned lambda2 on the tuner's grid (-1: no tuner ran).")
         .def_readonly("grid_size", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::grid_size, "Number of "
-            "lambda_2 grid points searched (0: no tuner ran).")
+            "lambda2 grid points searched (0: no tuner ran).")
         .def_readonly("at_grid_edge", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::at_grid_edge, "The "
-            "returned lambda_2 is the first or last grid point: the grid boundary, not a CV optimum.")
+            "returned lambda2 is the first or last grid point: the grid boundary, not a CV optimum.")
         .def_readonly("profile_at_edge", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::profile_at_edge,
             "IEN "
             ""
-            "tuner: the profiled lambda_1 optimum of the chosen lambda_2 sat on the truncation edge of the lambda_1 "
+            "tuner: the profiled lambda_1 optimum of the chosen lambda2 sat on the truncation edge of the lambda_1 "
             "path.")
         .def_readonly("profile_at_support_cap",
             &trex::ml_methods::model_selection::Lambda2CVDiagnostics::profile_at_support_cap, "IEN "
@@ -195,8 +195,8 @@ inline void bind_trex_gvs(py::module& m) {
             ""
             "or profile_at_edge: the selector warned once and returned the pick unchanged.");
 
-    py::enum_<GVSLambda2Method>(m, "GVSLambda2Method", "Rule for auto-selecting the ridge parameter lambda_2 "
-        "when lambda_2 < 0.")
+    py::enum_<GVSLambda2Method>(m, "GVSLambda2Method", "Rule for auto-selecting the ridge parameter lambda2 "
+        "when lambda2 < 0.")
         .value("CV_1SE_SVD", GVSLambda2Method::CV_1SE_SVD, "JacobiSVD ridge CV, 1-SE rule.")
         .value("CV_MIN_SVD", GVSLambda2Method::CV_MIN_SVD, "JacobiSVD ridge CV, minimum-CV-error rule.")
         .value("CV_1SE_CCD", GVSLambda2Method::CV_1SE_CCD, "Coordinate-descent ridge CV, glmnet-faithful 1-SE "
@@ -218,7 +218,7 @@ inline void bind_trex_gvs(py::module& m) {
         .def(py::init<>())
         .def_readwrite("gvs_type",    &TRexGVSControl::gvs_type,    "Penalty of the grouped selection: EN "
             "(elastic net, default) or IEN (informed elastic net).")
-        .def_readwrite("en_solver",   &TRexGVSControl::en_solver_type,   "EN solver variant when gvs_type == EN: "
+        .def_readwrite("en_solver_type",   &TRexGVSControl::en_solver_type,   "EN solver variant when gvs_type == EN: "
             "TENET (default) or TENET_AUG.")
         .def_readwrite("corr_max",    &TRexGVSControl::corr_max,    "Correlation threshold of the automatic "
             "clustering (default 0.5). The dendrogram is cut at the height 1 - corr_max. With Single linkage "
@@ -228,25 +228,25 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readwrite("hc_linkage",  &TRexGVSControl::hc_linkage,
             "Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used when no\n"
             "groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.")
-        .def_readwrite("lambda_2", &TRexGVSControl::lambda2, "Ridge L2 penalty (< 0 = auto-select, 0 = "
+        .def_readwrite("lambda2", &TRexGVSControl::lambda2, "Ridge L2 penalty (< 0 = auto-select, 0 = "
             "pure TLASSO, > 0 = fixed). A supplied value refers to the scale of the standardized columns. Under "
             "ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value "
             "times n - 1.")
-        .def_readwrite("lambda2_method", &TRexGVSControl::lambda2_method, "Rule for auto-selecting lambda_2 "
-            "when lambda_2 < 0.")
+        .def_readwrite("lambda2_method", &TRexGVSControl::lambda2_method, "Rule for auto-selecting lambda2 "
+            "when lambda2 < 0.")
         .def_readwrite("cv_n_folds", &TRexGVSControl::cv_n_folds, "Number of folds for cross-validated "
-            "lambda_2 selection.")
-        .def_readwrite("cv_n_lambda", &TRexGVSControl::cv_n_lambda, "Number of points on the lambda_2 grid "
+            "lambda2 selection.")
+        .def_readwrite("cv_n_lambda", &TRexGVSControl::cv_n_lambda, "Number of points on the lambda2 grid "
             "of the rules CV_*_SVD, CV_*_CCD and CV_*_TIK_SVD (default 1000). The rules CV_*_IEN_CCD use "
             "cv_n_lambda2.")
         .def_readwrite("cv_n_lambda1", &TRexGVSControl::cv_n_lambda1, "IEN-geometry CD tuners (CV_*_IEN_CCD): "
-            "points on the profiled lambda_1 path per lambda_2 value (default 40).")
+            "points on the profiled lambda_1 path per lambda2 value (default 40).")
         .def_readwrite("cv_dfmax_ratio", &TRexGVSControl::cv_dfmax_ratio, "IEN-geometry CD tuners "
             "(CV_*_IEN_CCD): support cap as a fraction of the smallest fold's training size (default 0.8; <= 0 "
                 "disables "
             "the cap; larger values allow larger supports at a higher tuner cost; must be finite).")
         .def_readwrite("cv_n_lambda2", &TRexGVSControl::cv_n_lambda2, "IEN-geometry CD tuners: points on the "
-            "lambda_2 grid (default 100).")
+            "lambda2 grid (default 100).")
         .def_readwrite("cv_seed", &TRexGVSControl::cv_seed, "Seed for the CV fold-permutation RNG (-1 = "
             "derive "
             "from the T-Rex seed).")
@@ -255,33 +255,33 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readwrite("group_labels", &TRexGVSControl::group_labels, "Optional human-readable cluster names "
             "(size must equal number of clusters).")
         .def_readwrite("tenet_aug_use_lars", &TRexGVSControl::tenet_aug_use_lars, "For the augmented "
-            "solvers, en_solver = TENET_AUG or gvs_type = IEN with the solver TIENET_AUG: use a pure-LARS inner "
+            "solvers, en_solver_type = TENET_AUG or gvs_type = IEN with the solver TIENET_AUG: use a pure-LARS inner "
             "solver that never drops variables, as trex(type = \"lar\") of the 1.x versions of the R package does "
             "(default False). Ignored for TENET and TIENET.")
         .def_readwrite("trex_ctrl", &GVSRunControl::trex_ctrl, "Nested base T-Rex control, whose solver "
             "is TENET. It applies when TRexGVSSelector gets no trex_control argument, and that argument replaces it "
-            "otherwise. On the EN track its solver_type stays TENET or names the solver of en_solver. On the IEN "
+            "otherwise. On the EN track its solver_type stays TENET or names the solver of en_solver_type. On the IEN "
             "track it has to name TIENET or TIENET_AUG. TRexSPCASelector uses it directly.");
 
     py::class_<TRexGVSResult, TRexResult>(m, "TRexGVSResult",
         "TRexResult "
         ""
         "extended with GVS-specific fields.")
-        .def_readonly("lambda2_used", &TRexGVSResult::lambda2_used, "lambda_2 of the last "
+        .def_readonly("lambda2_used", &TRexGVSResult::lambda2_used, "lambda2 of the last "
             "select(): the supplied value, or the pick of the cross-validation rule lambda2_method.")
         .def_readonly("gvs_type", &TRexGVSResult::gvs_type, "Penalty of the grouped selection "
             "that was applied, EN or IEN.")
-        .def_readonly("max_clusters", &TRexGVSResult::num_groups, "Number of groups M, "
+        .def_readonly("num_groups", &TRexGVSResult::num_groups, "Number of groups M, "
             "supplied or found by the clustering.")
-        .def_readonly("hc_method_used", &TRexGVSResult::hc_linkage_used, "Origin of the groups: "
+        .def_readonly("hc_linkage_used", &TRexGVSResult::hc_linkage_used, "Origin of the groups: "
             "\"prior\" when they were supplied, else the linkage of the clustering, \"single\", \"complete\", "
             "\"average\" or \"wpgma\".")
-        .def_readonly("groups_vec", &TRexGVSResult::assigned_groups, "Group assignment vector "
+        .def_readonly("assigned_groups", &TRexGVSResult::assigned_groups, "Group assignment vector "
             "(0-based "
             "group index per predictor).")
         .def_readonly("group_labels", &TRexGVSResult::group_labels, "Names of the groups "
-            "(length max_clusters), or an empty list when none were supplied.")
-        .def_readonly("lambda2_cv", &TRexGVSResult::lambda2_cv_diagnostics, "Health record of the lambda_2 "
+            "(length num_groups), or an empty list when none were supplied.")
+        .def_readonly("lambda2_cv_diagnostics", &TRexGVSResult::lambda2_cv_diagnostics, "Health record of the lambda2 "
             "tuner (Lambda2CVDiagnostics).");
 
     py::class_<PyTRexGVSSelector, PyTRexSelector>(m, "TRexGVSSelector",
@@ -290,7 +290,7 @@ inline void bind_trex_gvs(py::module& m) {
         "\n"
         "Notes\n"
         "-----\n"
-        "The solver. On the EN track en_solver of the GVS control chooses it, TENET by default, and\n"
+        "The solver. On the EN track en_solver_type of the GVS control chooses it, TENET by default, and\n"
         "the solver_type of the base control stays TENET or names the same solver. On the IEN track\n"
         "the solver_type of the base control names it, TIENET or TIENET_AUG. Every other solver is\n"
         "refused at construction, also TLARS, the default of TRexControl, and the default\n"
@@ -334,7 +334,7 @@ inline void bind_trex_gvs(py::module& m) {
              kReaderSelectorDoc.c_str())
         .def("getGVSResult", &PyTRexGVSSelector::get_result, "Return the TRexGVSResult after calling select().")
         .def("getLambda2CVDiagnostics", &PyTRexGVSSelector::get_lambda2_cv_diagnostics,
-            "Return the lambda_2 tuner health record of the last select().");
+            "Return the lambda2 tuner health record of the last select().");
 }
 // =====================================================================================
 #endif /* End of TREX_PYTHON_TREX_GVS_BINDINGS_HPP */

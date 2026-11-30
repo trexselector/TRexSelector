@@ -67,8 +67,8 @@ sets, and the explained variance.
 ```{code-cell} python
 print("Z:", spca.Z.shape)
 print("V:", spca.V.shape)
-print("adjusted_ev:  ", np.round(spca.adjusted_ev, 3))
-print("cumulative_ev:", np.round(spca.cumulative_ev, 3))
+print("adjusted_explained_variance:  ", np.round(spca.adjusted_explained_variance, 3))
+print("cumulative_explained_variance:", np.round(spca.cumulative_explained_variance, 3))
 ```
 
 ```{code-cell} python
@@ -91,19 +91,19 @@ fig.suptitle("The two sparse loading vectors. The true supports are variables 0 
 ```
 
 Sparse components are not orthogonal in general, so the explained variance is adjusted for the
-non-orthogonality by a QR decomposition of the scores. `adjusted_ev` is the adjusted variance of
-each component, and `cumulative_ev` is the cumulative adjusted variance as a fraction of the total
+non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted variance of
+each component, and `cumulative_explained_variance` is the cumulative adjusted variance as a fraction of the total
 variance of the centered `X`.
 
 ## The control
 
 `TRexSPCAControl` sets the inner machinery.
 
-- `mode`: `SPCAMode.ACTIVE_SET` (default) assembles the loading by a ridge regression of the component
+- `spca_mode`: `SPCAMode.ACTIVE_SET` (default) assembles the loading by a ridge regression of the component
   on the selected variables with penalty `lambda2_ridge_loadings`, `SPCAMode.THRESHOLDED` keeps the
   top $|A|$ ordinary loadings and normalizes them.
-- `gvs_ctrl.lambda_2` and `gvs_ctrl.lambda2_method`: the elastic-net penalty of the inner group
-  selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda_2 < 0`).
+- `gvs_ctrl.lambda2` and `gvs_ctrl.lambda2_method`: the elastic-net penalty of the inner group
+  selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda2 < 0`).
   A value of 0 is the degenerate lasso case and gives a warning.
 - `en_solver`: `ENSolverType.TENET_AUG` (default) or `TENET`, two forms of the same elastic net.
 - `gvs_ctrl.trex_ctrl.K` and `gvs_ctrl.trex_ctrl.max_dummy_multiplier`: the random experiments and
@@ -113,13 +113,13 @@ T-Rex+SPCA is defined on the elastic net, and `gvs_type = GVSType.IEN` is reject
 
 ```{code-cell} python
 thr_ctrl = tsn.TRexSPCAControl()
-thr_ctrl.mode = tsn.SPCAMode.THRESHOLDED
+thr_ctrl.spca_mode = tsn.SPCAMode.THRESHOLDED
 thr_ctrl.gvs_ctrl.trex_ctrl.K = 10
 
 thr = tsn.TRexSPCASelector(X, spca_ctrl=thr_ctrl, seed=9)
 thr.select(M=2, tFDR=0.1)
 print("active sets:  ", thr.active_sets)
-print("cumulative_ev:", np.round(thr.cumulative_ev, 3))
+print("cumulative_explained_variance:", np.round(thr.cumulative_explained_variance, 3))
 ```
 
 ## Memory-mapped data

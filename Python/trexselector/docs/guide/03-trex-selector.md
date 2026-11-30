@@ -124,13 +124,13 @@ solvers.
 
 ```{code-cell} python
 print("T_stop:  ", sel.T_stop)
-print("L:       ", sel.L)
+print("L:       ", sel.dummy_multiplier_L)
 print("v_thresh:", sel.v_thresh)
 ```
 
-`fdp_hat_mat` is the FDP estimate per stopping time (rows, up to `T_stop`) and voting level
-(columns), `r_mat` the number of selected variables per stopping time and voting level, and
-`phi_mat` the relative occurrence of each variable over the $K$ experiments after each stopping
+`FDP_hat_mat` is the FDP estimate per stopping time (rows, up to `T_stop`) and voting level
+(columns), `R_mat` the number of selected variables per stopping time and voting level, and
+`Phi_mat` the relative occurrence of each variable over the $K$ experiments after each stopping
 time. The rows are 0-based, so the row of the last stopping time is `T_stop - 1`.
 
 `T_stop` is the stopping time at which the T-loop stopped, so the random experiments ran until
@@ -139,20 +139,20 @@ estimate at the highest voting level exceeds the target, or earlier at its bound
 stop, and the selection is the cell with the
 largest count among the stopping times before `T_stop` whose estimate does not exceed the target.
 Among equal counts the highest voting level wins, then the latest stopping time. The selection
-therefore sits one stopping time before `T_stop` in most runs and sometimes earlier, and `r_mat` has
+therefore sits one stopping time before `T_stop` in most runs and sometimes earlier, and `R_mat` has
 one row less than the other two matrices.
 
 ```{code-cell} python
-fdp = sel.fdp_hat_mat
+fdp = sel.FDP_hat_mat
 print(fdp.shape)
 print(np.round(fdp[sel.T_stop - 1], 3))
-sel.r_mat
+sel.R_mat
 ```
 
 ```{code-cell} python
 import matplotlib.pyplot as plt
 
-phi = sel.phi_mat[sel.T_stop - 1]
+phi = sel.Phi_mat[sel.T_stop - 1]
 variable = np.arange(p)
 is_true = np.isin(variable, true_support)
 fig, ax = plt.subplots(figsize=(6, 4))
@@ -169,8 +169,8 @@ Relative occurrences at `T_stop`, the last stopping time. The true support stand
 line is the voting level of the selection. The selection itself is taken from an earlier stopping
 time, as described above.
 
-`phi_prime` is the calibrated occurrence that enters the FDP estimate (at most 1, possibly
-negative), `x_means`, `x_l2_norms` and `y_mean` are the centering and scaling constants the selector
+`Phi_prime` is the calibrated occurrence that enters the FDP estimate (at most 1, possibly
+negative), `X_means`, `X_scales` and `y_mean` are the centering and scaling constants the selector
 applied, and `num_dummies` is the number of dummies of the last run.
 
 ## The L-loop strategies
@@ -225,7 +225,7 @@ for strategy in (tsn.LLoopStrategy.HCONCAT, tsn.LLoopStrategy.STANDARD, tsn.LLoo
     ctrl.K = 10
     s_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=42, verbose=False)
     s_sel.select()
-    print(f"{strategy.name:<10} L = {s_sel.L}  T_stop = {s_sel.T_stop}  "
+    print(f"{strategy.name:<10} L = {s_sel.dummy_multiplier_L}  T_stop = {s_sel.T_stop}  "
           f"selected: {' '.join(str(j) for j in s_sel.selected_indices)}")
 ```
 

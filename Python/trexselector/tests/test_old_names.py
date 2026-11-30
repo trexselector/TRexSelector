@@ -208,3 +208,136 @@ def test_old_methods_of_the_ml_classes_give_what_the_new_ones_give():
     _check_the_old_getters(ElasticNetCV(), {"low_memory": "is_low_memory", "num_threads": "get_num_threads"}, 2)
     _check_the_old_getters(SVD(n_threads=2), {"num_threads": "get_num_threads"}, 1)
     assert "Deprecated" in PCA.__dict__["get_mean"].__doc__
+
+
+# ---------------------------------------------------------------------------------------------------
+# Old names of fields and properties
+# ---------------------------------------------------------------------------------------------------
+
+PROPERTIES = [(module, cls, old, new) for (module, cls), names in _aliases.PROPERTIES.items()
+              for old, new in names.items()]
+CONTROLS = ("TRexControl", "TRexDAControl", "TRexGVSControl", "TRexScreeningControl", "TRexSPCAControl",
+            "TRexTikhonovControl")
+
+
+@pytest.mark.parametrize("module_name, class_name, old, new", PROPERTIES,
+                         ids=[f"{c}.{o}" for _, c, o, _ in PROPERTIES])
+def test_old_field_name_is_a_deprecated_property_beside_the_new_one(module_name, class_name, old, new):
+    cls = _class(module_name, class_name)
+    assert isinstance(cls.__dict__[old], property)
+    assert cls.__dict__[old].__doc__ == f"Deprecated. Use ``{new}``."
+    assert isinstance(getattr(cls, new), property)
+
+
+def test_the_property_table_holds_the_fields_and_the_root_properties():
+    assert len(PROPERTIES) == 53                    # 44 fields of the extension and 9 root properties
+    assert {cls for module, cls, _, _ in PROPERTIES if module == "trexselector"} == {"TRexSelector",
+                                                                                     "TRexSPCASelector"}
+
+
+@pytest.mark.parametrize("class_name", CONTROLS)
+def test_old_field_of_a_control_reads_and_writes_the_new_field(class_name):
+    names = _aliases.PROPERTIES[("trexselector._core.trex_selector_methods.ad", class_name)]
+    control = getattr(trexselector, class_name)()
+    for old, new in names.items():
+        message = f"{class_name}.{old} is deprecated. Use {new}."
+        value = getattr(control, new)
+        assert _one_warning(lambda: getattr(control, old), message) == value
+        _one_warning(lambda: setattr(control, old, value), message)
+        assert getattr(control, new) == value
+
+    # A value written under the old name is the value of the new field
+    gvs_control = trexselector.TRexGVSControl()
+    _one_warning(lambda: setattr(gvs_control, "lambda_2", 0.25), "TRexGVSControl.lambda_2 is deprecated. Use lambda2.")
+    assert gvs_control.lambda2 == 0.25
+    da_control = trexselector.TRexDAControl()
+    _one_warning(lambda: setattr(da_control, "method", trexselector.DAMethod.AR1),
+                 "TRexDAControl.method is deprecated. Use da_method.")
+    assert da_control.da_method == trexselector.DAMethod.AR1
+
+
+def _check_the_old_fields(obj, class_name, module_name="trexselector._core.trex_selector_methods.ad"):
+    """Every old field of the class gives what the new field gives, with one warning. Returns the count."""
+    names = _aliases.PROPERTIES[(module_name, class_name)]
+    for old, new in names.items():
+        message = f"{class_name}.{old} is deprecated. Use {new}."
+        assert _same(_one_warning(lambda: getattr(obj, old), message), getattr(obj, new)), f"{class_name}.{old}"
+    return len(names)
+
+
+def test_old_fields_of_the_results_give_what_the_new_ones_give(signal_data, fast_control):
+    import numpy as np
+
+    X, y, n, p = signal_data
+    seen = set()
+
+    def run(selector_class, *controls):
+        return selector_class(X.copy(order="F"), y.copy(), 0.2, *controls, fast_control, seed=3, verbose=False)
+
+    # T-Rex: the result and the properties of the selector
+    selector = run(trexselector.TRexSelector)
+    result = selector.select()
+    assert _check_the_old_fields(result, "TRexResult") == 5
+    assert _check_the_old_fields(selector, "TRexSelector", "trexselector") == 7
+    seen |= {"TRexResult", "TRexSelector"}
+
+    # DA: its own fields, and the old names of the base result on the derived one
+    da_control = trexselector.TRexDAControl()
+    da_control.da_method = trexselector.DAMethod.AR1
+    da_selector = run(trexselector.TRexDASelector, da_control)
+    da_result = da_selector.select()
+    assert _check_the_old_fields(da_result, "TRexDAResult") == 5
+    assert _same(_one_warning(lambda: da_result.phi_mat, "TRexResult.phi_mat is deprecated. Use Phi_mat."),
+                 da_result.Phi_mat)
+    assert _one_warning(lambda: da_selector.L, "TRexSelector.L is deprecated. Use dummy_multiplier_L.") \
+        == da_selector.dummy_multiplier_L
+    seen.add("TRexDAResult")
+
+    # GVS: the result, its health record and the old getter of the selector
+    gvs_control = trexselector.TRexGVSControl()
+    gvs_control.lambda2 = 1.0
+    gvs_selector = trexselector.TRexGVSSelector(X.copy(order="F"), y.copy(), 0.2, gvs_control, seed=3,
+                                                verbose=False)
+    gvs_result = gvs_selector.select()
+    assert _check_the_old_fields(gvs_result, "TRexGVSResult") == 4
+    assert _check_the_old_fields(gvs_result.lambda2_cv_diagnostics, "Lambda2CVDiagnostics") == 1
+    record = _one_warning(lambda: gvs_selector.getLambda2CVDiagnostics(),
+                          "TRexGVSSelector.getLambda2CVDiagnostics() is deprecated. Use lambda2_cv_diagnostics.")
+    assert record.ran == gvs_selector.lambda2_cv_diagnostics.ran
+    seen |= {"TRexGVSResult", "Lambda2CVDiagnostics"}
+
+    # Screening and biobank screening
+    screening = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), seed=3, verbose=False)
+    assert _check_the_old_fields(screening.select(), "TRexScreeningResult") == 3
+    biobank = trexselector.TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), seed=3, verbose=False)
+    assert _check_the_old_fields(biobank.select(), "TRexBiobankScreeningResult") == 5
+    seen |= {"TRexScreeningResult", "TRexBiobankScreeningResult"}
+
+    # SPCA: the result of the extension and the properties of the selector
+    spca_control = trexselector.TRexSPCAControl()
+    spca_control.gvs_ctrl.trex_ctrl.K = 3
+    spca_control.gvs_ctrl.lambda2 = 1.0
+    spca = trexselector.TRexSPCASelector(X.copy(order="F"), spca_control, seed=3).select(2, 0.2)
+    assert _check_the_old_fields(spca._result, "TRexSPCAResult") == 2
+    assert _check_the_old_fields(spca, "TRexSPCASelector", "trexselector") == 2
+    seen |= {"TRexSPCAResult", "TRexSPCASelector"}
+
+    # Tikhonov: the cluster record, and the pick and the probes of the power rule
+    groups = [j // 4 for j in range(p)]
+    tikhonov_control = trexselector.TRexTikhonovControl()
+    tikhonov_control.penalty_structure = trexselector.TikhonovPenaltyStructure.GROUP_CENTERING
+    tikhonov_control.prior_groups = groups
+    tikhonov_control.lambda2 = 1.0
+    tikhonov_control.trex_ctrl.K = 3
+    tikhonov = trexselector.TRexTikhonovSelector(X.copy(order="F"), y.copy(), 0.2, tikhonov_control, seed=3,
+                                                 verbose=False)
+    tikhonov.select()
+    assert _check_the_old_fields(tikhonov.dummy_clusters, "DummyClusters") == 3
+    profile = trexselector.tikhonov_lambda2_power_rule(np.asfortranarray(X.copy()), y.copy(), 0.2, tikhonov_control,
+                                                       seed=3, grid=[0.0, 1.0])
+    assert _check_the_old_fields(profile.pick, "Lambda2PickInfo") == 2
+    assert _check_the_old_fields(profile.probes[0], "Lambda2Probe") == 1
+    seen |= {"DummyClusters", "Lambda2PickInfo", "Lambda2Probe"}
+
+    # Every class of the table was looked at: a control above, a result or a record here
+    assert seen | set(CONTROLS) == {cls for _, cls, _, _ in PROPERTIES}

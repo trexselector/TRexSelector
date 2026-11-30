@@ -40,7 +40,7 @@ from .trex_selector_methods.ad import (
     Lambda2PickInfo, Lambda2PilotResult, Lambda2Probe, Lambda2PowerRuleResult, DummyClusters,
     TRexTikhonovControl,
     TRexTikhonovSelector as PyTRexTikhonovSelector,
-    gamma_to_k, build_group_centering_k, default_lambda2_grid,
+    gamma_to_K, build_group_centering_K, default_lambda2_grid,
     tikhonov_lambda2_power_rule as _tikhonov_lambda2_power_rule,
     gvs_lambda2_power_rule as _gvs_lambda2_power_rule,
     normalize_design,
@@ -210,7 +210,7 @@ class TRexSelector:
         return self._selector.getTStop()
 
     @property
-    def L(self) -> int:
+    def dummy_multiplier_L(self) -> int:
         """Calibrated dummy multiplier L (the selector uses L * p dummies)."""
         return self._selector.getDummyMultiplierL()
 
@@ -226,38 +226,38 @@ class TRexSelector:
         return self._selector.getVotingGrid()
 
     @property
-    def fdp_hat_mat(self) -> np.ndarray:
+    def FDP_hat_mat(self) -> np.ndarray:
         """Estimated FDP per stopping time (rows) and voting level (columns),
         ``T_stop`` rows."""
         return self._selector.getFDPHatMat()
 
     @property
-    def phi_mat(self) -> np.ndarray:
+    def Phi_mat(self) -> np.ndarray:
         """Relative occurrences of the variables over the K random experiments per
         stopping time (rows), ``T_stop`` rows."""
         return self._selector.getPhiMat()
 
     @property
-    def r_mat(self) -> np.ndarray:
+    def R_mat(self) -> np.ndarray:
         """Number of selected variables per stopping time (rows) and voting level
         (columns). It has ``T_stop - 1`` rows, the stopping time ``T_stop`` is not
         part of it, and one row for ``T_stop = 1``."""
         return self._selector.getRMat()
 
     @property
-    def phi_prime(self) -> np.ndarray:
+    def Phi_prime(self) -> np.ndarray:
         """Calibrated relative occurrences that enter the FDP estimate (length p),
         at most 1 and possibly negative."""
         return self._selector.getPhiPrime()
 
     @property
-    def x_means(self) -> np.ndarray:
+    def X_means(self) -> np.ndarray:
         """Column means of ``X`` that the selector subtracted (zeros under
         ``ScalingMode.NONE``)."""
         return self._selector.getXMeans()
 
     @property
-    def x_l2_norms(self) -> np.ndarray:
+    def X_scales(self) -> np.ndarray:
         """Scale divisors of the columns of ``X``: the L2 norms of the centered columns
         under ``ScalingMode.L2``, the sample standard deviations under ``ZSCORE``,
         ones under ``NONE``."""
@@ -343,7 +343,7 @@ class TRexGVSSelector(TRexSelector):
     T-Rex selector for grouped variable selection (T-Rex+GVS): FDR-controlled
     variable selection for groups of highly correlated variables.
 
-    The solver follows the penalty. On the EN track ``gvs_control.en_solver``
+    The solver follows the penalty. On the EN track ``gvs_control.en_solver_type``
     chooses it, ``TENET`` by default. On the IEN track the base control names
     it, ``TSolverType.TIENET`` or ``TIENET_AUG``, so ``gvs_type = IEN``
     needs a base control with one of them. Every other solver raises
@@ -366,7 +366,7 @@ class TRexGVSSelector(TRexSelector):
         base control nested in ``gvs_control`` applies
         (``gvs_control.trex_ctrl``, whose solver is TENET). A control that is
         passed replaces the nested one as it is. On the EN track its
-        ``solver_type`` must be ``TENET`` or the solver of ``en_solver``, on
+        ``solver_type`` must be ``TENET`` or the solver of ``en_solver_type``, on
         the IEN track ``TIENET`` or ``TIENET_AUG``.
     seed : int, default -1
         Random seed. A negative value gives a run that is not reproducible.
@@ -391,14 +391,14 @@ class TRexGVSSelector(TRexSelector):
         # default CV_1SE_CCD becomes CV_1SE_IEN_CCD on the IEN track, and the
         # IEN-geometry tuners are refused on the EN track (ValueError).
 
-        # lambda_2 == 0 is the degenerate no-ridge case (pure T-LASSO), NOT
-        # automatic CV (the sentinel for that is lambda_2 < 0). Warn so a user
+        # lambda2 == 0 is the degenerate no-ridge case (pure T-LASSO), NOT
+        # automatic CV (the sentinel for that is lambda2 < 0). Warn so a user
         # who passed exactly 0 expecting CV is not silently given no ridge.
-        if gvs_control.lambda_2 == 0.0:
+        if gvs_control.lambda2 == 0.0:
             warnings.warn(
-                "gvs_control.lambda_2 = 0 is the degenerate no-ridge case "
+                "gvs_control.lambda2 = 0 is the degenerate no-ridge case "
                 "(pure T-LASSO), not automatic cross-validation. Use "
-                "lambda_2 < 0 (e.g. -1) to auto-determine lambda_2 via CV.",
+                "lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.",
                 UserWarning,
                 stacklevel=2,
             )
@@ -420,25 +420,26 @@ class TRexGVSSelector(TRexSelector):
         self._selector.select()
         return self._selector.getGVSResult()
 
-    def getLambda2CVDiagnostics(self):
-        """Health record of the lambda_2 tuner of the last select().
+    @property
+    def lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
+        """Health record of the lambda2 tuner of the last select().
 
-        Returns a Lambda2CVDiagnostics: ``ran`` (a tuner ran; False when
-        lambda_2 came from the caller), ``seconds``, ``n_profile_at_edge``
-        (lambda_2 values whose profiled lambda_1 optimum sat on a
+        A Lambda2CVDiagnostics: ``ran`` (a tuner ran; False when
+        lambda2 came from the caller), ``seconds``, ``num_profile_at_edge``
+        (lambda2 values whose profiled lambda_1 optimum sat on a
         truncation edge; 0 is healthy), ``support_cap`` (-1 = disabled),
         ``dfmax_ratio`` (IEN tuner: the ``cv_dfmax_ratio`` it was called
         with; 0 when no IEN-geometry tuner ran), ``low_dimensional``, and
         the boundary-pick guard fields ``grid_index`` / ``grid_size``
-        (0-based position of the returned lambda_2 on the tuner's grid),
+        (0-based position of the returned lambda2 on the tuner's grid),
         ``at_grid_edge`` (first or last grid point: the grid boundary, not a
-        CV optimum), ``profile_at_edge`` (IEN tuner: the chosen lambda_2's
+        CV optimum), ``profile_at_edge`` (IEN tuner: the chosen lambda2's
         profiled lambda_1 optimum sat on the truncation edge),
         ``profile_at_support_cap`` (that edge is the support cap; raise
         ``cv_dfmax_ratio`` to move it) and ``boundary_pick`` (at_grid_edge
         or profile_at_edge; the selector warned once and returned the pick
         unchanged). The same record is carried in
-        ``TRexGVSResult.lambda2_cv``.
+        ``TRexGVSResult.lambda2_cv_diagnostics``.
         """
         return self._selector.getLambda2CVDiagnostics()
 
@@ -448,13 +449,13 @@ class TRexTikhonovSelector(TRexSelector):
     """
     T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov):
     FDR-controlled variable selection with the penalty
-    (lambda_2 / 2) * beta^T K beta, whose positive semi-definite matrix K
+    (lambda2 / 2) * beta^T K beta, whose positive semi-definite matrix K
     carries the structure among the variables.
 
     The penalty comes from ``tik_control``: a p x p PSD matrix ``tikhonov_K``
     (``penalty_structure = SPARSE_GENERAL``), a scipy.sparse matrix or a dense
     array, or ``GROUP_CENTERING``, built from ``prior_groups``. With
-    ``lambda_2 < 0`` the rule ``tik_control.lambda2_method`` chooses the
+    ``lambda2 < 0`` the rule ``tik_control.lambda2_method`` chooses the
     weight, the pilot rule by default.
 
     The solver is TIKNET, the homotopy solver. Any other solver raises
@@ -502,36 +503,36 @@ class TRexTikhonovSelector(TRexSelector):
 
     @property
     def lambda2_used(self) -> float:
-        """The lambda_2 the last run used: the supplied value, or the pick of the pilot rule or of a
+        """The lambda2 the last run used: the supplied value, or the pick of the pilot rule or of a
         cross-validation rule, on the scale of a supplied value. -1 before a run."""
         return self._selector.getLambda2Used()
 
     @property
     def lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
-        """Health record of the rule that chose lambda_2 in the last run (Lambda2CVDiagnostics). ``ran`` is
+        """Health record of the rule that chose lambda2 in the last run (Lambda2CVDiagnostics). ``ran`` is
         False when the value was supplied."""
         return self._selector.getLambda2CVDiagnostics()
 
     @property
     def lambda2_pilot(self) -> Lambda2PilotResult:
-        """Record of the lambda_2 pilot of the last run (Lambda2PilotResult): the grid, the counts, the pick
-        and the size of the pilot. ``ran`` is False unless the pilot rule chose lambda_2."""
+        """Record of the lambda2 pilot of the last run (Lambda2PilotResult): the grid, the counts, the pick
+        and the size of the pilot. ``ran`` is False unless the pilot rule chose lambda2."""
         return self._selector.getLambda2PilotResult()
 
     @property
     def dummy_clusters(self) -> DummyClusters:
-        """The clusters the dummies of the last run were drawn for (DummyClusters): ``groups_vec``, the
-        cluster of each variable, ``max_clusters`` and ``hc_method_used``. The record is empty before a run
+        """The clusters the dummies of the last run were drawn for (DummyClusters): ``assigned_groups``, the
+        cluster of each variable, ``num_groups`` and ``hc_linkage_used``. The record is empty before a run
         and with ``cluster_dummies = False``."""
         return self._selector.getDummyClusters()
 
     def run_pilot_only(self) -> Lambda2PilotResult:
         """
-        Run only the lambda_2 pilot, without the selection.
+        Run only the lambda2 pilot, without the selection.
 
         The pilot builds the cluster model, runs the pilot experiments and
-        picks lambda_2, and X is given back. It is for a caller who wants the
-        pick alone. It needs ``lambda_2 < 0`` and
+        picks lambda2, and X is given back. It is for a caller who wants the
+        pick alone. It needs ``lambda2 < 0`` and
         ``lambda2_method = TikhonovLambda2Method.PILOT_KNEE`` in ``tik_control``
         (``ValueError`` otherwise).
 
@@ -555,18 +556,18 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
                                 knee_tolerance: float = 1.0,
                                 verbose: bool = False) -> Lambda2PowerRuleResult:
     """
-    The knee of the full lambda_2 profile of the Tikhonov selector.
+    The knee of the full lambda2 profile of the Tikhonov selector.
 
     Runs one FDR-controlled selection of ``TRexTikhonovSelector`` per value of ``grid`` with
     the same seed, so the probes share their dummies and differ by the penalty
-    weight alone, and picks the smallest lambda_2 whose selection is within
+    weight alone, and picks the smallest lambda2 whose selection is within
     ``knee_tolerance`` selections of the largest (the knee of the profile; 0
-    reads the largest selection, ties toward the smallest lambda_2). This is
+    reads the largest selection, ties toward the smallest lambda2). This is
     the reference rule behind the default ``TikhonovLambda2Method.PILOT_KNEE``,
     which reads the same knee off a few random experiments per grid value at a
     fraction of the cost; the full profile costs one selection per grid value
     and returns every probe's selection (``Lambda2PowerRuleResult``). The pick
-    depends on y and lies outside the fixed-lambda_2 FDR guarantee that each
+    depends on y and lies outside the fixed-lambda2 FDR guarantee that each
     probe carries.
 
     Without ``grid`` the default grid of the pilot rule is used,
@@ -579,7 +580,7 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     ``X`` and ``y`` are converted to Fortran-ordered float64 arrays once (no
     copy when they already are) and accessed zero-copy: every probe normalizes
     X in place and hands it back, so X is unchanged on return. ``tik_control``
-    is required; its ``lambda_2`` is overwritten per probe. ``trex_control``
+    is required; its ``lambda2`` is overwritten per probe. ``trex_control``
     is taken as for ``TRexTikhonovSelector``: without it the base control
     nested in ``tik_control`` applies, and a control that is passed must name
     the solver TIKNET. A negative seed would draw fresh dummies per probe and
@@ -606,17 +607,17 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
                            knee_tolerance: float = 1.0,
                            verbose: bool = False) -> Lambda2PowerRuleResult:
     """
-    The knee of the full lambda_2 profile of the GVS selector.
+    The knee of the full lambda2 profile of the GVS selector.
 
     Runs one FDR-controlled selection of ``TRexGVSSelector`` per value of
-    ``grid`` for ``lambda_2``, the ridge part of the elastic net or of the
+    ``grid`` for ``lambda2``, the ridge part of the elastic net or of the
     informed elastic net, with the same seed, so the probes share their
     dummies and differ by the penalty weight alone. The pick is the smallest
-    lambda_2 whose selection is within ``knee_tolerance`` selections of the
+    lambda2 whose selection is within ``knee_tolerance`` selections of the
     largest (0 reads the largest selection, ties toward the smallest
-    lambda_2). The result holds every probe's selection
+    lambda2). The result holds every probe's selection
     (``Lambda2PowerRuleResult``). The pick depends on y and lies outside the
-    fixed-lambda_2 FDR guarantee that each probe carries.
+    fixed-lambda2 FDR guarantee that each probe carries.
 
     Without ``grid`` the default grid is used, ``default_lambda2_grid()``.
     ``grid`` is stated for columns of unit norm. Under ``ScalingMode.ZSCORE``
@@ -626,7 +627,7 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     ``gvs_control`` and ``trex_control`` are taken as by ``TRexGVSSelector``:
     without ``trex_control`` the base control nested in ``gvs_control``
     applies, and a control that is passed has to name a solver of the track.
-    ``lambda_2`` of ``gvs_control`` is replaced per probe. ``X`` and ``y``
+    ``lambda2`` of ``gvs_control`` is replaced per probe. ``X`` and ``y``
     are converted to Fortran-ordered float64 arrays once (no copy when they
     already are): every probe normalizes X in place and hands it back, so X is
     unchanged on return. A negative seed would draw fresh dummies per probe
@@ -794,7 +795,7 @@ class TRexSPCASelector:
         when it is omitted. A control that the selector refuses
         (``GVSType.IEN``, a rule of the informed elastic net, a permutation
         strategy) raises ``ValueError`` in ``select()``.
-        ``gvs_ctrl.lambda_2 = 0`` gives a ``UserWarning``: it is the T-LASSO
+        ``gvs_ctrl.lambda2 = 0`` gives a ``UserWarning``: it is the T-LASSO
         without the ridge part, not the automatic choice.
     seed : int, default -1
         Random seed. A negative value gives a run that is not reproducible.
@@ -815,14 +816,14 @@ class TRexSPCASelector:
         self._verbose = verbose
         self._result: TRexSPCAResult | None = None
 
-        # lambda_2 == 0 is the T-LASSO without the ridge part, not the
-        # automatic choice (a negative lambda_2). The warning is for a user who
+        # lambda2 == 0 is the T-LASSO without the ridge part, not the
+        # automatic choice (a negative lambda2). The warning is for a user who
         # set 0 and expected the cross-validation.
-        if self._ctrl.gvs_ctrl.lambda_2 == 0.0:
+        if self._ctrl.gvs_ctrl.lambda2 == 0.0:
             warnings.warn(
-                "spca_ctrl.gvs_ctrl.lambda_2 = 0 is the degenerate no-ridge "
+                "spca_ctrl.gvs_ctrl.lambda2 = 0 is the degenerate no-ridge "
                 "case (pure T-LASSO), not automatic cross-validation. Use "
-                "lambda_2 < 0 (e.g. -1) to auto-determine lambda_2 via CV.",
+                "lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.",
                 UserWarning,
                 stacklevel=2,
             )
@@ -842,7 +843,8 @@ class TRexSPCASelector:
         -------
         TRexSPCASelector
             The selector itself. The results are in its properties ``Z``,
-            ``V``, ``active_sets``, ``adjusted_ev`` and ``cumulative_ev``.
+            ``V``, ``active_sets``, ``adjusted_explained_variance`` and
+            ``cumulative_explained_variance``.
         """
         # The core validates M, tFDR and the control.
         selector = PyTRexSPCASelector(self.X, M, tFDR, self._ctrl, self._seed, self._verbose)
@@ -880,24 +882,24 @@ class TRexSPCASelector:
         return self._result.active_sets
 
     @property
-    def adjusted_ev(self) -> np.ndarray:
+    def adjusted_explained_variance(self) -> np.ndarray:
         """Adjusted explained variance per component (length M):
         r_mm^2 / (n - 1), with r_mm the m-th diagonal element of R in the QR
         decomposition Z = QR. The adjustment accounts for sparse components
         that are not orthogonal."""
         if self._result is None:
             raise RuntimeError("Call select() first.")
-        return self._result.adjusted_ev
+        return self._result.adjusted_explained_variance
 
     @property
-    def cumulative_ev(self) -> np.ndarray:
+    def cumulative_explained_variance(self) -> np.ndarray:
         """Cumulative adjusted explained variance as a fraction of the total
         variance of the centered X (length M), between 0 and 1. It is not the
         PEV of Definition 1 of the paper, whose denominator (signal EV plus
         mixed EV) needs the true support."""
         if self._result is None:
             raise RuntimeError("Call select() first.")
-        return self._result.cumulative_ev
+        return self._result.cumulative_explained_variance
 
 
 __all__ = [
@@ -940,8 +942,8 @@ __all__ = [
     "Lambda2PilotResult",
     "TRexTikhonovControl",
     "TRexTikhonovSelector",
-    "gamma_to_k",
-    "build_group_centering_k",
+    "gamma_to_K",
+    "build_group_centering_K",
     "Lambda2Probe",
     "Lambda2PowerRuleResult",
     "tikhonov_lambda2_power_rule",

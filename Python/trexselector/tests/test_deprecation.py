@@ -3,7 +3,7 @@ The deprecation warning of the package and the old names that stay for one relea
 
 ``trexselector._deprecation.warn_deprecated`` raises one FutureWarning that names the old name and
 its replacement, and it attributes the warning to the first caller outside the package. The helpers
-``alias_module_names``, ``alias_method``, ``alias_property``, ``alias_enumerator`` and
+``alias_module_names``, ``alias_method``, ``alias_getter``, ``alias_property``, ``alias_enumerator`` and
 ``alias_keywords`` leave an old name in its place: it warns and then does what the new name does.
 ``trexselector._aliases`` holds the tables of the old names and puts them in place at import.
 """
@@ -18,6 +18,7 @@ from trexselector import _aliases
 from trexselector._core import utils as core_utils
 from trexselector._deprecation import (
     alias_enumerator,
+    alias_getter,
     alias_keywords,
     alias_method,
     alias_module_names,
@@ -146,6 +147,21 @@ def test_method_alias_works_on_a_class_of_the_extension():
         assert _silent(lambda: scaler.is_fitted()) is False
     finally:
         del ZScoreScaler.oldIsFitted
+
+
+def test_getter_alias_gives_the_value_of_the_property():
+    class Demo:
+        @property
+        def new_field(self):
+            return 4
+
+    alias_getter(Demo, "getNewField", "new_field")
+    demo = Demo()
+
+    assert _one_warning(lambda: demo.getNewField(), "Demo.getNewField() is deprecated. Use new_field.") == 4
+    assert _silent(lambda: demo.new_field) == 4
+    assert Demo.getNewField.__name__ == "getNewField"
+    assert "Deprecated" in Demo.getNewField.__doc__
 
 
 def test_property_alias_reads_and_writes_the_new_property():

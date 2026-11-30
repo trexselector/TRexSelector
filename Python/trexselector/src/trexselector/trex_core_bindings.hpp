@@ -424,9 +424,9 @@ inline void bind_trex_core(py::module& m_tsm) {
             "multiplier L: the L-loop adds dummies up to this multiple of p (default 10).")
         .def_readwrite("use_max_T_stop", &TRexControl::use_max_T_stop, "If true (default), the T-loop ends at "
             "ceil(n / 2) at the latest. If false, it can run up to the number of dummies.")
-        .def_readwrite("opt_threshold", &TRexControl::opt_thresh,
+        .def_readwrite("opt_thresh", &TRexControl::opt_thresh,
             "Reference voting level of the L-loop (default 0.75, in [0, 1]). The L-loop raises L until "
-            "the FDP estimate at the largest voting level that does not exceed opt_threshold is at or "
+            "the FDP estimate at the largest voting level that does not exceed opt_thresh is at or "
             "below tFDR.")
         .def_readwrite("lloop_strategy", &TRexControl::lloop_strategy,
             "L-loop strategy (default STANDARD). STANDARD draws fresh dummies at every L step, as the 1.x "
@@ -477,7 +477,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "p; 1 = selected, 0 = not selected).")
         .def_readonly("v_thresh", &TRexResult::v_thresh,
             "Voting threshold applied to the relative occurrences to obtain the selection.")
-        .def_readonly("r_mat", &TRexResult::R_mat,
+        .def_readonly("R_mat", &TRexResult::R_mat,
             "Number of selected variables per stopping time (rows) and voting level (columns), (T_stop - "
             "1) x len(voting_grid). The stopping time T_stop is not part of it. One row for T_stop = 1.")
         .def_readonly("T_stop", &TRexResult::T_stop,
@@ -487,15 +487,15 @@ inline void bind_trex_core(py::module& m_tsm) {
             "1, mostly from T_stop - 1 and sometimes from an earlier one (see select()).")
         .def_readonly("num_dummies", &TRexResult::num_dummies,
             "Total number of dummy variables used (L * p).")
-        .def_readonly("dummy_factor_L", &TRexResult::dummy_multiplier_L,
+        .def_readonly("dummy_multiplier_L", &TRexResult::dummy_multiplier_L,
             "Dummy multiplier L determined by the L-loop.")
-        .def_readonly("fdp_hat_mat", &TRexResult::FDP_hat_mat,
+        .def_readonly("FDP_hat_mat", &TRexResult::FDP_hat_mat,
             "Estimated FDP per stopping time (rows) and voting level (columns), T_stop x "
             "len(voting_grid).")
-        .def_readonly("phi_mat", &TRexResult::Phi_mat,
+        .def_readonly("Phi_mat", &TRexResult::Phi_mat,
             "Relative occurrences of the variables over the K random experiments per stopping time "
             "(rows), T_stop x p.")
-        .def_readonly("phi_prime", &TRexResult::Phi_prime,
+        .def_readonly("Phi_prime", &TRexResult::Phi_prime,
             "Calibrated relative occurrences that enter the FDP estimate (length p), at most 1 and "
             "possibly negative.")
         .def_readonly("voting_grid", &TRexResult::voting_grid,
@@ -577,7 +577,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "Return the relative occurrences of the variables per stopping time (rows).")
         .def("getRMat", &PyTRexSelector::get_R_mat,
             "Return the number of selected variables per stopping time (rows) and voting level (columns), "
-            "see TRexResult.r_mat.")
+            "see TRexResult.R_mat.")
         .def("getPhiPrime", &PyTRexSelector::get_Phi_prime,
             "Return the calibrated relative occurrences that enter the FDP estimate, at most 1 and "
             "possibly negative.")

@@ -72,17 +72,17 @@ def test_gvs_control_new_fields():
     from trexselector._core.ml_methods.clustering import LinkageMethod
     gvs_ctrl.hc_linkage = LinkageMethod.COMPLETE
     assert gvs_ctrl.hc_linkage == LinkageMethod.COMPLETE
-    # lambda_2
-    gvs_ctrl.lambda_2 = 0.01
-    assert gvs_ctrl.lambda_2 == pytest.approx(0.01)
+    # lambda2
+    gvs_ctrl.lambda2 = 0.01
+    assert gvs_ctrl.lambda2 == pytest.approx(0.01)
 
 
 def test_gvs_control_en_solver_and_cv_fields():
     gvs_ctrl = trexselector.TRexGVSControl()
 
-    # en_solver
-    gvs_ctrl.en_solver = trexselector.ENSolverType.TENET_AUG
-    assert gvs_ctrl.en_solver == trexselector.ENSolverType.TENET_AUG
+    # en_solver_type
+    gvs_ctrl.en_solver_type = trexselector.ENSolverType.TENET_AUG
+    assert gvs_ctrl.en_solver_type == trexselector.ENSolverType.TENET_AUG
 
     # lambda2_method
     gvs_ctrl.lambda2_method = trexselector.GVSLambda2Method.CV_MIN_CCD
@@ -105,7 +105,7 @@ def test_gvs_en_tenet_aug_runs(signal_data, gvs_base):
     X, y, n, p = signal_data
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.gvs_type = trexselector.GVSType.EN
-    gvs_ctrl.en_solver = trexselector.ENSolverType.TENET_AUG
+    gvs_ctrl.en_solver_type = trexselector.ENSolverType.TENET_AUG
     sel = trexselector.TRexGVSSelector(X, y, gvs_control=gvs_ctrl,
                                         trex_control=gvs_base, verbose=False)
     res = sel.select()
@@ -144,8 +144,8 @@ def test_base_properties(signal_data, gvs_base):
 
     assert isinstance(sel.tFDR, float)
     assert isinstance(sel.T_stop, int)
-    assert isinstance(sel.L, int)
-    assert isinstance(sel.fdp_hat_mat, np.ndarray)
+    assert isinstance(sel.dummy_multiplier_L, int)
+    assert isinstance(sel.FDP_hat_mat, np.ndarray)
 
 
 # ---------------------------------------------------------------------------
@@ -179,12 +179,12 @@ def test_gvs_lambda2_used(signal_data, gvs_base):
 # The solver of the base control
 # ---------------------------------------------------------------------------
 
-def _gvs(gvs_type, en_solver=None):
+def _gvs(gvs_type, en_solver_type=None):
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.gvs_type = gvs_type
-    gvs_ctrl.lambda_2 = 1.0
-    if en_solver is not None:
-        gvs_ctrl.en_solver = en_solver
+    gvs_ctrl.lambda2 = 1.0
+    if en_solver_type is not None:
+        gvs_ctrl.en_solver_type = en_solver_type
     return gvs_ctrl
 
 
@@ -205,7 +205,7 @@ def test_gvs_en_refuses_a_solver_outside_the_elastic_net(signal_data, solver):
 
 
 def test_gvs_en_takes_its_solver_from_en_solver(signal_data):
-    """EN: en_solver chooses the solver. The base control keeps TENET or names the same solver."""
+    """EN: en_solver_type chooses the solver. The base control keeps TENET or names the same solver."""
     X, y, n, p = signal_data
     en = trexselector.GVSType.EN
     aug = trexselector.ENSolverType.TENET_AUG
@@ -215,7 +215,7 @@ def test_gvs_en_takes_its_solver_from_en_solver(signal_data):
                                      verbose=False)
         trexselector.TRexGVSSelector(X.copy(order="F"), y, gvs_control=_gvs(en, aug),
                                      trex_control=_base(trexselector.TSolverType.TENET_AUG), verbose=False)
-    # A base control that names another elastic-net solver than en_solver is refused
+    # A base control that names another elastic-net solver than en_solver_type is refused
     with pytest.raises(ValueError, match="selects its solver via en_solver_type"):
         trexselector.TRexGVSSelector(X, y, gvs_control=_gvs(en),
                                      trex_control=_base(trexselector.TSolverType.TENET_AUG), verbose=False)
@@ -277,21 +277,21 @@ def test_gvs_nested_base_control_applies_without_trex_control(signal_data):
 
 
 def test_gvs_warns_on_lambda2_zero(signal_data):
-    """lambda_2 == 0 is the degenerate no-ridge case, not automatic CV; the
+    """lambda2 == 0 is the degenerate no-ridge case, not automatic CV; the
     wrapper must warn so users don't silently get pure T-LASSO."""
     X, y, n, p = signal_data
     gvs_ctrl = trexselector.TRexGVSControl()
-    gvs_ctrl.lambda_2 = 0.0
+    gvs_ctrl.lambda2 = 0.0
     with pytest.warns(UserWarning, match="degenerate no-ridge"):
         trexselector.TRexGVSSelector(X, y, gvs_control=gvs_ctrl, verbose=False)
 
 
 def test_gvs_no_lambda2_warning_for_auto_or_positive(signal_data):
-    """lambda_2 < 0 (auto/CV) and lambda_2 > 0 (fixed) must not warn."""
+    """lambda2 < 0 (auto/CV) and lambda2 > 0 (fixed) must not warn."""
     X, y, n, p = signal_data
     for lam in (-1.0, 0.05):
         gvs_ctrl = trexselector.TRexGVSControl()
-        gvs_ctrl.lambda_2 = lam
+        gvs_ctrl.lambda2 = lam
         with warnings.catch_warnings():
             warnings.simplefilter("error", UserWarning)
             trexselector.TRexGVSSelector(X, y, gvs_control=gvs_ctrl, verbose=False)
@@ -318,7 +318,7 @@ def test_gvs_linkage_methods(signal_data, linkage):
 
 
 # ---------------------------------------------------------------------------
-# IEN-geometry lambda_2 tuners (bindings-parity additions)
+# IEN-geometry lambda2 tuners (bindings-parity additions)
 # ---------------------------------------------------------------------------
 
 def test_lambda2_method_ien_entries_exist():
@@ -332,7 +332,7 @@ def test_lambda2_method_track_resolution_and_restore(signal_data):
     X, y, n, p = signal_data
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.gvs_type = trexselector.GVSType.IEN
-    gvs_ctrl.lambda_2 = 1.0
+    gvs_ctrl.lambda2 = 1.0
     assert gvs_ctrl.lambda2_method == trexselector.GVSLambda2Method.CV_1SE_CCD
     trexselector.TRexGVSSelector(X, y, gvs_control=gvs_ctrl,
                                       trex_control=_base(TIENET), verbose=False)
@@ -364,21 +364,21 @@ def test_gvs_ien_tuner_grids_and_diagnostics(signal_data):
     X, y, n, p = signal_data
     ctrl = _base(TIENET)
 
-    # Fixed lambda_2: no tuner ran.
+    # Fixed lambda2: no tuner ran.
     fixed = trexselector.TRexGVSControl()
     fixed.gvs_type = trexselector.GVSType.IEN
-    fixed.lambda_2 = 1.0
+    fixed.lambda2 = 1.0
     sel = trexselector.TRexGVSSelector(X, y, gvs_control=fixed,
                                             trex_control=ctrl, verbose=False)
     res = sel.select()
-    assert res.lambda2_cv.ran is False
-    assert sel.getLambda2CVDiagnostics().ran is False
-    assert res.lambda2_cv.dfmax_ratio == 0.0     # no IEN-geometry tuner ran
+    assert res.lambda2_cv_diagnostics.ran is False
+    assert sel.lambda2_cv_diagnostics.ran is False
+    assert res.lambda2_cv_diagnostics.dfmax_ratio == 0.0     # no IEN-geometry tuner ran
 
     # IEN-geometry CV with reduced grids: the tuner ran and is reported.
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.gvs_type = trexselector.GVSType.IEN
-    gvs_ctrl.lambda_2 = -1.0
+    gvs_ctrl.lambda2 = -1.0
     gvs_ctrl.cv_n_lambda1 = 20
     gvs_ctrl.cv_n_lambda2 = 10
     assert gvs_ctrl.cv_n_lambda1 == 20 and gvs_ctrl.cv_n_lambda2 == 10
@@ -388,10 +388,10 @@ def test_gvs_ien_tuner_grids_and_diagnostics(signal_data):
     sel = trexselector.TRexGVSSelector(X, y, gvs_control=gvs_ctrl,
                                             trex_control=ctrl, verbose=False)
     res = sel.select()
-    diag = res.lambda2_cv
+    diag = res.lambda2_cv_diagnostics
     assert diag.ran is True
     assert diag.seconds >= 0.0
-    assert diag.n_profile_at_edge >= 0
+    assert diag.num_profile_at_edge >= 0
     assert res.lambda2_used > 0
 
     # The support-cap ratio reached the tuner and is recorded as passed.
@@ -408,33 +408,33 @@ def test_gvs_ien_tuner_grids_and_diagnostics(signal_data):
 
 
 def test_gvs_result_names_the_origin_of_the_groups(signal_data, gvs_base):
-    """Supplied groups give "prior", their number and their names, and the supplied lambda_2."""
+    """Supplied groups give "prior", their number and their names, and the supplied lambda2."""
     X, y, n, p = signal_data
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.prior_groups = [i % 4 for i in range(p)]
     gvs_ctrl.group_labels = ["a", "b", "c", "d"]
-    gvs_ctrl.lambda_2 = 1.0
+    gvs_ctrl.lambda2 = 1.0
     sel = trexselector.TRexGVSSelector(X, y, gvs_control=gvs_ctrl, trex_control=gvs_base, verbose=False)
     res = sel.select()
-    assert res.hc_method_used == "prior"
-    assert res.max_clusters == 4
+    assert res.hc_linkage_used == "prior"
+    assert res.num_groups == 4
     assert res.group_labels == ["a", "b", "c", "d"]
     assert res.lambda2_used == 1.0
-    assert not res.lambda2_cv.ran
+    assert not res.lambda2_cv_diagnostics.ran
 
 
 @pytest.mark.parametrize("linkage", ["SINGLE", "COMPLETE", "AVERAGE", "WPGMA"])
 def test_gvs_result_names_the_linkage_in_lower_case(signal_data, gvs_base, linkage):
-    """Without groups hc_method_used holds the linkage of the clustering in lower case."""
+    """Without groups hc_linkage_used holds the linkage of the clustering in lower case."""
     from trexselector.ml_methods.clustering import LinkageMethod
 
     X, y, n, p = signal_data
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.hc_linkage = getattr(LinkageMethod, linkage)
-    gvs_ctrl.lambda_2 = 1.0
+    gvs_ctrl.lambda2 = 1.0
     sel = trexselector.TRexGVSSelector(X, y, gvs_control=gvs_ctrl, trex_control=gvs_base, verbose=False)
     res = sel.select()
-    assert res.hc_method_used == linkage.lower()
+    assert res.hc_linkage_used == linkage.lower()
     assert res.group_labels == []
 
 

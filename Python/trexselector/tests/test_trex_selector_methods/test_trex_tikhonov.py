@@ -2,8 +2,8 @@
 Tests for TRexTikhonovSelector (general-Tikhonov T-Rex).
 
 Mirrors the R suite (test-trex_tikhonov.R): control round trip, construction
-gates, a fixed-lambda_2 run with its getters, the two K builders, and the
-lambda_2 tuners (CV and pilot).
+gates, a fixed-lambda2 run with its getters, the two K builders, and the
+lambda2 tuners (CV and pilot).
 """
 import warnings
 
@@ -40,11 +40,11 @@ def _group_mean_k(groups):
     return K
 
 
-def _tik_control(K=None, lambda_2=1.0, **fields):
+def _tik_control(K=None, lambda2=1.0, **fields):
     ctrl = tsn.TRexTikhonovControl()
     if K is not None:
         ctrl.tikhonov_K = K
-    ctrl.lambda_2 = lambda_2
+    ctrl.lambda2 = lambda2
     for name, value in fields.items():
         setattr(ctrl, name, value)
     return ctrl
@@ -67,7 +67,7 @@ def test_control_fields_roundtrip():
     ctrl = tsn.TRexTikhonovControl()
     # defaults mirror the C++ struct
     assert ctrl.penalty_structure == tsn.TikhonovPenaltyStructure.SPARSE_GENERAL
-    assert ctrl.lambda_2 == pytest.approx(-1.0)
+    assert ctrl.lambda2 == pytest.approx(-1.0)
     assert ctrl.lambda2_method == tsn.TikhonovLambda2Method.PILOT_KNEE
     assert not hasattr(tsn.TikhonovLambda2Method, "PILOT_MAX")   # the argmax variant is gone
     assert ctrl.cluster_dummies is True
@@ -90,7 +90,7 @@ def test_control_fields_roundtrip():
     ctrl.pilot_grid = [0.0, 1.0, 10.0]
     ctrl.pilot_K = 4
     ctrl.pilot_T = 2
-    ctrl.pilot_L_multiplier = 1
+    ctrl.pilot_dummy_multiplier = 1
     ctrl.pilot_knee_tolerance = 2.0
     ctrl.pilot_group_fraction = 0.6
     ctrl.pilot_shared_dummies = True
@@ -103,7 +103,7 @@ def test_control_fields_roundtrip():
     assert (ctrl.cv_n_folds, ctrl.cv_n_lambda1, ctrl.cv_n_lambda2, ctrl.cv_seed) == (5, 15, 25, 3)
     assert ctrl.cv_dfmax_ratio == pytest.approx(0.95)
     assert list(ctrl.pilot_grid) == [0.0, 1.0, 10.0]
-    assert (ctrl.pilot_K, ctrl.pilot_T, ctrl.pilot_L_multiplier) == (4, 2, 1)
+    assert (ctrl.pilot_K, ctrl.pilot_T, ctrl.pilot_dummy_multiplier) == (4, 2, 1)
     assert ctrl.pilot_knee_tolerance == pytest.approx(2.0)
     assert ctrl.pilot_group_fraction == pytest.approx(0.6)
     assert ctrl.pilot_shared_dummies is True
@@ -190,7 +190,7 @@ def test_the_default_of_the_base_control_is_refused():
 
 
 # ---------------------------------------------------------------------------
-# A fixed-lambda_2 run and the getters
+# A fixed-lambda2 run and the getters
 # ---------------------------------------------------------------------------
 
 def test_fixed_lambda2_run_and_getters():
@@ -206,7 +206,7 @@ def test_fixed_lambda2_run_and_getters():
     assert sel.lambda2_pilot.ran is False
     assert all(0 <= i < X.shape[1] for i in sel.selected_indices)
     assert sel.T_stop >= 1
-    assert 1 <= sel.L <= 2
+    assert 1 <= sel.dummy_multiplier_L <= 2
 
 
 def test_group_centering_structure_runs():
@@ -229,7 +229,7 @@ def test_gamma_to_k_builds_the_chain_laplacian():
     for i in range(p - 1):
         gamma[i, i] = -1.0
         gamma[i, i + 1] = 1.0
-    K = tsn.gamma_to_k(gamma)
+    K = tsn.gamma_to_K(gamma)
     expected = gamma.T @ gamma
     np.testing.assert_allclose(K.toarray(), expected)
     assert K[0, 0] == pytest.approx(1.0) and K[1, 1] == pytest.approx(2.0)
@@ -237,7 +237,7 @@ def test_gamma_to_k_builds_the_chain_laplacian():
 
 
 def test_build_group_centering_k():
-    K = tsn.build_group_centering_k([0, 0, 1, 1, 1])
+    K = tsn.build_group_centering_K([0, 0, 1, 1, 1])
     expected = np.zeros((5, 5))
     expected[:2, :2] = np.eye(2) - np.ones((2, 2)) / 2.0
     expected[2:, 2:] = np.eye(3) - np.ones((3, 3)) / 3.0
@@ -245,7 +245,7 @@ def test_build_group_centering_k():
 
 
 # ---------------------------------------------------------------------------
-# lambda_2 resolution: CV tuner and pilot rule
+# lambda2 resolution: CV tuner and pilot rule
 # ---------------------------------------------------------------------------
 
 def test_lambda2_resolves_via_the_ien_tuner():
@@ -284,7 +284,7 @@ def test_lambda2_resolves_via_the_pilot_rule():
     grid = [0.0, 1.0, 10.0, 100.0]
     tik = _tik_control(_group_mean_k(groups), -1.0, prior_groups=groups,
                        lambda2_method=tsn.TikhonovLambda2Method.PILOT_KNEE,
-                       pilot_grid=grid, pilot_K=3, pilot_T=2, pilot_L_multiplier=1)
+                       pilot_grid=grid, pilot_K=3, pilot_T=2, pilot_dummy_multiplier=1)
     sel = tsn.TRexTikhonovSelector(X, y, tik_control=tik,
                                    trex_control=_base_control(), seed=1, verbose=False)
     with warnings.catch_warnings():
@@ -296,8 +296,8 @@ def test_lambda2_resolves_via_the_pilot_rule():
     assert len(pilot.counts) == len(grid)
     assert pilot.lambda2 in grid
     assert pilot.index == grid.index(pilot.lambda2)
-    assert pilot.pick.max_selected >= 0
-    # L_0 is the pilot's dummy count: pilot_L_multiplier * p
+    assert pilot.pick.max_num_selected >= 0
+    # L_0 is the pilot's dummy count: pilot_dummy_multiplier * p
     assert (pilot.K_pilot, pilot.T_pilot, pilot.L_0) == (3, 2, X.shape[1])
     assert sel.lambda2_used == pytest.approx(pilot.lambda2)
     # The CV record notes that a tuner ran (and its seconds); the grid lives
@@ -323,22 +323,22 @@ def test_lambda2_power_rule_profiles_the_grid_and_keeps_the_contract():
     grid = [p.lambda2 for p in prof.probes]
     assert grid == [0.0, 1.0, 10.0]                       # sorted, de-duplicated
     counts = list(prof.counts())
-    assert counts == [len(p.selected) for p in prof.probes]
+    assert counts == [len(p.selected_indices) for p in prof.probes]
     assert prof.index == next(k for k, c in enumerate(counts) if c >= max(counts) - 1)   # the knee
     assert prof.lambda2 == grid[prof.index]
-    assert list(prof.selection()) == list(prof.probes[prof.index].selected)
-    assert prof.pick.max_selected == max(counts)
+    assert list(prof.selection()) == list(prof.probes[prof.index].selected_indices)
+    assert prof.pick.max_num_selected == max(counts)
     assert prof.seconds > 0
     np.testing.assert_array_equal(X, X_before)            # every probe hands X back
 
-    # Tolerance 0 reads the largest selection, ties toward the smallest lambda_2.
+    # Tolerance 0 reads the largest selection, ties toward the smallest lambda2.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         argmax = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.2, tik_control=tik, trex_control=base,
                                                  seed=1, grid=[0.0, 1.0, 10.0], knee_tolerance=0.0)
     assert argmax.index == counts.index(max(counts))
 
-    # The contract: a fixed-lambda_2 run at the pick with the same seed selects the same variables.
+    # The contract: a fixed-lambda2 run at the pick with the same seed selects the same variables.
     tik_fixed = _tik_control(_group_mean_k(groups), prof.lambda2, prior_groups=groups)
     sel = tsn.TRexTikhonovSelector(X, y, tFDR=0.2, tik_control=tik_fixed, trex_control=base,
                                    seed=1, verbose=False)
@@ -368,7 +368,7 @@ def test_default_run_on_a_chain_laplacian_selects_the_planted_block():
     y = X[:, support].sum(axis=1) + rng.standard_normal(n)
     gamma = np.diff(np.eye(p), axis=0)
 
-    tik = tsn.TRexTikhonovControl()   # lambda_2 < 0: the pilot rule
+    tik = tsn.TRexTikhonovControl()   # lambda2 < 0: the pilot rule
     tik.tikhonov_K = gamma.T @ gamma
     sel = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tik_control=tik, trex_control=_base_control(K=10, mult=10),
                                    seed=4, verbose=False)
@@ -408,9 +408,9 @@ def test_the_content_of_k_is_checked_at_construction():
     K_neg = np.eye(p)
     K_neg[p - 1, p - 1] = -1.0
     with pytest.raises(ValueError, match="TRexTikhonovSelector.*not symmetric"):
-        _build(X, y, tikhonov_K=K_asym, lambda_2=1.0)
+        _build(X, y, tikhonov_K=K_asym, lambda2=1.0)
     with pytest.raises(ValueError, match="TRexTikhonovSelector.*positive semi-definite"):
-        _build(X, y, tikhonov_K=K_neg, lambda_2=1.0)
+        _build(X, y, tikhonov_K=K_neg, lambda2=1.0)
     np.testing.assert_allclose(X, X0, atol=1e-12)     # a refused control leaves X alone
 
 
@@ -418,7 +418,7 @@ def test_the_content_of_k_is_checked_at_construction():
 def test_lambda_2_must_be_finite(bad):
     X, y, _, p = _small()
     with pytest.raises(ValueError, match="lambda2 must be finite"):
-        _build(X, y, tikhonov_K=np.eye(p), lambda_2=bad)
+        _build(X, y, tikhonov_K=np.eye(p), lambda2=bad)
 
 
 def test_the_folds_of_a_cv_rule_are_checked_at_construction():
@@ -427,8 +427,8 @@ def test_the_folds_of_a_cv_rule_are_checked_at_construction():
         with pytest.raises(ValueError, match=r"cv_n_folds must be in \[2, n\]"):
             _build(X, y, tikhonov_K=np.eye(p), lambda2_method=tsn.TikhonovLambda2Method.CV_1SE_IEN_CCD,
                    cv_n_folds=folds)
-    # A fixed lambda_2 does not use the folds.
-    _build(X, y, tikhonov_K=np.eye(p), lambda_2=1.0, cv_n_folds=1).restore()
+    # A fixed lambda2 does not use the folds.
+    _build(X, y, tikhonov_K=np.eye(p), lambda2=1.0, cv_n_folds=1).restore()
 
 
 def test_group_centering_refuses_another_matrix():
@@ -437,7 +437,7 @@ def test_group_centering_refuses_another_matrix():
 
     def run(K):
         fields = dict(penalty_structure=tsn.TikhonovPenaltyStructure.GROUP_CENTERING, prior_groups=groups,
-                      lambda_2=1.0)
+                      lambda2=1.0)
         if K is not None:
             fields["tikhonov_K"] = K
         return np.array(_build(X, y, **fields).select().selected_var)
@@ -445,7 +445,7 @@ def test_group_centering_refuses_another_matrix():
     with pytest.raises(ValueError, match="must be the centering matrix"):
         run(np.eye(p))
     # The right matrix and no matrix give the same run.
-    assert np.array_equal(run(tsn.build_group_centering_k(groups)), run(None))
+    assert np.array_equal(run(tsn.build_group_centering_K(groups)), run(None))
 
 
 def test_the_power_rule_and_the_pilot_rule_have_one_default_grid():
@@ -540,10 +540,10 @@ def test_the_penalty_matrix_is_held_and_returned_sparse():
 
     gamma = np.diff(np.eye(6), axis=0)
     for given in (gamma, sp.csr_matrix(gamma)):
-        built = tsn.gamma_to_k(given)
+        built = tsn.gamma_to_K(given)
         assert isinstance(built, sp.csc_matrix)
         np.testing.assert_allclose(built.toarray(), gamma.T @ gamma)
-    assert isinstance(tsn.build_group_centering_k([0, 0, 1, 1, 1]), sp.csc_matrix)
+    assert isinstance(tsn.build_group_centering_K([0, 0, 1, 1, 1]), sp.csc_matrix)
 
 
 def test_a_sparse_and_a_dense_penalty_matrix_give_the_same_run():
@@ -565,13 +565,13 @@ def test_a_large_penalty_matrix_stays_sparse():
     """The centering matrix of 20,000 variables has a million entries, where a dense array has 3.2 GB."""
     p, size = 20_000, 50
     groups = [j // size for j in range(p)]
-    K = tsn.build_group_centering_k(groups)
+    K = tsn.build_group_centering_K(groups)
     assert K.shape == (p, p)
     assert K.nnz == p * size
     ctrl = tsn.TRexTikhonovControl()
     ctrl.tikhonov_K = K
     assert ctrl.tikhonov_K.nnz == p * size
-    chain = tsn.gamma_to_k(K[:1000, :1000])
+    chain = tsn.gamma_to_K(K[:1000, :1000])
     assert chain.shape == (1000, 1000)
 
 
@@ -624,7 +624,7 @@ def test_run_pilot_only_gives_the_pilot_of_a_selection():
 
 def test_run_pilot_only_needs_the_pilot_rule():
     X, y, groups = _grouped_data()
-    fixed = _pilot_selector(X, y, groups, lambda_2=1.0)
+    fixed = _pilot_selector(X, y, groups, lambda2=1.0)
     with pytest.raises(ValueError, match="PILOT_KNEE"):
         fixed.run_pilot_only()
     fixed.select()                                           # the refused call did not spend the selector
@@ -634,16 +634,16 @@ def test_dummy_clusters_are_reported():
     X, y, groups = _grouped_data()
     p = X.shape[1]
 
-    before = _pilot_selector(X, y, groups, lambda_2=1.0)
+    before = _pilot_selector(X, y, groups, lambda2=1.0)
     record = before.dummy_clusters
-    assert len(record.groups_vec) == 0 and record.max_clusters == 0 and record.hc_method_used == ""
+    assert len(record.assigned_groups) == 0 and record.num_groups == 0 and record.hc_linkage_used == ""
     before.restore()
 
-    prior = _pilot_selector(X, y, groups, lambda_2=1.0)
+    prior = _pilot_selector(X, y, groups, lambda2=1.0)
     prior.select()
-    assert list(prior.dummy_clusters.groups_vec) == list(groups)
-    assert prior.dummy_clusters.max_clusters == len(set(groups))
-    assert prior.dummy_clusters.hc_method_used == "prior"
+    assert list(prior.dummy_clusters.assigned_groups) == list(groups)
+    assert prior.dummy_clusters.num_groups == len(set(groups))
+    assert prior.dummy_clusters.hc_linkage_used == "prior"
 
     def found(**fields):
         tik = _tik_control(np.eye(p), 1.0)
@@ -655,12 +655,12 @@ def test_dummy_clusters_are_reported():
         return sel.dummy_clusters
 
     single = found()
-    assert single.hc_method_used == "single"
-    assert len(single.groups_vec) == p
-    assert sorted(set(int(g) for g in single.groups_vec)) == list(range(single.max_clusters))
+    assert single.hc_linkage_used == "single"
+    assert len(single.assigned_groups) == p
+    assert sorted(set(int(g) for g in single.assigned_groups)) == list(range(single.num_groups))
 
     none = found(cluster_dummies=False)
-    assert len(none.groups_vec) == 0 and none.max_clusters == 0 and none.hc_method_used == ""
+    assert len(none.assigned_groups) == 0 and none.num_groups == 0 and none.hc_linkage_used == ""
 
 
 def test_the_gvs_power_rule_runs_the_grid():
@@ -680,14 +680,14 @@ def test_the_gvs_power_rule_runs_the_grid():
     a = rule()
     assert [pr.lambda2 for pr in a.probes] == grid
     counts = list(a.counts())
-    assert a.pick.max_selected == max(counts)
+    assert a.pick.max_num_selected == max(counts)
     assert len(a.selection()) == counts[a.index]
     assert a.lambda2 == grid[a.index]
     assert a.grid_scale == 1.0
 
     b = rule()                                               # the same seed reproduces the profile
-    assert [list(pr.selected) for pr in b.probes] == [list(pr.selected) for pr in a.probes]
+    assert [list(pr.selected_indices) for pr in b.probes] == [list(pr.selected_indices) for pr in a.probes]
 
     with pytest.raises(ValueError, match="non-negative"):
         rule(seed=-1)
-    assert gvs.lambda_2 == -1.0                              # the control of the caller is not changed
+    assert gvs.lambda2 == -1.0                              # the control of the caller is not changed

@@ -7,7 +7,7 @@ import numpy
 import numpy.typing
 import scipy.sparse
 import typing
-__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'ENSolverType', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_k', 'default_lambda2_grid', 'gamma_to_k', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
+__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'ENSolverType', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_K', 'default_lambda2_grid', 'gamma_to_K', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
 class BTSelectionMode:
     """
     Deprecated. Which cells of the calibration grid may win the selection of the methods BT, NN and PRIOR_GROUPS. Ignored by AR1 and EQUI.
@@ -118,17 +118,17 @@ class DummyClusters:
     def __init__(self) -> None:
         ...
     @property
-    def groups_vec(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
+    def assigned_groups(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
         """
         Cluster of each variable (0-based, length p). Empty when the dummies are not drawn per cluster or no run was made.
         """
     @property
-    def hc_method_used(self) -> str:
+    def hc_linkage_used(self) -> str:
         """
         Origin of the clusters: "prior" when prior_groups was supplied, else the linkage of the clustering, "single", "complete", "average" or "wpgma". Empty when there are no clusters.
         """
     @property
-    def max_clusters(self) -> int:
+    def num_groups(self) -> int:
         """
         Number of clusters (0 when there are none).
         """
@@ -461,7 +461,7 @@ class ENSolverType:
         ...
 class GVSLambda2Method:
     """
-    Rule for auto-selecting the ridge parameter lambda_2 when lambda_2 < 0.
+    Rule for auto-selecting the ridge parameter lambda2 when lambda2 < 0.
     
     Members:
     
@@ -530,7 +530,7 @@ class GVSType:
     
     Members:
     
-      EN : Elastic net. en_solver chooses the solver.
+      EN : Elastic net. en_solver_type chooses the solver.
     
       IEN : Informed elastic net, with the groups in the penalty (solver via trex_control.solver_type: TIENET default, TIENET_AUG).
     """
@@ -632,14 +632,14 @@ class LLoopStrategy:
         ...
 class Lambda2CVDiagnostics:
     """
-    Health record of a lambda_2 tuner run: whether it ran, its cost, the truncation-edge count, and the boundary-pick guard fields for the returned pick (grid_index / grid_size, at_grid_edge, profile_at_edge, boundary_pick).
+    Health record of a lambda2 tuner run: whether it ran, its cost, the truncation-edge count, and the boundary-pick guard fields for the returned pick (grid_index / grid_size, at_grid_edge, profile_at_edge, boundary_pick).
     """
     def __init__(self) -> None:
         ...
     @property
     def at_grid_edge(self) -> bool:
         """
-        The returned lambda_2 is the first or last grid point: the grid boundary, not a CV optimum.
+        The returned lambda2 is the first or last grid point: the grid boundary, not a CV optimum.
         """
     @property
     def boundary_pick(self) -> bool:
@@ -654,12 +654,12 @@ class Lambda2CVDiagnostics:
     @property
     def grid_index(self) -> int:
         """
-        0-based index of the returned lambda_2 on the tuner's grid (-1: no tuner ran).
+        0-based index of the returned lambda2 on the tuner's grid (-1: no tuner ran).
         """
     @property
     def grid_size(self) -> int:
         """
-        Number of lambda_2 grid points searched (0: no tuner ran).
+        Number of lambda2 grid points searched (0: no tuner ran).
         """
     @property
     def low_dimensional(self) -> bool:
@@ -667,14 +667,14 @@ class Lambda2CVDiagnostics:
         p <= cap: the cap was inert.
         """
     @property
-    def n_profile_at_edge(self) -> int:
+    def num_profile_at_edge(self) -> int:
         """
-        lambda_2 values whose profiled lambda_1 optimum landed on a truncation edge (0 = healthy).
+        lambda2 values whose profiled lambda_1 optimum landed on a truncation edge (0 = healthy).
         """
     @property
     def profile_at_edge(self) -> bool:
         """
-        IEN tuner: the profiled lambda_1 optimum of the chosen lambda_2 sat on the truncation edge of the lambda_1 path.
+        IEN tuner: the profiled lambda_1 optimum of the chosen lambda2 sat on the truncation edge of the lambda_1 path.
         """
     @property
     def profile_at_support_cap(self) -> bool:
@@ -684,12 +684,12 @@ class Lambda2CVDiagnostics:
     @property
     def ran(self) -> bool:
         """
-        A tuner ran (False: lambda_2 came from the caller).
+        A tuner ran (False: lambda2 came from the caller).
         """
     @property
     def seconds(self) -> float:
         """
-        Wall-clock seconds spent resolving lambda_2.
+        Wall-clock seconds spent resolving lambda2.
         """
     @property
     def support_cap(self) -> int:
@@ -708,18 +708,18 @@ class Lambda2PickInfo:
         0-based index of the pick on the grid.
         """
     @property
-    def max_selected(self) -> int:
+    def max_num_selected(self) -> int:
         """
         Largest selection count on the grid.
         """
     @property
-    def n_ties(self) -> int:
+    def num_ties(self) -> int:
         """
         Grid values within the tolerance of the maximum (at tolerance 0: the values attaining it).
         """
 class Lambda2PilotResult:
     """
-    What the lambda_2 pilot of the last select() or run_pilot_only() did: the grid, the counts and curves per grid value, the pick and the size of the pilot.
+    What the lambda2 pilot of the last select() or run_pilot_only() did: the grid, the counts and curves per grid value, the pick and the size of the pilot.
     """
     def __init__(self) -> None:
         ...
@@ -731,7 +731,7 @@ class Lambda2PilotResult:
     @property
     def L_0(self) -> int:
         """
-        Number of pilot dummies, pilot_L_multiplier times p.
+        Number of pilot dummies, pilot_dummy_multiplier times p.
         """
     @property
     def T_pilot(self) -> int:
@@ -776,7 +776,7 @@ class Lambda2PilotResult:
     @property
     def grid(self) -> list[float]:
         """
-        The lambda_2 values the pilot ran at, ascending and without duplicates: pilot_grid times grid_scale.
+        The lambda2 values the pilot ran at, ascending and without duplicates: pilot_grid times grid_scale.
         """
     @property
     def grid_scale(self) -> float:
@@ -801,7 +801,7 @@ class Lambda2PilotResult:
     @property
     def lambda2(self) -> float:
         """
-        The picked lambda_2, grid[index], on the working scale.
+        The picked lambda2, grid[index], on the working scale.
         """
     @property
     def pick(self) -> Lambda2PickInfo:
@@ -816,7 +816,7 @@ class Lambda2PilotResult:
     @property
     def ran(self) -> bool:
         """
-        A pilot ran (False: lambda_2 came from the caller or a cross-validation rule).
+        A pilot ran (False: lambda2 came from the caller or a cross-validation rule).
         """
     @property
     def seconds(self) -> float:
@@ -825,17 +825,17 @@ class Lambda2PilotResult:
         """
 class Lambda2PowerRuleResult:
     """
-    The full lambda_2 profile and its knee: every grid value's selection, the pick and the boundary flags.
+    The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags.
     """
     def __init__(self) -> None:
         ...
     def counts(self) -> list[int]:
         """
-        The selection counts, ascending in lambda_2.
+        The selection counts, ascending in lambda2.
         """
     def selection(self) -> list[int]:
         """
-        The selection at the chosen lambda_2 (0-based, ascending).
+        The selection at the chosen lambda2 (0-based, ascending).
         """
     @property
     def at_lower_end(self) -> bool:
@@ -860,7 +860,7 @@ class Lambda2PowerRuleResult:
     @property
     def lambda2(self) -> float:
         """
-        The chosen lambda_2, on the working scale of the runs. Supplied as lambda_2, it reproduces the selection at the pick.
+        The chosen lambda2, on the working scale of the runs. Supplied as lambda2, it reproduces the selection at the pick.
         """
     @property
     def pick(self) -> Lambda2PickInfo:
@@ -870,7 +870,7 @@ class Lambda2PowerRuleResult:
     @property
     def probes(self) -> list[Lambda2Probe]:
         """
-        Every grid value's selection, ascending in lambda_2.
+        Every grid value's selection, ascending in lambda2.
         """
     @property
     def seconds(self) -> float:
@@ -879,7 +879,7 @@ class Lambda2PowerRuleResult:
         """
 class Lambda2Probe:
     """
-    One grid value's selection in the full lambda_2 profile of tikhonov_lambda2_power_rule().
+    One grid value's selection in the full lambda2 profile of tikhonov_lambda2_power_rule().
     """
     def __init__(self) -> None:
         ...
@@ -891,7 +891,7 @@ class Lambda2Probe:
     @property
     def lambda2(self) -> float:
         """
-        The lambda_2 this probe ran at: the grid value times grid_scale of the result.
+        The lambda2 this probe ran at: the grid value times grid_scale of the result.
         """
     @property
     def seconds(self) -> float:
@@ -899,7 +899,7 @@ class Lambda2Probe:
         Wall-clock seconds of the run.
         """
     @property
-    def selected(self) -> list[int]:
+    def selected_indices(self) -> list[int]:
         """
         The selected variables (0-based, ascending).
         """
@@ -1064,7 +1064,7 @@ class ScreeningMethod:
     
       TREX_DA_BLOCK_EQUI : Screening with the dependency-aware filter for block equi-correlated variables: the same comparison inside contiguous blocks.
     
-      TREX_DA_NN : Screening with the dependency-aware filter of the nearest neighbors: a variable is compared with the neighbors inside the AR(1) window whose sample correlation reaches rho_thr_DA, and a variable without such a neighbor keeps its relative occurrence. With a threshold at or above the correlation of the data no neighbor is left, and the variant selects as TREX.
+      TREX_DA_NN : Screening with the dependency-aware filter of the nearest neighbors: a variable is compared with the neighbors inside the AR(1) window whose sample correlation reaches rho_thresh_da, and a variable without such a neighbor keeps its relative occurrence. With a threshold at or above the correlation of the data no neighbor is left, and the variant selects as TREX.
     """
     TREX: typing.ClassVar[ScreeningMethod]  # value = <ScreeningMethod.TREX: 0>
     TREX_DA_AR1: typing.ClassVar[ScreeningMethod]  # value = <ScreeningMethod.TREX_DA_AR1: 1>
@@ -1131,7 +1131,7 @@ class TRexBiobankScreeningControl:
     @property
     def trex_screen_ctrl(self) -> TRexScreeningControl:
         """
-        Nested T-Rex+Screening control shared by both the screening and fallback-T-Rex paths. Set the screening method via trex_screen_ctrl.trex_method and the base algorithm (K, solver_type, ...) via trex_screen_ctrl.trex_ctrl. Its lloop_strategy defaults to STANDARD; accepted values are STANDARD, SEEDED, PERMUTATION, and PERMUTATION_SEEDED (validated at construction). Its use_bootstrap_CI has no effect here: the biobank screening computes the ordinary and the bootstrap variant for every phenotype.
+        Nested T-Rex+Screening control shared by both the screening and fallback-T-Rex paths. Set the screening method via trex_screen_ctrl.screening_method and the base algorithm (K, solver_type, ...) via trex_screen_ctrl.trex_ctrl. Its lloop_strategy defaults to STANDARD; accepted values are STANDARD, SEEDED, PERMUTATION, and PERMUTATION_SEEDED (validated at construction). Its use_bootstrap_ci has no effect here: the biobank screening computes the ordinary and the bootstrap variant for every phenotype.
         """
     @trex_screen_ctrl.setter
     def trex_screen_ctrl(self, arg0: TRexScreeningControl) -> None:
@@ -1151,17 +1151,22 @@ class TRexBiobankScreeningResult:
     @property
     def estimated_FDR(self) -> float:
         """
-        FDR level of the final selection: the estimate of the accepted screening variant, or, for a fallback result, the target level target_FDR_trex, at which the T-Rex selector controls the FDR. An estimate can equal the target, so used_fallback_trex tells the two cases apart.
+        FDR level of the final selection: the estimate of the accepted screening variant, or, for a fallback result, the target level target_FDR_trex, at which the T-Rex selector controls the FDR. An estimate can equal the target, so fallback_used tells the two cases apart.
         """
     @property
-    def estimated_FDR_screen_bootstrap(self) -> float:
+    def estimated_FDR_bootstrap(self) -> float:
         """
         Estimated FDR of the bootstrap screening, stored for every phenotype, a fallback result included.
         """
     @property
-    def estimated_FDR_screen_ordinary(self) -> float:
+    def estimated_FDR_ordinary(self) -> float:
         """
         Estimated FDR of the ordinary screening, stored for every phenotype, a fallback result included.
+        """
+    @property
+    def fallback_used(self) -> bool:
+        """
+        True if the fallback T-Rex selector gave the final selection. estimated_FDR then holds the target level and not an estimate.
         """
     @property
     def method_used(self) -> str:
@@ -1179,19 +1184,14 @@ class TRexBiobankScreeningResult:
         0-based indices of selected predictors.
         """
     @property
-    def selected_indices_screen_bootstrap(self) -> list[int]:
+    def selected_indices_bootstrap(self) -> list[int]:
         """
         Selected indices of the bootstrap screening (0-based), stored for every phenotype, also when another method gave the final selection.
         """
     @property
-    def selected_indices_screen_ordinary(self) -> list[int]:
+    def selected_indices_ordinary(self) -> list[int]:
         """
         Selected indices of the ordinary screening (0-based), stored for every phenotype, also when another method gave the final selection.
-        """
-    @property
-    def used_fallback_trex(self) -> bool:
-        """
-        True if the fallback T-Rex selector gave the final selection. estimated_FDR then holds the target level and not an estimate.
         """
 class TRexBiobankScreeningSelector:
     """
@@ -1318,12 +1318,12 @@ class TRexControl:
     def max_outer_threads(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
     @property
-    def opt_threshold(self) -> float:
+    def opt_thresh(self) -> float:
         """
-        Reference voting level of the L-loop (default 0.75, in [0, 1]). The L-loop raises L until the FDP estimate at the largest voting level that does not exceed opt_threshold is at or below tFDR.
+        Reference voting level of the L-loop (default 0.75, in [0, 1]). The L-loop raises L until the FDP estimate at the largest voting level that does not exceed opt_thresh is at or below tFDR.
         """
-    @opt_threshold.setter
-    def opt_threshold(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @opt_thresh.setter
+    def opt_thresh(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
     def parallel_rnd_experiments(self) -> bool:
@@ -1404,12 +1404,21 @@ class TRexDAControl:
     def bt_selection_mode(self, arg0: BTSelectionMode) -> None:
         ...
     @property
-    def cor_coef(self) -> float:
+    def corr_coef(self) -> float:
         """
         Correlation coefficient of the AR1 and EQUI methods; setting the parameter to -2 estimates it from the data. The estimate is the mean lag-1 autocorrelation of the rows for AR1 and the mean pairwise correlation of the variables for EQUI. Both methods use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
         """
-    @cor_coef.setter
-    def cor_coef(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @corr_coef.setter
+    def corr_coef(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def da_method(self) -> DAMethod:
+        """
+        Dependency-aware method (default: BT). Ignored
+        when prior_groups is set.
+        """
+    @da_method.setter
+    def da_method(self, arg0: DAMethod) -> None:
         ...
     @property
     def hc_grid_length(self) -> int:
@@ -1429,15 +1438,6 @@ class TRexDAControl:
     def hc_linkage(self, arg0: ...) -> None:
         ...
     @property
-    def method(self) -> DAMethod:
-        """
-        Dependency-aware method (default: BT). Ignored
-        when prior_groups is set.
-        """
-    @method.setter
-    def method(self, arg0: DAMethod) -> None:
-        ...
-    @property
     def prior_groups(self) -> list[list[int]]:
         """
         Prior grouping constraints (label vectors of length p); sub-clustering runs within their finest common refinement.
@@ -1446,12 +1446,12 @@ class TRexDAControl:
     def prior_groups(self, arg0: collections.abc.Sequence[collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]]) -> None:
         ...
     @property
-    def rho_thr_DA(self) -> float:
+    def rho_thresh_da(self) -> float:
         """
-        Correlation threshold of the AR1 and EQUI methods (default 0.02). AR1: the window around a variable reaches ceil(log(rho_thr_DA) / log(abs(cor_coef))) columns to each side, up to the first lag whose correlation abs(cor_coef)**lag has fallen to the threshold, range [0, 1). EQUI: the correction is skipped when abs(cor_coef) does not exceed the threshold, range [0, 1].
+        Correlation threshold of the AR1 and EQUI methods (default 0.02). AR1: the window around a variable reaches ceil(log(rho_thresh_da) / log(abs(corr_coef))) columns to each side, up to the first lag whose correlation abs(corr_coef)**lag has fallen to the threshold, range [0, 1). EQUI: the correction is skipped when abs(corr_coef) does not exceed the threshold, range [0, 1].
         """
-    @rho_thr_DA.setter
-    def rho_thr_DA(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @rho_thresh_da.setter
+    def rho_thresh_da(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
     def trex_ctrl(self) -> TRexControl:
@@ -1466,29 +1466,29 @@ class TRexDAResult(TRexResult):
     Result of T-Rex+DA: the TRexResult with the record of the dependency estimation.
     """
     @property
-    def cor_coef(self) -> float:
-        """
-        Correlation coefficient of the methods AR1 and EQUI: the supplied value, or the estimate from the data when -2 requested it. The other methods do not use it and return the value of the control.
-        """
-    @property
-    def fdp_hat_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
+    def FDP_hat_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
         """
         FDP estimates of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per stopping time (T_stop) and one column per voting level (voting_grid). Empty for AR1 and EQUI.
         """
     @property
-    def method(self) -> DAMethod:
-        """
-        Dependency-aware method of the run. PRIOR_GROUPS when prior groups were supplied.
-        """
-    @property
-    def phi_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
+    def Phi_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
         """
         Dependency-aware relative occurrences of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per stopping time (T_stop) and one column per variable. Empty for AR1 and EQUI.
         """
     @property
-    def r_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
+    def R_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
         """
         Numbers of selected variables of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per stopping time that can be selected (T_stop - 1) and one column per voting level (voting_grid). Empty for AR1 and EQUI.
+        """
+    @property
+    def corr_coef_used(self) -> float:
+        """
+        Correlation coefficient of the methods AR1 and EQUI: the supplied value, or the estimate from the data when -2 requested it. The other methods do not use it and return the value of the control.
+        """
+    @property
+    def da_method_used(self) -> DAMethod:
+        """
+        Dependency-aware method of the run. PRIOR_GROUPS when prior groups were supplied.
         """
     @property
     def rho_grid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
@@ -1548,8 +1548,8 @@ class TRexDASelector(TRexSelector):
     threshold of the cell it takes. The matrices of FDP estimates and relative occurrences of
     the selector and its Phi' therefore hold the values at the reference threshold, while its
     matrix of selection counts, the voting threshold and the selection belong to rho_thresh.
-    The values at every threshold are in fdp_hat_array_bt, phi_array_bt and r_array_bt of the
-    result, whose fdp_hat_mat and phi_mat are empty for these methods.
+    The values at every threshold are in FDP_hat_array_bt, Phi_array_bt and R_array_bt of the
+    result, whose FDP_hat_mat and Phi_mat are empty for these methods.
     
     FDR limitation of BT, NN and PRIOR_GROUPS. At a very high correlation within the groups
     (about 0.9 and above) and with no independent ("white") predictors, the selector can
@@ -1627,7 +1627,7 @@ class TRexGVSControl:
     @property
     def cv_n_folds(self) -> int:
         """
-        Number of folds for cross-validated lambda_2 selection.
+        Number of folds for cross-validated lambda2 selection.
         """
     @cv_n_folds.setter
     def cv_n_folds(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1635,7 +1635,7 @@ class TRexGVSControl:
     @property
     def cv_n_lambda(self) -> int:
         """
-        Number of points on the lambda_2 grid of the rules CV_*_SVD, CV_*_CCD and CV_*_TIK_SVD (default 1000). The rules CV_*_IEN_CCD use cv_n_lambda2.
+        Number of points on the lambda2 grid of the rules CV_*_SVD, CV_*_CCD and CV_*_TIK_SVD (default 1000). The rules CV_*_IEN_CCD use cv_n_lambda2.
         """
     @cv_n_lambda.setter
     def cv_n_lambda(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1643,7 +1643,7 @@ class TRexGVSControl:
     @property
     def cv_n_lambda1(self) -> int:
         """
-        IEN-geometry CD tuners (CV_*_IEN_CCD): points on the profiled lambda_1 path per lambda_2 value (default 40).
+        IEN-geometry CD tuners (CV_*_IEN_CCD): points on the profiled lambda_1 path per lambda2 value (default 40).
         """
     @cv_n_lambda1.setter
     def cv_n_lambda1(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1651,7 +1651,7 @@ class TRexGVSControl:
     @property
     def cv_n_lambda2(self) -> int:
         """
-        IEN-geometry CD tuners: points on the lambda_2 grid (default 100).
+        IEN-geometry CD tuners: points on the lambda2 grid (default 100).
         """
     @cv_n_lambda2.setter
     def cv_n_lambda2(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1665,12 +1665,12 @@ class TRexGVSControl:
     def cv_seed(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
     @property
-    def en_solver(self) -> ENSolverType:
+    def en_solver_type(self) -> ENSolverType:
         """
         EN solver variant when gvs_type == EN: TENET (default) or TENET_AUG.
         """
-    @en_solver.setter
-    def en_solver(self, arg0: ENSolverType) -> None:
+    @en_solver_type.setter
+    def en_solver_type(self, arg0: ENSolverType) -> None:
         ...
     @property
     def group_labels(self) -> list[str]:
@@ -1698,20 +1698,20 @@ class TRexGVSControl:
     def hc_linkage(self, arg0: ...) -> None:
         ...
     @property
-    def lambda2_method(self) -> GVSLambda2Method:
-        """
-        Rule for auto-selecting lambda_2 when lambda_2 < 0.
-        """
-    @lambda2_method.setter
-    def lambda2_method(self, arg0: GVSLambda2Method) -> None:
-        ...
-    @property
-    def lambda_2(self) -> float:
+    def lambda2(self) -> float:
         """
         Ridge L2 penalty (< 0 = auto-select, 0 = pure TLASSO, > 0 = fixed). A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
         """
-    @lambda_2.setter
-    def lambda_2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @lambda2.setter
+    def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def lambda2_method(self) -> GVSLambda2Method:
+        """
+        Rule for auto-selecting lambda2 when lambda2 < 0.
+        """
+    @lambda2_method.setter
+    def lambda2_method(self, arg0: GVSLambda2Method) -> None:
         ...
     @property
     def prior_groups(self) -> list[int]:
@@ -1724,7 +1724,7 @@ class TRexGVSControl:
     @property
     def tenet_aug_use_lars(self) -> bool:
         """
-        For the augmented solvers, en_solver = TENET_AUG or gvs_type = IEN with the solver TIENET_AUG: use a pure-LARS inner solver that never drops variables, as trex(type = "lar") of the 1.x versions of the R package does (default False). Ignored for TENET and TIENET.
+        For the augmented solvers, en_solver_type = TENET_AUG or gvs_type = IEN with the solver TIENET_AUG: use a pure-LARS inner solver that never drops variables, as trex(type = "lar") of the 1.x versions of the R package does (default False). Ignored for TENET and TIENET.
         """
     @tenet_aug_use_lars.setter
     def tenet_aug_use_lars(self, arg0: bool) -> None:
@@ -1732,7 +1732,7 @@ class TRexGVSControl:
     @property
     def trex_ctrl(self) -> TRexControl:
         """
-        Nested base T-Rex control, whose solver is TENET. It applies when TRexGVSSelector gets no trex_control argument, and that argument replaces it otherwise. On the EN track its solver_type stays TENET or names the solver of en_solver. On the IEN track it has to name TIENET or TIENET_AUG. TRexSPCASelector uses it directly.
+        Nested base T-Rex control, whose solver is TENET. It applies when TRexGVSSelector gets no trex_control argument, and that argument replaces it otherwise. On the EN track its solver_type stays TENET or names the solver of en_solver_type. On the IEN track it has to name TIENET or TIENET_AUG. TRexSPCASelector uses it directly.
         """
     @trex_ctrl.setter
     def trex_ctrl(self, arg0: TRexControl) -> None:
@@ -1742,14 +1742,14 @@ class TRexGVSResult(TRexResult):
     TRexResult extended with GVS-specific fields.
     """
     @property
-    def group_labels(self) -> list[str]:
-        """
-        Names of the groups (length max_clusters), or an empty list when none were supplied.
-        """
-    @property
-    def groups_vec(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
+    def assigned_groups(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
         """
         Group assignment vector (0-based group index per predictor).
+        """
+    @property
+    def group_labels(self) -> list[str]:
+        """
+        Names of the groups (length num_groups), or an empty list when none were supplied.
         """
     @property
     def gvs_type(self) -> GVSType:
@@ -1757,22 +1757,22 @@ class TRexGVSResult(TRexResult):
         Penalty of the grouped selection that was applied, EN or IEN.
         """
     @property
-    def hc_method_used(self) -> str:
+    def hc_linkage_used(self) -> str:
         """
         Origin of the groups: "prior" when they were supplied, else the linkage of the clustering, "single", "complete", "average" or "wpgma".
         """
     @property
-    def lambda2_cv(self) -> Lambda2CVDiagnostics:
+    def lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
         """
-        Health record of the lambda_2 tuner (Lambda2CVDiagnostics).
+        Health record of the lambda2 tuner (Lambda2CVDiagnostics).
         """
     @property
     def lambda2_used(self) -> float:
         """
-        lambda_2 of the last select(): the supplied value, or the pick of the cross-validation rule lambda2_method.
+        lambda2 of the last select(): the supplied value, or the pick of the cross-validation rule lambda2_method.
         """
     @property
-    def max_clusters(self) -> int:
+    def num_groups(self) -> int:
         """
         Number of groups M, supplied or found by the clustering.
         """
@@ -1783,7 +1783,7 @@ class TRexGVSSelector(TRexSelector):
     
     Notes
     -----
-    The solver. On the EN track en_solver of the GVS control chooses it, TENET by default, and
+    The solver. On the EN track en_solver_type of the GVS control chooses it, TENET by default, and
     the solver_type of the base control stays TENET or names the same solver. On the IEN track
     the solver_type of the base control names it, TIENET or TIENET_AUG. Every other solver is
     refused at construction, also TLARS, the default of TRexControl, and the default
@@ -1826,46 +1826,46 @@ class TRexGVSSelector(TRexSelector):
         """
     def getLambda2CVDiagnostics(self) -> Lambda2CVDiagnostics:
         """
-        Return the lambda_2 tuner health record of the last select().
+        Return the lambda2 tuner health record of the last select().
         """
 class TRexResult:
     """
     Return value of TRexSelector.select(): selected variables and diagnostic matrices.
     """
     @property
+    def FDP_hat_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        """
+        Estimated FDP per stopping time (rows) and voting level (columns), T_stop x len(voting_grid).
+        """
+    @property
+    def Phi_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        """
+        Relative occurrences of the variables over the K random experiments per stopping time (rows), T_stop x p.
+        """
+    @property
+    def Phi_prime(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Calibrated relative occurrences that enter the FDP estimate (length p), at most 1 and possibly negative.
+        """
+    @property
+    def R_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        """
+        Number of selected variables per stopping time (rows) and voting level (columns), (T_stop - 1) x len(voting_grid). The stopping time T_stop is not part of it. One row for T_stop = 1.
+        """
+    @property
     def T_stop(self) -> int:
         """
         Stopping time T_stop: the number of included dummies at which the T-loop stopped, so the random experiments ran until T_stop dummies were included. For T_stop > 1 it is not the stopping time of the selection: the selection is taken from the stopping times 1 to T_stop - 1, mostly from T_stop - 1 and sometimes from an earlier one (see select()).
         """
     @property
-    def dummy_factor_L(self) -> int:
+    def dummy_multiplier_L(self) -> int:
         """
         Dummy multiplier L determined by the L-loop.
-        """
-    @property
-    def fdp_hat_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        """
-        Estimated FDP per stopping time (rows) and voting level (columns), T_stop x len(voting_grid).
         """
     @property
     def num_dummies(self) -> int:
         """
         Total number of dummy variables used (L * p).
-        """
-    @property
-    def phi_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        """
-        Relative occurrences of the variables over the K random experiments per stopping time (rows), T_stop x p.
-        """
-    @property
-    def phi_prime(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Calibrated relative occurrences that enter the FDP estimate (length p), at most 1 and possibly negative.
-        """
-    @property
-    def r_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        """
-        Number of selected variables per stopping time (rows) and voting level (columns), (T_stop - 1) x len(voting_grid). The stopping time T_stop is not part of it. One row for T_stop = 1.
         """
     @property
     def selected_var(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
@@ -1903,9 +1903,9 @@ class TRexSPCAControl:
         
         gvs_ctrl.gvs_type must be GVSType.EN (the default). The selector raises ValueError for IEN, because the method is defined on the elastic net.
         
-        gvs_ctrl.en_solver and gvs_ctrl.trex_ctrl.solver_type have no effect: the selector replaces them by en_solver of this control.
+        gvs_ctrl.en_solver_type and gvs_ctrl.trex_ctrl.solver_type have no effect: the selector replaces them by en_solver of this control.
         
-        gvs_ctrl.lambda_2: a negative value (default: -1) lets the rule gvs_ctrl.lambda2_method choose it, 0 is the T-LASSO without the ridge part, and a positive value is used as it is. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
+        gvs_ctrl.lambda2: a negative value (default: -1) lets the rule gvs_ctrl.lambda2_method choose it, 0 is the T-LASSO without the ridge part, and a positive value is used as it is. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
         
         gvs_ctrl.lambda2_method: CV_1SE_CCD (default), CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD. The selector raises ValueError for the rules of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).
         """
@@ -1921,12 +1921,12 @@ class TRexSPCAControl:
     def lambda2_ridge_loadings(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
-    def mode(self) -> SPCAMode:
+    def spca_mode(self) -> SPCAMode:
         """
         Assembly of the sparse loading vectors (default: ACTIVE_SET).
         """
-    @mode.setter
-    def mode(self, arg0: SPCAMode) -> None:
+    @spca_mode.setter
+    def spca_mode(self, arg0: SPCAMode) -> None:
         ...
 class TRexSPCAResult:
     """
@@ -1959,20 +1959,20 @@ class TRexSPCAResult:
     def active_sets(self, arg0: collections.abc.Sequence[collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]]) -> None:
         ...
     @property
-    def adjusted_ev(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def adjusted_explained_variance(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Adjusted explained variance per component (length M): r_mm^2 / (n - 1), with r_mm the m-th diagonal element of R in the QR decomposition Z = QR. The adjustment accounts for sparse components that are not orthogonal.
         """
-    @adjusted_ev.setter
-    def adjusted_ev(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
+    @adjusted_explained_variance.setter
+    def adjusted_explained_variance(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
         ...
     @property
-    def cumulative_ev(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def cumulative_explained_variance(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Cumulative adjusted explained variance as a fraction of the total variance of the centered X (length M), between 0 and 1. It is not the PEV of Definition 1 of the paper, whose denominator (signal EV plus mixed EV) needs the true support.
         """
-    @cumulative_ev.setter
-    def cumulative_ev(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
+    @cumulative_explained_variance.setter
+    def cumulative_explained_variance(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
         ...
 class TRexSPCASelector:
     """
@@ -2047,12 +2047,12 @@ class TRexScreeningControl:
     def ci_grid_step(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
-    def cor_coef(self) -> float:
+    def corr_coef(self) -> float:
         """
         Correlation coefficient of the dependency-aware variants; setting the parameter to -2 estimates it from the data. The variants use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
         """
-    @cor_coef.setter
-    def cor_coef(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @corr_coef.setter
+    def corr_coef(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
     def n_blocks(self) -> int:
@@ -2063,12 +2063,20 @@ class TRexScreeningControl:
     def n_blocks(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
     @property
-    def rho_thr_DA(self) -> float:
+    def rho_thresh_da(self) -> float:
         """
-        Correlation threshold of the dependency-aware variants (default 0.02). TREX_DA_AR1: the window around a variable reaches ceil(log(rho_thr_DA) / log(abs(cor_coef))) columns to each side, up to the first lag whose correlation abs(cor_coef)**lag has fallen to the threshold, range [0, 1). TREX_DA_NN: the same window, of which the variables stay whose sample correlation with the variable reaches the threshold, range [0, 1). A threshold at or above the correlation of the data leaves no neighbor, the variant then selects as TREX and the filter protects no longer, so the threshold stays below the correlation that the filter is meant to guard against. At the default the variant selected as TREX_DA_AR1 in simulations. TREX_DA_EQUI and TREX_DA_BLOCK_EQUI: the filter is skipped when abs(cor_coef) does not exceed the threshold, range [0, 1].
+        Correlation threshold of the dependency-aware variants (default 0.02). TREX_DA_AR1: the window around a variable reaches ceil(log(rho_thresh_da) / log(abs(corr_coef))) columns to each side, up to the first lag whose correlation abs(corr_coef)**lag has fallen to the threshold, range [0, 1). TREX_DA_NN: the same window, of which the variables stay whose sample correlation with the variable reaches the threshold, range [0, 1). A threshold at or above the correlation of the data leaves no neighbor, the variant then selects as TREX and the filter protects no longer, so the threshold stays below the correlation that the filter is meant to guard against. At the default the variant selected as TREX_DA_AR1 in simulations. TREX_DA_EQUI and TREX_DA_BLOCK_EQUI: the filter is skipped when abs(corr_coef) does not exceed the threshold, range [0, 1].
         """
-    @rho_thr_DA.setter
-    def rho_thr_DA(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @rho_thresh_da.setter
+    def rho_thresh_da(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def screening_method(self) -> ScreeningMethod:
+        """
+        Variant of the screening (default TREX). See ScreeningMethod.
+        """
+    @screening_method.setter
+    def screening_method(self, arg0: ScreeningMethod) -> None:
         ...
     @property
     def trex_ctrl(self) -> TRexControl:
@@ -2079,34 +2087,36 @@ class TRexScreeningControl:
     def trex_ctrl(self, arg0: TRexControl) -> None:
         ...
     @property
-    def trex_method(self) -> ScreeningMethod:
-        """
-        Variant of the screening (default TREX). See ScreeningMethod.
-        """
-    @trex_method.setter
-    def trex_method(self, arg0: ScreeningMethod) -> None:
-        ...
-    @property
-    def use_bootstrap_CI(self) -> bool:
+    def use_bootstrap_ci(self) -> bool:
         """
         Whether the confidence-based screening (bootstrap) makes the selection (default False). The FDR estimate stays one over the number of selected variables. With a dependency-aware variant it mostly selects nothing: the filter lowers the ordinary count that the confidence level has to reach, and in simulations no level reached it in 90 % to 100 % of the runs.
         """
-    @use_bootstrap_CI.setter
-    def use_bootstrap_CI(self, arg0: bool) -> None:
+    @use_bootstrap_ci.setter
+    def use_bootstrap_ci(self, arg0: bool) -> None:
         ...
 class TRexScreeningResult(TRexResult):
     """
     TRexResult extended with screening-specific fields.
     """
     @property
-    def beta_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def avg_beta(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Coefficients of the variables, averaged over the K experiments (one per variable).
+        """
+    @property
+    def bootstrap_used(self) -> bool:
+        """
+        Whether the confidence-based screening (bootstrap) made the selection.
         """
     @property
     def confidence_level(self) -> float:
         """
         Confidence level that the grid search of the bootstrap picked. 0 without the bootstrap.
+        """
+    @property
+    def corr_coef_used(self) -> float:
+        """
+        Correlation coefficient of the dependency-aware variants: the supplied value, or the estimate from the data. 0 for TREX.
         """
     @property
     def dummy_betas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
@@ -2118,16 +2128,6 @@ class TRexScreeningResult(TRexResult):
         """
         Estimated false discovery rate, one over the number of selected variables. An empty selection reports 1. It rests on the expected number of false discoveries, about one, and is no bound on the FDP of a run (see the notes of TRexScreeningSelector).
         """
-    @property
-    def estimated_correlation(self) -> float:
-        """
-        Correlation coefficient of the dependency-aware variants: the supplied value, or the estimate from the data. 0 for TREX.
-        """
-    @property
-    def used_bootstrap(self) -> bool:
-        """
-        Whether the confidence-based screening (bootstrap) made the selection.
-        """
 class TRexScreeningSelector(TRexSelector):
     """
     T-Rex screening selector (T-Rex+Screening): fast FDR-controlled variable screening in one
@@ -2138,8 +2138,8 @@ class TRexScreeningSelector(TRexSelector):
     -----
     Attributes of the base class after a screening run. The screening has no target FDR and
     no calibration, so the attributes of TRexSelector hold fixed values: T_stop is 1, L is 1,
-    num_dummies is p, v_thresh is 0.5 and tFDR is 0. r_mat is a 1 x 1 matrix with the number
-    of selected variables, phi_prime equals the relative occurrences, and fdp_hat_mat is a
+    num_dummies is p, v_thresh is 0.5 and tFDR is 0. R_mat is a 1 x 1 matrix with the number
+    of selected variables, Phi_prime equals the relative occurrences, and FDP_hat_mat is a
     1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR estimate of the
     run is estimated_FDR of the result.
     
@@ -2242,7 +2242,7 @@ class TRexSelector:
         """
     def getRMat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
-        Return the number of selected variables per stopping time (rows) and voting level (columns), see TRexResult.r_mat.
+        Return the number of selected variables per stopping time (rows) and voting level (columns), see TRexResult.R_mat.
         """
     def getSelectedIndices(self) -> list[int]:
         """
@@ -2296,7 +2296,7 @@ class TRexSelector:
         """
 class TRexTikhonovControl:
     """
-    Control parameters of the Tikhonov selector: the penalty (a p x p PSD matrix tikhonov_K, sparse or dense, or GROUP_CENTERING built from groups), the rule for lambda_2, and the dummies.
+    Control parameters of the Tikhonov selector: the penalty (a p x p PSD matrix tikhonov_K, sparse or dense, or GROUP_CENTERING built from groups), the rule for lambda2, and the dummies.
     """
     def __init__(self) -> None:
         ...
@@ -2335,7 +2335,7 @@ class TRexTikhonovControl:
     @property
     def cv_n_lambda(self) -> int:
         """
-        CV_*_TIK_SVD: points on the lambda_2 grid (default 100).
+        CV_*_TIK_SVD: points on the lambda2 grid (default 100).
         """
     @cv_n_lambda.setter
     def cv_n_lambda(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -2343,7 +2343,7 @@ class TRexTikhonovControl:
     @property
     def cv_n_lambda1(self) -> int:
         """
-        CV_*_IEN_CCD: points on the profiled lambda_1 path per lambda_2 value (default 40).
+        CV_*_IEN_CCD: points on the profiled lambda_1 path per lambda2 value (default 40).
         """
     @cv_n_lambda1.setter
     def cv_n_lambda1(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -2351,7 +2351,7 @@ class TRexTikhonovControl:
     @property
     def cv_n_lambda2(self) -> int:
         """
-        CV_*_IEN_CCD: points on the lambda_2 grid (default 100).
+        CV_*_IEN_CCD: points on the lambda2 grid (default 100).
         """
     @cv_n_lambda2.setter
     def cv_n_lambda2(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -2373,20 +2373,20 @@ class TRexTikhonovControl:
     def hc_linkage(self, arg0: ...) -> None:
         ...
     @property
-    def lambda2_method(self) -> TikhonovLambda2Method:
-        """
-        Rule that chooses lambda_2 when lambda_2 < 0 (default PILOT_KNEE, the pilot rule; the cross-validation rules are the alternatives).
-        """
-    @lambda2_method.setter
-    def lambda2_method(self, arg0: TikhonovLambda2Method) -> None:
-        ...
-    @property
-    def lambda_2(self) -> float:
+    def lambda2(self) -> float:
         """
         Weight of the penalty. A negative value (default -1) lets lambda2_method choose it, 0 is no penalty (the lasso path of the solver), and a positive value is used as it is. It must be finite. A supplied value refers to the scale of the standardized columns: under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1. The rules report their pick on this scale.
         """
-    @lambda_2.setter
-    def lambda_2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    @lambda2.setter
+    def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def lambda2_method(self) -> TikhonovLambda2Method:
+        """
+        Rule that chooses lambda2 when lambda2 < 0 (default PILOT_KNEE, the pilot rule; the cross-validation rules are the alternatives).
+        """
+    @lambda2_method.setter
+    def lambda2_method(self, arg0: TikhonovLambda2Method) -> None:
         ...
     @property
     def penalty_structure(self) -> TikhonovPenaltyStructure:
@@ -2405,14 +2405,6 @@ class TRexTikhonovControl:
     def pilot_K(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
     @property
-    def pilot_L_multiplier(self) -> int:
-        """
-        Pilot dummies L_0 = pilot_L_multiplier times p (default 1; in [1, max_dummy_multiplier] of the base control).
-        """
-    @pilot_L_multiplier.setter
-    def pilot_L_multiplier(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    @property
     def pilot_T(self) -> int:
         """
         Stopping time of the pilot paths (default 5; at least 1, capped at min(L_0, ceil(n / 2))).
@@ -2421,9 +2413,17 @@ class TRexTikhonovControl:
     def pilot_T(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
     @property
+    def pilot_dummy_multiplier(self) -> int:
+        """
+        Pilot dummies L_0 = pilot_dummy_multiplier times p (default 1; in [1, max_dummy_multiplier] of the base control).
+        """
+    @pilot_dummy_multiplier.setter
+    def pilot_dummy_multiplier(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    @property
     def pilot_grid(self) -> list[float]:
         """
-        lambda_2 grid of the pilot rule, stated for columns of unit norm. Under ScalingMode.ZSCORE the pilot runs at these values times n - 1, as the CV tuners return their pick, so one grid means the same shrinkage under every scaling mode. The pick is reported on the working scale and can be supplied as lambda_2. Keep 0 on the grid so that no penalty is an admissible answer. Default: default_lambda2_grid().
+        lambda2 grid of the pilot rule, stated for columns of unit norm. Under ScalingMode.ZSCORE the pilot runs at these values times n - 1, as the CV tuners return their pick, so one grid means the same shrinkage under every scaling mode. The pick is reported on the working scale and can be supplied as lambda2. Keep 0 on the grid so that no penalty is an admissible answer. Default: default_lambda2_grid().
         """
     @pilot_grid.setter
     def pilot_grid(self, arg0: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex]) -> None:
@@ -2487,12 +2487,12 @@ class TRexTikhonovControl:
 class TRexTikhonovSelector(TRexSelector):
     """
     T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov): FDR-controlled variable selection
-    with the penalty (lambda_2 / 2) * beta^T K beta, whose positive semi-definite matrix K carries the
+    with the penalty (lambda2 / 2) * beta^T K beta, whose positive semi-definite matrix K carries the
     structure among the variables.
     
     Notes
     -----
-    The penalty. K = Gamma^T Gamma (p x p) for a regularization operator Gamma, see gamma_to_k().
+    The penalty. K = Gamma^T Gamma (p x p) for a regularization operator Gamma, see gamma_to_K().
     Special cases: K = I is the ridge part of the elastic net. The group-mean matrix is the penalty of
     the informed elastic net of TRexGVSSelector. The group-centering matrix
     (TikhonovPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded
@@ -2512,20 +2512,20 @@ class TRexTikhonovSelector(TRexSelector):
     destroys the covariance of the dummies within a cluster. With cluster_dummies = False the two run
     as well.
     
-    lambda_2. A supplied value is used as it is. Otherwise lambda2_method chooses it before the L-loop.
+    lambda2. A supplied value is used as it is. Otherwise lambda2_method chooses it before the L-loop.
     PILOT_KNEE (default), the pilot rule: for every value of pilot_grid, pilot_K random experiments run
     to the stopping time pilot_T on one set of dummies, and the variables ahead of the dummies in more
-    than half of the experiments are counted. The pick is the smallest lambda_2 whose count is within
+    than half of the experiments are counted. The pick is the smallest lambda2 whose count is within
     pilot_knee_tolerance of the largest. The pilot dummies come from a seed stream of their own, so the
-    main run is a T-Rex run at a fixed lambda_2 whose dummies do not depend on the pick. The pick
-    itself depends on y and lies outside the FDR guarantee of a fixed lambda_2. In simulations the pick
+    main run is a T-Rex run at a fixed lambda2 whose dummies do not depend on the pick. The pick
+    itself depends on y and lies outside the FDR guarantee of a fixed lambda2. In simulations the pick
     cost nothing under the global null and at most 0.02 of true positive rate against the best fixed
     value under the alternatives. The record is lambda2_pilot, and tikhonov_lambda2_power_rule() runs
     the same rule on full selections. The rules CV_*_IEN_CCD cross-validate with the lambda_1 path
     profiled out and are well-posed for every p and n. The rules CV_*_TIK_SVD are an analytic ridge
     cross-validation, exact for n > p.
     
-    The scale. A supplied lambda_2 refers to the scale of the standardized columns: under
+    The scale. A supplied lambda2 refers to the scale of the standardized columns: under
     ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value
     times n - 1. pilot_grid is stated for columns of unit norm, and the pilot rule and the
     cross-validation rules apply the factor n - 1 themselves. Every rule reports its pick on the scale
@@ -2569,19 +2569,19 @@ class TRexTikhonovSelector(TRexSelector):
         """
     def getLambda2CVDiagnostics(self) -> Lambda2CVDiagnostics:
         """
-        Return the lambda_2 tuner health record of the last select().
+        Return the lambda2 tuner health record of the last select().
         """
     def getLambda2PilotResult(self) -> Lambda2PilotResult:
         """
-        Return the lambda_2 pilot record of the last select().
+        Return the lambda2 pilot record of the last select().
         """
     def getLambda2Used(self) -> float:
         """
-        The lambda_2 the last run used: the supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a supplied value. -1 before a run.
+        The lambda2 the last run used: the supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a supplied value. -1 before a run.
         """
     def runPilotOnly(self) -> Lambda2PilotResult:
         """
-        Run only the lambda_2 pilot (the cluster model, the pilot experiments and the pick), give X back and return the Lambda2PilotResult. It needs lambda_2 < 0 and lambda2_method = PILOT_KNEE (ValueError otherwise). A selector runs once: after it select() and runPilotOnly() raise RuntimeError, and so does runPilotOnly() after select().
+        Run only the lambda2 pilot (the cluster model, the pilot experiments and the pick), give X back and return the Lambda2PilotResult. It needs lambda2 < 0 and lambda2_method = PILOT_KNEE (ValueError otherwise). A selector runs once: after it select() and runPilotOnly() raise RuntimeError, and so does runPilotOnly() after select().
         """
 class TSolverParams:
     """
@@ -2736,11 +2736,11 @@ class TSolverType:
         ...
 class TikhonovLambda2Method:
     """
-    Rule that chooses lambda_2 when no value is supplied (tik_control.lambda_2 < 0). The pilot rule reads it off a few random experiments per value of pilot_grid. The four cross-validation rules tune on the normalized data before the random experiments. Every rule reports its pick on the working scale of the run. The knee of the full selection profile is tikhonov_lambda2_power_rule().
+    Rule that chooses lambda2 when no value is supplied (tik_control.lambda2 < 0). The pilot rule reads it off a few random experiments per value of pilot_grid. The four cross-validation rules tune on the normalized data before the random experiments. Every rule reports its pick on the working scale of the run. The knee of the full selection profile is tikhonov_lambda2_power_rule().
     
     Members:
     
-      CV_1SE_IEN_CCD : Cross-validation with the lambda_1 path profiled out per lambda_2 candidate, 1-SE rule. Well-posed for every p and n.
+      CV_1SE_IEN_CCD : Cross-validation with the lambda_1 path profiled out per lambda2 candidate, 1-SE rule. Well-posed for every p and n.
     
       CV_MIN_IEN_CCD : Cross-validation with the lambda_1 path profiled out, minimum rule.
     
@@ -2748,7 +2748,7 @@ class TikhonovLambda2Method:
     
       CV_MIN_TIK_SVD : Analytic ridge cross-validation (lambda_1 = 0), minimum rule.
     
-      PILOT_KNEE : The pilot rule (default): a few random experiments per value of pilot_grid, then the smallest lambda_2 whose count is within pilot_knee_tolerance of the largest.
+      PILOT_KNEE : The pilot rule (default): a few random experiments per value of pilot_grid, then the smallest lambda2 whose count is within pilot_knee_tolerance of the largest.
     """
     CV_1SE_IEN_CCD: typing.ClassVar[TikhonovLambda2Method]  # value = <TikhonovLambda2Method.CV_1SE_IEN_CCD: 0>
     CV_1SE_TIK_SVD: typing.ClassVar[TikhonovLambda2Method]  # value = <TikhonovLambda2Method.CV_1SE_TIK_SVD: 2>
@@ -2837,21 +2837,21 @@ class TikhonovPenaltyStructure:
     @property
     def value(self) -> int:
         ...
-def build_group_centering_k(prior_groups: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> scipy.sparse.csc_matrix:
+def build_group_centering_K(prior_groups: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> scipy.sparse.csc_matrix:
     """
     Build the GROUP_CENTERING penalty K = blockdiag(I - J/p_m) from a 0-based group assignment. Returns a scipy.sparse.csc_matrix (p x p).
     """
 def default_lambda2_grid() -> list[float]:
     """
-    The default lambda_2 grid of the pilot rule and of the power rule: 0, 1, 3, 10, 30, 100, 300, 1000, 3000. It holds 0, so that no penalty is an admissible answer.
+    The default lambda2 grid of the pilot rule and of the power rule: 0, 1, 3, 10, 30, 100, 300, 1000, 3000. It holds 0, so that no penalty is an admissible answer.
     """
-def gamma_to_k(gamma: scipy.sparse.csc_matrix) -> scipy.sparse.csc_matrix:
+def gamma_to_K(gamma: scipy.sparse.csc_matrix) -> scipy.sparse.csc_matrix:
     """
     Build the penalty matrix K = Gamma^T Gamma from a (q x p) Tikhonov operator Gamma, a scipy.sparse matrix or a dense array. Returns a scipy.sparse.csc_matrix (p x p).
     """
 def gvs_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControl = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControl | None = None, seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
     """
-    The power rule on the GVS selector: one FDR-controlled selection per value of grid for lambda_2, the ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then the smallest lambda_2 whose selection is within knee_tolerance selections of the largest. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. gvs_control and trex_control are taken as by TRexGVSSelector (without trex_control the base control nested in gvs_control applies), and lambda_2 of gvs_control is replaced per probe. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside the fixed-lambda_2 FDR guarantee that each probe carries. A negative seed is refused.
+    The power rule on the GVS selector: one FDR-controlled selection per value of grid for lambda2, the ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. gvs_control and trex_control are taken as by TRexGVSSelector (without trex_control the base control nested in gvs_control applies), and lambda2 of gvs_control is replaced per probe. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside the fixed-lambda2 FDR guarantee that each probe carries. A negative seed is refused.
     """
 def normalize_design(X: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], y: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], scaling_mode: ScalingMode = ..., eps: typing.SupportsFloat | typing.SupportsIndex = 1e-06, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> dict:
     """
@@ -2859,7 +2859,7 @@ def normalize_design(X: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, 
     """
 def tikhonov_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tik_control: TRexTikhonovControl = ..., trex_control: trexselector._core.trex_selector_methods.ad.TRexControl | None = None, seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
     """
-    The knee of the full lambda_2 profile of the Tikhonov T-Rex: one FDR-controlled selection per grid value with the same seed (common dummies), then the smallest lambda_2 whose selection is within knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest lambda_2). This is the reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the fixed-lambda_2 FDR guarantee that each probe carries.
+    The knee of the full lambda2 profile of the Tikhonov T-Rex: one FDR-controlled selection per grid value with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest lambda2). This is the reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the fixed-lambda2 FDR guarantee that each probe carries.
     """
 ACTIVE_SET: SPCAMode  # value = <SPCAMode.ACTIVE_SET: 0>
 AR1: DAMethod  # value = <DAMethod.AR1: 0>

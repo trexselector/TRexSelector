@@ -54,19 +54,19 @@ print("selected:     ", scr.selected_indices)
 print("estimated FDR:", res.estimated_FDR)
 ```
 
-`beta_mat` holds the coefficients of the original variables at the stop, averaged over the
+`avg_beta` holds the coefficients of the original variables at the stop, averaged over the
 experiments, and `dummy_betas` the non-zero coefficients of the dummies collected during the
 screening, the material the estimate is read off. The dummies are fresh per experiment under the
 default L-loop strategy `STANDARD`.
 
 ```{code-cell} python
-print("beta_mat:   ", res.beta_mat.shape)
+print("avg_beta:   ", res.avg_beta.shape)
 print("dummy_betas:", res.dummy_betas.shape)
 ```
 
 ### A bootstrap confidence interval
 
-`use_bootstrap_CI = True` in the `TRexScreeningControl` selects by the coefficients instead of
+`use_bootstrap_ci = True` in the `TRexScreeningControl` selects by the coefficients instead of
 the vote. The non-zero dummy coefficients of the experiments are resampled `R_boot` times, at least
 twice, for a confidence interval of their mean, and a variable is selected when its averaged
 coefficient lies outside that interval. `confidence_level` is the smallest level at which the
@@ -77,13 +77,13 @@ the filter lowers the ordinary count that the confidence level has to reach.
 
 ```{code-cell} python
 boot_ctrl = tsn.TRexScreeningControl()
-boot_ctrl.use_bootstrap_CI = True
+boot_ctrl.use_bootstrap_ci = True
 boot_ctrl.R_boot = 200
 
 boot = tsn.TRexScreeningSelector(X, y, screen_control=boot_ctrl, trex_control=ctrl,
                                  seed=3, verbose=False)
 boot_res = boot.select()
-print("used_bootstrap:  ", boot_res.used_bootstrap)
+print("bootstrap_used:  ", boot_res.bootstrap_used)
 print("confidence_level:", boot_res.confidence_level)
 print("estimated FDR:   ", boot_res.estimated_FDR)
 print("selected:        ", boot.selected_indices)
@@ -91,28 +91,28 @@ print("selected:        ", boot.selected_indices)
 
 ### Dependent variables
 
-`trex_method` makes the screening dependency-aware, with the `ScreeningMethod` enum. The dummies stay
+`screening_method` makes the screening dependency-aware, with the `ScreeningMethod` enum. The dummies stay
 the same independent dummies, and the variants lower the relative occurrence of a variable that
 resembles its correlated neighbours. `TREX_DA_AR1` compares a variable with the neighbours inside a
-window, which holds the lags whose correlation `abs(cor_coef)**lag` reaches `rho_thr_DA`. `TREX_DA_NN`
-keeps the neighbours of that window whose sample correlation reaches `rho_thr_DA`, and a variable
+window, which holds the lags whose correlation `abs(corr_coef)**lag` reaches `rho_thresh_da`. `TREX_DA_NN`
+keeps the neighbours of that window whose sample correlation reaches `rho_thresh_da`, and a variable
 without such a neighbour keeps its relative occurrence. With a threshold at or above the correlation
 of the data no neighbour is left, and `TREX_DA_NN` selects as `TREX`, so the threshold stays below
 the correlation that the filter is meant to guard against. At the default the variant selected as
 `TREX_DA_AR1` in simulations. `TREX_DA_EQUI` compares a variable with all
 other variables and `TREX_DA_BLOCK_EQUI` with the variables of its block out of `n_blocks`, and both
-are skipped when `abs(cor_coef)` does not exceed `rho_thr_DA`. Setting `cor_coef` to `-2`, the default,
-estimates the coefficient from the data, and `estimated_correlation` reports the coefficient that was
+are skipped when `abs(corr_coef)` does not exceed `rho_thresh_da`. Setting `corr_coef` to `-2`, the default,
+estimates the coefficient from the data, and `corr_coef_used` reports the coefficient that was
 used.
 
 ```{code-cell} python
 ar_ctrl = tsn.TRexScreeningControl()
-ar_ctrl.trex_method = tsn.ScreeningMethod.TREX_DA_AR1
+ar_ctrl.screening_method = tsn.ScreeningMethod.TREX_DA_AR1
 
 ar = tsn.TRexScreeningSelector(X, y, screen_control=ar_ctrl, trex_control=ctrl,
                                seed=3, verbose=False)
 ar_res = ar.select()
-print("estimated correlation:", round(ar_res.estimated_correlation, 3))
+print("estimated correlation:", round(ar_res.corr_coef_used, 3))
 ```
 
 ### A response without signal
@@ -156,18 +156,18 @@ len(records)
 Each record names the phenotype, the method that produced the result and whether the fallback ran.
 For a screening result `estimated_FDR` is the estimate of the accepted variant. For a fallback result
 it is the target level `target_FDR_trex`, at which the T-Rex selector controls the FDR. An estimate
-can equal the target, so `used_fallback_trex` tells the two cases apart.
+can equal the target, so `fallback_used` tells the two cases apart.
 
 ```{code-cell} python
 print(f"{'phenotype':<10}{'selected':>9}{'estimated_FDR':>15}  {'method':<24}{'fallback':>9}")
 for r in records:
     print(f"{phenotypes[r.phenotype_index]:<10}{len(r.selected_indices):>9}"
-          f"{round(r.estimated_FDR, 3):>15}  {r.method_used:<24}{str(r.used_fallback_trex):>9}")
+          f"{round(r.estimated_FDR, 3):>15}  {r.method_used:<24}{str(r.fallback_used):>9}")
 print("selected for 'strong':", records[0].selected_indices)
 ```
 
 The record also keeps the ordinary and the bootstrap screening results
-(`selected_indices_screen_ordinary`, `estimated_FDR_screen_bootstrap`, ...), so the decision can be
+(`selected_indices_ordinary`, `estimated_FDR_bootstrap`, ...), so the decision can be
 audited. For a single phenotype `select()` returns one record instead of a list.
 
 ## Large designs

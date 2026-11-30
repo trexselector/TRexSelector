@@ -51,7 +51,7 @@ y = X @ beta + rng.standard_normal(n)
 
 `gvs_type = GVSType.EN` is the default. The selector clusters the variables by correlation (single
 linkage, cut at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by
-`en_solver` (`ENSolverType.TENET` by default and `TENET_AUG`, the row-augmented form, which select
+`en_solver_type` (`ENSolverType.TENET` by default and `TENET_AUG`, the row-augmented form, which select
 the same variables). The elastic-net penalty $\lambda_2$ is fixed here. The group control is a
 `TRexGVSControl`, the base control a `TRexControl`, and `select()` returns a
 `TRexGVSResult`. A base control that is passed has to name a solver of the selector, on this track
@@ -62,7 +62,7 @@ already.
 ```{code-cell} python
 gvs_ctrl = tsn.TRexGVSControl()
 gvs_ctrl.gvs_type = tsn.GVSType.EN
-gvs_ctrl.lambda_2 = 1.0
+gvs_ctrl.lambda2 = 1.0
 ctrl = tsn.TRexControl()
 ctrl.solver_type = tsn.TSolverType.TENET
 ctrl.K = 10
@@ -78,23 +78,23 @@ print("TPP:", compute_tpp(gvs.selected_indices, true_support))
 The result records the clustering and the penalty.
 
 ```{code-cell} python
-print("gvs_type:      ", res.gvs_type.name)
-print("max_clusters:  ", res.max_clusters)
-print("hc_method_used:", res.hc_method_used)
-print("lambda2_used:  ", res.lambda2_used)
-labels, counts = np.unique(res.groups_vec, return_counts=True)
+print("gvs_type:       ", res.gvs_type.name)
+print("num_groups:     ", res.num_groups)
+print("hc_linkage_used:", res.hc_linkage_used)
+print("lambda2_used:   ", res.lambda2_used)
+labels, counts = np.unique(res.assigned_groups, return_counts=True)
 print("first clusters:", dict(zip(labels[:5].tolist(), counts[:5].tolist())))
 ```
 
-## Choosing lambda_2
+## Choosing lambda2
 
-A negative `lambda_2` (the default `-1`) lets the selector determine the penalty. `lambda2_method`
+A negative `lambda2` (the default `-1`) lets the selector determine the penalty. `lambda2_method`
 names the rule. For the elastic net the default is `GVSLambda2Method.CV_1SE_CCD`, a ridge
 cross-validation by coordinate descent read with the one-standard-error rule, with `CV_MIN_CCD`,
 `CV_1SE_SVD` and `CV_MIN_SVD` as alternatives. The one-standard-error rule is preferred because the
 minimum rule tends to pin the penalty to the floor of the grid. `cv_n_folds`, `cv_n_lambda` and
-`cv_seed` control the cross-validation. `lambda2_cv` of the result is the health record of the
-tuner: whether it ran, its seconds, and `n_profile_at_edge`, the number of $\lambda_2$ values whose
+`cv_seed` control the cross-validation. `lambda2_cv_diagnostics` of the result is the health record of the
+tuner: whether it ran, its seconds, and `num_profile_at_edge`, the number of $\lambda_2$ values whose
 profiled $\lambda_1$ optimum sat on a truncation edge of the path (0 is healthy).
 
 ```{code-cell} python
@@ -105,13 +105,13 @@ cv_ctrl.cv_n_lambda = 100
 cv = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=cv_ctrl, trex_control=ctrl,
                          seed=5, verbose=False)
 cv_res = cv.select()
-diag = cv_res.lambda2_cv
-print("lambda2_used:     ", cv_res.lambda2_used)
-print("ran:              ", diag.ran)
-print("seconds:          ", round(diag.seconds, 3))
-print("n_profile_at_edge:", diag.n_profile_at_edge)
-print("grid position:    ", diag.grid_index, "of", diag.grid_size)
-print("boundary_pick:    ", diag.boundary_pick)
+diag = cv_res.lambda2_cv_diagnostics
+print("lambda2_used:       ", cv_res.lambda2_used)
+print("ran:                ", diag.ran)
+print("seconds:            ", round(diag.seconds, 3))
+print("num_profile_at_edge:", diag.num_profile_at_edge)
+print("grid position:      ", diag.grid_index, "of", diag.grid_size)
+print("boundary_pick:      ", diag.boundary_pick)
 ```
 
 ## The informed elastic net

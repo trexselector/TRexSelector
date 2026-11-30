@@ -117,19 +117,19 @@ Every selector exposes the calibration it arrived at.
 ```{code-cell} python
 print("selected:", sel.num_selected)   # number of selected variables
 print("T_stop:  ", sel.T_stop)         # stopping time: dummies included when the T-loop stopped
-print("L:       ", sel.L)              # calibrated dummy multiplier, the selector used L * p dummies
+print("L:       ", sel.dummy_multiplier_L)              # calibrated dummy multiplier, the selector used L * p dummies
 print("v_thresh:", sel.v_thresh)       # voting level the selection was read at
 print("K:       ", sel.K)              # random experiments
 ```
 
-`fdp_hat_mat` holds the FDP estimate per stopping time (rows) and voting level (columns), `phi_mat` the
+`FDP_hat_mat` holds the FDP estimate per stopping time (rows) and voting level (columns), `Phi_mat` the
 relative occurrence of every variable over the $K$ experiments after each stopping time, and
 `voting_grid` the voting levels. The T-Rex selector page walks through them.
 
 ```{code-cell} python
-print(sel.fdp_hat_mat.shape)
+print(sel.FDP_hat_mat.shape)
 print(sel.voting_grid[:6])
-print(np.round(sel.fdp_hat_mat[sel.T_stop - 1], 3))
+print(np.round(sel.FDP_hat_mat[sel.T_stop - 1], 3))
 ```
 
 ## T-Rex variants of the library

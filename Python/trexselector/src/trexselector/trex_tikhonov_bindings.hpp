@@ -168,12 +168,12 @@ public:
  */
 inline void bind_trex_tikhonov(py::module& m) {
     py::enum_<tik::TikhonovLambda2Method>(m, "TikhonovLambda2Method",
-        "Rule that chooses lambda_2 when no value is supplied (tik_control.lambda_2 < 0). The pilot rule reads it "
+        "Rule that chooses lambda2 when no value is supplied (tik_control.lambda2 < 0). The pilot rule reads it "
             "off a few random experiments per value of pilot_grid. The four cross-validation rules tune on the "
             "normalized data before the random experiments. Every rule reports its pick on the working scale of "
             "the run. The knee of the full selection profile is tikhonov_lambda2_power_rule().")
         .value("CV_1SE_IEN_CCD", tik::TikhonovLambda2Method::CV_1SE_IEN_CCD, "Cross-validation with the lambda_1 path "
-            "profiled out per lambda_2 candidate, 1-SE rule. Well-posed for every p and n.")
+            "profiled out per lambda2 candidate, 1-SE rule. Well-posed for every p and n.")
         .value("CV_MIN_IEN_CCD", tik::TikhonovLambda2Method::CV_MIN_IEN_CCD, "Cross-validation with the lambda_1 path "
             "profiled out, minimum rule.")
         .value("CV_1SE_TIK_SVD", tik::TikhonovLambda2Method::CV_1SE_TIK_SVD, "Analytic ridge cross-validation "
@@ -182,7 +182,7 @@ inline void bind_trex_tikhonov(py::module& m) {
         .value("CV_MIN_TIK_SVD", tik::TikhonovLambda2Method::CV_MIN_TIK_SVD, "Analytic ridge cross-validation "
             "(lambda_1 = 0), minimum rule.")
         .value("PILOT_KNEE",     tik::TikhonovLambda2Method::PILOT_KNEE,     "The pilot rule (default): a few random "
-            "experiments per value of pilot_grid, then the smallest lambda_2 whose count is within "
+            "experiments per value of pilot_grid, then the smallest lambda2 whose count is within "
             "pilot_knee_tolerance of the largest.")
         .export_values();
 
@@ -211,31 +211,33 @@ inline void bind_trex_tikhonov(py::module& m) {
     py::class_<tik::Lambda2PickInfo>(m, "Lambda2PickInfo",
         "How the knee was read off a selection-count profile (the pilot rule and the power rule).")
         .def(py::init<>())
-        .def_readonly("index",        &tik::Lambda2PickInfo::index,        "0-based index of the pick on the grid.")
-        .def_readonly("max_selected", &tik::Lambda2PickInfo::max_num_selected, "Largest selection count on the grid.")
-        .def_readonly("n_ties",       &tik::Lambda2PickInfo::num_ties,       "Grid values within the tolerance of the "
+        .def_readonly("index", &tik::Lambda2PickInfo::index, "0-based index of the pick on the grid.")
+        .def_readonly("max_num_selected", &tik::Lambda2PickInfo::max_num_selected,
+            "Largest selection count on the grid.")
+        .def_readonly("num_ties", &tik::Lambda2PickInfo::num_ties, "Grid values within the tolerance of the "
             "maximum (at tolerance 0: the values attaining it).");
 
     py::class_<tik::Lambda2Probe>(m, "Lambda2Probe",
-        "One grid value's selection in the full lambda_2 profile of tikhonov_lambda2_power_rule().")
+        "One grid value's selection in the full lambda2 profile of tikhonov_lambda2_power_rule().")
         .def(py::init<>())
-        .def_readonly("lambda2",  &tik::Lambda2Probe::lambda2,  "The lambda_2 this probe ran at: the grid value "
+        .def_readonly("lambda2",  &tik::Lambda2Probe::lambda2,  "The lambda2 this probe ran at: the grid value "
             "times grid_scale of the result.")
-        .def_readonly("selected", &tik::Lambda2Probe::selected_indices, "The selected variables (0-based, ascending).")
+        .def_readonly("selected_indices", &tik::Lambda2Probe::selected_indices,
+            "The selected variables (0-based, ascending).")
         .def_readonly("T_stop",   &tik::Lambda2Probe::T_stop,   "The calibrated stopping time of the run.")
         .def_readonly("seconds",  &tik::Lambda2Probe::seconds,  "Wall-clock seconds of the run.");
 
     py::class_<tik::Lambda2PowerRuleResult>(m, "Lambda2PowerRuleResult",
-        "The full lambda_2 profile and its knee: every grid value's selection, the pick and the boundary flags.")
+        "The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags.")
         .def(py::init<>())
-        .def_readonly("lambda2",      &tik::Lambda2PowerRuleResult::lambda2,      "The chosen lambda_2, on the "
-            "working scale of the runs. Supplied as lambda_2, it reproduces the selection at the pick.")
+        .def_readonly("lambda2",      &tik::Lambda2PowerRuleResult::lambda2,      "The chosen lambda2, on the "
+            "working scale of the runs. Supplied as lambda2, it reproduces the selection at the pick.")
         .def_readonly("grid_scale",   &tik::Lambda2PowerRuleResult::grid_scale,   "The factor between the supplied "
             "grid and the values the probes ran at: n - 1 under ScalingMode.ZSCORE, 1 otherwise.")
         .def_readonly("index",        &tik::Lambda2PowerRuleResult::index,        "0-based index of the pick into "
             "probes.")
         .def_readonly("probes",       &tik::Lambda2PowerRuleResult::probes,       "Every grid value's selection, "
-            "ascending in lambda_2.")
+            "ascending in lambda2.")
         .def_readonly("pick",         &tik::Lambda2PowerRuleResult::pick,         "Lambda2PickInfo of the pick.")
         .def_readonly("at_lower_end", &tik::Lambda2PowerRuleResult::at_lower_end, "The pick sits on the first "
             "grid value.")
@@ -244,16 +246,16 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("seconds",      &tik::Lambda2PowerRuleResult::seconds,      "Wall-clock seconds of the whole "
             "profile.")
         .def("selection", [](const tik::Lambda2PowerRuleResult& r) { return r.selection(); },
-             "The selection at the chosen lambda_2 (0-based, ascending).")
-        .def("counts", &tik::Lambda2PowerRuleResult::counts, "The selection counts, ascending in lambda_2.");
+             "The selection at the chosen lambda2 (0-based, ascending).")
+        .def("counts", &tik::Lambda2PowerRuleResult::counts, "The selection counts, ascending in lambda2.");
 
     py::class_<tik::Lambda2PilotResult>(m, "Lambda2PilotResult",
-        "What the lambda_2 pilot of the last select() or run_pilot_only() did: the grid, the counts and curves per "
+        "What the lambda2 pilot of the last select() or run_pilot_only() did: the grid, the counts and curves per "
             "grid value, the pick and the size of the pilot.")
         .def(py::init<>())
-        .def_readonly("ran",               &tik::Lambda2PilotResult::ran,               "A pilot ran (False: lambda_2 "
+        .def_readonly("ran",               &tik::Lambda2PilotResult::ran,               "A pilot ran (False: lambda2 "
             "came from the caller or a cross-validation rule).")
-        .def_readonly("grid",              &tik::Lambda2PilotResult::grid,              "The lambda_2 values the "
+        .def_readonly("grid",              &tik::Lambda2PilotResult::grid,              "The lambda2 values the "
             "pilot ran at, ascending and without duplicates: pilot_grid times grid_scale.")
         .def_readonly("grid_scale",        &tik::Lambda2PilotResult::grid_scale,        "The factor between "
             "pilot_grid and grid: n - 1 under ScalingMode.ZSCORE, 1 otherwise.")
@@ -275,7 +277,7 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("pick",              &tik::Lambda2PilotResult::pick,              "Lambda2PickInfo of the pick.")
         .def_readonly("index",             &tik::Lambda2PilotResult::index,             "0-based index of the pick "
             "into grid.")
-        .def_readonly("lambda2",           &tik::Lambda2PilotResult::lambda2,           "The picked lambda_2, "
+        .def_readonly("lambda2",           &tik::Lambda2PilotResult::lambda2,           "The picked lambda2, "
             "grid[index], on the working scale.")
         .def_readonly("at_lower_end",      &tik::Lambda2PilotResult::at_lower_end,      "The pick sits on the first "
             "grid value.")
@@ -286,7 +288,7 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("T_pilot",           &tik::Lambda2PilotResult::T_pilot,           "Stopping time of the pilot "
             "paths that was used: pilot_T, capped at min(L_0, ceil(n / 2)).")
         .def_readonly("L_0",               &tik::Lambda2PilotResult::L_0,               "Number of pilot dummies, "
-            "pilot_L_multiplier times p.")
+            "pilot_dummy_multiplier times p.")
         .def_readonly("dummy_tag",         &tik::Lambda2PilotResult::dummy_tag,         "Seed tag under which the "
             "pilot dummies were drawn.")
         .def_readonly("seconds",           &tik::Lambda2PilotResult::seconds,           "Wall-clock seconds of the "
@@ -296,17 +298,17 @@ inline void bind_trex_tikhonov(py::module& m) {
         "The clusters of the variables for which the dummies of a run were drawn. The fields have the names of "
             "the GVS result.")
         .def(py::init<>())
-        .def_readonly("groups_vec",     &tik::DummyClusters::assigned_groups,     "Cluster of each variable (0-based, "
-            "length p). Empty when the dummies are not drawn per cluster or no run was made.")
-        .def_readonly("max_clusters",   &tik::DummyClusters::num_groups,   "Number of clusters (0 when there are "
+        .def_readonly("assigned_groups", &tik::DummyClusters::assigned_groups, "Cluster of each variable "
+            "(0-based, length p). Empty when the dummies are not drawn per cluster or no run was made.")
+        .def_readonly("num_groups", &tik::DummyClusters::num_groups, "Number of clusters (0 when there are "
             "none).")
-        .def_readonly("hc_method_used", &tik::DummyClusters::hc_linkage_used, "Origin of the clusters: \"prior\" "
+        .def_readonly("hc_linkage_used", &tik::DummyClusters::hc_linkage_used, "Origin of the clusters: \"prior\" "
             "when prior_groups was supplied, else the linkage of the clustering, \"single\", \"complete\", "
             "\"average\" or \"wpgma\". Empty when there are no clusters.");
 
     py::class_<TikhonovRunControl>(m, "TRexTikhonovControl",
         "Control parameters of the Tikhonov selector: the penalty (a p x p PSD matrix tikhonov_K, sparse or dense, "
-            "or GROUP_CENTERING built from groups), the rule for lambda_2, and the dummies.")
+            "or GROUP_CENTERING built from groups), the rule for lambda2, and the dummies.")
         .def(py::init<>())
         .def_readwrite("penalty_structure", &tik::TRexTikhonovControl::penalty_structure, "Structural form "
             "of the penalty: SPARSE_GENERAL (default, tikhonov_K is the penalty) or GROUP_CENTERING (K from "
@@ -322,39 +324,39 @@ inline void bind_trex_tikhonov(py::module& m) {
                 "entries, symmetry, positive semi-definiteness). Optional under GROUP_CENTERING, where the "
                 "selector builds the centering matrix from prior_groups when it is left out. A supplied matrix "
                 "is compared with that matrix, and another matrix raises ValueError.")
-        .def_readwrite("lambda_2",        &tik::TRexTikhonovControl::lambda2,        "Weight of the "
+        .def_readwrite("lambda2",        &tik::TRexTikhonovControl::lambda2,        "Weight of the "
             "penalty. A negative value (default -1) lets lambda2_method choose it, 0 is no penalty (the lasso path "
             "of the solver), and a positive value is used as it is. It must be finite. A supplied value refers to "
             "the scale of the standardized columns: under ScalingMode.ZSCORE the columns have the squared norm "
             "n - 1, so the same shrinkage needs the value times n - 1. The rules report their pick on this scale.")
         .def_readwrite("lambda2_method",  &tik::TRexTikhonovControl::lambda2_method,  "Rule that chooses "
-            "lambda_2 when lambda_2 < 0 (default PILOT_KNEE, the pilot rule; the cross-validation rules are the "
+            "lambda2 when lambda2 < 0 (default PILOT_KNEE, the pilot rule; the cross-validation rules are the "
             "alternatives).")
         .def_readwrite("cv_n_folds",      &tik::TRexTikhonovControl::cv_n_folds,      "Folds of the "
             "cross-validation rules, 2 to n (default 10).")
         .def_readwrite("cv_n_lambda",     &tik::TRexTikhonovControl::cv_n_lambda,     "CV_*_TIK_SVD: points "
-            "on the lambda_2 grid (default 100).")
+            "on the lambda2 grid (default 100).")
         .def_readwrite("cv_n_lambda1",    &tik::TRexTikhonovControl::cv_n_lambda1,    "CV_*_IEN_CCD: points "
-            "on the profiled lambda_1 path per lambda_2 value (default 40).")
+            "on the profiled lambda_1 path per lambda2 value (default 40).")
         .def_readwrite("cv_dfmax_ratio",  &tik::TRexTikhonovControl::cv_dfmax_ratio,  "CV_*_IEN_CCD: support "
             "cap as a fraction of the smallest fold's training size (default 0.8). A value <= 0 disables the cap, "
             "larger values allow larger supports at a higher cost. It must be finite.")
         .def_readwrite("cv_n_lambda2",    &tik::TRexTikhonovControl::cv_n_lambda2,    "CV_*_IEN_CCD: points "
-            "on the lambda_2 grid (default 100).")
+            "on the lambda2 grid (default 100).")
         .def_readwrite("cv_seed",         &tik::TRexTikhonovControl::cv_seed,         "Seed of the fold "
             "permutation of the cross-validation rules. -1 (default) derives it from the seed of the selector, a "
             "value >= 0 replaces it for the folds only.")
-        .def_readwrite("pilot_grid",      &tik::TRexTikhonovControl::pilot_grid,      "lambda_2 grid of the "
+        .def_readwrite("pilot_grid",      &tik::TRexTikhonovControl::pilot_grid,      "lambda2 grid of the "
             "pilot rule, stated for columns of unit norm. Under ScalingMode.ZSCORE the pilot runs at these values "
             "times n - 1, as the CV tuners return their pick, so one grid means the same shrinkage under every "
-            "scaling mode. The pick is reported on the working scale and can be supplied as lambda_2. Keep 0 on "
+            "scaling mode. The pick is reported on the working scale and can be supplied as lambda2. Keep 0 on "
             "the grid so that no penalty is an admissible answer. Default: default_lambda2_grid().")
         .def_readwrite("pilot_K",         &tik::TRexTikhonovControl::pilot_K,         "Pilot experiments per "
             "grid value (default 10; at least 2, capped at K of the base control).")
         .def_readwrite("pilot_T",         &tik::TRexTikhonovControl::pilot_T,         "Stopping time of the "
             "pilot paths (default 5; at least 1, capped at min(L_0, ceil(n / 2))).")
-        .def_readwrite("pilot_L_multiplier", &tik::TRexTikhonovControl::pilot_dummy_multiplier, "Pilot "
-            "dummies L_0 = pilot_L_multiplier times p (default 1; in [1, max_dummy_multiplier] of the base "
+        .def_readwrite("pilot_dummy_multiplier", &tik::TRexTikhonovControl::pilot_dummy_multiplier, "Pilot "
+            "dummies L_0 = pilot_dummy_multiplier times p (default 1; in [1, max_dummy_multiplier] of the base "
             "control).")
         .def_readwrite("pilot_knee_tolerance", &tik::TRexTikhonovControl::pilot_knee_tolerance, "Pilot "
             "rule: selections below the largest count that still count as on the plateau (default 1; 0 reads the "
@@ -392,7 +394,7 @@ inline void bind_trex_tikhonov(py::module& m) {
             "control, whose solver is TIKNET, the one solver of the selector. It applies when TRexTikhonovSelector "
             "gets no trex_control argument, and that argument replaces it otherwise.");
 
-    m.def("gamma_to_k",
+    m.def("gamma_to_K",
           [](const Eigen::SparseMatrix<double>& gamma) {
               return tik::TRexTikhonovSelector::gamma_to_K(gamma);
           },
@@ -400,7 +402,7 @@ inline void bind_trex_tikhonov(py::module& m) {
           "Build the penalty matrix K = Gamma^T Gamma from a (q x p) Tikhonov operator Gamma, a scipy.sparse "
           "matrix or a dense array. Returns a scipy.sparse.csc_matrix (p x p).");
 
-    m.def("build_group_centering_k",
+    m.def("build_group_centering_K",
           [](const std::vector<Eigen::Index>& prior_groups) {
               return tik::TRexTikhonovSelector::build_group_centering_K(prior_groups);
           },
@@ -409,7 +411,7 @@ inline void bind_trex_tikhonov(py::module& m) {
           "scipy.sparse.csc_matrix (p x p).");
 
     m.def("default_lambda2_grid", &tik::default_lambda2_grid,
-          "The default lambda_2 grid of the pilot rule and of the power rule: 0, 1, 3, 10, 30, 100, 300, 1000, "
+          "The default lambda2 grid of the pilot rule and of the power rule: 0, 1, 3, 10, 30, 100, 300, 1000, "
           "3000. It holds 0, so that no penalty is an admissible answer.");
 
     m.def("gvs_lambda2_power_rule",
@@ -434,14 +436,14 @@ inline void bind_trex_tikhonov(py::module& m) {
           py::arg("seed") = 0,
           py::arg("grid") = tik::default_lambda2_grid(),
           py::arg("knee_tolerance") = 1.0, py::arg("verbose") = false,
-          "The power rule on the GVS selector: one FDR-controlled selection per value of grid for lambda_2, the "
+          "The power rule on the GVS selector: one FDR-controlled selection per value of grid for lambda2, the "
           "ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then "
-          "the smallest lambda_2 whose selection is within knee_tolerance selections of the largest. The grid is "
+          "the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is "
           "stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. "
           "gvs_control and trex_control are taken as by TRexGVSSelector (without trex_control the base control "
-          "nested in gvs_control applies), and lambda_2 of gvs_control is replaced per probe. X (F-contiguous "
+          "nested in gvs_control applies), and lambda2 of gvs_control is replaced per probe. X (F-contiguous "
           "float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick "
-          "depends on y and lies outside the fixed-lambda_2 FDR guarantee that each probe "
+          "depends on y and lies outside the fixed-lambda2 FDR guarantee that each probe "
           "carries. A negative seed is refused.");
 
     m.def("tikhonov_lambda2_power_rule",
@@ -467,25 +469,25 @@ inline void bind_trex_tikhonov(py::module& m) {
           py::arg("seed") = 0,
           py::arg("grid") = tik::default_lambda2_grid(),
           py::arg("knee_tolerance") = 1.0, py::arg("verbose") = false,
-          "The knee of the full lambda_2 profile of the Tikhonov T-Rex: one FDR-controlled selection per grid value "
-          "with the same seed (common dummies), then the smallest lambda_2 whose selection is within knee_tolerance "
-          "selections of the largest (0 reads the largest selection, ties toward the smallest lambda_2). This is the "
+          "The knee of the full lambda2 profile of the Tikhonov T-Rex: one FDR-controlled selection per grid value "
+          "with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance "
+          "selections of the largest (0 reads the largest selection, ties toward the smallest lambda2). This is the "
           "reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it "
           "returns every probe's selection. The grid is stated for columns of unit norm, and under "
           "ScalingMode.ZSCORE the "
           "probes run at its values times n - 1, as the pilot rule does. "
           "X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X "
           "in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the "
-          "fixed-lambda_2 FDR guarantee that each probe carries.");
+          "fixed-lambda2 FDR guarantee that each probe carries.");
 
     py::class_<PyTRexTikhonovSelector, PyTRexSelector>(m, "TRexTikhonovSelector",
         "T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov): FDR-controlled variable selection\n"
-        "with the penalty (lambda_2 / 2) * beta^T K beta, whose positive semi-definite matrix K carries the\n"
+        "with the penalty (lambda2 / 2) * beta^T K beta, whose positive semi-definite matrix K carries the\n"
         "structure among the variables.\n"
         "\n"
         "Notes\n"
         "-----\n"
-        "The penalty. K = Gamma^T Gamma (p x p) for a regularization operator Gamma, see gamma_to_k().\n"
+        "The penalty. K = Gamma^T Gamma (p x p) for a regularization operator Gamma, see gamma_to_K().\n"
         "Special cases: K = I is the ridge part of the elastic net. The group-mean matrix is the penalty of\n"
         "the informed elastic net of TRexGVSSelector. The group-centering matrix\n"
         "(TikhonovPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded\n"
@@ -505,20 +507,20 @@ inline void bind_trex_tikhonov(py::module& m) {
         "destroys the covariance of the dummies within a cluster. With cluster_dummies = False the two run\n"
         "as well.\n"
         "\n"
-        "lambda_2. A supplied value is used as it is. Otherwise lambda2_method chooses it before the L-loop.\n"
+        "lambda2. A supplied value is used as it is. Otherwise lambda2_method chooses it before the L-loop.\n"
         "PILOT_KNEE (default), the pilot rule: for every value of pilot_grid, pilot_K random experiments run\n"
         "to the stopping time pilot_T on one set of dummies, and the variables ahead of the dummies in more\n"
-        "than half of the experiments are counted. The pick is the smallest lambda_2 whose count is within\n"
+        "than half of the experiments are counted. The pick is the smallest lambda2 whose count is within\n"
         "pilot_knee_tolerance of the largest. The pilot dummies come from a seed stream of their own, so the\n"
-        "main run is a T-Rex run at a fixed lambda_2 whose dummies do not depend on the pick. The pick\n"
-        "itself depends on y and lies outside the FDR guarantee of a fixed lambda_2. In simulations the pick\n"
+        "main run is a T-Rex run at a fixed lambda2 whose dummies do not depend on the pick. The pick\n"
+        "itself depends on y and lies outside the FDR guarantee of a fixed lambda2. In simulations the pick\n"
         "cost nothing under the global null and at most 0.02 of true positive rate against the best fixed\n"
         "value under the alternatives. The record is lambda2_pilot, and tikhonov_lambda2_power_rule() runs\n"
         "the same rule on full selections. The rules CV_*_IEN_CCD cross-validate with the lambda_1 path\n"
         "profiled out and are well-posed for every p and n. The rules CV_*_TIK_SVD are an analytic ridge\n"
         "cross-validation, exact for n > p.\n"
         "\n"
-        "The scale. A supplied lambda_2 refers to the scale of the standardized columns: under\n"
+        "The scale. A supplied lambda2 refers to the scale of the standardized columns: under\n"
         "ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value\n"
         "times n - 1. pilot_grid is stated for columns of unit norm, and the pilot rule and the\n"
         "cross-validation rules apply the factor n - 1 themselves. Every rule reports its pick on the scale\n"
@@ -566,17 +568,17 @@ inline void bind_trex_tikhonov(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
-        .def("getLambda2Used", &PyTRexTikhonovSelector::get_lambda2_used, "The lambda_2 the last run used: the "
+        .def("getLambda2Used", &PyTRexTikhonovSelector::get_lambda2_used, "The lambda2 the last run used: the "
             "supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a "
             "supplied value. -1 before a run.")
         .def("getLambda2CVDiagnostics", &PyTRexTikhonovSelector::get_lambda2_cv_diagnostics,
-            "Return the lambda_2 tuner health record of the last select().")
-        .def("getLambda2PilotResult", &PyTRexTikhonovSelector::get_lambda2_pilot, "Return the lambda_2 pilot "
+            "Return the lambda2 tuner health record of the last select().")
+        .def("getLambda2PilotResult", &PyTRexTikhonovSelector::get_lambda2_pilot, "Return the lambda2 pilot "
             "record "
             "of the last select().")
         .def("runPilotOnly", &PyTRexTikhonovSelector::run_pilot_only, py::call_guard<py::gil_scoped_release>(),
-             "Run only the lambda_2 pilot (the cluster model, the pilot experiments and the pick), give X back and "
-             "return the Lambda2PilotResult. It needs lambda_2 < 0 and lambda2_method = PILOT_KNEE (ValueError "
+             "Run only the lambda2 pilot (the cluster model, the pilot experiments and the pick), give X back and "
+             "return the Lambda2PilotResult. It needs lambda2 < 0 and lambda2_method = PILOT_KNEE (ValueError "
              "otherwise). A selector runs once: after it select() and runPilotOnly() raise RuntimeError, and so "
              "does runPilotOnly() after select().")
         .def("getDummyClusters", &PyTRexTikhonovSelector::get_dummy_clusters, "Return the DummyClusters of the last "

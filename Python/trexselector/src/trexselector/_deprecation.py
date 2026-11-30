@@ -90,6 +90,19 @@ def alias_property(cls, old: str, new: str) -> None:
     setattr(cls, old, property(fget, fset, doc=f"Deprecated. Use ``{new}``."))
 
 
+def alias_getter(cls, old: str, new: str) -> None:
+    """Keep an old getter method of a class whose value is a property now: ``obj.old()`` warns and
+    gives ``obj.new``."""
+    def method(self):
+        warn_deprecated(f"{cls.__name__}.{old}()", new)
+        return getattr(self, new)
+
+    method.__name__ = old
+    method.__qualname__ = f"{cls.__qualname__}.{old}"
+    method.__doc__ = f"Deprecated. Use ``{new}``."
+    setattr(cls, old, method)
+
+
 class _EnumeratorAlias:
     """Descriptor of an old enumerator: reading it on the enumeration warns and gives the new one."""
 

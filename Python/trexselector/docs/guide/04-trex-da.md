@@ -58,7 +58,7 @@ plain = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=7, verbose=Fals
 plain.select()
 
 da_ctrl = tsn.TRexDAControl()
-da_ctrl.method = tsn.DAMethod.BT
+da_ctrl.da_method = tsn.DAMethod.BT
 da = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=da_ctrl, trex_control=ctrl, seed=7,
                          verbose=False)
 da_result = da.select()
@@ -70,27 +70,27 @@ for name, s in (("T-Rex", plain), ("T-Rex+DA", da)):
           f"{compute_tpp(s.selected_indices, true_support):>6.2f}")
 ```
 
-`TRexDASelector` inherits the attributes of `TRexSelector` (`selected_indices`, `fdp_hat_mat`,
-`T_stop`, `L`, ...), and its `select()` returns a `TRexDAResult` with the record of the
+`TRexDASelector` inherits the attributes of `TRexSelector` (`selected_indices`, `FDP_hat_mat`,
+`T_stop`, `dummy_multiplier_L`, ...), and its `select()` returns a `TRexDAResult` with the record of the
 dependency estimation.
 
 ```{code-cell} python
-print(da_result.method)
+print(da_result.da_method_used)
 print(da_result.rho_thresh)
 print(np.round(da_result.rho_grid.ravel(), 3))
 ```
 
 ## The dependency methods
 
-`method` of `TRexDAControl` chooses how the dependency is handled, with the `DAMethod`
+`da_method` of `TRexDAControl` chooses how the dependency is handled, with the `DAMethod`
 enum.
 
 | Method | Dependency model | Parameters |
 | --- | --- | --- |
 | `BT` (default) | binary tree: hierarchical clustering of the variables at correlation thresholds, the threshold is calibrated on a grid | `hc_linkage`, `hc_grid_length` |
 | `NN` | nearest neighbours: a correlation-threshold sweep of the same form | `hc_grid_length` |
-| `AR1` | first-order autoregressive: a variable is compared with its neighbours inside a window | `cor_coef` (estimated when `-2`), `rho_thr_DA` |
-| `EQUI` | equi-correlated: a variable is compared with all other variables | `cor_coef` (estimated when `-2`), `rho_thr_DA` |
+| `AR1` | first-order autoregressive: a variable is compared with its neighbours inside a window | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
+| `EQUI` | equi-correlated: a variable is compared with all other variables | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
 
 Each method stands for the dependency model of its paper and is made for data that follow that
 model. The binary tree method follows the hierarchical graphical model of
@@ -111,29 +111,29 @@ The binary tree method, the nearest-neighbour method and the prior groups evalua
 whole grid of correlation thresholds. The L-loop and the T-loop read the FDP estimate at one of them,
 the reference threshold, which sits at three quarters of the grid (element 15 of the default 20). The
 selection then searches all cells of stopping time, voting level and threshold, and `rho_thresh` is
-the threshold of the cell it takes. The attributes `fdp_hat_mat`, `phi_mat` and `phi_prime` of the
-selector therefore hold the values at the reference threshold, while `r_mat`, `v_thresh` and the
-selection belong to `rho_thresh`. The values at every threshold are in `fdp_hat_array_bt`,
-`phi_array_bt` and `r_array_bt` of the result, whose `fdp_hat_mat` and `phi_mat` are empty for these
+the threshold of the cell it takes. The attributes `FDP_hat_mat`, `Phi_mat` and `Phi_prime` of the
+selector therefore hold the values at the reference threshold, while `R_mat`, `v_thresh` and the
+selection belong to `rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`,
+`Phi_array_bt` and `R_array_bt` of the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these
 methods.
 
 The autoregressive and equi-correlated methods draw the same independent dummies as the other methods
 and penalize the relative occurrences. The autoregressive method compares a variable with the
-neighbours inside a window that reaches `ceil(log(rho_thr_DA) / log(abs(cor_coef)))` columns to each
-side, up to the first lag whose correlation `abs(cor_coef)**lag` has fallen to `rho_thr_DA`, a
+neighbours inside a window that reaches `ceil(log(rho_thresh_da) / log(abs(corr_coef)))` columns to each
+side, up to the first lag whose correlation `abs(corr_coef)**lag` has fallen to `rho_thresh_da`, a
 threshold in $[0, 1)$. The equi-correlated method compares a variable with all other variables and is
-skipped when `abs(cor_coef)` does not exceed `rho_thr_DA`. Both methods use the magnitude of the
-coefficient. Setting `cor_coef` to `-2` estimates the coefficient from the data, and any other value
+skipped when `abs(corr_coef)` does not exceed `rho_thresh_da`. Both methods use the magnitude of the
+coefficient. Setting `corr_coef` to `-2` estimates the coefficient from the data, and any other value
 outside $[-1, 1]$ gives a warning and is replaced by the estimate.
 
 ```{code-cell} python
 ar1_ctrl = tsn.TRexDAControl()
-ar1_ctrl.method = tsn.DAMethod.AR1
+ar1_ctrl.da_method = tsn.DAMethod.AR1
 ar1 = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=ar1_ctrl, trex_control=ctrl, seed=7,
                           verbose=False)
 ar1_result = ar1.select()
 print(ar1.selected_indices)
-print(round(ar1_result.cor_coef, 3))
+print(round(ar1_result.corr_coef_used, 3))
 ```
 
 ## The penalty of the last step
@@ -186,7 +186,7 @@ pg = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=pg_ctrl, trex_control=ctrl, s
                          verbose=False)
 pg_result = pg.select()
 print(pg.selected_indices)
-print(pg_result.method)
+print(pg_result.da_method_used)
 ```
 
 ## Greedy solvers under T-Rex+DA
@@ -214,7 +214,7 @@ greedy_ctrl = tsn.TRexControl()
 greedy_ctrl.solver_type = tsn.TSolverType.TOMP
 greedy_ctrl.K = 10
 bt_ctrl = tsn.TRexDAControl()
-bt_ctrl.method = tsn.DAMethod.BT
+bt_ctrl.da_method = tsn.DAMethod.BT
 greedy = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=bt_ctrl, trex_control=greedy_ctrl, seed=7,
                             verbose=False)
 greedy.select()

@@ -13,7 +13,7 @@ import functools
 import importlib
 import os
 
-from ._deprecation import alias_enumerator, alias_method, alias_module_names, alias_property
+from ._deprecation import alias_enumerator, alias_getter, alias_method, alias_module_names, alias_property
 
 _CORE = "trexselector._core"
 
@@ -76,12 +76,15 @@ _DISTRIBUTION_TYPE = {"Normal": "NORMAL", "Uniform": "UNIFORM", "Rademacher": "R
                       "UniformSphere": "UNIFORM_SPHERE", "Mammen": "MAMMEN",
                       "ConstrainedSparseRademacher": "CONSTRAINED_SPARSE_RADEMACHER", "Logistic": "LOGISTIC"}
 
+# ---- functions: the symbol K is written in upper case ----
+_K_FUNCTIONS = {"gamma_to_k": "gamma_to_K", "build_group_centering_k": "build_group_centering_K"}
+
 # module -> {old name: new name}: classes, enumerations and functions of a module. A module of the
 # extension also exports the enumerators of its enumerations, so their old spellings stand here too.
 MODULE_NAMES: dict[str, dict[str, str]] = {
-    "trexselector": _SELECTOR_TYPES,
-    "trexselector.trex_selector_methods.ad": _SELECTOR_TYPES,
-    f"{_CORE}.trex_selector_methods.ad": {**_SELECTOR_TYPES, **_SPCA_MODE},
+    "trexselector": {**_SELECTOR_TYPES, **_K_FUNCTIONS},
+    "trexselector.trex_selector_methods.ad": {**_SELECTOR_TYPES, **_K_FUNCTIONS},
+    f"{_CORE}.trex_selector_methods.ad": {**_SELECTOR_TYPES, **_SPCA_MODE, **_K_FUNCTIONS},
     "trexselector.tsolvers.ad": _TSOLVER_TYPES,
     f"{_CORE}.tsolvers.ad": _TSOLVER_TYPES,
     "trexselector.tsolvers.ad.lars_based": _LARS_SOLVERS,
@@ -170,7 +173,51 @@ METHODS_WHERE_PRESENT: dict[tuple[str, str], dict[str, str]] = {
     **{(f"{_CORE}.ml_methods", name): _ML_METHODS for name in ("RidgeCV", "ElasticNet", "ElasticNetCV", "SVD", "PCA")},
 }
 STATIC_METHODS: dict[tuple[str, str], dict[str, str]] = {}
-PROPERTIES: dict[tuple[str, str], dict[str, str]] = {}
+
+# ---- fields of the controls and results, and properties of the selectors ----
+_AD = f"{_CORE}.trex_selector_methods.ad"
+_PAPER_SYMBOLS = {"fdp_hat_mat": "FDP_hat_mat", "phi_mat": "Phi_mat", "phi_prime": "Phi_prime", "r_mat": "R_mat"}
+_CLUSTER_RECORD = {"groups_vec": "assigned_groups", "max_clusters": "num_groups",
+                   "hc_method_used": "hc_linkage_used"}
+PROPERTIES: dict[tuple[str, str], dict[str, str]] = {
+    (_AD, "TRexControl"): {"opt_threshold": "opt_thresh"},
+    # the results of DA, GVS and screening derive from TRexResult and take its old names with it
+    (_AD, "TRexResult"): {**_PAPER_SYMBOLS, "dummy_factor_L": "dummy_multiplier_L"},
+    (_AD, "TRexDAControl"): {"method": "da_method", "cor_coef": "corr_coef", "rho_thr_DA": "rho_thresh_da"},
+    (_AD, "TRexDAResult"): {"method": "da_method_used", "cor_coef": "corr_coef_used",
+                            "fdp_hat_array_bt": "FDP_hat_array_bt", "phi_array_bt": "Phi_array_bt",
+                            "r_array_bt": "R_array_bt"},
+    (_AD, "Lambda2CVDiagnostics"): {"n_profile_at_edge": "num_profile_at_edge"},
+    (_AD, "TRexGVSControl"): {"en_solver": "en_solver_type", "lambda_2": "lambda2"},
+    (_AD, "TRexGVSResult"): {**_CLUSTER_RECORD, "lambda2_cv": "lambda2_cv_diagnostics"},
+    (_AD, "TRexScreeningControl"): {"use_bootstrap_CI": "use_bootstrap_ci", "trex_method": "screening_method",
+                                    "rho_thr_DA": "rho_thresh_da", "cor_coef": "corr_coef"},
+    (_AD, "TRexScreeningResult"): {"used_bootstrap": "bootstrap_used", "beta_mat": "avg_beta",
+                                   "estimated_correlation": "corr_coef_used"},
+    (_AD, "TRexBiobankScreeningResult"): {
+        "estimated_FDR_screen_ordinary": "estimated_FDR_ordinary",
+        "estimated_FDR_screen_bootstrap": "estimated_FDR_bootstrap",
+        "selected_indices_screen_ordinary": "selected_indices_ordinary",
+        "selected_indices_screen_bootstrap": "selected_indices_bootstrap",
+        "used_fallback_trex": "fallback_used",
+    },
+    (_AD, "TRexSPCAControl"): {"mode": "spca_mode"},
+    (_AD, "TRexSPCAResult"): {"adjusted_ev": "adjusted_explained_variance",
+                              "cumulative_ev": "cumulative_explained_variance"},
+    (_AD, "Lambda2PickInfo"): {"max_selected": "max_num_selected", "n_ties": "num_ties"},
+    (_AD, "Lambda2Probe"): {"selected": "selected_indices"},
+    (_AD, "DummyClusters"): _CLUSTER_RECORD,
+    (_AD, "TRexTikhonovControl"): {"lambda_2": "lambda2", "pilot_L_multiplier": "pilot_dummy_multiplier"},
+    # the selectors of the package root, whose subclasses take the old names with them
+    ("trexselector", "TRexSelector"): {**_PAPER_SYMBOLS, "L": "dummy_multiplier_L", "x_means": "X_means",
+                                       "x_l2_norms": "X_scales"},
+    ("trexselector", "TRexSPCASelector"): {"adjusted_ev": "adjusted_explained_variance",
+                                           "cumulative_ev": "cumulative_explained_variance"},
+}
+# an old getter method whose value is a property now
+GETTERS: dict[tuple[str, str], dict[str, str]] = {
+    ("trexselector", "TRexGVSSelector"): {"getLambda2CVDiagnostics": "lambda2_cv_diagnostics"},
+}
 ENUMERATORS: dict[tuple[str, str], dict[str, str]] = {
     (f"{_CORE}.utils", "AccessMode"): _ACCESS_MODE,
     (f"{_CORE}.ml_methods.clustering", "LinkageMethod"): _LINKAGE_METHOD,
@@ -193,7 +240,8 @@ def install() -> None:
         return
     for module_name, names in MODULE_NAMES.items():
         alias_module_names(importlib.import_module(module_name), names)
-    for table, alias in ((METHODS, alias_method), (PROPERTIES, alias_property), (ENUMERATORS, alias_enumerator)):
+    for table, alias in ((METHODS, alias_method), (PROPERTIES, alias_property), (GETTERS, alias_getter),
+                         (ENUMERATORS, alias_enumerator)):
         for (module_name, class_name), names in table.items():
             cls = _class(module_name, class_name)
             for old, new in names.items():
@@ -220,7 +268,7 @@ def missing_targets() -> list[str]:
     for module_name, names in MODULE_NAMES.items():
         module = importlib.import_module(module_name)
         missing += [f"{module_name}.{new}" for new in names.values() if not hasattr(module, new)]
-    for table in (METHODS, STATIC_METHODS, PROPERTIES, ENUMERATORS):
+    for table in (METHODS, STATIC_METHODS, PROPERTIES, GETTERS, ENUMERATORS):
         for (module_name, class_name), names in table.items():
             try:
                 cls = _class(module_name, class_name)

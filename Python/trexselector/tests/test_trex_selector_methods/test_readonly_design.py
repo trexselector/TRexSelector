@@ -57,7 +57,7 @@ def test_readonly_view_serves_every_selector_under_none(readonly_design):
     assert np.shares_memory(sel.X, view)  # no copy on the way in
     res = sel.select()
     np.testing.assert_array_equal(res.selected_var, ref.selected_var)
-    np.testing.assert_array_equal(res.phi_prime, ref.phi_prime)
+    np.testing.assert_array_equal(res.Phi_prime, ref.Phi_prime)
     assert np.flatnonzero(ref.selected_var).size > 0
 
     tsn.TRexDASelector(view, y, tFDR=0.2, trex_control=none, seed=11, verbose=False).select()
@@ -65,7 +65,7 @@ def test_readonly_view_serves_every_selector_under_none(readonly_design):
                         verbose=False).select()
     tik_ctrl = tsn.TRexTikhonovControl()
     tik_ctrl.tikhonov_K = np.eye(d["p"])
-    tik_ctrl.lambda_2 = 0.5
+    tik_ctrl.lambda2 = 0.5
     tik_ctrl.trex_ctrl.scaling_mode = tsn.ScalingMode.NONE   # the nested base control of the run
     tsn.TRexTikhonovSelector(view, y, tFDR=0.2, tik_control=tik_ctrl, seed=11, verbose=False).select()
     tsn.TRexScreeningSelector(view, y, trex_control=none, seed=11, verbose=False).select()

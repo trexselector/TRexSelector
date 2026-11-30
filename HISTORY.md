@@ -8,6 +8,41 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-11-30
+
+#### The Python fields and properties take their final names
+
+- The fourth step of the naming pass in Python. 44 fields of the controls, results and records carry the
+  names of C++. 13 of them are fields of the six controls: `lambda2` (before `lambda_2`), `da_method`
+  (before `method`), `corr_coef`, `rho_thresh_da`, `screening_method`, `use_bootstrap_ci`, `en_solver_type`
+  of the GVS control, `spca_mode`, `opt_thresh` and `pilot_dummy_multiplier`. 31 are fields of ten results
+  and records: `FDP_hat_mat`, `Phi_mat`, `R_mat`, `Phi_prime` and `dummy_multiplier_L` of `TRexResult`,
+  `da_method_used` and `corr_coef_used` of the DA result, `assigned_groups`, `num_groups`,
+  `hc_linkage_used` and `lambda2_cv_diagnostics` of the GVS result, `avg_beta` and `bootstrap_used` of the
+  screening result, `fallback_used` of the biobank result, `adjusted_explained_variance` and
+  `cumulative_explained_variance` of the SPCA result.
+- Nine properties of the selectors of the package root follow. `TRexSelector` and the selectors derived
+  from it have `FDP_hat_mat`, `Phi_mat`, `R_mat`, `Phi_prime`, `dummy_multiplier_L` (before `L`),
+  `X_means` and `X_scales` (before `x_l2_norms`), and `TRexSPCASelector` has the two variances.
+  `getLambda2CVDiagnostics()` of `TRexGVSSelector` is the property `lambda2_cv_diagnostics`, as on
+  `TRexTikhonovSelector`.
+- `gamma_to_k()` and `build_group_centering_k()` are `gamma_to_K()` and `build_group_centering_K()`.
+- Every old name stays for one release and warns. An old field reads and writes the new field, so
+  `control.lambda_2 = 1.0` sets `lambda2`, and the old names of `TRexResult` also work on the results
+  derived from it. `trexselector._deprecation` has the helper `alias_getter()` for an old getter method
+  whose value is a property now.
+- The two warnings about `lambda2 = 0` name the field by its new name. The docstrings write `lambda2` for
+  the field and in the running text, as the C++ headers do.
+- The stub of the selector module, seven guide pages and the README of the package name the new fields.
+- Not in this step: `en_solver` of the SPCA control and the nested controls, which leave in the next step,
+  and the camelCase methods of the compiled selector classes, which change when the root classes become
+  the only public selector classes.
+- Tests. Python 963, of which 68 are new. Every old field is a deprecated property beside the new one,
+  every old field of the six controls reads and writes the new field, and on the results of runs of the
+  seven selectors every old field gives what the new one gives. C++ 716 and R 2,111, both unchanged.
+- The local round runs the code cells of the 13 guide pages with the deprecation warning as an error,
+  because Sphinx only prints the warning of an old name into the page.
+
 ### 2026-11-29
 
 #### The Python methods of the T-solvers and the ML classes take their final names
