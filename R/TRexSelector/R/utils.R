@@ -511,18 +511,26 @@ as.matrix.mmap_matrix <- function(x, ...) {
 
 #' @title Compute False Discovery Proportion (FDP) using index sets
 #'
+#' @details
+#' The FDP is the number of false positives divided by the number of selected variables. An empty
+#' selection has the FDP 0. Under an empty true support, the null model, every selected variable is a
+#' false positive, so a non-empty selection has the FDP 1.
+#'
 #' @param selected_indices Integer vector of selected indices.
-#' @param true_support Integer vector of true active indices.
+#' @param true_support Integer vector of true active indices. It is empty for the null model.
 #'
 #' @return Numeric FDP value.
 #'
 #' @examples
 #' trex_fdp(c(1L, 3L, 5L), c(1L, 2L, 3L))
 #'
+#' # Null model: both selected variables are false positives
+#' trex_fdp(c(1L, 3L), integer(0))
+#'
 #' @family T-Rex selectors and controls
 #' @export
 trex_fdp <- function(selected_indices, true_support) {
-  if (length(selected_indices) == 0 || length(true_support) == 0) return(0.0)
+  if (length(selected_indices) == 0) return(0.0)
   rcpp_compute_fdp(as.integer(selected_indices), as.integer(true_support))
 }
 

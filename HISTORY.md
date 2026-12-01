@@ -10,6 +10,21 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-01
 
+#### Fix: `trex_fdp()` of R counts the selections of a null model
+
+- `trex_fdp()` returned 0 whenever the true support was empty, also for a non-empty selection. Under an empty
+  true support, the null model, every selected variable is a false positive, so the false discovery proportion
+  (FDP) of a non-empty selection is 1. The function returns 1 there now. An empty selection keeps the FDP 0.
+- The defect was in the R function alone, in the versions 2.0.0 to 2.0.3. It returned before it called the
+  library. The C++ function `trex::metrics::fdp`, the Python function `metrics.fdp`, `trex_fdp_dense()` of R
+  and the function `FDP()` of the 1.x versions all return 1 in that case.
+- The effect was an average FDP of 0 over the runs of a null model, whatever a selector selected. No other
+  result changes. `trex_tpp()`, `trex_precision()` and `trex_recall()` agree with the library on empty sets.
+- The defect was found on 2026-12-01 in the preparation of the metrics step of the naming pass, and Fabian
+  decided to fix it in a commit of its own before that step.
+- Tests. A test of the R package asserted the wrong 0 and asserts 1 now. Two more tests hold the null model
+  and the rule that the FDP is the share of false positives among the selected, for empty sets too.
+
 #### R can keep an old name for one release
 
 - This is the first step of the naming pass in R. Fabian approved the design of the R step on 2026-12-01. An

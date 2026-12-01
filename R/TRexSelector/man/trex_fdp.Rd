@@ -9,7 +9,7 @@ trex_fdp(selected_indices, true_support)
 \arguments{
 \item{selected_indices}{Integer vector of selected indices.}
 
-\item{true_support}{Integer vector of true active indices.}
+\item{true_support}{Integer vector of true active indices. It is empty for the null model.}
 }
 \value{
 Numeric FDP value.
@@ -17,8 +17,16 @@ Numeric FDP value.
 \description{
 Compute False Discovery Proportion (FDP) using index sets
 }
+\details{
+The FDP is the number of false positives divided by the number of selected variables. An empty
+selection has the FDP 0. Under an empty true support, the null model, every selected variable is a
+false positive, so a non-empty selection has the FDP 1.
+}
 \examples{
 trex_fdp(c(1L, 3L, 5L), c(1L, 2L, 3L))
+
+# Null model: both selected variables are false positives
+trex_fdp(c(1L, 3L), integer(0))
 
 }
 \seealso{

@@ -28,6 +28,11 @@
   machine epsilon, `.Machine$double.eps`, by default. The default of `eps` was 1e-15, while the C++ library
   and the 1.x versions of the package use machine epsilon. A result changes only when a coefficient has an
   absolute value between 2.2e-16 and 1e-15. A call that passes `eps` is not affected.
+* `trex_fdp()` returns 1 for a non-empty selection under an empty true support, the null model, where every
+  selected variable is a false positive. It returned 0 in that case in the versions 2.0.0 to 2.0.3, while
+  `trex_fdp_dense()`, the C++ library, the Python package and the 1.x versions of the package return 1. An
+  average of the FDP over runs of a null model was 0 for that reason, whatever was selected. A result
+  changes only for an empty true support. An empty selection keeps the FDP 0.
 
 ## Deprecated
 

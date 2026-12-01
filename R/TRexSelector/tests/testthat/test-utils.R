@@ -15,9 +15,40 @@ test_that("trex_fdp returns correct values for known inputs", {
 })
 
 
-test_that("trex_fdp returns 0 for empty inputs", {
+test_that("trex_fdp returns 0 for an empty selection", {
   expect_equal(trex_fdp(integer(0), c(1L, 2L)), 0.0)
-  expect_equal(trex_fdp(c(1L, 2L), integer(0)), 0.0)
+  expect_equal(trex_fdp(integer(0), integer(0)), 0.0)
+})
+
+
+test_that("trex_fdp returns 1 for a selection under an empty true support", {
+  # Null model: every selected variable is a false positive
+  expect_equal(trex_fdp(c(1L, 2L), integer(0)), 1.0)
+  expect_equal(trex_fdp(7L, integer(0)), 1.0)
+
+  # The dense metric gives the same value for the null model
+  expect_equal(trex_fdp_dense(c(1.0, 2.0, 0.0), c(0.0, 0.0, 0.0)), 1.0)
+})
+
+
+test_that("trex_fdp is the share of false positives among the selected, also for empty sets", {
+  cases <- list(
+    list(selected = integer(0), support = integer(0)),
+    list(selected = integer(0), support = 1:3),
+    list(selected = 1:3, support = integer(0)),
+    list(selected = c(1L, 4L), support = 1:3),
+    list(selected = 1:3, support = 1:3)
+  )
+  for (case in cases) {
+    expected <- length(setdiff(case$selected, case$support)) / max(length(case$selected), 1)
+    expect_equal(trex_fdp(case$selected, case$support), expected)
+
+    # FDP and precision of a non-empty selection sum to one
+    if (length(case$selected) > 0) {
+      expect_equal(trex_fdp(case$selected, case$support) +
+                     trex_precision(case$selected, case$support), 1.0)
+    }
+  }
 })
 
 
