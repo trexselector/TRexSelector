@@ -6,7 +6,7 @@
 #
 # Mirrors the C++ utilities used by cpp/tsolvers/demo_ts_*:
 #   - datagen::SyntheticData with predictor_policy::Normal(),
-#     dummygen::Distribution::Normal(), noisegen::noise_policy::Normal()
+#     DummyDistribution::normal(), noisegen::noise_policy::Normal()
 #   - cdiagnostics::print_section_header / print_talgo_demo_config /
 #     print_selection / print_selection_quality
 #
@@ -21,13 +21,7 @@
 
 import numpy as np
 
-from trexselector.utils import (
-    compute_fdp,
-    compute_precision,
-    compute_recall,
-    compute_tpp,
-    f1_score,
-)
+from trexselector import metrics
 
 
 def gen_synthetic_data(n, p, num_dummies, support, coefs, snr=1.0, seed=None):
@@ -106,11 +100,11 @@ def print_selection(solver, true_support):
     Mirrors cdiagnostics::print_selection: selected predictors (0-based),
     active dummy count, and number of path steps.
     """
-    selected = sorted(solver.getActivePredictorIndices())
-    n_dummies = len(solver.getActiveDummyIndices())
+    selected = sorted(solver.get_active_predictor_indices())
+    n_dummies = len(solver.get_active_dummy_indices())
     hits = sorted(set(selected) & set(int(i) for i in true_support))
     print("\nSelection:")
-    print(f"  Steps taken        : {solver.getNumSteps()}")
+    print(f"  Steps taken        : {solver.get_num_steps()}")
     print(f"  Selected predictors: {selected}")
     print(f"  True support hits  : {hits}")
     print(f"  Active dummies     : {n_dummies}")
@@ -121,15 +115,12 @@ def print_selection_quality(solver, true_support):
     Mirrors cdiagnostics::print_selection_quality: TPP/FDP, precision,
     recall, and F1 of the selected predictor set vs. the true support.
     """
-    selected = solver.getActivePredictorIndices()
+    selected = solver.get_active_predictor_indices()
     true_support = [int(i) for i in true_support]
-    tpp = compute_tpp(selected, true_support)
-    fdp = compute_fdp(selected, true_support)
-    prec = compute_precision(selected, true_support)
-    rec = compute_recall(selected, true_support)
+    summary = metrics.summary(selected, true_support)
     print("Selection quality:")
-    print(f"  TPP (recall) = {tpp:.4f}")
-    print(f"  FDP          = {fdp:.4f}")
-    print(f"  Precision    = {prec:.4f}")
-    print(f"  Recall       = {rec:.4f}")
-    print(f"  F1 score     = {f1_score(prec, rec):.4f}")
+    print(f"  TPP (recall) = {summary.tpp:.4f}")
+    print(f"  FDP          = {summary.fdp:.4f}")
+    print(f"  Precision    = {summary.precision:.4f}")
+    print(f"  Recall       = {metrics.recall(selected, true_support):.4f}")
+    print(f"  F1 score     = {summary.f1:.4f}")

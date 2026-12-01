@@ -18,14 +18,14 @@
 #   r_enlar_beta/act  : EN, augmented lasso_star, pure-LARS inner
 #
 # Five solver runs are checked against the matching reference:
-#   TLARS_Solver                      vs r_lar
-#   TLASSO_Solver                     vs r_lasso
-#   TENET_Solver     (Gram EN)        vs r_en
-#   TENETAug_Solver  (default inner)  vs r_en
-#   TENETAug_Solver  (use_lars_inner) vs r_enlar
+#   TSolverLARS                           vs r_lar
+#   TSolverLASSO                          vs r_lasso
+#   TSolverENET     (Gram EN)             vs r_en
+#   TSolverENETAug  (default inner)       vs r_en
+#   TSolverENETAug  (tenet_aug_use_lars)  vs r_enlar
 #
 # Both sides produce a (p+L) x (steps+1) path with a leading zero column;
-# actions are signed 1-based (the Python binding's getActions() already uses
+# actions are signed 1-based (the Python binding's get_actions() already uses
 # the R lars convention). Because p+L > n, the plain LARS/LASSO path is only
 # well-defined within the full-rank region, so those comparisons are capped at
 # n columns; EN runs on the full-rank augmented system (no cap).
@@ -36,19 +36,20 @@ import os
 import sys
 
 import numpy as np
-from trexselector.tsolvers.lars_based import (
-    TENET_Solver,
-    TENETAug_Solver,
-    TLARS_Solver,
-    TLASSO_Solver,
+from trexselector.tsolvers.ad import TSolverOptions
+from trexselector.tsolvers.ad.lars_based import (
+    TSolverENET,
+    TSolverENETAug,
+    TSolverLARS,
+    TSolverLASSO,
 )
 from trexselector.utils import set_num_threads
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-# Reference dumps are committed in the shared library data folder, two levels up
-# from this validation folder: <validation>/data/rdump_tlars.
+# Reference dumps are committed in the shared data folder of the validations,
+# three levels up from this folder: cpp/tests/validation/data/rdump_tlars.
 _DEFAULT_DIR = os.path.normpath(
-    os.path.join(_THIS_DIR, "..", "..", "data", "rdump_tlars"))
+    os.path.join(_THIS_DIR, "..", "..", "..", "data", "rdump_tlars"))
 
 TOL = 1e-7
 # The elastic-net ridge term damps LARS/LASSO tie sensitivity but cannot fully
@@ -68,7 +69,7 @@ def read_actions(path):
 
 
 def flatten_actions(actions):
-    """Flatten getActions() (already signed 1-based, R lars convention)."""
+    """Flatten get_actions() (already signed 1-based, R lars convention)."""
     return [a for step in actions for a in step]
 
 
@@ -142,33 +143,22 @@ def main():
         # (the centered design has rank <= n-1 when p+L > n).
         rank_cap = n
 
+        # The dumped design is standardized, so the solvers take it as it is.
+        plain = TSolverOptions(normalize=False, intercept=False)
+        en = TSolverOptions(normalize=False, intercept=False, lambda2=lambda2)
+        en_lars = TSolverOptions(normalize=False, intercept=False, lambda2=lambda2,
+                                 tenet_aug_use_lars=True)
         runs = [
-            ("lar", "TLARS",
-             TLARS_Solver(X, D, y, normalize=False, intercept=False,
-                          verbose=False),
-             "r_lar", rank_cap),
-            ("lasso", "TLASSO",
-             TLASSO_Solver(X, D, y, normalize=False, intercept=False,
-                           verbose=False),
-             "r_lasso", rank_cap),
-            ("tenet", "TENET",
-             TENET_Solver(X, D, y, lambda2, normalize=False, intercept=False,
-                          verbose=False),
-             "r_en", 0),
-            ("aug", "TENET_AUG",
-             TENETAug_Solver(X, D, y, lambda2, normalize=False,
-                             intercept=False, verbose=False),
-             "r_en", 0),
-            ("auglar", "TENET_AUGl",
-             TENETAug_Solver(X, D, y, lambda2, normalize=False,
-                             intercept=False, verbose=False,
-                             use_lars_inner=True),
-             "r_enlar", 0),
+            ("lar", "TLARS", TSolverLARS(X, D, y, plain), "r_lar", rank_cap),
+            ("lasso", "TLASSO", TSolverLASSO(X, D, y, plain), "r_lasso", rank_cap),
+            ("tenet", "TENET", TSolverENET(X, D, y, en), "r_en", 0),
+            ("aug", "TENET_AUG", TSolverENETAug(X, D, y, en), "r_en", 0),
+            ("auglar", "TENET_AUGl", TSolverENETAug(X, D, y, en_lars), "r_enlar", 0),
         ]
         for key, algo, solver, stem, cap in runs:
-            solver.executeStep(full, early_stop=False)
+            solver.execute_step(full, early_stop=False)
             cmp = compare(
-                solver.getBetaPath(), flatten_actions(solver.getActions()),
+                solver.get_beta_path(), flatten_actions(solver.get_actions()),
                 read_matrix(os.path.join(dump_dir, f"{stem}_beta_{i}.csv")),
                 read_actions(os.path.join(dump_dir, f"{stem}_act_{i}.csv")),
                 TOL, cap)

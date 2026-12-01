@@ -20,8 +20,8 @@ This is the authoritative cross-language correctness check for the two most comm
 The C++ and Python programs do **not** generate their own data: they read the
 R-produced reference CSVs (`meta.csv`, `Xn_<i>.csv`, `Dn_<i>.csv`, `y_<i>.csv`, and
 the `r_lar_*`, `r_lasso_*`, `r_en_*`, `r_enlar_*` beta/action files) committed in the
-shared reference folder [`../../data/rdump_tlars/`](../../data/rdump_tlars/). The R
-generator writes there directly (two levels up), so re-running it refreshes the frozen
+shared reference folder [`../../../data/rdump_tlars/`](../../../data/rdump_tlars/). The R
+generator writes there directly (three levels up), so re-running it refreshes the frozen
 dumps in place.
 
 The generator deliberately uses CRAN `tlars` (and `TRexSelector` internals for the GVS
@@ -34,7 +34,7 @@ the check.
 ## Running
 
 ```bash
-# C++ gate — reads ../../data/rdump_tlars by default (TREX_VALIDATION_RDUMP_DIR);
+# C++ gate — reads ../../../data/rdump_tlars by default (TREX_VALIDATION_RDUMP_DIR);
 # --dir <path> overrides.
 cmake --build build/debug --target run_validations   # or run the binary directly
 

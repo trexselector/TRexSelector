@@ -10,6 +10,27 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-01
 
+#### The two Python validation programs of the T-solvers run again
+
+- The Python programs of the two T-solver validations under `cpp/tests/validation/tsolvers/ad` and their
+  helper did not run, on the tree or on the released 1.0.1. They imported `trexselector.tsolvers.lars_based`,
+  a module path of the time before the first release, and passed the options to the constructors one by one.
+  They import `trexselector.tsolvers.ad.lars_based` now, pass a `TSolverOptions` as their C++ twins do, and
+  carry the names of this release. Fabian decided on 2026-12-01 to make this a task of its own.
+- The second validation looked for its reference files two folder levels up. They lie three levels up since
+  the folder level `ad` came in. The Python program, the R generator of the reference files and four lines of
+  two READMEs name the right folder now. The R generator was not run, because it would overwrite the frozen
+  reference files. Its path expression was evaluated alone and reaches the folder with its 212 files.
+- Both programs were run on the package of this tree, with every warning of an old name as an error. The
+  first validation finds the three elastic-net paths equivalent under both scalings, with a largest distance
+  of 1.4e-12, as its C++ twin does. The two programs draw their own data, so their other numbers differ.
+- The second validation ends with the verdict PASS on the 10 datasets, and its 50 rows agree with the C++
+  twin in every verdict. 44 rows pass. 6 rows of TLARS and TLASSO are marked FAIL in both programs, because
+  the action sequences differ from the reference in the last steps before the rank limit, while the
+  coefficients agree to 1e-10 or better. The gate does not read these marks, and this step does not change
+  what the validation compares.
+- No build, test or check reads the changed files. The tests do not change: Python 1,060, R 2,118, C++ 720.
+
 #### MIGRATION.md has its Python part
 
 - This is the seventh and last step of the naming pass in Python. `MIGRATION.md` lists the names of Python

@@ -33,7 +33,7 @@ These CSVs are produced by the R generator co-located with the t-solver gate:
 tests/validation/tsolvers/ad/validation_ts_02_tlars_tlasso_rcompare/demo_ts_compare_tlars_tlasso.R
 ```
 
-It writes directly into this folder (its `outdir` resolves to `../../data/rdump_tlars`),
+It writes directly into this folder (its `outdir` resolves to `../../../data/rdump_tlars`),
 so refreshing the reference data (only needed if the reference algorithmic behavior
 legitimately changes) is just re-running that script — no copy step:
 

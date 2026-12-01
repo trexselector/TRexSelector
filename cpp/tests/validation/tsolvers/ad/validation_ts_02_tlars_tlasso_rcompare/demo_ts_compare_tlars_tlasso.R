@@ -39,7 +39,7 @@
 # the COMPLETE path (early_stop = FALSE).  Both solvers therefore see
 # BIT-IDENTICAL inputs.
 #
-# Outputs (./rdump_tlars/ next to this script):
+# Outputs (the shared folder cpp/tests/validation/data/rdump_tlars):
 #   meta.csv                         single row: n,p,L,num,lambda2,snr_db
 #   Xn_<i>.csv (n x p), Dn_<i>.csv (n x L), y_<i>.csv (n x 1)
 #   r_lar_beta_<i>.csv   / r_lar_act_<i>.csv     : LARS  reference path + actions
@@ -137,10 +137,10 @@ seed_base    <- 42
 # cut) to one big cluster (high corr_max -> shallow cut).
 corr_max_vec <- c(0.20, 0.35, 0.50, 0.70)
 
-# Regenerate the committed reference dumps in the shared library data folder,
-# two levels up from this validation folder (<validation>/data/rdump_tlars),
+# Regenerate the committed reference dumps in the shared data folder of the
+# validations, three levels up from this folder (cpp/tests/validation/data/rdump_tlars),
 # which is where the cpp gate and the Python mirror read them from.
-outdir <- normalizePath(file.path(get_script_dir(), "..", "..", "data", "rdump_tlars"),
+outdir <- normalizePath(file.path(get_script_dir(), "..", "..", "..", "data", "rdump_tlars"),
                         mustWork = FALSE)
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 

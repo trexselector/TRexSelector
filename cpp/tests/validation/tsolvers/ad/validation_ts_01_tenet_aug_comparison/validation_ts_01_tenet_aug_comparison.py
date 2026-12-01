@@ -2,9 +2,9 @@
 # validation_ts_01_tenet_aug_comparison.py
 # ==============================================================================
 #
-# Equivalence check between the Gram-based TENET_Solver, the augmented-LASSO
-# TENETAug_Solver, and a manual elastic-net-to-LASSO augmentation solved with
-# TLASSO_Solver (the R "lasso_star" recipe).
+# Equivalence check between the Gram-based TSolverENET, the augmented-LASSO
+# TSolverENETAug, and a manual elastic-net-to-LASSO augmentation solved with
+# TSolverLASSO (the R "lasso_star" recipe).
 #
 # Mirrors the co-located validation_ts_01_tenet_aug_comparison.cpp.
 #
@@ -28,10 +28,11 @@ if _THIS_DIR not in sys.path:
 
 import numpy as np
 from trexselector.ml_methods import LpNormScaler, NormType, ZScoreScaler
-from trexselector.tsolvers.lars_based import (
-    TENET_Solver,
-    TENETAug_Solver,
-    TLASSO_Solver,
+from trexselector.tsolvers.ad import TSolverOptions
+from trexselector.tsolvers.ad.lars_based import (
+    TSolverENET,
+    TSolverENETAug,
+    TSolverLASSO,
 )
 
 from ts_demo_utils import gen_synthetic_data
@@ -67,17 +68,18 @@ def run_comparison(scenario_name, X, D, y, true_beta_X, scaler_type,
     sc_D.transform_inplace(D)
     y -= y.mean()
 
-    # TENET: Gram-based elastic net, full path.
-    tenet = TENET_Solver(X, D, y, lambda2, normalize=False, intercept=False,
-                         verbose=False)
-    tenet.executeStep(T_stop, early_stop=False)
+    # The designs are standardized above, so the solvers take them as they are.
+    en_options = TSolverOptions(normalize=False, intercept=False, lambda2=lambda2)
 
-    # TENETAug: augmented-LASSO elastic net, full path.
-    tenet_aug = TENETAug_Solver(X, D, y, lambda2, normalize=False,
-                                intercept=False, verbose=False)
-    tenet_aug.executeStep(T_stop, early_stop=False)
+    # TSolverENET: Gram-based elastic net, full path.
+    tenet = TSolverENET(X, D, y, en_options)
+    tenet.execute_step(T_stop, early_stop=False)
 
-    # Manual TLASSO on hand-augmented matrices (the R lasso_star recipe):
+    # TSolverENETAug: augmented-LASSO elastic net, full path.
+    tenet_aug = TSolverENETAug(X, D, y, en_options)
+    tenet_aug.execute_step(T_stop, early_stop=False)
+
+    # Manual TSolverLASSO on hand-augmented matrices (the R lasso_star recipe):
     #   d1 = sqrt(lambda2), d2 = 1/sqrt(1+lambda2)
     #   X_aug = [d2*X; d2*d1*I_p (rows n..n+p-1)],  D_aug analogous below it,
     #   y_aug = [y; 0_{p+L}],  beta_original = beta_star / d2.
@@ -92,14 +94,14 @@ def run_comparison(scenario_name, X, D, y, true_beta_X, scaler_type,
     D_aug[n + p:, :] = d2 * d1 * np.eye(L)
     y_aug = np.concatenate([y, np.zeros(p + L)])
 
-    tlasso_aug = TLASSO_Solver(X_aug, D_aug, y_aug, normalize=False,
-                               intercept=False, verbose=False)
-    tlasso_aug.executeStep(T_stop, early_stop=False)
+    tlasso_aug = TSolverLASSO(X_aug, D_aug, y_aug,
+                              TSolverOptions(normalize=False, intercept=False))
+    tlasso_aug.execute_step(T_stop, early_stop=False)
 
     # Beta paths: (p+L) x (steps+1); manual path de-normalized by 1/d2.
-    path_tenet = tenet.getBetaPath()
-    path_aug = tenet_aug.getBetaPath()
-    path_manual = tlasso_aug.getBetaPath() / d2
+    path_tenet = tenet.get_beta_path()
+    path_aug = tenet_aug.get_beta_path()
+    path_manual = tlasso_aug.get_beta_path() / d2
     n_steps = min(path_tenet.shape[1], path_aug.shape[1], path_manual.shape[1])
     print(f"Path lengths: TENET = {path_tenet.shape[1]}, "
           f"TENET_AUG = {path_aug.shape[1]}, TLASSO_aug = {path_manual.shape[1]}")
