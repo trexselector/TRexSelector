@@ -75,6 +75,68 @@ def test_new_names_are_exported_by_the_modules_of_the_package():
             assert new in exported, f"{module_name}.{new}"
 
 
+# ---------------------------------------------------------------------------------------------------
+# Old names whose new name lives in another module: the metrics
+# ---------------------------------------------------------------------------------------------------
+
+MOVED_NAMES = [(module, new_module, old, new) for (module, new_module), names in _aliases.MOVED_NAMES.items()
+               for old, new in names.items()]
+
+
+def test_the_table_of_the_moved_names_holds_the_ten_metrics_of_utils():
+    assert set(_aliases.MOVED_NAMES) == {("trexselector.utils", "trexselector.metrics"),
+                                         ("trexselector._core.utils", "trexselector._core.metrics")}
+    for names in _aliases.MOVED_NAMES.values():
+        assert len(names) == 10
+        # every function of the module metrics but the two new ones has its old name
+        assert sorted(names.values()) == sorted(set(trexselector.metrics.__all__)
+                                                - {"MetricsSummary", "f1", "summary"})
+
+
+@pytest.mark.parametrize("module_name, new_module_name, old, new", MOVED_NAMES,
+                         ids=[f"{m}.{o}" for m, _, o, _ in MOVED_NAMES])
+def test_old_name_of_a_moved_function_gives_the_function_of_the_new_module(module_name, new_module_name, old, new):
+    module = importlib.import_module(module_name)
+    new_module = importlib.import_module(new_module_name)
+    # the text names the modules as a user imports them, also for a module of the extension
+    text = f"trexselector.utils.{old} is deprecated. Use trexselector.metrics.{new}."
+    assert _one_warning(lambda: getattr(module, old), text) is getattr(new_module, new)
+    assert old not in getattr(module, "__all__", [])
+    assert old not in vars(module)
+    assert new in getattr(new_module, "__all__", [new])
+
+
+def test_an_old_metric_can_be_imported_and_gives_what_the_new_one_gives():
+    from trexselector import metrics
+
+    def import_old():
+        from trexselector.utils import compute_fdp, compute_tpp_dense, true_positives_count
+        return compute_fdp, compute_tpp_dense, true_positives_count
+
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        old_fdp, old_tpp_dense, old_count = import_old()
+    assert [str(w.message) for w in record] == [
+        "trexselector.utils.compute_fdp is deprecated. Use trexselector.metrics.fdp.",
+        "trexselector.utils.compute_tpp_dense is deprecated. Use trexselector.metrics.tpp_dense.",
+        "trexselector.utils.true_positives_count is deprecated. Use trexselector.metrics.true_positives.",
+    ]
+    assert all(w.filename == __file__ for w in record)
+    assert old_fdp([0, 2], [0, 1]) == metrics.fdp([0, 2], [0, 1]) == 0.5
+    assert old_tpp_dense([2.5, 0.0, 1.0], [3.0, -2.0, 0.0]) == metrics.tpp_dense([2.5, 0.0, 1.0], [3.0, -2.0, 0.0])
+    assert old_count([0, 1, 5], [0, 1, 2]) == 2
+
+
+def test_the_old_f1_score_of_utils_is_the_f1_score_of_two_values():
+    from trexselector import metrics, utils
+    text = "trexselector.utils.f1_score is deprecated. Use trexselector.metrics.f1_score."
+    old = _one_warning(lambda: utils.f1_score, text)
+    assert old is metrics.f1_score
+    assert old(0.5, 1.0) == pytest.approx(2.0 / 3.0)
+    # f1() is the other function: it takes the index sets
+    assert metrics.f1([1, 2, 5], [1, 3, 5, 7]) == pytest.approx(4.0 / 7.0)
+
+
 def test_an_old_class_name_can_be_imported_and_is_the_new_class():
     def import_old():
         from trexselector import TRexControlParameter

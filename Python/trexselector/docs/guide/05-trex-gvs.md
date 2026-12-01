@@ -34,7 +34,7 @@ active. The group labels and the variable indices are 0-based.
 ```{code-cell} python
 import numpy as np
 import trexselector as tsn
-from trexselector.utils import compute_fdp, compute_tpp
+from trexselector import metrics
 
 rng = np.random.default_rng(11)
 n, p, group_size = 100, 100, 5
@@ -77,8 +77,8 @@ gvs_ctrl.K = 10
 gvs = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=gvs_ctrl, seed=5, verbose=False)
 res = gvs.select()
 print("selected:", sorted(gvs.selected_indices))
-print("FDP:", compute_fdp(gvs.selected_indices, true_support))
-print("TPP:", compute_tpp(gvs.selected_indices, true_support))
+print("FDP:", metrics.fdp(gvs.selected_indices, true_support))
+print("TPP:", metrics.tpp(gvs.selected_indices, true_support))
 ```
 
 The result records the clustering and the penalty.
@@ -142,8 +142,8 @@ ien = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=ien_ctrl, seed=5, verbose=
 ien_res = ien.select()
 print("selected:    ", sorted(ien.selected_indices))
 print("lambda2_used:", round(ien_res.lambda2_used, 4))
-print("FDP:", compute_fdp(ien.selected_indices, true_support))
-print("TPP:", compute_tpp(ien.selected_indices, true_support))
+print("FDP:", metrics.fdp(ien.selected_indices, true_support))
+print("TPP:", metrics.tpp(ien.selected_indices, true_support))
 ```
 
 With the groups known and the penalty informed, the active groups enter complete.

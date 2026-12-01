@@ -49,8 +49,10 @@ The package currently has five groups of tools.
 - **Memory-mapped matrices.** Disk-backed designs are accepted everywhere an array is accepted. The
   algorithms are agnostic to the data representation, so the library processes designs larger than
   the random-access memory (RAM) of the machine out of core.
-- **Utilities.** The selection metrics (false discovery proportion, true positive proportion,
-  precision and recall), the normalizer, and the threading functions under `trexselector.utils`.
+- **Metrics.** The selection metrics (false discovery proportion, true positive proportion,
+  precision, recall and the F1 score) and their summary under `trexselector.metrics`.
+- **Utilities.** The normalizer at the package root and the threading functions under
+  `trexselector.utils`.
 
 ## Installation
 
@@ -104,10 +106,10 @@ positive proportion (TPP) is the share of the true support that was found. Their
 the FDR and the TPR.
 
 ```{code-cell} python
-from trexselector.utils import compute_fdp, compute_tpp
+from trexselector import metrics
 
-print("FDP:", compute_fdp(sel.selected_indices, true_support))
-print("TPP:", compute_tpp(sel.selected_indices, true_support))
+print("FDP:", metrics.fdp(sel.selected_indices, true_support))
+print("TPP:", metrics.tpp(sel.selected_indices, true_support))
 ```
 
 ## The result fields

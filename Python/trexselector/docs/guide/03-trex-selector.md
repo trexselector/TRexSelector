@@ -29,10 +29,11 @@ $$
 $$
 
 The quantities inside the expectations are the false discovery proportion (FDP) and the true
-positive proportion (TPP) of one selection. `compute_fdp()` and `compute_tpp()` of
-`trexselector.utils` compute them from index sets, `compute_fdp_dense()` and `compute_tpp_dense()`
-from coefficient vectors. The T-Rex selector controls the FDR at the target `tFDR` and maximizes the
-number of selected variables under that constraint {cite}`machkour2025trex`.
+positive proportion (TPP) of one selection. `fdp()` and `tpp()` of the module `trexselector.metrics`
+compute them from index sets, and `fdp_dense()` and `tpp_dense()` from coefficient vectors.
+`summary()` returns them with the precision, the F1 score and the three counts in one `MetricsSummary`.
+The T-Rex selector controls the FDR at the target `tFDR` and maximizes the number of selected
+variables under that constraint {cite}`machkour2025trex`.
 
 ## The framework
 
@@ -73,7 +74,7 @@ section on the design below). Indices are 0-based.
 ```{code-cell} python
 import numpy as np
 import trexselector as tsn
-from trexselector.utils import compute_fdp, compute_tpp
+from trexselector import metrics
 
 rng = np.random.default_rng(123)
 n, p = 100, 150
@@ -303,7 +304,8 @@ print(np.abs(X - X_before).max())      # restored up to rounding
 
 ## FDR control in a small simulation
 
-A Monte Carlo study over three target levels. Each trial draws its own data and its own dummies.
+A Monte Carlo study over three target levels. Each trial draws its own data and its own dummies, and
+`metrics.summary()` evaluates its selection in one call.
 
 ```{code-cell} python
 tFDR_vec = [0.1, 0.2, 0.3]
@@ -320,8 +322,9 @@ for t, target in enumerate(tFDR_vec):
         ctrl.K = 10
         s = tsn.TRexSelector(X_mc, y_mc, tFDR=target, trex_control=ctrl, seed=seed, verbose=False)
         s.select()
-        fdp[mc, t] = compute_fdp(s.selected_indices, true_support)
-        tpp[mc, t] = compute_tpp(s.selected_indices, true_support)
+        m = metrics.summary(s.selected_indices, true_support)
+        fdp[mc, t] = m.fdp
+        tpp[mc, t] = m.tpp
 for target, f, tp in zip(tFDR_vec, fdp.mean(axis=0), tpp.mean(axis=0)):
     print(f"tFDR {target:.1f}   FDR {f:.3f}   TPR {tp:.3f}")
 ```

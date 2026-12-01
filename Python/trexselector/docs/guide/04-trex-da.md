@@ -35,7 +35,7 @@ coefficient 0.7, and five of them are active. The data are drawn with a fixed se
 ```{code-cell} python
 import numpy as np
 import trexselector as tsn
-from trexselector.utils import compute_fdp, compute_tpp
+from trexselector import metrics
 
 rng = np.random.default_rng(329)
 n, p, rho = 100, 100, 0.7
@@ -69,8 +69,8 @@ da_result = da.select()
 print(f"{'selector':<10} {'selected':>8} {'FDP':>6} {'TPP':>6}")
 for name, s in (("T-Rex", plain), ("T-Rex+DA", da)):
     print(f"{name:<10} {len(s.selected_indices):>8} "
-          f"{compute_fdp(s.selected_indices, true_support):>6.2f} "
-          f"{compute_tpp(s.selected_indices, true_support):>6.2f}")
+          f"{metrics.fdp(s.selected_indices, true_support):>6.2f} "
+          f"{metrics.tpp(s.selected_indices, true_support):>6.2f}")
 ```
 
 `TRexDASelector` inherits the attributes of `TRexSelector` (`selected_indices`, `FDP_hat_mat`,

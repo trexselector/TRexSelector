@@ -379,4 +379,3 @@ def test_screen_base_attributes_hold_the_fixed_values_of_a_screening_run():
     ctrl.corr_coef = 0.5
     filtered = trexselector.TRexScreeningSelector(X, y, screening_control=ctrl, seed=3, verbose=False)
     assert filtered.select().corr_coef_used == 0.5
-

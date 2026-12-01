@@ -126,7 +126,8 @@ should run serially inside every worker, which is the default. Two details matte
 ```python
 from concurrent.futures import ProcessPoolExecutor
 
-from trexselector.utils import compute_fdp, set_num_threads
+from trexselector import metrics
+from trexselector.utils import set_num_threads
 
 
 def trial(mc):
@@ -136,7 +137,7 @@ def trial(mc):
     y = X @ beta + rng.standard_normal(n)
     sel = tsn.TRexSelector(X, y, tFDR=0.1, verbose=False)   # seed = -1 per trial
     sel.select()
-    return compute_fdp(sel.selected_indices, np.flatnonzero(beta).tolist())
+    return metrics.fdp(sel.selected_indices, np.flatnonzero(beta).tolist())
 
 
 with ProcessPoolExecutor(max_workers=4) as pool:

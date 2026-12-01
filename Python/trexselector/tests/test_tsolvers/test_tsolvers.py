@@ -616,4 +616,3 @@ def test_tikhonov_validated_skips_the_check_of_the_matrix():
     with pytest.raises(ValueError, match="not symmetric"):
         TSolverTIKNET(*data(), K, TSolverOptions(lambda2=1.0))
     TSolverTIKNET(*data(), K, TSolverOptions(lambda2=1.0, tikhonov_validated=True))
-

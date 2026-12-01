@@ -691,4 +691,3 @@ def test_select_returns_the_tikhonov_result_with_the_three_lambda2_records():
         assert 1 <= res.T_star <= max(res.T_stop - 1, 1)
         row = np.asarray(res.Phi_mat)[res.T_star - 1]
         assert np.array_equal(np.asarray(res.selected_var) == 1, row > res.v_thresh)
-

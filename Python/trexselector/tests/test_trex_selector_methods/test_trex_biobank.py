@@ -266,4 +266,3 @@ def test_biobank_computes_both_variants_whatever_use_bootstrap_ci_says():
                   "estimated_FDR_bootstrap", "selected_indices_ordinary",
                   "selected_indices_bootstrap", "fallback_used"):
         assert getattr(off, field) == getattr(on, field)
-

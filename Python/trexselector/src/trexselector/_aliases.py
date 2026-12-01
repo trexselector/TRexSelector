@@ -10,6 +10,7 @@ control holds every setting on one level since 1.1.0, so these names are gone, a
 error that names what to use (``REMOVED_PROPERTIES`` here, ``removed_keywords`` at the selectors).
 
 A table is keyed by the module of the new name, and for the members of a class by ``(module, class)``.
+A name that moved to another module stands in ``MOVED_NAMES`` under ``(old module, new module)``.
 """
 from __future__ import annotations
 
@@ -102,6 +103,26 @@ MODULE_NAMES: dict[str, dict[str, str]] = {
     f"{_CORE}.ml_methods": _ML_TYPES,
     f"{_CORE}.ml_methods.clustering": {**_LINKAGE_METHOD, **_DISTANCE_METRIC},
     f"{_CORE}.utils": _ACCESS_MODE,
+}
+
+# ---- functions that moved: the metrics have a module of their own and the names of trex::metrics ----
+_METRICS = {
+    "compute_fdp": "fdp",
+    "compute_tpp": "tpp",
+    "compute_fdp_dense": "fdp_dense",
+    "compute_tpp_dense": "tpp_dense",
+    "compute_precision": "precision",
+    "compute_recall": "recall",
+    "true_positives_count": "true_positives",
+    "false_positives_count": "false_positives",
+    "false_negatives_count": "false_negatives",
+    # the F1 score of two given values keeps its name and moves with the others
+    "f1_score": "f1_score",
+}
+# (old module, new module) -> {old name: new name}: the old name warns with both module paths
+MOVED_NAMES: dict[tuple[str, str], dict[str, str]] = {
+    ("trexselector.utils", "trexselector.metrics"): _METRICS,
+    (f"{_CORE}.utils", f"{_CORE}.metrics"): _METRICS,
 }
 
 # ---- methods: snake_case, and an accessor of the ML classes starts with get_ or is_ ----
@@ -272,6 +293,9 @@ def install() -> None:
         return
     for module_name, names in MODULE_NAMES.items():
         alias_module_names(importlib.import_module(module_name), names)
+    for (module_name, new_module_name), names in MOVED_NAMES.items():
+        alias_module_names(importlib.import_module(module_name), names,
+                           moved_to=importlib.import_module(new_module_name))
     for table, alias in ((METHODS, alias_method), (PROPERTIES, alias_property), (GETTERS, alias_getter),
                          (ENUMERATORS, alias_enumerator)):
         for (module_name, class_name), names in table.items():
@@ -308,6 +332,9 @@ def missing_targets() -> list[str]:
     for module_name, names in MODULE_NAMES.items():
         module = importlib.import_module(module_name)
         missing += [f"{module_name}.{new}" for new in names.values() if not hasattr(module, new)]
+    for (_, new_module_name), names in MOVED_NAMES.items():
+        module = importlib.import_module(new_module_name)
+        missing += [f"{new_module_name}.{new}" for new in names.values() if not hasattr(module, new)]
     for table in (METHODS, STATIC_METHODS, PROPERTIES, GETTERS, ENUMERATORS):
         for (module_name, class_name), names in table.items():
             try:

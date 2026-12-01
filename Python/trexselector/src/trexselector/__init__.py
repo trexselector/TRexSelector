@@ -15,6 +15,7 @@ try:
 except PackageNotFoundError:  # Running from a source tree without install
     __version__ = "0+unknown"
 
+from . import metrics
 from . import ml_methods
 from . import tsolvers
 from . import utils
@@ -1037,6 +1038,7 @@ __all__ = [
     "default_lambda2_grid",
     "DummyClusters",
     # Submodules
+    "metrics",
     "ml_methods",
     "tsolvers",
     "trex_selector_methods",

@@ -117,7 +117,7 @@ regime with ten random experiments each, every trial with its own data and dummi
 ```{code-cell} python
 import numpy as np
 import trexselector as tsn
-from trexselector.utils import compute_fdp, compute_tpp
+from trexselector import metrics
 
 rng = np.random.default_rng(7)
 n, num_act, trials = 100, 5, 10
@@ -133,8 +133,8 @@ for p in (50, 200, 1000):
         ctrl.K = 10
         sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=7 + trial, verbose=False)
         sel.select()
-        fdr += compute_fdp(sel.selected_indices, true_support) / trials
-        tpr += compute_tpp(sel.selected_indices, true_support) / trials
+        fdr += metrics.fdp(sel.selected_indices, true_support) / trials
+        tpr += metrics.tpp(sel.selected_indices, true_support) / trials
     print(f"p = {p:4d}  n/p = {n / p:5.2f}  FDR = {fdr:.2f}  TPR = {tpr:.2f}")
 ```
 

@@ -157,9 +157,9 @@ agglomerative clustering through `agglomerative_cluster()` and `cut_tree()` of `
 
 * Memory-mapped designs: `trexselector.utils.convert_to_memory_mapped()` writes an array to a memory-mapped file and
   `MemoryMappedMatrix` opens such a file, which the selectors and T-solvers read without a copy.
-* Metrics in `trexselector.utils`: `compute_fdp()`, `compute_tpp()`, `compute_precision()` and `compute_recall()`
-  on index sets, `compute_fdp_dense()` and `compute_tpp_dense()` on coefficient vectors, and the counts
-  `true_positives_count()`, `false_positives_count()` and `false_negatives_count()`.
+* Metrics in `trexselector.metrics`: `fdp()`, `tpp()`, `precision()`, `recall()` and `f1()` on index sets,
+  `fdp_dense()` and `tpp_dense()` on coefficient vectors, the counts `true_positives()`, `false_positives()` and
+  `false_negatives()`, and `summary()`, which returns all of them for one selection.
 * Design helpers at the package root: `normalize_design()`, `gamma_to_K()`, `build_group_centering_K()`,
   `default_lambda2_grid()`, `tikhonov_lambda2_power_rule()` and `gvs_lambda2_power_rule()`.
 

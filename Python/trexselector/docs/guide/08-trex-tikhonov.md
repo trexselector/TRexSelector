@@ -67,7 +67,7 @@ base control `TRexControl` and the Tikhonov settings on one level, so the number
 `K` is set there. The penalty weight is fixed here.
 
 ```{code-cell} python
-from trexselector.utils import compute_fdp, compute_tpp
+from trexselector import metrics
 
 tik_ctrl = tsn.TRexTikhonovControl()
 tik_ctrl.tikhonov_K = K
@@ -77,8 +77,8 @@ tik_ctrl.K = 10
 tik = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=tik_ctrl, seed=4, verbose=False)
 tik.select()
 print("selected:", tik.selected_indices)
-print("FDP:", compute_fdp(tik.selected_indices, true_support))
-print("TPP:", compute_tpp(tik.selected_indices, true_support))
+print("FDP:", metrics.fdp(tik.selected_indices, true_support))
+print("TPP:", metrics.tpp(tik.selected_indices, true_support))
 print("lambda2 used:", tik.lambda2_used)
 ```
 

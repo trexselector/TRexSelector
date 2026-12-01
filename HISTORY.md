@@ -10,6 +10,24 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-01
 
+#### The Python metrics have the module `trexselector.metrics`
+
+- This is the second part of the sixth step. The metrics of a selection leave `trexselector.utils` and have
+  a module of their own, `trexselector.metrics`, with the names of the C++ namespace `trex::metrics`.
+  `fdp()`, `tpp()`, `precision()` and `recall()` take index sets, `fdp_dense()` and `tpp_dense()` take
+  coefficient vectors, and `true_positives()`, `false_positives()` and `false_negatives()` return the counts.
+- `f1()` and `summary()` are new in Python. `f1()` is the F1 score of a selection, and `summary()` returns
+  the three counts, FDP, TPP, precision and F1 in one `MetricsSummary`. `f1_score()` stays the F1 score of
+  two given values, as in C++.
+- The ten old names of `trexselector.utils` stay for one release and warn. The new name lives in another
+  module, so the warning names both with their module, as in "trexselector.utils.compute_fdp is deprecated.
+  Use trexselector.metrics.fdp."
+- The guide pages call the metrics with their module, `metrics.fdp()`, as the C++ pages write
+  `metrics::fdp()`. The Monte Carlo study on the page of the T-Rex selector uses `metrics.summary()`, as the
+  C++ page does, and the API reference has a page for the module.
+- Six test files lose the blank line at their end.
+- Tests. Python 1,023, 39 more than before. C++ 720 and R 2,111 do not change.
+
 #### The Python results carry `T_star`, and every selector with `select()` has `get_result()`
 
 - The sixth step of the naming pass in Python has four parts, which Fabian decided on 2026-11-30, and

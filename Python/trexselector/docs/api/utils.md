@@ -1,6 +1,6 @@
 # Utilities
 
-Memory-mapped matrices, the metrics of variable selection and the thread functions.
+Memory-mapped matrices and the thread functions.
 
 ```{eval-rst}
 .. automodule:: trexselector.utils

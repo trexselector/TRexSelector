@@ -24,6 +24,7 @@
 #include "clustering_bindings.hpp"
 #include "trex_core_bindings.hpp"
 #include "utils_bindings.hpp"
+#include "metrics_bindings.hpp"
 
 // Extracted Subclass bindings
 #include "trex_da_bindings.hpp"
@@ -50,6 +51,8 @@ PYBIND11_MODULE(_core, m) {
     // `ad` (augmented dummies) is the classical family bound today; `vd`
     // (virtual dummies) and `sd` (sparse dummies) join once validated.
     py::module m_utils = m.def_submodule("utils", "Utility classes and functions");
+    py::module m_metrics = m.def_submodule("metrics",
+        "Metrics that evaluate a selection against the true support");
     py::module m_ml = m.def_submodule("ml_methods", "Machine learning methods");
     py::module m_tsolvers = m.def_submodule("tsolvers",
                                             "Terminating solvers, one submodule per dummy mechanism");
@@ -65,6 +68,7 @@ PYBIND11_MODULE(_core, m) {
     bind_tsolvers_module(m_tsolvers_ad);
     bind_ml_methods(m_ml);
     bind_utils_module(m_utils);
+    bind_metrics_module(m_metrics);
 
     // Bind the extracted subclass logic tightly mapping to the AD selectors
     bind_trex_da(m_tsm_ad);

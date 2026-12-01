@@ -11,6 +11,7 @@ import trexselector
 
 MODULES_TO_CHECK = [
     "trexselector",
+    "trexselector.metrics",
     "trexselector.ml_methods",
     "trexselector.ml_methods.clustering",
     "trexselector.tsolvers",
@@ -36,6 +37,7 @@ def test_all_symbols_importable(module_name):
 
 def test_top_level_submodules_accessible():
     import trexselector
+    assert trexselector.metrics is not None
     assert trexselector.ml_methods is not None
     assert trexselector.tsolvers is not None
     assert trexselector.utils is not None
@@ -98,30 +100,10 @@ def test_utils_symbols_importable():
         MemoryMappedMatrix,
         numpy_to_memmap,
         convert_to_memory_mapped,
-        compute_fdp,
-        compute_tpp,
-        compute_precision,
-        compute_recall,
-        compute_fdp_dense,
-        compute_tpp_dense,
-        true_positives_count,
-        false_positives_count,
-        false_negatives_count,
-        f1_score,
         get_max_threads,
         get_num_threads,
         set_num_threads,
     )
-    assert callable(compute_fdp)
-    assert callable(compute_tpp)
-    assert callable(compute_precision)
-    assert callable(compute_recall)
-    assert callable(compute_fdp_dense)
-    assert callable(compute_tpp_dense)
-    assert callable(true_positives_count)
-    assert callable(false_positives_count)
-    assert callable(false_negatives_count)
-    assert callable(f1_score)
     assert callable(get_max_threads)
     assert callable(get_num_threads)
     assert callable(set_num_threads)
@@ -130,6 +112,28 @@ def test_utils_symbols_importable():
     assert callable(MemoryMappedMatrix)
     assert AccessMode.READ_ONLY is not None
     assert AccessMode.READ_WRITE is not None
+
+
+def test_metrics_symbols_importable():
+    from trexselector.metrics import (
+        MetricsSummary,
+        true_positives,
+        false_positives,
+        false_negatives,
+        fdp,
+        tpp,
+        fdp_dense,
+        tpp_dense,
+        precision,
+        recall,
+        f1_score,
+        f1,
+        summary,
+    )
+    for function in (true_positives, false_positives, false_negatives, fdp, tpp, fdp_dense, tpp_dense, precision,
+                     recall, f1_score, f1, summary):
+        assert callable(function)
+    assert isinstance(summary([0], [0]), MetricsSummary)
 
 
 def test_tsolver_symbols_importable():

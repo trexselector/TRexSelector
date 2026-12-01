@@ -31,16 +31,22 @@ def warn_deprecated(old: str, new: str) -> None:
 # warns with warn_deprecated() and then does what the new name does.
 # ---------------------------------------------------------------------------------------------------
 
-def alias_module_names(module, aliases: dict) -> None:
+def alias_module_names(module, aliases: dict, moved_to=None) -> None:
     """Keep old names of a module: reading ``module.old`` warns and gives the object of the new name.
 
     ``aliases`` maps each old name to its new name in the same module. The function works for a
     module of the package and for a module of the compiled extension. An import of an old name
     (``from module import old``) warns in the same way. The old names stay out of ``dir(module)``.
+
+    With ``moved_to``, a module, the new names live there. The warning then names both with their
+    public module, ``package.utils.old`` and ``package.metrics.new``.
     """
     aliases = dict(aliases)
     previous = module.__dict__.get("__getattr__")
     module_name = module.__name__
+    target = module if moved_to is None else moved_to
+    old_prefix = "" if moved_to is None else public_module_name(module_name) + "."
+    new_prefix = "" if moved_to is None else public_module_name(moved_to.__name__) + "."
 
     def __getattr__(name):
         new = aliases.get(name)
@@ -48,13 +54,19 @@ def alias_module_names(module, aliases: dict) -> None:
             # `from package import old` asks twice: the import system first looks whether the name
             # exists, then the import statement reads it. The first look stays silent.
             if sys._getframe(1).f_code.co_name != "_handle_fromlist":
-                warn_deprecated(name, new)
-            return getattr(module, new)
+                warn_deprecated(old_prefix + name, new_prefix + new)
+            return getattr(target, new)
         if previous is not None:
             return previous(name)
         raise AttributeError(f"module {module_name!r} has no attribute {name!r}")
 
     module.__getattr__ = __getattr__
+
+
+def public_module_name(module_name: str) -> str:
+    """The name under which a user imports a module: a module of the compiled extension is named by
+    the module of the package that exports it (``package._core.utils`` is ``package.utils``)."""
+    return module_name.replace("._core", "", 1)
 
 
 def alias_method(cls, old: str, new: str, static: bool = False) -> None:

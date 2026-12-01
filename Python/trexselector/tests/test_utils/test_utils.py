@@ -1,5 +1,5 @@
 """
-Tests for utility functions: MemoryMappedMatrix, evaluation metrics, OpenMP helpers.
+Tests for utility functions: MemoryMappedMatrix and the OpenMP helpers.
 """
 import numpy as np
 import pytest
@@ -7,12 +7,6 @@ from trexselector.utils import (
     AccessMode,
     MemoryMappedMatrix,
     numpy_to_memmap,
-    compute_fdp,
-    compute_tpp,
-    compute_precision,
-    compute_recall,
-    compute_fdp_dense,
-    compute_tpp_dense,
     get_max_threads,
     set_num_threads,
 )
@@ -189,121 +183,6 @@ def test_memmap_write_block_method_roundtrip(tmp_path):
     # Neighbouring region must be untouched
     assert np.allclose(mmap.to_numpy()[3:, :], 0.0)
     assert np.allclose(mmap.to_numpy()[:, 0:1], 0.0)
-
-
-# ---------------------------------------------------------------------------
-# compute_fdp
-# ---------------------------------------------------------------------------
-
-def test_fdp_empty_selection():
-    assert compute_fdp([], [0, 1]) == pytest.approx(0.0)
-
-
-def test_fdp_all_correct():
-    assert compute_fdp([0, 1], [0, 1]) == pytest.approx(0.0)
-
-
-def test_fdp_one_false_positive():
-    # selected={0,2}, true={0,1} → FP={2}, FDP = 1/2
-    assert compute_fdp([0, 2], [0, 1]) == pytest.approx(0.5)
-
-
-def test_fdp_all_false_positives():
-    # selected={2,3}, true={0,1} → FP={2,3}, FDP = 2/2 = 1
-    assert compute_fdp([2, 3], [0, 1]) == pytest.approx(1.0)
-
-
-def test_fdp_empty_true_support():
-    # Null model: no true actives → every selection is a false positive
-    assert compute_fdp([2, 3], []) == pytest.approx(1.0)
-    # No selections under the null model → FDP defined as 0
-    assert compute_fdp([], []) == pytest.approx(0.0)
-
-
-# ---------------------------------------------------------------------------
-# compute_tpp
-# ---------------------------------------------------------------------------
-
-def test_tpp_empty_selection():
-    assert compute_tpp([], [0, 1]) == pytest.approx(0.0)
-
-
-def test_tpp_all_detected():
-    assert compute_tpp([0, 1], [0, 1]) == pytest.approx(1.0)
-
-
-def test_tpp_partial_detection():
-    # selected={0,2}, true={0,1} → TP={0}, TPP = 1/2
-    assert compute_tpp([0, 2], [0, 1]) == pytest.approx(0.5)
-
-
-# ---------------------------------------------------------------------------
-# compute_precision and compute_recall
-# ---------------------------------------------------------------------------
-
-def test_precision_perfect():
-    assert compute_precision([0, 1], [0, 1]) == pytest.approx(1.0)
-
-
-def test_precision_empty_selection():
-    # No selections → precision is 0 (or defined as 1 by convention)
-    result = compute_precision([], [0, 1])
-    assert isinstance(result, float)
-
-
-def test_recall_perfect():
-    assert compute_recall([0, 1], [0, 1]) == pytest.approx(1.0)
-
-
-def test_recall_empty_selection():
-    assert compute_recall([], [0, 1]) == pytest.approx(0.0)
-
-
-def test_recall_partial():
-    # selected={0}, true={0,1} → recall = 1/2
-    assert compute_recall([0], [0, 1]) == pytest.approx(0.5)
-
-
-# ---------------------------------------------------------------------------
-# compute_fdp_dense and compute_tpp_dense
-# ---------------------------------------------------------------------------
-
-def test_fdp_dense_one_false_positive():
-    beta = np.array([3.0, -2.0, 0.0, 0.0, 0.0])
-    beta_hat = np.array([2.5, 0.0, 1.0, 0.0, 0.0])
-    # selected: {0, 2}, FP: {2}, FDP = 1/2
-    assert compute_fdp_dense(beta_hat, beta) == pytest.approx(0.5)
-
-
-def test_tpp_dense_partial():
-    beta = np.array([3.0, -2.0, 0.0, 0.0, 0.0])
-    beta_hat = np.array([2.5, 0.0, 1.0, 0.0, 0.0])
-    # TP: {0}, true nonzero: {0,1}, TPP = 1/2
-    assert compute_tpp_dense(beta_hat, beta) == pytest.approx(0.5)
-
-
-def test_fdp_dense_all_correct():
-    beta = np.array([1.0, -1.0, 0.0])
-    beta_hat = np.array([0.8, -0.9, 0.0])
-    assert compute_fdp_dense(beta_hat, beta) == pytest.approx(0.0)
-
-
-def test_tpp_dense_all_recovered():
-    beta = np.array([1.0, -1.0, 0.0])
-    beta_hat = np.array([0.8, -0.9, 0.0])
-    assert compute_tpp_dense(beta_hat, beta) == pytest.approx(1.0)
-
-
-def test_fdp_dense_no_selection():
-    beta = np.array([1.0, -1.0, 0.0])
-    beta_hat = np.zeros(3)
-    assert compute_fdp_dense(beta_hat, beta) == pytest.approx(0.0)
-
-
-def test_tpp_dense_no_selection():
-    beta = np.array([1.0, -1.0, 0.0])
-    beta_hat = np.zeros(3)
-    assert compute_tpp_dense(beta_hat, beta) == pytest.approx(0.0)
 
 
 # ---------------------------------------------------------------------------

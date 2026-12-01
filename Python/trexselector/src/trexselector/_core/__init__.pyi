@@ -2,8 +2,9 @@
 Core C++ bindings for TRexSelector
 """
 from __future__ import annotations
+from . import metrics
 from . import ml_methods
 from . import trex_selector_methods
 from . import tsolvers
 from . import utils
-__all__: list[str] = ['ml_methods', 'trex_selector_methods', 'tsolvers', 'utils']
+__all__: list[str] = ['metrics', 'ml_methods', 'trex_selector_methods', 'tsolvers', 'utils']

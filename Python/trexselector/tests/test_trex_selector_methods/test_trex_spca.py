@@ -377,4 +377,3 @@ def test_spca_get_result_gives_the_result_of_the_last_select(spca_fixture):
     assert isinstance(result, trexselector.TRexSPCAResult)
     assert np.array_equal(result.V, spca.V) and np.array_equal(result.Z, spca.Z)
     assert result.active_sets == spca.active_sets
-

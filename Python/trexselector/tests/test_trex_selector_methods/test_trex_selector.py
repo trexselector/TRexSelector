@@ -777,4 +777,3 @@ def test_the_derived_selectors_return_their_own_result_from_get_result(fast):
     assert isinstance(screening.get_result(), trexselector.TRexScreeningResult)
     assert screening.get_result().T_star == screening_result.T_star == screening.T_star == 1
     assert screening.max_dummy_multiplier == 1          # pinned by the screening
-

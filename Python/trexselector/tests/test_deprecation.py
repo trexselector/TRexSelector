@@ -23,6 +23,7 @@ from trexselector._deprecation import (
     alias_method,
     alias_module_names,
     alias_property,
+    public_module_name,
     warn_deprecated,
 )
 from trexselector.ml_methods import ZScoreScaler
@@ -98,6 +99,22 @@ def test_module_alias_keeps_an_earlier_one():
 
     assert _one_warning(lambda: module.OldA, "OldA is deprecated. Use A.") is module.A
     assert _one_warning(lambda: module.OldB, "OldB is deprecated. Use B.") is module.B
+
+
+def test_module_alias_of_a_name_that_moved_names_both_modules():
+    old_home = types.ModuleType("demo_package._core.utils")
+    new_home = types.ModuleType("demo_package._core.metrics")
+    new_home.new_name = object()
+    old_home.kept = object()
+    alias_module_names(old_home, {"old_name": "new_name"}, moved_to=new_home)
+
+    text = "demo_package.utils.old_name is deprecated. Use demo_package.metrics.new_name."
+    assert _one_warning(lambda: old_home.old_name, text) is new_home.new_name
+    assert _silent(lambda: old_home.kept) is old_home.kept
+    assert "old_name" not in dir(old_home)
+    assert not hasattr(old_home, "new_name")
+    assert public_module_name("demo_package._core.utils") == "demo_package.utils"
+    assert public_module_name("demo_package.metrics") == "demo_package.metrics"
 
 
 def test_module_alias_works_for_a_module_of_the_extension_and_for_an_import():

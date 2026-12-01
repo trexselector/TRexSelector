@@ -117,17 +117,12 @@ def test_tienet_aug_rejects_misaligned_dummies(data):
 
 
 def test_eval_counts_and_f1():
-    from trexselector.utils import (
-        true_positives_count,
-        false_positives_count,
-        false_negatives_count,
-        f1_score,
-    )
-    assert true_positives_count([0, 1, 5], [0, 1, 2]) == 2
-    assert false_positives_count([0, 1, 5], [0, 1, 2]) == 1
-    assert false_negatives_count([0, 1, 5], [0, 1, 2]) == 1
-    assert f1_score(0.5, 0.5) == pytest.approx(0.5)
-    assert f1_score(0.0, 0.0) == 0.0
+    from trexselector import metrics
+    assert metrics.true_positives([0, 1, 5], [0, 1, 2]) == 2
+    assert metrics.false_positives([0, 1, 5], [0, 1, 2]) == 1
+    assert metrics.false_negatives([0, 1, 5], [0, 1, 2]) == 1
+    assert metrics.f1_score(0.5, 0.5) == pytest.approx(0.5)
+    assert metrics.f1_score(0.0, 0.0) == 0.0
 
 
 def test_convert_to_memory_mapped(tmp_path, data):

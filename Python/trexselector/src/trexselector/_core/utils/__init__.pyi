@@ -2,11 +2,10 @@
 Utility classes and functions
 """
 from __future__ import annotations
-import collections.abc
 import numpy
 import numpy.typing
 import typing
-__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'READ_ONLY', 'READ_WRITE', 'compute_fdp', 'compute_fdp_dense', 'compute_precision', 'compute_recall', 'compute_tpp', 'compute_tpp_dense', 'convert_to_memory_mapped', 'f1_score', 'false_negatives_count', 'false_positives_count', 'get_max_threads', 'get_num_threads', 'set_num_threads', 'true_positives_count']
+__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'READ_ONLY', 'READ_WRITE', 'convert_to_memory_mapped', 'get_max_threads', 'get_num_threads', 'set_num_threads']
 class AccessMode:
     """
     Members:
@@ -107,45 +106,9 @@ class MemoryMappedMatrix:
         """
         Write a 2D NumPy block into the mmap at (row_start:row_start+row_count, col_start:col_start+col_count). Requires READ_WRITE mode. Indices are 0-based.
         """
-def compute_fdp(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> float:
-    """
-    Compute FDP from indices
-    """
-def compute_fdp_dense(beta_hat: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], eps: typing.SupportsFloat | typing.SupportsIndex = 1e-15) -> float:
-    """
-    Compute FDP from dense coefficient vectors
-    """
-def compute_precision(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> float:
-    """
-    Compute precision from indices
-    """
-def compute_recall(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> float:
-    """
-    Compute recall from indices
-    """
-def compute_tpp(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> float:
-    """
-    Compute TPP from indices
-    """
-def compute_tpp_dense(beta_hat: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], eps: typing.SupportsFloat | typing.SupportsIndex = 1e-15) -> float:
-    """
-    Compute TPP from dense coefficient vectors
-    """
 def convert_to_memory_mapped(array: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], filename: str) -> None:
     """
     Converts a NumPy array to a memory-mapped binary file.
-    """
-def f1_score(precision: typing.SupportsFloat | typing.SupportsIndex, recall: typing.SupportsFloat | typing.SupportsIndex) -> float:
-    """
-    Compute the F1 score from precision and recall
-    """
-def false_negatives_count(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> int:
-    """
-    Count false negatives (in true support but not selected)
-    """
-def false_positives_count(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> int:
-    """
-    Count false positives (selected but not in true support)
     """
 def get_max_threads() -> int:
     """
@@ -158,10 +121,6 @@ def get_num_threads() -> int:
 def set_num_threads(n_threads: typing.SupportsInt | typing.SupportsIndex) -> int:
     """
     Set the library's default thread budget (>= 1) for the process and return the previous budget; see get_num_threads().
-    """
-def true_positives_count(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> int:
-    """
-    Count true positives (selected AND in true support)
     """
 READ_ONLY: AccessMode  # value = <AccessMode.READ_ONLY: 0>
 READ_WRITE: AccessMode  # value = <AccessMode.READ_WRITE: 1>
