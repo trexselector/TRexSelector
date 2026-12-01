@@ -4,14 +4,15 @@
 \alias{trex_tpp_dense}
 \title{Compute True Positive Proportion (TPP) using dense vectors}
 \usage{
-trex_tpp_dense(beta_hat, beta, eps = 1e-15)
+trex_tpp_dense(beta_hat, beta, eps = .Machine$double.eps)
 }
 \arguments{
 \item{beta_hat}{Numeric vector of estimated coefficients.}
 
 \item{beta}{Numeric vector of true coefficients.}
 
-\item{eps}{Numeric threshold for counting non-zeros (default: 1e-15).}
+\item{eps}{Magnitude threshold: a coefficient with an absolute value of at most \code{eps} counts as
+zero (default: machine epsilon, \code{.Machine$double.eps}).}
 }
 \value{
 Numeric TPP value.

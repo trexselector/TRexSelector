@@ -123,6 +123,23 @@ def test_tpp_dense_no_selection():
     assert metrics.tpp_dense(beta_hat, beta) == pytest.approx(0.0)
 
 
+def test_the_numerical_zero_of_the_dense_metrics_is_machine_epsilon():
+    eps = float(np.finfo(np.float64).eps)
+    beta = np.array([1.0, 0.0, 0.0])
+    # 5e-16 lies between machine epsilon and 1e-15, the default of the versions before 1.1.0
+    beta_hat = np.array([1.0, 5e-16, 0.0])
+    assert metrics.fdp_dense(beta_hat, beta) == pytest.approx(0.5)
+    assert metrics.fdp_dense(beta_hat, beta, eps=1e-15) == 0.0
+    assert metrics.tpp_dense(np.array([5e-16, 0.0]), np.array([1.0, 0.0])) == 1.0
+    assert metrics.tpp_dense(np.array([5e-16, 0.0]), np.array([1.0, 0.0]), eps=1e-15) == 0.0
+    # a coefficient at machine epsilon counts as zero
+    assert metrics.fdp_dense(np.array([1.0, eps, 0.0]), beta) == 0.0
+    assert metrics.fdp_dense(np.array([1.0, 2.0 * eps, 0.0]), beta) == pytest.approx(0.5)
+    # the signatures show the default, the value of C++
+    for function in (metrics.fdp_dense, metrics.tpp_dense):
+        assert f"= {eps!r}" in function.__doc__.splitlines()[0]
+
+
 # ---------------------------------------------------------------------------
 # The counts
 # ---------------------------------------------------------------------------

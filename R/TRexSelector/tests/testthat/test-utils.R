@@ -95,6 +95,24 @@ test_that("trex_fdp_dense returns 0 when nothing is selected", {
 })
 
 
+test_that("the numerical zero of the dense metrics is machine epsilon by default", {
+  beta <- c(1.0, 0.0, 0.0)
+  # 5e-16 lies between machine epsilon and 1e-15, the default of the versions before 2.1.0
+  beta_hat <- c(1.0, 5e-16, 0.0)
+  expect_equal(trex_fdp_dense(beta_hat, beta), 0.5)
+  expect_equal(trex_fdp_dense(beta_hat, beta, eps = 1e-15), 0.0)
+  expect_equal(trex_tpp_dense(c(5e-16, 0.0), c(1.0, 0.0)), 1.0)
+  expect_equal(trex_tpp_dense(c(5e-16, 0.0), c(1.0, 0.0), eps = 1e-15), 0.0)
+
+  # A coefficient at machine epsilon counts as zero
+  expect_equal(trex_fdp_dense(c(1.0, .Machine$double.eps, 0.0), beta), 0.0)
+
+  # The default stands in the R functions
+  expect_identical(formals(trex_fdp_dense)$eps, quote(.Machine$double.eps))
+  expect_identical(formals(trex_tpp_dense)$eps, quote(.Machine$double.eps))
+})
+
+
 test_that("trex_tpp_dense returns correct values for known inputs", {
   beta_hat <- c(1.0, 0.0, 1.0, 1.0)
   beta     <- c(1.0, 0.0, 0.0, 1.0)

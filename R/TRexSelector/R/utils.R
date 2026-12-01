@@ -587,13 +587,14 @@ trex_recall <- function(selected_indices, true_support) {
 #'
 #' @param beta_hat Numeric vector of estimated coefficients.
 #' @param beta Numeric vector of true coefficients.
-#' @param eps Numeric threshold for counting non-zeros (default: 1e-15).
+#' @param eps Magnitude threshold: a coefficient with an absolute value of at most `eps` counts as
+#'   zero (default: machine epsilon, `.Machine$double.eps`).
 #' @return Numeric FDP value.
 #' @examples
 #' trex_fdp_dense(c(1.5, 0, 0.8, 0, 0), c(2.0, 0, 1.0, 0, 0))
 #' @family T-Rex selectors and controls
 #' @export
-trex_fdp_dense <- function(beta_hat, beta, eps = 1e-15) {
+trex_fdp_dense <- function(beta_hat, beta, eps = .Machine$double.eps) {
   rcpp_compute_fdp_dense(as.numeric(beta_hat), as.numeric(beta), eps)
 }
 
@@ -602,7 +603,8 @@ trex_fdp_dense <- function(beta_hat, beta, eps = 1e-15) {
 #'
 #' @param beta_hat Numeric vector of estimated coefficients.
 #' @param beta Numeric vector of true coefficients.
-#' @param eps Numeric threshold for counting non-zeros (default: 1e-15).
+#' @param eps Magnitude threshold: a coefficient with an absolute value of at most `eps` counts as
+#'   zero (default: machine epsilon, `.Machine$double.eps`).
 #'
 #' @return Numeric TPP value.
 #'
@@ -611,7 +613,7 @@ trex_fdp_dense <- function(beta_hat, beta, eps = 1e-15) {
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_tpp_dense <- function(beta_hat, beta, eps = 1e-15) {
+trex_tpp_dense <- function(beta_hat, beta, eps = .Machine$double.eps) {
   rcpp_compute_tpp_dense(as.numeric(beta_hat), as.numeric(beta), eps)
 }
 

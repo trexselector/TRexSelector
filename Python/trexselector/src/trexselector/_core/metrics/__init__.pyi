@@ -68,9 +68,9 @@ def fdp(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.S
     """
     False discovery proportion (FDP) of a set of selected indices: FDP = |false positives| / max(|selected variables|, 1).
     """
-def fdp_dense(beta_hat: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], eps: typing.SupportsFloat | typing.SupportsIndex = 1e-15) -> float:
+def fdp_dense(beta_hat: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], eps: typing.SupportsFloat | typing.SupportsIndex = 2.220446049250313e-16) -> float:
     """
-    False discovery proportion (FDP) of an estimated coefficient vector against the true one. A coefficient with |value| <= eps counts as zero.
+    False discovery proportion (FDP) of an estimated coefficient vector against the true one. A coefficient with |value| <= eps counts as zero, and eps is machine epsilon by default.
     """
 def precision(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> float:
     """
@@ -88,9 +88,9 @@ def tpp(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.S
     """
     True positive proportion (TPP) of a set of selected indices: TPP = |true positives| / max(|active variables|, 1).
     """
-def tpp_dense(beta_hat: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], eps: typing.SupportsFloat | typing.SupportsIndex = 1e-15) -> float:
+def tpp_dense(beta_hat: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"], eps: typing.SupportsFloat | typing.SupportsIndex = 2.220446049250313e-16) -> float:
     """
-    True positive proportion (TPP) of an estimated coefficient vector against the true one. A coefficient with |value| <= eps counts as zero.
+    True positive proportion (TPP) of an estimated coefficient vector against the true one. A coefficient with |value| <= eps counts as zero, and eps is machine epsilon by default.
     """
 def true_positives(selected_indices: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], true_support: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> int:
     """

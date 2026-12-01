@@ -365,7 +365,7 @@ double rcpp_compute_recall(
 double rcpp_compute_fdp_dense(
     const Eigen::VectorXd& beta_hat,
     const Eigen::VectorXd& beta,
-    double eps = 1e-15
+    double eps
 ) {
     return trex::metrics::fdp_dense(beta_hat, beta, eps);
 }
@@ -384,7 +384,7 @@ double rcpp_compute_fdp_dense(
 double rcpp_compute_tpp_dense(
     const Eigen::VectorXd& beta_hat,
     const Eigen::VectorXd& beta,
-    double eps = 1e-15
+    double eps
 ) {
     return trex::metrics::tpp_dense(beta_hat, beta, eps);
 }

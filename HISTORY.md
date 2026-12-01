@@ -10,6 +10,19 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-01
 
+#### The dense metrics count zero up to machine epsilon in R and Python (fix of a default)
+
+- `eps` of the dense metrics defaults to machine epsilon in R and Python, as in C++ and in the 1.x versions
+  of the R package. It was 1e-15 on both surfaces since the first commit of this history. The functions are
+  `trex_fdp_dense()` and `trex_tpp_dense()` in R, and `fdp_dense()` and `tpp_dense()` of
+  `trexselector.metrics` in Python. Fabian decided the value on 2026-12-01.
+- A result changes only when a coefficient has an absolute value between 2.2e-16 and 1e-15. A call that
+  passes `eps` is not affected.
+- The glue function of R has no default of its own any more, so the default stands in the R function alone.
+  `RcppExports.R` is regenerated for that, which also brings 17 comment lines of the glue sources up to the
+  names of the C++ step.
+- Tests. Python 1,049, one more than before. R 2,118, seven more than before. C++ 720 does not change.
+
 #### The Python memory-mapped matrix has its helpers
 
 - This is the third part of the sixth step. `MemoryMappedMatrix` has the five helpers of the name list.

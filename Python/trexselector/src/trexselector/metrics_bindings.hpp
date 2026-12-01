@@ -12,6 +12,7 @@
 // =====================================================================================
 
 // std includes
+#include <limits>
 #include <sstream>
 #include <string>
 
@@ -102,18 +103,20 @@ inline void bind_metrics_module(py::module& m) {
         return trex::metrics::fdp_dense(beta_hat, beta, eps);
     }, py::arg("beta_hat"),
     py::arg("beta"),
-    py::arg("eps") = 1e-15,
+    py::arg("eps") = std::numeric_limits<double>::epsilon(),
     "False discovery proportion (FDP) of an estimated coefficient vector against the true "
-    "one. A coefficient with |value| <= eps counts as zero.");
+    "one. A coefficient with |value| <= eps counts as zero, and eps is machine epsilon by "
+    "default.");
 
     m.def("tpp_dense", [](const Eigen::VectorXd& beta_hat,
         const Eigen::VectorXd& beta, double eps) {
         return trex::metrics::tpp_dense(beta_hat, beta, eps);
     }, py::arg("beta_hat"),
     py::arg("beta"),
-    py::arg("eps") = 1e-15,
+    py::arg("eps") = std::numeric_limits<double>::epsilon(),
     "True positive proportion (TPP) of an estimated coefficient vector against the true "
-    "one. A coefficient with |value| <= eps counts as zero.");
+    "one. A coefficient with |value| <= eps counts as zero, and eps is machine epsilon by "
+    "default.");
 
     // =================================================================================
     // Precision, recall and the F1 score

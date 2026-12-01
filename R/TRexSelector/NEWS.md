@@ -22,6 +22,13 @@
   and prior groups at a very high correlation within the groups. Both rules exceed the target alike
   there. A greedy solver lowers the excess slightly and does not remove it.
 
+## Fixed
+
+* `trex_fdp_dense()` and `trex_tpp_dense()` count a coefficient as zero when its absolute value is at most
+  machine epsilon, `.Machine$double.eps`, by default. The default of `eps` was 1e-15, while the C++ library
+  and the 1.x versions of the package use machine epsilon. A result changes only when a coefficient has an
+  absolute value between 2.2e-16 and 1e-15. A call that passes `eps` is not affected.
+
 ## Deprecated
 
 * `bt_selection_mode` of `trex_da_control()` is deprecated. `"FeasibleOnly"`, the default, is the rule of

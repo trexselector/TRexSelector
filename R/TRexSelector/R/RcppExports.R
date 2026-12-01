@@ -493,7 +493,7 @@ ridge_cv_interpolates <- function(ptr) {
 #' @title Selection at a grid edge
 #'
 #' @param ptr XPtr to ridge_cv
-#' @return TRUE when cv_min() or cv_1se() landed on the first or last grid point
+#' @return TRUE when get_cv_min() or get_cv_1se() landed on the first or last grid point
 #' @noRd
 ridge_cv_selection_at_grid_edge <- function(ptr) {
     .Call(`_TRexSelector_ridge_cv_selection_at_grid_edge`, ptr)
@@ -1373,7 +1373,7 @@ NULL
 #' @noRd
 NULL
 
-#' @title Create TLARS_Solver
+#' @title Create TSolverLARS
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1386,7 +1386,7 @@ tsolver_lars_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_lars_create`, X, D, y, options)
 }
 
-#' @title Create TLASSO_Solver
+#' @title Create TSolverLASSO
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1399,7 +1399,7 @@ tsolver_tlasso_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tlasso_create`, X, D, y, options)
 }
 
-#' @title Create TSTEPWISE_Solver
+#' @title Create TSolverStepwise
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1412,7 +1412,7 @@ tsolver_tstepwise_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tstepwise_create`, X, D, y, options)
 }
 
-#' @title Create TSTAGEWISE_Solver
+#' @title Create TSolverStagewise
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1425,7 +1425,7 @@ tsolver_tstagewise_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tstagewise_create`, X, D, y, options)
 }
 
-#' @title Create TENET_Solver
+#' @title Create TSolverENET
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1438,7 +1438,7 @@ tsolver_tenet_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tenet_create`, X, D, y, options)
 }
 
-#' @title Create TENETAug_Solver
+#' @title Create TSolverENETAug
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1451,7 +1451,7 @@ tsolver_tenet_aug_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tenet_aug_create`, X, D, y, options)
 }
 
-#' @title Create TIENETAug_Solver
+#' @title Create TSolverIENETAug
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1465,7 +1465,7 @@ tsolver_tienet_aug_create <- function(X, D, y, groups, options) {
     .Call(`_TRexSelector_tsolver_tienet_aug_create`, X, D, y, groups, options)
 }
 
-#' @title Create TIENET_Solver
+#' @title Create TSolverIENET
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1479,7 +1479,7 @@ tsolver_tienet_create <- function(X, D, y, groups, options) {
     .Call(`_TRexSelector_tsolver_tienet_create`, X, D, y, groups, options)
 }
 
-#' @title Create TIKNET_Solver
+#' @title Create TSolverTIKNET
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1493,7 +1493,7 @@ tsolver_tiknet_create <- function(X, D, y, tikhonov_K, options) {
     .Call(`_TRexSelector_tsolver_tiknet_create`, X, D, y, tikhonov_K, options)
 }
 
-#' @title Create TOMP_Solver
+#' @title Create TSolverOMP
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1506,7 +1506,7 @@ tsolver_omp_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_omp_create`, X, D, y, options)
 }
 
-#' @title Create TGP_Solver
+#' @title Create TSolverGP
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1519,7 +1519,7 @@ tsolver_tgp_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tgp_create`, X, D, y, options)
 }
 
-#' @title Create TACGP_Solver
+#' @title Create TSolverACGP
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1532,7 +1532,7 @@ tsolver_tacgp_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tacgp_create`, X, D, y, options)
 }
 
-#' @title Create TMP_Solver
+#' @title Create TSolverMP
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1545,7 +1545,7 @@ tsolver_tmp_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tmp_create`, X, D, y, options)
 }
 
-#' @title Create TOOLS_Solver
+#' @title Create TSolverOOLS
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1558,7 +1558,7 @@ tsolver_tools_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tools_create`, X, D, y, options)
 }
 
-#' @title Create TNCGMP_Solver
+#' @title Create TSolverNCGMP
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -1571,7 +1571,7 @@ tsolver_tncgmp_create <- function(X, D, y, options) {
     .Call(`_TRexSelector_tsolver_tncgmp_create`, X, D, y, options)
 }
 
-#' @title Create TAFS_Solver
+#' @title Create TSolverAFS
 #'
 #' @param X Design matrix or mmap_matrix
 #' @param D Dummy matrix or mmap_matrix
@@ -2059,7 +2059,7 @@ rcpp_compute_recall <- function(selected_indices, true_support) {
 #' @return FDP value
 #'
 #' @noRd
-rcpp_compute_fdp_dense <- function(beta_hat, beta, eps = 1e-15) {
+rcpp_compute_fdp_dense <- function(beta_hat, beta, eps) {
     .Call(`_TRexSelector_rcpp_compute_fdp_dense`, beta_hat, beta, eps)
 }
 
@@ -2072,7 +2072,7 @@ rcpp_compute_fdp_dense <- function(beta_hat, beta, eps = 1e-15) {
 #' @return TPP value.
 #'
 #' @noRd
-rcpp_compute_tpp_dense <- function(beta_hat, beta, eps = 1e-15) {
+rcpp_compute_tpp_dense <- function(beta_hat, beta, eps) {
     .Call(`_TRexSelector_rcpp_compute_tpp_dense`, beta_hat, beta, eps)
 }
 
