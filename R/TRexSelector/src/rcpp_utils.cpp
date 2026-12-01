@@ -18,9 +18,6 @@
 // Include the memmap utility
 #include <utils/memmap/memory_mapped_matrix.hpp>
 
-// Include the evaluation metrics
-#include <metrics/metrics.hpp>
-
 // Include the TempDirManager
 #include <trex_selector_methods/ad/trex_utils/trex_temp_dir_manager.hpp>
 
@@ -279,115 +276,6 @@ void mmap_matrix_write_range(
     map.block(row_start, col_start, row_count, col_count) = val_map;
 }
 
-
-// ========================================================================================
-// Utils: Evaluation Metrics
-// ========================================================================================
-
-//' @title Compute FDP from sets
-//'
-//' @param selected_indices Selected indices
-//' @param true_support True support indices
-//'
-//' @return FDP value
-//'
-//' @noRd
-// [[Rcpp::export]]
-double rcpp_compute_fdp(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
-) {
-    return trex::metrics::fdp(selected_indices, true_support);
-}
-
-
-//' @title Compute TPP from sets
-//'
-//' @param selected_indices Selected indices
-//' @param true_support True support indices
-//'
-//' @return TPP value
-//'
-//' @noRd
-// [[Rcpp::export]]
-double rcpp_compute_tpp(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
-) {
-    return trex::metrics::tpp(selected_indices, true_support);
-}
-
-
-//' @title Compute Precision from sets
-//'
-//' @param selected_indices Selected indices
-//' @param true_support True support indices
-//'
-//' @return Precision value
-//'
-//' @noRd
-// [[Rcpp::export]]
-double rcpp_compute_precision(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
-) {
-    return trex::metrics::precision(selected_indices, true_support);
-}
-
-
-//' @title Compute Recall from sets
-//'
-//' @param selected_indices Selected indices
-//' @param true_support True support indices
-//'
-//' @return Recall value
-//'
-//' @noRd
-// [[Rcpp::export]]
-double rcpp_compute_recall(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
-) {
-    return trex::metrics::recall(selected_indices, true_support);
-}
-
-
-//' @title Compute FDP from dense vectors
-//'
-//' @param beta_hat Estimated coefficients.
-//' @param beta True coefficients.
-//' @param eps Tolerance.
-//'
-//' @return FDP value
-//'
-//' @noRd
-// [[Rcpp::export]]
-double rcpp_compute_fdp_dense(
-    const Eigen::VectorXd& beta_hat,
-    const Eigen::VectorXd& beta,
-    double eps
-) {
-    return trex::metrics::fdp_dense(beta_hat, beta, eps);
-}
-
-
-//' @title Compute TPP from dense vectors
-//'
-//' @param beta_hat Estimated coefficients.
-//' @param beta True coefficients.
-//' @param eps Tolerance.
-//'
-//' @return TPP value.
-//'
-//' @noRd
-// [[Rcpp::export]]
-double rcpp_compute_tpp_dense(
-    const Eigen::VectorXd& beta_hat,
-    const Eigen::VectorXd& beta,
-    double eps
-) {
-    return trex::metrics::tpp_dense(beta_hat, beta, eps);
-}
 
 // ========================================================================================
 // Utils: the selectors' data normalization as a user-callable helper

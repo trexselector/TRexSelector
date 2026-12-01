@@ -2,6 +2,10 @@
 # The deprecation warning of the package
 # =======================================================================================
 
+# setup.R turns an old name into an error for every test file. The tests of this file call
+# old names on purpose, so an old name warns from here to the end of the file, as for a user.
+.option_of_setup <- options(TRexSelector.old_names = "warn")
+
 # The function is internal, and a test run against the attached package sees exported names alone.
 .warn_deprecated <- TRexSelector:::.warn_deprecated
 
@@ -223,3 +227,92 @@ test_that("the package holds its old names in five tables", {
     expect_true(tables$classes[[old]][["use"]] %in% exported, info = old)
   }
 })
+
+
+# =======================================================================================
+# The option TRexSelector.old_names
+# =======================================================================================
+
+test_that("the option TRexSelector.old_names turns an old name into an error", {
+  previous <- options(TRexSelector.old_names = "error")
+  on.exit(options(previous), add = TRUE)
+
+  e <- tryCatch(.warn_deprecated("old_name", "new_name"), error = function(e) e)
+  expect_s3_class(e, "deprecatedError")
+  expect_identical(conditionMessage(e), "old_name is deprecated. Use new_name.")
+  expect_identical(e$old, "old_name")
+  expect_identical(e$new, "new_name")
+  expect_identical(e$package, "TRexSelector")
+  expect_null(conditionCall(e))
+
+  # An old function of the package stops as well
+  expect_error(trex_fdp(1L, 1L), "trex_fdp() is deprecated. Use metric_fdp().",
+               fixed = TRUE, class = "deprecatedError")
+})
+
+
+test_that("the option TRexSelector.old_names warns by default and refuses an unknown value", {
+  previous <- options(TRexSelector.old_names = NULL)
+  on.exit(options(previous), add = TRUE)
+  expect_warning(.warn_deprecated("old_name", "new_name"), class = "deprecatedWarning")
+
+  options(TRexSelector.old_names = "warn")
+  expect_warning(.warn_deprecated("old_name", "new_name"), class = "deprecatedWarning")
+
+  options(TRexSelector.old_names = "eror")
+  expect_error(.warn_deprecated("old_name", "new_name"),
+               "The option TRexSelector.old_names is \"warn\" or \"error\".", fixed = TRUE)
+})
+
+
+test_that("with_old_names() lets an old name warn under the option of the tests", {
+  previous <- options(TRexSelector.old_names = "error")
+  on.exit(options(previous), add = TRUE)
+
+  expect_warning(value <- with_old_names(trex_fdp(c(1L, 2L), 1L)), class = "deprecatedWarning")
+  expect_identical(value, 0.5)
+  expect_identical(getOption("TRexSelector.old_names"), "error")
+})
+
+
+# =======================================================================================
+# The old names of the metrics
+# =======================================================================================
+
+test_that("the six old metric names warn and give what the new names give", {
+  metrics <- c(trex_fdp = "metric_fdp", trex_tpp = "metric_tpp", trex_precision = "metric_precision",
+               trex_recall = "metric_recall", trex_fdp_dense = "metric_fdp_dense",
+               trex_tpp_dense = "metric_tpp_dense")
+  functions <- .old_names()$functions
+  expect_identical(functions[names(metrics)], metrics)
+
+  sets <- list(c(1L, 3L, 5L), c(1L, 2L, 3L))
+  vectors <- list(c(1.5, 0, 0.8, 0, 0.1), c(2.0, 0, 1.0, 0, 0))
+  for (old in names(metrics)) {
+    new <- metrics[[old]]
+    arguments <- if (endsWith(old, "_dense")) vectors else sets
+    result <- .with_deprecations(do.call(old, arguments))
+    expect_identical(result$messages, paste0(old, "() is deprecated. Use ", new, "()."))
+    expect_identical(result$value, do.call(new, arguments))
+    expect_identical(formals(get(old)), formals(get(new)))
+  }
+
+  # The old name passes a named argument and the default on
+  expect_identical(suppressWarnings(trex_fdp_dense(beta = vectors[[2]], beta_hat = vectors[[1]], eps = 0.5)),
+                   metric_fdp_dense(vectors[[1]], vectors[[2]], eps = 0.5))
+})
+
+
+test_that("the help of an old function name is the page of the new function", {
+  functions <- .old_names()$functions
+  for (old in names(functions)) {
+    page_old <- basename(as.character(utils::help(old, package = "TRexSelector")))
+    page_new <- basename(as.character(utils::help(functions[[old]], package = "TRexSelector")))
+    expect_length(page_old, 1L)
+    expect_identical(page_old, page_new, info = old)
+  }
+})
+
+
+# The option of setup.R holds again for the test files that follow
+options(.option_of_setup)

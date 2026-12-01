@@ -56,6 +56,152 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_metric_true_positives
+int rcpp_metric_true_positives(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
+RcppExport SEXP _TRexSelector_rcpp_metric_true_positives(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_true_positives(selected_indices, true_support));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_false_positives
+int rcpp_metric_false_positives(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
+RcppExport SEXP _TRexSelector_rcpp_metric_false_positives(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_false_positives(selected_indices, true_support));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_false_negatives
+int rcpp_metric_false_negatives(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
+RcppExport SEXP _TRexSelector_rcpp_metric_false_negatives(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_false_negatives(selected_indices, true_support));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_fdp
+double rcpp_metric_fdp(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
+RcppExport SEXP _TRexSelector_rcpp_metric_fdp(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_fdp(selected_indices, true_support));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_tpp
+double rcpp_metric_tpp(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
+RcppExport SEXP _TRexSelector_rcpp_metric_tpp(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_tpp(selected_indices, true_support));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_fdp_dense
+double rcpp_metric_fdp_dense(const Eigen::VectorXd& beta_hat, const Eigen::VectorXd& beta, double eps);
+RcppExport SEXP _TRexSelector_rcpp_metric_fdp_dense(SEXP beta_hatSEXP, SEXP betaSEXP, SEXP epsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type beta_hat(beta_hatSEXP);
+    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_fdp_dense(beta_hat, beta, eps));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_tpp_dense
+double rcpp_metric_tpp_dense(const Eigen::VectorXd& beta_hat, const Eigen::VectorXd& beta, double eps);
+RcppExport SEXP _TRexSelector_rcpp_metric_tpp_dense(SEXP beta_hatSEXP, SEXP betaSEXP, SEXP epsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type beta_hat(beta_hatSEXP);
+    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_tpp_dense(beta_hat, beta, eps));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_precision
+double rcpp_metric_precision(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
+RcppExport SEXP _TRexSelector_rcpp_metric_precision(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_precision(selected_indices, true_support));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_recall
+double rcpp_metric_recall(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
+RcppExport SEXP _TRexSelector_rcpp_metric_recall(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_recall(selected_indices, true_support));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_f1_score
+double rcpp_metric_f1_score(double precision, double recall);
+RcppExport SEXP _TRexSelector_rcpp_metric_f1_score(SEXP precisionSEXP, SEXP recallSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type precision(precisionSEXP);
+    Rcpp::traits::input_parameter< double >::type recall(recallSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_f1_score(precision, recall));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_f1
+double rcpp_metric_f1(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
+RcppExport SEXP _TRexSelector_rcpp_metric_f1(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_f1(selected_indices, true_support));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_metric_summary
+Rcpp::NumericVector rcpp_metric_summary(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
+RcppExport SEXP _TRexSelector_rcpp_metric_summary(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_metric_summary(selected_indices, true_support));
+    return rcpp_result_gen;
+END_RCPP
+}
 // zscore_scaler_create
 XPtr<ZScoreScaler> zscore_scaler_create(bool center, bool scale, int n_threads);
 RcppExport SEXP _TRexSelector_zscore_scaler_create(SEXP centerSEXP, SEXP scaleSEXP, SEXP n_threadsSEXP) {
@@ -2952,80 +3098,6 @@ BEGIN_RCPP
     return R_NilValue;
 END_RCPP
 }
-// rcpp_compute_fdp
-double rcpp_compute_fdp(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
-RcppExport SEXP _TRexSelector_rcpp_compute_fdp(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
-    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_compute_fdp(selected_indices, true_support));
-    return rcpp_result_gen;
-END_RCPP
-}
-// rcpp_compute_tpp
-double rcpp_compute_tpp(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
-RcppExport SEXP _TRexSelector_rcpp_compute_tpp(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
-    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_compute_tpp(selected_indices, true_support));
-    return rcpp_result_gen;
-END_RCPP
-}
-// rcpp_compute_precision
-double rcpp_compute_precision(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
-RcppExport SEXP _TRexSelector_rcpp_compute_precision(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
-    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_compute_precision(selected_indices, true_support));
-    return rcpp_result_gen;
-END_RCPP
-}
-// rcpp_compute_recall
-double rcpp_compute_recall(const std::vector<std::size_t>& selected_indices, const std::vector<std::size_t>& true_support);
-RcppExport SEXP _TRexSelector_rcpp_compute_recall(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type selected_indices(selected_indicesSEXP);
-    Rcpp::traits::input_parameter< const std::vector<std::size_t>& >::type true_support(true_supportSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_compute_recall(selected_indices, true_support));
-    return rcpp_result_gen;
-END_RCPP
-}
-// rcpp_compute_fdp_dense
-double rcpp_compute_fdp_dense(const Eigen::VectorXd& beta_hat, const Eigen::VectorXd& beta, double eps);
-RcppExport SEXP _TRexSelector_rcpp_compute_fdp_dense(SEXP beta_hatSEXP, SEXP betaSEXP, SEXP epsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type beta_hat(beta_hatSEXP);
-    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type beta(betaSEXP);
-    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_compute_fdp_dense(beta_hat, beta, eps));
-    return rcpp_result_gen;
-END_RCPP
-}
-// rcpp_compute_tpp_dense
-double rcpp_compute_tpp_dense(const Eigen::VectorXd& beta_hat, const Eigen::VectorXd& beta, double eps);
-RcppExport SEXP _TRexSelector_rcpp_compute_tpp_dense(SEXP beta_hatSEXP, SEXP betaSEXP, SEXP epsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type beta_hat(beta_hatSEXP);
-    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type beta(betaSEXP);
-    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_compute_tpp_dense(beta_hat, beta, eps));
-    return rcpp_result_gen;
-END_RCPP
-}
 // rcpp_normalize_design
 Rcpp::List rcpp_normalize_design(Eigen::MatrixXd X, Eigen::VectorXd y, const std::string& scaling_mode, double eps, int n_threads);
 RcppExport SEXP _TRexSelector_rcpp_normalize_design(SEXP XSEXP, SEXP ySEXP, SEXP scaling_modeSEXP, SEXP epsSEXP, SEXP n_threadsSEXP) {
@@ -3077,6 +3149,18 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_rcpp_agglomerative_cluster", (DL_FUNC) &_TRexSelector_rcpp_agglomerative_cluster, 6},
     {"_TRexSelector_rcpp_agglomerative_cluster_mmap", (DL_FUNC) &_TRexSelector_rcpp_agglomerative_cluster_mmap, 5},
     {"_TRexSelector_rcpp_cut_tree", (DL_FUNC) &_TRexSelector_rcpp_cut_tree, 3},
+    {"_TRexSelector_rcpp_metric_true_positives", (DL_FUNC) &_TRexSelector_rcpp_metric_true_positives, 2},
+    {"_TRexSelector_rcpp_metric_false_positives", (DL_FUNC) &_TRexSelector_rcpp_metric_false_positives, 2},
+    {"_TRexSelector_rcpp_metric_false_negatives", (DL_FUNC) &_TRexSelector_rcpp_metric_false_negatives, 2},
+    {"_TRexSelector_rcpp_metric_fdp", (DL_FUNC) &_TRexSelector_rcpp_metric_fdp, 2},
+    {"_TRexSelector_rcpp_metric_tpp", (DL_FUNC) &_TRexSelector_rcpp_metric_tpp, 2},
+    {"_TRexSelector_rcpp_metric_fdp_dense", (DL_FUNC) &_TRexSelector_rcpp_metric_fdp_dense, 3},
+    {"_TRexSelector_rcpp_metric_tpp_dense", (DL_FUNC) &_TRexSelector_rcpp_metric_tpp_dense, 3},
+    {"_TRexSelector_rcpp_metric_precision", (DL_FUNC) &_TRexSelector_rcpp_metric_precision, 2},
+    {"_TRexSelector_rcpp_metric_recall", (DL_FUNC) &_TRexSelector_rcpp_metric_recall, 2},
+    {"_TRexSelector_rcpp_metric_f1_score", (DL_FUNC) &_TRexSelector_rcpp_metric_f1_score, 2},
+    {"_TRexSelector_rcpp_metric_f1", (DL_FUNC) &_TRexSelector_rcpp_metric_f1, 2},
+    {"_TRexSelector_rcpp_metric_summary", (DL_FUNC) &_TRexSelector_rcpp_metric_summary, 2},
     {"_TRexSelector_zscore_scaler_create", (DL_FUNC) &_TRexSelector_zscore_scaler_create, 3},
     {"_TRexSelector_zscore_scaler_fit", (DL_FUNC) &_TRexSelector_zscore_scaler_fit, 3},
     {"_TRexSelector_zscore_scaler_transform_inplace", (DL_FUNC) &_TRexSelector_zscore_scaler_transform_inplace, 2},
@@ -3314,12 +3398,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_mmap_matrix_get_element", (DL_FUNC) &_TRexSelector_mmap_matrix_get_element, 3},
     {"_TRexSelector_mmap_matrix_set_element", (DL_FUNC) &_TRexSelector_mmap_matrix_set_element, 4},
     {"_TRexSelector_mmap_matrix_write_range", (DL_FUNC) &_TRexSelector_mmap_matrix_write_range, 6},
-    {"_TRexSelector_rcpp_compute_fdp", (DL_FUNC) &_TRexSelector_rcpp_compute_fdp, 2},
-    {"_TRexSelector_rcpp_compute_tpp", (DL_FUNC) &_TRexSelector_rcpp_compute_tpp, 2},
-    {"_TRexSelector_rcpp_compute_precision", (DL_FUNC) &_TRexSelector_rcpp_compute_precision, 2},
-    {"_TRexSelector_rcpp_compute_recall", (DL_FUNC) &_TRexSelector_rcpp_compute_recall, 2},
-    {"_TRexSelector_rcpp_compute_fdp_dense", (DL_FUNC) &_TRexSelector_rcpp_compute_fdp_dense, 3},
-    {"_TRexSelector_rcpp_compute_tpp_dense", (DL_FUNC) &_TRexSelector_rcpp_compute_tpp_dense, 3},
     {"_TRexSelector_rcpp_normalize_design", (DL_FUNC) &_TRexSelector_rcpp_normalize_design, 5},
     {"_TRexSelector_rcpp_get_max_threads", (DL_FUNC) &_TRexSelector_rcpp_get_max_threads, 0},
     {"_TRexSelector_rcpp_get_num_threads", (DL_FUNC) &_TRexSelector_rcpp_get_num_threads, 0},

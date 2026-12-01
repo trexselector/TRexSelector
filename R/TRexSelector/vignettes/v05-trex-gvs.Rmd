@@ -69,8 +69,8 @@ gvs <- TRexGVSSelector$new(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
                            control = ctrl)
 gvs$select()
 sort(gvs$selected_indices)
-trex_fdp(gvs$selected_indices, true_support)
-trex_tpp(gvs$selected_indices, true_support)
+metric_fdp(gvs$selected_indices, true_support)
+metric_tpp(gvs$selected_indices, true_support)
 ```
 
 The fields record the clustering and the penalty.
@@ -124,8 +124,8 @@ ien <- TRexGVSSelector$new(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
                            control = trex_control(solver = "TIENET", K = 10))
 ien$select()
 sort(ien$selected_indices)
-trex_fdp(ien$selected_indices, true_support)
-trex_tpp(ien$selected_indices, true_support)
+metric_fdp(ien$selected_indices, true_support)
+metric_tpp(ien$selected_indices, true_support)
 ```
 
 With the groups known and the penalty informed, the active groups enter complete.

@@ -16,7 +16,7 @@ footer:
 
 reference:
 - title: T-Rex selectors and controls
-  desc: The R6 selectors, their control lists, helpers and evaluation metrics.
+  desc: The R6 selectors, their control lists and helpers.
   contents:
   - has_concept("T-Rex selectors and controls")
 - title: T-solvers
@@ -31,6 +31,10 @@ reference:
   desc: Disk-backed matrices accepted everywhere a matrix is.
   contents:
   - has_concept("memory-mapped matrices")
+- title: Metrics
+  desc: Counts and rates that evaluate a selection against the true support.
+  contents:
+  - has_concept("metrics")
 
 articles:
 - title: Get started

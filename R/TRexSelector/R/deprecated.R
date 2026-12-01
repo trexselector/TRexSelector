@@ -12,7 +12,14 @@
 # -----------------------------------------------------------------------------
 
 # Old function names, c(old = "new"): both are exported functions.
-.OLD_FUNCTIONS <- character(0)
+.OLD_FUNCTIONS <- c(
+  trex_fdp = "metric_fdp",
+  trex_tpp = "metric_tpp",
+  trex_precision = "metric_precision",
+  trex_recall = "metric_recall",
+  trex_fdp_dense = "metric_fdp_dense",
+  trex_tpp_dense = "metric_tpp_dense"
+)
 
 # Old exported class names, list(old = c(class = "<generator>", use = "<function>")):
 # the generator is the internal R6 generator, the function constructs its objects.

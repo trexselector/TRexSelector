@@ -81,8 +81,8 @@ tik <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
                                 control = ctrl)
 tik$select()
 tik$selected_indices
-trex_fdp(tik$selected_indices, true_support)
-trex_tpp(tik$selected_indices, true_support)
+metric_fdp(tik$selected_indices, true_support)
+metric_tpp(tik$selected_indices, true_support)
 tik$lambda2_used
 ```
 

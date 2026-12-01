@@ -52,6 +52,152 @@ rcpp_cut_tree <- function(linkage, num_orig_objs, num_clusters) {
     .Call(`_TRexSelector_rcpp_cut_tree`, linkage, num_orig_objs, num_clusters)
 }
 
+#' @title Number of true positives of a set of selected indices
+#'
+#' @param selected_indices Selected indices
+#' @param true_support True support indices
+#'
+#' @return The count
+#'
+#' @noRd
+rcpp_metric_true_positives <- function(selected_indices, true_support) {
+    .Call(`_TRexSelector_rcpp_metric_true_positives`, selected_indices, true_support)
+}
+
+#' @title Number of false positives of a set of selected indices
+#'
+#' @param selected_indices Selected indices
+#' @param true_support True support indices
+#'
+#' @return The count
+#'
+#' @noRd
+rcpp_metric_false_positives <- function(selected_indices, true_support) {
+    .Call(`_TRexSelector_rcpp_metric_false_positives`, selected_indices, true_support)
+}
+
+#' @title Number of false negatives of a set of selected indices
+#'
+#' @param selected_indices Selected indices
+#' @param true_support True support indices
+#'
+#' @return The count
+#'
+#' @noRd
+rcpp_metric_false_negatives <- function(selected_indices, true_support) {
+    .Call(`_TRexSelector_rcpp_metric_false_negatives`, selected_indices, true_support)
+}
+
+#' @title FDP of a set of selected indices
+#'
+#' @param selected_indices Selected indices
+#' @param true_support True support indices
+#'
+#' @return FDP value
+#'
+#' @noRd
+rcpp_metric_fdp <- function(selected_indices, true_support) {
+    .Call(`_TRexSelector_rcpp_metric_fdp`, selected_indices, true_support)
+}
+
+#' @title TPP of a set of selected indices
+#'
+#' @param selected_indices Selected indices
+#' @param true_support True support indices
+#'
+#' @return TPP value
+#'
+#' @noRd
+rcpp_metric_tpp <- function(selected_indices, true_support) {
+    .Call(`_TRexSelector_rcpp_metric_tpp`, selected_indices, true_support)
+}
+
+#' @title FDP of an estimated coefficient vector
+#'
+#' @param beta_hat Estimated coefficients.
+#' @param beta True coefficients.
+#' @param eps Magnitude threshold of a zero.
+#'
+#' @return FDP value
+#'
+#' @noRd
+rcpp_metric_fdp_dense <- function(beta_hat, beta, eps) {
+    .Call(`_TRexSelector_rcpp_metric_fdp_dense`, beta_hat, beta, eps)
+}
+
+#' @title TPP of an estimated coefficient vector
+#'
+#' @param beta_hat Estimated coefficients.
+#' @param beta True coefficients.
+#' @param eps Magnitude threshold of a zero.
+#'
+#' @return TPP value
+#'
+#' @noRd
+rcpp_metric_tpp_dense <- function(beta_hat, beta, eps) {
+    .Call(`_TRexSelector_rcpp_metric_tpp_dense`, beta_hat, beta, eps)
+}
+
+#' @title Precision of a set of selected indices
+#'
+#' @param selected_indices Selected indices
+#' @param true_support True support indices
+#'
+#' @return Precision value
+#'
+#' @noRd
+rcpp_metric_precision <- function(selected_indices, true_support) {
+    .Call(`_TRexSelector_rcpp_metric_precision`, selected_indices, true_support)
+}
+
+#' @title Recall of a set of selected indices
+#'
+#' @param selected_indices Selected indices
+#' @param true_support True support indices
+#'
+#' @return Recall value
+#'
+#' @noRd
+rcpp_metric_recall <- function(selected_indices, true_support) {
+    .Call(`_TRexSelector_rcpp_metric_recall`, selected_indices, true_support)
+}
+
+#' @title F1 score of a precision and a recall
+#'
+#' @param precision Precision value
+#' @param recall Recall value
+#'
+#' @return F1 score
+#'
+#' @noRd
+rcpp_metric_f1_score <- function(precision, recall) {
+    .Call(`_TRexSelector_rcpp_metric_f1_score`, precision, recall)
+}
+
+#' @title F1 score of a set of selected indices
+#'
+#' @param selected_indices Selected indices
+#' @param true_support True support indices
+#'
+#' @return F1 score
+#'
+#' @noRd
+rcpp_metric_f1 <- function(selected_indices, true_support) {
+    .Call(`_TRexSelector_rcpp_metric_f1`, selected_indices, true_support)
+}
+
+#' @title All counts and rates of a set of selected indices
+#'
+#' @param selected_indices Selected indices
+#' @param true_support True support indices
+#'
+#' @return Named numeric vector with the seven fields of trex::metrics::MetricsSummary
+#'
+#' @noRd
+rcpp_metric_summary <- function(selected_indices, true_support) {
+    .Call(`_TRexSelector_rcpp_metric_summary`, selected_indices, true_support)
+}
+
 #' @title Create ZScoreScaler
 #'
 #' @param center Center columns to mean 0
@@ -2000,80 +2146,6 @@ mmap_matrix_set_element <- function(ptr, row, col, value) {
 #' @noRd
 mmap_matrix_write_range <- function(ptr, row_start, row_count, col_start, col_count, values) {
     invisible(.Call(`_TRexSelector_mmap_matrix_write_range`, ptr, row_start, row_count, col_start, col_count, values))
-}
-
-#' @title Compute FDP from sets
-#'
-#' @param selected_indices Selected indices
-#' @param true_support True support indices
-#'
-#' @return FDP value
-#'
-#' @noRd
-rcpp_compute_fdp <- function(selected_indices, true_support) {
-    .Call(`_TRexSelector_rcpp_compute_fdp`, selected_indices, true_support)
-}
-
-#' @title Compute TPP from sets
-#'
-#' @param selected_indices Selected indices
-#' @param true_support True support indices
-#'
-#' @return TPP value
-#'
-#' @noRd
-rcpp_compute_tpp <- function(selected_indices, true_support) {
-    .Call(`_TRexSelector_rcpp_compute_tpp`, selected_indices, true_support)
-}
-
-#' @title Compute Precision from sets
-#'
-#' @param selected_indices Selected indices
-#' @param true_support True support indices
-#'
-#' @return Precision value
-#'
-#' @noRd
-rcpp_compute_precision <- function(selected_indices, true_support) {
-    .Call(`_TRexSelector_rcpp_compute_precision`, selected_indices, true_support)
-}
-
-#' @title Compute Recall from sets
-#'
-#' @param selected_indices Selected indices
-#' @param true_support True support indices
-#'
-#' @return Recall value
-#'
-#' @noRd
-rcpp_compute_recall <- function(selected_indices, true_support) {
-    .Call(`_TRexSelector_rcpp_compute_recall`, selected_indices, true_support)
-}
-
-#' @title Compute FDP from dense vectors
-#'
-#' @param beta_hat Estimated coefficients.
-#' @param beta True coefficients.
-#' @param eps Tolerance.
-#'
-#' @return FDP value
-#'
-#' @noRd
-rcpp_compute_fdp_dense <- function(beta_hat, beta, eps) {
-    .Call(`_TRexSelector_rcpp_compute_fdp_dense`, beta_hat, beta, eps)
-}
-
-#' @title Compute TPP from dense vectors
-#'
-#' @param beta_hat Estimated coefficients.
-#' @param beta True coefficients.
-#' @param eps Tolerance.
-#'
-#' @return TPP value.
-#'
-#' @noRd
-rcpp_compute_tpp_dense <- function(beta_hat, beta, eps) {
-    .Call(`_TRexSelector_rcpp_compute_tpp_dense`, beta_hat, beta, eps)
 }
 
 #' @title Apply the T-Rex data normalization to copies of X and y

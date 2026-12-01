@@ -56,7 +56,7 @@ $$
 $$
 
 The quantities inside the expectations are the false discovery proportion (FDP) and the true positive
-proportion (TPP) of one selection, which `trex_fdp()` and `trex_tpp()` compute when the true support is
+proportion (TPP) of one selection, which `metric_fdp()` and `metric_tpp()` compute when the true support is
 known, as in a simulation. Benjamini and Hochberg introduced the FDR as the error rate for multiple
 hypothesis testing [@benjamini1995fdr], and Benjamini reviewed its origins and its first fifteen years
 in [@benjamini2010discovering]. The older family-wise error rate asks for no false discovery at all and
@@ -135,8 +135,8 @@ for (p in c(50, 200, 1000)) {
     ctrl <- trex_control(K = 10)
     sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 6 + trial, verbose = FALSE, control = ctrl)
     sel$select()
-    fdr <- fdr + trex_fdp(sel$selected_indices, true_support) / trials
-    tpr <- tpr + trex_tpp(sel$selected_indices, true_support) / trials
+    fdr <- fdr + metric_fdp(sel$selected_indices, true_support) / trials
+    tpr <- tpr + metric_tpp(sel$selected_indices, true_support) / trials
   }
   cat(sprintf("p = %4d  n/p = %5.2f  FDR = %.2f  TPR = %.2f\n", p, n / p, fdr, tpr))
 }

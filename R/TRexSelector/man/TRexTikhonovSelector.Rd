@@ -151,21 +151,15 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_da_control]{trex_da_control()}},
 \code{\link[=trex_default_lambda2_grid]{trex_default_lambda2_grid()}},
 \code{\link[=trex_dummy_distribution]{trex_dummy_distribution()}},
-\code{\link[=trex_fdp]{trex_fdp()}},
-\code{\link[=trex_fdp_dense]{trex_fdp_dense()}},
 \code{\link[=trex_gamma_to_k]{trex_gamma_to_k()}},
 \code{\link[=trex_get_num_threads]{trex_get_num_threads()}},
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_precision]{trex_precision()}},
-\code{\link[=trex_recall]{trex_recall()}},
 \code{\link[=trex_screen_control]{trex_screen_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
-\code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}},
-\code{\link[=trex_tpp]{trex_tpp()}},
-\code{\link[=trex_tpp_dense]{trex_tpp_dense()}}
+\code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
 }
 \concept{T-Rex selectors and controls}
 \section{Super class}{

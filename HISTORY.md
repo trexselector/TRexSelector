@@ -10,6 +10,30 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-01
 
+#### The R metrics have the prefix `metric_`
+
+- This is the second step of the naming pass in R. The six metrics of the R package have the names
+  `metric_fdp()`, `metric_tpp()`, `metric_precision()`, `metric_recall()`, `metric_fdp_dense()` and
+  `metric_tpp_dense()`. The old names with the prefix `trex_` stay for one release. Each one warns and calls
+  its new name.
+- R gains the six functions that C++ and Python have. `metric_true_positives()`, `metric_false_positives()`
+  and `metric_false_negatives()` return the counts, `metric_f1()` and `metric_f1_score()` the F1 score, and
+  `metric_summary()` all counts and rates of a selection in one call.
+- `metric_summary()` returns a named numeric vector with the seven names of the C++ struct, so `replicate()`
+  gives the matrix of a simulation study at once. Fabian decided the type on 2026-12-01.
+- No function keeps a rule of its own in R. Each one hands its arguments to the library, so an empty
+  selection and an empty true support have the value of the library. The defect of `trex_fdp()` came from a
+  rule of that kind.
+- `options(TRexSelector.old_names = "error")` makes a call under an old name stop instead of warn. The setup
+  file of the tests sets it, so a test that keeps an old name fails. Python has this through pytest, which
+  turns the warning into an error. A user finds the old names of a script with the option. Fabian decided
+  this on 2026-12-01.
+- The help of an old name is the page of the new function, which carries a section "Old name". The metrics
+  form a group of their own in the package help and in the reference index of the site.
+- The glue of the metrics has its own file, `src/rcpp_metrics.cpp`, and their tests have the file
+  `test-metrics.R`.
+- Tests. R 2,317, 136 more than before. C++ 720 and Python 1,060 do not change.
+
 #### Fix: `trex_fdp()` of R counts the selections of a null model
 
 - `trex_fdp()` returned 0 whenever the true support was empty, also for a non-empty selection. Under an empty

@@ -125,8 +125,8 @@ proportion (TPP) is the share of the true support that was found. Their expectat
 TPR.
 
 ```{r metrics}
-trex_fdp(sel$selected_indices, true_support)
-trex_tpp(sel$selected_indices, true_support)
+metric_fdp(sel$selected_indices, true_support)
+metric_tpp(sel$selected_indices, true_support)
 ```
 
 # The result fields

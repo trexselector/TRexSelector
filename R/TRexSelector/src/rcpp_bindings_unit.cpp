@@ -3,6 +3,7 @@
 // shared headers and templates are compiled once. OBJECTS lists this file in
 // their place.
 #include "rcpp_clustering.cpp"
+#include "rcpp_metrics.cpp"
 #include "rcpp_ml_methods.cpp"
 #include "rcpp_trex_biobank_screening.cpp"
 #include "rcpp_trex_da.cpp"

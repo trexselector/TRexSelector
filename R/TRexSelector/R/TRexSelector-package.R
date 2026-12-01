@@ -3,7 +3,7 @@
 #' @description
 #' FDR-controlled variable selection with the Terminating-Random Experiments
 #' (T-Rex) selector, the terminating solvers it runs on, and the machine
-#' learning utilities around them. The exported symbols form four groups,
+#' learning utilities around them. The exported symbols form five groups,
 #' recognizable by their prefix (functions and constant lists) or their
 #' leading group word (R6 classes):
 #'
@@ -14,8 +14,7 @@
 #' [trex_da_control], [trex_gvs_control], [trex_screen_control],
 #' [trex_biobank_control], [trex_spca_control], [trex_tikhonov_control] and
 #' [trex_dummy_distribution]; the helpers [trex_normalize_design] and
-#' [trex_gamma_to_k]; the evaluation metrics [trex_fdp], [trex_tpp],
-#' [trex_precision], [trex_recall], [trex_fdp_dense] and [trex_tpp_dense].
+#' [trex_gamma_to_k].
 #'
 #' @section T-solvers (`T*_Solver`, `tsolver_*`):
 #' The terminating solvers as R6 classes, constructed as
@@ -40,6 +39,23 @@
 #' [mem_matrix] opens or creates a disk-backed matrix and [mem_matrix_from]
 #' writes an in-memory matrix to one; every selector, solver and ML method
 #' accepts the result in place of a matrix.
+#'
+#' @section Metrics (`metric_*`):
+#' The functions that evaluate a selection against the true support, of any
+#' selector. The counts [metric_true_positives], [metric_false_positives] and
+#' [metric_false_negatives]. The rates [metric_fdp], [metric_tpp],
+#' [metric_precision], [metric_recall] and [metric_f1] on index sets,
+#' [metric_fdp_dense] and [metric_tpp_dense] on coefficient vectors, and
+#' [metric_f1_score] of two given values. [metric_summary] returns all counts
+#' and rates of a selection in one call.
+#'
+#' @section Old names:
+#' A name of an earlier version stays for one release. A call under an old
+#' name warns with a condition of class `deprecatedWarning` that names the
+#' new name, and then it does what the new name does. With
+#' `options(TRexSelector.old_names = "error")` such a call stops with a
+#' condition of class `deprecatedError` instead, which finds the old names of
+#' a script. The default is `"warn"`.
 #'
 #' @keywords internal
 "_PACKAGE"

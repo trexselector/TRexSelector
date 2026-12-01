@@ -70,12 +70,25 @@ NULL
 # Internal: the deprecation warning of the package.
 #
 # The warning has the class "deprecatedWarning", as .Deprecated() raises it,
-# and carries the old name and its replacement.
+# and carries the old name and its replacement. Under the option
+# TRexSelector.old_names = "error" the call stops with a "deprecatedError".
 # ---------------------------------------------------------------------------
 
 .warn_deprecated <- function(old, new) {
+  text <- paste0(old, " is deprecated. Use ", new, ".")
+  mode <- getOption("TRexSelector.old_names", "warn")
+  if (identical(mode, "error")) {
+    stop(errorCondition(
+      text,
+      old = old, new = new, package = "TRexSelector",
+      class = "deprecatedError", call = NULL
+    ))
+  }
+  if (!identical(mode, "warn")) {
+    stop("The option TRexSelector.old_names is \"warn\" or \"error\".", call. = FALSE)
+  }
   warning(warningCondition(
-    paste0(old, " is deprecated. Use ", new, "."),
+    text,
     old = old, new = new, package = "TRexSelector",
     class = "deprecatedWarning", call = NULL
   ))
@@ -502,127 +515,6 @@ as.matrix.mmap_matrix <- function(x, ...) {
   }
 
   mmap_matrix_read_range(x, r_s, r_c, c_s, c_c)
-}
-
-
-# ========================================================================================
-# Evaluation Metrics
-# ========================================================================================
-
-#' @title Compute False Discovery Proportion (FDP) using index sets
-#'
-#' @details
-#' The FDP is the number of false positives divided by the number of selected variables. An empty
-#' selection has the FDP 0. Under an empty true support, the null model, every selected variable is a
-#' false positive, so a non-empty selection has the FDP 1.
-#'
-#' @param selected_indices Integer vector of selected indices.
-#' @param true_support Integer vector of true active indices. It is empty for the null model.
-#'
-#' @return Numeric FDP value.
-#'
-#' @examples
-#' trex_fdp(c(1L, 3L, 5L), c(1L, 2L, 3L))
-#'
-#' # Null model: both selected variables are false positives
-#' trex_fdp(c(1L, 3L), integer(0))
-#'
-#' @family T-Rex selectors and controls
-#' @export
-trex_fdp <- function(selected_indices, true_support) {
-  if (length(selected_indices) == 0) return(0.0)
-  rcpp_compute_fdp(as.integer(selected_indices), as.integer(true_support))
-}
-
-
-#' @title Compute True Positive Proportion (TPP) using index sets
-#'
-#' @param selected_indices Integer vector of selected indices.
-#' @param true_support Integer vector of true active indices.
-#'
-#' @return Numeric TPP value.
-#'
-#' @examples
-#' trex_tpp(c(1L, 3L, 5L), c(1L, 2L, 3L))
-#'
-#' @family T-Rex selectors and controls
-#' @export
-trex_tpp <- function(selected_indices, true_support) {
-  if (length(selected_indices) == 0 || length(true_support) == 0) return(0.0)
-  rcpp_compute_tpp(as.integer(selected_indices), as.integer(true_support))
-}
-
-
-#' @title Compute Precision using index sets
-#'
-#' @param selected_indices Integer vector of selected indices.
-#' @param true_support Integer vector of true active indices.
-#'
-#' @return Numeric precision value.
-#'
-#' @examples
-#' trex_precision(c(1L, 3L, 5L), c(1L, 2L, 3L))
-#'
-#' @family T-Rex selectors and controls
-#' @export
-trex_precision <- function(selected_indices, true_support) {
-  if (length(selected_indices) == 0) return(0.0)
-  if (length(true_support) == 0) return(0.0)
-  rcpp_compute_precision(as.integer(selected_indices), as.integer(true_support))
-}
-
-
-#' @title Compute Recall using index sets
-#'
-#' @param selected_indices Integer vector of selected indices.
-#' @param true_support Integer vector of true active indices.
-#'
-#' @return Numeric recall value.
-#'
-#' @examples
-#' trex_recall(c(1L, 3L, 5L), c(1L, 2L, 3L))
-#'
-#' @family T-Rex selectors and controls
-#' @export
-trex_recall <- function(selected_indices, true_support) {
-  if (length(true_support) == 0) return(0.0)
-  if (length(selected_indices) == 0) return(0.0)
-  rcpp_compute_recall(as.integer(selected_indices), as.integer(true_support))
-}
-
-
-#' Compute False Discovery Proportion (FDP) using dense vectors
-#'
-#' @param beta_hat Numeric vector of estimated coefficients.
-#' @param beta Numeric vector of true coefficients.
-#' @param eps Magnitude threshold: a coefficient with an absolute value of at most `eps` counts as
-#'   zero (default: machine epsilon, `.Machine$double.eps`).
-#' @return Numeric FDP value.
-#' @examples
-#' trex_fdp_dense(c(1.5, 0, 0.8, 0, 0), c(2.0, 0, 1.0, 0, 0))
-#' @family T-Rex selectors and controls
-#' @export
-trex_fdp_dense <- function(beta_hat, beta, eps = .Machine$double.eps) {
-  rcpp_compute_fdp_dense(as.numeric(beta_hat), as.numeric(beta), eps)
-}
-
-
-#' @title Compute True Positive Proportion (TPP) using dense vectors
-#'
-#' @param beta_hat Numeric vector of estimated coefficients.
-#' @param beta Numeric vector of true coefficients.
-#' @param eps Magnitude threshold: a coefficient with an absolute value of at most `eps` counts as
-#'   zero (default: machine epsilon, `.Machine$double.eps`).
-#'
-#' @return Numeric TPP value.
-#'
-#' @examples
-#' trex_tpp_dense(c(1.5, 0, 0.8, 0, 0), c(2.0, 0, 1.0, 0, 0))
-#'
-#' @family T-Rex selectors and controls
-#' @export
-trex_tpp_dense <- function(beta_hat, beta, eps = .Machine$double.eps) {
-  rcpp_compute_tpp_dense(as.numeric(beta_hat), as.numeric(beta), eps)
 }
 
 

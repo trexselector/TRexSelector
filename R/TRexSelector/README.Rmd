@@ -106,8 +106,8 @@ library(TRexSelector)
 help(package = "TRexSelector")
 ?TRexSelector
 ?trex_control
-?trex_fdp
-?trex_tpp
+?metric_fdp
+?metric_tpp
 # etc.
 ```
 
@@ -216,8 +216,9 @@ through `ml_agglomerative_cluster()` and `ml_cut_tree()`.
 
 * Memory-mapped designs: `mem_matrix_from()` writes a matrix to a memory-mapped file and `mem_matrix()` wraps such a
   file, which the selectors and T-solvers read without a copy.
-* Metrics: `trex_fdp()`, `trex_tpp()`, `trex_precision()` and `trex_recall()` on index sets, `trex_fdp_dense()` and
-  `trex_tpp_dense()` on coefficient vectors.
+* Metrics: `metric_fdp()`, `metric_tpp()`, `metric_precision()`, `metric_recall()` and `metric_f1()` on index
+  sets, `metric_fdp_dense()` and `metric_tpp_dense()` on coefficient vectors, and `metric_summary()` for all
+  counts and rates of a selection in one call.
 * Design helpers: `trex_normalize_design()`, `trex_dummy_distribution()`, `trex_gamma_to_k()`,
   `trex_build_group_centering_k()`, `trex_default_lambda2_grid()`, `trex_tikhonov_lambda2_power_rule()` and
   `trex_gvs_lambda2_power_rule()`.

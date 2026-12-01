@@ -280,11 +280,11 @@ test_that("trex_da_control carries bt_selection_mode", {
 
   # The deprecated mode still runs, and it warns when it reaches the selector
   expect_no_warning(deprecated <- trex_da_control(bt_selection_mode = "RFaithful"))
-  w <- tryCatch(run(deprecated), warning = function(w) w)
+  w <- tryCatch(with_old_names(run(deprecated)), warning = function(w) w)
   expect_s3_class(w, "deprecatedWarning")
   expect_identical(conditionMessage(w),
                    "bt_selection_mode = \"RFaithful\" is deprecated. Use the default \"FeasibleOnly\".")
-  expect_warning(faithful <- run(deprecated), class = "deprecatedWarning")
+  expect_warning(faithful <- with_old_names(run(deprecated)), class = "deprecatedWarning")
   expect_length(faithful$selected_var, p)
 
   # A control built by hand reaches the parser, which names the supported values

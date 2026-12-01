@@ -66,10 +66,10 @@ da <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
 da$select()
 data.frame(selector = c("T-Rex", "T-Rex+DA"),
            selected = c(length(plain$selected_indices), length(da$selected_indices)),
-           FDP = c(trex_fdp(plain$selected_indices, true_support),
-                   trex_fdp(da$selected_indices, true_support)),
-           TPP = c(trex_tpp(plain$selected_indices, true_support),
-                   trex_tpp(da$selected_indices, true_support)))
+           FDP = c(metric_fdp(plain$selected_indices, true_support),
+                   metric_fdp(da$selected_indices, true_support)),
+           TPP = c(metric_tpp(plain$selected_indices, true_support),
+                   metric_tpp(da$selected_indices, true_support)))
 ```
 
 `TRexDASelector` inherits the fields of `TRexSelector` (`selected_indices`, `fdp_hat_mat`, `T_stop`,

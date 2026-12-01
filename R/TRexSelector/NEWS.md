@@ -24,18 +24,40 @@
 
 ## Fixed
 
-* `trex_fdp_dense()` and `trex_tpp_dense()` count a coefficient as zero when its absolute value is at most
-  machine epsilon, `.Machine$double.eps`, by default. The default of `eps` was 1e-15, while the C++ library
-  and the 1.x versions of the package use machine epsilon. A result changes only when a coefficient has an
-  absolute value between 2.2e-16 and 1e-15. A call that passes `eps` is not affected.
-* `trex_fdp()` returns 1 for a non-empty selection under an empty true support, the null model, where every
-  selected variable is a false positive. It returned 0 in that case in the versions 2.0.0 to 2.0.3, while
-  `trex_fdp_dense()`, the C++ library, the Python package and the 1.x versions of the package return 1. An
-  average of the FDP over runs of a null model was 0 for that reason, whatever was selected. A result
-  changes only for an empty true support. An empty selection keeps the FDP 0.
+* `metric_fdp_dense()` and `metric_tpp_dense()`, the new names of `trex_fdp_dense()` and `trex_tpp_dense()`,
+  count a coefficient as zero when its absolute value is at most machine epsilon, `.Machine$double.eps`, by
+  default. The default of `eps` was 1e-15, while the C++ library and the 1.x versions of the package use
+  machine epsilon. A result changes only when a coefficient has an absolute value between 2.2e-16 and 1e-15.
+  A call that passes `eps` is not affected.
+* `metric_fdp()`, the new name of `trex_fdp()`, returns 1 for a non-empty selection under an empty true
+  support, the null model, where every selected variable is a false positive. `trex_fdp()` returned 0 in
+  that case in the versions 2.0.0 to 2.0.3, while `trex_fdp_dense()`, the C++ library, the Python package
+  and the 1.x versions of the package return 1. An average of the FDP over runs of a null model was 0 for
+  that reason, whatever was selected. A result changes only for an empty true support. An empty selection
+  keeps the FDP 0.
+
+## New
+
+* The metrics that evaluate a selection have the prefix `metric_`, because they serve any selector and not
+  the T-Rex selectors alone. `metric_fdp()`, `metric_tpp()`, `metric_precision()`, `metric_recall()`,
+  `metric_fdp_dense()` and `metric_tpp_dense()` are the new names of `trex_fdp()`, `trex_tpp()`,
+  `trex_precision()`, `trex_recall()`, `trex_fdp_dense()` and `trex_tpp_dense()`.
+* `metric_true_positives()`, `metric_false_positives()` and `metric_false_negatives()` return the three
+  counts of a selection. `metric_f1()` returns the F1 score of a selection, and `metric_f1_score()` the F1
+  score of a given precision and a given recall. The C++ library and the Python package have the same
+  functions.
+* `metric_summary()` returns the three counts, the FDP, the TPP, the precision and the F1 score of a
+  selection in one named numeric vector. In the loop of a simulation study `replicate()` gives the matrix
+  of all runs at once, and its row means estimate the FDR and the TPR.
+* `options(TRexSelector.old_names = "error")` makes a call under a deprecated name stop instead of warn,
+  which finds the old names of a script. The default is `"warn"`.
 
 ## Deprecated
 
+* `trex_fdp()`, `trex_tpp()`, `trex_precision()`, `trex_recall()`, `trex_fdp_dense()` and `trex_tpp_dense()`
+  are deprecated. Each one stays for one release, raises a deprecation warning that names its new name and
+  calls it. The new name has the prefix `metric_` in place of `trex_`, so `trex_fdp()` becomes
+  `metric_fdp()`. The help of an old name is the page of the new function.
 * `bt_selection_mode` of `trex_da_control()` is deprecated. `"FeasibleOnly"`, the default, is the rule of
   Algorithm 1 of the dependency-aware T-Rex selector and becomes the only rule. `"RFaithful"` still runs,
   and `TRexDASelector` raises a deprecation warning for it. It is the rule of the 1.x versions of the

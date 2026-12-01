@@ -7,7 +7,7 @@
 \description{
 FDR-controlled variable selection with the Terminating-Random Experiments
 (T-Rex) selector, the terminating solvers it runs on, and the machine
-learning utilities around them. The exported symbols form four groups,
+learning utilities around them. The exported symbols form five groups,
 recognizable by their prefix (functions and constant lists) or their
 leading group word (R6 classes):
 }
@@ -19,8 +19,7 @@ and \link{TRexTikhonovSelector}; their control lists \link{trex_control},
 \link{trex_da_control}, \link{trex_gvs_control}, \link{trex_screen_control},
 \link{trex_biobank_control}, \link{trex_spca_control}, \link{trex_tikhonov_control} and
 \link{trex_dummy_distribution}; the helpers \link{trex_normalize_design} and
-\link{trex_gamma_to_k}; the evaluation metrics \link{trex_fdp}, \link{trex_tpp},
-\link{trex_precision}, \link{trex_recall}, \link{trex_fdp_dense} and \link{trex_tpp_dense}.
+\link{trex_gamma_to_k}.
 }
 
 \section{T-solvers (\verb{T*_Solver}, \verb{tsolver_*})}{
@@ -51,6 +50,27 @@ and \link{MLPCA}; hierarchical clustering \link{ml_agglomerative_cluster} and
 \link{mem_matrix} opens or creates a disk-backed matrix and \link{mem_matrix_from}
 writes an in-memory matrix to one; every selector, solver and ML method
 accepts the result in place of a matrix.
+}
+
+\section{Metrics (\verb{metric_*})}{
+
+The functions that evaluate a selection against the true support, of any
+selector. The counts \link{metric_true_positives}, \link{metric_false_positives} and
+\link{metric_false_negatives}. The rates \link{metric_fdp}, \link{metric_tpp},
+\link{metric_precision}, \link{metric_recall} and \link{metric_f1} on index sets,
+\link{metric_fdp_dense} and \link{metric_tpp_dense} on coefficient vectors, and
+\link{metric_f1_score} of two given values. \link{metric_summary} returns all counts
+and rates of a selection in one call.
+}
+
+\section{Old names}{
+
+A name of an earlier version stays for one release. A call under an old
+name warns with a condition of class \code{deprecatedWarning} that names the
+new name, and then it does what the new name does. With
+\code{options(TRexSelector.old_names = "error")} such a call stops with a
+condition of class \code{deprecatedError} instead, which finds the old names of
+a script. The default is \code{"warn"}.
 }
 
 \seealso{
