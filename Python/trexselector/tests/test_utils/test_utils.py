@@ -1,12 +1,16 @@
 """
 Tests for utility functions: MemoryMappedMatrix and the OpenMP helpers.
 """
+import os
+
 import numpy as np
 import pytest
+
+import trexselector as tsn
 from trexselector.utils import (
     AccessMode,
     MemoryMappedMatrix,
-    numpy_to_memmap,
+    MemoryMappedMatrixInfo,
     get_max_threads,
     set_num_threads,
 )
@@ -20,7 +24,7 @@ def test_memmap_roundtrip(tmp_path):
     rng = np.random.default_rng(7)
     X = rng.standard_normal((15, 4)).astype(np.float64)
     filename = str(tmp_path / "test_mat.bin")
-    mmap = numpy_to_memmap(filename, X)
+    mmap = MemoryMappedMatrix.from_array(X, filename)
     assert mmap.rows() == 15
     assert mmap.cols() == 4
     assert mmap.size() == 15 * 4
@@ -29,21 +33,21 @@ def test_memmap_roundtrip(tmp_path):
 
 def test_memmap_to_numpy_shape(tmp_path):
     X = np.eye(5, dtype=np.float64)
-    mmap = numpy_to_memmap(str(tmp_path / "eye.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "eye.bin"))
     arr = mmap.to_numpy()
     assert arr.shape == (5, 5)
 
 
 def test_memmap_to_numpy_values(tmp_path):
     X = np.arange(12, dtype=np.float64).reshape(3, 4)
-    mmap = numpy_to_memmap(str(tmp_path / "arange.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "arange.bin"))
     assert np.allclose(mmap.to_numpy(), X)
 
 
 def test_memmap_readonly_mode(tmp_path):
     X = np.ones((4, 3), dtype=np.float64)
     filename = str(tmp_path / "readonly.bin")
-    numpy_to_memmap(filename, X)  # write first
+    MemoryMappedMatrix.from_array(X, filename)  # write first
     mmap_ro = MemoryMappedMatrix(filename, 4, 3, AccessMode.READ_ONLY)
     assert mmap_ro.rows() == 4
     assert mmap_ro.cols() == 3
@@ -52,7 +56,7 @@ def test_memmap_readonly_mode(tmp_path):
 def test_memmap_readonly_view_is_not_writable(tmp_path):
     X = np.arange(12.0, dtype=np.float64).reshape(4, 3)
     filename = str(tmp_path / "readonly_view.bin")
-    writable = numpy_to_memmap(filename, X).to_numpy()
+    writable = MemoryMappedMatrix.from_array(X, filename).to_numpy()
     assert writable.flags.writeable
 
     view = MemoryMappedMatrix(filename, 4, 3, AccessMode.READ_ONLY).to_numpy()
@@ -67,14 +71,14 @@ def test_memmap_readonly_view_is_not_writable(tmp_path):
     assert not view[:, 1:].flags.writeable
 
 
-def test_numpy_to_memmap_rejects_1d(tmp_path):
-    with pytest.raises(Exception):
-        numpy_to_memmap(str(tmp_path / "bad.bin"), np.array([1.0, 2.0]))
+def test_from_array_rejects_1d(tmp_path):
+    with pytest.raises(ValueError, match="must be a 2D array, got 1D"):
+        MemoryMappedMatrix.from_array(np.array([1.0, 2.0]), str(tmp_path / "bad.bin"))
 
 
-def test_numpy_to_memmap_rejects_3d(tmp_path):
-    with pytest.raises(Exception):
-        numpy_to_memmap(str(tmp_path / "bad3d.bin"), np.ones((2, 3, 4)))
+def test_from_array_rejects_3d(tmp_path):
+    with pytest.raises(ValueError, match="must be a 2D array, got 3D"):
+        MemoryMappedMatrix.from_array(np.ones((2, 3, 4)), str(tmp_path / "bad3d.bin"))
 
 
 # ---------------------------------------------------------------------------
@@ -83,7 +87,7 @@ def test_numpy_to_memmap_rejects_3d(tmp_path):
 
 def test_memmap_getitem_returns_correct_value(tmp_path):
     X = np.arange(12.0, dtype=np.float64).reshape(3, 4)
-    mmap = numpy_to_memmap(str(tmp_path / "getitem.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "getitem.bin"))
     assert mmap[0, 0] == pytest.approx(X[0, 0])
     assert mmap[1, 2] == pytest.approx(X[1, 2])
     assert mmap[2, 3] == pytest.approx(X[2, 3])
@@ -91,7 +95,7 @@ def test_memmap_getitem_returns_correct_value(tmp_path):
 
 def test_memmap_setitem_modifies_element(tmp_path):
     X = np.zeros((4, 3), dtype=np.float64)
-    mmap = numpy_to_memmap(str(tmp_path / "setitem.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "setitem.bin"))
     mmap[1, 2] = 99.0
     assert mmap.to_numpy()[1, 2] == pytest.approx(99.0)
     # Neighbours untouched
@@ -102,7 +106,7 @@ def test_memmap_setitem_modifies_element(tmp_path):
 def test_memmap_setitem_readonly_raises(tmp_path):
     X = np.ones((3, 3), dtype=np.float64)
     filename = str(tmp_path / "ro_write.bin")
-    numpy_to_memmap(filename, X)
+    MemoryMappedMatrix.from_array(X, filename)
     mmap_ro = MemoryMappedMatrix(filename, 3, 3, AccessMode.READ_ONLY)
     with pytest.raises(Exception):
         mmap_ro[0, 0] = 5.0
@@ -110,7 +114,7 @@ def test_memmap_setitem_readonly_raises(tmp_path):
 
 def test_memmap_getitem_out_of_bounds(tmp_path):
     X = np.zeros((3, 3), dtype=np.float64)
-    mmap = numpy_to_memmap(str(tmp_path / "bounds.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "bounds.bin"))
     with pytest.raises(Exception):
         _ = mmap[3, 0]  # row == rows (0-based)
     with pytest.raises(Exception):
@@ -123,7 +127,7 @@ def test_memmap_getitem_out_of_bounds(tmp_path):
 
 def test_memmap_setitem_block_roundtrip(tmp_path):
     X = np.zeros((6, 8), dtype=np.float64)
-    mmap = numpy_to_memmap(str(tmp_path / "block.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "block.bin"))
     block = np.arange(12.0, dtype=np.float64).reshape(3, 4)
     mmap[0:3, 1:5] = block
     result = mmap.to_numpy()[0:3, 1:5]
@@ -135,7 +139,7 @@ def test_memmap_setitem_block_roundtrip(tmp_path):
 
 def test_memmap_setitem_mixed_int_slice(tmp_path):
     X = np.zeros((5, 6), dtype=np.float64)
-    mmap = numpy_to_memmap(str(tmp_path / "mixed.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "mixed.bin"))
     # Single row written as 1-row block (int index treated as degenerate slice)
     row_data = np.arange(6.0, dtype=np.float64).reshape(1, 6)
     mmap[2:3, 0:6] = row_data
@@ -149,7 +153,7 @@ def test_memmap_setitem_mixed_int_slice(tmp_path):
 def test_memmap_setitem_block_readonly_raises(tmp_path):
     X = np.ones((4, 4), dtype=np.float64)
     filename = str(tmp_path / "ro_block.bin")
-    numpy_to_memmap(filename, X)
+    MemoryMappedMatrix.from_array(X, filename)
     mmap_ro = MemoryMappedMatrix(filename, 4, 4, AccessMode.READ_ONLY)
     with pytest.raises(RuntimeError):
         mmap_ro[0:2, 0:2] = np.zeros((2, 2), dtype=np.float64)
@@ -157,7 +161,7 @@ def test_memmap_setitem_block_readonly_raises(tmp_path):
 
 def test_memmap_setitem_block_shape_mismatch(tmp_path):
     X = np.zeros((5, 5), dtype=np.float64)
-    mmap = numpy_to_memmap(str(tmp_path / "mismatch.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "mismatch.bin"))
     with pytest.raises(ValueError):
         mmap[0:3, 0:3] = np.zeros((2, 3), dtype=np.float64)  # wrong row count
     with pytest.raises(ValueError):
@@ -166,7 +170,7 @@ def test_memmap_setitem_block_shape_mismatch(tmp_path):
 
 def test_memmap_setitem_block_out_of_bounds(tmp_path):
     X = np.zeros((4, 4), dtype=np.float64)
-    mmap = numpy_to_memmap(str(tmp_path / "oob_block.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "oob_block.bin"))
     with pytest.raises(Exception):
         mmap[2:5, 0:2] = np.zeros((3, 2), dtype=np.float64)  # row slice exceeds dims
     with pytest.raises(Exception):
@@ -175,7 +179,7 @@ def test_memmap_setitem_block_out_of_bounds(tmp_path):
 
 def test_memmap_write_block_method_roundtrip(tmp_path):
     X = np.zeros((6, 8), dtype=np.float64)
-    mmap = numpy_to_memmap(str(tmp_path / "wblock.bin"), X)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "wblock.bin"))
     block = np.arange(12.0, dtype=np.float64).reshape(3, 4)
     mmap.write_block(0, 3, 1, 4, block)
     result = mmap.to_numpy()[0:3, 1:5]
@@ -183,6 +187,195 @@ def test_memmap_write_block_method_roundtrip(tmp_path):
     # Neighbouring region must be untouched
     assert np.allclose(mmap.to_numpy()[3:, :], 0.0)
     assert np.allclose(mmap.to_numpy()[:, 0:1], 0.0)
+
+
+# ---------------------------------------------------------------------------
+# MemoryMappedMatrix helpers: from_array(), create(), info(), close(), unlink()
+# ---------------------------------------------------------------------------
+
+def test_from_array_writes_the_file_and_returns_the_open_matrix(tmp_path):
+    rng = np.random.default_rng(11)
+    X = np.asfortranarray(rng.standard_normal((6, 4)))
+    filename = str(tmp_path / "from_array.bin")
+    m = MemoryMappedMatrix.from_array(X, filename)
+    assert isinstance(m, MemoryMappedMatrix)
+    assert (m.rows(), m.cols(), m.size()) == (6, 4, 24)
+    assert m.mode() == AccessMode.READ_WRITE
+    assert m.is_open()
+    assert m.filename() == filename
+    np.testing.assert_array_equal(m.to_numpy(), X)
+    assert os.path.getsize(filename) == 6 * 4 * 8
+    # the keywords carry the names of the arguments
+    k = MemoryMappedMatrix.from_array(data=X, filename=str(tmp_path / "keywords.bin"))
+    np.testing.assert_array_equal(k.to_numpy(), X)
+
+
+@pytest.mark.parametrize("name, data", [
+    ("row-major", np.arange(12.0).reshape(3, 4)),
+    ("float32", np.linspace(0.0, 1.0, 12, dtype=np.float32).reshape(3, 4)),
+    ("integers", np.arange(12).reshape(4, 3)),
+    ("booleans", np.eye(3, dtype=bool)),
+    ("a slice", np.arange(40.0).reshape(5, 8)[::2, 1::3]),
+    ("another byte order", np.arange(6.0).reshape(2, 3).astype(">f8")),
+    ("nested lists", [[1, 2.5], [3, 4], [5, 6]]),
+])
+def test_from_array_takes_any_real_array(tmp_path, name, data):
+    filename = str(tmp_path / "any.bin")
+    m = MemoryMappedMatrix.from_array(data, filename)
+    expected = np.asarray(data, dtype=np.float64)
+    assert (m.rows(), m.cols()) == expected.shape
+    view = m.to_numpy()
+    assert view.flags.f_contiguous and view.dtype == np.float64
+    np.testing.assert_array_equal(view, expected)
+
+
+def test_from_array_replaces_a_file_that_exists(tmp_path):
+    filename = str(tmp_path / "replaced.bin")
+    MemoryMappedMatrix.from_array(np.ones((5, 5)), filename).close()
+    # a row-major array is converted on the way, a column-major one is read as it is
+    for data in (np.full((2, 3), 4.0), np.asfortranarray(np.full((4, 2), 7.0)), np.arange(30.0).reshape(6, 5)):
+        m = MemoryMappedMatrix.from_array(data, filename)
+        assert os.path.getsize(filename) == data.size * 8
+        np.testing.assert_array_equal(m.to_numpy(), data)
+        m.close()
+
+
+def test_from_array_refuses_what_is_no_real_matrix_with_entries(tmp_path):
+    filename = str(tmp_path / "refused.bin")
+    with pytest.raises(ValueError, match="the matrix has no entries"):
+        MemoryMappedMatrix.from_array(np.empty((0, 3)), filename)
+    with pytest.raises(ValueError, match="the matrix has no entries"):
+        MemoryMappedMatrix.from_array(np.empty((3, 0), dtype=np.float32), filename)
+    with pytest.raises(TypeError, match="data must hold real numbers, got the dtype complex128"):
+        MemoryMappedMatrix.from_array(np.ones((2, 2), dtype=complex), filename)
+    with pytest.raises(TypeError, match="data must hold real numbers"):
+        MemoryMappedMatrix.from_array(np.array([["a", "b"]]), filename)
+    # nothing was written on the way
+    assert not os.path.exists(filename)
+
+
+def test_create_gives_zeros_and_refuses_a_file_that_exists(tmp_path):
+    filename = str(tmp_path / "zeros.bin")
+    m = MemoryMappedMatrix.create(filename, 3, 5)
+    assert (m.rows(), m.cols(), m.mode(), m.is_open()) == (3, 5, AccessMode.READ_WRITE, True)
+    assert os.path.getsize(filename) == 3 * 5 * 8
+    assert all(m[i, j] == 0.0 for i in range(3) for j in range(5))
+    m[1, 2] = 7.0
+    with pytest.raises(RuntimeError, match="exists"):
+        MemoryMappedMatrix.create(filename, 3, 5)
+    assert m[1, 2] == 7.0
+    m.close()
+    # the constructor opens the file as it is, and overwrite=True starts from zeros again
+    opened = MemoryMappedMatrix(filename, 3, 5)
+    assert opened[1, 2] == 7.0
+    opened.close()
+    again = MemoryMappedMatrix.create(filename, 2, 2, overwrite=True)
+    assert again[1, 1] == 0.0
+    assert os.path.getsize(filename) == 2 * 2 * 8
+
+
+def test_info_reports_the_facts_also_for_a_closed_matrix(tmp_path):
+    filename = str(tmp_path / "facts.bin")
+    m = MemoryMappedMatrix.from_array(np.ones((3, 2)), filename)
+    info = m.info()
+    assert isinstance(info, MemoryMappedMatrixInfo)
+    assert (info.filename, info.rows, info.cols, info.bytes) == (filename, 3, 2, 48)
+    assert info.mode == AccessMode.READ_WRITE
+    assert info.is_open is True
+    assert repr(info) == (f"MemoryMappedMatrixInfo(filename={filename!r}, rows=3, cols=2, bytes=48, "
+                          "mode=AccessMode.READ_WRITE, is_open=True)")
+    with pytest.raises(AttributeError):
+        info.rows = 5
+    m.close()
+    closed = m.info()
+    assert closed.is_open is False
+    assert (closed.filename, closed.rows, closed.cols, closed.bytes) == (filename, 3, 2, 48)
+    # the info object is a record of its moment
+    assert info.is_open is True
+    reader = MemoryMappedMatrix(filename, 3, 2, AccessMode.READ_ONLY)
+    assert reader.mode() == AccessMode.READ_ONLY
+    assert reader.info().mode == AccessMode.READ_ONLY
+    assert "mode=AccessMode.READ_ONLY" in repr(reader.info())
+
+
+def test_close_writes_the_file_and_leaves_a_closed_handle(tmp_path):
+    filename = str(tmp_path / "closed.bin")
+    m = MemoryMappedMatrix.create(filename, 2, 2)
+    m[0, 1] = 3.5
+    m.close()
+    assert not m.is_open()
+    assert (m.rows(), m.cols(), m.size(), m.filename(), m.mode()) == (2, 2, 4, filename, AccessMode.READ_WRITE)
+    for access in (lambda: m[0, 1], lambda: m.to_numpy(), lambda: m.__setitem__((0, 0), 1.0),
+                   lambda: m.write_block(0, 1, 0, 1, np.ones((1, 1)))):
+        with pytest.raises(RuntimeError, match="is closed"):
+            access()
+    m.close()                                  # a second call does nothing
+    assert os.path.exists(filename)
+    assert MemoryMappedMatrix(filename, 2, 2, AccessMode.READ_ONLY)[0, 1] == 3.5
+
+
+def test_unlink_removes_the_file_and_says_whether_one_was_there(tmp_path):
+    filename = str(tmp_path / "unlinked.bin")
+    m = MemoryMappedMatrix.create(filename, 2, 2)
+    assert m.unlink() is True
+    assert not os.path.exists(filename)
+    assert not m.is_open()
+    assert m.unlink() is False                 # the file was already gone
+    with pytest.raises(RuntimeError, match="is closed"):
+        m.to_numpy()
+    # a closed matrix still removes its file
+    k = MemoryMappedMatrix.create(filename, 2, 2)
+    k.close()
+    assert os.path.exists(filename)
+    assert k.unlink() is True
+    assert not os.path.exists(filename)
+
+
+def test_close_and_unlink_are_refused_while_a_view_is_alive(tmp_path):
+    filename = str(tmp_path / "viewed.bin")
+    m = MemoryMappedMatrix.from_array(np.arange(6.0).reshape(2, 3), filename)
+    view = m.to_numpy()
+    with pytest.raises(BufferError, match=r"MemoryMappedMatrix\.close\(\): 1 view of to_numpy\(\) is still alive"):
+        m.close()
+    with pytest.raises(BufferError, match=r"MemoryMappedMatrix\.unlink\(\): 1 view of to_numpy\(\) is still alive"):
+        m.unlink()
+    assert m.is_open()
+    assert os.path.exists(filename)
+    second = m.to_numpy()
+    with pytest.raises(BufferError, match=r"2 views of to_numpy\(\) are still alive"):
+        m.close()
+    del second
+    # an array derived from a view reads the mapping as well
+    column = view[:, 1]
+    del view
+    with pytest.raises(BufferError, match="1 view of"):
+        m.close()
+    assert column[1] == 4.0
+    del column
+    m.close()
+    assert not m.is_open()
+    assert m.unlink() is True
+
+
+def test_a_view_keeps_the_matrix_alive_without_its_handle(tmp_path):
+    X = np.asfortranarray(np.arange(20.0).reshape(4, 5))
+    view = MemoryMappedMatrix.from_array(X, str(tmp_path / "kept.bin")).to_numpy()
+    np.testing.assert_array_equal(view, X)
+    view[2, 3] = -1.0
+    assert view[2, 3] == -1.0
+
+
+def test_a_selector_that_holds_the_view_blocks_close(tmp_path):
+    rng = np.random.default_rng(3)
+    X = np.asfortranarray(rng.standard_normal((40, 12)))
+    y = X[:, 0] - X[:, 1] + rng.standard_normal(40)
+    m = MemoryMappedMatrix.from_array(X, str(tmp_path / "design.bin"))
+    selector = tsn.TRexSelector(m.to_numpy(), y, tFDR=0.2, seed=1, verbose=False)
+    with pytest.raises(BufferError, match="1 view of to_numpy\\(\\) is still alive"):
+        m.close()
+    del selector
+    m.close()
+    assert not m.is_open()
 
 
 # ---------------------------------------------------------------------------

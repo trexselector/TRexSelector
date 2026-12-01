@@ -10,6 +10,14 @@
  */
 // =====================================================================================
 
+// std includes
+#include <cstddef>
+#include <memory>
+#include <mutex>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+
 // pybind11 includes
 #include <pybind11/pybind11.h>
 #include <pybind11/numpy.h>
@@ -27,6 +35,73 @@ namespace py = pybind11;
 // =====================================================================================
 
 /**
+ * @brief Counts the live to_numpy() views of every memory-mapped matrix.
+ *
+ * @details A view reads the mapping directly, so close() and unlink() are
+ *  refused while one is alive. The key is the address of the matrix, which
+ *  stays valid for as long as a view holds the Python object of the matrix.
+ */
+class MemmapViewCount {
+public:
+    /** @brief Count one more view of the matrix. */
+    static void add(const void* matrix) {
+        const std::lock_guard<std::mutex> lock(mutex());
+        ++counts()[matrix];
+    }
+
+    /** @brief Count one view less. The entry leaves with the last view. */
+    static void remove(const void* matrix) {
+        const std::lock_guard<std::mutex> lock(mutex());
+        const auto it = counts().find(matrix);
+        if (it != counts().end() && --it->second == 0) { counts().erase(it); }
+    }
+
+    /** @brief Number of live views of the matrix. */
+    static std::size_t of(const void* matrix) {
+        const std::lock_guard<std::mutex> lock(mutex());
+        const auto it = counts().find(matrix);
+        return it == counts().end() ? 0 : it->second;
+    }
+
+private:
+    // Never destroyed: a view may be released while the interpreter shuts down
+    static std::mutex& mutex() {
+        static auto* m = new std::mutex();
+        return *m;
+    }
+    static std::unordered_map<const void*, std::size_t>& counts() {
+        static auto* c = new std::unordered_map<const void*, std::size_t>();
+        return *c;
+    }
+};
+
+/** @brief Base object of a to_numpy() view: it keeps the matrix alive and is
+ *  counted until the view and every array derived from it are gone. */
+struct MemmapViewToken {
+    py::object owner;       ///< Python object of the matrix
+    const void* matrix;     ///< key of the count
+};
+
+/**
+ * @brief Refuses close() and unlink() while a to_numpy() view is alive.
+ *
+ * @param matrix The matrix that is about to release its mapping.
+ * @param method Name of the calling method, for the message.
+ *
+ * @throws py::buffer_error if a view of the matrix is alive.
+ */
+inline void require_no_live_view(
+    const trex::utils::memmap::MemoryMappedMatrix<double>& matrix, const std::string& method) {
+    const std::size_t n = MemmapViewCount::of(&matrix);
+    if (n > 0) {
+        throw py::buffer_error(
+            "MemoryMappedMatrix." + method + "(): " + std::to_string(n) +
+            (n == 1 ? " view of to_numpy() is" : " views of to_numpy() are") +
+            " still alive. Delete the views and the objects that hold them first.");
+    }
+}
+
+/**
  * @brief Binds the utility structures such as memory-mapped matrices.
  *
  * @param m The Python module to bind against.
@@ -34,11 +109,35 @@ namespace py = pybind11;
 inline void bind_utils_module(py::module& m) {
     using trex::utils::memmap::AccessMode;
     using trex::utils::memmap::MemoryMappedMatrix;
+    using trex::utils::memmap::MemoryMappedMatrixInfo;
 
     py::enum_<AccessMode>(m, "AccessMode")
         .value("READ_ONLY", AccessMode::READ_ONLY)
         .value("READ_WRITE", AccessMode::READ_WRITE)
         .export_values();
+
+    py::class_<MemoryMappedMatrixInfo>(m, "MemoryMappedMatrixInfo",
+        "The facts of a memory-mapped matrix and of its backing file, as "
+        "MemoryMappedMatrix.info() returns them.")
+        .def_readonly("filename", &MemoryMappedMatrixInfo::filename, "Path of the backing file.")
+        .def_readonly("rows", &MemoryMappedMatrixInfo::rows, "Number of rows.")
+        .def_readonly("cols", &MemoryMappedMatrixInfo::cols, "Number of columns.")
+        .def_readonly("bytes", &MemoryMappedMatrixInfo::bytes,
+            "Size of the matrix in bytes: rows * cols * the size of an element.")
+        .def_readonly("mode", &MemoryMappedMatrixInfo::mode,
+            "Access mode the file was opened with.")
+        .def_readonly("is_open", &MemoryMappedMatrixInfo::is_open,
+            "False after close() or unlink().")
+        .def("__repr__", [](const MemoryMappedMatrixInfo& info) {
+            std::ostringstream out;
+            out << "MemoryMappedMatrixInfo(filename="
+                << std::string(py::repr(py::str(info.filename)))
+                << ", rows=" << info.rows << ", cols=" << info.cols << ", bytes=" << info.bytes
+                << ", mode=AccessMode."
+                << (info.mode == AccessMode::READ_ONLY ? "READ_ONLY" : "READ_WRITE")
+                << ", is_open=" << (info.is_open ? "True" : "False") << ")";
+            return out.str();
+        });
 
     py::class_<MemoryMappedMatrix<double>>(m, "MemoryMappedMatrix",
         "Column-major matrix of doubles backed by a memory-mapped file: elements and blocks are read\n"
@@ -58,6 +157,11 @@ inline void bind_utils_module(py::module& m) {
         "once, pre-normalize it with normalize_design(), open the file with AccessMode.READ_ONLY\n"
         "and run every selector under ScalingMode.NONE.\n"
         "\n"
+        "The constructor creates a file or opens one that exists as it is. from_array() writes an\n"
+        "array into a file, and create() allocates a new file of zeros. close() releases the\n"
+        "mapping before the object is deleted, and unlink() removes the file as well. Both are\n"
+        "refused with BufferError while a view of to_numpy() is alive.\n"
+        "\n"
         "References\n"
         "----------\n"
         "F. Scheidt, J. Machkour, and M. Muma, \"Solving FDR-Controlled Sparse Regression Problems\n"
@@ -68,9 +172,99 @@ inline void bind_utils_module(py::module& m) {
              py::arg("filename"), py::arg("rows"), py::arg("cols"),
              py::arg("mode") = AccessMode::READ_WRITE)
 
-        .def("rows", &MemoryMappedMatrix<double>::rows)
-        .def("cols", &MemoryMappedMatrix<double>::cols)
-        .def("size", &MemoryMappedMatrix<double>::size)
+        .def_static("create",
+             [](const std::string& filename, std::size_t rows, std::size_t cols, bool overwrite) {
+                 using Matrix = MemoryMappedMatrix<double>;
+                 // The class has no copy and no move: the object is built in place
+                 return std::unique_ptr<Matrix>(
+                     new Matrix(Matrix::create(filename, rows, cols, overwrite)));
+             },
+             py::arg("filename"), py::arg("rows"), py::arg("cols"), py::arg("overwrite") = false,
+             "Create a new backing file filled with zeros and open it with AccessMode.READ_WRITE. "
+             "The constructor opens a file that exists as it is. create() always starts from "
+             "zeros, and it raises RuntimeError for a file that exists unless overwrite is True, "
+             "which replaces the file.")
+
+        .def_static("from_array",
+             [](const py::object& data, const std::string& filename) {
+                 using Matrix = MemoryMappedMatrix<double>;
+                 const py::module_ np = py::module_::import("numpy");
+                 const py::array arr = np.attr("asarray")(data);
+                 if (arr.ndim() != 2) {
+                     throw py::value_error(
+                         "MemoryMappedMatrix.from_array(): data must be a 2D array, got " +
+                         std::to_string(arr.ndim()) + "D.");
+                 }
+                 const std::string kind = py::str(arr.dtype().attr("kind"));
+                 if (kind.find_first_of("biuf") == std::string::npos) {
+                     throw py::type_error(
+                         "MemoryMappedMatrix.from_array(): data must hold real numbers, got the "
+                         "dtype " + std::string(py::str(arr.dtype())) + ".");
+                 }
+                 const auto rows = static_cast<Eigen::Index>(arr.shape(0));
+                 const auto cols = static_cast<Eigen::Index>(arr.shape(1));
+                 // A float64 array in column-major layout is read by the library as it is. An
+                 // array without entries takes the same way and gets the error of the library.
+                 if (arr.size() == 0 || py::isinstance<py::array_t<double, py::array::f_style>>(arr)) {
+                     const Eigen::Map<const Eigen::MatrixXd> map(
+                         static_cast<const double*>(arr.data()), rows, cols);
+                     return std::unique_ptr<Matrix>(new Matrix(Matrix::from_matrix(map, filename)));
+                 }
+                 // Another layout or type is written through a view of the file, so no temporary
+                 // of the size of the data is allocated. The constructor opens the file as
+                 // from_matrix() does, and every entry is written.
+                 std::unique_ptr<Matrix> out(new Matrix(
+                     filename, static_cast<std::size_t>(rows), static_cast<std::size_t>(cols),
+                     AccessMode::READ_WRITE));
+                 auto target = out->get_map();
+                 const py::array_t<double> view(
+                     {rows, cols},
+                     {static_cast<Eigen::Index>(sizeof(double)),
+                      rows * static_cast<Eigen::Index>(sizeof(double))},
+                     target.data(),
+                     py::none());                         // a base object: the memory is borrowed
+                 np.attr("copyto")(view, arr);
+                 return out;
+             },
+             py::arg("data"), py::arg("filename"),
+             "Write a 2D array into a backing file and open it with AccessMode.READ_WRITE. A file "
+             "that exists is replaced. A float64 array in column-major (Fortran) layout is read "
+             "without a copy, and any other real array is written through the mapping without a "
+             "temporary of its size. Returns the matrix with the shape and the entries of data. "
+             "Raises ValueError for an array that is not 2D or has no entries, and TypeError for "
+             "an array that does not hold real numbers.")
+
+        .def("rows", &MemoryMappedMatrix<double>::rows, "Number of rows.")
+        .def("cols", &MemoryMappedMatrix<double>::cols, "Number of columns.")
+        .def("size", &MemoryMappedMatrix<double>::size, "Number of entries, rows * cols.")
+        .def("mode", &MemoryMappedMatrix<double>::mode, "Access mode the file was opened with.")
+        .def("filename", &MemoryMappedMatrix<double>::filename, "Path of the backing file.")
+        .def("is_open", &MemoryMappedMatrix<double>::is_open,
+             "True until close() or unlink() released the mapping.")
+        .def("info", &MemoryMappedMatrix<double>::info,
+             "The facts of the matrix and of its file in one MemoryMappedMatrixInfo: filename, "
+             "rows, cols, bytes, mode and is_open. It answers for a closed matrix as well.")
+
+        .def("close",
+             [](MemoryMappedMatrix<double>& self) {
+                 require_no_live_view(self, "close");
+                 self.close();
+             },
+             "Write the pages back to the file and release the mapping. The object stays as a "
+             "closed handle: rows(), cols(), mode(), filename() and info() answer, and every "
+             "access to the data raises RuntimeError. A second call does nothing. Raises "
+             "BufferError while a view of to_numpy() is alive, also one that a selector or a "
+             "T-solver holds, because the view reads the mapping.")
+
+        .def("unlink",
+             [](MemoryMappedMatrix<double>& self) {
+                 require_no_live_view(self, "unlink");
+                 return self.unlink();
+             },
+             "Release the mapping and remove the backing file. The pages are not written back, "
+             "because the file leaves. The object stays as a closed handle, as after close(). "
+             "Returns True if a file was removed and False if it was already gone. Raises "
+             "BufferError while a view of to_numpy() is alive.")
 
         // Block write — write_block(row_start, row_count, col_start, col_count, values)
         .def("write_block",
@@ -111,19 +305,32 @@ inline void bind_utils_module(py::module& m) {
         .def("to_numpy", [](MemoryMappedMatrix<double>& mmap_mat) -> py::array_t<double> {
             const bool read_only = mmap_mat.mode() == AccessMode::READ_ONLY;
             auto map = mmap_mat.get_map_for(!read_only);
+            // The base object of the view keeps the matrix alive and is counted, so
+            // close() and unlink() refuse while a view reads the mapping
+            auto token = std::make_unique<MemmapViewToken>(
+                MemmapViewToken{py::cast(&mmap_mat), &mmap_mat});
+            py::capsule base(token.get(), [](void* p) {
+                auto* released = static_cast<MemmapViewToken*>(p);
+                MemmapViewCount::remove(released->matrix);
+                delete released;
+            });
+            token.release();                       // the capsule owns the token from here
+            MemmapViewCount::add(&mmap_mat);
             // Create a NumPy array sharing the buffer, with Fortran (column-major) strides
             py::array_t<double> view(
                 {map.rows(), map.cols()},                        // shape
                 {sizeof(double), map.rows() * sizeof(double)}, // strides (column-major)
                 map.data(),                                                // pointer to data
-                py::cast(&mmap_mat)                                // base object to tied lifecycle
+                base                                               // base object to tied lifecycle
             );
             // The view of a file opened READ_ONLY is not writable: NumPy refuses
             // to write through it and the bindings that write refuse the view.
             if (read_only) { view.attr("setflags")(py::arg("write") = false); }
             return view;
         }, "Returns a zero-copy NumPy array view of the memory-mapped matrix. The view of a file "
-           "opened with AccessMode.READ_ONLY is not writable.")
+           "opened with AccessMode.READ_ONLY is not writable. The view keeps the matrix alive, "
+           "and close() and unlink() are refused until the view and every array derived from it "
+           "are deleted. Raises RuntimeError for a closed matrix.")
 
         // Element access (Eigen-like interface): mmap[row, col]
         .def("__getitem__",
@@ -202,29 +409,6 @@ inline void bind_utils_module(py::module& m) {
              py::arg("idx"), py::arg("value"),
              "Write a 2D NumPy array into the block selected by int/slice indices. "
              "Requires READ_WRITE mode. Indices are 0-based.");
-
-    m.def("convert_to_memory_mapped",
-          [](py::array_t<double>& arr, const std::string& filename) {
-
-        py::buffer_info buf = arr.request();
-        if (buf.ndim != 2) {
-            throw std::runtime_error("Only 2D arrays are supported for memory mapping conversion.");
-        }
-        std::size_t rows = buf.shape[0];
-        std::size_t cols = buf.shape[1];
-
-        // Ensure Fortran contiguous (column-major) layout for Eigen compatibility
-        py::array_t<double, py::array::f_style | py::array::forcecast> f_arr(arr);
-        py::buffer_info f_buf = f_arr.request();
-
-        // The library reads the view and writes the file
-        const Eigen::Map<const Eigen::MatrixXd> data(static_cast<const double*>(f_buf.ptr),
-                                                     static_cast<Eigen::Index>(rows),
-                                                     static_cast<Eigen::Index>(cols));
-        MemoryMappedMatrix<double>::from_matrix(data, filename);
-    }, py::arg("array"),
-       py::arg("filename"),
-       "Converts a NumPy array to a memory-mapped binary file.");
 
     // =================================================================================
     // OpenMP wrappers

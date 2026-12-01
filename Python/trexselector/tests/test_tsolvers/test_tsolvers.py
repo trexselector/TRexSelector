@@ -525,12 +525,12 @@ def _unit_columns(M):
 @pytest.fixture
 def readonly_solver_data(solver_data, tmp_path):
     """Pre-scaled X and D in files that are opened read-only."""
-    from trexselector.utils import AccessMode, MemoryMappedMatrix, numpy_to_memmap
+    from trexselector.utils import AccessMode, MemoryMappedMatrix
     X, D, y, n, p = solver_data
     Xs, Ds, yc = _unit_columns(X), _unit_columns(D), y - y.mean()
     x_file, d_file = str(tmp_path / "X.bin"), str(tmp_path / "D.bin")
-    numpy_to_memmap(x_file, Xs)
-    numpy_to_memmap(d_file, Ds)
+    MemoryMappedMatrix.from_array(Xs, x_file)
+    MemoryMappedMatrix.from_array(Ds, d_file)
     X_view = MemoryMappedMatrix(x_file, n, p, AccessMode.READ_ONLY).to_numpy()
     D_view = MemoryMappedMatrix(d_file, n, D.shape[1], AccessMode.READ_ONLY).to_numpy()
     return Xs, Ds, yc, X_view, D_view

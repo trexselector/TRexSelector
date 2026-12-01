@@ -10,6 +10,31 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-01
 
+#### The Python memory-mapped matrix has its helpers
+
+- This is the third part of the sixth step. `MemoryMappedMatrix` has the five helpers of the name list.
+  `from_array(data, filename)` writes an array into a file and returns the handle, opened in
+  `AccessMode.READ_WRITE`. A float64 array in column-major layout is read without a copy, and any other
+  real array is written through the mapping without a temporary of its size. `create(filename, rows, cols,
+  overwrite=False)` allocates a new file of zeros and refuses a file that exists unless `overwrite` is
+  `True`.
+- `info()` returns a `MemoryMappedMatrixInfo` with `filename`, `rows`, `cols`, `bytes`, `mode` and
+  `is_open`. `close()` writes the pages back and releases the mapping, and the object stays as a closed
+  handle whose data accesses raise `RuntimeError`. `unlink()` releases the mapping and removes the file.
+- `close()` and `unlink()` raise `BufferError` while a view of `to_numpy()` is alive, also one that a
+  selector or a T-solver holds, because the view reads the mapping. Fabian decided this on 2026-12-01. In
+  C++ a map that was handed out before becomes invalid instead, and the caller has to know.
+- The class has the accessors `filename()`, `is_open()` and `mode()` of C++.
+- `numpy_to_memmap()` and `convert_to_memory_mapped()` of `trexselector.utils` stay for one release and
+  warn. They forward to `from_array()` with their own argument order, and `convert_to_memory_mapped()`
+  still returns nothing.
+- An import of an old name warned twice once two tables of old names sat on one package, because the first
+  look of the import system was not recognized through the second table. The first look is now found
+  through the whole chain. No committed state showed the double warning.
+- The memory-mapping page of the guide has the section on the helpers of the C++ page, and the page of
+  T-Rex+SPCA writes its file with `from_array()`.
+- Tests. Python 1,048, 25 more than before. C++ 720 and R 2,111 do not change.
+
 #### The Python metrics have the module `trexselector.metrics`
 
 - This is the second part of the sixth step. The metrics of a selection leave `trexselector.utils` and have

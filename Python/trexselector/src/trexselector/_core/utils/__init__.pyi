@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy
 import numpy.typing
 import typing
-__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'READ_ONLY', 'READ_WRITE', 'convert_to_memory_mapped', 'get_max_threads', 'get_num_threads', 'set_num_threads']
+__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'MemoryMappedMatrixInfo', 'READ_ONLY', 'READ_WRITE', 'get_max_threads', 'get_num_threads', 'set_num_threads']
 class AccessMode:
     """
     Members:
@@ -70,12 +70,27 @@ class MemoryMappedMatrix:
     once, pre-normalize it with normalize_design(), open the file with AccessMode.READ_ONLY
     and run every selector under ScalingMode.NONE.
     
+    The constructor creates a file or opens one that exists as it is. from_array() writes an
+    array into a file, and create() allocates a new file of zeros. close() releases the
+    mapping before the object is deleted, and unlink() removes the file as well. Both are
+    refused with BufferError while a view of to_numpy() is alive.
+    
     References
     ----------
     F. Scheidt, J. Machkour, and M. Muma, "Solving FDR-Controlled Sparse Regression Problems
       with Five Million Variables on a Laptop," in Proc. IEEE 9th Int. Workshop Comput. Adv.
       Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 116-120.
     """
+    @staticmethod
+    def create(filename: str, rows: typing.SupportsInt | typing.SupportsIndex, cols: typing.SupportsInt | typing.SupportsIndex, overwrite: bool = False) -> MemoryMappedMatrix:
+        """
+        Create a new backing file filled with zeros and open it with AccessMode.READ_WRITE. The constructor opens a file that exists as it is. create() always starts from zeros, and it raises RuntimeError for a file that exists unless overwrite is True, which replaces the file.
+        """
+    @staticmethod
+    def from_array(data: typing.Any, filename: str) -> MemoryMappedMatrix:
+        """
+        Write a 2D array into a backing file and open it with AccessMode.READ_WRITE. A file that exists is replaced. A float64 array in column-major (Fortran) layout is read without a copy, and any other real array is written through the mapping without a temporary of its size. Returns the matrix with the shape and the entries of data. Raises ValueError for an array that is not 2D or has no entries, and TypeError for an array that does not hold real numbers.
+        """
     def __getitem__(self, idx: tuple[typing.SupportsInt | typing.SupportsIndex, typing.SupportsInt | typing.SupportsIndex]) -> float:
         """
         Read single element at (row, col) — 0-based indices.
@@ -92,24 +107,86 @@ class MemoryMappedMatrix:
         """
         Write a 2D NumPy array into the block selected by int/slice indices. Requires READ_WRITE mode. Indices are 0-based.
         """
+    def close(self) -> None:
+        """
+        Write the pages back to the file and release the mapping. The object stays as a closed handle: rows(), cols(), mode(), filename() and info() answer, and every access to the data raises RuntimeError. A second call does nothing. Raises BufferError while a view of to_numpy() is alive, also one that a selector or a T-solver holds, because the view reads the mapping.
+        """
     def cols(self) -> int:
-        ...
+        """
+        Number of columns.
+        """
+    def filename(self) -> str:
+        """
+        Path of the backing file.
+        """
+    def info(self) -> MemoryMappedMatrixInfo:
+        """
+        The facts of the matrix and of its file in one MemoryMappedMatrixInfo: filename, rows, cols, bytes, mode and is_open. It answers for a closed matrix as well.
+        """
+    def is_open(self) -> bool:
+        """
+        True until close() or unlink() released the mapping.
+        """
+    def mode(self) -> AccessMode:
+        """
+        Access mode the file was opened with.
+        """
     def rows(self) -> int:
-        ...
+        """
+        Number of rows.
+        """
     def size(self) -> int:
-        ...
+        """
+        Number of entries, rows * cols.
+        """
     def to_numpy(self) -> numpy.typing.NDArray[numpy.float64]:
         """
-        Returns a zero-copy NumPy array view of the memory-mapped matrix. The view of a file opened with AccessMode.READ_ONLY is not writable.
+        Returns a zero-copy NumPy array view of the memory-mapped matrix. The view of a file opened with AccessMode.READ_ONLY is not writable. The view keeps the matrix alive, and close() and unlink() are refused until the view and every array derived from it are deleted. Raises RuntimeError for a closed matrix.
+        """
+    def unlink(self) -> bool:
+        """
+        Release the mapping and remove the backing file. The pages are not written back, because the file leaves. The object stays as a closed handle, as after close(). Returns True if a file was removed and False if it was already gone. Raises BufferError while a view of to_numpy() is alive.
         """
     def write_block(self, row_start: typing.SupportsInt | typing.SupportsIndex, row_count: typing.SupportsInt | typing.SupportsIndex, col_start: typing.SupportsInt | typing.SupportsIndex, col_count: typing.SupportsInt | typing.SupportsIndex, values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64]) -> None:
         """
         Write a 2D NumPy block into the mmap at (row_start:row_start+row_count, col_start:col_start+col_count). Requires READ_WRITE mode. Indices are 0-based.
         """
-def convert_to_memory_mapped(array: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], filename: str) -> None:
+class MemoryMappedMatrixInfo:
     """
-    Converts a NumPy array to a memory-mapped binary file.
+    The facts of a memory-mapped matrix and of its backing file, as MemoryMappedMatrix.info() returns them.
     """
+    def __repr__(self) -> str:
+        ...
+    @property
+    def bytes(self) -> int:
+        """
+        Size of the matrix in bytes: rows * cols * the size of an element.
+        """
+    @property
+    def cols(self) -> int:
+        """
+        Number of columns.
+        """
+    @property
+    def filename(self) -> str:
+        """
+        Path of the backing file.
+        """
+    @property
+    def is_open(self) -> bool:
+        """
+        False after close() or unlink().
+        """
+    @property
+    def mode(self) -> AccessMode:
+        """
+        Access mode the file was opened with.
+        """
+    @property
+    def rows(self) -> int:
+        """
+        Number of rows.
+        """
 def get_max_threads() -> int:
     """
     The threads OpenMP can run on this machine (1 in a build without OpenMP): an upper bound for a budget, not the budget itself.

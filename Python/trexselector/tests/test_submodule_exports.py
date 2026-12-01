@@ -98,8 +98,7 @@ def test_utils_symbols_importable():
     from trexselector.utils import (
         AccessMode,
         MemoryMappedMatrix,
-        numpy_to_memmap,
-        convert_to_memory_mapped,
+        MemoryMappedMatrixInfo,
         get_max_threads,
         get_num_threads,
         set_num_threads,
@@ -107,9 +106,10 @@ def test_utils_symbols_importable():
     assert callable(get_max_threads)
     assert callable(get_num_threads)
     assert callable(set_num_threads)
-    assert callable(numpy_to_memmap)
-    assert callable(convert_to_memory_mapped)
     assert callable(MemoryMappedMatrix)
+    for helper in ("from_array", "create", "info", "close", "unlink", "filename", "is_open", "mode"):
+        assert callable(getattr(MemoryMappedMatrix, helper)), helper
+    assert MemoryMappedMatrixInfo.__name__ == "MemoryMappedMatrixInfo"
     assert AccessMode.READ_ONLY is not None
     assert AccessMode.READ_WRITE is not None
 

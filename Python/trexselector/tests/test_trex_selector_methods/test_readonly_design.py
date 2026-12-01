@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import trexselector as tsn
 from trexselector.trex_selector_methods import ad
-from trexselector.utils import AccessMode, MemoryMappedMatrix, numpy_to_memmap
+from trexselector.utils import AccessMode, MemoryMappedMatrix
 
 
 def _control(mode, K=10, control=None):
@@ -34,7 +34,7 @@ def readonly_design(tmp_path):
     d = tsn.normalize_design(X, y)
     X_pre = np.asfortranarray(d["X"])
     filename = str(tmp_path / "design.bin")
-    numpy_to_memmap(filename, X_pre)
+    MemoryMappedMatrix.from_array(X_pre, filename)
     mapped = MemoryMappedMatrix(filename, n, p, AccessMode.READ_ONLY)
     return {"X": X_pre, "y": np.asarray(d["y"]), "view": mapped.to_numpy(), "file": filename, "p": p}
 
@@ -163,7 +163,7 @@ def test_biobank_reads_a_response_matrix_that_is_not_writable(tmp_path):
     Y = np.asfortranarray(np.column_stack(
         [4.0 * X[:, k] - 3.0 * X[:, k + 10] + rng.standard_normal(n) for k in range(q)]))
     filename = str(tmp_path / "responses.bin")
-    numpy_to_memmap(filename, Y)
+    MemoryMappedMatrix.from_array(Y, filename)
     Y_view = MemoryMappedMatrix(filename, n, q, AccessMode.READ_ONLY).to_numpy()
     md5 = _md5(filename)
     assert not Y_view.flags.writeable

@@ -135,19 +135,18 @@ print("cumulative_explained_variance:", np.round(thr.cumulative_explained_varian
 `X` may be the `to_numpy()` view of a `MemoryMappedMatrix` opened in `AccessMode.READ_WRITE` (see
 [the memory-mapping page](11-memory-mapping.md)). It is centered in the file during `select()` and
 restored. The centering happens under every scaling mode, so the view of a file opened in
-`AccessMode.READ_ONLY` is refused. `convert_to_memory_mapped()` writes an array to such a file.
+`AccessMode.READ_ONLY` is refused. `MemoryMappedMatrix.from_array()` writes an array to such a file
+and returns the handle.
 
 ```{code-cell} python
 import os
 import shutil
 import tempfile
-from trexselector.utils import AccessMode, MemoryMappedMatrix, convert_to_memory_mapped
+from trexselector.utils import MemoryMappedMatrix
 
 workdir = tempfile.mkdtemp()
 path = os.path.join(workdir, "X.bin")
-convert_to_memory_mapped(X, path)
-
-X_map = MemoryMappedMatrix(path, n, p, AccessMode.READ_WRITE)
+X_map = MemoryMappedMatrix.from_array(X, path)
 mapped = tsn.TRexSPCASelector(X_map.to_numpy(), spca_ctrl=spca_ctrl, seed=9)
 mapped.select(M=2, tFDR=0.1)
 print("same active sets:", mapped.active_sets == spca.active_sets)

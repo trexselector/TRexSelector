@@ -37,11 +37,10 @@ view.
 
 ## Creating and opening a mapped matrix
 
-`numpy_to_memmap()` writes an array to a file and returns a handle, a `MemoryMappedMatrix`, and the
-constructor of that class opens an existing file with its dimensions and the access mode.
-`convert_to_memory_mapped()` writes the file without returning a handle. The handle's `to_numpy()`
-is a zero-copy view of the mapping, a Fortran-ordered array of doubles that reads and writes the
-file.
+`MemoryMappedMatrix.from_array()` writes an array to a file and returns the handle, and the
+constructor of the class creates or opens a file with its dimensions and the access mode. The
+handle's `to_numpy()` is a zero-copy view of the mapping, a Fortran-ordered array of doubles that
+reads and writes the file.
 
 ```{code-cell} python
 import os
@@ -49,14 +48,14 @@ import tempfile
 
 import numpy as np
 import trexselector as tsn
-from trexselector.utils import AccessMode, MemoryMappedMatrix, numpy_to_memmap
+from trexselector.utils import AccessMode, MemoryMappedMatrix
 
 rng = np.random.default_rng(5)
 n, p = 100, 200
 X = np.asfortranarray(rng.standard_normal((n, p)))
 workdir = tempfile.mkdtemp()
 path = os.path.join(workdir, "design.bin")
-mm = numpy_to_memmap(path, X)
+mm = MemoryMappedMatrix.from_array(X, path)
 print(type(mm).__name__, (mm.rows(), mm.cols()))
 print(os.path.getsize(path) == 8 * n * p)
 ```
@@ -78,6 +77,50 @@ try:
     ro[0, 0] = 0.0
 except RuntimeError as e:
     print("error:", e)
+```
+
+## From an array to a closed file
+
+`from_array()` writes an array into a file in one call and returns the handle, opened in
+`AccessMode.READ_WRITE`. It replaces a file that exists. `create()` allocates a new file of zeros
+and refuses a file that exists unless `overwrite=True`, while the constructor opens such a file as
+it is. `info()` returns the facts of the handle in a `MemoryMappedMatrixInfo`, with the filename, the
+dimensions, the size in bytes, the access mode and whether the mapping is open.
+
+`close()` writes the pages back to the file and releases the mapping before the handle is deleted.
+The handle then still answers its facts, and every access to the data raises an error.
+`unlink()` releases the mapping and removes the file, and it returns whether a file was removed.
+A view of `to_numpy()` reads the mapping, so both are refused with a `BufferError` while a view is
+alive, also one that a selector or a T-solver holds.
+
+```{code-cell} python
+# from_array() writes an array into a file and returns the handle, opened in READ_WRITE mode
+path_copy = os.path.join(workdir, "copy.bin")
+copy = MemoryMappedMatrix.from_array(X, path_copy)
+facts = copy.info()
+print(f"{facts.rows} x {facts.cols}, {facts.bytes} bytes, open: {facts.is_open}")
+
+# create() gives a new file of zeros and refuses a file that exists
+path_zeros = os.path.join(workdir, "zeros.bin")
+zeros = MemoryMappedMatrix.create(path_zeros, n, p)
+print(np.abs(zeros.to_numpy()).max())
+try:
+    MemoryMappedMatrix.create(path_zeros, n, p)
+except RuntimeError:
+    print("create() refused the file that exists")
+
+# a view of to_numpy() reads the mapping, so close() waits for it
+copy_view = copy.to_numpy()
+try:
+    copy.close()
+except BufferError as e:
+    print("error:", e)
+del copy_view
+
+# close() writes the pages back and releases the mapping, unlink() removes the file as well
+copy.close()
+print(copy.is_open(), os.path.exists(path_copy))
+print(zeros.unlink(), os.path.exists(path_zeros))
 ```
 
 ## Streaming a design into the file
@@ -141,7 +184,7 @@ import textwrap
 
 pre = tsn.normalize_design(X, y)
 path_pre = os.path.join(workdir, "design_pre.bin")
-numpy_to_memmap(path_pre, pre["X"])
+MemoryMappedMatrix.from_array(pre["X"], path_pre).close()
 pre_view = MemoryMappedMatrix(path_pre, n, p, AccessMode.READ_ONLY).to_numpy()
 print(pre_view.flags.writeable)
 none = tsn.TRexControl()

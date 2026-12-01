@@ -10,9 +10,11 @@ selector. The last section checks that each of them raises an error that names w
 """
 import functools
 import importlib
+import os
 import re
 import warnings
 
+import numpy as np
 import pytest
 
 import trexselector
@@ -135,6 +137,68 @@ def test_the_old_f1_score_of_utils_is_the_f1_score_of_two_values():
     assert old(0.5, 1.0) == pytest.approx(2.0 / 3.0)
     # f1() is the other function: it takes the index sets
     assert metrics.f1([1, 2, 5], [1, 3, 5, 7]) == pytest.approx(4.0 / 7.0)
+
+
+# ---------------------------------------------------------------------------------------------------
+# Old functions whose replacement is called in another way: the converters of the memory-mapped matrix
+# ---------------------------------------------------------------------------------------------------
+
+FORWARDED = [(module, old, use) for module, functions in _aliases.FORWARDED_FUNCTIONS.items()
+             for old, (_, use) in functions.items()]
+
+
+def test_the_table_of_the_forwarded_functions_holds_the_two_converters():
+    assert sorted((module, old) for module, old, _ in FORWARDED) == [
+        ("trexselector._core.utils", "convert_to_memory_mapped"),
+        ("trexselector.utils", "convert_to_memory_mapped"),
+        ("trexselector.utils", "numpy_to_memmap"),
+    ]
+    assert {use for _, _, use in FORWARDED} == {"MemoryMappedMatrix.from_array(data, filename)"}
+
+
+@pytest.mark.parametrize("module_name, old, use", FORWARDED, ids=[f"{m}.{o}" for m, o, _ in FORWARDED])
+def test_old_converter_warns_with_the_call_to_write_now(module_name, old, use):
+    module = importlib.import_module(module_name)
+    function = _one_warning(lambda: getattr(module, old), f"{old} is deprecated. Use {use}.")
+    assert callable(function)
+    assert function.__name__ == old
+    assert old not in getattr(module, "__all__", [])
+    assert old not in vars(module)
+
+
+def test_numpy_to_memmap_takes_the_filename_first_and_returns_the_matrix(tmp_path):
+    from trexselector import utils
+    X = np.arange(12.0).reshape(3, 4)
+    filename = str(tmp_path / "old_order.bin")
+
+    def import_old():
+        from trexselector.utils import numpy_to_memmap
+        return numpy_to_memmap
+
+    text = "numpy_to_memmap is deprecated. Use MemoryMappedMatrix.from_array(data, filename)."
+    old = _one_warning(import_old, text)
+    m = old(filename, X)
+    assert isinstance(m, utils.MemoryMappedMatrix)
+    assert m.is_open()
+    assert m.filename() == filename
+    np.testing.assert_array_equal(m.to_numpy(), X)
+    by_keyword = old(filename=str(tmp_path / "keywords.bin"), data=X)
+    np.testing.assert_array_equal(by_keyword.to_numpy(), X)
+    with pytest.raises(ValueError, match="must be a 2D array"):
+        old(str(tmp_path / "bad.bin"), np.array([1.0, 2.0]))
+
+
+def test_convert_to_memory_mapped_writes_the_file_and_returns_nothing(tmp_path):
+    from trexselector import utils
+    X = np.asfortranarray(np.arange(12.0).reshape(3, 4))
+    filename = str(tmp_path / "converted.bin")
+    text = "convert_to_memory_mapped is deprecated. Use MemoryMappedMatrix.from_array(data, filename)."
+    old = _one_warning(lambda: utils.convert_to_memory_mapped, text)
+    assert old(X, filename) is None
+    assert os.path.getsize(filename) == X.size * 8
+    reader = utils.MemoryMappedMatrix(filename, 3, 4, utils.AccessMode.READ_ONLY)
+    np.testing.assert_array_equal(reader.to_numpy(), X)
+    assert old(array=X, filename=str(tmp_path / "keywords.bin")) is None
 
 
 def test_an_old_class_name_can_be_imported_and_is_the_new_class():

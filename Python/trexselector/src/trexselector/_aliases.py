@@ -11,6 +11,8 @@ error that names what to use (``REMOVED_PROPERTIES`` here, ``removed_keywords`` 
 
 A table is keyed by the module of the new name, and for the members of a class by ``(module, class)``.
 A name that moved to another module stands in ``MOVED_NAMES`` under ``(old module, new module)``.
+A function whose replacement takes other arguments stands in ``FORWARDED_FUNCTIONS`` with a function
+that takes the old ones.
 """
 from __future__ import annotations
 
@@ -18,8 +20,8 @@ import functools
 import importlib
 import os
 
-from ._deprecation import (alias_enumerator, alias_getter, alias_keywords_of, alias_method, alias_module_names,
-                           alias_property, removed_property)
+from ._deprecation import (alias_enumerator, alias_getter, alias_keywords_of, alias_method, alias_module_functions,
+                           alias_module_names, alias_property, removed_property)
 
 _CORE = "trexselector._core"
 
@@ -123,6 +125,27 @@ _METRICS = {
 MOVED_NAMES: dict[tuple[str, str], dict[str, str]] = {
     ("trexselector.utils", "trexselector.metrics"): _METRICS,
     (f"{_CORE}.utils", f"{_CORE}.metrics"): _METRICS,
+}
+
+# ---- functions whose replacement is called in another way: the converters of the memory-mapped matrix ----
+def numpy_to_memmap(filename, data):
+    """Deprecated. Use ``MemoryMappedMatrix.from_array(data, filename)``, which takes the data first."""
+    from .utils import MemoryMappedMatrix
+    return MemoryMappedMatrix.from_array(data, filename)
+
+
+def convert_to_memory_mapped(array, filename):
+    """Deprecated. Use ``MemoryMappedMatrix.from_array(data, filename)``, which returns the open matrix."""
+    from .utils import MemoryMappedMatrix
+    MemoryMappedMatrix.from_array(array, filename).close()
+
+
+_FROM_ARRAY = "MemoryMappedMatrix.from_array(data, filename)"
+# module -> {old name: (function that takes the old arguments, the call to write now)}
+FORWARDED_FUNCTIONS: dict[str, dict[str, tuple]] = {
+    "trexselector.utils": {"numpy_to_memmap": (numpy_to_memmap, _FROM_ARRAY),
+                           "convert_to_memory_mapped": (convert_to_memory_mapped, _FROM_ARRAY)},
+    f"{_CORE}.utils": {"convert_to_memory_mapped": (convert_to_memory_mapped, _FROM_ARRAY)},
 }
 
 # ---- methods: snake_case, and an accessor of the ML classes starts with get_ or is_ ----
@@ -296,6 +319,8 @@ def install() -> None:
     for (module_name, new_module_name), names in MOVED_NAMES.items():
         alias_module_names(importlib.import_module(module_name), names,
                            moved_to=importlib.import_module(new_module_name))
+    for module_name, functions in FORWARDED_FUNCTIONS.items():
+        alias_module_functions(importlib.import_module(module_name), functions)
     for table, alias in ((METHODS, alias_method), (PROPERTIES, alias_property), (GETTERS, alias_getter),
                          (ENUMERATORS, alias_enumerator)):
         for (module_name, class_name), names in table.items():

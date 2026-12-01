@@ -125,12 +125,12 @@ def test_eval_counts_and_f1():
     assert metrics.f1_score(0.0, 0.0) == 0.0
 
 
-def test_convert_to_memory_mapped(tmp_path, data):
-    from trexselector.utils import convert_to_memory_mapped
+def test_from_array_writes_a_design_into_a_file(tmp_path, data):
+    from trexselector.utils import MemoryMappedMatrix
 
     X, _, _ = data
     filename = os.path.join(tmp_path, "x.bin")
-    convert_to_memory_mapped(X, filename)
+    MemoryMappedMatrix.from_array(X, filename).close()
     assert os.path.getsize(filename) == X.shape[0] * X.shape[1] * 8
 
 

@@ -42,20 +42,60 @@ def alias_module_names(module, aliases: dict, moved_to=None) -> None:
     public module, ``package.utils.old`` and ``package.metrics.new``.
     """
     aliases = dict(aliases)
-    previous = module.__dict__.get("__getattr__")
-    module_name = module.__name__
     target = module if moved_to is None else moved_to
-    old_prefix = "" if moved_to is None else public_module_name(module_name) + "."
+    old_prefix = "" if moved_to is None else public_module_name(module.__name__) + "."
     new_prefix = "" if moved_to is None else public_module_name(moved_to.__name__) + "."
 
-    def __getattr__(name):
+    def resolve(name):
         new = aliases.get(name)
-        if new is not None:
+        if new is None:
+            return None
+        return old_prefix + name, new_prefix + new, getattr(target, new)
+
+    _chain_module_getattr(module, resolve)
+
+
+def alias_module_functions(module, functions: dict) -> None:
+    """Keep old functions of a module whose replacement is called in another way.
+
+    ``functions`` maps each old name to ``(function, use)``. Reading ``module.old`` warns that the
+    old name is deprecated in favour of ``use``, the call to write now, and gives ``function``,
+    which takes the old arguments and forwards them. The old names stay out of ``dir(module)``.
+    """
+    functions = dict(functions)
+
+    def resolve(name):
+        entry = functions.get(name)
+        if entry is None:
+            return None
+        function, use = entry
+        return name, use, function
+
+    _chain_module_getattr(module, resolve)
+
+
+def _chain_module_getattr(module, resolve) -> None:
+    """Put a ``__getattr__`` on a module, in front of an earlier one.
+
+    ``resolve(name)`` gives ``(old text, new text, object)`` for an old name and ``None`` for any
+    other name, which then goes to the earlier ``__getattr__`` or raises ``AttributeError``.
+    """
+    previous = module.__dict__.get("__getattr__")
+    module_name = module.__name__
+
+    def __getattr__(name):
+        found = resolve(name)
+        if found is not None:
+            old_text, new_text, value = found
             # `from package import old` asks twice: the import system first looks whether the name
-            # exists, then the import statement reads it. The first look stays silent.
-            if sys._getframe(1).f_code.co_name != "_handle_fromlist":
-                warn_deprecated(old_prefix + name, new_prefix + new)
-            return getattr(target, new)
+            # exists, then the import statement reads it. The first look stays silent. It may
+            # arrive through an alias that was put on the module later, so those frames are passed.
+            caller = sys._getframe(1)
+            while caller.f_code is __getattr__.__code__ and caller.f_back is not None:
+                caller = caller.f_back
+            if caller.f_code.co_name != "_handle_fromlist":
+                warn_deprecated(old_text, new_text)
+            return value
         if previous is not None:
             return previous(name)
         raise AttributeError(f"module {module_name!r} has no attribute {name!r}")

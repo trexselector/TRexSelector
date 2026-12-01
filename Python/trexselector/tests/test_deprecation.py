@@ -21,6 +21,7 @@ from trexselector._deprecation import (
     alias_getter,
     alias_keywords,
     alias_method,
+    alias_module_functions,
     alias_module_names,
     alias_property,
     public_module_name,
@@ -115,6 +116,59 @@ def test_module_alias_of_a_name_that_moved_names_both_modules():
     assert not hasattr(old_home, "new_name")
     assert public_module_name("demo_package._core.utils") == "demo_package.utils"
     assert public_module_name("demo_package.metrics") == "demo_package.metrics"
+
+
+def test_an_import_of_an_old_name_warns_once_when_aliases_are_chained(monkeypatch):
+    # The import system looks twice at a name of `from package import name`: first whether the name
+    # exists, then the import statement reads it. The first look has to stay silent also when it
+    # reaches the alias through the ones that were put on the module later. Only a package gets the
+    # first look, so the module of this test has a __path__.
+    module = types.ModuleType("trexselector._alias_demo")
+    module.__path__ = []
+    module.NewName = object()
+    monkeypatch.setitem(importlib.sys.modules, module.__name__, module)
+    alias_module_names(module, {"InnerName": "NewName"})
+    alias_module_names(module, {"MiddleName": "NewName"})
+    alias_module_functions(module, {"outer_function": (len, "len()")})
+
+    def import_inner():
+        from trexselector._alias_demo import InnerName
+        return InnerName
+
+    def import_all():
+        from trexselector._alias_demo import InnerName, MiddleName, outer_function
+        return InnerName, MiddleName, outer_function
+
+    assert _one_warning(import_inner, "InnerName is deprecated. Use NewName.") is module.NewName
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        assert import_all() == (module.NewName, module.NewName, len)
+    assert [str(w.message) for w in record] == ["InnerName is deprecated. Use NewName.",
+                                                "MiddleName is deprecated. Use NewName.",
+                                                "outer_function is deprecated. Use len()."]
+    # an attribute read through the chain warns once as well
+    assert _one_warning(lambda: module.InnerName, "InnerName is deprecated. Use NewName.") is module.NewName
+
+
+def test_module_function_alias_warns_with_the_call_to_write_now():
+    module = types.ModuleType("demo_module")
+    module.NewName = object()
+
+    def stand_in(a, b):
+        return b, a
+
+    alias_module_names(module, {"OldName": "NewName"})
+    alias_module_functions(module, {"old_function": (stand_in, "Demo.new(b, a)")})
+
+    text = "old_function is deprecated. Use Demo.new(b, a)."
+    function = _one_warning(lambda: module.old_function, text)
+    assert function is stand_in
+    assert _silent(lambda: function(1, 2)) == (2, 1)
+    assert "old_function" not in dir(module)
+    # the earlier alias of the module stays
+    assert _one_warning(lambda: module.OldName, "OldName is deprecated. Use NewName.") is module.NewName
+    with pytest.raises(AttributeError, match="module 'demo_module' has no attribute 'Missing'"):
+        module.Missing
 
 
 def test_module_alias_works_for_a_module_of_the_extension_and_for_an_import():

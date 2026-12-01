@@ -155,8 +155,10 @@ agglomerative clustering through `agglomerative_cluster()` and `cut_tree()` of `
 
 ### Utilities
 
-* Memory-mapped designs: `trexselector.utils.convert_to_memory_mapped()` writes an array to a memory-mapped file and
-  `MemoryMappedMatrix` opens such a file, which the selectors and T-solvers read without a copy.
+* Memory-mapped designs: `MemoryMappedMatrix.from_array()` of `trexselector.utils` writes an array to a memory-mapped
+  file and returns the handle, `create()` allocates a file of zeros and the constructor opens a file that exists. The
+  selectors and T-solvers read the file without a copy. `info()` reports the facts of a handle, `close()` releases
+  the mapping and `unlink()` removes the file as well.
 * Metrics in `trexselector.metrics`: `fdp()`, `tpp()`, `precision()`, `recall()` and `f1()` on index sets,
   `fdp_dense()` and `tpp_dense()` on coefficient vectors, the counts `true_positives()`, `false_positives()` and
   `false_negatives()`, and `summary()`, which returns all of them for one selection.
