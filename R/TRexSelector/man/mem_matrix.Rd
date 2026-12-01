@@ -13,7 +13,8 @@ mem_matrix(filename, rows, cols, mode = "readwrite")
 
 \item{cols}{Number of columns}
 
-\item{mode}{Access mode: 'readonly' or 'readwrite' (default). Code that
+\item{mode}{Access mode: 'readonly' or 'readwrite' (default). A string
+that names neither of the two is an error. Code that
 writes into the matrix needs 'readwrite': a selector that standardizes
 the design in place and restores it (\code{scaling_mode} \code{"L2"}
 or \code{"ZSCORE"}), a T-solver with \code{normalize} or

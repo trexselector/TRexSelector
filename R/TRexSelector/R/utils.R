@@ -211,7 +211,8 @@ mem_matrix_from <- function(mat, filename) {
 #' @param filename Path to binary mmap file
 #' @param rows Number of rows
 #' @param cols Number of columns
-#' @param mode Access mode: 'readonly' or 'readwrite' (default). Code that
+#' @param mode Access mode: 'readonly' or 'readwrite' (default). A string
+#'   that names neither of the two is an error. Code that
 #'   writes into the matrix needs 'readwrite': a selector that standardizes
 #'   the design in place and restores it (\code{scaling_mode} \code{"L2"}
 #'   or \code{"ZSCORE"}), a T-solver with \code{normalize} or
@@ -239,6 +240,8 @@ mem_matrix_from <- function(mat, filename) {
 #' @family memory-mapped matrices
 #' @export
 mem_matrix <- function(filename, rows, cols, mode = "readwrite") {
+  # A string that names neither mode is an error, so a typo never maps the file for writing
+  mode <- match.arg(mode, c("readwrite", "readonly"))
   if (!file.exists(filename) && mode == "readonly") {
     stop("Cannot open a non-existent file in readonly mode.")
   }

@@ -35,6 +35,11 @@
   and the 1.x versions of the package return 1. An average of the FDP over runs of a null model was 0 for
   that reason, whatever was selected. A result changes only for an empty true support. An empty selection
   keeps the FDP 0.
+* `mem_matrix()` refuses a `mode` that names neither `"readwrite"` nor `"readonly"`. In the versions 2.0.0 to
+  2.0.3 every string but `"readonly"` mapped the file for writing, without a message. After a typo such as
+  `mode = "read"` or `mode = "readOnly"` the handle refused `[<-`, but the methods that write in place did
+  not, so `MLZScoreScaler$transform_inplace()` changed a file that was meant to be read alone. A call with
+  one of the two documented strings is not affected.
 
 ## New
 

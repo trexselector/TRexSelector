@@ -54,6 +54,32 @@ test_that("mmap_matrix write on readonly matrix raises error", {
 })
 
 
+test_that("mem_matrix takes the two documented modes and refuses any other string", {
+  mat <- matrix(as.double(1:6), nrow = 2, ncol = 3)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mem_matrix_from(mat, f)
+
+  # The default and the two documented strings
+  expect_identical(attr(mem_matrix(f, 2, 3), "mode"), "readwrite")
+  expect_identical(attr(mem_matrix(f, 2, 3, mode = "readwrite"), "mode"), "readwrite")
+  ro <- mem_matrix(f, 2, 3, mode = "readonly")
+  expect_identical(attr(ro, "mode"), "readonly")
+  expect_error(ro[1, 1] <- 0, "read-only")
+
+  # An unambiguous abbreviation names its mode, as match.arg() reads it
+  expect_identical(attr(mem_matrix(f, 2, 3, mode = "reado"), "mode"), "readonly")
+
+  # A typo gave write access before: it is an error, and the file keeps its data
+  for (mode in c("read", "readOnly", "READONLY", "r", "write", "")) {
+    expect_error(mem_matrix(f, 2, 3, mode = mode), "should be one of", info = mode)
+  }
+  expect_error(mem_matrix(f, 2, 3, mode = c("readonly", "readwrite")), "length 1")
+  expect_error(mem_matrix(f, 2, 3, mode = 1), "must be")
+  expect_equal(as.matrix(ro), mat)
+})
+
+
 test_that("mmap_matrix element access respects bounds", {
   mat <- matrix(as.double(1:6), nrow = 2, ncol = 3)
   f <- tempfile(fileext = ".bin")

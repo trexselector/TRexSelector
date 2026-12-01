@@ -8,6 +8,24 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-02
+
+#### Fix: `mem_matrix()` of R refuses an unknown mode
+
+- `mem_matrix(filename, rows, cols, mode)` mapped the file for writing on every `mode` string but
+  `"readonly"`, without a message. After a typo such as `mode = "read"` or `mode = "readOnly"` the handle
+  looked read-only from R, because `[<-` refused it and `print()` showed the mistyped string. The library
+  had write access all the same.
+- Seen on the released 2.0.3 on 2026-12-01. `MLZScoreScaler$transform_inplace()` scaled the file of a handle
+  opened with `mode = "read"` and with `mode = "readOnly"`, while it refuses a handle opened with
+  `mode = "readonly"`.
+- The function reads the mode with `match.arg()` on the two documented strings now, so a string that names
+  neither is an error. A call with `"readwrite"` or `"readonly"` behaves as before.
+- The defect was in the R function alone, in the versions 2.0.0 to 2.0.3. C++ and Python take the mode as an
+  enumeration and never had it. The parity check of 2026-11-17 found it, and Fabian decided on 2026-12-01 to
+  fix it in a commit of its own before the step of the memory-mapped matrix.
+- Tests. One test holds the two modes, six wrong strings, a vector, a number and that the file keeps its data.
+
 ### 2026-12-01
 
 #### The R metrics have the prefix `metric_`
