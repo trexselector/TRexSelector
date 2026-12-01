@@ -45,7 +45,8 @@ y = X @ beta + rng.standard_normal(n)
 ```
 
 The control is a `TRexScreeningControl`. It holds the settings of the base control `TRexControl` and
-the screening settings on one level, so the number of random experiments `K` is set there.
+the screening settings on one level, so the number of random experiments `K` is set there. `select()`
+returns a `TRexScreeningResult` with the estimated FDR, as `get_result()` does after the run.
 
 Two base settings follow a rule of this selector.
 

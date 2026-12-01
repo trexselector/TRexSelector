@@ -252,6 +252,9 @@ inline void bind_trex_spca(py::module& m) {
              "design in place and restores it on return, whatever the scaling mode.")
         .def("select",    &PyTRexSPCASelector::select,
              "Run the T-Rex sparse PCA selection.")
+        .def("get_result", &PyTRexSPCASelector::get_result,
+             py::return_value_policy::reference_internal,
+             "The TRexSPCAResult of the last select().")
         .def("getResult", &PyTRexSPCASelector::get_result,
              py::return_value_policy::reference_internal,
              "The TRexSPCAResult of the last select().");

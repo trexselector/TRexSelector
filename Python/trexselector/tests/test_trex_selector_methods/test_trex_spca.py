@@ -365,3 +365,16 @@ def test_spca_copies_an_array_that_is_not_fortran_ordered(spca_fixture):
 
     X_f = np.asfortranarray(X)
     assert np.shares_memory(TRexSPCASelector(X_f, make_ctrl(), seed=1).X, X_f)
+
+
+def test_spca_get_result_gives_the_result_of_the_last_select(spca_fixture):
+    X, _, _ = spca_fixture
+    spca = TRexSPCASelector(X, make_ctrl(lambda2=1.0), seed=1)
+    with pytest.raises(RuntimeError, match="select"):
+        spca.get_result()
+    spca.select(M, TFDR)
+    result = spca.get_result()
+    assert isinstance(result, trexselector.TRexSPCAResult)
+    assert np.array_equal(result.V, spca.V) and np.array_equal(result.Z, spca.Z)
+    assert result.active_sets == spca.active_sets
+

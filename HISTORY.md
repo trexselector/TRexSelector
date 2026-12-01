@@ -8,6 +8,28 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-01
+
+#### The Python results carry `T_star`, and every selector with `select()` has `get_result()`
+
+- The sixth step of the naming pass in Python has four parts, which Fabian decided on 2026-11-30, and
+  this is the first. `TRexResult` has the field `T_star`, the stopping time T* of the selection, which is
+  0 when no cell is feasible. The root selectors have the property `T_star`.
+- Every selector with `select()` has `get_result()`. `TRexSelector` returns a `TRexResult` that is
+  assembled at every call. `TRexDASelector`, `TRexGVSSelector` and `TRexScreeningSelector` return the
+  result of their kind, and `TRexSPCASelector` returns its `TRexSPCAResult` after a run. The biobank
+  selector has none, as in C++.
+- `TRexTikhonovResult` is new: the `TRexResult` with `lambda2_used`, `lambda2_cv_diagnostics` and
+  `lambda2_pilot`. `TRexTikhonovSelector.select()` returns it, where it returned a `TRexResult` before,
+  and so does `get_result()`.
+- The root selectors have the three state properties `max_dummy_multiplier`, `use_max_T_stop` and
+  `tloop_stagnation_stop`, which report the base settings of the run.
+- The compiled selector classes get `get_result()` and `get_T_star()` beside their old getters, which
+  change with the last part of the step.
+- The guide page of the T-Rex selector explains `T_star` and prints the rows of `T_stop` and `T_star`, as
+  the C++ page does. The page of T-Rex+Tikhonov names the result.
+- Tests. Python 984, five more than before. C++ 720 and R 2,111 do not change.
+
 ### 2026-11-30
 
 #### The Python selectors take one control, and the old control composition is gone

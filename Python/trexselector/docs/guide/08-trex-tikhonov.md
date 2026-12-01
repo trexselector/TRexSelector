@@ -83,8 +83,10 @@ print("lambda2 used:", tik.lambda2_used)
 ```
 
 `TRexTikhonovSelector` inherits the attributes of `TRexSelector` and adds `lambda2_used`,
-`lambda2_cv_diagnostics`, `lambda2_pilot` and `dummy_clusters`. A selector runs once, as every
-selector does.
+`lambda2_cv_diagnostics`, `lambda2_pilot` and `dummy_clusters`. `select()` and `get_result()` return
+a `TRexTikhonovResult`, which is the result of the T-Rex selector with the three records of
+$\lambda_2$ as `lambda2_used`, `lambda2_cv_diagnostics` and `lambda2_pilot`. A selector runs once, as
+every selector does.
 
 ## Choosing lambda2
 

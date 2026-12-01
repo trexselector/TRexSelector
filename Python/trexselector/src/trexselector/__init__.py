@@ -38,7 +38,7 @@ from .trex_selector_methods.ad import (
     Lambda2CVDiagnostics,
     TikhonovLambda2Method, PilotStatistic, TikhonovPenaltyStructure,
     Lambda2PickInfo, Lambda2PilotResult, Lambda2Probe, Lambda2PowerRuleResult, DummyClusters,
-    TRexTikhonovControl,
+    TRexTikhonovControl, TRexTikhonovResult,
     TRexTikhonovSelector as PyTRexTikhonovSelector,
     gamma_to_K, build_group_centering_K, default_lambda2_grid,
     tikhonov_lambda2_power_rule as _tikhonov_lambda2_power_rule,
@@ -164,9 +164,11 @@ class TRexSelector:
         variables among the stopping times 1 to ``T_stop - 1`` (the stopping
         time 1 for ``T_stop = 1``) and the voting levels whose FDP estimate
         does not exceed ``tFDR``. Among equal counts the highest voting level
-        wins, then the latest stopping time. The stopping time of the
-        selection is therefore below ``T_stop``, mostly by one and sometimes
-        by more.
+        wins, then the latest stopping time. The voting level of that cell is
+        ``v_thresh`` and its stopping time is ``T_star``, which is therefore
+        below ``T_stop``, mostly by one and sometimes by more. When no cell
+        satisfies the constraint the selection is empty, ``v_thresh`` is 1
+        and ``T_star`` is 0.
 
         Returns
         -------
@@ -174,6 +176,22 @@ class TRexSelector:
             The selected variables and the matrices of the calibration.
         """
         return self._selector.select()
+
+    def get_result(self) -> TRexResult:
+        """
+        The result of the run, as ``select()`` returned it.
+
+        The result is assembled from the state of the selector at every call,
+        so keep the returned object when it is read more than once. Before
+        ``select()`` the matrices are empty and ``T_stop`` and ``T_star`` are 0.
+        A derived selector returns its own result type.
+
+        Returns
+        -------
+        TRexResult
+            The selected variables and the matrices of the calibration.
+        """
+        return self._selector.get_result()
 
     def restore(self) -> None:
         """
@@ -198,6 +216,25 @@ class TRexSelector:
         return self._selector.getK()
 
     @property
+    def max_dummy_multiplier(self) -> int:
+        """Cap of the dummy multiplier that the selector runs with, a multiplier and
+        not a number of dummies."""
+        return self._selector.getMaxNumDummies()
+
+    @property
+    def use_max_T_stop(self) -> bool:
+        """Whether the bound on the stopping time is on: the T-loop then ends at
+        ceiling(n / 2) at the latest. The value is a flag, not a stopping time."""
+        return self._selector.getMaxTStop()
+
+    @property
+    def tloop_stagnation_stop(self) -> bool:
+        """Whether the stagnation stop of the T-loop is on. A control that leaves it
+        open is resolved by the solver family at construction, so the value is
+        always definite."""
+        return self._selector.getStagnationCheck()
+
+    @property
     def num_dummies(self) -> int:
         """Number of dummies used by the last select() (the L-loop's calibration)."""
         return self._selector.getNumDummies()
@@ -211,10 +248,18 @@ class TRexSelector:
     def T_stop(self) -> int:
         """Stopping time: the number of included dummies at which the T-loop stopped,
         so the random experiments ran until ``T_stop`` dummies were included. For
-        ``T_stop > 1`` it is not the stopping time of the selection: the selection
-        is taken from the stopping times 1 to ``T_stop - 1``, mostly from
-        ``T_stop - 1`` and sometimes from an earlier one (see ``select()``)."""
+        ``T_stop > 1`` it is not the stopping time of the selection, which is
+        ``T_star``."""
         return self._selector.getTStop()
+
+    @property
+    def T_star(self) -> int:
+        """Stopping time T* of the selection: the selected variables are those whose
+        relative occurrence at ``T_star`` dummies exceeds ``v_thresh``. It lies
+        between 1 and ``max(T_stop - 1, 1)``, mostly at ``T_stop - 1`` and
+        sometimes earlier (see ``select()``). 0 before a run and when no cell
+        satisfies the FDP constraint."""
+        return self._selector.get_T_star()
 
     @property
     def dummy_multiplier_L(self) -> int:
@@ -337,7 +382,12 @@ class TRexDASelector(TRexSelector):
             The selection with the record of the dependency estimation.
         """
         self._selector.select()
-        return self._selector.getDAResult()
+        return self._selector.get_result()
+
+    def get_result(self) -> TRexDAResult:
+        """The ``TRexDAResult`` of the last ``select()``: the ``TRexResult`` with the
+        record of the dependency estimation."""
+        return self._selector.get_result()
 
 
 @_with_core_notes(PyTRexGVSSelector)
@@ -415,7 +465,12 @@ class TRexGVSSelector(TRexSelector):
             The selection with the GVS-specific fields.
         """
         self._selector.select()
-        return self._selector.getGVSResult()
+        return self._selector.get_result()
+
+    def get_result(self) -> TRexGVSResult:
+        """The ``TRexGVSResult`` of the last ``select()``: the ``TRexResult`` with the
+        GVS-specific fields."""
+        return self._selector.get_result()
 
     @property
     def lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
@@ -494,6 +549,27 @@ class TRexTikhonovSelector(TRexSelector):
         # The core validates the control.
         self._selector: PyTRexTikhonovSelector = PyTRexTikhonovSelector(
             self.X, self.y, tFDR, tikhonov_control, seed, verbose)
+
+    def select(self) -> TRexTikhonovResult:
+        """
+        Run the selector. A selector runs once: a second call raises
+        ``RuntimeError``, see ``TRexSelector.select``.
+
+        Returns
+        -------
+        TRexTikhonovResult
+            The selection with the three records of the penalty weight:
+            ``lambda2_used``, ``lambda2_cv_diagnostics`` and ``lambda2_pilot``.
+        """
+        self._selector.select()
+        return self._selector.get_result()
+
+    def get_result(self) -> TRexTikhonovResult:
+        """The ``TRexTikhonovResult`` of the run: the ``TRexResult`` with
+        ``lambda2_used``, ``lambda2_cv_diagnostics`` and ``lambda2_pilot``. It is
+        assembled from the state of the selector at every call, so keep the
+        returned object when it is read more than once."""
+        return self._selector.get_result()
 
     @property
     def lambda2_used(self) -> float:
@@ -689,7 +765,12 @@ class TRexScreeningSelector(TRexSelector):
             The selection with the screening-specific fields.
         """
         self._selector.select()
-        return self._selector.getScreenResult()
+        return self._selector.get_result()
+
+    def get_result(self) -> TRexScreeningResult:
+        """The ``TRexScreeningResult`` of the last ``select()``: the ``TRexResult``
+        with the screening-specific fields."""
+        return self._selector.get_result()
 
 
 @_with_core_notes(PyBiobankScreeningSelector)
@@ -846,8 +927,15 @@ class TRexSPCASelector:
         # The core validates M, tFDR and the control.
         selector = PyTRexSPCASelector(self.X, M, tFDR, self._ctrl, self._seed, self._verbose)
         selector.select()
-        self._result = selector.getResult()
+        self._result = selector.get_result()
         return self
+
+    def get_result(self) -> TRexSPCAResult:
+        """The ``TRexSPCAResult`` of the last ``select()``: the scores, the sparse
+        loadings, the active sets and the two explained variances."""
+        if self._result is None:
+            raise RuntimeError("Call select() first.")
+        return self._result
 
     @property
     def Z(self) -> np.ndarray:
@@ -938,6 +1026,7 @@ __all__ = [
     "Lambda2PickInfo",
     "Lambda2PilotResult",
     "TRexTikhonovControl",
+    "TRexTikhonovResult",
     "TRexTikhonovSelector",
     "gamma_to_K",
     "build_group_centering_K",

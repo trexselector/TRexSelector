@@ -75,7 +75,7 @@ for name, s in (("T-Rex", plain), ("T-Rex+DA", da)):
 
 `TRexDASelector` inherits the attributes of `TRexSelector` (`selected_indices`, `FDP_hat_mat`,
 `T_stop`, `dummy_multiplier_L`, ...), and its `select()` returns a `TRexDAResult` with the record of the
-dependency estimation.
+dependency estimation, as `get_result()` does after the run.
 
 ```{code-cell} python
 print(da_result.da_method_used)

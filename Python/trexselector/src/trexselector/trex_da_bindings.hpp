@@ -277,6 +277,9 @@ inline void bind_trex_da(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
+        .def("get_result", &PyTRexDASelector::get_result,
+            "Return the TRexDAResult of the last select(), the TRexResult with the record of the dependency "
+            "estimation.")
         .def("getDAResult", &PyTRexDASelector::get_result, "Fetch the detailed DA selection result.");
 }
 // =====================================================================================

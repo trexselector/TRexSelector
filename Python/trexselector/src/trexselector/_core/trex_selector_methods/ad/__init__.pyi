@@ -7,7 +7,7 @@ import numpy
 import numpy.typing
 import scipy.sparse
 import typing
-__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'ENSolverType', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_K', 'default_lambda2_grid', 'gamma_to_K', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
+__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'ENSolverType', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovResult', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_K', 'default_lambda2_grid', 'gamma_to_K', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
 class BTSelectionMode:
     """
     Deprecated. Which cells of the calibration grid may win the selection of the methods BT, NN and PRIOR_GROUPS. Ignored by AR1 and EQUI.
@@ -1578,6 +1578,10 @@ class TRexDASelector(TRexSelector):
         """
         Fetch the detailed DA selection result.
         """
+    def get_result(self) -> TRexDAResult:
+        """
+        Return the TRexDAResult of the last select(), the TRexResult with the record of the dependency estimation.
+        """
 class TRexGVSControl(TRexControl):
     """
     Control parameters for TRexGVSSelector: the settings of TRexControl and the group settings on one level. A fresh control names the solver TENET, where TRexControl names TLARS. Two base settings follow a rule of the selector: with gvs_type EN solver_type is derived from en_solver_type and with IEN it names the solver, TIENET or TIENET_AUG, and the L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.
@@ -1794,6 +1798,10 @@ class TRexGVSSelector(TRexSelector):
         """
         Return the lambda2 tuner health record of the last select().
         """
+    def get_result(self) -> TRexGVSResult:
+        """
+        Return the TRexGVSResult of the last select().
+        """
 class TRexResult:
     """
     Return value of TRexSelector.select(): selected variables and diagnostic matrices.
@@ -1819,9 +1827,14 @@ class TRexResult:
         Number of selected variables per stopping time (rows) and voting level (columns), (T_stop - 1) x len(voting_grid). The stopping time T_stop is not part of it. One row for T_stop = 1.
         """
     @property
+    def T_star(self) -> int:
+        """
+        Stopping time T* of the selection: the selected variables are those whose relative occurrence at T_star dummies exceeds v_thresh. It is the stopping time of the cell (v*, T*) that the calibration picks, between 1 and max(T_stop - 1, 1), mostly T_stop - 1 and sometimes an earlier one (see select()). 0 when no cell satisfies the FDP constraint: the selection is then empty and v_thresh is 1.
+        """
+    @property
     def T_stop(self) -> int:
         """
-        Stopping time T_stop: the number of included dummies at which the T-loop stopped, so the random experiments ran until T_stop dummies were included. For T_stop > 1 it is not the stopping time of the selection: the selection is taken from the stopping times 1 to T_stop - 1, mostly from T_stop - 1 and sometimes from an earlier one (see select()).
+        Stopping time T_stop: the number of included dummies at which the T-loop stopped, so the random experiments ran until T_stop dummies were included. For T_stop > 1 it is not the stopping time of the selection, which is T_star.
         """
     @property
     def dummy_multiplier_L(self) -> int:
@@ -1965,6 +1978,10 @@ class TRexSPCASelector:
         A design that is not writable is refused with ValueError: the selector centers the design in place and restores it on return, whatever the scaling mode.
         """
     def getResult(self) -> TRexSPCAResult:
+        """
+        The TRexSPCAResult of the last select().
+        """
+    def get_result(self) -> TRexSPCAResult:
         """
         The TRexSPCAResult of the last select().
         """
@@ -2124,6 +2141,10 @@ class TRexScreeningSelector(TRexSelector):
         """
         Return the TRexScreeningResult after calling select().
         """
+    def get_result(self) -> TRexScreeningResult:
+        """
+        Return the TRexScreeningResult of the last select().
+        """
 class TRexSelector:
     """
     T-Rex Selector: FDR-controlled variable selection via dummy comparison.
@@ -2223,6 +2244,14 @@ class TRexSelector:
     def getYMean(self) -> float:
         """
         Return the mean of y that the selector subtracted (0 under NONE).
+        """
+    def get_T_star(self) -> int:
+        """
+        Return T_star, the stopping time of the selection, see TRexResult.T_star.
+        """
+    def get_result(self) -> TRexResult:
+        """
+        Return the result of the run, as select() returned it. It is assembled from the state of the selector at every call, so keep the returned object when it is read more than once. Before select() the matrices are empty and T_stop and T_star are 0.
         """
     def restore(self) -> None:
         """
@@ -2416,6 +2445,25 @@ class TRexTikhonovControl(TRexControl):
     @tikhonov_K.setter
     def tikhonov_K(self, arg1: scipy.sparse.csc_matrix) -> None:
         ...
+class TRexTikhonovResult(TRexResult):
+    """
+    Result of T-Rex+Tikhonov: the TRexResult with the three records of the penalty weight.
+    """
+    @property
+    def lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
+        """
+        Health record of the lambda2 resolution of the run (Lambda2CVDiagnostics). ran is False when the value came from the caller.
+        """
+    @property
+    def lambda2_pilot(self) -> Lambda2PilotResult:
+        """
+        What the pilot rule of the run did (Lambda2PilotResult). ran is False when no pilot executed.
+        """
+    @property
+    def lambda2_used(self) -> float:
+        """
+        The lambda2 that the run used: the supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a supplied value. -1 before a run.
+        """
 class TRexTikhonovSelector(TRexSelector):
     """
     T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov): FDR-controlled variable selection
@@ -2510,6 +2558,10 @@ class TRexTikhonovSelector(TRexSelector):
     def getLambda2Used(self) -> float:
         """
         The lambda2 the last run used: the supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a supplied value. -1 before a run.
+        """
+    def get_result(self) -> TRexTikhonovResult:
+        """
+        Return the TRexTikhonovResult of the run: the TRexResult with lambda2_used, lambda2_cv_diagnostics and lambda2_pilot. It is assembled from the state of the selector at every call, so keep the returned object when it is read more than once.
         """
     def runPilotOnly(self) -> Lambda2PilotResult:
         """

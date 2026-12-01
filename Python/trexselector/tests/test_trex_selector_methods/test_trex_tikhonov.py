@@ -665,3 +665,30 @@ def test_the_gvs_power_rule_runs_the_grid():
     with pytest.raises(ValueError, match="non-negative"):
         rule(seed=-1)
     assert gvs.lambda2 == -1.0                              # the control of the caller is not changed
+
+
+def test_select_returns_the_tikhonov_result_with_the_three_lambda2_records():
+    """The result holds the run and the records of lambda2, and T_star names the row of the selection."""
+    X, y, groups = _grouped_data()
+    tik = _budget(_tik_control(_group_mean_k(groups), -1.0, prior_groups=groups), K=10, mult=10)
+    sel = tsn.TRexTikhonovSelector(np.asfortranarray(X.copy()), y, tFDR=0.2, tikhonov_control=tik, seed=5,
+                                   verbose=False)
+    res = sel.select()
+    assert isinstance(res, tsn.TRexTikhonovResult)
+    assert isinstance(res, tsn.TRexResult)
+    assert np.array_equal(res.selected_var, sel.selected_var)
+    assert res.lambda2_used == sel.lambda2_used
+    assert res.lambda2_pilot.ran and sel.lambda2_pilot.ran          # the pilot rule is the default
+    assert res.lambda2_pilot.lambda2 == sel.lambda2_pilot.lambda2
+    assert res.lambda2_cv_diagnostics.ran == sel.lambda2_cv_diagnostics.ran
+    assert (res.T_stop, res.T_star) == (sel.T_stop, sel.T_star)
+
+    again = sel.get_result()
+    assert isinstance(again, tsn.TRexTikhonovResult)
+    assert np.array_equal(again.selected_var, res.selected_var)
+    assert again.lambda2_used == res.lambda2_used
+    if res.T_star > 0:
+        assert 1 <= res.T_star <= max(res.T_stop - 1, 1)
+        row = np.asarray(res.Phi_mat)[res.T_star - 1]
+        assert np.array_equal(np.asarray(res.selected_var) == 1, row > res.v_thresh)
+

@@ -216,6 +216,8 @@ inline void bind_trex_screen(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
+        .def("get_result", &PyScreenTRexSelector::get_result,
+            "Return the TRexScreeningResult of the last select().")
         .def("getScreenResult", &PyScreenTRexSelector::get_result, "Return the TRexScreeningResult after "
             "calling select().");
 }

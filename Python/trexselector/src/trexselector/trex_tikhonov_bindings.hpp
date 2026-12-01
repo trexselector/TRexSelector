@@ -124,6 +124,11 @@ public:
         return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
             ->get_dummy_clusters();
     }
+
+    /** @brief The result of the run with its three lambda2 records, assembled on call. */
+    tik::TRexTikhonovResult get_result() const {
+        return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())->get_result();
+    }
 };
 
 
@@ -272,6 +277,18 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("hc_linkage_used", &tik::DummyClusters::hc_linkage_used, "Origin of the clusters: \"prior\" "
             "when prior_groups was supplied, else the linkage of the clustering, \"single\", \"complete\", "
             "\"average\" or \"wpgma\". Empty when there are no clusters.");
+
+    py::class_<tik::TRexTikhonovResult, trex::trex_selector_methods::ad::trex_core::TRexResult>(
+        m, "TRexTikhonovResult",
+        "Result of T-Rex+Tikhonov: the TRexResult with the three records of the penalty weight.")
+        .def_readonly("lambda2_used", &tik::TRexTikhonovResult::lambda2_used, "The lambda2 that the run "
+            "used: the supplied value, or the pick of the pilot rule or of a cross-validation rule, on the "
+            "scale of a supplied value. -1 before a run.")
+        .def_readonly("lambda2_cv_diagnostics", &tik::TRexTikhonovResult::lambda2_cv_diagnostics, "Health "
+            "record of the lambda2 resolution of the run (Lambda2CVDiagnostics). ran is False when the value "
+            "came from the caller.")
+        .def_readonly("lambda2_pilot", &tik::TRexTikhonovResult::lambda2_pilot, "What the pilot rule of the "
+            "run did (Lambda2PilotResult). ran is False when no pilot executed.");
 
     py::class_<tik::TRexTikhonovControl, TRexControl>(m, "TRexTikhonovControl",
         "Control parameters of the Tikhonov selector: the settings of TRexControl, the penalty (a p x p PSD matrix "
@@ -519,6 +536,10 @@ inline void bind_trex_tikhonov(py::module& m) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
+        .def("get_result", &PyTRexTikhonovSelector::get_result,
+            "Return the TRexTikhonovResult of the run: the TRexResult with lambda2_used, "
+            "lambda2_cv_diagnostics and lambda2_pilot. It is assembled from the state of the selector at "
+            "every call, so keep the returned object when it is read more than once.")
         .def("getLambda2Used", &PyTRexTikhonovSelector::get_lambda2_used, "The lambda2 the last run used: the "
             "supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a "
             "supplied value. -1 before a run.")

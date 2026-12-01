@@ -684,3 +684,97 @@ def test_an_error_inside_the_experiments_raises_and_gives_the_design_back():
     np.testing.assert_allclose(X, X0, atol=1e-10)     # given back
     with pytest.raises(RuntimeError, match="can no longer run"):
         sel.select()                                  # retired
+
+
+# ---------------------------------------------------------------------------
+# The result: T_star, get_result() and the state of the run
+# ---------------------------------------------------------------------------
+
+def _run_data(seed=42, n=100, p=60):
+    rng = np.random.default_rng(seed)
+    X = np.asfortranarray(rng.standard_normal((n, p)))
+    beta = np.zeros(p)
+    beta[:5] = [5.0, -4.0, 4.0, -3.0, 3.0]
+    return X, X @ beta + rng.standard_normal(n)
+
+
+def _same_result(a, b):
+    assert np.array_equal(a.selected_var, b.selected_var)
+    assert a.v_thresh == b.v_thresh
+    assert (a.T_stop, a.T_star, a.num_dummies, a.dummy_multiplier_L) == \
+        (b.T_stop, b.T_star, b.num_dummies, b.dummy_multiplier_L)
+    for name in ("R_mat", "FDP_hat_mat", "Phi_mat", "Phi_prime", "voting_grid"):
+        assert np.array_equal(getattr(a, name), getattr(b, name)), name
+
+
+def _selection_is_read_at_T_star(result):
+    """The winning cell lies among the stopping times 1 to T_stop - 1, and it gives the selection."""
+    assert 1 <= result.T_star <= max(result.T_stop - 1, 1)
+    row = np.asarray(result.Phi_mat)[result.T_star - 1]
+    assert np.array_equal(np.asarray(result.selected_var) == 1, row > result.v_thresh)
+
+
+def test_get_result_is_the_result_of_select_and_T_star_names_its_row():
+    X, y = _run_data()
+    ctrl = trexselector.TRexControl()
+    ctrl.K = 10
+    sel = trexselector.TRexSelector(X, y, tFDR=0.2, trex_control=ctrl, seed=42, verbose=False)
+
+    before = sel.get_result()
+    assert before.T_stop == 0 and before.T_star == 0 and sel.T_star == 0
+    assert np.asarray(before.Phi_mat).size == 0 and np.asarray(before.selected_var).size == 0
+
+    returned = sel.select()
+    _same_result(sel.get_result(), returned)
+    assert sel.T_star == returned.T_star
+    assert returned.T_stop > 1, "the run has to pass the first stopping time"
+    assert np.asarray(returned.selected_var).sum() > 0
+    _selection_is_read_at_T_star(returned)
+
+
+def test_the_state_properties_report_the_control_of_the_run():
+    X, y = _run_data()
+    ctrl = trexselector.TRexControl()
+    ctrl.K = 4
+    ctrl.max_dummy_multiplier = 3
+    ctrl.use_max_T_stop = False
+    ctrl.tloop_stagnation_stop = True
+    sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
+    assert sel.K == 4
+    assert sel.max_dummy_multiplier == 3
+    assert sel.use_max_T_stop is False
+    assert sel.tloop_stagnation_stop is True
+    # A control that leaves the stagnation stop open is resolved at construction
+    open_ctrl = trexselector.TRexControl()
+    assert open_ctrl.tloop_stagnation_stop is None
+    resolved = trexselector.TRexSelector(X.copy(order="F"), y.copy(), trex_control=open_ctrl, verbose=False)
+    assert resolved.tloop_stagnation_stop in (True, False)
+    assert resolved.max_dummy_multiplier == open_ctrl.max_dummy_multiplier
+    assert resolved.use_max_T_stop == open_ctrl.use_max_T_stop
+
+
+def test_the_derived_selectors_return_their_own_result_from_get_result(fast):
+    X, y = _run_data(seed=80, n=60, p=20)
+
+    da = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), tFDR=0.2,
+                                     da_control=fast(trexselector.TRexDAControl()), seed=3, verbose=False)
+    da_result = da.select()
+    assert isinstance(da_result, trexselector.TRexDAResult)
+    assert isinstance(da.get_result(), trexselector.TRexDAResult)
+    assert da.get_result().T_star == da_result.T_star == da.T_star
+
+    gvs_ctrl = fast(trexselector.TRexGVSControl())
+    gvs_ctrl.lambda2 = 1.0
+    gvs = trexselector.TRexGVSSelector(X.copy(order="F"), y.copy(), tFDR=0.2, gvs_control=gvs_ctrl, seed=3,
+                                       verbose=False)
+    gvs_result = gvs.select()
+    assert isinstance(gvs.get_result(), trexselector.TRexGVSResult)
+    assert gvs.get_result().T_star == gvs_result.T_star == gvs.T_star
+    assert gvs.get_result().lambda2_used == gvs_result.lambda2_used == 1.0
+
+    screening = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), seed=3, verbose=False)
+    screening_result = screening.select()
+    assert isinstance(screening.get_result(), trexselector.TRexScreeningResult)
+    assert screening.get_result().T_star == screening_result.T_star == screening.T_star == 1
+    assert screening.max_dummy_multiplier == 1          # pinned by the screening
+

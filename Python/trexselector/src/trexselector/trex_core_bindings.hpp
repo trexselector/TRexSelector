@@ -178,6 +178,12 @@ public:
     /** @brief Get the stopping time T_stop at which the T-loop stopped. */
     std::size_t get_T_stop() const { return selector_->get_T_stop(); }
 
+    /** @brief Get the stopping time T* of the selection (TRexResult::T_star). */
+    std::size_t get_T_star() const { return selector_->get_T_star(); }
+
+    /** @brief The result of the run, assembled from the state of the selector. */
+    TRexResult get_result() const { return selector_->get_result(); }
+
     /** @brief Get the voting grid. */
     const Eigen::VectorXd& get_voting_grid() const { return selector_->get_voting_grid(); }
 
@@ -483,8 +489,13 @@ inline void bind_trex_core(py::module& m_tsm) {
         .def_readonly("T_stop", &TRexResult::T_stop,
             "Stopping time T_stop: the number of included dummies at which the T-loop stopped, so the "
             "random experiments ran until T_stop dummies were included. For T_stop > 1 it is not the "
-            "stopping time of the selection: the selection is taken from the stopping times 1 to T_stop - "
-            "1, mostly from T_stop - 1 and sometimes from an earlier one (see select()).")
+            "stopping time of the selection, which is T_star.")
+        .def_readonly("T_star", &TRexResult::T_star,
+            "Stopping time T* of the selection: the selected variables are those whose relative occurrence "
+            "at T_star dummies exceeds v_thresh. It is the stopping time of the cell (v*, T*) that the "
+            "calibration picks, between 1 and max(T_stop - 1, 1), mostly T_stop - 1 and sometimes an earlier "
+            "one (see select()). 0 when no cell satisfies the FDP constraint: the selection is then empty "
+            "and v_thresh is 1.")
         .def_readonly("num_dummies", &TRexResult::num_dummies,
             "Total number of dummy variables used (L * p).")
         .def_readonly("dummy_multiplier_L", &TRexResult::dummy_multiplier_L,
@@ -544,6 +555,12 @@ inline void bind_trex_core(py::module& m_tsm) {
              "= 1) and the voting levels whose FDP estimate does not exceed tFDR. Among equal counts the "
              "highest voting level wins, then the latest stopping time. The stopping time of the selection "
              "is therefore below T_stop, mostly by one and sometimes by more.")
+        .def("get_result", &PyTRexSelector::get_result,
+            "Return the result of the run, as select() returned it. It is assembled from the state of the "
+            "selector at every call, so keep the returned object when it is read more than once. Before "
+            "select() the matrices are empty and T_stop and T_star are 0.")
+        .def("get_T_star", &PyTRexSelector::get_T_star,
+            "Return T_star, the stopping time of the selection, see TRexResult.T_star.")
         .def("getTFDR", &PyTRexSelector::get_tFDR, "Return the target FDR.")
         .def("getK", &PyTRexSelector::get_K, "Return K: the number of random experiments.")
         .def("getMaxNumDummies", &PyTRexSelector::get_max_dummy_multiplier, "Return the cap of the dummy multiplier "
