@@ -217,9 +217,7 @@ inline void bind_trex_screen(py::module& m) {
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyScreenTRexSelector::get_result,
-            "Return the TRexScreeningResult of the last select().")
-        .def("getScreenResult", &PyScreenTRexSelector::get_result, "Return the TRexScreeningResult after "
-            "calling select().");
+            "Return the TRexScreeningResult of the last select().");
 }
 
 #endif // TREX_PYTHON_TREX_SCREEN_BINDINGS_HPP

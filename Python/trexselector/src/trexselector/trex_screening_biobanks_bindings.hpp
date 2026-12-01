@@ -324,12 +324,10 @@ inline void bind_trex_screening_biobanks(py::module& m) {
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              ("Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. " +
               kReaderSelectorDoc).c_str())
-        .def("screenPhenotype", &PyBiobankScreenTRex::screen_phenotype, py::call_guard<py::gil_scoped_release>(), "Run "
-            "screening for the single loaded phenotype.")
-        .def("screenPhenotypes", &PyBiobankScreenTRex::screen_phenotypes, py::call_guard<py::gil_scoped_release>(),
-            "Run "
-            ""
-            "screening for all loaded phenotypes.");
+        .def("screen_phenotype", &PyBiobankScreenTRex::screen_phenotype, py::call_guard<py::gil_scoped_release>(),
+            "Run screening for the single loaded phenotype.")
+        .def("screen_phenotypes", &PyBiobankScreenTRex::screen_phenotypes, py::call_guard<py::gil_scoped_release>(),
+            "Run screening for all loaded phenotypes.");
 
 // =====================================================================================
 }

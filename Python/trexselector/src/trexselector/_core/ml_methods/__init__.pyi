@@ -10,7 +10,7 @@ __all__: list[str] = ['ElasticNet', 'ElasticNetCV', 'L1', 'L2', 'LpNormScaler', 
 class ElasticNet:
     """
     Elastic-net coordinate-descent path (glmnet-equivalent).
-    
+
     References
     ----------
     H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R.
@@ -82,7 +82,7 @@ class ElasticNet:
 class ElasticNetCV:
     """
     K-fold cross-validated elastic net (coordinate-descent per fold).
-    
+
     References
     ----------
     H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R.
@@ -215,9 +215,9 @@ class LpNormScaler:
 class NormType:
     """
     Members:
-    
+
       L1
-    
+
       L2
     """
     L1: typing.ClassVar[NormType]  # value = <NormType.L1: 0>
@@ -260,7 +260,7 @@ class NormType:
 class PCA:
     """
     Fits PCA to a data matrix with optional in-place centering (RAII).
-    
+
     References
     ----------
     G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.
@@ -319,7 +319,7 @@ class PCAResult:
 class Ridge:
     """
     Solves ridge regression for a single lambda value.
-    
+
     References
     ----------
     A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal
@@ -336,7 +336,7 @@ class Ridge:
 class RidgeCV:
     """
     K-fold cross-validated ridge regression (SVD path per fold).
-    
+
     References
     ----------
     A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal
@@ -411,7 +411,7 @@ class RidgeCV:
 class SVD:
     """
     Computes the top-M truncated SVD of a matrix.
-    
+
     References
     ----------
     G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.

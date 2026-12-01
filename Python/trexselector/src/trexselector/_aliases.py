@@ -212,7 +212,16 @@ _ML_METHODS = {
 }
 
 # (module, class) -> {old name: new name}. A class inside a class is written with a dot.
-METHODS: dict[tuple[str, str], dict[str, str]] = {}
+# The selector classes of the package root carry the old method names of the compiled selector classes,
+# which were public under trex_selector_methods.ad, where the classes of the root stand now.
+METHODS: dict[tuple[str, str], dict[str, str]] = {
+    ("trexselector", "TRexDASelector"): {"getDAResult": "get_result"},
+    ("trexselector", "TRexGVSSelector"): {"getGVSResult": "get_result"},
+    ("trexselector", "TRexScreeningSelector"): {"getScreenResult": "get_result"},
+    ("trexselector", "TRexSPCASelector"): {"getResult": "get_result"},
+    ("trexselector", "TRexBiobankScreeningSelector"): {"screenPhenotype": "select", "screenPhenotypes": "select"},
+    ("trexselector", "TRexTikhonovSelector"): {"runPilotOnly": "run_pilot_only"},
+}
 # The same, for a family of classes that share one table: an old name is put in place where the class has
 # the new one. A T-solver has between 29 and 33 of the 39 methods, and an ML class a part of its table.
 METHODS_WHERE_PRESENT: dict[tuple[str, str], dict[str, str]] = {
@@ -291,8 +300,36 @@ REMOVED_PROPERTIES: dict[tuple[str, str], dict[str, str]] = {
     },
 }
 # an old getter method whose value is a property now
+_SELECTOR_GETTERS = {
+    "getTFDR": "tFDR",
+    "getK": "K",
+    "getMaxNumDummies": "max_dummy_multiplier",
+    "getMaxTStop": "use_max_T_stop",
+    "getStagnationCheck": "tloop_stagnation_stop",
+    "getNumDummies": "num_dummies",
+    "getNumSelected": "num_selected",
+    "getTStop": "T_stop",
+    "getDummyMultiplierL": "dummy_multiplier_L",
+    "getVotingThreshold": "v_thresh",
+    "getVotingGrid": "voting_grid",
+    "getFDPHatMat": "FDP_hat_mat",
+    "getPhiMat": "Phi_mat",
+    "getRMat": "R_mat",
+    "getPhiPrime": "Phi_prime",
+    "getXMeans": "X_means",
+    "getXL2Norms": "X_scales",
+    "getYMean": "y_mean",
+    "getSelectedVar": "selected_var",
+    "getSelectedIndices": "selected_indices",
+}
 GETTERS: dict[tuple[str, str], dict[str, str]] = {
+    # the selectors derived from TRexSelector take its old getters with them
+    ("trexselector", "TRexSelector"): _SELECTOR_GETTERS,
     ("trexselector", "TRexGVSSelector"): {"getLambda2CVDiagnostics": "lambda2_cv_diagnostics"},
+    ("trexselector", "TRexTikhonovSelector"): {"getLambda2Used": "lambda2_used",
+                                               "getLambda2CVDiagnostics": "lambda2_cv_diagnostics",
+                                               "getLambda2PilotResult": "lambda2_pilot",
+                                               "getDummyClusters": "dummy_clusters"},
 }
 ENUMERATORS: dict[tuple[str, str], dict[str, str]] = {
     (f"{_CORE}.utils", "AccessMode"): _ACCESS_MODE,

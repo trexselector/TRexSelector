@@ -297,8 +297,7 @@ inline void bind_trex_gvs(py::module& m) {
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyTRexGVSSelector::get_result, "Return the TRexGVSResult of the last select().")
-        .def("getGVSResult", &PyTRexGVSSelector::get_result, "Return the TRexGVSResult after calling select().")
-        .def("getLambda2CVDiagnostics", &PyTRexGVSSelector::get_lambda2_cv_diagnostics,
+        .def("get_lambda2_cv_diagnostics", &PyTRexGVSSelector::get_lambda2_cv_diagnostics,
             "Return the lambda2 tuner health record of the last select().");
 }
 // =====================================================================================

@@ -20,33 +20,40 @@ from . import ml_methods
 from . import tsolvers
 from . import utils
 
-# Import the compiled C++ extension inside the nested modules. The root
-# re-exports the augmented-dummy (ad) selectors as the everyday spelling;
-# the vd / sd families, once bound, stay under trex_selector_methods.vd / .sd.
+# The controls, results, enumerations and helper functions are those of the compiled
+# extension, exported by trex_selector_methods.ad. The vd / sd families, once bound, stay
+# under trex_selector_methods.vd / .sd.
 from . import trex_selector_methods
 from .trex_selector_methods.ad import (
-    LLoopStrategy, ScalingMode, TRexControl, TRexResult, TRexSelector as PyTRexSelector,
-    TRexDASelector as PyTRexDASelector, TRexDAControl, DAMethod, BTSelectionMode, TRexDAResult,
-    TRexGVSSelector as PyTRexGVSSelector, TRexGVSControl, GVSType, ENSolverType,
-                        GVSLambda2Method, TRexGVSResult,
-    TRexScreeningSelector as PyTRexScreeningSelector, TRexScreeningControl, ScreeningMethod,
-                             TRexScreeningResult,
-    TRexBiobankScreeningSelector as PyBiobankScreeningSelector, TRexBiobankScreeningControl,
-                                    TRexBiobankScreeningResult,
+    LLoopStrategy, ScalingMode, TRexControl, TRexResult,
+    TRexDAControl, DAMethod, BTSelectionMode, TRexDAResult,
+    TRexGVSControl, GVSType, ENSolverType, GVSLambda2Method, TRexGVSResult,
+    TRexScreeningControl, ScreeningMethod, TRexScreeningResult,
+    TRexBiobankScreeningControl, TRexBiobankScreeningResult,
     TSolverType, TSolverParams, DummyDistribution,
     SPCAMode, TRexSPCAControl, TRexSPCAResult,
-    TRexSPCASelector as PyTRexSPCASelector,
     Lambda2CVDiagnostics,
     TikhonovLambda2Method, PilotStatistic, TikhonovPenaltyStructure,
     Lambda2PickInfo, Lambda2PilotResult, Lambda2Probe, Lambda2PowerRuleResult, DummyClusters,
     TRexTikhonovControl, TRexTikhonovResult,
-    TRexTikhonovSelector as PyTRexTikhonovSelector,
     gamma_to_K, build_group_centering_K, default_lambda2_grid,
-    tikhonov_lambda2_power_rule as _tikhonov_lambda2_power_rule,
-    gvs_lambda2_power_rule as _gvs_lambda2_power_rule,
     normalize_design,
 )
-from ._deprecation import alias_keywords, refuse_old_call, removed_keywords
+# The selector classes and the two power rules of the extension are private. The classes and
+# functions of this module wrap them and are the public ones, also under trex_selector_methods.ad.
+from ._core.trex_selector_methods.ad import (
+    TRexSelector as PyTRexSelector,
+    TRexDASelector as PyTRexDASelector,
+    TRexGVSSelector as PyTRexGVSSelector,
+    TRexScreeningSelector as PyTRexScreeningSelector,
+    TRexBiobankScreeningSelector as PyBiobankScreeningSelector,
+    TRexSPCASelector as PyTRexSPCASelector,
+    TRexTikhonovSelector as PyTRexTikhonovSelector,
+    tikhonov_lambda2_power_rule as _tikhonov_lambda2_power_rule,
+    gvs_lambda2_power_rule as _gvs_lambda2_power_rule,
+)
+from ._deprecation import (alias_keywords, refuse_arguments, refuse_old_call, removed_keywords,
+                           required_arguments)
 
 
 def _one_control(owner: str, seed, keyword: str) -> None:
@@ -209,41 +216,41 @@ class TRexSelector:
     @property
     def tFDR(self) -> float:
         """Target FDR level."""
-        return self._selector.getTFDR()
+        return self._selector.get_tFDR()
 
     @property
     def K(self) -> int:
         """Number of random experiments."""
-        return self._selector.getK()
+        return self._selector.get_K()
 
     @property
     def max_dummy_multiplier(self) -> int:
         """Cap of the dummy multiplier that the selector runs with, a multiplier and
         not a number of dummies."""
-        return self._selector.getMaxNumDummies()
+        return self._selector.get_max_dummy_multiplier()
 
     @property
     def use_max_T_stop(self) -> bool:
         """Whether the bound on the stopping time is on: the T-loop then ends at
         ceiling(n / 2) at the latest. The value is a flag, not a stopping time."""
-        return self._selector.getMaxTStop()
+        return self._selector.get_use_max_T_stop()
 
     @property
     def tloop_stagnation_stop(self) -> bool:
         """Whether the stagnation stop of the T-loop is on. A control that leaves it
         open is resolved by the solver family at construction, so the value is
         always definite."""
-        return self._selector.getStagnationCheck()
+        return self._selector.get_tloop_stagnation_stop()
 
     @property
     def num_dummies(self) -> int:
         """Number of dummies used by the last select() (the L-loop's calibration)."""
-        return self._selector.getNumDummies()
+        return self._selector.get_num_dummies()
 
     @property
     def num_selected(self) -> int:
         """Number of selected variables."""
-        return self._selector.getNumSelected()
+        return self._selector.get_num_selected()
 
     @property
     def T_stop(self) -> int:
@@ -251,7 +258,7 @@ class TRexSelector:
         so the random experiments ran until ``T_stop`` dummies were included. For
         ``T_stop > 1`` it is not the stopping time of the selection, which is
         ``T_star``."""
-        return self._selector.getTStop()
+        return self._selector.get_T_stop()
 
     @property
     def T_star(self) -> int:
@@ -265,71 +272,71 @@ class TRexSelector:
     @property
     def dummy_multiplier_L(self) -> int:
         """Calibrated dummy multiplier L (the selector uses L * p dummies)."""
-        return self._selector.getDummyMultiplierL()
+        return self._selector.get_dummy_multiplier_L()
 
     @property
     def v_thresh(self) -> float:
         """Voting threshold of the selection."""
-        return self._selector.getVotingThreshold()
+        return self._selector.get_v_thresh()
 
     @property
     def voting_grid(self) -> np.ndarray:
         """Voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps, that the
         selection searches."""
-        return self._selector.getVotingGrid()
+        return self._selector.get_voting_grid()
 
     @property
     def FDP_hat_mat(self) -> np.ndarray:
         """Estimated FDP per stopping time (rows) and voting level (columns),
         ``T_stop`` rows."""
-        return self._selector.getFDPHatMat()
+        return self._selector.get_FDP_hat_mat()
 
     @property
     def Phi_mat(self) -> np.ndarray:
         """Relative occurrences of the variables over the K random experiments per
         stopping time (rows), ``T_stop`` rows."""
-        return self._selector.getPhiMat()
+        return self._selector.get_Phi_mat()
 
     @property
     def R_mat(self) -> np.ndarray:
         """Number of selected variables per stopping time (rows) and voting level
         (columns). It has ``T_stop - 1`` rows, the stopping time ``T_stop`` is not
         part of it, and one row for ``T_stop = 1``."""
-        return self._selector.getRMat()
+        return self._selector.get_R_mat()
 
     @property
     def Phi_prime(self) -> np.ndarray:
         """Calibrated relative occurrences that enter the FDP estimate (length p),
         at most 1 and possibly negative."""
-        return self._selector.getPhiPrime()
+        return self._selector.get_Phi_prime()
 
     @property
     def X_means(self) -> np.ndarray:
         """Column means of ``X`` that the selector subtracted (zeros under
         ``ScalingMode.NONE``)."""
-        return self._selector.getXMeans()
+        return self._selector.get_X_means()
 
     @property
     def X_scales(self) -> np.ndarray:
         """Scale divisors of the columns of ``X``: the L2 norms of the centered columns
         under ``ScalingMode.L2``, the sample standard deviations under ``ZSCORE``,
         ones under ``NONE``."""
-        return self._selector.getXL2Norms()
+        return self._selector.get_X_scales()
 
     @property
     def y_mean(self) -> float:
         """Mean of ``y`` that the selector subtracted (0 under ``ScalingMode.NONE``)."""
-        return self._selector.getYMean()
+        return self._selector.get_y_mean()
 
     @property
     def selected_var(self) -> np.ndarray:
         """Selection indicator (length p, 1 = selected)."""
-        return self._selector.getSelectedVar()
+        return self._selector.get_selected_var()
 
     @property
     def selected_indices(self) -> list[int]:
         """0-based indices of the selected variables."""
-        return self._selector.getSelectedIndices()
+        return self._selector.get_selected_indices()
 
 
 @_with_core_notes(PyTRexDASelector)
@@ -494,7 +501,7 @@ class TRexGVSSelector(TRexSelector):
         unchanged). The same record is carried in
         ``TRexGVSResult.lambda2_cv_diagnostics``.
         """
-        return self._selector.getLambda2CVDiagnostics()
+        return self._selector.get_lambda2_cv_diagnostics()
 
 
 @_with_core_notes(PyTRexTikhonovSelector)
@@ -576,26 +583,26 @@ class TRexTikhonovSelector(TRexSelector):
     def lambda2_used(self) -> float:
         """The lambda2 the last run used: the supplied value, or the pick of the pilot rule or of a
         cross-validation rule, on the scale of a supplied value. -1 before a run."""
-        return self._selector.getLambda2Used()
+        return self._selector.get_lambda2_used()
 
     @property
     def lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
         """Health record of the rule that chose lambda2 in the last run (Lambda2CVDiagnostics). ``ran`` is
         False when the value was supplied."""
-        return self._selector.getLambda2CVDiagnostics()
+        return self._selector.get_lambda2_cv_diagnostics()
 
     @property
     def lambda2_pilot(self) -> Lambda2PilotResult:
         """Record of the lambda2 pilot of the last run (Lambda2PilotResult): the grid, the counts, the pick
         and the size of the pilot. ``ran`` is False unless the pilot rule chose lambda2."""
-        return self._selector.getLambda2PilotResult()
+        return self._selector.get_lambda2_pilot()
 
     @property
     def dummy_clusters(self) -> DummyClusters:
         """The clusters the dummies of the last run were drawn for (DummyClusters): ``assigned_groups``, the
         cluster of each variable, ``num_groups`` and ``hc_linkage_used``. The record is empty before a run
         and with ``cluster_dummies = False``."""
-        return self._selector.getDummyClusters()
+        return self._selector.get_dummy_clusters()
 
     def run_pilot_only(self) -> Lambda2PilotResult:
         """
@@ -616,7 +623,7 @@ class TRexTikhonovSelector(TRexSelector):
         Lambda2PilotResult
             The record of the pilot, as ``lambda2_pilot`` holds it afterwards.
         """
-        return self._selector.runPilotOnly()
+        return self._selector.run_pilot_only()
 
 
 @alias_keywords(tik_control="tikhonov_control")
@@ -844,8 +851,12 @@ class TRexBiobankScreeningSelector:
             For a m-D response (multiple phenotypes).
         """
         if self._is_mD:
-            return self._selector.screenPhenotypes()
-        return self._selector.screenPhenotype()
+            return self._selector.screen_phenotypes()
+        return self._selector.screen_phenotype()
+
+
+# The call of the SPCA selector, named by the errors for the call shape of an earlier version
+_SPCA_CALL = "TRexSPCASelector(X, M, tFDR, spca_control) and select() without arguments"
 
 
 @_with_core_notes(PyTRexSPCASelector)
@@ -860,7 +871,7 @@ class TRexSPCASelector:
     centers X in place during ``select()`` and restores it on return. The
     centering happens under every scaling mode, so an array that is not
     writable, for example the view of a file opened with
-    ``AccessMode.READ_ONLY``, raises ``ValueError`` in ``select()``. Any other
+    ``AccessMode.READ_ONLY``, raises ``ValueError`` at construction. Any other
     array is copied at construction, and the array of the caller is not
     touched.
 
@@ -868,14 +879,20 @@ class TRexSPCASelector:
     ----------
     X : numpy.ndarray of shape (n, p)
         Design matrix.
-    spca_ctrl : TRexSPCAControl, optional
+    M : int
+        Number of sparse principal components, 1 to min(n, p).
+    tFDR : float
+        Target FDR level of each component, in [0, 1].
+    spca_control : TRexSPCAControl, optional
         Control parameters: the settings of ``TRexControl``, those of
         ``TRexGVSControl`` for the T-Rex+GVS runs, and the loading assembly,
-        on one level. The defaults apply when it is omitted. A control that
-        the selector refuses (``GVSType.IEN``, a rule of the informed elastic
-        net, a permutation strategy) raises ``ValueError`` in ``select()``.
-        ``lambda2 = 0`` gives a ``UserWarning``: it is the T-LASSO without
-        the ridge part, not the automatic choice.
+        on one level. The defaults apply when it is omitted. The selector takes
+        the control as it is at construction. A control that the selector
+        refuses (``GVSType.IEN``, a rule of the informed elastic net, a
+        permutation strategy) raises ``ValueError`` at construction, as a value
+        of ``M`` or ``tFDR`` outside its range does. ``lambda2 = 0`` gives a
+        ``UserWarning``: it is the T-LASSO without the ridge part, not the
+        automatic choice.
     seed : int, default -1
         Random seed. A negative value gives a run that is not reproducible.
         Each component runs with its own seed derived from it.
@@ -884,52 +901,51 @@ class TRexSPCASelector:
         quiet.
     """
 
+    @alias_keywords(spca_ctrl="spca_control", ctrl="spca_control")
+    @required_arguments("M", "tFDR", reason="an earlier version passed M and tFDR to select()", use=_SPCA_CALL,
+                        earlier_kinds=TRexSPCAControl)
     def __init__(self,
                  X: np.ndarray,
-                 spca_ctrl: TRexSPCAControl | None = None,
+                 M: int,
+                 tFDR: float,
+                 spca_control: TRexSPCAControl | None = None,
                  seed: int = -1,
                  verbose: bool = False):
         self.X = np.asfortranarray(X, dtype=np.float64)
-        self._ctrl = spca_ctrl if spca_ctrl is not None else TRexSPCAControl()
-        self._seed = seed
-        self._verbose = verbose
-        self._result: TRexSPCAResult | None = None
+        if spca_control is None:
+            spca_control = TRexSPCAControl()
 
         # lambda2 == 0 is the T-LASSO without the ridge part, not the
         # automatic choice (a negative lambda2). The warning is for a user who
         # set 0 and expected the cross-validation.
-        if self._ctrl.lambda2 == 0.0:
+        if spca_control.lambda2 == 0.0:
             warnings.warn(
-                "spca_ctrl.lambda2 = 0 is the degenerate no-ridge "
+                "spca_control.lambda2 = 0 is the degenerate no-ridge "
                 "case (pure T-LASSO), not automatic cross-validation. Use "
                 "lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.",
                 UserWarning,
                 stacklevel=2,
             )
 
-    def select(self, M: int, tFDR: float) -> "TRexSPCASelector":
+        # The core validates M, tFDR and the control.
+        self._selector = PyTRexSPCASelector(self.X, M, tFDR, spca_control, seed, verbose)
+        self._result: TRexSPCAResult | None = None
+
+    @refuse_arguments(reason="M and tFDR are arguments of the constructor", use=_SPCA_CALL)
+    def select(self) -> TRexSPCAResult:
         """
         Run the T-Rex sparse PCA selection.
 
-        Parameters
-        ----------
-        M : int
-            Number of sparse principal components, 1 to min(n, p).
-        tFDR : float
-            Target FDR level of each component, in [0, 1].
-
         Returns
         -------
-        TRexSPCASelector
-            The selector itself. The results are in its properties ``Z``,
-            ``V``, ``active_sets``, ``adjusted_explained_variance`` and
-            ``cumulative_explained_variance``.
+        TRexSPCAResult
+            The scores ``Z``, the sparse loadings ``V``, the ``active_sets`` and
+            the two explained variances. The properties of the selector hold
+            the same values.
         """
-        # The core validates M, tFDR and the control.
-        selector = PyTRexSPCASelector(self.X, M, tFDR, self._ctrl, self._seed, self._verbose)
-        selector.select()
-        self._result = selector.get_result()
-        return self
+        self._selector.select()
+        self._result = self._selector.get_result()
+        return self._result
 
     def get_result(self) -> TRexSPCAResult:
         """The ``TRexSPCAResult`` of the last ``select()``: the scores, the sparse
@@ -1044,6 +1060,12 @@ __all__ = [
     "trex_selector_methods",
     "utils",
 ]
+
+# One public object per name: trex_selector_methods.ad exports the selector classes and the two
+# power rules of this module, the same objects
+for _name in trex_selector_methods.ad._ROOT_NAMES:
+    setattr(trex_selector_methods.ad, _name, globals()[_name])
+del _name
 
 # The old names of the package stay for one release and warn (see _aliases.py)
 from . import _aliases

@@ -7,7 +7,7 @@ import hashlib
 import numpy as np
 import pytest
 import trexselector as tsn
-from trexselector.trex_selector_methods import ad
+from trexselector._core.trex_selector_methods import ad
 from trexselector.utils import AccessMode, MemoryMappedMatrix
 
 
@@ -119,12 +119,12 @@ def test_sparse_pca_refuses_a_readonly_view(readonly_design):
     md5 = _md5(d["file"])
     # The sparse PCA selector centers the design in every run.
     with pytest.raises(ValueError, match="not writable.*centers the design"):
-        tsn.TRexSPCASelector(d["view"], seed=5).select(M=2, tFDR=0.2)
+        tsn.TRexSPCASelector(d["view"], 2, 0.2, seed=5)
     assert _md5(d["file"]) == md5
 
 
 def test_compiled_selectors_take_the_readonly_view(readonly_design):
-    """The compiled classes under trex_selector_methods.ad follow the same rule."""
+    """The compiled classes of the extension, which the classes of the package root wrap, follow the same rule."""
     d = readonly_design
     view, y = d["view"], d["y"]
     sel = ad.TRexSelector(view, y, 0.2, _control(tsn.ScalingMode.NONE), 11, False)

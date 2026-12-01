@@ -46,28 +46,29 @@ X = (6 * np.outer(Z_true[:, 0], V_true[:, 0]) + 3 * np.outer(Z_true[:, 1], V_tru
 
 ## Running the selector
 
-`TRexSPCASelector(X, spca_ctrl, seed)` takes the design and the control, and `select(M, tFDR)`
-extracts `M` components at the target FDR. The elastic-net penalty of the inner selector is chosen by
-cross-validation by default. `X` is centered in place during `select()` and restored on return. The
-number of random experiments `K` of the inner selector is a field of the control.
+`TRexSPCASelector(X, M, tFDR, spca_control, seed, verbose)` takes the design, the number of components
+`M`, the target FDR and one control, and `select()` extracts the components and returns the result.
+The elastic-net penalty of the inner selector is chosen by cross-validation by default. `X` is
+centered in place during `select()` and restored on return. The number of random experiments `K` of
+the inner selector is a field of the control.
 
 ```{code-cell} python
 spca_ctrl = tsn.TRexSPCAControl()
 spca_ctrl.K = 10
 
-spca = tsn.TRexSPCASelector(X, spca_ctrl=spca_ctrl, seed=9)
-spca.select(M=2, tFDR=0.1)
-spca.active_sets
+spca = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=spca_ctrl, seed=9)
+res = spca.select()
+res.active_sets
 ```
 
 The results are the scores `Z` ($n \times M$), the sparse loadings `V` ($p \times M$), the selected
 sets, and the explained variance.
 
 ```{code-cell} python
-print("Z:", spca.Z.shape)
-print("V:", spca.V.shape)
-print("adjusted_explained_variance:  ", np.round(spca.adjusted_explained_variance, 3))
-print("cumulative_explained_variance:", np.round(spca.cumulative_explained_variance, 3))
+print("Z:", res.Z.shape)
+print("V:", res.V.shape)
+print("adjusted_explained_variance:  ", np.round(res.adjusted_explained_variance, 3))
+print("cumulative_explained_variance:", np.round(res.cumulative_explained_variance, 3))
 ```
 
 ```{code-cell} python
@@ -75,12 +76,12 @@ print("cumulative_explained_variance:", np.round(spca.cumulative_explained_varia
 import matplotlib.pyplot as plt
 
 fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.2))
-variable = np.arange(spca.V.shape[0])
+variable = np.arange(res.V.shape[0])
 supports = [range(0, 10), range(30, 40)]
 for m, ax in enumerate(axes):
     on = np.isin(variable, list(supports[m]))
-    ax.vlines(variable[on], 0, spca.V[on, m], color="C0", linewidth=2, label="true support")
-    ax.vlines(variable[~on], 0, spca.V[~on, m], color="C1", linewidth=2, label="other")
+    ax.vlines(variable[on], 0, res.V[on, m], color="C0", linewidth=2, label="true support")
+    ax.vlines(variable[~on], 0, res.V[~on, m], color="C1", linewidth=2, label="other")
     ax.axhline(0, color="0.3", linewidth=0.5)
     ax.set_xlabel("Variable")
     ax.set_ylabel(f"Loading {m + 1}")
@@ -124,10 +125,10 @@ thr_ctrl = tsn.TRexSPCAControl()
 thr_ctrl.spca_mode = tsn.SPCAMode.THRESHOLDED
 thr_ctrl.K = 10
 
-thr = tsn.TRexSPCASelector(X, spca_ctrl=thr_ctrl, seed=9)
-thr.select(M=2, tFDR=0.1)
-print("active sets:  ", thr.active_sets)
-print("cumulative_explained_variance:", np.round(thr.cumulative_explained_variance, 3))
+thr = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=thr_ctrl, seed=9)
+thr_res = thr.select()
+print("active sets:  ", thr_res.active_sets)
+print("cumulative_explained_variance:", np.round(thr_res.cumulative_explained_variance, 3))
 ```
 
 ## Memory-mapped data
@@ -147,12 +148,12 @@ from trexselector.utils import MemoryMappedMatrix
 workdir = tempfile.mkdtemp()
 path = os.path.join(workdir, "X.bin")
 X_map = MemoryMappedMatrix.from_array(X, path)
-mapped = tsn.TRexSPCASelector(X_map.to_numpy(), spca_ctrl=spca_ctrl, seed=9)
-mapped.select(M=2, tFDR=0.1)
-print("same active sets:", mapped.active_sets == spca.active_sets)
+mapped = tsn.TRexSPCASelector(X_map.to_numpy(), M=2, tFDR=0.1, spca_control=spca_ctrl, seed=9)
+mapped_res = mapped.select()
+print("same active sets:", mapped_res.active_sets == res.active_sets)
 print("file restored:   ", np.allclose(X_map.to_numpy(), X))
 
-del mapped, X_map
+del mapped, mapped_res, X_map
 shutil.rmtree(workdir)
 ```
 

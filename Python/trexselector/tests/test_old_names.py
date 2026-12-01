@@ -10,6 +10,7 @@ selector. The last section checks that each of them raises an error that names w
 """
 import functools
 import importlib
+import inspect
 import os
 import re
 import warnings
@@ -447,8 +448,8 @@ def test_old_fields_of_the_results_give_what_the_new_ones_give(signal_data, fast
     spca_control = trexselector.TRexSPCAControl()
     spca_control.K = 3
     spca_control.lambda2 = 1.0
-    spca = trexselector.TRexSPCASelector(X.copy(order="F"), spca_control, seed=3).select(2, 0.2)
-    assert _check_the_old_fields(spca._result, "TRexSPCAResult") == 2
+    spca = trexselector.TRexSPCASelector(X.copy(order="F"), 2, 0.2, spca_control, seed=3)
+    assert _check_the_old_fields(spca.select(), "TRexSPCAResult") == 2
     assert _check_the_old_fields(spca, "TRexSPCASelector", "trexselector") == 2
     seen |= {"TRexSPCAResult", "TRexSPCASelector"}
 
@@ -471,6 +472,197 @@ def test_old_fields_of_the_results_give_what_the_new_ones_give(signal_data, fast
 
     # Every class of the table was looked at: a control above, a result or a record here
     assert seen | set(CONTROLS) == {cls for _, cls, _, _ in PROPERTIES}
+
+
+# ---------------------------------------------------------------------------------------------------
+# The old methods of the selector classes. The compiled classes carried them and were public under
+# trex_selector_methods.ad, where the classes of the package root stand now.
+# ---------------------------------------------------------------------------------------------------
+
+def test_the_tables_hold_the_32_old_methods_of_the_selector_classes():
+    getters = {cls: len(names) for (module, cls), names in _aliases.GETTERS.items() if module == "trexselector"}
+    methods = {cls: len(names) for (module, cls), names in _aliases.METHODS.items() if module == "trexselector"}
+    assert getters == {"TRexSelector": 20, "TRexGVSSelector": 1, "TRexTikhonovSelector": 4}
+    assert methods == {"TRexDASelector": 1, "TRexGVSSelector": 1, "TRexScreeningSelector": 1,
+                       "TRexSPCASelector": 1, "TRexBiobankScreeningSelector": 2, "TRexTikhonovSelector": 1}
+    assert sum(getters.values()) + sum(methods.values()) == 32
+
+
+def test_old_getters_of_the_selectors_give_what_the_properties_give(signal_data, fast):
+    X, y, n, p = signal_data
+    selector = trexselector.TRexSelector(X.copy(order="F"), y.copy(), 0.2, fast(trexselector.TRexControl()),
+                                         seed=3, verbose=False)
+    selector.select()
+    names = _aliases.GETTERS[("trexselector", "TRexSelector")]
+    for old, new in names.items():
+        value = _one_warning(lambda: getattr(selector, old)(), f"TRexSelector.{old}() is deprecated. Use {new}.")
+        assert _same(value, getattr(selector, new)), old
+    assert selector.getTFDR.__doc__ == "Deprecated. Use ``tFDR``."
+
+    # a derived selector takes the old getters of the base with it
+    da = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), 0.2, fast(trexselector.TRexDAControl()),
+                                     seed=3, verbose=False)
+    assert _one_warning(lambda: da.getK(), "TRexSelector.getK() is deprecated. Use K.") == 3
+
+    # the Tikhonov selector has four getters of its own
+    tikhonov_control = fast(trexselector.TRexTikhonovControl())
+    tikhonov_control.penalty_structure = trexselector.TikhonovPenaltyStructure.GROUP_CENTERING
+    tikhonov_control.prior_groups = [j // 4 for j in range(p)]
+    tikhonov_control.lambda2 = 1.0
+    tikhonov = trexselector.TRexTikhonovSelector(X.copy(order="F"), y.copy(), 0.2, tikhonov_control, seed=3,
+                                                 verbose=False)
+    tikhonov.select()
+    text = "TRexTikhonovSelector.{}() is deprecated. Use {}."
+    assert _one_warning(lambda: tikhonov.getLambda2Used(), text.format("getLambda2Used", "lambda2_used")) == 1.0
+    clusters = _one_warning(lambda: tikhonov.getDummyClusters(), text.format("getDummyClusters", "dummy_clusters"))
+    assert clusters.num_groups == tikhonov.dummy_clusters.num_groups
+    record = _one_warning(lambda: tikhonov.getLambda2CVDiagnostics(),
+                          text.format("getLambda2CVDiagnostics", "lambda2_cv_diagnostics"))
+    assert record.ran == tikhonov.lambda2_cv_diagnostics.ran
+    pilot = _one_warning(lambda: tikhonov.getLambda2PilotResult(),
+                         text.format("getLambda2PilotResult", "lambda2_pilot"))
+    assert pilot.ran == tikhonov.lambda2_pilot.ran
+
+
+def test_old_result_getters_and_run_methods_of_the_selectors(signal_data, fast):
+    X, y, n, p = signal_data
+
+    def run(selector_class, control, **kwargs):
+        return selector_class(X.copy(order="F"), y.copy(), control, seed=3, verbose=False, **kwargs)
+
+    da_control = fast(trexselector.TRexDAControl())
+    da = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), 0.2, da_control, seed=3, verbose=False)
+    da_result = da.select()
+    old = _one_warning(lambda: da.getDAResult(), "TRexDASelector.getDAResult() is deprecated. Use get_result().")
+    assert isinstance(old, trexselector.TRexDAResult)
+    assert _same(old.selected_var, da_result.selected_var)
+
+    gvs_control = fast(trexselector.TRexGVSControl())
+    gvs_control.lambda2 = 1.0
+    gvs = trexselector.TRexGVSSelector(X.copy(order="F"), y.copy(), 0.2, gvs_control, seed=3, verbose=False)
+    gvs_result = gvs.select()
+    old = _one_warning(lambda: gvs.getGVSResult(), "TRexGVSSelector.getGVSResult() is deprecated. Use get_result().")
+    assert isinstance(old, trexselector.TRexGVSResult)
+    assert _same(old.selected_var, gvs_result.selected_var)
+
+    screening = run(trexselector.TRexScreeningSelector, None)
+    screening_result = screening.select()
+    old = _one_warning(lambda: screening.getScreenResult(),
+                       "TRexScreeningSelector.getScreenResult() is deprecated. Use get_result().")
+    assert isinstance(old, trexselector.TRexScreeningResult)
+    assert _same(old.selected_var, screening_result.selected_var)
+
+    # biobank screening: both old run methods are select(), which reads the shape of the response
+    one = trexselector.TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), seed=3, verbose=False)
+    result = _one_warning(lambda: one.screenPhenotype(),
+                          "TRexBiobankScreeningSelector.screenPhenotype() is deprecated. Use select().")
+    assert isinstance(result, trexselector.TRexBiobankScreeningResult)
+    several = trexselector.TRexBiobankScreeningSelector(X.copy(order="F"), np.column_stack([y, -y]), seed=3,
+                                                        verbose=False)
+    results = _one_warning(lambda: several.screenPhenotypes(),
+                           "TRexBiobankScreeningSelector.screenPhenotypes() is deprecated. Use select().")
+    assert isinstance(results, list) and len(results) == 2
+
+    spca_control = fast(trexselector.TRexSPCAControl())
+    spca_control.lambda2 = 1.0
+    spca = trexselector.TRexSPCASelector(X.copy(order="F"), 2, 0.2, spca_control, seed=3)
+    spca_result = spca.select()
+    old = _one_warning(lambda: spca.getResult(), "TRexSPCASelector.getResult() is deprecated. Use get_result().")
+    assert old is spca_result
+
+    # the pilot run alone
+    tikhonov_control = fast(trexselector.TRexTikhonovControl())
+    tikhonov_control.penalty_structure = trexselector.TikhonovPenaltyStructure.GROUP_CENTERING
+    tikhonov_control.prior_groups = [j // 4 for j in range(p)]
+    tikhonov_control.pilot_grid = [0.0, 1.0]
+    tikhonov_control.pilot_K = 2
+    tikhonov = trexselector.TRexTikhonovSelector(X.copy(order="F"), y.copy(), 0.2, tikhonov_control, seed=3,
+                                                 verbose=False)
+    record = _one_warning(lambda: tikhonov.runPilotOnly(),
+                          "TRexTikhonovSelector.runPilotOnly() is deprecated. Use run_pilot_only().")
+    assert isinstance(record, trexselector.Lambda2PilotResult)
+    assert record.ran
+
+
+def test_a_class_of_the_selector_module_carries_the_old_methods_of_the_compiled_class(signal_data, fast):
+    """Code that used the compiled class of trex_selector_methods.ad runs on the class of the root."""
+    from trexselector.trex_selector_methods import ad
+    X, y, n, p = signal_data
+    selector = ad.TRexSelector(X.copy(order="F"), y.copy(), 0.2, fast(ad.TRexControl()), 3, False)
+    result = selector.select()
+    assert _one_warning(lambda: selector.getNumSelected(),
+                        "TRexSelector.getNumSelected() is deprecated. Use num_selected.") == selector.num_selected
+    assert _same(_one_warning(lambda: selector.getSelectedVar(),
+                              "TRexSelector.getSelectedVar() is deprecated. Use selected_var."),
+                 result.selected_var)
+
+
+# ---------------------------------------------------------------------------------------------------
+# The call shape of the SPCA selector: M and tFDR moved from select() to the constructor
+# ---------------------------------------------------------------------------------------------------
+
+SPCA_CALL = "Use TRexSPCASelector(X, M, tFDR, spca_control) and select() without arguments."
+
+
+def test_the_old_call_shape_of_the_spca_selector_is_refused_with_the_new_call(signal_data, fast):
+    X, y, n, p = signal_data
+    X = np.asfortranarray(X.copy())
+    X0 = X.copy(order="F")
+    control = fast(trexselector.TRexSPCAControl())
+    control.lambda2 = 1.0
+
+    # the control stood in the place of M
+    with pytest.raises(TypeError, match=re.escape(
+            "TRexSPCASelector() got a TRexSPCAControl in the place of M, the argument order of an earlier "
+            "version. " + SPCA_CALL)):
+        trexselector.TRexSPCASelector(X, control, 3)
+    # M and tFDR were arguments of select()
+    with pytest.raises(TypeError, match=re.escape(
+            "TRexSPCASelector() got no M and no tFDR: an earlier version passed M and tFDR to select(). "
+            + SPCA_CALL)):
+        trexselector.TRexSPCASelector(X, spca_control=control, seed=3)
+    with pytest.raises(TypeError, match=re.escape("TRexSPCASelector() got no tFDR: ")):
+        trexselector.TRexSPCASelector(X, 2, spca_control=control)
+
+    selector = trexselector.TRexSPCASelector(X, 2, 0.2, control, seed=3)
+    for call in (lambda: selector.select(2, 0.2), lambda: selector.select(M=2, tFDR=0.2)):
+        with pytest.raises(TypeError, match=re.escape(
+                "TRexSPCASelector.select() takes no arguments: M and tFDR are arguments of the constructor. "
+                + SPCA_CALL)):
+            call()
+    np.testing.assert_array_equal(X, X0)       # a refused call leaves X alone
+
+    # the call of today returns the result, and the selector holds the same values
+    result = selector.select()
+    assert isinstance(result, trexselector.TRexSPCAResult)
+    assert result is selector.get_result()
+    assert result.active_sets == selector.active_sets
+    assert inspect.signature(trexselector.TRexSPCASelector.__init__).parameters["M"].default is inspect.Parameter.empty
+    assert list(inspect.signature(trexselector.TRexSPCASelector.select).parameters) == ["self"]
+
+
+def test_the_old_keywords_of_the_spca_control_warn_and_give_the_same_run(signal_data, fast):
+    X, y, n, p = signal_data
+    control = fast(trexselector.TRexSPCAControl())
+    control.lambda2 = 1.0
+
+    def run(**keyword):
+        return trexselector.TRexSPCASelector(X.copy(order="F"), 2, 0.2, seed=3, **keyword).select()
+
+    new = run(spca_control=control)
+    for old_keyword in ("spca_ctrl", "ctrl"):
+        old = _one_warning(lambda: run(**{old_keyword: control}),
+                           f"The argument {old_keyword} is deprecated. Use spca_control.")
+        assert old.active_sets == new.active_sets
+        assert np.array_equal(old.V, new.V)
+    with pytest.raises(TypeError, match="got the argument 'spca_control' and its old name 'spca_ctrl'"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", FutureWarning)
+            trexselector.TRexSPCASelector(X.copy(order="F"), 2, 0.2, spca_control=control, spca_ctrl=control)
+
+    # an unknown keyword is worded by Python
+    with pytest.raises(TypeError, match="unexpected keyword argument 'spca'"):
+        trexselector.TRexSPCASelector(X.copy(order="F"), 2, 0.2, spca=control)
 
 
 # ---------------------------------------------------------------------------------------------------

@@ -9,9 +9,9 @@ __all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'MemoryMappedMatrixInf
 class AccessMode:
     """
     Members:
-    
+
       READ_ONLY
-    
+
       READ_WRITE
     """
     READ_ONLY: typing.ClassVar[AccessMode]  # value = <AccessMode.READ_ONLY: 0>
@@ -56,25 +56,25 @@ class MemoryMappedMatrix:
     Column-major matrix of doubles backed by a memory-mapped file: elements and blocks are read
     and written in place on disk, and to_numpy() gives a zero-copy view for the out-of-core
     paths.
-    
+
     AccessMode.READ_WRITE (the default) serves every use. The view of a file opened with
     AccessMode.READ_ONLY is not writable, so it is accepted where nothing is written into the
     matrix (a selector under ScalingMode.NONE, a T-solver with normalize=False and
     intercept=False, the fits that only read) and refused with ValueError or TypeError
     everywhere else.
-    
+
     A file serves one writer at a time. Do not run several selectors or T-solvers that
     standardize the file in place on one file at the same time, neither through a second
     handle in one process nor in several processes. Each would change the data the other
     works on, and the results come out wrong. To use one design in several processes at
     once, pre-normalize it with normalize_design(), open the file with AccessMode.READ_ONLY
     and run every selector under ScalingMode.NONE.
-    
+
     The constructor creates a file or opens one that exists as it is. from_array() writes an
     array into a file, and create() allocates a new file of zeros. close() releases the
     mapping before the object is deleted, and unlink() removes the file as well. Both are
     refused with BufferError while a view of to_numpy() is alive.
-    
+
     References
     ----------
     F. Scheidt, J. Machkour, and M. Muma, "Solving FDR-Controlled Sparse Regression Problems

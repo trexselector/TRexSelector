@@ -229,7 +229,7 @@ inline void bind_trex_spca(py::module& m) {
              py::arg("X"),
              py::arg("M"),
              py::arg("tFDR"),
-             py::arg("ctrl")    = TRexSPCAControl(),
+             py::arg("spca_control") = TRexSPCAControl(),
              py::arg("seed")    = -1,
              py::arg("verbose") = false,
              py::keep_alive<1, 2>(),
@@ -244,7 +244,7 @@ inline void bind_trex_spca(py::module& m) {
              py::arg("X").noconvert(),
              py::arg("M"),
              py::arg("tFDR"),
-             py::arg("ctrl")    = TRexSPCAControl(),
+             py::arg("spca_control") = TRexSPCAControl(),
              py::arg("seed")    = -1,
              py::arg("verbose") = false,
              py::keep_alive<1, 2>(),
@@ -253,9 +253,6 @@ inline void bind_trex_spca(py::module& m) {
         .def("select",    &PyTRexSPCASelector::select,
              "Run the T-Rex sparse PCA selection.")
         .def("get_result", &PyTRexSPCASelector::get_result,
-             py::return_value_policy::reference_internal,
-             "The TRexSPCAResult of the last select().")
-        .def("getResult", &PyTRexSPCASelector::get_result,
              py::return_value_policy::reference_internal,
              "The TRexSPCAResult of the last select().");
 }

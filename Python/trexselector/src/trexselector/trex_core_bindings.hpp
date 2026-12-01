@@ -535,7 +535,7 @@ inline void bind_trex_core(py::module& m_tsm) {
              py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
-        .def("getNumDummies", &PyTRexSelector::get_num_dummies,
+        .def("get_num_dummies", &PyTRexSelector::get_num_dummies,
              "Number of dummies used by the last select() (the L-loop's calibration).")
         .def("restore", &PyTRexSelector::restore,
              "Give X back before select(): undo the in-place normalization applied at "
@@ -561,44 +561,45 @@ inline void bind_trex_core(py::module& m_tsm) {
             "select() the matrices are empty and T_stop and T_star are 0.")
         .def("get_T_star", &PyTRexSelector::get_T_star,
             "Return T_star, the stopping time of the selection, see TRexResult.T_star.")
-        .def("getTFDR", &PyTRexSelector::get_tFDR, "Return the target FDR.")
-        .def("getK", &PyTRexSelector::get_K, "Return K: the number of random experiments.")
-        .def("getMaxNumDummies", &PyTRexSelector::get_max_dummy_multiplier, "Return the cap of the dummy multiplier "
-            "(max_dummy_multiplier), a multiplier and not a number of dummies.")
-        .def("getMaxTStop", &PyTRexSelector::get_use_max_T_stop, "Return whether use_max_T_stop is active.")
-        .def("getStagnationCheck", &PyTRexSelector::get_tloop_stagnation_stop,
+        .def("get_tFDR", &PyTRexSelector::get_tFDR, "Return the target FDR.")
+        .def("get_K", &PyTRexSelector::get_K, "Return K: the number of random experiments.")
+        .def("get_max_dummy_multiplier", &PyTRexSelector::get_max_dummy_multiplier,
+            "Return the cap of the dummy multiplier (max_dummy_multiplier), a multiplier and not a number "
+            "of dummies.")
+        .def("get_use_max_T_stop", &PyTRexSelector::get_use_max_T_stop, "Return whether use_max_T_stop is active.")
+        .def("get_tloop_stagnation_stop", &PyTRexSelector::get_tloop_stagnation_stop,
             "Return whether T-loop stagnation stopping is active.")
-        .def("getXMeans", &PyTRexSelector::get_X_means,
+        .def("get_X_means", &PyTRexSelector::get_X_means,
             "Return the column means of X that the selector subtracted (zeros under NONE).")
-        .def("getXL2Norms", &PyTRexSelector::get_X_scales,
+        .def("get_X_scales", &PyTRexSelector::get_X_scales,
             "Return the scale divisors of the columns of X: the L2 norms of the centered columns under "
             "L2, the sample standard deviations under ZSCORE, ones under NONE.")
-        .def("getYMean", &PyTRexSelector::get_y_mean,
+        .def("get_y_mean", &PyTRexSelector::get_y_mean,
             "Return the mean of y that the selector subtracted (0 under NONE).")
-        .def("getSelectedVar", &PyTRexSelector::get_selected_var, "Return the binary selection indicator vector (1 = "
+        .def("get_selected_var", &PyTRexSelector::get_selected_var, "Return the binary selection indicator vector (1 = "
             "selected).")
-        .def("getSelectedIndices", &PyTRexSelector::get_selected_indices,
+        .def("get_selected_indices", &PyTRexSelector::get_selected_indices,
             "Return the 0-based indices of the selected variables.")
-        .def("getNumSelected", &PyTRexSelector::get_num_selected,
+        .def("get_num_selected", &PyTRexSelector::get_num_selected,
             "Return the number of selected variables.")
-        .def("getTStop", &PyTRexSelector::get_T_stop,
+        .def("get_T_stop", &PyTRexSelector::get_T_stop,
             "Return T_stop, the stopping time at which the T-loop stopped. The selection is taken from an "
             "earlier one, see TRexResult.T_stop.")
-        .def("getVotingGrid", &PyTRexSelector::get_voting_grid,
+        .def("get_voting_grid", &PyTRexSelector::get_voting_grid,
             "Return the voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.")
-        .def("getVotingThreshold", &PyTRexSelector::get_v_thresh,
+        .def("get_v_thresh", &PyTRexSelector::get_v_thresh,
             "Return the voting threshold of the selection.")
-        .def("getFDPHatMat", &PyTRexSelector::get_FDP_hat_mat,
+        .def("get_FDP_hat_mat", &PyTRexSelector::get_FDP_hat_mat,
             "Return the estimated FDP per stopping time (rows) and voting level (columns).")
-        .def("getPhiMat", &PyTRexSelector::get_Phi_mat,
+        .def("get_Phi_mat", &PyTRexSelector::get_Phi_mat,
             "Return the relative occurrences of the variables per stopping time (rows).")
-        .def("getRMat", &PyTRexSelector::get_R_mat,
+        .def("get_R_mat", &PyTRexSelector::get_R_mat,
             "Return the number of selected variables per stopping time (rows) and voting level (columns), "
             "see TRexResult.R_mat.")
-        .def("getPhiPrime", &PyTRexSelector::get_Phi_prime,
+        .def("get_Phi_prime", &PyTRexSelector::get_Phi_prime,
             "Return the calibrated relative occurrences that enter the FDP estimate, at most 1 and "
             "possibly negative.")
-        .def("getDummyMultiplierL", &PyTRexSelector::get_dummy_multiplier_L, "Return L: the dummy multiplier used.");
+        .def("get_dummy_multiplier_L", &PyTRexSelector::get_dummy_multiplier_L, "Return L: the dummy multiplier used.");
 }
 // =====================================================================================
 #endif /* End of TREX_PYTHON_TREX_CORE_BINDINGS_HPP */

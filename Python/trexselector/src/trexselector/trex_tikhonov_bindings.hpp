@@ -540,20 +540,20 @@ inline void bind_trex_tikhonov(py::module& m) {
             "Return the TRexTikhonovResult of the run: the TRexResult with lambda2_used, "
             "lambda2_cv_diagnostics and lambda2_pilot. It is assembled from the state of the selector at "
             "every call, so keep the returned object when it is read more than once.")
-        .def("getLambda2Used", &PyTRexTikhonovSelector::get_lambda2_used, "The lambda2 the last run used: the "
+        .def("get_lambda2_used", &PyTRexTikhonovSelector::get_lambda2_used, "The lambda2 the last run used: the "
             "supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a "
             "supplied value. -1 before a run.")
-        .def("getLambda2CVDiagnostics", &PyTRexTikhonovSelector::get_lambda2_cv_diagnostics,
+        .def("get_lambda2_cv_diagnostics", &PyTRexTikhonovSelector::get_lambda2_cv_diagnostics,
             "Return the lambda2 tuner health record of the last select().")
-        .def("getLambda2PilotResult", &PyTRexTikhonovSelector::get_lambda2_pilot, "Return the lambda2 pilot "
+        .def("get_lambda2_pilot", &PyTRexTikhonovSelector::get_lambda2_pilot, "Return the lambda2 pilot "
             "record "
             "of the last select().")
-        .def("runPilotOnly", &PyTRexTikhonovSelector::run_pilot_only, py::call_guard<py::gil_scoped_release>(),
+        .def("run_pilot_only", &PyTRexTikhonovSelector::run_pilot_only, py::call_guard<py::gil_scoped_release>(),
              "Run only the lambda2 pilot (the cluster model, the pilot experiments and the pick), give X back and "
              "return the Lambda2PilotResult. It needs lambda2 < 0 and lambda2_method = PILOT_KNEE (ValueError "
              "otherwise). A selector runs once: after it select() and runPilotOnly() raise RuntimeError, and so "
              "does runPilotOnly() after select().")
-        .def("getDummyClusters", &PyTRexTikhonovSelector::get_dummy_clusters, "Return the DummyClusters of the last "
+        .def("get_dummy_clusters", &PyTRexTikhonovSelector::get_dummy_clusters, "Return the DummyClusters of the last "
             "run: the clusters the dummies were drawn for.");
 }
 // =====================================================================================

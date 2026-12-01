@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import functools
+import inspect
 import sys
 import warnings
 
@@ -251,6 +252,52 @@ def removed_keywords(**old_to_use):
                 if old in kwargs:
                     raise TypeError(gone_text(f"The argument {old} of {owner}()", use))
             return function(*args, **kwargs)
+
+        return wrapper
+
+    return decorate
+
+
+def required_arguments(*names, reason: str, use: str, earlier_kinds=()):
+    """Decorator for arguments that a function or ``__init__`` requires since this release.
+
+    A call without one of ``names`` raises ``TypeError`` with ``reason`` and what to use, where
+    Python would only name the missing arguments. So does a call that passes an object of
+    ``earlier_kinds`` in the place of one of them, the argument order of an earlier version. Any
+    other wrong call is worded by Python.
+    """
+    def decorate(function):
+        owner = function.__qualname__.removesuffix(".__init__")
+        signature = inspect.signature(function)
+
+        @functools.wraps(function)
+        def wrapper(*args, **kwargs):
+            try:
+                given = signature.bind_partial(*args, **kwargs).arguments
+            except TypeError:
+                return function(*args, **kwargs)
+            for name in names:
+                if name in given:
+                    refuse_old_call(owner, given[name], earlier_kinds, name, use)
+            missing = [name for name in names if name not in given]
+            if missing:
+                raise TypeError(f"{owner}() got no {' and no '.join(missing)}: {reason}. Use {use}.")
+            return function(*args, **kwargs)
+
+        return wrapper
+
+    return decorate
+
+
+def refuse_arguments(reason: str, use: str):
+    """Decorator for a method that takes no arguments any more: a call with arguments raises
+    ``TypeError`` with ``reason`` and what to use."""
+    def decorate(function):
+        @functools.wraps(function)
+        def wrapper(self, *args, **kwargs):
+            if args or kwargs:
+                raise TypeError(f"{function.__qualname__}() takes no arguments: {reason}. Use {use}.")
+            return function(self)
 
         return wrapper
 

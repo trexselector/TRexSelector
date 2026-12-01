@@ -5,7 +5,7 @@ import inspect
 
 import pytest
 import trexselector
-from trexselector.trex_selector_methods import ad as core
+from trexselector._core.trex_selector_methods import ad as core
 
 SELECTORS = [
     "TRexSelector",

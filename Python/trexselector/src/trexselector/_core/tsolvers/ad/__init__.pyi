@@ -147,11 +147,11 @@ class TSolverOptions:
 class TSolverScalingMode:
     """
     Column scaling convention applied by the solver after centering.
-    
+
     Members:
-    
+
       L2 : Divide each centered column by its L2 norm (unit L2 norm).
-    
+
       ZSCORE : Divide each centered column by its sample SD (n-1).
     """
     L2: typing.ClassVar[TSolverScalingMode]  # value = <TSolverScalingMode.L2: 0>

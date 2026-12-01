@@ -279,8 +279,7 @@ inline void bind_trex_da(py::module& m) {
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyTRexDASelector::get_result,
             "Return the TRexDAResult of the last select(), the TRexResult with the record of the dependency "
-            "estimation.")
-        .def("getDAResult", &PyTRexDASelector::get_result, "Fetch the detailed DA selection result.");
+            "estimation.");
 }
 // =====================================================================================
 #endif /* End of TREX_PYTHON_TREX_DA_BINDINGS_HPP */

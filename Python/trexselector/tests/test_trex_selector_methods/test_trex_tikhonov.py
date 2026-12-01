@@ -136,7 +136,7 @@ def test_empty_or_misdimensioned_k_raises():
 @pytest.mark.parametrize("solver", ["TLARS", "TLASSO", "TENET", "TOMP", "TIENET"])
 def test_a_solver_outside_the_family_is_refused(solver):
     """The root class, the core class and the power rule refuse it, as C++ does."""
-    from trexselector.trex_selector_methods import ad as core
+    from trexselector._core.trex_selector_methods import ad as core
 
     X, y, groups = _grouped_data()
     X = np.asfortranarray(X)
@@ -436,7 +436,7 @@ def test_the_power_rule_and_the_pilot_rule_have_one_default_grid():
 
 def test_the_core_power_rule_refuses_a_negative_seed():
     """The probes share their dummies through the seed, so the core refuses a negative one."""
-    from trexselector.trex_selector_methods import ad as core
+    from trexselector._core.trex_selector_methods import ad as core
 
     X, y, _, p = _small()
     tik = tsn.TRexTikhonovControl()

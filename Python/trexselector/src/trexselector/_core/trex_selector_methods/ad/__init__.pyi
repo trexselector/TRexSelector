@@ -11,11 +11,11 @@ __all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED'
 class BTSelectionMode:
     """
     Deprecated. Which cells of the calibration grid may win the selection of the methods BT, NN and PRIOR_GROUPS. Ignored by AR1 and EQUI.
-    
+
     Members:
-    
+
       FeasibleOnly : Only cells whose FDP estimate holds the target (default). This is the rule of Algorithm 1 of the dependency-aware T-Rex selector.
-    
+
       RFaithful : Deprecated. Every cell with the largest selection count, also one whose FDP estimate exceeds the target, as the 1.x versions of the R package do. It is not the rule of Algorithm 1, and the FDR control theorem does not cover it. It raises the realized FDR and lowers the power, most with NN at low correlation, where it exceeds the target.
     """
     FeasibleOnly: typing.ClassVar[BTSelectionMode]  # value = <BTSelectionMode.FeasibleOnly: 0>
@@ -58,17 +58,17 @@ class BTSelectionMode:
 class DAMethod:
     """
     Dependency-aware (DA) methods.
-    
+
     Members:
-    
+
       AR1 : Made for a first-order autoregressive dependency across the columns. A variable is compared with a window of neighbouring variables.
-    
+
       EQUI : Made for variables that all share one correlation. A variable is compared with all other variables.
-    
+
       BT : Binary tree, made for disjoint groups of highly correlated variables. The groups come from a hierarchical clustering.
-    
+
       NN : Nearest neighbours, made for overlapping groups of highly correlated variables. The groups come from a sweep of correlation thresholds.
-    
+
       PRIOR_GROUPS : Groups supplied by the user, clustered within each group. The selector sets this method itself when prior_groups is supplied. Choosing it without prior_groups raises ValueError at construction.
     """
     AR1: typing.ClassVar[DAMethod]  # value = <DAMethod.AR1: 0>
@@ -135,7 +135,7 @@ class DummyClusters:
 class DummyDistribution:
     """
     Specification of the dummy variable distribution injected by T-Rex.
-    
+
     References
     ----------
     J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
@@ -147,29 +147,29 @@ class DummyDistribution:
     class Type:
         """
         Dummy distribution type enumeration.
-        
+
         Members:
-        
+
           NORMAL
-        
+
           UNIFORM
-        
+
           RADEMACHER
-        
+
           STUDENT_T
-        
+
           LAPLACE
-        
+
           GUMBEL
-        
+
           TRIANGLE
-        
+
           UNIFORM_SPHERE
-        
+
           MAMMEN
-        
+
           CONSTRAINED_SPARSE_RADEMACHER
-        
+
           LOGISTIC
         """
         CONSTRAINED_SPARSE_RADEMACHER: typing.ClassVar[DummyDistribution.Type]  # value = <Type.CONSTRAINED_SPARSE_RADEMACHER: 9>
@@ -415,11 +415,11 @@ class DummyDistribution:
 class ENSolverType:
     """
     Elastic-Net solver variant used when gvs_type == EN.
-    
+
     Members:
-    
+
       TENET : Gram-based Elastic Net (ridge absorbed via Cholesky update).
-    
+
       TENET_AUG : Augmented-LASSO Elastic Net (row-augmented system).
     """
     TENET: typing.ClassVar[ENSolverType]  # value = <ENSolverType.TENET: 0>
@@ -462,23 +462,23 @@ class ENSolverType:
 class GVSLambda2Method:
     """
     Rule for auto-selecting the ridge parameter lambda2 when lambda2 < 0.
-    
+
     Members:
-    
+
       CV_1SE_SVD : JacobiSVD ridge CV, 1-SE rule.
-    
+
       CV_MIN_SVD : JacobiSVD ridge CV, minimum-CV-error rule.
-    
+
       CV_1SE_CCD : Coordinate-descent ridge CV, glmnet-faithful 1-SE rule (default).
-    
+
       CV_MIN_CCD : Coordinate-descent ridge CV, glmnet-faithful minimum rule.
-    
+
       CV_1SE_IEN_CCD : IEN-geometry coordinate-descent CV (lambda1 profiled, group-consuming), 1-SE rule. IEN default.
-    
+
       CV_MIN_IEN_CCD : IEN-geometry coordinate-descent CV (lambda1 profiled, group-consuming), minimum rule.
-    
+
       CV_1SE_TIK_SVD : Generalized-Tikhonov SVD ridge CV (IEN geometry), 1-SE rule.
-    
+
       CV_MIN_TIK_SVD : Generalized-Tikhonov SVD ridge CV (IEN geometry), minimum rule.
     """
     CV_1SE_CCD: typing.ClassVar[GVSLambda2Method]  # value = <GVSLambda2Method.CV_1SE_CCD: 2>
@@ -527,11 +527,11 @@ class GVSLambda2Method:
 class GVSType:
     """
     Penalty of the grouped selection of T-Rex+GVS.
-    
+
     Members:
-    
+
       EN : Elastic net. en_solver_type chooses the solver.
-    
+
       IEN : Informed elastic net, with the groups in the penalty (solver via solver_type of the control: TIENET or TIENET_AUG).
     """
     EN: typing.ClassVar[GVSType]  # value = <GVSType.EN: 0>
@@ -574,19 +574,19 @@ class GVSType:
 class LLoopStrategy:
     """
     L-loop strategy controlling how dummy variables are constructed in each experiment.
-    
+
     Members:
-    
+
       SKIPL : Stored, one-shot: fixed dummies = max_dummy_multiplier * p.
-    
+
       STANDARD : Stored; fresh dummies at each L-loop iteration (default).
-    
+
       HCONCAT : Stored; the dummy matrices grow by p columns per L step (faster, same FDR in simulations, not the same selection as STANDARD).
-    
+
       PERMUTATION : Stored base dummy matrix + deterministic row permutations per experiment.
-    
+
       PERMUTATION_SEEDED : Seed-derived base + row permutations per experiment; nothing stored.
-    
+
       SEEDED : The storage-free twin of STANDARD: fresh dummies at every L step, re-derived from the seed per experiment and bit-identical to STANDARD for the same seed; nothing stored.
     """
     HCONCAT: typing.ClassVar[LLoopStrategy]  # value = <LLoopStrategy.HCONCAT: 2>
@@ -906,13 +906,13 @@ class Lambda2Probe:
 class PilotStatistic:
     """
     The count the pilot rule picks on, per value of the grid. The record holds all three.
-    
+
     Members:
-    
+
       MAJORITY : The number of variables ahead of the T_pilot-th dummy in more than half of the pilot experiments, the count of the T-Rex selector at the voting level 1/2. Zero under the global null.
-    
+
       CALIBRATED : The T-Rex selection rule applied to the pilot data: the largest selection whose estimated FDP stays within tFDR. Coarser at a small pilot_K.
-    
+
       GROUP_MAJORITY : The MAJORITY count restricted to the groups of prior_groups in which at least pilot_group_fraction of the members are ahead. A group that enters as a whole counts with its members, a group that enters as a minority counts nothing. It needs prior_groups.
     """
     CALIBRATED: typing.ClassVar[PilotStatistic]  # value = <PilotStatistic.CALIBRATED: 1>
@@ -956,11 +956,11 @@ class PilotStatistic:
 class SPCAMode:
     """
     Assembly of the sparse loading vector from the selected set.
-    
+
     Members:
-    
+
       ACTIVE_SET : Ridge regression of the component on the selected variables, normalized to unit length. The T-Rex PCA of the paper.
-    
+
       THRESHOLDED : The largest ordinary PCA loadings in absolute value, as many as variables were selected, normalized to unit length. The T-Rex THRESHOLDED PCA of the paper.
     """
     ACTIVE_SET: typing.ClassVar[SPCAMode]  # value = <SPCAMode.ACTIVE_SET: 0>
@@ -1003,13 +1003,13 @@ class SPCAMode:
 class ScalingMode:
     """
     Working-design convention of the T-Rex selectors. L2 and ZSCORE center X and y and scale the columns of X (dummies follow); NONE leaves X and y exactly as supplied (user-managed centering and scaling, e.g. a pre-normalized design or an intercept-free dictionary), with the dummies kept on the unit-L2 standard.
-    
+
     Members:
-    
+
       L2 : Divide each centered column by its L2 norm (unit L2 norm).
-    
+
       ZSCORE : Divide each centered column by its sample SD (n-1); glmnet standardize=TRUE convention.
-    
+
       NONE : Leave X and y untouched (no centering, no scaling); the design should be unit-L2-commensurate since the dummies keep the unit-L2 standard. A design pre-normalized with normalize_design() selects under NONE exactly what the raw design selects under L2.
     """
     L2: typing.ClassVar[ScalingMode]  # value = <ScalingMode.L2: 0>
@@ -1053,17 +1053,17 @@ class ScalingMode:
 class ScreeningMethod:
     """
     Variants of the screening: without or with a dependency-aware filter on the relative occurrences.
-    
+
     Members:
-    
+
       TREX : Screening without a dependency-aware filter.
-    
+
       TREX_DA_AR1 : Screening with the dependency-aware filter for a first-order autoregressive dependency: a variable is compared with the neighbors inside the AR(1) window.
-    
+
       TREX_DA_EQUI : Screening with the dependency-aware filter for equi-correlated variables: a variable is compared with all other variables.
-    
+
       TREX_DA_BLOCK_EQUI : Screening with the dependency-aware filter for block equi-correlated variables: the same comparison inside contiguous blocks.
-    
+
       TREX_DA_NN : Screening with the dependency-aware filter of the nearest neighbors: a variable is compared with the neighbors inside the AR(1) window whose sample correlation reaches rho_thresh_da, and a variable without such a neighbor keeps its relative occurrence. With a threshold at or above the correlation of the data no neighbor is left, and the variant selects as TREX.
     """
     TREX: typing.ClassVar[ScreeningMethod]  # value = <ScreeningMethod.TREX: 0>
@@ -1182,7 +1182,7 @@ class TRexBiobankScreeningSelector:
     Biobank screening with the T-Rex selector: per phenotype the fast screening
     (T-Rex+Screening), and the T-Rex selector as fallback when no FDR estimate of the
     screening lies in the accepted range.
-    
+
     Notes
     -----
     Decision rule per phenotype. The screening gives two FDR estimates, the one of its
@@ -1190,13 +1190,13 @@ class TRexBiobankScreeningSelector:
     estimate lies in [lower_bound_FDR, upper_bound_FDR]. Of two accepted variants the one
     with the larger estimate is taken, and the bootstrap variant on a tie. With no accepted
     variant the T-Rex selector runs at the target tFDR of the constructor.
-    
+
     Both estimates come from one set of K experiments. The screening runs once, and the
     bootstrap variant is derived from its coefficients.
-    
+
     L-loop strategies. STANDARD (default), SEEDED, PERMUTATION and PERMUTATION_SEEDED, as for
     TRexScreeningSelector. HCONCAT and SKIPL are refused.
-    
+
     References
     ----------
     J. Machkour, M. Muma, and D. P. Palomar, "False Discovery Rate Control for Fast
@@ -1239,11 +1239,11 @@ class TRexBiobankScreeningSelector:
         """
         Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
-    def screenPhenotype(self) -> TRexBiobankScreeningResult:
+    def screen_phenotype(self) -> TRexBiobankScreeningResult:
         """
         Run screening for the single loaded phenotype.
         """
-    def screenPhenotypes(self) -> list[TRexBiobankScreeningResult]:
+    def screen_phenotypes(self) -> list[TRexBiobankScreeningResult]:
         """
         Run screening for all loaded phenotypes.
         """
@@ -1481,19 +1481,19 @@ class TRexDASelector(TRexSelector):
     Dependency-aware T-Rex selector (T-Rex+DA): FDR-controlled variable selection for dependent
     variables, with a correlation-structure model (AR1, EQUI, BT, NN or PRIOR_GROUPS) that
     accounts for the dependencies among the variables.
-    
+
     Notes
     -----
     The penalty of the last step. The dependency-aware relative occurrences of variable j at
     step t of the T-loop are
-    
+
         Phi^DA_t(j) = Psi_T(j) * Phi_t(j),   t = 1, ..., T,
         Psi_T(j)    = 1 / (2 - min_j' |Phi_T(j) - Phi_T(j')|),
-    
+
     where T is the last step of the evaluated path and j' runs over the variables that j is
     compared with (its group, its window or all other variables). A variable without a group
     gets Psi_T(j) = 1/2.
-    
+
     This is a deliberate deviation from the papers below. Read literally, they recompute the
     penalty at every step, Psi_t(j) from Phi_t. The selector takes the penalty of the last
     step for all steps, with all five methods. The reason is the FDP estimator. It sums over
@@ -1501,7 +1501,7 @@ class TRexDASelector(TRexSelector):
     while no increment is negative. One penalty per variable keeps the increments
     non-negative. A penalty per step does not, because the penalty of a variable changes from
     step to step, and the FDP estimate then becomes too small.
-    
+
     A Monte Carlo comparison of the two constructions (1,000 runs per setting on block, AR(1)
     and independent designs) supports the choice. With the method NN the per-step penalty
     exceeded a target FDR of 0.1, with 0.15 on an independent design and 0.13 on a block
@@ -1509,11 +1509,11 @@ class TRexDASelector(TRexSelector):
     penalty above the target and the per-step penalty below it. The per-step penalty selected
     more variables only where its estimate was invalid, and on AR(1) designs the last-step
     penalty had the higher true positive rate.
-    
+
     The methods AR1 and EQUI used the per-step penalty up to trexselector 1.0.0, so their
     selections can differ slightly from earlier versions. BT, NN and PRIOR_GROUPS have always
     used the penalty of the last step.
-    
+
     The reference threshold. The methods BT, NN and PRIOR_GROUPS evaluate every step on the
     whole grid of correlation thresholds (rho_grid). The L-loop and the T-loop read the FDP
     estimate at one of them, the reference threshold, which sits at three quarters of the
@@ -1526,14 +1526,14 @@ class TRexDASelector(TRexSelector):
     matrix of selection counts, the voting threshold and the selection belong to rho_thresh.
     The values at every threshold are in FDP_hat_array_bt, Phi_array_bt and R_array_bt of the
     result, whose FDP_hat_mat and Phi_mat are empty for these methods.
-    
+
     FDR limitation of BT, NN and PRIOR_GROUPS. At a very high correlation within the groups
     (about 0.9 and above) and with no independent ("white") predictors, the selector can
     exceed the target FDR, because the true signal and its collinear shadows become
     statistically exchangeable. This is inherent to the method, and it also appears in the
     1.x versions of the R package. A greedy solver (TOMP) lowers the excess slightly in such
     designs and does not remove it.
-    
+
     Greedy solvers and the exchangeable-tie band. A greedy solver (TOMP, TOOLS, TGP, TACGP,
     TMP, TNCGMP, TAFS) picks the top candidate of a correlated cluster deterministically,
     which removes the spread of occurrences within the cluster that the penalty relies on.
@@ -1547,7 +1547,7 @@ class TRexDASelector(TRexSelector):
     without the band as well. The study shows the control up to a correlation of 0.9. At
     0.95 the target no longer held (500 runs per setting), with an FDR of up to 0.23 for
     the path solver TLARS and of up to 0.30 for TOMP with the band.
-    
+
     References
     ----------
     J. Machkour, M. Muma, and D. P. Palomar, "High-Dimensional False Discovery Rate Control
@@ -1573,10 +1573,6 @@ class TRexDASelector(TRexSelector):
     def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, da_control: TRexDAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
-        """
-    def getDAResult(self) -> TRexDAResult:
-        """
-        Fetch the detailed DA selection result.
         """
     def get_result(self) -> TRexDAResult:
         """
@@ -1752,18 +1748,18 @@ class TRexGVSSelector(TRexSelector):
     """
     T-Rex selector for grouped variable selection (T-Rex+GVS): FDR-controlled variable
     selection for groups of highly correlated variables.
-    
+
     Notes
     -----
     The solver. On the EN track en_solver_type of the control chooses it, TENET by default, and
     solver_type stays TENET or names the same solver. On the IEN track solver_type names it,
     TIENET or TIENET_AUG. Every other solver is refused at construction, also TLARS, the
     default of TRexControl, and TENET, the default of TRexGVSControl, on the IEN track.
-    
+
     L-loop strategies. The selector supports STANDARD, HCONCAT, SKIPL and SEEDED, and SEEDED
     equals STANDARD here. PERMUTATION and PERMUTATION_SEEDED are refused, because a row
     permutation destroys the covariance of the dummies within a cluster.
-    
+
     References
     ----------
     J. Machkour, M. Muma, and D. P. Palomar, "False Discovery Rate Control for Grouped
@@ -1790,11 +1786,7 @@ class TRexGVSSelector(TRexSelector):
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
-    def getGVSResult(self) -> TRexGVSResult:
-        """
-        Return the TRexGVSResult after calling select().
-        """
-    def getLambda2CVDiagnostics(self) -> Lambda2CVDiagnostics:
+    def get_lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
         """
         Return the lambda2 tuner health record of the last select().
         """
@@ -1864,11 +1856,11 @@ class TRexResult:
 class TRexSPCAControl(TRexGVSControl):
     """
     Control parameters of the T-Rex sparse PCA selector: the settings of TRexControl, those of TRexGVSControl for the T-Rex+GVS run of each component, and the loading assembly, on one level.
-    
+
     A fresh control names en_solver_type TENET_AUG, the elastic net as a LASSO on row-augmented data, which is the form of the paper. TENET is the elastic net on the Gram matrix. The two solve the same elastic net problem.
-    
+
     Four inherited settings follow a rule of the selector. gvs_type must be GVSType.EN (the default), and IEN raises ValueError, because the method is defined on the elastic net. lambda2_method is CV_1SE_CCD (default), CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD, and the rules of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD) raise ValueError. solver_type has no effect, because the selector sets it from en_solver_type. The L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.
-    
+
     lambda2: a negative value (default: -1) lets the rule lambda2_method choose it, 0 is the T-LASSO without the ridge part, and a positive value is used as it is. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
     """
     def __init__(self) -> None:
@@ -1940,7 +1932,7 @@ class TRexSPCASelector:
     T-Rex sparse PCA selector (T-Rex+SPCA): sparse principal components whose non-zero
     loadings are selected with FDR control. Each ordinary principal component is the response
     of a T-Rex+GVS run with the elastic net.
-    
+
     Notes
     -----
     Steps. (1) X is centered and its first M ordinary principal components are computed (a
@@ -1950,14 +1942,14 @@ class TRexSPCASelector:
     SPCAMode), and the scores of the sparse component are the centered X times the loading
     vector. (4) The explained variance is adjusted for components that are not orthogonal,
     by the QR decomposition of the scores.
-    
+
     A component without a selected variable has a zero column in V and Z and the explained
     variance 0.
-    
+
     L-loop strategies. STANDARD, HCONCAT, SKIPL and SEEDED of the T-Rex+GVS runs are
     supported. PERMUTATION and PERMUTATION_SEEDED are refused at construction, as by the
     T-Rex+GVS selector.
-    
+
     References
     ----------
     J. Machkour, A. Breloy, M. Muma, D. P. Palomar, and F. Pascal, "Sparse PCA with False
@@ -1968,18 +1960,14 @@ class TRexSPCASelector:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, ctrl: TRexSPCAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, spca_control: TRexSPCAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
         """
         Construct the selector. X (n x p) is used without a copy and is centered in place during select() and restored on return. M is the number of sparse principal components, 1 to min(n, p). tFDR is the target FDR level of each component, in [0, 1]. A negative seed (default: -1) gives a run that is not reproducible, and each component runs with its own seed derived from it. verbose prints one line per component (default: False), and the T-Rex+GVS runs stay quiet.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, ctrl: TRexSPCAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, spca_control: TRexSPCAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
         """
         A design that is not writable is refused with ValueError: the selector centers the design in place and restores it on return, whatever the scaling mode.
-        """
-    def getResult(self) -> TRexSPCAResult:
-        """
-        The TRexSPCAResult of the last select().
         """
     def get_result(self) -> TRexSPCAResult:
         """
@@ -2090,7 +2078,7 @@ class TRexScreeningSelector(TRexSelector):
     T-Rex screening selector (T-Rex+Screening): fast FDR-controlled variable screening in one
     pass of the random experiments, until one dummy is included (T = 1), with as many dummies
     as variables (L = p).
-    
+
     Notes
     -----
     Attributes of the base class after a screening run. The screening has no target FDR and
@@ -2099,7 +2087,7 @@ class TRexScreeningSelector(TRexSelector):
     of selected variables, Phi_prime equals the relative occurrences, and FDP_hat_mat is a
     1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR estimate of the
     run is estimated_FDR of the result.
-    
+
     A response without signal. The screening stops at the first dummy, so about one null
     variable is expected to enter before it. On a response of pure noise it selected at least
     one variable in a quarter to a half of the runs in simulations, with fewer than one
@@ -2109,14 +2097,14 @@ class TRexScreeningSelector(TRexSelector):
     on noise it is 0.5 or less, while every one of them is false. TRexBiobankScreeningSelector
     accepts a screening result only when the estimate lies in its window and runs the T-Rex
     selector otherwise, which selected nothing on noise in about 99 % of the runs.
-    
+
     L-loop strategies. The screening takes the strategies STANDARD (default), SEEDED,
     PERMUTATION and PERMUTATION_SEEDED. SEEDED gives the results of STANDARD and keeps one
     dummy matrix in memory at a time. PERMUTATION_SEEDED gives the results of PERMUTATION
     without storing the base dummy matrix. HCONCAT and SKIPL are refused, because they
     describe the growth of the dummy matrix over the L-loop, and the screening is one pass
     at L = p.
-    
+
     References
     ----------
     J. Machkour, M. Muma, and D. P. Palomar, "False Discovery Rate Control for Fast
@@ -2137,10 +2125,6 @@ class TRexScreeningSelector(TRexSelector):
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
-    def getScreenResult(self) -> TRexScreeningResult:
-        """
-        Return the TRexScreeningResult after calling select().
-        """
     def get_result(self) -> TRexScreeningResult:
         """
         Return the TRexScreeningResult of the last select().
@@ -2148,7 +2132,7 @@ class TRexScreeningSelector(TRexSelector):
 class TRexSelector:
     """
     T-Rex Selector: FDR-controlled variable selection via dummy comparison.
-    
+
     References
     ----------
     J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
@@ -2165,93 +2149,93 @@ class TRexSelector:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
-    def getDummyMultiplierL(self) -> int:
-        """
-        Return L: the dummy multiplier used.
-        """
-    def getFDPHatMat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+    def get_FDP_hat_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
         Return the estimated FDP per stopping time (rows) and voting level (columns).
         """
-    def getK(self) -> int:
+    def get_K(self) -> int:
         """
         Return K: the number of random experiments.
         """
-    def getMaxNumDummies(self) -> int:
-        """
-        Return the cap of the dummy multiplier (max_dummy_multiplier), a multiplier and not a number of dummies.
-        """
-    def getMaxTStop(self) -> bool:
-        """
-        Return whether use_max_T_stop is active.
-        """
-    def getNumDummies(self) -> int:
-        """
-        Number of dummies used by the last select() (the L-loop's calibration).
-        """
-    def getNumSelected(self) -> int:
-        """
-        Return the number of selected variables.
-        """
-    def getPhiMat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+    def get_Phi_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
         Return the relative occurrences of the variables per stopping time (rows).
         """
-    def getPhiPrime(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+    def get_Phi_prime(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Return the calibrated relative occurrences that enter the FDP estimate, at most 1 and possibly negative.
         """
-    def getRMat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+    def get_R_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
         Return the number of selected variables per stopping time (rows) and voting level (columns), see TRexResult.R_mat.
-        """
-    def getSelectedIndices(self) -> list[int]:
-        """
-        Return the 0-based indices of the selected variables.
-        """
-    def getSelectedVar(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
-        """
-        Return the binary selection indicator vector (1 = selected).
-        """
-    def getStagnationCheck(self) -> bool:
-        """
-        Return whether T-loop stagnation stopping is active.
-        """
-    def getTFDR(self) -> float:
-        """
-        Return the target FDR.
-        """
-    def getTStop(self) -> int:
-        """
-        Return T_stop, the stopping time at which the T-loop stopped. The selection is taken from an earlier one, see TRexResult.T_stop.
-        """
-    def getVotingGrid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Return the voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.
-        """
-    def getVotingThreshold(self) -> float:
-        """
-        Return the voting threshold of the selection.
-        """
-    def getXL2Norms(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Return the scale divisors of the columns of X: the L2 norms of the centered columns under L2, the sample standard deviations under ZSCORE, ones under NONE.
-        """
-    def getXMeans(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        """
-        Return the column means of X that the selector subtracted (zeros under NONE).
-        """
-    def getYMean(self) -> float:
-        """
-        Return the mean of y that the selector subtracted (0 under NONE).
         """
     def get_T_star(self) -> int:
         """
         Return T_star, the stopping time of the selection, see TRexResult.T_star.
         """
+    def get_T_stop(self) -> int:
+        """
+        Return T_stop, the stopping time at which the T-loop stopped. The selection is taken from an earlier one, see TRexResult.T_stop.
+        """
+    def get_X_means(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Return the column means of X that the selector subtracted (zeros under NONE).
+        """
+    def get_X_scales(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Return the scale divisors of the columns of X: the L2 norms of the centered columns under L2, the sample standard deviations under ZSCORE, ones under NONE.
+        """
+    def get_dummy_multiplier_L(self) -> int:
+        """
+        Return L: the dummy multiplier used.
+        """
+    def get_max_dummy_multiplier(self) -> int:
+        """
+        Return the cap of the dummy multiplier (max_dummy_multiplier), a multiplier and not a number of dummies.
+        """
+    def get_num_dummies(self) -> int:
+        """
+        Number of dummies used by the last select() (the L-loop's calibration).
+        """
+    def get_num_selected(self) -> int:
+        """
+        Return the number of selected variables.
+        """
     def get_result(self) -> TRexResult:
         """
         Return the result of the run, as select() returned it. It is assembled from the state of the selector at every call, so keep the returned object when it is read more than once. Before select() the matrices are empty and T_stop and T_star are 0.
+        """
+    def get_selected_indices(self) -> list[int]:
+        """
+        Return the 0-based indices of the selected variables.
+        """
+    def get_selected_var(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
+        """
+        Return the binary selection indicator vector (1 = selected).
+        """
+    def get_tFDR(self) -> float:
+        """
+        Return the target FDR.
+        """
+    def get_tloop_stagnation_stop(self) -> bool:
+        """
+        Return whether T-loop stagnation stopping is active.
+        """
+    def get_use_max_T_stop(self) -> bool:
+        """
+        Return whether use_max_T_stop is active.
+        """
+    def get_v_thresh(self) -> float:
+        """
+        Return the voting threshold of the selection.
+        """
+    def get_voting_grid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Return the voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.
+        """
+    def get_y_mean(self) -> float:
+        """
+        Return the mean of y that the selector subtracted (0 under NONE).
         """
     def restore(self) -> None:
         """
@@ -2260,7 +2244,7 @@ class TRexSelector:
     def select(self) -> TRexResult:
         """
         Run the T-Rex algorithm and return a TRexResult. A selector runs once: select() gives X back when it ends, so a second call raises RuntimeError instead of running on a design that is no longer standardized. Construct a new selector to run again. A select() that ends with an error gives X back at once (original scale) and retires the selector as well.
-        
+
         The T-loop raises the stopping time until the FDP estimate at the highest voting level exceeds tFDR, or until its bound or the stagnation stop ends it, and T_stop is where it stopped. The selection is the cell with the largest number of selected variables among the stopping times 1 to T_stop - 1 (the stopping time 1 for T_stop = 1) and the voting levels whose FDP estimate does not exceed tFDR. Among equal counts the highest voting level wins, then the latest stopping time. The stopping time of the selection is therefore below T_stop, mostly by one and sometimes by more.
         """
 class TRexTikhonovControl(TRexControl):
@@ -2469,7 +2453,7 @@ class TRexTikhonovSelector(TRexSelector):
     T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov): FDR-controlled variable selection
     with the penalty (lambda2 / 2) * beta^T K beta, whose positive semi-definite matrix K carries the
     structure among the variables.
-    
+
     Notes
     -----
     The penalty. K = Gamma^T Gamma (p x p) for a regularization operator Gamma, see gamma_to_K().
@@ -2477,21 +2461,21 @@ class TRexTikhonovSelector(TRexSelector):
     the informed elastic net of TRexGVSSelector. The group-centering matrix
     (TikhonovPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded
     matrix or a graph Laplacian makes neighbouring coefficients smooth.
-    
+
     The solver. TIKNET, the homotopy solver, is the one solver of the selector and the default of
     TRexTikhonovControl. Every other solver is refused.
-    
+
     The dummies. By default they are drawn per cluster of correlated variables, as in TRexGVSSelector
     (cluster_dummies): the clusters are prior_groups, or come from a hierarchical clustering of the
     correlations (corr_max, hc_linkage). dummy_clusters reports them. In the penalty every dummy takes
     the place of the variable it was drawn for (the folded coupling), so dummies and null variables
     stay exchangeable for every K.
-    
+
     L-loop strategies. With cluster dummies STANDARD, HCONCAT, SKIPL and SEEDED are supported, and
     SEEDED equals STANDARD. PERMUTATION and PERMUTATION_SEEDED are refused, because a row permutation
     destroys the covariance of the dummies within a cluster. With cluster_dummies = False the two run
     as well.
-    
+
     lambda2. A supplied value is used as it is. Otherwise lambda2_method chooses it before the L-loop.
     PILOT_KNEE (default), the pilot rule: for every value of pilot_grid, pilot_K random experiments run
     to the stopping time pilot_T on one set of dummies, and the variables ahead of the dummies in more
@@ -2504,15 +2488,15 @@ class TRexTikhonovSelector(TRexSelector):
     the same rule on full selections. The rules CV_*_IEN_CCD cross-validate with the lambda_1 path
     profiled out and are well-posed for every p and n. The rules CV_*_TIK_SVD are an analytic ridge
     cross-validation, exact for n > p.
-    
+
     The scale. A supplied lambda2 refers to the scale of the standardized columns: under
     ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value
     times n - 1. pilot_grid is stated for columns of unit norm, and the pilot rule and the
     cross-validation rules apply the factor n - 1 themselves. Every rule reports its pick on the scale
     of a supplied value (lambda2_used).
-    
+
     A selector runs once: select() and run_pilot_only() exclude each other.
-    
+
     References
     ----------
     A. N. Tikhonov, "Solution of Incorrectly Formulated Problems and the Regularization
@@ -2543,19 +2527,19 @@ class TRexTikhonovSelector(TRexSelector):
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
-    def getDummyClusters(self) -> DummyClusters:
+    def get_dummy_clusters(self) -> DummyClusters:
         """
         Return the DummyClusters of the last run: the clusters the dummies were drawn for.
         """
-    def getLambda2CVDiagnostics(self) -> Lambda2CVDiagnostics:
+    def get_lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
         """
         Return the lambda2 tuner health record of the last select().
         """
-    def getLambda2PilotResult(self) -> Lambda2PilotResult:
+    def get_lambda2_pilot(self) -> Lambda2PilotResult:
         """
         Return the lambda2 pilot record of the last select().
         """
-    def getLambda2Used(self) -> float:
+    def get_lambda2_used(self) -> float:
         """
         The lambda2 the last run used: the supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a supplied value. -1 before a run.
         """
@@ -2563,7 +2547,7 @@ class TRexTikhonovSelector(TRexSelector):
         """
         Return the TRexTikhonovResult of the run: the TRexResult with lambda2_used, lambda2_cv_diagnostics and lambda2_pilot. It is assembled from the state of the selector at every call, so keep the returned object when it is read more than once.
         """
-    def runPilotOnly(self) -> Lambda2PilotResult:
+    def run_pilot_only(self) -> Lambda2PilotResult:
         """
         Run only the lambda2 pilot (the cluster model, the pilot experiments and the pick), give X back and return the Lambda2PilotResult. It needs lambda2 < 0 and lambda2_method = PILOT_KNEE (ValueError otherwise). A selector runs once: after it select() and runPilotOnly() raise RuntimeError, and so does runPilotOnly() after select().
         """
@@ -2632,39 +2616,39 @@ class TSolverParams:
 class TSolverType:
     """
     Solver algorithm variants available for T-Rex.
-    
+
     Members:
-    
+
       TLARS : Terminating LARS.
-    
+
       TLASSO : Terminating LASSO.
-    
+
       TENET : Terminating Elastic Net.
-    
+
       TSTEPWISE : Terminating Stepwise.
-    
+
       TSTAGEWISE : Terminating Stagewise.
-    
+
       TOMP : Terminating OMP.
-    
+
       TGP : Terminating Gradient Pursuit.
-    
+
       TACGP : Terminating Approximate Conjugate Gradient Pursuit.
-    
+
       TMP : Terminating Matching Pursuit.
-    
+
       TNCGMP : Terminating Norm-Corrected Generalized Matching Pursuit.
-    
+
       TOOLS : Terminating Orthogonal Least Squares.
-    
+
       TAFS : Terminating AFS.
-    
+
       TENET_AUG : Terminating Elastic Net via augmented LASSO; accepted wherever TENET runs (LASSO inner path standard, LARS via tenet_aug_use_lars).
-    
+
       TIENET : Terminating Informed Elastic Net, native pathwise (GVS-only, gvs_type=IEN; IEN default).
-    
+
       TIENET_AUG : Terminating Informed Elastic Net via augmented LASSO (GVS-only, gvs_type=IEN).
-    
+
       TIKNET : Terminating Tikhonov Net, native pathwise (sparse-K, FOLDED; TRexTikhonovSelector only).
     """
     TACGP: typing.ClassVar[TSolverType]  # value = <TSolverType.TACGP: 11>
@@ -2721,17 +2705,17 @@ class TSolverType:
 class TikhonovLambda2Method:
     """
     Rule that chooses lambda2 when no value is supplied (lambda2 < 0). The pilot rule reads it off a few random experiments per value of pilot_grid. The four cross-validation rules tune on the normalized data before the random experiments. Every rule reports its pick on the working scale of the run. The knee of the full selection profile is tikhonov_lambda2_power_rule().
-    
+
     Members:
-    
+
       CV_1SE_IEN_CCD : Cross-validation with the lambda_1 path profiled out per lambda2 candidate, 1-SE rule. Well-posed for every p and n.
-    
+
       CV_MIN_IEN_CCD : Cross-validation with the lambda_1 path profiled out, minimum rule.
-    
+
       CV_1SE_TIK_SVD : Analytic ridge cross-validation (lambda_1 = 0), 1-SE rule. Exact for n > p, refused when the unpenalized null space interpolates the training folds.
-    
+
       CV_MIN_TIK_SVD : Analytic ridge cross-validation (lambda_1 = 0), minimum rule.
-    
+
       PILOT_KNEE : The pilot rule (default): a few random experiments per value of pilot_grid, then the smallest lambda2 whose count is within pilot_knee_tolerance of the largest.
     """
     CV_1SE_IEN_CCD: typing.ClassVar[TikhonovLambda2Method]  # value = <TikhonovLambda2Method.CV_1SE_IEN_CCD: 0>
@@ -2777,11 +2761,11 @@ class TikhonovLambda2Method:
 class TikhonovPenaltyStructure:
     """
     Structural form of the Tikhonov penalty.
-    
+
     Members:
-    
+
       SPARSE_GENERAL : tikhonov_K of the control is the p x p PSD penalty matrix (a scipy.sparse matrix or a dense array).
-    
+
       GROUP_CENTERING : K = blockdiag(I - J/p_m) over prior_groups: the members of a group share a coefficient. The groups are required, and tikhonov_K may be left out.
     """
     GROUP_CENTERING: typing.ClassVar[TikhonovPenaltyStructure]  # value = <TikhonovPenaltyStructure.GROUP_CENTERING: 1>

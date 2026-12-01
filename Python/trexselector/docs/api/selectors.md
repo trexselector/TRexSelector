@@ -20,13 +20,15 @@ The seven selectors of the package root, the classes that the guide pages use.
 .. autoclass:: trexselector.TRexSPCASelector
 ```
 
-## Controls, results and core classes
+## Controls, results and functions
 
-The control and result classes and the enums of the selectors, as re-exported at the package root. The
-module also holds the core class of every selector, the binding of the C++ class with its getter
-methods, which the selector of the package root wraps.
+The control and result classes, the enums and the functions of the selectors, as re-exported at the
+package root. The module exports the seven selectors above as well, the same classes as at the package
+root. The bindings of the C++ selector classes are private.
 
 ```{eval-rst}
 .. automodule:: trexselector.trex_selector_methods.ad
    :imported-members:
+   :exclude-members: TRexSelector, TRexDASelector, TRexGVSSelector, TRexTikhonovSelector, TRexScreeningSelector,
+                     TRexBiobankScreeningSelector, TRexSPCASelector
 ```

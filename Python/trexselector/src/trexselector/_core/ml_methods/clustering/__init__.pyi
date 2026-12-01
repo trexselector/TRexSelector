@@ -10,7 +10,7 @@ class DistanceMetric:
     """
     Pairwise distance between data columns for the agglomerative clustering: exact metrics and
     two locality-sensitive hashing (SimHash) approximations of the correlation distance.
-    
+
     References
     ----------
     M. S. Charikar, "Similarity Estimation Techniques from Rounding Algorithms," in Proc.
@@ -19,18 +19,18 @@ class DistanceMetric:
       Dimensionality," in Proc. 30th ACM Symp. Theory Comput. (STOC), 1998, pp. 604-613.
     P. Li, T. J. Hastie, and K. W. Church, "Very Sparse Random Projections," in Proc. ACM
       SIGKDD Int. Conf. Knowl. Discovery Data Mining (KDD), 2006.
-    
-    
+
+
     Members:
-    
+
       EUCLIDEAN
-    
+
       CORRELATION
-    
+
       MANHATTAN
-    
+
       CORRELATION_LSH_FILTER
-    
+
       CORRELATION_LSH_APPROX
     """
     CORRELATION: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.CORRELATION: 1>
@@ -77,29 +77,29 @@ class LinkageMethod:
     """
     Linkage criterion of the agglomerative clustering, applied through the Lance-Williams
     update when two clusters merge.
-    
+
     References
     ----------
     G. N. Lance and W. T. Williams, "A General Theory of Classificatory Sorting Strategies:
       I. Hierarchical Systems," Comput. J., vol. 9, pp. 373-380, 1967.
     D. Müllner, "Modern Hierarchical, Agglomerative Clustering Algorithms," arXiv:1109.2378,
       2011.
-    
-    
+
+
     Members:
-    
+
       WARD
-    
+
       AVERAGE
-    
+
       COMPLETE
-    
+
       SINGLE
-    
+
       WPGMA
-    
+
       MEDIAN
-    
+
       CENTROID
     """
     AVERAGE: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.AVERAGE: 1>
@@ -147,7 +147,7 @@ class LinkageMethod:
 def agglomerative_cluster(data: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], method: LinkageMethod, metric: DistanceMetric = ..., use_memory_mapping: bool = False, verbose: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
     """
     Perform hierarchical agglomerative clustering, returning a SciPy-style [N-1, 4] linkage matrix. verbose=True prints the backend's allocation line (the size of the distance matrix in RAM or in the memory-mapped file). n_threads is the thread budget of the distance loops (None: the library's default budget, utils.get_num_threads(), initially 1).
-    
+
     References
     ----------
     R. Sibson, "SLINK: An Optimally Efficient Algorithm for the Single-Link Cluster Method,"

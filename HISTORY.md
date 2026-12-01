@@ -10,6 +10,33 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-01
 
+#### Python has one public selector class per name, and the SPCA selector takes `M` and `tFDR` at construction
+
+- This is the last part of the sixth step. `trexselector.trex_selector_methods.ad` exports the seven selector
+  classes of the package root, the same objects, and the two power rules `tikhonov_lambda2_power_rule()` and
+  `gvs_lambda2_power_rule()` of the root as well. The compiled selector classes of the extension are private
+  under `_core`. The classes stay in the root module, as Fabian decided on 2026-12-01.
+- The 32 camelCase methods of the compiled selector classes take the names of C++, for example `get_K()`,
+  `get_tFDR()` and `screen_phenotype()`. The four old result getters leave, because `get_result()` stands
+  beside them since the first part of the step.
+- The selector classes of the root carry the 32 old names for one release, and each warns. The 20 getters
+  of the base selector and the four of the Tikhonov selector name the property of the same value, for
+  example `getTFDR()` names `tFDR`. `getDAResult()`, `getGVSResult()`, `getScreenResult()` and `getResult()`
+  name `get_result()`, `screenPhenotype()` and `screenPhenotypes()` name `select()`, and `runPilotOnly()`
+  names `run_pilot_only()`. So code that used a compiled class of `trex_selector_methods.ad` runs on the
+  class of the root.
+- `TRexSPCASelector(X, M, tFDR, spca_control=None, seed=-1, verbose=False)` is the constructor of C++, and
+  `select()` takes no arguments and returns the `TRexSPCAResult`. The selector validates `M`, `tFDR` and the
+  control at construction, where it did so in `select()` before, and it takes the control as it is at
+  construction. The call shape of the versions before, `TRexSPCASelector(X, spca_ctrl, seed).select(M, tFDR)`,
+  raises a `TypeError` that names the new call, as Fabian decided on 2026-12-01. The keywords `spca_ctrl`
+  and `ctrl` are plain renames and keep an alias that warns.
+- The guide page of T-Rex+SPCA uses the new call and reads the fields from the result, as the C++ page
+  does. The API reference lists the selectors once.
+- The stub files carry no trailing blanks any more. The stub generator writes four blanks on the empty
+  lines of a docstring, and the two stub steps strip them now.
+- Tests. Python 1,057, eight more than before. C++ 720 and R 2,118 do not change.
+
 #### The dense metrics count zero up to machine epsilon in R and Python (fix of a default)
 
 - `eps` of the dense metrics defaults to machine epsilon in R and Python, as in C++ and in the 1.x versions

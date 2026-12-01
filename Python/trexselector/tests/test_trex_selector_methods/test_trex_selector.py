@@ -513,9 +513,9 @@ def test_none_leaves_x_untouched_and_reports_identity_parameters():
     np.testing.assert_array_equal(sel.X, X0)
     np.testing.assert_array_equal(X, X0)
     np.testing.assert_array_equal(y, y0)
-    assert np.all(sel._selector.getXMeans() == 0.0)
-    assert np.all(sel._selector.getXL2Norms() == 1.0)
-    assert sel._selector.getYMean() == 0.0
+    assert np.all(sel.X_means == 0.0)
+    assert np.all(sel.X_scales == 1.0)
+    assert sel.y_mean == 0.0
 
 
 @pytest.mark.parametrize("mode", ["L2", "ZSCORE", "NONE"])

@@ -221,6 +221,51 @@ def test_dummy_mechanism_levels():
     assert callable(TSolverTIKNET) and callable(TRexTikhonovSelector)
 
 
+SELECTOR_CLASSES = ["TRexSelector", "TRexDASelector", "TRexGVSSelector", "TRexScreeningSelector",
+                    "TRexBiobankScreeningSelector", "TRexSPCASelector", "TRexTikhonovSelector"]
+POWER_RULES = ["tikhonov_lambda2_power_rule", "gvs_lambda2_power_rule"]
+
+
+def test_one_public_selector_class_per_name():
+    """trex_selector_methods.ad exports the selector classes and the power rules of the package root."""
+    import trexselector
+    from trexselector.trex_selector_methods import ad
+    from trexselector._core.trex_selector_methods import ad as core
+    assert sorted(ad._ROOT_NAMES) == sorted(SELECTOR_CLASSES + POWER_RULES)
+    for name in SELECTOR_CLASSES + POWER_RULES:
+        assert getattr(ad, name) is getattr(trexselector, name), name
+        assert getattr(ad, name) is not getattr(core, name), name
+        assert name in ad.__all__ and name in trexselector.__all__
+    for name in SELECTOR_CLASSES:
+        assert getattr(trexselector, name).__module__ == "trexselector"
+
+    from trexselector.trex_selector_methods.ad import TRexSelector, TRexSPCASelector, gvs_lambda2_power_rule
+    assert TRexSelector is trexselector.TRexSelector
+    assert TRexSPCASelector is trexselector.TRexSPCASelector
+    assert gvs_lambda2_power_rule is trexselector.gvs_lambda2_power_rule
+    # the controls and results are the classes of the extension on both levels
+    assert ad.TRexControl is core.TRexControl is trexselector.TRexControl
+
+
+def test_the_compiled_selector_classes_carry_the_method_names_of_cpp():
+    """The bindings are private and mirror the C++ classes: no camelCase method is left on them."""
+    import re
+    from trexselector._core.trex_selector_methods import ad as core
+    for name in SELECTOR_CLASSES:
+        cls = getattr(core, name)
+        # a camelCase method starts with a lower-case word that runs into a capital: getK, runPilotOnly
+        camel = [m for m in dir(cls) if re.match(r"[a-z]+[A-Z]", m)]
+        assert camel == [], f"{name}: {camel}"
+    for method in ("get_tFDR", "get_K", "get_T_stop", "get_T_star", "get_X_scales", "get_selected_indices",
+                   "get_max_dummy_multiplier", "get_use_max_T_stop", "get_tloop_stagnation_stop", "get_result"):
+        assert callable(getattr(core.TRexSelector, method)), method
+    assert callable(core.TRexBiobankScreeningSelector.screen_phenotype)
+    assert callable(core.TRexBiobankScreeningSelector.screen_phenotypes)
+    for method in ("get_lambda2_used", "get_lambda2_cv_diagnostics", "get_lambda2_pilot", "get_dummy_clusters",
+                   "run_pilot_only"):
+        assert callable(getattr(core.TRexTikhonovSelector, method)), method
+
+
 def test_tikhonov_symbols_importable():
     from trexselector import (
         TRexTikhonovSelector,
