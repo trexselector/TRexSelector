@@ -10,6 +10,33 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-01
 
+#### MIGRATION.md has its Python part
+
+- This is the seventh and last step of the naming pass in Python. `MIGRATION.md` lists the names of Python
+  that changed, in ten tables: 38 classes and enumeration types, the enumerators, the functions, the methods
+  of the T-solvers, the accessors of the machine learning classes, the methods of the selectors, the fields
+  and properties, the keywords, the 13 names without an alias and the 8 calls with a new shape. The old
+  shapes of these calls are the signatures of the released 1.0 versions.
+- The table is generated from `tools/migration/names_python.json`, which `tools/migration/export_names_python.py`
+  exports from the alias tables of the package. A test of the package compares the file with the package, so
+  the table and the package cannot disagree. Python has no script, because every old name runs and its
+  warning names the new one.
+- The keyword decorators of the package record their keywords, and `keyword_records()` reads them for the
+  export and its test.
+- The README of the package and the getting-started page of the guide have the section "Coming from 1.0.3",
+  as the C++ texts have.
+- A call of the released versions that passes every argument is refused with the clear error. The DA, GVS,
+  Tikhonov and screening selectors and the two power rules refuse a base control in the place of the seed
+  since the fifth step, but the old call with all its arguments has one argument more than the callable
+  takes today, and Python reported the count before the check ran. The check is a decorator now,
+  `refuse_earlier_order()`, which runs first. It was found while the eight calls of the table were tried.
+- Two docstrings of the bindings and two comments of the tests still named old methods of the selectors and
+  name the new ones now. The stub of the selector module is regenerated.
+- The two Python validation scripts under `cpp/tests/validation/tsolvers/ad` and their helper are not part
+  of this step. They do not run, on this tree or on the released 1.0.1, because they import a module path
+  and use a constructor shape of the time before the first release. Their rewrite is a task of its own.
+- Tests. Python 1,060, three more than before. C++ 720 and R 2,118 do not change.
+
 #### Python has one public selector class per name, and the SPCA selector takes `M` and `tFDR` at construction
 
 - This is the last part of the sixth step. `trexselector.trex_selector_methods.ad` exports the seven selector

@@ -1,15 +1,17 @@
 # Migration table and script
 
 The feature release gives the packages one set of names. This folder holds the data of the names that changed
-and the two tools that read it, so the table for readers and the script for user code cannot disagree.
+and the tools that read it, so the table for readers, the script for user code and the packages cannot disagree.
 
 ## Files
 
-| File                    | Purpose                                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------------------- |
-| `names_cpp.json`        | The names of C++ that changed, by kind. The source of the two tools.                      |
-| `make_migration.py`     | Writes `MIGRATION.md` at the repository root from the data.                               |
-| `migrate_cpp_names.py`  | Rewrites the old names in user code and reports the places that need a reader.            |
+| File                     | Purpose                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `names_cpp.json`         | The names of C++ that changed, by kind. The source of the table and of the script. |
+| `names_python.json`      | The names of Python that changed, by kind. Exported from the Python package.       |
+| `make_migration.py`      | Writes `MIGRATION.md` at the repository root from the two data files.              |
+| `migrate_cpp_names.py`   | Rewrites the old names in C++ user code and reports the places that need a reader. |
+| `export_names_python.py` | Writes `names_python.json` from the alias tables of the Python package.            |
 
 ## Regenerate and check
 
@@ -18,7 +20,23 @@ python3 tools/migration/make_migration.py            # writes MIGRATION.md
 python3 tools/migration/make_migration.py --check    # exit 1 when MIGRATION.md is out of date
 ```
 
-`MIGRATION.md` is generated. A name is corrected in `names_cpp.json`, and the table is written again.
+`MIGRATION.md` is generated. A name of C++ is corrected in `names_cpp.json`, and the table is written again.
+
+## The data of Python
+
+Python keeps every old name for one release, and the package holds them in the tables of
+`trexselector._aliases`. `names_python.json` is exported from these tables, so a name is corrected in the
+package and the file is written again, with the Python of an environment that holds the package of this tree.
+
+```bash
+python tools/migration/export_names_python.py            # writes names_python.json
+python tools/migration/export_names_python.py --check    # exit 1 when names_python.json is out of date
+python3 tools/migration/make_migration.py                # then the table
+```
+
+The test `test_the_migration_data_of_the_repository_agrees_with_the_package` of the Python package compares
+the file with the package on every platform of the CI. Python has no script, because every old name runs and
+its warning names the new one.
 
 ## The script
 

@@ -8,6 +8,7 @@ its replacement, and it attributes the warning to the first caller outside the p
 ``trexselector._aliases`` holds the tables of the old names and puts them in place at import.
 """
 import importlib
+import inspect
 import types
 import warnings
 
@@ -24,7 +25,10 @@ from trexselector._deprecation import (
     alias_module_functions,
     alias_module_names,
     alias_property,
+    keyword_records,
     public_module_name,
+    refuse_earlier_order,
+    removed_keywords,
     warn_deprecated,
 )
 from trexselector.ml_methods import ZScoreScaler
@@ -286,6 +290,44 @@ def test_keyword_alias_passes_the_value_on_under_the_new_name():
     assert run.__name__ == "run"
     with pytest.raises(TypeError, match="got the argument 'new_control' and its old name 'old_control'"):
         run(1, new_control="a", old_control="b")
+
+
+def test_the_keyword_decorators_record_their_keywords():
+    @alias_keywords(old_a="a")
+    @removed_keywords(gone_b="the argument b")
+    @alias_keywords(old_c="c")
+    def function(a=1, b=2, c=3):
+        return a, b, c
+
+    assert keyword_records(function) == ({"old_a": "a", "old_c": "c"}, {"gone_b": "the argument b"})
+    assert keyword_records(len) == ({}, {})
+    # the records describe what the decorators do
+    assert _one_warning(lambda: function(old_c=9), "The argument old_c is deprecated. Use c.") == (1, 2, 9)
+    with pytest.raises(TypeError, match="The argument gone_b of .*function\\(\\) is gone. Use the argument b."):
+        function(gone_b=5)
+
+
+def test_an_earlier_argument_order_is_refused_before_python_counts_the_arguments():
+    class Control:
+        pass
+
+    @refuse_earlier_order("seed", Control, "the fields of the control")
+    def function(data, control=None, seed=-1):
+        return data, seed
+
+    text = ".*function\\(\\) got a Control in the place of seed, the argument order of an earlier version. " \
+           "Use the fields of the control."
+    for call in (lambda: function(1, Control(), Control()),            # the earlier order
+                 lambda: function(1, Control(), Control(), 7),         # with one argument more than today
+                 lambda: function(1, seed=Control())):
+        with pytest.raises(TypeError, match=text):
+            call()
+    assert function(1, Control(), 7) == (1, 7)
+    assert function(1) == (1, -1)
+    # any other wrong call is worded by Python
+    with pytest.raises(TypeError, match="positional arguments but 4 were given"):
+        function(1, Control(), 7, 8)
+    assert list(inspect.signature(function).parameters) == ["data", "control", "seed"]
 
 
 def test_every_old_name_of_the_tables_has_its_target():

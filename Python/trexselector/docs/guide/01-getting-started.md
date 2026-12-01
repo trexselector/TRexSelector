@@ -70,6 +70,15 @@ the box. The README of the package describes the build from source.
 The package builds on NumPy {cite}`harris2020numpy` for its arrays and on pybind11
 {cite}`jakob2017pybind11` for the bindings.
 
+## Coming from 1.0.3
+
+The names of the package changed in this release, so that C++, R and Python share one set of names.
+The file [MIGRATION.md](https://github.com/trexselector/TRexSelector/blob/main/MIGRATION.md) of the
+repository lists every old and new name. Every old name stays for one release. Its use raises a
+`FutureWarning` that names the new name, and then it does what the new name does. The nested controls
+and the argument lists of a few constructors changed at once, and their old use raises an error that
+names what to use.
+
 ## A first run
 
 A small Gaussian data set with $n = 50$ observations, $p = 100$ variables and three active variables,

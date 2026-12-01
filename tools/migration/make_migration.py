@@ -4,8 +4,9 @@
     python3 tools/migration/make_migration.py            # writes MIGRATION.md at the repository root
     python3 tools/migration/make_migration.py --check    # exit 1 when MIGRATION.md is out of date
 
-The data is names_cpp.json, one file per package. The script migrate_cpp_names.py reads the same file,
-so the table and the script cannot disagree. A name is corrected in the data, never in MIGRATION.md.
+The data is one file per package. names_cpp.json is also read by the script migrate_cpp_names.py, so the
+table and the script cannot disagree. names_python.json is exported from the Python package by
+export_names_python.py. A name is corrected in the data, never in MIGRATION.md.
 """
 import json
 import sys
@@ -222,15 +223,148 @@ def cpp_section(d):
     return "\n".join(out)
 
 
+def python_section(d):
+    out = []
+    add = out.append
+    nested = [r for r in d["gone_fields"] if r["old"].endswith("_ctrl")]
+    solvers = sorted({c for r in d["methods"] if r["group"] == "tsolvers" for c in r["classes"]})
+
+    add(f"## Python, from {d['from_version']} to {d['to_version']}")
+    add("")
+    add("### What to expect")
+    add("")
+    add(bullet("Every old name of a class, an enumerator, a function, a method, a field and a keyword stays for "
+               "one release. Its use raises a `FutureWarning` that names the new name, and then it does what the "
+               "new name does."))
+    add(bullet("Python shows such a warning once per place. `python -W error::FutureWarning` turns every use of "
+               "an old name into an error, and so does `filterwarnings = error::FutureWarning` in the settings "
+               "of pytest. Either one finds every old name that a program or a test suite reaches."))
+    add(bullet("There is no script for Python, because every old name runs and its warning names the new one."))
+    add(bullet(f"The {len(d['moved_functions'])} metrics moved from `{d['moved_functions'][0]['old_module']}` to "
+               f"`{d['moved_functions'][0]['new_module']}`."))
+    add(bullet(f"Every selector takes one control. The control of a method derives from the control it builds "
+               f"on, so the fields of the {len(nested)} nested controls are fields of the control itself. The "
+               "nested controls and the keyword `trex_control` of a selector with a control of its own have no "
+               "alias. Their use raises an error that names what to use."))
+    add(bullet(f"The shape of {len(d['call_shapes'])} calls changed. The old shape raises a `TypeError` that "
+               "names what to use."))
+    add(bullet("`trexselector.trex_selector_methods.ad` exports the selector classes of the package root. The "
+               "compiled selector classes are private, and the classes of the root carry their old method "
+               "names."))
+    add("")
+
+    add("### Classes and enumeration types")
+    add("")
+    add(table(["Old name", "New name", "Module"],
+              [[code(r["old"]), code(r["new"]), code(r["module"])] for r in d["classes"]]))
+    add("")
+    add(para("An old name gives the same class as the new one, so `isinstance()` holds for both. The classes of "
+             "the module `trexselector` are exported by `trexselector.trex_selector_methods.ad` as well."))
+    add("")
+
+    add("### Enumerators")
+    add("")
+    add("Every enumerator is written in capitals with underscores.")
+    add("")
+    grouped = {}
+    for r in d["enumerators"]:
+        grouped.setdefault((r["old"], r["new"]), []).append(r["enum"])
+    add(table(["Enumeration", "Old name", "New name"],
+              [[listed(code(e) for e in sorted(enums)), code(old), code(new)]
+               for (old, new), enums in grouped.items()]))
+    add("")
+
+    add("### Functions")
+    add("")
+    rows = [[code(r["old"] + "()"), code(r["new"] + "()"), ""] for r in d["functions"]]
+    rows += [[code(r["old"] + "()"), code(r["new"] + "()"), f"moved to {code(r['new_module'])}"]
+             for r in d["moved_functions"]]
+    rows += [[code(r["old"] + "()"), code(r["use"]), r["note"]] for r in d["forwarded_functions"]]
+    add(table(["Old name", "New name", "Note"], rows))
+    add("")
+
+    add("### Methods of the T-solvers")
+    add("")
+    rows = []
+    for r in sorted((r for r in d["methods"] if r["group"] == "tsolvers"), key=lambda r: r["new"].lower()):
+        who = f"all {len(solvers)}" if len(r["classes"]) == len(solvers) else owners(r["classes"])
+        rows.append([code(r["old"] + "()"), code(r["new"] + "()"), who])
+    add(table(["Old name", "New name", "T-solvers"], rows))
+    add("")
+
+    add("### Accessors of the machine learning classes")
+    add("")
+    add(table(["Old name", "New name", "Classes"],
+              [[code(r["old"] + "()"), code(r["new"] + "()"), listed(code(c) for c in r["classes"])]
+               for r in sorted((r for r in d["methods"] if r["group"] == "ml"), key=lambda r: r["new"].lower())]))
+    add("")
+
+    add("### Methods of the selectors")
+    add("")
+    add(para("A getter of a selector is a property now, which is read without parentheses. A selector that derives "
+             "from `TRexSelector` takes its old getters with it."))
+    add("")
+    rows = [[code(r["class"]), code(r["old"] + "()"), code(r["new"])] for r in d["getters"]]
+    rows += [[code(c), code(r["old"] + "()"), code(r["new"] + "()")]
+             for r in d["methods"] if r["group"] == "selectors" for c in r["classes"]]
+    add(table(["Class", "Old name", "New name"], sorted(rows, key=lambda row: (row[0], row[2].lower()))))
+    add("")
+
+    add("### Fields and properties")
+    add("")
+    add(para("A control or a result that derives from another one takes the old names of its base class with it."))
+    add("")
+    add(table(["Class", "Old name", "New name"],
+              [[code(r["class"]), code(r["old"]), code(r["new"])]
+               for r in sorted(d["fields"], key=lambda r: (r["class"], r["new"].lower()))]))
+    add("")
+
+    add("### Keywords")
+    add("")
+    rows = []
+    for r in d["keywords"]:
+        if all("." in owner for owner in r["owners"]):
+            names = sorted({owner.split(".")[1] + "()" for owner in r["owners"]})
+            classes = sorted({owner.split(".")[0] for owner in r["owners"]})
+            who = f"{listed(code(n) for n in names)} of the {len(classes)} T-solvers"
+        else:
+            who = listed(code(owner + "()") for owner in r["owners"])
+        rows.append([code(r["old"]), code(r["new"]), who])
+    add(table(["Old keyword", "New keyword", "Functions and constructors"], rows))
+    add("")
+
+    add("### Names without an alias")
+    add("")
+    add("The use of such a name raises an error that names what to use.")
+    add("")
+    rows = [[code(f"{r['class']}.{r['old']}"), r["use"]] for r in d["gone_fields"]]
+    rows += [[f"the keyword {code(r['old'])} of {code(r['owner'] + '()')}", r["use"]] for r in d["gone_keywords"]]
+    add(table(["Name", "Use instead"], rows))
+    add("")
+
+    add("### Calls with a new shape")
+    add("")
+    add(para("The old shape raises a `TypeError` that names what to use, also when the call passes every "
+             "argument of the old shape."))
+    add("")
+    add(table(["Old call", "New call", "Note"],
+              [[code(r["old"]), code(r["new"]), r["note"]] for r in d["call_shapes"]]))
+    add("")
+
+    return "\n".join(out)
+
+
 def render():
     with open(HERE / "names_cpp.json", encoding="utf-8") as handle:
         cpp = json.load(handle)
+    with open(HERE / "names_python.json", encoding="utf-8") as handle:
+        python = json.load(handle)
     head = ["# Migration guide", "",
             para("The feature release gives the packages one set of names. This file lists every name that changed "
                  "and says what stays for one release. It is generated by `tools/migration/make_migration.py` "
                  "from the name data in `tools/migration/`, so a name is corrected there and never in this file."),
             ""]
-    return "\n".join(head) + "\n" + cpp_section(cpp) + "\n"
+    return "\n".join(head) + "\n" + cpp_section(cpp) + "\n\n" + python_section(python)
 
 
 def main(argv):

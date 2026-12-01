@@ -551,8 +551,8 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def("run_pilot_only", &PyTRexTikhonovSelector::run_pilot_only, py::call_guard<py::gil_scoped_release>(),
              "Run only the lambda2 pilot (the cluster model, the pilot experiments and the pick), give X back and "
              "return the Lambda2PilotResult. It needs lambda2 < 0 and lambda2_method = PILOT_KNEE (ValueError "
-             "otherwise). A selector runs once: after it select() and runPilotOnly() raise RuntimeError, and so "
-             "does runPilotOnly() after select().")
+             "otherwise). A selector runs once: after it select() and run_pilot_only() raise RuntimeError, and "
+             "so does run_pilot_only() after select().")
         .def("get_dummy_clusters", &PyTRexTikhonovSelector::get_dummy_clusters, "Return the DummyClusters of the last "
             "run: the clusters the dummies were drawn for.");
 }

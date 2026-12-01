@@ -11,7 +11,9 @@ selector. The last section checks that each of them raises an error that names w
 import functools
 import importlib
 import inspect
+import json
 import os
+import pathlib
 import re
 import warnings
 
@@ -40,6 +42,27 @@ def _class(module_name, class_name):
 MODULE_NAMES = [(module, old, new) for module, names in _aliases.MODULE_NAMES.items() for old, new in names.items()]
 ENUMERATORS = [(module, cls, old, new) for (module, cls), names in _aliases.ENUMERATORS.items()
                for old, new in names.items()]
+
+
+def test_the_migration_data_of_the_repository_agrees_with_the_package():
+    """tools/migration/names_python.json, the source of the Python part of MIGRATION.md, is exported from
+    the package by tools/migration/export_names_python.py. The file and the package have to agree."""
+    import migration_data
+
+    path = pathlib.Path(__file__).resolve().parents[3] / "tools" / "migration" / "names_python.json"
+    if not path.is_file():
+        pytest.skip("this copy of the tests has no tools/migration beside it")
+    data = migration_data.build()
+    assert json.loads(path.read_text(encoding="utf-8")) == data, \
+        "run tools/migration/export_names_python.py and then tools/migration/make_migration.py"
+    # the data holds every kind of old name, and the selectors with a control of their own lost trex_control
+    assert len(data["classes"]) == 38 and len(data["moved_functions"]) == 10 and len(data["getters"]) == 25
+    assert {entry["owner"] for entry in data["gone_keywords"]} == {
+        "TRexDASelector", "TRexGVSSelector", "TRexScreeningSelector", "TRexTikhonovSelector",
+        "tikhonov_lambda2_power_rule", "gvs_lambda2_power_rule"}
+    assert all(entry["old"] != entry["new"] or "old_module" in entry
+               for kind in ("classes", "functions", "moved_functions", "methods", "getters", "fields", "keywords")
+               for entry in data[kind])
 
 
 def test_the_tables_are_not_empty_and_every_target_exists():
@@ -811,11 +834,37 @@ def test_a_call_in_the_old_argument_order_is_refused(signal_data):
         ("gvs_lambda2_power_rule", "gvs_control"):
             lambda: trexselector.gvs_lambda2_power_rule(X, y, 0.1, trexselector.TRexGVSControl(), base, 3),
     }
-    for (owner, keyword), call in behind.items():
-        message = (f"{owner}() got a TRexControl in the place of seed, the argument order of an earlier version. "
-                   f"Use the fields of {keyword}, such as {keyword}.K, and pass the seed behind {keyword}.")
-        with pytest.raises(TypeError, match=re.escape(message)):
-            call()
+    # The same calls with every argument of 1.0 have one argument more than the callable takes today.
+    # They get the same error, and not the count of Python.
+    grid = [0.0, 1.0]
+    in_full = {
+        ("TRexDASelector", "da_control"):
+            lambda: trexselector.TRexDASelector(X, y, 0.1, trexselector.TRexDAControl(), base, 42, False),
+        ("TRexGVSSelector", "gvs_control"):
+            lambda: trexselector.TRexGVSSelector(X, y, 0.1, trexselector.TRexGVSControl(), base, 42, False),
+        ("TRexScreeningSelector", "screening_control"):
+            lambda: trexselector.TRexScreeningSelector(X, y, trexselector.TRexScreeningControl(), base, 42, False),
+        ("TRexTikhonovSelector", "tikhonov_control"):
+            lambda: trexselector.TRexTikhonovSelector(X, y, 0.1, tikhonov, base, 42, False),
+        ("tikhonov_lambda2_power_rule", "tikhonov_control"):
+            lambda: trexselector.tikhonov_lambda2_power_rule(X, y, 0.1, tikhonov, base, 3, grid, 1.0, False),
+        ("gvs_lambda2_power_rule", "gvs_control"):
+            lambda: trexselector.gvs_lambda2_power_rule(X, y, 0.1, trexselector.TRexGVSControl(), base, 3, grid,
+                                                        1.0, False),
+    }
+    assert set(in_full) == set(behind)
+    for calls in (behind, in_full):
+        for (owner, keyword), call in calls.items():
+            message = (f"{owner}() got a TRexControl in the place of seed, the argument order of an earlier "
+                       f"version. Use the fields of {keyword}, such as {keyword}.K, and pass the seed behind "
+                       f"{keyword}.")
+            with pytest.raises(TypeError, match=re.escape(message)):
+                call()
+    # a seed passed by its keyword is checked as well, and a call of today runs
+    with pytest.raises(TypeError, match="in the place of seed"):
+        trexselector.TRexDASelector(X, y, 0.1, trexselector.TRexDAControl(), seed=base)
+    assert trexselector.TRexDASelector(X.copy(order="F"), y.copy(), 0.1, trexselector.TRexDAControl(), 42,
+                                       False).K == base.K
 
     message = ("TRexBiobankScreeningSelector() got a TRexBiobankScreeningControl in the place of tFDR, the argument "
                "order of an earlier version. Use the argument tFDR for the target of the fallback selector, and "

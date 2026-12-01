@@ -52,7 +52,7 @@ def test_biobank_control_keyword(signal_data):
 
 
 # ---------------------------------------------------------------------------
-# Single phenotype (1-D y) — screenPhenotype()
+# Single phenotype (1-D y): select() returns one result
 # ---------------------------------------------------------------------------
 
 def test_instantiation_1d(signal_data):
@@ -123,7 +123,7 @@ def test_result_auxiliary_index_lists(signal_data):
 
 
 # ---------------------------------------------------------------------------
-# Multiple phenotypes (2-D Y) — screenPhenotypes()
+# Multiple phenotypes (2-D Y): select() returns a list
 # ---------------------------------------------------------------------------
 
 def test_instantiation_2d(signal_data):

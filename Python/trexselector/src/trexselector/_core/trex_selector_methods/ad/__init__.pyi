@@ -1130,7 +1130,7 @@ class TRexBiobankScreeningControl(TRexScreeningControl):
         ...
 class TRexBiobankScreeningResult:
     """
-    Result for a single phenotype returned by screenPhenotype() or screenPhenotypes().
+    Result of screening a single phenotype. select() returns one for a response vector and a list of them for a response matrix.
     """
     @property
     def estimated_FDR(self) -> float:
@@ -2549,7 +2549,7 @@ class TRexTikhonovSelector(TRexSelector):
         """
     def run_pilot_only(self) -> Lambda2PilotResult:
         """
-        Run only the lambda2 pilot (the cluster model, the pilot experiments and the pick), give X back and return the Lambda2PilotResult. It needs lambda2 < 0 and lambda2_method = PILOT_KNEE (ValueError otherwise). A selector runs once: after it select() and runPilotOnly() raise RuntimeError, and so does runPilotOnly() after select().
+        Run only the lambda2 pilot (the cluster model, the pilot experiments and the pick), give X back and return the Lambda2PilotResult. It needs lambda2 < 0 and lambda2_method = PILOT_KNEE (ValueError otherwise). A selector runs once: after it select() and run_pilot_only() raise RuntimeError, and so does run_pilot_only() after select().
         """
 class TSolverParams:
     """

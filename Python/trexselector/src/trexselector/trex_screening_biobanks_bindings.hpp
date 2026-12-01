@@ -212,8 +212,8 @@ inline void bind_trex_screening_biobanks(py::module& m) {
             "range of the FDR estimate of the screening (default 0.15). An estimate above it suggests too many "
             "false discoveries.");
 
-    py::class_<TRexBiobankScreeningResult>(m, "TRexBiobankScreeningResult", "Result for a single phenotype returned by "
-        "screenPhenotype() or screenPhenotypes().")
+    py::class_<TRexBiobankScreeningResult>(m, "TRexBiobankScreeningResult", "Result of screening a single "
+        "phenotype. select() returns one for a response vector and a list of them for a response matrix.")
         .def_readonly("phenotype_index", &TRexBiobankScreeningResult::phenotype_index, "0-based column index of the "
             "screened phenotype.")
         .def_readonly("selected_indices", &TRexBiobankScreeningResult::selected_indices, "0-based indices of selected "

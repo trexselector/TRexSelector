@@ -52,14 +52,15 @@ from ._core.trex_selector_methods.ad import (
     tikhonov_lambda2_power_rule as _tikhonov_lambda2_power_rule,
     gvs_lambda2_power_rule as _gvs_lambda2_power_rule,
 )
-from ._deprecation import (alias_keywords, refuse_arguments, refuse_old_call, removed_keywords,
-                           required_arguments)
+from ._deprecation import (alias_keywords, refuse_arguments, refuse_earlier_order, refuse_old_call,
+                           removed_keywords, required_arguments)
 
 
-def _one_control(owner: str, seed, keyword: str) -> None:
-    """Refuse the call of 1.0 that passed a base control behind the control of the method."""
-    refuse_old_call(owner, seed, TRexControl, "seed",
-                    f"the fields of {keyword}, such as {keyword}.K, and pass the seed behind {keyword}")
+def _one_control(keyword: str):
+    """Decorator that refuses the call of 1.0, which passed a base control behind the control of the
+    method. It also catches the call with every argument, which has one more than the function takes."""
+    return refuse_earlier_order("seed", TRexControl,
+                                f"the fields of {keyword}, such as {keyword}.K, and pass the seed behind {keyword}")
 
 
 def _validate_core_solver_type(trex_control: "TRexControl") -> None:
@@ -363,11 +364,11 @@ class TRexDASelector(TRexSelector):
         Whether to print progress.
     """
     @removed_keywords(trex_control="the fields of da_control, such as da_control.K")
+    @_one_control("da_control")
     def __init__(self, X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
                  da_control: TRexDAControl | None = None,
                  seed: int = -1, verbose: bool = True):
 
-        _one_control("TRexDASelector", seed, "da_control")
         self.X = np.asfortranarray(X, dtype=np.float64)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
@@ -430,11 +431,11 @@ class TRexGVSSelector(TRexSelector):
         Whether to print progress.
     """
     @removed_keywords(trex_control="the fields of gvs_control, such as gvs_control.K")
+    @_one_control("gvs_control")
     def __init__(self, X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
                  gvs_control: TRexGVSControl | None = None,
                  seed: int = -1, verbose: bool = True):
 
-        _one_control("TRexGVSSelector", seed, "gvs_control")
         self.X = np.asfortranarray(X, dtype=np.float64)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
@@ -542,11 +543,11 @@ class TRexTikhonovSelector(TRexSelector):
     """
     @alias_keywords(tik_control="tikhonov_control")
     @removed_keywords(trex_control="the fields of tikhonov_control, such as tikhonov_control.K")
+    @_one_control("tikhonov_control")
     def __init__(self, X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
                  tikhonov_control: TRexTikhonovControl | None = None,
                  seed: int = -1, verbose: bool = True):
 
-        _one_control("TRexTikhonovSelector", seed, "tikhonov_control")
         self.X = np.asfortranarray(X, dtype=np.float64)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
@@ -628,6 +629,7 @@ class TRexTikhonovSelector(TRexSelector):
 
 @alias_keywords(tik_control="tikhonov_control")
 @removed_keywords(trex_control="the fields of tikhonov_control, such as tikhonov_control.K")
+@_one_control("tikhonov_control")
 def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
                                 tikhonov_control: TRexTikhonovControl | None = None,
                                 seed: int = 0,
@@ -663,7 +665,6 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     Its ``lambda2`` is overwritten per probe. A negative seed would draw fresh
     dummies per probe and is refused.
     """
-    _one_control("tikhonov_lambda2_power_rule", seed, "tikhonov_control")
     if tikhonov_control is None:
         raise ValueError(
             "tikhonov_control is required (a TRexTikhonovControl; it "
@@ -678,6 +679,7 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
 
 
 @removed_keywords(trex_control="the fields of gvs_control, such as gvs_control.K")
+@_one_control("gvs_control")
 def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
                            gvs_control: TRexGVSControl | None = None,
                            seed: int = 0,
@@ -709,7 +711,6 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     unchanged on return. A negative seed would draw fresh dummies per probe
     and is refused.
     """
-    _one_control("gvs_lambda2_power_rule", seed, "gvs_control")
     if gvs_control is None:
         gvs_control = TRexGVSControl()
     if seed < 0:
@@ -744,11 +745,11 @@ class TRexScreeningSelector(TRexSelector):
     """
     @alias_keywords(screen_control="screening_control")
     @removed_keywords(trex_control="the fields of screening_control, such as screening_control.K")
+    @_one_control("screening_control")
     def __init__(self, X: np.ndarray, y: np.ndarray,
                  screening_control: TRexScreeningControl | None = None,
                  seed: int = -1, verbose: bool = True):
 
-        _one_control("TRexScreeningSelector", seed, "screening_control")
         self.X = np.asfortranarray(X, dtype=np.float64)
         self.y = np.asfortranarray(y, dtype=np.float64)
 

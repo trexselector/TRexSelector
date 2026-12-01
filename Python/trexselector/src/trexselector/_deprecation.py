@@ -198,6 +198,7 @@ def alias_keywords(**old_to_new):
                     kwargs[new] = kwargs.pop(old)
             return function(*args, **kwargs)
 
+        wrapper.__old_keywords__ = dict(old_to_new)
         return wrapper
 
     return decorate
@@ -251,6 +252,43 @@ def removed_keywords(**old_to_use):
             for old, use in old_to_use.items():
                 if old in kwargs:
                     raise TypeError(gone_text(f"The argument {old} of {owner}()", use))
+            return function(*args, **kwargs)
+
+        wrapper.__gone_keywords__ = dict(old_to_use)
+        return wrapper
+
+    return decorate
+
+
+def keyword_records(function) -> tuple[dict, dict]:
+    """The old keywords of a function or of ``__init__``: those that warn, ``{old: new}``, and those
+    that are gone, ``{old: what to use}``, as the decorators of this module recorded them."""
+    aliases, gone = {}, {}
+    while function is not None:
+        aliases.update(getattr(function, "__old_keywords__", {}))
+        gone.update(getattr(function, "__gone_keywords__", {}))
+        function = getattr(function, "__wrapped__", None)
+    return aliases, gone
+
+
+def refuse_earlier_order(place: str, kinds, use: str):
+    """Decorator that refuses a call in an earlier argument order with ``TypeError``.
+
+    The earlier order is recognized by an object of ``kinds`` in the place of the argument
+    ``place``, for example a control where the seed stands now. The check runs before Python
+    counts the arguments, so a call of an earlier version that passes one argument more than the
+    function takes today gets the same error and not the count.
+    """
+    def decorate(function):
+        owner = function.__qualname__.removesuffix(".__init__")
+        index = list(inspect.signature(function).parameters).index(place)
+
+        @functools.wraps(function)
+        def wrapper(*args, **kwargs):
+            if len(args) > index:
+                refuse_old_call(owner, args[index], kinds, place, use)
+            elif place in kwargs:
+                refuse_old_call(owner, kwargs[place], kinds, place, use)
             return function(*args, **kwargs)
 
         return wrapper
