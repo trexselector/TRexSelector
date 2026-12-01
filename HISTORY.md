@@ -10,6 +10,25 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-01
 
+#### R can keep an old name for one release
+
+- This is the first step of the naming pass in R. Fabian approved the design of the R step on 2026-12-01. An
+  exported function constructs every object, with the R6 classes behind it. Every old name stays for one
+  release and warns. Every selector takes one control, as in C++ and Python. The work has eight sub-steps.
+- `R/deprecated.R` holds the machinery. A function under an old name has the arguments of the new function,
+  warns and calls it. An old active field of an R6 class warns and reads or writes the new field. An old class
+  name builds an object of the same class, warns at `$new()` and stays usable as the base of a class of a user.
+  An old argument name warns, and an argument that is gone stops with an error that names what to use.
+- Five tables hold the old names, and `.install_old_names()` puts them in place when the package is built. The
+  tables are empty in this step, so no name of the package changes yet.
+- The helpers fix their arguments when they are called. R evaluates an argument only when it is used, so a shim
+  that the installer builds in a loop would otherwise read the last entry of its table. A test with two
+  entries per table holds this.
+- The shim of an active field and the constructor of a class shim are built from a quoted expression with
+  the names written in. R6 gives an active function the environment of its object, and the code check of R
+  reads `super` in a plain function of the package as a free variable, which `R CMD check` reports as a NOTE.
+- Tests. R 2,170, 52 more than before. C++ 720 and Python 1,060 do not change.
+
 #### The two Python validation programs of the T-solvers run again
 
 - The Python programs of the two T-solver validations under `cpp/tests/validation/tsolvers/ad` and their

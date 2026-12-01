@@ -10,3 +10,7 @@ NULL
   # This ensures memory-mapped matrices and temporary files comply with the CRAN policy
   rcpp_set_custom_temp_dir(tempdir())
 }
+
+# The old names of the package stay for one release and warn (see deprecated.R).
+# This file is collated last, so every function and class exists here.
+.install_old_names(environment())

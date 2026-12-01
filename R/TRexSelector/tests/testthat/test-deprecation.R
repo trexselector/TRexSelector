@@ -23,3 +23,203 @@ test_that("the deprecation warning is silenced by its class alone", {
                                   classes = "someOtherWarning"),
                  class = "deprecatedWarning")
 })
+
+
+# =======================================================================================
+# The shims of the old names (R/deprecated.R)
+# =======================================================================================
+
+.deprecated_function <- TRexSelector:::.deprecated_function
+.deprecated_active <- TRexSelector:::.deprecated_active
+.deprecated_class <- TRexSelector:::.deprecated_class
+.rename_arguments <- TRexSelector:::.rename_arguments
+.refuse_arguments <- TRexSelector:::.refuse_arguments
+.with_old_arguments <- TRexSelector:::.with_old_arguments
+.install_old_names <- TRexSelector:::.install_old_names
+.old_names <- TRexSelector:::.old_names
+
+# Run an expression and return its value with the messages of its deprecation warnings.
+.with_deprecations <- function(expr) {
+  messages <- character(0)
+  value <- withCallingHandlers(expr, deprecatedWarning = function(w) {
+    messages <<- c(messages, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  list(value = value, messages = messages)
+}
+
+# A small class in the namespace of the package, as the classes of the package are.
+.demo_generator <- function() {
+  R6::R6Class("Demo",
+    public = list(
+      value = 1,
+      initialize = function(value = 1) self$value <- value,
+      double = function() self$value * 2
+    ),
+    active = list(
+      X_means = function(value) {
+        if (missing(value)) self$value + 0.5 else self$value <- value - 0.5
+      }
+    ),
+    parent_env = asNamespace("TRexSelector")
+  )
+}
+
+
+test_that("a function under an old name warns and gives what the new function gives", {
+  env <- new.env()
+  env$new_function <- function(x, scale = 2, ...) x * scale
+  old_function <- .deprecated_function("old_function", "new_function", env)
+
+  expect_identical(formals(old_function), formals(env$new_function))
+  r <- .with_deprecations(old_function(3, scale = 5))
+  expect_identical(r$value, 15)
+  expect_identical(r$messages, "old_function() is deprecated. Use new_function().")
+  expect_identical(.with_deprecations(old_function(3))$value, 6)
+
+  # The arguments are evaluated where the old function was called
+  local({
+    factor <- 10
+    expect_identical(suppressWarnings(old_function(2, scale = factor)), 20)
+  })
+})
+
+
+test_that("an old active field warns and reads and writes the new field", {
+  Demo <- .demo_generator()
+  Demo$set("active", "x_means", .deprecated_active("Demo", "x_means", "X_means"))
+  d <- Demo$new(4)
+
+  r <- .with_deprecations(d$x_means)
+  expect_identical(r$value, 4.5)
+  expect_identical(r$messages, "Demo$x_means is deprecated. Use X_means.")
+  r <- .with_deprecations(d$x_means <- 10)
+  expect_identical(r$messages, "Demo$x_means is deprecated. Use X_means.")
+  expect_identical(d$value, 9.5)
+  expect_no_warning(d$X_means)
+})
+
+
+test_that("an old class name builds an object of the same class and warns", {
+  Demo <- .demo_generator()
+  OldDemo <- .deprecated_class("OldDemo", Demo, "demo")
+
+  r <- .with_deprecations(OldDemo$new(7))
+  expect_identical(r$messages, "OldDemo$new() is deprecated. Use demo().")
+  expect_identical(class(r$value), class(Demo$new()))
+  expect_identical(r$value$double(), 14)
+
+  # A class of a user that inherits from the old name keeps working
+  User <- R6::R6Class("User", inherit = OldDemo, public = list(extra = function() "user"))
+  r <- .with_deprecations(User$new(2))
+  expect_identical(r$messages, "OldDemo$new() is deprecated. Use demo().")
+  expect_identical(class(r$value), c("User", "Demo", "R6"))
+  expect_identical(r$value$double(), 4)
+  expect_identical(r$value$extra(), "user")
+})
+
+
+test_that("an old argument name warns and an argument that is gone stops", {
+  given <- list(tree = 1, num_clusters = 3)
+  r <- .with_deprecations(.rename_arguments("cut", given, c(num_clusters = "n_clusters")))
+  expect_identical(r$value, list(tree = 1, n_clusters = 3))
+  expect_identical(r$messages, "The argument num_clusters is deprecated. Use n_clusters.")
+  expect_no_warning(.rename_arguments("cut", list(1, n_clusters = 3), c(num_clusters = "n_clusters")))
+  expect_error(suppressWarnings(.rename_arguments("cut", list(n_clusters = 3, num_clusters = 3),
+                                                  c(num_clusters = "n_clusters"))),
+               "cut() got the argument 'n_clusters' and its old name 'num_clusters'.", fixed = TRUE)
+
+  expect_null(.refuse_arguments("selector", list(X = 1, seed = 2), c(control = "the control of the method")))
+  expect_error(.refuse_arguments("selector", list(X = 1, control = 2), c(control = "the control of the method")),
+               "The argument control of selector() is gone. Use the control of the method.", fixed = TRUE)
+})
+
+
+test_that("a function takes its old argument names through its wrapper", {
+  cut <- function(tree, n_clusters = 2) c(tree, n_clusters)
+  wrapped <- .with_old_arguments("cut", cut, renamed = c(num_clusters = "n_clusters"),
+                                 gone = c(height = "n_clusters"))
+
+  expect_identical(names(formals(wrapped)), c("tree", "n_clusters", "..."))
+  expect_no_warning(expect_identical(wrapped(1, 5), c(1, 5)))
+  expect_no_warning(expect_identical(wrapped(1, n_clusters = 5), c(1, 5)))
+  r <- .with_deprecations(wrapped(1, num_clusters = 7))
+  expect_identical(r$value, c(1, 7))
+  expect_identical(r$messages, "The argument num_clusters is deprecated. Use n_clusters.")
+  expect_error(wrapped(1, height = 3), "The argument height of cut() is gone. Use n_clusters.", fixed = TRUE)
+  # An argument that the function does not know is refused by the function itself
+  expect_error(wrapped(1, unknown = 3), "unused argument")
+  # The arguments are evaluated where the function was called
+  local({
+    k <- 4
+    expect_identical(suppressWarnings(wrapped(1, num_clusters = k)), c(1, 4))
+  })
+})
+
+
+test_that("the tables put every kind of old name in place", {
+  # Two entries per table: a helper that kept a reference to the loop of the installer would
+  # give every shim the last entry.
+  env <- new.env()
+  env$new_function <- function(x, n_steps = 1) x + n_steps
+  env$other_function <- function(x, n_objects = 1) x * n_objects
+  env$.Demo <- .demo_generator()
+  env$.Other <- R6::R6Class("Other", public = list(value = 0, initialize = function(value = 0) self$value <- -value),
+                            active = list(Phi_mat = function() self$value),
+                            parent_env = asNamespace("TRexSelector"))
+  .install_old_names(env,
+                     functions = c(old_function = "new_function", old_other = "other_function"),
+                     classes = list(OldDemo = c(class = ".Demo", use = "demo"),
+                                    OldOther = c(class = ".Other", use = "other")),
+                     fields = list(.Demo = c(x_means = "X_means"), .Other = c(phi_mat = "Phi_mat")),
+                     arguments = list(new_function = c(num_steps = "n_steps"),
+                                      other_function = c(num_objects = "n_objects")),
+                     gone = list(new_function = c(steps = "n_steps"),
+                                 other_function = c(objects = "n_objects")))
+
+  # The old function has the wrapper of the new one behind it, so it takes the old argument as well
+  r <- .with_deprecations(env$old_function(1, num_steps = 4))
+  expect_identical(r$value, 5)
+  expect_identical(r$messages, c("old_function() is deprecated. Use new_function().",
+                                 "The argument num_steps is deprecated. Use n_steps."))
+  r <- .with_deprecations(env$old_other(3, num_objects = 4))
+  expect_identical(r$value, 12)
+  expect_identical(r$messages, c("old_other() is deprecated. Use other_function().",
+                                 "The argument num_objects is deprecated. Use n_objects."))
+  expect_no_warning(expect_identical(env$new_function(1, n_steps = 2), 3))
+  expect_no_warning(expect_identical(env$other_function(3, n_objects = 2), 6))
+  expect_error(env$new_function(1, steps = 2), "The argument steps of new_function() is gone. Use n_steps.",
+               fixed = TRUE)
+  expect_error(env$other_function(1, objects = 2),
+               "The argument objects of other_function() is gone. Use n_objects.", fixed = TRUE)
+
+  r <- .with_deprecations(env$OldDemo$new(3))
+  expect_identical(r$messages, "OldDemo$new() is deprecated. Use demo().")
+  expect_identical(class(r$value), c("Demo", "R6"))
+  r <- .with_deprecations(r$value$x_means)
+  expect_identical(r$value, 3.5)
+  expect_identical(r$messages, "Demo$x_means is deprecated. Use X_means.")
+
+  r <- .with_deprecations(env$OldOther$new(3))
+  expect_identical(r$messages, "OldOther$new() is deprecated. Use other().")
+  expect_identical(class(r$value), c("Other", "R6"))
+  r <- .with_deprecations(r$value$phi_mat)
+  expect_identical(r$value, -3)
+  expect_identical(r$messages, "Other$phi_mat is deprecated. Use Phi_mat.")
+})
+
+
+test_that("the package holds its old names in five tables", {
+  tables <- .old_names()
+  expect_named(tables, c("functions", "classes", "fields", "arguments", "gone_arguments"))
+  # Every old function and class of the tables is exported and warns, and every new name exists
+  exported <- getNamespaceExports("TRexSelector")
+  for (old in names(tables$functions)) {
+    expect_true(old %in% exported, info = old)
+    expect_true(tables$functions[[old]] %in% exported, info = old)
+  }
+  for (old in names(tables$classes)) {
+    expect_true(old %in% exported, info = old)
+    expect_true(tables$classes[[old]][["use"]] %in% exported, info = old)
+  }
+})
