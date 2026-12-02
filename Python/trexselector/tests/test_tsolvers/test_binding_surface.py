@@ -295,3 +295,27 @@ def test_n_threads_option_and_setters():
         s.set_num_threads(-1)
     with pytest.raises(ValueError):
         s.set_num_threads(0)
+
+
+def test_reconnect_refuses_a_writer_and_changes_no_matrix(data):
+    X, D, y = data
+    X0, D0 = X.copy(order="F"), D.copy(order="F")
+    X2, D2 = X.copy(order="F"), D.copy(order="F")
+    writer = TSolverLARS(X, D, y)  # normalize and intercept on: a writer
+    with pytest.raises(RuntimeError, match="restore"):
+        writer.reconnect(X2, D2)
+    del writer
+    # The writer gave its own matrices back, and the new ones were never touched
+    np.testing.assert_allclose(X, X0, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(D, D0, rtol=0, atol=1e-12)
+    assert np.array_equal(X2, X0)
+    assert np.array_equal(D2, D0)
+
+
+def test_reconnect_of_a_reader(data):
+    X, D, y = data
+    X2, D2 = X.copy(order="F"), D.copy(order="F")
+    reader = TSolverLARS(X, D, y, TSolverOptions(normalize=False, intercept=False))
+    reader.reconnect(X2, D2)
+    reader.execute_step(2)
+    assert reader.get_num_steps() > 0

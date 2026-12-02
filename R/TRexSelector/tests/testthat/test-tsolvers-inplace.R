@@ -285,3 +285,82 @@ test_that("a reader runs on read-only files for X and D and a writer is refused"
   expect_identical(as.matrix(rod), Ds)
   expect_identical(unname(tools::md5sum(c(fx, fd))), md5)
 })
+
+
+# A saved LARS state after two dummies, and the data it was built on
+.saved_lars <- function(file, X0, D0, y, options = tsolver_options()) {
+  saved <- TLARS_Solver$new(X0 + 0, D0 + 0, y, options = options)
+  saved$execute_step(2)
+  saved$save(file)
+  invisible(NULL)
+}
+
+
+test_that("load() into a writer on the same data resumes the path of an uninterrupted run", {
+  set.seed(7)
+  n <- 50
+  p <- 8
+  X0 <- matrix(rnorm(n * p, mean = 3, sd = 2), n, p)
+  D0 <- matrix(rnorm(n * p), n, p)
+  y <- as.numeric(X0[, 1] * 2 - X0[, 2] + rnorm(n))
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+
+  uninterrupted <- TLARS_Solver$new(X0 + 0, D0 + 0, y, options = tsolver_options())
+  uninterrupted$execute_step(4)
+  reference <- uninterrupted$get_beta_path()
+  rm(uninterrupted)
+  .saved_lars(f, X0, D0, y)
+  invisible(gc())
+
+  X <- X0 + 0
+  D <- D0 + 0
+  resumed <- TLARS_Solver$new(X, D, y, options = tsolver_options())
+  resumed$load(f)
+  resumed$execute_step(4)
+  expect_identical(resumed$get_beta_path(), reference)
+
+  # The writer keeps the duty to write back and gives the matrices back intact
+  rm(resumed)
+  invisible(gc())
+  expect_equal(X, X0, tolerance = 1e-12)
+  expect_equal(D, D0, tolerance = 1e-12)
+})
+
+
+test_that("load() refuses a writer on other data or with other options and changes nothing", {
+  set.seed(3)
+  n <- 40
+  p <- 6
+  Xa <- matrix(rnorm(n * p, mean = 5, sd = 3), n, p)
+  Da <- matrix(rnorm(n * p, mean = 2), n, p)
+  y <- as.numeric(Xa[, 1] + rnorm(n))
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  .saved_lars(f, Xa, Da, y)
+  invisible(gc())
+
+  # Other data
+  Xb <- matrix(rnorm(n * p, mean = -4, sd = 0.5), n, p)
+  Db <- matrix(rnorm(n * p, mean = 1), n, p)
+  Xb0 <- Xb + 0
+  Db0 <- Db + 0
+  b <- TLARS_Solver$new(Xb, Db, y, options = tsolver_options())
+  path <- b$get_beta_path()
+  expect_error(b$load(f), "built on other data or with other options")
+  expect_identical(b$get_beta_path(), path)
+  rm(b)
+  invisible(gc())
+  expect_equal(Xb, Xb0, tolerance = 1e-12)
+  expect_equal(Db, Db0, tolerance = 1e-12)
+
+  # The same data with other options
+  Xc <- Xa + 0
+  Dc <- Da + 0
+  c_solver <- TLARS_Solver$new(Xc, Dc, y, options = tsolver_options(scaling_mode = "ZSCORE"))
+  expect_error(c_solver$load(f), "built on other data or with other options")
+  rm(c_solver)
+  invisible(gc())
+  expect_equal(Xc, Xa, tolerance = 1e-12)
+  expect_equal(Dc, Da, tolerance = 1e-12)
+})

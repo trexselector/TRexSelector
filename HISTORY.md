@@ -10,6 +10,35 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### Fix: `reconnect()` and the R `load()` of a T-solver refuse to write into other matrices
+
+- `reconnect(X, D)` of a C++ T-solver rebound its views without a check. A writer that holds X and D
+  preprocessed then wrote back into the new matrices at `restore()` or destruction and changed them, while the
+  old ones stayed preprocessed. A probe against the library moved the new X by up to 13.5 and left the old X
+  off by up to 3.67. `reconnect()` refuses a writer for other matrices now, with an error that names
+  `restore()`. A rebind to the same matrices stays allowed, and a reader reconnects as before. Python binds
+  `reconnect()` and takes the guard through its binding, and its wrapper rebinds its own views only after a
+  successful reconnect.
+- The R `$load()` loads a saved state into the solver, and a writer keeps the duty to write back, which the
+  class page documents for a writer built with the same options on the same data. A writer on other data or
+  with other options was accepted as well and later wrote its own matrices back with the saved statistics. A
+  probe on the released 2.0.3 moved X by up to 15.0 and D by up to 1.74. `$load()` now loads a copy first and
+  refuses such a writer before anything changes, through the new C++ method
+  `TSolverBase::is_preprocessed_like()` (Fabian's name, 2026-12-02). The help of `$load()`, which called the
+  loaded solver a reader in every case, states the contract of the class page now.
+- A first version of this fix rewrote the R `$load()` after the Python one, which builds a fresh reader. It
+  broke the documented resume: a writer on the same data then continued on raw data, and the resumed path had
+  17 columns where the uninterrupted one has 11. It was found before the commit by reading the class page and
+  probing inside its contract, the round was stopped, and Fabian chose the guards of this entry.
+- Both defects were in every release from 1.0.0 to 1.0.3 (C++ and Python) and 2.0.0 to 2.0.3 (R). They were
+  found on 2026-12-02 while the T-solver step of the naming pass was prepared, and Fabian decided to fix them in
+  one commit before that step.
+- Tests. C++ 726, four more: a writer refused for other matrices, a writer that rebinds
+  to its own, `is_preprocessed_like()`, a reader and a restored writer. R 2,750, ten more: the
+  documented resume gives the path of an uninterrupted run, and a writer on other data or with other options
+  is refused and changes nothing. Python 1,062, two more. The tests of the refusals were seen to fail
+  without the fix, the tests of what stays allowed pass either way.
+
 #### Fix: the moves of the C++ class `PCA` carry its thread budget
 
 - The move constructor and the move assignment of `trex::ml_methods::pca::PCA` did not carry the thread

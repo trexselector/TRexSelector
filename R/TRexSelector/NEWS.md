@@ -40,6 +40,11 @@
   message. After a typo such as `mode = "read"` or `mode = "readOnly"` the handle refused `[<-`, but the
   methods that write in place did not, so `MLZScoreScaler$transform_inplace()` changed a file that was meant
   to be read alone. `mode = "read"` is an error now, and `mode = "readOnly"` opens the file read-only.
+* `$load()` of a T-solver refuses a writer built on other data or with other options than the saved solver.
+  In the versions 2.0.0 to 2.0.3 such a load was accepted, and the writer later wrote its own matrices back
+  with the saved statistics and changed them, in a probe by up to 15 in `X`. The documented resume, a writer
+  built with the same options on the same data, is not affected. The help of `$load()` called the loaded
+  solver a reader in every case, and it now states the contract of the class page.
 * A memory-mapped matrix that is open in `"READ_ONLY"` mode returns a single element, as in `x[1, 1]`. In
   the versions 2.0.0 to 2.0.3 such a read stopped with "Cannot write element: matrix is in ReadOnly mode",
   while a row, a column and a block were read. A matrix that is open for writing was not affected.

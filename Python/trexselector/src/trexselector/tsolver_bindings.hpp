@@ -287,15 +287,12 @@ public:
      * @brief Reconnect the underlying native solver engine to a new batch of underlying Maps.
      */
     void reconnect(Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::MatrixXd> D) {
-        X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
-                                                              X.rows(),
-                                                               X.cols());
-
-        D_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(D.data(),
-                                                               D.rows(),
-                                                               D.cols());
-
-        solver_->reconnect(*X_map_, *D_map_);
+        auto X_map = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(), X.rows(), X.cols());
+        auto D_map = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(D.data(), D.rows(), D.cols());
+        // A refused reconnect leaves the views of this wrapper as they were
+        solver_->reconnect(*X_map, *D_map);
+        X_map_ = std::move(X_map);
+        D_map_ = std::move(D_map);
     }
 
     /**

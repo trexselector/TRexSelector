@@ -548,8 +548,15 @@ public:
     /**
      * @brief Reconnect the solver with new data matrices.
      *
+     * @details It binds a solver that load() brought back without data. A writer that
+     *  holds X and D preprocessed rebinds only to the same matrices, because its
+     *  write-back goes through the stored views: restore() gives them back first.
+     *
      * @param X Reference to the new design matrix (n x p).
      * @param D Reference to the new dummy design matrix (n x num_dummies).
+     *
+     * @throws std::runtime_error if the solver holds X and D preprocessed and the matrices
+     *  are other ones, or if the dimensions do not match the solver's state.
      */
     virtual void reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::MatrixXd>& D);
 
@@ -602,6 +609,12 @@ public:
      *  currently in effect, i.e. restore() would write back (a writer that
      *  has not been restored). False for readers and resumed solvers. */
     bool holds_preprocessed() const noexcept { return holds_preprocessed_.value; }
+
+    /** @brief Whether another solver preprocesses X and D as this one does: the same
+     *  normalize, intercept, precentered and scaling mode, the same sizes, and the same
+     *  column means and norms up to a relative 1e-12. A writer that loads a saved state
+     *  keeps the duty to write back with the loaded statistics, which needs this. */
+    bool is_preprocessed_like(const TSolverBase& other) const noexcept;
 
     /** @brief Return the indices of active predictor variables at the current step. */
     std::vector<std::size_t> get_active_predictor_indices() const;

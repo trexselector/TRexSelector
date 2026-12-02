@@ -895,6 +895,31 @@ void tsolver_restore(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-
     ptr->solver_->restore(ptr->X_map_, ptr->D_map_, ptr->y_map_);
 }
 
+/**
+ * @brief Load a saved state into a solver of a holder.
+ *
+ * @details A writer keeps the duty to write X and D back and does it with the statistics
+ *  it loads, so the saved solver must preprocess as it does (the same data, the same
+ *  options). A copy loaded first checks this, so a refused load changes nothing.
+ */
+template <class Derived>
+void load_into(TSolverRcpp* holder, Derived* solver, const std::string& filename) {
+    if (solver->holds_preprocessed()) {
+        const Derived saved = Derived::load(filename, holder->X_map_, holder->D_map_);
+        if (!solver->is_preprocessed_like(saved)) {
+            stop("tsolver_load: this solver holds X and D preprocessed and keeps the duty to write them "
+                 "back, and the saved solver was built on other data or with other options. Load into a "
+                 "writer built on the same data with the same options, or into a reader (normalize and "
+                 "intercept FALSE) on data in the saved state.");
+        }
+    }
+    std::ifstream is(filename, std::ios::binary);
+    cereal::PortableBinaryInputArchive archive(is);
+    archive(*solver);
+    // X_ and D_ are not serialised; reconnect to the holder's stable maps.
+    solver->reconnect(holder->X_map_, holder->D_map_);
+}
+
 //' @title Load TSolver from File
 //'
 //' @param ptr TSolverRcpp holder pointer
@@ -905,54 +930,50 @@ void tsolver_load(
     XPtr<TSolverRcpp> ptr, // NOLINT(performance-unnecessary-value-param)
     const std::string& filename
 ) {
-    std::ifstream is(filename, std::ios::binary);
-    if (!is.is_open()) {
+    if (!std::ifstream(filename, std::ios::binary).is_open()) {
         stop("tsolver_load: Cannot open file for loading.");
     }
-    cereal::PortableBinaryInputArchive archive(is);
-
     TSolverBase* s = ptr->solver_;
+    TSolverRcpp* h = ptr.get();
     // Derived classes must be checked before their base classes.
     // LARS family
     if (auto* p = dynamic_cast<TSolverStagewise*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverENETAug*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverIENETAug*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverIENET*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverTIKNET*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverENET*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverLASSO*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverStepwise*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverLARS*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     // OMP family
     } else if (auto* p = dynamic_cast<TSolverACGP*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverGP*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverMP*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverOOLS*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverOMP*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     // Independent families
     } else if (auto* p = dynamic_cast<TSolverNCGMP*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else if (auto* p = dynamic_cast<TSolverAFS*>(s)) {
-        archive(*p);
+        load_into(h, p, filename);
     } else {
         stop("tsolver_load: Unsupported TSolver type.");
     }
-    // X_ and D_ are not serialised; reconnect to the holder's stable maps.
-    ptr->solver_->reconnect(ptr->X_map_, ptr->D_map_);
 }
 
 

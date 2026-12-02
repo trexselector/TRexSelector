@@ -114,5 +114,101 @@ TEST_F(TSolverSerializationTest, ExpectResumePathMatchesContinuousPath) {
     fs::remove(checkpoint);
 }
 
+/** @brief reconnect() refuses a writer that holds X and D preprocessed, and no matrix is changed. */
+TEST(TSolverReconnectTest, WriterRefusesReconnect) {
+    const Eigen::Index n = 40, p = 6;
+    const Eigen::MatrixXd X0 = Eigen::MatrixXd::Random(n, p).array() + 3.0;
+    const Eigen::MatrixXd D0 = Eigen::MatrixXd::Random(n, p).array() + 2.0;
+    Eigen::MatrixXd X = X0, D = D0, X2 = X0, D2 = D0;
+    Eigen::VectorXd y = X0.col(0) * 2.0 + Eigen::VectorXd::Random(n);
+    Eigen::Map<Eigen::MatrixXd> xm(X.data(), n, p), dm(D.data(), n, p);
+    Eigen::Map<Eigen::MatrixXd> x2m(X2.data(), n, p), d2m(D2.data(), n, p);
+    Eigen::Map<Eigen::VectorXd> ym(y.data(), n);
+    {
+        TSolverLARS writer(xm, dm, ym);  // normalize and intercept on: a writer
+        ASSERT_TRUE(writer.holds_preprocessed());
+        EXPECT_THROW(writer.reconnect(x2m, d2m), std::runtime_error);
+        EXPECT_TRUE(writer.holds_preprocessed());
+    }
+    // The writer gave its own matrices back, and the new ones were never touched
+    EXPECT_LT((X - X0).cwiseAbs().maxCoeff(), 1e-12);
+    EXPECT_LT((D - D0).cwiseAbs().maxCoeff(), 1e-12);
+    EXPECT_EQ((X2 - X0).cwiseAbs().maxCoeff(), 0.0);
+    EXPECT_EQ((D2 - D0).cwiseAbs().maxCoeff(), 0.0);
+}
+
+
+/** @brief A writer rebinds to the matrices it holds, as the R load() does, and writes them back. */
+TEST(TSolverReconnectTest, WriterRebindsToItsOwnMatrices) {
+    const Eigen::Index n = 40, p = 6;
+    const Eigen::MatrixXd X0 = Eigen::MatrixXd::Random(n, p).array() + 3.0;
+    const Eigen::MatrixXd D0 = Eigen::MatrixXd::Random(n, p).array() + 2.0;
+    Eigen::MatrixXd X = X0, D = D0;
+    Eigen::VectorXd y = X0.col(0) * 2.0 + Eigen::VectorXd::Random(n);
+    Eigen::Map<Eigen::MatrixXd> xm(X.data(), n, p), dm(D.data(), n, p);
+    Eigen::Map<Eigen::VectorXd> ym(y.data(), n);
+    {
+        TSolverLARS writer(xm, dm, ym);
+        Eigen::Map<Eigen::MatrixXd> same_x(X.data(), n, p), same_d(D.data(), n, p);
+        EXPECT_NO_THROW(writer.reconnect(same_x, same_d));
+        EXPECT_TRUE(writer.holds_preprocessed());
+    }
+    EXPECT_LT((X - X0).cwiseAbs().maxCoeff(), 1e-12);
+    EXPECT_LT((D - D0).cwiseAbs().maxCoeff(), 1e-12);
+}
+
+
+/** @brief is_preprocessed_like() tells the same data and options from other ones. */
+TEST(TSolverReconnectTest, IsPreprocessedLike) {
+    const Eigen::Index n = 40, p = 6;
+    const Eigen::MatrixXd X0 = Eigen::MatrixXd::Random(n, p).array() + 3.0;
+    const Eigen::MatrixXd D0 = Eigen::MatrixXd::Random(n, p).array() + 2.0;
+    Eigen::MatrixXd Xa = X0, Da = D0, Xb = X0, Db = D0, Xc = X0, Dc = D0;
+    Xc.col(2).array() += 1.0;
+    Eigen::MatrixXd Xd = X0, Dd = D0;
+    Eigen::VectorXd y = X0.col(0) + Eigen::VectorXd::Random(n);
+    Eigen::Map<Eigen::MatrixXd> xa(Xa.data(), n, p), da(Da.data(), n, p);
+    Eigen::Map<Eigen::MatrixXd> xb(Xb.data(), n, p), db(Db.data(), n, p);
+    Eigen::Map<Eigen::MatrixXd> xc(Xc.data(), n, p), dc(Dc.data(), n, p);
+    Eigen::Map<Eigen::MatrixXd> xd(Xd.data(), n, p), dd(Dd.data(), n, p);
+    Eigen::Map<Eigen::VectorXd> ym(y.data(), n);
+
+    TSolverLARS a(xa, da, ym);
+    TSolverLARS same(xb, db, ym);
+    TSolverLARS other_data(xc, dc, ym);
+    trex::tsolvers::ad::TSolverOptions zscore;
+    zscore.scaling_mode = trex::tsolvers::ad::TSolverScalingMode::ZSCORE;
+    TSolverLARS other_options(xd, dd, ym, zscore);
+
+    EXPECT_TRUE(a.is_preprocessed_like(same));
+    EXPECT_TRUE(same.is_preprocessed_like(a));
+    EXPECT_FALSE(a.is_preprocessed_like(other_data));
+    EXPECT_FALSE(a.is_preprocessed_like(other_options));
+}
+
+
+/** @brief A reader and a restored writer hold nothing preprocessed and reconnect. */
+TEST(TSolverReconnectTest, ReaderAndRestoredWriterReconnect) {
+    const Eigen::Index n = 40, p = 6;
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(n, p), D = Eigen::MatrixXd::Random(n, p);
+    Eigen::MatrixXd X2 = X, D2 = D;
+    Eigen::VectorXd y = X.col(0) + Eigen::VectorXd::Random(n);
+    Eigen::Map<Eigen::MatrixXd> xm(X.data(), n, p), dm(D.data(), n, p);
+    Eigen::Map<Eigen::MatrixXd> x2m(X2.data(), n, p), d2m(D2.data(), n, p);
+    Eigen::Map<Eigen::VectorXd> ym(y.data(), n);
+
+    trex::tsolvers::ad::TSolverOptions reader_options;
+    reader_options.normalize = false;
+    reader_options.intercept = false;
+    TSolverLARS reader(xm, dm, ym, reader_options);
+    EXPECT_FALSE(reader.holds_preprocessed());
+    EXPECT_NO_THROW(reader.reconnect(x2m, d2m));
+
+    TSolverLARS writer(xm, dm, ym);
+    writer.restore(xm, dm, ym);
+    EXPECT_FALSE(writer.holds_preprocessed());
+    EXPECT_NO_THROW(writer.reconnect(x2m, d2m));
+}
+
 // ========================================================================================
 } /* End of namespace trex::test::tsolvers::ad::linear_model */

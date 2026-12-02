@@ -31,7 +31,8 @@ refuses. A pipeline with several solvers on one matrix pre-scales
 once in front (\link{MLLpNormScaler}) and constructs readers. \code{$load()}
 expects \code{X} and \code{D} in the state they were saved in: load into
 a reader on pre-scaled data, or into a writer constructed with the same
-options on the same data (it keeps the duty to write back). \code{y} is
+options on the same data (it keeps the duty to write back). A writer on
+other data or with other options is refused. \code{y} is
 never written (the solver centers an internal copy).
 }
 
@@ -385,7 +386,11 @@ the addition from the removal of the first variable.}
 \subsection{\code{TSolver_Base$load()}}{
   Restore the solver state from a binary file created by
 \code{$save()}. The loaded solver expects \code{X} and \code{D} in
-the state they were saved in and is a reader (it never writes).
+the state they were saved in. Load into a reader on data in that
+state, or into a writer built with the same options on the same data,
+which keeps the duty to write back. A writer on other data or with
+other options is refused, because it would write its matrices back
+with the saved statistics.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolver_Base$load(filename)}

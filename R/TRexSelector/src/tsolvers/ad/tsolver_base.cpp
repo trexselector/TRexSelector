@@ -896,6 +896,19 @@ void TSolverBase::validate_connected() const {
 
 
 void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::MatrixXd>& D) {
+    // A writer writes X and D back through the stored views, so it rebinds only to the
+    // matrices it holds. A rebind to other ones would write into them.
+    const bool other_x = X_.has_value() && X.data() != X_->data();
+    const bool other_d = num_dummies_ > 0 && D_.has_value() && D.data() != D_->data();
+    if (holds_preprocessed_.value && (other_x || other_d)) {
+        throw std::runtime_error(
+            concat_msg(
+                solver_type_to_string(), "::reconnect: the solver holds X and D preprocessed in place and "
+                "writes them back through its views, so it rebinds only to the same matrices. restore() "
+                "gives them back first."
+            )
+        );
+    }
     if (static_cast<std::size_t>(X.cols()) != p_original_ || X.rows() == 0) {
         throw std::runtime_error(
             concat_msg(
@@ -918,6 +931,23 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     log_info(
         concat_msg("[", solver_type_to_string(), "] reconnect successful: Unified space ready.")
     );
+}
+
+bool TSolverBase::is_preprocessed_like(const TSolverBase& other) const noexcept {
+    // Equal up to a relative 1e-12, because a thread count may change the order of a sum
+    const auto close = [](const Eigen::VectorXd& a, const Eigen::VectorXd& b) {
+        if (a.size() != b.size()) { return false; }
+        for (Eigen::Index i = 0; i < a.size(); ++i) {
+            const double scale = std::max({1.0, std::abs(a[i]), std::abs(b[i])});
+            if (!(std::abs(a[i] - b[i]) <= 1e-12 * scale)) { return false; }
+        }
+        return true;
+    };
+    return normalize_ == other.normalize_ && intercept_ == other.intercept_ &&
+           precentered_ == other.precentered_ && scaling_mode_ == other.scaling_mode_ &&
+           p_original_ == other.p_original_ && num_dummies_ == other.num_dummies_ &&
+           close(meansx_, other.meansx_) && close(normsx_, other.normsx_) &&
+           close(meansd_, other.meansd_) && close(normsd_, other.normsd_);
 }
 
 // ============================================================================
