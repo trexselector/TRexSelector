@@ -493,6 +493,38 @@ TEST(PCATest, ThreadBudget_SetAndGet) {
 }
 
 
+/** @brief A move carries the thread budget, and the moved-to object fits under it. */
+TEST(PCATest, MoveCarriesThreadBudget) {
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(30, 8);
+    const Eigen::MatrixXd X0 = X;
+    PCA reference(X, 3, /*center=*/true, /*normalize=*/true, /*n_threads=*/2);
+    const PCAResult expected = reference.fit();
+    reference.restore(X);
+
+    {
+        PCA src(X, 3, /*center=*/true, /*normalize=*/true, /*n_threads=*/2);
+        PCA dst(std::move(src));
+        EXPECT_EQ(dst.get_num_threads(), 2);
+        const PCAResult moved = dst.fit();
+        EXPECT_LT((moved.V.cwiseAbs() - expected.V.cwiseAbs()).cwiseAbs().maxCoeff(), 1e-12);
+    }
+    EXPECT_TRUE(X.isApprox(X0, 1e-12));
+
+    // A move assignment takes the budget of the source
+    Eigen::MatrixXd Y = X0;
+    {
+        PCA target(Y, 3, /*center=*/true, /*normalize=*/true, /*n_threads=*/1);
+        PCA source(X, 3, /*center=*/true, /*normalize=*/true, /*n_threads=*/2);
+        target = std::move(source);
+        EXPECT_EQ(target.get_num_threads(), 2);
+        const PCAResult assigned = target.fit();
+        EXPECT_LT((assigned.V.cwiseAbs() - expected.V.cwiseAbs()).cwiseAbs().maxCoeff(), 1e-12);
+    }
+    EXPECT_TRUE(X.isApprox(X0, 1e-12));
+    EXPECT_TRUE(Y.isApprox(X0, 1e-12));
+}
+
+
 /** @brief restore() with a different buffer of the right shape throws. */
 TEST(PCATest, Exceptions_RestoreOtherBuffer) {
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(20, 10);

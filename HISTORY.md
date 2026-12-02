@@ -10,6 +10,22 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### Fix: the moves of the C++ class `PCA` carry its thread budget
+
+- The move constructor and the move assignment of `trex::ml_methods::pca::PCA` did not carry the thread
+  budget `n_threads_`, and the field had no default value. A moved-to object therefore ran `fit()` and
+  `transform()` with an indeterminate budget, which is undefined behavior, and a move assignment kept the old
+  budget of the target.
+- Both moves carry the budget now, and the field has the default 1. The defect was in every release from
+  1.0.0 to 1.0.3. R and Python never move a `PCA`, so only C++ code that moves one was affected. The test of
+  the move did not fit after it, so it did not show.
+- Found on 2026-12-02 while the thread pair of `PCA` was added, and Fabian decided to fix it in a commit of
+  its own after that step.
+- Tests. One C++ test moves and move-assigns a `PCA`, reads the budget through `get_num_threads()` and fits
+  the moved object. Built against the header without the fix, it read a budget of 1,864,031,352 after the
+  move and the old budget 1 after the move assignment. C++ 722, one more. R 2,740 and Python 1,060 do not
+  change.
+
 #### The R ML classes have the methods of C++ and Python
 
 - This is step 4b of the naming pass in R. The ML classes of R gain 28 methods that C++ and Python have:

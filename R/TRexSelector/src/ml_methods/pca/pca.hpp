@@ -199,7 +199,7 @@ public:
           n_(other.n_), p_(other.p_), M_(other.M_),
           center_(other.center_), normalize_(other.normalize_),
           is_centered_(other.is_centered_), is_normalized_(other.is_normalized_),
-          fitted_(other.fitted_),
+          fitted_(other.fitted_), n_threads_(other.n_threads_),
           means_(std::move(other.means_)), norms_(std::move(other.norms_)),
           loadings_(std::move(other.loadings_)),
           explained_variance_(std::move(other.explained_variance_))
@@ -216,7 +216,7 @@ public:
             n_ = other.n_; p_ = other.p_; M_ = other.M_;
             center_ = other.center_; normalize_ = other.normalize_;
             is_centered_ = other.is_centered_; is_normalized_ = other.is_normalized_;
-            fitted_ = other.fitted_;
+            fitted_ = other.fitted_; n_threads_ = other.n_threads_;
             means_ = std::move(other.means_); norms_ = std::move(other.norms_);
             loadings_ = std::move(other.loadings_);
             explained_variance_ = std::move(other.explained_variance_);
@@ -397,7 +397,7 @@ private:
     bool fitted_;
 
     /** @brief Thread budget of the Eigen products of fit() and transform() (>= 1). */
-    int n_threads_;
+    int n_threads_ = 1;
 
     /** @brief Column means computed at construction (zero-vector when center=false). */
     Eigen::RowVectorXd means_;
