@@ -1,0 +1,92 @@
+// =========================================================================================
+// rcpp_mem_holders.h - Counts the R objects that hold a memory-mapped matrix.
+// =========================================================================================
+#ifndef TREX_RCPP_MEM_HOLDERS_H
+#define TREX_RCPP_MEM_HOLDERS_H
+
+#include <Rcpp.h>
+#include <cstddef>
+#include <unordered_map>
+
+// ========================================================================================
+// A holder is an R object that keeps a map of the mapped memory after its constructor
+// returned: a selector, a T-solver or a PCA object. mem_close() and mem_unlink() refuse
+// while a matrix has holders, because they release the memory under such a map.
+// ========================================================================================
+
+/**
+ * @brief The number of holders of every memory-mapped matrix.
+ *
+ * @details The key is the address of the matrix. It stays valid while a token
+ *  counts, because the token protects the handle. The table is read and
+ *  written on the main thread of R alone, by the creators and the finalizers.
+ */
+inline std::unordered_map<const void*, std::size_t>& mmap_holder_counts() {
+    // Never destroyed: a token may be finalized while the session shuts down
+    static auto* counts = new std::unordered_map<const void*, std::size_t>();
+    return *counts;
+}
+
+/**
+ * @brief Number of holders of a memory-mapped matrix.
+ *
+ * @param matrix Address of the matrix.
+ */
+inline std::size_t mmap_holders_of(const void* matrix) {
+    const auto& counts = mmap_holder_counts();
+    const auto it = counts.find(matrix);
+    return it == counts.end() ? 0 : it->second;
+}
+
+/**
+ * @brief Finalizer of a token: it gives its count back, once.
+ *
+ * @param token The token of hold_mmap().
+ */
+inline void release_mmap_hold(SEXP token) {
+    const void* matrix = R_ExternalPtrAddr(token);
+    if (matrix == nullptr) {
+        return;
+    }
+    auto& counts = mmap_holder_counts();
+    const auto it = counts.find(matrix);
+    if (it != counts.end() && --it->second == 0) {
+        counts.erase(it);
+    }
+    R_ClearExternalPtr(token);
+}
+
+/**
+ * @brief Count one holder of a memory-mapped matrix.
+ *
+ * @param handle The handle, an external pointer of class "mmap_matrix".
+ *
+ * @return A token for the protection slot of the holder. It protects the
+ *  handle, and it gives the count back when R finalizes it.
+ */
+inline SEXP hold_mmap(SEXP handle) {
+    void* matrix = R_ExternalPtrAddr(handle);
+    Rcpp::Shield<SEXP> token(R_MakeExternalPtr(matrix, R_NilValue, handle));
+    R_RegisterCFinalizerEx(token, release_mmap_hold, static_cast<Rboolean>(1));
+    try {
+        ++mmap_holder_counts()[matrix];
+    } catch (...) {
+        // Not counted, so the finalizer must not give a count back
+        R_ClearExternalPtr(token);
+        throw;
+    }
+    return token;
+}
+
+/**
+ * @brief hold_mmap() for a handle, and the object itself for an R matrix.
+ *
+ * @param m A handle of class "mmap_matrix" or an R matrix.
+ */
+inline SEXP hold_if_mmap(SEXP m) {
+    return Rf_inherits(m, "mmap_matrix") ? hold_mmap(m) : m;
+}
+
+// =========================================================================================
+#endif /* End of TREX_RCPP_MEM_HOLDERS_H */
+// =========================================================================================

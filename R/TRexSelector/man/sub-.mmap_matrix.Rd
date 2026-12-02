@@ -40,9 +40,15 @@ mm[1:2, 1:3] <- matrix(as.double(1:6), nrow = 2, ncol = 3)
 \seealso{
 Other memory-mapped matrices:
 \code{\link[=as.matrix.mmap_matrix]{as.matrix.mmap_matrix()}},
+\code{\link[=as_mem_matrix]{as_mem_matrix()}},
 \code{\link[=dim.mmap_matrix]{dim.mmap_matrix()}},
+\code{\link[=is_mem_matrix]{is_mem_matrix()}},
+\code{\link[=mem_close]{mem_close()}},
+\code{\link[=mem_create]{mem_create()}},
+\code{\link[=mem_info]{mem_info()}},
 \code{\link[=mem_matrix]{mem_matrix()}},
 \code{\link[=mem_matrix_from]{mem_matrix_from()}},
+\code{\link[=mem_unlink]{mem_unlink()}},
 \code{\link[=print.mmap_matrix]{print.mmap_matrix()}}
 }
 \concept{memory-mapped matrices}

@@ -29,7 +29,9 @@
 .OLD_FIELDS <- list()
 
 # Old argument names, list(<function> = c(old = "new")).
-.OLD_ARGUMENTS <- list()
+.OLD_ARGUMENTS <- list(
+  mem_matrix_from = c(mat = "data")
+)
 
 # Arguments that are gone, list(<function> = c(old = "<what to use>")).
 .GONE_ARGUMENTS <- list()
@@ -38,6 +40,15 @@
 # -----------------------------------------------------------------------------
 # Shims: each helper builds an object that stands under an old name
 # -----------------------------------------------------------------------------
+
+# An environment on top of the frame of a caller, in which a function is found
+# under its name. A call that is evaluated there carries the name, so an error
+# of the function shows the name and not the code of the function.
+.named_scope <- function(name, fn, frame) {
+  scope <- new.env(parent = frame)
+  assign(name, fn, envir = scope)
+  scope
+}
 
 # A function under an old name: it has the arguments of the new function, warns
 # and calls the new function with the arguments as they were given.
@@ -48,8 +59,8 @@
   shim <- function() {
     .warn_deprecated(paste0(old, "()"), paste0(new, "()"))
     call <- match.call()
-    call[[1L]] <- target
-    eval(call, parent.frame())
+    call[[1L]] <- as.name(new)
+    eval(call, .named_scope(new, target, parent.frame()))
   }
   formals(shim) <- formals(target)
   shim
@@ -138,7 +149,7 @@
     arguments <- as.list(call)[-1L]
     .refuse_arguments(owner, arguments, gone)
     arguments <- .rename_arguments(owner, arguments, renamed)
-    eval(as.call(c(list(fn), arguments)), parent.frame())
+    eval(as.call(c(list(as.name(owner)), arguments)), .named_scope(owner, fn, parent.frame()))
   }
   formals(wrapper) <- formals(fn)
   if (!"..." %in% names(formals(wrapper))) {

@@ -2041,6 +2041,62 @@ mmap_matrix_create <- function(filename, rows, cols, mode_idx = 1L) {
     .Call(`_TRexSelector_mmap_matrix_create`, filename, rows, cols, mode_idx)
 }
 
+#' @title Create a MemoryMappedMatrix of zeros
+#'
+#' @param filename Path of the new file.
+#' @param rows Number of rows.
+#' @param cols Number of columns.
+#' @param overwrite Whether an existing file is replaced.
+#'
+#' @return XPtr to MemoryMappedMatrix, opened ReadWrite
+#'
+#' @noRd
+mmap_matrix_new <- function(filename, rows, cols, overwrite) {
+    .Call(`_TRexSelector_mmap_matrix_new`, filename, rows, cols, overwrite)
+}
+
+#' @title The facts of a MemoryMappedMatrix and of its file
+#'
+#' @param ptr XPtr to MemoryMappedMatrix
+#'
+#' @return List with filename, rows, cols, bytes, mode and is_open
+#'
+#' @noRd
+mmap_matrix_info <- function(ptr) {
+    .Call(`_TRexSelector_mmap_matrix_info`, ptr)
+}
+
+#' @title Number of R objects that hold a MemoryMappedMatrix
+#'
+#' @param ptr XPtr to MemoryMappedMatrix
+#'
+#' @return The count
+#'
+#' @noRd
+mmap_matrix_holders <- function(ptr) {
+    .Call(`_TRexSelector_mmap_matrix_holders`, ptr)
+}
+
+#' @title Write the pages back and release the mapping
+#'
+#' @param ptr XPtr to MemoryMappedMatrix
+#'
+#' @noRd
+mmap_matrix_close <- function(ptr) {
+    invisible(.Call(`_TRexSelector_mmap_matrix_close`, ptr))
+}
+
+#' @title Release the mapping and remove the backing file
+#'
+#' @param ptr XPtr to MemoryMappedMatrix
+#'
+#' @return TRUE if a file was removed, FALSE if it was already gone
+#'
+#' @noRd
+mmap_matrix_unlink <- function(ptr) {
+    .Call(`_TRexSelector_mmap_matrix_unlink`, ptr)
+}
+
 #' @title Convert Memory Mapped Matrix to R Matrix
 #'
 #' @param ptr XPtr to MemoryMappedMatrix

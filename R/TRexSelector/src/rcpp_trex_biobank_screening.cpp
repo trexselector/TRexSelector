@@ -1,5 +1,6 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include "rcpp_trex_biobank_screening.h"
 #include "rcpp_trex_selector.h"
 #include <utils/memmap/memory_mapped_matrix.hpp>
@@ -96,7 +97,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_create(
         trex_control_list);
     // Pin X and Y until the finalizer has run (see above).
     return XPtr<RTRexBiobankScreeningSelector>(new RTRexBiobankScreeningSelector(X_map, Y_map, control, seed, verbose),
-                                               true, R_NilValue, Rcpp::List::create(X, Y));
+                                               true, R_NilValue, Rcpp::List::create(X, hold_if_mmap(Y)));
 }
 
 // ==============================================================================
@@ -122,7 +123,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_mmap_create(
     // Pin the mmap holder and y until the finalizer has run.
     return XPtr<RTRexBiobankScreeningSelector>(new RTRexBiobankScreeningSelector(
         mapped_design_for(*X_ptr, control.trex_screen_ctrl.trex_ctrl), y_map, control, seed, verbose),
-                                               true, R_NilValue, Rcpp::List::create(X_ptr, y));
+                                               true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 
 //' @noRd
@@ -142,7 +143,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_mmap_create(
     // Pin the mmap holder and Y until the finalizer has run.
     return XPtr<RTRexBiobankScreeningSelector>(new RTRexBiobankScreeningSelector(
         mapped_design_for(*X_ptr, control.trex_screen_ctrl.trex_ctrl), Y_map, control, seed, verbose),
-                                               true, R_NilValue, Rcpp::List::create(X_ptr, Y));
+                                               true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), hold_if_mmap(Y)));
 }
 
 // ==============================================================================

@@ -56,6 +56,17 @@
   of all runs at once, and its row means estimate the FDR and the TPR.
 * `options(TRexSelector.old_names = "error")` makes a call under a deprecated name stop instead of warn,
   which finds the old names of a script. The default is `"warn"`.
+* The memory-mapped matrix has six more functions, which the C++ library and the Python package have as
+  well. `mem_create()` gives a new file of zeros and refuses a file that exists unless `overwrite = TRUE`.
+  `mem_info()` returns the file name, the shape, the size in bytes, the access mode and whether the matrix
+  is open. `mem_close()` writes the pages back and releases the mapping, and `mem_unlink()` removes the
+  file as well. `is_mem_matrix()` tests for a memory-mapped matrix, and `as_mem_matrix()` coerces a numeric
+  matrix to one.
+* `mem_close()` and `mem_unlink()` are refused while an object still holds the matrix, because they release
+  the memory that the object works on. A selector, a T-solver and an `MLPCA` object hold the matrix they
+  were constructed on. After `rm()` of the object the call works, without a call of `gc()`.
+* A closed memory-mapped matrix answers `dim()`, `print()` and `mem_info()`, and `print()` shows the line
+  "State: closed". Every access to its data is an error.
 
 ## Deprecated
 
@@ -63,6 +74,8 @@
   are deprecated. Each one stays for one release, raises a deprecation warning that names its new name and
   calls it. The new name has the prefix `metric_` in place of `trex_`, so `trex_fdp()` becomes
   `metric_fdp()`. The help of an old name is the page of the new function.
+* The argument `mat` of `mem_matrix_from()` has the name `data`, as in the C++ library and the Python package.
+  The old name stays for one release and raises a deprecation warning. A call by position is not affected.
 * `bt_selection_mode` of `trex_da_control()` is deprecated. `"FeasibleOnly"`, the default, is the rule of
   Algorithm 1 of the dependency-aware T-Rex selector and becomes the only rule. `"RFaithful"` still runs,
   and `TRexDASelector` raises a deprecation warning for it. It is the rule of the 1.x versions of the

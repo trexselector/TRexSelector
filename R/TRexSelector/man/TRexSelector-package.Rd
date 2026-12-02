@@ -49,7 +49,11 @@ and \link{MLPCA}; hierarchical clustering \link{ml_agglomerative_cluster} and
 
 \link{mem_matrix} opens or creates a disk-backed matrix and \link{mem_matrix_from}
 writes an in-memory matrix to one; every selector, solver and ML method
-accepts the result in place of a matrix.
+accepts the result in place of a matrix. \link{mem_create} gives a new file of
+zeros, \link{mem_info} returns the facts of a matrix and of its file,
+\link{mem_close} releases the mapping and \link{mem_unlink} removes the file as
+well. \link{is_mem_matrix} tests for such a matrix and \link{as_mem_matrix} coerces
+to one.
 }
 
 \section{Metrics (\verb{metric_*})}{

@@ -4,6 +4,7 @@
 
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include "rcpp_trex_screening.h"
 
 using namespace Rcpp;
@@ -145,7 +146,7 @@ XPtr<RTRexScreeningSelector> trex_screening_mmap_create(
     // Pin the mmap holder and y until the finalizer has run (see above).
     return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(mapped_design_for(*X_ptr, trex_control),
                                         y_map, screen_control, trex_control, seed, verbose),
-                                        true, R_NilValue, Rcpp::List::create(X_ptr, y));
+                                        true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 
 

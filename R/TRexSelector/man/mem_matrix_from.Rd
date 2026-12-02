@@ -4,12 +4,15 @@
 \alias{mem_matrix_from}
 \title{Convert R Matrix to System Memory Mapped Matrix}
 \usage{
-mem_matrix_from(mat, filename)
+mem_matrix_from(data, filename, ...)
 }
 \arguments{
-\item{mat}{A \code{numeric} \code{matrix}.}
+\item{data}{A \code{numeric} \code{matrix}.}
 
 \item{filename}{String destination file path.}
+
+\item{...}{Takes the old name \code{mat} of the argument \code{data} for one release. The old
+name is deprecated and warns.}
 }
 \value{
 A \code{MemoryMappedMatrix} / \code{mmap_matrix} object backed by \code{filename}.
@@ -37,8 +40,14 @@ Variables on a Laptop," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Senso
 Other memory-mapped matrices:
 \code{\link[=[.mmap_matrix]{[.mmap_matrix()}},
 \code{\link[=as.matrix.mmap_matrix]{as.matrix.mmap_matrix()}},
+\code{\link[=as_mem_matrix]{as_mem_matrix()}},
 \code{\link[=dim.mmap_matrix]{dim.mmap_matrix()}},
+\code{\link[=is_mem_matrix]{is_mem_matrix()}},
+\code{\link[=mem_close]{mem_close()}},
+\code{\link[=mem_create]{mem_create()}},
+\code{\link[=mem_info]{mem_info()}},
 \code{\link[=mem_matrix]{mem_matrix()}},
+\code{\link[=mem_unlink]{mem_unlink()}},
 \code{\link[=print.mmap_matrix]{print.mmap_matrix()}}
 }
 \concept{memory-mapped matrices}

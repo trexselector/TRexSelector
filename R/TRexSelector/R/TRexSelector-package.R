@@ -38,7 +38,11 @@
 #' @section Memory-mapped matrices (`mem_*`):
 #' [mem_matrix] opens or creates a disk-backed matrix and [mem_matrix_from]
 #' writes an in-memory matrix to one; every selector, solver and ML method
-#' accepts the result in place of a matrix.
+#' accepts the result in place of a matrix. [mem_create] gives a new file of
+#' zeros, [mem_info] returns the facts of a matrix and of its file,
+#' [mem_close] releases the mapping and [mem_unlink] removes the file as
+#' well. [is_mem_matrix] tests for such a matrix and [as_mem_matrix] coerces
+#' to one.
 #'
 #' @section Metrics (`metric_*`):
 #' The functions that evaluate a selection against the true support, of any

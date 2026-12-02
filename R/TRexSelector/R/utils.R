@@ -158,8 +158,10 @@ trex_normalize_design <- function(X, y, scaling_mode = c("L2", "ZSCORE", "NONE")
 #' @description Writes a numeric matrix to a binary memory-mapped file on disk and returns
 #'              a \code{MemoryMappedMatrix} handle pointing to it.
 #'
-#' @param mat A \code{numeric} \code{matrix}.
+#' @param data A \code{numeric} \code{matrix}.
 #' @param filename String destination file path.
+#' @param ... Takes the old name \code{mat} of the argument \code{data} for one release. The old
+#'   name is deprecated and warns.
 #'
 #' @return A \code{MemoryMappedMatrix} / \code{mmap_matrix} object backed by \code{filename}.
 #'
@@ -179,19 +181,19 @@ trex_normalize_design <- function(X, y, scaling_mode = c("L2", "ZSCORE", "NONE")
 #'
 #' @family memory-mapped matrices
 #' @export
-mem_matrix_from <- function(mat, filename) {
-  if (!is.matrix(mat) || !is.numeric(mat)) {
+mem_matrix_from <- function(data, filename) {
+  if (!is.matrix(data) || !is.numeric(data)) {
     stop("Input must be a numeric matrix.")
   }
   # An integer matrix is written as double: coerce explicitly (one copy in R)
   # rather than letting the binding make a hidden one.
-  if (storage.mode(mat) != "double") storage.mode(mat) <- "double"
+  if (storage.mode(data) != "double") storage.mode(data) <- "double"
   if (!is.character(filename) || length(filename) != 1) {
     stop("Filename must be a single string path.")
   }
 
-  convert_to_memory_mapped_matrix(mat, filename)
-  mem_matrix(filename, nrow(mat), ncol(mat))
+  convert_to_memory_mapped_matrix(data, filename)
+  mem_matrix(filename, nrow(data), ncol(data))
 }
 
 
@@ -247,14 +249,231 @@ mem_matrix <- function(filename, rows, cols, mode = "readwrite") {
   }
 
   mode_idx <- if (mode == "readonly") 0 else 1
-  ptr <- mmap_matrix_create(filename, rows, cols, mode_idx)
+  .mem_handle(mmap_matrix_create(filename, rows, cols, mode_idx), filename, mode)
+}
 
-  # Attach metadata and class
+
+# Internal: give an external pointer of the glue the attributes and the classes of a handle.
+.mem_handle <- function(ptr, filename, mode) {
   attr(ptr, "filename") <- filename
   attr(ptr, "mode") <- mode
   class(ptr) <- c("MemoryMappedMatrix", "mmap_matrix", "externalptr")
+  ptr
+}
 
-  return(ptr)
+# Internal: stop unless x is the handle of a memory-mapped matrix.
+.require_mem_matrix <- function(x, caller) {
+  if (!is_mem_matrix(x)) {
+    stop(caller, "() takes a memory-mapped matrix, as mem_matrix() and mem_create() return it.",
+         call. = FALSE)
+  }
+  invisible(x)
+}
+
+# Internal: stop while an object still holds the matrix. R frees an object when its garbage
+# collector runs and not at rm(), so one collection comes before the count decides.
+.require_no_holder <- function(x, caller) {
+  if (mmap_matrix_holders(x) == 0L) {
+    return(invisible(x))
+  }
+  gc(verbose = FALSE)
+  n <- mmap_matrix_holders(x)
+  if (n > 0L) {
+    stop(caller, "(): ", n, if (n == 1L) " object still holds" else " objects still hold",
+         " the matrix. Remove ", if (n == 1L) "it" else "them", " first, for example with rm().",
+         call. = FALSE)
+  }
+  invisible(x)
+}
+
+# Internal: stop unless value is a single whole number of at least one.
+.require_count <- function(value, name, caller) {
+  ok <- is.numeric(value) && length(value) == 1L && !is.na(value) && value >= 1 && value == floor(value) &&
+    value <= .Machine$integer.max
+  if (!ok) {
+    stop(caller, "(): ", name, " must be a single whole number of at least 1.", call. = FALSE)
+  }
+  as.integer(value)
+}
+
+
+#' Create a memory-mapped matrix of zeros
+#'
+#' @description Creates a new backing file filled with zeros and opens it in 'readwrite' mode.
+#'
+#' @details
+#' [mem_matrix()] opens a file that exists as it is. `mem_create()` always starts from zeros, and it
+#' does not touch a file that exists unless `overwrite = TRUE`.
+#'
+#' @param filename Path of the new file.
+#' @param rows Number of rows.
+#' @param cols Number of columns.
+#' @param overwrite If `TRUE`, a file that exists is replaced. The default is `FALSE`, which is an
+#'   error for a file that exists.
+#'
+#' @return A memory-mapped matrix of zeros, an object of the classes `MemoryMappedMatrix` and
+#'   `mmap_matrix`, opened in 'readwrite' mode.
+#'
+#' @examples
+#' f <- tempfile(fileext = ".bin")
+#' mm <- mem_create(f, rows = 4, cols = 5)
+#' mm[1, 1] <- 3
+#' mm[1, 1]
+#' mem_unlink(mm)
+#'
+#' @family memory-mapped matrices
+#' @export
+mem_create <- function(filename, rows, cols, overwrite = FALSE) {
+  if (!is.character(filename) || length(filename) != 1L || is.na(filename)) {
+    stop("mem_create(): filename must be a single string path.", call. = FALSE)
+  }
+  rows <- .require_count(rows, "rows", "mem_create")
+  cols <- .require_count(cols, "cols", "mem_create")
+  if (!is.logical(overwrite) || length(overwrite) != 1L || is.na(overwrite)) {
+    stop("mem_create(): overwrite must be TRUE or FALSE.", call. = FALSE)
+  }
+  if (file.exists(filename) && !overwrite) {
+    stop("mem_create(): the file '", filename, "' exists. Pass overwrite = TRUE to replace it, ",
+         "or open it with mem_matrix().", call. = FALSE)
+  }
+  .mem_handle(mmap_matrix_new(filename, rows, cols, overwrite), filename, "readwrite")
+}
+
+
+#' The facts of a memory-mapped matrix and of its file
+#'
+#' @description Returns the path of the backing file, the shape, the size in bytes, the access mode
+#'   and whether the matrix is open.
+#'
+#' @details
+#' The function answers for a closed matrix as well, with `is_open = FALSE`.
+#'
+#' @param x A memory-mapped matrix, as [mem_matrix()] and [mem_create()] return it.
+#'
+#' @return A named list with the entries `filename`, `rows`, `cols`, `bytes` (the size of the
+#'   matrix, `rows * cols * 8`), `mode` (`"readonly"` or `"readwrite"`) and `is_open` (`FALSE` after
+#'   [mem_close()] or [mem_unlink()]).
+#'
+#' @examples
+#' f <- tempfile(fileext = ".bin")
+#' mm <- mem_create(f, rows = 4, cols = 5)
+#' mem_info(mm)$bytes
+#' mem_unlink(mm)
+#' mem_info(mm)$is_open
+#'
+#' @family memory-mapped matrices
+#' @export
+mem_info <- function(x) {
+  .require_mem_matrix(x, "mem_info")
+  mmap_matrix_info(x)
+}
+
+
+#' Close a memory-mapped matrix
+#'
+#' @description Writes the pages back to the file and releases the mapping. The file stays.
+#'
+#' @details
+#' The object stays as a closed handle. `dim()`, `print()` and [mem_info()] answer, and every access
+#' to the data is an error. The data is read through a new handle of [mem_matrix()]. A second call
+#' does nothing.
+#'
+#' The call is refused while an object still holds the matrix, because it would release the memory
+#' that the object works on. A selector, a T-solver and an `MLPCA` object hold the matrix they were
+#' constructed on. Remove such an object first, for example with `rm()`.
+#'
+#' @param x A memory-mapped matrix, as [mem_matrix()] and [mem_create()] return it.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @examples
+#' f <- tempfile(fileext = ".bin")
+#' mm <- mem_create(f, rows = 4, cols = 5)
+#' mem_close(mm)
+#' mem_info(mm)$is_open
+#' unlink(f)
+#'
+#' @family memory-mapped matrices
+#' @export
+mem_close <- function(x) {
+  .require_mem_matrix(x, "mem_close")
+  .require_no_holder(x, "mem_close")
+  mmap_matrix_close(x)
+  invisible(NULL)
+}
+
+
+#' Close a memory-mapped matrix and remove its file
+#'
+#' @description Releases the mapping and removes the backing file.
+#'
+#' @details
+#' The object stays as a closed handle, as after [mem_close()]. The call is refused while an object
+#' still holds the matrix, as [mem_close()] is.
+#'
+#' @param x A memory-mapped matrix, as [mem_matrix()] and [mem_create()] return it.
+#'
+#' @return `TRUE` if a file was removed and `FALSE` if it was already gone, invisibly.
+#'
+#' @examples
+#' f <- tempfile(fileext = ".bin")
+#' mm <- mem_create(f, rows = 4, cols = 5)
+#' mem_unlink(mm)
+#' file.exists(f)
+#'
+#' @family memory-mapped matrices
+#' @export
+mem_unlink <- function(x) {
+  .require_mem_matrix(x, "mem_unlink")
+  .require_no_holder(x, "mem_unlink")
+  invisible(mmap_matrix_unlink(x))
+}
+
+
+#' Test for a memory-mapped matrix
+#'
+#' @param x Any object.
+#'
+#' @return `TRUE` if `x` is a memory-mapped matrix, as [mem_matrix()] and [mem_create()] return
+#'   it, and `FALSE` otherwise.
+#'
+#' @examples
+#' is_mem_matrix(matrix(0, 2, 2))
+#'
+#' @family memory-mapped matrices
+#' @export
+is_mem_matrix <- function(x) {
+  inherits(x, "mmap_matrix")
+}
+
+
+#' Coerce to a memory-mapped matrix
+#'
+#' @description A memory-mapped matrix is returned as it is. A numeric matrix is written to
+#'   `filename` and opened, as [mem_matrix_from()] does it.
+#'
+#' @param x A memory-mapped matrix or a numeric matrix.
+#' @param filename Path of the backing file for a numeric matrix. A file that exists is replaced.
+#'   The argument is not used for a memory-mapped matrix.
+#'
+#' @return A memory-mapped matrix, an object of the classes `MemoryMappedMatrix` and `mmap_matrix`.
+#'
+#' @examples
+#' f <- tempfile(fileext = ".bin")
+#' mm <- as_mem_matrix(matrix(as.double(1:20), nrow = 4, ncol = 5), f)
+#' identical(as_mem_matrix(mm), mm)
+#' mem_unlink(mm)
+#'
+#' @family memory-mapped matrices
+#' @export
+as_mem_matrix <- function(x, filename) {
+  if (is_mem_matrix(x)) {
+    return(x)
+  }
+  if (missing(filename)) {
+    stop("as_mem_matrix(): a numeric matrix needs filename, the path of its backing file.", call. = FALSE)
+  }
+  mem_matrix_from(x, filename)
 }
 
 
@@ -307,6 +526,9 @@ print.mmap_matrix <- function(x, ...) {
               mmap_matrix_rows(x), mmap_matrix_cols(x)))
   cat(sprintf("  File: %s\n", attr(x, "filename")))
   cat(sprintf("  Mode: %s\n", attr(x, "mode")))
+  if (!mmap_matrix_info(x)$is_open) {
+    cat("  State: closed\n")
+  }
   invisible(x)
 }
 

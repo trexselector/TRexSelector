@@ -230,7 +230,9 @@ through `ml_agglomerative_cluster()` and `ml_cut_tree()`.
 
 - Memory-mapped designs: `mem_matrix_from()` writes a matrix to a
   memory-mapped file and `mem_matrix()` wraps such a file, which the
-  selectors and T-solvers read without a copy.
+  selectors and T-solvers read without a copy. `mem_create()` gives a
+  new file of zeros, `mem_info()` returns the facts of the file, and
+  `mem_close()` and `mem_unlink()` release it.
 - Metrics: `metric_fdp()`, `metric_tpp()`, `metric_precision()`,
   `metric_recall()` and `metric_f1()` on index sets,
   `metric_fdp_dense()` and `metric_tpp_dense()` on coefficient vectors,

@@ -1,4 +1,5 @@
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include <ml_methods/scaler_methods/z_score_scaler.hpp>
 #include <ml_methods/scaler_methods/lp_norm_scaler.hpp>
 #include <ml_methods/model_selection/ridge_cv_svd.hpp>
@@ -1102,7 +1103,7 @@ Rcpp::XPtr<PCA> pca_create_mmap(
     auto X_map = mmap_ptr->get_map();   // mutable map over the file
     return Rcpp::XPtr<PCA>(
         new PCA(X_map, static_cast<Eigen::Index>(M), center, normalize, n_threads),
-        true, R_NilValue, mmap_ptr);
+        true, R_NilValue, hold_mmap(mmap_ptr));
 }
 
 //' @title Fit PCA

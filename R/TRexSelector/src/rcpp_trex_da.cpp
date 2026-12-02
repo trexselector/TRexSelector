@@ -1,5 +1,6 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include <algorithm>
 #include "rcpp_trex_da.h"
 
@@ -119,7 +120,7 @@ XPtr<RTRexDASelector> trex_da_mmap_create(
     // Pin the mmap holder and y until the finalizer has run (see above).
     return XPtr<RTRexDASelector>(new RTRexDASelector(mapped_design_for(*X_ptr, trex_control), y_map, tFDR,
         da_control, trex_control, seed, verbose),
-                                 true, R_NilValue, Rcpp::List::create(X_ptr, y));
+                                 true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 
 //' @title Run TRexDASelector

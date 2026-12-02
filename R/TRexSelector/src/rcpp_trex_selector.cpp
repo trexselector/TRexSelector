@@ -4,6 +4,7 @@
 
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include "rcpp_trex_selector.h"
 
 // std includes
@@ -324,7 +325,7 @@ XPtr<RTRexSelector> trex_selector_mmap_create(
     // Pin the mmap holder and y until the finalizer has run (see above).
     return XPtr<RTRexSelector>(new RTRexSelector(mapped_design_for(*X_ptr, control), y_map, tFDR,
                                control, seed, verbose),
-                               true, R_NilValue, Rcpp::List::create(X_ptr, y));
+                               true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 
 

@@ -1,5 +1,6 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include "rcpp_trex_gvs.h"
 
 using namespace Rcpp;
@@ -189,7 +190,7 @@ XPtr<RTRexGVSSelector> trex_gvs_mmap_create(
     // Pin the mmap holder and y until the finalizer has run (see above).
     return XPtr<RTRexGVSSelector>(
         new RTRexGVSSelector(mapped_design_for(*X_ptr, gvs_ctrl.trex_ctrl), y_map, tFDR, gvs_ctrl, seed, verbose),
-        true, R_NilValue, Rcpp::List::create(X_ptr, y));
+        true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 
 //' @title Run TRexGVSSelector

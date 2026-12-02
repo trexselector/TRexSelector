@@ -1,5 +1,6 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include "TRexSelector_types.h"   // TSolverRcpp, the zero-copy holder
 #include <fstream>
 #include <memory>
@@ -166,7 +167,7 @@ XPtr<TSolverRcpp> tsolver_lars_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverLASSO
@@ -192,7 +193,7 @@ XPtr<TSolverRcpp> tsolver_tlasso_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverStepwise
@@ -218,7 +219,7 @@ XPtr<TSolverRcpp> tsolver_tstepwise_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverStagewise
@@ -244,7 +245,7 @@ XPtr<TSolverRcpp> tsolver_tstagewise_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverENET
@@ -270,7 +271,7 @@ XPtr<TSolverRcpp> tsolver_tenet_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverENETAug
@@ -296,7 +297,7 @@ XPtr<TSolverRcpp> tsolver_tenet_aug_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverIENETAug
@@ -324,7 +325,7 @@ XPtr<TSolverRcpp> tsolver_tienet_aug_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverIENET
@@ -352,7 +353,7 @@ XPtr<TSolverRcpp> tsolver_tienet_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverTIKNET
@@ -380,7 +381,7 @@ XPtr<TSolverRcpp> tsolver_tiknet_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverOMP
@@ -406,7 +407,7 @@ XPtr<TSolverRcpp> tsolver_omp_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverGP
@@ -432,7 +433,7 @@ XPtr<TSolverRcpp> tsolver_tgp_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverACGP
@@ -458,7 +459,7 @@ XPtr<TSolverRcpp> tsolver_tacgp_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverMP
@@ -484,7 +485,7 @@ XPtr<TSolverRcpp> tsolver_tmp_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverOOLS
@@ -510,7 +511,7 @@ XPtr<TSolverRcpp> tsolver_tools_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverNCGMP
@@ -536,7 +537,7 @@ XPtr<TSolverRcpp> tsolver_tncgmp_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 //' @title Create TSolverAFS
@@ -562,7 +563,7 @@ XPtr<TSolverRcpp> tsolver_tafs_create(
     // The protection slot pins X, D and y until the finalizer has run (a
     // writer's restore() writes back through the maps).
     return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(X, D, y));
+                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
 }
 
 // ==============================================================================

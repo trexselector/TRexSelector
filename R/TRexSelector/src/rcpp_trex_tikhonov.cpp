@@ -4,6 +4,7 @@
 
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include "rcpp_trex_tikhonov.h"
 #include "rcpp_trex_gvs.h"
 
@@ -277,7 +278,7 @@ XPtr<RTRexTikhonovSelector> trex_tikhonov_mmap_create(
     return XPtr<RTRexTikhonovSelector>(
         new RTRexTikhonovSelector(mapped_design_for(*X_ptr, tik_ctrl.trex_ctrl), y_map, tFDR,
                                   tik_ctrl, seed, verbose),
-        true, R_NilValue, Rcpp::List::create(X_ptr, y));
+        true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 
 

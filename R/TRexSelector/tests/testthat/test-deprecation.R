@@ -314,5 +314,72 @@ test_that("the help of an old function name is the page of the new function", {
 })
 
 
+# =======================================================================================
+# The old argument name of mem_matrix_from
+# =======================================================================================
+
+test_that("mem_matrix_from takes its old argument name mat with a warning", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  X <- matrix(as.double(1:6), 2, 3)
+  expect_identical(.old_names()$arguments$mem_matrix_from, c(mat = "data"))
+
+  result <- .with_deprecations(mem_matrix_from(mat = X, filename = f))
+  expect_identical(result$messages, "The argument mat is deprecated. Use data.")
+  expect_identical(as.matrix(result$value), X)
+  mem_close(result$value)
+
+  # The new name and a call by position raise no warning
+  expect_no_warning(by_name <- mem_matrix_from(data = X, filename = f))
+  mem_close(by_name)
+  expect_no_warning(by_position <- mem_matrix_from(X, f))
+  expect_identical(as.matrix(by_position), X)
+  mem_close(by_position)
+
+  expect_error(suppressWarnings(mem_matrix_from(data = X, mat = X, filename = f)),
+               "mem_matrix_from() got the argument 'data' and its old name 'mat'.", fixed = TRUE)
+  expect_error(mem_matrix_from(X, f, unknown = 1), "unused argument")
+})
+
+
+test_that("an error behind a shim shows the name of the function and not its code", {
+  env <- new.env()
+  env$new_function <- function(x) stop("x is refused")
+  shim <- .deprecated_function("old_function", "new_function", env)
+  e <- tryCatch(suppressWarnings(shim(1)), error = function(e) e)
+  expect_identical(deparse(conditionCall(e)), "new_function(x = 1)")
+
+  wrapped <- .with_old_arguments("cut", function(x, n_clusters) stop("x is refused"),
+                                 renamed = c(num_clusters = "n_clusters"))
+  e <- tryCatch(wrapped(1, 2), error = function(e) e)
+  expect_identical(deparse(conditionCall(e)), "cut(x = 1, n_clusters = 2)")
+
+  # The function of the package behind its wrapper
+  e <- tryCatch(mem_matrix_from("text", tempfile()), error = function(e) e)
+  expect_identical(conditionMessage(e), "Input must be a numeric matrix.")
+  expect_identical(deparse(conditionCall(e)[[1L]]), "mem_matrix_from")
+})
+
+
+test_that("a shim hands the variables of its caller to the function", {
+  env <- new.env()
+  env$new_function <- function(x, y = 2) x + y
+  shim <- .deprecated_function("old_function", "new_function", env)
+  caller <- function() {
+    local_value <- 40
+    suppressWarnings(shim(local_value))
+  }
+  expect_identical(caller(), 42)
+
+  wrapped <- .with_old_arguments("add", function(x, y = 2) x + y, renamed = c(z = "y"))
+  caller <- function() {
+    local_value <- 40
+    add <- "a variable of the caller with the name of the function"
+    suppressWarnings(wrapped(local_value, z = local_value))
+  }
+  expect_identical(caller(), 80)
+})
+
+
 # The option of setup.R holds again for the test files that follow
 options(.option_of_setup)

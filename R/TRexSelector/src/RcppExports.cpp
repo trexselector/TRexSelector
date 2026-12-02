@@ -2987,6 +2987,63 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// mmap_matrix_new
+XPtr<MemoryMappedMatrix<double>> mmap_matrix_new(const std::string& filename, int rows, int cols, bool overwrite);
+RcppExport SEXP _TRexSelector_mmap_matrix_new(SEXP filenameSEXP, SEXP rowsSEXP, SEXP colsSEXP, SEXP overwriteSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::string& >::type filename(filenameSEXP);
+    Rcpp::traits::input_parameter< int >::type rows(rowsSEXP);
+    Rcpp::traits::input_parameter< int >::type cols(colsSEXP);
+    Rcpp::traits::input_parameter< bool >::type overwrite(overwriteSEXP);
+    rcpp_result_gen = Rcpp::wrap(mmap_matrix_new(filename, rows, cols, overwrite));
+    return rcpp_result_gen;
+END_RCPP
+}
+// mmap_matrix_info
+Rcpp::List mmap_matrix_info(XPtr<MemoryMappedMatrix<double>> ptr);
+RcppExport SEXP _TRexSelector_mmap_matrix_info(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<MemoryMappedMatrix<double>> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(mmap_matrix_info(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// mmap_matrix_holders
+int mmap_matrix_holders(XPtr<MemoryMappedMatrix<double>> ptr);
+RcppExport SEXP _TRexSelector_mmap_matrix_holders(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<MemoryMappedMatrix<double>> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(mmap_matrix_holders(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// mmap_matrix_close
+void mmap_matrix_close(XPtr<MemoryMappedMatrix<double>> ptr);
+RcppExport SEXP _TRexSelector_mmap_matrix_close(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<MemoryMappedMatrix<double>> >::type ptr(ptrSEXP);
+    mmap_matrix_close(ptr);
+    return R_NilValue;
+END_RCPP
+}
+// mmap_matrix_unlink
+bool mmap_matrix_unlink(XPtr<MemoryMappedMatrix<double>> ptr);
+RcppExport SEXP _TRexSelector_mmap_matrix_unlink(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<MemoryMappedMatrix<double>> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(mmap_matrix_unlink(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
 // mmap_matrix_to_r_matrix
 NumericMatrix mmap_matrix_to_r_matrix(XPtr<MemoryMappedMatrix<double>> ptr);
 RcppExport SEXP _TRexSelector_mmap_matrix_to_r_matrix(SEXP ptrSEXP) {
@@ -3389,6 +3446,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_tsolver_tik_get_tikhonov_k", (DL_FUNC) &_TRexSelector_tsolver_tik_get_tikhonov_k, 1},
     {"_TRexSelector_rcpp_set_custom_temp_dir", (DL_FUNC) &_TRexSelector_rcpp_set_custom_temp_dir, 1},
     {"_TRexSelector_mmap_matrix_create", (DL_FUNC) &_TRexSelector_mmap_matrix_create, 4},
+    {"_TRexSelector_mmap_matrix_new", (DL_FUNC) &_TRexSelector_mmap_matrix_new, 4},
+    {"_TRexSelector_mmap_matrix_info", (DL_FUNC) &_TRexSelector_mmap_matrix_info, 1},
+    {"_TRexSelector_mmap_matrix_holders", (DL_FUNC) &_TRexSelector_mmap_matrix_holders, 1},
+    {"_TRexSelector_mmap_matrix_close", (DL_FUNC) &_TRexSelector_mmap_matrix_close, 1},
+    {"_TRexSelector_mmap_matrix_unlink", (DL_FUNC) &_TRexSelector_mmap_matrix_unlink, 1},
     {"_TRexSelector_mmap_matrix_to_r_matrix", (DL_FUNC) &_TRexSelector_mmap_matrix_to_r_matrix, 1},
     {"_TRexSelector_convert_to_memory_mapped_matrix", (DL_FUNC) &_TRexSelector_convert_to_memory_mapped_matrix, 2},
     {"_TRexSelector_mmap_matrix_rows", (DL_FUNC) &_TRexSelector_mmap_matrix_rows, 1},

@@ -1,0 +1,475 @@
+# =======================================================================================
+# mmap_matrix - Element access (read) and write tests
+# =======================================================================================
+
+test_that("mmap_matrix single element read returns plain scalar", {
+  mat <- matrix(as.double(1:20), nrow = 4, ncol = 5)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_matrix_from(mat, f)
+
+  # Must return a plain numeric, not a 1x1 matrix
+  val <- mm[2, 3]
+  expect_type(val, "double")
+  expect_false(is.matrix(val))
+  expect_equal(val, mat[2, 3])
+})
+
+
+test_that("mmap_matrix single element write round-trips correctly", {
+  mat <- matrix(as.double(1:20), nrow = 4, ncol = 5)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_matrix_from(mat, f)
+
+  mm[2, 3] <- 99.0
+  expect_equal(mm[2, 3], 99.0)
+  # Neighbouring elements untouched
+  expect_equal(mm[1, 3], mat[1, 3])
+  expect_equal(mm[2, 4], mat[2, 4])
+})
+
+
+test_that("mmap_matrix block write round-trips correctly", {
+  mat <- matrix(as.double(0), nrow = 4, ncol = 5)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_matrix_from(mat, f)
+
+  block <- matrix(as.double(1:6), nrow = 2, ncol = 3)
+  mm[1:2, 2:4] <- block
+  expect_equal(mm[1:2, 2:4], block)
+  # Untouched region remains zero
+  expect_equal(mm[3, 1], 0.0)
+})
+
+
+test_that("mmap_matrix write on readonly matrix raises error", {
+  mat <- matrix(as.double(1:12), nrow = 3, ncol = 4)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mem_matrix_from(mat, f)
+  mm_ro <- mem_matrix(f, rows = 3, cols = 4, mode = "readonly")
+  expect_error(mm_ro[1, 1] <- 0.0, regexp = "read-only")
+})
+
+
+test_that("mem_matrix takes the two documented modes and refuses any other string", {
+  mat <- matrix(as.double(1:6), nrow = 2, ncol = 3)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mem_matrix_from(mat, f)
+
+  # The default and the two documented strings
+  expect_identical(attr(mem_matrix(f, 2, 3), "mode"), "readwrite")
+  expect_identical(attr(mem_matrix(f, 2, 3, mode = "readwrite"), "mode"), "readwrite")
+  ro <- mem_matrix(f, 2, 3, mode = "readonly")
+  expect_identical(attr(ro, "mode"), "readonly")
+  expect_error(ro[1, 1] <- 0, "read-only")
+
+  # An unambiguous abbreviation names its mode, as match.arg() reads it
+  expect_identical(attr(mem_matrix(f, 2, 3, mode = "reado"), "mode"), "readonly")
+
+  # A typo gave write access before: it is an error, and the file keeps its data
+  for (mode in c("read", "readOnly", "READONLY", "r", "write", "")) {
+    expect_error(mem_matrix(f, 2, 3, mode = mode), "should be one of", info = mode)
+  }
+  expect_error(mem_matrix(f, 2, 3, mode = c("readonly", "readwrite")), "length 1")
+  expect_error(mem_matrix(f, 2, 3, mode = 1), "must be")
+  expect_equal(as.matrix(ro), mat)
+})
+
+
+test_that("mmap_matrix element access respects bounds", {
+  mat <- matrix(as.double(1:6), nrow = 2, ncol = 3)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_matrix_from(mat, f)
+
+  expect_error(mm[3, 1])  # row out of bounds
+  expect_error(mm[1, 4])  # col out of bounds
+  expect_error(mm[3, 1] <- 0.0)
+  expect_error(mm[1, 4] <- 0.0)
+})
+
+
+# =======================================================================================
+# mem_create, mem_info, is_mem_matrix and as_mem_matrix
+# =======================================================================================
+
+test_that("mem_create gives a new file of zeros, opened readwrite", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_create(f, rows = 3, cols = 4)
+
+  expect_s3_class(mm, c("MemoryMappedMatrix", "mmap_matrix"), exact = FALSE)
+  expect_identical(dim(mm), c(3L, 4L))
+  expect_identical(as.matrix(mm), matrix(0, 3, 4))
+  expect_identical(file.size(f), 3 * 4 * 8)
+  expect_identical(mem_info(mm)$mode, "readwrite")
+  mm[2, 3] <- 7
+  expect_identical(mm[2, 3], 7)
+})
+
+
+test_that("mem_create refuses a file that exists unless overwrite is TRUE", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_create(f, rows = 2, cols = 2)
+  mm[1, 1] <- 5
+  mem_close(mm)
+
+  expect_error(mem_create(f, rows = 2, cols = 2), "exists. Pass overwrite = TRUE", fixed = TRUE)
+  # The refused call left the file as it was
+  expect_identical(as.matrix(mem_matrix(f, 2, 2, mode = "readonly"))[1, 1], 5)
+
+  again <- mem_create(f, rows = 2, cols = 3, overwrite = TRUE)
+  expect_identical(as.matrix(again), matrix(0, 2, 3))
+})
+
+
+test_that("mem_create checks its arguments", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  expect_error(mem_create(c(f, f), 2, 2), "filename must be a single string path")
+  expect_error(mem_create(1, 2, 2), "filename must be a single string path")
+  for (bad in list(0, -1, 1.5, NA, "2", c(1, 2))) {
+    expect_error(mem_create(f, bad, 2), "rows must be a single whole number of at least 1")
+    expect_error(mem_create(f, 2, bad), "cols must be a single whole number of at least 1")
+  }
+  expect_error(mem_create(f, 2, 2, overwrite = "yes"), "overwrite must be TRUE or FALSE")
+  expect_false(file.exists(f))
+})
+
+
+test_that("mem_info returns the six facts of the matrix and of its file", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mem_close(mem_matrix_from(matrix(as.double(1:6), 2, 3), f))
+
+  info <- mem_info(mem_matrix(f, rows = 2, cols = 3, mode = "readonly"))
+  expect_named(info, c("filename", "rows", "cols", "bytes", "mode", "is_open"))
+  expect_identical(info$filename, f)
+  expect_identical(info$rows, 2L)
+  expect_identical(info$cols, 3L)
+  expect_identical(info$bytes, 48)
+  expect_identical(info$mode, "readonly")
+  expect_true(info$is_open)
+
+  expect_identical(mem_info(mem_matrix(f, rows = 2, cols = 3))$mode, "readwrite")
+})
+
+
+test_that("is_mem_matrix tells a handle from every other object", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_create(f, 2, 2)
+
+  expect_true(is_mem_matrix(mm))
+  expect_false(is_mem_matrix(matrix(0, 2, 2)))
+  expect_false(is_mem_matrix(f))
+  expect_false(is_mem_matrix(NULL))
+
+  mem_close(mm)
+  expect_true(is_mem_matrix(mm))
+})
+
+
+test_that("as_mem_matrix keeps a handle and writes a numeric matrix to its file", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  X <- matrix(as.double(1:12), 3, 4)
+
+  mm <- as_mem_matrix(X, f)
+  expect_true(is_mem_matrix(mm))
+  expect_identical(as.matrix(mm), X)
+  expect_identical(mem_info(mm)$filename, f)
+
+  # A handle is returned as it is, with or without a file name
+  expect_identical(as_mem_matrix(mm), mm)
+  expect_identical(as_mem_matrix(mm, tempfile()), mm)
+
+  expect_error(as_mem_matrix(X), "a numeric matrix needs filename")
+  expect_error(as_mem_matrix("text", f), "numeric matrix")
+})
+
+
+test_that("the functions of a handle refuse another object", {
+  X <- matrix(0, 2, 2)
+  expect_error(mem_info(X), "mem_info() takes a memory-mapped matrix", fixed = TRUE)
+  expect_error(mem_close(X), "mem_close() takes a memory-mapped matrix", fixed = TRUE)
+  expect_error(mem_unlink("file.bin"), "mem_unlink() takes a memory-mapped matrix", fixed = TRUE)
+})
+
+
+# =======================================================================================
+# mem_close and mem_unlink
+# =======================================================================================
+
+test_that("mem_close writes the data back and leaves a closed handle", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  X <- matrix(as.double(1:12), 3, 4)
+  mm <- mem_matrix_from(X, f)
+  mm[1, 1] <- 99
+
+  out <- withVisible(mem_close(mm))
+  expect_null(out$value)
+  expect_false(out$visible)
+  expect_true(file.exists(f))
+
+  # The closed handle answers its facts
+  expect_identical(dim(mm), c(3L, 4L))
+  info <- mem_info(mm)
+  expect_false(info$is_open)
+  expect_identical(info[c("filename", "rows", "cols", "bytes", "mode")],
+                   list(filename = f, rows = 3L, cols = 4L, bytes = 96, mode = "readwrite"))
+  expect_output(print(mm), "State: closed", fixed = TRUE)
+
+  # Every access to its data is an error of the library
+  expect_error(mm[1, 1], "is closed")
+  expect_error(mm[1:2, ], "is closed")
+  expect_error(mm[1, 1] <- 0, "is closed")
+  expect_error(as.matrix(mm), "is closed")
+
+  # A second call does nothing, and a new handle reads what was written
+  expect_no_error(mem_close(mm))
+  X[1, 1] <- 99
+  expect_identical(as.matrix(mem_matrix(f, 3, 4, mode = "readonly")), X)
+})
+
+
+test_that("print shows no state line for an open handle", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_create(f, 2, 2)
+  expect_false(any(grepl("State", capture.output(print(mm)))))
+})
+
+
+test_that("mem_unlink removes the file and tells whether one was removed", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_create(f, 2, 2)
+
+  first <- withVisible(mem_unlink(mm))
+  expect_true(first$value)
+  expect_false(first$visible)
+  expect_false(file.exists(f))
+  expect_false(mem_info(mm)$is_open)
+  expect_error(mm[1, 1], "is closed")
+
+  # The file is gone already
+  expect_false(mem_unlink(mm))
+
+  # A closed handle of a file that exists removes it as well
+  other <- mem_create(f, 2, 2)
+  mem_close(other)
+  expect_true(mem_unlink(other))
+  expect_false(file.exists(f))
+})
+
+
+# =======================================================================================
+# The objects that hold a matrix
+# =======================================================================================
+
+# The glue function is internal, and a test run against the attached package sees exported names alone.
+.holders <- TRexSelector:::mmap_matrix_holders
+
+# A pre-normalized design in a file, opened read-only, so several objects can hold it at once
+.held_design <- function(file, n = 60, p = 20) {
+  set.seed(21)
+  X <- matrix(rnorm(n * p), n, p)
+  y <- as.numeric(X[, 1:3] %*% c(3, -3, 2) + rnorm(n))
+  pre <- trex_normalize_design(X, y)
+  mem_close(mem_matrix_from(pre$X, file))
+  list(X = pre$X, y = pre$y, p = p, n = n, mm = mem_matrix(file, rows = n, cols = p, mode = "readonly"))
+}
+
+
+test_that("mem_close and mem_unlink refuse while a selector holds the matrix", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  d <- .held_design(f)
+  none <- trex_control(K = 5, scaling_mode = "NONE")
+  expect_identical(.holders(d$mm), 0L)
+
+  sel <- TRexSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)
+  expect_identical(.holders(d$mm), 1L)
+  expect_error(mem_close(d$mm), "mem_close(): 1 object still holds the matrix. Remove it first", fixed = TRUE)
+  expect_error(mem_unlink(d$mm), "mem_unlink(): 1 object still holds the matrix. Remove it first", fixed = TRUE)
+
+  # The refused calls left the matrix open, and the selector works on it
+  expect_true(mem_info(d$mm)$is_open)
+  expect_true(file.exists(f))
+  expect_no_error(sel$select())
+
+  # Without the selector the matrix closes, with no garbage collection by the caller
+  rm(sel)
+  expect_no_error(mem_close(d$mm))
+  expect_false(mem_info(d$mm)$is_open)
+})
+
+
+test_that("every selector that keeps the design counts as a holder", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  d <- .held_design(f)
+  none <- trex_control(K = 5, scaling_mode = "NONE")
+
+  # The library allows one selector per matrix between its construction and its run,
+  # so each selector runs before the next one is constructed. It holds the matrix afterwards.
+  ran <- function(selector) {
+    selector$select()
+    selector
+  }
+  held <- list(
+    ran(TRexSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)),
+    ran(TRexDASelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)),
+    ran(TRexGVSSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE,
+                            control = modifyList(none, list(solver = "TENET")))),
+    ran(TRexTikhonovSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE,
+                                 tik_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda_2 = 0.5),
+                                 control = modifyList(none, list(solver = "TIKNET")))),
+    ran(TRexScreeningSelector$new(d$mm, d$y, seed = 3, verbose = FALSE, control = none)),
+    ran(TRexBiobankScreeningSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)),
+    ran(TRexBiobankScreeningSelector$new(d$mm, cbind(d$y, rev(d$y)), tFDR = 0.2, seed = 3, verbose = FALSE,
+                                         control = none))
+  )
+  expect_identical(.holders(d$mm), length(held))
+  expect_error(mem_close(d$mm), "mem_close(): 7 objects still hold the matrix. Remove them first", fixed = TRUE)
+
+  # Each removed selector gives its count back
+  held[[1]] <- NULL
+  invisible(gc())
+  expect_identical(.holders(d$mm), 6L)
+  rm(held)
+  expect_true(mem_unlink(d$mm))
+  expect_identical(.holders(d$mm), 0L)
+})
+
+
+test_that("a response in a file is held by the biobank selector", {
+  fx <- tempfile(fileext = ".bin")
+  fy <- tempfile(fileext = ".bin")
+  on.exit(unlink(c(fx, fy)), add = TRUE)
+  d <- .held_design(fx)
+  my <- mem_matrix_from(cbind(d$y, rev(d$y)), fy)
+  none <- trex_control(K = 5, scaling_mode = "NONE")
+
+  # The design in memory, the response in a file
+  sel <- TRexBiobankScreeningSelector$new(d$X + 0, my, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)
+  expect_identical(.holders(my), 1L)
+  expect_error(mem_close(my), "1 object still holds the matrix")
+
+  # Both in files
+  both <- TRexBiobankScreeningSelector$new(d$mm, my, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)
+  expect_identical(c(.holders(d$mm), .holders(my)), c(1L, 2L))
+
+  rm(sel, both)
+  expect_true(mem_unlink(my))
+  expect_true(mem_unlink(d$mm))
+})
+
+
+test_that("a T-solver holds its design and its dummies", {
+  fx <- tempfile(fileext = ".bin")
+  fd <- tempfile(fileext = ".bin")
+  on.exit(unlink(c(fx, fd)), add = TRUE)
+  set.seed(22)
+  n <- 30
+  X <- matrix(rnorm(n * 8), n, 8)
+  D <- matrix(rnorm(n * 6), n, 6)
+  y <- as.numeric(X[, 1] * 2 + rnorm(n))
+  mx <- mem_matrix_from(X, fx)
+  md <- mem_matrix_from(D, fd)
+  reader <- tsolver_options(normalize = FALSE, intercept = FALSE)
+
+  solver <- TLARS_Solver$new(mx, md, y, options = reader)
+  expect_identical(c(.holders(mx), .holders(md)), c(1L, 1L))
+
+  # A second solver on a matrix in memory holds the dummies alone
+  second <- TOMP_Solver$new(X + 0, md, y, options = reader)
+  expect_identical(c(.holders(mx), .holders(md)), c(1L, 2L))
+  expect_error(mem_unlink(md), "mem_unlink(): 2 objects still hold the matrix. Remove them first", fixed = TRUE)
+  expect_error(mem_close(mx), "mem_close(): 1 object still holds the matrix", fixed = TRUE)
+
+  rm(second)
+  expect_error(mem_unlink(md), "1 object still holds the matrix")
+  rm(solver)
+  expect_true(mem_unlink(md))
+  expect_true(mem_unlink(mx))
+})
+
+
+test_that("an MLPCA object holds the matrix it was constructed on", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  set.seed(23)
+  mm <- mem_matrix_from(matrix(rnorm(40 * 6), 40, 6), f)
+
+  pca <- MLPCA$new(mm, M = 2)
+  expect_identical(.holders(mm), 1L)
+  expect_error(mem_close(mm), "1 object still holds the matrix")
+  rm(pca)
+  expect_no_error(mem_close(mm))
+})
+
+
+test_that("a function that returns its result holds nothing afterwards", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  set.seed(24)
+  n <- 50
+  X <- matrix(rnorm(n * 12), n, 12)
+  y <- as.numeric(X[, 1] * 2 + rnorm(n))
+  mm <- mem_matrix_from(X, f)
+
+  # A scaler fit, a ridge fit and the copy to R memory read the file and let it go
+  MLZScoreScaler$new()$fit(mm)
+  fit <- MLRidgeCV$new()
+  fit$fit(mm, y)
+  copy <- as.matrix(mm)
+  block <- mm[1:3, 1:4]
+  expect_identical(.holders(mm), 0L)
+  expect_no_error(mem_close(mm))
+})
+
+
+test_that("a closed handle is refused by every constructor, and the refusal leaves no holder", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  d <- .held_design(f)
+  mem_close(d$mm)
+  none <- trex_control(K = 5, scaling_mode = "NONE")
+  D <- matrix(rnorm(d$n * 4), d$n, 4)
+
+  expect_error(TRexSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
+  expect_error(TRexDASelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
+  expect_error(TRexGVSSelector$new(d$mm, d$y, verbose = FALSE,
+                                   control = modifyList(none, list(solver = "TENET"))), "is closed")
+  expect_error(TRexTikhonovSelector$new(d$mm, d$y, verbose = FALSE,
+                                        tik_control = trex_tikhonov_control(tikhonov_K = diag(d$p),
+                                                                            lambda_2 = 0.5),
+                                        control = modifyList(none, list(solver = "TIKNET"))), "is closed")
+  expect_error(TRexScreeningSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
+  expect_error(TRexBiobankScreeningSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
+  expect_error(TRexBiobankScreeningSelector$new(d$X + 0, d$mm, verbose = FALSE, control = none), "is closed")
+  # The SPCA selector centers its design in place, so its closed handle is a readwrite one
+  rw <- mem_matrix(f, rows = d$n, cols = d$p)
+  mem_close(rw)
+  expect_error(TRexSPCASelector$new(rw, M = 2, tFDR = 0.2, verbose = FALSE)$select(), "is closed")
+  expect_error(TLARS_Solver$new(d$mm, D, d$y,
+                                options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
+  expect_error(TLARS_Solver$new(d$X + 0, d$mm, d$y,
+                                options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
+  expect_error(MLPCA$new(d$mm, M = 2), "is closed")
+  expect_error(MLZScoreScaler$new()$fit(d$mm), "is closed")
+  expect_error(MLRidgeCV$new()$fit(d$mm, d$y), "is closed")
+
+  # A refused constructor may leave a token behind, which the next collection frees
+  invisible(gc())
+  expect_identical(.holders(d$mm), 0L)
+  expect_true(mem_unlink(d$mm))
+})

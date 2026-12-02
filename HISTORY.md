@@ -10,6 +10,38 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### The R memory-mapped matrix has its helpers
+
+- This is the third step of the naming pass in R. `mem_matrix()`, `mem_matrix_from()` and the class
+  `mmap_matrix` stay, and R gains the six functions that C++ and Python have. These are `mem_create()`,
+  `mem_info()`, `mem_close()`, `mem_unlink()`, `is_mem_matrix()` and `as_mem_matrix()`.
+- One argument is renamed. `mem_matrix_from(mat, filename)` is `mem_matrix_from(data, filename)`, as
+  `from_array` of Python and `from_matrix` of C++. The old name `mat` stays for one release and warns. It is
+  the first entry of the table of old arguments. The design note of the step said that it renames nothing,
+  which was a mistake of the note. It was found before the commit, and Fabian decided on 2026-12-02 to take
+  the rename into this step.
+- A function that takes old argument names is wrapped, and an error inside it showed the code of the
+  function in place of its name. The shims call the function under its name now, so an error reads
+  `mem_matrix_from(...)` as before. The same holds for a new function that is reached through an old name.
+- `mem_close()` and `mem_unlink()` are refused while an object still holds the matrix, as Fabian decided on
+  2026-12-01. A holder is an object that keeps a view of the mapped memory after its constructor returned.
+  These are six selectors, the sixteen T-solvers for their design and their dummies, the biobank selector
+  for a response in a file, and `MLPCA`. `TRexSPCASelector` and the other ML methods hold nothing after
+  they returned.
+- The count lives in the glue, as the view count of the Python binding does. Every creator that pins a
+  handle adds a token to the protection slot of its object, and R gives the count back when it finalizes
+  the token.
+- R frees an object when its garbage collector runs and not at `rm()`. So both functions run one
+  collection when holders are counted, and decide then. Fabian decided this on 2026-12-01. One collection
+  finalizes a removed object and the token it protects, which was probed before the code.
+- A closed handle answers `dim()`, `print()` and `mem_info()`. Every access to its data is an error of the
+  library, in `[`, `[<-`, `as.matrix()` and in every constructor. A test holds this for the seven selectors,
+  a T-solver, `MLPCA`, a scaler and a ridge fit, so no path reaches released memory.
+- `filename` of `as_mem_matrix()` is required for a matrix, as `from_array` of Python (Fabian, 2026-12-01).
+- The vignette on memory mapping has the section "From a matrix to a closed file" of the C++ and Python
+  guides.
+- Tests. R 2,461, 130 more than before. C++ 720 and Python 1,060 do not change.
+
 #### Fix: `mem_matrix()` of R refuses an unknown mode
 
 - `mem_matrix(filename, rows, cols, mode)` mapped the file for writing on every `mode` string but

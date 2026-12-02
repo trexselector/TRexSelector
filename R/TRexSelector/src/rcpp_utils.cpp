@@ -12,6 +12,7 @@
 
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include <utils/openmp/utils_openmp.hpp>
 #include <string>
 
@@ -74,6 +75,98 @@ XPtr<MemoryMappedMatrix<double>> mmap_matrix_create(
                                          static_cast<std::size_t>(rows),
                                          static_cast<std::size_t>(cols), mode)
     );
+}
+
+
+//' @title Create a MemoryMappedMatrix of zeros
+//'
+//' @param filename Path of the new file.
+//' @param rows Number of rows.
+//' @param cols Number of columns.
+//' @param overwrite Whether an existing file is replaced.
+//'
+//' @return XPtr to MemoryMappedMatrix, opened ReadWrite
+//'
+//' @noRd
+// [[Rcpp::export]]
+XPtr<MemoryMappedMatrix<double>> mmap_matrix_new(
+    const std::string& filename,
+    int rows,
+    int cols,
+    bool overwrite
+) {
+    // The class has no copy and no move: the object is built in place
+    return XPtr<MemoryMappedMatrix<double>>(
+        new MemoryMappedMatrix<double>(MemoryMappedMatrix<double>::create(
+            filename, static_cast<std::size_t>(rows), static_cast<std::size_t>(cols), overwrite))
+    );
+}
+
+
+//' @title The facts of a MemoryMappedMatrix and of its file
+//'
+//' @param ptr XPtr to MemoryMappedMatrix
+//'
+//' @return List with filename, rows, cols, bytes, mode and is_open
+//'
+//' @noRd
+// [[Rcpp::export]]
+Rcpp::List mmap_matrix_info(
+    XPtr<MemoryMappedMatrix<double>> ptr  // NOLINT(performance-unnecessary-value-param)
+) {
+    const MemoryMappedMatrixInfo info = ptr->info();
+    const std::string mode = (info.mode == AccessMode::READ_ONLY) ? "readonly" : "readwrite";
+    return Rcpp::List::create(
+        Rcpp::Named("filename") = info.filename,
+        Rcpp::Named("rows") = static_cast<int>(info.rows),
+        Rcpp::Named("cols") = static_cast<int>(info.cols),
+        Rcpp::Named("bytes") = static_cast<double>(info.bytes),
+        Rcpp::Named("mode") = mode,
+        Rcpp::Named("is_open") = info.is_open
+    );
+}
+
+
+//' @title Number of R objects that hold a MemoryMappedMatrix
+//'
+//' @param ptr XPtr to MemoryMappedMatrix
+//'
+//' @return The count
+//'
+//' @noRd
+// [[Rcpp::export]]
+int mmap_matrix_holders(
+    XPtr<MemoryMappedMatrix<double>> ptr  // NOLINT(performance-unnecessary-value-param)
+) {
+    return static_cast<int>(mmap_holders_of(ptr.get()));
+}
+
+
+//' @title Write the pages back and release the mapping
+//'
+//' @param ptr XPtr to MemoryMappedMatrix
+//'
+//' @noRd
+// [[Rcpp::export]]
+void mmap_matrix_close(
+    XPtr<MemoryMappedMatrix<double>> ptr  // NOLINT(performance-unnecessary-value-param)
+) {
+    ptr->close();
+}
+
+
+//' @title Release the mapping and remove the backing file
+//'
+//' @param ptr XPtr to MemoryMappedMatrix
+//'
+//' @return TRUE if a file was removed, FALSE if it was already gone
+//'
+//' @noRd
+// [[Rcpp::export]]
+bool mmap_matrix_unlink(
+    XPtr<MemoryMappedMatrix<double>> ptr  // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->unlink();
 }
 
 
