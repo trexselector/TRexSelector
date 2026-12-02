@@ -62,11 +62,13 @@ inline void release_mmap_hold(SEXP token) {
  * @param handle The handle, an external pointer of class "mmap_matrix".
  *
  * @return A token for the protection slot of the holder. It protects the
- *  handle, and it gives the count back when R finalizes it.
+ *  handle, and it gives the count back when R finalizes it. The returned
+ *  object protects the token until the slot takes it, because a garbage
+ *  collection that finds the token unprotected schedules its finalizer.
  */
-inline SEXP hold_mmap(SEXP handle) {
+inline Rcpp::RObject hold_mmap(SEXP handle) {
     void* matrix = R_ExternalPtrAddr(handle);
-    Rcpp::Shield<SEXP> token(R_MakeExternalPtr(matrix, R_NilValue, handle));
+    Rcpp::RObject token(R_MakeExternalPtr(matrix, R_NilValue, handle));
     R_RegisterCFinalizerEx(token, release_mmap_hold, static_cast<Rboolean>(1));
     try {
         ++mmap_holder_counts()[matrix];
@@ -83,8 +85,8 @@ inline SEXP hold_mmap(SEXP handle) {
  *
  * @param m A handle of class "mmap_matrix" or an R matrix.
  */
-inline SEXP hold_if_mmap(SEXP m) {
-    return Rf_inherits(m, "mmap_matrix") ? hold_mmap(m) : m;
+inline Rcpp::RObject hold_if_mmap(SEXP m) {
+    return Rf_inherits(m, "mmap_matrix") ? hold_mmap(m) : Rcpp::RObject(m);
 }
 
 // =========================================================================================

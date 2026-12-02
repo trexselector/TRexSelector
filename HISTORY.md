@@ -10,6 +10,23 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### Fix: an object of R keeps the count of its memory-mapped matrix
+
+- Step 3 of the naming pass in R made `mem_close()` and `mem_unlink()` refuse while an object holds a
+  memory-mapped matrix. The holder counts through a token in its protection slot, and the finalizer of the
+  token gives the count back. `hold_mmap()` returned the token unprotected, so a garbage collection before the
+  slot took it, while the second token or the list of the slot was allocated, scheduled its finalizer. The
+  next `gc()` then gave the count back while the object still held the matrix, and `mem_close()` released the
+  memory under it. A probe under `gctorture()` lost the count of a T-solver in 3 of 20 rounds, and
+  `mem_close()` went through while the solver held the matrix.
+- `hold_mmap()` and `hold_if_mmap()` return an `Rcpp::RObject` now, which protects the token until the slot
+  takes it. This covers every holder, the selectors, the T-solvers and `MLPCA`. The defect came with step 3
+  and was never released. Found on 2026-12-02 while the glue of `reconnect()` for the T-solver step was
+  prepared, and Fabian decided to fix it in a commit of its own before that step.
+- Tests. A new R test builds a T-solver on two files and a selector on one 30 times under `gctorture()` and
+  counts the holders after a `gc()`. Without the fix it lost 12 counts of the T-solver and 4 of the selector.
+  It takes about four seconds. R 2,754, two more. C++ 726 and Python 1,062 do not change.
+
 #### Fix: the help of the R ML functions names the old way as deprecated
 
 - Step 4a gave each ML class of R a function, and the class name stays for one release as the old way to build

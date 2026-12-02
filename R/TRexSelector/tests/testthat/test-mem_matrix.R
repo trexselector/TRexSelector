@@ -446,6 +446,44 @@ test_that("an MLPCA object holds the matrix it was constructed on", {
 })
 
 
+test_that("an object keeps the count of its matrix through every garbage collection", {
+  # gctorture() collects at every allocation. A hold that was not protected while its object was built had
+  # its finalizer scheduled then, and a later gc() gave the count back while the object still held the matrix.
+  on.exit(gctorture(FALSE), add = TRUE)
+  f <- tempfile(fileext = ".bin")
+  fd <- tempfile(fileext = ".bin")
+  on.exit(unlink(c(f, fd)), add = TRUE)
+  d <- .held_design(f)
+  mem_close(mem_matrix_from(d$X[, rev(seq_len(d$p))], fd))
+  md <- mem_matrix(fd, rows = d$n, cols = d$p, mode = "READ_ONLY")
+  reader <- tsolver_options(normalize = FALSE, intercept = FALSE)
+  none <- trex_control(scaling_mode = "NONE")
+  tsolver_create <- TRexSelector:::tsolver_lars_create
+  selector_create <- TRexSelector:::trex_selector_mmap_create
+  lost <- c(tsolver = 0L, selector = 0L)
+  for (round in 1:30) {
+    gctorture(TRUE)
+    solver <- tsolver_create(d$mm, md, d$y, reader)
+    gctorture(FALSE)
+    # A finalizer that a collection scheduled while the object was built runs at the next gc()
+    invisible(gc(full = FALSE))
+    lost[["tsolver"]] <- lost[["tsolver"]] + 2L - .holders(d$mm) - .holders(md)
+    rm(solver)
+    invisible(gc())
+
+    gctorture(TRUE)
+    selector <- selector_create(d$mm, d$y, 0.2, none, 3, FALSE)
+    gctorture(FALSE)
+    invisible(gc(full = FALSE))
+    lost[["selector"]] <- lost[["selector"]] + 1L - .holders(d$mm)
+    rm(selector)
+    invisible(gc())
+  }
+  expect_identical(lost, c(tsolver = 0L, selector = 0L))
+  expect_identical(c(.holders(d$mm), .holders(md)), c(0L, 0L))
+})
+
+
 test_that("a function that returns its result holds nothing afterwards", {
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
