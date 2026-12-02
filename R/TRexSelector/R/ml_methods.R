@@ -45,6 +45,57 @@
       private$cpp_ptr <- zscore_scaler_create(center, scale, resolve_n_threads(n_threads))
     },
 
+    #' @description Return a scaled copy of \code{X}. \code{X} stays unchanged.
+    #'
+    #' @param X Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is scaled.
+    #'
+    #' @return The scaled copy, a numeric matrix.
+    transform = function(X) {
+      Y <- .copy_to_scale(X)
+      zscore_scaler_transform_inplace(private$cpp_ptr, Y)
+      Y
+    },
+
+    #' @description Fit on \code{X} and return a scaled copy of it. \code{X} stays unchanged.
+    #'
+    #' @param X Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is fitted and scaled.
+    #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
+    #'
+    #' @return The scaled copy, a numeric matrix.
+    fit_transform = function(X, threshold = 1e-12) {
+      Y <- .copy_to_scale(X)
+      zscore_scaler_fit_transform_inplace(private$cpp_ptr, Y, threshold)
+      Y
+    },
+
+    #' @description Return an unscaled copy of \code{X_scaled}. \code{X_scaled} stays unchanged.
+    #'
+    #' @param X_scaled Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is unscaled.
+    #'
+    #' @return The unscaled copy, a numeric matrix.
+    inverse_transform = function(X_scaled) {
+      Y <- .copy_to_scale(X_scaled)
+      zscore_scaler_inverse_transform_inplace(private$cpp_ptr, Y)
+      Y
+    },
+
+    #' @description The thread budget of the column passes.
+    #'
+    #' @return Integer, at least 1.
+    get_num_threads = function() {
+      zscore_scaler_get_num_threads(private$cpp_ptr)
+    },
+
+    #' @description Set the thread budget of the column passes.
+    #'
+    #' @param n_threads Integer, at least 1.
+    #'
+    #' @return The object, invisibly.
+    set_num_threads = function(n_threads) {
+      zscore_scaler_set_num_threads(private$cpp_ptr, .n_threads_value(n_threads))
+      invisible(self)
+    },
+
     #' @description Compute the centers and scales to be used for later scaling.
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
@@ -259,6 +310,57 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
       }
       private$cpp_ptr <- lpnorm_scaler_create(norm_type, center, scale,
                                               resolve_n_threads(n_threads))
+    },
+
+    #' @description Return a scaled copy of \code{X}. \code{X} stays unchanged.
+    #'
+    #' @param X Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is scaled.
+    #'
+    #' @return The scaled copy, a numeric matrix.
+    transform = function(X) {
+      Y <- .copy_to_scale(X)
+      lpnorm_scaler_transform_inplace(private$cpp_ptr, Y)
+      Y
+    },
+
+    #' @description Fit on \code{X} and return a scaled copy of it. \code{X} stays unchanged.
+    #'
+    #' @param X Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is fitted and scaled.
+    #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
+    #'
+    #' @return The scaled copy, a numeric matrix.
+    fit_transform = function(X, threshold = 1e-12) {
+      Y <- .copy_to_scale(X)
+      lpnorm_scaler_fit_transform_inplace(private$cpp_ptr, Y, threshold)
+      Y
+    },
+
+    #' @description Return an unscaled copy of \code{X_scaled}. \code{X_scaled} stays unchanged.
+    #'
+    #' @param X_scaled Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is unscaled.
+    #'
+    #' @return The unscaled copy, a numeric matrix.
+    inverse_transform = function(X_scaled) {
+      Y <- .copy_to_scale(X_scaled)
+      lpnorm_scaler_inverse_transform_inplace(private$cpp_ptr, Y)
+      Y
+    },
+
+    #' @description The thread budget of the column passes.
+    #'
+    #' @return Integer, at least 1.
+    get_num_threads = function() {
+      lpnorm_scaler_get_num_threads(private$cpp_ptr)
+    },
+
+    #' @description Set the thread budget of the column passes.
+    #'
+    #' @param n_threads Integer, at least 1.
+    #'
+    #' @return The object, invisibly.
+    set_num_threads = function(n_threads) {
+      lpnorm_scaler_set_num_threads(private$cpp_ptr, .n_threads_value(n_threads))
+      invisible(self)
     },
 
     #' @description Compute the norm parameters.
@@ -479,6 +581,43 @@ ml_lp_norm_scaler <- function(norm_type = 2, center = TRUE, scale = TRUE, n_thre
       private$cpp_ptr <- ridge_cv_create(as.logical(low_memory), resolve_n_threads(n_threads))
     },
 
+    #' @description The thread budget of the matrix products of the fit.
+    #'
+    #' @return Integer, at least 1.
+    get_num_threads = function() {
+      ridge_cv_get_num_threads(private$cpp_ptr)
+    },
+
+    #' @description Set the thread budget of the matrix products of the fit.
+    #'
+    #' @param n_threads Integer, at least 1.
+    #'
+    #' @return The object, invisibly.
+    set_num_threads = function(n_threads) {
+      ridge_cv_set_num_threads(private$cpp_ptr, .n_threads_value(n_threads))
+      invisible(self)
+    },
+
+    #' @description Whether the next fit runs in the low-memory mode, see \code{low_memory} of
+    #'   \code{\link{ml_ridge_cv}()}.
+    #'
+    #' @return Logical.
+    is_low_memory = function() {
+      ridge_cv_is_low_memory(private$cpp_ptr)
+    },
+
+    #' @description Set the low-memory mode of the next fit, see \code{low_memory} of
+    #'   \code{\link{ml_ridge_cv}()}.
+    #'
+    #' @param low_memory Logical.
+    #'
+    #' @return The object, invisibly.
+    set_low_memory = function(low_memory) {
+      stopifnot(is.logical(low_memory), length(low_memory) == 1L, !is.na(low_memory))
+      ridge_cv_set_low_memory(private$cpp_ptr, low_memory)
+      invisible(self)
+    },
+
     #' @description Fit the CV model.
     #'
     #' @param X Predictor matrix, or an \code{mmap_matrix} created by
@@ -682,6 +821,16 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
 }
 
 
+# Internal: a new matrix in memory with the values of X, which a transform of a scaler
+# scales in place. X stays unchanged, and a memory-mapped matrix is read into memory.
+.copy_to_scale <- function(X) {
+  if (inherits(X, "mmap_matrix")) {
+    return(as.matrix(X))
+  }
+  .as_double_matrix(X) + 0
+}
+
+
 # ==============================================================================
 # MLElasticNet
 # ==============================================================================
@@ -731,6 +880,43 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
     #'   \code{\link{trex_get_num_threads}()}, initially 1).
     initialize = function(low_memory = FALSE, n_threads = NULL) {
       private$cpp_ptr <- enet_create(as.logical(low_memory), resolve_n_threads(n_threads))
+    },
+
+    #' @description The thread budget of the matrix products of the fit.
+    #'
+    #' @return Integer, at least 1.
+    get_num_threads = function() {
+      enet_get_num_threads(private$cpp_ptr)
+    },
+
+    #' @description Set the thread budget of the matrix products of the fit.
+    #'
+    #' @param n_threads Integer, at least 1.
+    #'
+    #' @return The object, invisibly.
+    set_num_threads = function(n_threads) {
+      enet_set_num_threads(private$cpp_ptr, .n_threads_value(n_threads))
+      invisible(self)
+    },
+
+    #' @description Whether the next fit runs in the low-memory mode, see \code{low_memory} of
+    #'   \code{\link{ml_elastic_net}()}.
+    #'
+    #' @return Logical.
+    is_low_memory = function() {
+      enet_is_low_memory(private$cpp_ptr)
+    },
+
+    #' @description Set the low-memory mode of the next fit, see \code{low_memory} of
+    #'   \code{\link{ml_elastic_net}()}.
+    #'
+    #' @param low_memory Logical.
+    #'
+    #' @return The object, invisibly.
+    set_low_memory = function(low_memory) {
+      stopifnot(is.logical(low_memory), length(low_memory) == 1L, !is.na(low_memory))
+      enet_set_low_memory(private$cpp_ptr, low_memory)
+      invisible(self)
     },
 
     #' @description Fit the EN path over an auto-generated glmnet-style grid.
@@ -952,6 +1138,63 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
       private$cpp_ptr <- enet_cv_create(as.logical(low_memory), resolve_n_threads(n_threads))
     },
 
+    #' @description The thread budget of the matrix products of the fit and its folds.
+    #'
+    #' @return Integer, at least 1.
+    get_num_threads = function() {
+      enet_cv_get_num_threads(private$cpp_ptr)
+    },
+
+    #' @description Set the thread budget of the matrix products of the fit and its folds.
+    #'
+    #' @param n_threads Integer, at least 1.
+    #'
+    #' @return The object, invisibly.
+    set_num_threads = function(n_threads) {
+      enet_cv_set_num_threads(private$cpp_ptr, .n_threads_value(n_threads))
+      invisible(self)
+    },
+
+    #' @description Whether the next fit runs in the low-memory mode, see \code{low_memory} of
+    #'   \code{\link{ml_elastic_net_cv}()}.
+    #'
+    #' @return Logical.
+    is_low_memory = function() {
+      enet_cv_is_low_memory(private$cpp_ptr)
+    },
+
+    #' @description Set the low-memory mode of the next fit, see \code{low_memory} of
+    #'   \code{\link{ml_elastic_net_cv}()}.
+    #'
+    #' @param low_memory Logical.
+    #'
+    #' @return The object, invisibly.
+    set_low_memory = function(low_memory) {
+      stopifnot(is.logical(low_memory), length(low_memory) == 1L, !is.na(low_memory))
+      enet_cv_set_low_memory(private$cpp_ptr, low_memory)
+      invisible(self)
+    },
+
+    #' @description Whether the deviance rules of glmnet truncated the grid of the full-data fit, so
+    #'   \code{get_lambdas()} is shorter than \code{n_lambda}. Read it together with
+    #'   \code{is_selection_at_grid_edge()}: a pick at the last grid point of a truncated grid is
+    #'   benign, while without truncation the range of the grid ran out and \code{lambda_min_ratio}
+    #'   needs widening.
+    #'
+    #' @return Logical.
+    is_grid_truncated = function() {
+      enet_cv_is_grid_truncated(private$cpp_ptr)
+    },
+
+    #' @description Whether \code{get_cv_min()} or \code{get_cv_1se()} landed on the first or the
+    #'   last grid point. The pick is then the grid boundary and not an optimum, see
+    #'   \code{is_grid_truncated()}.
+    #'
+    #' @return Logical.
+    is_selection_at_grid_edge = function() {
+      enet_cv_is_selection_at_grid_edge(private$cpp_ptr)
+    },
+
     #' @description Fit K-fold CV over a glmnet-style grid.
     #'
     #' @param X Predictor matrix (n x p), or an \code{mmap_matrix} (bound
@@ -1167,6 +1410,23 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
       private$n_threads_      <- resolve_n_threads(n_threads)
     },
 
+    #' @description The thread budget of the matrix products of \code{compute()}.
+    #'
+    #' @return Integer, at least 1.
+    get_num_threads = function() {
+      private$n_threads_
+    },
+
+    #' @description Set the thread budget of the matrix products of \code{compute()}.
+    #'
+    #' @param n_threads Integer, at least 1.
+    #'
+    #' @return The object, invisibly.
+    set_num_threads = function(n_threads) {
+      private$n_threads_ <- .n_threads_value(n_threads)
+      invisible(self)
+    },
+
     #' @description Compute top-M singular value decomposition of \code{X}.
     #'
     #' @param X A numeric matrix (n x p), or an \code{mmap_matrix} (bound
@@ -1302,6 +1562,23 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
       private$cpp_ptr <- pca_create(private$X_, as.integer(M),
                                     as.logical(center), as.logical(normalize),
                                     n_threads)
+    },
+
+    #' @description The thread budget of the matrix products of \code{fit()} and \code{transform()}.
+    #'
+    #' @return Integer, at least 1.
+    get_num_threads = function() {
+      pca_get_num_threads(private$cpp_ptr)
+    },
+
+    #' @description Set the thread budget of the matrix products of \code{fit()} and \code{transform()}.
+    #'
+    #' @param n_threads Integer, at least 1.
+    #'
+    #' @return The object, invisibly.
+    set_num_threads = function(n_threads) {
+      pca_set_num_threads(private$cpp_ptr, .n_threads_value(n_threads))
+      invisible(self)
     },
 
     #' @description Fit the PCA bound at construction time (single-use).

@@ -61,6 +61,12 @@ Other ML methods:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-MLElasticNetCV-initialize}{\code{MLElasticNetCV$new()}}
+    \item \href{#method-MLElasticNetCV-get_num_threads}{\code{MLElasticNetCV$get_num_threads()}}
+    \item \href{#method-MLElasticNetCV-set_num_threads}{\code{MLElasticNetCV$set_num_threads()}}
+    \item \href{#method-MLElasticNetCV-is_low_memory}{\code{MLElasticNetCV$is_low_memory()}}
+    \item \href{#method-MLElasticNetCV-set_low_memory}{\code{MLElasticNetCV$set_low_memory()}}
+    \item \href{#method-MLElasticNetCV-is_grid_truncated}{\code{MLElasticNetCV$is_grid_truncated()}}
+    \item \href{#method-MLElasticNetCV-is_selection_at_grid_edge}{\code{MLElasticNetCV$is_selection_at_grid_edge()}}
     \item \href{#method-MLElasticNetCV-fit}{\code{MLElasticNetCV$fit()}}
     \item \href{#method-MLElasticNetCV-get_cv_min}{\code{MLElasticNetCV$get_cv_min()}}
     \item \href{#method-MLElasticNetCV-cv_min}{\code{MLElasticNetCV$cv_min()}}
@@ -100,6 +106,118 @@ fit and its folds (\code{NULL}, the default: the library's default
 budget, \code{\link{trex_get_num_threads}()}, initially 1).}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-get_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_num_threads}{}}}
+\subsection{\code{MLElasticNetCV$get_num_threads()}}{
+  The thread budget of the matrix products of the fit and its folds.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$get_num_threads()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer, at least 1.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-set_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-set_num_threads}{}}}
+\subsection{\code{MLElasticNetCV$set_num_threads()}}{
+  Set the thread budget of the matrix products of the fit and its folds.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$set_num_threads(n_threads)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n_threads}}{Integer, at least 1.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-is_low_memory"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-is_low_memory}{}}}
+\subsection{\code{MLElasticNetCV$is_low_memory()}}{
+  Whether the next fit runs in the low-memory mode, see \code{low_memory} of
+\code{\link{ml_elastic_net_cv}()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$is_low_memory()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Logical.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-set_low_memory"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-set_low_memory}{}}}
+\subsection{\code{MLElasticNetCV$set_low_memory()}}{
+  Set the low-memory mode of the next fit, see \code{low_memory} of
+\code{\link{ml_elastic_net_cv}()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$set_low_memory(low_memory)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{low_memory}}{Logical.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-is_grid_truncated"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-is_grid_truncated}{}}}
+\subsection{\code{MLElasticNetCV$is_grid_truncated()}}{
+  Whether the deviance rules of glmnet truncated the grid of the full-data fit, so
+\code{get_lambdas()} is shorter than \code{n_lambda}. Read it together with
+\code{is_selection_at_grid_edge()}: a pick at the last grid point of a truncated grid is
+benign, while without truncation the range of the grid ran out and \code{lambda_min_ratio}
+needs widening.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$is_grid_truncated()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Logical.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-is_selection_at_grid_edge"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-is_selection_at_grid_edge}{}}}
+\subsection{\code{MLElasticNetCV$is_selection_at_grid_edge()}}{
+  Whether \code{get_cv_min()} or \code{get_cv_1se()} landed on the first or the
+last grid point. The pick is then the grid boundary and not an optimum, see
+\code{is_grid_truncated()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$is_selection_at_grid_edge()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Logical.
   }
 }
 

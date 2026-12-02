@@ -936,6 +936,126 @@ ridge_solve_mmap <- function(mmap_ptr, y, lambda, n_threads) {
     .Call(`_TRexSelector_ridge_solve_mmap`, mmap_ptr, y, lambda, n_threads)
 }
 
+#' @title Thread budget of a ZScoreScaler
+#' @noRd
+zscore_scaler_get_num_threads <- function(ptr) {
+    .Call(`_TRexSelector_zscore_scaler_get_num_threads`, ptr)
+}
+
+#' @title Set the thread budget of a ZScoreScaler
+#' @noRd
+zscore_scaler_set_num_threads <- function(ptr, n_threads) {
+    invisible(.Call(`_TRexSelector_zscore_scaler_set_num_threads`, ptr, n_threads))
+}
+
+#' @title Thread budget of a LpNormScaler
+#' @noRd
+lpnorm_scaler_get_num_threads <- function(ptr) {
+    .Call(`_TRexSelector_lpnorm_scaler_get_num_threads`, ptr)
+}
+
+#' @title Set the thread budget of a LpNormScaler
+#' @noRd
+lpnorm_scaler_set_num_threads <- function(ptr, n_threads) {
+    invisible(.Call(`_TRexSelector_lpnorm_scaler_set_num_threads`, ptr, n_threads))
+}
+
+#' @title Thread budget of a RidgeCV
+#' @noRd
+ridge_cv_get_num_threads <- function(ptr) {
+    .Call(`_TRexSelector_ridge_cv_get_num_threads`, ptr)
+}
+
+#' @title Set the thread budget of a RidgeCV
+#' @noRd
+ridge_cv_set_num_threads <- function(ptr, n_threads) {
+    invisible(.Call(`_TRexSelector_ridge_cv_set_num_threads`, ptr, n_threads))
+}
+
+#' @title Thread budget of a ElasticNet
+#' @noRd
+enet_get_num_threads <- function(ptr) {
+    .Call(`_TRexSelector_enet_get_num_threads`, ptr)
+}
+
+#' @title Set the thread budget of a ElasticNet
+#' @noRd
+enet_set_num_threads <- function(ptr, n_threads) {
+    invisible(.Call(`_TRexSelector_enet_set_num_threads`, ptr, n_threads))
+}
+
+#' @title Thread budget of a ElasticNetCV
+#' @noRd
+enet_cv_get_num_threads <- function(ptr) {
+    .Call(`_TRexSelector_enet_cv_get_num_threads`, ptr)
+}
+
+#' @title Set the thread budget of a ElasticNetCV
+#' @noRd
+enet_cv_set_num_threads <- function(ptr, n_threads) {
+    invisible(.Call(`_TRexSelector_enet_cv_set_num_threads`, ptr, n_threads))
+}
+
+#' @title Thread budget of a PCA
+#' @noRd
+pca_get_num_threads <- function(ptr) {
+    .Call(`_TRexSelector_pca_get_num_threads`, ptr)
+}
+
+#' @title Set the thread budget of a PCA
+#' @noRd
+pca_set_num_threads <- function(ptr, n_threads) {
+    invisible(.Call(`_TRexSelector_pca_set_num_threads`, ptr, n_threads))
+}
+
+#' @title Low-memory mode of a RidgeCV
+#' @noRd
+ridge_cv_is_low_memory <- function(ptr) {
+    .Call(`_TRexSelector_ridge_cv_is_low_memory`, ptr)
+}
+
+#' @title Set the low-memory mode of a RidgeCV
+#' @noRd
+ridge_cv_set_low_memory <- function(ptr, low_memory) {
+    invisible(.Call(`_TRexSelector_ridge_cv_set_low_memory`, ptr, low_memory))
+}
+
+#' @title Low-memory mode of a ElasticNet
+#' @noRd
+enet_is_low_memory <- function(ptr) {
+    .Call(`_TRexSelector_enet_is_low_memory`, ptr)
+}
+
+#' @title Set the low-memory mode of a ElasticNet
+#' @noRd
+enet_set_low_memory <- function(ptr, low_memory) {
+    invisible(.Call(`_TRexSelector_enet_set_low_memory`, ptr, low_memory))
+}
+
+#' @title Low-memory mode of a ElasticNetCV
+#' @noRd
+enet_cv_is_low_memory <- function(ptr) {
+    .Call(`_TRexSelector_enet_cv_is_low_memory`, ptr)
+}
+
+#' @title Set the low-memory mode of a ElasticNetCV
+#' @noRd
+enet_cv_set_low_memory <- function(ptr, low_memory) {
+    invisible(.Call(`_TRexSelector_enet_cv_set_low_memory`, ptr, low_memory))
+}
+
+#' @title Whether the deviance rules truncated the grid of an ElasticNetCV
+#' @noRd
+enet_cv_is_grid_truncated <- function(ptr) {
+    .Call(`_TRexSelector_enet_cv_is_grid_truncated`, ptr)
+}
+
+#' @title Whether a pick of an ElasticNetCV is the first or the last grid point
+#' @noRd
+enet_cv_is_selection_at_grid_edge <- function(ptr) {
+    .Call(`_TRexSelector_enet_cv_is_selection_at_grid_edge`, ptr)
+}
+
 #' @title Create RTRexBiobankScreeningSelector 1D
 #' @noRd
 trex_biobank_screening_1d_create <- function(X, y, biobank_control_list, screen_control_list, trex_control_list, seed, verbose) {

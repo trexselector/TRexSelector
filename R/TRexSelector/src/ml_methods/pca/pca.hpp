@@ -160,6 +160,17 @@ public:
         return PCA(ReadOnlyTag{}, X, M);
     }
 
+    /** @brief Set the thread budget of the Eigen products of fit() and transform() (>= 1). */
+    void set_num_threads(int n_threads) {
+        if (n_threads < 1) {
+            throw std::invalid_argument("PCA::set_num_threads: n_threads must be >= 1.");
+        }
+        n_threads_ = n_threads;
+    }
+
+    /** @brief The thread budget of the Eigen products of fit() and transform(). */
+    int get_num_threads() const noexcept { return n_threads_; }
+
     /**
      * @brief Destructor: writes X back if the in-place preprocessing is still
      *        in effect (the object was never restore()d), then releases.

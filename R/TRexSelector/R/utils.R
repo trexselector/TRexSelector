@@ -818,6 +818,15 @@ trex_set_num_threads <- function(n) {
   invisible(rcpp_set_num_threads(as.integer(n)))
 }
 
+# The budget that set_num_threads() of an object takes: a positive number, NULL included
+# in the refusal, because the setter has no default.
+.n_threads_value <- function(n_threads) {
+  if (is.null(n_threads)) {
+    stop("n_threads must be a single number of at least 1.", call. = FALSE)
+  }
+  resolve_n_threads(n_threads)
+}
+
 # The budget an n_threads argument resolves to: the library's default budget
 # for NULL, the positive integer otherwise.
 resolve_n_threads <- function(n_threads) {

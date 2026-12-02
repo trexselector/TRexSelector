@@ -96,6 +96,12 @@
   `index_1se()`, `get_cv_errors()` and `get_cv_std()`, and in `MLRidgeCV` also `is_interpolating()` and
   `is_selection_at_grid_edge()` for `interpolates()` and `selection_at_grid_edge()`. In `MLElasticNet` they
   are `get_converged()` and `get_num_nonconverged()` for `converged()` and `n_nonconverged()`.
+* The ML classes have the methods of the C++ library and the Python package that R lacked. Seven classes
+  have `get_num_threads()` and `set_num_threads()`, `MLRidgeCV`, `MLElasticNet` and `MLElasticNetCV` have
+  `is_low_memory()` and `set_low_memory()`, and `MLElasticNetCV` has `is_grid_truncated()` and
+  `is_selection_at_grid_edge()`. The two scalers have `transform()`, `fit_transform()` and
+  `inverse_transform()`, which return a scaled copy and leave their input unchanged, beside the methods
+  that scale in place.
 * `ml_agglomerative_cluster()` takes the linkage and the metric as strings in any case, such as
   `method = "WARD"` and `metric = "EUCLIDEAN"`, the enumerators of the C++ library and the Python package.
   Its argument `use_mmap` has the name `use_memory_mapping`, and the arguments `num_orig_objs` and

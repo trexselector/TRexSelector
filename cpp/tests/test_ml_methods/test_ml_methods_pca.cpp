@@ -469,6 +469,30 @@ TEST(PCATest, MoveTransfersWriteBack) {
 }
 
 
+/** @brief The thread budget is the one of the constructor, and set_num_threads() changes it. */
+TEST(PCATest, ThreadBudget_SetAndGet) {
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(30, 8);
+    const Eigen::MatrixXd X0 = X;
+    PCA pca(X, 3, /*center=*/true, /*normalize=*/true, /*n_threads=*/2);
+    EXPECT_EQ(pca.get_num_threads(), 2);
+
+    pca.set_num_threads(1);
+    EXPECT_EQ(pca.get_num_threads(), 1);
+    EXPECT_THROW(pca.set_num_threads(0), std::invalid_argument);
+    EXPECT_EQ(pca.get_num_threads(), 1);
+
+    // The budget changes no result
+    const PCAResult one = pca.fit();
+    Eigen::MatrixXd Y = X0;
+    PCA other(Y, 3, /*center=*/true, /*normalize=*/true, /*n_threads=*/2);
+    const PCAResult two = other.fit();
+    EXPECT_LT((one.V.cwiseAbs() - two.V.cwiseAbs()).cwiseAbs().maxCoeff(), 1e-12);
+    pca.restore(X);
+    other.restore(Y);
+    EXPECT_TRUE(X.isApprox(X0, 1e-12));
+}
+
+
 /** @brief restore() with a different buffer of the right shape throws. */
 TEST(PCATest, Exceptions_RestoreOtherBuffer) {
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(20, 10);

@@ -56,6 +56,10 @@ Other ML methods:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-MLElasticNet-initialize}{\code{MLElasticNet$new()}}
+    \item \href{#method-MLElasticNet-get_num_threads}{\code{MLElasticNet$get_num_threads()}}
+    \item \href{#method-MLElasticNet-set_num_threads}{\code{MLElasticNet$set_num_threads()}}
+    \item \href{#method-MLElasticNet-is_low_memory}{\code{MLElasticNet$is_low_memory()}}
+    \item \href{#method-MLElasticNet-set_low_memory}{\code{MLElasticNet$set_low_memory()}}
     \item \href{#method-MLElasticNet-fit}{\code{MLElasticNet$fit()}}
     \item \href{#method-MLElasticNet-fit_grid}{\code{MLElasticNet$fit_grid()}}
     \item \href{#method-MLElasticNet-get_coef}{\code{MLElasticNet$get_coef()}}
@@ -94,6 +98,82 @@ engines agree to rounding (about 1e-12 in the coefficients).}
 \code{\link{trex_get_num_threads}()}, initially 1).}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNet-get_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNet-get_num_threads}{}}}
+\subsection{\code{MLElasticNet$get_num_threads()}}{
+  The thread budget of the matrix products of the fit.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNet$get_num_threads()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer, at least 1.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNet-set_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNet-set_num_threads}{}}}
+\subsection{\code{MLElasticNet$set_num_threads()}}{
+  Set the thread budget of the matrix products of the fit.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNet$set_num_threads(n_threads)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n_threads}}{Integer, at least 1.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNet-is_low_memory"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNet-is_low_memory}{}}}
+\subsection{\code{MLElasticNet$is_low_memory()}}{
+  Whether the next fit runs in the low-memory mode, see \code{low_memory} of
+\code{\link{ml_elastic_net}()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNet$is_low_memory()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Logical.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNet-set_low_memory"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNet-set_low_memory}{}}}
+\subsection{\code{MLElasticNet$set_low_memory()}}{
+  Set the low-memory mode of the next fit, see \code{low_memory} of
+\code{\link{ml_elastic_net}()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNet$set_low_memory(low_memory)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{low_memory}}{Logical.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
   }
 }
 

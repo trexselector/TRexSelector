@@ -50,6 +50,8 @@ Other ML methods:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-MLSVD-initialize}{\code{MLSVD$new()}}
+    \item \href{#method-MLSVD-get_num_threads}{\code{MLSVD$get_num_threads()}}
+    \item \href{#method-MLSVD-set_num_threads}{\code{MLSVD$set_num_threads()}}
     \item \href{#method-MLSVD-compute}{\code{MLSVD$compute()}}
     \item \href{#method-MLSVD-clone}{\code{MLSVD$clone()}}
   }
@@ -80,6 +82,43 @@ block-wise passes.}
 \code{\link{trex_get_num_threads}()}, initially 1).}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLSVD-get_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLSVD-get_num_threads}{}}}
+\subsection{\code{MLSVD$get_num_threads()}}{
+  The thread budget of the matrix products of \code{compute()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLSVD$get_num_threads()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer, at least 1.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLSVD-set_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLSVD-set_num_threads}{}}}
+\subsection{\code{MLSVD$set_num_threads()}}{
+  Set the thread budget of the matrix products of \code{compute()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLSVD$set_num_threads(n_threads)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n_threads}}{Integer, at least 1.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
   }
 }
 

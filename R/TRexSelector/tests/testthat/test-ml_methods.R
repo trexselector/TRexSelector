@@ -1066,3 +1066,130 @@ test_that("MLElasticNet$get_num_nonconverged() and the thread controls are expos
   mm <- mem_matrix_from(matrix(1:12, 3, 4), f)
   expect_equal(as.matrix(mm), matrix(as.double(1:12), 3, 4))
 })
+
+
+# =======================================================================================
+# The methods of C++ and Python that R gained: thread budgets, memory modes, CV flags and
+# the scaled copies of the scalers
+# =======================================================================================
+
+test_that("every ML class with a thread budget reads and sets it", {
+  set.seed(41)
+  X <- matrix(rnorm(30 * 4), 30, 4)
+  objects <- list(ml_zscore_scaler(n_threads = 2), ml_lp_norm_scaler(n_threads = 2), ml_ridge_cv(n_threads = 2),
+                  ml_elastic_net(n_threads = 2), ml_elastic_net_cv(n_threads = 2), ml_svd(n_threads = 2),
+                  ml_pca(X, M = 2, n_threads = 2))
+  for (object in objects) {
+    cls <- class(object)[1]
+    expect_identical(object$get_num_threads(), 2L, info = cls)
+    expect_identical(object$set_num_threads(1), object, info = cls)
+    expect_identical(object$get_num_threads(), 1L, info = cls)
+    expect_error(object$set_num_threads(0), "n_threads >= 1", info = cls)
+    expect_error(object$set_num_threads(NULL), "n_threads must be a single number", info = cls)
+    expect_identical(object$get_num_threads(), 1L, info = cls)
+  }
+  objects[[7]]$restore()
+})
+
+
+test_that("the default thread budget of an ML object is the budget of the library", {
+  expect_identical(ml_zscore_scaler()$get_num_threads(), trex_get_num_threads())
+  expect_identical(ml_svd()$get_num_threads(), trex_get_num_threads())
+})
+
+
+test_that("a thread budget set on an object changes no result", {
+  set.seed(42)
+  X <- matrix(rnorm(60 * 6), 60, 6)
+  y <- as.numeric(X[, 1] - X[, 3] + rnorm(60))
+  one <- ml_ridge_cv()$fit(X, y, n_folds = 5)
+  two <- ml_ridge_cv()$set_num_threads(2)$fit(X, y, n_folds = 5)
+  expect_equal(two$get_cv_mse(), one$get_cv_mse(), tolerance = 1e-12)
+
+  pca_one <- ml_pca(X + 0, M = 2)
+  pca_two <- ml_pca(X + 0, M = 2)$set_num_threads(2)
+  expect_equal(abs(pca_two$fit()$get_loadings()), abs(pca_one$fit()$get_loadings()), tolerance = 1e-12)
+})
+
+
+test_that("the low-memory mode of the three regressions reads and sets", {
+  set.seed(43)
+  X <- matrix(rnorm(60 * 6), 60, 6)
+  y <- as.numeric(X[, 2] + rnorm(60))
+  for (make in list(ml_ridge_cv, ml_elastic_net, ml_elastic_net_cv)) {
+    object <- make()
+    expect_false(object$is_low_memory())
+    expect_identical(object$set_low_memory(TRUE), object)
+    expect_true(object$is_low_memory())
+    expect_true(make(low_memory = TRUE)$is_low_memory())
+    expect_error(object$set_low_memory(NA))
+    expect_error(object$set_low_memory("yes"))
+  }
+
+  # A mode set after the construction gives the fit of that mode
+  set_later <- ml_ridge_cv()$set_low_memory(TRUE)$fit(X, y, n_folds = 5)
+  constructed <- ml_ridge_cv(low_memory = TRUE)$fit(X, y, n_folds = 5)
+  expect_identical(set_later$get_cv_mse(), constructed$get_cv_mse())
+})
+
+
+test_that("the elastic-net CV tells a truncated grid and a pick at its edge", {
+  set.seed(44)
+  X <- matrix(rnorm(80 * 6), 80, 6)
+  y <- as.numeric(X[, 1] * 3 + rnorm(80, sd = 0.1))
+  cv <- ml_elastic_net_cv()$fit(X, y, alpha = 1, n_folds = 5)
+  expect_type(cv$is_grid_truncated(), "logical")
+  expect_type(cv$is_selection_at_grid_edge(), "logical")
+  expect_identical(cv$is_grid_truncated(), length(cv$get_lambdas()) < 100L)
+  edge <- cv$get_index_min() %in% c(1L, length(cv$get_lambdas())) ||
+    cv$get_index_1se() %in% c(1L, length(cv$get_lambdas()))
+  expect_identical(cv$is_selection_at_grid_edge(), edge)
+})
+
+
+test_that("the scalers return scaled copies and leave their input unchanged", {
+  set.seed(45)
+  X <- matrix(rnorm(40 * 5, mean = 3, sd = 2), 40, 5)
+  X0 <- X + 0
+  for (make in list(ml_zscore_scaler, function() ml_lp_norm_scaler(norm_type = 1))) {
+    fitted <- make()
+    scaled <- fitted$fit_transform(X)
+    expect_identical(X, X0)
+
+    reference <- X + 0
+    make()$fit_transform_inplace(reference)
+    expect_identical(scaled, reference)
+
+    expect_equal(fitted$transform(X), scaled, tolerance = 1e-14)
+    expect_identical(X, X0)
+    back <- fitted$inverse_transform(scaled)
+    expect_equal(back, X0, tolerance = 1e-12)
+    expect_identical(fitted$transform(X), fitted$transform(X0))
+  }
+})
+
+
+test_that("the scaled copy of a memory-mapped matrix is in memory, and the file stays", {
+  set.seed(46)
+  X <- matrix(rnorm(30 * 4), 30, 4)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_matrix_from(X, f)
+  scaler <- ml_zscore_scaler()
+  scaled <- scaler$fit_transform(mm)
+  expect_true(is.matrix(scaled))
+  expect_false(is_mem_matrix(scaled))
+  expect_identical(scaled, ml_zscore_scaler()$fit_transform(X))
+  expect_identical(as.matrix(mm), X)
+  rm(scaler)
+  mem_close(mm)
+})
+
+
+test_that("an integer matrix is scaled as doubles, and the input stays an integer matrix", {
+  X <- matrix(1:20, 5, 4)
+  scaled <- ml_zscore_scaler()$fit_transform(X)
+  expect_type(scaled, "double")
+  expect_identical(X, matrix(1:20, 5, 4))
+  expect_identical(scaled, ml_zscore_scaler()$fit_transform(X + 0))
+})

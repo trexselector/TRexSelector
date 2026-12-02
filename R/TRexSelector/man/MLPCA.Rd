@@ -60,6 +60,8 @@ Other ML methods:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-MLPCA-initialize}{\code{MLPCA$new()}}
+    \item \href{#method-MLPCA-get_num_threads}{\code{MLPCA$get_num_threads()}}
+    \item \href{#method-MLPCA-set_num_threads}{\code{MLPCA$set_num_threads()}}
     \item \href{#method-MLPCA-fit}{\code{MLPCA$fit()}}
     \item \href{#method-MLPCA-transform}{\code{MLPCA$transform()}}
     \item \href{#method-MLPCA-restore}{\code{MLPCA$restore()}}
@@ -99,6 +101,43 @@ library's default budget, \code{\link{trex_get_num_threads}()},
 initially 1).}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLPCA-get_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLPCA-get_num_threads}{}}}
+\subsection{\code{MLPCA$get_num_threads()}}{
+  The thread budget of the matrix products of \code{fit()} and \code{transform()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLPCA$get_num_threads()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer, at least 1.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLPCA-set_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLPCA-set_num_threads}{}}}
+\subsection{\code{MLPCA$set_num_threads()}}{
+  Set the thread budget of the matrix products of \code{fit()} and \code{transform()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLPCA$set_num_threads(n_threads)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n_threads}}{Integer, at least 1.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
   }
 }
 

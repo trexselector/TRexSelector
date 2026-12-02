@@ -51,6 +51,10 @@ Other ML methods:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-MLRidgeCV-initialize}{\code{MLRidgeCV$new()}}
+    \item \href{#method-MLRidgeCV-get_num_threads}{\code{MLRidgeCV$get_num_threads()}}
+    \item \href{#method-MLRidgeCV-set_num_threads}{\code{MLRidgeCV$set_num_threads()}}
+    \item \href{#method-MLRidgeCV-is_low_memory}{\code{MLRidgeCV$is_low_memory()}}
+    \item \href{#method-MLRidgeCV-set_low_memory}{\code{MLRidgeCV$set_low_memory()}}
     \item \href{#method-MLRidgeCV-fit}{\code{MLRidgeCV$fit()}}
     \item \href{#method-MLRidgeCV-get_cv_min}{\code{MLRidgeCV$get_cv_min()}}
     \item \href{#method-MLRidgeCV-cv_min}{\code{MLRidgeCV$cv_min()}}
@@ -98,6 +102,82 @@ O(n p), the route for p >> n.}
 \code{\link{trex_get_num_threads}()}, initially 1).}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-get_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-get_num_threads}{}}}
+\subsection{\code{MLRidgeCV$get_num_threads()}}{
+  The thread budget of the matrix products of the fit.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$get_num_threads()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer, at least 1.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-set_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-set_num_threads}{}}}
+\subsection{\code{MLRidgeCV$set_num_threads()}}{
+  Set the thread budget of the matrix products of the fit.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$set_num_threads(n_threads)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n_threads}}{Integer, at least 1.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-is_low_memory"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-is_low_memory}{}}}
+\subsection{\code{MLRidgeCV$is_low_memory()}}{
+  Whether the next fit runs in the low-memory mode, see \code{low_memory} of
+\code{\link{ml_ridge_cv}()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$is_low_memory()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Logical.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-set_low_memory"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-set_low_memory}{}}}
+\subsection{\code{MLRidgeCV$set_low_memory()}}{
+  Set the low-memory mode of the next fit, see \code{low_memory} of
+\code{\link{ml_ridge_cv}()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$set_low_memory(low_memory)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{low_memory}}{Logical.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
   }
 }
 

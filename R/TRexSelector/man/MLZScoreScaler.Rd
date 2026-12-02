@@ -58,6 +58,11 @@ Other ML methods:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-MLZScoreScaler-initialize}{\code{MLZScoreScaler$new()}}
+    \item \href{#method-MLZScoreScaler-transform}{\code{MLZScoreScaler$transform()}}
+    \item \href{#method-MLZScoreScaler-fit_transform}{\code{MLZScoreScaler$fit_transform()}}
+    \item \href{#method-MLZScoreScaler-inverse_transform}{\code{MLZScoreScaler$inverse_transform()}}
+    \item \href{#method-MLZScoreScaler-get_num_threads}{\code{MLZScoreScaler$get_num_threads()}}
+    \item \href{#method-MLZScoreScaler-set_num_threads}{\code{MLZScoreScaler$set_num_threads()}}
     \item \href{#method-MLZScoreScaler-fit}{\code{MLZScoreScaler$fit()}}
     \item \href{#method-MLZScoreScaler-transform_inplace}{\code{MLZScoreScaler$transform_inplace()}}
     \item \href{#method-MLZScoreScaler-inverse_transform_inplace}{\code{MLZScoreScaler$inverse_transform_inplace()}}
@@ -94,6 +99,110 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
 \code{\link{trex_get_num_threads}()}, initially 1).}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLZScoreScaler-transform"></a>}}
+\if{latex}{\out{\hypertarget{method-MLZScoreScaler-transform}{}}}
+\subsection{\code{MLZScoreScaler$transform()}}{
+  Return a scaled copy of \code{X}. \code{X} stays unchanged.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLZScoreScaler$transform(X)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{X}}{Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is scaled.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The scaled copy, a numeric matrix.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLZScoreScaler-fit_transform"></a>}}
+\if{latex}{\out{\hypertarget{method-MLZScoreScaler-fit_transform}{}}}
+\subsection{\code{MLZScoreScaler$fit_transform()}}{
+  Fit on \code{X} and return a scaled copy of it. \code{X} stays unchanged.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLZScoreScaler$fit_transform(X, threshold = 1e-12)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{X}}{Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is fitted and scaled.}
+      \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The scaled copy, a numeric matrix.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLZScoreScaler-inverse_transform"></a>}}
+\if{latex}{\out{\hypertarget{method-MLZScoreScaler-inverse_transform}{}}}
+\subsection{\code{MLZScoreScaler$inverse_transform()}}{
+  Return an unscaled copy of \code{X_scaled}. \code{X_scaled} stays unchanged.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLZScoreScaler$inverse_transform(X_scaled)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{X_scaled}}{Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is unscaled.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The unscaled copy, a numeric matrix.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLZScoreScaler-get_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLZScoreScaler-get_num_threads}{}}}
+\subsection{\code{MLZScoreScaler$get_num_threads()}}{
+  The thread budget of the column passes.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLZScoreScaler$get_num_threads()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer, at least 1.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLZScoreScaler-set_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLZScoreScaler-set_num_threads}{}}}
+\subsection{\code{MLZScoreScaler$set_num_threads()}}{
+  Set the thread budget of the column passes.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLZScoreScaler$set_num_threads(n_threads)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n_threads}}{Integer, at least 1.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
   }
 }
 

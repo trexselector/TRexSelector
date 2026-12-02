@@ -1243,6 +1243,226 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// zscore_scaler_get_num_threads
+int zscore_scaler_get_num_threads(XPtr<ZScoreScaler> ptr);
+RcppExport SEXP _TRexSelector_zscore_scaler_get_num_threads(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<ZScoreScaler> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(zscore_scaler_get_num_threads(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// zscore_scaler_set_num_threads
+void zscore_scaler_set_num_threads(XPtr<ZScoreScaler> ptr, int n_threads);
+RcppExport SEXP _TRexSelector_zscore_scaler_set_num_threads(SEXP ptrSEXP, SEXP n_threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<ZScoreScaler> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
+    zscore_scaler_set_num_threads(ptr, n_threads);
+    return R_NilValue;
+END_RCPP
+}
+// lpnorm_scaler_get_num_threads
+int lpnorm_scaler_get_num_threads(XPtr<LpNormScaler> ptr);
+RcppExport SEXP _TRexSelector_lpnorm_scaler_get_num_threads(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<LpNormScaler> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(lpnorm_scaler_get_num_threads(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// lpnorm_scaler_set_num_threads
+void lpnorm_scaler_set_num_threads(XPtr<LpNormScaler> ptr, int n_threads);
+RcppExport SEXP _TRexSelector_lpnorm_scaler_set_num_threads(SEXP ptrSEXP, SEXP n_threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<LpNormScaler> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
+    lpnorm_scaler_set_num_threads(ptr, n_threads);
+    return R_NilValue;
+END_RCPP
+}
+// ridge_cv_get_num_threads
+int ridge_cv_get_num_threads(XPtr<ridge_cv> ptr);
+RcppExport SEXP _TRexSelector_ridge_cv_get_num_threads(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<ridge_cv> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(ridge_cv_get_num_threads(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// ridge_cv_set_num_threads
+void ridge_cv_set_num_threads(XPtr<ridge_cv> ptr, int n_threads);
+RcppExport SEXP _TRexSelector_ridge_cv_set_num_threads(SEXP ptrSEXP, SEXP n_threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<ridge_cv> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
+    ridge_cv_set_num_threads(ptr, n_threads);
+    return R_NilValue;
+END_RCPP
+}
+// enet_get_num_threads
+int enet_get_num_threads(XPtr<enet_path> ptr);
+RcppExport SEXP _TRexSelector_enet_get_num_threads(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_path> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(enet_get_num_threads(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// enet_set_num_threads
+void enet_set_num_threads(XPtr<enet_path> ptr, int n_threads);
+RcppExport SEXP _TRexSelector_enet_set_num_threads(SEXP ptrSEXP, SEXP n_threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_path> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
+    enet_set_num_threads(ptr, n_threads);
+    return R_NilValue;
+END_RCPP
+}
+// enet_cv_get_num_threads
+int enet_cv_get_num_threads(XPtr<enet_cv> ptr);
+RcppExport SEXP _TRexSelector_enet_cv_get_num_threads(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_cv> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(enet_cv_get_num_threads(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// enet_cv_set_num_threads
+void enet_cv_set_num_threads(XPtr<enet_cv> ptr, int n_threads);
+RcppExport SEXP _TRexSelector_enet_cv_set_num_threads(SEXP ptrSEXP, SEXP n_threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_cv> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
+    enet_cv_set_num_threads(ptr, n_threads);
+    return R_NilValue;
+END_RCPP
+}
+// pca_get_num_threads
+int pca_get_num_threads(XPtr<PCA> ptr);
+RcppExport SEXP _TRexSelector_pca_get_num_threads(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<PCA> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(pca_get_num_threads(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// pca_set_num_threads
+void pca_set_num_threads(XPtr<PCA> ptr, int n_threads);
+RcppExport SEXP _TRexSelector_pca_set_num_threads(SEXP ptrSEXP, SEXP n_threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<PCA> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
+    pca_set_num_threads(ptr, n_threads);
+    return R_NilValue;
+END_RCPP
+}
+// ridge_cv_is_low_memory
+bool ridge_cv_is_low_memory(XPtr<ridge_cv> ptr);
+RcppExport SEXP _TRexSelector_ridge_cv_is_low_memory(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<ridge_cv> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(ridge_cv_is_low_memory(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// ridge_cv_set_low_memory
+void ridge_cv_set_low_memory(XPtr<ridge_cv> ptr, bool low_memory);
+RcppExport SEXP _TRexSelector_ridge_cv_set_low_memory(SEXP ptrSEXP, SEXP low_memorySEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<ridge_cv> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< bool >::type low_memory(low_memorySEXP);
+    ridge_cv_set_low_memory(ptr, low_memory);
+    return R_NilValue;
+END_RCPP
+}
+// enet_is_low_memory
+bool enet_is_low_memory(XPtr<enet_path> ptr);
+RcppExport SEXP _TRexSelector_enet_is_low_memory(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_path> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(enet_is_low_memory(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// enet_set_low_memory
+void enet_set_low_memory(XPtr<enet_path> ptr, bool low_memory);
+RcppExport SEXP _TRexSelector_enet_set_low_memory(SEXP ptrSEXP, SEXP low_memorySEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_path> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< bool >::type low_memory(low_memorySEXP);
+    enet_set_low_memory(ptr, low_memory);
+    return R_NilValue;
+END_RCPP
+}
+// enet_cv_is_low_memory
+bool enet_cv_is_low_memory(XPtr<enet_cv> ptr);
+RcppExport SEXP _TRexSelector_enet_cv_is_low_memory(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_cv> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(enet_cv_is_low_memory(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// enet_cv_set_low_memory
+void enet_cv_set_low_memory(XPtr<enet_cv> ptr, bool low_memory);
+RcppExport SEXP _TRexSelector_enet_cv_set_low_memory(SEXP ptrSEXP, SEXP low_memorySEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_cv> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< bool >::type low_memory(low_memorySEXP);
+    enet_cv_set_low_memory(ptr, low_memory);
+    return R_NilValue;
+END_RCPP
+}
+// enet_cv_is_grid_truncated
+bool enet_cv_is_grid_truncated(XPtr<enet_cv> ptr);
+RcppExport SEXP _TRexSelector_enet_cv_is_grid_truncated(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_cv> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(enet_cv_is_grid_truncated(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// enet_cv_is_selection_at_grid_edge
+bool enet_cv_is_selection_at_grid_edge(XPtr<enet_cv> ptr);
+RcppExport SEXP _TRexSelector_enet_cv_is_selection_at_grid_edge(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<enet_cv> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(enet_cv_is_selection_at_grid_edge(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
 // trex_biobank_screening_1d_create
 XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::List biobank_control_list, Rcpp::List screen_control_list, Rcpp::List trex_control_list, int seed, bool verbose);
 RcppExport SEXP _TRexSelector_trex_biobank_screening_1d_create(SEXP XSEXP, SEXP ySEXP, SEXP biobank_control_listSEXP, SEXP screen_control_listSEXP, SEXP trex_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
@@ -3303,6 +3523,26 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_pca_get_explained_variance", (DL_FUNC) &_TRexSelector_pca_get_explained_variance, 1},
     {"_TRexSelector_ridge_solve", (DL_FUNC) &_TRexSelector_ridge_solve, 4},
     {"_TRexSelector_ridge_solve_mmap", (DL_FUNC) &_TRexSelector_ridge_solve_mmap, 4},
+    {"_TRexSelector_zscore_scaler_get_num_threads", (DL_FUNC) &_TRexSelector_zscore_scaler_get_num_threads, 1},
+    {"_TRexSelector_zscore_scaler_set_num_threads", (DL_FUNC) &_TRexSelector_zscore_scaler_set_num_threads, 2},
+    {"_TRexSelector_lpnorm_scaler_get_num_threads", (DL_FUNC) &_TRexSelector_lpnorm_scaler_get_num_threads, 1},
+    {"_TRexSelector_lpnorm_scaler_set_num_threads", (DL_FUNC) &_TRexSelector_lpnorm_scaler_set_num_threads, 2},
+    {"_TRexSelector_ridge_cv_get_num_threads", (DL_FUNC) &_TRexSelector_ridge_cv_get_num_threads, 1},
+    {"_TRexSelector_ridge_cv_set_num_threads", (DL_FUNC) &_TRexSelector_ridge_cv_set_num_threads, 2},
+    {"_TRexSelector_enet_get_num_threads", (DL_FUNC) &_TRexSelector_enet_get_num_threads, 1},
+    {"_TRexSelector_enet_set_num_threads", (DL_FUNC) &_TRexSelector_enet_set_num_threads, 2},
+    {"_TRexSelector_enet_cv_get_num_threads", (DL_FUNC) &_TRexSelector_enet_cv_get_num_threads, 1},
+    {"_TRexSelector_enet_cv_set_num_threads", (DL_FUNC) &_TRexSelector_enet_cv_set_num_threads, 2},
+    {"_TRexSelector_pca_get_num_threads", (DL_FUNC) &_TRexSelector_pca_get_num_threads, 1},
+    {"_TRexSelector_pca_set_num_threads", (DL_FUNC) &_TRexSelector_pca_set_num_threads, 2},
+    {"_TRexSelector_ridge_cv_is_low_memory", (DL_FUNC) &_TRexSelector_ridge_cv_is_low_memory, 1},
+    {"_TRexSelector_ridge_cv_set_low_memory", (DL_FUNC) &_TRexSelector_ridge_cv_set_low_memory, 2},
+    {"_TRexSelector_enet_is_low_memory", (DL_FUNC) &_TRexSelector_enet_is_low_memory, 1},
+    {"_TRexSelector_enet_set_low_memory", (DL_FUNC) &_TRexSelector_enet_set_low_memory, 2},
+    {"_TRexSelector_enet_cv_is_low_memory", (DL_FUNC) &_TRexSelector_enet_cv_is_low_memory, 1},
+    {"_TRexSelector_enet_cv_set_low_memory", (DL_FUNC) &_TRexSelector_enet_cv_set_low_memory, 2},
+    {"_TRexSelector_enet_cv_is_grid_truncated", (DL_FUNC) &_TRexSelector_enet_cv_is_grid_truncated, 1},
+    {"_TRexSelector_enet_cv_is_selection_at_grid_edge", (DL_FUNC) &_TRexSelector_enet_cv_is_selection_at_grid_edge, 1},
     {"_TRexSelector_trex_biobank_screening_1d_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_1d_create, 7},
     {"_TRexSelector_trex_biobank_screening_2d_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_2d_create, 7},
     {"_TRexSelector_trex_biobank_screening_1d_mmap_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_1d_mmap_create, 7},

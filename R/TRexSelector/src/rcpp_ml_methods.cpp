@@ -1265,3 +1265,197 @@ Eigen::VectorXd ridge_solve_mmap(
     const MmapMatrixD& mmap = *mmap_ptr;
     return Ridge::solve(mmap.get_map(), y, lambda, n_threads);
 }
+
+
+// ========================================================================================
+// Thread budgets, memory modes and the flags of the elastic-net CV
+// ========================================================================================
+
+//' @title Thread budget of a ZScoreScaler
+//' @noRd
+// [[Rcpp::export]]
+int zscore_scaler_get_num_threads(
+    XPtr<ZScoreScaler> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->get_num_threads();
+}
+
+//' @title Set the thread budget of a ZScoreScaler
+//' @noRd
+// [[Rcpp::export]]
+void zscore_scaler_set_num_threads(
+    XPtr<ZScoreScaler> ptr, // NOLINT(performance-unnecessary-value-param)
+    int n_threads
+) {
+    ptr->set_num_threads(n_threads);
+}
+
+//' @title Thread budget of a LpNormScaler
+//' @noRd
+// [[Rcpp::export]]
+int lpnorm_scaler_get_num_threads(
+    XPtr<LpNormScaler> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->get_num_threads();
+}
+
+//' @title Set the thread budget of a LpNormScaler
+//' @noRd
+// [[Rcpp::export]]
+void lpnorm_scaler_set_num_threads(
+    XPtr<LpNormScaler> ptr, // NOLINT(performance-unnecessary-value-param)
+    int n_threads
+) {
+    ptr->set_num_threads(n_threads);
+}
+
+//' @title Thread budget of a RidgeCV
+//' @noRd
+// [[Rcpp::export]]
+int ridge_cv_get_num_threads(
+    XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->get_num_threads();
+}
+
+//' @title Set the thread budget of a RidgeCV
+//' @noRd
+// [[Rcpp::export]]
+void ridge_cv_set_num_threads(
+    XPtr<ridge_cv> ptr, // NOLINT(performance-unnecessary-value-param)
+    int n_threads
+) {
+    ptr->set_num_threads(n_threads);
+}
+
+//' @title Thread budget of a ElasticNet
+//' @noRd
+// [[Rcpp::export]]
+int enet_get_num_threads(
+    XPtr<enet_path> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->get_num_threads();
+}
+
+//' @title Set the thread budget of a ElasticNet
+//' @noRd
+// [[Rcpp::export]]
+void enet_set_num_threads(
+    XPtr<enet_path> ptr, // NOLINT(performance-unnecessary-value-param)
+    int n_threads
+) {
+    ptr->set_num_threads(n_threads);
+}
+
+//' @title Thread budget of a ElasticNetCV
+//' @noRd
+// [[Rcpp::export]]
+int enet_cv_get_num_threads(
+    XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->get_num_threads();
+}
+
+//' @title Set the thread budget of a ElasticNetCV
+//' @noRd
+// [[Rcpp::export]]
+void enet_cv_set_num_threads(
+    XPtr<enet_cv> ptr, // NOLINT(performance-unnecessary-value-param)
+    int n_threads
+) {
+    ptr->set_num_threads(n_threads);
+}
+
+//' @title Thread budget of a PCA
+//' @noRd
+// [[Rcpp::export]]
+int pca_get_num_threads(
+    XPtr<PCA> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->get_num_threads();
+}
+
+//' @title Set the thread budget of a PCA
+//' @noRd
+// [[Rcpp::export]]
+void pca_set_num_threads(
+    XPtr<PCA> ptr, // NOLINT(performance-unnecessary-value-param)
+    int n_threads
+) {
+    ptr->set_num_threads(n_threads);
+}
+
+//' @title Low-memory mode of a RidgeCV
+//' @noRd
+// [[Rcpp::export]]
+bool ridge_cv_is_low_memory(
+    XPtr<ridge_cv> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->is_low_memory();
+}
+
+//' @title Set the low-memory mode of a RidgeCV
+//' @noRd
+// [[Rcpp::export]]
+void ridge_cv_set_low_memory(
+    XPtr<ridge_cv> ptr, // NOLINT(performance-unnecessary-value-param)
+    bool low_memory
+) {
+    ptr->set_low_memory(low_memory);
+}
+
+//' @title Low-memory mode of a ElasticNet
+//' @noRd
+// [[Rcpp::export]]
+bool enet_is_low_memory(
+    XPtr<enet_path> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->is_low_memory();
+}
+
+//' @title Set the low-memory mode of a ElasticNet
+//' @noRd
+// [[Rcpp::export]]
+void enet_set_low_memory(
+    XPtr<enet_path> ptr, // NOLINT(performance-unnecessary-value-param)
+    bool low_memory
+) {
+    ptr->set_low_memory(low_memory);
+}
+
+//' @title Low-memory mode of a ElasticNetCV
+//' @noRd
+// [[Rcpp::export]]
+bool enet_cv_is_low_memory(
+    XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->is_low_memory();
+}
+
+//' @title Set the low-memory mode of a ElasticNetCV
+//' @noRd
+// [[Rcpp::export]]
+void enet_cv_set_low_memory(
+    XPtr<enet_cv> ptr, // NOLINT(performance-unnecessary-value-param)
+    bool low_memory
+) {
+    ptr->set_low_memory(low_memory);
+}
+
+//' @title Whether the deviance rules truncated the grid of an ElasticNetCV
+//' @noRd
+// [[Rcpp::export]]
+bool enet_cv_is_grid_truncated(
+    XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->is_grid_truncated();
+}
+
+//' @title Whether a pick of an ElasticNetCV is the first or the last grid point
+//' @noRd
+// [[Rcpp::export]]
+bool enet_cv_is_selection_at_grid_edge(
+    XPtr<enet_cv> ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return ptr->is_selection_at_grid_edge();
+}

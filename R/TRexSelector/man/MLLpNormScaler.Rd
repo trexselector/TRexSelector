@@ -57,6 +57,11 @@ Other ML methods:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-MLLpNormScaler-initialize}{\code{MLLpNormScaler$new()}}
+    \item \href{#method-MLLpNormScaler-transform}{\code{MLLpNormScaler$transform()}}
+    \item \href{#method-MLLpNormScaler-fit_transform}{\code{MLLpNormScaler$fit_transform()}}
+    \item \href{#method-MLLpNormScaler-inverse_transform}{\code{MLLpNormScaler$inverse_transform()}}
+    \item \href{#method-MLLpNormScaler-get_num_threads}{\code{MLLpNormScaler$get_num_threads()}}
+    \item \href{#method-MLLpNormScaler-set_num_threads}{\code{MLLpNormScaler$set_num_threads()}}
     \item \href{#method-MLLpNormScaler-fit}{\code{MLLpNormScaler$fit()}}
     \item \href{#method-MLLpNormScaler-transform_inplace}{\code{MLLpNormScaler$transform_inplace()}}
     \item \href{#method-MLLpNormScaler-inverse_transform_inplace}{\code{MLLpNormScaler$inverse_transform_inplace()}}
@@ -99,6 +104,110 @@ Other ML methods:
 \code{\link{trex_get_num_threads}()}, initially 1).}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLLpNormScaler-transform"></a>}}
+\if{latex}{\out{\hypertarget{method-MLLpNormScaler-transform}{}}}
+\subsection{\code{MLLpNormScaler$transform()}}{
+  Return a scaled copy of \code{X}. \code{X} stays unchanged.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLLpNormScaler$transform(X)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{X}}{Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is scaled.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The scaled copy, a numeric matrix.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLLpNormScaler-fit_transform"></a>}}
+\if{latex}{\out{\hypertarget{method-MLLpNormScaler-fit_transform}{}}}
+\subsection{\code{MLLpNormScaler$fit_transform()}}{
+  Fit on \code{X} and return a scaled copy of it. \code{X} stays unchanged.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLLpNormScaler$fit_transform(X, threshold = 1e-12)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{X}}{Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is fitted and scaled.}
+      \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The scaled copy, a numeric matrix.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLLpNormScaler-inverse_transform"></a>}}
+\if{latex}{\out{\hypertarget{method-MLLpNormScaler-inverse_transform}{}}}
+\subsection{\code{MLLpNormScaler$inverse_transform()}}{
+  Return an unscaled copy of \code{X_scaled}. \code{X_scaled} stays unchanged.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLLpNormScaler$inverse_transform(X_scaled)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{X_scaled}}{Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is unscaled.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The unscaled copy, a numeric matrix.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLLpNormScaler-get_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLLpNormScaler-get_num_threads}{}}}
+\subsection{\code{MLLpNormScaler$get_num_threads()}}{
+  The thread budget of the column passes.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLLpNormScaler$get_num_threads()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer, at least 1.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLLpNormScaler-set_num_threads"></a>}}
+\if{latex}{\out{\hypertarget{method-MLLpNormScaler-set_num_threads}{}}}
+\subsection{\code{MLLpNormScaler$set_num_threads()}}{
+  Set the thread budget of the column passes.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLLpNormScaler$set_num_threads(n_threads)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n_threads}}{Integer, at least 1.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The object, invisibly.
   }
 }
 

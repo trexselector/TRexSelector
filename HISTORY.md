@@ -10,6 +10,23 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### The R ML classes have the methods of C++ and Python
+
+- This is step 4b of the naming pass in R. The ML classes of R gain 28 methods that C++ and Python have:
+  `get_num_threads()` and `set_num_threads()` in seven classes, `is_low_memory()` and `set_low_memory()` in
+  `MLRidgeCV`, `MLElasticNet` and `MLElasticNetCV`, `is_grid_truncated()` and `is_selection_at_grid_edge()`
+  in `MLElasticNetCV`, and `transform()`, `fit_transform()` and `inverse_transform()` in the two scalers.
+- The three transforms return a scaled copy and leave their input unchanged, as in Python. The copy is made
+  in the R code, and the glue that scales in place scales it, so the glue stays without a copy. A
+  memory-mapped matrix is read into memory for that copy.
+- The C++ class `PCA` gains `get_num_threads()` and `set_num_threads()`, as `SVD` has them, and R binds them.
+  Its budget was fixed in the constructor before. Fabian decided this on 2026-12-02. The Python class keeps
+  its own pair in its wrapper.
+- `fit_masked()`, `fit_owned()` and `predict_rows()` of `ElasticNet` and `get_name()` of the scalers stay in
+  C++ alone. They are building blocks of the C++ library, and `fit_owned()` cannot be bound without a copy.
+  Fabian decided this on 2026-12-02.
+- Tests. C++ 721, one more. R 2,740, 88 more than before. Python 1,060 does not change.
+
 #### The R ML methods have their functions
 
 - This is step 4a of the naming pass in R. A function of the prefix `ml_` constructs each ML method:
