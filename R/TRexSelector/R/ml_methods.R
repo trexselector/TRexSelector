@@ -239,7 +239,7 @@
 #'
 #' @description Constructs an object of the class [MLZScoreScaler], whose page lists its methods.
 #'   The class name stays as the old way to construct it for one release:
-#'   \code{ml_zscore_scaler()} is deprecated and warns.
+#'   \code{MLZScoreScaler$new()} is deprecated and warns.
 #'
 #' @param center Logical, whether to center columns to mean 0 (default: TRUE)
 #' @param scale Logical, whether to scale columns to unit SD (default: TRUE);
@@ -513,7 +513,7 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 #'
 #' @description Constructs an object of the class [MLLpNormScaler], whose page lists its methods.
 #'   The class name stays as the old way to construct it for one release:
-#'   \code{ml_lp_norm_scaler()} is deprecated and warns.
+#'   \code{MLLpNormScaler$new()} is deprecated and warns.
 #'
 #' @param norm_type Integer, 1 for L1 norm, 2 for L2 norm (default: 2)
 #' @param center Logical, whether to center columns to mean 0 (default: TRUE)
@@ -554,8 +554,8 @@ ml_lp_norm_scaler <- function(norm_type = 2, center = TRUE, scale = TRUE, n_thre
 #' y <- X[, 1] * 2 + rnorm(50)
 #' cv <- ml_ridge_cv()
 #' cv$fit(X, y, n_folds = 5)
-#' cv$cv_min()
-#' cv$selection_at_grid_edge()   # FALSE: the picks are interior grid points
+#' cv$get_cv_min()
+#' cv$is_selection_at_grid_edge()   # FALSE: the picks are interior grid points
 #'
 #' @family ML methods
 #' @name MLRidgeCV
@@ -790,7 +790,7 @@ ml_lp_norm_scaler <- function(norm_type = 2, center = TRUE, scale = TRUE, n_thre
 #'
 #' @description Constructs an object of the class [MLRidgeCV], whose page lists its methods.
 #'   The class name stays as the old way to construct it for one release:
-#'   \code{ml_ridge_cv()} is deprecated and warns.
+#'   \code{MLRidgeCV$new()} is deprecated and warns.
 #'
 #' @param low_memory Logical (default \code{FALSE}). \code{FALSE}: each
 #'   fold gathers and standardizes its training rows and takes a thin SVD
@@ -1055,7 +1055,7 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
 #'
 #' @description Constructs an object of the class [MLElasticNet], whose page lists its methods.
 #'   The class name stays as the old way to construct it for one release:
-#'   \code{ml_elastic_net()} is deprecated and warns.
+#'   \code{MLElasticNet$new()} is deprecated and warns.
 #'
 #' @param low_memory Logical (default \code{FALSE}). \code{FALSE}: the
 #'   coordinate descent runs on a centered and standardized working copy of
@@ -1116,7 +1116,7 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
 #' y <- X[, 1] * 2 - X[, 4] + rnorm(n)
 #' cv <- ml_elastic_net_cv()
 #' cv$fit(X, y, alpha = 0.5)
-#' cv$cv_min()
+#' cv$get_cv_min()
 #'
 #' @family ML methods
 #' @name MLElasticNetCV
@@ -1330,7 +1330,7 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
 #'
 #' @description Constructs an object of the class [MLElasticNetCV], whose page lists its methods.
 #'   The class name stays as the old way to construct it for one release:
-#'   \code{ml_elastic_net_cv()} is deprecated and warns.
+#'   \code{MLElasticNetCV$new()} is deprecated and warns.
 #'
 #' @param low_memory Logical (default \code{FALSE}); \code{TRUE} runs the
 #'   full-data fit and every fold on X itself with a 0/1 training mask
@@ -1458,7 +1458,7 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
 #'
 #' @description Constructs an object of the class [MLSVD], whose page lists its methods.
 #'   The class name stays as the old way to construct it for one release:
-#'   \code{ml_svd()} is deprecated and warns.
+#'   \code{MLSVD$new()} is deprecated and warns.
 #'
 #' @param min_dim_thresh Integer (default 10000). The direct path (a
 #'   Jacobi SVD that copies X and computes every singular triplet) is
@@ -1656,7 +1656,7 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
 #'
 #' @description Constructs an object of the class [MLPCA], whose page lists its methods.
 #'   The class name stays as the old way to construct it for one release:
-#'   \code{ml_pca()} is deprecated and warns.
+#'   \code{MLPCA$new()} is deprecated and warns.
 #'
 #' @param X A numeric matrix (n x p), or an \code{mmap_matrix}
 #'   (\code{"READ_WRITE"}: the file is modified). Modified in place when
@@ -1751,7 +1751,7 @@ ml_pca <- function(X, M, center = TRUE, normalize = TRUE, n_threads = NULL) {
 #'
 #' @description Constructs an object of the class [MLRidge], whose page lists its methods.
 #'   The class name stays as the old way to construct it for one release:
-#'   \code{ml_ridge()} is deprecated and warns.
+#'   \code{MLRidge$new()} is deprecated and warns.
 #'
 #' @return An object of the class [MLRidge].
 #'

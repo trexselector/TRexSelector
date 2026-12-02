@@ -315,6 +315,37 @@ test_that("the help of an old function name is the page of the new function", {
 })
 
 
+test_that("the examples use no old name, and the page of a function names the old way", {
+  db <- tools::Rd_db("TRexSelector")
+  skip_if(length(db) == 0L, "the help of the installed package is not available")
+  tables <- .old_names()
+  # An old name that follows no letter, digit, dot or $
+  start <- "(?<![\\w.$])"
+  patterns <- c(paste0(start, names(tables$functions), "\\("),
+                paste0(start, names(tables$classes), "\\$new\\("),
+                paste0("\\$", unique(unlist(lapply(tables$methods, names), use.names = FALSE)), "\\("))
+  hits <- character()
+  for (page in names(db)) {
+    file <- tempfile(fileext = ".R")
+    tools::Rd2ex(db[[page]], file)
+    code <- if (file.exists(file)) readLines(file) else character()
+    unlink(file)
+    for (pattern in patterns) {
+      if (any(grepl(pattern, code, perl = TRUE))) hits <- c(hits, paste(page, pattern))
+    }
+  }
+  expect_identical(hits, character(), info = paste(hits, collapse = ", "))
+
+  missing <- character()
+  for (old in names(tables$classes)) {
+    use <- tables$classes[[old]][["use"]]
+    text <- gsub("\\s+", " ", paste(as.character(db[[paste0(use, ".Rd")]]), collapse = ""))
+    if (!grepl(paste0("\\code{", old, "$new()} is deprecated"), text, fixed = TRUE)) missing <- c(missing, use)
+  }
+  expect_identical(missing, character(), info = paste(missing, collapse = ", "))
+})
+
+
 # =======================================================================================
 # The old argument name of mem_matrix_from
 # =======================================================================================

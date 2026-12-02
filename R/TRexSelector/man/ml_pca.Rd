@@ -30,7 +30,7 @@ An object of the class \link{MLPCA}.
 \description{
 Constructs an object of the class \link{MLPCA}, whose page lists its methods.
 The class name stays as the old way to construct it for one release:
-\code{ml_pca()} is deprecated and warns.
+\code{MLPCA$new()} is deprecated and warns.
 }
 \examples{
 set.seed(1)

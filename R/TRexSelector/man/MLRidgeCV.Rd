@@ -13,8 +13,8 @@ X <- matrix(rnorm(50 * 5), 50, 5)
 y <- X[, 1] * 2 + rnorm(50)
 cv <- ml_ridge_cv()
 cv$fit(X, y, n_folds = 5)
-cv$cv_min()
-cv$selection_at_grid_edge()   # FALSE: the picks are interior grid points
+cv$get_cv_min()
+cv$is_selection_at_grid_edge()   # FALSE: the picks are interior grid points
 
 }
 \references{

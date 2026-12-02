@@ -23,7 +23,7 @@ An object of the class \link{MLLpNormScaler}.
 \description{
 Constructs an object of the class \link{MLLpNormScaler}, whose page lists its methods.
 The class name stays as the old way to construct it for one release:
-\code{ml_lp_norm_scaler()} is deprecated and warns.
+\code{MLLpNormScaler$new()} is deprecated and warns.
 }
 \examples{
 scaler <- ml_lp_norm_scaler(norm_type = 2)

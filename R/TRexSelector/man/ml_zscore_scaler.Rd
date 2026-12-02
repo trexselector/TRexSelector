@@ -22,7 +22,7 @@ An object of the class \link{MLZScoreScaler}.
 \description{
 Constructs an object of the class \link{MLZScoreScaler}, whose page lists its methods.
 The class name stays as the old way to construct it for one release:
-\code{ml_zscore_scaler()} is deprecated and warns.
+\code{MLZScoreScaler$new()} is deprecated and warns.
 }
 \examples{
 scaler <- ml_zscore_scaler()

@@ -12,7 +12,7 @@ An object of the class \link{MLRidge}.
 \description{
 Constructs an object of the class \link{MLRidge}, whose page lists its methods.
 The class name stays as the old way to construct it for one release:
-\code{ml_ridge()} is deprecated and warns.
+\code{MLRidge$new()} is deprecated and warns.
 }
 \examples{
 set.seed(1)

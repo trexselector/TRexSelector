@@ -17,7 +17,7 @@ X <- matrix(rnorm(n * p), n, p)
 y <- X[, 1] * 2 - X[, 4] + rnorm(n)
 cv <- ml_elastic_net_cv()
 cv$fit(X, y, alpha = 0.5)
-cv$cv_min()
+cv$get_cv_min()
 
 }
 \references{

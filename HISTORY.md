@@ -10,6 +10,24 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### Fix: the help of the R ML functions names the old way as deprecated
+
+- Step 4a gave each ML class of R a function, and the class name stays for one release as the old way to build
+  an object. The help page of each of the eight functions was meant to say, for example, that `MLRidge$new()`
+  is deprecated and warns. The sweep of step 4a, which moved `MLRidge$new(` to `ml_ridge(`, changed this
+  sentence as well, so each page called its own function deprecated ("`ml_ridge()` is deprecated and warns").
+- The examples of the class pages `MLRidgeCV` and `MLElasticNetCV` still called the old methods `cv_min()` and
+  `selection_at_grid_edge()`, which warn. `R CMD check` runs the examples and does not fail on a warning, so
+  the round of step 4a did not show it.
+- The eight sentences name the old way now, and the examples call `get_cv_min()` and
+  `is_selection_at_grid_edge()`. Neither text was ever released. Found on 2026-12-02 while the T-solver step
+  of the naming pass was prepared, whose sweep works in the same way, and Fabian decided to fix it in a commit
+  of its own before that step.
+- Tests. A new R test reads the installed help. No example may use an old name of the tables in
+  `deprecated.R`, and the page of the function of each old class name must say that the old way is
+  deprecated. It failed on the pages of step 4a with the three examples and the eight pages, and it covers the
+  pages of the later steps through the tables. R 2,752, two more. C++ 726 and Python 1,062 do not change.
+
 #### Fix: `reconnect()` and the R `load()` of a T-solver refuse to write into other matrices
 
 - `reconnect(X, D)` of a C++ T-solver rebound its views without a check. A writer that holds X and D

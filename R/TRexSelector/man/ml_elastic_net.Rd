@@ -24,7 +24,7 @@ An object of the class \link{MLElasticNet}.
 \description{
 Constructs an object of the class \link{MLElasticNet}, whose page lists its methods.
 The class name stays as the old way to construct it for one release:
-\code{ml_elastic_net()} is deprecated and warns.
+\code{MLElasticNet$new()} is deprecated and warns.
 }
 \examples{
 set.seed(1)

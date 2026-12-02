@@ -26,7 +26,7 @@ An object of the class \link{MLRidgeCV}.
 \description{
 Constructs an object of the class \link{MLRidgeCV}, whose page lists its methods.
 The class name stays as the old way to construct it for one release:
-\code{ml_ridge_cv()} is deprecated and warns.
+\code{MLRidgeCV$new()} is deprecated and warns.
 }
 \examples{
 set.seed(1)
