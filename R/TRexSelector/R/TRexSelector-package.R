@@ -29,11 +29,12 @@
 #' and [TSolver_Base].
 #'
 #' @section ML methods (`ML*`, `ml_*`):
-#' Scalers [MLZScoreScaler] and [MLLpNormScaler]; regressions [MLRidge],
-#' [MLRidgeCV], [MLElasticNet] and [MLElasticNetCV]; decompositions [MLSVD]
-#' and [MLPCA]; hierarchical clustering [ml_agglomerative_cluster] and
-#' [ml_cut_tree] with the constants [ml_linkage_method] and
-#' [ml_distance_metric].
+#' Scalers [ml_zscore_scaler] and [ml_lp_norm_scaler]; regressions [ml_ridge],
+#' [ml_ridge_cv], [ml_elastic_net] and [ml_elastic_net_cv]; decompositions
+#' [ml_svd] and [ml_pca]. Each function constructs an object of the R6 class
+#' of the same name with the prefix `ML`, such as [MLZScoreScaler]. The
+#' hierarchical clustering is [ml_agglomerative_cluster] and [ml_cut_tree],
+#' which take the linkage and the metric as strings such as `"WARD"`.
 #'
 #' @section Memory-mapped matrices (`mem_*`):
 #' [mem_matrix] opens or creates a disk-backed matrix and [mem_matrix_from]

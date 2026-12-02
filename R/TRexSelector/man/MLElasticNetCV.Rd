@@ -2,6 +2,7 @@
 % Please edit documentation in R/ml_methods.R
 \name{MLElasticNetCV}
 \alias{MLElasticNetCV}
+\alias{.MLElasticNetCV}
 \title{Elastic Net with Cross-Validation}
 \description{
 Selects the elastic-net penalty by K-fold cross-validation over
@@ -14,7 +15,7 @@ set.seed(1)
 n <- 60; p <- 10
 X <- matrix(rnorm(n * p), n, p)
 y <- X[, 1] * 2 - X[, 4] + rnorm(n)
-cv <- MLElasticNetCV$new()
+cv <- ml_elastic_net_cv()
 cv$fit(X, y, alpha = 0.5)
 cv$cv_min()
 
@@ -45,7 +46,15 @@ Other ML methods:
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
 \code{\link{ml_distance_metric}},
-\code{\link{ml_linkage_method}}
+\code{\link[=ml_elastic_net]{ml_elastic_net()}},
+\code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
+\code{\link{ml_linkage_method}},
+\code{\link[=ml_lp_norm_scaler]{ml_lp_norm_scaler()}},
+\code{\link[=ml_pca]{ml_pca()}},
+\code{\link[=ml_ridge]{ml_ridge()}},
+\code{\link[=ml_ridge_cv]{ml_ridge_cv()}},
+\code{\link[=ml_svd]{ml_svd()}},
+\code{\link[=ml_zscore_scaler]{ml_zscore_scaler()}}
 }
 \concept{ML methods}
 \section{Methods}{
@@ -53,12 +62,18 @@ Other ML methods:
   \itemize{
     \item \href{#method-MLElasticNetCV-initialize}{\code{MLElasticNetCV$new()}}
     \item \href{#method-MLElasticNetCV-fit}{\code{MLElasticNetCV$fit()}}
+    \item \href{#method-MLElasticNetCV-get_cv_min}{\code{MLElasticNetCV$get_cv_min()}}
     \item \href{#method-MLElasticNetCV-cv_min}{\code{MLElasticNetCV$cv_min()}}
+    \item \href{#method-MLElasticNetCV-get_cv_1se}{\code{MLElasticNetCV$get_cv_1se()}}
     \item \href{#method-MLElasticNetCV-cv_1se}{\code{MLElasticNetCV$cv_1se()}}
+    \item \href{#method-MLElasticNetCV-get_index_min}{\code{MLElasticNetCV$get_index_min()}}
     \item \href{#method-MLElasticNetCV-index_min}{\code{MLElasticNetCV$index_min()}}
+    \item \href{#method-MLElasticNetCV-get_index_1se}{\code{MLElasticNetCV$get_index_1se()}}
     \item \href{#method-MLElasticNetCV-index_1se}{\code{MLElasticNetCV$index_1se()}}
     \item \href{#method-MLElasticNetCV-get_lambdas}{\code{MLElasticNetCV$get_lambdas()}}
+    \item \href{#method-MLElasticNetCV-get_cv_mse}{\code{MLElasticNetCV$get_cv_mse()}}
     \item \href{#method-MLElasticNetCV-get_cv_errors}{\code{MLElasticNetCV$get_cv_errors()}}
+    \item \href{#method-MLElasticNetCV-get_cv_sem}{\code{MLElasticNetCV$get_cv_sem()}}
     \item \href{#method-MLElasticNetCV-get_cv_std}{\code{MLElasticNetCV$get_cv_std()}}
     \item \href{#method-MLElasticNetCV-clone}{\code{MLElasticNetCV$clone()}}
   }
@@ -135,13 +150,43 @@ auto-selects glmnet's rule.}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-MLElasticNetCV-cv_min"></a>}}
-\if{latex}{\out{\hypertarget{method-MLElasticNetCV-cv_min}{}}}
-\subsection{\code{MLElasticNetCV$cv_min()}}{
+\if{html}{\out{<a id="method-MLElasticNetCV-get_cv_min"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_cv_min}{}}}
+\subsection{\code{MLElasticNetCV$get_cv_min()}}{
   Lambda that minimizes the mean CV error.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$get_cv_min()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Scalar numeric.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-cv_min"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-cv_min}{}}}
+\subsection{\code{MLElasticNetCV$cv_min()}}{
+  Deprecated. Use \code{get_cv_min()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
     \preformatted{MLElasticNetCV$cv_min()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The value of \code{get_cv_min()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-get_cv_1se"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_cv_1se}{}}}
+\subsection{\code{MLElasticNetCV$get_cv_1se()}}{
+  Largest lambda within one SE of the minimum (1SE rule).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$get_cv_1se()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -153,14 +198,29 @@ auto-selects glmnet's rule.}
 \if{html}{\out{<a id="method-MLElasticNetCV-cv_1se"></a>}}
 \if{latex}{\out{\hypertarget{method-MLElasticNetCV-cv_1se}{}}}
 \subsection{\code{MLElasticNetCV$cv_1se()}}{
-  Largest lambda within one SE of the minimum (1SE rule).
+  Deprecated. Use \code{get_cv_1se()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLElasticNetCV$cv_1se()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Scalar numeric.
+    The value of \code{get_cv_1se()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-get_index_min"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_index_min}{}}}
+\subsection{\code{MLElasticNetCV$get_index_min()}}{
+  Index (1-based) of \code{lambda.min}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$get_index_min()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer.
   }
 }
 
@@ -168,10 +228,25 @@ auto-selects glmnet's rule.}
 \if{html}{\out{<a id="method-MLElasticNetCV-index_min"></a>}}
 \if{latex}{\out{\hypertarget{method-MLElasticNetCV-index_min}{}}}
 \subsection{\code{MLElasticNetCV$index_min()}}{
-  Index (1-based) of \code{lambda.min}.
+  Deprecated. Use \code{get_index_min()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLElasticNetCV$index_min()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The value of \code{get_index_min()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-get_index_1se"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_index_1se}{}}}
+\subsection{\code{MLElasticNetCV$get_index_1se()}}{
+  Index (1-based) of \code{lambda.1se}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$get_index_1se()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -183,14 +258,14 @@ auto-selects glmnet's rule.}
 \if{html}{\out{<a id="method-MLElasticNetCV-index_1se"></a>}}
 \if{latex}{\out{\hypertarget{method-MLElasticNetCV-index_1se}{}}}
 \subsection{\code{MLElasticNetCV$index_1se()}}{
-  Index (1-based) of \code{lambda.1se}.
+  Deprecated. Use \code{get_index_1se()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLElasticNetCV$index_1se()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Integer.
+    The value of \code{get_index_1se()}.
   }
 }
 
@@ -210,13 +285,43 @@ auto-selects glmnet's rule.}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-MLElasticNetCV-get_cv_errors"></a>}}
-\if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_cv_errors}{}}}
-\subsection{\code{MLElasticNetCV$get_cv_errors()}}{
+\if{html}{\out{<a id="method-MLElasticNetCV-get_cv_mse"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_cv_mse}{}}}
+\subsection{\code{MLElasticNetCV$get_cv_mse()}}{
   Mean CV MSE per lambda.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$get_cv_mse()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric vector.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-get_cv_errors"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_cv_errors}{}}}
+\subsection{\code{MLElasticNetCV$get_cv_errors()}}{
+  Deprecated. Use \code{get_cv_mse()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
     \preformatted{MLElasticNetCV$get_cv_errors()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The value of \code{get_cv_mse()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNetCV-get_cv_sem"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_cv_sem}{}}}
+\subsection{\code{MLElasticNetCV$get_cv_sem()}}{
+  Standard error of the CV MSE per lambda.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNetCV$get_cv_sem()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -228,14 +333,14 @@ auto-selects glmnet's rule.}
 \if{html}{\out{<a id="method-MLElasticNetCV-get_cv_std"></a>}}
 \if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_cv_std}{}}}
 \subsection{\code{MLElasticNetCV$get_cv_std()}}{
-  Standard error of the CV MSE per lambda.
+  Deprecated. Use \code{get_cv_sem()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLElasticNetCV$get_cv_std()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric vector.
+    The value of \code{get_cv_sem()}.
   }
 }
 

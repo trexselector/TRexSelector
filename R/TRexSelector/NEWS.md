@@ -77,8 +77,29 @@
   are deprecated. Each one stays for one release, raises a deprecation warning that names its new name and
   calls it. The new name has the prefix `metric_` in place of `trex_`, so `trex_fdp()` becomes
   `metric_fdp()`. The help of an old name is the page of the new function.
+* `$new()` of the eight ML classes, such as `MLZScoreScaler$new()`, is deprecated and warns, and so are the
+  sixteen old method names of the ML classes and the old argument names of the clustering. Each stays for
+  one release. A class of a user that inherits from an ML class keeps working.
+* `ml_linkage_method` and `ml_distance_metric` are deprecated. Each use of an entry warns and gives its
+  string, so `ml_linkage_method$Ward` is `"WARD"`. The integer codes of the versions before, such as
+  `method = 0`, warn and are read as their strings.
+* `ml_agglomerative_cluster()` without `method` is deprecated, warns and uses `"WARD"`, because the C++
+  library and the Python package require the argument.
 * The argument `mat` of `mem_matrix_from()` has the name `data`, as in the C++ library and the Python package.
   The old name stays for one release and raises a deprecation warning. A call by position is not affected.
+* A function of the prefix `ml_` constructs each ML method: `ml_zscore_scaler()`, `ml_lp_norm_scaler()`,
+  `ml_svd()`, `ml_pca()`, `ml_ridge()`, `ml_ridge_cv()`, `ml_elastic_net()` and `ml_elastic_net_cv()`. The
+  objects keep their classes, such as `MLZScoreScaler`.
+* Sixteen methods of the ML classes have the names of the C++ library and the Python package. In
+  `MLRidgeCV` and `MLElasticNetCV` these are `get_cv_min()`, `get_cv_1se()`, `get_index_min()`,
+  `get_index_1se()`, `get_cv_mse()` and `get_cv_sem()` for `cv_min()`, `cv_1se()`, `index_min()`,
+  `index_1se()`, `get_cv_errors()` and `get_cv_std()`, and in `MLRidgeCV` also `is_interpolating()` and
+  `is_selection_at_grid_edge()` for `interpolates()` and `selection_at_grid_edge()`. In `MLElasticNet` they
+  are `get_converged()` and `get_num_nonconverged()` for `converged()` and `n_nonconverged()`.
+* `ml_agglomerative_cluster()` takes the linkage and the metric as strings in any case, such as
+  `method = "WARD"` and `metric = "EUCLIDEAN"`, the enumerators of the C++ library and the Python package.
+  Its argument `use_mmap` has the name `use_memory_mapping`, and the arguments `num_orig_objs` and
+  `num_clusters` of `ml_cut_tree()` have the names `n_objects` and `n_clusters`.
 * The access mode of `mem_matrix(mode = )` is `"READ_ONLY"` or `"READ_WRITE"`, the enumerators of the C++
   library and the Python package. R takes them in any case, so `"read_only"` works as well. `mem_info()` and
   `print()` show the enumerator. The old strings `"readonly"` and `"readwrite"` stay for one release and

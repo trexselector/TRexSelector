@@ -2,6 +2,7 @@
 % Please edit documentation in R/ml_methods.R
 \name{MLRidge}
 \alias{MLRidge}
+\alias{.MLRidge}
 \title{Ridge Regression Solver}
 \description{
 Solves the ridge regression problem
@@ -18,7 +19,7 @@ n <- 40; p <- 5
 X <- matrix(rnorm(n * p), n, p)
 beta_true <- c(1, -2, 0, 0.5, 0)
 y <- X \%*\% beta_true + rnorm(n, sd = 0.1)
-solver <- MLRidge$new()
+solver <- ml_ridge()
 beta_hat <- solver$solve(X, y, lambda = 0.01)
 
 }
@@ -39,7 +40,15 @@ Other ML methods:
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
 \code{\link{ml_distance_metric}},
-\code{\link{ml_linkage_method}}
+\code{\link[=ml_elastic_net]{ml_elastic_net()}},
+\code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
+\code{\link{ml_linkage_method}},
+\code{\link[=ml_lp_norm_scaler]{ml_lp_norm_scaler()}},
+\code{\link[=ml_pca]{ml_pca()}},
+\code{\link[=ml_ridge]{ml_ridge()}},
+\code{\link[=ml_ridge_cv]{ml_ridge_cv()}},
+\code{\link[=ml_svd]{ml_svd()}},
+\code{\link[=ml_zscore_scaler]{ml_zscore_scaler()}}
 }
 \concept{ML methods}
 \section{Methods}{

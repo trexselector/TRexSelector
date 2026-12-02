@@ -438,7 +438,7 @@ test_that("an MLPCA object holds the matrix it was constructed on", {
   set.seed(23)
   mm <- mem_matrix_from(matrix(rnorm(40 * 6), 40, 6), f)
 
-  pca <- MLPCA$new(mm, M = 2)
+  pca <- ml_pca(mm, M = 2)
   expect_identical(.holders(mm), 1L)
   expect_error(mem_close(mm), "1 object still holds the matrix")
   rm(pca)
@@ -456,8 +456,8 @@ test_that("a function that returns its result holds nothing afterwards", {
   mm <- mem_matrix_from(X, f)
 
   # A scaler fit, a ridge fit and the copy to R memory read the file and let it go
-  MLZScoreScaler$new()$fit(mm)
-  fit <- MLRidgeCV$new()
+  ml_zscore_scaler()$fit(mm)
+  fit <- ml_ridge_cv()
   fit$fit(mm, y)
   copy <- as.matrix(mm)
   block <- mm[1:3, 1:4]
@@ -493,9 +493,9 @@ test_that("a closed handle is refused by every constructor, and the refusal leav
                                 options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
   expect_error(TLARS_Solver$new(d$X + 0, d$mm, d$y,
                                 options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
-  expect_error(MLPCA$new(d$mm, M = 2), "is closed")
-  expect_error(MLZScoreScaler$new()$fit(d$mm), "is closed")
-  expect_error(MLRidgeCV$new()$fit(d$mm, d$y), "is closed")
+  expect_error(ml_pca(d$mm, M = 2), "is closed")
+  expect_error(ml_zscore_scaler()$fit(d$mm), "is closed")
+  expect_error(ml_ridge_cv()$fit(d$mm, d$y), "is closed")
 
   # A refused constructor may leave a token behind, which the next collection frees
   invisible(gc())

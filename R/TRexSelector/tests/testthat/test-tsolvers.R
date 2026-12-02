@@ -349,8 +349,8 @@ test_that("All solver types resume from checkpoint identically to a continuous r
   T_partial <- 4L
   T_final   <- 8L
 
-  sx <- MLLpNormScaler$new(); sx$fit_transform_inplace(X)
-  sd <- MLLpNormScaler$new(); sd$fit_transform_inplace(D)
+  sx <- ml_lp_norm_scaler(); sx$fit_transform_inplace(X)
+  sd <- ml_lp_norm_scaler(); sd$fit_transform_inplace(D)
   on.exit({ sx$inverse_transform_inplace(X); sd$inverse_transform_inplace(D) }, add = TRUE)
 
   for (nm in names(.factories)) {
@@ -416,8 +416,8 @@ test_that("TIKNET_Solver accepts a dense K or a dgCMatrix and reports lambda2", 
   skip_if_not_installed("Matrix")
   K_sparse <- Matrix::Matrix(.group_mean_k_30, sparse = TRUE)
   # Readers on pre-scaled data: dense and sparse K then see identical X, D
-  sx <- MLLpNormScaler$new(); sx$fit_transform_inplace(X)
-  sd <- MLLpNormScaler$new(); sd$fit_transform_inplace(D)
+  sx <- ml_lp_norm_scaler(); sx$fit_transform_inplace(X)
+  sd <- ml_lp_norm_scaler(); sd$fit_transform_inplace(D)
   on.exit({ sx$inverse_transform_inplace(X); sd$inverse_transform_inplace(D) }, add = TRUE)
   reader <- tsolver_options(lambda2 = 0.5, normalize = FALSE, intercept = FALSE)
   dense  <- TIKNET_Solver$new(X, D, y, tikhonov_K = .group_mean_k_30, options = reader)

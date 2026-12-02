@@ -2,6 +2,7 @@
 % Please edit documentation in R/ml_methods.R
 \name{MLZScoreScaler}
 \alias{MLZScoreScaler}
+\alias{.MLZScoreScaler}
 \title{Z-Score Scaler}
 \description{
 Standardizes features by removing the mean and scaling to unit
@@ -24,7 +25,7 @@ binds a mutable map.
 \examples{
 set.seed(1)
 X <- matrix(rnorm(50 * 5), 50, 5)
-scaler <- MLZScoreScaler$new()
+scaler <- ml_zscore_scaler()
 scaler$fit(X)
 X_std <- scaler$transform_inplace(X)
 scaler$get_centers()
@@ -42,7 +43,15 @@ Other ML methods:
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
 \code{\link{ml_distance_metric}},
-\code{\link{ml_linkage_method}}
+\code{\link[=ml_elastic_net]{ml_elastic_net()}},
+\code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
+\code{\link{ml_linkage_method}},
+\code{\link[=ml_lp_norm_scaler]{ml_lp_norm_scaler()}},
+\code{\link[=ml_pca]{ml_pca()}},
+\code{\link[=ml_ridge]{ml_ridge()}},
+\code{\link[=ml_ridge_cv]{ml_ridge_cv()}},
+\code{\link[=ml_svd]{ml_svd()}},
+\code{\link[=ml_zscore_scaler]{ml_zscore_scaler()}}
 }
 \concept{ML methods}
 \section{Methods}{

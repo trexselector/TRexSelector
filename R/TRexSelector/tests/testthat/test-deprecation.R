@@ -213,9 +213,10 @@ test_that("the tables put every kind of old name in place", {
 })
 
 
-test_that("the package holds its old names in six tables", {
+test_that("the package holds its old names in eight tables", {
   tables <- .old_names()
-  expect_named(tables, c("functions", "classes", "fields", "arguments", "gone_arguments", "values"))
+  expect_named(tables, c("functions", "classes", "methods", "fields", "arguments", "gone_arguments", "values",
+                         "objects"))
   # Every old function and class of the tables is exported and warns, and every new name exists
   exported <- getNamespaceExports("TRexSelector")
   for (old in names(tables$functions)) {
@@ -424,7 +425,7 @@ test_that("the old strings of the access mode warn and open the file in their mo
   ro <- result$value
   expect_identical(mem_info(ro)$mode, "READ_ONLY")
   # The library has no write access either
-  scaler <- MLZScoreScaler$new()
+  scaler <- ml_zscore_scaler()
   scaler$fit(ro)
   expect_error(scaler$transform_inplace(ro), "ReadOnly")
   expect_identical(as.matrix(ro), X)
@@ -437,6 +438,170 @@ test_that("the old strings of the access mode warn and open the file in their mo
   result <- .with_deprecations(mem_matrix(f, 2, 3, mode = "readwrite"))
   expect_identical(result$messages, "mode = \"readwrite\" is deprecated. Use \"READ_WRITE\".")
   expect_identical(mem_info(result$value)$mode, "READ_WRITE")
+})
+
+
+# =======================================================================================
+# The ML methods: functions, class shims and old methods
+# =======================================================================================
+
+.ml_functions <- c(MLZScoreScaler = "ml_zscore_scaler", MLLpNormScaler = "ml_lp_norm_scaler",
+                   MLRidgeCV = "ml_ridge_cv", MLElasticNet = "ml_elastic_net",
+                   MLElasticNetCV = "ml_elastic_net_cv", MLSVD = "ml_svd", MLPCA = "ml_pca",
+                   MLRidge = "ml_ridge")
+
+test_that("every ML class has its function, and the class name warns at $new()", {
+  classes <- .old_names()$classes
+  for (cls in names(.ml_functions)) {
+    fn <- .ml_functions[[cls]]
+    expect_identical(classes[[cls]][["use"]], fn)
+    arguments <- if (cls == "MLPCA") list(matrix(rnorm(20), 10, 2), M = 1) else list()
+
+    by_function <- do.call(fn, arguments)
+    expect_identical(class(by_function), c(cls, "R6"), info = cls)
+
+    result <- .with_deprecations(do.call(get(cls)$new, arguments))
+    expect_identical(result$messages, paste0(cls, "$new() is deprecated. Use ", fn, "()."), info = cls)
+    expect_identical(class(result$value), c(cls, "R6"), info = cls)
+  }
+})
+
+
+test_that("the function of an ML class has the arguments of its constructor", {
+  for (cls in names(.ml_functions)) {
+    generator <- get(paste0(".", cls), envir = asNamespace("TRexSelector"))
+    constructor <- generator$public_methods$initialize
+    expected <- if (is.null(constructor)) NULL else formals(constructor)
+    expect_identical(formals(get(.ml_functions[[cls]])), expected, info = cls)
+  }
+})
+
+
+test_that("a class without initialize can be built and inherited through its old name", {
+  result <- .with_deprecations(MLRidge$new())
+  expect_identical(result$messages, "MLRidge$new() is deprecated. Use ml_ridge().")
+  expect_s3_class(result$value, "MLRidge")
+  expect_error(suppressWarnings(MLRidge$new(1)), "Called new() with arguments, but there is no initialize method.",
+               fixed = TRUE)
+
+  # A class of a user on top of the old name keeps working
+  Mine <- R6::R6Class("Mine", inherit = MLRidge, public = list(twice = function() 2))
+  mine <- suppressWarnings(Mine$new())
+  expect_identical(class(mine), c("Mine", "MLRidge", "R6"))
+  expect_identical(mine$twice(), 2)
+})
+
+
+test_that("every old method of an ML class warns and gives what its new method gives", {
+  methods <- .old_names()$methods
+  expect_identical(lengths(methods), c(MLRidgeCV = 8L, MLElasticNet = 2L, MLElasticNetCV = 6L))
+  set.seed(5)
+  X <- matrix(rnorm(80 * 6), 80, 6)
+  y <- as.numeric(X[, 1] * 2 - X[, 4] + rnorm(80))
+  fitted <- list(
+    MLRidgeCV = ml_ridge_cv()$fit(X, y, n_folds = 5),
+    MLElasticNet = ml_elastic_net()$fit(X, y),
+    MLElasticNetCV = ml_elastic_net_cv()$fit(X, y, n_folds = 5)
+  )
+  for (cls in names(methods)) {
+    object <- fitted[[cls]]
+    for (old in names(methods[[cls]])) {
+      new <- methods[[cls]][[old]]
+      result <- .with_deprecations(object[[old]]())
+      expect_identical(result$messages, paste0(cls, "$", old, "() is deprecated. Use ", new, "()."))
+      expect_identical(result$value, object[[new]]())
+    }
+  }
+})
+
+
+# =======================================================================================
+# The clustering: strings, the old lists, the integer codes and the old arguments
+# =======================================================================================
+
+.data_fix <- matrix(c(0, 0, 2, 0, 5, 0, 10, 0, 16, 0), nrow = 5L, ncol = 2L, byrow = TRUE)
+
+test_that("the clustering takes its linkage and its metric as strings in any case", {
+  reference <- ml_agglomerative_cluster(.data_fix, method = "SINGLE", metric = "EUCLIDEAN")
+  expect_identical(ml_agglomerative_cluster(.data_fix, method = "single", metric = "Euclidean"), reference)
+  expect_error(ml_agglomerative_cluster(.data_fix, method = "SINGL"),
+               "method must be one of \"WARD\", \"AVERAGE\"", fixed = TRUE)
+  expect_error(ml_agglomerative_cluster(.data_fix, method = "WARD", metric = "COSINE"), "metric must be one of")
+  expect_error(ml_agglomerative_cluster(.data_fix, method = "WARD", metric = "CORRELATION"),
+               "'WARD' linkage requires Euclidean distances")
+  expect_no_error(ml_agglomerative_cluster(.data_fix, method = "WARD", metric = "CORRELATION_LSH_APPROX"))
+})
+
+
+test_that("an integer code of the versions before warns and names its string", {
+  methods <- c("WARD", "AVERAGE", "COMPLETE", "SINGLE", "WPGMA", "MEDIAN", "CENTROID")
+  for (code in 0:6) {
+    result <- .with_deprecations(ml_agglomerative_cluster(.data_fix, method = code))
+    expect_identical(result$messages, paste0("method = ", code, " is deprecated. Use \"", methods[code + 1L], "\"."))
+    expect_identical(result$value, ml_agglomerative_cluster(.data_fix, method = methods[code + 1L]))
+  }
+  result <- .with_deprecations(ml_agglomerative_cluster(.data_fix, method = "AVERAGE", metric = 2))
+  expect_identical(result$messages, "metric = 2 is deprecated. Use \"MANHATTAN\".")
+  expect_error(ml_agglomerative_cluster(.data_fix, method = 7), "method must be one of")
+})
+
+
+test_that("the two old lists warn on each use of an entry and give its string", {
+  expect_identical(.old_names()$objects[["ml_linkage_method"]], "the strings of method, such as \"WARD\"")
+  expect_identical(names(ml_linkage_method),
+                   c("Ward", "Average", "Complete", "Single", "WPGMA", "Median", "Centroid"))
+  result <- .with_deprecations(ml_linkage_method$Ward)
+  expect_identical(result$value, "WARD")
+  expect_identical(result$messages, "ml_linkage_method$Ward is deprecated. Use \"WARD\".")
+  result <- .with_deprecations(ml_distance_metric[["Correlation_LSH_Approx"]])
+  expect_identical(result$value, "CORRELATION_LSH_APPROX")
+  expect_identical(result$messages,
+                   "ml_distance_metric$Correlation_LSH_Approx is deprecated. Use \"CORRELATION_LSH_APPROX\".")
+  expect_null(suppressWarnings(ml_linkage_method$Unknown))
+
+  # An old call warns once, for the list, and gives the result of the new call
+  result <- .with_deprecations(ml_agglomerative_cluster(.data_fix, method = ml_linkage_method$Single))
+  expect_identical(result$messages, "ml_linkage_method$Single is deprecated. Use \"SINGLE\".")
+  expect_identical(result$value, ml_agglomerative_cluster(.data_fix, method = "SINGLE"))
+
+  printed <- .with_deprecations(capture.output(print(ml_distance_metric)))
+  expect_identical(printed$messages,
+                   "ml_distance_metric is deprecated. Use the strings of metric, such as \"EUCLIDEAN\".")
+  expect_true(any(grepl("MANHATTAN", printed$value)))
+})
+
+
+test_that("a clustering without method warns and uses WARD", {
+  result <- .with_deprecations(ml_agglomerative_cluster(.data_fix))
+  expect_identical(result$messages, "ml_agglomerative_cluster() without method is deprecated. Use method = \"WARD\".")
+  expect_identical(result$value, ml_agglomerative_cluster(.data_fix, method = "WARD"))
+})
+
+
+test_that("the clustering takes its old argument names with a warning", {
+  arguments <- .old_names()$arguments
+  expect_identical(arguments$ml_agglomerative_cluster, c(use_mmap = "use_memory_mapping"))
+  expect_identical(arguments$ml_cut_tree, c(num_orig_objs = "n_objects", num_clusters = "n_clusters"))
+
+  result <- .with_deprecations(ml_agglomerative_cluster(.data_fix, method = "SINGLE", use_mmap = TRUE))
+  expect_identical(result$messages, "The argument use_mmap is deprecated. Use use_memory_mapping.")
+  linkage <- ml_agglomerative_cluster(.data_fix, method = "SINGLE", use_memory_mapping = TRUE)
+  expect_identical(result$value, linkage)
+
+  result <- .with_deprecations(ml_cut_tree(linkage, num_orig_objs = 5L, num_clusters = 2L))
+  expect_identical(result$messages, c("The argument num_orig_objs is deprecated. Use n_objects.",
+                                      "The argument num_clusters is deprecated. Use n_clusters."))
+  expect_identical(result$value, ml_cut_tree(linkage, n_objects = 5L, n_clusters = 2L))
+  expect_error(ml_cut_tree(linkage, 5L, 0L), "n_clusters must be > 0 and <= n_objects")
+})
+
+
+test_that("the old numbers of an enumerator are matched as their strings", {
+  old <- c("0" = "WARD", "1" = "AVERAGE")
+  expect_identical(suppressWarnings(.match_enum(0L, c("WARD", "AVERAGE"), "method", old)), "WARD")
+  expect_identical(suppressWarnings(.match_enum(1, c("WARD", "AVERAGE"), "method", old)), "AVERAGE")
+  expect_error(.match_enum(0.5, c("WARD", "AVERAGE"), "method", old), "method must be one of")
+  expect_error(.match_enum(0L, c("WARD", "AVERAGE"), "method"), "method must be one of")
 })
 
 

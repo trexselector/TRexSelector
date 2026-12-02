@@ -36,14 +36,14 @@ data_fix <- matrix(c(0, 0,
 
 test_that("ml_agglomerative_cluster rejects non-matrix input", {
   expect_error(
-    ml_agglomerative_cluster(list(1, 2, 3), ml_linkage_method$Single),
+    ml_agglomerative_cluster(list(1, 2, 3), "SINGLE"),
     "must be a numeric matrix"
   )
 })
 
 test_that("ml_agglomerative_cluster rejects non-numeric matrix", {
   expect_error(
-    ml_agglomerative_cluster(matrix(c("a", "b", "c", "d"), 2, 2), ml_linkage_method$Single),
+    ml_agglomerative_cluster(matrix(c("a", "b", "c", "d"), 2, 2), "SINGLE"),
     "must be a numeric matrix"
   )
 })
@@ -60,19 +60,19 @@ test_that("ml_cut_tree rejects non-matrix linkage", {
   )
 })
 
-test_that("ml_cut_tree rejects num_clusters < 1", {
-  lnk <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Single)
+test_that("ml_cut_tree rejects n_clusters < 1", {
+  lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_error(
     ml_cut_tree(lnk, n_fix, 0L),
-    "num_clusters must be > 0"
+    "n_clusters must be > 0"
   )
 })
 
-test_that("ml_cut_tree rejects num_clusters > num_orig_objs", {
-  lnk <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Single)
+test_that("ml_cut_tree rejects n_clusters > n_objects", {
+  lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_error(
     ml_cut_tree(lnk, n_fix, n_fix + 1L),
-    "num_clusters must be > 0"
+    "n_clusters must be > 0"
   )
 })
 
@@ -82,27 +82,27 @@ test_that("ml_cut_tree rejects num_clusters > num_orig_objs", {
 # =============================================================================
 
 test_that("ml_agglomerative_cluster returns (n-1) x 4 matrix", {
-  lnk <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Single)
+  lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_true(is.matrix(lnk))
   expect_equal(nrow(lnk), n_fix - 1L)
   expect_equal(ncol(lnk), 4L)
 })
 
 test_that("distance column is non-decreasing", {
-  lnk <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Single)
+  lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_true(all(diff(lnk[, 3]) >= 0))
 })
 
 test_that("new_size column is in [2, n]", {
-  lnk <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Single)
+  lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_true(all(lnk[, 4] >= 2))
   expect_true(all(lnk[, 4] <= n_fix))
 })
 
 test_that("Ward rejects non-Euclidean metrics except Correlation_LSH_Approx", {
   expect_error(
-    ml_agglomerative_cluster(data_fix, ml_linkage_method$Ward,
-                          metric = ml_distance_metric$Correlation),
+    ml_agglomerative_cluster(data_fix, "WARD",
+                          metric = "CORRELATION"),
     "Euclidean"
   )
 })
@@ -112,8 +112,8 @@ test_that("Ward + Correlation_LSH_Approx is permitted (SimHash-projected Ward)",
   # correlation metric degenerate.
   set.seed(42)
   X <- matrix(rnorm(5L * 8L), nrow = 5L, ncol = 8L)
-  lnk <- ml_agglomerative_cluster(X, ml_linkage_method$Ward,
-                               metric = ml_distance_metric$Correlation_LSH_Approx)
+  lnk <- ml_agglomerative_cluster(X, "WARD",
+                               metric = "CORRELATION_LSH_APPROX")
   expect_true(is.matrix(lnk))
   expect_equal(nrow(lnk), 4L)
   expect_equal(ncol(lnk), 4L)
@@ -133,8 +133,8 @@ test_that("Ward + Correlation_LSH_Approx is permitted (SimHash-projected Ward)",
 
 test_that("single linkage produces correct merge sequence (1-based)", {
   lnk <- ml_agglomerative_cluster(data_fix,
-                               method = ml_linkage_method$Single,
-                               metric = ml_distance_metric$Euclidean)
+                               method = "SINGLE",
+                               metric = "EUCLIDEAN")
 
   expect_equal(nrow(lnk), n_fix - 1L)
 
@@ -173,8 +173,8 @@ test_that("single linkage produces correct merge sequence (1-based)", {
 
 test_that("average linkage produces correct merge sequence (1-based)", {
   lnk <- ml_agglomerative_cluster(data_fix,
-                               method = ml_linkage_method$Average,
-                               metric = ml_distance_metric$Euclidean)
+                               method = "AVERAGE",
+                               metric = "EUCLIDEAN")
 
   expect_equal(nrow(lnk), n_fix - 1L)
 
@@ -213,8 +213,8 @@ test_that("average linkage produces correct merge sequence (1-based)", {
 
 test_that("centroid linkage produces correct merge sequence (1-based)", {
   lnk <- ml_agglomerative_cluster(data_fix,
-                               method = ml_linkage_method$Centroid,
-                               metric = ml_distance_metric$Euclidean)
+                               method = "CENTROID",
+                               metric = "EUCLIDEAN")
 
   expect_equal(nrow(lnk), n_fix - 1L)
 
@@ -259,7 +259,7 @@ test_that("ml_cut_tree partitions 4 objects into 2 correct groups (1-based)", {
                   3, 4, 5.0, 2,
                   5, 6, 8.0, 4),
                 nrow = 3L, ncol = 4L, byrow = TRUE)
-  labels <- ml_cut_tree(lnk, num_orig_objs = 4L, num_clusters = 2L)
+  labels <- ml_cut_tree(lnk, n_objects = 4L, n_clusters = 2L)
 
   expect_equal(length(labels), 4L)
   expect_equal(labels[1], labels[2])
@@ -273,7 +273,7 @@ test_that("ml_cut_tree with k=1 assigns all objects the same label", {
                   3, 4, 5.0, 2,
                   5, 6, 8.0, 4),
                 nrow = 3L, ncol = 4L, byrow = TRUE)
-  labels <- ml_cut_tree(lnk, num_orig_objs = 4L, num_clusters = 1L)
+  labels <- ml_cut_tree(lnk, n_objects = 4L, n_clusters = 1L)
 
   expect_equal(length(labels), 4L)
   expect_true(all(labels == labels[1]))
@@ -284,7 +284,7 @@ test_that("ml_cut_tree with k=n assigns each object a unique label", {
                   3, 4, 5.0, 2,
                   5, 6, 8.0, 4),
                 nrow = 3L, ncol = 4L, byrow = TRUE)
-  labels <- ml_cut_tree(lnk, num_orig_objs = 4L, num_clusters = 4L)
+  labels <- ml_cut_tree(lnk, n_objects = 4L, n_clusters = 4L)
 
   expect_equal(length(labels), 4L)
   expect_equal(length(unique(labels)), 4L)
@@ -303,9 +303,9 @@ test_that("ml_cut_tree with k=n assigns each object a unique label", {
 
 test_that("single linkage cut to 2 clusters gives correct partition (1-based)", {
   lnk <- ml_agglomerative_cluster(data_fix,
-                               method = ml_linkage_method$Single,
-                               metric = ml_distance_metric$Euclidean)
-  labels <- ml_cut_tree(lnk, num_orig_objs = n_fix, num_clusters = 2L)
+                               method = "SINGLE",
+                               metric = "EUCLIDEAN")
+  labels <- ml_cut_tree(lnk, n_objects = n_fix, n_clusters = 2L)
 
   expect_equal(length(labels), n_fix)
   expect_true(all(labels %in% c(1L, 2L)))
@@ -325,9 +325,9 @@ test_that("single linkage cut to 2 clusters gives correct partition (1-based)", 
 
 test_that("single linkage partition matches hclust reference (squared Euclidean)", {
   lnk <- ml_agglomerative_cluster(data_fix,
-                               method = ml_linkage_method$Single,
-                               metric = ml_distance_metric$Euclidean)
-  ours <- ml_cut_tree(lnk, num_orig_objs = n_fix, num_clusters = 2L)
+                               method = "SINGLE",
+                               metric = "EUCLIDEAN")
+  ours <- ml_cut_tree(lnk, n_objects = n_fix, n_clusters = 2L)
 
   # Build squared Euclidean distance matrix matching the C++ engine
   d_sq <- as.dist(outer(data_fix[, 1], data_fix[, 1], function(a, b) (a - b)^2 + (0 - 0)^2))
@@ -347,30 +347,30 @@ test_that("single linkage partition matches hclust reference (squared Euclidean)
 
 
 # =============================================================================
-# Group 9: use_mmap=TRUE produces numerically identical results to use_mmap=FALSE
+# Group 9: use_memory_mapping=TRUE produces numerically identical results to use_memory_mapping=FALSE
 # =============================================================================
 
-test_that("ml_agglomerative_cluster use_mmap=TRUE matches use_mmap=FALSE (Single linkage)", {
-  lnk_ram  <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Single,  use_mmap = FALSE)
-  lnk_mmap <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Single,  use_mmap = TRUE)
+test_that("ml_agglomerative_cluster use_memory_mapping=TRUE matches use_memory_mapping=FALSE (Single linkage)", {
+  lnk_ram  <- ml_agglomerative_cluster(data_fix, "SINGLE",  use_memory_mapping = FALSE)
+  lnk_mmap <- ml_agglomerative_cluster(data_fix, "SINGLE",  use_memory_mapping = TRUE)
   expect_equal(lnk_ram, lnk_mmap)
 })
 
-test_that("ml_agglomerative_cluster use_mmap=TRUE matches use_mmap=FALSE (Average linkage)", {
-  lnk_ram  <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Average, use_mmap = FALSE)
-  lnk_mmap <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Average, use_mmap = TRUE)
+test_that("ml_agglomerative_cluster use_memory_mapping=TRUE matches use_memory_mapping=FALSE (Average linkage)", {
+  lnk_ram  <- ml_agglomerative_cluster(data_fix, "AVERAGE", use_memory_mapping = FALSE)
+  lnk_mmap <- ml_agglomerative_cluster(data_fix, "AVERAGE", use_memory_mapping = TRUE)
   expect_equal(lnk_ram, lnk_mmap)
 })
 
-test_that("ml_agglomerative_cluster use_mmap=TRUE matches use_mmap=FALSE (Centroid linkage)", {
-  lnk_ram  <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Centroid, use_mmap = FALSE)
-  lnk_mmap <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Centroid, use_mmap = TRUE)
+test_that("ml_agglomerative_cluster use_memory_mapping=TRUE matches use_memory_mapping=FALSE (Centroid linkage)", {
+  lnk_ram  <- ml_agglomerative_cluster(data_fix, "CENTROID", use_memory_mapping = FALSE)
+  lnk_mmap <- ml_agglomerative_cluster(data_fix, "CENTROID", use_memory_mapping = TRUE)
   expect_equal(lnk_ram, lnk_mmap)
 })
 
 test_that("ml_cut_tree round-trip works on mmap-derived linkage", {
-  lnk <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Single, use_mmap = TRUE)
-  clusters <- ml_cut_tree(lnk, num_orig_objs = n_fix, num_clusters = 2L)
+  lnk <- ml_agglomerative_cluster(data_fix, "SINGLE", use_memory_mapping = TRUE)
+  clusters <- ml_cut_tree(lnk, n_objects = n_fix, n_clusters = 2L)
   expect_length(clusters, n_fix)
   expect_equal(length(unique(clusters)), 2L)
 })
@@ -385,15 +385,15 @@ test_that("ml_cut_tree round-trip works on mmap-derived linkage", {
 test_that("ml_agglomerative_cluster rejects non-finite input loudly", {
   bad <- data_fix
   bad[2, 1] <- NA_real_
-  expect_error(ml_agglomerative_cluster(bad, ml_linkage_method$Single), "non-finite")
+  expect_error(ml_agglomerative_cluster(bad, "SINGLE"), "non-finite")
   bad[2, 1] <- Inf
-  expect_error(ml_agglomerative_cluster(bad, ml_linkage_method$Average,
-                                     ml_distance_metric$Correlation),
+  expect_error(ml_agglomerative_cluster(bad, "AVERAGE",
+                                     "CORRELATION"),
                "non-finite")
 })
 
 test_that("ml_cut_tree rejects malformed linkage matrices", {
-  lnk <- ml_agglomerative_cluster(data_fix, ml_linkage_method$Single)
+  lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
 
   # Too few rows for the requested cut (K = 1 needs n - 1 = 4 merges).
   expect_error(ml_cut_tree(lnk[1:2, , drop = FALSE], n_fix, 1L), "rows")
@@ -417,7 +417,7 @@ test_that("ml_cut_tree rejects malformed linkage matrices", {
 })
 
 test_that("ml_agglomerative_cluster is silent by default and reports its backend on request", {
-  expect_silent(ml_agglomerative_cluster(data_fix, ml_linkage_method$Ward))
-  expect_output(ml_agglomerative_cluster(data_fix, ml_linkage_method$Ward, verbose = TRUE),
+  expect_silent(ml_agglomerative_cluster(data_fix, "WARD"))
+  expect_output(ml_agglomerative_cluster(data_fix, "WARD", verbose = TRUE),
                 "allocated")
 })

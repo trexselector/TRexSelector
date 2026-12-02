@@ -2,6 +2,7 @@
 % Please edit documentation in R/ml_methods.R
 \name{MLPCA}
 \alias{MLPCA}
+\alias{.MLPCA}
 \title{Principal Component Analysis}
 \description{
 Fits PCA to a data matrix, retaining the top-M principal
@@ -21,7 +22,7 @@ pass \code{X_new} to \code{transform()} for out-of-sample scoring.
 \examples{
 set.seed(42)
 X <- matrix(rnorm(50 * 8), 50, 8)
-pca <- MLPCA$new(X, M = 3, center = TRUE)
+pca <- ml_pca(X, M = 3, center = TRUE)
 pca$fit()
 pca$get_explained_variance()
 X_new <- matrix(rnorm(10 * 8), 10, 8)
@@ -44,7 +45,15 @@ Other ML methods:
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
 \code{\link{ml_distance_metric}},
-\code{\link{ml_linkage_method}}
+\code{\link[=ml_elastic_net]{ml_elastic_net()}},
+\code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
+\code{\link{ml_linkage_method}},
+\code{\link[=ml_lp_norm_scaler]{ml_lp_norm_scaler()}},
+\code{\link[=ml_pca]{ml_pca()}},
+\code{\link[=ml_ridge]{ml_ridge()}},
+\code{\link[=ml_ridge_cv]{ml_ridge_cv()}},
+\code{\link[=ml_svd]{ml_svd()}},
+\code{\link[=ml_zscore_scaler]{ml_zscore_scaler()}}
 }
 \concept{ML methods}
 \section{Methods}{

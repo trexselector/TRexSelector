@@ -10,6 +10,34 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### The R ML methods have their functions
+
+- This is step 4a of the naming pass in R. A function of the prefix `ml_` constructs each ML method:
+  `ml_zscore_scaler()`, `ml_lp_norm_scaler()`, `ml_svd()`, `ml_pca()`, `ml_ridge()`, `ml_ridge_cv()`,
+  `ml_elastic_net()` and `ml_elastic_net_cv()`. Each function has the arguments of the constructor of its
+  class. The R6 generators are internal, and the objects keep their classes, such as `MLZScoreScaler`.
+  `MLZScoreScaler$new()` and the seven others stay for one release and warn.
+- Sixteen methods of `MLRidgeCV`, `MLElasticNet` and `MLElasticNetCV` have the names of C++ and Python, such
+  as `get_cv_min()` for `cv_min()`. The old names stand in the source of the classes after the new ones, each
+  with a line of help, warn and call the new method. Fabian decided this on 2026-12-02, because roxygen
+  reports a method that the package adds when it is built as undocumented. `.OLD_METHODS` keeps the old
+  names for `MIGRATION.md`, and a test holds the table and the classes together.
+- `ml_agglomerative_cluster()` takes the linkage and the metric as strings in any case, such as `"WARD"` and
+  `"EUCLIDEAN"`. The integer codes of the versions before warn and are read as their strings. A call without
+  `method` warns and uses `"WARD"`, because C++ and Python require the argument (Fabian, 2026-12-02). The
+  arguments `use_mmap` of the clustering and `num_orig_objs` and `num_clusters` of `ml_cut_tree()` have the
+  names `use_memory_mapping`, `n_objects` and `n_clusters`, and the old names warn.
+- `ml_linkage_method` and `ml_distance_metric` stay for one release (Fabian, 2026-12-02). They are lists of
+  the class `trex_old_constants`, whose entries are the strings now. The use of an entry and printing warn.
+  An active binding was probed first, but it warns whenever any code reads the object, also a tool that
+  lists the objects of a package.
+- The class shim of the first step called `super$initialize()` without a check, so `MLRidge$new()` stopped
+  after its warning, because `MLRidge` has no `initialize`. A probe found this before any class used the
+  shim. The shim calls the constructor only when the class has one, and it refuses arguments otherwise, as
+  R6 does. A test holds this, also for a class of a user on top of the old name.
+- The tests, the vignettes, the examples and the README use the functions and the strings.
+- Tests. R 2,652, 139 more than before. C++ 720 and Python 1,060 do not change.
+
 #### The access mode of R takes the enumerator strings
 
 - The name list says that enumerators are SCREAMING_CASE and that R takes them as strings in any case. For

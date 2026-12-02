@@ -6,41 +6,47 @@
 \usage{
 ml_agglomerative_cluster(
   data,
-  method = ml_linkage_method$Ward,
-  metric = ml_distance_metric$Euclidean,
-  use_mmap = FALSE,
+  method,
+  metric = "EUCLIDEAN",
+  use_memory_mapping = FALSE,
   verbose = FALSE,
-  n_threads = NULL
+  n_threads = NULL,
+  ...
 )
 }
 \arguments{
-\item{data}{A numeric matrix, or an \code{mmap_matrix} created by
-\code{\link{mem_matrix_from}}.}
+\item{data}{A numeric matrix, or an \code{mmap_matrix} created by \code{\link{mem_matrix_from}}.}
 
-\item{method}{A value from \code{ml_linkage_method} (e.g. \code{ml_linkage_method$Ward}).}
+\item{method}{The linkage method, one of \code{"WARD"}, \code{"AVERAGE"}, \code{"COMPLETE"}, \code{"SINGLE"},
+\code{"WPGMA"}, \code{"MEDIAN"} and \code{"CENTROID"}, in any case. A call without it is deprecated, warns and
+uses \code{"WARD"}. The integer codes 0 to 6 of the versions before warn as well.}
 
-\item{metric}{A value from \code{ml_distance_metric} (e.g. \code{ml_distance_metric$Euclidean}).
-Default is Euclidean.}
+\item{metric}{The distance metric, one of \code{"EUCLIDEAN"}, \code{"CORRELATION"}, \code{"MANHATTAN"},
+\code{"CORRELATION_LSH_FILTER"} and \code{"CORRELATION_LSH_APPROX"}, in any case (default
+\code{"EUCLIDEAN"}). The integer codes 0 to 4 of the versions before warn.}
 
-\item{use_mmap}{Whether to use memory mapping files for intermediate storage. Default is FALSE.
-Ignored when \code{data} is already an \code{mmap_matrix} (always \code{TRUE}).}
+\item{use_memory_mapping}{Whether to keep the intermediate distances in memory-mapped files
+(default \code{FALSE}). Ignored when \code{data} is already an \code{mmap_matrix}.}
 
 \item{verbose}{Whether the backend prints its allocation line (the size of the distance matrix in
-RAM or in the memory-mapped file). Default is FALSE.}
+RAM or in the memory-mapped file). Default is \code{FALSE}.}
 
 \item{n_threads}{Integer, the thread budget of the distance loops (\code{NULL}, the default: the
 library's default budget, \code{\link{trex_get_num_threads}()}, initially 1).}
+
+\item{...}{Takes the old name \code{use_mmap} of the argument \code{use_memory_mapping} for one
+release. The old name is deprecated and warns.}
 }
 \value{
 A numeric matrix representing the computed hierarchical linkage.
 }
 \description{
-Performs hierarchical agglomerative clustering on a numeric matrix.
+Performs hierarchical agglomerative clustering on the rows of a numeric matrix.
 }
 \examples{
 set.seed(1)
 data <- matrix(rnorm(30), nrow = 10)
-ml_agglomerative_cluster(data, method = ml_linkage_method$Ward)
+ml_agglomerative_cluster(data, method = "WARD")
 }
 \references{
 R. Sibson, "SLINK: An Optimally Efficient Algorithm for the Single-Link Cluster Method," Comput. J.,
@@ -75,6 +81,14 @@ Other ML methods:
 \code{\link{MLZScoreScaler}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
 \code{\link{ml_distance_metric}},
-\code{\link{ml_linkage_method}}
+\code{\link[=ml_elastic_net]{ml_elastic_net()}},
+\code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
+\code{\link{ml_linkage_method}},
+\code{\link[=ml_lp_norm_scaler]{ml_lp_norm_scaler()}},
+\code{\link[=ml_pca]{ml_pca()}},
+\code{\link[=ml_ridge]{ml_ridge()}},
+\code{\link[=ml_ridge_cv]{ml_ridge_cv()}},
+\code{\link[=ml_svd]{ml_svd()}},
+\code{\link[=ml_zscore_scaler]{ml_zscore_scaler()}}
 }
 \concept{ML methods}

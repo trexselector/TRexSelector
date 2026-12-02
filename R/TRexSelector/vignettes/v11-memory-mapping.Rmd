@@ -103,7 +103,7 @@ tryCatch(mem_create(path_zeros, rows = n, cols = p),
          error = function(e) cat("mem_create() refused the file that exists\n"))
 
 # an MLPCA object works on the mapped memory, so mem_close() waits for it
-pca <- MLPCA$new(copy, M = 2, center = FALSE, normalize = FALSE)
+pca <- ml_pca(copy, M = 2, center = FALSE, normalize = FALSE)
 tryCatch(mem_close(copy), error = function(e) cat("error:", conditionMessage(e), "\n"))
 rm(pca)
 
@@ -203,11 +203,11 @@ s <- TLARS_Solver$new(mm, D, y)
 s$execute_step(T_stop = 2)
 s$get_active_predictor_indices()
 s$restore()
-z <- MLZScoreScaler$new()
+z <- ml_zscore_scaler()
 invisible(z$fit_transform_inplace(mm))
 round(mean(mm[, 1]), 12)
 invisible(z$inverse_transform_inplace(mm))
-en <- MLElasticNet$new(low_memory = TRUE)
+en <- ml_elastic_net(low_memory = TRUE)
 en$fit(mm, y, alpha = 1, n_lambda = 20)
 dim(en$get_coef())
 ```

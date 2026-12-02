@@ -2,24 +2,20 @@
 % Please edit documentation in R/clustering.R
 \name{ml_linkage_method}
 \alias{ml_linkage_method}
-\title{Linkage Methods}
+\title{Linkage Methods (deprecated)}
+\format{
+A list of seven strings with the names \code{Ward}, \code{Average}, \code{Complete},
+\code{Single}, \code{WPGMA}, \code{Median} and \code{Centroid}.
+}
 \usage{
 ml_linkage_method
 }
 \description{
-Enumeration of supported hierarchical clustering linkage methods.
-Supported methods include:
-- \code{Ward}: Ward's minimum variance method: codes as 0.
-- \code{Average} (UPGMA): Average linkage: codes as 1.
-- \code{Complete}: Complete linkage: codes as 2.
-- \code{Single}: Single linkage: codes as 3.
-- \code{WPGMA}: Weighted pair group method with arithmetic mean: codes as 4.
-- \code{Median}: Median linkage: codes as 5.
-- \code{Centroid}: Centroid linkage: codes as 6.
-}
-\examples{
-ml_linkage_method$Ward
-ml_linkage_method$Average
+Deprecated. \code{method} of \code{\link{ml_agglomerative_cluster}()} takes the
+strings \code{"WARD"}, \code{"AVERAGE"}, \code{"COMPLETE"}, \code{"SINGLE"}, \code{"WPGMA"}, \code{"MEDIAN"} and
+\code{"CENTROID"}, in any case. The list stays for one release. The use of an
+entry warns and gives its string, so \code{ml_linkage_method$Ward} is \code{"WARD"}. In the
+versions before, the entries were the integer codes 0 to 6.
 }
 \references{
 G. N. Lance and W. T. Williams, "A General Theory of Classificatory Sorting Strategies: I. Hierarchical
@@ -39,6 +35,14 @@ Other ML methods:
 \code{\link{MLZScoreScaler}},
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
-\code{\link{ml_distance_metric}}
+\code{\link{ml_distance_metric}},
+\code{\link[=ml_elastic_net]{ml_elastic_net()}},
+\code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
+\code{\link[=ml_lp_norm_scaler]{ml_lp_norm_scaler()}},
+\code{\link[=ml_pca]{ml_pca()}},
+\code{\link[=ml_ridge]{ml_ridge()}},
+\code{\link[=ml_ridge_cv]{ml_ridge_cv()}},
+\code{\link[=ml_svd]{ml_svd()}},
+\code{\link[=ml_zscore_scaler]{ml_zscore_scaler()}}
 }
 \concept{ML methods}

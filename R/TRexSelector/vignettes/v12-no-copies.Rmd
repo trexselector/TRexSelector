@@ -89,9 +89,9 @@ them and never writes, so any number of readers can share one design. A pipeline
 with a scaler and constructs readers.
 
 ```{r readers}
-sx <- MLLpNormScaler$new(norm_type = 2, center = TRUE)
+sx <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
 invisible(sx$fit_transform_inplace(X))
-sd <- MLLpNormScaler$new(norm_type = 2, center = TRUE)
+sd <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
 invisible(sd$fit_transform_inplace(D))
 y_c <- y - mean(y)
 opts <- tsolver_options(normalize = FALSE, intercept = FALSE, precentered = TRUE)
@@ -141,11 +141,11 @@ tune $\lambda_2$ by cross-validation (GVS, SPCA, Tikhonov) use these engines, an
 of the sparse principal component selector keeps its peak memory under 0.3 times the size of `X`.
 
 ```{r low-memory}
-cv_a <- MLRidgeCV$new()
+cv_a <- ml_ridge_cv()
 cv_a$fit(X, y, n_folds = 5, n_lambda = 30)
-cv_b <- MLRidgeCV$new(low_memory = TRUE)
+cv_b <- ml_ridge_cv(low_memory = TRUE)
 cv_b$fit(X, y, n_folds = 5, n_lambda = 30)
-all.equal(cv_a$get_cv_errors(), cv_b$get_cv_errors())
+all.equal(cv_a$get_cv_mse(), cv_b$get_cv_mse())
 ```
 
 # Measuring the footprint

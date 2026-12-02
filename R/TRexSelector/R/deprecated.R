@@ -23,14 +23,52 @@
 
 # Old exported class names, list(old = c(class = "<generator>", use = "<function>")):
 # the generator is the internal R6 generator, the function constructs its objects.
-.OLD_CLASSES <- list()
+.OLD_CLASSES <- list(
+  MLZScoreScaler = c(class = ".MLZScoreScaler", use = "ml_zscore_scaler"),
+  MLLpNormScaler = c(class = ".MLLpNormScaler", use = "ml_lp_norm_scaler"),
+  MLRidgeCV = c(class = ".MLRidgeCV", use = "ml_ridge_cv"),
+  MLElasticNet = c(class = ".MLElasticNet", use = "ml_elastic_net"),
+  MLElasticNetCV = c(class = ".MLElasticNetCV", use = "ml_elastic_net_cv"),
+  MLSVD = c(class = ".MLSVD", use = "ml_svd"),
+  MLPCA = c(class = ".MLPCA", use = "ml_pca"),
+  MLRidge = c(class = ".MLRidge", use = "ml_ridge")
+)
+
+# Old method names of the R6 classes, list(<class> = c(old = "new")). The old methods
+# stand in the source of the class with a line of help, and a test holds the two together.
+.OLD_METHODS <- list(
+  MLRidgeCV = c(
+    cv_1se = "get_cv_1se",
+    cv_min = "get_cv_min",
+    get_cv_errors = "get_cv_mse",
+    get_cv_std = "get_cv_sem",
+    index_1se = "get_index_1se",
+    index_min = "get_index_min",
+    interpolates = "is_interpolating",
+    selection_at_grid_edge = "is_selection_at_grid_edge"
+  ),
+  MLElasticNet = c(
+    converged = "get_converged",
+    n_nonconverged = "get_num_nonconverged"
+  ),
+  MLElasticNetCV = c(
+    cv_1se = "get_cv_1se",
+    cv_min = "get_cv_min",
+    get_cv_errors = "get_cv_mse",
+    get_cv_std = "get_cv_sem",
+    index_1se = "get_index_1se",
+    index_min = "get_index_min"
+  )
+)
 
 # Old active fields of the R6 classes, list(<generator> = c(old = "new")).
 .OLD_FIELDS <- list()
 
 # Old argument names, list(<function> = c(old = "new")).
 .OLD_ARGUMENTS <- list(
-  mem_matrix_from = c(mat = "data")
+  mem_matrix_from = c(mat = "data"),
+  ml_agglomerative_cluster = c(use_mmap = "use_memory_mapping"),
+  ml_cut_tree = c(num_orig_objs = "n_objects", num_clusters = "n_clusters")
 )
 
 # Arguments that are gone, list(<function> = c(old = "<what to use>")).
@@ -39,7 +77,19 @@
 # Old strings of an option, list(<function> = list(<argument> = c(old = "NEW"))).
 # The new string is the enumerator of C++ and Python, which R takes in any case.
 .OLD_VALUES <- list(
-  mem_matrix = list(mode = c(readonly = "READ_ONLY", readwrite = "READ_WRITE"))
+  mem_matrix = list(mode = c(readonly = "READ_ONLY", readwrite = "READ_WRITE")),
+  ml_agglomerative_cluster = list(
+    method = c("0" = "WARD", "1" = "AVERAGE", "2" = "COMPLETE", "3" = "SINGLE", "4" = "WPGMA",
+               "5" = "MEDIAN", "6" = "CENTROID"),
+    metric = c("0" = "EUCLIDEAN", "1" = "CORRELATION", "2" = "MANHATTAN",
+               "3" = "CORRELATION_LSH_FILTER", "4" = "CORRELATION_LSH_APPROX")
+  )
+)
+
+# Exported objects of the versions before that stay for one release, c(<object> = "<what to use>").
+.OLD_OBJECTS <- c(
+  ml_linkage_method = "the strings of method, such as \"WARD\"",
+  ml_distance_metric = "the strings of metric, such as \"EUCLIDEAN\""
 )
 
 
@@ -100,7 +150,12 @@
   initialize <- function(...) NULL
   body(initialize) <- bquote({
     .warn_deprecated(paste0(.(old), "$new()"), paste0(.(use), "()"))
-    super$initialize(...)
+    # A class without initialize takes no arguments, as R6 has it
+    if (is.function(super$initialize)) {
+      super$initialize(...)
+    } else if (...length() > 0L) {
+      stop("Called new() with arguments, but there is no initialize method.", call. = FALSE)
+    }
   })
   R6::R6Class(
     classname = NULL,
@@ -108,6 +163,38 @@
     public = list(initialize = initialize),
     parent_env = environment()
   )
+}
+
+
+# An exported list of the versions before whose entries are strings now (class
+# "trex_old_constants", see clustering.R). The use of an entry warns and gives the
+# string, and so does printing the list. This is the entry, with the warning.
+.old_constant <- function(x, name) {
+  value <- unclass(x)[[name]]
+  if (!is.null(value)) {
+    .warn_deprecated(paste0(attr(x, "trex_object", exact = TRUE), "$", name), paste0("\"", value, "\""))
+  }
+  value
+}
+
+#' @export
+#' @noRd
+`$.trex_old_constants` <- function(x, name) {
+  .old_constant(x, name)
+}
+
+#' @export
+#' @noRd
+`[[.trex_old_constants` <- function(x, i, ...) {
+  .old_constant(x, i)
+}
+
+#' @export
+#' @noRd
+print.trex_old_constants <- function(x, ...) {
+  .warn_deprecated(attr(x, "trex_object", exact = TRUE), attr(x, "trex_use", exact = TRUE))
+  print(unlist(unclass(x)))
+  invisible(x)
 }
 
 
@@ -201,6 +288,7 @@
 
 # The tables as one list, for the migration data and its test.
 .old_names <- function() {
-  list(functions = .OLD_FUNCTIONS, classes = .OLD_CLASSES, fields = .OLD_FIELDS,
-       arguments = .OLD_ARGUMENTS, gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES)
+  list(functions = .OLD_FUNCTIONS, classes = .OLD_CLASSES, methods = .OLD_METHODS, fields = .OLD_FIELDS,
+       arguments = .OLD_ARGUMENTS, gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES,
+       objects = .OLD_OBJECTS)
 }

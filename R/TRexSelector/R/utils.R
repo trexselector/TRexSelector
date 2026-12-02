@@ -99,7 +99,8 @@ NULL
 # Internal: the enumerator that a string names.
 #
 # R takes an enumerator of C++ and Python as a string in any case. An old
-# string warns and gives its enumerator, in any case as well.
+# string warns and gives its enumerator, in any case as well, and so does an
+# old number, such as the integer code of the versions before.
 # ---------------------------------------------------------------------------
 
 .match_enum <- function(value, choices, what, old = NULL) {
@@ -111,6 +112,12 @@ NULL
     at <- match(key, toupper(names(old)))
     if (!is.na(at)) {
       .warn_deprecated(paste0(what, " = \"", value, "\""), paste0("\"", old[[at]], "\""))
+      return(old[[at]])
+    }
+  } else if (is.numeric(value) && length(value) == 1L && !is.na(value)) {
+    at <- match(as.character(value), names(old))
+    if (!is.na(at)) {
+      .warn_deprecated(paste0(what, " = ", value), paste0("\"", old[[at]], "\""))
       return(old[[at]])
     }
   }

@@ -2,6 +2,7 @@
 % Please edit documentation in R/ml_methods.R
 \name{MLRidgeCV}
 \alias{MLRidgeCV}
+\alias{.MLRidgeCV}
 \title{Ridge Regression with Cross-Validation}
 \description{
 Performs explicit K-Fold cross-validation for Ridge Regression model selection.
@@ -10,7 +11,7 @@ Performs explicit K-Fold cross-validation for Ridge Regression model selection.
 set.seed(1)
 X <- matrix(rnorm(50 * 5), 50, 5)
 y <- X[, 1] * 2 + rnorm(50)
-cv <- MLRidgeCV$new()
+cv <- ml_ridge_cv()
 cv$fit(X, y, n_folds = 5)
 cv$cv_min()
 cv$selection_at_grid_edge()   # FALSE: the picks are interior grid points
@@ -35,7 +36,15 @@ Other ML methods:
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
 \code{\link{ml_distance_metric}},
-\code{\link{ml_linkage_method}}
+\code{\link[=ml_elastic_net]{ml_elastic_net()}},
+\code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
+\code{\link{ml_linkage_method}},
+\code{\link[=ml_lp_norm_scaler]{ml_lp_norm_scaler()}},
+\code{\link[=ml_pca]{ml_pca()}},
+\code{\link[=ml_ridge]{ml_ridge()}},
+\code{\link[=ml_ridge_cv]{ml_ridge_cv()}},
+\code{\link[=ml_svd]{ml_svd()}},
+\code{\link[=ml_zscore_scaler]{ml_zscore_scaler()}}
 }
 \concept{ML methods}
 \section{Methods}{
@@ -43,14 +52,22 @@ Other ML methods:
   \itemize{
     \item \href{#method-MLRidgeCV-initialize}{\code{MLRidgeCV$new()}}
     \item \href{#method-MLRidgeCV-fit}{\code{MLRidgeCV$fit()}}
+    \item \href{#method-MLRidgeCV-get_cv_min}{\code{MLRidgeCV$get_cv_min()}}
     \item \href{#method-MLRidgeCV-cv_min}{\code{MLRidgeCV$cv_min()}}
+    \item \href{#method-MLRidgeCV-get_cv_1se}{\code{MLRidgeCV$get_cv_1se()}}
     \item \href{#method-MLRidgeCV-cv_1se}{\code{MLRidgeCV$cv_1se()}}
+    \item \href{#method-MLRidgeCV-get_index_min}{\code{MLRidgeCV$get_index_min()}}
     \item \href{#method-MLRidgeCV-index_min}{\code{MLRidgeCV$index_min()}}
+    \item \href{#method-MLRidgeCV-get_index_1se}{\code{MLRidgeCV$get_index_1se()}}
     \item \href{#method-MLRidgeCV-index_1se}{\code{MLRidgeCV$index_1se()}}
     \item \href{#method-MLRidgeCV-get_lambdas}{\code{MLRidgeCV$get_lambdas()}}
+    \item \href{#method-MLRidgeCV-get_cv_mse}{\code{MLRidgeCV$get_cv_mse()}}
     \item \href{#method-MLRidgeCV-get_cv_errors}{\code{MLRidgeCV$get_cv_errors()}}
+    \item \href{#method-MLRidgeCV-get_cv_sem}{\code{MLRidgeCV$get_cv_sem()}}
     \item \href{#method-MLRidgeCV-get_cv_std}{\code{MLRidgeCV$get_cv_std()}}
+    \item \href{#method-MLRidgeCV-is_interpolating}{\code{MLRidgeCV$is_interpolating()}}
     \item \href{#method-MLRidgeCV-interpolates}{\code{MLRidgeCV$interpolates()}}
+    \item \href{#method-MLRidgeCV-is_selection_at_grid_edge}{\code{MLRidgeCV$is_selection_at_grid_edge()}}
     \item \href{#method-MLRidgeCV-selection_at_grid_edge}{\code{MLRidgeCV$selection_at_grid_edge()}}
     \item \href{#method-MLRidgeCV-clone}{\code{MLRidgeCV$clone()}}
   }
@@ -122,13 +139,43 @@ not modify \code{X}).}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-MLRidgeCV-cv_min"></a>}}
-\if{latex}{\out{\hypertarget{method-MLRidgeCV-cv_min}{}}}
-\subsection{\code{MLRidgeCV$cv_min()}}{
+\if{html}{\out{<a id="method-MLRidgeCV-get_cv_min"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-get_cv_min}{}}}
+\subsection{\code{MLRidgeCV$get_cv_min()}}{
   Get lambda that minimizes CV error.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$get_cv_min()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Value.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-cv_min"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-cv_min}{}}}
+\subsection{\code{MLRidgeCV$cv_min()}}{
+  Deprecated. Use \code{get_cv_min()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
     \preformatted{MLRidgeCV$cv_min()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The value of \code{get_cv_min()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-get_cv_1se"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-get_cv_1se}{}}}
+\subsection{\code{MLRidgeCV$get_cv_1se()}}{
+  Get 1SE rule lambda.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$get_cv_1se()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -140,10 +187,25 @@ not modify \code{X}).}
 \if{html}{\out{<a id="method-MLRidgeCV-cv_1se"></a>}}
 \if{latex}{\out{\hypertarget{method-MLRidgeCV-cv_1se}{}}}
 \subsection{\code{MLRidgeCV$cv_1se()}}{
-  Get 1SE rule lambda.
+  Deprecated. Use \code{get_cv_1se()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLRidgeCV$cv_1se()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The value of \code{get_cv_1se()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-get_index_min"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-get_index_min}{}}}
+\subsection{\code{MLRidgeCV$get_index_min()}}{
+  Get index of minimum CV error.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$get_index_min()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -155,10 +217,25 @@ not modify \code{X}).}
 \if{html}{\out{<a id="method-MLRidgeCV-index_min"></a>}}
 \if{latex}{\out{\hypertarget{method-MLRidgeCV-index_min}{}}}
 \subsection{\code{MLRidgeCV$index_min()}}{
-  Get index of minimum CV error.
+  Deprecated. Use \code{get_index_min()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLRidgeCV$index_min()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The value of \code{get_index_min()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-get_index_1se"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-get_index_1se}{}}}
+\subsection{\code{MLRidgeCV$get_index_1se()}}{
+  Get index of 1SE rule lambda.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$get_index_1se()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -170,14 +247,14 @@ not modify \code{X}).}
 \if{html}{\out{<a id="method-MLRidgeCV-index_1se"></a>}}
 \if{latex}{\out{\hypertarget{method-MLRidgeCV-index_1se}{}}}
 \subsection{\code{MLRidgeCV$index_1se()}}{
-  Get index of 1SE rule lambda.
+  Deprecated. Use \code{get_index_1se()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLRidgeCV$index_1se()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The value of \code{get_index_1se()}.
   }
 }
 
@@ -197,13 +274,43 @@ not modify \code{X}).}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-MLRidgeCV-get_cv_errors"></a>}}
-\if{latex}{\out{\hypertarget{method-MLRidgeCV-get_cv_errors}{}}}
-\subsection{\code{MLRidgeCV$get_cv_errors()}}{
+\if{html}{\out{<a id="method-MLRidgeCV-get_cv_mse"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-get_cv_mse}{}}}
+\subsection{\code{MLRidgeCV$get_cv_mse()}}{
   Get the CV mean squared errors for each lambda.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$get_cv_mse()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Value.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-get_cv_errors"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-get_cv_errors}{}}}
+\subsection{\code{MLRidgeCV$get_cv_errors()}}{
+  Deprecated. Use \code{get_cv_mse()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
     \preformatted{MLRidgeCV$get_cv_errors()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The value of \code{get_cv_mse()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-get_cv_sem"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-get_cv_sem}{}}}
+\subsection{\code{MLRidgeCV$get_cv_sem()}}{
+  Get the standard error of the CV errors.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$get_cv_sem()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -215,14 +322,34 @@ not modify \code{X}).}
 \if{html}{\out{<a id="method-MLRidgeCV-get_cv_std"></a>}}
 \if{latex}{\out{\hypertarget{method-MLRidgeCV-get_cv_std}{}}}
 \subsection{\code{MLRidgeCV$get_cv_std()}}{
-  Get the standard error of the CV errors.
+  Deprecated. Use \code{get_cv_sem()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLRidgeCV$get_cv_std()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The value of \code{get_cv_sem()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-is_interpolating"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-is_interpolating}{}}}
+\subsection{\code{MLRidgeCV$is_interpolating()}}{
+  Whether the smallest training fold has p >= n_train, so
+the lambda -> 0 end of the grid tends to the minimum-norm
+interpolator instead of an ordinary least-squares fit. The curve
+still has a genuine interior minimum in that regime; together with
+\code{is_selection_at_grid_edge()} it tells whether \code{get_cv_min()} is
+a real minimum or the grid running out.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$is_interpolating()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Logical.
   }
 }
 
@@ -230,15 +357,28 @@ not modify \code{X}).}
 \if{html}{\out{<a id="method-MLRidgeCV-interpolates"></a>}}
 \if{latex}{\out{\hypertarget{method-MLRidgeCV-interpolates}{}}}
 \subsection{\code{MLRidgeCV$interpolates()}}{
-  Whether the smallest training fold has p >= n_train, so
-the lambda -> 0 end of the grid tends to the minimum-norm
-interpolator instead of an ordinary least-squares fit. The curve
-still has a genuine interior minimum in that regime; together with
-\code{selection_at_grid_edge()} it tells whether \code{cv_min()} is
-a real minimum or the grid running out.
+  Deprecated. Use \code{is_interpolating()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLRidgeCV$interpolates()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The value of \code{is_interpolating()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLRidgeCV-is_selection_at_grid_edge"></a>}}
+\if{latex}{\out{\hypertarget{method-MLRidgeCV-is_selection_at_grid_edge}{}}}
+\subsection{\code{MLRidgeCV$is_selection_at_grid_edge()}}{
+  Whether \code{get_cv_min()} or \code{get_cv_1se()} landed on the
+first or the last grid point. The pick is then the grid boundary,
+not an optimum, and \code{lambda_ratio} or \code{n_lambda} need
+widening.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLRidgeCV$is_selection_at_grid_edge()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -250,17 +390,14 @@ a real minimum or the grid running out.
 \if{html}{\out{<a id="method-MLRidgeCV-selection_at_grid_edge"></a>}}
 \if{latex}{\out{\hypertarget{method-MLRidgeCV-selection_at_grid_edge}{}}}
 \subsection{\code{MLRidgeCV$selection_at_grid_edge()}}{
-  Whether \code{cv_min()} or \code{cv_1se()} landed on the
-first or the last grid point. The pick is then the grid boundary,
-not an optimum, and \code{lambda_ratio} or \code{n_lambda} need
-widening.
+  Deprecated. Use \code{is_selection_at_grid_edge()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLRidgeCV$selection_at_grid_edge()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Logical.
+    The value of \code{is_selection_at_grid_edge()}.
   }
 }
 

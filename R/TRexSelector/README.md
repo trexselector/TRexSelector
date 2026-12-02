@@ -220,11 +220,13 @@ picks the one a selector uses.
 ### ML methods
 
 The machine learning (ML) building blocks the selectors share are
-available on their own: the scalers `MLZScoreScaler` and
-`MLLpNormScaler`, the decompositions `MLSVD` and `MLPCA`, the
-regressions `MLRidge` and `MLElasticNet` with their cross-validated
-variants `MLRidgeCV` and `MLElasticNetCV`, and agglomerative clustering
-through `ml_agglomerative_cluster()` and `ml_cut_tree()`.
+available on their own: the scalers `ml_zscore_scaler()` and
+`ml_lp_norm_scaler()`, the decompositions `ml_svd()` and `ml_pca()`, the
+regressions `ml_ridge()` and `ml_elastic_net()` with their
+cross-validated variants `ml_ridge_cv()` and `ml_elastic_net_cv()`, and
+agglomerative clustering through `ml_agglomerative_cluster()` and
+`ml_cut_tree()`. Each function returns an object of the R6 class of the
+same name with the prefix `ML`, such as `MLZScoreScaler`.
 
 ### Utilities
 

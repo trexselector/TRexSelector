@@ -120,8 +120,8 @@ test_that("pre-scaled readers: reference, checkpoint and resumed paths are bit-i
   on.exit(unlink(ck), add = TRUE)
   X0 <- X + 0; D0 <- D + 0
 
-  sx <- MLLpNormScaler$new(); sx$fit_transform_inplace(X)
-  sd <- MLLpNormScaler$new(); sd$fit_transform_inplace(D)
+  sx <- ml_lp_norm_scaler(); sx$fit_transform_inplace(X)
+  sd <- ml_lp_norm_scaler(); sd$fit_transform_inplace(D)
   on.exit({ sx$inverse_transform_inplace(X); sd$inverse_transform_inplace(D) }, add = TRUE)
 
   ref <- TSTAGEWISE_Solver$new(X, D, y, options = reader)

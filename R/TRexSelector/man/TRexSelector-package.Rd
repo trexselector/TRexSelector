@@ -38,11 +38,12 @@ and \link{TSolver_Base}.
 
 \section{ML methods (\verb{ML*}, \verb{ml_*})}{
 
-Scalers \link{MLZScoreScaler} and \link{MLLpNormScaler}; regressions \link{MLRidge},
-\link{MLRidgeCV}, \link{MLElasticNet} and \link{MLElasticNetCV}; decompositions \link{MLSVD}
-and \link{MLPCA}; hierarchical clustering \link{ml_agglomerative_cluster} and
-\link{ml_cut_tree} with the constants \link{ml_linkage_method} and
-\link{ml_distance_metric}.
+Scalers \link{ml_zscore_scaler} and \link{ml_lp_norm_scaler}; regressions \link{ml_ridge},
+\link{ml_ridge_cv}, \link{ml_elastic_net} and \link{ml_elastic_net_cv}; decompositions
+\link{ml_svd} and \link{ml_pca}. Each function constructs an object of the R6 class
+of the same name with the prefix \code{ML}, such as \link{MLZScoreScaler}. The
+hierarchical clustering is \link{ml_agglomerative_cluster} and \link{ml_cut_tree},
+which take the linkage and the metric as strings such as \code{"WARD"}.
 }
 
 \section{Memory-mapped matrices (\verb{mem_*})}{

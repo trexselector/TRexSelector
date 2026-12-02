@@ -19,14 +19,15 @@
 #' @examples
 #' set.seed(1)
 #' X <- matrix(rnorm(50 * 5), 50, 5)
-#' scaler <- MLZScoreScaler$new()
+#' scaler <- ml_zscore_scaler()
 #' scaler$fit(X)
 #' X_std <- scaler$transform_inplace(X)
 #' scaler$get_centers()
 #'
 #' @family ML methods
-#' @export
-MLZScoreScaler <- R6::R6Class("MLZScoreScaler",
+#' @name MLZScoreScaler
+#' @export MLZScoreScaler
+.MLZScoreScaler <- R6::R6Class("MLZScoreScaler",
   private = list(
     cpp_ptr = NULL
   ),
@@ -183,6 +184,33 @@ MLZScoreScaler <- R6::R6Class("MLZScoreScaler",
 )
 
 
+#' Construct a z-score scaler
+#'
+#' @description Constructs an object of the class [MLZScoreScaler], whose page lists its methods.
+#'   The class name stays as the old way to construct it for one release:
+#'   \code{ml_zscore_scaler()} is deprecated and warns.
+#'
+#' @param center Logical, whether to center columns to mean 0 (default: TRUE)
+#' @param scale Logical, whether to scale columns to unit SD (default: TRUE);
+#'   around 0 instead of the mean when \code{center = FALSE}, as in R's scale().
+#' @param n_threads Integer, the thread budget of the column passes
+#'   (\code{NULL}, the default: the library's default budget,
+#'   \code{\link{trex_get_num_threads}()}, initially 1).
+#'
+#' @return An object of the class [MLZScoreScaler].
+#'
+#' @examples
+#' scaler <- ml_zscore_scaler()
+#' scaler$fit(matrix(rnorm(20), 5, 4))
+#' scaler$get_scales()
+#'
+#' @family ML methods
+#' @export
+ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
+  .MLZScoreScaler$new(center = center, scale = scale, n_threads = n_threads)
+}
+
+
 #' @title Lp-Norm Scaler
 #'
 #' @description Scales input features to unit norm based on the chosen L1 or
@@ -204,13 +232,14 @@ MLZScoreScaler <- R6::R6Class("MLZScoreScaler",
 #' @examples
 #' set.seed(1)
 #' X <- matrix(rnorm(50 * 5), 50, 5)
-#' scaler <- MLLpNormScaler$new(norm_type = 2)
+#' scaler <- ml_lp_norm_scaler(norm_type = 2)
 #' scaler$fit(X)
 #' X_norm <- scaler$transform_inplace(X)
 #'
 #' @family ML methods
-#' @export
-MLLpNormScaler <- R6::R6Class("MLLpNormScaler",
+#' @name MLLpNormScaler
+#' @export MLLpNormScaler
+.MLLpNormScaler <- R6::R6Class("MLLpNormScaler",
   private = list(
     cpp_ptr = NULL
   ),
@@ -378,6 +407,33 @@ MLLpNormScaler <- R6::R6Class("MLLpNormScaler",
 )
 
 
+#' Construct an Lp-norm scaler
+#'
+#' @description Constructs an object of the class [MLLpNormScaler], whose page lists its methods.
+#'   The class name stays as the old way to construct it for one release:
+#'   \code{ml_lp_norm_scaler()} is deprecated and warns.
+#'
+#' @param norm_type Integer, 1 for L1 norm, 2 for L2 norm (default: 2)
+#' @param center Logical, whether to center columns to mean 0 (default: TRUE)
+#' @param scale Logical, whether to scale columns to unit Lp norm (default: TRUE)
+#' @param n_threads Integer, the thread budget of the column passes
+#'   (\code{NULL}, the default: the library's default budget,
+#'   \code{\link{trex_get_num_threads}()}, initially 1).
+#'
+#' @return An object of the class [MLLpNormScaler].
+#'
+#' @examples
+#' scaler <- ml_lp_norm_scaler(norm_type = 2)
+#' scaler$fit(matrix(rnorm(20), 5, 4))
+#' scaler$get_scales()
+#'
+#' @family ML methods
+#' @export
+ml_lp_norm_scaler <- function(norm_type = 2, center = TRUE, scale = TRUE, n_threads = NULL) {
+  .MLLpNormScaler$new(norm_type = norm_type, center = center, scale = scale, n_threads = n_threads)
+}
+
+
 
 #' @title Ridge Regression with Cross-Validation
 #'
@@ -394,14 +450,15 @@ MLLpNormScaler <- R6::R6Class("MLLpNormScaler",
 #' set.seed(1)
 #' X <- matrix(rnorm(50 * 5), 50, 5)
 #' y <- X[, 1] * 2 + rnorm(50)
-#' cv <- MLRidgeCV$new()
+#' cv <- ml_ridge_cv()
 #' cv$fit(X, y, n_folds = 5)
 #' cv$cv_min()
 #' cv$selection_at_grid_edge()   # FALSE: the picks are interior grid points
 #'
 #' @family ML methods
-#' @export
-MLRidgeCV <- R6::R6Class("MLRidgeCV",
+#' @name MLRidgeCV
+#' @export MLRidgeCV
+.MLRidgeCV <- R6::R6Class("MLRidgeCV",
   private = list(
     cpp_ptr = NULL
   ),
@@ -453,31 +510,63 @@ MLRidgeCV <- R6::R6Class("MLRidgeCV",
     #' @description Get lambda that minimizes CV error.
     #'
     #' @return Value.
-    cv_min = function() {
+    get_cv_min = function() {
       ridge_cv_min(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_cv_min()}.
+    #'
+    #' @return The value of \code{get_cv_min()}.
+    cv_min = function() {
+      .warn_deprecated("MLRidgeCV$cv_min()", "get_cv_min()")
+      self$get_cv_min()
     },
 
     #' @description Get 1SE rule lambda.
     #'
     #' @return Value.
-    cv_1se = function() {
+    get_cv_1se = function() {
       ridge_cv_1se(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_cv_1se()}.
+    #'
+    #' @return The value of \code{get_cv_1se()}.
+    cv_1se = function() {
+      .warn_deprecated("MLRidgeCV$cv_1se()", "get_cv_1se()")
+      self$get_cv_1se()
     },
 
     #' @description Get index of minimum CV error.
     #'
     #' @return Value.
-    index_min = function() {
+    get_index_min = function() {
       # Add 1 since R is 1-indexed
       ridge_cv_index_min(private$cpp_ptr) + 1L
+    },
+
+    #' @description Deprecated. Use \code{get_index_min()}.
+    #'
+    #' @return The value of \code{get_index_min()}.
+    index_min = function() {
+      .warn_deprecated("MLRidgeCV$index_min()", "get_index_min()")
+      self$get_index_min()
     },
 
     #' @description Get index of 1SE rule lambda.
     #'
     #' @return Value.
-    index_1se = function() {
+    get_index_1se = function() {
       # Add 1 since R is 1-indexed
       ridge_cv_index_1se(private$cpp_ptr) + 1L
+    },
+
+    #' @description Deprecated. Use \code{get_index_1se()}.
+    #'
+    #' @return The value of \code{get_index_1se()}.
+    index_1se = function() {
+      .warn_deprecated("MLRidgeCV$index_1se()", "get_index_1se()")
+      self$get_index_1se()
     },
 
     #' @description Get the sequence of lambdas used.
@@ -490,40 +579,107 @@ MLRidgeCV <- R6::R6Class("MLRidgeCV",
     #' @description Get the CV mean squared errors for each lambda.
     #'
     #' @return Value.
-    get_cv_errors = function() {
+    get_cv_mse = function() {
       ridge_cv_get_cv_errors(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_cv_mse()}.
+    #'
+    #' @return The value of \code{get_cv_mse()}.
+    get_cv_errors = function() {
+      .warn_deprecated("MLRidgeCV$get_cv_errors()", "get_cv_mse()")
+      self$get_cv_mse()
     },
 
     #' @description Get the standard error of the CV errors.
     #'
     #' @return Value.
-    get_cv_std = function() {
+    get_cv_sem = function() {
       ridge_cv_get_cv_std(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_cv_sem()}.
+    #'
+    #' @return The value of \code{get_cv_sem()}.
+    get_cv_std = function() {
+      .warn_deprecated("MLRidgeCV$get_cv_std()", "get_cv_sem()")
+      self$get_cv_sem()
     },
 
     #' @description Whether the smallest training fold has p >= n_train, so
     #'   the lambda -> 0 end of the grid tends to the minimum-norm
     #'   interpolator instead of an ordinary least-squares fit. The curve
     #'   still has a genuine interior minimum in that regime; together with
-    #'   \code{selection_at_grid_edge()} it tells whether \code{cv_min()} is
+    #'   \code{is_selection_at_grid_edge()} it tells whether \code{get_cv_min()} is
     #'   a real minimum or the grid running out.
     #'
     #' @return Logical.
-    interpolates = function() {
+    is_interpolating = function() {
       ridge_cv_interpolates(private$cpp_ptr)
     },
 
-    #' @description Whether \code{cv_min()} or \code{cv_1se()} landed on the
+    #' @description Deprecated. Use \code{is_interpolating()}.
+    #'
+    #' @return The value of \code{is_interpolating()}.
+    interpolates = function() {
+      .warn_deprecated("MLRidgeCV$interpolates()", "is_interpolating()")
+      self$is_interpolating()
+    },
+
+    #' @description Whether \code{get_cv_min()} or \code{get_cv_1se()} landed on the
     #'   first or the last grid point. The pick is then the grid boundary,
     #'   not an optimum, and \code{lambda_ratio} or \code{n_lambda} need
     #'   widening.
     #'
     #' @return Logical.
-    selection_at_grid_edge = function() {
+    is_selection_at_grid_edge = function() {
       ridge_cv_selection_at_grid_edge(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{is_selection_at_grid_edge()}.
+    #'
+    #' @return The value of \code{is_selection_at_grid_edge()}.
+    selection_at_grid_edge = function() {
+      .warn_deprecated("MLRidgeCV$selection_at_grid_edge()", "is_selection_at_grid_edge()")
+      self$is_selection_at_grid_edge()
     }
   )
 )
+
+
+#' Construct a ridge regression with cross-validation
+#'
+#' @description Constructs an object of the class [MLRidgeCV], whose page lists its methods.
+#'   The class name stays as the old way to construct it for one release:
+#'   \code{ml_ridge_cv()} is deprecated and warns.
+#'
+#' @param low_memory Logical (default \code{FALSE}). \code{FALSE}: each
+#'   fold gathers and standardizes its training rows and takes a thin SVD
+#'   (about three to four copies of X in flight). \code{TRUE}: the dual
+#'   (kernel) form — n x n kernels accumulated from column blocks of X read
+#'   in place (an \code{mmap_matrix} included, \code{"READ_ONLY"}
+#'   suffices), no p-dimensional coefficients; same estimator, grid and
+#'   rank rule, agreement to numerical precision; memory O(n^2) instead of
+#'   O(n p), the route for p >> n.
+#' @param n_threads Integer, the thread budget of the fit's matrix products
+#'   (\code{NULL}, the default: the library's default budget,
+#'   \code{\link{trex_get_num_threads}()}, initially 1).
+#'
+#' @return An object of the class [MLRidgeCV].
+#'
+#' @examples
+#' set.seed(1)
+#' X <- matrix(rnorm(50 * 5), 50, 5)
+#' y <- X[, 1] * 2 + rnorm(50)
+#' cv <- ml_ridge_cv()
+#' cv$fit(X, y, n_folds = 5)
+#' cv$get_cv_min()
+#'
+#' @family ML methods
+#' @export
+ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
+  .MLRidgeCV$new(low_memory = low_memory, n_threads = n_threads)
+}
 
 
 # ==============================================================================
@@ -550,14 +706,15 @@ MLRidgeCV <- R6::R6Class("MLRidgeCV",
 #' n <- 50; p <- 8
 #' X <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + X[, 3] - X[, 5] + rnorm(n)
-#' en <- MLElasticNet$new()
+#' en <- ml_elastic_net()
 #' en$fit(X, y, alpha = 1.0)
 #' dim(en$get_coef())        # p x n_lambda
 #' en$predict(X[1:5, ])
 #'
 #' @family ML methods
-#' @export
-MLElasticNet <- R6::R6Class("MLElasticNet",
+#' @name MLElasticNet
+#' @export MLElasticNet
+.MLElasticNet <- R6::R6Class("MLElasticNet",
   private = list(
     cpp_ptr = NULL
   ),
@@ -670,14 +827,30 @@ MLElasticNet <- R6::R6Class("MLElasticNet",
 
     #' @description Whether every lambda reached the convergence tolerance.
     #' @return Logical scalar.
-    converged = function() {
+    get_converged = function() {
       enet_converged(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_converged()}.
+    #'
+    #' @return The value of \code{get_converged()}.
+    converged = function() {
+      .warn_deprecated("MLElasticNet$converged()", "get_converged()")
+      self$get_converged()
     },
 
     #' @description Number of lambdas whose coordinate descent hit \code{max_iter}.
     #' @return Integer.
-    n_nonconverged = function() {
+    get_num_nonconverged = function() {
       enet_n_nonconverged(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_num_nonconverged()}.
+    #'
+    #' @return The value of \code{get_num_nonconverged()}.
+    n_nonconverged = function() {
+      .warn_deprecated("MLElasticNet$n_nonconverged()", "get_num_nonconverged()")
+      self$get_num_nonconverged()
     },
 
     #' @description Predictions per lambda for new data.
@@ -690,6 +863,39 @@ MLElasticNet <- R6::R6Class("MLElasticNet",
     }
   )
 )
+
+
+#' Construct an elastic-net path fit
+#'
+#' @description Constructs an object of the class [MLElasticNet], whose page lists its methods.
+#'   The class name stays as the old way to construct it for one release:
+#'   \code{ml_elastic_net()} is deprecated and warns.
+#'
+#' @param low_memory Logical (default \code{FALSE}). \code{FALSE}: the
+#'   coordinate descent runs on a centered and standardized working copy of
+#'   X (one n x p matrix while fitting). \code{TRUE}: it runs on X itself
+#'   (an \code{mmap_matrix} is read in place, \code{"READ_ONLY"} suffices)
+#'   with no allocation of the size of X; same estimator and grid, the two
+#'   engines agree to rounding (about 1e-12 in the coefficients).
+#' @param n_threads Integer, the thread budget of the fit's matrix products
+#'   (\code{NULL}, the default: the library's default budget,
+#'   \code{\link{trex_get_num_threads}()}, initially 1).
+#'
+#' @return An object of the class [MLElasticNet].
+#'
+#' @examples
+#' set.seed(1)
+#' X <- matrix(rnorm(50 * 8), 50, 8)
+#' y <- X[, 1] * 2 - X[, 5] + rnorm(50)
+#' en <- ml_elastic_net()
+#' en$fit(X, y, alpha = 1.0)
+#' dim(en$get_coef())
+#'
+#' @family ML methods
+#' @export
+ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
+  .MLElasticNet$new(low_memory = low_memory, n_threads = n_threads)
+}
 
 
 # ==============================================================================
@@ -722,13 +928,14 @@ MLElasticNet <- R6::R6Class("MLElasticNet",
 #' n <- 60; p <- 10
 #' X <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 - X[, 4] + rnorm(n)
-#' cv <- MLElasticNetCV$new()
+#' cv <- ml_elastic_net_cv()
 #' cv$fit(X, y, alpha = 0.5)
 #' cv$cv_min()
 #'
 #' @family ML methods
-#' @export
-MLElasticNetCV <- R6::R6Class("MLElasticNetCV",
+#' @name MLElasticNetCV
+#' @export MLElasticNetCV
+.MLElasticNetCV <- R6::R6Class("MLElasticNetCV",
   private = list(
     cpp_ptr = NULL
   ),
@@ -785,26 +992,58 @@ MLElasticNetCV <- R6::R6Class("MLElasticNetCV",
 
     #' @description Lambda that minimizes the mean CV error.
     #' @return Scalar numeric.
-    cv_min = function() {
+    get_cv_min = function() {
       enet_cv_min(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_cv_min()}.
+    #'
+    #' @return The value of \code{get_cv_min()}.
+    cv_min = function() {
+      .warn_deprecated("MLElasticNetCV$cv_min()", "get_cv_min()")
+      self$get_cv_min()
     },
 
     #' @description Largest lambda within one SE of the minimum (1SE rule).
     #' @return Scalar numeric.
-    cv_1se = function() {
+    get_cv_1se = function() {
       enet_cv_1se(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_cv_1se()}.
+    #'
+    #' @return The value of \code{get_cv_1se()}.
+    cv_1se = function() {
+      .warn_deprecated("MLElasticNetCV$cv_1se()", "get_cv_1se()")
+      self$get_cv_1se()
     },
 
     #' @description Index (1-based) of \code{lambda.min}.
     #' @return Integer.
-    index_min = function() {
+    get_index_min = function() {
       enet_cv_index_min(private$cpp_ptr) + 1L
+    },
+
+    #' @description Deprecated. Use \code{get_index_min()}.
+    #'
+    #' @return The value of \code{get_index_min()}.
+    index_min = function() {
+      .warn_deprecated("MLElasticNetCV$index_min()", "get_index_min()")
+      self$get_index_min()
     },
 
     #' @description Index (1-based) of \code{lambda.1se}.
     #' @return Integer.
-    index_1se = function() {
+    get_index_1se = function() {
       enet_cv_index_1se(private$cpp_ptr) + 1L
+    },
+
+    #' @description Deprecated. Use \code{get_index_1se()}.
+    #'
+    #' @return The value of \code{get_index_1se()}.
+    index_1se = function() {
+      .warn_deprecated("MLElasticNetCV$index_1se()", "get_index_1se()")
+      self$get_index_1se()
     },
 
     #' @description Lambda grid used (descending).
@@ -815,17 +1054,64 @@ MLElasticNetCV <- R6::R6Class("MLElasticNetCV",
 
     #' @description Mean CV MSE per lambda.
     #' @return Numeric vector.
-    get_cv_errors = function() {
+    get_cv_mse = function() {
       enet_cv_get_cv_errors(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_cv_mse()}.
+    #'
+    #' @return The value of \code{get_cv_mse()}.
+    get_cv_errors = function() {
+      .warn_deprecated("MLElasticNetCV$get_cv_errors()", "get_cv_mse()")
+      self$get_cv_mse()
     },
 
     #' @description Standard error of the CV MSE per lambda.
     #' @return Numeric vector.
-    get_cv_std = function() {
+    get_cv_sem = function() {
       enet_cv_get_cv_std(private$cpp_ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_cv_sem()}.
+    #'
+    #' @return The value of \code{get_cv_sem()}.
+    get_cv_std = function() {
+      .warn_deprecated("MLElasticNetCV$get_cv_std()", "get_cv_sem()")
+      self$get_cv_sem()
     }
   )
 )
+
+
+#' Construct an elastic net with cross-validation
+#'
+#' @description Constructs an object of the class [MLElasticNetCV], whose page lists its methods.
+#'   The class name stays as the old way to construct it for one release:
+#'   \code{ml_elastic_net_cv()} is deprecated and warns.
+#'
+#' @param low_memory Logical (default \code{FALSE}); \code{TRUE} runs the
+#'   full-data fit and every fold on X itself with a 0/1 training mask
+#'   (no allocation of the size of X; an \code{mmap_matrix} is read in
+#'   place). See \code{\link{MLElasticNet}}.
+#' @param n_threads Integer, the thread budget of the matrix products of the
+#'   fit and its folds (\code{NULL}, the default: the library's default
+#'   budget, \code{\link{trex_get_num_threads}()}, initially 1).
+#'
+#' @return An object of the class [MLElasticNetCV].
+#'
+#' @examples
+#' set.seed(1)
+#' X <- matrix(rnorm(60 * 8), 60, 8)
+#' y <- X[, 1] * 2 - X[, 5] + rnorm(60)
+#' cv <- ml_elastic_net_cv()
+#' cv$fit(X, y, alpha = 1.0, n_folds = 5)
+#' cv$get_cv_min()
+#'
+#' @family ML methods
+#' @export
+ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
+  .MLElasticNetCV$new(low_memory = low_memory, n_threads = n_threads)
+}
 
 
 # ==============================================================================
@@ -846,13 +1132,14 @@ MLElasticNetCV <- R6::R6Class("MLElasticNetCV",
 #' @examples
 #' set.seed(42)
 #' X <- matrix(rnorm(50 * 10), 50, 10)
-#' solver <- MLSVD$new()
+#' solver <- ml_svd()
 #' res <- solver$compute(X, M = 3)
 #' dim(res$U)  # 50 x 3
 #'
 #' @family ML methods
-#' @export
-MLSVD <- R6::R6Class("MLSVD",
+#' @name MLSVD
+#' @export MLSVD
+.MLSVD <- R6::R6Class("MLSVD",
   private = list(
     n_threads_ = 1L,
     min_dim_thresh_ = 10000,
@@ -907,6 +1194,39 @@ MLSVD <- R6::R6Class("MLSVD",
 )
 
 
+#' Construct an SVD solver
+#'
+#' @description Constructs an object of the class [MLSVD], whose page lists its methods.
+#'   The class name stays as the old way to construct it for one release:
+#'   \code{ml_svd()} is deprecated and warns.
+#'
+#' @param min_dim_thresh Integer (default 10000). The direct path (a
+#'   Jacobi SVD that copies X and computes every singular triplet) is
+#'   taken while \code{min(n, p)} is below it; above it, and when
+#'   \code{M < min(n, p) / 10}, the randomized path runs two block-wise
+#'   passes over X without a copy (the route for a large
+#'   \code{mmap_matrix}). \code{p > 2 n} always takes the Gram path.
+#' @param block_size Integer (default 1024): the column block of the
+#'   block-wise passes.
+#' @param n_threads Integer, the thread budget of the matrix products
+#'   (\code{NULL}, the default: the library's default budget,
+#'   \code{\link{trex_get_num_threads}()}, initially 1).
+#'
+#' @return An object of the class [MLSVD].
+#'
+#' @examples
+#' set.seed(1)
+#' svd_solver <- ml_svd()
+#' res <- svd_solver$compute(matrix(rnorm(40 * 6), 40, 6), 2)
+#' res$S
+#'
+#' @family ML methods
+#' @export
+ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) {
+  .MLSVD$new(min_dim_thresh = min_dim_thresh, block_size = block_size, n_threads = n_threads)
+}
+
+
 # ==============================================================================
 # PCA
 # ==============================================================================
@@ -932,7 +1252,7 @@ MLSVD <- R6::R6Class("MLSVD",
 #' @examples
 #' set.seed(42)
 #' X <- matrix(rnorm(50 * 8), 50, 8)
-#' pca <- MLPCA$new(X, M = 3, center = TRUE)
+#' pca <- ml_pca(X, M = 3, center = TRUE)
 #' pca$fit()
 #' pca$get_explained_variance()
 #' X_new <- matrix(rnorm(10 * 8), 10, 8)
@@ -940,8 +1260,9 @@ MLSVD <- R6::R6Class("MLSVD",
 #' pca$restore()
 #'
 #' @family ML methods
-#' @export
-MLPCA <- R6::R6Class("MLPCA",
+#' @name MLPCA
+#' @export MLPCA
+.MLPCA <- R6::R6Class("MLPCA",
   private = list(
     cpp_ptr = NULL,
     X_      = NULL,
@@ -1054,6 +1375,42 @@ MLPCA <- R6::R6Class("MLPCA",
 )
 
 
+#' Construct a principal component analysis
+#'
+#' @description Constructs an object of the class [MLPCA], whose page lists its methods.
+#'   The class name stays as the old way to construct it for one release:
+#'   \code{ml_pca()} is deprecated and warns.
+#'
+#' @param X A numeric matrix (n x p), or an \code{mmap_matrix}
+#'   (\code{"READ_WRITE"}: the file is modified). Modified in place when
+#'   centering/normalizing; call \code{restore()} to undo.
+#' @param M Integer, number of principal components.
+#' @param center Logical, whether to center \code{X} in-place
+#'   (default: \code{TRUE}).
+#' @param normalize Logical, whether to scale the columns of \code{X}
+#'   in-place (default: \code{TRUE}).
+#' @param n_threads Integer, the thread budget of the matrix products of
+#'   \code{fit()} and \code{transform()} (\code{NULL}, the default: the
+#'   library's default budget, \code{\link{trex_get_num_threads}()},
+#'   initially 1).
+#'
+#' @return An object of the class [MLPCA].
+#'
+#' @examples
+#' set.seed(1)
+#' X <- matrix(rnorm(40 * 6), 40, 6)
+#' pca <- ml_pca(X, M = 2)
+#' pca$fit()
+#' dim(pca$get_loadings())
+#' pca$restore()
+#'
+#' @family ML methods
+#' @export
+ml_pca <- function(X, M, center = TRUE, normalize = TRUE, n_threads = NULL) {
+  .MLPCA$new(X = X, M = M, center = center, normalize = normalize, n_threads = n_threads)
+}
+
+
 # ==============================================================================
 # MLRidge
 # ==============================================================================
@@ -1078,12 +1435,13 @@ MLPCA <- R6::R6Class("MLPCA",
 #' X <- matrix(rnorm(n * p), n, p)
 #' beta_true <- c(1, -2, 0, 0.5, 0)
 #' y <- X %*% beta_true + rnorm(n, sd = 0.1)
-#' solver <- MLRidge$new()
+#' solver <- ml_ridge()
 #' beta_hat <- solver$solve(X, y, lambda = 0.01)
 #'
 #' @family ML methods
-#' @export
-MLRidge <- R6::R6Class("MLRidge",
+#' @name MLRidge
+#' @export MLRidge
+.MLRidge <- R6::R6Class("MLRidge",
   public = list(
 
     #' @description Solve ridge regression for a single \code{lambda}.
@@ -1110,3 +1468,25 @@ MLRidge <- R6::R6Class("MLRidge",
     }
   )
 )
+
+
+#' Construct a ridge regression solver
+#'
+#' @description Constructs an object of the class [MLRidge], whose page lists its methods.
+#'   The class name stays as the old way to construct it for one release:
+#'   \code{ml_ridge()} is deprecated and warns.
+#'
+#' @return An object of the class [MLRidge].
+#'
+#' @examples
+#' set.seed(1)
+#' X <- matrix(rnorm(40 * 5), 40, 5)
+#' y <- X[, 1] - X[, 4] + rnorm(40, sd = 0.1)
+#' ridge <- ml_ridge()
+#' ridge$solve(X, y, lambda = 0.01)
+#'
+#' @family ML methods
+#' @export
+ml_ridge <- function() {
+  .MLRidge$new()
+}

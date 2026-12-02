@@ -206,9 +206,9 @@ A pipeline that runs several solvers on one design scales the data once in front
 constructs readers, solvers with `normalize = FALSE` and `intercept = FALSE` that never write.
 
 ```{r readers}
-sx <- MLLpNormScaler$new(norm_type = 2, center = TRUE)
+sx <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
 invisible(sx$fit_transform_inplace(X))
-sd <- MLLpNormScaler$new(norm_type = 2, center = TRUE)
+sd <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
 invisible(sd$fit_transform_inplace(D))
 y_c <- y - mean(y)
 reader_opts <- tsolver_options(normalize = FALSE, intercept = FALSE, precentered = TRUE)

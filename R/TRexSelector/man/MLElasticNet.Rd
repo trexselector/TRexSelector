@@ -2,6 +2,7 @@
 % Please edit documentation in R/ml_methods.R
 \name{MLElasticNet}
 \alias{MLElasticNet}
+\alias{.MLElasticNet}
 \title{Elastic Net (coordinate-descent path)}
 \description{
 Fits the elastic-net coefficient path via coordinate descent
@@ -15,7 +16,7 @@ set.seed(1)
 n <- 50; p <- 8
 X <- matrix(rnorm(n * p), n, p)
 y <- X[, 1] * 2 + X[, 3] - X[, 5] + rnorm(n)
-en <- MLElasticNet$new()
+en <- ml_elastic_net()
 en$fit(X, y, alpha = 1.0)
 dim(en$get_coef())        # p x n_lambda
 en$predict(X[1:5, ])
@@ -40,7 +41,15 @@ Other ML methods:
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
 \code{\link{ml_distance_metric}},
-\code{\link{ml_linkage_method}}
+\code{\link[=ml_elastic_net]{ml_elastic_net()}},
+\code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
+\code{\link{ml_linkage_method}},
+\code{\link[=ml_lp_norm_scaler]{ml_lp_norm_scaler()}},
+\code{\link[=ml_pca]{ml_pca()}},
+\code{\link[=ml_ridge]{ml_ridge()}},
+\code{\link[=ml_ridge_cv]{ml_ridge_cv()}},
+\code{\link[=ml_svd]{ml_svd()}},
+\code{\link[=ml_zscore_scaler]{ml_zscore_scaler()}}
 }
 \concept{ML methods}
 \section{Methods}{
@@ -53,7 +62,9 @@ Other ML methods:
     \item \href{#method-MLElasticNet-get_intercepts}{\code{MLElasticNet$get_intercepts()}}
     \item \href{#method-MLElasticNet-get_lambdas}{\code{MLElasticNet$get_lambdas()}}
     \item \href{#method-MLElasticNet-get_dev_ratio}{\code{MLElasticNet$get_dev_ratio()}}
+    \item \href{#method-MLElasticNet-get_converged}{\code{MLElasticNet$get_converged()}}
     \item \href{#method-MLElasticNet-converged}{\code{MLElasticNet$converged()}}
+    \item \href{#method-MLElasticNet-get_num_nonconverged}{\code{MLElasticNet$get_num_nonconverged()}}
     \item \href{#method-MLElasticNet-n_nonconverged}{\code{MLElasticNet$n_nonconverged()}}
     \item \href{#method-MLElasticNet-predict}{\code{MLElasticNet$predict()}}
     \item \href{#method-MLElasticNet-clone}{\code{MLElasticNet$clone()}}
@@ -232,13 +243,13 @@ descending internally); use to evaluate at exactly glmnet's sequence.
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-MLElasticNet-converged"></a>}}
-\if{latex}{\out{\hypertarget{method-MLElasticNet-converged}{}}}
-\subsection{\code{MLElasticNet$converged()}}{
+\if{html}{\out{<a id="method-MLElasticNet-get_converged"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNet-get_converged}{}}}
+\subsection{\code{MLElasticNet$get_converged()}}{
   Whether every lambda reached the convergence tolerance.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLElasticNet$converged()}
+    \preformatted{MLElasticNet$get_converged()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -247,17 +258,47 @@ descending internally); use to evaluate at exactly glmnet's sequence.
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNet-converged"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNet-converged}{}}}
+\subsection{\code{MLElasticNet$converged()}}{
+  Deprecated. Use \code{get_converged()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNet$converged()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The value of \code{get_converged()}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MLElasticNet-get_num_nonconverged"></a>}}
+\if{latex}{\out{\hypertarget{method-MLElasticNet-get_num_nonconverged}{}}}
+\subsection{\code{MLElasticNet$get_num_nonconverged()}}{
+  Number of lambdas whose coordinate descent hit \code{max_iter}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{MLElasticNet$get_num_nonconverged()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer.
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-MLElasticNet-n_nonconverged"></a>}}
 \if{latex}{\out{\hypertarget{method-MLElasticNet-n_nonconverged}{}}}
 \subsection{\code{MLElasticNet$n_nonconverged()}}{
-  Number of lambdas whose coordinate descent hit \code{max_iter}.
+  Deprecated. Use \code{get_num_nonconverged()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLElasticNet$n_nonconverged()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Integer.
+    The value of \code{get_num_nonconverged()}.
   }
 }
 

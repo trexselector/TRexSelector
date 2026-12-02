@@ -2,22 +2,21 @@
 % Please edit documentation in R/clustering.R
 \name{ml_distance_metric}
 \alias{ml_distance_metric}
-\title{Distance Metrics}
+\title{Distance Metrics (deprecated)}
+\format{
+A list of five strings with the names \code{Euclidean}, \code{Correlation},
+\code{Manhattan}, \code{Correlation_LSH_Filter} and \code{Correlation_LSH_Approx}.
+}
 \usage{
 ml_distance_metric
 }
 \description{
-Enumeration of supported distance metrics for hierarchical clustering.
-Supported metrics include:
-- \code{Euclidean}: Standard Euclidean distance: codes as 0.
-- \code{Correlation}: Correlation distance (1 - correlation): codes as 1.
-- \code{Manhattan}: Manhattan (L1) distance: codes as 2.
-- \code{Correlation_LSH_Filter}: Correlation distance with LSH-based filtering: codes as 3.
-- \code{Correlation_LSH_Approx}: Approximate correlation distance using LSH: codes as 4.
-}
-\examples{
-ml_distance_metric$Euclidean
-ml_distance_metric$Correlation
+Deprecated. \code{metric} of \code{\link{ml_agglomerative_cluster}()} takes the
+strings \code{"EUCLIDEAN"}, \code{"CORRELATION"}, \code{"MANHATTAN"}, \code{"CORRELATION_LSH_FILTER"} and
+\code{"CORRELATION_LSH_APPROX"}, in
+any case. The list stays for one release. The use of an entry warns and gives its string, so
+\code{ml_distance_metric$Euclidean} is \code{"EUCLIDEAN"}. In the versions before, the entries
+were the integer codes 0 to 4.
 }
 \references{
 M. S. Charikar, "Similarity Estimation Techniques from Rounding Algorithms," in Proc. ACM Symp. Theory
@@ -41,6 +40,14 @@ Other ML methods:
 \code{\link{MLZScoreScaler}},
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
-\code{\link{ml_linkage_method}}
+\code{\link[=ml_elastic_net]{ml_elastic_net()}},
+\code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
+\code{\link{ml_linkage_method}},
+\code{\link[=ml_lp_norm_scaler]{ml_lp_norm_scaler()}},
+\code{\link[=ml_pca]{ml_pca()}},
+\code{\link[=ml_ridge]{ml_ridge()}},
+\code{\link[=ml_ridge_cv]{ml_ridge_cv()}},
+\code{\link[=ml_svd]{ml_svd()}},
+\code{\link[=ml_zscore_scaler]{ml_zscore_scaler()}}
 }
 \concept{ML methods}
