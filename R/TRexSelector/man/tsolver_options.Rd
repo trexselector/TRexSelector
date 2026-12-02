@@ -8,7 +8,7 @@ tsolver_options(
   normalize = TRUE,
   intercept = TRUE,
   precentered = FALSE,
-  scaling_mode = c("L2", "ZSCORE"),
+  scaling_mode = "L2",
   verbose = FALSE,
   tol = .Machine$double.eps,
   tie_seed = 0,
@@ -17,7 +17,7 @@ tsolver_options(
   exch_tie_floor = 0.5,
   lambda2 = 0.1,
   rho_afs = 0.3,
-  ncgmp_variant = c("line_search", "fully_corrective"),
+  ncgmp_variant = "LINE_SEARCH",
   tenet_aug_use_lars = FALSE,
   tikhonov_validated = FALSE
 )
@@ -38,8 +38,8 @@ set is capped at n - 1 and the degrees of freedom and Cp include the
 intercept. The data are not touched. Redundant when \code{intercept}
 is \code{TRUE}. Default \code{FALSE}.}
 
-\item{scaling_mode}{\code{"L2"} (default) or \code{"ZSCORE"}: the column
-scaling applied when \code{normalize} is \code{TRUE}.}
+\item{scaling_mode}{\code{"L2"} (default) or \code{"ZSCORE"}, in any case, the
+column scaling applied when \code{normalize} is \code{TRUE}.}
 
 \item{verbose}{Logical; print status and diagnostics. Default \code{FALSE}.}
 
@@ -74,8 +74,8 @@ their lasso.}
 \item{rho_afs}{TAFS shrinkage step in (0, 1]. Default 0.3, as inside the
 selectors; 1 is forward stepwise.}
 
-\item{ncgmp_variant}{TNCGMP variant: \code{"line_search"} (default) or
-\code{"fully_corrective"}.}
+\item{ncgmp_variant}{The variant of the NCGMP solver, \code{"LINE_SEARCH"}
+(default) or \code{"FULLY_CORRECTIVE"}, in any case.}
 
 \item{tenet_aug_use_lars}{Logical; TENETAug and TIENETAug run the
 augmented system with a pure-LARS inner path that never drops variables
@@ -92,8 +92,8 @@ T-solver constructor.
 }
 \description{
 Every T-solver input except the data \code{X}, \code{D} and \code{y},
-as one list (the C++ \code{SolverOptions}). Pass it to a solver's
-\code{$new(X, D, y, options = ...)}. Each solver reads the fields it
+as one list (the C++ \code{TSolverOptions}). Pass it to the function of a
+solver, such as \code{tsolver_lars(X, D, y, options = ...)}. Each solver reads the fields it
 needs and ignores the rest; the defaults are the solver-level defaults.
 }
 \section{In-place preprocessing (the writer/reader contract)}{
@@ -109,7 +109,7 @@ second in-place transformation moves the data by rounding. With
 \code{normalize = FALSE} and \code{intercept = FALSE} a solver is a
 \emph{reader} that runs as constructed and never writes; a pipeline with
 several solvers on one matrix pre-scales once in front (\link{MLLpNormScaler})
-and constructs readers. y is never written. See \link{TSolver_Base}.
+and constructs readers. y is never written. See \link{TSolverBase}.
 }
 
 \examples{
@@ -119,21 +119,37 @@ tsolver_options(lambda2 = 0.5, normalize = FALSE)
 }
 \seealso{
 Other T-solvers:
-\code{\link{TACGP_Solver}},
-\code{\link{TAFS_Solver}},
-\code{\link{TENETAug_Solver}},
-\code{\link{TENET_Solver}},
-\code{\link{TGP_Solver}},
-\code{\link{TIENETAug_Solver}},
-\code{\link{TIENET_Solver}},
-\code{\link{TIKNET_Solver}},
-\code{\link{TLARS_Solver}},
-\code{\link{TLASSO_Solver}},
-\code{\link{TMP_Solver}},
-\code{\link{TNCGMP_Solver}},
-\code{\link{TOMP_Solver}},
-\code{\link{TOOLS_Solver}},
-\code{\link{TSTAGEWISE_Solver}},
-\code{\link{TSTEPWISE_Solver}}
+\code{\link{TSolverACGP}},
+\code{\link{TSolverAFS}},
+\code{\link{TSolverENET}},
+\code{\link{TSolverENETAug}},
+\code{\link{TSolverGP}},
+\code{\link{TSolverIENET}},
+\code{\link{TSolverIENETAug}},
+\code{\link{TSolverLARS}},
+\code{\link{TSolverLASSO}},
+\code{\link{TSolverMP}},
+\code{\link{TSolverNCGMP}},
+\code{\link{TSolverOMP}},
+\code{\link{TSolverOOLS}},
+\code{\link{TSolverStagewise}},
+\code{\link{TSolverStepwise}},
+\code{\link{TSolverTIKNET}},
+\code{\link[=tsolver_acgp]{tsolver_acgp()}},
+\code{\link[=tsolver_afs]{tsolver_afs()}},
+\code{\link[=tsolver_enet]{tsolver_enet()}},
+\code{\link[=tsolver_enet_aug]{tsolver_enet_aug()}},
+\code{\link[=tsolver_gp]{tsolver_gp()}},
+\code{\link[=tsolver_ienet]{tsolver_ienet()}},
+\code{\link[=tsolver_ienet_aug]{tsolver_ienet_aug()}},
+\code{\link[=tsolver_lars]{tsolver_lars()}},
+\code{\link[=tsolver_lasso]{tsolver_lasso()}},
+\code{\link[=tsolver_mp]{tsolver_mp()}},
+\code{\link[=tsolver_ncgmp]{tsolver_ncgmp()}},
+\code{\link[=tsolver_omp]{tsolver_omp()}},
+\code{\link[=tsolver_ools]{tsolver_ools()}},
+\code{\link[=tsolver_stagewise]{tsolver_stagewise()}},
+\code{\link[=tsolver_stepwise]{tsolver_stepwise()}},
+\code{\link[=tsolver_tiknet]{tsolver_tiknet()}}
 }
 \concept{T-solvers}

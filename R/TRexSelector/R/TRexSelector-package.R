@@ -16,17 +16,17 @@
 #' [trex_dummy_distribution]; the helpers [trex_normalize_design] and
 #' [trex_gamma_to_k].
 #'
-#' @section T-solvers (`T*_Solver`, `tsolver_*`):
-#' The terminating solvers as R6 classes, constructed as
-#' `$new(X, D, y, [groups | tikhonov_K,] options)` with [tsolver_options]:
-#' the LARS family ([TLARS_Solver], [TLASSO_Solver], [TSTEPWISE_Solver],
-#' [TSTAGEWISE_Solver], [TENET_Solver], [TENETAug_Solver], [TIENET_Solver],
-#' [TIENETAug_Solver], [TIKNET_Solver]), the OMP family ([TOMP_Solver],
-#' [TGP_Solver], [TACGP_Solver], [TMP_Solver], [TOOLS_Solver],
-#' [TNCGMP_Solver]) and the AFS solver [TAFS_Solver]. The solvers work on the caller's
+#' @section T-solvers (`TSolver*`, `tsolver_*`):
+#' The terminating solvers as R6 classes, each constructed by its function as
+#' `tsolver_*(X, D, y, [groups | tikhonov_K,] options)` with [tsolver_options]:
+#' the LARS family ([tsolver_lars], [tsolver_lasso], [tsolver_stepwise],
+#' [tsolver_stagewise], [tsolver_enet], [tsolver_enet_aug], [tsolver_ienet],
+#' [tsolver_ienet_aug], [tsolver_tiknet]), the OMP family ([tsolver_omp],
+#' [tsolver_gp], [tsolver_acgp], [tsolver_mp], [tsolver_ools],
+#' [tsolver_ncgmp]) and the AFS solver [tsolver_afs]. The solvers work on the caller's
 #' matrices without copying and may preprocess them in place; the
 #' writer/reader contract and `$restore()` are described in [tsolver_options]
-#' and [TSolver_Base].
+#' and [TSolverBase].
 #'
 #' @section ML methods (`ML*`, `ml_*`):
 #' Scalers [ml_zscore_scaler] and [ml_lp_norm_scaler]; regressions [ml_ridge],

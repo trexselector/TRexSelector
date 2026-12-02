@@ -2,6 +2,7 @@
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
 #include "TRexSelector_types.h"   // TSolverRcpp, the zero-copy holder
+#include <cctype>
 #include <fstream>
 #include <memory>
 #include <cereal/archives/portable_binary.hpp>
@@ -52,23 +53,36 @@ using namespace trex::tsolvers::ad::linear_model::afs_based;
 /**
  * @brief Eigen::Map of X or D of a solver, without a copy.
  *
- * @param m    R double matrix (in memory) or mmap_matrix (the handle of a
- *             memory-mapped file).
- * @param opts Solver options. A writer needs a memory-mapped file opened
- *             "READ_WRITE", a reader takes one opened "READ_ONLY" as well.
- * @param name Argument name for the message.
+ * @param m      R double matrix (in memory) or mmap_matrix (the handle of a
+ *               memory-mapped file).
+ * @param writes Whether the solver writes the matrix. A writer needs a memory-mapped
+ *               file opened "READ_WRITE", a reader takes one opened "READ_ONLY" as well.
+ * @param name   Argument name for the message.
  *
  * @return Eigen::Map of the R matrix or of the memory-mapped file.
  */
-static Eigen::Map<Eigen::MatrixXd> design_map_of(SEXP m, const TSolverOptions& opts, const char* name) {
+static Eigen::Map<Eigen::MatrixXd> design_map_of(SEXP m, bool writes, const char* name) {
     if (Rf_inherits(m, "mmap_matrix")) {
         XPtr<MemoryMappedMatrix<double>> ptr(m);
-        return ptr->get_map_for(opts.writes_design());
+        return ptr->get_map_for(writes);
     }
     if (!Rf_isMatrix(m) || TYPEOF(m) != REALSXP) {
         stop(std::string(name) + " must be a double matrix or an mmap_matrix.");
     }
     return {REAL(m), Rf_nrows(m), Rf_ncols(m)};
+}
+
+/** @brief design_map_of() for the options of a new solver, which writes X and D as a writer. */
+static Eigen::Map<Eigen::MatrixXd> design_map_of(SEXP m, const TSolverOptions& opts, const char* name) {
+    return design_map_of(m, opts.writes_design(), name);
+}
+
+/** @brief An option string in upper case, because R takes the enumerators in any case. */
+static std::string option_upper(std::string s) {
+    for (char& c : s) {
+        c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    }
+    return s;
 }
 
 /** @brief Map an R double vector without copying. */
@@ -99,7 +113,7 @@ TSolverOptions parse_solver_options(const Rcpp::List& o) {
     if (has("precentered")) opts.precentered = Rcpp::as<bool>(o["precentered"]);
     if (has("verbose"))   opts.verbose   = Rcpp::as<bool>(o["verbose"]);
     if (has("scaling_mode")) {
-        const std::string m = Rcpp::as<std::string>(o["scaling_mode"]);
+        const std::string m = option_upper(Rcpp::as<std::string>(o["scaling_mode"]));
         if (m == "L2")          opts.scaling_mode = TSolverScalingMode::L2;
         else if (m == "ZSCORE") opts.scaling_mode = TSolverScalingMode::ZSCORE;
         else Rcpp::stop("tsolver_options: scaling_mode must be \"L2\" or \"ZSCORE\"; got " + m);
@@ -112,10 +126,10 @@ TSolverOptions parse_solver_options(const Rcpp::List& o) {
     if (has("lambda2"))        opts.lambda2        = Rcpp::as<double>(o["lambda2"]);
     if (has("rho_afs"))        opts.rho_afs        = Rcpp::as<double>(o["rho_afs"]);
     if (has("ncgmp_variant")) {
-        const std::string v = Rcpp::as<std::string>(o["ncgmp_variant"]);
-        if (v == "line_search")           opts.ncgmp_variant = NCGMPVariant::LINE_SEARCH;
-        else if (v == "fully_corrective") opts.ncgmp_variant = NCGMPVariant::FULLY_CORRECTIVE;
-        else Rcpp::stop("tsolver_options: ncgmp_variant must be \"line_search\" or \"fully_corrective\"; got " + v);
+        const std::string v = option_upper(Rcpp::as<std::string>(o["ncgmp_variant"]));
+        if (v == "LINE_SEARCH")           opts.ncgmp_variant = NCGMPVariant::LINE_SEARCH;
+        else if (v == "FULLY_CORRECTIVE") opts.ncgmp_variant = NCGMPVariant::FULLY_CORRECTIVE;
+        else Rcpp::stop("tsolver_options: ncgmp_variant must be \"LINE_SEARCH\" or \"FULLY_CORRECTIVE\", got " + v);
     }
     if (has("tenet_aug_use_lars")) opts.tenet_aug_use_lars = Rcpp::as<bool>(o["tenet_aug_use_lars"]);
     if (has("tikhonov_validated")) opts.tikhonov_validated = Rcpp::as<bool>(o["tikhonov_validated"]);
@@ -790,7 +804,7 @@ double tsolver_tienet_aug_get_lambda2(
     if (auto* p = dynamic_cast<TSolverIENETAug*>(ptr->solver_)) {
         return p->get_lambda2();
     }
-    stop("tsolver_tienet_aug_get_lambda2: Solver is not a TIENETAug_Solver.");
+    stop("tsolver_tienet_aug_get_lambda2: Solver is not a TSolverIENETAug.");
 }
 
 
@@ -806,7 +820,7 @@ IntegerVector tsolver_tienet_aug_get_groups(
         for (Eigen::Index i = 0; i < g.size(); ++i) out[i] = g[i] + 1;
         return out;
     }
-    stop("tsolver_tienet_aug_get_groups: Solver is not a TIENETAug_Solver.");
+    stop("tsolver_tienet_aug_get_groups: Solver is not a TSolverIENETAug.");
 }
 
 
@@ -818,7 +832,7 @@ int tsolver_tienet_aug_get_num_groups(
     if (auto* p = dynamic_cast<TSolverIENETAug*>(ptr->solver_)) {
         return static_cast<int>(p->get_num_groups());
     }
-    stop("tsolver_tienet_aug_get_num_groups: Solver is not a TIENETAug_Solver.");
+    stop("tsolver_tienet_aug_get_num_groups: Solver is not a TSolverIENETAug.");
 }
 
 
@@ -920,6 +934,41 @@ void load_into(TSolverRcpp* holder, Derived* solver, const std::string& filename
     solver->reconnect(holder->X_map_, holder->D_map_);
 }
 
+//' @title Bind a solver to other X and D
+//'
+//' @param ptr TSolverRcpp holder pointer
+//' @param X Design matrix or mmap_matrix
+//' @param D Dummy matrix or mmap_matrix
+//'
+//' @details A writer that holds X and D preprocessed rebinds only to the same
+//'   matrices (the C++ reconnect() refuses other ones). A refused call changes nothing.
+//' @noRd
+// [[Rcpp::export]]
+void tsolver_reconnect(XPtr<TSolverRcpp> ptr, SEXP X, SEXP D) { // NOLINT(performance-unnecessary-value-param)
+    TSolverRcpp* h = ptr.get();
+    // Only a writer that holds X and D preprocessed writes through the views
+    const bool writes = h->solver_->holds_preprocessed();
+    Eigen::Map<Eigen::MatrixXd> X_map = design_map_of(X, writes, "X");
+    Eigen::Map<Eigen::MatrixXd> D_map = design_map_of(D, writes, "D");
+    const Rcpp::List old_held(R_ExternalPtrProtected(ptr));
+    Rcpp::List held = Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), old_held[2]);
+    try {
+        h->solver_->reconnect(X_map, D_map);
+    } catch (...) {
+        // The new holds are not taken, so they give their counts back at once
+        release_if_token(held[0]);
+        release_if_token(held[1]);
+        throw;
+    }
+    // The holder keeps the views for restore() and load(), and its slot the new matrices
+    new (&h->X_map_) Eigen::Map<Eigen::MatrixXd>(X_map.data(), X_map.rows(), X_map.cols());
+    new (&h->D_map_) Eigen::Map<Eigen::MatrixXd>(D_map.data(), D_map.rows(), D_map.cols());
+    R_SetExternalPtrProtected(ptr, held);
+    // The old holds give their counts back now, not at the next garbage collection
+    release_if_token(old_held[0]);
+    release_if_token(old_held[1]);
+}
+
 //' @title Load TSolver from File
 //'
 //' @param ptr TSolverRcpp holder pointer
@@ -986,7 +1035,7 @@ void tsolver_load(
 // [[Rcpp::export]]
 double tsolver_tienet_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     if (auto* p = dynamic_cast<TSolverIENET*>(ptr->solver_)) return p->get_lambda2();
-    stop("tsolver_tienet_get_lambda2: Solver is not a TIENET_Solver.");
+    stop("tsolver_tienet_get_lambda2: Solver is not a TSolverIENET.");
 }
 
 //' @title TIENET: 1-based group ids, one per predictor
@@ -999,7 +1048,7 @@ IntegerVector tsolver_tienet_get_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(perfo
         for (Eigen::Index i = 0; i < g.size(); ++i) out[i] = g[i] + 1;
         return out;
     }
-    stop("tsolver_tienet_get_groups: Solver is not a TIENET_Solver.");
+    stop("tsolver_tienet_get_groups: Solver is not a TSolverIENET.");
 }
 
 //' @title TIENET: number of groups
@@ -1007,7 +1056,7 @@ IntegerVector tsolver_tienet_get_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(perfo
 // [[Rcpp::export]]
 int tsolver_tienet_get_num_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     if (auto* p = dynamic_cast<TSolverIENET*>(ptr->solver_)) return static_cast<int>(p->get_num_groups());
-    stop("tsolver_tienet_get_num_groups: Solver is not a TIENET_Solver.");
+    stop("tsolver_tienet_get_num_groups: Solver is not a TSolverIENET.");
 }
 
 //' @title TIKNET: quadratic penalty weight lambda_2
@@ -1015,7 +1064,7 @@ int tsolver_tienet_get_num_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(performance
 // [[Rcpp::export]]
 double tsolver_tik_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     if (auto* p = dynamic_cast<TSolverTIKNET*>(ptr->solver_)) return p->get_lambda2();
-    stop("tsolver_tik_get_lambda2: Solver is not a TIKNET_Solver.");
+    stop("tsolver_tik_get_lambda2: Solver is not a TSolverTIKNET.");
 }
 
 
@@ -1084,6 +1133,13 @@ int tsolver_get_dummy_start_index(XPtr<TSolverRcpp> ptr) { // NOLINT(performance
     return static_cast<int>(ptr->solver_->get_dummy_start_index());
 }
 
+//' @noRd
+// [[Rcpp::export]]
+bool tsolver_holds_preprocessed(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
+    return ptr->solver_->holds_preprocessed();
+}
+
+//' @title Whether the solver is connected to its data views
 //' @noRd
 // [[Rcpp::export]]
 bool tsolver_is_connected(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)

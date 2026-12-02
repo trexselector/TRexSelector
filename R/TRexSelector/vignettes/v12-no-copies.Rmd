@@ -79,8 +79,8 @@ move the data by rounding.
 
 ```{r writers}
 D <- matrix(rnorm(n * p), n, p)
-w1 <- TLARS_Solver$new(X, D, y)
-tryCatch(TLASSO_Solver$new(X, D, y), error = function(e) cat("error:", conditionMessage(e), "\n"))
+w1 <- tsolver_lars(X, D, y)
+tryCatch(tsolver_lasso(X, D, y), error = function(e) cat("error:", conditionMessage(e), "\n"))
 w1$restore()
 ```
 
@@ -95,8 +95,8 @@ sd <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
 invisible(sd$fit_transform_inplace(D))
 y_c <- y - mean(y)
 opts <- tsolver_options(normalize = FALSE, intercept = FALSE, precentered = TRUE)
-r1 <- TLARS_Solver$new(X, D, y_c, options = opts)
-r2 <- TLASSO_Solver$new(X, D, y_c, options = opts)
+r1 <- tsolver_lars(X, D, y_c, options = opts)
+r2 <- tsolver_lasso(X, D, y_c, options = opts)
 r1$execute_step(T_stop = 2)
 r2$execute_step(T_stop = 2)
 invisible(sx$inverse_transform_inplace(X))

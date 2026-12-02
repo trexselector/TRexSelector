@@ -32,17 +32,17 @@ terminated path, for a study of the solvers, or as a building block. The termina
 algorithm follows the T-Rex paper [@machkour2025trex], the greedy family the terminating greedy pursuits
 [@scheidt2026greedy].
 
-| Family | Classes | Algorithm |
+| Family | Functions | Algorithm |
 | --- | --- | --- |
-| LARS | `TLARS_Solver`, `TLASSO_Solver`, `TSTEPWISE_Solver` | least angle regression and its lasso and stepwise modifications [@efron2004lars; @tibshirani1996lasso] |
-| LARS | `TSTAGEWISE_Solver` | forward stagewise [@hastie2007stagewise; @tibshirani2015stagewise] |
-| LARS | `TENET_Solver`, `TENETAug_Solver` | the elastic net [@zou2005elasticnet], Gram based and row augmented |
-| LARS | `TIENET_Solver`, `TIENETAug_Solver` | the informed elastic net [@machkour2023ien], pathwise and row augmented |
-| LARS | `TIKNET_Solver` | the Tikhonov net, pathwise |
-| OMP | `TOMP_Solver`, `TOOLS_Solver` | orthogonal matching pursuit and orthogonal least squares [@pati1993omp; @chen1989ols; @blumensath2007ompols] |
-| OMP | `TGP_Solver`, `TACGP_Solver` | gradient and approximate conjugate gradient pursuit [@blumensath2008gp] |
-| OMP | `TMP_Solver`, `TNCGMP_Solver` | matching pursuit [@mallat1993mp] and non-negative constrained generalized matching pursuit [@locatello2017mpfw] |
-| AFS | `TAFS_Solver` | adaptive forward stepwise [@zhang2026afs] |
+| LARS | `tsolver_lars()`, `tsolver_lasso()`, `tsolver_stepwise()` | least angle regression and its lasso and stepwise modifications [@efron2004lars; @tibshirani1996lasso] |
+| LARS | `tsolver_stagewise()` | forward stagewise [@hastie2007stagewise; @tibshirani2015stagewise] |
+| LARS | `tsolver_enet()`, `tsolver_enet_aug()` | the elastic net [@zou2005elasticnet], Gram based and row augmented |
+| LARS | `tsolver_ienet()`, `tsolver_ienet_aug()` | the informed elastic net [@machkour2023ien], pathwise and row augmented |
+| LARS | `tsolver_tiknet()` | the Tikhonov net, pathwise |
+| OMP | `tsolver_omp()`, `tsolver_ools()` | orthogonal matching pursuit and orthogonal least squares [@pati1993omp; @chen1989ols; @blumensath2007ompols] |
+| OMP | `tsolver_gp()`, `tsolver_acgp()` | gradient and approximate conjugate gradient pursuit [@blumensath2008gp] |
+| OMP | `tsolver_mp()`, `tsolver_ncgmp()` | matching pursuit [@mallat1993mp] and non-negative constrained generalized matching pursuit [@locatello2017mpfw] |
+| AFS | `tsolver_afs()` | adaptive forward stepwise [@zhang2026afs] |
 
 The path solvers (LARS family) walk a regularization path, the greedy solvers (OMP and AFS
 families) add one variable per step. The informed solvers take a `groups` vector, the Tikhonov solvers
@@ -68,7 +68,7 @@ A solver is constructed on `X`, `D`, `y` and an options list, and `execute_step(
 `T_stop`.
 
 ```{r tlars}
-solver <- TLARS_Solver$new(X, D, y)
+solver <- tsolver_lars(X, D, y)
 solver$execute_step(T_stop = 3)
 solver$get_num_steps()
 solver$get_active_predictor_indices()
@@ -121,7 +121,7 @@ snapshot <- function(solver, label) {
   list(lines = lines, marks = marks)
 }
 
-s <- TLARS_Solver$new(X, D, y)
+s <- tsolver_lars(X, D, y)
 s$execute_step(T_stop = 1)
 first <- snapshot(s, "T_stop = 1")
 s$execute_step(T_stop = 3)
@@ -180,7 +180,7 @@ the fields it needs and ignores the rest.
 | `verbose` | print the steps |
 
 ```{r tenet}
-en <- TENET_Solver$new(X, D, y, options = tsolver_options(lambda2 = 0.5))
+en <- tsolver_enet(X, D, y, options = tsolver_options(lambda2 = 0.5))
 en$execute_step(T_stop = 3)
 en$get_active_predictor_indices()
 en$get_num_removals()
@@ -196,7 +196,7 @@ error, because a second in-place transformation would move the data by rounding.
 
 ```{r writer}
 X_before <- X + 0           # a copy, a plain assignment would share the buffer with X
-w <- TLASSO_Solver$new(X, D, y)
+w <- tsolver_lasso(X, D, y)
 max(abs(X - X_before))      # the scaled columns
 w$restore()
 max(abs(X - X_before))      # restored up to rounding
@@ -218,12 +218,12 @@ With the data pre-scaled, every family runs on the same design.
 
 ```{r families}
 constructors <- list(
-  TLARS = TLARS_Solver, TLASSO = TLASSO_Solver, TSTEPWISE = TSTEPWISE_Solver,
-  TSTAGEWISE = TSTAGEWISE_Solver, TENET = TENET_Solver, TENETAug = TENETAug_Solver,
-  TOMP = TOMP_Solver, TOOLS = TOOLS_Solver, TGP = TGP_Solver, TACGP = TACGP_Solver,
-  TMP = TMP_Solver, TNCGMP = TNCGMP_Solver, TAFS = TAFS_Solver)
+  TLARS = tsolver_lars, TLASSO = tsolver_lasso, TSTEPWISE = tsolver_stepwise,
+  TSTAGEWISE = tsolver_stagewise, TENET = tsolver_enet, TENETAug = tsolver_enet_aug,
+  TOMP = tsolver_omp, TOOLS = tsolver_ools, TGP = tsolver_gp, TACGP = tsolver_acgp,
+  TMP = tsolver_mp, TNCGMP = tsolver_ncgmp, TAFS = tsolver_afs)
 rows <- lapply(names(constructors), function(nm) {
-  s <- constructors[[nm]]$new(X, D, y_c, options = reader_opts)
+  s <- constructors[[nm]](X, D, y_c, options = reader_opts)
   s$execute_step(T_stop = 3)
   data.frame(solver = nm, steps = s$get_num_steps(),
              predictors = paste(s$get_active_predictor_indices(), collapse = " "))
@@ -235,14 +235,14 @@ The informed solvers and the Tikhonov solvers take their structure as an extra a
 
 ```{r structured}
 groups <- rep(1:5, each = 10)
-ien <- TIENET_Solver$new(X, D, y_c, groups = groups,
-                         options = tsolver_options(normalize = FALSE, intercept = FALSE,
-                                                   precentered = TRUE, lambda2 = 0.5))
+ien <- tsolver_ienet(X, D, y_c, groups = groups,
+                     options = tsolver_options(normalize = FALSE, intercept = FALSE,
+                                               precentered = TRUE, lambda2 = 0.5))
 ien$execute_step(T_stop = 3)
 ien$get_active_predictor_indices()
-tik <- TIKNET_Solver$new(X, D, y_c, tikhonov_K = diag(p),
-                         options = tsolver_options(normalize = FALSE, intercept = FALSE,
-                                                   precentered = TRUE, lambda2 = 0.5))
+tik <- tsolver_tiknet(X, D, y_c, tikhonov_K = diag(p),
+                      options = tsolver_options(normalize = FALSE, intercept = FALSE,
+                                                precentered = TRUE, lambda2 = 0.5))
 tik$execute_step(T_stop = 3)
 tik$get_active_predictor_indices()
 ```
@@ -255,14 +255,14 @@ saved.
 
 ```{r save-load}
 f <- tempfile(fileext = ".bin")
-a <- TLARS_Solver$new(X, D, y_c, options = reader_opts)
+a <- tsolver_lars(X, D, y_c, options = reader_opts)
 a$execute_step(T_stop = 2)
 a$save(f)
-b <- TLARS_Solver$new(X, D, y_c, options = reader_opts)
+b <- tsolver_lars(X, D, y_c, options = reader_opts)
 b$load(f)
 b$get_num_steps()
 b$execute_step(T_stop = 4)
-c <- TLARS_Solver$new(X, D, y_c, options = reader_opts)
+c <- tsolver_lars(X, D, y_c, options = reader_opts)
 c$execute_step(T_stop = 4)
 identical(b$get_actives(), c$get_actives())
 unlink(f)

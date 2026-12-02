@@ -31,7 +31,46 @@
   MLElasticNetCV = c(class = ".MLElasticNetCV", use = "ml_elastic_net_cv"),
   MLSVD = c(class = ".MLSVD", use = "ml_svd"),
   MLPCA = c(class = ".MLPCA", use = "ml_pca"),
-  MLRidge = c(class = ".MLRidge", use = "ml_ridge")
+  MLRidge = c(class = ".MLRidge", use = "ml_ridge"),
+  TLARS_Solver = c(class = ".TSolverLARS", use = "tsolver_lars"),
+  TLASSO_Solver = c(class = ".TSolverLASSO", use = "tsolver_lasso"),
+  TSTEPWISE_Solver = c(class = ".TSolverStepwise", use = "tsolver_stepwise"),
+  TENET_Solver = c(class = ".TSolverENET", use = "tsolver_enet"),
+  TENETAug_Solver = c(class = ".TSolverENETAug", use = "tsolver_enet_aug"),
+  TIENETAug_Solver = c(class = ".TSolverIENETAug", use = "tsolver_ienet_aug"),
+  TSTAGEWISE_Solver = c(class = ".TSolverStagewise", use = "tsolver_stagewise"),
+  TOMP_Solver = c(class = ".TSolverOMP", use = "tsolver_omp"),
+  TGP_Solver = c(class = ".TSolverGP", use = "tsolver_gp"),
+  TACGP_Solver = c(class = ".TSolverACGP", use = "tsolver_acgp"),
+  TMP_Solver = c(class = ".TSolverMP", use = "tsolver_mp"),
+  TOOLS_Solver = c(class = ".TSolverOOLS", use = "tsolver_ools"),
+  TNCGMP_Solver = c(class = ".TSolverNCGMP", use = "tsolver_ncgmp"),
+  TAFS_Solver = c(class = ".TSolverAFS", use = "tsolver_afs"),
+  TIENET_Solver = c(class = ".TSolverIENET", use = "tsolver_ienet"),
+  TIKNET_Solver = c(class = ".TSolverTIKNET", use = "tsolver_tiknet")
+)
+
+# Old class names that an object carries after the names of its classes for one release, so that
+# inherits() and an S3 method of an old name keep working, c(<class> = "<old class>"). TSolver_Base
+# was not exported and has no shim.
+.OLD_CLASS_NAMES <- c(
+  TSolverBase = "TSolver_Base",
+  TSolverLARS = "TLARS_Solver",
+  TSolverLASSO = "TLASSO_Solver",
+  TSolverStepwise = "TSTEPWISE_Solver",
+  TSolverENET = "TENET_Solver",
+  TSolverENETAug = "TENETAug_Solver",
+  TSolverIENETAug = "TIENETAug_Solver",
+  TSolverStagewise = "TSTAGEWISE_Solver",
+  TSolverOMP = "TOMP_Solver",
+  TSolverGP = "TGP_Solver",
+  TSolverACGP = "TACGP_Solver",
+  TSolverMP = "TMP_Solver",
+  TSolverOOLS = "TOOLS_Solver",
+  TSolverNCGMP = "TNCGMP_Solver",
+  TSolverAFS = "TAFS_Solver",
+  TSolverIENET = "TIENET_Solver",
+  TSolverTIKNET = "TIKNET_Solver"
 )
 
 # Old method names of the R6 classes, list(<class> = c(old = "new")). The old methods
@@ -58,7 +97,9 @@
     get_cv_std = "get_cv_sem",
     index_1se = "get_index_1se",
     index_min = "get_index_min"
-  )
+  ),
+  TSolverBase = c(get_cp_with_sigma = "get_cp"),
+  TSolverTIKNET = c(get_tikhonov_k = "get_tikhonov_K")
 )
 
 # Old active fields of the R6 classes, list(<generator> = c(old = "new")).
@@ -163,6 +204,14 @@
     public = list(initialize = initialize),
     parent_env = environment()
   )
+}
+
+
+# The class vector of an object with each old class name after its new name.
+.with_old_class_names <- function(classes) {
+  old <- unname(.OLD_CLASS_NAMES[classes])
+  both <- as.vector(rbind(classes, old))
+  both[!is.na(both)]
 }
 
 
@@ -288,7 +337,7 @@ print.trex_old_constants <- function(x, ...) {
 
 # The tables as one list, for the migration data and its test.
 .old_names <- function() {
-  list(functions = .OLD_FUNCTIONS, classes = .OLD_CLASSES, methods = .OLD_METHODS, fields = .OLD_FIELDS,
-       arguments = .OLD_ARGUMENTS, gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES,
-       objects = .OLD_OBJECTS)
+  list(functions = .OLD_FUNCTIONS, classes = .OLD_CLASSES, class_names = .OLD_CLASS_NAMES,
+       methods = .OLD_METHODS, fields = .OLD_FIELDS, arguments = .OLD_ARGUMENTS,
+       gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES, objects = .OLD_OBJECTS)
 }

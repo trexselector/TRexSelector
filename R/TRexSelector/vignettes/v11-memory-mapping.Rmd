@@ -199,7 +199,7 @@ mode, while a T-solver with both options off and the fits of the regressions onl
 
 ```{r solver}
 D <- matrix(rnorm(n * p), n, p)
-s <- TLARS_Solver$new(mm, D, y)
+s <- tsolver_lars(mm, D, y)
 s$execute_step(T_stop = 2)
 s$get_active_predictor_indices()
 s$restore()

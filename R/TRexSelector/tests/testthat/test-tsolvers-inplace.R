@@ -31,7 +31,7 @@ reader <- tsolver_options(normalize = FALSE, intercept = FALSE)
 
 test_that("a writer preprocesses the caller's X and D in place and restore() undoes it", {
   X0 <- X + 0; D0 <- D + 0; y0 <- y + 0          # snapshots for the comparison
-  s <- TLARS_Solver$new(X, D, y, options = writer)
+  s <- tsolver_lars(X, D, y, options = writer)
 
   # In place: the caller's matrices are now centered and unit-norm
   expect_false(isTRUE(all.equal(X, X0)))
@@ -59,21 +59,21 @@ test_that("a writer preprocesses the caller's X and D in place and restore() und
 
 
 test_that("a second writer on a claimed matrix is an error; readers are fine; restore() releases", {
-  s1 <- TLARS_Solver$new(X, D, y, options = writer)
+  s1 <- tsolver_lars(X, D, y, options = writer)
   on.exit(s1$restore(), add = TRUE)
 
-  expect_error(TLARS_Solver$new(X, D, y, options = writer), "already held")
-  expect_error(TOMP_Solver$new(X, D, y, options = writer), "already held")
+  expect_error(tsolver_lars(X, D, y, options = writer), "already held")
+  expect_error(tsolver_omp(X, D, y, options = writer), "already held")
   expect_error(TRexSelector$new(X, y, tFDR = 0.2, verbose = FALSE,
                                 control = trex_control(K = 3)), "already held")
 
   # A reader coexists with the writer (and runs on the preprocessed data)
-  r <- TSTAGEWISE_Solver$new(X, D, y, options = reader)
+  r <- tsolver_stagewise(X, D, y, options = reader)
   expect_no_error(r$execute_step(T_stop = 3))
 
   # After restore() the matrix is free for the next writer
   s1$restore()
-  s2 <- TLASSO_Solver$new(X, D, y, options = writer)
+  s2 <- tsolver_lasso(X, D, y, options = writer)
   expect_no_error(s2$execute_step(T_stop = 3))
   s2$restore()
 })
@@ -82,14 +82,14 @@ test_that("a second writer on a claimed matrix is an error; readers are fine; re
 test_that("garbage collection restores a writer that was never restored", {
   X0 <- X + 0
   local({
-    s <- TLARS_Solver$new(X, D, y, options = writer)
+    s <- tsolver_lars(X, D, y, options = writer)
     s$execute_step(T_stop = 3)
     expect_false(isTRUE(all.equal(X, X0)))
   })
   gc()                                            # runs the finalizer
   expect_equal(X, X0, tolerance = 1e-12)
   # ... and released the claim
-  s <- TLARS_Solver$new(X, D, y, options = writer)
+  s <- tsolver_lars(X, D, y, options = writer)
   s$restore()
 })
 
@@ -99,13 +99,13 @@ test_that("a writer that resumed from a checkpoint restores with the archived st
   on.exit(unlink(ck), add = TRUE)
   X0 <- X + 0; D0 <- D + 0
 
-  s1 <- TSTAGEWISE_Solver$new(X, D, y, options = writer)
+  s1 <- tsolver_stagewise(X, D, y, options = writer)
   s1$execute_step(T_stop = 3)
   s1$save(ck)
   s1$restore()
 
   # The same object type, constructed as a writer on the raw data, then loaded
-  s2 <- TSTAGEWISE_Solver$new(X, D, y, options = writer)
+  s2 <- tsolver_stagewise(X, D, y, options = writer)
   s2$load(ck)
   expect_identical(s2$get_num_steps(), s1$get_num_steps())
   s2$execute_step(T_stop = 6)
@@ -124,14 +124,14 @@ test_that("pre-scaled readers: reference, checkpoint and resumed paths are bit-i
   sd <- ml_lp_norm_scaler(); sd$fit_transform_inplace(D)
   on.exit({ sx$inverse_transform_inplace(X); sd$inverse_transform_inplace(D) }, add = TRUE)
 
-  ref <- TSTAGEWISE_Solver$new(X, D, y, options = reader)
+  ref <- tsolver_stagewise(X, D, y, options = reader)
   ref$execute_step(T_stop = 10)
 
-  part <- TSTAGEWISE_Solver$new(X, D, y, options = reader)
+  part <- tsolver_stagewise(X, D, y, options = reader)
   part$execute_step(T_stop = 4)
   part$save(ck)
 
-  res <- TSTAGEWISE_Solver$new(X, D, y, options = reader)
+  res <- tsolver_stagewise(X, D, y, options = reader)
   res$load(ck)
   res$execute_step(T_stop = 10)
 
@@ -140,7 +140,7 @@ test_that("pre-scaled readers: reference, checkpoint and resumed paths are bit-i
   expect_identical(ref$get_beta(), res$get_beta())
 
   # Readers never claimed: a writer may take the matrices right away
-  w <- TLARS_Solver$new(X, D, y, options = writer)   # warns: already preprocessed
+  w <- tsolver_lars(X, D, y, options = writer)   # warns: already preprocessed
   w$restore()
 
   sx$inverse_transform_inplace(X); sd$inverse_transform_inplace(D)
@@ -156,7 +156,7 @@ test_that("a memory-mapped X is preprocessed in the file and restored there", {
   mm <- mem_matrix_from(X, f)
   expect_equal(as.matrix(mm), X0, tolerance = 0)
 
-  s <- TLARS_Solver$new(mm, D, y, options = writer)
+  s <- tsolver_lars(mm, D, y, options = writer)
   Xf <- as.matrix(mm)
   expect_false(isTRUE(all.equal(Xf, X0)))       # the file was written in place
   expect_equal(colMeans(Xf), rep(0, p), tolerance = 1e-12)
@@ -166,7 +166,7 @@ test_that("a memory-mapped X is preprocessed in the file and restored there", {
   expect_gt(s$get_num_steps(), 0L)
 
   # The file is claimed like a matrix
-  expect_error(TLARS_Solver$new(mm, D, y, options = writer), "already held")
+  expect_error(tsolver_lars(mm, D, y, options = writer), "already held")
 
   s$restore()
   expect_equal(as.matrix(mm), X0, tolerance = 1e-12)
@@ -181,7 +181,7 @@ test_that("a memory-mapped D is preprocessed in the file and restored there", {
   mx <- mem_matrix_from(X, fx)
   md <- mem_matrix_from(D, fd)
 
-  s <- TLARS_Solver$new(mx, md, y, options = writer)
+  s <- tsolver_lars(mx, md, y, options = writer)
   Df <- as.matrix(md)
   expect_false(isTRUE(all.equal(Df, D0)))        # the file was written in place
   expect_equal(colMeans(Df), rep(0, d), tolerance = 1e-12)
@@ -189,14 +189,14 @@ test_that("a memory-mapped D is preprocessed in the file and restored there", {
   expect_identical(D, D0)                         # the R matrix is untouched
 
   # The run on the two files equals the run in memory
-  ref <- TLARS_Solver$new(X + 0, D + 0, y, options = writer)
+  ref <- tsolver_lars(X + 0, D + 0, y, options = writer)
   ref$execute_step(T_stop = 3)
   s$execute_step(T_stop = 3)
   expect_identical(s$get_beta(), ref$get_beta())
   ref$restore()
 
   # The file of D is claimed like a matrix
-  expect_error(TLARS_Solver$new(X + 0, md, y, options = writer), "already held")
+  expect_error(tsolver_lars(X + 0, md, y, options = writer), "already held")
 
   s$restore()
   expect_equal(as.matrix(mx), X0, tolerance = 1e-12)
@@ -207,13 +207,13 @@ test_that("a memory-mapped D is preprocessed in the file and restored there", {
   fd2 <- tempfile(fileext = ".bin")
   on.exit(unlink(fd2), add = TRUE)
   md2 <- mem_matrix_from(D, fd2)
-  only_d <- TLARS_Solver$new(X + 0, md2, y, options = writer)
+  only_d <- tsolver_lars(X + 0, md2, y, options = writer)
   only_d$execute_step(T_stop = 3)
   expect_identical(only_d$get_beta(), ref$get_beta())
   only_d$restore()
   expect_equal(as.matrix(md2), D0, tolerance = 1e-12)
 
-  expect_error(TLARS_Solver$new(X, "D", y), "Input D must be a numeric matrix or mmap_matrix")
+  expect_error(tsolver_lars(X, "D", y), "Input D must be a numeric matrix or mmap_matrix")
 })
 
 
@@ -235,20 +235,20 @@ test_that("a reader runs on read-only files for X and D and a writer is refused"
   md5 <- unname(tools::md5sum(c(fx, fd)))
 
   # A writer standardizes the files in place. The message names the way out.
-  expect_error(TLARS_Solver$new(ro, rod, yc, options = writer),
+  expect_error(tsolver_lars(ro, rod, yc, options = writer),
                "ReadOnly mode.*normalize and intercept off")
-  expect_error(TLARS_Solver$new(ro, Ds + 0, yc, options = tsolver_options(normalize = FALSE)),
+  expect_error(tsolver_lars(ro, Ds + 0, yc, options = tsolver_options(normalize = FALSE)),
                "ReadOnly")
-  expect_error(TLARS_Solver$new(ro, Ds + 0, yc, options = tsolver_options(intercept = FALSE)),
+  expect_error(tsolver_lars(ro, Ds + 0, yc, options = tsolver_options(intercept = FALSE)),
                "ReadOnly")
-  expect_error(TLARS_Solver$new(Xs + 0, rod, yc, options = writer), "ReadOnly")
+  expect_error(tsolver_lars(Xs + 0, rod, yc, options = writer), "ReadOnly")
 
   # A reader equals the run in memory, with one or both of X and D in a file
-  ref <- TLARS_Solver$new(Xs + 0, Ds + 0, yc, options = reader)
+  ref <- tsolver_lars(Xs + 0, Ds + 0, yc, options = reader)
   ref$execute_step(T_stop = 3)
-  for (make in list(function() TLARS_Solver$new(ro, rod, yc, options = reader),
-                    function() TLARS_Solver$new(ro, Ds + 0, yc, options = reader),
-                    function() TLARS_Solver$new(Xs + 0, rod, yc, options = reader))) {
+  for (make in list(function() tsolver_lars(ro, rod, yc, options = reader),
+                    function() tsolver_lars(ro, Ds + 0, yc, options = reader),
+                    function() tsolver_lars(Xs + 0, rod, yc, options = reader))) {
     s <- make()
     s$execute_step(T_stop = 3)
     expect_identical(s$get_beta(), ref$get_beta())
@@ -259,21 +259,21 @@ test_that("a reader runs on read-only files for X and D and a writer is refused"
   groups <- rep(1:4, each = 2)
   K <- diag(p)
   readers <- list(
-    function() TLASSO_Solver$new(ro, rod, yc, options = reader),
-    function() TSTEPWISE_Solver$new(ro, rod, yc, options = reader),
-    function() TSTAGEWISE_Solver$new(ro, rod, yc, options = reader),
-    function() TENET_Solver$new(ro, rod, yc, options = reader),
-    function() TENETAug_Solver$new(ro, rod, yc, options = reader),
-    function() TIENET_Solver$new(ro, rod, yc, groups, options = reader),
-    function() TIENETAug_Solver$new(ro, rod, yc, groups, options = reader),
-    function() TIKNET_Solver$new(ro, rod, yc, K, options = reader),
-    function() TOMP_Solver$new(ro, rod, yc, options = reader),
-    function() TGP_Solver$new(ro, rod, yc, options = reader),
-    function() TACGP_Solver$new(ro, rod, yc, options = reader),
-    function() TMP_Solver$new(ro, rod, yc, options = reader),
-    function() TOOLS_Solver$new(ro, rod, yc, options = reader),
-    function() TNCGMP_Solver$new(ro, rod, yc, options = reader),
-    function() TAFS_Solver$new(ro, rod, yc, options = reader)
+    function() tsolver_lasso(ro, rod, yc, options = reader),
+    function() tsolver_stepwise(ro, rod, yc, options = reader),
+    function() tsolver_stagewise(ro, rod, yc, options = reader),
+    function() tsolver_enet(ro, rod, yc, options = reader),
+    function() tsolver_enet_aug(ro, rod, yc, options = reader),
+    function() tsolver_ienet(ro, rod, yc, groups, options = reader),
+    function() tsolver_ienet_aug(ro, rod, yc, groups, options = reader),
+    function() tsolver_tiknet(ro, rod, yc, K, options = reader),
+    function() tsolver_omp(ro, rod, yc, options = reader),
+    function() tsolver_gp(ro, rod, yc, options = reader),
+    function() tsolver_acgp(ro, rod, yc, options = reader),
+    function() tsolver_mp(ro, rod, yc, options = reader),
+    function() tsolver_ools(ro, rod, yc, options = reader),
+    function() tsolver_ncgmp(ro, rod, yc, options = reader),
+    function() tsolver_afs(ro, rod, yc, options = reader)
   )
   for (make in readers) {
     solver <- make()
@@ -289,7 +289,7 @@ test_that("a reader runs on read-only files for X and D and a writer is refused"
 
 # A saved LARS state after two dummies, and the data it was built on
 .saved_lars <- function(file, X0, D0, y, options = tsolver_options()) {
-  saved <- TLARS_Solver$new(X0 + 0, D0 + 0, y, options = options)
+  saved <- tsolver_lars(X0 + 0, D0 + 0, y, options = options)
   saved$execute_step(2)
   saved$save(file)
   invisible(NULL)
@@ -306,7 +306,7 @@ test_that("load() into a writer on the same data resumes the path of an uninterr
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
 
-  uninterrupted <- TLARS_Solver$new(X0 + 0, D0 + 0, y, options = tsolver_options())
+  uninterrupted <- tsolver_lars(X0 + 0, D0 + 0, y, options = tsolver_options())
   uninterrupted$execute_step(4)
   reference <- uninterrupted$get_beta_path()
   rm(uninterrupted)
@@ -315,7 +315,7 @@ test_that("load() into a writer on the same data resumes the path of an uninterr
 
   X <- X0 + 0
   D <- D0 + 0
-  resumed <- TLARS_Solver$new(X, D, y, options = tsolver_options())
+  resumed <- tsolver_lars(X, D, y, options = tsolver_options())
   resumed$load(f)
   resumed$execute_step(4)
   expect_identical(resumed$get_beta_path(), reference)
@@ -345,7 +345,7 @@ test_that("load() refuses a writer on other data or with other options and chang
   Db <- matrix(rnorm(n * p, mean = 1), n, p)
   Xb0 <- Xb + 0
   Db0 <- Db + 0
-  b <- TLARS_Solver$new(Xb, Db, y, options = tsolver_options())
+  b <- tsolver_lars(Xb, Db, y, options = tsolver_options())
   path <- b$get_beta_path()
   expect_error(b$load(f), "built on other data or with other options")
   expect_identical(b$get_beta_path(), path)
@@ -357,10 +357,83 @@ test_that("load() refuses a writer on other data or with other options and chang
   # The same data with other options
   Xc <- Xa + 0
   Dc <- Da + 0
-  c_solver <- TLARS_Solver$new(Xc, Dc, y, options = tsolver_options(scaling_mode = "ZSCORE"))
+  c_solver <- tsolver_lars(Xc, Dc, y, options = tsolver_options(scaling_mode = "ZSCORE"))
   expect_error(c_solver$load(f), "built on other data or with other options")
   rm(c_solver)
   invisible(gc())
   expect_equal(Xc, Xa, tolerance = 1e-12)
   expect_equal(Dc, Da, tolerance = 1e-12)
+})
+
+
+test_that("holds_preprocessed() is TRUE for a writer until restore() and FALSE for a reader", {
+  w <- tsolver_lars(X + 0, D + 0, y, options = writer)
+  expect_true(w$holds_preprocessed())
+  w$restore()
+  expect_false(w$holds_preprocessed())
+  r <- tsolver_lars(X + 0, D + 0, y, options = reader)
+  expect_false(r$holds_preprocessed())
+})
+
+
+test_that("reconnect() refuses a writer for other matrices and lets it rebind to its own", {
+  X1 <- X + 0
+  D1 <- D + 0
+  w <- tsolver_lars(X1, D1, y, options = writer)
+  w$execute_step(T_stop = 2)
+  X2 <- X + 0
+  D2 <- D + 0
+  expect_error(w$reconnect(X2, D2), "restore() gives them back first", fixed = TRUE)
+  # The refused call changed nothing
+  expect_identical(w$X, X1)
+  expect_identical(X2, X + 0)
+  expect_true(w$holds_preprocessed())
+
+  # Its own matrices are allowed, and restore() still writes them back
+  w$reconnect(X1, D1)
+  w$restore()
+  expect_equal(X1, X, tolerance = 1e-12)
+  expect_equal(D1, D, tolerance = 1e-12)
+
+  # After restore() the solver holds nothing and rebinds to other matrices of its sizes
+  w$reconnect(X2, D2)
+  expect_identical(w$X, X2)
+  expect_error(w$reconnect(X2[, -1], D2), "X dimensions do not match", fixed = TRUE)
+})
+
+
+test_that("reconnect() moves the hold of a reader from one file to another at once", {
+  fx1 <- tempfile(fileext = ".bin")
+  fx2 <- tempfile(fileext = ".bin")
+  fd <- tempfile(fileext = ".bin")
+  on.exit(unlink(c(fx1, fx2, fd)), add = TRUE)
+  unit_columns <- function(M) {
+    M <- sweep(M, 2, colMeans(M))
+    sweep(M, 2, sqrt(colSums(M^2)), "/")
+  }
+  Xs <- unit_columns(X)
+  Ds <- unit_columns(D)
+  yc <- y - mean(y)
+  m1 <- mem_matrix_from(Xs, fx1)
+  m2 <- mem_matrix_from(Xs, fx2)
+  md <- mem_matrix_from(Ds, fd)
+  holders <- TRexSelector:::mmap_matrix_holders
+  ref <- tsolver_lars(Xs, Ds, yc, options = reader)
+  ref$execute_step(T_stop = 5)
+
+  s <- tsolver_lars(m1, md, yc, options = reader)
+  s$execute_step(T_stop = 2)
+  expect_identical(c(holders(m1), holders(m2), holders(md)), c(1L, 0L, 1L))
+  s$reconnect(m2, md)
+  # The first file is free at once, without a garbage collection
+  expect_identical(c(holders(m1), holders(m2), holders(md)), c(0L, 1L, 1L))
+  mem_close(m1)
+  s$execute_step(T_stop = 5)
+  expect_identical(s$get_actions(), ref$get_actions())
+  expect_identical(s$get_beta(), ref$get_beta())
+  expect_error(mem_close(m2), "mem_close(): 1 object still holds the matrix", fixed = TRUE)
+
+  # A refused reconnect takes no hold
+  expect_error(s$reconnect(m2, Ds[, -1]), "D dimensions do not match", fixed = TRUE)
+  expect_identical(c(holders(m2), holders(md)), c(1L, 1L))
 })

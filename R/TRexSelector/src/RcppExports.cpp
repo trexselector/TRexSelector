@@ -2896,6 +2896,18 @@ BEGIN_RCPP
     return R_NilValue;
 END_RCPP
 }
+// tsolver_reconnect
+void tsolver_reconnect(XPtr<TSolverRcpp> ptr, SEXP X, SEXP D);
+RcppExport SEXP _TRexSelector_tsolver_reconnect(SEXP ptrSEXP, SEXP XSEXP, SEXP DSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<TSolverRcpp> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type X(XSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type D(DSEXP);
+    tsolver_reconnect(ptr, X, D);
+    return R_NilValue;
+END_RCPP
+}
 // tsolver_load
 void tsolver_load(XPtr<TSolverRcpp> ptr, const std::string& filename);
 RcppExport SEXP _TRexSelector_tsolver_load(SEXP ptrSEXP, SEXP filenameSEXP) {
@@ -3048,6 +3060,17 @@ BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<TSolverRcpp> >::type ptr(ptrSEXP);
     rcpp_result_gen = Rcpp::wrap(tsolver_get_dummy_start_index(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// tsolver_holds_preprocessed
+bool tsolver_holds_preprocessed(XPtr<TSolverRcpp> ptr);
+RcppExport SEXP _TRexSelector_tsolver_holds_preprocessed(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<TSolverRcpp> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(tsolver_holds_preprocessed(ptr));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -3658,6 +3681,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_tsolver_tienet_aug_get_num_groups", (DL_FUNC) &_TRexSelector_tsolver_tienet_aug_get_num_groups, 1},
     {"_TRexSelector_tsolver_save", (DL_FUNC) &_TRexSelector_tsolver_save, 2},
     {"_TRexSelector_tsolver_restore", (DL_FUNC) &_TRexSelector_tsolver_restore, 1},
+    {"_TRexSelector_tsolver_reconnect", (DL_FUNC) &_TRexSelector_tsolver_reconnect, 3},
     {"_TRexSelector_tsolver_load", (DL_FUNC) &_TRexSelector_tsolver_load, 2},
     {"_TRexSelector_tsolver_tienet_get_lambda2", (DL_FUNC) &_TRexSelector_tsolver_tienet_get_lambda2, 1},
     {"_TRexSelector_tsolver_tienet_get_groups", (DL_FUNC) &_TRexSelector_tsolver_tienet_get_groups, 1},
@@ -3672,6 +3696,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_tsolver_get_active_dummy_indices", (DL_FUNC) &_TRexSelector_tsolver_get_active_dummy_indices, 1},
     {"_TRexSelector_tsolver_get_num_actives", (DL_FUNC) &_TRexSelector_tsolver_get_num_actives, 1},
     {"_TRexSelector_tsolver_get_dummy_start_index", (DL_FUNC) &_TRexSelector_tsolver_get_dummy_start_index, 1},
+    {"_TRexSelector_tsolver_holds_preprocessed", (DL_FUNC) &_TRexSelector_tsolver_holds_preprocessed, 1},
     {"_TRexSelector_tsolver_is_connected", (DL_FUNC) &_TRexSelector_tsolver_is_connected, 1},
     {"_TRexSelector_tsolver_set_tolerance", (DL_FUNC) &_TRexSelector_tsolver_set_tolerance, 2},
     {"_TRexSelector_tsolver_set_tie_seed", (DL_FUNC) &_TRexSelector_tsolver_set_tie_seed, 2},

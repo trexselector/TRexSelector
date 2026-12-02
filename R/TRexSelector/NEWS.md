@@ -21,6 +21,11 @@
 * The help of `TRexDASelector` no longer says that `"FeasibleOnly"` mitigates the FDR excess of BT, NN
   and prior groups at a very high correlation within the groups. Both rules exceed the target alike
   there. A greedy solver lowers the excess slightly and does not remove it.
+* `tsolver_options()` takes `scaling_mode` and `ncgmp_variant` in any case, and `ncgmp_variant` is
+  `"LINE_SEARCH"` or `"FULLY_CORRECTIVE"`, the enumerators of the C++ library and the Python package. The
+  strings of the versions before, `"line_search"` and `"fully_corrective"`, are the same enumerators in
+  lower case and keep working. A string must be written out, so an abbreviation such as `"Z"` for
+  `"ZSCORE"` is an error now.
 
 ## Fixed
 
@@ -75,6 +80,10 @@
   were constructed on. After `rm()` of the object the call works, without a call of `gc()`.
 * A closed memory-mapped matrix answers `dim()`, `print()` and `mem_info()`, and `print()` shows the line
   "State: closed". Every access to its data is an error.
+* The T-solvers have `holds_preprocessed()` and `reconnect(X, D)` of the C++ library. `holds_preprocessed()`
+  is `TRUE` for a writer that holds `X` and `D` preprocessed in place and `FALSE` for a reader and after
+  `$restore()`. `reconnect()` binds a solver to other matrices of the same sizes, such as a memory-mapped
+  copy of the data, and refuses a writer that holds its matrices preprocessed for other ones.
 
 ## Deprecated
 
@@ -122,6 +131,15 @@
   That is not the rule of Algorithm 1, and the FDR control theorem does not cover it. In the simulations
   behind this step it was in no setting better beyond the noise. It raised the realized FDR and lowered
   the power, most with NN at low correlation, where it exceeded the target.
+* `$new()` of the sixteen T-solver classes, such as `TLARS_Solver$new()`, is deprecated and warns. A
+  function of the prefix `tsolver_` constructs each solver, such as `tsolver_lars()`, and the classes have
+  the names of the C++ library and the Python package, such as `TSolverLARS`, with `TSolverOOLS` for
+  `TOOLS_Solver`. For one release an object carries its old class name as well, so
+  `inherits(solver, "TLARS_Solver")` stays `TRUE`, and a class of a user that inherits from an old name
+  keeps working.
+* `get_cp_with_sigma()` of the T-solvers is deprecated and warns, because `get_cp(sigma_hat_sq)` takes the
+  noise variance now. `get_tikhonov_k()` of the TIKNET solver has the name `get_tikhonov_K()`, and the old
+  name warns. Both old names stay for one release.
 
 # TRexSelector 2.0.3
 

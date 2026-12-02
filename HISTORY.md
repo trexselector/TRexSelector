@@ -10,6 +10,38 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### The R T-solvers have their functions and the names of C++ and Python
+
+- This is step 5 of the naming pass in R, designed in `notes/renaming_2.1.0/R5_DESIGN.md` and approved by
+  Fabian on 2026-12-02. Each of the sixteen T-solvers has a function with the prefix `tsolver_`, such as
+  `tsolver_lars(X, D, y, options)`, with the arguments of its constructor. The classes have the names of the
+  C++ library and the Python package, such as `TSolverLARS`, with `TSolverOOLS` for `TOOLS_Solver`, and the
+  base class `TSolver_Base` is `TSolverBase`.
+- The old class names stay for one release. `TLARS_Solver$new()` warns and names its function, and an object
+  carries its old class names after the new ones, `c("TSolverLARS", "TLARS_Solver", "TSolverBase",
+  "TSolver_Base", "R6")`, so `inherits()` and an S3 method of an old name keep working, as `isinstance()`
+  does in Python (Fabian's decision). The table `.OLD_CLASS_NAMES` of `deprecated.R` holds the pairs.
+- `get_cp(sigma_hat_sq = NULL)` takes the noise variance as in C++ and Python, and `get_cp_with_sigma()`
+  stays for one release with a warning. `get_tikhonov_k()` of the TIKNET solver is `get_tikhonov_K()`, and the
+  old name warns.
+- The solvers gain `holds_preprocessed()` and `reconnect(X, D)` of C++ (Fabian's decision). `reconnect()`
+  refuses a writer that holds its matrices preprocessed for other ones, binds a reader to other matrices of
+  the same sizes, and moves the hold of a memory-mapped matrix at once, so the old file can be closed without
+  a garbage collection.
+- `tsolver_options()` takes `scaling_mode` and `ncgmp_variant` in any case through `.match_enum()`, and
+  `ncgmp_variant` is `"LINE_SEARCH"` or `"FULLY_CORRECTIVE"`. The lower-case strings of the versions before
+  are the same enumerators and keep working without a warning, because the rule "in any case" wins over the
+  warning of the design (Fabian, 2026-12-02). An abbreviation, which `match.arg()` took, is an error now.
+- The help pages, the page of the package, `README.Rmd`, the vignettes and the tests use the new names, and
+  `NEWS.md` lists the changes. `get_folded_sums()` and `get_group_sums()` leave the name list, because they
+  left with the coordinate-descent family, and `get_rng()` and `serialize()` stay in C++ alone.
+- Tests. R 2,923, 169 more: every class has its function with the arguments of its constructor, the old class
+  name warns at `$new()`, and an object carries both names. `inherits()`, an S3 method, `$clone()` and a
+  class of a user keep the old names, and the old methods warn and give what the new ones give. Further tests
+  cover the strings of `tsolver_options()` in any case, `get_cp()` with a variance, `holds_preprocessed()`,
+  a writer that `reconnect()` refuses for other matrices, and a reader that moves its hold from one file to
+  another at once. C++ 726 and Python 1,062 do not change.
+
 #### Fix: an object of R keeps the count of its memory-mapped matrix
 
 - Step 3 of the naming pass in R made `mem_close()` and `mem_unlink()` refuse while an object holds a

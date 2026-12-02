@@ -415,11 +415,11 @@ test_that("a T-solver holds its design and its dummies", {
   md <- mem_matrix_from(D, fd)
   reader <- tsolver_options(normalize = FALSE, intercept = FALSE)
 
-  solver <- TLARS_Solver$new(mx, md, y, options = reader)
+  solver <- tsolver_lars(mx, md, y, options = reader)
   expect_identical(c(.holders(mx), .holders(md)), c(1L, 1L))
 
   # A second solver on a matrix in memory holds the dummies alone
-  second <- TOMP_Solver$new(X + 0, md, y, options = reader)
+  second <- tsolver_omp(X + 0, md, y, options = reader)
   expect_identical(c(.holders(mx), .holders(md)), c(1L, 2L))
   expect_error(mem_unlink(md), "mem_unlink(): 2 objects still hold the matrix. Remove them first", fixed = TRUE)
   expect_error(mem_close(mx), "mem_close(): 1 object still holds the matrix", fixed = TRUE)
@@ -527,10 +527,10 @@ test_that("a closed handle is refused by every constructor, and the refusal leav
   rw <- mem_matrix(f, rows = d$n, cols = d$p)
   mem_close(rw)
   expect_error(TRexSPCASelector$new(rw, M = 2, tFDR = 0.2, verbose = FALSE)$select(), "is closed")
-  expect_error(TLARS_Solver$new(d$mm, D, d$y,
-                                options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
-  expect_error(TLARS_Solver$new(d$X + 0, d$mm, d$y,
-                                options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
+  expect_error(tsolver_lars(d$mm, D, d$y,
+                            options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
+  expect_error(tsolver_lars(d$X + 0, d$mm, d$y,
+                            options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
   expect_error(ml_pca(d$mm, M = 2), "is closed")
   expect_error(ml_zscore_scaler()$fit(d$mm), "is closed")
   expect_error(ml_ridge_cv()$fit(d$mm, d$y), "is closed")

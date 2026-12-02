@@ -8,15 +8,15 @@
 NULL
 
 # ==============================================================================
-# TSolver_Base
+# TSolverBase
 # ==============================================================================
 
 #' T-Solver Options
 #'
 #' @description
 #' Every T-solver input except the data \code{X}, \code{D} and \code{y},
-#' as one list (the C++ \code{SolverOptions}). Pass it to a solver's
-#' \code{$new(X, D, y, options = ...)}. Each solver reads the fields it
+#' as one list (the C++ \code{TSolverOptions}). Pass it to the function of a
+#' solver, such as \code{tsolver_lars(X, D, y, options = ...)}. Each solver reads the fields it
 #' needs and ignores the rest; the defaults are the solver-level defaults.
 #'
 #' @param normalize Logical; scale each column of X and D to unit L2 norm (or
@@ -44,9 +44,9 @@ NULL
 #' \code{normalize = FALSE} and \code{intercept = FALSE} a solver is a
 #' \emph{reader} that runs as constructed and never writes; a pipeline with
 #' several solvers on one matrix pre-scales once in front ([MLLpNormScaler])
-#' and constructs readers. y is never written. See [TSolver_Base].
-#' @param scaling_mode \code{"L2"} (default) or \code{"ZSCORE"}: the column
-#'   scaling applied when \code{normalize} is \code{TRUE}.
+#' and constructs readers. y is never written. See [TSolverBase].
+#' @param scaling_mode \code{"L2"} (default) or \code{"ZSCORE"}, in any case, the
+#'   column scaling applied when \code{normalize} is \code{TRUE}.
 #' @param verbose Logical; print status and diagnostics. Default \code{FALSE}.
 #' @param tol Numerical tolerance of the solver's internal comparisons.
 #'   Default: machine epsilon. A selector sets its own tolerance on the
@@ -72,8 +72,8 @@ NULL
 #'   their lasso.
 #' @param rho_afs TAFS shrinkage step in (0, 1]. Default 0.3, as inside the
 #'   selectors; 1 is forward stepwise.
-#' @param ncgmp_variant TNCGMP variant: \code{"line_search"} (default) or
-#'   \code{"fully_corrective"}.
+#' @param ncgmp_variant The variant of the NCGMP solver, \code{"LINE_SEARCH"}
+#'   (default) or \code{"FULLY_CORRECTIVE"}, in any case.
 #' @param tenet_aug_use_lars Logical; TENETAug and TIENETAug run the
 #'   augmented system with a pure-LARS inner path that never drops variables
 #'   (default \code{FALSE}: LASSO inner path).
@@ -94,7 +94,7 @@ NULL
 tsolver_options <- function(normalize = TRUE,
                             intercept = TRUE,
                             precentered = FALSE,
-                            scaling_mode = c("L2", "ZSCORE"),
+                            scaling_mode = "L2",
                             verbose = FALSE,
                             tol = .Machine$double.eps,
                             tie_seed = 0,
@@ -103,11 +103,11 @@ tsolver_options <- function(normalize = TRUE,
                             exch_tie_floor = 0.5,
                             lambda2 = 0.1,
                             rho_afs = 0.3,
-                            ncgmp_variant = c("line_search", "fully_corrective"),
+                            ncgmp_variant = "LINE_SEARCH",
                             tenet_aug_use_lars = FALSE,
                             tikhonov_validated = FALSE) {
-  scaling_mode  <- match.arg(scaling_mode)
-  ncgmp_variant <- match.arg(ncgmp_variant)
+  scaling_mode <- .match_enum(scaling_mode, c("L2", "ZSCORE"), "scaling_mode")
+  ncgmp_variant <- .match_enum(ncgmp_variant, c("LINE_SEARCH", "FULLY_CORRECTIVE"), "ncgmp_variant")
   list(
     normalize          = as.logical(normalize),
     intercept          = as.logical(intercept),
@@ -131,10 +131,9 @@ tsolver_options <- function(normalize = TRUE,
 #' Base T-Solver Class
 #'
 #' @description
-#' Abstract base class for all T-Solver R6 wrappers. Provides the common solver
-#' API backed by a Cpp \code{TSolver_Base} instance. Users should instantiate one
-#' of the concrete subclasses (\code{TLARS_Solver}, \code{TLASSO_Solver}, etc.)
-#' rather than this class directly.
+#' Abstract base class of the T-solver R6 classes. It provides the common solver
+#' API, backed by a C++ \code{TSolverBase} instance. A function such as
+#' \code{\link{tsolver_lars}()} or \code{\link{tsolver_lasso}()} constructs a solver.
 #'
 #' @section In-place preprocessing (the writer/reader contract):
 #' The solver works on the caller's memory without copying: the R matrices
@@ -158,21 +157,24 @@ tsolver_options <- function(normalize = TRUE,
 #' expects \code{X} and \code{D} in the state they were saved in: load into
 #' a reader on pre-scaled data, or into a writer constructed with the same
 #' options on the same data (it keeps the duty to write back). A writer on
-#' other data or with other options is refused. \code{y} is
-#' never written (the solver centers an internal copy).
+#' other data or with other options is refused. \code{$reconnect()} binds the
+#' solver to other matrices of the same sizes, and a writer that holds \code{X}
+#' and \code{D} preprocessed rebinds only to its own. \code{y} is never written
+#' (the solver centers an internal copy).
 #'
 #' @field X Numeric matrix of predictors in memory, or an \code{mmap_matrix}
 #'   (the handle of a memory-mapped file).
 #' @field D Numeric matrix of dummies in memory, or an \code{mmap_matrix}
 #'   (the handle of a memory-mapped file).
 #' @field y Numeric response vector.
-#' @field ptr External pointer to the underlying Cpp \code{TSolver_Base} object.
+#' @field ptr External pointer to the underlying C++ \code{TSolverBase} object.
 #' @examples
-#' # TSolver_Base is abstract; use a concrete subclass instead, e.g.:
-#' # solver <- TLARS_Solver$new(X, D, y)
+#' # TSolverBase is abstract, and a function such as tsolver_lars() constructs a solver:
+#' # solver <- tsolver_lars(X, D, y)
+#' @name TSolverBase
 #' @keywords internal
-TSolver_Base <- R6::R6Class(
-  "TSolver_Base",
+.TSolverBase <- R6::R6Class(
+  "TSolverBase",
   public = list(
     X   = NULL,
     D   = NULL,
@@ -183,27 +185,23 @@ TSolver_Base <- R6::R6Class(
     #' Validate and store data fields. Called by every subclass \code{initialize}.
     #' Not intended for direct instantiation. The stored \code{X} and \code{D}
     #' are the matrices or memory-mapped files the C++ solver binds (no copy
-    #' for double storage).
+    #' for double storage). For one release the object carries the old class
+    #' names as well, such as \code{TLARS_Solver} and \code{TSolver_Base}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param y Numeric response vector.
     initialize = function(X, D, y) {
-      x_mmap <- inherits(X, "mmap_matrix")
-      d_mmap <- inherits(D, "mmap_matrix")
-      if (!is.matrix(X) && !x_mmap) {
-        stop("Input X must be a numeric matrix or mmap_matrix.")
-      }
-      if (!is.matrix(D) && !d_mmap) {
-        stop("Input D must be a numeric matrix or mmap_matrix.")
-      }
+      X <- .tsolver_design(X, "X")
+      D <- .tsolver_design(D, "D")
       if (!is.numeric(y)) {
         stop("Input y must be numeric.")
       }
-      self$X <- if (x_mmap) X else .as_double_matrix(X)
-      self$D <- if (d_mmap) D else .as_double_matrix(D, arg = "D")
+      self$X <- X
+      self$D <- D
       self$y <- .as_double_vector(as.vector(y))
+      class(self) <- .with_old_class_names(class(self))
     },
 
     #' @description Execute solver step.
@@ -259,10 +257,25 @@ TSolver_Base <- R6::R6Class(
       b[seq_len(ncol(self$X))]
     },
 
-    #' @description Get Mallows Cp scores along the solution path.
+    #' @description Mallows' Cp along the solution path. Without
+    #'   \code{sigma_hat_sq} the solver estimates the noise variance as
+    #'   RSS / (n - df) at the last step with n - df > 0 and RSS > 0.
+    #' @param sigma_hat_sq Positive numeric, the noise variance, or \code{NULL}
+    #'   (default) for the estimate of the solver.
     #' @return Numeric vector of Cp scores, one per step.
-    get_cp = function() {
-      tsolver_get_cp(self$ptr)[-1]
+    get_cp = function(sigma_hat_sq = NULL) {
+      if (is.null(sigma_hat_sq)) {
+        return(tsolver_get_cp(self$ptr)[-1])
+      }
+      tsolver_get_cp_with_sigma(self$ptr, as.numeric(sigma_hat_sq))[-1]
+    },
+
+    #' @description Deprecated. Use \code{get_cp(sigma_hat_sq)}.
+    #' @param sigma_hat_sq Positive numeric, the noise variance.
+    #' @return The value of \code{get_cp(sigma_hat_sq)}.
+    get_cp_with_sigma = function(sigma_hat_sq) {
+      .warn_deprecated("TSolverBase$get_cp_with_sigma()", "get_cp()")
+      self$get_cp(sigma_hat_sq)
     },
 
     #' @description Get residual sum of squares along the solution path.
@@ -336,6 +349,26 @@ TSolver_Base <- R6::R6Class(
       invisible(self)
     },
 
+    #' @description Bind the solver to other matrices \code{X} and \code{D} of
+    #'   the same sizes, such as a memory-mapped copy of the data. A reader
+    #'   rebinds to any such matrices. A writer that holds \code{X} and
+    #'   \code{D} preprocessed rebinds only to its own, because it writes them
+    #'   back through its views, and \code{$restore()} gives them back first.
+    #'   A refused call changes nothing.
+    #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+    #'   (the handle of a memory-mapped file).
+    #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+    #'   (the handle of a memory-mapped file).
+    #' @return Invisibly returns \code{self}.
+    reconnect = function(X, D) {
+      X <- .tsolver_design(X, "X")
+      D <- .tsolver_design(D, "D")
+      tsolver_reconnect(self$ptr, X, D)
+      self$X <- X
+      self$D <- D
+      invisible(self)
+    },
+
     #' @description Residual vector at the current step.
     #' @return Numeric vector of length n.
     get_residuals = function() {
@@ -349,13 +382,6 @@ TSolver_Base <- R6::R6Class(
     #' @return Numeric matrix ((p + num_dummies) x (steps + 1)).
     get_beta_path = function() {
       tsolver_get_beta_path(self$ptr)
-    },
-
-    #' @description Mallows' Cp along the path with a supplied noise variance.
-    #' @param sigma_hat_sq Positive numeric, the noise variance estimate.
-    #' @return Numeric vector, one per step.
-    get_cp_with_sigma = function(sigma_hat_sq) {
-      tsolver_get_cp_with_sigma(self$ptr, as.numeric(sigma_hat_sq))[-1]
     },
 
     #' @description Name of the underlying solver type (e.g. \code{"TLARS"}).
@@ -400,6 +426,15 @@ TSolver_Base <- R6::R6Class(
     #' @return Logical.
     is_connected = function() {
       tsolver_is_connected(self$ptr)
+    },
+
+    #' @description Whether the solver holds \code{X} and \code{D} preprocessed
+    #'   in place, which \code{$restore()} or garbage collection writes back.
+    #'   It is \code{TRUE} for a writer before \code{$restore()} and
+    #'   \code{FALSE} for a reader and after \code{$restore()}.
+    #' @return Logical.
+    holds_preprocessed = function() {
+      tsolver_holds_preprocessed(self$ptr)
     },
 
     #' @description Set the numerical tolerance of the internal comparisons.
@@ -480,7 +515,7 @@ TSolver_Base <- R6::R6Class(
 #'
 #' @description
 #' Terminating Least Angle Regression (T-LARS) solver.
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
@@ -496,18 +531,20 @@ TSolver_Base <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TLARS_Solver$new(X, D, y)
+#' solver <- tsolver_lars(X, D, y)
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #' solver$get_actives()
 #'
 #' @family T-solvers
-#' @export
-TLARS_Solver <- R6::R6Class(
-  "TLARS_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverLARS
+#' @aliases TLARS_Solver
+#' @export TLARS_Solver
+.TSolverLARS <- R6::R6Class(
+  "TSolverLARS",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TLARS_Solver}.
+    #' @description Create a new \code{TSolverLARS}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
@@ -544,11 +581,45 @@ TLARS_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-LARS solver
+#'
+#' @description Constructs an object of the class [TSolverLARS], whose page lists its methods.
+#'   The old class name \code{TLARS_Solver} stays for one release, and
+#'   \code{TLARS_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}} (default:
+#'   \code{tsolver_options()}).
+#'
+#' @return An object of the class [TSolverLARS].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_lars(X, D, y)
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#' solver$get_actives()
+#'
+#' @family T-solvers
+#' @export
+tsolver_lars <- function(X, D, y, options = tsolver_options()) {
+  .TSolverLARS$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-LASSO Solver
 #'
 #' @description
 #' Terminating LASSO solver (T-LARS with variable removal).
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' R. Tibshirani, "Regression Shrinkage and Selection via the Lasso," J. R. Stat. Soc. Ser. B Stat. Methodol.,
@@ -570,17 +641,19 @@ TLARS_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TLASSO_Solver$new(X, D, y)
+#' solver <- tsolver_lasso(X, D, y)
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TLASSO_Solver <- R6::R6Class(
-  "TLASSO_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverLASSO
+#' @aliases TLASSO_Solver
+#' @export TLASSO_Solver
+.TSolverLASSO <- R6::R6Class(
+  "TSolverLASSO",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TLASSO_Solver}.
+    #' @description Create a new \code{TSolverLASSO}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
@@ -614,11 +687,44 @@ TLASSO_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-LASSO solver
+#'
+#' @description Constructs an object of the class [TSolverLASSO], whose page lists its methods.
+#'   The old class name \code{TLASSO_Solver} stays for one release, and
+#'   \code{TLASSO_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}} (default:
+#'   \code{tsolver_options()}).
+#'
+#' @return An object of the class [TSolverLASSO].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_lasso(X, D, y)
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_lasso <- function(X, D, y, options = tsolver_options()) {
+  .TSolverLASSO$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-Stepwise Solver
 #'
 #' @description
 #' Terminating Forward Stepwise Regression solver.
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
@@ -634,17 +740,19 @@ TLASSO_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TSTEPWISE_Solver$new(X, D, y)
+#' solver <- tsolver_stepwise(X, D, y)
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TSTEPWISE_Solver <- R6::R6Class(
-  "TSTEPWISE_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverStepwise
+#' @aliases TSTEPWISE_Solver
+#' @export TSTEPWISE_Solver
+.TSolverStepwise <- R6::R6Class(
+  "TSolverStepwise",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TSTEPWISE_Solver}.
+    #' @description Create a new \code{TSolverStepwise}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
@@ -666,11 +774,44 @@ TSTEPWISE_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-Stepwise solver
+#'
+#' @description Constructs an object of the class [TSolverStepwise], whose page lists its methods.
+#'   The old class name \code{TSTEPWISE_Solver} stays for one release, and
+#'   \code{TSTEPWISE_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}} (default:
+#'   \code{tsolver_options()}).
+#'
+#' @return An object of the class [TSolverStepwise].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_stepwise(X, D, y)
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_stepwise <- function(X, D, y, options = tsolver_options()) {
+  .TSolverStepwise$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-ENET Solver
 #'
 #' @description
 #' Terminating Elastic Net solver (L1 + L2 regularization).
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
@@ -689,17 +830,19 @@ TSTEPWISE_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TENET_Solver$new(X, D, y, options = tsolver_options(lambda2 = 0.1))
+#' solver <- tsolver_enet(X, D, y, options = tsolver_options(lambda2 = 0.1))
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TENET_Solver <- R6::R6Class(
-  "TENET_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverENET
+#' @aliases TENET_Solver
+#' @export TENET_Solver
+.TSolverENET <- R6::R6Class(
+  "TSolverENET",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TENET_Solver}.
+    #' @description Create a new \code{TSolverENET}.
     #'
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
@@ -744,6 +887,40 @@ TENET_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-ENET solver
+#'
+#' @description Constructs an object of the class [TSolverENET], whose page lists its methods.
+#'   The old class name \code{TENET_Solver} stays for one release, and
+#'   \code{TENET_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}}; this
+#'   solver reads \code{lambda2}, the L2 (ridge) penalty (>= 0; the
+#'   default 0 is the plain lasso path).
+#'
+#' @return An object of the class [TSolverENET].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_enet(X, D, y, options = tsolver_options(lambda2 = 0.1))
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_enet <- function(X, D, y, options = tsolver_options()) {
+  .TSolverENET$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-ENET-Aug Solver
 #'
 #' @description
@@ -751,7 +928,7 @@ TENET_Solver <- R6::R6Class(
 #' penalty is encoded in an augmented data system solved by an inner T-LASSO
 #' (or pure T-LARS) path, as the T-Rex+GVS selector of the 1.x versions does
 #' (\code{trex(method = "trex+GVS")}). Inherits all common methods from
-#' \code{\link{TSolver_Base}}.
+#' \code{\link{TSolverBase}}.
 #'
 #' @references
 #' H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
@@ -774,17 +951,19 @@ TENET_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TENETAug_Solver$new(X, D, y, options = tsolver_options(lambda2 = 0.1))
+#' solver <- tsolver_enet_aug(X, D, y, options = tsolver_options(lambda2 = 0.1))
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TENETAug_Solver <- R6::R6Class(
-  "TENETAug_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverENETAug
+#' @aliases TENETAug_Solver
+#' @export TENETAug_Solver
+.TSolverENETAug <- R6::R6Class(
+  "TSolverENETAug",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TENETAug_Solver}.
+    #' @description Create a new \code{TSolverENETAug}.
     #'
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
@@ -803,6 +982,41 @@ TENETAug_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-ENET-Aug solver
+#'
+#' @description Constructs an object of the class [TSolverENETAug], whose page lists its methods.
+#'   The old class name \code{TENETAug_Solver} stays for one release, and
+#'   \code{TENETAug_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}}; this
+#'   solver reads \code{lambda2} (the ridge penalty, >= 0) and
+#'   \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
+#'   solver that never drops variables).
+#'
+#' @return An object of the class [TSolverENETAug].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_enet_aug(X, D, y, options = tsolver_options(lambda2 = 0.1))
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
+  .TSolverENETAug$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-IENET-Aug Solver
 #'
 #' @description
@@ -811,7 +1025,7 @@ TENETAug_Solver <- R6::R6Class(
 #' \code{sqrt(lambda2)}) is encoded in an augmented data system solved by an
 #' inner T-LASSO (or pure T-LARS) path. This is the solver used internally by
 #' \code{TRexGVSSelector} for \code{gvs_type = "IEN"}.
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' J. Machkour, M. Muma, and D. P. Palomar, "The Informed Elastic Net for Fast Grouped Variable Selection and
@@ -835,18 +1049,20 @@ TENETAug_Solver <- R6::R6Class(
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
 #' groups <- c(1, 1, 2, 2)  # 1-based group id per predictor
-#' solver <- TIENETAug_Solver$new(X, D, y, groups = groups,
-#'                                options = tsolver_options(lambda2 = 0.1))
+#' solver <- tsolver_ienet_aug(X, D, y, groups = groups,
+#'                             options = tsolver_options(lambda2 = 0.1))
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TIENETAug_Solver <- R6::R6Class(
-  "TIENETAug_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverIENETAug
+#' @aliases TIENETAug_Solver
+#' @export TIENETAug_Solver
+.TSolverIENETAug <- R6::R6Class(
+  "TSolverIENETAug",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TIENETAug_Solver}.
+    #' @description Create a new \code{TSolverIENETAug}.
     #'
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
@@ -887,11 +1103,50 @@ TIENETAug_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-IENET-Aug solver
+#'
+#' @description Constructs an object of the class [TSolverIENETAug], whose page lists its methods.
+#'   The old class name \code{TIENETAug_Solver} stays for one release, and
+#'   \code{TIENETAug_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param groups Integer vector of 1-based group ids, one per predictor
+#'   column of \code{X} (contiguous ids starting at 1).
+#' @param options Solver options from \code{\link{tsolver_options}}; this
+#'   solver reads \code{lambda2} (the group-ridge penalty, >= 0) and
+#'   \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
+#'   solver that never drops variables).
+#'
+#' @return An object of the class [TSolverIENETAug].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 4
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' groups <- c(1, 1, 2, 2)  # 1-based group id per predictor
+#' solver <- tsolver_ienet_aug(X, D, y, groups = groups,
+#'                             options = tsolver_options(lambda2 = 0.1))
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_ienet_aug <- function(X, D, y, groups, options = tsolver_options()) {
+  .TSolverIENETAug$new(X = X, D = D, y = y, groups = groups, options = options)
+}
+
+
 #' T-Stagewise Solver
 #'
 #' @description
 #' Terminating Stagewise Regression solver.
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
@@ -913,17 +1168,19 @@ TIENETAug_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TSTAGEWISE_Solver$new(X, D, y)
+#' solver <- tsolver_stagewise(X, D, y)
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TSTAGEWISE_Solver <- R6::R6Class(
-  "TSTAGEWISE_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverStagewise
+#' @aliases TSTAGEWISE_Solver
+#' @export TSTAGEWISE_Solver
+.TSolverStagewise <- R6::R6Class(
+  "TSolverStagewise",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TSTAGEWISE_Solver}.
+    #' @description Create a new \code{TSolverStagewise}.
     #'
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
@@ -958,6 +1215,39 @@ TSTAGEWISE_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-Stagewise solver
+#'
+#' @description Constructs an object of the class [TSolverStagewise], whose page lists its methods.
+#'   The old class name \code{TSTAGEWISE_Solver} stays for one release, and
+#'   \code{TSTAGEWISE_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}} (default:
+#'   \code{tsolver_options()}).
+#'
+#' @return An object of the class [TSolverStagewise].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_stagewise(X, D, y)
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_stagewise <- function(X, D, y, options = tsolver_options()) {
+  .TSolverStagewise$new(X = X, D = D, y = y, options = options)
+}
+
+
 # ==============================================================================
 # OMP-family subclasses
 # ==============================================================================
@@ -966,7 +1256,7 @@ TSTAGEWISE_Solver <- R6::R6Class(
 #'
 #' @description
 #' Terminating Orthogonal Matching Pursuit (T-OMP) solver.
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' Y. C. Pati, R. Rezaiifar, and P. S. Krishnaprasad, "Orthogonal Matching Pursuit: Recursive Function
@@ -988,17 +1278,19 @@ TSTAGEWISE_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TOMP_Solver$new(X, D, y)
+#' solver <- tsolver_omp(X, D, y)
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TOMP_Solver <- R6::R6Class(
-  "TOMP_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverOMP
+#' @aliases TOMP_Solver
+#' @export TOMP_Solver
+.TSolverOMP <- R6::R6Class(
+  "TSolverOMP",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TOMP_Solver}.
+    #' @description Create a new \code{TSolverOMP}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
@@ -1014,11 +1306,44 @@ TOMP_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-OMP solver
+#'
+#' @description Constructs an object of the class [TSolverOMP], whose page lists its methods.
+#'   The old class name \code{TOMP_Solver} stays for one release, and
+#'   \code{TOMP_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}} (default:
+#'   \code{tsolver_options()}).
+#'
+#' @return An object of the class [TSolverOMP].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_omp(X, D, y)
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_omp <- function(X, D, y, options = tsolver_options()) {
+  .TSolverOMP$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-GP Solver
 #'
 #' @description
 #' Terminating Gradient Pursuit (T-GP) solver.
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' T. Blumensath and M. E. Davies, "Gradient Pursuits," IEEE Trans. Signal Process., vol. 56, no. 6,
@@ -1033,17 +1358,19 @@ TOMP_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TGP_Solver$new(X, D, y)
+#' solver <- tsolver_gp(X, D, y)
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TGP_Solver <- R6::R6Class(
-  "TGP_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverGP
+#' @aliases TGP_Solver
+#' @export TGP_Solver
+.TSolverGP <- R6::R6Class(
+  "TSolverGP",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TGP_Solver}.
+    #' @description Create a new \code{TSolverGP}.
     #'
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
@@ -1060,11 +1387,44 @@ TGP_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-GP solver
+#'
+#' @description Constructs an object of the class [TSolverGP], whose page lists its methods.
+#'   The old class name \code{TGP_Solver} stays for one release, and
+#'   \code{TGP_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}} (default:
+#'   \code{tsolver_options()}).
+#'
+#' @return An object of the class [TSolverGP].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_gp(X, D, y)
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_gp <- function(X, D, y, options = tsolver_options()) {
+  .TSolverGP$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-ACGP Solver
 #'
 #' @description
 #' Terminating Approximate Conjugate Gradient Pursuit (T-ACGP) solver.
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' T. Blumensath and M. E. Davies, "Gradient Pursuits," IEEE Trans. Signal Process., vol. 56, no. 6,
@@ -1079,17 +1439,19 @@ TGP_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TACGP_Solver$new(X, D, y)
+#' solver <- tsolver_acgp(X, D, y)
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TACGP_Solver <- R6::R6Class(
-  "TACGP_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverACGP
+#' @aliases TACGP_Solver
+#' @export TACGP_Solver
+.TSolverACGP <- R6::R6Class(
+  "TSolverACGP",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TACGP_Solver}.
+    #' @description Create a new \code{TSolverACGP}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
@@ -1105,11 +1467,44 @@ TACGP_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-ACGP solver
+#'
+#' @description Constructs an object of the class [TSolverACGP], whose page lists its methods.
+#'   The old class name \code{TACGP_Solver} stays for one release, and
+#'   \code{TACGP_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}} (default:
+#'   \code{tsolver_options()}).
+#'
+#' @return An object of the class [TSolverACGP].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_acgp(X, D, y)
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_acgp <- function(X, D, y, options = tsolver_options()) {
+  .TSolverACGP$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-MP Solver
 #'
 #' @description
 #' Terminating Matching Pursuit (T-MP) solver.
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' S. G. Mallat and Z. Zhang, "Matching Pursuits with Time-Frequency Dictionaries," IEEE Trans. Signal
@@ -1124,17 +1519,19 @@ TACGP_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TMP_Solver$new(X, D, y)
+#' solver <- tsolver_mp(X, D, y)
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TMP_Solver <- R6::R6Class(
-  "TMP_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverMP
+#' @aliases TMP_Solver
+#' @export TMP_Solver
+.TSolverMP <- R6::R6Class(
+  "TSolverMP",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TMP_Solver}.
+    #' @description Create a new \code{TSolverMP}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
@@ -1150,11 +1547,44 @@ TMP_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-MP solver
+#'
+#' @description Constructs an object of the class [TSolverMP], whose page lists its methods.
+#'   The old class name \code{TMP_Solver} stays for one release, and
+#'   \code{TMP_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}} (default:
+#'   \code{tsolver_options()}).
+#'
+#' @return An object of the class [TSolverMP].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_mp(X, D, y)
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_mp <- function(X, D, y, options = tsolver_options()) {
+  .TSolverMP$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-OLS Solver
 #'
 #' @description
 #' Terminating Orthogonal Least Squares (T-OLS) solver.
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' S. Chen, S. A. Billings, and W. Luo, "Orthogonal Least Squares Methods and Their Application to Non-Linear
@@ -1173,17 +1603,19 @@ TMP_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TOOLS_Solver$new(X, D, y)
+#' solver <- tsolver_ools(X, D, y)
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TOOLS_Solver <- R6::R6Class(
-  "TOOLS_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverOOLS
+#' @aliases TOOLS_Solver
+#' @export TOOLS_Solver
+.TSolverOOLS <- R6::R6Class(
+  "TSolverOOLS",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TOOLS_Solver}.
+    #' @description Create a new \code{TSolverOOLS}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
@@ -1199,13 +1631,46 @@ TOOLS_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-OLS solver
+#'
+#' @description Constructs an object of the class [TSolverOOLS], whose page lists its methods.
+#'   The old class name \code{TOOLS_Solver} stays for one release, and
+#'   \code{TOOLS_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}} (default:
+#'   \code{tsolver_options()}).
+#'
+#' @return An object of the class [TSolverOOLS].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_ools(X, D, y)
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_ools <- function(X, D, y, options = tsolver_options()) {
+  .TSolverOOLS$new(X = X, D = D, y = y, options = options)
+}
+
+
 #' T-NCGMP Solver
 #'
 #' @description
 #' Terminating Norm-Corrected Gradient Matching Pursuit (T-NCGMP) solver.
-#' Two variants are available: \code{"line_search"} (standard, 1-D projection)
-#' and \code{"fully_corrective"} (OMP-style least squares over the active set).
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Two variants are available: \code{"LINE_SEARCH"} (standard, 1-D projection)
+#' and \code{"FULLY_CORRECTIVE"} (OMP-style least squares over the active set).
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' F. Locatello, R. Khanna, M. Tschannen, and M. Jaggi, "A Unified Optimization View on Generalized Matching
@@ -1221,32 +1686,69 @@ TOOLS_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TNCGMP_Solver$new(X, D, y,
-#'                             options = tsolver_options(ncgmp_variant = "line_search"))
+#' solver <- tsolver_ncgmp(X, D, y,
+#'                         options = tsolver_options(ncgmp_variant = "LINE_SEARCH"))
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TNCGMP_Solver <- R6::R6Class(
-  "TNCGMP_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverNCGMP
+#' @aliases TNCGMP_Solver
+#' @export TNCGMP_Solver
+.TSolverNCGMP <- R6::R6Class(
+  "TSolverNCGMP",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TNCGMP_Solver}.
+    #' @description Create a new \code{TSolverNCGMP}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param y Numeric response vector.
     #' @param options Solver options from \code{\link{tsolver_options}}; this
-    #'   solver reads \code{ncgmp_variant}: \code{"line_search"} (default)
-    #'   or \code{"fully_corrective"}.
+    #'   solver reads \code{ncgmp_variant}, \code{"LINE_SEARCH"} (default)
+    #'   or \code{"FULLY_CORRECTIVE"}.
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
       self$ptr <- tsolver_tncgmp_create(self$X, self$D, self$y, options)
     }
   )
 )
+
+
+#' Construct a T-NCGMP solver
+#'
+#' @description Constructs an object of the class [TSolverNCGMP], whose page lists its methods.
+#'   The old class name \code{TNCGMP_Solver} stays for one release, and
+#'   \code{TNCGMP_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}}; this
+#'   solver reads \code{ncgmp_variant}, \code{"LINE_SEARCH"} (default)
+#'   or \code{"FULLY_CORRECTIVE"}.
+#'
+#' @return An object of the class [TSolverNCGMP].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_ncgmp(X, D, y,
+#'                         options = tsolver_options(ncgmp_variant = "LINE_SEARCH"))
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_ncgmp <- function(X, D, y, options = tsolver_options()) {
+  .TSolverNCGMP$new(X = X, D = D, y = y, options = options)
+}
 
 
 # ==============================================================================
@@ -1259,7 +1761,7 @@ TNCGMP_Solver <- R6::R6Class(
 #' Terminating Adaptive Forward Stepwise (T-AFS) solver.
 #' The shrinkage parameter \code{rho} interpolates between Forward Stepwise
 #' (\code{rho = 1}) and LAR/LASSO (\code{rho -> 0}).
-#' Inherits all common methods from \code{\link{TSolver_Base}}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' I. Zhang and R. Tibshirani, "Adaptive Forward Stepwise: A Method for High Sparsity Regression," J. Mach.
@@ -1274,17 +1776,19 @@ TNCGMP_Solver <- R6::R6Class(
 #' X <- matrix(rnorm(n * p), n, p)
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
-#' solver <- TAFS_Solver$new(X, D, y, options = tsolver_options(rho_afs = 0.5))
+#' solver <- tsolver_afs(X, D, y, options = tsolver_options(rho_afs = 0.5))
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TAFS_Solver <- R6::R6Class(
-  "TAFS_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverAFS
+#' @aliases TAFS_Solver
+#' @export TAFS_Solver
+.TSolverAFS <- R6::R6Class(
+  "TSolverAFS",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TAFS_Solver}.
+    #' @description Create a new \code{TSolverAFS}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
@@ -1301,9 +1805,43 @@ TAFS_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-AFS solver
+#'
+#' @description Constructs an object of the class [TSolverAFS], whose page lists its methods.
+#'   The old class name \code{TAFS_Solver} stays for one release, and
+#'   \code{TAFS_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param y Numeric response vector.
+#' @param options Solver options from \code{\link{tsolver_options}}; this
+#'   solver reads \code{rho_afs}, the shrinkage parameter in (0, 1]
+#'   (default 0.3; 1 is forward stepwise).
+#'
+#' @return An object of the class [TSolverAFS].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 5
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' solver <- tsolver_afs(X, D, y, options = tsolver_options(rho_afs = 0.5))
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_afs <- function(X, D, y, options = tsolver_options()) {
+  .TSolverAFS$new(X = X, D = D, y = y, options = options)
+}
+
+
 # ==============================================================================
 # Native T-IENET and the sparse-K solver. Both take
-# $new(X, D, y, [groups | tikhonov_K,] options).
+# (X, D, y, [groups | tikhonov_K,] options).
 # ==============================================================================
 
 #' T-IENET Solver (native pathwise)
@@ -1313,7 +1851,7 @@ TAFS_Solver <- R6::R6Class(
 #' group-ridge penalty (no augmented copies). The solver used internally by
 #' \code{TRexGVSSelector} for \code{gvs_type = "IEN"} with
 #' \code{solver = "TIENET"}. Inherits all common methods from
-#' \code{\link{TSolver_Base}}.
+#' \code{\link{TSolverBase}}.
 #'
 #' @references
 #' J. Machkour, M. Muma, and D. P. Palomar, "The Informed Elastic Net for Fast Grouped Variable Selection and
@@ -1337,18 +1875,20 @@ TAFS_Solver <- R6::R6Class(
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
 #' groups <- c(1, 1, 2, 2)  # 1-based group id per predictor
-#' solver <- TIENET_Solver$new(X, D, y, groups = groups,
-#'                             options = tsolver_options(lambda2 = 0.1))
+#' solver <- tsolver_ienet(X, D, y, groups = groups,
+#'                         options = tsolver_options(lambda2 = 0.1))
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TIENET_Solver <- R6::R6Class(
-  "TIENET_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverIENET
+#' @aliases TIENET_Solver
+#' @export TIENET_Solver
+.TSolverIENET <- R6::R6Class(
+  "TSolverIENET",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TIENET_Solver}.
+    #' @description Create a new \code{TSolverIENET}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}, the
@@ -1384,6 +1924,44 @@ TIENET_Solver <- R6::R6Class(
 )
 
 
+#' Construct a T-IENET solver
+#'
+#' @description Constructs an object of the class [TSolverIENET], whose page lists its methods.
+#'   The old class name \code{TIENET_Solver} stays for one release, and
+#'   \code{TIENET_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}, the
+#'   handle of a memory-mapped file (a multiple of \code{ncol(X)}
+#'   columns when \code{lambda2 > 0}: one group-aligned layer per p).
+#' @param y Numeric response vector.
+#' @param groups Integer vector of 1-based group ids, one per predictor
+#'   column of \code{X} (contiguous ids starting at 1).
+#' @param options Solver options from \code{\link{tsolver_options}}; this
+#'   solver reads \code{lambda2} (the group-ridge penalty, >= 0).
+#'
+#' @return An object of the class [TSolverIENET].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 4
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' groups <- c(1, 1, 2, 2)  # 1-based group id per predictor
+#' solver <- tsolver_ienet(X, D, y, groups = groups,
+#'                         options = tsolver_options(lambda2 = 0.1))
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_ienet <- function(X, D, y, groups, options = tsolver_options()) {
+  .TSolverIENET$new(X = X, D = D, y = y, groups = groups, options = options)
+}
+
+
 #' T-TIKNET Solver
 #'
 #' @description
@@ -1392,7 +1970,7 @@ TIENET_Solver <- R6::R6Class(
 #' sparse PSD \code{K = t(Gamma) Gamma}, see \code{\link{trex_gamma_to_k}}).
 #' FOLDED dummy coupling only. The solver used internally by
 #' \code{TRexTikhonovSelector} for \code{solver = "TIKNET"}. Inherits all
-#' common methods from \code{\link{TSolver_Base}}.
+#' common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' A. N. Tikhonov, "Solution of Incorrectly Formulated Problems and the Regularization Method," Soviet Math.
@@ -1424,18 +2002,20 @@ TIENET_Solver <- R6::R6Class(
 #' D <- matrix(rnorm(n * p), n, p)
 #' y <- X[, 1] * 2 + rnorm(n)
 #' K <- diag(p)
-#' solver <- TIKNET_Solver$new(X, D, y, tikhonov_K = K,
-#'                             options = tsolver_options(lambda2 = 0.1))
+#' solver <- tsolver_tiknet(X, D, y, tikhonov_K = K,
+#'                          options = tsolver_options(lambda2 = 0.1))
 #' solver$execute_step(T_stop = 3)
 #' solver$get_beta()
 #'
 #' @family T-solvers
-#' @export
-TIKNET_Solver <- R6::R6Class(
-  "TIKNET_Solver",
-  inherit = TSolver_Base,
+#' @name TSolverTIKNET
+#' @aliases TIKNET_Solver
+#' @export TIKNET_Solver
+.TSolverTIKNET <- R6::R6Class(
+  "TSolverTIKNET",
+  inherit = .TSolverBase,
   public = list(
-    #' @description Create a new \code{TIKNET_Solver}.
+    #' @description Create a new \code{TSolverTIKNET}.
     #' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}, the
@@ -1462,11 +2042,69 @@ TIKNET_Solver <- R6::R6Class(
 
     #' @description The Tikhonov matrix K used (sparse \code{dgCMatrix}).
     #' @return A \code{Matrix::dgCMatrix} (p x p).
-    get_tikhonov_k = function() {
+    get_tikhonov_K = function() {
       tsolver_tik_get_tikhonov_k(self$ptr)
+    },
+
+    #' @description Deprecated. Use \code{get_tikhonov_K()}.
+    #' @return The value of \code{get_tikhonov_K()}.
+    get_tikhonov_k = function() {
+      .warn_deprecated("TSolverTIKNET$get_tikhonov_k()", "get_tikhonov_K()")
+      self$get_tikhonov_K()
     }
   )
 )
+
+
+#' Construct a T-TIKNET solver
+#'
+#' @description Constructs an object of the class [TSolverTIKNET], whose page lists its methods.
+#'   The old class name \code{TIKNET_Solver} stays for one release, and
+#'   \code{TIKNET_Solver$new()} is deprecated and warns.
+#'
+#' @param X Numeric matrix of predictors in memory, or \code{mmap_matrix}
+#'   (the handle of a memory-mapped file).
+#' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}, the
+#'   handle of a memory-mapped file (a multiple of \code{ncol(X)}
+#'   columns when \code{lambda2 > 0}: FOLDED layered convention).
+#' @param y Numeric response vector.
+#' @param tikhonov_K p x p PSD Tikhonov matrix: a
+#'   \code{Matrix::dgCMatrix} or a dense matrix.
+#' @param options Solver options from \code{\link{tsolver_options}}; this
+#'   solver reads \code{lambda2} (the quadratic penalty weight, >= 0).
+#'
+#' @return An object of the class [TSolverTIKNET].
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 20; p <- 4
+#' X <- matrix(rnorm(n * p), n, p)
+#' D <- matrix(rnorm(n * p), n, p)
+#' y <- X[, 1] * 2 + rnorm(n)
+#' K <- diag(p)
+#' solver <- tsolver_tiknet(X, D, y, tikhonov_K = K,
+#'                          options = tsolver_options(lambda2 = 0.1))
+#' solver$execute_step(T_stop = 3)
+#' solver$get_beta()
+#'
+#' @family T-solvers
+#' @export
+tsolver_tiknet <- function(X, D, y, tikhonov_K, options = tsolver_options()) {
+  .TSolverTIKNET$new(X = X, D = D, y = y, tikhonov_K = tikhonov_K, options = options)
+}
+
+
+# A matrix X or D of a T-solver: a memory-mapped matrix as it is, an R matrix in double storage (an
+# integer matrix is coerced, which is a copy).
+.tsolver_design <- function(m, arg) {
+  if (inherits(m, "mmap_matrix")) {
+    return(m)
+  }
+  if (!is.matrix(m)) {
+    stop("Input ", arg, " must be a numeric matrix or mmap_matrix.", call. = FALSE)
+  }
+  .as_double_matrix(m, arg = arg)
+}
 
 
 #' Coerce a Tikhonov matrix argument for the sparse-K solver.

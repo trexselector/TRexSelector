@@ -89,6 +89,17 @@ inline Rcpp::RObject hold_if_mmap(SEXP m) {
     return Rf_inherits(m, "mmap_matrix") ? hold_mmap(m) : Rcpp::RObject(m);
 }
 
+/**
+ * @brief Give the count of a token back at once, before R finalizes it.
+ *
+ * @param held An element of a protection slot: a token of hold_if_mmap() or an R matrix.
+ */
+inline void release_if_token(SEXP held) {
+    if (TYPEOF(held) == EXTPTRSXP && !Rf_inherits(held, "mmap_matrix")) {
+        release_mmap_hold(held);
+    }
+}
+
 // =========================================================================================
 #endif /* End of TREX_RCPP_MEM_HOLDERS_H */
 // =========================================================================================

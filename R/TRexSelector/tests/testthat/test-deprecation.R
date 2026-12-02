@@ -213,10 +213,10 @@ test_that("the tables put every kind of old name in place", {
 })
 
 
-test_that("the package holds its old names in eight tables", {
+test_that("the package holds its old names in nine tables", {
   tables <- .old_names()
-  expect_named(tables, c("functions", "classes", "methods", "fields", "arguments", "gone_arguments", "values",
-                         "objects"))
+  expect_named(tables, c("functions", "classes", "class_names", "methods", "fields", "arguments",
+                         "gone_arguments", "values", "objects"))
   # Every old function and class of the tables is exported and warns, and every new name exists
   exported <- getNamespaceExports("TRexSelector")
   for (old in names(tables$functions)) {
@@ -524,7 +524,7 @@ test_that("a class without initialize can be built and inherited through its old
 
 
 test_that("every old method of an ML class warns and gives what its new method gives", {
-  methods <- .old_names()$methods
+  methods <- .old_names()$methods[c("MLRidgeCV", "MLElasticNet", "MLElasticNetCV")]
   expect_identical(lengths(methods), c(MLRidgeCV = 8L, MLElasticNet = 2L, MLElasticNetCV = 6L))
   set.seed(5)
   X <- matrix(rnorm(80 * 6), 80, 6)
@@ -633,6 +633,105 @@ test_that("the old numbers of an enumerator are matched as their strings", {
   expect_identical(suppressWarnings(.match_enum(1, c("WARD", "AVERAGE"), "method", old)), "AVERAGE")
   expect_error(.match_enum(0.5, c("WARD", "AVERAGE"), "method", old), "method must be one of")
   expect_error(.match_enum(0L, c("WARD", "AVERAGE"), "method"), "method must be one of")
+})
+
+
+# =======================================================================================
+# The T-solvers: functions, class shims, old class names and old methods
+# =======================================================================================
+
+.tsolver_functions <- c(
+  TSolverLARS = "tsolver_lars", TSolverLASSO = "tsolver_lasso", TSolverStepwise = "tsolver_stepwise",
+  TSolverENET = "tsolver_enet", TSolverENETAug = "tsolver_enet_aug", TSolverIENETAug = "tsolver_ienet_aug",
+  TSolverStagewise = "tsolver_stagewise", TSolverOMP = "tsolver_omp", TSolverGP = "tsolver_gp",
+  TSolverACGP = "tsolver_acgp", TSolverMP = "tsolver_mp", TSolverOOLS = "tsolver_ools",
+  TSolverNCGMP = "tsolver_ncgmp", TSolverAFS = "tsolver_afs", TSolverIENET = "tsolver_ienet",
+  TSolverTIKNET = "tsolver_tiknet"
+)
+.tsolver_old <- c(
+  TSolverLARS = "TLARS_Solver", TSolverLASSO = "TLASSO_Solver", TSolverStepwise = "TSTEPWISE_Solver",
+  TSolverENET = "TENET_Solver", TSolverENETAug = "TENETAug_Solver", TSolverIENETAug = "TIENETAug_Solver",
+  TSolverStagewise = "TSTAGEWISE_Solver", TSolverOMP = "TOMP_Solver", TSolverGP = "TGP_Solver",
+  TSolverACGP = "TACGP_Solver", TSolverMP = "TMP_Solver", TSolverOOLS = "TOOLS_Solver",
+  TSolverNCGMP = "TNCGMP_Solver", TSolverAFS = "TAFS_Solver", TSolverIENET = "TIENET_Solver",
+  TSolverTIKNET = "TIKNET_Solver"
+)
+
+# Fresh data for a writer, and the extra argument of the informed and the Tikhonov solvers
+.tsolver_arguments <- function(cls) {
+  set.seed(11)
+  X <- matrix(rnorm(40 * 8), 40, 8)
+  arguments <- list(X = X, D = matrix(rnorm(40 * 8), 40, 8), y = as.numeric(X[, 1] * 2 + rnorm(40)))
+  extra <- switch(cls,
+                  TSolverIENET = , TSolverIENETAug = list(groups = rep(1:4, each = 2)),
+                  TSolverTIKNET = list(tikhonov_K = diag(8)),
+                  list())
+  c(arguments, extra)
+}
+
+test_that("every T-solver has its function, and the old class name warns at $new()", {
+  tables <- .old_names()
+  expect_identical(tables$class_names[["TSolverBase"]], "TSolver_Base")
+  for (cls in names(.tsolver_functions)) {
+    fn <- .tsolver_functions[[cls]]
+    old <- .tsolver_old[[cls]]
+    expect_identical(tables$classes[[old]], c(class = paste0(".", cls), use = fn), info = cls)
+    expect_identical(tables$class_names[[cls]], old, info = cls)
+    expected <- c(cls, old, "TSolverBase", "TSolver_Base", "R6")
+
+    by_function <- do.call(fn, .tsolver_arguments(cls))
+    expect_identical(class(by_function), expected, info = cls)
+
+    result <- .with_deprecations(do.call(get(old)$new, .tsolver_arguments(cls)))
+    expect_identical(result$messages, paste0(old, "$new() is deprecated. Use ", fn, "()."), info = cls)
+    expect_identical(class(result$value), expected, info = cls)
+  }
+})
+
+
+test_that("the function of a T-solver has the arguments of its constructor", {
+  for (cls in names(.tsolver_functions)) {
+    generator <- get(paste0(".", cls), envir = asNamespace("TRexSelector"))
+    expect_identical(formals(get(.tsolver_functions[[cls]])), formals(generator$public_methods$initialize),
+                     info = cls)
+  }
+})
+
+
+test_that("a T-solver answers to its old class names in inherits(), S3 methods and a class of a user", {
+  solver <- do.call(tsolver_lars, .tsolver_arguments("TSolverLARS"))
+  expect_true(inherits(solver, "TLARS_Solver"))
+  expect_true(inherits(solver, "TSolver_Base"))
+  describe <- function(x) UseMethod("describe")
+  describe.TLARS_Solver <- function(x) "an S3 method of the old name"
+  expect_identical(describe(solver), "an S3 method of the old name")
+  expect_identical(class(solver$clone()), class(solver))
+
+  # A class of a user on top of the old name keeps working
+  Mine <- R6::R6Class("Mine", inherit = TLARS_Solver, public = list(twice = function() 2))
+  result <- .with_deprecations(do.call(Mine$new, .tsolver_arguments("TSolverLARS")))
+  expect_identical(result$messages, "TLARS_Solver$new() is deprecated. Use tsolver_lars().")
+  expect_identical(class(result$value),
+                   c("Mine", "TSolverLARS", "TLARS_Solver", "TSolverBase", "TSolver_Base", "R6"))
+  expect_identical(result$value$twice(), 2)
+})
+
+
+test_that("the old methods of the T-solvers warn and give what the new methods give", {
+  methods <- .old_names()$methods
+  expect_identical(methods$TSolverBase, c(get_cp_with_sigma = "get_cp"))
+  expect_identical(methods$TSolverTIKNET, c(get_tikhonov_k = "get_tikhonov_K"))
+  solver <- do.call(tsolver_lars, .tsolver_arguments("TSolverLARS"))
+  solver$execute_step(T_stop = 3)
+  result <- .with_deprecations(solver$get_cp_with_sigma(0.5))
+  expect_identical(result$messages, "TSolverBase$get_cp_with_sigma() is deprecated. Use get_cp().")
+  expect_identical(result$value, solver$get_cp(0.5))
+
+  skip_if_not_installed("Matrix")
+  tiknet <- do.call(tsolver_tiknet, .tsolver_arguments("TSolverTIKNET"))
+  result <- .with_deprecations(tiknet$get_tikhonov_k())
+  expect_identical(result$messages, "TSolverTIKNET$get_tikhonov_k() is deprecated. Use get_tikhonov_K().")
+  expect_identical(result$value, tiknet$get_tikhonov_K())
 })
 
 

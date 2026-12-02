@@ -2,7 +2,7 @@
 # test-tsolvers.R
 # =============================================================================
 #
-# Unit tests for the R6 T-Solver wrappers (TSolver_Base and all subclasses).
+# Unit tests for the R6 T-Solver wrappers (TSolverBase and all subclasses).
 # Mirrors the structure of the C++ test bed in
 #   tests/test_tsolvers/test_tsolvers_polymorphic.cpp
 #   tests/test_tsolvers/test_tsolvers_serialization.cpp
@@ -10,7 +10,7 @@
 # Test groups
 #   1. Input validation
 #   2. Polymorphic execution test (all 21 factory entries)
-#   3. Getter return-type and contract checks (TLARS_Solver reference)
+#   3. Getter return-type and contract checks (TSolverLARS reference)
 #   4. Solver-specific getter checks (lambda, num_removals, cycling_ratio)
 #   5. Warm-start / serialization (all 21 factory entries)
 # =============================================================================
@@ -52,41 +52,41 @@ y <- X[, 5] * 4.0 + X[, 15] * (-2.5) + X[, 25] * 3.1 + rnorm(n)
 })
 
 .factories <- list(
-  TLARS      = function(nrm = TRUE, ic = TRUE) TLARS_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TLARS      = function(nrm = TRUE, ic = TRUE) tsolver_lars(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic)),
-  TLASSO     = function(nrm = TRUE, ic = TRUE) TLASSO_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TLASSO     = function(nrm = TRUE, ic = TRUE) tsolver_lasso(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic)),
-  TSTEPWISE  = function(nrm = TRUE, ic = TRUE) TSTEPWISE_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TSTEPWISE  = function(nrm = TRUE, ic = TRUE) tsolver_stepwise(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic)),
-  TENET      = function(nrm = TRUE, ic = TRUE) TENET_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TENET      = function(nrm = TRUE, ic = TRUE) tsolver_enet(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic, lambda2 = 0.5)),
-  TENET_AUG  = function(nrm = TRUE, ic = TRUE) TENETAug_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TENET_AUG  = function(nrm = TRUE, ic = TRUE) tsolver_enet_aug(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic, lambda2 = 0.5)),
-  TIENET_AUG = function(nrm = TRUE, ic = TRUE) TIENETAug_Solver$new(X, D, y, groups = .tienet_groups,
+  TIENET_AUG = function(nrm = TRUE, ic = TRUE) tsolver_ienet_aug(X, D, y, groups = .tienet_groups,
                                               options = tsolver_options(normalize = nrm, intercept = ic,
                                                   lambda2 = 0.5)),
-  TSTAGEWISE = function(nrm = TRUE, ic = TRUE) TSTAGEWISE_Solver$new(X, D, y,
+  TSTAGEWISE = function(nrm = TRUE, ic = TRUE) tsolver_stagewise(X, D, y,
       options = tsolver_options(normalize = nrm, intercept = ic)),
-  TOMP       = function(nrm = TRUE, ic = TRUE) TOMP_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TOMP       = function(nrm = TRUE, ic = TRUE) tsolver_omp(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic)),
-  TGP        = function(nrm = TRUE, ic = TRUE) TGP_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TGP        = function(nrm = TRUE, ic = TRUE) tsolver_gp(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic)),
-  TACGP      = function(nrm = TRUE, ic = TRUE) TACGP_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TACGP      = function(nrm = TRUE, ic = TRUE) tsolver_acgp(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic)),
-  TMP        = function(nrm = TRUE, ic = TRUE) TMP_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TMP        = function(nrm = TRUE, ic = TRUE) tsolver_mp(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic)),
-  TOOLS      = function(nrm = TRUE, ic = TRUE) TOOLS_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TOOLS      = function(nrm = TRUE, ic = TRUE) tsolver_ools(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic)),
-  TNCGMP_ls  = function(nrm = TRUE, ic = TRUE) TNCGMP_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
-      intercept = ic, ncgmp_variant = "line_search")),
-  TNCGMP_fc  = function(nrm = TRUE, ic = TRUE) TNCGMP_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
-      intercept = ic, ncgmp_variant = "fully_corrective")),
-  TAFS       = function(nrm = TRUE, ic = TRUE) TAFS_Solver$new(X, D, y, options = tsolver_options(normalize = nrm,
+  TNCGMP_ls  = function(nrm = TRUE, ic = TRUE) tsolver_ncgmp(X, D, y, options = tsolver_options(normalize = nrm,
+      intercept = ic, ncgmp_variant = "LINE_SEARCH")),
+  TNCGMP_fc  = function(nrm = TRUE, ic = TRUE) tsolver_ncgmp(X, D, y, options = tsolver_options(normalize = nrm,
+      intercept = ic, ncgmp_variant = "FULLY_CORRECTIVE")),
+  TAFS       = function(nrm = TRUE, ic = TRUE) tsolver_afs(X, D, y, options = tsolver_options(normalize = nrm,
       intercept = ic, rho_afs = 1.0)),
   # Native IEN and the sparse-K solver.
-  TIENET     = function(nrm = TRUE, ic = TRUE) TIENET_Solver$new(X, D, y, groups = .tienet_groups,
+  TIENET     = function(nrm = TRUE, ic = TRUE) tsolver_ienet(X, D, y, groups = .tienet_groups,
                                             options = tsolver_options(normalize = nrm, intercept = ic, lambda2 = 0.5)),
-  TIKNET     = function(nrm = TRUE, ic = TRUE) TIKNET_Solver$new(X, D, y, tikhonov_K = .group_mean_k_30,
+  TIKNET     = function(nrm = TRUE, ic = TRUE) tsolver_tiknet(X, D, y, tikhonov_K = .group_mean_k_30,
                                             options = tsolver_options(normalize = nrm, intercept = ic, lambda2 = 0.5))
 )
 
@@ -95,24 +95,24 @@ y <- X[, 5] * 4.0 + X[, 15] * (-2.5) + X[, 25] * 3.1 + rnorm(n)
 # Group 1: Input validation
 # =============================================================================
 
-test_that("TSolver_Base rejects non-matrix X", {
-  expect_error(TLARS_Solver$new("not_a_matrix", D, y))
+test_that("TSolverBase rejects non-matrix X", {
+  expect_error(tsolver_lars("not_a_matrix", D, y))
 })
 
-test_that("TSolver_Base rejects y length mismatch", {
-  expect_error(TLARS_Solver$new(X, D, y[seq_len(50)]))
+test_that("TSolverBase rejects y length mismatch", {
+  expect_error(tsolver_lars(X, D, y[seq_len(50)]))
 })
 
-test_that("TSolver_Base rejects D row count mismatch", {
-  expect_error(TLARS_Solver$new(X, D[seq_len(50), ], y))
+test_that("TSolverBase rejects D row count mismatch", {
+  expect_error(tsolver_lars(X, D[seq_len(50), ], y))
 })
 
-test_that("TENET_Solver rejects negative lambda2", {
-  expect_error(TENET_Solver$new(X, D, y, options = tsolver_options(lambda2 = -0.1)))
+test_that("TSolverENET rejects negative lambda2", {
+  expect_error(tsolver_enet(X, D, y, options = tsolver_options(lambda2 = -0.1)))
 })
 
-test_that("TNCGMP_Solver rejects unknown variant string", {
-  expect_error(TNCGMP_Solver$new(X, D, y, options = tsolver_options(ncgmp_variant = "bad_variant")))
+test_that("TSolverNCGMP rejects unknown variant string", {
+  expect_error(tsolver_ncgmp(X, D, y, options = tsolver_options(ncgmp_variant = "bad_variant")))
 })
 
 
@@ -142,11 +142,11 @@ test_that("All solver types execute without error and produce a valid RSS path",
 
 
 # =============================================================================
-# Group 3: Getter return-type and contract checks (TLARS_Solver as reference)
+# Group 3: Getter return-type and contract checks (TSolverLARS as reference)
 # =============================================================================
 
 local({
-  s <- TLARS_Solver$new(X, D, y)
+  s <- tsolver_lars(X, D, y)
   s$execute_step(T_stop = 8)
   nsteps <- s$get_num_steps()
 
@@ -266,8 +266,8 @@ local({
 # Group 4: Solver-specific getter contracts
 # =============================================================================
 
-test_that("TLARS_Solver: get_lambda returns a non-increasing numeric vector of length nsteps", {
-  s <- TLARS_Solver$new(X, D, y)
+test_that("TSolverLARS: get_lambda returns a non-increasing numeric vector of length nsteps", {
+  s <- tsolver_lars(X, D, y)
   s$execute_step(T_stop = 8)
   lam <- s$get_lambda()
   expect_type(lam, "double")
@@ -276,8 +276,8 @@ test_that("TLARS_Solver: get_lambda returns a non-increasing numeric vector of l
   s$restore()
 })
 
-test_that("TLASSO_Solver: get_lambda, get_num_removals, get_cycling_ratio all correct", {
-  s <- TLASSO_Solver$new(X, D, y)
+test_that("TSolverLASSO: get_lambda, get_num_removals, get_cycling_ratio all correct", {
+  s <- tsolver_lasso(X, D, y)
   s$execute_step(T_stop = 8)
   expect_type(s$get_lambda(), "double")
   nr <- s$get_num_removals()
@@ -290,15 +290,15 @@ test_that("TLASSO_Solver: get_lambda, get_num_removals, get_cycling_ratio all co
   s$restore()
 })
 
-test_that("TSTEPWISE_Solver: get_lambda returns a numeric vector", {
-  s <- TSTEPWISE_Solver$new(X, D, y)
+test_that("TSolverStepwise: get_lambda returns a numeric vector", {
+  s <- tsolver_stepwise(X, D, y)
   s$execute_step(T_stop = 8)
   expect_type(s$get_lambda(), "double")
   s$restore()
 })
 
-test_that("TENET_Solver: get_lambda, get_num_removals, get_cycling_ratio all correct", {
-  s <- TENET_Solver$new(X, D, y, options = tsolver_options(lambda2 = 0.5))
+test_that("TSolverENET: get_lambda, get_num_removals, get_cycling_ratio all correct", {
+  s <- tsolver_enet(X, D, y, options = tsolver_options(lambda2 = 0.5))
   s$execute_step(T_stop = 8)
   expect_type(s$get_lambda(), "double")
   nr <- s$get_num_removals()
@@ -311,8 +311,8 @@ test_that("TENET_Solver: get_lambda, get_num_removals, get_cycling_ratio all cor
   s$restore()
 })
 
-test_that("TSTAGEWISE_Solver: get_num_removals non-negative, get_cycling_ratio in [0,1]", {
-  s <- TSTAGEWISE_Solver$new(X, D, y)
+test_that("TSolverStagewise: get_num_removals non-negative, get_cycling_ratio in [0,1]", {
+  s <- tsolver_stagewise(X, D, y)
   s$execute_step(T_stop = 8)
   nr <- s$get_num_removals()
   expect_type(nr, "integer")
@@ -324,9 +324,9 @@ test_that("TSTAGEWISE_Solver: get_num_removals non-negative, get_cycling_ratio i
   s$restore()
 })
 
-test_that("TIENETAug_Solver: get_lambda2, get_groups (1-based), get_num_groups", {
-  s <- TIENETAug_Solver$new(X, D, y, groups = .tienet_groups,
-                            options = tsolver_options(lambda2 = 0.5))
+test_that("TSolverIENETAug: get_lambda2, get_groups (1-based), get_num_groups", {
+  s <- tsolver_ienet_aug(X, D, y, groups = .tienet_groups,
+                         options = tsolver_options(lambda2 = 0.5))
   s$execute_step(T_stop = 8)
   expect_equal(s$get_lambda2(), 0.5)
   expect_identical(s$get_groups(), as.integer(.tienet_groups))
@@ -401,9 +401,9 @@ test_that("All solver types resume from checkpoint identically to a continuous r
 # Group 6: family getters
 # =============================================================================
 
-test_that("TIENET_Solver: lambda2, groups (1-based), num_groups", {
-  s <- TIENET_Solver$new(X, D, y, groups = .tienet_groups,
-                         options = tsolver_options(lambda2 = 0.5))
+test_that("TSolverIENET: lambda2, groups (1-based), num_groups", {
+  s <- tsolver_ienet(X, D, y, groups = .tienet_groups,
+                     options = tsolver_options(lambda2 = 0.5))
   s$execute_step(T_stop = 6)
   expect_equal(s$get_lambda2(), 0.5)
   expect_identical(s$get_groups(), as.integer(.tienet_groups))
@@ -412,7 +412,7 @@ test_that("TIENET_Solver: lambda2, groups (1-based), num_groups", {
   s$restore()
 })
 
-test_that("TIKNET_Solver accepts a dense K or a dgCMatrix and reports lambda2", {
+test_that("TSolverTIKNET accepts a dense K or a dgCMatrix and reports lambda2", {
   skip_if_not_installed("Matrix")
   K_sparse <- Matrix::Matrix(.group_mean_k_30, sparse = TRUE)
   # Readers on pre-scaled data: dense and sparse K then see identical X, D
@@ -420,13 +420,13 @@ test_that("TIKNET_Solver accepts a dense K or a dgCMatrix and reports lambda2", 
   sd <- ml_lp_norm_scaler(); sd$fit_transform_inplace(D)
   on.exit({ sx$inverse_transform_inplace(X); sd$inverse_transform_inplace(D) }, add = TRUE)
   reader <- tsolver_options(lambda2 = 0.5, normalize = FALSE, intercept = FALSE)
-  dense  <- TIKNET_Solver$new(X, D, y, tikhonov_K = .group_mean_k_30, options = reader)
-  sparse <- TIKNET_Solver$new(X, D, y, tikhonov_K = K_sparse, options = reader)
+  dense  <- tsolver_tiknet(X, D, y, tikhonov_K = .group_mean_k_30, options = reader)
+  sparse <- tsolver_tiknet(X, D, y, tikhonov_K = K_sparse, options = reader)
   dense$execute_step(T_stop = 6)
   sparse$execute_step(T_stop = 6)
   expect_equal(dense$get_lambda2(), 0.5)
   expect_identical(dense$get_beta(), sparse$get_beta())
-  expect_error(TIKNET_Solver$new(X, D, y, tikhonov_K = -diag(30), options = reader), "PSD|positive")
+  expect_error(tsolver_tiknet(X, D, y, tikhonov_K = -diag(30), options = reader), "PSD|positive")
 })
 
 
@@ -435,7 +435,7 @@ test_that("TIKNET_Solver accepts a dense K or a dgCMatrix and reports lambda2", 
 # =============================================================================
 
 test_that("the T-solver base methods added in the surface catch-up work", {
-  s <- TLARS_Solver$new(X, D, y, options = tsolver_options(tie_seed = 3))
+  s <- tsolver_lars(X, D, y, options = tsolver_options(tie_seed = 3))
   on.exit(s$restore(), add = TRUE)
   expect_true(s$is_connected())
   expect_identical(s$solver_type_to_string(), "TLARS")
@@ -448,7 +448,7 @@ test_that("the T-solver base methods added in the surface catch-up work", {
   expect_equal(dim(bp), c(p + d, nsteps + 1L))
   expect_true(all(bp[, 1] == 0))
   expect_equal(bp[seq_len(p), nsteps + 1L], s$get_beta(), tolerance = 1e-12)
-  expect_length(s$get_cp_with_sigma(1.0), nsteps)
+  expect_length(s$get_cp(1.0), nsteps)
   expect_identical(s$get_num_actives(),
                    length(s$get_active_predictor_indices()) + length(s$get_active_dummy_indices()))
   expect_setequal(s$get_active_predictor_indices(), s$get_actives())
@@ -460,21 +460,21 @@ test_that("the T-solver base methods added in the surface catch-up work", {
 })
 
 test_that("the family getters: Kahan interval, alpha, Tikhonov K, KKT violation", {
-  s <- TLARS_Solver$new(X, D, y)
+  s <- tsolver_lars(X, D, y)
   k0 <- s$get_kahan_refresh_interval()
   expect_type(k0, "integer")
   s$set_kahan_refresh_interval(7L)
   expect_identical(s$get_kahan_refresh_interval(), 7L)
   s$restore()
 
-  e <- TENET_Solver$new(X, D, y, options = tsolver_options(lambda2 = 0.5))
+  e <- tsolver_enet(X, D, y, options = tsolver_options(lambda2 = 0.5))
   expect_true(is.numeric(e$get_alpha()) && e$get_alpha() > 0 && e$get_alpha() <= 1)
   e$restore()
 
   skip_if_not_installed("Matrix")
-  t <- TIKNET_Solver$new(X, D, y, tikhonov_K = .group_mean_k_30,
-                         options = tsolver_options(lambda2 = 0.5))
-  K <- t$get_tikhonov_k()
+  t <- tsolver_tiknet(X, D, y, tikhonov_K = .group_mean_k_30,
+                      options = tsolver_options(lambda2 = 0.5))
+  K <- t$get_tikhonov_K()
   expect_s4_class(K, "dgCMatrix")
   expect_equal(as.matrix(K), .group_mean_k_30, tolerance = 1e-12)
   t$restore()
@@ -493,13 +493,13 @@ test_that("precentered counts the intercept like intercept = TRUE and caps the a
   Dc <- centered_int(nn, 30L)
   yc <- drop(Xc[, 2] * 3 - Xc[, 5] * 2 + centered_int(nn, 1L))
 
-  fitted <- TOMP_Solver$new(Xc + 0, Dc + 0, yc,
-                            options = tsolver_options(normalize = FALSE, intercept = TRUE,
-                                                      tie_seed = 7))
+  fitted <- tsolver_omp(Xc + 0, Dc + 0, yc,
+                        options = tsolver_options(normalize = FALSE, intercept = TRUE,
+                                                  tie_seed = 7))
   on.exit(fitted$restore(), add = TRUE)
-  reader <- TOMP_Solver$new(Xc, Dc, yc,
-                            options = tsolver_options(normalize = FALSE, intercept = FALSE,
-                                                      precentered = TRUE, tie_seed = 7))
+  reader <- tsolver_omp(Xc, Dc, yc,
+                        options = tsolver_options(normalize = FALSE, intercept = FALSE,
+                                                  precentered = TRUE, tie_seed = 7))
   fitted$execute_step(T_stop = 30)
   reader$execute_step(T_stop = 30)
 
@@ -560,17 +560,17 @@ test_that("the augmented wrappers pass the tie seed to the inner solver", {
   seen_enet <- integer(0)
   seen_ienet <- integer(0)
   for (seed in 0:15) {
-    s1 <- TENETAug_Solver$new(Xt, Dt, yt, options = reader(0))
+    s1 <- tsolver_enet_aug(Xt, Dt, yt, options = reader(0))
     s1$set_tie_seed(seed)
     k <- survivor(s1)
-    s2 <- TENETAug_Solver$new(Xt, Dt, yt, options = reader(seed))
+    s2 <- tsolver_enet_aug(Xt, Dt, yt, options = reader(seed))
     expect_identical(survivor(s2), k)
     seen_enet <- union(seen_enet, k)
 
-    g1 <- TIENETAug_Solver$new(Xt, Dt, yt, grp, options = reader(0))
+    g1 <- tsolver_ienet_aug(Xt, Dt, yt, grp, options = reader(0))
     g1$set_tie_seed(seed)
     kg <- survivor(g1)
-    g2 <- TIENETAug_Solver$new(Xt, Dt, yt, grp, options = reader(seed))
+    g2 <- tsolver_ienet_aug(Xt, Dt, yt, grp, options = reader(seed))
     expect_identical(survivor(g2), kg)
     seen_ienet <- union(seen_ienet, kg)
   }
@@ -592,7 +592,7 @@ test_that("n_threads is the solver's own budget: default 1, at least 1, the path
   run <- function(nt) {
     Xc <- X + 0
     Dc <- D + 0
-    s <- TLARS_Solver$new(Xc, Dc, y, options = tsolver_options(n_threads = nt))
+    s <- tsolver_lars(Xc, Dc, y, options = tsolver_options(n_threads = nt))
     s$execute_step(4, TRUE)
     list(threads = s$get_num_threads(), actions = s$get_actions(), beta = s$get_beta())
   }
@@ -604,9 +604,9 @@ test_that("n_threads is the solver's own budget: default 1, at least 1, the path
   expect_identical(two$actions, one$actions)
   expect_identical(two$beta, one$beta)
 
-  expect_error(TLARS_Solver$new(X + 0, D + 0, y, options = tsolver_options(n_threads = 0)),
+  expect_error(tsolver_lars(X + 0, D + 0, y, options = tsolver_options(n_threads = 0)),
                "n_threads")
-  s <- TLARS_Solver$new(X + 0, D + 0, y, options = tsolver_options(n_threads = 2))
+  s <- tsolver_lars(X + 0, D + 0, y, options = tsolver_options(n_threads = 2))
   expect_identical(s$get_num_threads(), 2L)
   s$set_num_threads(1)
   expect_identical(s$get_num_threads(), 1L)
@@ -622,11 +622,11 @@ test_that("tikhonov_validated lets a Tikhonov solver skip the check of its matri
   D <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
   K <- diag(p); K[1, 2] <- 0.5                      # not symmetric
-  expect_error(TIKNET_Solver$new(X + 0, D + 0, y, K, options = tsolver_options(lambda2 = 1)),
+  expect_error(tsolver_tiknet(X + 0, D + 0, y, K, options = tsolver_options(lambda2 = 1)),
                "not symmetric")
   expect_no_error(
-    TIKNET_Solver$new(X + 0, D + 0, y, K,
-                      options = tsolver_options(lambda2 = 1, tikhonov_validated = TRUE))$restore())
+    tsolver_tiknet(X + 0, D + 0, y, K,
+                   options = tsolver_options(lambda2 = 1, tikhonov_validated = TRUE))$restore())
 })
 
 
@@ -645,17 +645,17 @@ test_that("every greedy solver draws its first pick from the tie set when the ba
   Dc <- matrix(rnorm(nc * pc), nc, pc)
   yc <- 3 * base + 0.5 * rnorm(nc)
 
-  first_pick <- function(class, alpha, seed, ...) {
-    s <- class$new(Xc + 0, Dc + 0, yc + 0,
-                   options = tsolver_options(exch_tie_alpha = alpha, tie_seed = seed, ...))
+  first_pick <- function(build, alpha, seed, ...) {
+    s <- build(Xc + 0, Dc + 0, yc + 0,
+               options = tsolver_options(exch_tie_alpha = alpha, tie_seed = seed, ...))
     on.exit(s$restore(), add = TRUE)
     s$execute_step(T_stop = 1)
     abs(s$get_actions(r_index = TRUE)[[1]][1])
   }
-  solvers <- list(TOMP = list(TOMP_Solver), TOOLS = list(TOOLS_Solver), TGP = list(TGP_Solver),
-                  TACGP = list(TACGP_Solver), TMP = list(TMP_Solver), TNCGMP = list(TNCGMP_Solver),
-                  `TNCGMP, fully corrective` = list(TNCGMP_Solver, ncgmp_variant = "fully_corrective"),
-                  TAFS = list(TAFS_Solver))
+  solvers <- list(TOMP = list(tsolver_omp), TOOLS = list(tsolver_ools), TGP = list(tsolver_gp),
+                  TACGP = list(tsolver_acgp), TMP = list(tsolver_mp), TNCGMP = list(tsolver_ncgmp),
+                  `TNCGMP, fully corrective` = list(tsolver_ncgmp, ncgmp_variant = "FULLY_CORRECTIVE"),
+                  TAFS = list(tsolver_afs))
   seeds <- 1:24
   for (name in names(solvers)) {
     pick <- function(alpha, seed) do.call(first_pick, c(solvers[[name]], list(alpha = alpha, seed = seed)))
@@ -668,4 +668,41 @@ test_that("every greedy solver draws its first pick from the tie set when the ba
     expect_true(length(unique(on)) >= 2L, label = paste(name, "draws its first pick with the band"))
     expect_identical(pick(1e6, 5), pick(1e6, 5), label = paste(name, "repeats a seeded run"))
   }
+})
+
+
+# =============================================================================
+# The strings of tsolver_options() and get_cp() with a noise variance
+# =============================================================================
+
+test_that("tsolver_options() takes its two strings in any case", {
+  expect_identical(tsolver_options()$ncgmp_variant, "LINE_SEARCH")
+  expect_identical(tsolver_options()$scaling_mode, "L2")
+  expect_identical(tsolver_options(ncgmp_variant = "fully_corrective")$ncgmp_variant, "FULLY_CORRECTIVE")
+  expect_identical(tsolver_options(scaling_mode = "zscore")$scaling_mode, "ZSCORE")
+  expect_error(tsolver_options(ncgmp_variant = "fully"),
+               "ncgmp_variant must be one of \"LINE_SEARCH\", \"FULLY_CORRECTIVE\", in any case.", fixed = TRUE)
+  expect_error(tsolver_options(scaling_mode = "Z"),
+               "scaling_mode must be one of \"L2\", \"ZSCORE\", in any case.", fixed = TRUE)
+
+  # A list built by hand reaches the solver in any case as well
+  by_hand <- tsolver_options()
+  by_hand$ncgmp_variant <- "fully_corrective"
+  a <- tsolver_ncgmp(X + 0, D + 0, y, options = tsolver_options(ncgmp_variant = "FULLY_CORRECTIVE"))
+  b <- tsolver_ncgmp(X + 0, D + 0, y, options = by_hand)
+  a$execute_step(T_stop = 3)
+  b$execute_step(T_stop = 3)
+  expect_identical(a$get_beta(), b$get_beta())
+  a$restore()
+  b$restore()
+})
+
+
+test_that("get_cp() takes the noise variance", {
+  s <- tsolver_lars(X + 0, D + 0, y)
+  s$execute_step(T_stop = 4)
+  expect_identical(s$get_cp(NULL), s$get_cp())
+  # Cp = RSS / sigma^2 - n + 2 df, so two variances differ in the RSS term alone
+  expect_equal(s$get_cp(2) - s$get_cp(1), s$get_rss() / 2 - s$get_rss(), tolerance = 1e-12)
+  s$restore()
 })

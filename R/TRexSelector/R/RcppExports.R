@@ -2002,6 +2002,19 @@ tsolver_restore <- function(ptr) {
     invisible(.Call(`_TRexSelector_tsolver_restore`, ptr))
 }
 
+#' @title Bind a solver to other X and D
+#'
+#' @param ptr TSolverRcpp holder pointer
+#' @param X Design matrix or mmap_matrix
+#' @param D Dummy matrix or mmap_matrix
+#'
+#' @details A writer that holds X and D preprocessed rebinds only to the same
+#'   matrices (the C++ reconnect() refuses other ones). A refused call changes nothing.
+#' @noRd
+tsolver_reconnect <- function(ptr, X, D) {
+    invisible(.Call(`_TRexSelector_tsolver_reconnect`, ptr, X, D))
+}
+
 #' @title Load TSolver from File
 #'
 #' @param ptr TSolverRcpp holder pointer
@@ -2077,6 +2090,12 @@ tsolver_get_dummy_start_index <- function(ptr) {
     .Call(`_TRexSelector_tsolver_get_dummy_start_index`, ptr)
 }
 
+#' @noRd
+tsolver_holds_preprocessed <- function(ptr) {
+    .Call(`_TRexSelector_tsolver_holds_preprocessed`, ptr)
+}
+
+#' @title Whether the solver is connected to its data views
 #' @noRd
 tsolver_is_connected <- function(ptr) {
     .Call(`_TRexSelector_tsolver_is_connected`, ptr)

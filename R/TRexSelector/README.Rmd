@@ -196,14 +196,17 @@ exactly as their stored counterparts for the same seed. The dummies are standard
 ### T-solvers
 
 Each random experiment runs a terminating solver, a T-solver, which stops once a given number of dummies has entered
-its path. Sixteen T-solvers are available as R6 classes in three families, `tsolver_options()` holds their options, and
+its path. Sixteen T-solvers are available in three families, `tsolver_options()` holds their options, and
 `trex_control(solver = )` picks the one a selector uses.
 
-* Least angle regression (LARS) based: `TLARS_Solver`, `TLASSO_Solver`, `TSTEPWISE_Solver`, `TSTAGEWISE_Solver`,
-  `TENET_Solver`, `TENETAug_Solver`, `TIENET_Solver`, `TIENETAug_Solver` and `TIKNET_Solver`.
-* Matching pursuit based: `TOMP_Solver`, `TGP_Solver`, `TACGP_Solver`, `TMP_Solver`, `TOOLS_Solver` and
-  `TNCGMP_Solver`.
-* Adaptive forward stepwise: `TAFS_Solver`.
+* Least angle regression (LARS) based: `tsolver_lars()`, `tsolver_lasso()`, `tsolver_stepwise()`,
+  `tsolver_stagewise()`, `tsolver_enet()`, `tsolver_enet_aug()`, `tsolver_ienet()`, `tsolver_ienet_aug()` and
+  `tsolver_tiknet()`.
+* Matching pursuit based: `tsolver_omp()`, `tsolver_gp()`, `tsolver_acgp()`, `tsolver_mp()`, `tsolver_ools()` and
+  `tsolver_ncgmp()`.
+* Adaptive forward stepwise: `tsolver_afs()`.
+
+Each function returns an object of an R6 class with the prefix `TSolver`, such as `TSolverLARS` for `tsolver_lars()`.
 
 ### ML methods
 

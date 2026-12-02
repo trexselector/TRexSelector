@@ -24,20 +24,20 @@ D_g <- matrix(rnorm(n_g * p_g), n_g, p_g)
 # =============================================================================
 
 .gauss_factories <- list(
-  TLARS      = function() TLARS_Solver$new(X_g, D_g, y_g),
-  TLASSO     = function() TLASSO_Solver$new(X_g, D_g, y_g),
-  TSTEPWISE  = function() TSTEPWISE_Solver$new(X_g, D_g, y_g),
-  TENET      = function() TENET_Solver$new(X_g, D_g, y_g, options = tsolver_options(lambda2 = 0.5)),
-  TSTAGEWISE = function() TSTAGEWISE_Solver$new(X_g, D_g, y_g),
-  TOMP       = function() TOMP_Solver$new(X_g, D_g, y_g),
-  TGP        = function() TGP_Solver$new(X_g, D_g, y_g),
-  TACGP      = function() TACGP_Solver$new(X_g, D_g, y_g),
-  TMP        = function() TMP_Solver$new(X_g, D_g, y_g),
-  TOOLS      = function() TOOLS_Solver$new(X_g, D_g, y_g),
-  TNCGMP_ls  = function() TNCGMP_Solver$new(X_g, D_g, y_g, options = tsolver_options(ncgmp_variant = "line_search")),
-  TNCGMP_fc  = function() TNCGMP_Solver$new(X_g, D_g, y_g,
-      options = tsolver_options(ncgmp_variant = "fully_corrective")),
-  TAFS       = function() TAFS_Solver$new(X_g, D_g, y_g, options = tsolver_options(rho_afs = 1.0))
+  TLARS      = function() tsolver_lars(X_g, D_g, y_g),
+  TLASSO     = function() tsolver_lasso(X_g, D_g, y_g),
+  TSTEPWISE  = function() tsolver_stepwise(X_g, D_g, y_g),
+  TENET      = function() tsolver_enet(X_g, D_g, y_g, options = tsolver_options(lambda2 = 0.5)),
+  TSTAGEWISE = function() tsolver_stagewise(X_g, D_g, y_g),
+  TOMP       = function() tsolver_omp(X_g, D_g, y_g),
+  TGP        = function() tsolver_gp(X_g, D_g, y_g),
+  TACGP      = function() tsolver_acgp(X_g, D_g, y_g),
+  TMP        = function() tsolver_mp(X_g, D_g, y_g),
+  TOOLS      = function() tsolver_ools(X_g, D_g, y_g),
+  TNCGMP_ls  = function() tsolver_ncgmp(X_g, D_g, y_g, options = tsolver_options(ncgmp_variant = "LINE_SEARCH")),
+  TNCGMP_fc  = function() tsolver_ncgmp(X_g, D_g, y_g,
+      options = tsolver_options(ncgmp_variant = "FULLY_CORRECTIVE")),
+  TAFS       = function() tsolver_afs(X_g, D_g, y_g, options = tsolver_options(rho_afs = 1.0))
 )
 
 test_that("All TSolver variants execute on Gauss_data with T_stop = 3", {

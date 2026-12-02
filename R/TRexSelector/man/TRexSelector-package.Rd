@@ -22,18 +22,18 @@ and \link{TRexTikhonovSelector}; their control lists \link{trex_control},
 \link{trex_gamma_to_k}.
 }
 
-\section{T-solvers (\verb{T*_Solver}, \verb{tsolver_*})}{
+\section{T-solvers (\verb{TSolver*}, \verb{tsolver_*})}{
 
-The terminating solvers as R6 classes, constructed as
-\verb{$new(X, D, y, [groups | tikhonov_K,] options)} with \link{tsolver_options}:
-the LARS family (\link{TLARS_Solver}, \link{TLASSO_Solver}, \link{TSTEPWISE_Solver},
-\link{TSTAGEWISE_Solver}, \link{TENET_Solver}, \link{TENETAug_Solver}, \link{TIENET_Solver},
-\link{TIENETAug_Solver}, \link{TIKNET_Solver}), the OMP family (\link{TOMP_Solver},
-\link{TGP_Solver}, \link{TACGP_Solver}, \link{TMP_Solver}, \link{TOOLS_Solver},
-\link{TNCGMP_Solver}) and the AFS solver \link{TAFS_Solver}. The solvers work on the caller's
+The terminating solvers as R6 classes, each constructed by its function as
+\verb{tsolver_*(X, D, y, [groups | tikhonov_K,] options)} with \link{tsolver_options}:
+the LARS family (\link{tsolver_lars}, \link{tsolver_lasso}, \link{tsolver_stepwise},
+\link{tsolver_stagewise}, \link{tsolver_enet}, \link{tsolver_enet_aug}, \link{tsolver_ienet},
+\link{tsolver_ienet_aug}, \link{tsolver_tiknet}), the OMP family (\link{tsolver_omp},
+\link{tsolver_gp}, \link{tsolver_acgp}, \link{tsolver_mp}, \link{tsolver_ools},
+\link{tsolver_ncgmp}) and the AFS solver \link{tsolver_afs}. The solvers work on the caller's
 matrices without copying and may preprocess them in place; the
 writer/reader contract and \verb{$restore()} are described in \link{tsolver_options}
-and \link{TSolver_Base}.
+and \link{TSolverBase}.
 }
 
 \section{ML methods (\verb{ML*}, \verb{ml_*})}{
