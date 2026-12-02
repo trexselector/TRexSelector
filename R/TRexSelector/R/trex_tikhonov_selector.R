@@ -161,8 +161,8 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
     #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle
     #'   of a memory-mapped file. Both are bound without a copy. The selector
     #'   standardizes a memory-mapped design in place and restores it, which
-    #'   needs \code{"readwrite"} mode. Under \code{scaling_mode = "NONE"} it
-    #'   writes nothing and \code{"readonly"} mode suffices.
+    #'   needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
+    #'   writes nothing and \code{"READ_ONLY"} mode suffices.
     #' @param y Response vector.
     #' @param tFDR Target FDR level between 0 and 1 (default: 0.1).
     #' @param seed Random seed. A negative value (default: -1) gives a run that
@@ -354,8 +354,8 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
 #' @param X Feature matrix (n x p) in memory, or an \code{mmap_matrix}, the
 #'   handle of a memory-mapped file. Every probe normalizes it in place and
 #'   hands it back, so \code{X} is unchanged on return and never copied. A
-#'   memory-mapped design needs \code{"readwrite"} mode for that, and
-#'   \code{"readonly"} mode suffices under \code{scaling_mode = "NONE"}.
+#'   memory-mapped design needs \code{"READ_WRITE"} mode for that, and
+#'   \code{"READ_ONLY"} mode suffices under \code{scaling_mode = "NONE"}.
 #' @param y Response vector (length n).
 #' @param tFDR Target FDR level (default: 0.1).
 #' @param tik_control A Tikhonov control list from

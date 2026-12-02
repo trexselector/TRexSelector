@@ -13,7 +13,7 @@
 #'   \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 #'   bound zero-copy through the same Eigen map interface and modified in
 #'   place on disk. All scaler methods — including \code{fit()} — require the
-#'   handle to be open in \code{"readwrite"} mode, because the scaler core
+#'   handle to be open in \code{"READ_WRITE"} mode, because the scaler core
 #'   binds a mutable map.
 #'
 #' @examples
@@ -47,7 +47,7 @@ MLZScoreScaler <- R6::R6Class("MLZScoreScaler",
     #' @description Compute the centers and scales to be used for later scaling.
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"readwrite"} mode (the scaler core binds a mutable map).
+    #'   \code{"READ_WRITE"} mode (the scaler core binds a mutable map).
     #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
     #'
     #' @return Value.
@@ -64,7 +64,7 @@ MLZScoreScaler <- R6::R6Class("MLZScoreScaler",
     #' @description Perform standardization by centering and scaling in-place.
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"readwrite"} mode.
+    #'   \code{"READ_WRITE"} mode.
     #'
     #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
     transform_inplace = function(X) {
@@ -80,7 +80,7 @@ MLZScoreScaler <- R6::R6Class("MLZScoreScaler",
     #' @description Inverse transform to original scale.
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"readwrite"} mode.
+    #'   \code{"READ_WRITE"} mode.
     #'
     #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
     inverse_transform_inplace = function(X) {
@@ -96,7 +96,7 @@ MLZScoreScaler <- R6::R6Class("MLZScoreScaler",
     #' @description Fit and transform in one call, like R's scale().
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"readwrite"} mode.
+    #'   \code{"READ_WRITE"} mode.
     #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
     #'
     #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
@@ -198,7 +198,7 @@ MLZScoreScaler <- R6::R6Class("MLZScoreScaler",
 #'   \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 #'   bound zero-copy through the same Eigen map interface and modified in
 #'   place on disk. All scaler methods — including \code{fit()} — require the
-#'   handle to be open in \code{"readwrite"} mode, because the scaler core
+#'   handle to be open in \code{"READ_WRITE"} mode, because the scaler core
 #'   binds a mutable map.
 #'
 #' @examples
@@ -235,7 +235,7 @@ MLLpNormScaler <- R6::R6Class("MLLpNormScaler",
     #' @description Compute the norm parameters.
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"readwrite"} mode (the scaler core binds a mutable map).
+    #'   \code{"READ_WRITE"} mode (the scaler core binds a mutable map).
     #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
     #'
     #' @return Value.
@@ -252,7 +252,7 @@ MLLpNormScaler <- R6::R6Class("MLLpNormScaler",
     #' @description Perform standardization in-place.
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"readwrite"} mode.
+    #'   \code{"READ_WRITE"} mode.
     #'
     #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
     transform_inplace = function(X) {
@@ -268,7 +268,7 @@ MLLpNormScaler <- R6::R6Class("MLLpNormScaler",
     #' @description Inverse transform to original scale.
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"readwrite"} mode.
+    #'   \code{"READ_WRITE"} mode.
     #'
     #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
     inverse_transform_inplace = function(X) {
@@ -284,7 +284,7 @@ MLLpNormScaler <- R6::R6Class("MLLpNormScaler",
     #' @description Fit and transform in one call, like R's scale().
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"readwrite"} mode.
+    #'   \code{"READ_WRITE"} mode.
     #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
     #'
     #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
@@ -411,7 +411,7 @@ MLRidgeCV <- R6::R6Class("MLRidgeCV",
     #'   fold gathers and standardizes its training rows and takes a thin SVD
     #'   (about three to four copies of X in flight). \code{TRUE}: the dual
     #'   (kernel) form — n x n kernels accumulated from column blocks of X read
-    #'   in place (an \code{mmap_matrix} included, \code{"readonly"}
+    #'   in place (an \code{mmap_matrix} included, \code{"READ_ONLY"}
     #'   suffices), no p-dimensional coefficients; same estimator, grid and
     #'   rank rule, agreement to numerical precision; memory O(n^2) instead of
     #'   O(n p), the route for p >> n.
@@ -426,7 +426,7 @@ MLRidgeCV <- R6::R6Class("MLRidgeCV",
     #'
     #' @param X Predictor matrix, or an \code{mmap_matrix} created by
     #'   \code{\link{mem_matrix}} / \code{\link{mem_matrix_from}}
-    #'   (bound zero-copy; \code{"readonly"} mode suffices since the fit does
+    #'   (bound zero-copy; \code{"READ_ONLY"} mode suffices since the fit does
     #'   not modify \code{X}).
     #' @param y Response vector.
     #' @param n_folds Number of folds (default 10).
@@ -566,7 +566,7 @@ MLElasticNet <- R6::R6Class("MLElasticNet",
     #' @param low_memory Logical (default \code{FALSE}). \code{FALSE}: the
     #'   coordinate descent runs on a centered and standardized working copy of
     #'   X (one n x p matrix while fitting). \code{TRUE}: it runs on X itself
-    #'   (an \code{mmap_matrix} is read in place, \code{"readonly"} suffices)
+    #'   (an \code{mmap_matrix} is read in place, \code{"READ_ONLY"} suffices)
     #'   with no allocation of the size of X; same estimator and grid, the two
     #'   engines agree to rounding (about 1e-12 in the coefficients).
     #' @param n_threads Integer, the thread budget of the fit's matrix products
@@ -579,7 +579,7 @@ MLElasticNet <- R6::R6Class("MLElasticNet",
     #' @description Fit the EN path over an auto-generated glmnet-style grid.
     #'
     #' @param X Predictor matrix (n x p), or an \code{mmap_matrix} (bound
-    #'   zero-copy; \code{"readonly"} suffices, the fit does not modify X).
+    #'   zero-copy; \code{"READ_ONLY"} suffices, the fit does not modify X).
     #' @param y Response vector (n).
     #' @param alpha Mixing in \code{[0, 1]}: 1 = lasso, 0 = ridge (default 1).
     #' @param n_lambda Grid size (default 100).
@@ -748,7 +748,7 @@ MLElasticNetCV <- R6::R6Class("MLElasticNetCV",
     #' @description Fit K-fold CV over a glmnet-style grid.
     #'
     #' @param X Predictor matrix (n x p), or an \code{mmap_matrix} (bound
-    #'   zero-copy; \code{"readonly"} suffices, the fit does not modify X).
+    #'   zero-copy; \code{"READ_ONLY"} suffices, the fit does not modify X).
     #' @param y Response vector (n).
     #' @param alpha Mixing in \code{[0, 1]}: 1 = lasso, 0 = ridge (default 0).
     #' @param n_folds Number of folds (default 10).
@@ -883,7 +883,7 @@ MLSVD <- R6::R6Class("MLSVD",
     #' @description Compute top-M singular value decomposition of \code{X}.
     #'
     #' @param X A numeric matrix (n x p), or an \code{mmap_matrix} (bound
-    #'   zero-copy; \code{"readonly"} suffices).
+    #'   zero-copy; \code{"READ_ONLY"} suffices).
     #' @param M Integer, number of singular components to retain.
     #'
     #' @return Named list with:
@@ -953,7 +953,7 @@ MLPCA <- R6::R6Class("MLPCA",
     #'   is applied to \code{X} in-place immediately.
     #'
     #' @param X A numeric matrix (n x p), or an \code{mmap_matrix}
-    #'   (\code{"readwrite"}: the file is modified). Modified in place when
+    #'   (\code{"READ_WRITE"}: the file is modified). Modified in place when
     #'   centering/normalizing; call \code{restore()} to undo.
     #' @param M Integer, number of principal components.
     #' @param center Logical, whether to center \code{X} in-place
@@ -1089,7 +1089,7 @@ MLRidge <- R6::R6Class("MLRidge",
     #' @description Solve ridge regression for a single \code{lambda}.
     #'
     #' @param X A numeric matrix (n x p), or an \code{mmap_matrix} (bound
-    #'   zero-copy; \code{"readonly"} suffices).
+    #'   zero-copy; \code{"READ_ONLY"} suffices).
     #' @param y Numeric response vector of length n.
     #' @param lambda Non-negative regularization parameter.
     #' @param n_threads Integer, the thread budget of the matrix products

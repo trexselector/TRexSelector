@@ -88,7 +88,7 @@ block-wise passes.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{A numeric matrix (n x p), or an \code{mmap_matrix} (bound
-zero-copy; \code{"readonly"} suffices).}
+zero-copy; \code{"READ_ONLY"} suffices).}
       \item{\code{M}}{Integer, number of singular components to retain.}
     }
     \if{html}{\out{</div>}}

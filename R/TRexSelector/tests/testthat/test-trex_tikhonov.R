@@ -607,16 +607,16 @@ test_that("the power rule takes a memory-mapped design", {
                                      grid = c(0, 1, 10), control = .tik_base(K = 5, ...))
   }
   in_memory <- rule(d$X + 0)
-  on_file <- rule(mem_matrix(f, rows = n, cols = d$p, mode = "readwrite"))
+  on_file <- rule(mem_matrix(f, rows = n, cols = d$p, mode = "READ_WRITE"))
   for (field in c("lambda2", "index", "selected", "grid", "counts")) {
     expect_identical(on_file[[field]], in_memory[[field]], info = field)
   }
   # Every probe hands the design back, so the file holds it as before
-  expect_equal(as.matrix(mem_matrix(f, rows = n, cols = d$p, mode = "readonly")), d$X,
+  expect_equal(as.matrix(mem_matrix(f, rows = n, cols = d$p, mode = "READ_ONLY")), d$X,
                tolerance = 1e-12)
 
   # A read-only file is refused where the probes write, and serves under NONE
-  ro <- mem_matrix(f, rows = n, cols = d$p, mode = "readonly")
+  ro <- mem_matrix(f, rows = n, cols = d$p, mode = "READ_ONLY")
   expect_error(rule(ro), "ReadOnly")
   pre <- trex_normalize_design(d$X, d$y)
   g <- tempfile(fileext = ".bin")
@@ -628,7 +628,7 @@ test_that("the power rule takes a memory-mapped design", {
                                      grid = c(0, 1, 10),
                                      control = .tik_base(K = 5, scaling_mode = "NONE"))
   }
-  expect_identical(none(mem_matrix(g, rows = n, cols = d$p, mode = "readonly"))$selected,
+  expect_identical(none(mem_matrix(g, rows = n, cols = d$p, mode = "READ_ONLY"))$selected,
                    none(pre$X + 0)$selected)
   expect_identical(unname(tools::md5sum(g)), md5)     # nothing was written
 })

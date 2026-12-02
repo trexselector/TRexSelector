@@ -95,6 +95,29 @@ NULL
   invisible(NULL)
 }
 
+# ---------------------------------------------------------------------------
+# Internal: the enumerator that a string names.
+#
+# R takes an enumerator of C++ and Python as a string in any case. An old
+# string warns and gives its enumerator, in any case as well.
+# ---------------------------------------------------------------------------
+
+.match_enum <- function(value, choices, what, old = NULL) {
+  if (is.character(value) && length(value) == 1L && !is.na(value)) {
+    key <- toupper(value)
+    if (key %in% choices) {
+      return(key)
+    }
+    at <- match(key, toupper(names(old)))
+    if (!is.na(at)) {
+      .warn_deprecated(paste0(what, " = \"", value, "\""), paste0("\"", old[[at]], "\""))
+      return(old[[at]])
+    }
+  }
+  stop(what, " must be one of ", paste0("\"", choices, "\"", collapse = ", "),
+       ", in any case.", call. = FALSE)
+}
+
 # The deprecated selection mode of BT, NN and prior groups that reaches a selector.
 .warn_bt_selection_mode <- function(da_control) {
   if (is.list(da_control) && identical(da_control$bt_selection_mode, "RFaithful")) {
@@ -207,19 +230,21 @@ mem_matrix_from <- function(data, filename) {
 #'   processes. Each would change the data the other works on, and the
 #'   results come out wrong. To use one design in several processes at once,
 #'   pre-normalize it with \code{\link{trex_normalize_design}}, open the file
-#'   in 'readonly' mode and run every selector with
+#'   in "READ_ONLY" mode and run every selector with
 #'   \code{scaling_mode = "NONE"}.
 #'
 #' @param filename Path to binary mmap file
 #' @param rows Number of rows
 #' @param cols Number of columns
-#' @param mode Access mode: 'readonly' or 'readwrite' (default). A string
-#'   that names neither of the two is an error. Code that
-#'   writes into the matrix needs 'readwrite': a selector that standardizes
+#' @param mode Access mode: \code{"READ_ONLY"} or \code{"READ_WRITE"}
+#'   (default), in any case. A string that names neither of the two is an
+#'   error. The old strings \code{"readonly"} and \code{"readwrite"} stay
+#'   for one release and warn. Code that
+#'   writes into the matrix needs "READ_WRITE": a selector that standardizes
 #'   the design in place and restores it (\code{scaling_mode} \code{"L2"}
 #'   or \code{"ZSCORE"}), a T-solver with \code{normalize} or
 #'   \code{intercept} on, \code{TRexSPCASelector} and the in-place
-#'   scalers. Code that only reads accepts 'readonly' as well: a selector
+#'   scalers. Code that only reads accepts "READ_ONLY" as well: a selector
 #'   under \code{scaling_mode = "NONE"}, a T-solver with \code{normalize}
 #'   and \code{intercept} off, and the fits that say so.
 #'
@@ -241,14 +266,14 @@ mem_matrix_from <- function(data, filename) {
 #'
 #' @family memory-mapped matrices
 #' @export
-mem_matrix <- function(filename, rows, cols, mode = "readwrite") {
+mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
   # A string that names neither mode is an error, so a typo never maps the file for writing
-  mode <- match.arg(mode, c("readwrite", "readonly"))
-  if (!file.exists(filename) && mode == "readonly") {
-    stop("Cannot open a non-existent file in readonly mode.")
+  mode <- .match_enum(mode, c("READ_WRITE", "READ_ONLY"), "mode", .OLD_VALUES$mem_matrix$mode)
+  if (!file.exists(filename) && mode == "READ_ONLY") {
+    stop("Cannot open a non-existent file in READ_ONLY mode.")
   }
 
-  mode_idx <- if (mode == "readonly") 0 else 1
+  mode_idx <- if (mode == "READ_ONLY") 0 else 1
   .mem_handle(mmap_matrix_create(filename, rows, cols, mode_idx), filename, mode)
 }
 
@@ -299,7 +324,7 @@ mem_matrix <- function(filename, rows, cols, mode = "readwrite") {
 
 #' Create a memory-mapped matrix of zeros
 #'
-#' @description Creates a new backing file filled with zeros and opens it in 'readwrite' mode.
+#' @description Creates a new backing file filled with zeros and opens it in "READ_WRITE" mode.
 #'
 #' @details
 #' [mem_matrix()] opens a file that exists as it is. `mem_create()` always starts from zeros, and it
@@ -312,7 +337,7 @@ mem_matrix <- function(filename, rows, cols, mode = "readwrite") {
 #'   error for a file that exists.
 #'
 #' @return A memory-mapped matrix of zeros, an object of the classes `MemoryMappedMatrix` and
-#'   `mmap_matrix`, opened in 'readwrite' mode.
+#'   `mmap_matrix`, opened in "READ_WRITE" mode.
 #'
 #' @examples
 #' f <- tempfile(fileext = ".bin")
@@ -336,7 +361,7 @@ mem_create <- function(filename, rows, cols, overwrite = FALSE) {
     stop("mem_create(): the file '", filename, "' exists. Pass overwrite = TRUE to replace it, ",
          "or open it with mem_matrix().", call. = FALSE)
   }
-  .mem_handle(mmap_matrix_new(filename, rows, cols, overwrite), filename, "readwrite")
+  .mem_handle(mmap_matrix_new(filename, rows, cols, overwrite), filename, "READ_WRITE")
 }
 
 
@@ -351,7 +376,7 @@ mem_create <- function(filename, rows, cols, overwrite = FALSE) {
 #' @param x A memory-mapped matrix, as [mem_matrix()] and [mem_create()] return it.
 #'
 #' @return A named list with the entries `filename`, `rows`, `cols`, `bytes` (the size of the
-#'   matrix, `rows * cols * 8`), `mode` (`"readonly"` or `"readwrite"`) and `is_open` (`FALSE` after
+#'   matrix, `rows * cols * 8`), `mode` (`"READ_ONLY"` or `"READ_WRITE"`) and `is_open` (`FALSE` after
 #'   [mem_close()] or [mem_unlink()]).
 #'
 #' @examples
@@ -627,9 +652,9 @@ dim.mmap_matrix <- function(x) {
 #' @title Assign elements or blocks in an mmap_matrix
 #'
 #' @description Writes a scalar or a numeric matrix block into the memory-mapped file.
-#'   The object must be open in \code{"readwrite"} mode.
+#'   The object must be open in \code{"READ_WRITE"} mode.
 #'
-#' @param x mmap_matrix object (must be in \code{"readwrite"} mode)
+#' @param x mmap_matrix object (must be in \code{"READ_WRITE"} mode)
 #' @param i Row index or contiguous range (1-based)
 #' @param j Column index or contiguous range (1-based)
 #' @param value A scalar or numeric matrix whose dimensions match the selected block
@@ -650,7 +675,7 @@ dim.mmap_matrix <- function(x) {
 #' @method "[<-" mmap_matrix
 #' @export
 `[<-.mmap_matrix` <- function(x, i, j, value) {
-  if (attr(x, "mode") != "readwrite") {
+  if (attr(x, "mode") != "READ_WRITE") {
     stop("Cannot write to a read-only mmap_matrix.")
   }
 

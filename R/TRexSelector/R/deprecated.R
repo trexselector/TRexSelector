@@ -36,6 +36,12 @@
 # Arguments that are gone, list(<function> = c(old = "<what to use>")).
 .GONE_ARGUMENTS <- list()
 
+# Old strings of an option, list(<function> = list(<argument> = c(old = "NEW"))).
+# The new string is the enumerator of C++ and Python, which R takes in any case.
+.OLD_VALUES <- list(
+  mem_matrix = list(mode = c(readonly = "READ_ONLY", readwrite = "READ_WRITE"))
+)
+
 
 # -----------------------------------------------------------------------------
 # Shims: each helper builds an object that stands under an old name
@@ -196,5 +202,5 @@
 # The tables as one list, for the migration data and its test.
 .old_names <- function() {
   list(functions = .OLD_FUNCTIONS, classes = .OLD_CLASSES, fields = .OLD_FIELDS,
-       arguments = .OLD_ARGUMENTS, gone_arguments = .GONE_ARGUMENTS)
+       arguments = .OLD_ARGUMENTS, gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES)
 }

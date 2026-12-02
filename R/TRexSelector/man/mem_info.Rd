@@ -11,7 +11,7 @@ mem_info(x)
 }
 \value{
 A named list with the entries \code{filename}, \code{rows}, \code{cols}, \code{bytes} (the size of the
-matrix, \code{rows * cols * 8}), \code{mode} (\code{"readonly"} or \code{"readwrite"}) and \code{is_open} (\code{FALSE} after
+matrix, \code{rows * cols * 8}), \code{mode} (\code{"READ_ONLY"} or \code{"READ_WRITE"}) and \code{is_open} (\code{FALSE} after
 \code{\link[=mem_close]{mem_close()}} or \code{\link[=mem_unlink]{mem_unlink()}}).
 }
 \description{

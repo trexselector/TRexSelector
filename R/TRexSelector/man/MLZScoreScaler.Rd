@@ -18,7 +18,7 @@ matrix is returned in both cases. \code{X} may also be an
 \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 bound zero-copy through the same Eigen map interface and modified in
 place on disk. All scaler methods — including \code{fit()} — require the
-handle to be open in \code{"readwrite"} mode, because the scaler core
+handle to be open in \code{"READ_WRITE"} mode, because the scaler core
 binds a mutable map.
 }
 \examples{
@@ -102,7 +102,7 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
-\code{"readwrite"} mode (the scaler core binds a mutable map).}
+\code{"READ_WRITE"} mode (the scaler core binds a mutable map).}
       \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
     }
     \if{html}{\out{</div>}}
@@ -126,7 +126,7 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
-\code{"readwrite"} mode.}
+\code{"READ_WRITE"} mode.}
     }
     \if{html}{\out{</div>}}
   }
@@ -149,7 +149,7 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
-\code{"readwrite"} mode.}
+\code{"READ_WRITE"} mode.}
     }
     \if{html}{\out{</div>}}
   }
@@ -172,7 +172,7 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
-\code{"readwrite"} mode.}
+\code{"READ_WRITE"} mode.}
       \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
     }
     \if{html}{\out{</div>}}

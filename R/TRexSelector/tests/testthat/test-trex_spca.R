@@ -339,7 +339,7 @@ test_that("TRexSPCASelector accepts tenet_aug_use_lars (LARS vs LASSO inner path
 # place during select() and restored; results equal the in-memory path.
 # =============================================================================
 
-test_that("TRexSPCASelector on a readwrite mmap_matrix equals the in-memory selection", {
+test_that("TRexSPCASelector on a read-write mmap_matrix equals the in-memory selection", {
   set.seed(61)
   n <- 60; p <- 25
   X <- matrix(rnorm(n * p), n, p)

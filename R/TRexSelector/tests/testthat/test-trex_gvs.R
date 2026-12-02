@@ -812,10 +812,10 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
   mem_matrix_from(X, f)
-  on_file <- trex_gvs_lambda2_power_rule(mem_matrix(f, rows = n, cols = p, mode = "readwrite"), y,
+  on_file <- trex_gvs_lambda2_power_rule(mem_matrix(f, rows = n, cols = p, mode = "READ_WRITE"), y,
                                          tFDR = 0.2, gvs_control = gvs, control = base, seed = 3,
                                          grid = grid)
   expect_identical(on_file$counts, a$counts)
   expect_identical(on_file$selected, a$selected)
-  expect_equal(as.matrix(mem_matrix(f, rows = n, cols = p, mode = "readonly")), X0, tolerance = 1e-12)
+  expect_equal(as.matrix(mem_matrix(f, rows = n, cols = p, mode = "READ_ONLY")), X0, tolerance = 1e-12)
 })

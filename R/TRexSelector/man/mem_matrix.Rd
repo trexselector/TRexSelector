@@ -4,7 +4,7 @@
 \alias{mem_matrix}
 \title{Memory-Mapped Matrix Object}
 \usage{
-mem_matrix(filename, rows, cols, mode = "readwrite")
+mem_matrix(filename, rows, cols, mode = "READ_WRITE")
 }
 \arguments{
 \item{filename}{Path to binary mmap file}
@@ -13,13 +13,15 @@ mem_matrix(filename, rows, cols, mode = "readwrite")
 
 \item{cols}{Number of columns}
 
-\item{mode}{Access mode: 'readonly' or 'readwrite' (default). A string
-that names neither of the two is an error. Code that
-writes into the matrix needs 'readwrite': a selector that standardizes
+\item{mode}{Access mode: \code{"READ_ONLY"} or \code{"READ_WRITE"}
+(default), in any case. A string that names neither of the two is an
+error. The old strings \code{"readonly"} and \code{"readwrite"} stay
+for one release and warn. Code that
+writes into the matrix needs "READ_WRITE": a selector that standardizes
 the design in place and restores it (\code{scaling_mode} \code{"L2"}
 or \code{"ZSCORE"}), a T-solver with \code{normalize} or
 \code{intercept} on, \code{TRexSPCASelector} and the in-place
-scalers. Code that only reads accepts 'readonly' as well: a selector
+scalers. Code that only reads accepts "READ_ONLY" as well: a selector
 under \code{scaling_mode = "NONE"}, a T-solver with \code{normalize}
 and \code{intercept} off, and the fits that say so.}
 }
@@ -36,7 +38,7 @@ time, neither through a second handle in one session nor in several
 processes. Each would change the data the other works on, and the
 results come out wrong. To use one design in several processes at once,
 pre-normalize it with \code{\link{trex_normalize_design}}, open the file
-in 'readonly' mode and run every selector with
+in "READ_ONLY" mode and run every selector with
 \code{scaling_mode = "NONE"}.
 }
 \examples{

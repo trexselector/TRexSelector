@@ -126,7 +126,7 @@ test_that("non-finite entries and dead columns are rejected in every mode", {
 
 
 # ---------------------------------------------------------------------------------------
-# A memory-mapped design in "readonly" mode
+# A memory-mapped design in "READ_ONLY" mode
 # ---------------------------------------------------------------------------------------
 
 # A pre-normalized design, written to a file and reopened read-only
@@ -135,11 +135,11 @@ readonly_design <- function(file, n = 120, p = 40) {
   pre <- trex_normalize_design(d$X, d$y)
   mem_matrix_from(pre$X, file)
   list(X = pre$X, y = pre$y, p = p,
-       ro = mem_matrix(file, rows = n, cols = p, mode = "readonly"))
+       ro = mem_matrix(file, rows = n, cols = p, mode = "READ_ONLY"))
 }
 
 
-test_that("a readonly mmap_matrix serves every selector under NONE", {
+test_that("a read-only mmap_matrix serves every selector under NONE", {
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
   d <- readonly_design(f)
@@ -186,7 +186,7 @@ test_that("a readonly mmap_matrix serves every selector under NONE", {
 })
 
 
-test_that("a readonly mmap_matrix is refused where the design is written", {
+test_that("a read-only mmap_matrix is refused where the design is written", {
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
   d <- readonly_design(f)
@@ -217,7 +217,7 @@ test_that("a readonly mmap_matrix is refused where the design is written", {
 
   # The sparse PCA selector centers the design in every run
   spca <- TRexSPCASelector$new(d$ro, M = 2, tFDR = 0.2, seed = 5, verbose = FALSE)
-  expect_error(spca$select(), "readwrite")
+  expect_error(spca$select(), "READ_WRITE")
 
   expect_identical(unname(tools::md5sum(f)), md5)
 })

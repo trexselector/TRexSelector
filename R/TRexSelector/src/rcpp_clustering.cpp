@@ -258,7 +258,7 @@ NumericMatrix rcpp_agglomerative_cluster_mmap(
     int n_threads = 1) {
 
     // Read-only view of the file: the const overload returns a const map, so
-    // a "readonly" mapping is accepted (the clustering never writes).
+    // a "READ_ONLY" mapping is accepted (the clustering never writes).
     const trex::utils::memmap::MemoryMappedMatrix<double>& mmap = *data_ptr;
     const auto data = mmap.get_map();
 

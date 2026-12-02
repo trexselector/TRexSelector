@@ -115,7 +115,7 @@ Rcpp::List mmap_matrix_info(
     XPtr<MemoryMappedMatrix<double>> ptr  // NOLINT(performance-unnecessary-value-param)
 ) {
     const MemoryMappedMatrixInfo info = ptr->info();
-    const std::string mode = (info.mode == AccessMode::READ_ONLY) ? "readonly" : "readwrite";
+    const std::string mode = (info.mode == AccessMode::READ_ONLY) ? "READ_ONLY" : "READ_WRITE";
     return Rcpp::List::create(
         Rcpp::Named("filename") = info.filename,
         Rcpp::Named("rows") = static_cast<int>(info.rows),

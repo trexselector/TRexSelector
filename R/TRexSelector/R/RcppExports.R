@@ -321,7 +321,7 @@ zscore_scaler_load <- function(ptr, filename) {
 #' @title Fit ZScoreScaler on a MemoryMappedMatrix (zero-copy)
 #'
 #' @param ptr XPtr to ZScoreScaler
-#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 #' @param threshold Numerical stability threshold
 #' @noRd
 zscore_scaler_fit_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
@@ -331,7 +331,7 @@ zscore_scaler_fit_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
 #' @title Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
 #'
 #' @param ptr XPtr to ZScoreScaler
-#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 #' @noRd
 zscore_scaler_transform_inplace_mmap <- function(ptr, mmap_ptr) {
     invisible(.Call(`_TRexSelector_zscore_scaler_transform_inplace_mmap`, ptr, mmap_ptr))
@@ -340,7 +340,7 @@ zscore_scaler_transform_inplace_mmap <- function(ptr, mmap_ptr) {
 #' @title Fit and Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
 #'
 #' @param ptr XPtr to ZScoreScaler
-#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 #' @param threshold Numerical stability threshold
 #' @noRd
 zscore_scaler_fit_transform_inplace_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
@@ -350,7 +350,7 @@ zscore_scaler_fit_transform_inplace_mmap <- function(ptr, mmap_ptr, threshold = 
 #' @title Inverse Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
 #'
 #' @param ptr XPtr to ZScoreScaler
-#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 #' @noRd
 zscore_scaler_inverse_transform_inplace_mmap <- function(ptr, mmap_ptr) {
     invisible(.Call(`_TRexSelector_zscore_scaler_inverse_transform_inplace_mmap`, ptr, mmap_ptr))
@@ -489,7 +489,7 @@ lpnorm_scaler_load <- function(ptr, filename) {
 #' @title Fit LpNormScaler on a MemoryMappedMatrix (zero-copy)
 #'
 #' @param ptr XPtr to LpNormScaler
-#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 #' @param threshold Numerical stability threshold
 #' @noRd
 lpnorm_scaler_fit_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
@@ -499,7 +499,7 @@ lpnorm_scaler_fit_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
 #' @title Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
 #'
 #' @param ptr XPtr to LpNormScaler
-#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 #' @noRd
 lpnorm_scaler_transform_inplace_mmap <- function(ptr, mmap_ptr) {
     invisible(.Call(`_TRexSelector_lpnorm_scaler_transform_inplace_mmap`, ptr, mmap_ptr))
@@ -508,7 +508,7 @@ lpnorm_scaler_transform_inplace_mmap <- function(ptr, mmap_ptr) {
 #' @title Fit and Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
 #'
 #' @param ptr XPtr to LpNormScaler
-#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 #' @param threshold Numerical stability threshold
 #' @noRd
 lpnorm_scaler_fit_transform_inplace_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
@@ -518,7 +518,7 @@ lpnorm_scaler_fit_transform_inplace_mmap <- function(ptr, mmap_ptr, threshold = 
 #' @title Inverse Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
 #'
 #' @param ptr XPtr to LpNormScaler
-#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+#' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 #' @noRd
 lpnorm_scaler_inverse_transform_inplace_mmap <- function(ptr, mmap_ptr) {
     invisible(.Call(`_TRexSelector_lpnorm_scaler_inverse_transform_inplace_mmap`, ptr, mmap_ptr))
@@ -550,7 +550,7 @@ ridge_cv_fit <- function(ptr, X, y, num_folds, n_lambda, lambda_ratio, seed) {
 #'
 #' @details The const map (ConstMapType) binds to fit()'s
 #'   Eigen::Ref<const MatrixXd> without copying the full matrix, so
-#'   readonly-opened handles are accepted as well.
+#'   handles opened in "READ_ONLY" mode are accepted as well.
 #'
 #' @param ptr XPtr to ridge_cv
 #' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> holding the design matrix
@@ -658,7 +658,7 @@ enet_fit <- function(ptr, X, y, alpha, n_lambda, lambda_min_ratio, standardize, 
     invisible(.Call(`_TRexSelector_enet_fit`, ptr, X, y, alpha, n_lambda, lambda_min_ratio, standardize, intercept, use_strong_rule, max_iter, tol))
 }
 
-#' @title Fit Elastic Net on a MemoryMappedMatrix (zero-copy, readonly suffices)
+#' @title Fit Elastic Net on a MemoryMappedMatrix (zero-copy, read-only suffices)
 #' @noRd
 enet_fit_mmap <- function(ptr, mmap_ptr, y, alpha, n_lambda, lambda_min_ratio, standardize, intercept, use_strong_rule, max_iter, tol) {
     invisible(.Call(`_TRexSelector_enet_fit_mmap`, ptr, mmap_ptr, y, alpha, n_lambda, lambda_min_ratio, standardize, intercept, use_strong_rule, max_iter, tol))
@@ -737,7 +737,7 @@ enet_cv_fit <- function(ptr, X, y, alpha, n_folds, n_lambda, lambda_min_ratio, s
     invisible(.Call(`_TRexSelector_enet_cv_fit`, ptr, X, y, alpha, n_folds, n_lambda, lambda_min_ratio, seed, standardize, intercept, max_iter, tol))
 }
 
-#' @title Fit Elastic Net CV on a MemoryMappedMatrix (zero-copy, readonly suffices)
+#' @title Fit Elastic Net CV on a MemoryMappedMatrix (zero-copy, read-only suffices)
 #' @noRd
 enet_cv_fit_mmap <- function(ptr, mmap_ptr, y, alpha, n_folds, n_lambda, lambda_min_ratio, seed, standardize, intercept, max_iter, tol) {
     invisible(.Call(`_TRexSelector_enet_cv_fit_mmap`, ptr, mmap_ptr, y, alpha, n_folds, n_lambda, lambda_min_ratio, seed, standardize, intercept, max_iter, tol))
@@ -800,7 +800,7 @@ svd_compute <- function(X, M, min_dim_thresh, block_size, n_threads) {
     .Call(`_TRexSelector_svd_compute`, X, M, min_dim_thresh, block_size, n_threads)
 }
 
-#' @title Compute SVD of a MemoryMappedMatrix (zero-copy, readonly suffices)
+#' @title Compute SVD of a MemoryMappedMatrix (zero-copy, read-only suffices)
 #' @noRd
 svd_compute_mmap <- function(mmap_ptr, M, min_dim_thresh, block_size, n_threads) {
     .Call(`_TRexSelector_svd_compute_mmap`, mmap_ptr, M, min_dim_thresh, block_size, n_threads)
@@ -826,7 +826,7 @@ pca_create <- function(X, M, center, normalize, n_threads) {
 #' @title Create PCA object on a MemoryMappedMatrix (zero-copy)
 #'
 #' @description The centering / normalization is applied IN THE FILE
-#'   (readwrite mapping required when center or normalize is TRUE);
+#'   (read-write mapping required when center or normalize is TRUE);
 #'   \code{pca_restore_mmap()} undoes it.
 #' @noRd
 pca_create_mmap <- function(mmap_ptr, M, center, normalize, n_threads) {
@@ -930,7 +930,7 @@ ridge_solve <- function(X, y, lambda, n_threads) {
     .Call(`_TRexSelector_ridge_solve`, X, y, lambda, n_threads)
 }
 
-#' @title Solve Ridge Regression on a MemoryMappedMatrix (zero-copy, readonly suffices)
+#' @title Solve Ridge Regression on a MemoryMappedMatrix (zero-copy, read-only suffices)
 #' @noRd
 ridge_solve_mmap <- function(mmap_ptr, y, lambda, n_threads) {
     .Call(`_TRexSelector_ridge_solve_mmap`, mmap_ptr, y, lambda, n_threads)
@@ -1410,7 +1410,7 @@ trex_spca_select <- function(X, M, tFDR, spca_ctrl_list, seed, verbose) {
 #' @title Sparse PCA selection on a MemoryMappedMatrix (zero-copy)
 #'
 #' @description The file is centered in place during the selection and
-#'   restored on return ("readwrite" mapping required). Before, the R6 class
+#'   restored on return ("READ_WRITE" mapping required). Before, the R6 class
 #'   read the whole file into RAM through as.matrix().
 #' @noRd
 trex_spca_select_mmap <- function(X_ptr, M, tFDR, spca_ctrl_list, seed, verbose) {

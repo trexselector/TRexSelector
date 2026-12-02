@@ -213,9 +213,9 @@ test_that("the tables put every kind of old name in place", {
 })
 
 
-test_that("the package holds its old names in five tables", {
+test_that("the package holds its old names in six tables", {
   tables <- .old_names()
-  expect_named(tables, c("functions", "classes", "fields", "arguments", "gone_arguments"))
+  expect_named(tables, c("functions", "classes", "fields", "arguments", "gone_arguments", "values"))
   # Every old function and class of the tables is exported and warns, and every new name exists
   exported <- getNamespaceExports("TRexSelector")
   for (old in names(tables$functions)) {
@@ -378,6 +378,65 @@ test_that("a shim hands the variables of its caller to the function", {
     suppressWarnings(wrapped(local_value, z = local_value))
   }
   expect_identical(caller(), 80)
+})
+
+
+# =======================================================================================
+# The strings of an enumerator, and the old strings of the access mode
+# =======================================================================================
+
+.match_enum <- TRexSelector:::.match_enum
+
+test_that("an enumerator is matched in any case, and an old string warns", {
+  choices <- c("READ_WRITE", "READ_ONLY")
+  old <- c(readonly = "READ_ONLY", readwrite = "READ_WRITE")
+  expect_identical(.match_enum("READ_ONLY", choices, "mode", old), "READ_ONLY")
+  expect_identical(.match_enum("read_only", choices, "mode", old), "READ_ONLY")
+  expect_no_warning(expect_identical(.match_enum("Read_Write", choices, "mode", old), "READ_WRITE"))
+
+  result <- .with_deprecations(.match_enum("readonly", choices, "mode", old))
+  expect_identical(result$value, "READ_ONLY")
+  expect_identical(result$messages, "mode = \"readonly\" is deprecated. Use \"READ_ONLY\".")
+
+  # An old string is matched in any case as well
+  result <- .with_deprecations(.match_enum("ReadWrite", choices, "mode", old))
+  expect_identical(result$value, "READ_WRITE")
+  expect_identical(result$messages, "mode = \"ReadWrite\" is deprecated. Use \"READ_WRITE\".")
+
+  # Without a table of old strings an old string names nothing
+  expect_error(.match_enum("readonly", choices, "mode"), "mode must be one of")
+  for (bad in list("read", "", NA_character_, 1, c("READ_ONLY", "READ_ONLY"), NULL)) {
+    expect_error(.match_enum(bad, choices, "mode", old),
+                 "mode must be one of \"READ_WRITE\", \"READ_ONLY\", in any case.", fixed = TRUE)
+  }
+})
+
+
+test_that("the old strings of the access mode warn and open the file in their mode", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  X <- matrix(as.double(1:6), 2, 3)
+  mem_close(mem_matrix_from(X, f))
+  expect_identical(.old_names()$values$mem_matrix$mode, c(readonly = "READ_ONLY", readwrite = "READ_WRITE"))
+
+  result <- .with_deprecations(mem_matrix(f, 2, 3, mode = "readonly"))
+  expect_identical(result$messages, "mode = \"readonly\" is deprecated. Use \"READ_ONLY\".")
+  ro <- result$value
+  expect_identical(mem_info(ro)$mode, "READ_ONLY")
+  # The library has no write access either
+  scaler <- MLZScoreScaler$new()
+  scaler$fit(ro)
+  expect_error(scaler$transform_inplace(ro), "ReadOnly")
+  expect_identical(as.matrix(ro), X)
+
+  # A spelling that mapped the file for writing in the versions before opens it read-only
+  result <- .with_deprecations(mem_matrix(f, 2, 3, mode = "readOnly"))
+  expect_identical(result$messages, "mode = \"readOnly\" is deprecated. Use \"READ_ONLY\".")
+  expect_identical(mem_info(result$value)$mode, "READ_ONLY")
+
+  result <- .with_deprecations(mem_matrix(f, 2, 3, mode = "readwrite"))
+  expect_identical(result$messages, "mode = \"readwrite\" is deprecated. Use \"READ_WRITE\".")
+  expect_identical(mem_info(result$value)$mode, "READ_WRITE")
 })
 
 

@@ -69,13 +69,13 @@ mm[1, 1] <- 42
 mm[1, 1]
 mm[1, 1] <- X[1, 1]
 max(abs(as.matrix(mm) - X))
-ro <- mem_matrix(path, rows = n, cols = p, mode = "readonly")
+ro <- mem_matrix(path, rows = n, cols = p, mode = "READ_ONLY")
 tryCatch(ro[1, 1] <- 0, error = function(e) cat("error:", conditionMessage(e), "\n"))
 ```
 
 # From a matrix to a closed file
 
-`mem_matrix_from()` writes a matrix into a file in one call and returns the handle, opened in "readwrite"
+`mem_matrix_from()` writes a matrix into a file in one call and returns the handle, opened in "READ_WRITE"
 mode. It replaces a file that exists. `as_mem_matrix()` does the same for a matrix and returns a handle as
 it is. `mem_create()` allocates a new file of zeros and refuses a file that exists unless
 `overwrite = TRUE`, while `mem_matrix()` opens such a file as it is. `mem_info()` returns the facts of the
@@ -89,7 +89,7 @@ mapped memory of the handle they were constructed on, so both functions are refu
 is alive.
 
 ```{r lifecycle}
-# mem_matrix_from() writes a matrix into a file and returns the handle, opened in "readwrite" mode
+# mem_matrix_from() writes a matrix into a file and returns the handle, opened in "READ_WRITE" mode
 path_copy <- tempfile(fileext = ".bin")
 copy <- mem_matrix_from(X, path_copy)
 facts <- mem_info(copy)
@@ -126,7 +126,7 @@ for (j in seq_len(p)) {
   writeBin(rnorm(n), con)
 }
 close(con)
-big <- mem_matrix(path2, rows = n, cols = p, mode = "readwrite")
+big <- mem_matrix(path2, rows = n, cols = p, mode = "READ_WRITE")
 set.seed(1000 + 3)
 max(abs(as.numeric(big[, 3]) - rnorm(n)))
 ```
@@ -134,7 +134,7 @@ max(abs(as.numeric(big[, 3]) - rnorm(n)))
 # Selectors on a mapped design
 
 The selectors take the handle where they take `X`. A selector centers and scales the design in place
-and restores it when `select()` returns, so the file must be open in `"readwrite"` mode (the page on
+and restores it when `select()` returns, so the file must be open in `"READ_WRITE"` mode (the page on
 working without data copies has the contract).
 
 ```{r select}
@@ -164,8 +164,8 @@ design at once.
 
 ## A read-only file
 
-The default mode `"readwrite"` serves every use and is the one the examples of this guide work
-with. A file opened in `"readonly"` mode serves where nothing is written into it. For the selectors
+The default mode `"READ_WRITE"` serves every use and is the one the examples of this guide work
+with. A file opened in `"READ_ONLY"` mode serves where nothing is written into it. For the selectors
 that is `scaling_mode = "NONE"`, under which a selector takes the design as supplied. The file then holds the
 design the selector works on, centered and scaled beforehand, and `trex_normalize_design()` applies
 exactly the preprocessing of the selector. Under `"L2"` and `"ZSCORE"` a read-only file is refused
@@ -176,7 +176,7 @@ of them writes into it.
 pre <- trex_normalize_design(X, y)
 path_pre <- tempfile(fileext = ".bin")
 invisible(mem_matrix_from(pre$X, path_pre))
-pre_ro <- mem_matrix(path_pre, rows = n, cols = p, mode = "readonly")
+pre_ro <- mem_matrix(path_pre, rows = n, cols = p, mode = "READ_ONLY")
 sel_ro <- TRexSelector$new(pre_ro, pre$y, tFDR = 0.1, seed = 3, verbose = FALSE,
                            control = trex_control(K = 10, scaling_mode = "NONE"))
 sel_ro$select()
@@ -185,7 +185,7 @@ tryCatch(TRexSelector$new(pre_ro, pre$y, verbose = FALSE),
          error = function(e) cat(strwrap(paste("error:", conditionMessage(e)), 90), sep = "\n"))
 ```
 
-`TRexSPCASelector` centers the design in every run, so it needs `"readwrite"` mode under every scaling
+`TRexSPCASelector` centers the design in every run, so it needs `"READ_WRITE"` mode under every scaling
 mode.
 
 # T-solvers and ML methods
@@ -193,9 +193,9 @@ mode.
 A T-solver binds a memory-mapped `X` and a memory-mapped `D` as it binds a matrix in memory, the
 scalers transform the file in place, the low-memory engines of the regressions read it in place, and
 the clustering accepts it as `data`. The access mode follows the same rule as for the selectors. A T-solver with
-`normalize = TRUE` or `intercept = TRUE` and the scalers write into the file and need `"readwrite"`
+`normalize = TRUE` or `intercept = TRUE` and the scalers write into the file and need `"READ_WRITE"`
 mode, while a T-solver with both options off and the fits of the regressions only read it and take a
-`"readonly"` file, for `X` and for `D`.
+`"READ_ONLY"` file, for `X` and for `D`.
 
 ```{r solver}
 D <- matrix(rnorm(n * p), n, p)

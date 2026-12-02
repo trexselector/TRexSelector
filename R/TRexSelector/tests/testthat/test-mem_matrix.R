@@ -44,22 +44,22 @@ test_that("mmap_matrix block write round-trips correctly", {
 })
 
 
-test_that("mmap_matrix write on readonly matrix raises error", {
+test_that("mmap_matrix write on read-only matrix raises error", {
   mat <- matrix(as.double(1:12), nrow = 3, ncol = 4)
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
   mem_matrix_from(mat, f)
-  mm_ro <- mem_matrix(f, rows = 3, cols = 4, mode = "readonly")
+  mm_ro <- mem_matrix(f, rows = 3, cols = 4, mode = "READ_ONLY")
   expect_error(mm_ro[1, 1] <- 0.0, regexp = "read-only")
 })
 
 
-test_that("a readonly mmap_matrix reads one element, a row, a column and a block", {
+test_that("a read-only mmap_matrix reads one element, a row, a column and a block", {
   mat <- matrix(as.double(1:12), nrow = 3, ncol = 4)
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
   mem_close(mem_matrix_from(mat, f))
-  ro <- mem_matrix(f, rows = 3, cols = 4, mode = "readonly")
+  ro <- mem_matrix(f, rows = 3, cols = 4, mode = "READ_ONLY")
 
   # One element is read through the same access as a block
   for (i in 1:3) {
@@ -79,29 +79,33 @@ test_that("a readonly mmap_matrix reads one element, a row, a column and a block
 })
 
 
-test_that("mem_matrix takes the two documented modes and refuses any other string", {
+test_that("mem_matrix takes the two modes in any case and refuses any other string", {
   mat <- matrix(as.double(1:6), nrow = 2, ncol = 3)
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
-  mem_matrix_from(mat, f)
+  mem_close(mem_matrix_from(mat, f))
 
-  # The default and the two documented strings
-  expect_identical(attr(mem_matrix(f, 2, 3), "mode"), "readwrite")
-  expect_identical(attr(mem_matrix(f, 2, 3, mode = "readwrite"), "mode"), "readwrite")
-  ro <- mem_matrix(f, 2, 3, mode = "readonly")
-  expect_identical(attr(ro, "mode"), "readonly")
-  expect_error(ro[1, 1] <- 0, "read-only")
-
-  # An unambiguous abbreviation names its mode, as match.arg() reads it
-  expect_identical(attr(mem_matrix(f, 2, 3, mode = "reado"), "mode"), "readonly")
-
-  # A typo gave write access before: it is an error, and the file keeps its data
-  for (mode in c("read", "readOnly", "READONLY", "r", "write", "")) {
-    expect_error(mem_matrix(f, 2, 3, mode = mode), "should be one of", info = mode)
+  # The default and the two enumerators, in any case
+  expect_identical(attr(mem_matrix(f, 2, 3), "mode"), "READ_WRITE")
+  for (mode in c("READ_WRITE", "read_write", "Read_Write")) {
+    expect_identical(attr(mem_matrix(f, 2, 3, mode = mode), "mode"), "READ_WRITE")
   }
-  expect_error(mem_matrix(f, 2, 3, mode = c("readonly", "readwrite")), "length 1")
-  expect_error(mem_matrix(f, 2, 3, mode = 1), "must be")
-  expect_equal(as.matrix(ro), mat)
+  for (mode in c("READ_ONLY", "read_only", "Read_Only")) {
+    ro <- mem_matrix(f, 2, 3, mode = mode)
+    expect_identical(attr(ro, "mode"), "READ_ONLY")
+    expect_identical(mem_info(ro)$mode, "READ_ONLY")
+    expect_error(ro[1, 1] <- 0, "read-only")
+  }
+
+  # A string that names no mode is an error, and the file keeps its data
+  for (mode in c("read", "r", "write", "", "READ ONLY", "read_onl")) {
+    expect_error(mem_matrix(f, 2, 3, mode = mode),
+                 "mode must be one of \"READ_WRITE\", \"READ_ONLY\", in any case.", fixed = TRUE, info = mode)
+  }
+  expect_error(mem_matrix(f, 2, 3, mode = c("READ_ONLY", "READ_WRITE")), "mode must be one of")
+  expect_error(mem_matrix(f, 2, 3, mode = 1), "mode must be one of")
+  expect_error(mem_matrix(f, 2, 3, mode = NA_character_), "mode must be one of")
+  expect_identical(as.matrix(mem_matrix(f, 2, 3, mode = "READ_ONLY")), mat)
 })
 
 
@@ -122,7 +126,7 @@ test_that("mmap_matrix element access respects bounds", {
 # mem_create, mem_info, is_mem_matrix and as_mem_matrix
 # =======================================================================================
 
-test_that("mem_create gives a new file of zeros, opened readwrite", {
+test_that("mem_create gives a new file of zeros, opened read-write", {
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
   mm <- mem_create(f, rows = 3, cols = 4)
@@ -131,7 +135,7 @@ test_that("mem_create gives a new file of zeros, opened readwrite", {
   expect_identical(dim(mm), c(3L, 4L))
   expect_identical(as.matrix(mm), matrix(0, 3, 4))
   expect_identical(file.size(f), 3 * 4 * 8)
-  expect_identical(mem_info(mm)$mode, "readwrite")
+  expect_identical(mem_info(mm)$mode, "READ_WRITE")
   mm[2, 3] <- 7
   expect_identical(mm[2, 3], 7)
 })
@@ -146,7 +150,7 @@ test_that("mem_create refuses a file that exists unless overwrite is TRUE", {
 
   expect_error(mem_create(f, rows = 2, cols = 2), "exists. Pass overwrite = TRUE", fixed = TRUE)
   # The refused call left the file as it was
-  expect_identical(as.matrix(mem_matrix(f, 2, 2, mode = "readonly"))[1, 1], 5)
+  expect_identical(as.matrix(mem_matrix(f, 2, 2, mode = "READ_ONLY"))[1, 1], 5)
 
   again <- mem_create(f, rows = 2, cols = 3, overwrite = TRUE)
   expect_identical(as.matrix(again), matrix(0, 2, 3))
@@ -172,16 +176,16 @@ test_that("mem_info returns the six facts of the matrix and of its file", {
   on.exit(unlink(f), add = TRUE)
   mem_close(mem_matrix_from(matrix(as.double(1:6), 2, 3), f))
 
-  info <- mem_info(mem_matrix(f, rows = 2, cols = 3, mode = "readonly"))
+  info <- mem_info(mem_matrix(f, rows = 2, cols = 3, mode = "READ_ONLY"))
   expect_named(info, c("filename", "rows", "cols", "bytes", "mode", "is_open"))
   expect_identical(info$filename, f)
   expect_identical(info$rows, 2L)
   expect_identical(info$cols, 3L)
   expect_identical(info$bytes, 48)
-  expect_identical(info$mode, "readonly")
+  expect_identical(info$mode, "READ_ONLY")
   expect_true(info$is_open)
 
-  expect_identical(mem_info(mem_matrix(f, rows = 2, cols = 3))$mode, "readwrite")
+  expect_identical(mem_info(mem_matrix(f, rows = 2, cols = 3))$mode, "READ_WRITE")
 })
 
 
@@ -248,7 +252,7 @@ test_that("mem_close writes the data back and leaves a closed handle", {
   info <- mem_info(mm)
   expect_false(info$is_open)
   expect_identical(info[c("filename", "rows", "cols", "bytes", "mode")],
-                   list(filename = f, rows = 3L, cols = 4L, bytes = 96, mode = "readwrite"))
+                   list(filename = f, rows = 3L, cols = 4L, bytes = 96, mode = "READ_WRITE"))
   expect_output(print(mm), "State: closed", fixed = TRUE)
 
   # Every access to its data is an error of the library
@@ -260,7 +264,7 @@ test_that("mem_close writes the data back and leaves a closed handle", {
   # A second call does nothing, and a new handle reads what was written
   expect_no_error(mem_close(mm))
   X[1, 1] <- 99
-  expect_identical(as.matrix(mem_matrix(f, 3, 4, mode = "readonly")), X)
+  expect_identical(as.matrix(mem_matrix(f, 3, 4, mode = "READ_ONLY")), X)
 })
 
 
@@ -309,7 +313,7 @@ test_that("mem_unlink removes the file and tells whether one was removed", {
   y <- as.numeric(X[, 1:3] %*% c(3, -3, 2) + rnorm(n))
   pre <- trex_normalize_design(X, y)
   mem_close(mem_matrix_from(pre$X, file))
-  list(X = pre$X, y = pre$y, p = p, n = n, mm = mem_matrix(file, rows = n, cols = p, mode = "readonly"))
+  list(X = pre$X, y = pre$y, p = p, n = n, mm = mem_matrix(file, rows = n, cols = p, mode = "READ_ONLY"))
 }
 
 
@@ -481,7 +485,7 @@ test_that("a closed handle is refused by every constructor, and the refusal leav
   expect_error(TRexScreeningSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
   expect_error(TRexBiobankScreeningSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
   expect_error(TRexBiobankScreeningSelector$new(d$X + 0, d$mm, verbose = FALSE, control = none), "is closed")
-  # The SPCA selector centers its design in place, so its closed handle is a readwrite one
+  # The SPCA selector centers its design in place, so its closed handle is a read-write one
   rw <- mem_matrix(f, rows = d$n, cols = d$p)
   mem_close(rw)
   expect_error(TRexSPCASelector$new(rw, M = 2, tFDR = 0.2, verbose = FALSE)$select(), "is closed")

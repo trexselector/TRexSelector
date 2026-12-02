@@ -241,7 +241,7 @@ test_that("TRexBiobankScreeningSelector 2D result has 1-based phenotype_index an
 # being read whole; results equal the in-memory path.
 # =============================================================================
 
-test_that("TRexBiobankScreeningSelector on a readwrite mmap_matrix equals the in-memory run", {
+test_that("TRexBiobankScreeningSelector on a read-write mmap_matrix equals the in-memory run", {
   set.seed(71)
   n <- 60; p <- 40
   X <- matrix(rnorm(n * p), n, p)
@@ -268,7 +268,7 @@ test_that("TRexBiobankScreeningSelector takes a memory-mapped Y and only reads i
   on.exit(unlink(c(fx, fy)), add = TRUE)
   mx <- mem_matrix_from(X, fx)
   my <- mem_matrix_from(Y, fy)
-  ro <- mem_matrix(fy, rows = n, cols = q, mode = "readonly")
+  ro <- mem_matrix(fy, rows = n, cols = q, mode = "READ_ONLY")
   md5 <- unname(tools::md5sum(fy))
   X0 <- X + 0
 

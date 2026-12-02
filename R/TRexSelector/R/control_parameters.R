@@ -122,8 +122,8 @@
 #'   \code{"L2"} / \code{"ZSCORE"}, all-zero under \code{"NONE"}) are
 #'   rejected in every mode with the column named. \code{"L2"} and
 #'   \code{"ZSCORE"} standardize the design in place and restore it, so a
-#'   memory-mapped design must be open in \code{"readwrite"} mode; under
-#'   \code{"NONE"} nothing is written and \code{"readonly"} mode suffices.
+#'   memory-mapped design must be open in \code{"READ_WRITE"} mode; under
+#'   \code{"NONE"} nothing is written and \code{"READ_ONLY"} mode suffices.
 #'
 #' @return A named list for the constructors of the T-Rex selectors.
 #'

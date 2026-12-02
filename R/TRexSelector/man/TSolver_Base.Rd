@@ -26,7 +26,7 @@ T-Rex selector) on a claimed matrix is an error, because a second
 in-place transformation moves the data by rounding. With both
 \code{FALSE} the solver is a \emph{reader}: it runs as constructed and
 never writes, so it accepts an \code{mmap_matrix} open in
-\code{"readonly"} mode for \code{X} and for \code{D}, which a writer
+\code{"READ_ONLY"} mode for \code{X} and for \code{D}, which a writer
 refuses. A pipeline with several solvers on one matrix pre-scales
 once in front (\link{MLLpNormScaler}) and constructs readers. \code{$load()}
 expects \code{X} and \code{D} in the state they were saved in: load into

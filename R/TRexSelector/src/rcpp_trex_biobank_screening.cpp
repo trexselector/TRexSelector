@@ -60,8 +60,8 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_create(
 /**
  * @brief Eigen::Map of the response matrix Y, without a copy.
  *
- * The selector only reads Y, so a memory-mapped file serves in "readonly"
- * and in "readwrite" mode.
+ * The selector only reads Y, so a memory-mapped file serves in "READ_ONLY"
+ * and in "READ_WRITE" mode.
  *
  * @param Y R double matrix (in memory) or mmap_matrix (the handle of a
  *          memory-mapped file).
@@ -103,7 +103,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_create(
 // ==============================================================================
 // Memory-mapped X: the file is bound directly (never read into RAM). The
 // screening's inner selectors normalize it in place per screening call and
-// restore it ("readwrite"), except under scaling mode NONE ("readonly" serves).
+// restore it ("READ_WRITE"), except under scaling mode NONE ("READ_ONLY" serves).
 // ==============================================================================
 
 //' @noRd

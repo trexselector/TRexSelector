@@ -227,7 +227,7 @@ void zscore_scaler_load(
 //' @title Fit ZScoreScaler on a MemoryMappedMatrix (zero-copy)
 //'
 //' @param ptr XPtr to ZScoreScaler
-//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 //' @param threshold Numerical stability threshold
 //' @noRd
 // [[Rcpp::export]]
@@ -236,7 +236,7 @@ void zscore_scaler_fit_mmap(
     XPtr<MmapMatrixD> mmap_ptr, // NOLINT(performance-unnecessary-value-param)
     double threshold = 1e-12
 ) {
-    // Read-only: the const map accepts a "readonly" mapping.
+    // Read-only: the const map accepts a "READ_ONLY" mapping.
     const MmapMatrixD& mmap = *mmap_ptr;
     ptr->fit(mmap.get_map(), threshold);
 }
@@ -244,7 +244,7 @@ void zscore_scaler_fit_mmap(
 //' @title Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
 //'
 //' @param ptr XPtr to ZScoreScaler
-//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 //' @noRd
 // [[Rcpp::export]]
 void zscore_scaler_transform_inplace_mmap(
@@ -258,7 +258,7 @@ void zscore_scaler_transform_inplace_mmap(
 //' @title Fit and Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
 //'
 //' @param ptr XPtr to ZScoreScaler
-//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 //' @param threshold Numerical stability threshold
 //' @noRd
 // [[Rcpp::export]]
@@ -274,7 +274,7 @@ void zscore_scaler_fit_transform_inplace_mmap(
 //' @title Inverse Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
 //'
 //' @param ptr XPtr to ZScoreScaler
-//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 //' @noRd
 // [[Rcpp::export]]
 void zscore_scaler_inverse_transform_inplace_mmap(
@@ -471,7 +471,7 @@ void lpnorm_scaler_load(
 //' @title Fit LpNormScaler on a MemoryMappedMatrix (zero-copy)
 //'
 //' @param ptr XPtr to LpNormScaler
-//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 //' @param threshold Numerical stability threshold
 //' @noRd
 // [[Rcpp::export]]
@@ -480,7 +480,7 @@ void lpnorm_scaler_fit_mmap(
     XPtr<MmapMatrixD> mmap_ptr, // NOLINT(performance-unnecessary-value-param)
     double threshold = 1e-12
 ) {
-    // Read-only: the const map accepts a "readonly" mapping.
+    // Read-only: the const map accepts a "READ_ONLY" mapping.
     const MmapMatrixD& mmap = *mmap_ptr;
     ptr->fit(mmap.get_map(), threshold);
 }
@@ -488,7 +488,7 @@ void lpnorm_scaler_fit_mmap(
 //' @title Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
 //'
 //' @param ptr XPtr to LpNormScaler
-//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 //' @noRd
 // [[Rcpp::export]]
 void lpnorm_scaler_transform_inplace_mmap(
@@ -502,7 +502,7 @@ void lpnorm_scaler_transform_inplace_mmap(
 //' @title Fit and Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
 //'
 //' @param ptr XPtr to LpNormScaler
-//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 //' @param threshold Numerical stability threshold
 //' @noRd
 // [[Rcpp::export]]
@@ -518,7 +518,7 @@ void lpnorm_scaler_fit_transform_inplace_mmap(
 //' @title Inverse Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
 //'
 //' @param ptr XPtr to LpNormScaler
-//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (readwrite mode)
+//' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
 //' @noRd
 // [[Rcpp::export]]
 void lpnorm_scaler_inverse_transform_inplace_mmap(
@@ -573,7 +573,7 @@ void ridge_cv_fit(
 //'
 //' @details The const map (ConstMapType) binds to fit()'s
 //'   Eigen::Ref<const MatrixXd> without copying the full matrix, so
-//'   readonly-opened handles are accepted as well.
+//'   handles opened in "READ_ONLY" mode are accepted as well.
 //'
 //' @param ptr XPtr to ridge_cv
 //' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> holding the design matrix
@@ -742,7 +742,7 @@ void enet_fit(
              intercept, use_strong_rule, max_iter, tol);
 }
 
-//' @title Fit Elastic Net on a MemoryMappedMatrix (zero-copy, readonly suffices)
+//' @title Fit Elastic Net on a MemoryMappedMatrix (zero-copy, read-only suffices)
 //' @noRd
 // [[Rcpp::export]]
 void enet_fit_mmap(
@@ -913,7 +913,7 @@ void enet_cv_fit(
              standardize, intercept, max_iter, tol);
 }
 
-//' @title Fit Elastic Net CV on a MemoryMappedMatrix (zero-copy, readonly suffices)
+//' @title Fit Elastic Net CV on a MemoryMappedMatrix (zero-copy, read-only suffices)
 //' @noRd
 // [[Rcpp::export]]
 void enet_cv_fit_mmap(
@@ -1029,7 +1029,7 @@ Rcpp::List svd_compute(Rcpp::NumericMatrix X, int M,
     );
 }
 
-//' @title Compute SVD of a MemoryMappedMatrix (zero-copy, readonly suffices)
+//' @title Compute SVD of a MemoryMappedMatrix (zero-copy, read-only suffices)
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::List svd_compute_mmap(
@@ -1089,7 +1089,7 @@ Rcpp::XPtr<PCA> pca_create(
 //' @title Create PCA object on a MemoryMappedMatrix (zero-copy)
 //'
 //' @description The centering / normalization is applied IN THE FILE
-//'   (readwrite mapping required when center or normalize is TRUE);
+//'   (read-write mapping required when center or normalize is TRUE);
 //'   \code{pca_restore_mmap()} undoes it.
 //' @noRd
 // [[Rcpp::export]]
@@ -1253,7 +1253,7 @@ Eigen::VectorXd ridge_solve(
     return Ridge::solve(const_map(X), y, lambda, n_threads);
 }
 
-//' @title Solve Ridge Regression on a MemoryMappedMatrix (zero-copy, readonly suffices)
+//' @title Solve Ridge Regression on a MemoryMappedMatrix (zero-copy, read-only suffices)
 //' @noRd
 // [[Rcpp::export]]
 Eigen::VectorXd ridge_solve_mmap(

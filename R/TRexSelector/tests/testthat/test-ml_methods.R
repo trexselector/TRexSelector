@@ -853,26 +853,26 @@ test_that("MLLpNormScaler fit_transform_inplace works on an mmap_matrix handle",
   expect_equal(as.matrix(mm), X, tolerance = 1e-12)
 })
 
-test_that("scaler fit() reads a readonly mmap_matrix; the in-place transforms need readwrite", {
+test_that("scaler fit() reads a read-only mmap_matrix; the in-place transforms need read-write", {
   set.seed(33)
   X <- matrix(rnorm(20 * 4), 20, 4)
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
   mem_matrix_from(X, f)
-  ro <- mem_matrix(f, rows = 20, cols = 4, mode = "readonly")
+  ro <- mem_matrix(f, rows = 20, cols = 4, mode = "READ_ONLY")
 
-  # fit() only reads: it binds a const map, so a "readonly"
+  # fit() only reads: it binds a const map, so a "READ_ONLY"
   # handle is accepted and the statistics equal the in-memory fit exactly.
   sc <- MLZScoreScaler$new()
   expect_no_error(sc$fit(ro))
   sc_mem <- MLZScoreScaler$new(); sc_mem$fit(X)
   expect_identical(sc$get_centers(), sc_mem$get_centers())
   expect_identical(sc$get_scales(), sc_mem$get_scales())
-  # The in-place transforms write the file and still need a "readwrite" handle.
+  # The in-place transforms write the file and still need a "READ_WRITE" handle.
   expect_error(sc$transform_inplace(ro), "ReadOnly")
 })
 
-test_that("MLRidgeCV fits zero-copy from a readonly mmap_matrix handle", {
+test_that("MLRidgeCV fits zero-copy from a read-only mmap_matrix handle", {
   set.seed(34)
   n <- 60; p <- 10
   X <- matrix(rnorm(n * p), n, p)
@@ -880,7 +880,7 @@ test_that("MLRidgeCV fits zero-copy from a readonly mmap_matrix handle", {
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
   mem_matrix_from(X, f)
-  ro <- mem_matrix(f, rows = n, cols = p, mode = "readonly")
+  ro <- mem_matrix(f, rows = n, cols = p, mode = "READ_ONLY")
 
   cv_mm <- MLRidgeCV$new()
   cv_mm$fit(ro, y, n_folds = 5, n_lambda = 20, seed = 7)
@@ -896,7 +896,7 @@ test_that("MLRidgeCV fits zero-copy from a readonly mmap_matrix handle", {
 # =============================================================================
 # Memory-mapped inputs of the regression / SVD / PCA classes: the mmap path
 # calls the same core through an equivalent view, so it must match the
-# in-memory path bit-for-bit; the read-only methods accept a "readonly"
+# in-memory path bit-for-bit; the read-only methods accept a "READ_ONLY"
 # mapping.
 # =============================================================================
 
@@ -907,17 +907,17 @@ local({
   y <- X[, 1] * 2 - X[, 4] + rnorm(n)
   f <- tempfile(fileext = ".bin")
   invisible(mem_matrix_from(X, f))                 # the file, written once
-  ro <- mem_matrix(f, n, p, mode = "readonly")     # read-only handle
+  ro <- mem_matrix(f, n, p, mode = "READ_ONLY")     # read-only handle
   on.exit(unlink(f), add = TRUE)
 
-  test_that("MLRidgeCV on a readonly mmap_matrix equals the in-memory fit", {
+  test_that("MLRidgeCV on a read-only mmap_matrix equals the in-memory fit", {
     a <- MLRidgeCV$new(); a$fit(X, y, n_folds = 5, n_lambda = 30, seed = 1)
     b <- MLRidgeCV$new(); b$fit(ro, y, n_folds = 5, n_lambda = 30, seed = 1)
     expect_identical(b$get_cv_errors(), a$get_cv_errors())
     expect_identical(b$cv_1se(), a$cv_1se())
   })
 
-  test_that("MLElasticNet fit / fit_grid / predict on a readonly mmap_matrix equal the in-memory path", {
+  test_that("MLElasticNet fit / fit_grid / predict on a read-only mmap_matrix equal the in-memory path", {
     a <- MLElasticNet$new(); a$fit(X, y, alpha = 0.6, n_lambda = 25)
     b <- MLElasticNet$new(); b$fit(ro, y, alpha = 0.6, n_lambda = 25)
     expect_identical(b$get_coef(), a$get_coef())
@@ -928,21 +928,21 @@ local({
     expect_identical(b2$get_coef(), a2$get_coef())
   })
 
-  test_that("MLElasticNetCV on a readonly mmap_matrix equals the in-memory fit", {
+  test_that("MLElasticNetCV on a read-only mmap_matrix equals the in-memory fit", {
     a <- MLElasticNetCV$new(); a$fit(X, y, alpha = 0.5, n_folds = 5, n_lambda = 25, seed = 2)
     b <- MLElasticNetCV$new(); b$fit(ro, y, alpha = 0.5, n_folds = 5, n_lambda = 25, seed = 2)
     expect_identical(b$get_cv_errors(), a$get_cv_errors())
     expect_identical(b$index_min(), a$index_min())
   })
 
-  test_that("MLSVD and MLRidge on a readonly mmap_matrix equal the in-memory path", {
+  test_that("MLSVD and MLRidge on a read-only mmap_matrix equal the in-memory path", {
     expect_identical(MLSVD$new()$compute(ro, M = 3), MLSVD$new()$compute(X, M = 3))
     expect_identical(MLRidge$new()$solve(ro, y, lambda = 0.5),
                      MLRidge$new()$solve(X, y, lambda = 0.5))
   })
 
-  test_that("MLPCA on a readwrite mmap_matrix centers the file in place and restores it", {
-    rw <- mem_matrix(f, n, p, mode = "readwrite")
+  test_that("MLPCA on a read-write mmap_matrix centers the file in place and restores it", {
+    rw <- mem_matrix(f, n, p, mode = "READ_WRITE")
     X0 <- as.matrix(rw)
     Xm <- X0 + 0
     a <- MLPCA$new(Xm, M = 3); a$fit()
@@ -967,7 +967,7 @@ local({
 
 # =============================================================================
 # low_memory engine: the raw-X coordinate descent agrees with the copying
-# engine to rounding and reads a readonly mmap_matrix in place.
+# engine to rounding and reads a read-only mmap_matrix in place.
 # =============================================================================
 
 test_that("MLElasticNet(low_memory = TRUE) agrees with the copying engine", {
@@ -984,7 +984,7 @@ test_that("MLElasticNet(low_memory = TRUE) agrees with the copying engine", {
 
   f <- tempfile(fileext = ".bin"); on.exit(unlink(f), add = TRUE)
   invisible(mem_matrix_from(X, f))
-  ro <- mem_matrix(f, n, p, mode = "readonly")
+  ro <- mem_matrix(f, n, p, mode = "READ_ONLY")
   c <- MLElasticNet$new(low_memory = TRUE); c$fit(ro, y, alpha = 0.7, n_lambda = 30, tol = 1e-9)
   expect_identical(c$get_coef(), b$get_coef())   # the same engine on the same numbers
 })
@@ -1001,7 +1001,7 @@ test_that("MLElasticNetCV(low_memory = TRUE) agrees with the copying engine", {
   expect_identical(b$index_1se(), a$index_1se())
 })
 
-test_that("MLRidgeCV(low_memory = TRUE) agrees with the SVD route and reads a readonly mmap", {
+test_that("MLRidgeCV(low_memory = TRUE) agrees with the SVD route and reads a read-only mmap", {
   set.seed(84)
   n <- 60; p <- 300
   X <- matrix(rnorm(n * p), n, p)
@@ -1013,7 +1013,7 @@ test_that("MLRidgeCV(low_memory = TRUE) agrees with the SVD route and reads a re
   expect_identical(b$index_min(), a$index_min())
   f <- tempfile(fileext = ".bin"); on.exit(unlink(f), add = TRUE)
   invisible(mem_matrix_from(X, f))
-  ro <- mem_matrix(f, n, p, mode = "readonly")
+  ro <- mem_matrix(f, n, p, mode = "READ_ONLY")
   c <- MLRidgeCV$new(low_memory = TRUE); c$fit(ro, y, n_folds = 5, n_lambda = 40, seed = 4)
   expect_identical(c$get_cv_errors(), b$get_cv_errors())
 })

@@ -10,6 +10,24 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### The access mode of R takes the enumerator strings
+
+- The name list says that enumerators are SCREAMING_CASE and that R takes them as strings in any case. For
+  the access mode of the memory-mapped matrix these are `READ_ONLY` and `READ_WRITE`. R took `"readonly"` and
+  `"readwrite"`, and the third step of the naming pass in R had kept them. Fabian decided on 2026-12-02 that R
+  takes the enumerators.
+- `mem_matrix(mode = )` takes `"READ_ONLY"` and `"READ_WRITE"` in any case, so `"read_only"` works as well.
+  `mem_info()` and `print()` show the enumerator. The old strings `"readonly"` and `"readwrite"` stay for one
+  release and warn, in any case as well. So `mode = "readOnly"`, which mapped the file for writing in the
+  versions 2.0.0 to 2.0.3, opens it read-only now. A string that names no mode is an error, also an
+  abbreviation.
+- `.match_enum()` is the shared matcher for the strings of R. It takes the string, the enumerators and the
+  old strings of the option. `.OLD_VALUES` in `R/deprecated.R` is a sixth table and holds the old strings.
+  The next steps use both for the strings of the clustering, of the T-solver options, of the controls and of
+  the SPCA mode.
+- The help pages, the vignettes, the tests and the comments of the glue name the new strings.
+- Tests. R 2,513, 33 more than before. C++ 720 and Python 1,060 do not change.
+
 #### Fix: a read-only memory-mapped matrix of R returns a single element
 
 - `x[i, j]` with one row and one column stopped with "Cannot write element: matrix is in ReadOnly mode" on a

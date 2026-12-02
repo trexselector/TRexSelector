@@ -77,7 +77,7 @@ is applied to \code{X} in-place immediately.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{A numeric matrix (n x p), or an \code{mmap_matrix}
-(\code{"readwrite"}: the file is modified). Modified in place when
+(\code{"READ_WRITE"}: the file is modified). Modified in place when
 centering/normalizing; call \code{restore()} to undo.}
       \item{\code{M}}{Integer, number of principal components.}
       \item{\code{center}}{Logical, whether to center \code{X} in-place

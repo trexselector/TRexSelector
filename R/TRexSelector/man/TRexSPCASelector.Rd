@@ -129,7 +129,7 @@ support.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in
-\code{"readwrite"} mode. Both are bound without a copy. \code{X} is centered in place
+\code{"READ_WRITE"} mode. Both are bound without a copy. \code{X} is centered in place
 during \code{select()} and restored on return.}
       \item{\code{M}}{Number of sparse principal components, 1 to \code{min(n, p)}.}
       \item{\code{tFDR}}{Target FDR level of each component, in \code{[0, 1]}.}

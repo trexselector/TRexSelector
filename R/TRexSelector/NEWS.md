@@ -35,14 +35,14 @@
   and the 1.x versions of the package return 1. An average of the FDP over runs of a null model was 0 for
   that reason, whatever was selected. A result changes only for an empty true support. An empty selection
   keeps the FDP 0.
-* `mem_matrix()` refuses a `mode` that names neither `"readwrite"` nor `"readonly"`. In the versions 2.0.0 to
-  2.0.3 every string but `"readonly"` mapped the file for writing, without a message. After a typo such as
-  `mode = "read"` or `mode = "readOnly"` the handle refused `[<-`, but the methods that write in place did
-  not, so `MLZScoreScaler$transform_inplace()` changed a file that was meant to be read alone. A call with
-  one of the two documented strings is not affected.
-* A memory-mapped matrix that is open in `"readonly"` mode returns a single element, as in `x[1, 1]`. In the
-  versions 2.0.0 to 2.0.3 such a read stopped with "Cannot write element: matrix is in ReadOnly mode", while
-  a row, a column and a block were read. A matrix in `"readwrite"` mode was not affected.
+* `mem_matrix()` refuses a `mode` that names no access mode. In the versions 2.0.0 to 2.0.3, where the modes
+  were `"readwrite"` and `"readonly"`, every string but `"readonly"` mapped the file for writing, without a
+  message. After a typo such as `mode = "read"` or `mode = "readOnly"` the handle refused `[<-`, but the
+  methods that write in place did not, so `MLZScoreScaler$transform_inplace()` changed a file that was meant
+  to be read alone. `mode = "read"` is an error now, and `mode = "readOnly"` opens the file read-only.
+* A memory-mapped matrix that is open in `"READ_ONLY"` mode returns a single element, as in `x[1, 1]`. In
+  the versions 2.0.0 to 2.0.3 such a read stopped with "Cannot write element: matrix is in ReadOnly mode",
+  while a row, a column and a block were read. A matrix that is open for writing was not affected.
 
 ## New
 
@@ -79,6 +79,10 @@
   `metric_fdp()`. The help of an old name is the page of the new function.
 * The argument `mat` of `mem_matrix_from()` has the name `data`, as in the C++ library and the Python package.
   The old name stays for one release and raises a deprecation warning. A call by position is not affected.
+* The access mode of `mem_matrix(mode = )` is `"READ_ONLY"` or `"READ_WRITE"`, the enumerators of the C++
+  library and the Python package. R takes them in any case, so `"read_only"` works as well. `mem_info()` and
+  `print()` show the enumerator. The old strings `"readonly"` and `"readwrite"` stay for one release and
+  raise a deprecation warning.
 * `bt_selection_mode` of `trex_da_control()` is deprecated. `"FeasibleOnly"`, the default, is the rule of
   Algorithm 1 of the dependency-aware T-Rex selector and becomes the only rule. `"RFaithful"` still runs,
   and `TRexDASelector` raises a deprecation warning for it. It is the rule of the 1.x versions of the

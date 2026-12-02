@@ -155,8 +155,8 @@ of a memory-mapped file. A numeric matrix of type double and a
 memory-mapped file are bound without a copy. Any other matrix or a
 data frame is converted first, which is a copy. The selector
 standardizes a memory-mapped design in place and restores it, which
-needs \code{"readwrite"} mode. Under \code{scaling_mode = "NONE"} it
-writes nothing and \code{"readonly"} mode suffices.}
+needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
+writes nothing and \code{"READ_ONLY"} mode suffices.}
       \item{\code{y}}{Response vector. The selector works on a copy of it.}
       \item{\code{tFDR}}{Target FDR level in \code{[0, 1]} (default: 0.1).}
       \item{\code{seed}}{Random seed (default: -1). A seed of 0 or more makes the run

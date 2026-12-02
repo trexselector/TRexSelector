@@ -152,7 +152,7 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
     #' @description Create a new TRexSPCASelector.
     #'
     #' @param X Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in
-    #'   \code{"readwrite"} mode. Both are bound without a copy. \code{X} is centered in place
+    #'   \code{"READ_WRITE"} mode. Both are bound without a copy. \code{X} is centered in place
     #'   during \code{select()} and restored on return.
     #' @param M Number of sparse principal components, 1 to \code{min(n, p)}.
     #' @param tFDR Target FDR level of each component, in \code{[0, 1]}.
@@ -167,7 +167,7 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
                           seed    = -1L,
                           verbose = FALSE) {
       # A memory-mapped X is centered in the file during select() and
-      # restored ("readwrite"); an R matrix is bound zero-copy.
+      # restored ("READ_WRITE"); an R matrix is bound zero-copy.
       is_mmap <- inherits(X, "mmap_matrix")
       if (!is_mmap && !is.matrix(X)) X <- as.matrix(X)
       stopifnot(

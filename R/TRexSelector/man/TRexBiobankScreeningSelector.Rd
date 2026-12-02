@@ -103,12 +103,12 @@ Other T-Rex selectors and controls:
       \item{\code{X}}{Feature matrix (n x p) in memory, or an \code{mmap_matrix},
 the handle of a memory-mapped file. Both are bound without a copy.
 The inner selectors standardize a memory-mapped design in place per
-call and restore it, which needs \code{"readwrite"} mode. Under
+call and restore it, which needs \code{"READ_WRITE"} mode. Under
 \code{scaling_mode = "NONE"} they write nothing and
-\code{"readonly"} mode suffices.}
+\code{"READ_ONLY"} mode suffices.}
       \item{\code{Y}}{Response vector (1D) or matrix (2D). The matrix is in memory
 or an \code{mmap_matrix}, the handle of a memory-mapped file, and is
-bound without a copy. It is only read, so \code{"readonly"} mode
+bound without a copy. It is only read, so \code{"READ_ONLY"} mode
 suffices for it.}
       \item{\code{tFDR}}{Target FDR level of the fallback T-Rex selector. \code{NULL} (default)
 takes \code{target_FDR_trex} of \code{biobank_control}. A supplied value replaces it,

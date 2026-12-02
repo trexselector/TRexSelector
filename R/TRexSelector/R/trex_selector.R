@@ -34,8 +34,8 @@ TRexSelector <- R6::R6Class("TRexSelector",
     #'   memory-mapped file are bound without a copy. Any other matrix or a
     #'   data frame is converted first, which is a copy. The selector
     #'   standardizes a memory-mapped design in place and restores it, which
-    #'   needs \code{"readwrite"} mode. Under \code{scaling_mode = "NONE"} it
-    #'   writes nothing and \code{"readonly"} mode suffices.
+    #'   needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
+    #'   writes nothing and \code{"READ_ONLY"} mode suffices.
     #' @param y Response vector. The selector works on a copy of it.
     #' @param tFDR Target FDR level in \code{[0, 1]} (default: 0.1).
     #' @param seed Random seed (default: -1). A seed of 0 or more makes the run

@@ -55,7 +55,7 @@ using namespace trex::tsolvers::ad::linear_model::afs_based;
  * @param m    R double matrix (in memory) or mmap_matrix (the handle of a
  *             memory-mapped file).
  * @param opts Solver options. A writer needs a memory-mapped file opened
- *             "readwrite", a reader takes one opened "readonly" as well.
+ *             "READ_WRITE", a reader takes one opened "READ_ONLY" as well.
  * @param name Argument name for the message.
  *
  * @return Eigen::Map of the R matrix or of the memory-mapped file.

@@ -216,7 +216,7 @@ Rcpp::List trex_spca_select(
 //' @title Sparse PCA selection on a MemoryMappedMatrix (zero-copy)
 //'
 //' @description The file is centered in place during the selection and
-//'   restored on return ("readwrite" mapping required). Before, the R6 class
+//'   restored on return ("READ_WRITE" mapping required). Before, the R6 class
 //'   read the whole file into RAM through as.matrix().
 //' @noRd
 // [[Rcpp::export]]
@@ -231,7 +231,7 @@ Rcpp::List trex_spca_select_mmap(
     // The selector centers the design in every run, whatever the scaling mode.
     if (X_ptr->mode() == trex::utils::memmap::AccessMode::READ_ONLY) {
         Rcpp::stop("TRexSPCASelector centers the design in place and restores it on return, "
-                   "so an mmap_matrix must be open in \"readwrite\" mode.");
+                   "so an mmap_matrix must be open in \"READ_WRITE\" mode.");
     }
     auto X_map = X_ptr->get_map();
     return spca_select_on_map(X_map, M, tFDR, spca_ctrl_list, seed, verbose);

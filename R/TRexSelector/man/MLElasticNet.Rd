@@ -75,7 +75,7 @@ Other ML methods:
       \item{\code{low_memory}}{Logical (default \code{FALSE}). \code{FALSE}: the
 coordinate descent runs on a centered and standardized working copy of
 X (one n x p matrix while fitting). \code{TRUE}: it runs on X itself
-(an \code{mmap_matrix} is read in place, \code{"readonly"} suffices)
+(an \code{mmap_matrix} is read in place, \code{"READ_ONLY"} suffices)
 with no allocation of the size of X; same estimator and grid, the two
 engines agree to rounding (about 1e-12 in the coefficients).}
       \item{\code{n_threads}}{Integer, the thread budget of the fit's matrix products
@@ -111,7 +111,7 @@ engines agree to rounding (about 1e-12 in the coefficients).}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{Predictor matrix (n x p), or an \code{mmap_matrix} (bound
-zero-copy; \code{"readonly"} suffices, the fit does not modify X).}
+zero-copy; \code{"READ_ONLY"} suffices, the fit does not modify X).}
       \item{\code{y}}{Response vector (n).}
       \item{\code{alpha}}{Mixing in \code{[0, 1]}: 1 = lasso, 0 = ridge (default 1).}
       \item{\code{n_lambda}}{Grid size (default 100).}

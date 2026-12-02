@@ -63,7 +63,7 @@ Other ML methods:
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{A numeric matrix (n x p), or an \code{mmap_matrix} (bound
-zero-copy; \code{"readonly"} suffices).}
+zero-copy; \code{"READ_ONLY"} suffices).}
       \item{\code{y}}{Numeric response vector of length n.}
       \item{\code{lambda}}{Non-negative regularization parameter.}
       \item{\code{n_threads}}{Integer, the thread budget of the matrix products

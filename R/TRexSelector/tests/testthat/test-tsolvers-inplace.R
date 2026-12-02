@@ -217,7 +217,7 @@ test_that("a memory-mapped D is preprocessed in the file and restored there", {
 })
 
 
-test_that("a reader runs on readonly files for X and D and a writer is refused", {
+test_that("a reader runs on read-only files for X and D and a writer is refused", {
   fx <- tempfile(fileext = ".bin")
   fd <- tempfile(fileext = ".bin")
   on.exit(unlink(c(fx, fd)), add = TRUE)
@@ -230,8 +230,8 @@ test_that("a reader runs on readonly files for X and D and a writer is refused",
   yc <- y - mean(y)
   mem_matrix_from(Xs, fx)
   mem_matrix_from(Ds, fd)
-  ro <- mem_matrix(fx, rows = n, cols = p, mode = "readonly")
-  rod <- mem_matrix(fd, rows = n, cols = d, mode = "readonly")
+  ro <- mem_matrix(fx, rows = n, cols = p, mode = "READ_ONLY")
+  rod <- mem_matrix(fd, rows = n, cols = d, mode = "READ_ONLY")
   md5 <- unname(tools::md5sum(c(fx, fd)))
 
   # A writer standardizes the files in place. The message names the way out.

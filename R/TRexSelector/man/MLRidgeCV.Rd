@@ -72,7 +72,7 @@ Other ML methods:
 fold gathers and standardizes its training rows and takes a thin SVD
 (about three to four copies of X in flight). \code{TRUE}: the dual
 (kernel) form — n x n kernels accumulated from column blocks of X read
-in place (an \code{mmap_matrix} included, \code{"readonly"}
+in place (an \code{mmap_matrix} included, \code{"READ_ONLY"}
 suffices), no p-dimensional coefficients; same estimator, grid and
 rank rule, agreement to numerical precision; memory O(n^2) instead of
 O(n p), the route for p >> n.}
@@ -106,7 +106,7 @@ O(n p), the route for p >> n.}
     \describe{
       \item{\code{X}}{Predictor matrix, or an \code{mmap_matrix} created by
 \code{\link{mem_matrix}} / \code{\link{mem_matrix_from}}
-(bound zero-copy; \code{"readonly"} mode suffices since the fit does
+(bound zero-copy; \code{"READ_ONLY"} mode suffices since the fit does
 not modify \code{X}).}
       \item{\code{y}}{Response vector.}
       \item{\code{n_folds}}{Number of folds (default 10).}

@@ -20,8 +20,8 @@ trex_gvs_lambda2_power_rule(
 \item{X}{Feature matrix (n x p) in memory, or an \code{mmap_matrix}, the
 handle of a memory-mapped file. Every probe normalizes it in place and
 hands it back, so \code{X} is unchanged on return and never copied. A
-memory-mapped design needs \code{"readwrite"} mode for that, and
-\code{"readonly"} mode suffices under \code{scaling_mode = "NONE"}.}
+memory-mapped design needs \code{"READ_WRITE"} mode for that, and
+\code{"READ_ONLY"} mode suffices under \code{scaling_mode = "NONE"}.}
 
 \item{y}{Response vector (length n).}
 

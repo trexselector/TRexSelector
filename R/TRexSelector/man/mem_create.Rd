@@ -18,10 +18,10 @@ error for a file that exists.}
 }
 \value{
 A memory-mapped matrix of zeros, an object of the classes \code{MemoryMappedMatrix} and
-\code{mmap_matrix}, opened in 'readwrite' mode.
+\code{mmap_matrix}, opened in "READ_WRITE" mode.
 }
 \description{
-Creates a new backing file filled with zeros and opens it in 'readwrite' mode.
+Creates a new backing file filled with zeros and opens it in "READ_WRITE" mode.
 }
 \details{
 \code{\link[=mem_matrix]{mem_matrix()}} opens a file that exists as it is. \code{mem_create()} always starts from zeros, and it

@@ -114,7 +114,7 @@ budget, \code{\link{trex_get_num_threads}()}, initially 1).}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{Predictor matrix (n x p), or an \code{mmap_matrix} (bound
-zero-copy; \code{"readonly"} suffices, the fit does not modify X).}
+zero-copy; \code{"READ_ONLY"} suffices, the fit does not modify X).}
       \item{\code{y}}{Response vector (n).}
       \item{\code{alpha}}{Mixing in \code{[0, 1]}: 1 = lasso, 0 = ridge (default 0).}
       \item{\code{n_folds}}{Number of folds (default 10).}
