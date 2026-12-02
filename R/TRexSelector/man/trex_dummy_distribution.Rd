@@ -5,7 +5,7 @@
 \title{T-Rex Dummy Variable Distribution}
 \usage{
 trex_dummy_distribution(
-  type = "Normal",
+  type = "NORMAL",
   a = NULL,
   df = NULL,
   location = NULL,
@@ -19,36 +19,37 @@ trex_dummy_distribution(
 )
 }
 \arguments{
-\item{type}{Character string naming the distribution.  One of:
-\code{"Normal"}, \code{"Uniform"}, \code{"Rademacher"},
-\code{"StudentT"}, \code{"Laplace"}, \code{"Gumbel"},
-\code{"Triangle"}, \code{"UniformSphere"},
-\code{"Mammen"}, \code{"ConstrainedSparseRademacher"}, \code{"Logistic"}.
-Defaults to \code{"Normal"}.}
+\item{type}{Character string naming the distribution, in any case. One of:
+\code{"NORMAL"}, \code{"UNIFORM"}, \code{"RADEMACHER"},
+\code{"STUDENT_T"}, \code{"LAPLACE"}, \code{"GUMBEL"},
+\code{"TRIANGLE"}, \code{"UNIFORM_SPHERE"},
+\code{"MAMMEN"}, \code{"CONSTRAINED_SPARSE_RADEMACHER"}, \code{"LOGISTIC"}.
+Defaults to \code{"NORMAL"}. The names \code{"StudentT"}, \code{"UniformSphere"} and
+\code{"ConstrainedSparseRademacher"} of the versions before are deprecated.}
 
-\item{a}{Half-range of \code{"Uniform"}, which draws from U(-a, a) (default:
-sqrt(3), unit variance), or lower bound of \code{"Triangle"} (default:
+\item{a}{Half-range of \code{"UNIFORM"}, which draws from U(-a, a) (default:
+sqrt(3), unit variance), or lower bound of \code{"TRIANGLE"} (default:
 -sqrt(6)).}
 
-\item{df}{Degrees of freedom of \code{"StudentT"} (default: 5).}
+\item{df}{Degrees of freedom of \code{"STUDENT_T"} (default: 5).}
 
-\item{location}{Location parameter of \code{"Laplace"}, \code{"Gumbel"}
-and \code{"Logistic"} (default: 0).}
+\item{location}{Location parameter of \code{"LAPLACE"}, \code{"GUMBEL"}
+and \code{"LOGISTIC"} (default: 0).}
 
-\item{scale}{Scale parameter of \code{"Laplace"} (default: 1/sqrt(2)),
-\code{"Gumbel"} (default: 1) and \code{"Logistic"} (default: sqrt(3)/pi).}
+\item{scale}{Scale parameter of \code{"LAPLACE"} (default: 1/sqrt(2)),
+\code{"GUMBEL"} (default: 1) and \code{"LOGISTIC"} (default: sqrt(3)/pi).}
 
-\item{b}{Mode of \code{"Triangle"} (default: 0).}
+\item{b}{Mode of \code{"TRIANGLE"} (default: 0).}
 
-\item{c}{Upper bound of \code{"Triangle"} (default: sqrt(6)).}
+\item{c}{Upper bound of \code{"TRIANGLE"} (default: sqrt(6)).}
 
-\item{dim}{Dimension of the sphere of \code{"UniformSphere"} (default: 3).}
+\item{dim}{Dimension of the sphere of \code{"UNIFORM_SPHERE"} (default: 3).}
 
-\item{s}{Sparsity parameter of \code{"ConstrainedSparseRademacher"} in
+\item{s}{Sparsity parameter of \code{"CONSTRAINED_SPARSE_RADEMACHER"} in
 (0, 1] (default: 0.1). An entry is +1 or -1 with probability s/2 each and
 0 otherwise, and s = 1 gives the Rademacher distribution.}
 
-\item{p1, p2}{Probabilities of the two points of \code{"Mammen"},
+\item{p1, p2}{Probabilities of the two points of \code{"MAMMEN"},
 -(sqrt(5) - 1)/2 and (sqrt(5) + 1)/2 (defaults: (sqrt(5) + 1)/(2 sqrt(5))
 and (sqrt(5) - 1)/(2 sqrt(5))).}
 }
@@ -66,7 +67,7 @@ injected by the T-Rex Selector. Pass the result to the
 trex_dummy_distribution()
 
 # Student-t with 3 degrees of freedom
-trex_dummy_distribution("StudentT", df = 3)
+trex_dummy_distribution("STUDENT_T", df = 3)
 
 }
 \references{
@@ -87,7 +88,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -97,7 +98,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}

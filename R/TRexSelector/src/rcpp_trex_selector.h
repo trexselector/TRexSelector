@@ -216,5 +216,33 @@ parse_hc_linkage(std::string name, const std::string& owner) {
     Rcpp::stop("Unsupported linkage method for " + owner + ": " + name +
                "\nSupported: single, complete, average, wpgma.");
 }
+/**
+ * @brief Stop on a field of a control list that the parser does not know.
+ *
+ * @details The control functions of R build the lists, so an unknown field is a list built by
+ *  hand, often with an old name, which the parser would otherwise drop without a word.
+ *
+ * @param control  The list.
+ * @param known    The fields the parser reads.
+ * @param function The control function that builds the list.
+ */
+inline void check_control_fields(const Rcpp::List& control, std::initializer_list<const char*> known,
+                                 const std::string& function) {
+    if (control.size() == 0 || Rf_isNull(control.names())) {
+        return;
+    }
+    const Rcpp::CharacterVector names = control.names();
+    for (R_xlen_t i = 0; i < names.size(); ++i) {
+        const std::string name(names[i]);
+        bool found = false;
+        for (const char* k : known) {
+            found = found || name == k;
+        }
+        if (!found) {
+            Rcpp::stop("The list of " + function + "() has the field '" + name +
+                       "', which the package does not know. Build the list with " + function + "().");
+        }
+    }
+}
 // ==============================================================================
 #endif /* End of RCPP_TREX_SELECTOR_H */

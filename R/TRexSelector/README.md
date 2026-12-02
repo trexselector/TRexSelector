@@ -175,8 +175,8 @@ thread budgets.
 | `TRexSelector` | FDR-controlled variable selection, the T-Rex selector | `trex_control()` |
 | `TRexDASelector` | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `trex_da_control()` |
 | `TRexGVSSelector` | group variable selection (GVS), T-Rex+GVS | `trex_gvs_control()` |
-| `TRexScreeningSelector` | fast FDR-controlled screening of many variables, T-Rex+Screening | `trex_screen_control()` |
-| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs | `trex_biobank_control()` |
+| `TRexScreeningSelector` | fast FDR-controlled screening of many variables, T-Rex+Screening | `trex_screening_control()` |
+| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs | `trex_biobank_screening_control()` |
 | `TRexSPCASelector` | sparse principal component analysis (SPCA) under FDR control | `trex_spca_control()` |
 | `TRexTikhonovSelector` | selection with a general Tikhonov penalty matrix | `trex_tikhonov_control()` |
 
@@ -206,8 +206,8 @@ describes every strategy and the seeds.
 Each random experiment runs a terminating solver, a T-solver, which
 stops once a given number of dummies has entered its path. Sixteen
 T-solvers are available in three families, `tsolver_options()` holds
-their options, and `trex_control(solver = )` picks the one a selector
-uses.
+their options, and `trex_control(solver_type = )` picks the one a
+selector uses.
 
 - Least angle regression (LARS) based: `tsolver_lars()`,
   `tsolver_lasso()`, `tsolver_stepwise()`, `tsolver_stagewise()`,

@@ -26,7 +26,7 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 # The building blocks
 
 The machine learning (ML) methods are the numerical building blocks the selectors use: scalers, ridge
-and elastic-net regression with cross-validation (the $\lambda_2$ tuners), the singular value
+and elastic-net regression with cross-validation (the $\lambda2$ tuners), the singular value
 decomposition (SVD) and principal component analysis (PCA) behind the sparse PCA selector, and the
 hierarchical clustering behind the dependency-aware and the grouped selectors. They are built on Eigen
 [@guennebaud2010eigen]. A function of the prefix `ml_` constructs each method, such as `ml_zscore_scaler()`,

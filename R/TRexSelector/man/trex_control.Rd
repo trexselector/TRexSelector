@@ -5,7 +5,7 @@
 \title{T-Rex Control Parameters}
 \usage{
 trex_control(
-  solver = "TLARS",
+  solver_type = "TLARS",
   K = 20,
   tloop_stagnation_stop = NULL,
   tloop_max_stagnant_steps = 5,
@@ -15,7 +15,7 @@ trex_control(
   max_inner_threads = 1,
   max_dummy_multiplier = 10,
   use_max_T_stop = TRUE,
-  opt_threshold = 0.75,
+  opt_thresh = 0.75,
   lloop_strategy = "STANDARD",
   tol = 1e-06,
   lambda2 = 0.1,
@@ -25,11 +25,12 @@ trex_control(
   exch_tie_floor = 0.5,
   tenet_aug_use_lars = FALSE,
   dummy_distribution = trex_dummy_distribution(),
-  scaling_mode = c("L2", "ZSCORE", "NONE")
+  scaling_mode = "L2",
+  ...
 )
 }
 \arguments{
-\item{solver}{Solver algorithm: "TLARS", "TLASSO", "TENET", "TENET_AUG",
+\item{solver_type}{Solver algorithm: "TLARS", "TLASSO", "TENET", "TENET_AUG",
 "TSTAGEWISE", "TSTEPWISE", "TOMP", "TGP", "TACGP", "TMP", "TNCGMP",
 "TOOLS", "TAFS" (default: "TLARS"). "TENET_AUG"
 is the row-augmented formulation of the TENET elastic net (proved
@@ -80,9 +81,9 @@ this many times the number of variables (default: 10).}
 \item{use_max_T_stop}{Whether the T-loop ends at \code{ceiling(n / 2)} at the latest
 (default: TRUE). Without the bound it can run up to the number of dummies.}
 
-\item{opt_threshold}{Reference voting level of the L-loop (default: 0.75, in
+\item{opt_thresh}{Reference voting level of the L-loop (default: 0.75, in
 \code{[0, 1]}). The L-loop raises L until the FDP estimate at the largest
-voting level that does not exceed \code{opt_threshold} is at or below
+voting level that does not exceed \code{opt_thresh} is at or below
 \code{tFDR}.}
 
 \item{lloop_strategy}{L-loop strategy (default: "STANDARD", as in C++ and
@@ -122,7 +123,7 @@ band off, also under T-Rex+DA. The path solvers ignore the option.}
 candidates, in (0, 1) (default: 0.5). Ignored unless
 \code{exch_tie_alpha > 0}.}
 
-\item{tenet_aug_use_lars}{Logical, for \code{solver = "TENET_AUG"} in the
+\item{tenet_aug_use_lars}{Logical, for \code{solver_type = "TENET_AUG"} in the
 plain/DA/screening selectors. The default \code{FALSE} runs the
 STANDARD LASSO inner path (variables can be dropped); \code{TRUE}
 opts into the pure-LARS inner path that never drops variables. Inside
@@ -151,12 +152,17 @@ rejected in every mode with the column named. \code{"L2"} and
 \code{"ZSCORE"} standardize the design in place and restore it, so a
 memory-mapped design must be open in \code{"READ_WRITE"} mode; under
 \code{"NONE"} nothing is written and \code{"READ_ONLY"} mode suffices.}
+
+\item{...}{Takes the old names \code{solver} and \code{opt_threshold} of the arguments \code{solver_type} and
+\code{opt_thresh} for one release. The old names are deprecated
+and warn.}
 }
 \value{
 A named list for the constructors of the T-Rex selectors.
 }
 \description{
-Build a control list for the T-Rex selectors.
+Build a control list for the T-Rex selectors. The strings of the enumerated arguments
+are the enumerators of the C++ library and the Python package, matched in any case.
 }
 \note{
 \strong{Seeds.} The seed is an argument of the selector constructors, for
@@ -168,7 +174,7 @@ gives every trial a seed of its own, or uses -1.
 }
 \examples{
 trex_control()
-trex_control(solver = "TLASSO", K = 10)
+trex_control(solver_type = "TLASSO", K = 10)
 trex_control(scaling_mode = "NONE")  # user-managed centering and scaling
 
 }
@@ -182,7 +188,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
 \code{\link[=trex_default_lambda2_grid]{trex_default_lambda2_grid()}},
@@ -192,7 +198,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}

@@ -163,14 +163,14 @@ round(sel$fdp_hat_mat[sel$T_stop, ], 3)
 | Sparse principal components | `TRexSPCASelector` | T-Rex+SPCA |
 | A structured penalty (smoothness, graph Laplacian, groups) | `TRexTikhonovSelector` | T-Rex+Tikhonov |
 
-The solver inside the random experiments is set in `trex_control(solver = )`. T-LARS (terminating least
+The solver inside the random experiments is set in `trex_control(solver_type = )`. T-LARS (terminating least
 angle regression) is the default and the solver of the T-Rex paper. T-LASSO adds the lasso modification,
 T-ENET the elastic net, and the orthogonal matching pursuit (OMP) family and the adaptive forward
 stepwise family are greedy and faster per step. The T-solvers page describes the families, and every
 solver can be run on its own.
 
 ```{r solver-choice}
-ctrl <- trex_control(solver = "TLASSO", K = 10)
+ctrl <- trex_control(solver_type = "TLASSO", K = 10)
 sel2 <- TRexSelector$new(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE, control = ctrl)
 sel2$select()
 sel2$selected_indices

@@ -2,7 +2,7 @@
 % Please edit documentation in R/trex_gvs_selector.R
 \name{trex_gvs_lambda2_power_rule}
 \alias{trex_gvs_lambda2_power_rule}
-\title{The knee of the full lambda_2 profile of the T-Rex+GVS selector}
+\title{The knee of the full lambda2 profile of the T-Rex+GVS selector}
 \usage{
 trex_gvs_lambda2_power_rule(
   X,
@@ -28,7 +28,7 @@ memory-mapped design needs \code{"READ_WRITE"} mode for that, and
 \item{tFDR}{Target FDR level (default: 0.1).}
 
 \item{gvs_control}{A GVS control list from \code{\link{trex_gvs_control}()}
-(default: \code{trex_gvs_control()}); its \code{lambda_2} is replaced
+(default: \code{trex_gvs_control()}); its \code{lambda2} is replaced
 per probe, everything else is shared by every probe.}
 
 \item{control}{A control list from \code{\link{trex_control}()}, or
@@ -39,7 +39,7 @@ that is passed has to name a solver of the track.}
 \item{seed}{Selector seed, the same for every probe (default: 0). A
 negative seed would draw fresh dummies per probe and is refused.}
 
-\item{grid}{lambda_2 candidates, stated for columns of unit norm, sorted
+\item{grid}{lambda2 candidates, stated for columns of unit norm, sorted
 and de-duplicated. The default is
 \code{\link{trex_default_lambda2_grid}()}: 0, 1, 3, 10, 30, 100, 300,
 1000, 3000. Under \code{scaling_mode = "ZSCORE"} the probes run at these
@@ -47,7 +47,7 @@ values times \code{n - 1}. The value 0 is the T-Rex with the lasso.}
 
 \item{knee_tolerance}{Selections below the largest count that still
 count as "on the plateau" (default: 1); 0 reads the largest selection,
-ties toward the smallest lambda_2.}
+ties toward the smallest lambda2.}
 
 \item{verbose}{Whether the probes print their progress (default:
 \code{FALSE}).}
@@ -55,7 +55,7 @@ ties toward the smallest lambda_2.}
 \value{
 A list with the fields of
 \code{\link{trex_tikhonov_lambda2_power_rule}}: \code{lambda2} (the pick,
-on the working scale: supplied as \code{lambda_2} it reproduces the
+on the working scale: supplied as \code{lambda2} it reproduces the
 selection), \code{index} (1-based, into \code{grid}), \code{selected}
 (the 1-based selection at the pick), \code{grid} (the values the probes
 ran at, ascending and de-duplicated), \code{grid_scale} (the factor
@@ -71,12 +71,12 @@ grid) and \code{seconds}.
 \description{
 Runs one FDR-controlled selection of
 \code{\link{TRexGVSSelector}} per value of \code{grid} for
-\code{lambda_2}, the ridge part of the elastic net or of the informed
+\code{lambda2}, the ridge part of the elastic net or of the informed
 elastic net, with the same seed, so the probes share their dummies and
-differ by the penalty weight alone. The pick is the smallest lambda_2
+differ by the penalty weight alone. The pick is the smallest lambda2
 whose selection is within \code{knee_tolerance} selections of the largest
 (the knee of the profile). The result holds every probe's selection. The
-pick depends on y and lies outside the fixed-lambda_2 FDR guarantee that
+pick depends on y and lies outside the fixed-lambda2 FDR guarantee that
 each probe carries. \code{\link{trex_tikhonov_lambda2_power_rule}} is the
 same rule on the Tikhonov selector.
 }
@@ -101,7 +101,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -111,7 +111,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_get_num_threads]{trex_get_num_threads()}},
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}

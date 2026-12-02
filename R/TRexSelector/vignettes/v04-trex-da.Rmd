@@ -89,8 +89,8 @@ round(da$rho_grid, 3)
 | --- | --- | --- |
 | `"BT"` (default) | binary tree: hierarchical clustering of the variables at correlation thresholds, the threshold is calibrated on a grid | `hc_linkage`, `hc_grid_length` |
 | `"NN"` | nearest neighbours: a correlation-threshold sweep of the same form | `hc_grid_length` |
-| `"AR1"` | first-order autoregressive: a variable is compared with its neighbours inside a window | `cor_coef` (estimated when `-2`), `rho_thr_DA` |
-| `"EQUI"` | equi-correlated: a variable is compared with all other variables | `cor_coef` (estimated when `-2`), `rho_thr_DA` |
+| `"AR1"` | first-order autoregressive: a variable is compared with its neighbours inside a window | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
+| `"EQUI"` | equi-correlated: a variable is compared with all other variables | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
 
 Each method stands for the dependency model of its paper and is made for data that follow that model. The
 binary tree method follows the hierarchical graphical model of [@machkour2025datrex]. It is made for
@@ -116,11 +116,11 @@ hold the values at the reference threshold, while `r_mat`, `v_thresh` and the se
 
 The autoregressive and equi-correlated methods draw the same independent dummies as the other methods
 and penalize the relative occurrences. The autoregressive method compares a variable with the neighbours
-inside a window that reaches `ceiling(log(rho_thr_DA) / log(abs(cor_coef)))` columns to each side, up to
-the first lag whose correlation `abs(cor_coef)^lag` has fallen to `rho_thr_DA`, a threshold in $[0, 1)$.
+inside a window that reaches `ceiling(log(rho_thresh_da) / log(abs(corr_coef)))` columns to each side, up to
+the first lag whose correlation `abs(corr_coef)^lag` has fallen to `rho_thresh_da`, a threshold in $[0, 1)$.
 The equi-correlated method compares a variable with all other variables and is skipped when
-`abs(cor_coef)` does not exceed `rho_thr_DA`. Both methods use the magnitude of the coefficient. Setting
-`cor_coef` to `-2` estimates the coefficient from the data, and any other value outside $[-1, 1]$ gives
+`abs(corr_coef)` does not exceed `rho_thresh_da`. Both methods use the magnitude of the coefficient. Setting
+`corr_coef` to `-2` estimates the coefficient from the data, and any other value outside $[-1, 1]$ gives
 a warning and is replaced by the estimate.
 
 ```{r ar1}
@@ -205,7 +205,7 @@ with the band.
 ```{r greedy}
 greedy <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
                              da_control = trex_da_control(da_method = "BT"),
-                             control = trex_control(solver = "TOMP", K = 10))
+                             control = trex_control(solver_type = "TOMP", K = 10))
 greedy$select()
 greedy$selected_indices
 ```

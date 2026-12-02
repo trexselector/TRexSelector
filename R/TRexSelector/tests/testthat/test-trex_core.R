@@ -28,16 +28,16 @@ test_that("TRexSelector correctly guards against invalid backend parameters", {
 
   # Invalid selector solver enum matching
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, control = trex_control(solver = "INVALID_METHOD")),
-    "Unknown TRex selector solver:"
+    TRexSelector$new(X, y, verbose = FALSE, control = trex_control(solver_type = "INVALID_METHOD")),
+    "solver_type must be one of"
   )
 
 
   # Invalid LLoop strategy enum matching
   expect_error(
     TRexSelector$new(X, y, verbose = FALSE,
-                     control = trex_control(solver = "SCREEN", lloop_strategy = "INVALID")),
-    "Unknown LLoopStrategy:"
+                     control = trex_control(lloop_strategy = "INVALID")),
+    "lloop_strategy must be one of"
   )
 
   # max_dummy_multiplier
@@ -120,13 +120,13 @@ test_that("TRexSelector correctly guards against edge-case hyperparameter inputs
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  # opt_threshold bounds constraints ([0, 1])
+  # opt_thresh bounds constraints ([0, 1])
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, control = trex_control(opt_threshold = -0.5)),
+    TRexSelector$new(X, y, verbose = FALSE, control = trex_control(opt_thresh = -0.5)),
     "opt_thresh"
   )
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, control = trex_control(opt_threshold = 1.5)),
+    TRexSelector$new(X, y, verbose = FALSE, control = trex_control(opt_thresh = 1.5)),
     "opt_thresh"
   )
 
@@ -177,8 +177,8 @@ test_that("TRexSelector correctly guards against edge-case hyperparameter inputs
 
   # Explicitly unsupported solver variants
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, control = trex_control(solver = "UNKNOWN_SOLVER")),
-    "Unknown TRex selector solver"
+    TRexSelector$new(X, y, verbose = FALSE, control = trex_control(solver_type = "UNKNOWN_SOLVER")),
+    "solver_type must be one of"
   )
 })
 
@@ -189,29 +189,29 @@ test_that("TRexSelector correctly guards against edge-case hyperparameter inputs
 test_that("trex_dummy_distribution returns correct list structure for Normal (default)", {
   d <- trex_dummy_distribution()
   expect_type(d, "list")
-  expect_equal(d$type, "Normal")
+  expect_equal(d$type, "NORMAL")
   expect_null(d$df)
 })
 
 test_that("trex_dummy_distribution returns correct list structure for StudentT", {
-  d <- trex_dummy_distribution("StudentT", df = 3)
-  expect_equal(d$type, "StudentT")
+  d <- trex_dummy_distribution("STUDENT_T", df = 3)
+  expect_equal(d$type, "STUDENT_T")
   expect_equal(d$df, 3)
 })
 
 test_that("trex_dummy_distribution returns correct list structure for Uniform", {
   d <- trex_dummy_distribution("Uniform", a = 2.0)
-  expect_equal(d$type, "Uniform")
+  expect_equal(d$type, "UNIFORM")
   expect_equal(d$a, 2.0)
 })
 
 test_that("trex_dummy_distribution rejects unknown type", {
-  expect_error(trex_dummy_distribution("GaussianMixture"), "Unknown distribution type")
+  expect_error(trex_dummy_distribution("GaussianMixture"), "type must be one of")
 })
 
 test_that("trex_dummy_distribution passes the Mammen probabilities on", {
   d <- trex_dummy_distribution("Mammen", p1 = 0.7, p2 = 0.3)
-  expect_equal(d$type, "Mammen")
+  expect_equal(d$type, "MAMMEN")
   expect_equal(d$p1, 0.7)
   expect_equal(d$p2, 0.3)
   expect_null(trex_dummy_distribution("Mammen")$p1)
@@ -220,12 +220,12 @@ test_that("trex_dummy_distribution passes the Mammen probabilities on", {
 test_that("trex_control includes dummy_distribution field", {
   ctrl <- trex_control()
   expect_true("dummy_distribution" %in% names(ctrl))
-  expect_equal(ctrl$dummy_distribution$type, "Normal")
+  expect_equal(ctrl$dummy_distribution$type, "NORMAL")
 })
 
 test_that("trex_control passes custom dummy_distribution through", {
   ctrl <- trex_control(dummy_distribution = trex_dummy_distribution("Rademacher"))
-  expect_equal(ctrl$dummy_distribution$type, "Rademacher")
+  expect_equal(ctrl$dummy_distribution$type, "RADEMACHER")
 })
 
 # =======================================================================================
@@ -279,7 +279,7 @@ test_that("the sparse Rademacher dummies run with the default s = 0.1", {
     sel <- TRexSelector$new(X + 0, y, tFDR = 0.2, seed = 11, verbose = FALSE,
                             control = trex_control(
                               K = 5,
-                              dummy_distribution = trex_dummy_distribution("ConstrainedSparseRademacher", ...)
+                              dummy_distribution = trex_dummy_distribution("CONSTRAINED_SPARSE_RADEMACHER", ...)
                             ))
     sel$select()
     sel$phi_mat
@@ -335,9 +335,58 @@ test_that("TRexSelector runs with StudentT dummy distribution (df=3)", {
   sel <- TRexSelector$new(X, y, tFDR = 0.2, verbose = FALSE,
                           control = trex_control(
                             K = 5,
-                            dummy_distribution = trex_dummy_distribution("StudentT", df = 3)
+                            dummy_distribution = trex_dummy_distribution("STUDENT_T", df = 3)
                           ))
   result <- sel$select()
   expect_type(result$selected_var, "logical")
   expect_length(result$selected_var, p)
+})
+
+
+test_that("every selector refuses a control list with a field that the package does not know", {
+  set.seed(3)
+  X <- matrix(rnorm(40 * 6), 40, 6)
+  y <- X[, 1] + rnorm(40)
+  refused <- function(field, function_name) {
+    paste0("The list of ", function_name, "() has the field '", field,
+           "', which the package does not know. Build the list with ", function_name, "().")
+  }
+  # An old name in a list built by hand
+  control <- trex_control(K = 5)
+  control$opt_threshold <- 0.5
+  expect_error(TRexSelector$new(X + 0, y, verbose = FALSE, control = control),
+               refused("opt_threshold", "trex_control"), fixed = TRUE)
+  control <- trex_control(K = 5, dummy_distribution = c(trex_dummy_distribution(), list(sd = 2)))
+  expect_error(TRexSelector$new(X + 0, y, verbose = FALSE, control = control),
+               refused("sd", "trex_dummy_distribution"), fixed = TRUE)
+  da <- trex_da_control()
+  da$cor_coef <- 0.5
+  expect_error(TRexDASelector$new(X + 0, y, verbose = FALSE, da_control = da, control = trex_control(K = 5)),
+               refused("cor_coef", "trex_da_control"), fixed = TRUE)
+  gvs <- trex_gvs_control()
+  gvs$lambda_2 <- 1
+  expect_error(TRexGVSSelector$new(X + 0, y, verbose = FALSE, gvs_control = gvs),
+               refused("lambda_2", "trex_gvs_control"), fixed = TRUE)
+  screening <- trex_screening_control()
+  screening$trex_method <- "TREX"
+  expect_error(TRexScreeningSelector$new(X + 0, y, verbose = FALSE, screen_control = screening,
+                                         control = trex_control(K = 5)),
+               refused("trex_method", "trex_screening_control"), fixed = TRUE)
+  tikhonov <- trex_tikhonov_control(tikhonov_K = diag(6))
+  tikhonov$lambda_2 <- 1
+  expect_error(TRexTikhonovSelector$new(X + 0, y, verbose = FALSE, tik_control = tikhonov),
+               refused("lambda_2", "trex_tikhonov_control"), fixed = TRUE)
+  spca <- trex_spca_control(K = 3L, max_dummy_multiplier = 2L)
+  spca$mode <- "ACTIVE_SET"
+  expect_error({
+    selector <- TRexSPCASelector$new(X + 0, M = 1, tFDR = 0.2, control = spca, verbose = FALSE)
+    selector$select()
+  }, refused("mode", "trex_spca_control"), fixed = TRUE)
+  biobank <- trex_biobank_screening_control()
+  biobank$lower_bound <- 0.1
+  expect_error({
+    selector <- TRexBiobankScreeningSelector$new(X + 0, cbind(y, -y), tFDR = 0.1, verbose = FALSE,
+                                                 biobank_control = biobank, control = trex_control(K = 5))
+    selector$select()
+  }, refused("lower_bound", "trex_biobank_screening_control"), fixed = TRUE)
 })

@@ -47,6 +47,10 @@ static Eigen::SparseMatrix<double> as_sparse_matrix(SEXP m) {
  */
 TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
     TRexTikhonovControl params;
+    check_control_fields(control, {"tikhonov_K", "penalty_structure", "lambda2", "lambda2_method", "cv_n_folds",
+        "cv_n_lambda", "cv_n_lambda1", "cv_n_lambda2", "cv_dfmax_ratio", "cv_seed", "pilot_grid", "pilot_K", "pilot_T",
+        "pilot_dummy_multiplier", "pilot_knee_tolerance", "pilot_statistic", "pilot_group_fraction",
+        "pilot_shared_dummies", "cluster_dummies", "prior_groups", "corr_max", "hc_linkage"}, "trex_tikhonov_control");
 
     if (control.containsElementNamed("tikhonov_K") &&
         !Rf_isNull(control["tikhonov_K"])) {
@@ -65,8 +69,8 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
         }
     }
 
-    if (control.containsElementNamed("lambda_2")) {
-        params.lambda2 = control["lambda_2"];
+    if (control.containsElementNamed("lambda2")) {
+        params.lambda2 = control["lambda2"];
     }
 
     if (control.containsElementNamed("lambda2_method")) {
@@ -131,8 +135,8 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
     if (control.containsElementNamed("pilot_T")) {
         params.pilot_T = as_count("pilot_T");
     }
-    if (control.containsElementNamed("pilot_L_multiplier")) {
-        params.pilot_dummy_multiplier = as_count("pilot_L_multiplier");
+    if (control.containsElementNamed("pilot_dummy_multiplier")) {
+        params.pilot_dummy_multiplier = as_count("pilot_dummy_multiplier");
     }
     if (control.containsElementNamed("pilot_knee_tolerance")) {
         params.pilot_knee_tolerance =

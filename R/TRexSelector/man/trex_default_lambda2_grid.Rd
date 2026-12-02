@@ -2,7 +2,7 @@
 % Please edit documentation in R/trex_tikhonov_selector.R
 \name{trex_default_lambda2_grid}
 \alias{trex_default_lambda2_grid}
-\title{The default lambda_2 grid of the pilot rule and of the power rules}
+\title{The default lambda2 grid of the pilot rule and of the power rules}
 \usage{
 trex_default_lambda2_grid()
 }
@@ -31,7 +31,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -41,7 +41,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}

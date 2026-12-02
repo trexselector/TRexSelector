@@ -15,7 +15,7 @@ Steps:
 computed (a PCA of the covariance, the columns are not scaled).
 \item For each component, a T-Rex+GVS run with the elastic net and the component as
 response selects its variables at the target FDR.
-\item The sparse loading vector is assembled from the selected set (see \code{mode} of
+\item The sparse loading vector is assembled from the selected set (see \code{spca_mode} of
 \code{\link{trex_spca_control}()}), and the scores of the sparse component are the
 centered \code{X} times the loading vector.
 \item The explained variance is adjusted for components that are not orthogonal, by
@@ -56,7 +56,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -67,7 +67,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
@@ -79,14 +79,14 @@ Other T-Rex selectors and controls:
     \item{\code{Z}}{Scores of the sparse components (n x M): column m is the centered \code{X}
 times column m of \code{V}.}
 
-    \item{\code{V}}{Sparse loadings (p x M), each column of unit L2 norm. In \code{"ActiveSet"}
+    \item{\code{V}}{Sparse loadings (p x M), each column of unit L2 norm. In \code{"ACTIVE_SET"}
 mode the non-zero entries of column m are the variables of \code{active_sets[[m]]}.
-In \code{"Thresholded"} mode they are the largest ordinary PCA loadings, as many as
+In \code{"THRESHOLDED"} mode they are the largest ordinary PCA loadings, as many as
 \code{active_sets[[m]]} has entries, which can be other variables.}
 
     \item{\code{active_sets}}{Selected variables per component, a list of M integer vectors
 (1-based), the result of the T-Rex+GVS runs. The FDR control holds for these sets. In
-\code{"Thresholded"} mode they can differ from the non-zero entries of \code{V}.}
+\code{"THRESHOLDED"} mode they can differ from the non-zero entries of \code{V}.}
 
     \item{\code{adjusted_ev}}{Adjusted explained variance per component (length M):
 \code{r_mm^2 / (n - 1)}, with \code{r_mm} the m-th diagonal element of R in the QR

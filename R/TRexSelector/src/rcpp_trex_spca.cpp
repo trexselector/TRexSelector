@@ -46,16 +46,18 @@ struct SPCARunControl : TRexSPCAControl {
  */
 SPCARunControl parse_spca_control(const Rcpp::List& spca_ctrl_list) {
     SPCARunControl ctrl;
+    check_control_fields(spca_ctrl_list, {"spca_mode", "lambda2_ridge_loadings", "gvs_type", "lambda2",
+        "lambda2_method", "en_solver_type", "tenet_aug_use_lars", "K", "max_dummy_multiplier"}, "trex_spca_control");
 
-    if (spca_ctrl_list.containsElementNamed("mode")) {
-        std::string mode_str = spca_ctrl_list["mode"];
-        if (mode_str == "ActiveSet") {
+    if (spca_ctrl_list.containsElementNamed("spca_mode")) {
+        std::string mode_str = spca_ctrl_list["spca_mode"];
+        if (mode_str == "ACTIVE_SET") {
             ctrl.spca_mode = SPCAMode::ACTIVE_SET;
-        } else if (mode_str == "Thresholded") {
+        } else if (mode_str == "THRESHOLDED") {
             ctrl.spca_mode = SPCAMode::THRESHOLDED;
         } else {
             Rcpp::stop("Unknown SPCAMode: '" + mode_str +
-                       "'. Use 'ActiveSet' or 'Thresholded'.");
+                       "'. Use 'ACTIVE_SET' or 'THRESHOLDED'.");
         }
     }
 
@@ -75,12 +77,12 @@ SPCARunControl parse_spca_control(const Rcpp::List& spca_ctrl_list) {
         }
     }
 
-    if (spca_ctrl_list.containsElementNamed("lambda_2")) {
-        ctrl.gvs_ctrl.lambda2 = spca_ctrl_list["lambda_2"];
+    if (spca_ctrl_list.containsElementNamed("lambda2")) {
+        ctrl.gvs_ctrl.lambda2 = spca_ctrl_list["lambda2"];
     }
 
-    if (spca_ctrl_list.containsElementNamed("en_solver")) {
-        std::string solver = spca_ctrl_list["en_solver"];
+    if (spca_ctrl_list.containsElementNamed("en_solver_type")) {
+        std::string solver = spca_ctrl_list["en_solver_type"];
         if (solver == "TENET") {
             ctrl.en_solver_type = tg::ENSolverType::TENET;
         } else if (solver == "TENET_AUG") {

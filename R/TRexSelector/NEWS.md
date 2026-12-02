@@ -26,6 +26,13 @@
   strings of the versions before, `"line_search"` and `"fully_corrective"`, are the same enumerators in
   lower case and keep working. A string must be written out, so an abbreviation such as `"Z"` for
   `"ZSCORE"` is an error now.
+* The control functions take every enumerated argument as the enumerator of the C++ library and the Python
+  package, in any case, such as `solver_type = "tlasso"` or `hc_linkage = "SINGLE"`, and the lists hold
+  the enumerators in upper case. A string must be written out, so an abbreviation, which `match.arg()` took
+  for some arguments, is an error now.
+* A control list with a field that the package does not know is an error that names the field and the
+  control function. Before, a list built by hand with an old name kept the default of the field without a
+  word.
 
 ## Fixed
 
@@ -140,6 +147,17 @@
 * `get_cp_with_sigma()` of the T-solvers is deprecated and warns, because `get_cp(sigma_hat_sq)` takes the
   noise variance now. `get_tikhonov_k()` of the TIKNET solver has the name `get_tikhonov_K()`, and the old
   name warns. Both old names stay for one release.
+* `trex_screen_control()` and `trex_biobank_control()` have the names `trex_screening_control()` and
+  `trex_biobank_screening_control()`, the names of the C++ library and the Python package. Sixteen arguments
+  of the control functions have the names of the C++ library and the Python package as well. These are
+  `solver_type` and `opt_thresh` of `trex_control()`, `corr_coef` and `rho_thresh_da` of the DA and the
+  screening control, `lambda2` of the GVS, SPCA and Tikhonov controls, `en_solver_type` of the GVS and the
+  SPCA control, `prior_groups` of the GVS control, `screening_method` and `use_bootstrap_ci` of the
+  screening control, `spca_mode` of the SPCA control and `pilot_dummy_multiplier` of the Tikhonov control.
+  Each old name stays for one release and raises a deprecation warning.
+* The dummy types `"StudentT"`, `"UniformSphere"` and `"ConstrainedSparseRademacher"` and the SPCA mode
+  `"ActiveSet"` are deprecated. Each warns and is read as `"STUDENT_T"`, `"UNIFORM_SPHERE"`,
+  `"CONSTRAINED_SPARSE_RADEMACHER"` or `"ACTIVE_SET"`.
 
 # TRexSelector 2.0.3
 

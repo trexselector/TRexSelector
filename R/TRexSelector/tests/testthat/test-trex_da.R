@@ -182,42 +182,42 @@ test_that("TRexDASelector correctly guards against invalid DA parameters", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  # Invalid DA threshold parameter bounds (rho_thr_DA must be [0, 1])
+  # Invalid DA threshold parameter bounds (rho_thresh_da must be [0, 1])
   expect_error(
-    TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thr_DA = -0.5), verbose = FALSE),
+    TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thresh_da = -0.5), verbose = FALSE),
     "rho_thresh_da"
   )
   expect_error(
-    TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thr_DA = 1.5), verbose = FALSE),
+    TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thresh_da = 1.5), verbose = FALSE),
     "rho_thresh_da"
   )
   # AR1 takes thresholds in [0, 1): at 1 the window holds no neighbor. EQUI accepts 1
   # (X + 0 is a copy, so the selector that stays alive does not hold X).
   expect_error(
-    TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "AR1", rho_thr_DA = 1), verbose = FALSE),
+    TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "AR1", rho_thresh_da = 1), verbose = FALSE),
     "rho_thresh_da"
   )
   expect_no_error(
-    TRexDASelector$new(X + 0, y, da_control = trex_da_control(da_method = "EQUI", rho_thr_DA = 1), verbose = FALSE)
+    TRexDASelector$new(X + 0, y, da_control = trex_da_control(da_method = "EQUI", rho_thresh_da = 1), verbose = FALSE)
   )
 
-  # Invalid DA Methods that are caught by Rcpp string mapping
+  # An unknown DA method
   expect_error(
     TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "UNKNOWN_DA"), verbose = FALSE),
-    "Unknown DAMethod:"
+    "da_method must be one of"
   )
 
-  # Invalid Hierarchical Linkage Options (rejected at Rcpp mapping)
+  # An unknown linkage
   expect_error(
     TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "BT", hc_linkage = "UNKNOWN"), verbose = FALSE),
-    "Unsupported linkage method for the dependency-aware selector: unknown"
+    "hc_linkage must be one of"
   )
 
   # Ward is not offered: its update needs squared Euclidean distances, and the
-  # correlation distance is not Euclidean. The message names the supported linkages.
+  # correlation distance is not Euclidean. The message gives the reason.
   expect_error(
     TRexDASelector$new(X, y, da_control = trex_da_control(da_method = "BT", hc_linkage = "ward"), verbose = FALSE),
-    "Unsupported linkage method for the dependency-aware selector: ward\\nSupported: single, complete, average, wpgma"
+    "hc_linkage = \"WARD\" is not supported, because its update is valid for squared Euclidean distances only"
   )
 
 })
@@ -235,7 +235,7 @@ test_that("TRexDASelector AR1 uses the magnitude of a supplied cor_coef", {
   # X + 0 hands every run its own copy of the design
   run <- function(cor_coef) {
     selector <- TRexDASelector$new(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                                   da_control = trex_da_control(da_method = "AR1", cor_coef = cor_coef),
+                                   da_control = trex_da_control(da_method = "AR1", corr_coef = cor_coef),
                                    control = trex_control(K = 5))
     selector$select()
     selector
@@ -336,7 +336,7 @@ test_that("TRexDASelector replaces a cor_coef outside [-1, 1] by the estimate wi
   # X + 0 hands every run its own copy of the design
   run <- function(da_method, cor_coef) {
     selector <- TRexDASelector$new(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                                   da_control = trex_da_control(da_method = da_method, cor_coef = cor_coef),
+                                   da_control = trex_da_control(da_method = da_method, corr_coef = cor_coef),
                                    control = trex_control(K = 5))
     warning_text <- capture.output(selector$select(), type = "message")
     list(cor_coef = selector$cor_coef, warning_text = paste(warning_text, collapse = " "))
@@ -605,7 +605,7 @@ test_that("TRexDASelector runs a greedy solver with the band unless the control 
   y <- drop(3 * rowSums(bases[, 1:3]) + rnorm(n))
 
   run <- function(da, ...) {
-    control <- trex_control(K = 50, solver = "TOMP", max_dummy_multiplier = 2, ...)
+    control <- trex_control(K = 50, solver_type = "TOMP", max_dummy_multiplier = 2, ...)
     sel <- if (da) {
       TRexDASelector$new(X + 0, y, tFDR = 0.2, seed = 5, verbose = FALSE,
                          da_control = trex_da_control(da_method = "BT"), control = control)

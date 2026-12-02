@@ -16,8 +16,8 @@ leading group word (R6 classes):
 The R6 selectors \link{TRexSelector}, \link{TRexDASelector}, \link{TRexGVSSelector},
 \link{TRexScreeningSelector}, \link{TRexBiobankScreeningSelector}, \link{TRexSPCASelector}
 and \link{TRexTikhonovSelector}; their control lists \link{trex_control},
-\link{trex_da_control}, \link{trex_gvs_control}, \link{trex_screen_control},
-\link{trex_biobank_control}, \link{trex_spca_control}, \link{trex_tikhonov_control} and
+\link{trex_da_control}, \link{trex_gvs_control}, \link{trex_screening_control},
+\link{trex_biobank_screening_control}, \link{trex_spca_control}, \link{trex_tikhonov_control} and
 \link{trex_dummy_distribution}; the helpers \link{trex_normalize_design} and
 \link{trex_gamma_to_k}.
 }

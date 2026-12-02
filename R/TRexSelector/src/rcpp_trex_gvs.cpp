@@ -21,6 +21,9 @@ extern TRexControl parse_control_parameter(const Rcpp::List& control);
  */
 TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
     TRexGVSControl params;
+    check_control_fields(control, {"gvs_type", "corr_max", "hc_linkage", "lambda2", "lambda2_method", "en_solver_type",
+        "tenet_aug_use_lars", "prior_groups", "group_labels", "cv_n_folds", "cv_n_lambda", "cv_n_lambda1",
+        "cv_n_lambda2", "cv_dfmax_ratio", "cv_seed"}, "trex_gvs_control");
 
     if (control.containsElementNamed("gvs_type")) {
         std::string method = control["gvs_type"];
@@ -29,8 +32,8 @@ TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
         else Rcpp::stop("Unknown GVSType: " + method);
     }
 
-    if (control.containsElementNamed("en_solver")) {
-        std::string solver = control["en_solver"];
+    if (control.containsElementNamed("en_solver_type")) {
+        std::string solver = control["en_solver_type"];
         if (solver == "TENET") params.en_solver_type = ENSolverType::TENET;
         else if (solver == "TENET_AUG") params.en_solver_type = ENSolverType::TENET_AUG;
         else Rcpp::stop("Unknown ENSolverType: '" + solver +
@@ -47,7 +50,7 @@ TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
         params.hc_linkage = parse_hc_linkage(Rcpp::as<std::string>(control["hc_linkage"]), "GVS");
     }
 
-    if (control.containsElementNamed("lambda_2")) params.lambda2 = control["lambda_2"];
+    if (control.containsElementNamed("lambda2")) params.lambda2 = control["lambda2"];
 
     if (control.containsElementNamed("lambda2_method")) {
         std::string method_str = control["lambda2_method"];
@@ -75,8 +78,8 @@ TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
         }
     }
 
-    if (control.containsElementNamed("groups") && !Rf_isNull(control["groups"])) {
-        IntegerVector r_groups = control["groups"];
+    if (control.containsElementNamed("prior_groups") && !Rf_isNull(control["prior_groups"])) {
+        IntegerVector r_groups = control["prior_groups"];
         params.prior_groups = std::vector<Eigen::Index>(r_groups.size());
         for(int i=0; i<r_groups.size(); ++i) params.prior_groups[i] = r_groups[i] - 1;
     }

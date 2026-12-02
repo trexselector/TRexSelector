@@ -6,12 +6,13 @@
 \usage{
 trex_da_control(
   da_method = "BT",
-  cor_coef = -2,
-  rho_thr_DA = 0.02,
-  hc_linkage = "single",
+  corr_coef = -2,
+  rho_thresh_da = 0.02,
+  hc_linkage = "SINGLE",
   hc_grid_length = 0,
   prior_groups = NULL,
-  bt_selection_mode = "FeasibleOnly"
+  bt_selection_mode = "FeasibleOnly",
+  ...
 )
 }
 \arguments{
@@ -22,24 +23,23 @@ correlation thresholds of a rho grid of length \code{hc_grid_length}. "AR1" is
 made for a first-order autoregressive dependency across the columns. "EQUI" is
 made for variables that all share one correlation.}
 
-\item{cor_coef}{Correlation coefficient for AR1/EQUI. -2.0 triggers auto-estimation
+\item{corr_coef}{Correlation coefficient for AR1/EQUI. -2.0 triggers auto-estimation
 (default: -2.0). The estimate is the mean lag-1 autocorrelation of the rows for AR1
 and the mean pairwise correlation of the variables for EQUI. Both methods use the
 magnitude of a supplied coefficient. Any other value outside \code{[-1, 1]} gives a
 warning and is replaced by the estimate.}
 
-\item{rho_thr_DA}{Correlation threshold of the AR1 and EQUI methods (default: 0.02).
+\item{rho_thresh_da}{Correlation threshold of the AR1 and EQUI methods (default: 0.02).
 AR1: the window around a variable reaches
-\code{ceiling(log(rho_thr_DA) / log(abs(cor_coef)))} columns to each side, up to the
-first lag whose correlation \code{abs(cor_coef)^lag} has fallen to the threshold,
-range \code{[0, 1)}. EQUI: the correction is skipped when \code{abs(cor_coef)} does
+\code{ceiling(log(rho_thresh_da) / log(abs(corr_coef)))} columns to each side, up to the
+first lag whose correlation \code{abs(corr_coef)^lag} has fallen to the threshold,
+range \code{[0, 1)}. EQUI: the correction is skipped when \code{abs(corr_coef)} does
 not exceed the threshold, range \code{[0, 1]}.}
 
-\item{hc_linkage}{Hierarchical clustering linkage: "single", "complete", "average",
-"wpgma" (default: "single"). Used by BT and by prior groups. "ward" is rejected,
-because its update is valid for squared Euclidean distances only and the correlation
-distance \code{1 - abs(cor)} is not Euclidean. The capitalized names of
-TRexSelector 2.0.1 ("Single") are accepted as well.}
+\item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
+"WPGMA", in any case (default: "SINGLE"). Used by BT and by prior groups. "WARD" is
+rejected, because its update is valid for squared Euclidean distances only and the
+correlation distance \code{1 - abs(cor)} is not Euclidean.}
 
 \item{hc_grid_length}{Number of correlation thresholds on the calibration grid of BT,
 NN and prior groups. \code{0} (default) takes \code{min(20, p)}.}
@@ -66,6 +66,10 @@ target, as the 1.x versions of the package do. It is not the rule of Algorithm 1
 and the FDR control theorem does not cover it. It raises the realized FDR and
 lowers the power, most with NN at low correlation, where it exceeds the target.
 Ignored by AR1 and EQUI.}
+
+\item{...}{Takes the old names \code{cor_coef} and \code{rho_thr_DA} of the arguments \code{corr_coef} and
+\code{rho_thresh_da} for one release. The old names are deprecated
+and warn.}
 }
 \value{
 A named list for use in TRexDASelector.
@@ -90,7 +94,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_default_lambda2_grid]{trex_default_lambda2_grid()}},
@@ -100,7 +104,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}

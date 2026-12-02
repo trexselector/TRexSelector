@@ -7,7 +7,7 @@
 trex_tikhonov_control(
   tikhonov_K = NULL,
   penalty_structure = "SPARSE_GENERAL",
-  lambda_2 = -1,
+  lambda2 = -1,
   lambda2_method = "PILOT_KNEE",
   cv_n_folds = 10,
   cv_n_lambda = 100,
@@ -18,7 +18,7 @@ trex_tikhonov_control(
   pilot_grid = trex_default_lambda2_grid(),
   pilot_K = 10,
   pilot_T = 5,
-  pilot_L_multiplier = 1,
+  pilot_dummy_multiplier = 1,
   pilot_knee_tolerance = 1,
   pilot_statistic = "MAJORITY",
   pilot_group_fraction = 0.5,
@@ -26,7 +26,8 @@ trex_tikhonov_control(
   cluster_dummies = TRUE,
   prior_groups = NULL,
   corr_max = 0.5,
-  hc_linkage = "single"
+  hc_linkage = "SINGLE",
+  ...
 )
 }
 \arguments{
@@ -49,7 +50,7 @@ this structure requires, so the members of a group share a coefficient
 partition into single variables is allowed: K is then zero and the path
 is the lasso path.}
 
-\item{lambda_2}{Weight of the penalty. A negative value (default: -1) lets
+\item{lambda2}{Weight of the penalty. A negative value (default: -1) lets
 \code{lambda2_method} choose it, \code{0} is no penalty (the lasso path of
 the solver), and a positive value is used as it is. The value must be
 finite. A supplied value refers to the scale of the standardized columns.
@@ -57,15 +58,15 @@ Under \code{scaling_mode = "ZSCORE"} the columns have the squared norm
 \code{n - 1}, so the same shrinkage needs the value times \code{n - 1}.
 The rules report their pick on this scale.}
 
-\item{lambda2_method}{Rule that chooses \code{lambda_2} when
-\code{lambda_2 < 0}. \code{"PILOT_KNEE"} (default), the pilot rule, reads
+\item{lambda2_method}{Rule that chooses \code{lambda2} when
+\code{lambda2 < 0}. \code{"PILOT_KNEE"} (default), the pilot rule, reads
 it off a few random experiments per value of \code{pilot_grid}: the
-smallest lambda_2 whose pilot selection count is within
+smallest lambda2 whose pilot selection count is within
 \code{pilot_knee_tolerance} of the largest, the knee of the profile. The
 field \code{lambda2_pilot} of the selector holds its record. The
 cross-validation rules tune on the normalized data before the random
 experiments. \code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"} profile
-the lambda_1 path out per lambda_2 candidate and are well-posed for every
+the lambda_1 path out per lambda2 candidate and are well-posed for every
 p and n. \code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"} are an
 analytic ridge cross-validation (lambda_1 = 0), exact for n > p and
 refused when the unpenalized null space interpolates the training folds.
@@ -75,13 +76,13 @@ The knee of the full selection profile, one selection per grid value, is
 \item{cv_n_folds}{Folds of the cross-validation rules, 2 to n (default: 10).}
 
 \item{cv_n_lambda}{\code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"}:
-points on the lambda_2 grid (default: 100).}
+points on the lambda2 grid (default: 100).}
 
 \item{cv_n_lambda1}{\code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"}:
-points on the profiled lambda_1 path per lambda_2 value (default: 40).}
+points on the profiled lambda_1 path per lambda2 value (default: 40).}
 
 \item{cv_n_lambda2}{\code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"}:
-points on the lambda_2 grid (default: 100).}
+points on the lambda2 grid (default: 100).}
 
 \item{cv_dfmax_ratio}{\code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"}:
 support cap as a fraction of the smallest fold's training size. Each
@@ -94,16 +95,16 @@ supports at a higher cost. Must be finite.}
 \code{-1} (default) derives it from the seed of the selector, a value
 \code{>= 0} replaces it for the folds only.}
 
-\item{pilot_grid}{Pilot rule: lambda_2 candidates, stated for columns of
+\item{pilot_grid}{Pilot rule: lambda2 candidates, stated for columns of
 unit norm, sorted and de-duplicated internally. The default is the grid
 of the C++ core, \code{\link{trex_default_lambda2_grid}()}: 0, 1, 3, 10,
 30, 100, 300, 1000, 3000. Under \code{scaling_mode = "ZSCORE"} the pilot
 runs at these values times \code{n - 1}, as the cross-validation rules
 return their pick, so one grid means the same shrinkage under every
 scaling mode. The pick is reported on the working scale and can be
-supplied as \code{lambda_2}. Keep 0 on the grid so that "no penalty" is
+supplied as \code{lambda2}. Keep 0 on the grid so that "no penalty" is
 an admissible answer: a penalty that misfits the truth loses power as
-lambda_2 grows, and the rule then switches it off.}
+lambda2 grows, and the rule then switches it off.}
 
 \item{pilot_K}{Pilot rule: pilot experiments per grid value (default: 10;
 at least 2, capped at \code{K} of \code{\link{trex_control}}). The
@@ -113,13 +114,13 @@ majority count has the resolution \code{1 / pilot_K}.}
 at least 1, capped at \code{min(L_0, ceiling(n / 2))}, as the T-loop caps
 its stopping time). The pick reads the count at this stopping time.}
 
-\item{pilot_L_multiplier}{Pilot rule: pilot dummies
-\code{L_0 = pilot_L_multiplier * p} (default: 1; at most
+\item{pilot_dummy_multiplier}{Pilot rule: pilot dummies
+\code{L_0 = pilot_dummy_multiplier * p} (default: 1; at most
 \code{max_dummy_multiplier} of \code{\link{trex_control}}).}
 
 \item{pilot_knee_tolerance}{Pilot rule: selections below the largest
 pilot count that still count as "on the plateau" (default: 1). \code{0}
-reads the largest count, ties toward the smallest lambda_2.}
+reads the largest count, ties toward the smallest lambda2.}
 
 \item{pilot_statistic}{Pilot rule: the count the pick is read off, per grid
 value. \code{"MAJORITY"} (default) is the number of variables ahead of
@@ -142,7 +143,7 @@ group's members that must be ahead for the group to count, in (0, 1]
 \item{pilot_shared_dummies}{Logical (default \code{FALSE}): the pilot
 draws its dummies from a seed stream of its own, so the dummies of the
 main run do not depend on the pick, and the main run equals a run at the
-picked lambda_2 with the same seed. \code{TRUE}: the pilot uses the first
+picked lambda2 with the same seed. \code{TRUE}: the pilot uses the first
 dummy block of the main strategy (not with the PERMUTATION strategies).}
 
 \item{cluster_dummies}{Logical (default \code{TRUE}): draw the dummies per
@@ -167,12 +168,15 @@ linkage every two variables of one cluster correlate at least at
 \code{corr_max}, and variables of different clusters can exceed it.
 Ignored when \code{prior_groups} is set or \code{cluster_dummies = FALSE}.}
 
-\item{hc_linkage}{Hierarchical clustering linkage: "single", "complete",
-"average", "wpgma" (default: "single"). "ward" is rejected, because its
+\item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE",
+"AVERAGE", "WPGMA", in any case (default: "SINGLE"). "WARD" is rejected, because its
 update is valid for squared Euclidean distances only and the correlation
 distance \code{1 - abs(cor)} is not Euclidean. Ignored when
-\code{prior_groups} is set or \code{cluster_dummies = FALSE}. The
-capitalized names of TRexSelector 2.0.1 ("Single") are accepted as well.}
+\code{prior_groups} is set or \code{cluster_dummies = FALSE}.}
+
+\item{...}{Takes the old names \code{lambda_2} and \code{pilot_L_multiplier} of the arguments \code{lambda2} and
+\code{pilot_dummy_multiplier} for one release. The old names are deprecated
+and warn.}
 }
 \value{
 A named list for use in \code{\link{TRexTikhonovSelector}}.
@@ -180,7 +184,7 @@ A named list for use in \code{\link{TRexTikhonovSelector}}.
 \description{
 Build the control list of \code{\link{TRexTikhonovSelector}}, the
 T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov). The list
-carries the penalty, the rule that chooses its weight \code{lambda_2}, and
+carries the penalty, the rule that chooses its weight \code{lambda2}, and
 how the dummies are drawn. The help of the class describes the method.
 }
 \examples{
@@ -202,7 +206,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -213,7 +217,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
 }

@@ -68,7 +68,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexSPCASelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -79,7 +79,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
@@ -137,7 +137,7 @@ experiments. They are the sample of the bootstrap.}
   y,
   seed = -1,
   verbose = TRUE,
-  screen_control = trex_screen_control(),
+  screen_control = trex_screening_control(),
   control = trex_control()
 )}
     \if{html}{\out{</div>}}
@@ -154,8 +154,8 @@ writes nothing and \code{"READ_ONLY"} mode suffices.}
       \item{\code{seed}}{Random seed. A negative value (default: -1) gives a run that is not
 reproducible.}
       \item{\code{verbose}}{Whether to print progress (default: TRUE).}
-      \item{\code{screen_control}}{A screen control list from \code{\link{trex_screen_control}()}
-(default: \code{trex_screen_control()}).}
+      \item{\code{screen_control}}{A screen control list from \code{\link{trex_screening_control}()}
+(default: \code{trex_screening_control()}).}
       \item{\code{control}}{A control list from \code{\link{trex_control}()} (default:
 \code{trex_control()}). See the section on the L-loop strategies for the values of
 \code{lloop_strategy} that the screening takes.}

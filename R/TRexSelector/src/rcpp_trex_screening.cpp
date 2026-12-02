@@ -26,9 +26,11 @@ extern void validate_core_solver_type(const TRexControl& params);
  */
 TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
     TRexScreeningControl params;
+    check_control_fields(control, {"use_bootstrap_ci", "R_boot", "ci_grid_step", "screening_method", "corr_coef",
+        "rho_thresh_da", "n_blocks"}, "trex_screening_control");
 
-    if (control.containsElementNamed("use_bootstrap_CI")) {
-        params.use_bootstrap_ci = control["use_bootstrap_CI"];
+    if (control.containsElementNamed("use_bootstrap_ci")) {
+        params.use_bootstrap_ci = control["use_bootstrap_ci"];
     }
     if (control.containsElementNamed("R_boot")) {
         // Checked before the conversion: a negative count would wrap around.
@@ -42,8 +44,8 @@ TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
         params.ci_grid_step = control["ci_grid_step"];
     }
 
-    if (control.containsElementNamed("trex_method")) {
-        std::string method = control["trex_method"];
+    if (control.containsElementNamed("screening_method")) {
+        std::string method = control["screening_method"];
         if (method == "TREX") {
             params.screening_method = ScreeningMethod::TREX;
         } else if (method == "TREX_DA_AR1") {
@@ -59,11 +61,11 @@ TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
         }
     }
 
-    if (control.containsElementNamed("cor_coef")) {
-        params.corr_coef = control["cor_coef"];
+    if (control.containsElementNamed("corr_coef")) {
+        params.corr_coef = control["corr_coef"];
     }
-    if (control.containsElementNamed("rho_thr_DA")) {
-        params.rho_thresh_da = control["rho_thr_DA"];
+    if (control.containsElementNamed("rho_thresh_da")) {
+        params.rho_thresh_da = control["rho_thresh_da"];
     }
     if (control.containsElementNamed("n_blocks")) {
         // Checked before the conversion: a negative count would wrap around.

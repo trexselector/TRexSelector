@@ -72,15 +72,15 @@ TRexScreeningSelector <- R6::R6Class("TRexScreeningSelector",
     #' @param seed Random seed. A negative value (default: -1) gives a run that is not
     #'   reproducible.
     #' @param verbose Whether to print progress (default: TRUE).
-    #' @param screen_control A screen control list from \code{\link{trex_screen_control}()}
-    #'   (default: \code{trex_screen_control()}).
+    #' @param screen_control A screen control list from \code{\link{trex_screening_control}()}
+    #'   (default: \code{trex_screening_control()}).
     #' @param control A control list from \code{\link{trex_control}()} (default:
     #'   \code{trex_control()}). See the section on the L-loop strategies for the values of
     #'   \code{lloop_strategy} that the screening takes.
     initialize = function(X, y,
                           seed = -1,
                           verbose = TRUE,
-                          screen_control = trex_screen_control(),
+                          screen_control = trex_screening_control(),
                           control = trex_control()) {
 
       if (inherits(X, "MemoryMappedMatrix")) {

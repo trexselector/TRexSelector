@@ -38,20 +38,20 @@
 }
 
 # A base control for the Tikhonov selector: a control that is passed names the solver.
-.tik_base <- function(...) trex_control(solver = "TIKNET", ...)
+.tik_base <- function(...) trex_control(solver_type = "TIKNET", ...)
 
 
 test_that("trex_tikhonov_control validates its arguments", {
   expect_error(trex_tikhonov_control(), "tikhonov_K is required")
   expect_error(
     trex_tikhonov_control(tikhonov_K = diag(4), lambda2_method = "CV_1SE_CCD"),
-    "arg"  # match.arg rejects the EN-shaped name: only IEN-geometry tuners
+    "lambda2_method must be one of"  # the EN-shaped name is refused, only IEN-geometry tuners
   )
   ctrl <- trex_tikhonov_control(tikhonov_K = diag(4))
   expect_identical(ctrl$lambda2_method, "PILOT_KNEE")
   expect_error(
     trex_tikhonov_control(tikhonov_K = diag(4), lambda2_method = "PILOT_MAX"),
-    "arg"  # the argmax variant is gone; the knee with tolerance 0 reads it
+    "lambda2_method must be one of"  # the argmax variant is gone, the knee with tolerance 0 reads it
   )
   expect_identical(ctrl$penalty_structure, "SPARSE_GENERAL")
   expect_true(ctrl$cluster_dummies)
@@ -119,7 +119,7 @@ test_that("construction gates translate as R errors", {
 test_that("a base control that is passed has to name the solver TIKNET", {
   d <- .make_tik_data()
   X0 <- d$X + 0
-  tik <- trex_tikhonov_control(tikhonov_K = diag(d$p), lambda_2 = 0.5)
+  tik <- trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5)
   run <- function(control) {
     sel <- TRexTikhonovSelector$new(d$X, d$y, tFDR = 0.2, seed = 42, verbose = FALSE,
                                     tik_control = tik, control = control)
@@ -130,10 +130,10 @@ test_that("a base control that is passed has to name the solver TIKNET", {
   # Every solver outside the family is an error, in the words of R. TLARS is
   # one of them, although it is the default of trex_control().
   for (solver in c("TLARS", "TLASSO", "TENET", "TOMP", "TIENET")) {
-    expect_error(run(trex_control(solver = solver)),
-                 "control\\$solver must be \"TIKNET\" for the Tikhonov selector. Got: \"",
+    expect_error(run(trex_control(solver_type = solver)),
+                 "control\\$solver_type must be \"TIKNET\" for the Tikhonov selector. Got: \"",
                  info = solver)
-    expect_error(run(trex_control(solver = solver)), solver, fixed = TRUE, info = solver)
+    expect_error(run(trex_control(solver_type = solver)), solver, fixed = TRUE, info = solver)
   }
   expect_error(run(trex_control()), "leave control out")
   expect_error(run(trex_control(K = 5)), "TLARS")
@@ -142,17 +142,17 @@ test_that("a base control that is passed has to name the solver TIKNET", {
 
   # Without a base control the one of the C++ class applies, whose solver is
   # TIKNET: the run equals the one with the defaults of trex_control() and TIKNET
-  expect_identical(run(NULL), run(trex_control(solver = "TIKNET")))
+  expect_identical(run(NULL), run(trex_control(solver_type = "TIKNET")))
   expect_gt(length(run(NULL)), 0)
 
   # The power rule takes the base control the same way
   expect_error(trex_tikhonov_lambda2_power_rule(d$X, d$y, tik_control = tik, seed = 1,
                                                 grid = c(0, 1), control = trex_control()),
-               "control\\$solver must be \"TIKNET\"")
+               "control\\$solver_type must be \"TIKNET\"")
   a <- trex_tikhonov_lambda2_power_rule(d$X, d$y, tFDR = 0.2, tik_control = tik, seed = 42,
                                         grid = c(0, 1))
   b <- trex_tikhonov_lambda2_power_rule(d$X, d$y, tFDR = 0.2, tik_control = tik, seed = 42,
-                                        grid = c(0, 1), control = trex_control(solver = "TIKNET"))
+                                        grid = c(0, 1), control = trex_control(solver_type = "TIKNET"))
   expect_identical(a$selected, b$selected)
   expect_identical(a$counts, b$counts)
   expect_equal(d$X, X0, tolerance = 1e-12)
@@ -164,13 +164,13 @@ test_that("GROUP_CENTERING with one group per variable is the zero-K path", {
 
   # A HAC cut above the within-group correlation yields singletons: K_GC
   # vanishes and the path is the plain lasso on per-variable cluster
-  # dummies. The run selects, and lambda_2 has no effect on it.
-  run <- function(lambda_2) {
+  # dummies. The run selects, and lambda2 has no effect on it.
+  run <- function(lambda2) {
     sel <- TRexTikhonovSelector$new(
       d$X + 0, d$y, tFDR = 0.2, seed = 42, verbose = FALSE,
       tik_control = trex_tikhonov_control(
         penalty_structure = "GROUP_CENTERING",
-        prior_groups = seq_len(d$p), lambda_2 = lambda_2),
+        prior_groups = seq_len(d$p), lambda2 = lambda2),
       control = .tik_base(K = 5, max_dummy_multiplier = 2))
     sel$select()
     sel$selected_var
@@ -181,14 +181,14 @@ test_that("GROUP_CENTERING with one group per variable is the zero-K path", {
 })
 
 
-test_that("the pilot rule picks lambda_2 from its grid and records the profile", {
+test_that("the pilot rule picks lambda2 from its grid and records the profile", {
   d <- .make_tik_data()
 
   sel <- TRexTikhonovSelector$new(
     d$X, d$y, tFDR = 0.2, seed = 42, verbose = FALSE,
     tik_control = trex_tikhonov_control(
       tikhonov_K = .group_mean_k(d$p), prior_groups = d$groups,
-      lambda_2 = -1, lambda2_method = "PILOT_KNEE",
+      lambda2 = -1, lambda2_method = "PILOT_KNEE",
       pilot_grid = c(10, 0, 1), pilot_K = 5, pilot_T = 3),
     control = .tik_base(K = 5, max_dummy_multiplier = 2))
   sel$select()
@@ -208,7 +208,7 @@ test_that("the pilot rule picks lambda_2 from its grid and records the profile",
   expect_identical(pilot$counts[pilot$index], pilot$max_selected)
   # The pilot draws its dummies under a seed tag of its own
   expect_identical(pilot$dummy_tag, 2^30)
-  # The pilot is timed as the lambda_2 resolution step.
+  # The pilot is timed as the lambda2 resolution step.
   expect_true(sel$lambda2_cv_diagnostics$ran)
 
   # With shared dummies the pilot takes the first block of the main strategy
@@ -229,7 +229,7 @@ test_that("prior-groups end-to-end recovers the planted signal", {
   sel <- TRexTikhonovSelector$new(
     d$X, d$y, tFDR = 0.2, seed = 42, verbose = FALSE,
     tik_control = trex_tikhonov_control(
-      tikhonov_K = .group_mean_k(d$p), lambda_2 = 1.0,
+      tikhonov_K = .group_mean_k(d$p), lambda2 = 1.0,
       prior_groups = d$groups),
     control = .tik_base(K = 5, max_dummy_multiplier = 2))
   sel$select()
@@ -237,19 +237,19 @@ test_that("prior-groups end-to-end recovers the planted signal", {
   idx <- sel$selected_indices
   expect_true(length(intersect(idx, 1:3)) >= 2)
   expect_identical(sel$lambda2_used, 1.0)
-  # A caller-supplied lambda_2: neither a tuner nor a pilot ran.
+  # A caller-supplied lambda2: neither a tuner nor a pilot ran.
   expect_false(sel$lambda2_cv_diagnostics$ran)
   expect_false(sel$lambda2_pilot$ran)
 })
 
 
-test_that("lambda_2 auto-resolves via the IEN-geometry tuner", {
+test_that("lambda2 auto-resolves via the IEN-geometry tuner", {
   d <- .make_tik_data()
 
   sel <- TRexTikhonovSelector$new(
     d$X, d$y, tFDR = 0.2, seed = 42, verbose = FALSE,
     tik_control = trex_tikhonov_control(
-      tikhonov_K = .group_mean_k(d$p), lambda_2 = -1,
+      tikhonov_K = .group_mean_k(d$p), lambda2 = -1,
       prior_groups = d$groups, lambda2_method = "CV_1SE_IEN_CCD",
       cv_n_lambda1 = 20, cv_n_lambda2 = 10, cv_dfmax_ratio = 0.9),
     control = .tik_base(K = 5, max_dummy_multiplier = 2))
@@ -312,16 +312,16 @@ test_that("the full-profile knee runs one selection per grid value and keeps the
   knee <- which(prof$counts >= max(prof$counts) - 1)[1]
   expect_identical(prof$index, knee)
 
-  # Tolerance 0 reads the largest selection, ties toward the smallest lambda_2.
+  # Tolerance 0 reads the largest selection, ties toward the smallest lambda2.
   argmax <- trex_tikhonov_lambda2_power_rule(d$X, d$y, tFDR = 0.2, tik_control = tik,
                                              control = ctrl, seed = 42,
                                              grid = c(0, 1, 10), knee_tolerance = 0)
   expect_identical(argmax$index, which.max(prof$counts))
 
-  # The contract: a fixed-lambda_2 run at the pick with the same seed selects
+  # The contract: a fixed-lambda2 run at the pick with the same seed selects
   # the same variables.
   tik_fixed <- tik
-  tik_fixed$lambda_2 <- prof$lambda2
+  tik_fixed$lambda2 <- prof$lambda2
   sel <- TRexTikhonovSelector$new(d$X, d$y, tFDR = 0.2, seed = 42, verbose = FALSE,
                                   tik_control = tik_fixed, control = ctrl)
   sel$select()
@@ -366,7 +366,7 @@ test_that("the default run on a chain Laplacian selects the planted block", {
 # Checks at construction
 # =============================================================================
 
-test_that("the Tikhonov selector checks K, lambda_2 and the CV sizes at construction", {
+test_that("the Tikhonov selector checks K, lambda2 and the CV sizes at construction", {
   set.seed(31)
   n <- 40; p <- 10
   X <- matrix(rnorm(n * p), n, p)
@@ -380,19 +380,19 @@ test_that("the Tikhonov selector checks K, lambda_2 and the CV sizes at construc
   # The content of K, under the name of the selector
   K_asym <- diag(p); K_asym[1, 2] <- 0.5
   K_neg <- diag(p); K_neg[p, p] <- -1
-  expect_error(build(tikhonov_K = K_asym, lambda_2 = 1), "TRexTikhonovSelector.*not symmetric")
-  expect_error(build(tikhonov_K = K_neg, lambda_2 = 1), "TRexTikhonovSelector.*positive semi-definite")
-  # lambda_2 must be finite
+  expect_error(build(tikhonov_K = K_asym, lambda2 = 1), "TRexTikhonovSelector.*not symmetric")
+  expect_error(build(tikhonov_K = K_neg, lambda2 = 1), "TRexTikhonovSelector.*positive semi-definite")
+  # lambda2 must be finite
   for (bad in c(NaN, Inf, -Inf)) {
-    expect_error(build(tikhonov_K = diag(p), lambda_2 = bad), "lambda2 must be finite")
+    expect_error(build(tikhonov_K = diag(p), lambda2 = bad), "lambda2 must be finite")
   }
   # The folds of a cross-validation rule
   expect_error(build(tikhonov_K = diag(p), lambda2_method = "CV_1SE_IEN_CCD", cv_n_folds = 1),
                "cv_n_folds must be in \\[2, n\\]")
   expect_error(build(tikhonov_K = diag(p), lambda2_method = "CV_1SE_IEN_CCD", cv_n_folds = n + 1),
                "cv_n_folds must be in \\[2, n\\]")
-  # A fixed lambda_2 does not use the folds
-  expect_no_error(build(tikhonov_K = diag(p), lambda_2 = 1, cv_n_folds = 1)$restore())
+  # A fixed lambda2 does not use the folds
+  expect_no_error(build(tikhonov_K = diag(p), lambda2 = 1, cv_n_folds = 1)$restore())
   # A refused control leaves X alone
   expect_equal(X, X0, tolerance = 1e-12)
 })
@@ -407,7 +407,7 @@ test_that("GROUP_CENTERING refuses a supplied K that is not the centering matrix
     sel <- TRexTikhonovSelector$new(X, y, tFDR = 0.3, seed = 2, verbose = FALSE,
                                     tik_control = trex_tikhonov_control(
                                       tikhonov_K = K, penalty_structure = "GROUP_CENTERING",
-                                      prior_groups = groups, lambda_2 = 1),
+                                      prior_groups = groups, lambda2 = 1),
                                     control = .tik_base(K = 5))
     sel$select()
     sel$selected_indices
@@ -433,7 +433,7 @@ test_that("the power rules and the pilot rule have one default grid, the one of 
   expect_identical(deparse(formals(trex_gvs_lambda2_power_rule)$grid), call)
 })
 
-test_that("a lambda_2 grid means the same shrinkage under ZSCORE as under L2", {
+test_that("a lambda2 grid means the same shrinkage under ZSCORE as under L2", {
   d <- .make_tik_data()
   n <- nrow(d$X)
   grid <- c(0, 1, 10)
@@ -510,7 +510,7 @@ test_that("run_pilot_only() gives the pilot of a selection and spends the select
 
 test_that("run_pilot_only() needs the pilot rule", {
   d <- .make_tik_data()
-  fixed <- .pilot_selector(d, lambda_2 = 1)
+  fixed <- .pilot_selector(d, lambda2 = 1)
   expect_error(fixed$run_pilot_only(), "PILOT_KNEE")
   # The refused call did not spend the selector
   expect_no_error(fixed$select())
@@ -521,11 +521,11 @@ test_that("the clusters of the dummies are reported", {
   d <- .make_tik_data()
   empty <- list(groups = integer(0), max_clusters = 0L, hc_method_used = "")
 
-  before <- .pilot_selector(d, lambda_2 = 1)
+  before <- .pilot_selector(d, lambda2 = 1)
   expect_identical(before$dummy_clusters, empty)
   before$restore()
 
-  prior <- .pilot_selector(d, lambda_2 = 1)
+  prior <- .pilot_selector(d, lambda2 = 1)
   prior$select()
   expect_identical(prior$dummy_clusters,
                    list(groups = as.integer(d$groups), max_clusters = 8L, hc_method_used = "prior"))
@@ -533,7 +533,7 @@ test_that("the clusters of the dummies are reported", {
   found <- function(...) {
     sel <- TRexTikhonovSelector$new(d$X + 0, d$y, tFDR = 0.2, seed = 5, verbose = FALSE,
                                     tik_control = trex_tikhonov_control(
-                                      tikhonov_K = diag(d$p), lambda_2 = 1, ...),
+                                      tikhonov_K = diag(d$p), lambda2 = 1, ...),
                                     control = .tik_base(K = 5))
     sel$select()
     sel$dummy_clusters
@@ -560,7 +560,7 @@ test_that("prior_groups is checked in the words of R", {
   }
   expect_no_error(trex_tikhonov_control(tikhonov_K = diag(4), prior_groups = c(2, 1, 1, 2)))
 
-  short <- trex_tikhonov_control(tikhonov_K = diag(d$p), prior_groups = rep(1, d$p - 1), lambda_2 = 1)
+  short <- trex_tikhonov_control(tikhonov_K = diag(d$p), prior_groups = rep(1, d$p - 1), lambda2 = 1)
   len <- "tik_control\\$prior_groups must have one entry per variable \\(p = 40\\). Got: 39."
   expect_error(TRexTikhonovSelector$new(d$X, d$y, verbose = FALSE, tik_control = short), len)
   expect_error(trex_tikhonov_lambda2_power_rule(d$X, d$y, tik_control = short, grid = c(0, 1)), len)
@@ -587,7 +587,7 @@ test_that("trex_build_group_centering_k builds the matrix of GROUP_CENTERING", {
     sel <- TRexTikhonovSelector$new(d$X + 0, d$y, tFDR = 0.2, seed = 5, verbose = FALSE,
                                     tik_control = trex_tikhonov_control(
                                       tikhonov_K = K, penalty_structure = "GROUP_CENTERING",
-                                      prior_groups = d$groups, lambda_2 = 1),
+                                      prior_groups = d$groups, lambda2 = 1),
                                     control = .tik_base(K = 5))
     sel$select()
     sel$selected_indices

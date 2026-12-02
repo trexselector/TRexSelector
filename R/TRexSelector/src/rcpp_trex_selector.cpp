@@ -39,6 +39,11 @@ using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
  */
 TRexControl parse_control_parameter(const Rcpp::List& control) {
     TRexControl params;
+    check_control_fields(control, {"solver_type", "K", "max_dummy_multiplier", "use_max_T_stop", "opt_thresh",
+        "lloop_strategy", "tloop_stagnation_stop", "tloop_max_stagnant_steps", "parallel_rnd_experiments",
+        "use_memory_mapping", "max_outer_threads", "max_inner_threads", "tol", "lambda2", "rho_afs", "ncgmp_variant",
+        "exch_tie_alpha", "exch_tie_floor", "tenet_aug_use_lars", "dummy_distribution",
+        "scaling_mode"}, "trex_control");
 
     // Experiment Configuration
     if (control.containsElementNamed("K")) {
@@ -50,8 +55,8 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
     if (control.containsElementNamed("use_max_T_stop")) {
         params.use_max_T_stop = control["use_max_T_stop"];
     }
-    if (control.containsElementNamed("opt_threshold")) {
-        params.opt_thresh = control["opt_threshold"];
+    if (control.containsElementNamed("opt_thresh")) {
+        params.opt_thresh = control["opt_thresh"];
     }
 
     // L-Loop Strategy
@@ -116,8 +121,8 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
     }
 
     // Solver Type mapping
-    if (control.containsElementNamed("solver")) {
-        std::string solver = control["solver"];
+    if (control.containsElementNamed("solver_type")) {
+        std::string solver = control["solver_type"];
 
         static const std::unordered_map<std::string, TSolverType> solver_map = {
             {"TLARS",      TSolverType::TLARS},
@@ -179,52 +184,54 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
     if (control.containsElementNamed("dummy_distribution")) {
         using namespace trex::utils::datageneration::dummygen;
         Rcpp::List dd = control["dummy_distribution"];
+        check_control_fields(dd, {"type", "a", "df", "location", "scale", "b", "c", "dim", "s", "p1",
+            "p2"}, "trex_dummy_distribution");
         std::string type_str = dd["type"];
 
-        if (type_str == "Normal") {
+        if (type_str == "NORMAL") {
             params.dummy_distribution = DummyDistribution::normal();
-        } else if (type_str == "Uniform") {
+        } else if (type_str == "UNIFORM") {
             double a = dd.containsElementNamed("a") ?
                             (double)dd["a"] : std::sqrt(3.0);
             params.dummy_distribution = DummyDistribution::uniform(a);
-        } else if (type_str == "Rademacher") {
+        } else if (type_str == "RADEMACHER") {
             params.dummy_distribution = DummyDistribution::rademacher();
-        } else if (type_str == "StudentT") {
+        } else if (type_str == "STUDENT_T") {
             double df = dd.containsElementNamed("df") ?
                             (double)dd["df"] : 5.0;
             params.dummy_distribution = DummyDistribution::student_t(df);
-        } else if (type_str == "Laplace") {
+        } else if (type_str == "LAPLACE") {
             double loc   = dd.containsElementNamed("location") ?
                             (double)dd["location"] : 0.0;
             double scale = dd.containsElementNamed("scale")    ?
                             (double)dd["scale"]    : 1.0 / std::sqrt(2.0);
             params.dummy_distribution = DummyDistribution::laplace(loc, scale);
-        } else if (type_str == "Gumbel") {
+        } else if (type_str == "GUMBEL") {
             double loc   = dd.containsElementNamed("location") ?
                             (double)dd["location"] : 0.0;
             double scale = dd.containsElementNamed("scale")    ?
                             (double)dd["scale"]    : 1.0;
             params.dummy_distribution = DummyDistribution::gumbel(loc, scale);
-        } else if (type_str == "Triangle") {
+        } else if (type_str == "TRIANGLE") {
             double a = dd.containsElementNamed("a") ? (double)dd["a"] : -std::sqrt(6.0);
             double b = dd.containsElementNamed("b") ? (double)dd["b"] : 0.0;
             double c = dd.containsElementNamed("c") ? (double)dd["c"] : std::sqrt(6.0);
             params.dummy_distribution = DummyDistribution::triangle(a, b, c);
-        } else if (type_str == "UniformSphere") {
+        } else if (type_str == "UNIFORM_SPHERE") {
             int dim = dd.containsElementNamed("dim") ? (int)dd["dim"] : 3;
             params.dummy_distribution = DummyDistribution::uniform_sphere(dim);
-        } else if (type_str == "Mammen") {
+        } else if (type_str == "MAMMEN") {
             // the two probabilities keep the defaults of the core unless given
             const DummyDistribution def = DummyDistribution::mammen();
             double p1 = dd.containsElementNamed("p1") ? (double)dd["p1"] : def.mammen_param_p1;
             double p2 = dd.containsElementNamed("p2") ? (double)dd["p2"] : def.mammen_param_p2;
             params.dummy_distribution = DummyDistribution::mammen(p1, p2);
-        } else if (type_str == "ConstrainedSparseRademacher") {
+        } else if (type_str == "CONSTRAINED_SPARSE_RADEMACHER") {
             // the default of s is the one of the core
             params.dummy_distribution = dd.containsElementNamed("s")
                 ? DummyDistribution::constrained_sparse_rademacher((double)dd["s"])
                 : DummyDistribution::constrained_sparse_rademacher();
-        } else if (type_str == "Logistic") {
+        } else if (type_str == "LOGISTIC") {
             double loc   = dd.containsElementNamed("location") ?
                             (double)dd["location"] : 0.0;
             double scale = dd.containsElementNamed("scale")    ?

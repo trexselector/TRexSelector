@@ -12,7 +12,7 @@
 #' @section Decision rule per phenotype:
 #' The screening gives two FDR estimates, the one of its ordinary variant and the one of its
 #' bootstrap variant. A variant is accepted when its estimate lies in
-#' \code{[lower_bound_FDR, upper_bound_FDR]} of \code{\link{trex_biobank_control}()}. Of two
+#' \code{[lower_bound_FDR, upper_bound_FDR]} of \code{\link{trex_biobank_screening_control}()}. Of two
 #' accepted variants the one with the larger estimate is taken, and the bootstrap variant on a tie.
 #' With no accepted variant the T-Rex selector runs at \code{target_FDR_trex}.
 #'
@@ -39,7 +39,7 @@
 #' X <- Gauss_data$X
 #' # A vector is one phenotype and gives one record, a matrix gives a list of records
 #' y <- drop(Gauss_data$y)
-#' ctrl <- trex_biobank_control(target_FDR_trex = 0.1)
+#' ctrl <- trex_biobank_screening_control(target_FDR_trex = 0.1)
 #' sel <- TRexBiobankScreeningSelector$new(X, y, biobank_control = ctrl)
 #' res <- sel$select()
 #' res$selected_indices
@@ -68,10 +68,10 @@ TRexBiobankScreeningSelector <- R6::R6Class("TRexBiobankScreeningSelector",
     #'   \code{Y}) runs with \code{seed + k - 1}, so the phenotypes draw independent dummies and
     #'   a single phenotype is reproduced by a single-phenotype run with that seed.
     #' @param verbose Whether to print progress (default: FALSE).
-    #' @param biobank_control A biobank control list from \code{\link{trex_biobank_control}()}
-    #'   (default: \code{trex_biobank_control()}).
-    #' @param screen_control A screen control list from \code{\link{trex_screen_control}()}
-    #'   (default: \code{trex_screen_control()}). Its \code{use_bootstrap_CI} has no effect
+    #' @param biobank_control A biobank control list from \code{\link{trex_biobank_screening_control}()}
+    #'   (default: \code{trex_biobank_screening_control()}).
+    #' @param screen_control A screen control list from \code{\link{trex_screening_control}()}
+    #'   (default: \code{trex_screening_control()}). Its \code{use_bootstrap_ci} has no effect
     #'   here: the biobank screening computes the ordinary and the bootstrap variant for every
     #'   phenotype.
     #' @param control A control list from \code{\link{trex_control}()} (default:
@@ -83,8 +83,8 @@ TRexBiobankScreeningSelector <- R6::R6Class("TRexBiobankScreeningSelector",
                           tFDR = NULL,
                           seed = -1,
                           verbose = FALSE,
-                          biobank_control = trex_biobank_control(),
-                          screen_control = trex_screen_control(),
+                          biobank_control = trex_biobank_screening_control(),
+                          screen_control = trex_screening_control(),
                           control = trex_control()) {
 
       # A supplied tFDR replaces the target of the control, as in 2.0.1.

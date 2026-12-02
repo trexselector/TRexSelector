@@ -25,10 +25,10 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 
 # From the elastic net to a penalty matrix
 
-The elastic net adds the ridge penalty $\frac{\lambda_2}{2} \|\boldsymbol\beta\|_2^2$ to the lasso.
+The elastic net adds the ridge penalty $\frac{\lambda2}{2} \|\boldsymbol\beta\|_2^2$ to the lasso.
 Tikhonov regularization in general form [@tikhonov1963regularization; @park2018tikhonov] replaces it by
-$\frac{\lambda_2}{2} \|\boldsymbol\Gamma \boldsymbol\beta\|_2^2 =
-\frac{\lambda_2}{2} \boldsymbol\beta^\top \boldsymbol K \boldsymbol\beta$
+$\frac{\lambda2}{2} \|\boldsymbol\Gamma \boldsymbol\beta\|_2^2 =
+\frac{\lambda2}{2} \boldsymbol\beta^\top \boldsymbol K \boldsymbol\beta$
 with $\boldsymbol K = \boldsymbol\Gamma^\top \boldsymbol\Gamma$. The matrix encodes what the analyst
 knows about the coefficients. $\boldsymbol K = \boldsymbol I$ gives the ridge penalty of the elastic net,
 a first-difference operator $\boldsymbol\Gamma$ gives the graph Laplacian of a chain and asks
@@ -75,9 +75,9 @@ A base control that is passed has to name the solver of the selector, `"TIKNET"`
 the selector runs the defaults of `trex_control()` with that solver.
 
 ```{r run}
-ctrl <- trex_control(solver = "TIKNET", K = 10)
+ctrl <- trex_control(solver_type = "TIKNET", K = 10)
 tik <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
-                                tik_control = trex_tikhonov_control(tikhonov_K = K, lambda_2 = 1),
+                                tik_control = trex_tikhonov_control(tikhonov_K = K, lambda2 = 1),
                                 control = ctrl)
 tik$select()
 tik$selected_indices
@@ -90,14 +90,14 @@ tik$lambda2_used
 `lambda2_cv_diagnostics`, `lambda2_pilot` and `dummy_clusters`. A selector runs once, as every selector
 does.
 
-# Choosing lambda_2
+# Choosing lambda2
 
-`lambda_2 < 0` (the default) hands the choice to `lambda2_method`. Three rules exist.
+`lambda2 < 0` (the default) hands the choice to `lambda2_method`. Three rules exist.
 
-- `"PILOT_KNEE"` (the default) reads $\lambda_2$ off a few random experiments per candidate of `pilot_grid`,
-  by the selector's own principle: the smallest $\lambda_2$ whose pilot selection count is within
+- `"PILOT_KNEE"` (the default) reads $\lambda2$ off a few random experiments per candidate of `pilot_grid`,
+  by the selector's own principle: the smallest $\lambda2$ whose pilot selection count is within
   `pilot_knee_tolerance` of the largest, the knee of the profile. `pilot_K`, `pilot_T` and
-  `pilot_L_multiplier` size the pilot, `pilot_statistic` names the count (`"MAJORITY"`, `"CALIBRATED"`,
+  `pilot_dummy_multiplier` size the pilot, `pilot_statistic` names the count (`"MAJORITY"`, `"CALIBRATED"`,
   `"GROUP_MAJORITY"`). The method `run_pilot_only()` runs the pilot without the selection and returns its
   record.
 - The k-fold cross-validation rules consume $\boldsymbol K$: `"CV_1SE_IEN_CCD"`, `"CV_MIN_IEN_CCD"`,
@@ -111,11 +111,11 @@ does.
 
 Without a grid the rules run on `trex_default_lambda2_grid()`, the grid the C++ core holds for them.
 
-A supplied `lambda_2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid` or
+A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid` or
 the grid of a power rule, is stated for columns of unit norm. Under `scaling_mode = "ZSCORE"` the columns
 have the squared norm $n - 1$, so the rules run at the grid times $n - 1$, and one grid means the same
 shrinkage under every scaling mode. Every rule reports its pick on the scale of a supplied value, so
-`lambda2_used` can be passed as `lambda_2`.
+`lambda2_used` can be passed as `lambda2`.
 
 ```{r pilot}
 pilot <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
@@ -160,7 +160,7 @@ groups <- rep(1:6, each = 10)
 gc <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
                                tik_control = trex_tikhonov_control(
                                  penalty_structure = "GROUP_CENTERING", prior_groups = groups,
-                                 lambda_2 = 1),
+                                 lambda2 = 1),
                                control = ctrl)
 gc$select()
 gc$selected_indices
@@ -170,7 +170,7 @@ gc$selected_indices
 
 The selector runs `"TIKNET"`, the pathwise homotopy algorithm of the Tikhonov net. It is the solver of the
 base control that applies when `control` is left out. `trex_control()` names `"TLARS"` by default, which
-the selector refuses as every other solver, so a base control that is passed sets `solver = "TIKNET"`.
+the selector refuses as every other solver, so a base control that is passed sets `solver_type = "TIKNET"`.
 
 ```{r teardown, include = FALSE}
 trex_set_num_threads(old_threads)

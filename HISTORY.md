@@ -10,6 +10,33 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### The R controls have the names of C++ and Python
+
+- This is step 6a of the naming pass in R, the renames of the controls. Fabian approved its design,
+  `notes/renaming_2.1.0/R6_DESIGN.md`, on 2026-12-02 and cut R6 in two, the renames first and then the flat
+  shape with the cut of `control`. `trex_screen_control()` and `trex_biobank_control()` are
+  `trex_screening_control()` and `trex_biobank_screening_control()`, and sixteen arguments of the control
+  functions have the names of C++ and Python, such as `solver_type` and `opt_thresh` of `trex_control()`. Each
+  old name stays for one release and warns.
+- The enumerated arguments of the controls take the enumerators of C++ and Python in any case through
+  `.match_enum()`, and the lists hold them in upper case. The dummy types `"StudentT"`, `"UniformSphere"` and
+  `"ConstrainedSparseRademacher"` and the SPCA mode `"ActiveSet"` differ by more than case and warn as old
+  values. The control function refuses an unknown string now, where the glue refused it before, and `"WARD"`
+  keeps its reason through `.match_linkage()`.
+- `ncgmp_variant` of `trex_control()` stays 0 or 1, because C++ `TSolverParams` and Python hold an int there,
+  while the T-solver options hold the enum `NCGMPVariant`. Fabian decided on 2026-12-02 that R keeps the number,
+  and the split inside C++ is noted for the double check.
+- The glue refuses a field that it does not know, with an error that names the field and the control function
+  (Fabian's decision). Before, a list built by hand with an old name kept the default of the field without a
+  word.
+- R completes an old argument name that is the start of its new name, such as `solver` of `solver_type`, by
+  partial matching, so the wrapper of step 1, which read the names through `match.call()`, gave no warning for
+  it. The wrapper reads the names as they were written now, and an error behind it shows the call as written.
+- Tests. R 2,971, 48 more: the two renamed control functions, the sixteen old arguments, the old values and
+  the strings in any case, and the refusal of an unknown field by every selector. The tests that pinned a
+  message of the glue or a value in lower case follow the new messages and the enumerators. C++ 726 and
+  Python 1,063 do not change.
+
 #### The Python T-solvers have `holds_preprocessed()`
 
 - C++ has `holds_preprocessed()`, and R gained it in step 5 of its naming pass. Python lacked it, and each of

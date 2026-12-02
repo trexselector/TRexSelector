@@ -102,20 +102,20 @@ of the centered `X`.
 
 `trex_spca_control()` sets the inner machinery.
 
-- `mode`: `"ActiveSet"` (default) assembles the loading by a ridge regression of the component on the
-  selected variables with penalty `lambda2_ridge_loadings`, `"Thresholded"` keeps the top $|A|$
+- `spca_mode`: `"ACTIVE_SET"` (default) assembles the loading by a ridge regression of the component on the
+  selected variables with penalty `lambda2_ridge_loadings`, `"THRESHOLDED"` keeps the top $|A|$
   ordinary loadings and normalizes them.
-- `lambda_2` and `lambda2_method`: the elastic-net penalty of the inner group selector, fixed or chosen
-  by ridge cross-validation (`"CV_1SE_CCD"` by default when `lambda_2 < 0`). A value of 0 is the
+- `lambda2` and `lambda2_method`: the elastic-net penalty of the inner group selector, fixed or chosen
+  by ridge cross-validation (`"CV_1SE_CCD"` by default when `lambda2 < 0`). A value of 0 is the
   degenerate lasso case and gives a warning.
-- `en_solver`: `"TENET_AUG"` (default) or `"TENET"`, two forms of the same elastic net.
+- `en_solver_type`: `"TENET_AUG"` (default) or `"TENET"`, two forms of the same elastic net.
 - `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of the inner selector.
 
 T-Rex+SPCA is defined on the elastic net, and `gvs_type = "IEN"` is rejected.
 
 ```{r thresholded}
 thr <- TRexSPCASelector$new(X, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
-                            control = trex_spca_control(mode = "Thresholded", K = 10))
+                            control = trex_spca_control(spca_mode = "THRESHOLDED", K = 10))
 thr$select()
 thr$active_sets
 round(thr$cumulative_ev, 3)

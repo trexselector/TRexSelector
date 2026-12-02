@@ -1,8 +1,8 @@
 # The solver of a GVS run, checked in the words of R. NULL stands for the base
 # control of the C++ class, whose solver is "TENET". Nothing is changed: EN
-# takes its solver from en_solver, IEN needs it named in the base control.
+# takes its solver from en_solver_type, IEN needs it named in the base control.
 .check_gvs_solver <- function(gvs_control, control) {
-  solver <- if (is.null(control)) "TENET" else control$solver
+  solver <- if (is.null(control)) "TENET" else control$solver_type
   got <- if (is.null(control)) {
     "No control was passed."
   } else {
@@ -12,16 +12,16 @@
   if (gvs_control$gvs_type == "IEN") {
     if (!named || !(solver %in% c("TIENET", "TIENET_AUG"))) {
       stop("gvs_type = \"IEN\" needs a base control that names its solver, ",
-           "control = trex_control(solver = \"TIENET\", ...) or ",
+           "control = trex_control(solver_type = \"TIENET\", ...) or ",
            "\"TIENET_AUG\". ", got)
     }
   } else {
-    fits <- unique(c("TENET", gvs_control$en_solver))
+    fits <- unique(c("TENET", gvs_control$en_solver_type))
     if (!named || !(solver %in% fits)) {
-      stop("control$solver must be ", paste0("\"", fits, "\"", collapse = " or "),
+      stop("control$solver_type must be ", paste0("\"", fits, "\"", collapse = " or "),
            " for gvs_type = \"EN\". ", got, " The elastic-net solver is chosen ",
-           "with en_solver of trex_gvs_control(). trex_control() names ",
-           "\"TLARS\" by default, so pass trex_control(solver = \"TENET\", ...), ",
+           "with en_solver_type of trex_gvs_control(). trex_control() names ",
+           "\"TLARS\" by default, so pass trex_control(solver_type = \"TENET\", ...), ",
            "or leave control out to run the default control.")
     }
   }
@@ -30,9 +30,9 @@
 
 # One group entry per variable, checked with the name of the R argument.
 .check_gvs_groups_length <- function(gvs_control, X) {
-  if (!is.null(gvs_control$groups) && length(gvs_control$groups) != ncol(X)) {
-    stop("gvs_control$groups must have one entry per variable (p = ", ncol(X),
-         "). Got: ", length(gvs_control$groups), ".")
+  if (!is.null(gvs_control$prior_groups) && length(gvs_control$prior_groups) != ncol(X)) {
+    stop("gvs_control$prior_groups must have one entry per variable (p = ", ncol(X),
+         "). Got: ", length(gvs_control$prior_groups), ".")
   }
   invisible(NULL)
 }
@@ -96,16 +96,16 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
     #'   reproducible.
     #' @param verbose Whether to print progress (default: TRUE).
     #' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()} (default:
-    #'   \code{trex_gvs_control()}). For \code{gvs_type = "EN"} its \code{en_solver}
+    #'   \code{trex_gvs_control()}). For \code{gvs_type = "EN"} its \code{en_solver_type}
     #'   chooses the solver, "TENET" by default.
     #' @param control A control list from \code{\link{trex_control}()}, or \code{NULL}
     #'   (default). With \code{NULL} the base control of the C++ class applies: the
     #'   defaults of \code{trex_control()} with the solver "TENET". A control that is
     #'   passed is taken as it is, so it has to name a solver of the track. For
-    #'   \code{gvs_type = "EN"} its \code{solver} must be "TENET" or the solver of
-    #'   \code{en_solver}. For \code{gvs_type = "IEN"} it must be "TIENET" (native
+    #'   \code{gvs_type = "EN"} its \code{solver_type} must be "TENET" or the solver of
+    #'   \code{en_solver_type}. For \code{gvs_type = "IEN"} it must be "TIENET" (native
     #'   pathwise) or "TIENET_AUG" (row-augmented), so the IEN track needs a base
-    #'   control: \code{trex_control(solver = "TIENET", ...)}. Every other solver is an
+    #'   control: \code{trex_control(solver_type = "TIENET", ...)}. Every other solver is an
     #'   error, also "TLARS", the default of \code{trex_control()}.
     initialize = function(X, y,
                           tFDR = 0.1,
@@ -116,13 +116,13 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
 
       .check_gvs_solver(gvs_control, control)
 
-      # lambda_2 == 0 is the degenerate no-ridge case, NOT automatic CV
-      # (the sentinel for that is lambda_2 < 0). A user passing exactly 0
+      # lambda2 == 0 is the degenerate no-ridge case, NOT automatic CV
+      # (the sentinel for that is lambda2 < 0). A user passing exactly 0
       # in the belief it triggers CV silently gets pure T-LASSO.
-      if (isTRUE(gvs_control$lambda_2 == 0)) {
-        warning("gvs_control$lambda_2 = 0 is the degenerate no-ridge case ",
+      if (isTRUE(gvs_control$lambda2 == 0)) {
+        warning("gvs_control$lambda2 = 0 is the degenerate no-ridge case ",
                 "(pure T-LASSO), not automatic cross-validation. ",
-                "Use lambda_2 < 0 (e.g. -1) to auto-determine lambda_2 via CV.")
+                "Use lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.")
       }
 
       .check_gvs_groups_length(gvs_control, X)
@@ -151,7 +151,7 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
     }
   ),
   active = list(
-    #' @field lambda2_used \code{lambda_2} of the last \code{select()}: the supplied value,
+    #' @field lambda2_used \code{lambda2} of the last \code{select()}: the supplied value,
     #'   or the pick of the cross-validation rule \code{lambda2_method}.
     lambda2_used = function(value) {
       if (!missing(value)) {
@@ -160,18 +160,18 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
       trex_gvs_get_lambda2_used(private$ptr)
     },
 
-    #' @field lambda2_cv_diagnostics Health record of the lambda_2 tuner of
+    #' @field lambda2_cv_diagnostics Health record of the lambda2 tuner of
     #'   the last \code{select()}: a list with \code{ran}, \code{seconds},
-    #'   \code{n_profile_at_edge} (lambda_2 values whose profiled lambda_1
+    #'   \code{n_profile_at_edge} (lambda2 values whose profiled lambda_1
     #'   optimum sat on a truncation edge; 0 is healthy), \code{support_cap}
     #'   (-1 = disabled), \code{dfmax_ratio} (IEN tuner: the
     #'   \code{cv_dfmax_ratio} it was called with; 0 when no IEN-geometry
     #'   tuner ran), \code{low_dimensional}, and the boundary-pick guard
     #'   fields: \code{grid_index} / \code{grid_size} (0-based position of
-    #'   the returned lambda_2 on the tuner's grid), \code{at_grid_edge} (the
+    #'   the returned lambda2 on the tuner's grid), \code{at_grid_edge} (the
     #'   pick is the first or last grid point, so the grid boundary rather
     #'   than a CV optimum), \code{profile_at_edge} (IEN tuner: the profiled
-    #'   lambda_1 optimum of the chosen lambda_2 sat on the truncation edge),
+    #'   lambda_1 optimum of the chosen lambda2 sat on the truncation edge),
     #'   \code{profile_at_support_cap} (that edge is the support cap; raise
     #'   \code{cv_dfmax_ratio} to move it) and \code{boundary_pick}
     #'   (\code{at_grid_edge} or \code{profile_at_edge}; the selector warned
@@ -233,16 +233,16 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
 
 #' @name trex_gvs_lambda2_power_rule
 #'
-#' @title The knee of the full lambda_2 profile of the T-Rex+GVS selector
+#' @title The knee of the full lambda2 profile of the T-Rex+GVS selector
 #'
 #' @description Runs one FDR-controlled selection of
 #'   \code{\link{TRexGVSSelector}} per value of \code{grid} for
-#'   \code{lambda_2}, the ridge part of the elastic net or of the informed
+#'   \code{lambda2}, the ridge part of the elastic net or of the informed
 #'   elastic net, with the same seed, so the probes share their dummies and
-#'   differ by the penalty weight alone. The pick is the smallest lambda_2
+#'   differ by the penalty weight alone. The pick is the smallest lambda2
 #'   whose selection is within \code{knee_tolerance} selections of the largest
 #'   (the knee of the profile). The result holds every probe's selection. The
-#'   pick depends on y and lies outside the fixed-lambda_2 FDR guarantee that
+#'   pick depends on y and lies outside the fixed-lambda2 FDR guarantee that
 #'   each probe carries. \code{\link{trex_tikhonov_lambda2_power_rule}} is the
 #'   same rule on the Tikhonov selector.
 #'
@@ -254,7 +254,7 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
 #' @param y Response vector (length n).
 #' @param tFDR Target FDR level (default: 0.1).
 #' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()}
-#'   (default: \code{trex_gvs_control()}); its \code{lambda_2} is replaced
+#'   (default: \code{trex_gvs_control()}); its \code{lambda2} is replaced
 #'   per probe, everything else is shared by every probe.
 #' @param control A control list from \code{\link{trex_control}()}, or
 #'   \code{NULL} (default), taken as by \code{\link{TRexGVSSelector}}: with
@@ -262,20 +262,20 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
 #'   that is passed has to name a solver of the track.
 #' @param seed Selector seed, the same for every probe (default: 0). A
 #'   negative seed would draw fresh dummies per probe and is refused.
-#' @param grid lambda_2 candidates, stated for columns of unit norm, sorted
+#' @param grid lambda2 candidates, stated for columns of unit norm, sorted
 #'   and de-duplicated. The default is
 #'   \code{\link{trex_default_lambda2_grid}()}: 0, 1, 3, 10, 30, 100, 300,
 #'   1000, 3000. Under \code{scaling_mode = "ZSCORE"} the probes run at these
 #'   values times \code{n - 1}. The value 0 is the T-Rex with the lasso.
 #' @param knee_tolerance Selections below the largest count that still
 #'   count as "on the plateau" (default: 1); 0 reads the largest selection,
-#'   ties toward the smallest lambda_2.
+#'   ties toward the smallest lambda2.
 #' @param verbose Whether the probes print their progress (default:
 #'   \code{FALSE}).
 #'
 #' @return A list with the fields of
 #'   \code{\link{trex_tikhonov_lambda2_power_rule}}: \code{lambda2} (the pick,
-#'   on the working scale: supplied as \code{lambda_2} it reproduces the
+#'   on the working scale: supplied as \code{lambda2} it reproduces the
 #'   selection), \code{index} (1-based, into \code{grid}), \code{selected}
 #'   (the 1-based selection at the pick), \code{grid} (the values the probes
 #'   ran at, ascending and de-duplicated), \code{grid_scale} (the factor

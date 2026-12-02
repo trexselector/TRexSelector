@@ -384,7 +384,7 @@ test_that("an error behind a shim shows the name of the function and not its cod
   wrapped <- .with_old_arguments("cut", function(x, n_clusters) stop("x is refused"),
                                  renamed = c(num_clusters = "n_clusters"))
   e <- tryCatch(wrapped(1, 2), error = function(e) e)
-  expect_identical(deparse(conditionCall(e)), "cut(x = 1, n_clusters = 2)")
+  expect_identical(deparse(conditionCall(e)), "cut(1, 2)")
 
   # The function of the package behind its wrapper
   e <- tryCatch(mem_matrix_from("text", tempfile()), error = function(e) e)
@@ -732,6 +732,72 @@ test_that("the old methods of the T-solvers warn and give what the new methods g
   result <- .with_deprecations(tiknet$get_tikhonov_k())
   expect_identical(result$messages, "TSolverTIKNET$get_tikhonov_k() is deprecated. Use get_tikhonov_K().")
   expect_identical(result$value, tiknet$get_tikhonov_K())
+})
+
+
+# =======================================================================================
+# The controls: renamed functions, renamed arguments and old values
+# =======================================================================================
+
+test_that("the two renamed control functions warn and give what the new ones give", {
+  result <- .with_deprecations(trex_screen_control(R_boot = 50))
+  expect_identical(result$messages, "trex_screen_control() is deprecated. Use trex_screening_control().")
+  expect_identical(result$value, trex_screening_control(R_boot = 50))
+  result <- .with_deprecations(trex_biobank_control(lower_bound_FDR = 0.02))
+  expect_identical(result$messages,
+                   "trex_biobank_control() is deprecated. Use trex_biobank_screening_control().")
+  expect_identical(result$value, trex_biobank_screening_control(lower_bound_FDR = 0.02))
+})
+
+
+test_that("every old argument of a control function warns and gives what the new one gives", {
+  old_arguments <- .old_names()$arguments
+  calls <- list(
+    trex_control = list(solver = "TLASSO", opt_threshold = 0.5),
+    trex_da_control = list(cor_coef = 0.3, rho_thr_DA = 0.1),
+    trex_gvs_control = list(lambda_2 = 0.5, en_solver = "TENET_AUG", groups = c(1, 1, 2)),
+    trex_screening_control = list(cor_coef = 0.3, rho_thr_DA = 0.1, trex_method = "TREX_DA_AR1",
+                                  use_bootstrap_CI = TRUE),
+    trex_spca_control = list(lambda_2 = 0.5, en_solver = "TENET", mode = "THRESHOLDED"),
+    trex_tikhonov_control = list(tikhonov_K = diag(3), lambda_2 = 0.5, pilot_L_multiplier = 2)
+  )
+  expect_identical(lengths(old_arguments[names(calls)]),
+                   c(trex_control = 2L, trex_da_control = 2L, trex_gvs_control = 3L, trex_screening_control = 4L,
+                     trex_spca_control = 3L, trex_tikhonov_control = 2L))
+  for (fn in names(calls)) {
+    renamed <- old_arguments[[fn]]
+    given <- calls[[fn]]
+    olds <- intersect(names(given), names(renamed))
+    new_names <- names(given)
+    new_names[new_names %in% olds] <- renamed[new_names[new_names %in% olds]]
+    result <- .with_deprecations(do.call(fn, given))
+    expect_setequal(result$messages, paste0("The argument ", olds, " is deprecated. Use ", renamed[olds], "."))
+    expect_identical(result$value, do.call(fn, stats::setNames(given, new_names)), info = fn)
+  }
+})
+
+
+test_that("the old values of the controls warn, and another case of an enumerator is the enumerator", {
+  olds <- c(StudentT = "STUDENT_T", UniformSphere = "UNIFORM_SPHERE",
+            ConstrainedSparseRademacher = "CONSTRAINED_SPARSE_RADEMACHER")
+  for (old in names(olds)) {
+    result <- .with_deprecations(trex_dummy_distribution(old))
+    expect_identical(result$messages, paste0("type = \"", old, "\" is deprecated. Use \"", olds[[old]], "\"."))
+    expect_identical(result$value, trex_dummy_distribution(olds[[old]]))
+  }
+  result <- .with_deprecations(trex_spca_control(spca_mode = "ActiveSet"))
+  expect_identical(result$messages, "spca_mode = \"ActiveSet\" is deprecated. Use \"ACTIVE_SET\".")
+  expect_identical(result$value, trex_spca_control())
+
+  expect_no_warning(control <- trex_control(solver_type = "tlasso", scaling_mode = "zscore",
+                                            lloop_strategy = "seeded"))
+  expect_identical(control[c("solver_type", "scaling_mode", "lloop_strategy")],
+                   list(solver_type = "TLASSO", scaling_mode = "ZSCORE", lloop_strategy = "SEEDED"))
+  expect_identical(trex_dummy_distribution("normal")$type, "NORMAL")
+  expect_identical(trex_da_control(hc_linkage = "Single")$hc_linkage, "SINGLE")
+  expect_identical(trex_spca_control(spca_mode = "thresholded")$spca_mode, "THRESHOLDED")
+  expect_error(trex_control(solver_type = "TLAR"), "solver_type must be one of", fixed = TRUE)
+  expect_error(trex_gvs_control(hc_linkage = "MEDIAN"), "hc_linkage must be one of", fixed = TRUE)
 })
 
 

@@ -4,12 +4,12 @@
   if (is.null(control)) {
     return(invisible(NULL))
   }
-  solver <- control$solver
+  solver <- control$solver_type
   if (!identical(solver, "TIKNET")) {
-    stop("control$solver must be \"TIKNET\" for the Tikhonov selector. Got: \"",
+    stop("control$solver_type must be \"TIKNET\" for the Tikhonov selector. Got: \"",
          paste(format(solver), collapse = ", "), "\". ",
          "trex_control() names \"TLARS\" by default, so pass ",
-         "trex_control(solver = \"TIKNET\", ...), or leave control out ",
+         "trex_control(solver_type = \"TIKNET\", ...), or leave control out ",
          "to run the default control.")
   }
   invisible(NULL)
@@ -31,7 +31,7 @@
 #' @title T-Rex Selector with a General Tikhonov Penalty (T-Rex+Tikhonov)
 #'
 #' @description FDR-controlled variable selection with the penalty
-#'   \code{(lambda_2 / 2) * t(beta) \%*\% K \%*\% beta}, whose positive
+#'   \code{(lambda2 / 2) * t(beta) \%*\% K \%*\% beta}, whose positive
 #'   semi-definite matrix K carries the structure among the variables.
 #'
 #' @section The penalty:
@@ -75,7 +75,7 @@
 #' row permutation destroys the covariance of the dummies within a cluster.
 #' With \code{cluster_dummies = FALSE} the two run as well.
 #'
-#' @section lambda_2:
+#' @section lambda2:
 #' A supplied value is used as it is. Otherwise \code{lambda2_method} of
 #' \code{\link{trex_tikhonov_control}()} chooses it before the L-loop, on the
 #' normalized data:
@@ -85,26 +85,26 @@
 #'     \code{L_0 = p} dummies to the stopping time \code{pilot_T}, on one set
 #'     of dummies, and the variables ahead of the dummies in more than half of
 #'     the experiments are counted (\code{pilot_statistic}). The pick is the
-#'     knee of this profile, the smallest lambda_2 whose count is within
+#'     knee of this profile, the smallest lambda2 whose count is within
 #'     \code{pilot_knee_tolerance} of the largest. It costs about the length of
 #'     the grid times \code{pilot_K} paths, a fraction of one selection per
 #'     grid value. The pilot dummies come from a seed stream of their own, so
-#'     the main run is a T-Rex run at a fixed lambda_2 whose dummies do not
+#'     the main run is a T-Rex run at a fixed lambda2 whose dummies do not
 #'     depend on the pick. The pick itself depends on y and lies outside the
-#'     FDR guarantee of a fixed lambda_2. In simulations the pick cost nothing
+#'     FDR guarantee of a fixed lambda2. In simulations the pick cost nothing
 #'     under the global null and at most 0.02 of true positive rate against
 #'     the best fixed value under the alternatives. The record is the field
 #'     \code{lambda2_pilot}, and
 #'     \code{\link{trex_tikhonov_lambda2_power_rule}()} runs the same rule on
 #'     full selections.
 #'   \item \code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"}:
-#'     cross-validation with the lambda_1 path profiled out per lambda_2
+#'     cross-validation with the lambda_1 path profiled out per lambda2
 #'     candidate, well-posed for every p and n.
 #'   \item \code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"}: analytic ridge
 #'     cross-validation (lambda_1 = 0), exact for n > p and refused when the
 #'     unpenalized null space interpolates the training folds.
 #' }
-#' The scale. A supplied \code{lambda_2} refers to the scale of the
+#' The scale. A supplied \code{lambda2} refers to the scale of the
 #' standardized columns: under \code{scaling_mode = "ZSCORE"} the columns have
 #' the squared norm \code{n - 1}, so the same shrinkage needs the value times
 #' \code{n - 1}. \code{pilot_grid} is stated for columns of unit norm, and the
@@ -145,7 +145,7 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda_2 = 0.5)
+#' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda2 = 0.5)
 #' sel <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, verbose = FALSE,
 #'                                 tik_control = ctrl)
 #' sel$select()
@@ -175,8 +175,8 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
     #'   \code{NULL} (default). With \code{NULL} the base control of the C++
     #'   class applies: the defaults of \code{trex_control()} with the solver
     #'   \code{"TIKNET"}, the pathwise homotopy solver. A control that is
-    #'   passed is taken as it is, so its \code{solver} must be
-    #'   \code{"TIKNET"}: \code{trex_control(solver = "TIKNET", ...)}. Every
+    #'   passed is taken as it is, so its \code{solver_type} must be
+    #'   \code{"TIKNET"}: \code{trex_control(solver_type = "TIKNET", ...)}. Every
     #'   other solver is an error, also \code{"TLARS"}, the default of
     #'   \code{trex_control()}.
     initialize = function(X, y,
@@ -217,10 +217,10 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
       invisible(self)
     },
 
-    #' @description Run only the lambda_2 pilot, without the selection. The
+    #' @description Run only the lambda2 pilot, without the selection. The
     #'   pilot builds the cluster model, runs the pilot experiments and picks
-    #'   lambda_2, and \code{X} is given back. It is for a caller who wants
-    #'   the pick alone. It needs \code{lambda_2 < 0} and
+    #'   lambda2, and \code{X} is given back. It is for a caller who wants
+    #'   the pick alone. It needs \code{lambda2 < 0} and
     #'   \code{lambda2_method = "PILOT_KNEE"} in \code{tik_control} and is an
     #'   error otherwise. A selector runs once: after \code{run_pilot_only()}
     #'   a call of \code{select()} or of \code{run_pilot_only()} is an error,
@@ -232,7 +232,7 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
     }
   ),
   active = list(
-    #' @field lambda2_used The lambda_2 the last run used: the supplied value,
+    #' @field lambda2_used The lambda2 the last run used: the supplied value,
     #'   or the pick of the pilot rule or of a cross-validation rule, on the
     #'   scale of a supplied value. \code{-1} before a run.
     lambda2_used = function(value) {
@@ -243,9 +243,9 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
     },
 
     #' @field lambda2_cv_diagnostics Health record of the rule that chose
-    #'   lambda_2 in the last run: a list with \code{ran} (a cross-validation
+    #'   lambda2 in the last run: a list with \code{ran} (a cross-validation
     #'   rule or the pilot ran, \code{FALSE} when the value was supplied),
-    #'   \code{seconds}, \code{n_profile_at_edge} (lambda_2 values whose
+    #'   \code{seconds}, \code{n_profile_at_edge} (lambda2 values whose
     #'   profiled lambda_1 optimum sat on a truncation edge; 0 is healthy),
     #'   \code{support_cap} (-1 = disabled), \code{dfmax_ratio} (the
     #'   \code{cv_dfmax_ratio} the IEN rules were called with; 0 otherwise),
@@ -262,12 +262,12 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
       trex_tikhonov_get_lambda2_cv_diagnostics(private$ptr)
     },
 
-    #' @field lambda2_pilot Record of the lambda_2 pilot of the last
+    #' @field lambda2_pilot Record of the lambda2 pilot of the last
     #'   \code{select()} or \code{run_pilot_only()}, a list:
     #'   \describe{
-    #'     \item{\code{ran}}{A pilot ran. \code{FALSE}: lambda_2 came from the
+    #'     \item{\code{ran}}{A pilot ran. \code{FALSE}: lambda2 came from the
     #'       caller or from a cross-validation rule.}
-    #'     \item{\code{grid}}{The lambda_2 values the pilot ran at, ascending
+    #'     \item{\code{grid}}{The lambda2 values the pilot ran at, ascending
     #'       and without duplicates: \code{pilot_grid} times \code{grid_scale}.}
     #'     \item{\code{grid_scale}}{The factor between \code{pilot_grid} and
     #'       \code{grid}: \code{n - 1} under \code{scaling_mode = "ZSCORE"}, 1
@@ -289,7 +289,7 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
     #'     \item{\code{probe_seconds}}{Wall-clock seconds per grid value.}
     #'     \item{\code{index}}{Index of the pick into \code{grid}, counted
     #'       from 1.}
-    #'     \item{\code{lambda2}}{The picked lambda_2, \code{grid[index]}, on
+    #'     \item{\code{lambda2}}{The picked lambda2, \code{grid[index]}, on
     #'       the working scale.}
     #'     \item{\code{max_selected}}{The largest count on the grid.}
     #'     \item{\code{n_ties}}{Grid values within the tolerance of the largest
@@ -301,7 +301,7 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
     #'       \code{pilot_K}, capped at \code{K}.}
     #'     \item{\code{T_pilot}}{Stopping time of the pilot paths that was
     #'       used: \code{pilot_T}, capped at \code{min(L_0, ceiling(n / 2))}.}
-    #'     \item{\code{L_0}}{Number of pilot dummies, \code{pilot_L_multiplier}
+    #'     \item{\code{L_0}}{Number of pilot dummies, \code{pilot_dummy_multiplier}
     #'       times p.}
     #'     \item{\code{dummy_tag}}{Seed tag under which the pilot dummies were
     #'       drawn.}
@@ -334,19 +334,19 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
 
 #' @name trex_tikhonov_lambda2_power_rule
 #'
-#' @title The knee of the full lambda_2 profile of the T-Rex+Tikhonov selector
+#' @title The knee of the full lambda2 profile of the T-Rex+Tikhonov selector
 #'
 #' @description Runs one FDR-controlled selection of
 #'   \code{\link{TRexTikhonovSelector}} per value of \code{grid} with the same
 #'   seed, so the probes share their dummies and differ by the penalty weight
-#'   alone, and picks the smallest lambda_2 whose selection is within
+#'   alone, and picks the smallest lambda2 whose selection is within
 #'   \code{knee_tolerance} selections of the largest (the knee of the profile).
 #'   This is the reference rule behind the default
 #'   \code{lambda2_method = "PILOT_KNEE"} of
 #'   \code{\link{trex_tikhonov_control}}, which reads the same knee off a few
 #'   random experiments per grid value at a fraction of the cost. The full
 #'   profile costs one selection per grid value and returns every probe's
-#'   selection. The pick depends on y and lies outside the fixed-lambda_2 FDR
+#'   selection. The pick depends on y and lies outside the fixed-lambda2 FDR
 #'   guarantee that each probe carries.
 #'   \code{\link{trex_gvs_lambda2_power_rule}} is the same rule on the
 #'   T-Rex+GVS selector.
@@ -359,7 +359,7 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
 #' @param y Response vector (length n).
 #' @param tFDR Target FDR level (default: 0.1).
 #' @param tik_control A Tikhonov control list from
-#'   \code{\link{trex_tikhonov_control}()}. Its \code{lambda_2} is replaced
+#'   \code{\link{trex_tikhonov_control}()}. Its \code{lambda2} is replaced
 #'   per probe, everything else is shared by every probe.
 #' @param control A control list from \code{\link{trex_control}()}, or
 #'   \code{NULL} (default), taken as by \code{\link{TRexTikhonovSelector}}:
@@ -367,7 +367,7 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
 #'   control that is passed must name the solver \code{"TIKNET"}.
 #' @param seed Selector seed, the same for every probe (default: 0). A
 #'   negative seed would draw fresh dummies per probe and is refused.
-#' @param grid lambda_2 candidates, stated for columns of unit norm, sorted
+#' @param grid lambda2 candidates, stated for columns of unit norm, sorted
 #'   and de-duplicated. The default is the grid of the pilot rule,
 #'   \code{\link{trex_default_lambda2_grid}()}: 0, 1, 3, 10, 30, 100, 300,
 #'   1000, 3000. Under \code{scaling_mode = "ZSCORE"} the probes run at
@@ -375,14 +375,14 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
 #'   grid so that "no penalty" is an admissible answer.
 #' @param knee_tolerance Selections below the largest count that still
 #'   count as "on the plateau" (default: 1). \code{0} reads the largest
-#'   selection, ties toward the smallest lambda_2.
+#'   selection, ties toward the smallest lambda2.
 #' @param verbose Whether the probes print their progress (default:
 #'   \code{FALSE}).
 #'
 #' @return A list:
 #'   \describe{
 #'     \item{\code{lambda2}}{The pick, on the working scale of the runs.
-#'       Supplied as \code{lambda_2}, it reproduces the selection at the pick.}
+#'       Supplied as \code{lambda2}, it reproduces the selection at the pick.}
 #'     \item{\code{index}}{Index of the pick into \code{grid}, counted from 1.}
 #'     \item{\code{selected}}{The selection at the pick (indices from 1,
 #'       ascending).}
@@ -446,7 +446,7 @@ trex_tikhonov_lambda2_power_rule <- function(X, y,
 }
 
 
-# The arguments the two lambda_2 power rules share.
+# The arguments the two lambda2 power rules share.
 .check_power_rule_arguments <- function(seed, grid, knee_tolerance) {
   if (!is.numeric(seed) || length(seed) != 1 || !is.finite(seed) || seed < 0) {
     stop("seed must be a single non-negative integer: the probes share ",
@@ -467,7 +467,7 @@ trex_tikhonov_lambda2_power_rule <- function(X, y,
 
 #' @name trex_default_lambda2_grid
 #'
-#' @title The default lambda_2 grid of the pilot rule and of the power rules
+#' @title The default lambda2 grid of the pilot rule and of the power rules
 #'
 #' @description Returns the grid that the C++ core holds once: 0, 1, 3, 10, 30,
 #'   100, 300, 1000, 3000. It is the default of \code{pilot_grid} in

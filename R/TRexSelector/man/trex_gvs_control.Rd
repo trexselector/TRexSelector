@@ -7,19 +7,20 @@
 trex_gvs_control(
   gvs_type = "EN",
   corr_max = 0.5,
-  hc_linkage = "single",
-  lambda_2 = -1,
+  hc_linkage = "SINGLE",
+  lambda2 = -1,
   lambda2_method = NULL,
-  en_solver = "TENET",
+  en_solver_type = "TENET",
   tenet_aug_use_lars = FALSE,
-  groups = NULL,
+  prior_groups = NULL,
   cv_n_folds = 10,
   cv_n_lambda = 1000,
   cv_n_lambda1 = 40,
   cv_n_lambda2 = 100,
   cv_dfmax_ratio = 0.8,
   cv_seed = -1,
-  group_labels = NULL
+  group_labels = NULL,
+  ...
 )
 }
 \arguments{
@@ -32,13 +33,12 @@ no two variables of different clusters correlate above \code{corr_max}. With
 "complete" linkage every two variables of one cluster correlate at least at
 \code{corr_max}, and variables of different clusters can exceed it.}
 
-\item{hc_linkage}{Hierarchical clustering linkage: "single", "complete", "average",
-"wpgma" (default: "single"). Used when no \code{groups} are supplied. "ward" is
-rejected, because its update is valid for squared Euclidean distances only and the
-correlation distance \code{1 - abs(cor)} is not Euclidean. The capitalized names of
-TRexSelector 2.0.1 ("Single") are accepted as well.}
+\item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
+"WPGMA", in any case (default: "SINGLE"). Used when no \code{prior_groups} are supplied.
+"WARD" is rejected, because its update is valid for squared Euclidean distances only and
+the correlation distance \code{1 - abs(cor)} is not Euclidean.}
 
-\item{lambda_2}{L2 penalty weight for group structure.
+\item{lambda2}{L2 penalty weight for group structure.
 A negative value (default \code{-1}) triggers automatic determination via
 the method selected by \code{lambda2_method}; \code{0} is the degenerate
 pure T-LASSO case (no ridge); a positive value is used as-is. A supplied value
@@ -46,8 +46,8 @@ refers to the scale of the standardized columns. Under
 \code{scaling_mode = "ZSCORE"} the columns have the squared norm \code{n - 1}, so the
 same shrinkage needs the value times \code{n - 1}.}
 
-\item{lambda2_method}{Auto-determination strategy for \code{lambda_2} when
-\code{lambda_2 < 0}. \code{NULL} (default) resolves by track:
+\item{lambda2_method}{Auto-determination strategy for \code{lambda2} when
+\code{lambda2 < 0}. \code{NULL} (default) resolves by track:
 \code{"CV_1SE_CCD"} for \code{gvs_type = "EN"} and
 \code{"CV_1SE_IEN_CCD"} for \code{gvs_type = "IEN"} (the IEN-geometry
 tuner consumes the group structure; the 1SE rule is preferred because
@@ -60,43 +60,43 @@ IEN-geometry \code{"CV_1SE_IEN_CCD"}, \code{"CV_MIN_IEN_CCD"},
 \code{"CV_1SE_TIK_SVD"}, \code{"CV_MIN_TIK_SVD"} (require
 \code{gvs_type = "IEN"} — they consume the group structure).}
 
-\item{en_solver}{Elastic Net solver variant for \code{gvs_type = "EN"}:
+\item{en_solver_type}{Elastic Net solver variant for \code{gvs_type = "EN"}:
 \code{"TENET"} (default, Gram-based) or \code{"TENET_AUG"}
 (row-augmented LASSO). Both solve the same EN problem and select the
 same variables. The switch exists to validate solver equivalence,
 \strong{not} to choose a LARS vs LASSO path (for that, see
 \code{tenet_aug_use_lars}).}
 
-\item{tenet_aug_use_lars}{Logical. For the augmented solvers, \code{en_solver =
+\item{tenet_aug_use_lars}{Logical. For the augmented solvers, \code{en_solver_type =
 "TENET_AUG"} or \code{gvs_type = "IEN"} with the solver \code{"TIENET_AUG"}: run
 the augmented system with a pure-LARS inner path that never drops variables
 (\code{TRUE}) instead of the default LASSO inner path that can
 (\code{FALSE}, default). This is the LARS-vs-LASSO distinction. Ignored for
 \code{"TENET"} and \code{"TIENET"}.}
 
-\item{groups}{Integer vector of manually specified group assignments, one entry per
+\item{prior_groups}{Integer vector of manually specified group assignments, one entry per
 variable, numbered 1 to M without gaps (default: NULL).}
 
 \item{cv_n_folds}{Number of folds for the k-fold cross-validation used by the
 CV \code{lambda2_method} paths (default: 10, matching \code{cv.glmnet}).
-Ignored when \code{lambda_2 >= 0}.}
+Ignored when \code{lambda2 >= 0}.}
 
-\item{cv_n_lambda}{Number of points on the \code{lambda_2} grid of the rules
+\item{cv_n_lambda}{Number of points on the \code{lambda2} grid of the rules
 \code{"CV_1SE_SVD"}, \code{"CV_MIN_SVD"}, \code{"CV_1SE_CCD"}, \code{"CV_MIN_CCD"},
 \code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"} (default: 1000). The rules
 \code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"} use \code{cv_n_lambda2}.
-Ignored when \code{lambda_2 >= 0}.}
+Ignored when \code{lambda2 >= 0}.}
 
 \item{cv_n_lambda1}{IEN-geometry coordinate-descent tuners
 (\code{"CV_1SE_IEN_CCD"}, \code{"CV_MIN_IEN_CCD"}) only: points on the
-profiled lambda_1 path per lambda_2 value (default: 40, the shortest
+profiled lambda_1 path per lambda2 value (default: 40, the shortest
 path that still reproduces the 100-point picks; the cost is U-shaped
 in this number). Ignored by the other rules and when
-\code{lambda_2 >= 0}.}
+\code{lambda2 >= 0}.}
 
 \item{cv_n_lambda2}{IEN-geometry coordinate-descent tuners only: points
-on the lambda_2 grid (default: 100). Ignored by the other rules and
-when \code{lambda_2 >= 0}.}
+on the lambda2 grid (default: 100). Ignored by the other rules and
+when \code{lambda2 >= 0}.}
 
 \item{cv_dfmax_ratio}{IEN-geometry coordinate-descent tuners only: support
 cap as a fraction of the smallest fold's training size; each lambda_1
@@ -104,7 +104,7 @@ path stops once more than \code{floor(cv_dfmax_ratio * n_train)}
 coefficients are nonzero (default: 0.8). A value \code{<= 0} disables
 the cap. Larger values allow larger supports at a higher tuner cost.
 Must be finite. Ignored by the other rules and when
-\code{lambda_2 >= 0}.}
+\code{lambda2 >= 0}.}
 
 \item{cv_seed}{Seed for the deterministic fold-permutation RNG used by the CV
 \code{lambda2_method} paths. \code{-1} (default) derives it from the T-Rex
@@ -112,9 +112,13 @@ Must be finite. Ignored by the other rules and when
 \code{seed < 0}); a value \code{>= 0} overrides \code{seed} for CV folds
 only, giving per-trial fold reproducibility.}
 
-\item{group_labels}{Optional character vector with a name per group of \code{groups}, in
+\item{group_labels}{Optional character vector with a name per group of \code{prior_groups}, in
 the order of the group numbers. Its length must equal the number of groups. The names
 are returned in the field \code{group_labels} of the selector (default: NULL).}
+
+\item{...}{Takes the old names \code{lambda_2}, \code{en_solver} and \code{groups} of the arguments
+\code{lambda2}, \code{en_solver_type} and \code{prior_groups} for one release. The old names are deprecated
+and warn.}
 }
 \value{
 A named list for use in TRexGVSSelector.
@@ -122,8 +126,8 @@ A named list for use in TRexGVSSelector.
 \description{
 Build a control list for the grouped variable selection of
 \code{\link{TRexGVSSelector}}. The solver follows \code{gvs_type}. For
-"EN" \code{en_solver} chooses it: TENET (default) or TENET_AUG.
-For "IEN" the \code{solver} of
+"EN" \code{en_solver_type} chooses it: TENET (default) or TENET_AUG.
+For "IEN" the \code{solver_type} of
 \code{\link{trex_control}} names it, TIENET (native pathwise) or
 TIENET_AUG, so the IEN track needs a base
 control with one of them. The selector refuses a base control whose
@@ -144,7 +148,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -154,7 +158,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_get_num_threads]{trex_get_num_threads()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}

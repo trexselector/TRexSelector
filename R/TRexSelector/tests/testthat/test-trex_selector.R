@@ -146,7 +146,7 @@ test_that("TRexSelector multiple solver methods return 1-based indices consisten
 
   for (method in c("TLARS", "TLASSO", "TOMP")) {
     sel <- TRexSelector$new(X, y, tFDR = 0.1, verbose = FALSE,
-                            control = trex_control(K = 20, solver = method))
+                            control = trex_control(K = 20, solver_type = method))
     sel$select()
 
     idx <- sel$selected_indices
@@ -182,7 +182,7 @@ test_that("exchangeable tie-breaking is plumbed through for greedy solvers", {
   for (method in c("TOMP", "TAFS")) {
     sel <- TRexSelector$new(
       X, y, tFDR = 0.2, seed = 1, verbose = FALSE,
-      control = trex_control(K = 5, solver = method,
+      control = trex_control(K = 5, solver_type = method,
                              exch_tie_alpha = 0.25, exch_tie_floor = 0.5)
     )
     sel$select()
@@ -260,12 +260,12 @@ test_that("the derived selectors run once as well", {
     da = function() TRexDASelector$new(X, y, tFDR = 0.2, seed = 3, verbose = FALSE,
                                        control = trex_control(K = 5)),
     gvs = function() TRexGVSSelector$new(X, y, tFDR = 0.2, seed = 3, verbose = FALSE,
-                                         gvs_control = trex_gvs_control(lambda_2 = 1),
-                                         control = trex_control(solver = "TENET", K = 5)),
+                                         gvs_control = trex_gvs_control(lambda2 = 1),
+                                         control = trex_control(solver_type = "TENET", K = 5)),
     tikhonov = function() TRexTikhonovSelector$new(X, y, tFDR = 0.2, seed = 3, verbose = FALSE,
                                                    tik_control = trex_tikhonov_control(
-                                                     tikhonov_K = diag(p), lambda_2 = 1),
-                                                   control = trex_control(solver = "TIKNET", K = 5))
+                                                     tikhonov_K = diag(p), lambda2 = 1),
+                                                   control = trex_control(solver_type = "TIKNET", K = 5))
   )
   for (name in names(makers)) {
     sel <- makers[[name]]()
@@ -304,7 +304,7 @@ test_that("SKIPL with a large budget warns only without the stagnation stop", {
   X <- matrix(rnorm(50 * 10), 50, 10)
   y <- rnorm(50)
   warns <- function(strategy, multiplier, stop = NULL) {
-    ctrl <- trex_control(solver = "TLARS", K = 3, lloop_strategy = strategy,
+    ctrl <- trex_control(solver_type = "TLARS", K = 3, lloop_strategy = strategy,
                          max_dummy_multiplier = multiplier, tloop_stagnation_stop = stop)
     out <- utils::capture.output(
       TRexSelector$new(X, y, verbose = FALSE, control = ctrl)$select(),
@@ -339,7 +339,7 @@ test_that("GVS-only solvers are rejected by the plain selector with guidance", {
   run_with <- function(s) {
     selector <- TRexSelector$new(d$X, d$y, tFDR = 0.2, seed = 42,
                                  verbose = FALSE,
-                                 control = trex_control(solver = s, K = 3))
+                                 control = trex_control(solver_type = s, K = 3))
     selector$select()
   }
   expect_error(run_with("TIENET"), "GVS-only solver")
@@ -355,7 +355,7 @@ test_that("TENET_AUG runs in the plain selector and matches TENET", {
   run_with <- function(s) {
     selector <- TRexSelector$new(d$X, d$y, tFDR = 0.2, seed = 42,
                                  verbose = FALSE,
-                                 control = trex_control(solver = s, K = 5))
+                                 control = trex_control(solver_type = s, K = 5))
     selector$select()
     selector$selected_var
   }
@@ -380,7 +380,7 @@ test_that("an error from inside the random experiments reaches R, and the design
   X0 <- X + 0
 
   sel <- TRexSelector$new(X, d$y, tFDR = 0.2, seed = 4, verbose = FALSE,
-                          control = trex_control(solver = "TAFS", rho_afs = 0, K = 5))
+                          control = trex_control(solver_type = "TAFS", rho_afs = 0, K = 5))
   expect_false(isTRUE(all.equal(X, X0)))          # standardized in place
   expect_error(sel$select(), "TSolverAFS: rho must be in the range (0, 1].", fixed = TRUE)
   expect_equal(X, X0, tolerance = 1e-12)          # given back

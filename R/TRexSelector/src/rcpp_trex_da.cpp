@@ -23,6 +23,8 @@ extern void validate_core_solver_type(const TRexControl& params);
  */
 TRexDAControl parse_da_parameter(const Rcpp::List& control) {
     TRexDAControl params;
+    check_control_fields(control, {"da_method", "corr_coef", "rho_thresh_da", "hc_linkage", "hc_grid_length",
+        "prior_groups", "bt_selection_mode"}, "trex_da_control");
 
     if (control.containsElementNamed("da_method")) {
         std::string method = control["da_method"];
@@ -41,8 +43,8 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
             Rcpp::stop("Unknown bt_selection_mode: " + mode + "\nSupported: FeasibleOnly, RFaithful.");
     }
 
-    if (control.containsElementNamed("cor_coef")) params.corr_coef = control["cor_coef"];
-    if (control.containsElementNamed("rho_thr_DA")) params.rho_thresh_da = control["rho_thr_DA"];
+    if (control.containsElementNamed("corr_coef")) params.corr_coef = control["corr_coef"];
+    if (control.containsElementNamed("rho_thresh_da")) params.rho_thresh_da = control["rho_thresh_da"];
 
     if (control.containsElementNamed("hc_grid_length")) {
         params.hc_grid_length =

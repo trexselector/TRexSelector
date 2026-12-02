@@ -5,45 +5,46 @@
 \title{T-Rex+SPCA Control Parameters}
 \usage{
 trex_spca_control(
-  mode = "ActiveSet",
+  spca_mode = "ACTIVE_SET",
   lambda2_ridge_loadings = 1e-06,
   gvs_type = "EN",
-  lambda_2 = -1,
+  lambda2 = -1,
   lambda2_method = "CV_1SE_CCD",
-  en_solver = "TENET_AUG",
+  en_solver_type = "TENET_AUG",
   tenet_aug_use_lars = FALSE,
   K = 20L,
-  max_dummy_multiplier = 10L
+  max_dummy_multiplier = 10L,
+  ...
 )
 }
 \arguments{
-\item{mode}{Assembly of the sparse loading vectors. \code{"ActiveSet"} (default) is the
+\item{spca_mode}{Assembly of the sparse loading vectors. \code{"ACTIVE_SET"} (default) is the
 ridge regression of the component on the selected variables, normalized to unit length
-(the T-Rex PCA of the paper). \code{"Thresholded"} keeps the largest ordinary PCA
+(the T-Rex PCA of the paper). \code{"THRESHOLDED"} keeps the largest ordinary PCA
 loadings in absolute value, as many as variables were selected, normalized to unit
 length (the T-Rex Thresholded PCA of the paper).}
 
 \item{lambda2_ridge_loadings}{Ridge penalty of the loading assembly in
-\code{"ActiveSet"} mode (default: \code{1e-6}). Not used in \code{"Thresholded"} mode.}
+\code{"ACTIVE_SET"} mode (default: \code{1e-6}). Not used in \code{"THRESHOLDED"} mode.}
 
 \item{gvs_type}{Penalty of the T-Rex+GVS runs. Only \code{"EN"} (default, elastic net) is
 accepted: the method is defined on the elastic net, and \code{"IEN"} is refused.}
 
-\item{lambda_2}{Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
+\item{lambda2}{Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
 (default: \code{-1}) lets the rule \code{lambda2_method} choose it, \code{0} is the
 T-LASSO without the ridge part, and a positive value is used as it is. A supplied
 value refers to the scale of the standardized columns.}
 
-\item{lambda2_method}{Rule that chooses \code{lambda_2} when \code{lambda_2 < 0}:
+\item{lambda2_method}{Rule that chooses \code{lambda2} when \code{lambda2 < 0}:
 \code{"CV_1SE_CCD"} (default), \code{"CV_MIN_CCD"}, \code{"CV_1SE_SVD"} or
 \code{"CV_MIN_SVD"}. The rules of the informed elastic net are refused.}
 
-\item{en_solver}{Elastic net solver of the T-Rex+GVS runs. \code{"TENET_AUG"} (default) is
+\item{en_solver_type}{Elastic net solver of the T-Rex+GVS runs. \code{"TENET_AUG"} (default) is
 the elastic net as a LASSO on row-augmented data, the form of the paper.
 \code{"TENET"} is the elastic net on the Gram matrix. Both solve the same elastic net
 problem.}
 
-\item{tenet_aug_use_lars}{Logical. For \code{en_solver = "TENET_AUG"}: run the augmented
+\item{tenet_aug_use_lars}{Logical. For \code{en_solver_type = "TENET_AUG"}: run the augmented
 system with a pure-LARS inner path that never drops variables (\code{TRUE}) instead of
 the LASSO inner path that can (\code{FALSE}, default). Ignored for \code{"TENET"}.}
 
@@ -51,6 +52,10 @@ the LASSO inner path that can (\code{FALSE}, default). Ignored for \code{"TENET"
 
 \item{max_dummy_multiplier}{Cap of the dummy multiplier of each T-Rex+GVS run: the L-loop
 adds dummies up to this many times the number of variables (default: 10).}
+
+\item{...}{Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
+\code{en_solver_type} and \code{spca_mode} for one release. The old names are deprecated
+and warn.}
 }
 \value{
 A named list for passing to \code{TRexSPCASelector$new()}.
@@ -64,8 +69,8 @@ L-loop strategy, the scaling mode, the threads) runs at its default, see
 }
 \examples{
 trex_spca_control()
-trex_spca_control(mode = "Thresholded", K = 10)
-trex_spca_control(lambda_2 = 0.01)
+trex_spca_control(spca_mode = "THRESHOLDED", K = 10)
+trex_spca_control(lambda2 = 0.01)
 
 }
 \seealso{
@@ -78,7 +83,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -89,7 +94,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
 }

@@ -17,6 +17,8 @@ BiobankRunControl parse_biobank_screen_parameter(
     const Rcpp::List& trex_control
 ) {
     BiobankRunControl params;
+    check_control_fields(biobank_control, {"lower_bound_FDR", "upper_bound_FDR",
+        "target_FDR_trex"}, "trex_biobank_screening_control");
 
     if (biobank_control.containsElementNamed("target_FDR_trex"))
         params.target_FDR_trex = biobank_control["target_FDR_trex"];

@@ -12,74 +12,80 @@
 #'   L-loop strategy, the scaling mode, the threads) runs at its default, see
 #'   \code{\link{trex_gvs_control}()} and \code{\link{trex_control}()}.
 #'
-#' @param mode Assembly of the sparse loading vectors. \code{"ActiveSet"} (default) is the
+#' @param spca_mode Assembly of the sparse loading vectors. \code{"ACTIVE_SET"} (default) is the
 #'   ridge regression of the component on the selected variables, normalized to unit length
-#'   (the T-Rex PCA of the paper). \code{"Thresholded"} keeps the largest ordinary PCA
+#'   (the T-Rex PCA of the paper). \code{"THRESHOLDED"} keeps the largest ordinary PCA
 #'   loadings in absolute value, as many as variables were selected, normalized to unit
 #'   length (the T-Rex Thresholded PCA of the paper).
 #' @param lambda2_ridge_loadings Ridge penalty of the loading assembly in
-#'   \code{"ActiveSet"} mode (default: \code{1e-6}). Not used in \code{"Thresholded"} mode.
+#'   \code{"ACTIVE_SET"} mode (default: \code{1e-6}). Not used in \code{"THRESHOLDED"} mode.
 #' @param gvs_type Penalty of the T-Rex+GVS runs. Only \code{"EN"} (default, elastic net) is
 #'   accepted: the method is defined on the elastic net, and \code{"IEN"} is refused.
-#' @param lambda_2 Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
+#' @param lambda2 Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
 #'   (default: \code{-1}) lets the rule \code{lambda2_method} choose it, \code{0} is the
 #'   T-LASSO without the ridge part, and a positive value is used as it is. A supplied
 #'   value refers to the scale of the standardized columns.
-#' @param lambda2_method Rule that chooses \code{lambda_2} when \code{lambda_2 < 0}:
+#' @param lambda2_method Rule that chooses \code{lambda2} when \code{lambda2 < 0}:
 #'   \code{"CV_1SE_CCD"} (default), \code{"CV_MIN_CCD"}, \code{"CV_1SE_SVD"} or
 #'   \code{"CV_MIN_SVD"}. The rules of the informed elastic net are refused.
-#' @param en_solver Elastic net solver of the T-Rex+GVS runs. \code{"TENET_AUG"} (default) is
+#' @param en_solver_type Elastic net solver of the T-Rex+GVS runs. \code{"TENET_AUG"} (default) is
 #'   the elastic net as a LASSO on row-augmented data, the form of the paper.
 #'   \code{"TENET"} is the elastic net on the Gram matrix. Both solve the same elastic net
 #'   problem.
-#' @param tenet_aug_use_lars Logical. For \code{en_solver = "TENET_AUG"}: run the augmented
+#' @param tenet_aug_use_lars Logical. For \code{en_solver_type = "TENET_AUG"}: run the augmented
 #'   system with a pure-LARS inner path that never drops variables (\code{TRUE}) instead of
 #'   the LASSO inner path that can (\code{FALSE}, default). Ignored for \code{"TENET"}.
 #' @param K Number of random experiments of each T-Rex+GVS run (default: 20).
 #' @param max_dummy_multiplier Cap of the dummy multiplier of each T-Rex+GVS run: the L-loop
 #'   adds dummies up to this many times the number of variables (default: 10).
 #'
+#' @param ... Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
+#'   \code{en_solver_type} and \code{spca_mode} for one release. The old names are deprecated
+#'   and warn.
+#'
 #' @return A named list for passing to \code{TRexSPCASelector$new()}.
 #'
 #' @examples
 #' trex_spca_control()
-#' trex_spca_control(mode = "Thresholded", K = 10)
-#' trex_spca_control(lambda_2 = 0.01)
+#' trex_spca_control(spca_mode = "THRESHOLDED", K = 10)
+#' trex_spca_control(lambda2 = 0.01)
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_spca_control <- function(mode                   = "ActiveSet",
+trex_spca_control <- function(spca_mode              = "ACTIVE_SET",
                               lambda2_ridge_loadings  = 1e-6,
                               gvs_type               = "EN",
-                              lambda_2               = -1.0,
+                              lambda2                = -1.0,
                               lambda2_method          = "CV_1SE_CCD",
-                              en_solver              = "TENET_AUG",
+                              en_solver_type         = "TENET_AUG",
                               tenet_aug_use_lars     = FALSE,
                               K                      = 20L,
                               max_dummy_multiplier   = 10L) {
-  mode          <- match.arg(mode,          c("ActiveSet", "Thresholded"))
+  spca_mode <- .match_enum(spca_mode, c("ACTIVE_SET", "THRESHOLDED"), "spca_mode",
+                           .OLD_VALUES$trex_spca_control$spca_mode)
+  gvs_type <- toupper(gvs_type)
   # T-Rex+SPCA is defined on the elastic net, so an IEN request is an error
   if (!identical(gvs_type, "EN"))
     stop("trex_spca_control: gvs_type must be \"EN\". T-Rex+SPCA is ",
          "defined on the elastic net, and the informed elastic net (IEN) is ",
          "not supported. Got: ", format(gvs_type))
-  lambda2_method <- match.arg(lambda2_method,
-                              c("CV_1SE_CCD", "CV_MIN_CCD",
-                                "CV_1SE_SVD", "CV_MIN_SVD"))
-  en_solver     <- match.arg(en_solver, c("TENET_AUG", "TENET"))
+  lambda2_method <- .match_enum(lambda2_method,
+                                c("CV_1SE_CCD", "CV_MIN_CCD", "CV_1SE_SVD", "CV_MIN_SVD"),
+                                "lambda2_method")
+  en_solver_type <- .match_enum(en_solver_type, c("TENET_AUG", "TENET"), "en_solver_type")
   stopifnot(
     is.numeric(lambda2_ridge_loadings), lambda2_ridge_loadings >= 0,
-    is.numeric(lambda_2),
+    is.numeric(lambda2),
     is.numeric(K),                      K >= 1L,
     is.numeric(max_dummy_multiplier),   max_dummy_multiplier >= 1L
   )
   list(
-    mode                  = mode,
+    spca_mode             = spca_mode,
     lambda2_ridge_loadings = as.numeric(lambda2_ridge_loadings),
     gvs_type              = gvs_type,
-    lambda_2              = as.numeric(lambda_2),
+    lambda2               = as.numeric(lambda2),
     lambda2_method        = lambda2_method,
-    en_solver             = en_solver,
+    en_solver_type        = en_solver_type,
     tenet_aug_use_lars    = as.logical(tenet_aug_use_lars),
     K                     = as.integer(K),
     max_dummy_multiplier  = as.integer(max_dummy_multiplier)
@@ -102,7 +108,7 @@ trex_spca_control <- function(mode                   = "ActiveSet",
 #'     computed (a PCA of the covariance, the columns are not scaled).
 #'   \item For each component, a T-Rex+GVS run with the elastic net and the component as
 #'     response selects its variables at the target FDR.
-#'   \item The sparse loading vector is assembled from the selected set (see \code{mode} of
+#'   \item The sparse loading vector is assembled from the selected set (see \code{spca_mode} of
 #'     \code{\link{trex_spca_control}()}), and the scores of the sparse component are the
 #'     centered \code{X} times the loading vector.
 #'   \item The explained variance is adjusted for components that are not orthogonal, by
@@ -185,13 +191,13 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
       if (is.na(tFDR) || tFDR < 0 || tFDR > 1) {
         stop("tFDR must be in [0, 1]. Got: ", tFDR)
       }
-      # lambda_2 == 0 is the degenerate no-ridge case, NOT automatic CV
-      # (the sentinel for that is lambda_2 < 0). Warn so a user who passed 0
+      # lambda2 == 0 is the degenerate no-ridge case, NOT automatic CV
+      # (the sentinel for that is lambda2 < 0). Warn so a user who passed 0
       # expecting CV is not silently handed pure T-LASSO.
-      if (isTRUE(control$lambda_2 == 0)) {
-        warning("control$lambda_2 = 0 is the degenerate no-ridge case ",
+      if (isTRUE(control$lambda2 == 0)) {
+        warning("control$lambda2 = 0 is the degenerate no-ridge case ",
                 "(pure T-LASSO), not automatic cross-validation. ",
-                "Use lambda_2 < 0 (e.g. -1) to auto-determine lambda_2 via CV.")
+                "Use lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.")
       }
       # Double storage so the zero-copy select() view aliases this buffer
       # instead of a silent integer->double copy (see .as_double_matrix).
@@ -230,9 +236,9 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
       private$result_$Z
     },
 
-    #' @field V Sparse loadings (p x M), each column of unit L2 norm. In \code{"ActiveSet"}
+    #' @field V Sparse loadings (p x M), each column of unit L2 norm. In \code{"ACTIVE_SET"}
     #'   mode the non-zero entries of column m are the variables of \code{active_sets[[m]]}.
-    #'   In \code{"Thresholded"} mode they are the largest ordinary PCA loadings, as many as
+    #'   In \code{"THRESHOLDED"} mode they are the largest ordinary PCA loadings, as many as
     #'   \code{active_sets[[m]]} has entries, which can be other variables.
     V = function(value) {
       if (!missing(value)) stop("Field is read-only.")
@@ -241,7 +247,7 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
 
     #' @field active_sets Selected variables per component, a list of M integer vectors
     #'   (1-based), the result of the T-Rex+GVS runs. The FDR control holds for these sets. In
-    #'   \code{"Thresholded"} mode they can differ from the non-zero entries of \code{V}.
+    #'   \code{"THRESHOLDED"} mode they can differ from the non-zero entries of \code{V}.
     active_sets = function(value) {
       if (!missing(value)) stop("Field is read-only.")
       private$result_$active_sets

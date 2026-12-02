@@ -2,18 +2,20 @@
 # Control parameter constructor functions for the T-Rex selector variants.
 #
 # These mirror the Cpp struct hierarchy:
-#   trex_control()        -> TRexControlParameter
-#   trex_da_control()     -> TRexDAControlParameter
-#   trex_gvs_control()    -> GVS control struct
-#   trex_screen_control() -> ScreenTRexControlParameter
-#   trex_biobank_control()-> BiobankScreenTRex FDR bounds
+#   trex_control()                   -> TRexControl
+#   trex_da_control()                -> TRexDAControl
+#   trex_gvs_control()               -> TRexGVSControl
+#   trex_screening_control()         -> TRexScreeningControl
+#   trex_biobank_screening_control() -> TRexBiobankScreeningControl
+# A string of an enumeration is matched in any case.
 # =============================================================================
 
 #' @name trex_control
 #'
 #' @title T-Rex Control Parameters
 #'
-#' @description Build a control list for the T-Rex selectors.
+#' @description Build a control list for the T-Rex selectors. The strings of the enumerated arguments
+#'   are the enumerators of the C++ library and the Python package, matched in any case.
 #'
 #' @note **Seeds.** The seed is an argument of the selector constructors, for
 #'   example \code{TRexSelector$new()}. A seed of 0 or more makes a run
@@ -22,7 +24,7 @@
 #'   source, and the run is not reproducible bit by bit. A Monte Carlo study
 #'   gives every trial a seed of its own, or uses -1.
 #'
-#' @param solver Solver algorithm: "TLARS", "TLASSO", "TENET", "TENET_AUG",
+#' @param solver_type Solver algorithm: "TLARS", "TLASSO", "TENET", "TENET_AUG",
 #'   "TSTAGEWISE", "TSTEPWISE", "TOMP", "TGP", "TACGP", "TMP", "TNCGMP",
 #'   "TOOLS", "TAFS" (default: "TLARS"). "TENET_AUG"
 #'   is the row-augmented formulation of the TENET elastic net (proved
@@ -63,9 +65,9 @@
 #'   this many times the number of variables (default: 10).
 #' @param use_max_T_stop Whether the T-loop ends at \code{ceiling(n / 2)} at the latest
 #'   (default: TRUE). Without the bound it can run up to the number of dummies.
-#' @param opt_threshold Reference voting level of the L-loop (default: 0.75, in
+#' @param opt_thresh Reference voting level of the L-loop (default: 0.75, in
 #'   \code{[0, 1]}). The L-loop raises L until the FDP estimate at the largest
-#'   voting level that does not exceed \code{opt_threshold} is at or below
+#'   voting level that does not exceed \code{opt_thresh} is at or below
 #'   \code{tFDR}.
 #' @param lloop_strategy L-loop strategy (default: "STANDARD", as in C++ and
 #'   Python). "STANDARD" draws fresh dummies at every L step, as the 1.x
@@ -97,7 +99,7 @@
 #' @param exch_tie_floor Minimum absolute correlation for exchangeable-tie
 #'   candidates, in (0, 1) (default: 0.5). Ignored unless
 #'   \code{exch_tie_alpha > 0}.
-#' @param tenet_aug_use_lars Logical, for \code{solver = "TENET_AUG"} in the
+#' @param tenet_aug_use_lars Logical, for \code{solver_type = "TENET_AUG"} in the
 #'   plain/DA/screening selectors. The default \code{FALSE} runs the
 #'   STANDARD LASSO inner path (variables can be dropped); \code{TRUE}
 #'   opts into the pure-LARS inner path that never drops variables. Inside
@@ -125,16 +127,20 @@
 #'   memory-mapped design must be open in \code{"READ_WRITE"} mode; under
 #'   \code{"NONE"} nothing is written and \code{"READ_ONLY"} mode suffices.
 #'
+#' @param ... Takes the old names \code{solver} and \code{opt_threshold} of the arguments \code{solver_type} and
+#'   \code{opt_thresh} for one release. The old names are deprecated
+#'   and warn.
+#'
 #' @return A named list for the constructors of the T-Rex selectors.
 #'
 #' @examples
 #' trex_control()
-#' trex_control(solver = "TLASSO", K = 10)
+#' trex_control(solver_type = "TLASSO", K = 10)
 #' trex_control(scaling_mode = "NONE")  # user-managed centering and scaling
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_control <- function(solver = "TLARS",
+trex_control <- function(solver_type = "TLARS",
                          K = 20,
                          tloop_stagnation_stop = NULL,
                          tloop_max_stagnant_steps = 5,
@@ -144,7 +150,7 @@ trex_control <- function(solver = "TLARS",
                          max_inner_threads = 1,
                          max_dummy_multiplier = 10,
                          use_max_T_stop = TRUE,
-                         opt_threshold = 0.75,
+                         opt_thresh = 0.75,
                          lloop_strategy = "STANDARD",
                          tol = 1e-6,
                          lambda2 = 0.1,
@@ -154,17 +160,18 @@ trex_control <- function(solver = "TLARS",
                          exch_tie_floor = 0.5,
                          tenet_aug_use_lars = FALSE,
                          dummy_distribution = trex_dummy_distribution(),
-                         scaling_mode = c("L2", "ZSCORE", "NONE")) {
+                         scaling_mode = "L2") {
 
   if (max_dummy_multiplier < 1) {
     stop("max_dummy_multiplier must be >= 1. Got: ", max_dummy_multiplier)
   }
-  if (!is.character(scaling_mode) || length(scaling_mode) < 1 ||
-      !(scaling_mode[1] %in% c("L2", "ZSCORE", "NONE"))) {
-    stop("scaling_mode must be one of \"L2\", \"ZSCORE\", \"NONE\". Got: ",
-         paste(scaling_mode, collapse = ", "))
-  }
-  scaling_mode <- scaling_mode[1]
+  solver_type <- .match_enum(solver_type,
+                             c("TLARS", "TLASSO", "TENET", "TSTEPWISE", "TSTAGEWISE", "TOMP", "TGP", "TACGP", "TMP",
+                               "TNCGMP", "TOOLS", "TAFS", "TENET_AUG", "TIENET", "TIENET_AUG", "TIKNET"),
+                             "solver_type")
+  lloop_strategy <- .match_enum(lloop_strategy, c("SKIPL", "STANDARD", "HCONCAT", "PERMUTATION",
+                                                 "PERMUTATION_SEEDED", "SEEDED"), "lloop_strategy")
+  scaling_mode <- .match_enum(scaling_mode, c("L2", "ZSCORE", "NONE"), "scaling_mode")
   if (tloop_max_stagnant_steps < 1) {
     stop("tloop_max_stagnant_steps must be >= 1. Got: ", tloop_max_stagnant_steps)
   }
@@ -182,11 +189,11 @@ trex_control <- function(solver = "TLARS",
   }
 
   list(
-    solver                  = solver,
+    solver_type             = solver_type,
     K                       = K,
     max_dummy_multiplier    = max_dummy_multiplier,
     use_max_T_stop          = use_max_T_stop,
-    opt_threshold           = opt_threshold,
+    opt_thresh              = opt_thresh,
     lloop_strategy          = lloop_strategy,
     tloop_stagnation_stop   = tloop_stagnation_stop,
     tloop_max_stagnant_steps = tloop_max_stagnant_steps,
@@ -220,6 +227,16 @@ trex_control <- function(solver = "TLARS",
 }
 
 
+# The linkage of the clustering of a control, in any case. WARD is refused with its reason.
+.match_linkage <- function(hc_linkage) {
+  if (is.character(hc_linkage) && length(hc_linkage) == 1L && identical(toupper(hc_linkage), "WARD")) {
+    stop("hc_linkage = \"WARD\" is not supported, because its update is valid for squared Euclidean ",
+         "distances only and the correlation distance 1 - abs(cor) is not Euclidean.", call. = FALSE)
+  }
+  .match_enum(hc_linkage, c("SINGLE", "COMPLETE", "AVERAGE", "WPGMA"), "hc_linkage")
+}
+
+
 #' @name trex_da_control
 #'
 #' @title T-Rex+DA Control Parameters
@@ -232,22 +249,21 @@ trex_control <- function(solver = "TLARS",
 #'   correlation thresholds of a rho grid of length \code{hc_grid_length}. "AR1" is
 #'   made for a first-order autoregressive dependency across the columns. "EQUI" is
 #'   made for variables that all share one correlation.
-#' @param cor_coef Correlation coefficient for AR1/EQUI. -2.0 triggers auto-estimation
+#' @param corr_coef Correlation coefficient for AR1/EQUI. -2.0 triggers auto-estimation
 #'   (default: -2.0). The estimate is the mean lag-1 autocorrelation of the rows for AR1
 #'   and the mean pairwise correlation of the variables for EQUI. Both methods use the
 #'   magnitude of a supplied coefficient. Any other value outside \code{[-1, 1]} gives a
 #'   warning and is replaced by the estimate.
-#' @param rho_thr_DA Correlation threshold of the AR1 and EQUI methods (default: 0.02).
+#' @param rho_thresh_da Correlation threshold of the AR1 and EQUI methods (default: 0.02).
 #'   AR1: the window around a variable reaches
-#'   \code{ceiling(log(rho_thr_DA) / log(abs(cor_coef)))} columns to each side, up to the
-#'   first lag whose correlation \code{abs(cor_coef)^lag} has fallen to the threshold,
-#'   range \code{[0, 1)}. EQUI: the correction is skipped when \code{abs(cor_coef)} does
+#'   \code{ceiling(log(rho_thresh_da) / log(abs(corr_coef)))} columns to each side, up to the
+#'   first lag whose correlation \code{abs(corr_coef)^lag} has fallen to the threshold,
+#'   range \code{[0, 1)}. EQUI: the correction is skipped when \code{abs(corr_coef)} does
 #'   not exceed the threshold, range \code{[0, 1]}.
-#' @param hc_linkage Hierarchical clustering linkage: "single", "complete", "average",
-#'   "wpgma" (default: "single"). Used by BT and by prior groups. "ward" is rejected,
-#'   because its update is valid for squared Euclidean distances only and the correlation
-#'   distance \code{1 - abs(cor)} is not Euclidean. The capitalized names of
-#'   TRexSelector 2.0.1 ("Single") are accepted as well.
+#' @param hc_linkage Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
+#'   "WPGMA", in any case (default: "SINGLE"). Used by BT and by prior groups. "WARD" is
+#'   rejected, because its update is valid for squared Euclidean distances only and the
+#'   correlation distance \code{1 - abs(cor)} is not Euclidean.
 #' @param hc_grid_length Number of correlation thresholds on the calibration grid of BT,
 #'   NN and prior groups. \code{0} (default) takes \code{min(20, p)}.
 #' @param prior_groups Optional prior grouping constraints: a list of integer
@@ -272,6 +288,10 @@ trex_control <- function(solver = "TLARS",
 #'   lowers the power, most with NN at low correlation, where it exceeds the target.
 #'   Ignored by AR1 and EQUI.
 #'
+#' @param ... Takes the old names \code{cor_coef} and \code{rho_thr_DA} of the arguments \code{corr_coef} and
+#'   \code{rho_thresh_da} for one release. The old names are deprecated
+#'   and warn.
+#'
 #' @return A named list for use in TRexDASelector.
 #'
 #' @examples
@@ -283,18 +303,20 @@ trex_control <- function(solver = "TLARS",
 #' @family T-Rex selectors and controls
 #' @export
 trex_da_control <- function(da_method = "BT",
-                            cor_coef = -2.0,
-                            rho_thr_DA = 0.02,
-                            hc_linkage = "single",
+                            corr_coef = -2.0,
+                            rho_thresh_da = 0.02,
+                            hc_linkage = "SINGLE",
                             hc_grid_length = 0,
                             prior_groups = NULL,
                             bt_selection_mode = "FeasibleOnly") {
   bt_selection_mode <- match.arg(bt_selection_mode, c("FeasibleOnly", "RFaithful"))
+  da_method <- .match_enum(da_method, c("BT", "AR1", "EQUI", "NN"), "da_method")
+  hc_linkage <- .match_linkage(hc_linkage)
   list(
     da_method         = da_method,
-    cor_coef          = cor_coef,
-    rho_thr_DA        = rho_thr_DA,
-    hc_linkage        = tolower(hc_linkage),
+    corr_coef         = corr_coef,
+    rho_thresh_da     = rho_thresh_da,
+    hc_linkage        = hc_linkage,
     hc_grid_length    = hc_grid_length,
     prior_groups      = prior_groups,
     bt_selection_mode = bt_selection_mode
@@ -308,8 +330,8 @@ trex_da_control <- function(da_method = "BT",
 #'
 #' @description Build a control list for the grouped variable selection of
 #'   \code{\link{TRexGVSSelector}}. The solver follows \code{gvs_type}. For
-#'   "EN" \code{en_solver} chooses it: TENET (default) or TENET_AUG.
-#'   For "IEN" the \code{solver} of
+#'   "EN" \code{en_solver_type} chooses it: TENET (default) or TENET_AUG.
+#'   For "IEN" the \code{solver_type} of
 #'   \code{\link{trex_control}} names it, TIENET (native pathwise) or
 #'   TIENET_AUG, so the IEN track needs a base
 #'   control with one of them. The selector refuses a base control whose
@@ -322,20 +344,19 @@ trex_da_control <- function(da_method = "BT",
 #'   no two variables of different clusters correlate above \code{corr_max}. With
 #'   "complete" linkage every two variables of one cluster correlate at least at
 #'   \code{corr_max}, and variables of different clusters can exceed it.
-#' @param hc_linkage Hierarchical clustering linkage: "single", "complete", "average",
-#'   "wpgma" (default: "single"). Used when no \code{groups} are supplied. "ward" is
-#'   rejected, because its update is valid for squared Euclidean distances only and the
-#'   correlation distance \code{1 - abs(cor)} is not Euclidean. The capitalized names of
-#'   TRexSelector 2.0.1 ("Single") are accepted as well.
-#' @param lambda_2 L2 penalty weight for group structure.
+#' @param hc_linkage Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
+#'   "WPGMA", in any case (default: "SINGLE"). Used when no \code{prior_groups} are supplied.
+#'   "WARD" is rejected, because its update is valid for squared Euclidean distances only and
+#'   the correlation distance \code{1 - abs(cor)} is not Euclidean.
+#' @param lambda2 L2 penalty weight for group structure.
 #'   A negative value (default \code{-1}) triggers automatic determination via
 #'   the method selected by \code{lambda2_method}; \code{0} is the degenerate
 #'   pure T-LASSO case (no ridge); a positive value is used as-is. A supplied value
 #'   refers to the scale of the standardized columns. Under
 #'   \code{scaling_mode = "ZSCORE"} the columns have the squared norm \code{n - 1}, so the
 #'   same shrinkage needs the value times \code{n - 1}.
-#' @param lambda2_method Auto-determination strategy for \code{lambda_2} when
-#'   \code{lambda_2 < 0}. \code{NULL} (default) resolves by track:
+#' @param lambda2_method Auto-determination strategy for \code{lambda2} when
+#'   \code{lambda2 < 0}. \code{NULL} (default) resolves by track:
 #'   \code{"CV_1SE_CCD"} for \code{gvs_type = "EN"} and
 #'   \code{"CV_1SE_IEN_CCD"} for \code{gvs_type = "IEN"} (the IEN-geometry
 #'   tuner consumes the group structure; the 1SE rule is preferred because
@@ -347,52 +368,56 @@ trex_da_control <- function(da_method = "BT",
 #'   IEN-geometry \code{"CV_1SE_IEN_CCD"}, \code{"CV_MIN_IEN_CCD"},
 #'   \code{"CV_1SE_TIK_SVD"}, \code{"CV_MIN_TIK_SVD"} (require
 #'   \code{gvs_type = "IEN"} — they consume the group structure).
-#' @param en_solver Elastic Net solver variant for \code{gvs_type = "EN"}:
+#' @param en_solver_type Elastic Net solver variant for \code{gvs_type = "EN"}:
 #'   \code{"TENET"} (default, Gram-based) or \code{"TENET_AUG"}
 #'   (row-augmented LASSO). Both solve the same EN problem and select the
 #'   same variables. The switch exists to validate solver equivalence,
 #'   \strong{not} to choose a LARS vs LASSO path (for that, see
 #'   \code{tenet_aug_use_lars}).
-#' @param tenet_aug_use_lars Logical. For the augmented solvers, \code{en_solver =
+#' @param tenet_aug_use_lars Logical. For the augmented solvers, \code{en_solver_type =
 #'   "TENET_AUG"} or \code{gvs_type = "IEN"} with the solver \code{"TIENET_AUG"}: run
 #'   the augmented system with a pure-LARS inner path that never drops variables
 #'   (\code{TRUE}) instead of the default LASSO inner path that can
 #'   (\code{FALSE}, default). This is the LARS-vs-LASSO distinction. Ignored for
 #'   \code{"TENET"} and \code{"TIENET"}.
-#' @param groups Integer vector of manually specified group assignments, one entry per
+#' @param prior_groups Integer vector of manually specified group assignments, one entry per
 #'   variable, numbered 1 to M without gaps (default: NULL).
-#' @param group_labels Optional character vector with a name per group of \code{groups}, in
+#' @param group_labels Optional character vector with a name per group of \code{prior_groups}, in
 #'   the order of the group numbers. Its length must equal the number of groups. The names
 #'   are returned in the field \code{group_labels} of the selector (default: NULL).
 #' @param cv_n_folds Number of folds for the k-fold cross-validation used by the
 #'   CV \code{lambda2_method} paths (default: 10, matching \code{cv.glmnet}).
-#'   Ignored when \code{lambda_2 >= 0}.
-#' @param cv_n_lambda Number of points on the \code{lambda_2} grid of the rules
+#'   Ignored when \code{lambda2 >= 0}.
+#' @param cv_n_lambda Number of points on the \code{lambda2} grid of the rules
 #'   \code{"CV_1SE_SVD"}, \code{"CV_MIN_SVD"}, \code{"CV_1SE_CCD"}, \code{"CV_MIN_CCD"},
 #'   \code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"} (default: 1000). The rules
 #'   \code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"} use \code{cv_n_lambda2}.
-#'   Ignored when \code{lambda_2 >= 0}.
+#'   Ignored when \code{lambda2 >= 0}.
 #' @param cv_n_lambda1 IEN-geometry coordinate-descent tuners
 #'   (\code{"CV_1SE_IEN_CCD"}, \code{"CV_MIN_IEN_CCD"}) only: points on the
-#'   profiled lambda_1 path per lambda_2 value (default: 40, the shortest
+#'   profiled lambda_1 path per lambda2 value (default: 40, the shortest
 #'   path that still reproduces the 100-point picks; the cost is U-shaped
 #'   in this number). Ignored by the other rules and when
-#'   \code{lambda_2 >= 0}.
+#'   \code{lambda2 >= 0}.
 #' @param cv_n_lambda2 IEN-geometry coordinate-descent tuners only: points
-#'   on the lambda_2 grid (default: 100). Ignored by the other rules and
-#'   when \code{lambda_2 >= 0}.
+#'   on the lambda2 grid (default: 100). Ignored by the other rules and
+#'   when \code{lambda2 >= 0}.
 #' @param cv_dfmax_ratio IEN-geometry coordinate-descent tuners only: support
 #'   cap as a fraction of the smallest fold's training size; each lambda_1
 #'   path stops once more than \code{floor(cv_dfmax_ratio * n_train)}
 #'   coefficients are nonzero (default: 0.8). A value \code{<= 0} disables
 #'   the cap. Larger values allow larger supports at a higher tuner cost.
 #'   Must be finite. Ignored by the other rules and when
-#'   \code{lambda_2 >= 0}.
+#'   \code{lambda2 >= 0}.
 #' @param cv_seed Seed for the deterministic fold-permutation RNG used by the CV
 #'   \code{lambda2_method} paths. \code{-1} (default) derives it from the T-Rex
 #'   \code{seed} (deterministic when \code{seed >= 0}, hardware entropy when
 #'   \code{seed < 0}); a value \code{>= 0} overrides \code{seed} for CV folds
 #'   only, giving per-trial fold reproducibility.
+#'
+#' @param ... Takes the old names \code{lambda_2}, \code{en_solver} and \code{groups} of the arguments
+#'   \code{lambda2}, \code{en_solver_type} and \code{prior_groups} for one release. The old names are deprecated
+#'   and warn.
 #'
 #' @return A named list for use in TRexGVSSelector.
 #'
@@ -404,12 +429,12 @@ trex_da_control <- function(da_method = "BT",
 #' @export
 trex_gvs_control <- function(gvs_type = "EN",
                              corr_max = 0.5,
-                             hc_linkage = "single",
-                             lambda_2 = -1.0,
+                             hc_linkage = "SINGLE",
+                             lambda2 = -1.0,
                              lambda2_method = NULL,
-                             en_solver = "TENET",
+                             en_solver_type = "TENET",
                              tenet_aug_use_lars = FALSE,
-                             groups = NULL,
+                             prior_groups = NULL,
                              cv_n_folds = 10,
                              cv_n_lambda = 1000,
                              cv_n_lambda1 = 40,
@@ -420,14 +445,15 @@ trex_gvs_control <- function(gvs_type = "EN",
   # NULL resolves by track: the EN-shaped ridge CV for EN, the IEN-geometry
   # tuner (group-consuming, no p/2 conversion) for IEN. 1SE in both cases —
   # the MIN rule tends to pin to the grid floor.
+  gvs_type <- .match_enum(gvs_type, c("EN", "IEN"), "gvs_type")
   if (is.null(lambda2_method)) {
     lambda2_method <- if (gvs_type == "IEN") "CV_1SE_IEN_CCD" else "CV_1SE_CCD"
   }
-  lambda2_method <- match.arg(lambda2_method,
-                              c("CV_1SE_CCD", "CV_MIN_CCD",
-                                "CV_1SE_SVD", "CV_MIN_SVD",
-                                "CV_1SE_IEN_CCD", "CV_MIN_IEN_CCD",
-                                "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD"))
+  lambda2_method <- .match_enum(lambda2_method,
+                                c("CV_1SE_CCD", "CV_MIN_CCD",
+                                  "CV_1SE_SVD", "CV_MIN_SVD",
+                                  "CV_1SE_IEN_CCD", "CV_MIN_IEN_CCD",
+                                  "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD"), "lambda2_method")
   ien_methods <- c("CV_1SE_IEN_CCD", "CV_MIN_IEN_CCD",
                    "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD")
   if (gvs_type == "EN" && lambda2_method %in% ien_methods) {
@@ -435,9 +461,10 @@ trex_gvs_control <- function(gvs_type = "EN",
          "tuner (it consumes the group structure) and requires ",
          "gvs_type = \"IEN\".")
   }
-  en_solver <- match.arg(en_solver, c("TENET", "TENET_AUG"))
-  if (!is.null(groups)) {
-    .check_group_numbers(groups, "groups")
+  en_solver_type <- .match_enum(en_solver_type, c("TENET", "TENET_AUG"), "en_solver_type")
+  hc_linkage <- .match_linkage(hc_linkage)
+  if (!is.null(prior_groups)) {
+    .check_group_numbers(prior_groups, "prior_groups")
   }
   dfmax_ok <- is.numeric(cv_dfmax_ratio) && length(cv_dfmax_ratio) == 1 &&
     is.finite(cv_dfmax_ratio)
@@ -448,12 +475,12 @@ trex_gvs_control <- function(gvs_type = "EN",
   list(
     gvs_type           = gvs_type,
     corr_max           = corr_max,
-    hc_linkage         = tolower(hc_linkage),
-    lambda_2           = lambda_2,
+    hc_linkage         = hc_linkage,
+    lambda2            = lambda2,
     lambda2_method     = lambda2_method,
-    en_solver          = en_solver,
+    en_solver_type     = en_solver_type,
     tenet_aug_use_lars = as.logical(tenet_aug_use_lars),
-    groups             = groups,
+    prior_groups       = prior_groups,
     group_labels       = if (is.null(group_labels)) NULL else as.character(group_labels),
     cv_n_folds         = as.integer(cv_n_folds),
     cv_n_lambda        = as.integer(cv_n_lambda),
@@ -465,14 +492,15 @@ trex_gvs_control <- function(gvs_type = "EN",
 }
 
 
-#' @name trex_screen_control
+#' @name trex_screening_control
 #'
 #' @title T-Rex+Screening Control Parameters
 #'
 #' @description Build a control list for the screening step in TRexScreeningSelector and
-#'   TRexBiobankScreeningSelector.
+#'   TRexBiobankScreeningSelector. \code{trex_screen_control()} is the old name of this function. It
+#'   is deprecated, warns and calls \code{trex_screening_control()}.
 #'
-#' @param use_bootstrap_CI Whether the confidence-based screening (bootstrap) makes the
+#' @param use_bootstrap_ci Whether the confidence-based screening (bootstrap) makes the
 #'   selection (default: FALSE). The FDR estimate stays one over the number of selected
 #'   variables. With a dependency-aware variant it mostly selects nothing: the filter lowers
 #'   the ordinary count that the confidence level has to reach, and in simulations no level
@@ -480,23 +508,23 @@ trex_gvs_control <- function(gvs_type = "EN",
 #' @param R_boot Number of bootstrap resamples, at least 2 (default: 1000).
 #' @param ci_grid_step Step of the grid over the confidence level, in \code{(0, 1]}
 #'   (default: 0.001).
-#' @param trex_method Variant of the screening (default: "TREX"). "TREX" screens without a
+#' @param screening_method Variant of the screening (default: "TREX"). "TREX" screens without a
 #'   dependency-aware filter. The other variants apply a dependency-aware filter to the
 #'   relative occurrences. "TREX_DA_AR1", for a first-order autoregressive dependency,
 #'   compares a variable with the neighbors inside the AR(1) window. "TREX_DA_EQUI", for
 #'   equi-correlated variables, compares a variable with all other variables.
 #'   "TREX_DA_BLOCK_EQUI", for block equi-correlated variables, makes the same comparison
 #'   inside contiguous blocks. "TREX_DA_NN" compares a variable with the neighbors inside the
-#'   AR(1) window whose sample correlation reaches \code{rho_thr_DA}, and a variable without
+#'   AR(1) window whose sample correlation reaches \code{rho_thresh_da}, and a variable without
 #'   such a neighbor keeps its relative occurrence. With a threshold at or above the
 #'   correlation of the data no neighbor is left, and the variant selects as "TREX".
-#' @param cor_coef Correlation coefficient of the dependency-aware variants. -2.0 triggers
+#' @param corr_coef Correlation coefficient of the dependency-aware variants. -2.0 triggers
 #'   auto-estimation (default: -2.0). The variants use the magnitude of a supplied coefficient.
 #'   Any other value outside \code{[-1, 1]} gives a warning and is replaced by the estimate.
-#' @param rho_thr_DA Correlation threshold of the dependency-aware variants (default: 0.02).
+#' @param rho_thresh_da Correlation threshold of the dependency-aware variants (default: 0.02).
 #'   "TREX_DA_AR1": the window around a variable reaches
-#'   \code{ceiling(log(rho_thr_DA) / log(abs(cor_coef)))} columns to each side, up to the
-#'   first lag whose correlation \code{abs(cor_coef)^lag} has fallen to the threshold, range
+#'   \code{ceiling(log(rho_thresh_da) / log(abs(corr_coef)))} columns to each side, up to the
+#'   first lag whose correlation \code{abs(corr_coef)^lag} has fallen to the threshold, range
 #'   \code{[0, 1)}. "TREX_DA_NN": the same window, of which the variables stay whose sample
 #'   correlation with the variable reaches the threshold, range \code{[0, 1)}. A threshold at
 #'   or above the correlation of the data leaves no neighbor, the variant then selects as
@@ -504,44 +532,54 @@ trex_gvs_control <- function(gvs_type = "EN",
 #'   that the filter is meant to guard against. At the default the variant selected as
 #'   "TREX_DA_AR1" in simulations.
 #'   "TREX_DA_EQUI" and "TREX_DA_BLOCK_EQUI": the filter is skipped when
-#'   \code{abs(cor_coef)} does not exceed the threshold, range \code{[0, 1]}.
+#'   \code{abs(corr_coef)} does not exceed the threshold, range \code{[0, 1]}.
 #' @param n_blocks Number of blocks of "TREX_DA_BLOCK_EQUI", between 1 and the number of
 #'   variables (default: 5).
+#'
+#' @param ... Takes the old names \code{cor_coef}, \code{rho_thr_DA}, \code{trex_method} and \code{use_bootstrap_CI}
+#'   of the arguments \code{corr_coef}, \code{rho_thresh_da}, \code{screening_method} and
+#'   \code{use_bootstrap_ci} for one release. The old names are deprecated
+#'   and warn.
 #'
 #' @return A named list for use in TRexScreeningSelector or TRexBiobankScreeningSelector.
 #'
 #' @examples
-#' trex_screen_control()
-#' trex_screen_control(use_bootstrap_CI = TRUE, R_boot = 500)
+#' trex_screening_control()
+#' trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 500)
 #'
 #' @family T-Rex selectors and controls
-#' @export
-trex_screen_control <- function(use_bootstrap_CI = FALSE,
-                                R_boot = 1000,
-                                ci_grid_step = 0.001,
-                                trex_method = "TREX",
-                                cor_coef = -2.0,
-                                rho_thr_DA = 0.02,
-                                n_blocks = 5) {
+#' @aliases trex_screen_control
+#' @export trex_screening_control trex_screen_control
+trex_screening_control <- function(use_bootstrap_ci = FALSE,
+                                   R_boot = 1000,
+                                   ci_grid_step = 0.001,
+                                   screening_method = "TREX",
+                                   corr_coef = -2.0,
+                                   rho_thresh_da = 0.02,
+                                   n_blocks = 5) {
+  screening_method <- .match_enum(screening_method,
+                                  c("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN"),
+                                  "screening_method")
   list(
-    use_bootstrap_CI = use_bootstrap_CI,
+    use_bootstrap_ci = use_bootstrap_ci,
     R_boot           = R_boot,
     ci_grid_step     = ci_grid_step,
-    trex_method      = trex_method,
-    cor_coef         = cor_coef,
-    rho_thr_DA       = rho_thr_DA,
+    screening_method = screening_method,
+    corr_coef        = corr_coef,
+    rho_thresh_da    = rho_thresh_da,
     n_blocks         = n_blocks
   )
 }
 
 
-#' @name trex_biobank_control
+#' @name trex_biobank_screening_control
 #'
 #' @title T-Rex Biobank Screening Control Parameters
 #'
 #' @description Build a control list for TRexBiobankScreeningSelector: the accepted range of
 #'   the FDR estimate of the screening and the target FDR level of the fallback T-Rex
-#'   selector.
+#'   selector. \code{trex_biobank_control()} is the old name of this function. It is deprecated, warns
+#'   and calls \code{trex_biobank_screening_control()}.
 #'
 #' @param lower_bound_FDR Lower bound of the accepted range of the FDR estimate of the
 #'   screening (default: 0.05). An estimate below it suggests too little power.
@@ -552,15 +590,16 @@ trex_screen_control <- function(use_bootstrap_CI = FALSE,
 #' @return A named list for use in TRexBiobankScreeningSelector.
 #'
 #' @examples
-#' trex_biobank_control()
-#' trex_biobank_control(lower_bound_FDR = 0.02, upper_bound_FDR = 0.10)
-#' trex_biobank_control(target_FDR_trex = 0.2)
+#' trex_biobank_screening_control()
+#' trex_biobank_screening_control(lower_bound_FDR = 0.02, upper_bound_FDR = 0.10)
+#' trex_biobank_screening_control(target_FDR_trex = 0.2)
 #'
 #' @family T-Rex selectors and controls
-#' @export
-trex_biobank_control <- function(lower_bound_FDR = 0.05,
-                                 upper_bound_FDR = 0.15,
-                                 target_FDR_trex = 0.1) {
+#' @aliases trex_biobank_control
+#' @export trex_biobank_screening_control trex_biobank_control
+trex_biobank_screening_control <- function(lower_bound_FDR = 0.05,
+                                           upper_bound_FDR = 0.15,
+                                           target_FDR_trex = 0.1) {
   list(
     lower_bound_FDR = lower_bound_FDR,
     upper_bound_FDR = upper_bound_FDR,
@@ -577,27 +616,28 @@ trex_biobank_control <- function(lower_bound_FDR = 0.05,
 #'   injected by the T-Rex Selector. Pass the result to the
 #'   \code{dummy_distribution} argument of \code{\link{trex_control}}.
 #'
-#' @param type Character string naming the distribution.  One of:
-#'   \code{"Normal"}, \code{"Uniform"}, \code{"Rademacher"},
-#'   \code{"StudentT"}, \code{"Laplace"}, \code{"Gumbel"},
-#'   \code{"Triangle"}, \code{"UniformSphere"},
-#'   \code{"Mammen"}, \code{"ConstrainedSparseRademacher"}, \code{"Logistic"}.
-#'   Defaults to \code{"Normal"}.
-#' @param a  Half-range of \code{"Uniform"}, which draws from U(-a, a) (default:
-#'   sqrt(3), unit variance), or lower bound of \code{"Triangle"} (default:
+#' @param type Character string naming the distribution, in any case. One of:
+#'   \code{"NORMAL"}, \code{"UNIFORM"}, \code{"RADEMACHER"},
+#'   \code{"STUDENT_T"}, \code{"LAPLACE"}, \code{"GUMBEL"},
+#'   \code{"TRIANGLE"}, \code{"UNIFORM_SPHERE"},
+#'   \code{"MAMMEN"}, \code{"CONSTRAINED_SPARSE_RADEMACHER"}, \code{"LOGISTIC"}.
+#'   Defaults to \code{"NORMAL"}. The names \code{"StudentT"}, \code{"UniformSphere"} and
+#'   \code{"ConstrainedSparseRademacher"} of the versions before are deprecated.
+#' @param a  Half-range of \code{"UNIFORM"}, which draws from U(-a, a) (default:
+#'   sqrt(3), unit variance), or lower bound of \code{"TRIANGLE"} (default:
 #'   -sqrt(6)).
-#' @param df  Degrees of freedom of \code{"StudentT"} (default: 5).
-#' @param location  Location parameter of \code{"Laplace"}, \code{"Gumbel"}
-#'   and \code{"Logistic"} (default: 0).
-#' @param scale  Scale parameter of \code{"Laplace"} (default: 1/sqrt(2)),
-#'   \code{"Gumbel"} (default: 1) and \code{"Logistic"} (default: sqrt(3)/pi).
-#' @param b  Mode of \code{"Triangle"} (default: 0).
-#' @param c  Upper bound of \code{"Triangle"} (default: sqrt(6)).
-#' @param dim  Dimension of the sphere of \code{"UniformSphere"} (default: 3).
-#' @param s  Sparsity parameter of \code{"ConstrainedSparseRademacher"} in
+#' @param df  Degrees of freedom of \code{"STUDENT_T"} (default: 5).
+#' @param location  Location parameter of \code{"LAPLACE"}, \code{"GUMBEL"}
+#'   and \code{"LOGISTIC"} (default: 0).
+#' @param scale  Scale parameter of \code{"LAPLACE"} (default: 1/sqrt(2)),
+#'   \code{"GUMBEL"} (default: 1) and \code{"LOGISTIC"} (default: sqrt(3)/pi).
+#' @param b  Mode of \code{"TRIANGLE"} (default: 0).
+#' @param c  Upper bound of \code{"TRIANGLE"} (default: sqrt(6)).
+#' @param dim  Dimension of the sphere of \code{"UNIFORM_SPHERE"} (default: 3).
+#' @param s  Sparsity parameter of \code{"CONSTRAINED_SPARSE_RADEMACHER"} in
 #'   (0, 1] (default: 0.1). An entry is +1 or -1 with probability s/2 each and
 #'   0 otherwise, and s = 1 gives the Rademacher distribution.
-#' @param p1,p2  Probabilities of the two points of \code{"Mammen"},
+#' @param p1,p2  Probabilities of the two points of \code{"MAMMEN"},
 #'   -(sqrt(5) - 1)/2 and (sqrt(5) + 1)/2 (defaults: (sqrt(5) + 1)/(2 sqrt(5))
 #'   and (sqrt(5) - 1)/(2 sqrt(5))).
 #'
@@ -617,11 +657,11 @@ trex_biobank_control <- function(lower_bound_FDR = 0.05,
 #' trex_dummy_distribution()
 #'
 #' # Student-t with 3 degrees of freedom
-#' trex_dummy_distribution("StudentT", df = 3)
+#' trex_dummy_distribution("STUDENT_T", df = 3)
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_dummy_distribution <- function(type     = "Normal",
+trex_dummy_distribution <- function(type     = "NORMAL",
                                     a        = NULL,
                                     df       = NULL,
                                     location = NULL,
@@ -632,14 +672,10 @@ trex_dummy_distribution <- function(type     = "Normal",
                                     s        = NULL,
                                     p1       = NULL,
                                     p2       = NULL) {
-  valid_types <- c("Normal", "Uniform", "Rademacher", "StudentT",
-                   "Laplace", "Gumbel", "Triangle",
-                   "UniformSphere", "Mammen", "ConstrainedSparseRademacher",
-                   "Logistic")
-  if (!type %in% valid_types) {
-    stop("Unknown distribution type: '", type, "'. ",
-         "Must be one of: ", paste(valid_types, collapse = ", "), ".")
-  }
+  type <- .match_enum(type,
+                      c("NORMAL", "UNIFORM", "RADEMACHER", "STUDENT_T", "LAPLACE", "GUMBEL", "TRIANGLE",
+                        "UNIFORM_SPHERE", "MAMMEN", "CONSTRAINED_SPARSE_RADEMACHER", "LOGISTIC"),
+                      "type", .OLD_VALUES$trex_dummy_distribution$type)
   dist <- list(type = type)
   if (!is.null(a))        dist$a        <- a
   if (!is.null(df))       dist$df       <- df
@@ -661,7 +697,7 @@ trex_dummy_distribution <- function(type     = "Normal",
 #'
 #' @description Build the control list of \code{\link{TRexTikhonovSelector}}, the
 #'   T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov). The list
-#'   carries the penalty, the rule that chooses its weight \code{lambda_2}, and
+#'   carries the penalty, the rule that chooses its weight \code{lambda2}, and
 #'   how the dummies are drawn. The help of the class describes the method.
 #'
 #' @param tikhonov_K Penalty matrix K (p x p), symmetric and positive
@@ -681,22 +717,22 @@ trex_dummy_distribution <- function(type     = "Normal",
 #'   (\code{\link{trex_build_group_centering_k}} returns the matrix). A
 #'   partition into single variables is allowed: K is then zero and the path
 #'   is the lasso path.
-#' @param lambda_2 Weight of the penalty. A negative value (default: -1) lets
+#' @param lambda2 Weight of the penalty. A negative value (default: -1) lets
 #'   \code{lambda2_method} choose it, \code{0} is no penalty (the lasso path of
 #'   the solver), and a positive value is used as it is. The value must be
 #'   finite. A supplied value refers to the scale of the standardized columns.
 #'   Under \code{scaling_mode = "ZSCORE"} the columns have the squared norm
 #'   \code{n - 1}, so the same shrinkage needs the value times \code{n - 1}.
 #'   The rules report their pick on this scale.
-#' @param lambda2_method Rule that chooses \code{lambda_2} when
-#'   \code{lambda_2 < 0}. \code{"PILOT_KNEE"} (default), the pilot rule, reads
+#' @param lambda2_method Rule that chooses \code{lambda2} when
+#'   \code{lambda2 < 0}. \code{"PILOT_KNEE"} (default), the pilot rule, reads
 #'   it off a few random experiments per value of \code{pilot_grid}: the
-#'   smallest lambda_2 whose pilot selection count is within
+#'   smallest lambda2 whose pilot selection count is within
 #'   \code{pilot_knee_tolerance} of the largest, the knee of the profile. The
 #'   field \code{lambda2_pilot} of the selector holds its record. The
 #'   cross-validation rules tune on the normalized data before the random
 #'   experiments. \code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"} profile
-#'   the lambda_1 path out per lambda_2 candidate and are well-posed for every
+#'   the lambda_1 path out per lambda2 candidate and are well-posed for every
 #'   p and n. \code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"} are an
 #'   analytic ridge cross-validation (lambda_1 = 0), exact for n > p and
 #'   refused when the unpenalized null space interpolates the training folds.
@@ -704,11 +740,11 @@ trex_dummy_distribution <- function(type     = "Normal",
 #'   \code{\link{trex_tikhonov_lambda2_power_rule}}.
 #' @param cv_n_folds Folds of the cross-validation rules, 2 to n (default: 10).
 #' @param cv_n_lambda \code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"}:
-#'   points on the lambda_2 grid (default: 100).
+#'   points on the lambda2 grid (default: 100).
 #' @param cv_n_lambda1 \code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"}:
-#'   points on the profiled lambda_1 path per lambda_2 value (default: 40).
+#'   points on the profiled lambda_1 path per lambda2 value (default: 40).
 #' @param cv_n_lambda2 \code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"}:
-#'   points on the lambda_2 grid (default: 100).
+#'   points on the lambda2 grid (default: 100).
 #' @param cv_dfmax_ratio \code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"}:
 #'   support cap as a fraction of the smallest fold's training size. Each
 #'   lambda_1 path stops once more than
@@ -718,28 +754,28 @@ trex_dummy_distribution <- function(type     = "Normal",
 #' @param cv_seed Seed of the fold permutation of the cross-validation rules.
 #'   \code{-1} (default) derives it from the seed of the selector, a value
 #'   \code{>= 0} replaces it for the folds only.
-#' @param pilot_grid Pilot rule: lambda_2 candidates, stated for columns of
+#' @param pilot_grid Pilot rule: lambda2 candidates, stated for columns of
 #'   unit norm, sorted and de-duplicated internally. The default is the grid
 #'   of the C++ core, \code{\link{trex_default_lambda2_grid}()}: 0, 1, 3, 10,
 #'   30, 100, 300, 1000, 3000. Under \code{scaling_mode = "ZSCORE"} the pilot
 #'   runs at these values times \code{n - 1}, as the cross-validation rules
 #'   return their pick, so one grid means the same shrinkage under every
 #'   scaling mode. The pick is reported on the working scale and can be
-#'   supplied as \code{lambda_2}. Keep 0 on the grid so that "no penalty" is
+#'   supplied as \code{lambda2}. Keep 0 on the grid so that "no penalty" is
 #'   an admissible answer: a penalty that misfits the truth loses power as
-#'   lambda_2 grows, and the rule then switches it off.
+#'   lambda2 grows, and the rule then switches it off.
 #' @param pilot_K Pilot rule: pilot experiments per grid value (default: 10;
 #'   at least 2, capped at \code{K} of \code{\link{trex_control}}). The
 #'   majority count has the resolution \code{1 / pilot_K}.
 #' @param pilot_T Pilot rule: stopping time of the pilot paths (default: 5;
 #'   at least 1, capped at \code{min(L_0, ceiling(n / 2))}, as the T-loop caps
 #'   its stopping time). The pick reads the count at this stopping time.
-#' @param pilot_L_multiplier Pilot rule: pilot dummies
-#'   \code{L_0 = pilot_L_multiplier * p} (default: 1; at most
+#' @param pilot_dummy_multiplier Pilot rule: pilot dummies
+#'   \code{L_0 = pilot_dummy_multiplier * p} (default: 1; at most
 #'   \code{max_dummy_multiplier} of \code{\link{trex_control}}).
 #' @param pilot_knee_tolerance Pilot rule: selections below the largest
 #'   pilot count that still count as "on the plateau" (default: 1). \code{0}
-#'   reads the largest count, ties toward the smallest lambda_2.
+#'   reads the largest count, ties toward the smallest lambda2.
 #' @param pilot_statistic Pilot rule: the count the pick is read off, per grid
 #'   value. \code{"MAJORITY"} (default) is the number of variables ahead of
 #'   the last pilot dummy (the \code{pilot_T}-th) in more than half of the
@@ -759,7 +795,7 @@ trex_dummy_distribution <- function(type     = "Normal",
 #' @param pilot_shared_dummies Logical (default \code{FALSE}): the pilot
 #'   draws its dummies from a seed stream of its own, so the dummies of the
 #'   main run do not depend on the pick, and the main run equals a run at the
-#'   picked lambda_2 with the same seed. \code{TRUE}: the pilot uses the first
+#'   picked lambda2 with the same seed. \code{TRUE}: the pilot uses the first
 #'   dummy block of the main strategy (not with the PERMUTATION strategies).
 #' @param cluster_dummies Logical (default \code{TRUE}): draw the dummies per
 #'   cluster of correlated variables, as in \code{\link{TRexGVSSelector}}.
@@ -780,12 +816,15 @@ trex_dummy_distribution <- function(type     = "Normal",
 #'   linkage every two variables of one cluster correlate at least at
 #'   \code{corr_max}, and variables of different clusters can exceed it.
 #'   Ignored when \code{prior_groups} is set or \code{cluster_dummies = FALSE}.
-#' @param hc_linkage Hierarchical clustering linkage: "single", "complete",
-#'   "average", "wpgma" (default: "single"). "ward" is rejected, because its
+#' @param hc_linkage Hierarchical clustering linkage: "SINGLE", "COMPLETE",
+#'   "AVERAGE", "WPGMA", in any case (default: "SINGLE"). "WARD" is rejected, because its
 #'   update is valid for squared Euclidean distances only and the correlation
 #'   distance \code{1 - abs(cor)} is not Euclidean. Ignored when
-#'   \code{prior_groups} is set or \code{cluster_dummies = FALSE}. The
-#'   capitalized names of TRexSelector 2.0.1 ("Single") are accepted as well.
+#'   \code{prior_groups} is set or \code{cluster_dummies = FALSE}.
+#'
+#' @param ... Takes the old names \code{lambda_2} and \code{pilot_L_multiplier} of the arguments \code{lambda2} and
+#'   \code{pilot_dummy_multiplier} for one release. The old names are deprecated
+#'   and warn.
 #'
 #' @return A named list for use in \code{\link{TRexTikhonovSelector}}.
 #'
@@ -801,7 +840,7 @@ trex_dummy_distribution <- function(type     = "Normal",
 #' @export
 trex_tikhonov_control <- function(tikhonov_K = NULL,
                                   penalty_structure = "SPARSE_GENERAL",
-                                  lambda_2 = -1.0,
+                                  lambda2 = -1.0,
                                   lambda2_method = "PILOT_KNEE",
                                   cv_n_folds = 10,
                                   cv_n_lambda = 100,
@@ -812,7 +851,7 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
                                   pilot_grid = trex_default_lambda2_grid(),
                                   pilot_K = 10,
                                   pilot_T = 5,
-                                  pilot_L_multiplier = 1,
+                                  pilot_dummy_multiplier = 1,
                                   pilot_knee_tolerance = 1,
                                   pilot_statistic = "MAJORITY",
                                   pilot_group_fraction = 0.5,
@@ -820,17 +859,16 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
                                   cluster_dummies = TRUE,
                                   prior_groups = NULL,
                                   corr_max = 0.5,
-                                  hc_linkage = "single") {
-  penalty_structure <- match.arg(penalty_structure,
-                                 c("SPARSE_GENERAL", "GROUP_CENTERING"))
-  lambda2_method <- match.arg(lambda2_method,
-                              c("PILOT_KNEE",
-                                "CV_1SE_IEN_CCD", "CV_MIN_IEN_CCD",
-                                "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD"))
-  pilot_statistic <- match.arg(pilot_statistic,
-                               c("MAJORITY", "CALIBRATED", "GROUP_MAJORITY"))
-  hc_linkage <- match.arg(tolower(hc_linkage),
-                          c("single", "complete", "average", "wpgma"))
+                                  hc_linkage = "SINGLE") {
+  penalty_structure <- .match_enum(penalty_structure,
+                                   c("SPARSE_GENERAL", "GROUP_CENTERING"), "penalty_structure")
+  lambda2_method <- .match_enum(lambda2_method,
+                                c("PILOT_KNEE",
+                                  "CV_1SE_IEN_CCD", "CV_MIN_IEN_CCD",
+                                  "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD"), "lambda2_method")
+  pilot_statistic <- .match_enum(pilot_statistic,
+                                 c("MAJORITY", "CALIBRATED", "GROUP_MAJORITY"), "pilot_statistic")
+  hc_linkage <- .match_linkage(hc_linkage)
   if (!is.null(prior_groups)) {
     .check_group_numbers(prior_groups, "prior_groups")
   }
@@ -855,8 +893,8 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
   if (pilot_T < 1) {
     stop("pilot_T must be >= 1. Got: ", pilot_T)
   }
-  if (pilot_L_multiplier < 1) {
-    stop("pilot_L_multiplier must be >= 1. Got: ", pilot_L_multiplier)
+  if (pilot_dummy_multiplier < 1) {
+    stop("pilot_dummy_multiplier must be >= 1. Got: ", pilot_dummy_multiplier)
   }
   if (pilot_knee_tolerance < 0) {
     stop("pilot_knee_tolerance must be >= 0. Got: ", pilot_knee_tolerance)
@@ -865,27 +903,27 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
     stop("pilot_group_fraction must be in (0, 1]. Got: ", pilot_group_fraction)
   }
   list(
-    tikhonov_K           = tikhonov_K,
-    penalty_structure    = penalty_structure,
-    lambda_2             = lambda_2,
-    lambda2_method       = lambda2_method,
-    cv_n_folds           = as.integer(cv_n_folds),
-    cv_n_lambda          = as.integer(cv_n_lambda),
-    cv_n_lambda1         = as.integer(cv_n_lambda1),
-    cv_n_lambda2         = as.integer(cv_n_lambda2),
-    cv_dfmax_ratio       = as.numeric(cv_dfmax_ratio),
-    cv_seed              = as.integer(cv_seed),
-    pilot_grid           = as.numeric(pilot_grid),
-    pilot_K              = as.integer(pilot_K),
-    pilot_T              = as.integer(pilot_T),
-    pilot_L_multiplier   = as.integer(pilot_L_multiplier),
-    pilot_knee_tolerance = as.numeric(pilot_knee_tolerance),
-    pilot_statistic      = pilot_statistic,
-    pilot_group_fraction = as.numeric(pilot_group_fraction),
-    pilot_shared_dummies = as.logical(pilot_shared_dummies),
-    cluster_dummies      = cluster_dummies,
-    prior_groups         = prior_groups,
-    corr_max             = corr_max,
-    hc_linkage           = hc_linkage
+    tikhonov_K             = tikhonov_K,
+    penalty_structure      = penalty_structure,
+    lambda2                = lambda2,
+    lambda2_method         = lambda2_method,
+    cv_n_folds             = as.integer(cv_n_folds),
+    cv_n_lambda            = as.integer(cv_n_lambda),
+    cv_n_lambda1           = as.integer(cv_n_lambda1),
+    cv_n_lambda2           = as.integer(cv_n_lambda2),
+    cv_dfmax_ratio         = as.numeric(cv_dfmax_ratio),
+    cv_seed                = as.integer(cv_seed),
+    pilot_grid             = as.numeric(pilot_grid),
+    pilot_K                = as.integer(pilot_K),
+    pilot_T                = as.integer(pilot_T),
+    pilot_dummy_multiplier = as.integer(pilot_dummy_multiplier),
+    pilot_knee_tolerance   = as.numeric(pilot_knee_tolerance),
+    pilot_statistic        = pilot_statistic,
+    pilot_group_fraction   = as.numeric(pilot_group_fraction),
+    pilot_shared_dummies   = as.logical(pilot_shared_dummies),
+    cluster_dummies        = cluster_dummies,
+    prior_groups           = prior_groups,
+    corr_max               = corr_max,
+    hc_linkage             = hc_linkage
   )
 }

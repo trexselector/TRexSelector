@@ -11,7 +11,7 @@ fallback when no FDR estimate of the screening lies in the accepted range.
 
 The screening gives two FDR estimates, the one of its ordinary variant and the one of its
 bootstrap variant. A variant is accepted when its estimate lies in
-\code{[lower_bound_FDR, upper_bound_FDR]} of \code{\link{trex_biobank_control}()}. Of two
+\code{[lower_bound_FDR, upper_bound_FDR]} of \code{\link{trex_biobank_screening_control}()}. Of two
 accepted variants the one with the larger estimate is taken, and the bootstrap variant on a tie.
 With no accepted variant the T-Rex selector runs at \code{target_FDR_trex}.
 
@@ -25,7 +25,7 @@ data(Gauss_data)
 X <- Gauss_data$X
 # A vector is one phenotype and gives one record, a matrix gives a list of records
 y <- drop(Gauss_data$y)
-ctrl <- trex_biobank_control(target_FDR_trex = 0.1)
+ctrl <- trex_biobank_screening_control(target_FDR_trex = 0.1)
 sel <- TRexBiobankScreeningSelector$new(X, y, biobank_control = ctrl)
 res <- sel$select()
 res$selected_indices
@@ -53,7 +53,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -64,7 +64,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
@@ -91,8 +91,8 @@ Other T-Rex selectors and controls:
   tFDR = NULL,
   seed = -1,
   verbose = FALSE,
-  biobank_control = trex_biobank_control(),
-  screen_control = trex_screen_control(),
+  biobank_control = trex_biobank_screening_control(),
+  screen_control = trex_screening_control(),
   control = trex_control()
 )}
     \if{html}{\out{</div>}}
@@ -118,10 +118,10 @@ reproducible. Phenotype \code{k} (the \code{k}-th column of
 \code{Y}) runs with \code{seed + k - 1}, so the phenotypes draw independent dummies and
 a single phenotype is reproduced by a single-phenotype run with that seed.}
       \item{\code{verbose}}{Whether to print progress (default: FALSE).}
-      \item{\code{biobank_control}}{A biobank control list from \code{\link{trex_biobank_control}()}
-(default: \code{trex_biobank_control()}).}
-      \item{\code{screen_control}}{A screen control list from \code{\link{trex_screen_control}()}
-(default: \code{trex_screen_control()}). Its \code{use_bootstrap_CI} has no effect
+      \item{\code{biobank_control}}{A biobank control list from \code{\link{trex_biobank_screening_control}()}
+(default: \code{trex_biobank_screening_control()}).}
+      \item{\code{screen_control}}{A screen control list from \code{\link{trex_screening_control}()}
+(default: \code{trex_screening_control()}). Its \code{use_bootstrap_ci} has no effect
 here: the biobank screening computes the ordinary and the bootstrap variant for every
 phenotype.}
       \item{\code{control}}{A control list from \code{\link{trex_control}()} (default:

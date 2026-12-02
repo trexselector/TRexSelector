@@ -50,7 +50,7 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
-\code{\link[=trex_biobank_control]{trex_biobank_control()}},
+\code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
 \code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
@@ -61,7 +61,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
-\code{\link[=trex_screen_control]{trex_screen_control()}},
+\code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
 \code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
@@ -73,21 +73,21 @@ Other T-Rex selectors and controls:
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
-    \item{\code{lambda2_used}}{\code{lambda_2} of the last \code{select()}: the supplied value,
+    \item{\code{lambda2_used}}{\code{lambda2} of the last \code{select()}: the supplied value,
 or the pick of the cross-validation rule \code{lambda2_method}.}
 
-    \item{\code{lambda2_cv_diagnostics}}{Health record of the lambda_2 tuner of
+    \item{\code{lambda2_cv_diagnostics}}{Health record of the lambda2 tuner of
 the last \code{select()}: a list with \code{ran}, \code{seconds},
-\code{n_profile_at_edge} (lambda_2 values whose profiled lambda_1
+\code{n_profile_at_edge} (lambda2 values whose profiled lambda_1
 optimum sat on a truncation edge; 0 is healthy), \code{support_cap}
 (-1 = disabled), \code{dfmax_ratio} (IEN tuner: the
 \code{cv_dfmax_ratio} it was called with; 0 when no IEN-geometry
 tuner ran), \code{low_dimensional}, and the boundary-pick guard
 fields: \code{grid_index} / \code{grid_size} (0-based position of
-the returned lambda_2 on the tuner's grid), \code{at_grid_edge} (the
+the returned lambda2 on the tuner's grid), \code{at_grid_edge} (the
 pick is the first or last grid point, so the grid boundary rather
 than a CV optimum), \code{profile_at_edge} (IEN tuner: the profiled
-lambda_1 optimum of the chosen lambda_2 sat on the truncation edge),
+lambda_1 optimum of the chosen lambda2 sat on the truncation edge),
 \code{profile_at_support_cap} (that edge is the support cap; raise
 \code{cv_dfmax_ratio} to move it) and \code{boundary_pick}
 (\code{at_grid_edge} or \code{profile_at_edge}; the selector warned
@@ -157,16 +157,16 @@ writes nothing and \code{"READ_ONLY"} mode suffices.}
 reproducible.}
       \item{\code{verbose}}{Whether to print progress (default: TRUE).}
       \item{\code{gvs_control}}{A GVS control list from \code{\link{trex_gvs_control}()} (default:
-\code{trex_gvs_control()}). For \code{gvs_type = "EN"} its \code{en_solver}
+\code{trex_gvs_control()}). For \code{gvs_type = "EN"} its \code{en_solver_type}
 chooses the solver, "TENET" by default.}
       \item{\code{control}}{A control list from \code{\link{trex_control}()}, or \code{NULL}
 (default). With \code{NULL} the base control of the C++ class applies: the
 defaults of \code{trex_control()} with the solver "TENET". A control that is
 passed is taken as it is, so it has to name a solver of the track. For
-\code{gvs_type = "EN"} its \code{solver} must be "TENET" or the solver of
-\code{en_solver}. For \code{gvs_type = "IEN"} it must be "TIENET" (native
+\code{gvs_type = "EN"} its \code{solver_type} must be "TENET" or the solver of
+\code{en_solver_type}. For \code{gvs_type = "IEN"} it must be "TIENET" (native
 pathwise) or "TIENET_AUG" (row-augmented), so the IEN track needs a base
-control: \code{trex_control(solver = "TIENET", ...)}. Every other solver is an
+control: \code{trex_control(solver_type = "TIENET", ...)}. Every other solver is an
 error, also "TLARS", the default of \code{trex_control()}.}
     }
     \if{html}{\out{</div>}}

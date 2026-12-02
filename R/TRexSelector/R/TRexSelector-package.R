@@ -11,8 +11,8 @@
 #' The R6 selectors [TRexSelector], [TRexDASelector], [TRexGVSSelector],
 #' [TRexScreeningSelector], [TRexBiobankScreeningSelector], [TRexSPCASelector]
 #' and [TRexTikhonovSelector]; their control lists [trex_control],
-#' [trex_da_control], [trex_gvs_control], [trex_screen_control],
-#' [trex_biobank_control], [trex_spca_control], [trex_tikhonov_control] and
+#' [trex_da_control], [trex_gvs_control], [trex_screening_control],
+#' [trex_biobank_screening_control], [trex_spca_control], [trex_tikhonov_control] and
 #' [trex_dummy_distribution]; the helpers [trex_normalize_design] and
 #' [trex_gamma_to_k].
 #'

@@ -18,7 +18,9 @@
   trex_precision = "metric_precision",
   trex_recall = "metric_recall",
   trex_fdp_dense = "metric_fdp_dense",
-  trex_tpp_dense = "metric_tpp_dense"
+  trex_tpp_dense = "metric_tpp_dense",
+  trex_screen_control = "trex_screening_control",
+  trex_biobank_control = "trex_biobank_screening_control"
 )
 
 # Old exported class names, list(old = c(class = "<generator>", use = "<function>")):
@@ -109,7 +111,14 @@
 .OLD_ARGUMENTS <- list(
   mem_matrix_from = c(mat = "data"),
   ml_agglomerative_cluster = c(use_mmap = "use_memory_mapping"),
-  ml_cut_tree = c(num_orig_objs = "n_objects", num_clusters = "n_clusters")
+  ml_cut_tree = c(num_orig_objs = "n_objects", num_clusters = "n_clusters"),
+  trex_control = c(solver = "solver_type", opt_threshold = "opt_thresh"),
+  trex_da_control = c(cor_coef = "corr_coef", rho_thr_DA = "rho_thresh_da"),
+  trex_gvs_control = c(lambda_2 = "lambda2", en_solver = "en_solver_type", groups = "prior_groups"),
+  trex_screening_control = c(cor_coef = "corr_coef", rho_thr_DA = "rho_thresh_da",
+                             trex_method = "screening_method", use_bootstrap_CI = "use_bootstrap_ci"),
+  trex_spca_control = c(lambda_2 = "lambda2", en_solver = "en_solver_type", mode = "spca_mode"),
+  trex_tikhonov_control = c(lambda_2 = "lambda2", pilot_L_multiplier = "pilot_dummy_multiplier")
 )
 
 # Arguments that are gone, list(<function> = c(old = "<what to use>")).
@@ -124,7 +133,10 @@
                "5" = "MEDIAN", "6" = "CENTROID"),
     metric = c("0" = "EUCLIDEAN", "1" = "CORRELATION", "2" = "MANHATTAN",
                "3" = "CORRELATION_LSH_FILTER", "4" = "CORRELATION_LSH_APPROX")
-  )
+  ),
+  trex_dummy_distribution = list(type = c(StudentT = "STUDENT_T", UniformSphere = "UNIFORM_SPHERE",
+                                          ConstrainedSparseRademacher = "CONSTRAINED_SPARSE_RADEMACHER")),
+  trex_spca_control = list(spca_mode = c(ActiveSet = "ACTIVE_SET"))
 )
 
 # Exported objects of the versions before that stay for one release, c(<object> = "<what to use>").
@@ -287,7 +299,12 @@ print.trex_old_constants <- function(x, ...) {
   force(renamed)
   force(gone)
   wrapper <- function() {
-    call <- match.call(expand.dots = TRUE)
+    # The names as they were written: match.call() would complete an old name that is the start of
+    # its new name, such as solver of solver_type, before it can warn
+    call <- sys.call()
+    if (any(vapply(as.list(call)[-1L], identical, logical(1), quote(...)))) {
+      call <- match.call(expand.dots = TRUE)
+    }
     arguments <- as.list(call)[-1L]
     .refuse_arguments(owner, arguments, gone)
     arguments <- .rename_arguments(owner, arguments, renamed)

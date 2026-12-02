@@ -34,23 +34,23 @@ ctrl  <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L)
 
 test_that("trex_spca_control returns a named list with correct defaults", {
   ctrl_def <- trex_spca_control()
-  expect_named(ctrl_def, c("mode", "lambda2_ridge_loadings", "gvs_type",
-                            "lambda_2", "lambda2_method",
-                            "en_solver", "tenet_aug_use_lars", "K",
+  expect_named(ctrl_def, c("spca_mode", "lambda2_ridge_loadings", "gvs_type",
+                            "lambda2", "lambda2_method",
+                            "en_solver_type", "tenet_aug_use_lars", "K",
                             "max_dummy_multiplier"))
-  expect_equal(ctrl_def$mode,                   "ActiveSet")
+  expect_equal(ctrl_def$spca_mode,              "ACTIVE_SET")
   expect_equal(ctrl_def$lambda2_ridge_loadings,  1e-6)
   expect_equal(ctrl_def$gvs_type,               "EN")
-  expect_equal(ctrl_def$lambda_2,            -1.0)
+  expect_equal(ctrl_def$lambda2,            -1.0)
   expect_equal(ctrl_def$lambda2_method,          "CV_1SE_CCD")
-  expect_equal(ctrl_def$en_solver,              "TENET_AUG")
+  expect_equal(ctrl_def$en_solver_type,              "TENET_AUG")
   expect_false(ctrl_def$tenet_aug_use_lars)
   expect_equal(ctrl_def$K,                       20L)
   expect_equal(ctrl_def$max_dummy_multiplier,    10L)
 })
 
 test_that("trex_spca_control rejects invalid mode", {
-  expect_error(trex_spca_control(mode = "unknown"))
+  expect_error(trex_spca_control(spca_mode = "unknown"))
 })
 
 test_that("trex_spca_control rejects invalid gvs_type", {
@@ -77,7 +77,7 @@ test_that("trex_spca_control rejects invalid lambda2_method", {
 test_that("TRexSPCASelector select() runs to completion (ActiveSet + EN)", {
   d <- local_fixture()
   sel <- TRexSPCASelector$new(d$X, M, tFDR, control = trex_spca_control(
-    mode = "ActiveSet", gvs_type = "EN", K = 3L, max_dummy_multiplier = 3L),
+    spca_mode = "ACTIVE_SET", gvs_type = "EN", K = 3L, max_dummy_multiplier = 3L),
     seed = 1L)
   expect_no_error(sel$select())
 })
@@ -85,7 +85,7 @@ test_that("TRexSPCASelector select() runs to completion (ActiveSet + EN)", {
 test_that("TRexSPCASelector select() runs to completion (Thresholded + EN)", {
   d <- local_fixture()
   sel <- TRexSPCASelector$new(d$X, M, tFDR, control = trex_spca_control(
-    mode = "Thresholded", gvs_type = "EN", K = 3L, max_dummy_multiplier = 3L),
+    spca_mode = "THRESHOLDED", gvs_type = "EN", K = 3L, max_dummy_multiplier = 3L),
     seed = 1L)
   expect_no_error(sel$select())
 })
@@ -94,7 +94,7 @@ test_that("TRexSPCASelector rejects IEN in a hand-built control list", {
   # T-Rex+SPCA is EN only, and the C++ constructor guards a list that bypasses
   # trex_spca_control()
   d <- local_fixture()
-  ctrl <- trex_spca_control(mode = "ActiveSet", K = 3L, max_dummy_multiplier = 3L)
+  ctrl <- trex_spca_control(spca_mode = "ACTIVE_SET", K = 3L, max_dummy_multiplier = 3L)
   ctrl$gvs_type <- "IEN"
   expect_error({
     sel <- TRexSPCASelector$new(d$X, M, tFDR, control = ctrl, seed = 1L)
@@ -102,10 +102,10 @@ test_that("TRexSPCASelector rejects IEN in a hand-built control list", {
   }, "gvs_type must be EN")
 })
 
-test_that("TRexSPCASelector select() accepts a fixed lambda_2 bypass value", {
+test_that("TRexSPCASelector select() accepts a fixed lambda2 bypass value", {
   d <- local_fixture()
   sel <- TRexSPCASelector$new(d$X, M, tFDR, control = trex_spca_control(
-    gvs_type = "EN", lambda_2 = 0.01, K = 3L, max_dummy_multiplier = 3L),
+    gvs_type = "EN", lambda2 = 0.01, K = 3L, max_dummy_multiplier = 3L),
     seed = 1L)
   expect_no_error(sel$select())
 })
@@ -248,7 +248,7 @@ test_that("TRexSPCASelector: a component without a selection has zero columns", 
 test_that("TRexSPCASelector: Thresholded keeps as many loadings as variables were selected", {
   d <- local_fixture()
   sel <- TRexSPCASelector$new(d$X, M, tFDR, seed = 1L,
-                              control = trex_spca_control(mode = "Thresholded", K = 3L,
+                              control = trex_spca_control(spca_mode = "THRESHOLDED", K = 3L,
                                                           max_dummy_multiplier = 3L))
   sel$select()
   expect_identical(as.integer(colSums(sel$V != 0)), lengths(sel$active_sets))
@@ -300,16 +300,16 @@ test_that("TRexSPCASelector takes tFDR in [0, 1] and rejects values outside", {
   }
 })
 
-test_that("TRexSPCASelector warns when lambda_2 == 0 (degenerate no-ridge)", {
+test_that("TRexSPCASelector warns when lambda2 == 0 (degenerate no-ridge)", {
   d <- local_fixture()
-  ctrl0 <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda_2 = 0)
+  ctrl0 <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0)
   expect_warning(
     TRexSPCASelector$new(d$X, M, tFDR, control = ctrl0, seed = 1L),
     "degenerate no-ridge"
   )
   # Auto (-1) and fixed positive must not warn
-  ctrl_auto <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda_2 = -1)
-  ctrl_pos  <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda_2 = 0.05)
+  ctrl_auto <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = -1)
+  ctrl_pos  <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0.05)
   expect_no_warning(TRexSPCASelector$new(d$X, M, tFDR, control = ctrl_auto, seed = 1L))
   expect_no_warning(TRexSPCASelector$new(d$X, M, tFDR, control = ctrl_pos,  seed = 1L))
 })

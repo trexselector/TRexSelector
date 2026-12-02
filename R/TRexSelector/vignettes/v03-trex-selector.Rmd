@@ -223,7 +223,7 @@ and null variables along the path, which the standard Normal provides for the ce
 working design.
 
 ```{r dummies}
-ctrl <- trex_control(dummy_distribution = trex_dummy_distribution("StudentT", df = 3), K = 10)
+ctrl <- trex_control(dummy_distribution = trex_dummy_distribution("STUDENT_T", df = 3), K = 10)
 t_sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 42, verbose = FALSE, control = ctrl)
 t_sel$select()
 t_sel$selected_indices

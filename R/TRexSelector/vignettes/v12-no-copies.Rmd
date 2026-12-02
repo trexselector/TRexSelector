@@ -137,7 +137,7 @@ The ridge and elastic-net classes have a `low_memory` engine that avoids every a
 | `MLElasticNetCV` | one working copy per fit | every fold on `X` itself with a training mask |
 
 The two engines compute the same estimator on the same grid and agree to rounding. The selectors that
-tune $\lambda_2$ by cross-validation (GVS, SPCA, Tikhonov) use these engines, and the elastic-net tuner
+tune $\lambda2$ by cross-validation (GVS, SPCA, Tikhonov) use these engines, and the elastic-net tuner
 of the sparse principal component selector keeps its peak memory under 0.3 times the size of `X`.
 
 ```{r low-memory}

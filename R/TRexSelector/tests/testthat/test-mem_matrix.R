@@ -357,10 +357,10 @@ test_that("every selector that keeps the design counts as a holder", {
     ran(TRexSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)),
     ran(TRexDASelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)),
     ran(TRexGVSSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE,
-                            control = modifyList(none, list(solver = "TENET")))),
+                            control = modifyList(none, list(solver_type = "TENET")))),
     ran(TRexTikhonovSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE,
-                                 tik_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda_2 = 0.5),
-                                 control = modifyList(none, list(solver = "TIKNET")))),
+                                 tik_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5),
+                                 control = modifyList(none, list(solver_type = "TIKNET")))),
     ran(TRexScreeningSelector$new(d$mm, d$y, seed = 3, verbose = FALSE, control = none)),
     ran(TRexBiobankScreeningSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)),
     ran(TRexBiobankScreeningSelector$new(d$mm, cbind(d$y, rev(d$y)), tFDR = 0.2, seed = 3, verbose = FALSE,
@@ -515,11 +515,11 @@ test_that("a closed handle is refused by every constructor, and the refusal leav
   expect_error(TRexSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
   expect_error(TRexDASelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
   expect_error(TRexGVSSelector$new(d$mm, d$y, verbose = FALSE,
-                                   control = modifyList(none, list(solver = "TENET"))), "is closed")
+                                   control = modifyList(none, list(solver_type = "TENET"))), "is closed")
   expect_error(TRexTikhonovSelector$new(d$mm, d$y, verbose = FALSE,
                                         tik_control = trex_tikhonov_control(tikhonov_K = diag(d$p),
-                                                                            lambda_2 = 0.5),
-                                        control = modifyList(none, list(solver = "TIKNET"))), "is closed")
+                                                                            lambda2 = 0.5),
+                                        control = modifyList(none, list(solver_type = "TIKNET"))), "is closed")
   expect_error(TRexScreeningSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
   expect_error(TRexBiobankScreeningSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
   expect_error(TRexBiobankScreeningSelector$new(d$X + 0, d$mm, verbose = FALSE, control = none), "is closed")
