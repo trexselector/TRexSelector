@@ -172,6 +172,10 @@ class TSolverACGP:
         """
         Get all recorded warnings (dropped columns, collinear rejections, ...).
         """
+    def holds_preprocessed(self) -> bool:
+        """
+        Whether the solver holds X and D preprocessed in place, which restore() or garbage collection writes back. It is True for a writer before restore() and False for a reader and after restore().
+        """
     def is_connected(self) -> bool:
         """
         Check whether the solver has mapped access to data predictors.
@@ -331,6 +335,10 @@ class TSolverGP:
     def get_warnings(self) -> list[str]:
         """
         Get all recorded warnings (dropped columns, collinear rejections, ...).
+        """
+    def holds_preprocessed(self) -> bool:
+        """
+        Whether the solver holds X and D preprocessed in place, which restore() or garbage collection writes back. It is True for a writer before restore() and False for a reader and after restore().
         """
     def is_connected(self) -> bool:
         """
@@ -492,6 +500,10 @@ class TSolverMP:
         """
         Get all recorded warnings (dropped columns, collinear rejections, ...).
         """
+    def holds_preprocessed(self) -> bool:
+        """
+        Whether the solver holds X and D preprocessed in place, which restore() or garbage collection writes back. It is True for a writer before restore() and False for a reader and after restore().
+        """
     def is_connected(self) -> bool:
         """
         Check whether the solver has mapped access to data predictors.
@@ -652,6 +664,10 @@ class TSolverNCGMP:
     def get_warnings(self) -> list[str]:
         """
         Get all recorded warnings (dropped columns, collinear rejections, ...).
+        """
+    def holds_preprocessed(self) -> bool:
+        """
+        Whether the solver holds X and D preprocessed in place, which restore() or garbage collection writes back. It is True for a writer before restore() and False for a reader and after restore().
         """
     def is_connected(self) -> bool:
         """
@@ -818,6 +834,10 @@ class TSolverOMP:
         """
         Get all recorded warnings (dropped columns, collinear rejections, ...).
         """
+    def holds_preprocessed(self) -> bool:
+        """
+        Whether the solver holds X and D preprocessed in place, which restore() or garbage collection writes back. It is True for a writer before restore() and False for a reader and after restore().
+        """
     def is_connected(self) -> bool:
         """
         Check whether the solver has mapped access to data predictors.
@@ -980,6 +1000,10 @@ class TSolverOOLS:
     def get_warnings(self) -> list[str]:
         """
         Get all recorded warnings (dropped columns, collinear rejections, ...).
+        """
+    def holds_preprocessed(self) -> bool:
+        """
+        Whether the solver holds X and D preprocessed in place, which restore() or garbage collection writes back. It is True for a writer before restore() and False for a reader and after restore().
         """
     def is_connected(self) -> bool:
         """

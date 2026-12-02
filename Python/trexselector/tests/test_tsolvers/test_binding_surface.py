@@ -319,3 +319,14 @@ def test_reconnect_of_a_reader(data):
     reader.reconnect(X2, D2)
     reader.execute_step(2)
     assert reader.get_num_steps() > 0
+
+
+def test_holds_preprocessed_until_restore(data):
+    X, D, y = data
+    writer = TSolverLARS(X, D, y)  # normalize and intercept on: a writer
+    assert writer.holds_preprocessed()
+    writer.restore(X, D, y)
+    assert not writer.holds_preprocessed()
+    reader = TSolverLARS(X.copy(order="F"), D.copy(order="F"), y,
+                         TSolverOptions(normalize=False, intercept=False))
+    assert not reader.holds_preprocessed()

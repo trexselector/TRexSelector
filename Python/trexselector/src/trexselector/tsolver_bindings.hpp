@@ -221,6 +221,9 @@ public:
     /** @brief Check whether the solver has mapped access to data predictors. */
     bool is_connected() const { return solver_->is_connected(); }
 
+    /** @brief Whether the solver holds X and D preprocessed in place (TSolverBase::holds_preprocessed()). */
+    bool holds_preprocessed() const { return solver_->holds_preprocessed(); }
+
     /** @brief Set the numerical tolerance used for internal numeric comparisons. */
     void set_tolerance(double tol) { solver_->set_tolerance(tol); }
 
@@ -454,6 +457,10 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "peak of a step is higher.")
         .def("is_connected", &PySolverWrapper<Solver>::is_connected,
              "Check whether the solver has mapped access to data predictors.")
+        .def("holds_preprocessed", &PySolverWrapper<Solver>::holds_preprocessed,
+             "Whether the solver holds X and D preprocessed in place, which restore() or garbage "
+             "collection writes back. It is True for a writer before restore() and False for a "
+             "reader and after restore().")
         .def("set_tolerance", &PySolverWrapper<Solver>::set_tolerance, py::arg("tol"),
              "Set the numerical tolerance used for internal numeric comparisons.")
         .def("set_tie_seed", &PySolverWrapper<Solver>::set_tie_seed, py::arg("seed"),

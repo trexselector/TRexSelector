@@ -10,6 +10,15 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### The Python T-solvers have `holds_preprocessed()`
+
+- C++ has `holds_preprocessed()`, and R gained it in step 5 of its naming pass. Python lacked it, and each of
+  the sixteen T-solvers of Python has it now, with the help text of R. It is `True` for a writer before
+  `restore()` and `False` for a reader and after `restore()`. Fabian decided on 2026-12-02 that Python gains it
+  in a commit of its own after the R step. The stubs of the three solver families carry the method.
+- Tests. One Python test checks that a writer holds its matrices until `restore()` and that a reader holds
+  nothing. Python 1,063, one more. C++ 726 and R 2,923 do not change.
+
 #### The R T-solvers have their functions and the names of C++ and Python
 
 - This is step 5 of the naming pass in R, designed in `notes/renaming_2.1.0/R5_DESIGN.md` and approved by
