@@ -312,7 +312,10 @@ double mmap_matrix_get_element(
     int row,
     int col
 ) {
-    return (*ptr)(static_cast<std::size_t>(row), static_cast<std::size_t>(col));
+    // The const accessor reads. The other one hands out a reference for writing
+    // and refuses a matrix that is open in ReadOnly mode.
+    const MemoryMappedMatrix<double>& cref = *ptr;
+    return cref(static_cast<std::size_t>(row), static_cast<std::size_t>(col));
 }
 
 

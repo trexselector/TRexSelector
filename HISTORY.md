@@ -10,6 +10,19 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-02
 
+#### Fix: a read-only memory-mapped matrix of R returns a single element
+
+- `x[i, j]` with one row and one column stopped with "Cannot write element: matrix is in ReadOnly mode" on a
+  memory-mapped matrix that was opened in `"readonly"` mode. A row, a column and a block were read, and a
+  matrix in `"readwrite"` mode returned the element.
+- The glue read one element through the accessor that hands out a reference for writing, which refuses a
+  read-only matrix. It reads through the const accessor now, as a block does.
+- The defect was in the R glue alone, in the versions 2.0.0 to 2.0.3. Python reads an element through the
+  const accessor, and the C++ class has both. It was found on 2026-12-02 by a test of the step before, and
+  Fabian decided to fix it in a commit of its own after that step.
+- Tests. One test reads every element, a row, a column and a block of a read-only matrix and holds that the
+  matrix stays read-only.
+
 #### The R memory-mapped matrix has its helpers
 
 - This is the third step of the naming pass in R. `mem_matrix()`, `mem_matrix_from()` and the class

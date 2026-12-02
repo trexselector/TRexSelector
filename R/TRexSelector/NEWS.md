@@ -40,6 +40,9 @@
   `mode = "read"` or `mode = "readOnly"` the handle refused `[<-`, but the methods that write in place did
   not, so `MLZScoreScaler$transform_inplace()` changed a file that was meant to be read alone. A call with
   one of the two documented strings is not affected.
+* A memory-mapped matrix that is open in `"readonly"` mode returns a single element, as in `x[1, 1]`. In the
+  versions 2.0.0 to 2.0.3 such a read stopped with "Cannot write element: matrix is in ReadOnly mode", while
+  a row, a column and a block were read. A matrix in `"readwrite"` mode was not affected.
 
 ## New
 

@@ -54,6 +54,31 @@ test_that("mmap_matrix write on readonly matrix raises error", {
 })
 
 
+test_that("a readonly mmap_matrix reads one element, a row, a column and a block", {
+  mat <- matrix(as.double(1:12), nrow = 3, ncol = 4)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mem_close(mem_matrix_from(mat, f))
+  ro <- mem_matrix(f, rows = 3, cols = 4, mode = "readonly")
+
+  # One element is read through the same access as a block
+  for (i in 1:3) {
+    for (j in 1:4) {
+      expect_identical(ro[i, j], mat[i, j])
+    }
+  }
+  expect_identical(as.numeric(ro[2, ]), mat[2, ])
+  expect_identical(as.numeric(ro[, 3]), mat[, 3])
+  expect_identical(ro[1:2, 2:3], mat[1:2, 2:3])
+
+  # The handle stays read-only, and an element outside the matrix is an error
+  expect_error(ro[1, 1] <- 0, "read-only")
+  expect_error(ro[4, 1])
+  expect_error(ro[1, 5])
+  expect_identical(as.matrix(ro), mat)
+})
+
+
 test_that("mem_matrix takes the two documented modes and refuses any other string", {
   mat <- matrix(as.double(1:6), nrow = 2, ncol = 3)
   f <- tempfile(fileext = ".bin")
