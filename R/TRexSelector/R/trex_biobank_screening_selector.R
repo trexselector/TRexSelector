@@ -85,11 +85,7 @@
                           verbose = FALSE,
                           biobank_screening_control = trex_biobank_screening_control(),
                           ...) {
-      gone <- paste("the settings of biobank_screening_control, such as",
-                    "trex_biobank_screening_control(K = 50, n_blocks = 10)")
-      old <- .constructor_arguments("TRexBiobankScreeningSelector", list(...), names(match.call()),
-                                    renamed = c(biobank_control = "biobank_screening_control"),
-                                    gone = c(screen_control = gone, control = gone))
+      old <- .constructor_arguments("TRexBiobankScreeningSelector", list(...), names(match.call()))
       if (!is.null(old$biobank_screening_control)) {
         biobank_screening_control <- old$biobank_screening_control
       }

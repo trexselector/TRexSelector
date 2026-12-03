@@ -173,10 +173,7 @@
                           verbose = TRUE,
                           tikhonov_control,
                           ...) {
-      old <- .constructor_arguments("TRexTikhonovSelector", list(...), names(match.call()),
-                                    renamed = c(tik_control = "tikhonov_control"),
-                                    gone = c(control = paste("the base settings of tikhonov_control, such as",
-                                                             "trex_tikhonov_control(K = 50)")))
+      old <- .constructor_arguments("TRexTikhonovSelector", list(...), names(match.call()))
       if (missing(tikhonov_control) && !is.null(old$tikhonov_control)) {
         tikhonov_control <- old$tikhonov_control
       }

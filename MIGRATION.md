@@ -886,3 +886,249 @@ shape.
 | `TRexSPCASelector(X, spca_ctrl, seed, verbose).select(M, tFDR)`                                           | `TRexSPCASelector(X, M, tFDR, spca_control, seed, verbose).select()`                             | `select()` returns the `TRexSPCAResult`, where it returned the selector. |
 | `tikhonov_lambda2_power_rule(X, y, tFDR, tik_control, trex_control, seed, grid, knee_tolerance, verbose)` | `tikhonov_lambda2_power_rule(X, y, tFDR, tikhonov_control, seed, grid, knee_tolerance, verbose)` | The settings of the base control are fields of `tikhonov_control`.       |
 | `gvs_lambda2_power_rule(X, y, tFDR, gvs_control, trex_control, seed, grid, knee_tolerance, verbose)`      | `gvs_lambda2_power_rule(X, y, tFDR, gvs_control, seed, grid, knee_tolerance, verbose)`           | The settings of the base control are fields of `gvs_control`.            |
+
+
+## R, from 2.0.3 to 2.1.0
+
+### What to expect
+
+* Every old name of a function, a class, a method, a field, an argument, a value and an element of a record
+  stays for one release. Its use raises a warning of class `deprecatedWarning` that names the new name, and
+  then it does what the new name does.
+* `options(TRexSelector.old_names = "error")` turns every use of an old name into an error, which finds every
+  old name that a program or a test suite reaches. `suppressWarnings(expr, classes = "deprecatedWarning")`
+  silences the warnings.
+* There is no script for R, because every old name runs and its warning names the new one.
+* A function constructs each object: the 7 selectors, the T-solvers and the ML classes. `$new()` of an old
+  class name warns. The selector functions take the arguments in the order of C++ and Python, `(X, y, tFDR,
+  <method>_control, seed, verbose)`, and a control of `NULL` takes the default control.
+* Every selector takes one control. The control functions of the methods take the arguments of
+  `trex_control()` behind their own, and the base control `control` of the derived selectors has no alias.
+
+### Functions
+
+| Old name                         | New name                           |
+| -------------------------------- | ---------------------------------- |
+| `trex_fdp()`                     | `metric_fdp()`                     |
+| `trex_tpp()`                     | `metric_tpp()`                     |
+| `trex_precision()`               | `metric_precision()`               |
+| `trex_recall()`                  | `metric_recall()`                  |
+| `trex_fdp_dense()`               | `metric_fdp_dense()`               |
+| `trex_tpp_dense()`               | `metric_tpp_dense()`               |
+| `trex_screen_control()`          | `trex_screening_control()`         |
+| `trex_biobank_control()`         | `trex_biobank_screening_control()` |
+| `trex_gamma_to_k()`              | `trex_gamma_to_K()`                |
+| `trex_build_group_centering_k()` | `trex_build_group_centering_K()`   |
+
+### Classes and their functions
+
+The class of an object does not change for the selectors and the ML classes, so `inherits()` holds as before.
+A class of a user that inherits from an old class name keeps working with the warning.
+
+| Old call                             | New call                            | Class                          |
+| ------------------------------------ | ----------------------------------- | ------------------------------ |
+| `TRexSelector$new()`                 | `trex_selector()`                   | `TRexSelector`                 |
+| `TRexDASelector$new()`               | `trex_da_selector()`                | `TRexDASelector`               |
+| `TRexGVSSelector$new()`              | `trex_gvs_selector()`               | `TRexGVSSelector`              |
+| `TRexScreeningSelector$new()`        | `trex_screening_selector()`         | `TRexScreeningSelector`        |
+| `TRexBiobankScreeningSelector$new()` | `trex_biobank_screening_selector()` | `TRexBiobankScreeningSelector` |
+| `TRexSPCASelector$new()`             | `trex_spca_selector()`              | `TRexSPCASelector`             |
+| `TRexTikhonovSelector$new()`         | `trex_tikhonov_selector()`          | `TRexTikhonovSelector`         |
+| `MLZScoreScaler$new()`               | `ml_zscore_scaler()`                | `MLZScoreScaler`               |
+| `MLLpNormScaler$new()`               | `ml_lp_norm_scaler()`               | `MLLpNormScaler`               |
+| `MLRidgeCV$new()`                    | `ml_ridge_cv()`                     | `MLRidgeCV`                    |
+| `MLElasticNet$new()`                 | `ml_elastic_net()`                  | `MLElasticNet`                 |
+| `MLElasticNetCV$new()`               | `ml_elastic_net_cv()`               | `MLElasticNetCV`               |
+| `MLSVD$new()`                        | `ml_svd()`                          | `MLSVD`                        |
+| `MLPCA$new()`                        | `ml_pca()`                          | `MLPCA`                        |
+| `MLRidge$new()`                      | `ml_ridge()`                        | `MLRidge`                      |
+| `TLARS_Solver$new()`                 | `tsolver_lars()`                    | `TSolverLARS`                  |
+| `TLASSO_Solver$new()`                | `tsolver_lasso()`                   | `TSolverLASSO`                 |
+| `TSTEPWISE_Solver$new()`             | `tsolver_stepwise()`                | `TSolverStepwise`              |
+| `TENET_Solver$new()`                 | `tsolver_enet()`                    | `TSolverENET`                  |
+| `TENETAug_Solver$new()`              | `tsolver_enet_aug()`                | `TSolverENETAug`               |
+| `TIENETAug_Solver$new()`             | `tsolver_ienet_aug()`               | `TSolverIENETAug`              |
+| `TSTAGEWISE_Solver$new()`            | `tsolver_stagewise()`               | `TSolverStagewise`             |
+| `TOMP_Solver$new()`                  | `tsolver_omp()`                     | `TSolverOMP`                   |
+| `TGP_Solver$new()`                   | `tsolver_gp()`                      | `TSolverGP`                    |
+| `TACGP_Solver$new()`                 | `tsolver_acgp()`                    | `TSolverACGP`                  |
+| `TMP_Solver$new()`                   | `tsolver_mp()`                      | `TSolverMP`                    |
+| `TOOLS_Solver$new()`                 | `tsolver_ools()`                    | `TSolverOOLS`                  |
+| `TNCGMP_Solver$new()`                | `tsolver_ncgmp()`                   | `TSolverNCGMP`                 |
+| `TAFS_Solver$new()`                  | `tsolver_afs()`                     | `TSolverAFS`                   |
+| `TIENET_Solver$new()`                | `tsolver_ienet()`                   | `TSolverIENET`                 |
+| `TIKNET_Solver$new()`                | `tsolver_tiknet()`                  | `TSolverTIKNET`                |
+
+### Class names of the T-solvers
+
+For one release an object carries its old class name after the new one, so `inherits(solver, "TLARS_Solver")`
+and an S3 method of an old name keep working.
+
+| Old name            | New name           |
+| ------------------- | ------------------ |
+| `TSolver_Base`      | `TSolverBase`      |
+| `TLARS_Solver`      | `TSolverLARS`      |
+| `TLASSO_Solver`     | `TSolverLASSO`     |
+| `TSTEPWISE_Solver`  | `TSolverStepwise`  |
+| `TENET_Solver`      | `TSolverENET`      |
+| `TENETAug_Solver`   | `TSolverENETAug`   |
+| `TIENETAug_Solver`  | `TSolverIENETAug`  |
+| `TSTAGEWISE_Solver` | `TSolverStagewise` |
+| `TOMP_Solver`       | `TSolverOMP`       |
+| `TGP_Solver`        | `TSolverGP`        |
+| `TACGP_Solver`      | `TSolverACGP`      |
+| `TMP_Solver`        | `TSolverMP`        |
+| `TOOLS_Solver`      | `TSolverOOLS`      |
+| `TNCGMP_Solver`     | `TSolverNCGMP`     |
+| `TAFS_Solver`       | `TSolverAFS`       |
+| `TIENET_Solver`     | `TSolverIENET`     |
+| `TIKNET_Solver`     | `TSolverTIKNET`    |
+
+### Methods
+
+| Class            | Old name                   | New name                      |
+| ---------------- | -------------------------- | ----------------------------- |
+| `MLRidgeCV`      | `cv_1se()`                 | `get_cv_1se()`                |
+| `MLRidgeCV`      | `cv_min()`                 | `get_cv_min()`                |
+| `MLRidgeCV`      | `get_cv_errors()`          | `get_cv_mse()`                |
+| `MLRidgeCV`      | `get_cv_std()`             | `get_cv_sem()`                |
+| `MLRidgeCV`      | `index_1se()`              | `get_index_1se()`             |
+| `MLRidgeCV`      | `index_min()`              | `get_index_min()`             |
+| `MLRidgeCV`      | `interpolates()`           | `is_interpolating()`          |
+| `MLRidgeCV`      | `selection_at_grid_edge()` | `is_selection_at_grid_edge()` |
+| `MLElasticNet`   | `converged()`              | `get_converged()`             |
+| `MLElasticNet`   | `n_nonconverged()`         | `get_num_nonconverged()`      |
+| `MLElasticNetCV` | `cv_1se()`                 | `get_cv_1se()`                |
+| `MLElasticNetCV` | `cv_min()`                 | `get_cv_min()`                |
+| `MLElasticNetCV` | `get_cv_errors()`          | `get_cv_mse()`                |
+| `MLElasticNetCV` | `get_cv_std()`             | `get_cv_sem()`                |
+| `MLElasticNetCV` | `index_1se()`              | `get_index_1se()`             |
+| `MLElasticNetCV` | `index_min()`              | `get_index_min()`             |
+| `TSolverBase`    | `get_cp_with_sigma()`      | `get_cp()`                    |
+| `TSolverTIKNET`  | `get_tikhonov_k()`         | `get_tikhonov_K()`            |
+
+### Fields
+
+A selector that derives from `TRexSelector` takes the old fields of its base with it.
+
+| Class                   | Old name                | New name                        |
+| ----------------------- | ----------------------- | ------------------------------- |
+| `TRexSelector`          | `L`                     | `dummy_multiplier_L`            |
+| `TRexSelector`          | `fdp_hat_mat`           | `FDP_hat_mat`                   |
+| `TRexSelector`          | `phi_mat`               | `Phi_mat`                       |
+| `TRexSelector`          | `r_mat`                 | `R_mat`                         |
+| `TRexSelector`          | `phi_prime`             | `Phi_prime`                     |
+| `TRexSelector`          | `x_means`               | `X_means`                       |
+| `TRexSelector`          | `x_l2_norms`            | `X_scales`                      |
+| `TRexSelector`          | `max_num_dummies`       | `max_dummy_multiplier`          |
+| `TRexSelector`          | `max_T_stop`            | `use_max_T_stop`                |
+| `TRexSelector`          | `stagnation_check`      | `tloop_stagnation_stop`         |
+| `TRexDASelector`        | `FDP_hat_array_BT`      | `FDP_hat_array_bt`              |
+| `TRexDASelector`        | `Phi_array_BT`          | `Phi_array_bt`                  |
+| `TRexDASelector`        | `R_array_BT`            | `R_array_bt`                    |
+| `TRexDASelector`        | `cor_coef`              | `corr_coef_used`                |
+| `TRexGVSSelector`       | `max_clusters`          | `num_groups`                    |
+| `TRexGVSSelector`       | `groups`                | `assigned_groups`               |
+| `TRexGVSSelector`       | `hc_method_used`        | `hc_linkage_used`               |
+| `TRexScreeningSelector` | `used_bootstrap`        | `bootstrap_used`                |
+| `TRexScreeningSelector` | `estimated_correlation` | `corr_coef_used`                |
+| `TRexScreeningSelector` | `beta_mat`              | `avg_beta`                      |
+| `TRexSPCASelector`      | `adjusted_ev`           | `adjusted_explained_variance`   |
+| `TRexSPCASelector`      | `cumulative_ev`         | `cumulative_explained_variance` |
+
+### Arguments
+
+| Old name             | New name                    | Functions and constructors                                                |
+| -------------------- | --------------------------- | ------------------------------------------------------------------------- |
+| `mat`                | `data`                      | `mem_matrix_from()`                                                       |
+| `use_mmap`           | `use_memory_mapping`        | `ml_agglomerative_cluster()`                                              |
+| `num_orig_objs`      | `n_objects`                 | `ml_cut_tree()`                                                           |
+| `num_clusters`       | `n_clusters`                | `ml_cut_tree()`                                                           |
+| `solver`             | `solver_type`               | `trex_control()`                                                          |
+| `opt_threshold`      | `opt_thresh`                | `trex_control()`                                                          |
+| `cor_coef`           | `corr_coef`                 | `trex_da_control()` and `trex_screening_control()`                        |
+| `rho_thr_DA`         | `rho_thresh_da`             | `trex_da_control()` and `trex_screening_control()`                        |
+| `lambda_2`           | `lambda2`                   | `trex_gvs_control()`, `trex_spca_control()` and `trex_tikhonov_control()` |
+| `en_solver`          | `en_solver_type`            | `trex_gvs_control()` and `trex_spca_control()`                            |
+| `groups`             | `prior_groups`              | `trex_gvs_control()`                                                      |
+| `trex_method`        | `screening_method`          | `trex_screening_control()`                                                |
+| `use_bootstrap_CI`   | `use_bootstrap_ci`          | `trex_screening_control()`                                                |
+| `mode`               | `spca_mode`                 | `trex_spca_control()`                                                     |
+| `pilot_L_multiplier` | `pilot_dummy_multiplier`    | `trex_tikhonov_control()`                                                 |
+| `tik_control`        | `tikhonov_control`          | `trex_tikhonov_lambda2_power_rule()` and `TRexTikhonovSelector$new()`     |
+| `control`            | `trex_control`              | `TRexSelector$new()`                                                      |
+| `screen_control`     | `screening_control`         | `TRexScreeningSelector$new()`                                             |
+| `biobank_control`    | `biobank_screening_control` | `TRexBiobankScreeningSelector$new()`                                      |
+| `control`            | `spca_control`              | `TRexSPCASelector$new()`                                                  |
+
+### Values
+
+A string of an option is taken in any case. The values below differ by more than the case.
+
+| Function                     | Argument    | Old value                       | New value                         |
+| ---------------------------- | ----------- | ------------------------------- | --------------------------------- |
+| `mem_matrix()`               | `mode`      | `"readonly"`                    | `"READ_ONLY"`                     |
+| `mem_matrix()`               | `mode`      | `"readwrite"`                   | `"READ_WRITE"`                    |
+| `ml_agglomerative_cluster()` | `method`    | `0`                             | `"WARD"`                          |
+| `ml_agglomerative_cluster()` | `method`    | `1`                             | `"AVERAGE"`                       |
+| `ml_agglomerative_cluster()` | `method`    | `2`                             | `"COMPLETE"`                      |
+| `ml_agglomerative_cluster()` | `method`    | `3`                             | `"SINGLE"`                        |
+| `ml_agglomerative_cluster()` | `method`    | `4`                             | `"WPGMA"`                         |
+| `ml_agglomerative_cluster()` | `method`    | `5`                             | `"MEDIAN"`                        |
+| `ml_agglomerative_cluster()` | `method`    | `6`                             | `"CENTROID"`                      |
+| `ml_agglomerative_cluster()` | `metric`    | `0`                             | `"EUCLIDEAN"`                     |
+| `ml_agglomerative_cluster()` | `metric`    | `1`                             | `"CORRELATION"`                   |
+| `ml_agglomerative_cluster()` | `metric`    | `2`                             | `"MANHATTAN"`                     |
+| `ml_agglomerative_cluster()` | `metric`    | `3`                             | `"CORRELATION_LSH_FILTER"`        |
+| `ml_agglomerative_cluster()` | `metric`    | `4`                             | `"CORRELATION_LSH_APPROX"`        |
+| `trex_dummy_distribution()`  | `type`      | `"StudentT"`                    | `"STUDENT_T"`                     |
+| `trex_dummy_distribution()`  | `type`      | `"UniformSphere"`               | `"UNIFORM_SPHERE"`                |
+| `trex_dummy_distribution()`  | `type`      | `"ConstrainedSparseRademacher"` | `"CONSTRAINED_SPARSE_RADEMACHER"` |
+| `trex_spca_control()`        | `spca_mode` | `"ActiveSet"`                   | `"ACTIVE_SET"`                    |
+
+### Objects
+
+| Old object           | Use instead                                |
+| -------------------- | ------------------------------------------ |
+| `ml_linkage_method`  | the strings of method, such as "WARD"      |
+| `ml_distance_metric` | the strings of metric, such as "EUCLIDEAN" |
+
+### Elements of the records
+
+A record is a list with an S3 class. `$` and `[[` give an old element name its value at the new place, and
+`names()` shows the new names alone. `probes[[k]]$lambda2` stands for the `lambda2` of every probe.
+
+| Record                       | Old element                         | New place                    |
+| ---------------------------- | ----------------------------------- | ---------------------------- |
+| `Lambda2CVDiagnostics`       | `n_profile_at_edge`                 | `num_profile_at_edge`        |
+| `Lambda2PilotResult`         | `max_selected`                      | `pick$max_num_selected`      |
+| `Lambda2PilotResult`         | `n_ties`                            | `pick$num_ties`              |
+| `Lambda2PowerRuleResult`     | `selected`                          | `selection`                  |
+| `Lambda2PowerRuleResult`     | `grid`                              | `probes[[k]]$lambda2`        |
+| `Lambda2PowerRuleResult`     | `max_selected`                      | `pick$max_num_selected`      |
+| `Lambda2PowerRuleResult`     | `n_ties`                            | `pick$num_ties`              |
+| `Lambda2Probe`               | `selected`                          | `selected_indices`           |
+| `DummyClusters`              | `groups`                            | `assigned_groups`            |
+| `DummyClusters`              | `max_clusters`                      | `num_groups`                 |
+| `DummyClusters`              | `hc_method_used`                    | `hc_linkage_used`            |
+| `TRexBiobankScreeningResult` | `estimated_FDR_screen_ordinary`     | `estimated_FDR_ordinary`     |
+| `TRexBiobankScreeningResult` | `estimated_FDR_screen_bootstrap`    | `estimated_FDR_bootstrap`    |
+| `TRexBiobankScreeningResult` | `selected_indices_screen_ordinary`  | `selected_indices_ordinary`  |
+| `TRexBiobankScreeningResult` | `selected_indices_screen_bootstrap` | `selected_indices_bootstrap` |
+| `TRexBiobankScreeningResult` | `used_fallback_trex`                | `fallback_used`              |
+
+### Names without an alias
+
+The use of such a name raises an error that names what to use.
+
+| Name                                                                  | Use instead                                                                                              |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| the argument `target_FDR_trex` of `trex_biobank_screening_control()`  | the argument tFDR of trex_biobank_screening_selector()                                                   |
+| the argument `control` of `trex_gvs_lambda2_power_rule()`             | the base settings of gvs_control, such as trex_gvs_control(K = 50)                                       |
+| the argument `control` of `trex_tikhonov_lambda2_power_rule()`        | the base settings of tikhonov_control, such as trex_tikhonov_control(K = 50)                             |
+| the argument `control` of `TRexDASelector$new()`                      | the base settings of da_control, such as trex_da_control(K = 50)                                         |
+| the argument `control` of `TRexGVSSelector$new()`                     | the base settings of gvs_control, such as trex_gvs_control(K = 50)                                       |
+| the argument `control` of `TRexScreeningSelector$new()`               | the base settings of screening_control, such as trex_screening_control(K = 50)                           |
+| the argument `control` of `TRexTikhonovSelector$new()`                | the base settings of tikhonov_control, such as trex_tikhonov_control(K = 50)                             |
+| the argument `screen_control` of `TRexBiobankScreeningSelector$new()` | the settings of biobank_screening_control, such as trex_biobank_screening_control(K = 50, n_blocks = 10) |
+| the argument `control` of `TRexBiobankScreeningSelector$new()`        | the settings of biobank_screening_control, such as trex_biobank_screening_control(K = 50, n_blocks = 10) |

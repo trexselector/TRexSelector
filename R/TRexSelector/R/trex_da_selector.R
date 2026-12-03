@@ -137,8 +137,7 @@
                           verbose = TRUE,
                           da_control = trex_da_control(),
                           ...) {
-      .constructor_arguments("TRexDASelector", list(...), names(match.call()),
-                             gone = c(control = "the base settings of da_control, such as trex_da_control(K = 50)"))
+      .constructor_arguments("TRexDASelector", list(...), names(match.call()))
 
       .warn_bt_selection_mode(da_control)
 

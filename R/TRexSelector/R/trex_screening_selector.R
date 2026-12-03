@@ -88,10 +88,7 @@
                           verbose = TRUE,
                           screening_control = trex_screening_control(),
                           ...) {
-      old <- .constructor_arguments("TRexScreeningSelector", list(...), names(match.call()),
-                                    renamed = c(screen_control = "screening_control"),
-                                    gone = c(control = paste("the base settings of screening_control, such as",
-                                                             "trex_screening_control(K = 50)")))
+      old <- .constructor_arguments("TRexScreeningSelector", list(...), names(match.call()))
       if (!is.null(old$screening_control)) screening_control <- old$screening_control
 
       if (inherits(X, "MemoryMappedMatrix")) {

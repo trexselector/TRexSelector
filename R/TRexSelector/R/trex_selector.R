@@ -64,8 +64,7 @@
                           verbose = TRUE,
                           trex_control = NULL,
                           ...) {
-      old <- .constructor_arguments("TRexSelector", list(...), names(match.call()),
-                                    renamed = c(control = "trex_control"))
+      old <- .constructor_arguments("TRexSelector", list(...), names(match.call()))
       if (!is.null(old$trex_control)) trex_control <- old$trex_control
       # The argument is NULL here, so the call finds the function trex_control()
       if (is.null(trex_control)) trex_control <- trex_control()

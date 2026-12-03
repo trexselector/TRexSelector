@@ -103,8 +103,7 @@
                           verbose = TRUE,
                           gvs_control = trex_gvs_control(),
                           ...) {
-      .constructor_arguments("TRexGVSSelector", list(...), names(match.call()),
-                             gone = c(control = "the base settings of gvs_control, such as trex_gvs_control(K = 50)"))
+      .constructor_arguments("TRexGVSSelector", list(...), names(match.call()))
       .check_gvs_solver(gvs_control)
 
       # lambda2 == 0 is the degenerate no-ridge case, NOT automatic CV

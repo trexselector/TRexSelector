@@ -10,6 +10,31 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-03
 
+#### The migration guide has its R part
+
+- This is step 8 of the naming pass in R, the last one, as Fabian approved it on 2026-12-03
+  (`notes/renaming_2.1.0/R8_DESIGN.md`). `MIGRATION.md` has a part for R next to those of C++ and Python: what
+  to expect, then the functions, the classes and their functions, the class names of the T-solvers, the methods,
+  the fields, the arguments, the values, the objects, the elements of the records and the names without an
+  alias.
+- Every old name of R stands in a table of `R/deprecated.R` now (decision R-b of 2026-12-01). The constructor
+  keywords of step 6b, which the seven `initialize()` calls held, moved into the table
+  `.CONSTRUCTOR_ARGUMENTS`, which `.constructor_arguments()` reads, so `.old_names()` returns eleven tables.
+- `tools/migration/names_r.json` is the R data of the guide. `tools/migration/export_names_r.R` writes it with the
+  builder `R/TRexSelector/tests/testthat/helper-migration.R`, a small JSON writer in base R, because R has no
+  JSON package among its dependencies. The test `test-migration.R` compares the file with the package where the
+  repository is around, as the Python test does. R CMD check has no repository, so it skips this comparison and
+  still checks that the data holds every old name of the tables.
+- The reference index of pkgdown holds every help page in one of its five sections. The URL of the
+  documentation site stays out of DESCRIPTION until the site is live, because R CMD check reports a URL that
+  does not answer (Fabian).
+- The last sweep: `notes/tools/audit/old_names_r/scan_old_names.R` reads the tables and reports a use of an old
+  name with R's parser, by rule. It found none in the code, the help examples, the tests, the vignettes and
+  README.Rmd. The 43 finds it lists are test data, lists of the tests, the `grid` of the pilot record and the
+  tests that use an old name on purpose, recorded in `known_ok.txt` next to it.
+- Tests. R 3,389, 14 more: the migration data agrees with the package and holds every old name of the tables,
+  and the tables are eleven. C++ 726 and Python 1,064 do not change.
+
 #### The R selectors give their results, print, and the biobank statistics come to R and Python
 
 - This is step 7c of the naming pass in R, the results, the last part of R7. Fabian approved its design on

@@ -212,8 +212,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
                           seed    = -1L,
                           verbose = FALSE,
                           ...) {
-      old <- .constructor_arguments("TRexSPCASelector", list(...), names(match.call()),
-                                    renamed = c(control = "spca_control"))
+      old <- .constructor_arguments("TRexSPCASelector", list(...), names(match.call()))
       if (!is.null(old$spca_control)) spca_control <- old$spca_control
       # A memory-mapped X is centered in the file during select() and
       # restored ("READ_WRITE"); an R matrix is bound zero-copy.

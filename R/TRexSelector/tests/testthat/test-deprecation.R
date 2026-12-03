@@ -213,10 +213,12 @@ test_that("the tables put every kind of old name in place", {
 })
 
 
-test_that("the package holds its old names in ten tables", {
+test_that("the package holds its old names in eleven tables", {
   tables <- .old_names()
   expect_named(tables, c("functions", "classes", "class_names", "methods", "fields", "arguments",
-                         "gone_arguments", "values", "objects", "elements"))
+                         "gone_arguments", "values", "objects", "elements", "constructor_arguments"))
+  # Every constructor of a table is a selector class with its function
+  expect_true(all(names(tables$constructor_arguments) %in% names(tables$classes)))
   # Every old function and class of the tables is exported and warns, and every new name exists
   exported <- getNamespaceExports("TRexSelector")
   for (old in names(tables$functions)) {

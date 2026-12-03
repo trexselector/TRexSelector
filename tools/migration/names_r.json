@@ -1,0 +1,859 @@
+{
+ "comment": "The names of R that changed. Exported from the package, see tools/migration/README.md.",
+ "from_version": "2.0.3",
+ "to_version": "2.1.0",
+ "functions": [
+  {
+   "old": "trex_fdp",
+   "new": "metric_fdp"
+  },
+  {
+   "old": "trex_tpp",
+   "new": "metric_tpp"
+  },
+  {
+   "old": "trex_precision",
+   "new": "metric_precision"
+  },
+  {
+   "old": "trex_recall",
+   "new": "metric_recall"
+  },
+  {
+   "old": "trex_fdp_dense",
+   "new": "metric_fdp_dense"
+  },
+  {
+   "old": "trex_tpp_dense",
+   "new": "metric_tpp_dense"
+  },
+  {
+   "old": "trex_screen_control",
+   "new": "trex_screening_control"
+  },
+  {
+   "old": "trex_biobank_control",
+   "new": "trex_biobank_screening_control"
+  },
+  {
+   "old": "trex_gamma_to_k",
+   "new": "trex_gamma_to_K"
+  },
+  {
+   "old": "trex_build_group_centering_k",
+   "new": "trex_build_group_centering_K"
+  }
+ ],
+ "classes": [
+  {
+   "old": "TRexSelector",
+   "class": "TRexSelector",
+   "use": "trex_selector"
+  },
+  {
+   "old": "TRexDASelector",
+   "class": "TRexDASelector",
+   "use": "trex_da_selector"
+  },
+  {
+   "old": "TRexGVSSelector",
+   "class": "TRexGVSSelector",
+   "use": "trex_gvs_selector"
+  },
+  {
+   "old": "TRexScreeningSelector",
+   "class": "TRexScreeningSelector",
+   "use": "trex_screening_selector"
+  },
+  {
+   "old": "TRexBiobankScreeningSelector",
+   "class": "TRexBiobankScreeningSelector",
+   "use": "trex_biobank_screening_selector"
+  },
+  {
+   "old": "TRexSPCASelector",
+   "class": "TRexSPCASelector",
+   "use": "trex_spca_selector"
+  },
+  {
+   "old": "TRexTikhonovSelector",
+   "class": "TRexTikhonovSelector",
+   "use": "trex_tikhonov_selector"
+  },
+  {
+   "old": "MLZScoreScaler",
+   "class": "MLZScoreScaler",
+   "use": "ml_zscore_scaler"
+  },
+  {
+   "old": "MLLpNormScaler",
+   "class": "MLLpNormScaler",
+   "use": "ml_lp_norm_scaler"
+  },
+  {
+   "old": "MLRidgeCV",
+   "class": "MLRidgeCV",
+   "use": "ml_ridge_cv"
+  },
+  {
+   "old": "MLElasticNet",
+   "class": "MLElasticNet",
+   "use": "ml_elastic_net"
+  },
+  {
+   "old": "MLElasticNetCV",
+   "class": "MLElasticNetCV",
+   "use": "ml_elastic_net_cv"
+  },
+  {
+   "old": "MLSVD",
+   "class": "MLSVD",
+   "use": "ml_svd"
+  },
+  {
+   "old": "MLPCA",
+   "class": "MLPCA",
+   "use": "ml_pca"
+  },
+  {
+   "old": "MLRidge",
+   "class": "MLRidge",
+   "use": "ml_ridge"
+  },
+  {
+   "old": "TLARS_Solver",
+   "class": "TSolverLARS",
+   "use": "tsolver_lars"
+  },
+  {
+   "old": "TLASSO_Solver",
+   "class": "TSolverLASSO",
+   "use": "tsolver_lasso"
+  },
+  {
+   "old": "TSTEPWISE_Solver",
+   "class": "TSolverStepwise",
+   "use": "tsolver_stepwise"
+  },
+  {
+   "old": "TENET_Solver",
+   "class": "TSolverENET",
+   "use": "tsolver_enet"
+  },
+  {
+   "old": "TENETAug_Solver",
+   "class": "TSolverENETAug",
+   "use": "tsolver_enet_aug"
+  },
+  {
+   "old": "TIENETAug_Solver",
+   "class": "TSolverIENETAug",
+   "use": "tsolver_ienet_aug"
+  },
+  {
+   "old": "TSTAGEWISE_Solver",
+   "class": "TSolverStagewise",
+   "use": "tsolver_stagewise"
+  },
+  {
+   "old": "TOMP_Solver",
+   "class": "TSolverOMP",
+   "use": "tsolver_omp"
+  },
+  {
+   "old": "TGP_Solver",
+   "class": "TSolverGP",
+   "use": "tsolver_gp"
+  },
+  {
+   "old": "TACGP_Solver",
+   "class": "TSolverACGP",
+   "use": "tsolver_acgp"
+  },
+  {
+   "old": "TMP_Solver",
+   "class": "TSolverMP",
+   "use": "tsolver_mp"
+  },
+  {
+   "old": "TOOLS_Solver",
+   "class": "TSolverOOLS",
+   "use": "tsolver_ools"
+  },
+  {
+   "old": "TNCGMP_Solver",
+   "class": "TSolverNCGMP",
+   "use": "tsolver_ncgmp"
+  },
+  {
+   "old": "TAFS_Solver",
+   "class": "TSolverAFS",
+   "use": "tsolver_afs"
+  },
+  {
+   "old": "TIENET_Solver",
+   "class": "TSolverIENET",
+   "use": "tsolver_ienet"
+  },
+  {
+   "old": "TIKNET_Solver",
+   "class": "TSolverTIKNET",
+   "use": "tsolver_tiknet"
+  }
+ ],
+ "class_names": [
+  {
+   "old": "TSolver_Base",
+   "new": "TSolverBase"
+  },
+  {
+   "old": "TLARS_Solver",
+   "new": "TSolverLARS"
+  },
+  {
+   "old": "TLASSO_Solver",
+   "new": "TSolverLASSO"
+  },
+  {
+   "old": "TSTEPWISE_Solver",
+   "new": "TSolverStepwise"
+  },
+  {
+   "old": "TENET_Solver",
+   "new": "TSolverENET"
+  },
+  {
+   "old": "TENETAug_Solver",
+   "new": "TSolverENETAug"
+  },
+  {
+   "old": "TIENETAug_Solver",
+   "new": "TSolverIENETAug"
+  },
+  {
+   "old": "TSTAGEWISE_Solver",
+   "new": "TSolverStagewise"
+  },
+  {
+   "old": "TOMP_Solver",
+   "new": "TSolverOMP"
+  },
+  {
+   "old": "TGP_Solver",
+   "new": "TSolverGP"
+  },
+  {
+   "old": "TACGP_Solver",
+   "new": "TSolverACGP"
+  },
+  {
+   "old": "TMP_Solver",
+   "new": "TSolverMP"
+  },
+  {
+   "old": "TOOLS_Solver",
+   "new": "TSolverOOLS"
+  },
+  {
+   "old": "TNCGMP_Solver",
+   "new": "TSolverNCGMP"
+  },
+  {
+   "old": "TAFS_Solver",
+   "new": "TSolverAFS"
+  },
+  {
+   "old": "TIENET_Solver",
+   "new": "TSolverIENET"
+  },
+  {
+   "old": "TIKNET_Solver",
+   "new": "TSolverTIKNET"
+  }
+ ],
+ "methods": [
+  {
+   "class": "MLRidgeCV",
+   "old": "cv_1se",
+   "new": "get_cv_1se"
+  },
+  {
+   "class": "MLRidgeCV",
+   "old": "cv_min",
+   "new": "get_cv_min"
+  },
+  {
+   "class": "MLRidgeCV",
+   "old": "get_cv_errors",
+   "new": "get_cv_mse"
+  },
+  {
+   "class": "MLRidgeCV",
+   "old": "get_cv_std",
+   "new": "get_cv_sem"
+  },
+  {
+   "class": "MLRidgeCV",
+   "old": "index_1se",
+   "new": "get_index_1se"
+  },
+  {
+   "class": "MLRidgeCV",
+   "old": "index_min",
+   "new": "get_index_min"
+  },
+  {
+   "class": "MLRidgeCV",
+   "old": "interpolates",
+   "new": "is_interpolating"
+  },
+  {
+   "class": "MLRidgeCV",
+   "old": "selection_at_grid_edge",
+   "new": "is_selection_at_grid_edge"
+  },
+  {
+   "class": "MLElasticNet",
+   "old": "converged",
+   "new": "get_converged"
+  },
+  {
+   "class": "MLElasticNet",
+   "old": "n_nonconverged",
+   "new": "get_num_nonconverged"
+  },
+  {
+   "class": "MLElasticNetCV",
+   "old": "cv_1se",
+   "new": "get_cv_1se"
+  },
+  {
+   "class": "MLElasticNetCV",
+   "old": "cv_min",
+   "new": "get_cv_min"
+  },
+  {
+   "class": "MLElasticNetCV",
+   "old": "get_cv_errors",
+   "new": "get_cv_mse"
+  },
+  {
+   "class": "MLElasticNetCV",
+   "old": "get_cv_std",
+   "new": "get_cv_sem"
+  },
+  {
+   "class": "MLElasticNetCV",
+   "old": "index_1se",
+   "new": "get_index_1se"
+  },
+  {
+   "class": "MLElasticNetCV",
+   "old": "index_min",
+   "new": "get_index_min"
+  },
+  {
+   "class": "TSolverBase",
+   "old": "get_cp_with_sigma",
+   "new": "get_cp"
+  },
+  {
+   "class": "TSolverTIKNET",
+   "old": "get_tikhonov_k",
+   "new": "get_tikhonov_K"
+  }
+ ],
+ "fields": [
+  {
+   "class": "TRexSelector",
+   "old": "L",
+   "new": "dummy_multiplier_L"
+  },
+  {
+   "class": "TRexSelector",
+   "old": "fdp_hat_mat",
+   "new": "FDP_hat_mat"
+  },
+  {
+   "class": "TRexSelector",
+   "old": "phi_mat",
+   "new": "Phi_mat"
+  },
+  {
+   "class": "TRexSelector",
+   "old": "r_mat",
+   "new": "R_mat"
+  },
+  {
+   "class": "TRexSelector",
+   "old": "phi_prime",
+   "new": "Phi_prime"
+  },
+  {
+   "class": "TRexSelector",
+   "old": "x_means",
+   "new": "X_means"
+  },
+  {
+   "class": "TRexSelector",
+   "old": "x_l2_norms",
+   "new": "X_scales"
+  },
+  {
+   "class": "TRexSelector",
+   "old": "max_num_dummies",
+   "new": "max_dummy_multiplier"
+  },
+  {
+   "class": "TRexSelector",
+   "old": "max_T_stop",
+   "new": "use_max_T_stop"
+  },
+  {
+   "class": "TRexSelector",
+   "old": "stagnation_check",
+   "new": "tloop_stagnation_stop"
+  },
+  {
+   "class": "TRexDASelector",
+   "old": "FDP_hat_array_BT",
+   "new": "FDP_hat_array_bt"
+  },
+  {
+   "class": "TRexDASelector",
+   "old": "Phi_array_BT",
+   "new": "Phi_array_bt"
+  },
+  {
+   "class": "TRexDASelector",
+   "old": "R_array_BT",
+   "new": "R_array_bt"
+  },
+  {
+   "class": "TRexDASelector",
+   "old": "cor_coef",
+   "new": "corr_coef_used"
+  },
+  {
+   "class": "TRexGVSSelector",
+   "old": "max_clusters",
+   "new": "num_groups"
+  },
+  {
+   "class": "TRexGVSSelector",
+   "old": "groups",
+   "new": "assigned_groups"
+  },
+  {
+   "class": "TRexGVSSelector",
+   "old": "hc_method_used",
+   "new": "hc_linkage_used"
+  },
+  {
+   "class": "TRexScreeningSelector",
+   "old": "used_bootstrap",
+   "new": "bootstrap_used"
+  },
+  {
+   "class": "TRexScreeningSelector",
+   "old": "estimated_correlation",
+   "new": "corr_coef_used"
+  },
+  {
+   "class": "TRexScreeningSelector",
+   "old": "beta_mat",
+   "new": "avg_beta"
+  },
+  {
+   "class": "TRexSPCASelector",
+   "old": "adjusted_ev",
+   "new": "adjusted_explained_variance"
+  },
+  {
+   "class": "TRexSPCASelector",
+   "old": "cumulative_ev",
+   "new": "cumulative_explained_variance"
+  }
+ ],
+ "arguments": [
+  {
+   "owner": "mem_matrix_from",
+   "old": "mat",
+   "new": "data"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "old": "use_mmap",
+   "new": "use_memory_mapping"
+  },
+  {
+   "owner": "ml_cut_tree",
+   "old": "num_orig_objs",
+   "new": "n_objects"
+  },
+  {
+   "owner": "ml_cut_tree",
+   "old": "num_clusters",
+   "new": "n_clusters"
+  },
+  {
+   "owner": "trex_control",
+   "old": "solver",
+   "new": "solver_type"
+  },
+  {
+   "owner": "trex_control",
+   "old": "opt_threshold",
+   "new": "opt_thresh"
+  },
+  {
+   "owner": "trex_da_control",
+   "old": "cor_coef",
+   "new": "corr_coef"
+  },
+  {
+   "owner": "trex_da_control",
+   "old": "rho_thr_DA",
+   "new": "rho_thresh_da"
+  },
+  {
+   "owner": "trex_gvs_control",
+   "old": "lambda_2",
+   "new": "lambda2"
+  },
+  {
+   "owner": "trex_gvs_control",
+   "old": "en_solver",
+   "new": "en_solver_type"
+  },
+  {
+   "owner": "trex_gvs_control",
+   "old": "groups",
+   "new": "prior_groups"
+  },
+  {
+   "owner": "trex_screening_control",
+   "old": "cor_coef",
+   "new": "corr_coef"
+  },
+  {
+   "owner": "trex_screening_control",
+   "old": "rho_thr_DA",
+   "new": "rho_thresh_da"
+  },
+  {
+   "owner": "trex_screening_control",
+   "old": "trex_method",
+   "new": "screening_method"
+  },
+  {
+   "owner": "trex_screening_control",
+   "old": "use_bootstrap_CI",
+   "new": "use_bootstrap_ci"
+  },
+  {
+   "owner": "trex_spca_control",
+   "old": "lambda_2",
+   "new": "lambda2"
+  },
+  {
+   "owner": "trex_spca_control",
+   "old": "en_solver",
+   "new": "en_solver_type"
+  },
+  {
+   "owner": "trex_spca_control",
+   "old": "mode",
+   "new": "spca_mode"
+  },
+  {
+   "owner": "trex_tikhonov_control",
+   "old": "lambda_2",
+   "new": "lambda2"
+  },
+  {
+   "owner": "trex_tikhonov_control",
+   "old": "pilot_L_multiplier",
+   "new": "pilot_dummy_multiplier"
+  },
+  {
+   "owner": "trex_tikhonov_lambda2_power_rule",
+   "old": "tik_control",
+   "new": "tikhonov_control"
+  },
+  {
+   "owner": "TRexSelector$new",
+   "old": "control",
+   "new": "trex_control"
+  },
+  {
+   "owner": "TRexScreeningSelector$new",
+   "old": "screen_control",
+   "new": "screening_control"
+  },
+  {
+   "owner": "TRexTikhonovSelector$new",
+   "old": "tik_control",
+   "new": "tikhonov_control"
+  },
+  {
+   "owner": "TRexBiobankScreeningSelector$new",
+   "old": "biobank_control",
+   "new": "biobank_screening_control"
+  },
+  {
+   "owner": "TRexSPCASelector$new",
+   "old": "control",
+   "new": "spca_control"
+  }
+ ],
+ "gone_arguments": [
+  {
+   "owner": "trex_biobank_screening_control",
+   "old": "target_FDR_trex",
+   "use": "the argument tFDR of trex_biobank_screening_selector()"
+  },
+  {
+   "owner": "trex_gvs_lambda2_power_rule",
+   "old": "control",
+   "use": "the base settings of gvs_control, such as trex_gvs_control(K = 50)"
+  },
+  {
+   "owner": "trex_tikhonov_lambda2_power_rule",
+   "old": "control",
+   "use": "the base settings of tikhonov_control, such as trex_tikhonov_control(K = 50)"
+  },
+  {
+   "owner": "TRexDASelector$new",
+   "old": "control",
+   "use": "the base settings of da_control, such as trex_da_control(K = 50)"
+  },
+  {
+   "owner": "TRexGVSSelector$new",
+   "old": "control",
+   "use": "the base settings of gvs_control, such as trex_gvs_control(K = 50)"
+  },
+  {
+   "owner": "TRexScreeningSelector$new",
+   "old": "control",
+   "use": "the base settings of screening_control, such as trex_screening_control(K = 50)"
+  },
+  {
+   "owner": "TRexTikhonovSelector$new",
+   "old": "control",
+   "use": "the base settings of tikhonov_control, such as trex_tikhonov_control(K = 50)"
+  },
+  {
+   "owner": "TRexBiobankScreeningSelector$new",
+   "old": "screen_control",
+   "use": "the settings of biobank_screening_control, such as trex_biobank_screening_control(K = 50, n_blocks = 10)"
+  },
+  {
+   "owner": "TRexBiobankScreeningSelector$new",
+   "old": "control",
+   "use": "the settings of biobank_screening_control, such as trex_biobank_screening_control(K = 50, n_blocks = 10)"
+  }
+ ],
+ "values": [
+  {
+   "owner": "mem_matrix",
+   "argument": "mode",
+   "old": "readonly",
+   "new": "READ_ONLY"
+  },
+  {
+   "owner": "mem_matrix",
+   "argument": "mode",
+   "old": "readwrite",
+   "new": "READ_WRITE"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "method",
+   "old": "0",
+   "new": "WARD"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "method",
+   "old": "1",
+   "new": "AVERAGE"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "method",
+   "old": "2",
+   "new": "COMPLETE"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "method",
+   "old": "3",
+   "new": "SINGLE"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "method",
+   "old": "4",
+   "new": "WPGMA"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "method",
+   "old": "5",
+   "new": "MEDIAN"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "method",
+   "old": "6",
+   "new": "CENTROID"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "metric",
+   "old": "0",
+   "new": "EUCLIDEAN"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "metric",
+   "old": "1",
+   "new": "CORRELATION"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "metric",
+   "old": "2",
+   "new": "MANHATTAN"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "metric",
+   "old": "3",
+   "new": "CORRELATION_LSH_FILTER"
+  },
+  {
+   "owner": "ml_agglomerative_cluster",
+   "argument": "metric",
+   "old": "4",
+   "new": "CORRELATION_LSH_APPROX"
+  },
+  {
+   "owner": "trex_dummy_distribution",
+   "argument": "type",
+   "old": "StudentT",
+   "new": "STUDENT_T"
+  },
+  {
+   "owner": "trex_dummy_distribution",
+   "argument": "type",
+   "old": "UniformSphere",
+   "new": "UNIFORM_SPHERE"
+  },
+  {
+   "owner": "trex_dummy_distribution",
+   "argument": "type",
+   "old": "ConstrainedSparseRademacher",
+   "new": "CONSTRAINED_SPARSE_RADEMACHER"
+  },
+  {
+   "owner": "trex_spca_control",
+   "argument": "spca_mode",
+   "old": "ActiveSet",
+   "new": "ACTIVE_SET"
+  }
+ ],
+ "objects": [
+  {
+   "old": "ml_linkage_method",
+   "use": "the strings of method, such as \"WARD\""
+  },
+  {
+   "old": "ml_distance_metric",
+   "use": "the strings of metric, such as \"EUCLIDEAN\""
+  }
+ ],
+ "elements": [
+  {
+   "class": "Lambda2CVDiagnostics",
+   "old": "n_profile_at_edge",
+   "new": "num_profile_at_edge"
+  },
+  {
+   "class": "Lambda2PilotResult",
+   "old": "max_selected",
+   "new": "pick$max_num_selected"
+  },
+  {
+   "class": "Lambda2PilotResult",
+   "old": "n_ties",
+   "new": "pick$num_ties"
+  },
+  {
+   "class": "Lambda2PowerRuleResult",
+   "old": "selected",
+   "new": "selection"
+  },
+  {
+   "class": "Lambda2PowerRuleResult",
+   "old": "grid",
+   "new": "probes[[k]]$lambda2"
+  },
+  {
+   "class": "Lambda2PowerRuleResult",
+   "old": "max_selected",
+   "new": "pick$max_num_selected"
+  },
+  {
+   "class": "Lambda2PowerRuleResult",
+   "old": "n_ties",
+   "new": "pick$num_ties"
+  },
+  {
+   "class": "Lambda2Probe",
+   "old": "selected",
+   "new": "selected_indices"
+  },
+  {
+   "class": "DummyClusters",
+   "old": "groups",
+   "new": "assigned_groups"
+  },
+  {
+   "class": "DummyClusters",
+   "old": "max_clusters",
+   "new": "num_groups"
+  },
+  {
+   "class": "DummyClusters",
+   "old": "hc_method_used",
+   "new": "hc_linkage_used"
+  },
+  {
+   "class": "TRexBiobankScreeningResult",
+   "old": "estimated_FDR_screen_ordinary",
+   "new": "estimated_FDR_ordinary"
+  },
+  {
+   "class": "TRexBiobankScreeningResult",
+   "old": "estimated_FDR_screen_bootstrap",
+   "new": "estimated_FDR_bootstrap"
+  },
+  {
+   "class": "TRexBiobankScreeningResult",
+   "old": "selected_indices_screen_ordinary",
+   "new": "selected_indices_ordinary"
+  },
+  {
+   "class": "TRexBiobankScreeningResult",
+   "old": "selected_indices_screen_bootstrap",
+   "new": "selected_indices_bootstrap"
+  },
+  {
+   "class": "TRexBiobankScreeningResult",
+   "old": "used_fallback_trex",
+   "new": "fallback_used"
+  }
+ ]
+}

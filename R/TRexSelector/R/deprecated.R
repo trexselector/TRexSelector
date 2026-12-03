@@ -220,6 +220,29 @@
   )
 )
 
+# The arguments of the constructor $new() of a selector for one release, list(<class> = list(renamed =
+# c(old = "new"), gone = c(old = "<what to use>"))), which .constructor_arguments() reads.
+.BIOBANK_SETTINGS <- paste("the settings of biobank_screening_control, such as",
+                           "trex_biobank_screening_control(K = 50, n_blocks = 10)")
+.CONSTRUCTOR_ARGUMENTS <- list(
+  TRexSelector = list(renamed = c(control = "trex_control")),
+  TRexDASelector = list(gone = c(control = "the base settings of da_control, such as trex_da_control(K = 50)")),
+  TRexGVSSelector = list(gone = c(control = "the base settings of gvs_control, such as trex_gvs_control(K = 50)")),
+  TRexScreeningSelector = list(
+    renamed = c(screen_control = "screening_control"),
+    gone = c(control = "the base settings of screening_control, such as trex_screening_control(K = 50)")
+  ),
+  TRexTikhonovSelector = list(
+    renamed = c(tik_control = "tikhonov_control"),
+    gone = c(control = "the base settings of tikhonov_control, such as trex_tikhonov_control(K = 50)")
+  ),
+  TRexBiobankScreeningSelector = list(
+    renamed = c(biobank_control = "biobank_screening_control"),
+    gone = c(screen_control = .BIOBANK_SETTINGS, control = .BIOBANK_SETTINGS)
+  ),
+  TRexSPCASelector = list(renamed = c(control = "spca_control"))
+)
+
 # Old strings of an option, list(<function> = list(<argument> = c(old = "NEW"))).
 # The new string is the enumerator of C++ and Python, which R takes in any case.
 .OLD_VALUES <- list(
@@ -380,11 +403,15 @@ print.trex_old_constants <- function(x, ...) {
 
 # The arguments that the constructor $new() of a selector takes in ... for one release: an old name warns
 # and hands its value on, a control that is gone stops with what to use, and so does an argument without a
-# name in its place. supplied are the names of the call, to refuse an old name beside its new one.
-.constructor_arguments <- function(owner, dots, supplied, renamed = character(), gone = character()) {
+# name in its place. supplied are the names of the call, to refuse an old name beside its new one. The
+# names come from the table .CONSTRUCTOR_ARGUMENTS.
+.constructor_arguments <- function(owner, dots, supplied) {
   if (length(dots) == 0L) {
     return(list())
   }
+  entry <- .CONSTRUCTOR_ARGUMENTS[[owner]]
+  renamed <- if (is.null(entry$renamed)) character() else entry$renamed
+  gone <- if (is.null(entry$gone)) character() else entry$gone
   given <- names(dots)
   if (is.null(given)) {
     given <- rep("", length(dots))
@@ -487,5 +514,5 @@ print.trex_old_constants <- function(x, ...) {
   list(functions = .OLD_FUNCTIONS, classes = .OLD_CLASSES, class_names = .OLD_CLASS_NAMES,
        methods = .OLD_METHODS, fields = .OLD_FIELDS, arguments = .OLD_ARGUMENTS,
        gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES, objects = .OLD_OBJECTS,
-       elements = .OLD_ELEMENTS)
+       elements = .OLD_ELEMENTS, constructor_arguments = .CONSTRUCTOR_ARGUMENTS)
 }

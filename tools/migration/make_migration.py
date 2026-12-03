@@ -6,7 +6,8 @@
 
 The data is one file per package. names_cpp.json is also read by the script migrate_cpp_names.py, so the
 table and the script cannot disagree. names_python.json is exported from the Python package by
-export_names_python.py. A name is corrected in the data, never in MIGRATION.md.
+export_names_python.py and names_r.json from the R package by export_names_r.R. A name is corrected in the
+data, never in MIGRATION.md.
 """
 import json
 import sys
@@ -354,17 +355,126 @@ def python_section(d):
     return "\n".join(out)
 
 
+def r_section(d):
+    out = []
+    add = out.append
+    selectors = [r for r in d["classes"] if r["use"].startswith("trex_")]
+
+    add(f"## R, from {d['from_version']} to {d['to_version']}")
+    add("")
+    add("### What to expect")
+    add("")
+    add(bullet("Every old name of a function, a class, a method, a field, an argument, a value and an element of a "
+               "record stays for one release. Its use raises a warning of class `deprecatedWarning` that names the "
+               "new name, and then it does what the new name does."))
+    add(bullet("`options(TRexSelector.old_names = \"error\")` turns every use of an old name into an error, which "
+               "finds every old name that a program or a test suite reaches. "
+               "`suppressWarnings(expr, classes = \"deprecatedWarning\")` silences the warnings."))
+    add(bullet("There is no script for R, because every old name runs and its warning names the new one."))
+    add(bullet(f"A function constructs each object: the {len(selectors)} selectors, the T-solvers and the ML "
+               "classes. `$new()` of an old class name warns. The selector functions take the arguments in the "
+               "order of C++ and Python, `(X, y, tFDR, <method>_control, seed, verbose)`, and a control of `NULL` "
+               "takes the default control."))
+    add(bullet("Every selector takes one control. The control functions of the methods take the arguments of "
+               "`trex_control()` behind their own, and the base control `control` of the derived selectors has "
+               "no alias."))
+    add("")
+
+    add("### Functions")
+    add("")
+    add(table(["Old name", "New name"], [[code(r["old"] + "()"), code(r["new"] + "()")] for r in d["functions"]]))
+    add("")
+
+    add("### Classes and their functions")
+    add("")
+    add(para("The class of an object does not change for the selectors and the ML classes, so `inherits()` holds "
+             "as before. A class of a user that inherits from an old class name keeps working with the warning."))
+    add("")
+    add(table(["Old call", "New call", "Class"],
+              [[code(r["old"] + "$new()"), code(r["use"] + "()"), code(r["class"])] for r in d["classes"]]))
+    add("")
+
+    add("### Class names of the T-solvers")
+    add("")
+    add(para("For one release an object carries its old class name after the new one, so `inherits(solver, "
+             "\"TLARS_Solver\")` and an S3 method of an old name keep working."))
+    add("")
+    add(table(["Old name", "New name"], [[code(r["old"]), code(r["new"])] for r in d["class_names"]]))
+    add("")
+
+    add("### Methods")
+    add("")
+    add(table(["Class", "Old name", "New name"],
+              [[code(r["class"]), code(r["old"] + "()"), code(r["new"] + "()")] for r in d["methods"]]))
+    add("")
+
+    add("### Fields")
+    add("")
+    add(para("A selector that derives from `TRexSelector` takes the old fields of its base with it."))
+    add("")
+    add(table(["Class", "Old name", "New name"],
+              [[code(r["class"]), code(r["old"]), code(r["new"])] for r in d["fields"]]))
+    add("")
+
+    add("### Arguments")
+    add("")
+    grouped = {}
+    for r in d["arguments"]:
+        grouped.setdefault((r["old"], r["new"]), []).append(r["owner"] + "()")
+    add(table(["Old name", "New name", "Functions and constructors"],
+              [[code(old), code(new), listed(code(o) for o in owners_)] for (old, new), owners_ in grouped.items()]))
+    add("")
+
+    add("### Values")
+    add("")
+    add(para("A string of an option is taken in any case. The values below differ by more than the case."))
+    add("")
+    add(table(["Function", "Argument", "Old value", "New value"],
+              [[code(r["owner"] + "()"), code(r["argument"]),
+                code(r["old"] if r["old"].isdigit() else "\"" + r["old"] + "\""), code("\"" + r["new"] + "\"")]
+               for r in d["values"]]))
+    add("")
+
+    add("### Objects")
+    add("")
+    add(table(["Old object", "Use instead"], [[code(r["old"]), r["use"]] for r in d["objects"]]))
+    add("")
+
+    add("### Elements of the records")
+    add("")
+    add(para("A record is a list with an S3 class. `$` and `[[` give an old element name its value at the new "
+             "place, and `names()` shows the new names alone. `probes[[k]]$lambda2` stands for the `lambda2` of "
+             "every probe."))
+    add("")
+    add(table(["Record", "Old element", "New place"],
+              [[code(r["class"]), code(r["old"]), code(r["new"])] for r in d["elements"]]))
+    add("")
+
+    add("### Names without an alias")
+    add("")
+    add("The use of such a name raises an error that names what to use.")
+    add("")
+    add(table(["Name", "Use instead"],
+              [[f"the argument {code(r['old'])} of {code(r['owner'] + '()')}", r["use"]] for r in d["gone_arguments"]]))
+    add("")
+
+    return "\n".join(out)
+
+
 def render():
     with open(HERE / "names_cpp.json", encoding="utf-8") as handle:
         cpp = json.load(handle)
     with open(HERE / "names_python.json", encoding="utf-8") as handle:
         python = json.load(handle)
+    with open(HERE / "names_r.json", encoding="utf-8") as handle:
+        r_names = json.load(handle)
     head = ["# Migration guide", "",
             para("The feature release gives the packages one set of names. This file lists every name that changed "
                  "and says what stays for one release. It is generated by `tools/migration/make_migration.py` "
                  "from the name data in `tools/migration/`, so a name is corrected there and never in this file."),
             ""]
-    return "\n".join(head) + "\n" + cpp_section(cpp) + "\n\n" + python_section(python)
+    return ("\n".join(head) + "\n" + cpp_section(cpp) + "\n\n" + python_section(python) + "\n\n"
+            + r_section(r_names))
 
 
 def main(argv):

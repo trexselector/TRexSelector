@@ -12,6 +12,8 @@ and the tools that read it, so the table for readers, the script for user code a
 | `make_migration.py`      | Writes `MIGRATION.md` at the repository root from the two data files.              |
 | `migrate_cpp_names.py`   | Rewrites the old names in C++ user code and reports the places that need a reader. |
 | `export_names_python.py` | Writes `names_python.json` from the alias tables of the Python package.            |
+| `names_r.json`           | The names of R that changed, by kind. Exported from the R package.                 |
+| `export_names_r.R`       | Writes `names_r.json` from the old-name tables of the R package.                   |
 
 ## Regenerate and check
 
@@ -37,6 +39,22 @@ python3 tools/migration/make_migration.py                # then the table
 The test `test_the_migration_data_of_the_repository_agrees_with_the_package` of the Python package compares
 the file with the package on every platform of the CI. Python has no script, because every old name runs and
 its warning names the new one.
+
+## The data of R
+
+R keeps every old name for one release, and the package holds them in the tables of `R/deprecated.R`.
+`names_r.json` is exported from these tables by the builder `R/TRexSelector/tests/testthat/helper-migration.R`,
+with a library that holds the package of this tree.
+
+```bash
+Rscript tools/migration/export_names_r.R --lib <library>            # writes names_r.json
+Rscript tools/migration/export_names_r.R --lib <library> --check    # exit 1 when names_r.json is out of date
+python3 tools/migration/make_migration.py                           # then the table
+```
+
+The test `test-migration.R` of the R package compares the file with the package where the repository is
+around, and it is skipped in R CMD check. R has no script, because every old name runs and its warning names
+the new one.
 
 ## The script
 
