@@ -11,9 +11,9 @@
 #'
 #' @section Fields inherited from TRexSelector:
 #' The screening has no target FDR and no calibration, so the fields of \code{TRexSelector} hold fixed
-#' values after a run: \code{T_stop} is 1, \code{L} is 1, \code{num_dummies} is \code{p},
-#' \code{v_thresh} is 0.5 and \code{tFDR} is 0. \code{r_mat} is a 1 x 1 matrix with the number of
-#' selected variables, \code{phi_prime} equals the relative occurrences, and \code{fdp_hat_mat} is a
+#' values after a run: \code{T_stop} is 1, \code{dummy_multiplier_L} is 1, \code{num_dummies} is \code{p},
+#' \code{v_thresh} is 0.5 and \code{tFDR} is 0. \code{R_mat} is a 1 x 1 matrix with the number of
+#' selected variables, \code{Phi_prime} equals the relative occurrences, and \code{FDP_hat_mat} is a
 #' 1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR estimate of the run is
 #' \code{estimated_FDR}.
 #'
@@ -57,6 +57,9 @@
 #' }
 #'
 #' @family T-Rex selectors and controls
+#' @field used_bootstrap The old name of \code{bootstrap_used}, deprecated. It warns and gives the new field.
+#' @field estimated_correlation The old name of \code{corr_coef_used}, deprecated. It warns and gives the new field.
+#' @field beta_mat The old name of \code{avg_beta}, deprecated. It warns and gives the new field.
 #' @export TRexScreeningSelector
 .TRexScreeningSelector <- R6::R6Class("TRexScreeningSelector",
   inherit = .TRexSelector,
@@ -125,9 +128,9 @@
       trex_screening_get_estimated_fdr(private$ptr)
     },
 
-    #' @field used_bootstrap Whether the confidence-based screening (bootstrap) made the
+    #' @field bootstrap_used Whether the confidence-based screening (bootstrap) made the
     #'   selection.
-    used_bootstrap = function(value) {
+    bootstrap_used = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
       }
@@ -143,18 +146,18 @@
       trex_screening_get_confidence_level(private$ptr)
     },
 
-    #' @field estimated_correlation Correlation coefficient of the dependency-aware variants:
+    #' @field corr_coef_used Correlation coefficient of the dependency-aware variants:
     #'   the supplied value, or the estimate from the data. 0 for "TREX".
-    estimated_correlation = function(value) {
+    corr_coef_used = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
       }
       trex_screening_get_estimated_correlation(private$ptr)
     },
 
-    #' @field beta_mat Coefficients of the variables, averaged over the K experiments (one
+    #' @field avg_beta Coefficients of the variables, averaged over the K experiments (one
     #'   per variable, a p x 1 matrix).
-    beta_mat = function(value) {
+    avg_beta = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
       }

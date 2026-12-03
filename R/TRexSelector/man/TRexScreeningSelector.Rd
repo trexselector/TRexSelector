@@ -11,9 +11,9 @@ one dummy is included (T = 1), with as many dummies as variables (L = p).
 \section{Fields inherited from TRexSelector}{
 
 The screening has no target FDR and no calibration, so the fields of \code{TRexSelector} hold fixed
-values after a run: \code{T_stop} is 1, \code{L} is 1, \code{num_dummies} is \code{p},
-\code{v_thresh} is 0.5 and \code{tFDR} is 0. \code{r_mat} is a 1 x 1 matrix with the number of
-selected variables, \code{phi_prime} equals the relative occurrences, and \code{fdp_hat_mat} is a
+values after a run: \code{T_stop} is 1, \code{dummy_multiplier_L} is 1, \code{num_dummies} is \code{p},
+\code{v_thresh} is 0.5 and \code{tFDR} is 0. \code{R_mat} is a 1 x 1 matrix with the number of
+selected variables, \code{Phi_prime} equals the relative occurrences, and \code{FDP_hat_mat} is a
 1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR estimate of the run is
 \code{estimated_FDR}.
 }
@@ -99,20 +99,26 @@ Other T-Rex selectors and controls:
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
+    \item{\code{used_bootstrap}}{The old name of \code{bootstrap_used}, deprecated. It warns and gives the new field.}
+
+    \item{\code{estimated_correlation}}{The old name of \code{corr_coef_used}, deprecated. It warns and gives the new field.}
+
+    \item{\code{beta_mat}}{The old name of \code{avg_beta}, deprecated. It warns and gives the new field.}
+
     \item{\code{estimated_FDR}}{The estimated FDR, one over the number of selected variables. An
 empty selection reports 1. It rests on the expected number of false discoveries, about
 one, and is no bound on the FDP of a run (see the section "A response without signal").}
 
-    \item{\code{used_bootstrap}}{Whether the confidence-based screening (bootstrap) made the
+    \item{\code{bootstrap_used}}{Whether the confidence-based screening (bootstrap) made the
 selection.}
 
     \item{\code{confidence_level}}{Confidence level that the grid search of the bootstrap picked.
 0 without the bootstrap.}
 
-    \item{\code{estimated_correlation}}{Correlation coefficient of the dependency-aware variants:
+    \item{\code{corr_coef_used}}{Correlation coefficient of the dependency-aware variants:
 the supplied value, or the estimate from the data. 0 for "TREX".}
 
-    \item{\code{beta_mat}}{Coefficients of the variables, averaged over the K experiments (one
+    \item{\code{avg_beta}}{Coefficients of the variables, averaged over the K experiments (one
 per variable, a p x 1 matrix).}
 
     \item{\code{dummy_betas}}{Non-zero coefficients of the dummies, collected over the K

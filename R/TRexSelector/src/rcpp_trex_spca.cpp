@@ -89,8 +89,8 @@ static Rcpp::List spca_select_on_map(
         Rcpp::Named("Z")            = res.Z,
         Rcpp::Named("V")            = res.V,
         Rcpp::Named("active_sets")  = active_sets_r,
-        Rcpp::Named("adjusted_ev")  = res.adjusted_explained_variance,
-        Rcpp::Named("cumulative_ev")= res.cumulative_explained_variance
+        Rcpp::Named("adjusted_explained_variance")   = res.adjusted_explained_variance,
+        Rcpp::Named("cumulative_explained_variance") = res.cumulative_explained_variance
     );
 }
 
@@ -111,8 +111,8 @@ static Rcpp::List spca_select_on_map(
 //'     \item \code{Z} Scores of the sparse components (n x M).
 //'     \item \code{V} Sparse loadings (p x M).
 //'     \item \code{active_sets} List of M integer vectors (1-based indices).
-//'     \item \code{adjusted_ev} Adjusted explained variance per component (length M).
-//'     \item \code{cumulative_ev} Cumulative adjusted explained variance as a fraction of
+//'     \item \code{adjusted_explained_variance} Adjusted explained variance per component (length M).
+//'     \item \code{cumulative_explained_variance} Cumulative adjusted explained variance as a fraction of
 //'       the total variance (length M).
 //'   }
 //' @noRd

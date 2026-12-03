@@ -71,8 +71,8 @@ data.frame(selector = c("T-Rex", "T-Rex+DA"),
                    metric_tpp(da$selected_indices, true_support)))
 ```
 
-`TRexDASelector` inherits the fields of `TRexSelector` (`selected_indices`, `fdp_hat_mat`, `T_stop`,
-`L`, ...) and adds the record of the dependency estimation.
+`TRexDASelector` inherits the fields of `TRexSelector` (`selected_indices`, `FDP_hat_mat`, `T_stop`,
+`dummy_multiplier_L`, ...) and adds the record of the dependency estimation.
 
 ```{r fields}
 da$da_method_used
@@ -109,9 +109,9 @@ The binary tree method, the nearest-neighbour method and the prior groups evalua
 whole grid of correlation thresholds. The L-loop and the T-loop read the FDP estimate at one of them,
 the reference threshold, which sits at three quarters of the grid (element 15 of the default 20). The
 selection then searches all cells of stopping time, voting level and threshold, and `rho_thresh` is the
-threshold of the cell it takes. The inherited fields `fdp_hat_mat`, `phi_mat` and `phi_prime` therefore
-hold the values at the reference threshold, while `r_mat`, `v_thresh` and the selection belong to
-`rho_thresh`. The values at every threshold are in `FDP_hat_array_BT`, `Phi_array_BT` and `R_array_BT`.
+threshold of the cell it takes. The inherited fields `FDP_hat_mat`, `Phi_mat` and `Phi_prime` therefore
+hold the values at the reference threshold, while `R_mat`, `v_thresh` and the selection belong to
+`rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt`.
 
 The autoregressive and equi-correlated methods draw the same independent dummies as the other methods
 and penalize the relative occurrences. The autoregressive method compares a variable with the neighbours
@@ -127,7 +127,7 @@ ar1 <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
                         da_control = trex_da_control(da_method = "AR1", K = 10))
 ar1$select()
 ar1$selected_indices
-round(ar1$cor_coef, 3)
+round(ar1$corr_coef_used, 3)
 ```
 
 # The penalty of the last step

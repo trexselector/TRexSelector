@@ -34,7 +34,7 @@ X <- matrix(rnorm(n * p), n, p)
 sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
                           spca_control = trex_spca_control(K = 5))
 sel$select()
-sel$adjusted_ev
+sel$adjusted_explained_variance
 sel$active_sets
 }
 
@@ -84,6 +84,11 @@ Other T-Rex selectors and controls:
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
+    \item{\code{adjusted_ev}}{The old name of \code{adjusted_explained_variance}, deprecated. It warns and gives the new field.}
+
+    \item{\code{cumulative_ev}}{The old name of \code{cumulative_explained_variance}, deprecated. It warns and gives
+the new field.}
+
     \item{\code{Z}}{Scores of the sparse components (n x M): column m is the centered \code{X}
 times column m of \code{V}.}
 
@@ -96,12 +101,12 @@ In \code{"THRESHOLDED"} mode they are the largest ordinary PCA loadings, as many
 (1-based), the result of the T-Rex+GVS runs. The FDR control holds for these sets. In
 \code{"THRESHOLDED"} mode they can differ from the non-zero entries of \code{V}.}
 
-    \item{\code{adjusted_ev}}{Adjusted explained variance per component (length M):
+    \item{\code{adjusted_explained_variance}}{Adjusted explained variance per component (length M):
 \code{r_mm^2 / (n - 1)}, with \code{r_mm} the m-th diagonal element of R in the QR
 decomposition \code{Z = QR}. The adjustment accounts for sparse components that are
 not orthogonal.}
 
-    \item{\code{cumulative_ev}}{Cumulative adjusted explained variance as a fraction of the total
+    \item{\code{cumulative_explained_variance}}{Cumulative adjusted explained variance as a fraction of the total
 variance of the centered \code{X} (length M), between 0 and 1. It is not the PEV of
 Definition 1 of the paper, whose denominator (signal EV plus mixed EV) needs the true
 support.}
@@ -167,7 +172,8 @@ The old name is deprecated and warns.}
   }
   \subsection{Returns}{
     Invisible \code{self} for method chaining. The results are in the fields
-\code{Z}, \code{V}, \code{active_sets}, \code{adjusted_ev} and \code{cumulative_ev}.
+\code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance} and
+\code{cumulative_explained_variance}.
   }
 }
 

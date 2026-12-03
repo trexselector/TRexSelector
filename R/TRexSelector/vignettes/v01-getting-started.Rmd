@@ -138,19 +138,19 @@ Every selector exposes the calibration it arrived at.
 ```{r fields}
 sel$num_selected   # number of selected variables
 sel$T_stop         # stopping time: dummies included when the T-loop stopped
-sel$L              # calibrated dummy multiplier, the selector used L * p dummies
+sel$dummy_multiplier_L              # calibrated dummy multiplier, the selector used L * p dummies
 sel$v_thresh       # voting level the selection was read at
 sel$K              # random experiments
 ```
 
-`fdp_hat_mat` holds the FDP estimate per stopping time (rows) and voting level (columns), `phi_mat` the
+`FDP_hat_mat` holds the FDP estimate per stopping time (rows) and voting level (columns), `Phi_mat` the
 relative occurrence of every variable over the $K$ experiments after each stopping time, and
 `voting_grid` the voting levels. The T-Rex selector page walks through them.
 
 ```{r matrices}
-dim(sel$fdp_hat_mat)
+dim(sel$FDP_hat_mat)
 head(sel$voting_grid)
-round(sel$fdp_hat_mat[sel$T_stop, ], 3)
+round(sel$FDP_hat_mat[sel$T_stop, ], 3)
 ```
 
 # T-Rex variants of the library

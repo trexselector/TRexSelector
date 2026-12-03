@@ -180,9 +180,10 @@ or the pick of the pilot rule or of a cross-validation rule, on the
 scale of a supplied value. \code{-1} before a run.}
 
     \item{\code{lambda2_cv_diagnostics}}{Health record of the rule that chose
-lambda2 in the last run: a list with \code{ran} (a cross-validation
+lambda2 in the last run: a list of class \code{Lambda2CVDiagnostics}
+with \code{ran} (a cross-validation
 rule or the pilot ran, \code{FALSE} when the value was supplied),
-\code{seconds}, \code{n_profile_at_edge} (lambda2 values whose
+\code{seconds}, \code{num_profile_at_edge} (lambda2 values whose
 profiled lambda_1 optimum sat on a truncation edge; 0 is healthy),
 \code{support_cap} (-1 = disabled), \code{dfmax_ratio} (the
 \code{cv_dfmax_ratio} the IEN rules were called with; 0 otherwise),
@@ -194,7 +195,8 @@ cross-validation rules warn once on a boundary pick and return it
 unchanged. The pilot rule leaves the guard fields at their defaults.}
 
     \item{\code{lambda2_pilot}}{Record of the lambda2 pilot of the last
-\code{select()} or \code{run_pilot_only()}, a list:
+\code{select()} or \code{run_pilot_only()}, a list of class
+\code{Lambda2PilotResult}:
 \describe{
 \item{\code{ran}}{A pilot ran. \code{FALSE}: lambda2 came from the
 caller or from a cross-validation rule.}
@@ -222,9 +224,10 @@ value: the members ahead, summed over the groups that reach
 from 1.}
 \item{\code{lambda2}}{The picked lambda2, \code{grid[index]}, on
 the working scale.}
-\item{\code{max_selected}}{The largest count on the grid.}
-\item{\code{n_ties}}{Grid values within the tolerance of the largest
-count.}
+\item{\code{pick}}{A record of class \code{Lambda2PickInfo} with
+\code{index}, \code{max_num_selected} (the largest count on the
+grid) and \code{num_ties} (grid values within the tolerance of
+the largest count).}
 \item{\code{at_lower_end}}{The pick sits on the first grid value.}
 \item{\code{at_upper_end}}{The pick sits on the last grid value:
 widen the grid before trusting it.}
@@ -237,13 +240,15 @@ times p.}
 \item{\code{dummy_tag}}{Seed tag under which the pilot dummies were
 drawn.}
 \item{\code{seconds}}{Wall-clock seconds of the whole pilot.}
-}}
+}
+The old element names \code{max_selected} and \code{n_ties} give their
+values for one release and warn.}
 
     \item{\code{dummy_clusters}}{The clusters the dummies of the last run were
-drawn for, a list with the names of the fields of
-\code{\link{TRexGVSSelector}}: \code{groups} (the cluster of each
-variable, numbered from 1), \code{max_clusters} (their number M) and
-\code{hc_method_used} (\code{"prior"} when \code{prior_groups} was
+drawn for, a list of class \code{DummyClusters} with the names of the
+fields of \code{\link{TRexGVSSelector}}: \code{assigned_groups} (the
+cluster of each variable, numbered from 1), \code{num_groups} (their
+number M) and \code{hc_linkage_used} (\code{"prior"} when \code{prior_groups} was
 supplied, else the linkage of the clustering). Before a run and with
 \code{cluster_dummies = FALSE} the record is empty: no groups, 0 and
 \code{""}.}

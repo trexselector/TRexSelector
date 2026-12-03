@@ -157,17 +157,19 @@ IntegerVector convert_indices_1based(const std::vector<std::size_t>& cpp_indices
 // record identical across both paths mirrors the Python binding, which hands
 // back one TRexBiobankScreeningResult (1-D) or a list of them (matrix).
 List biobank_result_to_record(const TRexBiobankScreeningResult& res) {
-    return List::create(
+    List out = List::create(
         Named("phenotype_index") = res.phenotype_index + 1, // 1-based for R
         Named("selected_indices") = convert_indices_1based(res.selected_indices),
         Named("estimated_FDR") = res.estimated_FDR,
         Named("method_used") = res.method_used,
-        Named("estimated_FDR_screen_ordinary") = res.estimated_FDR_ordinary,
-        Named("estimated_FDR_screen_bootstrap") = res.estimated_FDR_bootstrap,
-        Named("selected_indices_screen_ordinary") = convert_indices_1based(res.selected_indices_ordinary),
-        Named("selected_indices_screen_bootstrap") = convert_indices_1based(res.selected_indices_bootstrap),
-        Named("used_fallback_trex") = res.fallback_used
+        Named("estimated_FDR_ordinary") = res.estimated_FDR_ordinary,
+        Named("estimated_FDR_bootstrap") = res.estimated_FDR_bootstrap,
+        Named("selected_indices_ordinary") = convert_indices_1based(res.selected_indices_ordinary),
+        Named("selected_indices_bootstrap") = convert_indices_1based(res.selected_indices_bootstrap),
+        Named("fallback_used") = res.fallback_used
     );
+    out.attr("class") = CharacterVector::create("TRexBiobankScreeningResult", "trex_record");
+    return out;
 }
 
 //' @title Screen Single Phenotype

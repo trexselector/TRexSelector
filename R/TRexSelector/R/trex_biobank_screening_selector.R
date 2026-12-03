@@ -139,23 +139,25 @@
 
     #' @description Run the Biobank Screening algorithm.
     #'
-    #' @return For a vector \code{Y}, a single per-phenotype record: a named list
-    #'   with \code{phenotype_index}, \code{selected_indices}, \code{estimated_FDR},
-    #'   \code{method_used} (\code{"Screen-TRex (ordinary)"}, \code{"Screen-TRex (bootstrap-CI)"}
-    #'   or \code{"T-Rex (fallback)"}), \code{estimated_FDR_screen_ordinary},
-    #'   \code{estimated_FDR_screen_bootstrap}, \code{selected_indices_screen_ordinary},
-    #'   \code{selected_indices_screen_bootstrap}, and \code{used_fallback_trex}
-    #'   (indices are 1-based). \code{estimated_FDR} is the estimate of the accepted screening
-    #'   variant, or, for a fallback result, the target level \code{target_FDR_trex}, at which the T-Rex
-    #'   selector controls the FDR. An estimate can equal the target, so
-    #'   \code{used_fallback_trex} tells the two cases apart. The two screening estimates and
+    #' @return For a vector \code{Y}, a single per-phenotype record: a list of class
+    #'   \code{TRexBiobankScreeningResult} with \code{phenotype_index}, \code{selected_indices},
+    #'   \code{estimated_FDR}, \code{method_used} (\code{"Screen-TRex (ordinary)"},
+    #'   \code{"Screen-TRex (bootstrap-CI)"} or \code{"T-Rex (fallback)"}),
+    #'   \code{estimated_FDR_ordinary}, \code{estimated_FDR_bootstrap},
+    #'   \code{selected_indices_ordinary}, \code{selected_indices_bootstrap} and
+    #'   \code{fallback_used} (indices are 1-based). The old element names, such as
+    #'   \code{used_fallback_trex}, give their values for one release and warn.
+    #'   \code{estimated_FDR} is the estimate of the accepted screening variant, or, for a
+    #'   fallback result, the target level \code{tFDR}, at which the T-Rex selector controls the
+    #'   FDR. An estimate can equal the target, so \code{fallback_used} tells the two cases
+    #'   apart. The two screening estimates and
     #'   the two screening index vectors are stored for every phenotype, a fallback result
     #'   included. For a matrix \code{Y}, a plain list of such records,
     #'   one per column, so \code{res[[i]]} has the same shape as the vector case.
     #'   This mirrors the Python binding, which returns one result object (vector)
     #'   or a list of them (matrix). A tidy summary table is one line away, e.g.
     #'   \code{do.call(rbind, lapply(res, function(r)}
-    #'   \code{as.data.frame(r[c("phenotype_index", "estimated_FDR", "method_used", "used_fallback_trex")])))}.
+    #'   \code{as.data.frame(r[c("phenotype_index", "estimated_FDR", "method_used", "fallback_used")])))}.
     select = function() {
       if (private$is_multi) {
         return(.r_positions(trex_biobank_screening_screen_phenotypes(private$ptr)))

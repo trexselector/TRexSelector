@@ -53,30 +53,33 @@ release, which warns. The base control \code{control} is gone: the base settings
 \code{trex_tikhonov_control()}. A call that passes it stops with an error that says so.}
 }
 \value{
-A list:
+A list of class \code{Lambda2PowerRuleResult}, with the names of the C++
+library and the Python package:
 \describe{
 \item{\code{lambda2}}{The pick, on the working scale of the runs.
 Supplied as \code{lambda2}, it reproduces the selection at the pick.}
-\item{\code{index}}{Index of the pick into \code{grid}, counted from 1.}
-\item{\code{selected}}{The selection at the pick (indices from 1,
+\item{\code{index}}{Index of the pick into \code{probes}, counted from 1.}
+\item{\code{selection}}{The selection at the pick (indices from 1,
 ascending).}
-\item{\code{grid}}{The values the probes ran at, ascending and without
-duplicates: the supplied grid times \code{grid_scale}.}
-\item{\code{grid_scale}}{The factor between the supplied grid and
-\code{grid}: \code{n - 1} under \code{scaling_mode = "ZSCORE"}, 1
-otherwise.}
+\item{\code{grid_scale}}{The factor between the supplied grid and the
+values the probes ran at: \code{n - 1} under
+\code{scaling_mode = "ZSCORE"}, 1 otherwise.}
 \item{\code{counts}}{The selection sizes per grid value.}
-\item{\code{probes}}{One list per grid value with \code{lambda2},
-\code{selected}, \code{T_stop} (the stopping time of the run) and
-\code{seconds}.}
-\item{\code{max_selected}}{The largest selection on the grid.}
-\item{\code{n_ties}}{Grid values within the tolerance of the largest
-selection.}
+\item{\code{probes}}{One record of class \code{Lambda2Probe} per grid
+value, ascending and without duplicates, with \code{lambda2} (the
+supplied value times \code{grid_scale}), \code{selected_indices},
+\code{T_stop} (the stopping time of the run) and \code{seconds}.}
+\item{\code{pick}}{A record of class \code{Lambda2PickInfo} with
+\code{index}, \code{max_num_selected} (the largest selection on the
+grid) and \code{num_ties} (grid values within the tolerance of the
+largest selection).}
 \item{\code{at_lower_end}}{The pick sits on the first grid value.}
 \item{\code{at_upper_end}}{The pick sits on the last grid value, a
 boundary solution: widen the grid before trusting it.}
 \item{\code{seconds}}{Wall-clock seconds of the whole profile.}
 }
+The old element names \code{selected}, \code{grid}, \code{max_selected} and
+\code{n_ties} give their values for one release and warn.
 }
 \description{
 Runs one FDR-controlled selection of

@@ -114,7 +114,87 @@
 )
 
 # Old active fields of the R6 classes, list(<generator> = c(old = "new")).
-.OLD_FIELDS <- list()
+.OLD_FIELDS <- list(
+  .TRexSelector = c(
+    L = "dummy_multiplier_L", fdp_hat_mat = "FDP_hat_mat", phi_mat = "Phi_mat", r_mat = "R_mat",
+    phi_prime = "Phi_prime", x_means = "X_means", x_l2_norms = "X_scales", max_num_dummies = "max_dummy_multiplier",
+    max_T_stop = "use_max_T_stop", stagnation_check = "tloop_stagnation_stop"
+  ),
+  .TRexDASelector = c(
+    FDP_hat_array_BT = "FDP_hat_array_bt", Phi_array_BT = "Phi_array_bt", R_array_BT = "R_array_bt",
+    cor_coef = "corr_coef_used"
+  ),
+  .TRexGVSSelector = c(max_clusters = "num_groups", groups = "assigned_groups", hc_method_used = "hc_linkage_used"),
+  .TRexScreeningSelector = c(
+    used_bootstrap = "bootstrap_used", estimated_correlation = "corr_coef_used", beta_mat = "avg_beta"
+  ),
+  .TRexSPCASelector = c(adjusted_ev = "adjusted_explained_variance", cumulative_ev = "cumulative_explained_variance")
+)
+
+# Old element names of the records, list(<class> = c(old = "<new place>")). A new place is an element, a
+# path such as pick$max_num_selected, or probes[[k]]$lambda2 for the value of every probe.
+.OLD_ELEMENTS <- list(
+  Lambda2CVDiagnostics = c(n_profile_at_edge = "num_profile_at_edge"),
+  Lambda2PilotResult = c(max_selected = "pick$max_num_selected", n_ties = "pick$num_ties"),
+  Lambda2PowerRuleResult = c(
+    selected = "selection", grid = "probes[[k]]$lambda2", max_selected = "pick$max_num_selected",
+    n_ties = "pick$num_ties"
+  ),
+  Lambda2Probe = c(selected = "selected_indices"),
+  DummyClusters = c(groups = "assigned_groups", max_clusters = "num_groups", hc_method_used = "hc_linkage_used"),
+  TRexBiobankScreeningResult = c(
+    estimated_FDR_screen_ordinary = "estimated_FDR_ordinary",
+    estimated_FDR_screen_bootstrap = "estimated_FDR_bootstrap",
+    selected_indices_screen_ordinary = "selected_indices_ordinary",
+    selected_indices_screen_bootstrap = "selected_indices_bootstrap", used_fallback_trex = "fallback_used"
+  )
+)
+
+
+# The value at the new place of an old element of a record.
+.old_element <- function(x, path) {
+  if (identical(path, "probes[[k]]$lambda2")) {
+    return(vapply(.subset2(x, "probes"), function(probe) .subset2(probe, "lambda2"), numeric(1)))
+  }
+  for (name in strsplit(path, "$", fixed = TRUE)[[1L]]) {
+    x <- .subset2(x, name)
+  }
+  x
+}
+
+# The new place of an old element name of a record, or NULL.
+.old_element_path <- function(x, name) {
+  if (!is.character(name) || length(name) != 1L || name %in% names(x)) {
+    return(NULL)
+  }
+  table <- .OLD_ELEMENTS[[class(x)[1L]]]
+  if (is.null(table) || !name %in% names(table)) {
+    return(NULL)
+  }
+  table[[name]]
+}
+
+#' @export
+#' @noRd
+`$.trex_record` <- function(x, name) {
+  path <- .old_element_path(x, name)
+  if (is.null(path)) {
+    return(NextMethod())
+  }
+  .warn_deprecated(paste0("The element ", name), path)
+  .old_element(x, path)
+}
+
+#' @export
+#' @noRd
+`[[.trex_record` <- function(x, i, ...) {
+  path <- .old_element_path(x, i)
+  if (is.null(path)) {
+    return(NextMethod())
+  }
+  .warn_deprecated(paste0("The element ", i), path)
+  .old_element(x, path)
+}
 
 # Old argument names, list(<function> = c(old = "new")).
 .OLD_ARGUMENTS <- list(
@@ -406,5 +486,6 @@ print.trex_old_constants <- function(x, ...) {
 .old_names <- function() {
   list(functions = .OLD_FUNCTIONS, classes = .OLD_CLASSES, class_names = .OLD_CLASS_NAMES,
        methods = .OLD_METHODS, fields = .OLD_FIELDS, arguments = .OLD_ARGUMENTS,
-       gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES, objects = .OLD_OBJECTS)
+       gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES, objects = .OLD_OBJECTS,
+       elements = .OLD_ELEMENTS)
 }

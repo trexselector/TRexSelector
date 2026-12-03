@@ -1417,6 +1417,12 @@ trex_selector_get_t_stop <- function(r_ptr) {
     .Call(`_TRexSelector_trex_selector_get_t_stop`, r_ptr)
 }
 
+#' @title Get the stopping time T* of the selection
+#' @noRd
+trex_selector_get_t_star <- function(r_ptr) {
+    .Call(`_TRexSelector_trex_selector_get_t_star`, r_ptr)
+}
+
 #' @title Get Dummy Multiplier L
 #' @noRd
 trex_selector_get_dummy_multiplier_l <- function(r_ptr) {
@@ -1516,8 +1522,8 @@ trex_selector_get_num_dummies <- function(r_ptr) {
 #'     \item \code{Z} Scores of the sparse components (n x M).
 #'     \item \code{V} Sparse loadings (p x M).
 #'     \item \code{active_sets} List of M integer vectors (1-based indices).
-#'     \item \code{adjusted_ev} Adjusted explained variance per component (length M).
-#'     \item \code{cumulative_ev} Cumulative adjusted explained variance as a fraction of
+#'     \item \code{adjusted_explained_variance} Adjusted explained variance per component (length M).
+#'     \item \code{cumulative_explained_variance} Cumulative adjusted explained variance as a fraction of
 #'       the total variance (length M).
 #'   }
 #' @noRd

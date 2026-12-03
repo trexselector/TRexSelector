@@ -237,9 +237,10 @@
     },
 
     #' @field lambda2_cv_diagnostics Health record of the rule that chose
-    #'   lambda2 in the last run: a list with \code{ran} (a cross-validation
+    #'   lambda2 in the last run: a list of class \code{Lambda2CVDiagnostics}
+    #'   with \code{ran} (a cross-validation
     #'   rule or the pilot ran, \code{FALSE} when the value was supplied),
-    #'   \code{seconds}, \code{n_profile_at_edge} (lambda2 values whose
+    #'   \code{seconds}, \code{num_profile_at_edge} (lambda2 values whose
     #'   profiled lambda_1 optimum sat on a truncation edge; 0 is healthy),
     #'   \code{support_cap} (-1 = disabled), \code{dfmax_ratio} (the
     #'   \code{cv_dfmax_ratio} the IEN rules were called with; 0 otherwise),
@@ -257,7 +258,8 @@
     },
 
     #' @field lambda2_pilot Record of the lambda2 pilot of the last
-    #'   \code{select()} or \code{run_pilot_only()}, a list:
+    #'   \code{select()} or \code{run_pilot_only()}, a list of class
+    #'   \code{Lambda2PilotResult}:
     #'   \describe{
     #'     \item{\code{ran}}{A pilot ran. \code{FALSE}: lambda2 came from the
     #'       caller or from a cross-validation rule.}
@@ -285,9 +287,10 @@
     #'       from 1.}
     #'     \item{\code{lambda2}}{The picked lambda2, \code{grid[index]}, on
     #'       the working scale.}
-    #'     \item{\code{max_selected}}{The largest count on the grid.}
-    #'     \item{\code{n_ties}}{Grid values within the tolerance of the largest
-    #'       count.}
+    #'     \item{\code{pick}}{A record of class \code{Lambda2PickInfo} with
+    #'       \code{index}, \code{max_num_selected} (the largest count on the
+    #'       grid) and \code{num_ties} (grid values within the tolerance of
+    #'       the largest count).}
     #'     \item{\code{at_lower_end}}{The pick sits on the first grid value.}
     #'     \item{\code{at_upper_end}}{The pick sits on the last grid value:
     #'       widen the grid before trusting it.}
@@ -301,6 +304,8 @@
     #'       drawn.}
     #'     \item{\code{seconds}}{Wall-clock seconds of the whole pilot.}
     #'   }
+    #'   The old element names \code{max_selected} and \code{n_ties} give their
+    #'   values for one release and warn.
     lambda2_pilot = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
@@ -309,10 +314,10 @@
     },
 
     #' @field dummy_clusters The clusters the dummies of the last run were
-    #'   drawn for, a list with the names of the fields of
-    #'   \code{\link{TRexGVSSelector}}: \code{groups} (the cluster of each
-    #'   variable, numbered from 1), \code{max_clusters} (their number M) and
-    #'   \code{hc_method_used} (\code{"prior"} when \code{prior_groups} was
+    #'   drawn for, a list of class \code{DummyClusters} with the names of the
+    #'   fields of \code{\link{TRexGVSSelector}}: \code{assigned_groups} (the
+    #'   cluster of each variable, numbered from 1), \code{num_groups} (their
+    #'   number M) and \code{hc_linkage_used} (\code{"prior"} when \code{prior_groups} was
     #'   supplied, else the linkage of the clustering). Before a run and with
     #'   \code{cluster_dummies = FALSE} the record is empty: no groups, 0 and
     #'   \code{""}.
@@ -410,30 +415,33 @@ trex_tikhonov_selector <- function(X, y, tFDR = 0.1, tikhonov_control, seed = -1
 #' @param verbose Whether the probes print their progress (default:
 #'   \code{FALSE}).
 #'
-#' @return A list:
+#' @return A list of class \code{Lambda2PowerRuleResult}, with the names of the C++
+#'   library and the Python package:
 #'   \describe{
 #'     \item{\code{lambda2}}{The pick, on the working scale of the runs.
 #'       Supplied as \code{lambda2}, it reproduces the selection at the pick.}
-#'     \item{\code{index}}{Index of the pick into \code{grid}, counted from 1.}
-#'     \item{\code{selected}}{The selection at the pick (indices from 1,
+#'     \item{\code{index}}{Index of the pick into \code{probes}, counted from 1.}
+#'     \item{\code{selection}}{The selection at the pick (indices from 1,
 #'       ascending).}
-#'     \item{\code{grid}}{The values the probes ran at, ascending and without
-#'       duplicates: the supplied grid times \code{grid_scale}.}
-#'     \item{\code{grid_scale}}{The factor between the supplied grid and
-#'       \code{grid}: \code{n - 1} under \code{scaling_mode = "ZSCORE"}, 1
-#'       otherwise.}
+#'     \item{\code{grid_scale}}{The factor between the supplied grid and the
+#'       values the probes ran at: \code{n - 1} under
+#'       \code{scaling_mode = "ZSCORE"}, 1 otherwise.}
 #'     \item{\code{counts}}{The selection sizes per grid value.}
-#'     \item{\code{probes}}{One list per grid value with \code{lambda2},
-#'       \code{selected}, \code{T_stop} (the stopping time of the run) and
-#'       \code{seconds}.}
-#'     \item{\code{max_selected}}{The largest selection on the grid.}
-#'     \item{\code{n_ties}}{Grid values within the tolerance of the largest
-#'       selection.}
+#'     \item{\code{probes}}{One record of class \code{Lambda2Probe} per grid
+#'       value, ascending and without duplicates, with \code{lambda2} (the
+#'       supplied value times \code{grid_scale}), \code{selected_indices},
+#'       \code{T_stop} (the stopping time of the run) and \code{seconds}.}
+#'     \item{\code{pick}}{A record of class \code{Lambda2PickInfo} with
+#'       \code{index}, \code{max_num_selected} (the largest selection on the
+#'       grid) and \code{num_ties} (grid values within the tolerance of the
+#'       largest selection).}
 #'     \item{\code{at_lower_end}}{The pick sits on the first grid value.}
 #'     \item{\code{at_upper_end}}{The pick sits on the last grid value, a
 #'       boundary solution: widen the grid before trusting it.}
 #'     \item{\code{seconds}}{Wall-clock seconds of the whole profile.}
 #'   }
+#'   The old element names \code{selected}, \code{grid}, \code{max_selected} and
+#'   \code{n_ties} give their values for one release and warn.
 #'
 #' @examples
 #' \donttest{

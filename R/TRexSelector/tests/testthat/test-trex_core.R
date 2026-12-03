@@ -261,7 +261,7 @@ test_that("the Mammen probabilities reach the dummy draw", {
                            dummy_distribution = trex_dummy_distribution("Mammen", ...)
                          ))
     sel$select()
-    sel$phi_mat
+    sel$Phi_mat
   }
   golden <- (sqrt(5) + 1) / (2 * sqrt(5))
   # the defaults of the core are the golden-ratio probabilities
@@ -282,7 +282,7 @@ test_that("the sparse Rademacher dummies run with the default s = 0.1", {
                            dummy_distribution = trex_dummy_distribution("CONSTRAINED_SPARSE_RADEMACHER", ...)
                          ))
     sel$select()
-    sel$phi_mat
+    sel$Phi_mat
   }
   expect_identical(run(), run(s = 0.1))
 })

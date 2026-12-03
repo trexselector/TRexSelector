@@ -49,6 +49,18 @@
   `"TIKNET"`, as the base control of these selectors had it.
 * `TRexBiobankScreeningSelector$new()` takes the target FDR level of the fallback selector as `tFDR`
   (default: 0.1).
+* The records of the lambda2 rules and of the biobank screening have the names and the shape of the C++
+  library and the Python package, and an S3 class each. `lambda2_cv_diagnostics` is a
+  `Lambda2CVDiagnostics` with `num_profile_at_edge`. The pilot record `lambda2_pilot` is a
+  `Lambda2PilotResult` and the result of the two power rules a `Lambda2PowerRuleResult`, which hold the
+  pick in `pick`, a `Lambda2PickInfo` with `index`, `max_num_selected` and `num_ties`. The power rule
+  result holds the selection at the pick in `selection`, and its probes are `Lambda2Probe` records with
+  `selected_indices`. `dummy_clusters` of T-Rex+Tikhonov is a `DummyClusters` with `assigned_groups`,
+  `num_groups` and `hc_linkage_used`. A biobank record is a `TRexBiobankScreeningResult` with
+  `estimated_FDR_ordinary`, `estimated_FDR_bootstrap`, `selected_indices_ordinary`,
+  `selected_indices_bootstrap` and `fallback_used`. An old element name, such as `max_selected` or
+  `used_fallback_trex`, gives its value for one release and warns, and `grid` of a power rule result
+  gives the `lambda2` of its probes.
 
 ## Fixed
 
@@ -107,6 +119,8 @@
   is `TRUE` for a writer that holds `X` and `D` preprocessed in place and `FALSE` for a reader and after
   `$restore()`. `reconnect()` binds a solver to other matrices of the same sizes, such as a memory-mapped
   copy of the data, and refuses a writer that holds its matrices preprocessed for other ones.
+* Every selector has the field `T_star`, the stopping time of the selection, as the C++ library and the
+  Python package have it.
 
 ## Deprecated
 
@@ -187,6 +201,13 @@
   user that inherits from a selector keep working.
 * `trex_gamma_to_k()` and `trex_build_group_centering_k()` have the names `trex_gamma_to_K()` and
   `trex_build_group_centering_K()`, with the K of the papers. The old names warn for one release.
+* The fields of the selectors have the names of the C++ library and the Python package:
+  `dummy_multiplier_L`, `FDP_hat_mat`, `Phi_mat`, `Phi_prime`, `R_mat`, `max_dummy_multiplier`,
+  `use_max_T_stop`, `tloop_stagnation_stop`, `X_means` and `X_scales` of every selector, `corr_coef_used`
+  and the arrays `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt` of T-Rex+DA, `assigned_groups`,
+  `num_groups` and `hc_linkage_used` of T-Rex+GVS, `avg_beta`, `bootstrap_used` and `corr_coef_used` of
+  T-Rex+Screening, and `adjusted_explained_variance` and `cumulative_explained_variance` of T-Rex+SPCA.
+  The old names, such as `L`, `phi_mat` and `max_clusters`, stay for one release and warn.
 
 # TRexSelector 2.0.3
 

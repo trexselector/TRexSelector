@@ -127,10 +127,10 @@ TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
  */
 Rcpp::List lambda2_cv_diagnostics_to_list(
     const trex::ml_methods::model_selection::Lambda2CVDiagnostics& d) {
-    return Rcpp::List::create(
+    Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("ran")               = d.ran,
         Rcpp::Named("seconds")           = d.seconds,
-        Rcpp::Named("n_profile_at_edge") = static_cast<int>(d.num_profile_at_edge),
+        Rcpp::Named("num_profile_at_edge") = static_cast<int>(d.num_profile_at_edge),
         Rcpp::Named("support_cap")       = static_cast<int>(d.support_cap),
         Rcpp::Named("dfmax_ratio")       = d.dfmax_ratio,
         Rcpp::Named("low_dimensional")   = d.low_dimensional,
@@ -142,6 +142,8 @@ Rcpp::List lambda2_cv_diagnostics_to_list(
         Rcpp::Named("profile_at_support_cap") = d.profile_at_support_cap,
         Rcpp::Named("boundary_pick")     = d.boundary_pick
     );
+    out.attr("class") = Rcpp::CharacterVector::create("Lambda2CVDiagnostics", "trex_record");
+    return out;
 }
 
 //' @title Create TRexGVSSelector

@@ -147,6 +147,9 @@ public:
     /** @brief Get the T stop value. */
     std::size_t get_T_stop() const noexcept { return selector_->get_T_stop(); }
 
+    /** @brief Get the stopping time T* of the selection. */
+    std::size_t get_T_star() const noexcept { return selector_->get_T_star(); }
+
     /** @brief Get the voting grid. */
     const Eigen::VectorXd& get_voting_grid() const noexcept { return selector_->get_voting_grid(); }
 

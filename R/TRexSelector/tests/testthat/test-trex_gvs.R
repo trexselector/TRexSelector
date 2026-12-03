@@ -305,12 +305,12 @@ test_that("TRexGVSSelector phi_prime is at most 1 and phi_mat has correct dimens
                                 gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TIENET", K = 3))
   selector$select()
 
-  phi_p <- selector$phi_prime
+  phi_p <- selector$Phi_prime
   expect_length(phi_p, p)
   expect_true(all(phi_p <= 1.0))  # capped at 1, may be negative
 
   ts <- selector$T_stop
-  pm <- selector$phi_mat
+  pm <- selector$Phi_mat
   if (ts > 0L) {
     expect_gte(nrow(pm), 1L)
     expect_equal(ncol(pm), p)
@@ -334,9 +334,9 @@ test_that("TRexGVSSelector GVS-specific fields have valid values", {
 
     expect_equal(sel$gvs_type, gvs, label = paste(gvs, "gvs_type roundtrip"))
 
-    mc <- sel$max_clusters
+    mc <- sel$num_groups
     expect_type(mc, "integer")
-    expect_true(mc >= 1L & mc <= p, label = paste(gvs, "max_clusters in [1,p]"))
+    expect_true(mc >= 1L & mc <= p, label = paste(gvs, "num_groups in [1,p]"))
 
     expect_true(sel$lambda2_used >= 0.0, label = paste(gvs, "lambda2_used >= 0"))
   }
@@ -363,7 +363,7 @@ test_that("TRexScreeningSelector correctly executes confidence-based bootstrappi
   selector_boot$select()
 
   # Assert result structure includes Bootstrap diagnostics
-  res_boot_used <- selector_boot$used_bootstrap
+  res_boot_used <- selector_boot$bootstrap_used
   res_boot_conf <- selector_boot$confidence_level
   res_boot_fdr <- selector_boot$estimated_FDR
   expect_true(res_boot_used)
@@ -456,12 +456,12 @@ test_that("TRexGVSSelector exposes per-variable cluster labels (groups)", {
                                                         prior_groups = prior))
   s$select()
 
-  g <- s$groups
+  g <- s$assigned_groups
   expect_type(g, "integer")
   expect_length(g, p)
   expect_true(all(g >= 1L))                       # 1-based on the R side
   expect_identical(g, as.integer(prior))          # prior labels preserved
-  expect_identical(length(unique(g)), s$max_clusters)
+  expect_identical(length(unique(g)), s$num_groups)
 
   # Real HAC-style purity is now computable from groups (no fabricated number).
   purity <- max(table(g)) / p
@@ -479,8 +479,8 @@ test_that("TRexGVSSelector names the origin of its groups and the supplied lambd
   s <- trex_gvs_selector(X, y, seed = 1, verbose = FALSE,
                          gvs_control = trex_gvs_control(prior_groups = rep(1:4, each = 3), lambda2 = 1, K = 3))
   s$select()
-  expect_identical(s$hc_method_used, "prior")
-  expect_equal(s$max_clusters, 4)
+  expect_identical(s$hc_linkage_used, "prior")
+  expect_equal(s$num_groups, 4)
   expect_identical(s$lambda2_used, 1)
   expect_false(s$lambda2_cv_diagnostics$ran)
 
@@ -489,7 +489,7 @@ test_that("TRexGVSSelector names the origin of its groups and the supplied lambd
     s <- trex_gvs_selector(X, y, seed = 1, verbose = FALSE,
                            gvs_control = trex_gvs_control(hc_linkage = linkage, lambda2 = 1, K = 3))
     s$select()
-    expect_identical(s$hc_method_used, linkage)
+    expect_identical(s$hc_linkage_used, linkage)
     expect_length(s$group_labels, 0L)
   }
 })
@@ -518,7 +518,7 @@ test_that("the controls take the linkage in any case and store the enumerator", 
   run_gvs <- function(gc) {
     s <- trex_gvs_selector(X, y, seed = 1, verbose = FALSE, gvs_control = gc)
     s$select()
-    list(s$selected_var, s$groups, s$hc_method_used)
+    list(s$selected_var, s$assigned_groups, s$hc_linkage_used)
   }
   by_hand <- trex_gvs_control(lambda2 = 1, K = 3)
   by_hand$hc_linkage <- "Complete"
@@ -602,9 +602,9 @@ test_that("TRexGVSSelector groups reflects HAC assignment for Route 2", {
   s <- trex_gvs_selector(X, y, tFDR = 0.2, seed = 1, verbose = FALSE,
                          gvs_control = trex_gvs_control(gvs_type = "EN"))
   s$select()
-  g <- s$groups
+  g <- s$assigned_groups
   expect_length(g, p)
-  expect_identical(length(unique(g)), s$max_clusters)
+  expect_identical(length(unique(g)), s$num_groups)
 })
 
 
@@ -704,7 +704,7 @@ test_that("the IEN tuner grids pass through and the tuner diagnostics are expose
   diag <- sel_cv$lambda2_cv_diagnostics
   expect_true(diag$ran)
   expect_gte(diag$seconds, 0)
-  expect_true(is.numeric(diag$n_profile_at_edge))
+  expect_true(is.numeric(diag$num_profile_at_edge))
   expect_gt(sel_cv$lambda2_used, 0)
   # The ratio reached the tuner and is recorded as passed.
   expect_identical(diag$dfmax_ratio, 0.9)
@@ -747,20 +747,20 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
   }
 
   a <- rule()
-  expect_identical(a$grid, c(0, 1, 10))                 # sorted, de-duplicated
+  expect_identical(vapply(a$probes, function(probe) probe$lambda2, 1), c(0, 1, 10))  # sorted, de-duplicated
   expect_identical(a$grid_scale, 1)
   expect_length(a$probes, 3)
-  expect_identical(a$counts, vapply(a$probes, function(pr) length(pr$selected), 1))
-  expect_identical(a$max_selected, max(a$counts))
-  expect_identical(a$lambda2, a$grid[a$index])
-  expect_identical(a$selected, a$probes[[a$index]]$selected)
+  expect_identical(a$counts, vapply(a$probes, function(pr) length(pr$selected_indices), 1))
+  expect_identical(a$pick$max_num_selected, max(a$counts))
+  expect_identical(a$lambda2, a$probes[[a$index]]$lambda2)
+  expect_identical(a$selection, a$probes[[a$index]]$selected_indices)
   expect_identical(a$index, which(a$counts >= max(a$counts) - 1)[1])    # the knee
   expect_equal(X, X0, tolerance = 1e-12)                # every probe hands X back
   expect_identical(gvs$lambda2, -1)                    # the control of the caller is not changed
 
   # The same seed reproduces the profile
   b <- rule()
-  expect_identical(lapply(b$probes, `[[`, "selected"), lapply(a$probes, `[[`, "selected"))
+  expect_identical(lapply(b$probes, `[[`, "selected_indices"), lapply(a$probes, `[[`, "selected_indices"))
 
   # The contract: a selector at the pick with the same seed selects the same variables
   fixed <- gvs
@@ -768,15 +768,15 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
   sel <- suppressWarnings(trex_gvs_selector(X, y, tFDR = 0.2, seed = 3, verbose = FALSE,
                                             gvs_control = fixed))
   sel$select()
-  expect_identical(sort(sel$selected_indices), a$selected)
+  expect_identical(sort(sel$selected_indices), a$selection)
 
   # Under ZSCORE the probes run at the grid times n - 1 (the equal selections are pinned in C++)
   zscore <- trex_gvs_control(prior_groups = rep(1:6, each = 5), K = 5, max_dummy_multiplier = 2,
                              scaling_mode = "ZSCORE")
   z_rule <- trex_gvs_lambda2_power_rule(X, y, tFDR = 0.2, gvs_control = zscore, seed = 3, grid = grid)
   expect_identical(z_rule$grid_scale, n - 1)
-  expect_equal(z_rule$grid, c(0, 1, 10) * (n - 1))
-  expect_identical(z_rule$lambda2, z_rule$grid[z_rule$index])
+  expect_equal(vapply(z_rule$probes, function(probe) probe$lambda2, 1), c(0, 1, 10) * (n - 1))
+  expect_identical(z_rule$lambda2, z_rule$probes[[z_rule$index]]$lambda2)
 
   # The gates of the Tikhonov rule
   expect_error(rule(seed = -1), "seed")
@@ -792,6 +792,6 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
   on_file <- trex_gvs_lambda2_power_rule(mem_matrix(f, rows = n, cols = p, mode = "READ_WRITE"), y,
                                          tFDR = 0.2, gvs_control = gvs, seed = 3, grid = grid)
   expect_identical(on_file$counts, a$counts)
-  expect_identical(on_file$selected, a$selected)
+  expect_identical(on_file$selection, a$selection)
   expect_equal(as.matrix(mem_matrix(f, rows = n, cols = p, mode = "READ_ONLY")), X0, tolerance = 1e-12)
 })

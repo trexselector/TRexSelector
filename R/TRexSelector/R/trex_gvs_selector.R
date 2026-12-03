@@ -71,6 +71,9 @@
 #' sel$selected_indices
 #' }
 #' @family T-Rex selectors and controls
+#' @field max_clusters The old name of \code{num_groups}, deprecated. It warns and gives the new field.
+#' @field groups The old name of \code{assigned_groups}, deprecated. It warns and gives the new field.
+#' @field hc_method_used The old name of \code{hc_linkage_used}, deprecated. It warns and gives the new field.
 #' @export TRexGVSSelector
 .TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
   inherit = .TRexSelector,
@@ -149,8 +152,9 @@
     },
 
     #' @field lambda2_cv_diagnostics Health record of the lambda2 tuner of
-    #'   the last \code{select()}: a list with \code{ran}, \code{seconds},
-    #'   \code{n_profile_at_edge} (lambda2 values whose profiled lambda_1
+    #'   the last \code{select()}: a list of class \code{Lambda2CVDiagnostics}
+    #'   with \code{ran}, \code{seconds},
+    #'   \code{num_profile_at_edge} (lambda2 values whose profiled lambda_1
     #'   optimum sat on a truncation edge; 0 is healthy), \code{support_cap}
     #'   (-1 = disabled), \code{dfmax_ratio} (IEN tuner: the
     #'   \code{cv_dfmax_ratio} it was called with; 0 when no IEN-geometry
@@ -180,18 +184,18 @@
       trex_gvs_get_gvs_type(private$ptr)
     },
 
-    #' @field max_clusters Number of groups M, supplied or found by the clustering.
-    max_clusters = function(value) {
+    #' @field num_groups Number of groups M, supplied or found by the clustering.
+    num_groups = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
       }
       trex_gvs_get_max_clusters(private$ptr)
     },
 
-    #' @field groups Integer vector of length \code{p} giving the group of each
+    #' @field assigned_groups Integer vector of length \code{p} giving the group of each
     #'   variable, numbered from 1: the supplied groups, or the assignment of the
     #'   clustering.
-    groups = function(value) {
+    assigned_groups = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
       }
@@ -199,7 +203,7 @@
     },
 
     #' @field group_labels Optional human-readable cluster names (length
-    #'   \code{max_clusters}), or an empty character vector when none were
+    #'   \code{num_groups}), or an empty character vector when none were
     #'   supplied.
     group_labels = function(value) {
       if (!missing(value)) {
@@ -208,10 +212,10 @@
       trex_gvs_get_group_labels(private$ptr)
     },
 
-    #' @field hc_method_used Origin of the groups: \code{"prior"} when they were
+    #' @field hc_linkage_used Origin of the groups: \code{"prior"} when they were
     #'   supplied, else the linkage of the clustering, \code{"single"},
     #'   \code{"complete"}, \code{"average"} or \code{"wpgma"}.
-    hc_method_used = function(value) {
+    hc_linkage_used = function(value) {
       if (!missing(value)) stop("Field is read-only.")
       trex_gvs_get_hc_method_used(private$ptr)
     }
@@ -300,20 +304,22 @@ trex_gvs_selector <- function(X, y, tFDR = 0.1, gvs_control = NULL, seed = -1, v
 #' @param verbose Whether the probes print their progress (default:
 #'   \code{FALSE}).
 #'
-#' @return A list with the fields of
-#'   \code{\link{trex_tikhonov_lambda2_power_rule}}: \code{lambda2} (the pick,
-#'   on the working scale: supplied as \code{lambda2} it reproduces the
-#'   selection), \code{index} (1-based, into \code{grid}), \code{selected}
-#'   (the 1-based selection at the pick), \code{grid} (the values the probes
-#'   ran at, ascending and de-duplicated), \code{grid_scale} (the factor
-#'   between the supplied grid and \code{grid}, \code{n - 1} under
-#'   \code{"ZSCORE"} and 1 otherwise), \code{counts} (selection sizes per
-#'   grid value), \code{probes} (one list per grid value with
-#'   \code{lambda2}, \code{selected}, \code{T_stop} and \code{seconds}),
-#'   \code{max_selected}, \code{n_ties}, the boundary flags
-#'   \code{at_lower_end} and \code{at_upper_end} (the pick sits on the first
-#'   or on the last grid value, and a pick on the last one asks for a wider
-#'   grid) and \code{seconds}.
+#' @return A list of class \code{Lambda2PowerRuleResult}, as
+#'   \code{\link{trex_tikhonov_lambda2_power_rule}} returns it: \code{lambda2} (the
+#'   pick, on the working scale: supplied as \code{lambda2} it reproduces the
+#'   selection), \code{index} (1-based, into \code{probes}), \code{selection} (the
+#'   1-based selection at the pick), \code{grid_scale} (the factor between the
+#'   supplied grid and the values the probes ran at, \code{n - 1} under
+#'   \code{"ZSCORE"} and 1 otherwise), \code{counts} (selection sizes per grid
+#'   value), \code{probes} (one record of class \code{Lambda2Probe} per grid value,
+#'   ascending and de-duplicated, with \code{lambda2}, \code{selected_indices},
+#'   \code{T_stop} and \code{seconds}), \code{pick} (a record of class
+#'   \code{Lambda2PickInfo} with \code{index}, \code{max_num_selected} and
+#'   \code{num_ties}), the boundary flags \code{at_lower_end} and
+#'   \code{at_upper_end} (the pick sits on the first or on the last grid value,
+#'   and a pick on the last one asks for a wider grid) and \code{seconds}. The old
+#'   element names \code{selected}, \code{grid}, \code{max_selected} and
+#'   \code{n_ties} give their values for one release and warn.
 #'
 #' @examples
 #' \donttest{

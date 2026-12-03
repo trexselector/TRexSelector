@@ -437,6 +437,16 @@ int trex_selector_get_t_stop(
 }
 
 
+//' @title Get the stopping time T* of the selection
+//' @noRd
+// [[Rcpp::export]]
+int trex_selector_get_t_star(
+    XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
+) {
+    return static_cast<int>(r_ptr->get_T_star());
+}
+
+
 //' @title Get Dummy Multiplier L
 //' @noRd
 // [[Rcpp::export]]

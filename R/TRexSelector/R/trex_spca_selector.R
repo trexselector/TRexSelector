@@ -171,11 +171,14 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
 #' sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
 #'                           spca_control = trex_spca_control(K = 5))
 #' sel$select()
-#' sel$adjusted_ev
+#' sel$adjusted_explained_variance
 #' sel$active_sets
 #' }
 #'
 #' @family T-Rex selectors and controls
+#' @field adjusted_ev The old name of \code{adjusted_explained_variance}, deprecated. It warns and gives the new field.
+#' @field cumulative_ev The old name of \code{cumulative_explained_variance}, deprecated. It warns and gives
+#'   the new field.
 #' @export TRexSPCASelector
 .TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
   private = list(
@@ -252,7 +255,8 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
     #' @description Run the T-Rex sparse PCA selection.
     #'
     #' @return Invisible \code{self} for method chaining. The results are in the fields
-    #'   \code{Z}, \code{V}, \code{active_sets}, \code{adjusted_ev} and \code{cumulative_ev}.
+    #'   \code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance} and
+    #'   \code{cumulative_explained_variance}.
     select = function() {
       selector <- if (inherits(private$X_ref, "mmap_matrix")) trex_spca_select_mmap
                   else trex_spca_select
@@ -293,22 +297,22 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
       private$result_$active_sets
     },
 
-    #' @field adjusted_ev Adjusted explained variance per component (length M):
+    #' @field adjusted_explained_variance Adjusted explained variance per component (length M):
     #'   \code{r_mm^2 / (n - 1)}, with \code{r_mm} the m-th diagonal element of R in the QR
     #'   decomposition \code{Z = QR}. The adjustment accounts for sparse components that are
     #'   not orthogonal.
-    adjusted_ev = function(value) {
+    adjusted_explained_variance = function(value) {
       if (!missing(value)) stop("Field is read-only.")
-      private$result_$adjusted_ev
+      private$result_$adjusted_explained_variance
     },
 
-    #' @field cumulative_ev Cumulative adjusted explained variance as a fraction of the total
+    #' @field cumulative_explained_variance Cumulative adjusted explained variance as a fraction of the total
     #'   variance of the centered \code{X} (length M), between 0 and 1. It is not the PEV of
     #'   Definition 1 of the paper, whose denominator (signal EV plus mixed EV) needs the true
     #'   support.
-    cumulative_ev = function(value) {
+    cumulative_explained_variance = function(value) {
       if (!missing(value)) stop("Field is read-only.")
-      private$result_$cumulative_ev
+      private$result_$cumulative_explained_variance
     }
   )
 )
@@ -342,7 +346,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
 #' sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
 #'                           spca_control = trex_spca_control(K = 5))
 #' sel$select()
-#' sel$adjusted_ev
+#' sel$adjusted_explained_variance
 #' sel$active_sets
 #' }
 #'

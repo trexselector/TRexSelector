@@ -54,7 +54,7 @@ test_that("TRexBiobankScreeningSelector screens single phenotype correctly (1D)"
   expect_true("selected_indices" %in% names(res))
   expect_true("estimated_FDR" %in% names(res))
   expect_true("method_used" %in% names(res))
-  expect_true("used_fallback_trex" %in% names(res))
+  expect_true("fallback_used" %in% names(res))
 
   # R indexing base check
   expect_equal(res$phenotype_index, 1)
@@ -83,10 +83,10 @@ test_that("TRexBiobankScreeningSelector screens multiple phenotypes correctly (2
   expect_equal(length(res), 3)
 
   record_fields <- c("phenotype_index", "selected_indices", "estimated_FDR",
-                     "method_used", "estimated_FDR_screen_ordinary",
-                     "estimated_FDR_screen_bootstrap",
-                     "selected_indices_screen_ordinary",
-                     "selected_indices_screen_bootstrap", "used_fallback_trex")
+                     "method_used", "estimated_FDR_ordinary",
+                     "estimated_FDR_bootstrap",
+                     "selected_indices_ordinary",
+                     "selected_indices_bootstrap", "fallback_used")
 
   for (i in seq_len(3)) {
     rec <- res[[i]]
@@ -99,7 +99,7 @@ test_that("TRexBiobankScreeningSelector screens multiple phenotypes correctly (2
   # The former $statistics data.frame is a one-line projection of the records.
   stats <- do.call(rbind, lapply(res, function(r) {
     as.data.frame(r[c("phenotype_index", "estimated_FDR",
-                      "method_used", "used_fallback_trex")])
+                      "method_used", "fallback_used")])
   }))
   expect_s3_class(stats, "data.frame")
   expect_equal(nrow(stats), 3)
@@ -126,14 +126,14 @@ test_that("TRexBiobankScreeningSelector correctly triggers fallback T-Rex decisi
   res <- selector$select()
 
   # With such extreme bounds, it should reject Screen-TRex evaluation and use the full T-Rex
-  expect_true(res$used_fallback_trex)
+  expect_true(res$fallback_used)
 
   # A fallback result reports the target level (tFDR, default 0.1), the flag marks it,
   # and the screening estimates stay in their own fields
   expect_equal(res$estimated_FDR, 0.1)
   expect_equal(res$method_used, "T-Rex (fallback)")
-  expect_true(res$estimated_FDR_screen_ordinary > 0 && res$estimated_FDR_screen_ordinary <= 1)
-  expect_true(res$estimated_FDR_screen_bootstrap > 0 && res$estimated_FDR_screen_bootstrap <= 1)
+  expect_true(res$estimated_FDR_ordinary > 0 && res$estimated_FDR_ordinary <= 1)
+  expect_true(res$estimated_FDR_bootstrap > 0 && res$estimated_FDR_bootstrap <= 1)
 })
 
 
@@ -185,10 +185,10 @@ test_that("TRexBiobankScreeningSelector 1D result has 1-based indices in [1, p]"
   expect_true(all(idx >= 1L & idx <= p))
 
   # sub-method index fields are present and also 1-based in [1, p]
-  expect_true("selected_indices_screen_ordinary" %in% names(res))
-  expect_true("selected_indices_screen_bootstrap" %in% names(res))
+  expect_true("selected_indices_ordinary" %in% names(res))
+  expect_true("selected_indices_bootstrap" %in% names(res))
 
-  for (field in c("selected_indices_screen_ordinary", "selected_indices_screen_bootstrap")) {
+  for (field in c("selected_indices_ordinary", "selected_indices_bootstrap")) {
     sub_idx <- res[[field]]
     expect_type(sub_idx, "integer")
     expect_true(all(sub_idx >= 1L & sub_idx <= p), label = paste(field, "1-based in [1,p]"))
@@ -222,8 +222,8 @@ test_that("TRexBiobankScreeningSelector 2D result has 1-based phenotype_index an
                as.numeric(seq_len(q)))
 
   # each record's index vectors are 1-based integers in [1, p]
-  index_fields <- c("selected_indices", "selected_indices_screen_ordinary",
-                    "selected_indices_screen_bootstrap")
+  index_fields <- c("selected_indices", "selected_indices_ordinary",
+                    "selected_indices_bootstrap")
   for (i in seq_len(q)) {
     rec <- res[[i]]
     for (field in index_fields) {
@@ -309,9 +309,9 @@ test_that("TRexBiobankScreeningSelector gives every phenotype its own seed", {
   X <- matrix(rnorm(n * p), n, p)
   y_noise <- rnorm(n)
   biobank <- trex_biobank_screening_control(R_boot = 100, K = 10)
-  fields <- c("selected_indices", "selected_indices_screen_ordinary",
-              "selected_indices_screen_bootstrap", "estimated_FDR_screen_ordinary",
-              "estimated_FDR_screen_bootstrap", "method_used")
+  fields <- c("selected_indices", "selected_indices_ordinary",
+              "selected_indices_bootstrap", "estimated_FDR_ordinary",
+              "estimated_FDR_bootstrap", "method_used")
   single <- function(run_seed) {
     trex_biobank_screening_selector(X + 0, y_noise, seed = run_seed, verbose = FALSE,
                                     biobank_screening_control = biobank)$select()[fields]
@@ -406,8 +406,8 @@ test_that("TRexBiobankScreeningSelector follows the documented decision rule", {
   # The rule of the help: a variant is accepted inside the bounds, the larger accepted estimate
   # wins, the bootstrap variant on a tie, and the T-Rex selector runs otherwise
   expected <- function(res, lower, upper) {
-    ordinary <- res$estimated_FDR_screen_ordinary
-    bootstrap <- res$estimated_FDR_screen_bootstrap
+    ordinary <- res$estimated_FDR_ordinary
+    bootstrap <- res$estimated_FDR_bootstrap
     ok_ordinary <- ordinary >= lower && ordinary <= upper
     ok_bootstrap <- bootstrap >= lower && bootstrap <= upper
     if (ok_bootstrap && (!ok_ordinary || bootstrap >= ordinary)) {
@@ -421,7 +421,7 @@ test_that("TRexBiobankScreeningSelector follows the documented decision rule", {
   for (bounds in list(c(0.01, 0.05), c(0.05, 0.15), c(0.1, 0.25), c(0.15, 0.3), c(0.2, 1), c(0.3, 0.5))) {
     res <- run(bounds[1], bounds[2])
     expect_identical(res$method_used, expected(res, bounds[1], bounds[2]))
-    expect_identical(res$used_fallback_trex, res$method_used == "T-Rex (fallback)")
+    expect_identical(res$fallback_used, res$method_used == "T-Rex (fallback)")
   }
 
   # Both variants are computed for every phenotype, whatever the screening control says

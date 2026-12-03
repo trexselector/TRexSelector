@@ -10,6 +10,33 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-03
 
+#### The R selectors and their records have the names of C++ and Python
+
+- This is step 7b of the naming pass in R, the state of the selectors, as Fabian approved it on 2026-12-03
+  (`notes/renaming_2.1.0/R7_DESIGN.md`, Section 4a). 22 active fields take the names of C++ and Python:
+  `dummy_multiplier_L`, `FDP_hat_mat`, `Phi_mat`, `Phi_prime`, `R_mat`, `max_dummy_multiplier`,
+  `use_max_T_stop`, `tloop_stagnation_stop`, `X_means` and `X_scales` of every selector, `corr_coef_used` and the
+  three arrays with `_bt` of T-Rex+DA, `assigned_groups`, `num_groups` and `hc_linkage_used` of T-Rex+GVS,
+  `avg_beta`, `bootstrap_used` and `corr_coef_used` of T-Rex+Screening, `adjusted_explained_variance` and
+  `cumulative_explained_variance` of T-Rex+SPCA. The old names stay for one release and warn (`.OLD_FIELDS`).
+- Every selector has the field `T_star`, the stopping time of the selection, which R lacked. The glue reads it
+  from `get_T_star()` of C++.
+- The records have an S3 class each, the names of C++ and Python and their shape, built in the glue:
+  `Lambda2CVDiagnostics`, `Lambda2PilotResult`, `Lambda2PowerRuleResult` with `Lambda2Probe` and
+  `Lambda2PickInfo`, `DummyClusters` and `TRexBiobankScreeningResult`. The pick of the pilot and of the power
+  rules is a record of its own (`pick`), and the power rule result holds the values of the methods `counts()`
+  and `selection()` of C++ and Python as elements. Every record also has the class `trex_record`, whose `$` and
+  `[[` methods give an old element name its value at the new place with a warning, for one release
+  (`.OLD_ELEMENTS`). `grid` of a power rule result gives the `lambda2` of its probes. `names()` shows the new
+  names alone.
+- The help of the fields and of the records names the new elements, each class page lists the old field names
+  as deprecated, and the help of the biobank screening names the target `tFDR`, which still named
+  `target_FDR_trex`.
+- Tests. R 3,228, 135 more: every old field warns and gives its new field, `T_star` is the stopping time of the
+  selection, the records have their classes, names and shape, and every old element name warns through `$` and
+  `[[`. The tests and the vignettes read the new names, and the tests of the power rules read the selection,
+  the probes and the pick in their new places. C++ 726 and Python 1,063 do not change.
+
 #### The R selectors have their functions
 
 - This is step 7a of the naming pass in R, the construction of the selectors. Fabian approved the design of R7,

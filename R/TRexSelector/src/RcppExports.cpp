@@ -2022,6 +2022,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// trex_selector_get_t_star
+int trex_selector_get_t_star(XPtr<RTRexSelector> r_ptr);
+RcppExport SEXP _TRexSelector_trex_selector_get_t_star(SEXP r_ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<RTRexSelector> >::type r_ptr(r_ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(trex_selector_get_t_star(r_ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
 // trex_selector_get_dummy_multiplier_l
 int trex_selector_get_dummy_multiplier_l(XPtr<RTRexSelector> r_ptr);
 RcppExport SEXP _TRexSelector_trex_selector_get_dummy_multiplier_l(SEXP r_ptrSEXP) {
@@ -3596,6 +3607,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_selector_get_selected_indices", (DL_FUNC) &_TRexSelector_trex_selector_get_selected_indices, 1},
     {"_TRexSelector_trex_selector_get_voting_threshold", (DL_FUNC) &_TRexSelector_trex_selector_get_voting_threshold, 1},
     {"_TRexSelector_trex_selector_get_t_stop", (DL_FUNC) &_TRexSelector_trex_selector_get_t_stop, 1},
+    {"_TRexSelector_trex_selector_get_t_star", (DL_FUNC) &_TRexSelector_trex_selector_get_t_star, 1},
     {"_TRexSelector_trex_selector_get_dummy_multiplier_l", (DL_FUNC) &_TRexSelector_trex_selector_get_dummy_multiplier_l, 1},
     {"_TRexSelector_trex_selector_get_voting_grid", (DL_FUNC) &_TRexSelector_trex_selector_get_voting_grid, 1},
     {"_TRexSelector_trex_selector_get_fdp_hat_mat", (DL_FUNC) &_TRexSelector_trex_selector_get_fdp_hat_mat, 1},

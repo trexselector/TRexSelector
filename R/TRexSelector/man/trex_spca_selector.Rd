@@ -40,7 +40,7 @@ X <- matrix(rnorm(n * p), n, p)
 sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
                           spca_control = trex_spca_control(K = 5))
 sel$select()
-sel$adjusted_ev
+sel$adjusted_explained_variance
 sel$active_sets
 }
 

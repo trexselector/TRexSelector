@@ -21,8 +21,8 @@ test_that("TRexSelector active bindings enforce read-only protection", {
     "selected_var is read-only"
   )
   expect_error(
-    selector$fdp_hat_mat <- matrix(0),
-    "fdp_hat_mat is read-only"
+    selector$FDP_hat_mat <- matrix(0),
+    "FDP_hat_mat is read-only"
   )
   expect_error(
     selector$.ptr <- NULL,
@@ -52,16 +52,16 @@ test_that("TRexSelector active bindings return expected data types post-selectio
   # Check numeric values
   expect_type(selector$v_thresh, "double")
   expect_type(selector$T_stop, "integer")
-  expect_type(selector$L, "integer")
+  expect_type(selector$dummy_multiplier_L, "integer")
   expect_type(selector$y_mean, "double")
 
   # Check vector distributions
-  expect_type(selector$x_means, "double")
-  expect_length(selector$x_means, p)
+  expect_type(selector$X_means, "double")
+  expect_length(selector$X_means, p)
 
   # Check the large matrix returns
-  expect_true(is.matrix(selector$fdp_hat_mat))
-  expect_true(is.matrix(selector$phi_mat))
+  expect_true(is.matrix(selector$FDP_hat_mat))
+  expect_true(is.matrix(selector$Phi_mat))
 
 })
 
@@ -112,7 +112,7 @@ test_that("TRexSelector phi_prime is at most 1 with length p", {
   selector <- trex_selector(X, y, verbose = FALSE, trex_control = trex_control(K = 3))
   selector$select()
 
-  phi_p <- selector$phi_prime
+  phi_p <- selector$Phi_prime
   expect_length(phi_p, p)
   expect_true(all(phi_p <= 1.0))  # capped at 1, may be negative
 })
@@ -129,7 +129,7 @@ test_that("TRexSelector phi_mat has T_stop rows and p columns", {
   selector$select()
 
   ts <- selector$T_stop
-  pm <- selector$phi_mat
+  pm <- selector$Phi_mat
   if (ts > 0L) {
     expect_equal(nrow(pm), ts)
     expect_equal(ncol(pm), p)
@@ -289,9 +289,9 @@ test_that("the selector control getters and num_dummies are exposed", {
                        trex_control = trex_control(K = 5, max_dummy_multiplier = 2))
   expect_equal(sel$tFDR, 0.2)
   expect_identical(sel$K, 5L)
-  expect_identical(sel$max_num_dummies, 2L)
-  expect_type(sel$max_T_stop, "logical")
-  expect_type(sel$stagnation_check, "logical")
+  expect_identical(sel$max_dummy_multiplier, 2L)
+  expect_type(sel$use_max_T_stop, "logical")
+  expect_type(sel$tloop_stagnation_stop, "logical")
   sel$select()
   expect_identical(sel$num_selected, length(sel$selected_indices))
   expect_true(sel$num_dummies >= p)

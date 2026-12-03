@@ -127,7 +127,7 @@ test_that("TRexScreeningSelector replaces a cor_coef outside [-1, 1] by the esti
     control <- trex_screening_control(screening_method = screening_method, corr_coef = cor_coef, K = 5)
     selector <- trex_screening_selector(X + 0, y, seed = 7, verbose = FALSE, screening_control = control)
     warning_text <- capture.output(selector$select(), type = "message")
-    list(cor_coef = selector$estimated_correlation, warning_text = paste(warning_text, collapse = " "))
+    list(cor_coef = selector$corr_coef_used, warning_text = paste(warning_text, collapse = " "))
   }
 
   for (screening_method in c("TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN")) {
@@ -199,7 +199,7 @@ test_that("TRexScreeningSelector TREX_DA_NN groups the neighbors inside the wind
   nn_all <- run(X, y, "TREX_DA_NN", 0)
   ar1_all <- run(X, y, "TREX_DA_AR1", 0)
   expect_identical(nn_all$selected_var, ar1_all$selected_var)
-  expect_equal(nn_all$phi_mat, ar1_all$phi_mat)
+  expect_equal(nn_all$Phi_mat, ar1_all$Phi_mat)
 
   # Centered orthonormal columns have no correlated neighbor: the variant equals the plain
   # screening, and a penalty of one half for an empty group would select nothing
@@ -208,7 +208,7 @@ test_that("TRexScreeningSelector TREX_DA_NN groups the neighbors inside the wind
   nn_none <- run(X_orth, y_orth, "TREX_DA_NN", 0.5)
   plain <- run(X_orth, y_orth, "TREX", 0.5)
   expect_identical(nn_none$selected_var, plain$selected_var)
-  expect_equal(nn_none$phi_mat, plain$phi_mat)
+  expect_equal(nn_none$Phi_mat, plain$Phi_mat)
   expect_gt(sum(nn_none$selected_var), 0)
 })
 
@@ -235,13 +235,13 @@ test_that("TRexScreeningSelector TREX_DA_AR1 handles the edges of its window", {
   neg <- run(-0.5, 0.02)
   pos <- run(0.5, 0.02)
   expect_identical(neg$selected_var, pos$selected_var)
-  expect_equal(neg$phi_mat, pos$phi_mat)
+  expect_equal(neg$Phi_mat, pos$Phi_mat)
 
   # A zero threshold is the full window, as a coefficient of magnitude 1 gives it
   full <- run(0.5, 0)
   unit <- run(1, 0.02)
-  expect_true(all(is.finite(full$phi_mat)))
-  expect_equal(full$phi_mat, unit$phi_mat)
+  expect_true(all(is.finite(full$Phi_mat)))
+  expect_equal(full$Phi_mat, unit$Phi_mat)
 })
 
 
@@ -265,7 +265,7 @@ test_that("TrexScreeningSelector correctly executes confidence-interval based bo
 
   # Assert result structure includes Bootstrap diagnostics
 
-  expect_true(selector_boot$used_bootstrap)
+  expect_true(selector_boot$bootstrap_used)
   expect_type(selector_boot$confidence_level, "double")
 
   # Ensure FDR is bounded properly
@@ -331,12 +331,12 @@ test_that("TRexScreeningSelector phi_prime has length p and phi_mat has correct 
   selector <- trex_screening_selector(X, y, verbose = FALSE)
   selector$select()
 
-  phi_p <- selector$phi_prime
+  phi_p <- selector$Phi_prime
   expect_length(phi_p, p)
   expect_true(is.numeric(phi_p))
 
   ts <- selector$T_stop
-  pm <- selector$phi_mat
+  pm <- selector$Phi_mat
   if (ts > 0L) {
     expect_gte(nrow(pm), 1L)
     expect_equal(ncol(pm), p)
@@ -355,11 +355,11 @@ test_that("TRexScreeningSelector screening-specific fields have valid values", {
   selector$select()
 
   # estimated_correlation is a non-negative double
-  expect_type(selector$estimated_correlation, "double")
-  expect_true(selector$estimated_correlation >= 0.0)
+  expect_type(selector$corr_coef_used, "double")
+  expect_true(selector$corr_coef_used >= 0.0)
 
   # beta_mat and dummy_betas are matrices with positive dimensions
-  bm <- selector$beta_mat
+  bm <- selector$avg_beta
   db <- selector$dummy_betas
   expect_true(is.matrix(bm))
   expect_true(nrow(bm) > 0 && ncol(bm) > 0)
@@ -402,7 +402,7 @@ test_that("TRexScreeningSelector takes the four strategies of the core and refus
     sel <- trex_screening_selector(X, y, seed = seed, verbose = FALSE,
                                    screening_control = trex_screening_control(K = 10, lloop_strategy = strategy))
     sel$select()
-    sel$phi_mat
+    sel$Phi_mat
   }
 
   # The strategy of the control reaches the selector: the permutation runs differ from
@@ -438,22 +438,22 @@ test_that("TRexScreeningSelector holds the fixed values of a screening run in th
 
   # One pass at T = 1 and L = p, without a target and without a calibration
   expect_equal(sel$T_stop, 1)
-  expect_equal(sel$L, 1)
+  expect_equal(sel$dummy_multiplier_L, 1)
   expect_equal(sel$num_dummies, p)
   expect_identical(sel$v_thresh, 0.5)
   expect_identical(sel$tFDR, 0)
-  expect_equal(dim(sel$r_mat), c(1L, 1L))
-  expect_equal(sel$r_mat[1, 1], n_selected)
-  expect_equal(dim(sel$fdp_hat_mat), c(1L, 1L))
-  expect_identical(sel$fdp_hat_mat[1, 1], 0)
-  expect_equal(as.numeric(sel$phi_prime), as.numeric(sel$phi_mat))
+  expect_equal(dim(sel$R_mat), c(1L, 1L))
+  expect_equal(sel$R_mat[1, 1], n_selected)
+  expect_equal(dim(sel$FDP_hat_mat), c(1L, 1L))
+  expect_identical(sel$FDP_hat_mat[1, 1], 0)
+  expect_equal(as.numeric(sel$Phi_prime), as.numeric(sel$Phi_mat))
   expect_identical(sel$estimated_FDR, 1 / max(1, n_selected))
 
   # The fields of the screening without bootstrap and without a filter
-  expect_false(sel$used_bootstrap)
+  expect_false(sel$bootstrap_used)
   expect_identical(sel$confidence_level, 0)
-  expect_identical(sel$estimated_correlation, 0)
-  expect_equal(dim(sel$beta_mat), c(p, 1L))
+  expect_identical(sel$corr_coef_used, 0)
+  expect_equal(dim(sel$avg_beta), c(p, 1L))
   expect_gt(length(sel$dummy_betas), 0L)
   expect_true(all(sel$dummy_betas != 0))
 
@@ -462,13 +462,13 @@ test_that("TRexScreeningSelector holds the fixed values of a screening run in th
                                   screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 200,
                                                                              K = 10))
   boot$select()
-  expect_true(boot$used_bootstrap)
+  expect_true(boot$bootstrap_used)
   expect_gt(boot$confidence_level, 0)
   expect_lt(boot$confidence_level, 1)
   ar1 <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
                                  screening_control = trex_screening_control(screening_method = "TREX_DA_AR1",
                                                                             corr_coef = 0.5, K = 10))
   ar1$select()
-  expect_identical(ar1$estimated_correlation, 0.5)
+  expect_identical(ar1$corr_coef_used, 0.5)
 })
 

@@ -58,12 +58,12 @@ scr$selected_indices
 scr$estimated_FDR
 ```
 
-`beta_mat` holds the coefficients of the original variables at the stop of each experiment (one column
+`avg_beta` holds the coefficients of the original variables at the stop of each experiment (one column
 per experiment) and `dummy_betas` those of the dummies, the material the estimate is read off. The
 dummies are fresh per experiment under the default L-loop strategy `"STANDARD"`.
 
 ```{r mats}
-dim(scr$beta_mat)
+dim(scr$avg_beta)
 dim(scr$dummy_betas)
 ```
 
@@ -82,7 +82,7 @@ boot <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
                                 screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 200,
                                                                            K = 20))
 boot$select()
-boot$used_bootstrap
+boot$bootstrap_used
 boot$confidence_level
 boot$estimated_FDR
 boot$selected_indices
@@ -101,13 +101,13 @@ to guard against. At the default the variant selected as `"TREX_DA_AR1"` in simu
 `"TREX_DA_EQUI"` compares a variable with all other variables and
 `"TREX_DA_BLOCK_EQUI"` with the variables of its block out of `n_blocks`, and both are skipped when
 `abs(corr_coef)` does not exceed `rho_thresh_da`. Setting `corr_coef` to `-2`, the default, estimates the
-coefficient from the data, and `estimated_correlation` reports the coefficient that was used.
+coefficient from the data, and `corr_coef_used` reports the coefficient that was used.
 
 ```{r da}
 ar <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
                               screening_control = trex_screening_control(screening_method = "TREX_DA_AR1", K = 20))
 ar$select()
-round(ar$estimated_correlation, 3)
+round(ar$corr_coef_used, 3)
 ```
 
 ## A response without signal
@@ -143,19 +143,19 @@ length(res)
 Each record names the phenotype, the method that produced the result and whether the fallback ran.
 For a screening result `estimated_FDR` is the estimate of the accepted variant. For a fallback result it
 is the target level `tFDR`, at which the T-Rex selector controls the FDR. An estimate can equal the
-target, so `used_fallback_trex` tells the two cases apart.
+target, so `fallback_used` tells the two cases apart.
 
 ```{r records}
 summary_tab <- do.call(rbind, lapply(res, function(r)
   data.frame(phenotype = r$phenotype_index, selected = length(r$selected_indices),
              estimated_FDR = round(r$estimated_FDR, 3), method = r$method_used,
-             fallback = r$used_fallback_trex)))
+             fallback = r$fallback_used)))
 summary_tab
 res[[1]]$selected_indices
 ```
 
 The record also keeps the ordinary and the bootstrap screening results
-(`selected_indices_screen_ordinary`, `estimated_FDR_screen_bootstrap`, ...), so the decision can be
+(`selected_indices_ordinary`, `estimated_FDR_bootstrap`, ...), so the decision can be
 audited. For a single phenotype `select()` returns one record instead of a list.
 
 # Large designs

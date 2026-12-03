@@ -25,6 +25,16 @@
 #' sel$selected_indices
 #' }
 #' @family T-Rex selectors and controls
+#' @field L The old name of \code{dummy_multiplier_L}, deprecated. It warns and gives the new field.
+#' @field fdp_hat_mat The old name of \code{FDP_hat_mat}, deprecated. It warns and gives the new field.
+#' @field phi_mat The old name of \code{Phi_mat}, deprecated. It warns and gives the new field.
+#' @field r_mat The old name of \code{R_mat}, deprecated. It warns and gives the new field.
+#' @field phi_prime The old name of \code{Phi_prime}, deprecated. It warns and gives the new field.
+#' @field x_means The old name of \code{X_means}, deprecated. It warns and gives the new field.
+#' @field x_l2_norms The old name of \code{X_scales}, deprecated. It warns and gives the new field.
+#' @field max_num_dummies The old name of \code{max_dummy_multiplier}, deprecated. It warns and gives the new field.
+#' @field max_T_stop The old name of \code{use_max_T_stop}, deprecated. It warns and gives the new field.
+#' @field stagnation_check The old name of \code{tloop_stagnation_stop}, deprecated. It warns and gives the new field.
 #' @export TRexSelector
 .TRexSelector <- R6::R6Class("TRexSelector",
   public = list(
@@ -147,18 +157,27 @@
     #' @field T_stop Stopping time: the number of included dummies at which
     #'   the T-loop stopped, so the random experiments ran until \code{T_stop}
     #'   dummies were included. For \code{T_stop > 1} it is not the stopping
-    #'   time of the selection: the selection is taken from the stopping times
-    #'   1 to \code{T_stop - 1}, mostly from \code{T_stop - 1} and sometimes
-    #'   from an earlier one (see \code{select()}).
+    #'   time of the selection, which is \code{T_star}.
     T_stop = function(value) {
       if (!missing(value)) stop("T_stop is read-only.")
       trex_selector_get_t_stop(private$ptr)
     },
 
-    #' @field L Calibrated dummy multiplier L (the selector uses
+    #' @field T_star Stopping time of the selection: the selected variables are those whose
+    #'   relative occurrence at \code{T_star} dummies exceeds \code{v_thresh}. It is the
+    #'   stopping time of the cell (v*, T*) that the calibration picks, between 1 and
+    #'   \code{max(T_stop - 1, 1)}, mostly \code{T_stop - 1} and sometimes an earlier one (see
+    #'   \code{select()}). 0 before \code{select()} and when no cell satisfies the FDP
+    #'   constraint: the selection is then empty and \code{v_thresh} is 1.
+    T_star = function(value) {
+      if (!missing(value)) stop("T_star is read-only.")
+      trex_selector_get_t_star(private$ptr)
+    },
+
+    #' @field dummy_multiplier_L Calibrated dummy multiplier L (the selector uses
     #'   L * p dummies).
-    L = function(value) {
-      if (!missing(value)) stop("L is read-only.")
+    dummy_multiplier_L = function(value) {
+      if (!missing(value)) stop("dummy_multiplier_L is read-only.")
       trex_selector_get_dummy_multiplier_l(private$ptr)
     },
 
@@ -169,49 +188,49 @@
       trex_selector_get_voting_grid(private$ptr)
     },
 
-    #' @field fdp_hat_mat Estimated false discovery proportion per T step
+    #' @field FDP_hat_mat Estimated false discovery proportion per T step
     #'   (rows) and voting level (columns).
-    fdp_hat_mat = function(value) {
-      if (!missing(value)) stop("fdp_hat_mat is read-only")
+    FDP_hat_mat = function(value) {
+      if (!missing(value)) stop("FDP_hat_mat is read-only")
       trex_selector_get_fdp_hat_mat(private$ptr)
     },
 
-    #' @field phi_mat Relative occurrences of the original variables over
+    #' @field Phi_mat Relative occurrences of the original variables over
     #'   the K random experiments after each T step (rows).
-    phi_mat = function(value) {
-      if (!missing(value)) stop("phi_mat is read-only")
+    Phi_mat = function(value) {
+      if (!missing(value)) stop("Phi_mat is read-only")
       trex_selector_get_phi_mat(private$ptr)
     },
 
-    #' @field r_mat Number of selected variables per stopping time (rows) and
+    #' @field R_mat Number of selected variables per stopping time (rows) and
     #'   voting level (columns). It has \code{T_stop - 1} rows, the stopping
     #'   time \code{T_stop} is not part of it, and one row for
     #'   \code{T_stop = 1}.
-    r_mat = function(value) {
-      if (!missing(value)) stop("r_mat is read-only")
+    R_mat = function(value) {
+      if (!missing(value)) stop("R_mat is read-only")
       trex_selector_get_r_mat(private$ptr)
     },
 
-    #' @field phi_prime Calibrated relative occurrences used by the FDP
+    #' @field Phi_prime Calibrated relative occurrences used by the FDP
     #'   estimate (length p), at most 1 and possibly negative.
-    phi_prime = function(value) {
-      if (!missing(value)) stop("phi_prime is read-only")
+    Phi_prime = function(value) {
+      if (!missing(value)) stop("Phi_prime is read-only")
       trex_selector_get_phi_prime(private$ptr)
     },
 
-    #' @field x_means Column means of \code{X} that the selector subtracted
+    #' @field X_means Column means of \code{X} that the selector subtracted
     #'   (zeros under \code{scaling_mode = "NONE"}).
-    x_means = function(value) {
-      if (!missing(value)) stop("x_means is read-only")
+    X_means = function(value) {
+      if (!missing(value)) stop("X_means is read-only")
       trex_selector_get_x_means(private$ptr)
     },
 
-    #' @field x_l2_norms Scale divisors of the columns of \code{X}: the L2
+    #' @field X_scales Scale divisors of the columns of \code{X}: the L2
     #'   norms of the centered columns under \code{scaling_mode = "L2"}, the
     #'   sample standard deviations under \code{"ZSCORE"}, ones under
     #'   \code{"NONE"}.
-    x_l2_norms = function(value) {
-      if (!missing(value)) stop("x_l2_norms is read-only")
+    X_scales = function(value) {
+      if (!missing(value)) stop("X_scales is read-only")
       trex_selector_get_x_l2_norms(private$ptr)
     },
 
@@ -234,26 +253,24 @@
       trex_selector_get_k(private$ptr)
     },
 
-    #' @field max_num_dummies The cap of the dummy multiplier, \code{max_dummy_multiplier}
-    #'   of \code{trex_control()}: the L-loop adds dummies up to this many times the number
-    #'   of variables. The field holds a multiplier, not a number of dummies.
-    max_num_dummies = function(value) {
+    #' @field max_dummy_multiplier The cap of the dummy multiplier, the setting of the same name
+    #'   of the control: the L-loop adds dummies up to this many times the number of variables.
+    #'   The field holds a multiplier, not a number of dummies.
+    max_dummy_multiplier = function(value) {
       if (!missing(value)) stop("Field is read-only.")
       trex_selector_get_max_num_dummies(private$ptr)
     },
 
-    #' @field max_T_stop Whether the bound on the stopping time is on, \code{use_max_T_stop}
-    #'   of \code{trex_control()}: the T-loop then ends at \code{ceiling(n / 2)} at the
-    #'   latest. The field holds a logical, not a stopping time.
-    max_T_stop = function(value) {
+    #' @field use_max_T_stop Whether the bound on the stopping time is on, the setting of the same
+    #'   name of the control: the T-loop then ends at \code{ceiling(n / 2)} at the latest.
+    use_max_T_stop = function(value) {
       if (!missing(value)) stop("Field is read-only.")
       trex_selector_get_max_t_stop(private$ptr)
     },
 
-    #' @field stagnation_check Whether the T-loop stops on stagnation,
-    #'   \code{tloop_stagnation_stop} of \code{trex_control()} after the default by the
-    #'   solver family is resolved.
-    stagnation_check = function(value) {
+    #' @field tloop_stagnation_stop Whether the T-loop stops on stagnation, the setting of the
+    #'   same name of the control after the default by the solver family is resolved.
+    tloop_stagnation_stop = function(value) {
       if (!missing(value)) stop("Field is read-only.")
       trex_selector_get_stagnation_check(private$ptr)
     },

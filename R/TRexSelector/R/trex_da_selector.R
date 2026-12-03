@@ -39,10 +39,10 @@
 #' length, a half rounded up (element 15 of the default 20). The 1.x versions of the package round a
 #' half to the even number and take one element lower for the grid lengths 6, 14, 22, 30 and so on.
 #' The selection then searches all cells of stopping time, voting level and threshold, and
-#' \code{rho_thresh} is the threshold of the cell it takes. The inherited fields \code{fdp_hat_mat},
-#' \code{phi_mat} and \code{phi_prime} therefore hold the values at the reference threshold, while
-#' \code{r_mat}, \code{v_thresh} and the selection belong to \code{rho_thresh}. The values at every
-#' threshold are in \code{FDP_hat_array_BT}, \code{Phi_array_BT} and \code{R_array_BT}.
+#' \code{rho_thresh} is the threshold of the cell it takes. The inherited fields \code{FDP_hat_mat},
+#' \code{Phi_mat} and \code{Phi_prime} therefore hold the values at the reference threshold, while
+#' \code{R_mat}, \code{v_thresh} and the selection belong to \code{rho_thresh}. The values at every
+#' threshold are in \code{FDP_hat_array_bt}, \code{Phi_array_bt} and \code{R_array_bt}.
 #'
 #' @section FDR limitation of BT, NN and prior groups:
 #' At a very high correlation within the groups (about 0.9 and above) and with no independent
@@ -106,6 +106,10 @@
 #' }
 #'
 #' @family T-Rex selectors and controls
+#' @field FDP_hat_array_BT The old name of \code{FDP_hat_array_bt}, deprecated. It warns and gives the new field.
+#' @field Phi_array_BT The old name of \code{Phi_array_bt}, deprecated. It warns and gives the new field.
+#' @field R_array_BT The old name of \code{R_array_bt}, deprecated. It warns and gives the new field.
+#' @field cor_coef The old name of \code{corr_coef_used}, deprecated. It warns and gives the new field.
 #' @export TRexDASelector
 .TRexDASelector <- R6::R6Class("TRexDASelector",
   inherit = .TRexSelector,
@@ -192,11 +196,11 @@
       trex_da_get_method_string(private$ptr)
     },
 
-    #' @field FDP_hat_array_BT FDP estimates of the methods BT, NN and prior groups: an array
+    #' @field FDP_hat_array_bt FDP estimates of the methods BT, NN and prior groups: an array
     #'   with one row per stopping time (\code{T_stop}), one column per voting level
     #'   (\code{voting_grid}) and one slice per correlation threshold (\code{rho_grid}).
     #'   Empty for AR1 and EQUI.
-    FDP_hat_array_BT = function(value) {
+    FDP_hat_array_bt = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
       }
@@ -205,11 +209,11 @@
       trex_da_get_fdp_hat_array_bt(private$ptr)
     },
 
-    #' @field Phi_array_BT Dependency-aware relative occurrences of the methods BT, NN and
+    #' @field Phi_array_bt Dependency-aware relative occurrences of the methods BT, NN and
     #'   prior groups: an array with one row per stopping time (\code{T_stop}), one column
     #'   per variable and one slice per correlation threshold (\code{rho_grid}). Empty for
     #'   AR1 and EQUI.
-    Phi_array_BT = function(value) {
+    Phi_array_bt = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
       }
@@ -218,11 +222,11 @@
       trex_da_get_phi_array_bt(private$ptr)
     },
 
-    #' @field R_array_BT Numbers of selected variables of the methods BT, NN and prior
+    #' @field R_array_bt Numbers of selected variables of the methods BT, NN and prior
     #'   groups: an array with one row per stopping time that can be selected
     #'   (\code{T_stop - 1}), one column per voting level (\code{voting_grid}) and one
     #'   slice per correlation threshold (\code{rho_grid}). Empty for AR1 and EQUI.
-    R_array_BT = function(value) {
+    R_array_bt = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
       }
@@ -231,10 +235,10 @@
       trex_da_get_r_array_bt(private$ptr)
     },
 
-    #' @field cor_coef Correlation coefficient of the methods AR1 and EQUI: the supplied
+    #' @field corr_coef_used Correlation coefficient of the methods AR1 and EQUI: the supplied
     #'   value, or the estimate from the data when -2 requested it. The other methods do not
     #'   use it and return the value of the control.
-    cor_coef = function(value) {
+    corr_coef_used = function(value) {
       if (!missing(value)) stop("Field is read-only.")
       trex_da_get_cor_coef(private$ptr)
     }

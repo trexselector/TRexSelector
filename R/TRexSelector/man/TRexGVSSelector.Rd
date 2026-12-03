@@ -81,12 +81,19 @@ Other T-Rex selectors and controls:
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
+    \item{\code{max_clusters}}{The old name of \code{num_groups}, deprecated. It warns and gives the new field.}
+
+    \item{\code{groups}}{The old name of \code{assigned_groups}, deprecated. It warns and gives the new field.}
+
+    \item{\code{hc_method_used}}{The old name of \code{hc_linkage_used}, deprecated. It warns and gives the new field.}
+
     \item{\code{lambda2_used}}{\code{lambda2} of the last \code{select()}: the supplied value,
 or the pick of the cross-validation rule \code{lambda2_method}.}
 
     \item{\code{lambda2_cv_diagnostics}}{Health record of the lambda2 tuner of
-the last \code{select()}: a list with \code{ran}, \code{seconds},
-\code{n_profile_at_edge} (lambda2 values whose profiled lambda_1
+the last \code{select()}: a list of class \code{Lambda2CVDiagnostics}
+with \code{ran}, \code{seconds},
+\code{num_profile_at_edge} (lambda2 values whose profiled lambda_1
 optimum sat on a truncation edge; 0 is healthy), \code{support_cap}
 (-1 = disabled), \code{dfmax_ratio} (IEN tuner: the
 \code{cv_dfmax_ratio} it was called with; 0 when no IEN-geometry
@@ -104,17 +111,17 @@ once and returned the pick unchanged).}
     \item{\code{gvs_type}}{Penalty of the grouped selection that was applied, \code{"EN"} or
 \code{"IEN"}.}
 
-    \item{\code{max_clusters}}{Number of groups M, supplied or found by the clustering.}
+    \item{\code{num_groups}}{Number of groups M, supplied or found by the clustering.}
 
-    \item{\code{groups}}{Integer vector of length \code{p} giving the group of each
+    \item{\code{assigned_groups}}{Integer vector of length \code{p} giving the group of each
 variable, numbered from 1: the supplied groups, or the assignment of the
 clustering.}
 
     \item{\code{group_labels}}{Optional human-readable cluster names (length
-\code{max_clusters}), or an empty character vector when none were
+\code{num_groups}), or an empty character vector when none were
 supplied.}
 
-    \item{\code{hc_method_used}}{Origin of the groups: \code{"prior"} when they were
+    \item{\code{hc_linkage_used}}{Origin of the groups: \code{"prior"} when they were
 supplied, else the linkage of the clustering, \code{"single"},
 \code{"complete"}, \code{"average"} or \code{"wpgma"}.}
   }

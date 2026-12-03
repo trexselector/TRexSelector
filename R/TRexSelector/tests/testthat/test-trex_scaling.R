@@ -68,13 +68,13 @@ test_that("NONE on a pre-normalized design equals L2 on the raw design", {
   expect_identical(pre$X, X_pre)   # NONE never writes into the caller's matrix
   expect_equal(sel_none$T_stop, sel_l2$T_stop)
   expect_identical(sel_none$selected_var, sel_l2$selected_var)
-  expect_identical(sel_none$phi_prime, sel_l2$phi_prime)   # bitwise
+  expect_identical(sel_none$Phi_prime, sel_l2$Phi_prime)   # bitwise
   expect_true(any(sel_l2$selected_var))
   expect_true(all(sel_l2$selected_indices %in% 2:4))
 
   # Identity parameters under NONE.
-  expect_true(all(sel_none$x_means == 0))
-  expect_true(all(sel_none$x_l2_norms == 1))
+  expect_true(all(sel_none$X_means == 0))
+  expect_true(all(sel_none$X_scales == 1))
   expect_identical(sel_none$y_mean, 0)
 })
 
@@ -152,7 +152,7 @@ test_that("a read-only mmap_matrix serves every selector under NONE", {
   sel <- trex_selector(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE, trex_control = none)
   sel$select()
   expect_identical(sel$selected_var, ref$selected_var)
-  expect_identical(sel$phi_prime, ref$phi_prime)
+  expect_identical(sel$Phi_prime, ref$Phi_prime)
   expect_true(any(ref$selected_var))
 
   expect_no_error(

@@ -74,10 +74,10 @@ The fields record the clustering and the penalty.
 
 ```{r fields}
 gvs$gvs_type
-gvs$max_clusters
-gvs$hc_method_used
+gvs$num_groups
+gvs$hc_linkage_used
 gvs$lambda2_used
-table(gvs$groups)[1:5]
+table(gvs$assigned_groups)[1:5]
 ```
 
 # Choosing lambda2
@@ -88,7 +88,7 @@ coordinate descent read with the one-standard-error rule, with `"CV_MIN_CCD"`, `
 `"CV_MIN_SVD"` as alternatives. The one-standard-error rule is preferred because the minimum rule tends to
 pin the penalty to the floor of the grid. `cv_n_folds`, `cv_n_lambda` and `cv_seed` control the
 cross-validation. `lambda2_cv_diagnostics` is the health record of the tuner: whether it ran, its
-seconds, and `n_profile_at_edge`, the number of $\lambda2$ values whose profiled $\lambda_1$ optimum
+seconds, and `num_profile_at_edge`, the number of $\lambda2$ values whose profiled $\lambda_1$ optimum
 sat on a truncation edge of the path (0 is healthy).
 
 `trex_gvs_lambda2_power_rule()` chooses the penalty by the selector's own principle instead. It runs one

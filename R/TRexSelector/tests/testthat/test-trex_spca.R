@@ -131,8 +131,8 @@ test_that("TRexSPCASelector: adjusted_ev and cumulative_ev have length M", {
   d <- local_fixture()
   sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
-  expect_equal(length(sel$adjusted_ev),  M)
-  expect_equal(length(sel$cumulative_ev), M)
+  expect_equal(length(sel$adjusted_explained_variance),  M)
+  expect_equal(length(sel$cumulative_explained_variance), M)
 })
 
 test_that("TRexSPCASelector: active_sets is a list of length M", {
@@ -150,7 +150,7 @@ test_that("TRexSPCASelector: M = 1 returns correct output shapes", {
   expect_equal(dim(sel$Z), c(d$n, 1L))
   expect_equal(dim(sel$V), c(d$p, 1L))
   expect_equal(length(sel$active_sets), 1L)
-  expect_equal(length(sel$adjusted_ev), 1L)
+  expect_equal(length(sel$adjusted_explained_variance), 1L)
 })
 
 
@@ -188,14 +188,14 @@ test_that("TRexSPCASelector: adjusted_ev is non-negative", {
   d <- local_fixture()
   sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
-  expect_true(all(sel$adjusted_ev >= 0))
+  expect_true(all(sel$adjusted_explained_variance >= 0))
 })
 
 test_that("TRexSPCASelector: cumulative_ev is non-decreasing and in [0, 1]", {
   d <- local_fixture()
   sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
-  ev <- sel$cumulative_ev
+  ev <- sel$cumulative_explained_variance
   expect_true(all(diff(ev) >= -1e-10))
   expect_true(all(ev >= 0))
   expect_true(all(ev <= 1 + 1e-10))
@@ -209,7 +209,8 @@ test_that("TRexSPCASelector: cumulative_ev is a fraction of the total variance",
   sel$select()
   Xc <- scale(X0, center = TRUE, scale = FALSE)
   total_variance <- sum(Xc^2) / (d$n - 1)
-  expect_equal(sel$cumulative_ev, cumsum(sel$adjusted_ev) / total_variance, tolerance = 1e-12)
+  expect_equal(sel$cumulative_explained_variance, cumsum(sel$adjusted_explained_variance) / total_variance,
+               tolerance = 1e-12)
   # adjusted_ev is r_mm^2 / (n - 1) of the QR decomposition of the scores. The reference
   # orthogonalizes by hand, because qr() of R may reorder the columns.
   r2 <- numeric(M)
@@ -219,7 +220,7 @@ test_that("TRexSPCASelector: cumulative_ev is a fraction of the total variance",
     r2[m] <- sum(z^2)
     if (r2[m] > 0) Q <- cbind(Q, z / sqrt(r2[m]))
   }
-  expect_equal(sel$adjusted_ev, r2 / (d$n - 1), tolerance = 1e-8)
+  expect_equal(sel$adjusted_explained_variance, r2 / (d$n - 1), tolerance = 1e-8)
 })
 
 test_that("TRexSPCASelector: a component without a selection has zero columns", {
@@ -233,12 +234,12 @@ test_that("TRexSPCASelector: a component without a selection has zero columns", 
       if (length(sel$active_sets[[m]]) == 0L) {
         expect_identical(sum(abs(sel$V[, m])), 0)
         expect_identical(sum(abs(sel$Z[, m])), 0)
-        expect_identical(sel$adjusted_ev[m], 0)
-        expect_identical(sel$cumulative_ev[m], previous)
+        expect_identical(sel$adjusted_explained_variance[m], 0)
+        expect_identical(sel$cumulative_explained_variance[m], previous)
       } else {
         expect_equal(sqrt(sum(sel$V[, m]^2)), 1, tolerance = 1e-12)
       }
-      previous <- sel$cumulative_ev[m]
+      previous <- sel$cumulative_explained_variance[m]
     }
   }
 })
@@ -350,7 +351,7 @@ test_that("TRexSPCASelector on a read-write mmap_matrix equals the in-memory sel
   a <- trex_spca_selector(X, M = 2, tFDR = 0.2, seed = 5, verbose = FALSE); a$select()
   b <- trex_spca_selector(rw, M = 2, tFDR = 0.2, seed = 5, verbose = FALSE); b$select()
   expect_identical(b$active_sets, a$active_sets)
-  expect_identical(b$adjusted_ev, a$adjusted_ev)
+  expect_identical(b$adjusted_explained_variance, a$adjusted_explained_variance)
   expect_identical(b$V, a$V)
   expect_equal(as.matrix(rw), X0, tolerance = 1e-12)   # restored in the file
   expect_equal(X, X0, tolerance = 1e-12)               # and in memory

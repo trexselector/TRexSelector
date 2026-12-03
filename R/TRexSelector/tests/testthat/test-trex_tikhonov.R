@@ -145,7 +145,7 @@ test_that("the Tikhonov control has to name the solver TIKNET", {
   tik <- trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5)
   a <- trex_tikhonov_lambda2_power_rule(d$X, d$y, tFDR = 0.2, tikhonov_control = tik, seed = 42, grid = c(0, 1))
   b <- trex_tikhonov_lambda2_power_rule(d$X, d$y, tFDR = 0.2, tikhonov_control = tik, seed = 42, grid = c(0, 1))
-  expect_identical(a$selected, b$selected)
+  expect_identical(a$selection, b$selection)
   expect_identical(a$counts, b$counts)
   expect_equal(d$X, X0, tolerance = 1e-12)
 })
@@ -193,7 +193,7 @@ test_that("the pilot rule picks lambda2 from its grid and records the profile", 
   expect_true(pilot$index %in% 1:3)
   expect_identical(pilot$grid[pilot$index], pilot$lambda2)
   expect_identical(sel$lambda2_used, pilot$lambda2)
-  expect_identical(pilot$counts[pilot$index], pilot$max_selected)
+  expect_identical(pilot$counts[pilot$index], pilot$pick$max_num_selected)
   # The pilot draws its dummies under a seed tag of its own
   expect_identical(pilot$dummy_tag, 2^30)
   # The pilot is timed as the lambda2 resolution step.
@@ -242,7 +242,7 @@ test_that("lambda2 auto-resolves via the IEN-geometry tuner", {
   diag <- sel$lambda2_cv_diagnostics
   expect_true(diag$ran)
   expect_gte(diag$seconds, 0)
-  expect_gte(diag$n_profile_at_edge, 0)
+  expect_gte(diag$num_profile_at_edge, 0)
   expect_false(sel$lambda2_pilot$ran)
   # The support-cap ratio reached the tuner and is recorded as passed.
   expect_identical(diag$dfmax_ratio, 0.9)
@@ -279,13 +279,13 @@ test_that("the full-profile knee runs one selection per grid value and keeps the
 
   prof <- trex_tikhonov_lambda2_power_rule(d$X, d$y, tFDR = 0.2, tikhonov_control = tik, seed = 42,
                                            grid = c(10, 0, 1, 10))
-  expect_identical(prof$grid, c(0, 1, 10))          # sorted, de-duplicated
+  expect_identical(vapply(prof$probes, function(probe) probe$lambda2, 1), c(0, 1, 10))  # sorted, de-duplicated
   expect_length(prof$probes, 3)
-  expect_identical(prof$counts, vapply(prof$probes, function(p) length(p$selected), 1))
+  expect_identical(prof$counts, vapply(prof$probes, function(p) length(p$selected_indices), 1))
   expect_true(prof$index %in% 1:3)
-  expect_identical(prof$lambda2, prof$grid[prof$index])
-  expect_identical(prof$selected, prof$probes[[prof$index]]$selected)
-  expect_identical(prof$max_selected, max(prof$counts))
+  expect_identical(prof$lambda2, prof$probes[[prof$index]]$lambda2)
+  expect_identical(prof$selection, prof$probes[[prof$index]]$selected_indices)
+  expect_identical(prof$pick$max_num_selected, max(prof$counts))
   expect_true(prof$seconds > 0)
   expect_equal(d$X, X_before)
 
@@ -305,7 +305,7 @@ test_that("the full-profile knee runs one selection per grid value and keeps the
   sel <- trex_tikhonov_selector(d$X, d$y, tFDR = 0.2, seed = 42, verbose = FALSE,
                                 tikhonov_control = tik_fixed)
   sel$select()
-  expect_identical(sort(sel$selected_indices), prof$selected)
+  expect_identical(sort(sel$selected_indices), prof$selection)
 
   # Gates.
   expect_error(trex_tikhonov_lambda2_power_rule(d$X, d$y, tikhonov_control = tik, seed = -1),
@@ -443,9 +443,9 @@ test_that("a lambda2 grid means the same shrinkage under ZSCORE as under L2", {
   b <- rule("ZSCORE")
   expect_identical(a$grid_scale, 1)
   expect_identical(b$grid_scale, n - 1)
-  expect_equal(b$grid, grid * (n - 1))
+  expect_equal(vapply(b$probes, function(probe) probe$lambda2, 1), grid * (n - 1))
   expect_identical(b$counts, a$counts)
-  expect_identical(b$selected, a$selected)
+  expect_identical(b$selection, a$selection)
 })
 
 # =============================================================================
@@ -493,7 +493,8 @@ test_that("run_pilot_only() needs the pilot rule", {
 
 test_that("the clusters of the dummies are reported", {
   d <- .make_tik_data()
-  empty <- list(groups = integer(0), max_clusters = 0L, hc_method_used = "")
+  record <- function(...) structure(list(...), class = c("DummyClusters", "trex_record"))
+  empty <- record(assigned_groups = integer(0), num_groups = 0L, hc_linkage_used = "")
 
   before <- .pilot_selector(d, lambda2 = 1)
   expect_identical(before$dummy_clusters, empty)
@@ -502,7 +503,7 @@ test_that("the clusters of the dummies are reported", {
   prior <- .pilot_selector(d, lambda2 = 1)
   prior$select()
   expect_identical(prior$dummy_clusters,
-                   list(groups = as.integer(d$groups), max_clusters = 8L, hc_method_used = "prior"))
+                   record(assigned_groups = as.integer(d$groups), num_groups = 8L, hc_linkage_used = "prior"))
 
   found <- function(...) {
     sel <- trex_tikhonov_selector(d$X + 0, d$y, tFDR = 0.2, seed = 5, verbose = FALSE,
@@ -512,16 +513,16 @@ test_that("the clusters of the dummies are reported", {
     sel$dummy_clusters
   }
   single <- found()
-  expect_identical(single$hc_method_used, "single")
-  expect_length(single$groups, d$p)
-  expect_identical(sort(unique(single$groups)), seq_len(single$max_clusters))
-  expect_identical(found(hc_linkage = "complete")$hc_method_used, "complete")
+  expect_identical(single$hc_linkage_used, "single")
+  expect_length(single$assigned_groups, d$p)
+  expect_identical(sort(unique(single$assigned_groups)), seq_len(single$num_groups))
+  expect_identical(found(hc_linkage = "complete")$hc_linkage_used, "complete")
   expect_identical(found(cluster_dummies = FALSE), empty)
 
   # The pilot alone reports them as well
   only <- .pilot_selector(d)
   only$run_pilot_only()
-  expect_identical(only$dummy_clusters$hc_method_used, "prior")
+  expect_identical(only$dummy_clusters$hc_linkage_used, "prior")
   expect_error(only$dummy_clusters <- empty, "read-only")
 })
 
@@ -580,7 +581,7 @@ test_that("the power rule takes a memory-mapped design", {
   }
   in_memory <- rule(d$X + 0)
   on_file <- rule(mem_matrix(f, rows = n, cols = d$p, mode = "READ_WRITE"))
-  for (field in c("lambda2", "index", "selected", "grid", "counts")) {
+  for (field in c("lambda2", "index", "selection", "grid_scale", "counts")) {
     expect_identical(on_file[[field]], in_memory[[field]], info = field)
   }
   # Every probe hands the design back, so the file holds it as before
@@ -600,7 +601,7 @@ test_that("the power rule takes a memory-mapped design", {
                                  scaling_mode = "NONE")
     trex_tikhonov_lambda2_power_rule(X, pre$y, tFDR = 0.2, tikhonov_control = tik, seed = 42, grid = c(0, 1, 10))
   }
-  expect_identical(none(mem_matrix(g, rows = n, cols = d$p, mode = "READ_ONLY"))$selected,
-                   none(pre$X + 0)$selected)
+  expect_identical(none(mem_matrix(g, rows = n, cols = d$p, mode = "READ_ONLY"))$selection,
+                   none(pre$X + 0)$selection)
   expect_identical(unname(tools::md5sum(g)), md5)     # nothing was written
 })

@@ -52,20 +52,22 @@ the base settings are arguments of \code{trex_gvs_control()}. A call that passes
 error that says so.}
 }
 \value{
-A list with the fields of
-\code{\link{trex_tikhonov_lambda2_power_rule}}: \code{lambda2} (the pick,
-on the working scale: supplied as \code{lambda2} it reproduces the
-selection), \code{index} (1-based, into \code{grid}), \code{selected}
-(the 1-based selection at the pick), \code{grid} (the values the probes
-ran at, ascending and de-duplicated), \code{grid_scale} (the factor
-between the supplied grid and \code{grid}, \code{n - 1} under
-\code{"ZSCORE"} and 1 otherwise), \code{counts} (selection sizes per
-grid value), \code{probes} (one list per grid value with
-\code{lambda2}, \code{selected}, \code{T_stop} and \code{seconds}),
-\code{max_selected}, \code{n_ties}, the boundary flags
-\code{at_lower_end} and \code{at_upper_end} (the pick sits on the first
-or on the last grid value, and a pick on the last one asks for a wider
-grid) and \code{seconds}.
+A list of class \code{Lambda2PowerRuleResult}, as
+\code{\link{trex_tikhonov_lambda2_power_rule}} returns it: \code{lambda2} (the
+pick, on the working scale: supplied as \code{lambda2} it reproduces the
+selection), \code{index} (1-based, into \code{probes}), \code{selection} (the
+1-based selection at the pick), \code{grid_scale} (the factor between the
+supplied grid and the values the probes ran at, \code{n - 1} under
+\code{"ZSCORE"} and 1 otherwise), \code{counts} (selection sizes per grid
+value), \code{probes} (one record of class \code{Lambda2Probe} per grid value,
+ascending and de-duplicated, with \code{lambda2}, \code{selected_indices},
+\code{T_stop} and \code{seconds}), \code{pick} (a record of class
+\code{Lambda2PickInfo} with \code{index}, \code{max_num_selected} and
+\code{num_ties}), the boundary flags \code{at_lower_end} and
+\code{at_upper_end} (the pick sits on the first or on the last grid value,
+and a pick on the last one asks for a wider grid) and \code{seconds}. The old
+element names \code{selected}, \code{grid}, \code{max_selected} and
+\code{n_ties} give their values for one release and warn.
 }
 \description{
 Runs one FDR-controlled selection of

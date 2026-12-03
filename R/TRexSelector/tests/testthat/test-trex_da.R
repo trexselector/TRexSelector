@@ -41,7 +41,7 @@ test_that("TRexDASelector executes correctly with valid data", {
   # Assert result structure and logic
   res_indices <- selector$selected_indices
   res_T_stop <- selector$T_stop
-  res_num_dummies <- selector$L * ncol(selector$.ptr_X)
+  res_num_dummies <- selector$dummy_multiplier_L * ncol(selector$.ptr_X)
 
   expect_type(res_indices, "integer")
 
@@ -158,7 +158,7 @@ test_that("TRexDASelector behaves memory safe with memory mapping enabled", {
 
   res_indices <- selector$selected_indices
   res_T_stop <- selector$T_stop
-  res_num_dummies <- selector$L * ncol(selector$.ptr_X)
+  res_num_dummies <- selector$dummy_multiplier_L * ncol(selector$.ptr_X)
 
   expect_type(res_indices, "integer")
 
@@ -237,11 +237,11 @@ test_that("TRexDASelector AR1 uses the magnitude of a supplied cor_coef", {
 
   # The window follows abs(cor_coef), so both runs give the same result
   expect_identical(neg$selected_var, pos$selected_var)
-  expect_equal(neg$phi_prime, pos$phi_prime)
-  expect_equal(neg$phi_mat, pos$phi_mat)
+  expect_equal(neg$Phi_prime, pos$Phi_prime)
+  expect_equal(neg$Phi_mat, pos$Phi_mat)
 
   # The field reports the coefficient as supplied
-  expect_equal(neg$cor_coef, -0.5)
+  expect_equal(neg$corr_coef_used, -0.5)
 })
 
 
@@ -307,9 +307,9 @@ test_that("TRexDASelector AR1 deflates every step with the penalty of the last s
                                  da_control = trex_da_control(da_method = "AR1", K = 10))
     selector$select()
 
-    phi_mat <- selector$phi_mat
+    phi_mat <- selector$Phi_mat
     phi_da <- phi_mat[nrow(phi_mat), ]
-    expect_true(all(selector$phi_prime <= phi_da + 1e-12), info = paste("seed", seed))
+    expect_true(all(selector$Phi_prime <= phi_da + 1e-12), info = paste("seed", seed))
   }
 })
 
@@ -328,7 +328,7 @@ test_that("TRexDASelector replaces a cor_coef outside [-1, 1] by the estimate wi
     selector <- trex_da_selector(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE,
                                  da_control = trex_da_control(da_method = da_method, corr_coef = cor_coef, K = 5))
     warning_text <- capture.output(selector$select(), type = "message")
-    list(cor_coef = selector$cor_coef, warning_text = paste(warning_text, collapse = " "))
+    list(cor_coef = selector$corr_coef_used, warning_text = paste(warning_text, collapse = " "))
   }
 
   for (da_method in c("AR1", "EQUI")) {
@@ -406,15 +406,15 @@ test_that("TRexDASelector active bindings enforce read-only protection", {
     "Field is read-only"
   )
   expect_error(
-    selector$FDP_hat_array_BT <- array(0, dim = c(1, 1, 1)),
+    selector$FDP_hat_array_bt <- array(0, dim = c(1, 1, 1)),
     "Field is read-only"
   )
   expect_error(
-    selector$Phi_array_BT <- array(0, dim = c(1, 1, 1)),
+    selector$Phi_array_bt <- array(0, dim = c(1, 1, 1)),
     "Field is read-only"
   )
   expect_error(
-    selector$R_array_BT <- array(0, dim = c(1, 1, 1)),
+    selector$R_array_bt <- array(0, dim = c(1, 1, 1)),
     "Field is read-only"
   )
 })
@@ -439,12 +439,12 @@ test_that("TRexDASelector active bindings return expected data types post-select
   expect_type(selector$da_method_used, "character")
 
   # When da_method="BT", arrays should either be full 3D structures or valid fallback numeric structs
-  expect_true(is.array(selector$FDP_hat_array_BT) || is.numeric(selector$FDP_hat_array_BT))
-  expect_true(is.array(selector$Phi_array_BT) || is.numeric(selector$Phi_array_BT))
-  expect_true(is.array(selector$R_array_BT) || is.numeric(selector$R_array_BT))
+  expect_true(is.array(selector$FDP_hat_array_bt) || is.numeric(selector$FDP_hat_array_bt))
+  expect_true(is.array(selector$Phi_array_bt) || is.numeric(selector$Phi_array_bt))
+  expect_true(is.array(selector$R_array_bt) || is.numeric(selector$R_array_bt))
 
-  if (is.array(selector$FDP_hat_array_BT)) {
-    expect_equal(length(dim(selector$FDP_hat_array_BT)), 3)
+  if (is.array(selector$FDP_hat_array_bt)) {
+    expect_equal(length(dim(selector$FDP_hat_array_bt)), 3)
   }
 
   # Ensure the get_matrices() legacy generator matches the active binding state
@@ -481,7 +481,7 @@ test_that("TRexDASelector phi_prime is at most 1 with length p", {
   selector <- trex_da_selector(X, y, verbose = FALSE, da_control = trex_da_control(K = 3))
   selector$select()
 
-  phi_p <- selector$phi_prime
+  phi_p <- selector$Phi_prime
   expect_length(phi_p, p)
   expect_true(all(phi_p <= 1.0))  # capped at 1, may be negative
 })
@@ -498,7 +498,7 @@ test_that("TRexDASelector phi_mat has T_stop rows and p columns", {
   selector$select()
 
   ts <- selector$T_stop
-  pm <- selector$phi_mat
+  pm <- selector$Phi_mat
   if (ts > 0L) {
     expect_gte(nrow(pm), 1L)
     expect_equal(ncol(pm), p)
@@ -539,18 +539,18 @@ test_that("TRexDASelector reports the reference threshold in the inherited matri
 
     # Grid of 20 thresholds, reference element 15
     expect_equal(length(selector$rho_grid), 20L)
-    expect_identical(selector$fdp_hat_mat, selector$FDP_hat_array_BT[, , 15])
-    expect_identical(selector$phi_mat, selector$Phi_array_BT[, , 15])
+    expect_identical(selector$FDP_hat_mat, selector$FDP_hat_array_bt[, , 15])
+    expect_identical(selector$Phi_mat, selector$Phi_array_bt[, , 15])
 
     # One row per stopping time, one less for the selection counts
-    expect_equal(dim(selector$FDP_hat_array_BT)[1], selector$T_stop)
-    expect_equal(dim(selector$R_array_BT)[1], max(selector$T_stop - 1, 1))
+    expect_equal(dim(selector$FDP_hat_array_bt)[1], selector$T_stop)
+    expect_equal(dim(selector$R_array_bt)[1], max(selector$T_stop - 1, 1))
 
     # The selection counts belong to the selected threshold
     if (selector$rho_thresh >= 0) {
       at <- which(selector$rho_grid == selector$rho_thresh)
       same <- vapply(at, function(r) {
-        identical(selector$r_mat, matrix(selector$R_array_BT[, , r], nrow = nrow(selector$r_mat)))
+        identical(selector$R_mat, matrix(selector$R_array_bt[, , r], nrow = nrow(selector$R_mat)))
       }, logical(1))
       expect_true(any(same))
     }
@@ -572,7 +572,7 @@ test_that("TRexDASelector AR1 and EQUI report -2 as rho_thresh and no grid", {
     expect_identical(selector$da_method_used, method)
     expect_identical(selector$rho_thresh, -2)
     expect_length(selector$rho_grid, 0L)
-    expect_length(selector$FDP_hat_array_BT, 0L)
+    expect_length(selector$FDP_hat_array_bt, 0L)
   }
 })
 
@@ -599,7 +599,7 @@ test_that("TRexDASelector runs a greedy solver with the band unless the control 
                     trex_control = trex_control(K = 50, solver_type = "TOMP", max_dummy_multiplier = 2, ...))
     }
     sel$select()
-    list(selected = sel$selected_indices, phi = sel$phi_mat)
+    list(selected = sel$selected_indices, phi = sel$Phi_mat)
   }
   # Two runs differ when the T-loops ended at different steps or an occurrence differs
   differ <- function(a, b) !identical(dim(a$phi), dim(b$phi)) || any(a$phi != b$phi)

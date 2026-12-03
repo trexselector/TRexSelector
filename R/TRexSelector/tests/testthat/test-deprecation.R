@@ -213,10 +213,10 @@ test_that("the tables put every kind of old name in place", {
 })
 
 
-test_that("the package holds its old names in nine tables", {
+test_that("the package holds its old names in ten tables", {
   tables <- .old_names()
   expect_named(tables, c("functions", "classes", "class_names", "methods", "fields", "arguments",
-                         "gone_arguments", "values", "objects"))
+                         "gone_arguments", "values", "objects", "elements"))
   # Every old function and class of the tables is exported and warns, and every new name exists
   exported <- getNamespaceExports("TRexSelector")
   for (old in names(tables$functions)) {
@@ -877,7 +877,7 @@ test_that("the old keywords of the controls warn and give what the new ones give
   expect_identical(result$value, loadings(trex_spca_selector(d$X + 0, M = 1, tFDR = 0.2, seed = 2,
                                                              spca_control = spca)))
 
-  fields <- c("grid", "counts", "selected")
+  fields <- c("counts", "selection")
   result <- .with_deprecations(trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, tik_control = tik, seed = 2,
                                                                 grid = c(0, 1))[fields])
   expect_identical(result$messages, "The argument tik_control is deprecated. Use tikhonov_control.")
@@ -1049,6 +1049,129 @@ test_that("the two functions of K take the K of the papers, and the old names wa
     expect_identical(result$messages, paste0(old, "() is deprecated. Use ", renamed[[old]], "()."))
     expect_identical(result$value, do.call(renamed[[old]], arguments[[old]]))
   }
+})
+
+
+# =======================================================================================
+# The state of the selectors: renamed fields, T_star and the records
+# =======================================================================================
+
+test_that("every old field of a selector warns and gives its new field", {
+  fields <- .old_names()$fields
+  expect_identical(lengths(fields),
+                   c(.TRexSelector = 10L, .TRexDASelector = 4L, .TRexGVSSelector = 3L, .TRexScreeningSelector = 3L,
+                     .TRexSPCASelector = 2L))
+  selectors <- c(.TRexSelector = "TRexSelector", .TRexDASelector = "TRexDASelector",
+                 .TRexGVSSelector = "TRexGVSSelector", .TRexScreeningSelector = "TRexScreeningSelector",
+                 .TRexSPCASelector = "TRexSPCASelector")
+  for (generator in names(fields)) {
+    cls <- selectors[[generator]]
+    selector <- do.call(.selector_functions[[cls]], .selector_arguments(cls))
+    .selection(selector)
+    for (old in names(fields[[generator]])) {
+      new <- fields[[generator]][[old]]
+      result <- .with_deprecations(selector[[old]])
+      expect_identical(result$messages, paste0(cls, "$", old, " is deprecated. Use ", new, "."), info = old)
+      expect_identical(result$value, selector[[new]], info = old)
+    }
+  }
+})
+
+
+test_that("T_star is the stopping time of the selection", {
+  selector <- do.call(trex_selector, .selector_arguments("TRexSelector"))
+  expect_identical(selector$T_star, 0L)
+  selector$select()
+  expect_type(selector$T_star, "integer")
+  expect_gte(selector$T_star, 1L)
+  expect_lte(selector$T_star, max(selector$T_stop - 1L, 1L))
+  expect_identical(which(selector$Phi_mat[selector$T_star, ] > selector$v_thresh), selector$selected_indices)
+})
+
+
+test_that("the records have the class, the names and the shape of C++ and Python", {
+  d <- .small_problem()
+  rule <- trex_gvs_lambda2_power_rule(d$X + 0, d$y, gvs_control = trex_gvs_control(K = 3, max_dummy_multiplier = 2),
+                                      seed = 2, grid = c(0, 1))
+  expect_identical(class(rule), c("Lambda2PowerRuleResult", "trex_record"))
+  expect_named(rule, c("lambda2", "index", "selection", "grid_scale", "counts", "probes", "pick", "at_lower_end",
+                       "at_upper_end", "seconds"))
+  expect_identical(class(rule$pick), c("Lambda2PickInfo", "trex_record"))
+  expect_named(rule$pick, c("index", "max_num_selected", "num_ties"))
+  expect_identical(rule$pick$index, rule$index)
+  expect_identical(class(rule$probes[[1]]), c("Lambda2Probe", "trex_record"))
+  expect_named(rule$probes[[1]], c("lambda2", "selected_indices", "T_stop", "seconds"))
+  expect_identical(rule$selection, rule$probes[[rule$index]]$selected_indices)
+
+  tikhonov <- trex_tikhonov_selector(d$X + 0, d$y, tFDR = 0.2, seed = 2, verbose = FALSE,
+                                     tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(8), K = 3,
+                                                                              pilot_grid = c(0, 1), pilot_K = 2))
+  tikhonov$select()
+  expect_identical(class(tikhonov$lambda2_pilot), c("Lambda2PilotResult", "trex_record"))
+  expect_identical(class(tikhonov$lambda2_pilot$pick), c("Lambda2PickInfo", "trex_record"))
+  expect_false("max_selected" %in% names(tikhonov$lambda2_pilot))
+  expect_identical(class(tikhonov$lambda2_cv_diagnostics), c("Lambda2CVDiagnostics", "trex_record"))
+  expect_true("num_profile_at_edge" %in% names(tikhonov$lambda2_cv_diagnostics))
+  expect_identical(class(tikhonov$dummy_clusters), c("DummyClusters", "trex_record"))
+  expect_named(tikhonov$dummy_clusters, c("assigned_groups", "num_groups", "hc_linkage_used"))
+
+  record <- trex_biobank_screening_selector(d$X + 0, d$y, seed = 2,
+                                            biobank_screening_control = trex_biobank_screening_control(K = 3))$select()
+  expect_identical(class(record), c("TRexBiobankScreeningResult", "trex_record"))
+  expect_named(record, c("phenotype_index", "selected_indices", "estimated_FDR", "method_used",
+                         "estimated_FDR_ordinary", "estimated_FDR_bootstrap", "selected_indices_ordinary",
+                         "selected_indices_bootstrap", "fallback_used"))
+})
+
+
+test_that("an old element name of a record warns and gives its value at the new place", {
+  d <- .small_problem()
+  rule <- trex_gvs_lambda2_power_rule(d$X + 0, d$y, gvs_control = trex_gvs_control(K = 3, max_dummy_multiplier = 2),
+                                      seed = 2, grid = c(0, 1))
+  old <- function(record, name) .with_deprecations(record[[name]])
+  checks <- list(
+    list(rule, "selected", "selection", rule$selection),
+    list(rule, "max_selected", "pick$max_num_selected", rule$pick$max_num_selected),
+    list(rule, "n_ties", "pick$num_ties", rule$pick$num_ties),
+    list(rule, "grid", "probes[[k]]$lambda2", vapply(rule$probes, function(probe) probe$lambda2, 1)),
+    list(rule$probes[[1]], "selected", "selected_indices", rule$probes[[1]]$selected_indices)
+  )
+  tikhonov <- trex_tikhonov_selector(d$X + 0, d$y, tFDR = 0.2, seed = 2, verbose = FALSE,
+                                     tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(8), K = 3,
+                                                                              pilot_grid = c(0, 1), pilot_K = 2))
+  tikhonov$select()
+  pilot <- tikhonov$lambda2_pilot
+  clusters <- tikhonov$dummy_clusters
+  diagnostics <- tikhonov$lambda2_cv_diagnostics
+  record <- trex_biobank_screening_selector(d$X + 0, d$y, seed = 2,
+                                            biobank_screening_control = trex_biobank_screening_control(K = 3))$select()
+  checks <- c(checks, list(
+    list(pilot, "max_selected", "pick$max_num_selected", pilot$pick$max_num_selected),
+    list(pilot, "n_ties", "pick$num_ties", pilot$pick$num_ties),
+    list(diagnostics, "n_profile_at_edge", "num_profile_at_edge", diagnostics$num_profile_at_edge),
+    list(clusters, "groups", "assigned_groups", clusters$assigned_groups),
+    list(clusters, "max_clusters", "num_groups", clusters$num_groups),
+    list(clusters, "hc_method_used", "hc_linkage_used", clusters$hc_linkage_used),
+    list(record, "used_fallback_trex", "fallback_used", record$fallback_used),
+    list(record, "estimated_FDR_screen_ordinary", "estimated_FDR_ordinary", record$estimated_FDR_ordinary),
+    list(record, "estimated_FDR_screen_bootstrap", "estimated_FDR_bootstrap", record$estimated_FDR_bootstrap),
+    list(record, "selected_indices_screen_ordinary", "selected_indices_ordinary", record$selected_indices_ordinary),
+    list(record, "selected_indices_screen_bootstrap", "selected_indices_bootstrap",
+         record$selected_indices_bootstrap)
+  ))
+  for (check in checks) {
+    by_brackets <- old(check[[1]], check[[2]])
+    expect_identical(by_brackets$messages, paste0("The element ", check[[2]], " is deprecated. Use ", check[[3]], "."),
+                     info = check[[2]])
+    expect_identical(by_brackets$value, check[[4]], info = check[[2]])
+    by_dollar <- .with_deprecations(eval(call("$", check[[1]], as.name(check[[2]]))))
+    expect_identical(by_dollar$value, check[[4]], info = check[[2]])
+    expect_length(by_dollar$messages, 1L)
+  }
+  # The names show the new elements alone, and a name that never was one gives NULL without a word
+  expect_false(any(c("selected", "grid", "max_selected", "n_ties") %in% names(rule)))
+  expect_no_warning(expect_null(rule$no_such_element))
+  expect_identical(.old_names()$elements$Lambda2Probe, c(selected = "selected_indices"))
 })
 
 

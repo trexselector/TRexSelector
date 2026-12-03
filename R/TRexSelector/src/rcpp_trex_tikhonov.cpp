@@ -288,6 +288,17 @@ Rcpp::List trex_tikhonov_get_lambda2_cv_diagnostics(
 }
 
 
+/** @brief The pick of a lambda_2 rule as an R list, the index 1-based. */
+static Rcpp::List pick_info_to_list(const Lambda2PickInfo& p) {
+    Rcpp::List out = Rcpp::List::create(
+        Rcpp::Named("index")            = static_cast<int>(p.index) + 1,  // 1-based
+        Rcpp::Named("max_num_selected") = static_cast<double>(p.max_num_selected),
+        Rcpp::Named("num_ties")         = static_cast<double>(p.num_ties));
+    out.attr("class") = Rcpp::CharacterVector::create("Lambda2PickInfo", "trex_record");
+    return out;
+}
+
+
 /** @brief The record of the lambda_2 pilot as an R list, the pick 1-based. */
 static Rcpp::List pilot_result_to_list(const Lambda2PilotResult& r) {
     auto counts = [](const std::vector<std::size_t>& v) {
@@ -299,7 +310,7 @@ static Rcpp::List pilot_result_to_list(const Lambda2PilotResult& r) {
     };
     // Rcpp::List::create() takes 20 elements at most, so the record is filled
     // by hand. Every value is stored at once, which keeps it protected.
-    const R_xlen_t n = 21;
+    const R_xlen_t n = 20;
     Rcpp::List out(n);
     Rcpp::CharacterVector names(n);
     R_xlen_t k = 0;
@@ -320,8 +331,7 @@ static Rcpp::List pilot_result_to_list(const Lambda2PilotResult& r) {
     put("probe_seconds",     Rcpp::wrap(r.probe_seconds));
     put("index",             Rcpp::wrap(static_cast<int>(r.index) + 1));  // 1-based
     put("lambda2",           Rcpp::wrap(r.lambda2));
-    put("max_selected",      Rcpp::wrap(static_cast<double>(r.pick.max_num_selected)));
-    put("n_ties",            Rcpp::wrap(static_cast<double>(r.pick.num_ties)));
+    put("pick",              pick_info_to_list(r.pick));
     put("at_lower_end",      Rcpp::wrap(r.at_lower_end));
     put("at_upper_end",      Rcpp::wrap(r.at_upper_end));
     put("K_pilot",           Rcpp::wrap(static_cast<double>(r.K_pilot)));
@@ -330,6 +340,7 @@ static Rcpp::List pilot_result_to_list(const Lambda2PilotResult& r) {
     put("dummy_tag",         Rcpp::wrap(static_cast<double>(r.dummy_tag)));
     put("seconds",           Rcpp::wrap(r.seconds));
     out.attr("names") = names;
+    out.attr("class") = Rcpp::CharacterVector::create("Lambda2PilotResult", "trex_record");
     return out;
 }
 
@@ -360,11 +371,13 @@ Rcpp::List trex_tikhonov_get_dummy_clusters(XPtr<RTRexTikhonovSelector> r_ptr) {
     for (Eigen::Index i = 0; i < c.assigned_groups.size(); ++i) {
         groups[i] = c.assigned_groups[i] + 1;  // 0-based cluster IDs -> 1-based for R
     }
-    return Rcpp::List::create(
-        Rcpp::Named("groups")         = groups,
-        Rcpp::Named("max_clusters")   = static_cast<int>(c.num_groups),
-        Rcpp::Named("hc_method_used") = c.hc_linkage_used
+    Rcpp::List out = Rcpp::List::create(
+        Rcpp::Named("assigned_groups") = groups,
+        Rcpp::Named("num_groups")      = static_cast<int>(c.num_groups),
+        Rcpp::Named("hc_linkage_used") = c.hc_linkage_used
     );
+    out.attr("class") = Rcpp::CharacterVector::create("DummyClusters", "trex_record");
+    return out;
 }
 
 
@@ -379,32 +392,33 @@ static Rcpp::List power_rule_result_to_list(const Lambda2PowerRuleResult& r) {
     };
     const auto G = static_cast<R_xlen_t>(r.probes.size());
     Rcpp::List          probes(G);
-    Rcpp::NumericVector lambdas(G);
     Rcpp::NumericVector counts(G);
     for (R_xlen_t k = 0; k < G; ++k) {
         const Lambda2Probe& pr = r.probes[static_cast<std::size_t>(k)];
-        probes[k] = Rcpp::List::create(
-            Rcpp::Named("lambda2")  = pr.lambda2,
-            Rcpp::Named("selected") = one_based(pr.selected_indices),
-            Rcpp::Named("T_stop")   = static_cast<double>(pr.T_stop),
-            Rcpp::Named("seconds")  = pr.seconds);
-        lambdas[k] = pr.lambda2;
-        counts[k]  = static_cast<double>(pr.selected_indices.size());
+        Rcpp::List probe = Rcpp::List::create(
+            Rcpp::Named("lambda2")          = pr.lambda2,
+            Rcpp::Named("selected_indices") = one_based(pr.selected_indices),
+            Rcpp::Named("T_stop")           = static_cast<double>(pr.T_stop),
+            Rcpp::Named("seconds")          = pr.seconds);
+        probe.attr("class") = Rcpp::CharacterVector::create("Lambda2Probe", "trex_record");
+        probes[k] = probe;
+        counts[k] = static_cast<double>(pr.selected_indices.size());
     }
-    return Rcpp::List::create(
+    // counts and selection are the methods counts() and selection() of C++ and Python
+    Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("lambda2")      = r.lambda2,
         Rcpp::Named("index")        = static_cast<int>(r.index) + 1,  // 1-based
-        Rcpp::Named("selected")     = one_based(r.selection()),
-        Rcpp::Named("grid")         = lambdas,
+        Rcpp::Named("selection")    = one_based(r.selection()),
         Rcpp::Named("grid_scale")   = r.grid_scale,
         Rcpp::Named("counts")       = counts,
         Rcpp::Named("probes")       = probes,
-        Rcpp::Named("max_selected") = static_cast<double>(r.pick.max_num_selected),
-        Rcpp::Named("n_ties")       = static_cast<double>(r.pick.num_ties),
+        Rcpp::Named("pick")         = pick_info_to_list(r.pick),
         Rcpp::Named("at_lower_end") = r.at_lower_end,
         Rcpp::Named("at_upper_end") = r.at_upper_end,
         Rcpp::Named("seconds")      = r.seconds
     );
+    out.attr("class") = Rcpp::CharacterVector::create("Lambda2PowerRuleResult", "trex_record");
+    return out;
 }
 
 
