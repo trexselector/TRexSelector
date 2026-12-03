@@ -172,6 +172,46 @@ List biobank_result_to_record(const TRexBiobankScreeningResult& res) {
     return out;
 }
 
+//' @title The statistics of biobank records, as get_statistics() of C++ computes them
+//' @noRd
+// [[Rcpp::export]]
+List trex_biobank_screening_get_statistics(XPtr<RTRexBiobankScreeningSelector> r_ptr, // NOLINT
+                                           List records) {
+    // The records of R hold 1-based indices
+    auto zero_based = [](const IntegerVector& v) {
+        std::vector<std::size_t> out(static_cast<std::size_t>(v.size()));
+        for (R_xlen_t i = 0; i < v.size(); ++i) {
+            out[static_cast<std::size_t>(i)] = static_cast<std::size_t>(v[i] - 1);
+        }
+        return out;
+    };
+    std::vector<TRexBiobankScreeningResult> results(static_cast<std::size_t>(records.size()));
+    for (R_xlen_t i = 0; i < records.size(); ++i) {
+        const List r = records[i];
+        TRexBiobankScreeningResult& res = results[static_cast<std::size_t>(i)];
+        res.phenotype_index = static_cast<std::size_t>(as<int>(r["phenotype_index"]) - 1);
+        res.selected_indices = zero_based(r["selected_indices"]);
+        res.estimated_FDR = as<double>(r["estimated_FDR"]);
+        res.method_used = as<std::string>(r["method_used"]);
+        res.estimated_FDR_ordinary = as<double>(r["estimated_FDR_ordinary"]);
+        res.estimated_FDR_bootstrap = as<double>(r["estimated_FDR_bootstrap"]);
+        res.selected_indices_ordinary = zero_based(r["selected_indices_ordinary"]);
+        res.selected_indices_bootstrap = zero_based(r["selected_indices_bootstrap"]);
+        res.fallback_used = as<bool>(r["fallback_used"]);
+    }
+    const TRexBiobankScreeningStatistics s = r_ptr->get()->get_statistics(results);
+    List out = List::create(
+        Named("num_phenotypes") = static_cast<int>(s.num_phenotypes),
+        Named("num_ordinary_used") = static_cast<int>(s.num_ordinary_used),
+        Named("num_bootstrap_used") = static_cast<int>(s.num_bootstrap_used),
+        Named("num_trex_used") = static_cast<int>(s.num_trex_used),
+        Named("avg_estimated_FDR") = s.avg_estimated_FDR,
+        Named("avg_num_selected") = s.avg_num_selected
+    );
+    out.attr("class") = CharacterVector::create("TRexBiobankScreeningStatistics", "trex_record");
+    return out;
+}
+
 //' @title Screen Single Phenotype
 //' @noRd
 // [[Rcpp::export]]

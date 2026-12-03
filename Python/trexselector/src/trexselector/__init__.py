@@ -29,7 +29,7 @@ from .trex_selector_methods.ad import (
     TRexDAControl, DAMethod, BTSelectionMode, TRexDAResult,
     TRexGVSControl, GVSType, ENSolverType, GVSLambda2Method, TRexGVSResult,
     TRexScreeningControl, ScreeningMethod, TRexScreeningResult,
-    TRexBiobankScreeningControl, TRexBiobankScreeningResult,
+    TRexBiobankScreeningControl, TRexBiobankScreeningResult, TRexBiobankScreeningStatistics,
     TSolverType, TSolverParams, DummyDistribution,
     SPCAMode, TRexSPCAControl, TRexSPCAResult,
     Lambda2CVDiagnostics,
@@ -855,6 +855,29 @@ class TRexBiobankScreeningSelector:
             return self._selector.screen_phenotypes()
         return self._selector.screen_phenotype()
 
+    def get_statistics(
+        self, results: TRexBiobankScreeningResult | list[TRexBiobankScreeningResult]
+    ) -> TRexBiobankScreeningStatistics:
+        """
+        Summary statistics of results of ``select()``, as ``get_statistics()`` of the C++ library
+        computes them.
+
+        Parameters
+        ----------
+        results : TRexBiobankScreeningResult or list[TRexBiobankScreeningResult]
+            What ``select()`` returned.
+
+        Returns
+        -------
+        TRexBiobankScreeningStatistics
+            The number of phenotypes, how many results came from the ordinary screening, the
+            bootstrap screening and the fallback selector, and the averages of ``estimated_FDR``
+            and of the number of selected variables.
+        """
+        if isinstance(results, TRexBiobankScreeningResult):
+            results = [results]
+        return self._selector.get_statistics(list(results))
+
 
 # The call of the SPCA selector, named by the errors for the call shape of an earlier version
 _SPCA_CALL = "TRexSPCASelector(X, M, tFDR, spca_control) and select() without arguments"
@@ -1033,6 +1056,7 @@ __all__ = [
     "TRexBiobankScreeningSelector",
     "TRexBiobankScreeningControl",
     "TRexBiobankScreeningResult",
+    "TRexBiobankScreeningStatistics",
     "SPCAMode",
     "TRexSPCAControl",
     "TRexSPCAResult",

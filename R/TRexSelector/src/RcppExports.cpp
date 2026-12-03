@@ -1527,6 +1527,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// trex_biobank_screening_get_statistics
+List trex_biobank_screening_get_statistics(XPtr<RTRexBiobankScreeningSelector> r_ptr, List records);
+RcppExport SEXP _TRexSelector_trex_biobank_screening_get_statistics(SEXP r_ptrSEXP, SEXP recordsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<RTRexBiobankScreeningSelector> >::type r_ptr(r_ptrSEXP);
+    Rcpp::traits::input_parameter< List >::type records(recordsSEXP);
+    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_get_statistics(r_ptr, records));
+    return rcpp_result_gen;
+END_RCPP
+}
 // trex_biobank_screening_screen_phenotype
 List trex_biobank_screening_screen_phenotype(XPtr<RTRexBiobankScreeningSelector> r_ptr);
 RcppExport SEXP _TRexSelector_trex_biobank_screening_screen_phenotype(SEXP r_ptrSEXP) {
@@ -3565,6 +3577,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_biobank_screening_2d_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_2d_create, 6},
     {"_TRexSelector_trex_biobank_screening_1d_mmap_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_1d_mmap_create, 6},
     {"_TRexSelector_trex_biobank_screening_2d_mmap_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_2d_mmap_create, 6},
+    {"_TRexSelector_trex_biobank_screening_get_statistics", (DL_FUNC) &_TRexSelector_trex_biobank_screening_get_statistics, 2},
     {"_TRexSelector_trex_biobank_screening_screen_phenotype", (DL_FUNC) &_TRexSelector_trex_biobank_screening_screen_phenotype, 1},
     {"_TRexSelector_trex_biobank_screening_screen_phenotypes", (DL_FUNC) &_TRexSelector_trex_biobank_screening_screen_phenotypes, 1},
     {"_TRexSelector_trex_da_create", (DL_FUNC) &_TRexSelector_trex_da_create, 6},

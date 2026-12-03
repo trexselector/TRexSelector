@@ -56,6 +56,13 @@ NULL
   gsub("ScalingMode::(L2|ZSCORE|NONE)", "scaling_mode = \"\\1\"", msg)
 }
 
+# A list as a record of the package: its class and the shared class trex_record, whose $ and [[ give an old
+# element name its value and whose print lists the elements.
+.record <- function(x, class) {
+  structure(x, class = c(class, "trex_record"))
+}
+
+
 .r_positions <- function(expr) {
   tryCatch(expr, error = function(e) {
     msg <- .one_based_message(conditionMessage(e))

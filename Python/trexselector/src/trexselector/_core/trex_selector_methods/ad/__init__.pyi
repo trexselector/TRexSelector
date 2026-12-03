@@ -7,7 +7,7 @@ import numpy
 import numpy.typing
 import scipy.sparse
 import typing
-__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'ENSolverType', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovResult', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_K', 'default_lambda2_grid', 'gamma_to_K', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
+__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'ENSolverType', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexBiobankScreeningStatistics', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovResult', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_K', 'default_lambda2_grid', 'gamma_to_K', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
 class BTSelectionMode:
     """
     Deprecated. Which cells of the calibration grid may win the selection of the methods BT, NN and PRIOR_GROUPS. Ignored by AR1 and EQUI.
@@ -1239,6 +1239,10 @@ class TRexBiobankScreeningSelector:
         """
         Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
+    def get_statistics(self, results: collections.abc.Sequence[TRexBiobankScreeningResult]) -> TRexBiobankScreeningStatistics:
+        """
+        Summary statistics of results of select() (a list of TRexBiobankScreeningResult), as get_statistics() of the C++ library computes them.
+        """
     def screen_phenotype(self) -> TRexBiobankScreeningResult:
         """
         Run screening for the single loaded phenotype.
@@ -1246,6 +1250,40 @@ class TRexBiobankScreeningSelector:
     def screen_phenotypes(self) -> list[TRexBiobankScreeningResult]:
         """
         Run screening for all loaded phenotypes.
+        """
+class TRexBiobankScreeningStatistics:
+    """
+    Summary statistics of results of the biobank screening, from get_statistics().
+    """
+    @property
+    def avg_estimated_FDR(self) -> float:
+        """
+        Average of estimated_FDR over the phenotypes: the estimates of the screening results and the target level of the fallback results.
+        """
+    @property
+    def avg_num_selected(self) -> float:
+        """
+        Average number of selected variables over the phenotypes.
+        """
+    @property
+    def num_bootstrap_used(self) -> int:
+        """
+        Phenotypes whose result came from the bootstrap screening.
+        """
+    @property
+    def num_ordinary_used(self) -> int:
+        """
+        Phenotypes whose result came from the ordinary screening.
+        """
+    @property
+    def num_phenotypes(self) -> int:
+        """
+        Number of phenotypes.
+        """
+    @property
+    def num_trex_used(self) -> int:
+        """
+        Phenotypes whose result came from the fallback T-Rex selector.
         """
 class TRexControl:
     """

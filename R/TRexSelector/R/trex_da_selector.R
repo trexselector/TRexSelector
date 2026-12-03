@@ -159,6 +159,20 @@
       }
     },
 
+    #' @description The result of the run as a plain list of class \code{TRexDAResult}: the fields of
+    #'   \code{TRexResult} (see \code{\link{TRexSelector}}) and those of the dependency-aware correction,
+    #'   \code{rho_thresh}, \code{rho_grid}, \code{da_method_used}, \code{corr_coef_used},
+    #'   \code{FDP_hat_array_bt}, \code{Phi_array_bt} and \code{R_array_bt}, in the order of the C++ library.
+    #'   Before \code{select()} it holds the empty state.
+    #' @return A list of class \code{TRexDAResult}.
+    get_result = function() {
+      .record(c(private$result_fields(),
+                list(rho_thresh = self$rho_thresh, rho_grid = self$rho_grid, da_method_used = self$da_method_used,
+                     corr_coef_used = self$corr_coef_used, FDP_hat_array_bt = self$FDP_hat_array_bt,
+                     Phi_array_bt = self$Phi_array_bt, R_array_bt = self$R_array_bt)),
+              "TRexDAResult")
+    },
+
     #' @description Run the Dependency-Aware TRexSelector algorithm.
     #'   A selector runs once: a second call is an error, see \code{\link{TRexSelector}}.
     select = function() {

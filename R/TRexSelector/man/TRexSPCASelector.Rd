@@ -117,6 +117,7 @@ support.}
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-TRexSPCASelector-initialize}{\code{TRexSPCASelector$new()}}
+    \item \href{#method-TRexSPCASelector-get_result}{\code{TRexSPCASelector$get_result()}}
     \item \href{#method-TRexSPCASelector-select}{\code{TRexSPCASelector$select()}}
     \item \href{#method-TRexSPCASelector-clone}{\code{TRexSPCASelector$clone()}}
   }
@@ -157,6 +158,24 @@ T-Rex+GVS runs stay quiet.}
 The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TRexSPCASelector-get_result"></a>}}
+\if{latex}{\out{\hypertarget{method-TRexSPCASelector-get_result}{}}}
+\subsection{\code{TRexSPCASelector$get_result()}}{
+  The result of the run as a plain list of class \code{TRexSPCAResult}, with
+\code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance} and
+\code{cumulative_explained_variance}, in the order of the C++ library. Before \code{select()}
+the matrices and vectors are empty.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TRexSPCASelector$get_result()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list of class \code{TRexSPCAResult}.
   }
 }
 

@@ -259,6 +259,7 @@ supplied, else the linkage of the clustering). Before a run and with
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-TRexTikhonovSelector-initialize}{\code{TRexTikhonovSelector$new()}}
+    \item \href{#method-TRexTikhonovSelector-get_result}{\code{TRexTikhonovSelector$get_result()}}
     \item \href{#method-TRexTikhonovSelector-select}{\code{TRexTikhonovSelector$select()}}
     \item \href{#method-TRexTikhonovSelector-run_pilot_only}{\code{TRexTikhonovSelector$run_pilot_only()}}
     \item \href{#method-TRexTikhonovSelector-clone}{\code{TRexTikhonovSelector$clone()}}
@@ -309,6 +310,24 @@ arguments of \code{trex_tikhonov_control()}, such as \code{trex_tikhonov_control
 call that passes it stops with an error that says so.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TRexTikhonovSelector-get_result"></a>}}
+\if{latex}{\out{\hypertarget{method-TRexTikhonovSelector-get_result}{}}}
+\subsection{\code{TRexTikhonovSelector$get_result()}}{
+  The result of the run as a plain list of class \code{TRexTikhonovResult}: the fields of
+\code{TRexResult} (see \code{\link{TRexSelector}}) and those of the Tikhonov penalty,
+\code{lambda2_used}, \code{lambda2_cv_diagnostics} and \code{lambda2_pilot}, in the order of the C++
+library. Before \code{select()} it holds the empty state.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TRexTikhonovSelector$get_result()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list of class \code{TRexTikhonovResult}.
   }
 }
 

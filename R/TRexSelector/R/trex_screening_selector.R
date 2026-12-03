@@ -110,6 +110,20 @@
       }
     },
 
+    #' @description The result of the run as a plain list of class \code{TRexScreeningResult}: the fields of
+    #'   \code{TRexResult} (see \code{\link{TRexSelector}}) and those of the screening, \code{estimated_FDR},
+    #'   \code{bootstrap_used}, \code{confidence_level}, \code{avg_beta}, \code{dummy_betas} and
+    #'   \code{corr_coef_used}, in the order of the C++ library. Before \code{select()} it holds the empty
+    #'   state.
+    #' @return A list of class \code{TRexScreeningResult}.
+    get_result = function() {
+      .record(c(private$result_fields(),
+                list(estimated_FDR = self$estimated_FDR, bootstrap_used = self$bootstrap_used,
+                     confidence_level = self$confidence_level, avg_beta = self$avg_beta,
+                     dummy_betas = self$dummy_betas, corr_coef_used = self$corr_coef_used)),
+              "TRexScreeningResult")
+    },
+
     #' @description Run the Screening algorithm. A selector runs once: a second call is an
     #'   error, see \code{\link{TRexSelector}}.
     select = function() {

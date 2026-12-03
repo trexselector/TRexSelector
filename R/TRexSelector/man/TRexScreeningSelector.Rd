@@ -130,6 +130,7 @@ experiments. They are the sample of the bootstrap.}
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-TRexScreeningSelector-initialize}{\code{TRexScreeningSelector$new()}}
+    \item \href{#method-TRexScreeningSelector-get_result}{\code{TRexScreeningSelector$get_result()}}
     \item \href{#method-TRexScreeningSelector-select}{\code{TRexScreeningSelector$select()}}
     \item \href{#method-TRexScreeningSelector-clone}{\code{TRexScreeningSelector$clone()}}
   }
@@ -178,6 +179,25 @@ are arguments of \code{trex_screening_control()}, such as
 \code{trex_screening_control(K = 50)}. A call that passes it stops with an error that says so.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TRexScreeningSelector-get_result"></a>}}
+\if{latex}{\out{\hypertarget{method-TRexScreeningSelector-get_result}{}}}
+\subsection{\code{TRexScreeningSelector$get_result()}}{
+  The result of the run as a plain list of class \code{TRexScreeningResult}: the fields of
+\code{TRexResult} (see \code{\link{TRexSelector}}) and those of the screening, \code{estimated_FDR},
+\code{bootstrap_used}, \code{confidence_level}, \code{avg_beta}, \code{dummy_betas} and
+\code{corr_coef_used}, in the order of the C++ library. Before \code{select()} it holds the empty
+state.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TRexScreeningSelector$get_result()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list of class \code{TRexScreeningResult}.
   }
 }
 

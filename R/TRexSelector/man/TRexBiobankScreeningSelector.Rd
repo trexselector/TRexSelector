@@ -83,6 +83,7 @@ Other T-Rex selectors and controls:
   \itemize{
     \item \href{#method-TRexBiobankScreeningSelector-initialize}{\code{TRexBiobankScreeningSelector$new()}}
     \item \href{#method-TRexBiobankScreeningSelector-select}{\code{TRexBiobankScreeningSelector$select()}}
+    \item \href{#method-TRexBiobankScreeningSelector-get_statistics}{\code{TRexBiobankScreeningSelector$get_statistics()}}
     \item \href{#method-TRexBiobankScreeningSelector-clone}{\code{TRexBiobankScreeningSelector$clone()}}
   }
 }
@@ -171,6 +172,33 @@ This mirrors the Python binding, which returns one result object (vector)
 or a list of them (matrix). A tidy summary table is one line away, e.g.
 \code{do.call(rbind, lapply(res, function(r)}
 \code{as.data.frame(r[c("phenotype_index", "estimated_FDR", "method_used", "fallback_used")])))}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TRexBiobankScreeningSelector-get_statistics"></a>}}
+\if{latex}{\out{\hypertarget{method-TRexBiobankScreeningSelector-get_statistics}{}}}
+\subsection{\code{TRexBiobankScreeningSelector$get_statistics()}}{
+  Summary statistics of records of \code{select()}, as
+\code{get_statistics()} of the C++ library and of the Python package computes them.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TRexBiobankScreeningSelector$get_statistics(results)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{results}}{What \code{select()} returned: one record of class
+\code{TRexBiobankScreeningResult} or a list of them.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list of class \code{TRexBiobankScreeningStatistics} with \code{num_phenotypes},
+\code{num_ordinary_used}, \code{num_bootstrap_used} and \code{num_trex_used} (the
+phenotypes whose result came from the ordinary screening, from its bootstrap variant and
+from the fallback selector), \code{avg_estimated_FDR} and \code{avg_num_selected}.
   }
 }
 

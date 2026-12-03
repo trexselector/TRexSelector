@@ -181,6 +181,9 @@ print("selected for 'strong':", records[0].selected_indices)
 The record also keeps the ordinary and the bootstrap screening results
 (`selected_indices_ordinary`, `estimated_FDR_bootstrap`, ...), so the decision can be
 audited. For a single phenotype `select()` returns one record instead of a list.
+The statistics of the records, the number of phenotypes, how many results came from each screening
+variant and from the fallback selector, and the averages of `estimated_FDR` and of the number of
+selected variables, come from `get_statistics(results)`, a method of the selector.
 
 ## Large designs
 

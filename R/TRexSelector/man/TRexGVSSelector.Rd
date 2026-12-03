@@ -131,6 +131,7 @@ supplied, else the linkage of the clustering, \code{"single"},
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-TRexGVSSelector-initialize}{\code{TRexGVSSelector$new()}}
+    \item \href{#method-TRexGVSSelector-get_result}{\code{TRexGVSSelector$get_result()}}
     \item \href{#method-TRexGVSSelector-select}{\code{TRexGVSSelector$select()}}
     \item \href{#method-TRexGVSSelector-clone}{\code{TRexGVSSelector$clone()}}
   }
@@ -180,6 +181,25 @@ is gone: the base settings are arguments of \code{trex_gvs_control()}, such as
 \code{trex_gvs_control(K = 50)}. A call that passes it stops with an error that says so.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TRexGVSSelector-get_result"></a>}}
+\if{latex}{\out{\hypertarget{method-TRexGVSSelector-get_result}{}}}
+\subsection{\code{TRexGVSSelector$get_result()}}{
+  The result of the run as a plain list of class \code{TRexGVSResult}: the fields of
+\code{TRexResult} (see \code{\link{TRexSelector}}) and those of the grouped selection,
+\code{lambda2_used}, \code{lambda2_cv_diagnostics}, \code{gvs_type}, \code{num_groups},
+\code{hc_linkage_used}, \code{assigned_groups} and \code{group_labels}, in the order of the C++
+library. Before \code{select()} it holds the empty state.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TRexGVSSelector$get_result()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list of class \code{TRexGVSResult}.
   }
 }
 

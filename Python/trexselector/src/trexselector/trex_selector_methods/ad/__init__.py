@@ -33,6 +33,7 @@ from ..._core.trex_selector_methods.ad import (
     # Biobank screening
     TRexBiobankScreeningControl,
     TRexBiobankScreeningResult,
+    TRexBiobankScreeningStatistics,
     # SPCA-TRex
     SPCAMode,
     TRexSPCAControl,
@@ -100,6 +101,7 @@ __all__ = [
     "TRexScreeningSelector",
     "TRexBiobankScreeningControl",
     "TRexBiobankScreeningResult",
+    "TRexBiobankScreeningStatistics",
     "TRexBiobankScreeningSelector",
     "SPCAMode",
     "TRexSPCAControl",

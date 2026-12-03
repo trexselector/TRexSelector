@@ -199,6 +199,7 @@ use it and return the value of the control.}
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-TRexDASelector-initialize}{\code{TRexDASelector$new()}}
+    \item \href{#method-TRexDASelector-get_result}{\code{TRexDASelector$get_result()}}
     \item \href{#method-TRexDASelector-select}{\code{TRexDASelector$select()}}
     \item \href{#method-TRexDASelector-clone}{\code{TRexDASelector$clone()}}
   }
@@ -246,6 +247,25 @@ is gone: the base settings are arguments of \code{trex_da_control()}, such as
 \code{trex_da_control(K = 50)}. A call that passes it stops with an error that says so.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TRexDASelector-get_result"></a>}}
+\if{latex}{\out{\hypertarget{method-TRexDASelector-get_result}{}}}
+\subsection{\code{TRexDASelector$get_result()}}{
+  The result of the run as a plain list of class \code{TRexDAResult}: the fields of
+\code{TRexResult} (see \code{\link{TRexSelector}}) and those of the dependency-aware correction,
+\code{rho_thresh}, \code{rho_grid}, \code{da_method_used}, \code{corr_coef_used},
+\code{FDP_hat_array_bt}, \code{Phi_array_bt} and \code{R_array_bt}, in the order of the C++ library.
+Before \code{select()} it holds the empty state.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TRexDASelector$get_result()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list of class \code{TRexDAResult}.
   }
 }
 

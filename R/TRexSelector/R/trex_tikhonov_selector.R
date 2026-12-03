@@ -203,6 +203,18 @@
       }
     },
 
+    #' @description The result of the run as a plain list of class \code{TRexTikhonovResult}: the fields of
+    #'   \code{TRexResult} (see \code{\link{TRexSelector}}) and those of the Tikhonov penalty,
+    #'   \code{lambda2_used}, \code{lambda2_cv_diagnostics} and \code{lambda2_pilot}, in the order of the C++
+    #'   library. Before \code{select()} it holds the empty state.
+    #' @return A list of class \code{TRexTikhonovResult}.
+    get_result = function() {
+      .record(c(private$result_fields(),
+                list(lambda2_used = self$lambda2_used, lambda2_cv_diagnostics = self$lambda2_cv_diagnostics,
+                     lambda2_pilot = self$lambda2_pilot)),
+              "TRexTikhonovResult")
+    },
+
     #' @description Run the T-Rex+Tikhonov selection. A selector runs once: a
     #'   second call is an error, and so is a call after
     #'   \code{run_pilot_only()}, see \code{\link{TRexSelector}}.

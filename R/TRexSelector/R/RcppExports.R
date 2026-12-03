@@ -1078,6 +1078,12 @@ trex_biobank_screening_2d_mmap_create <- function(X_ptr, Y, tFDR, biobank_contro
     .Call(`_TRexSelector_trex_biobank_screening_2d_mmap_create`, X_ptr, Y, tFDR, biobank_control_list, seed, verbose)
 }
 
+#' @title The statistics of biobank records, as get_statistics() of C++ computes them
+#' @noRd
+trex_biobank_screening_get_statistics <- function(r_ptr, records) {
+    .Call(`_TRexSelector_trex_biobank_screening_get_statistics`, r_ptr, records)
+}
+
 #' @title Screen Single Phenotype
 #' @noRd
 trex_biobank_screening_screen_phenotype <- function(r_ptr) {

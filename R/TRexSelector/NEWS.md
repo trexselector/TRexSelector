@@ -121,6 +121,13 @@
   copy of the data, and refuses a writer that holds its matrices preprocessed for other ones.
 * Every selector has the field `T_star`, the stopping time of the selection, as the C++ library and the
   Python package have it.
+* Every selector with `$select()` has `$get_result()`, which returns the result as a plain list of the class
+  of the C++ library, such as `TRexDAResult`, with the fields of that result in their order. The list holds
+  no pointer, so it survives `saveRDS()` and the return from a parallel worker.
+* The selector objects print one line with the class, n, p and the target FDR, then the selection and the
+  stopping times. The results and the records print their class and one line per element.
+* `$get_statistics(results)` of the biobank screening returns the statistics of the records of
+  `$select()` as a `TRexBiobankScreeningStatistics`, as the C++ library and the Python package do.
 
 ## Deprecated
 

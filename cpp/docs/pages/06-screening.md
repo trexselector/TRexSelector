@@ -123,6 +123,9 @@ can equal the target, so `fallback_used` tells the two cases apart.
 The record also keeps the ordinary and the bootstrap screening results
 (`selected_indices_ordinary`, `estimated_FDR_bootstrap`, ...), so the decision can be
 audited. For a single phenotype `screen_phenotype()` returns one record instead of a vector.
+The statistics of the records, the number of phenotypes, how many results came from each screening
+variant and from the fallback selector, and the averages of `estimated_FDR` and of the number of
+selected variables, come from `get_statistics(results)`, a method of the selector.
 
 ## Large designs
 

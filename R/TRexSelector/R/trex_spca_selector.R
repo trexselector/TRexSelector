@@ -252,6 +252,21 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
       private$ctrl     <- spca_control
     },
 
+    #' @description The result of the run as a plain list of class \code{TRexSPCAResult}, with
+    #'   \code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance} and
+    #'   \code{cumulative_explained_variance}, in the order of the C++ library. Before \code{select()}
+    #'   the matrices and vectors are empty.
+    #' @return A list of class \code{TRexSPCAResult}.
+    get_result = function() {
+      r <- private$result_
+      if (is.null(r)) {
+        r <- list(Z = matrix(numeric(0), 0, 0), V = matrix(numeric(0), 0, 0), active_sets = list(),
+                  adjusted_explained_variance = numeric(0), cumulative_explained_variance = numeric(0))
+      }
+      .record(r[c("Z", "V", "active_sets", "adjusted_explained_variance", "cumulative_explained_variance")],
+              "TRexSPCAResult")
+    },
+
     #' @description Run the T-Rex sparse PCA selection.
     #'
     #' @return Invisible \code{self} for method chaining. The results are in the fields

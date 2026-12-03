@@ -134,6 +134,20 @@
       }
     },
 
+    #' @description The result of the run as a plain list of class \code{TRexGVSResult}: the fields of
+    #'   \code{TRexResult} (see \code{\link{TRexSelector}}) and those of the grouped selection,
+    #'   \code{lambda2_used}, \code{lambda2_cv_diagnostics}, \code{gvs_type}, \code{num_groups},
+    #'   \code{hc_linkage_used}, \code{assigned_groups} and \code{group_labels}, in the order of the C++
+    #'   library. Before \code{select()} it holds the empty state.
+    #' @return A list of class \code{TRexGVSResult}.
+    get_result = function() {
+      .record(c(private$result_fields(),
+                list(lambda2_used = self$lambda2_used, lambda2_cv_diagnostics = self$lambda2_cv_diagnostics,
+                     gvs_type = self$gvs_type, num_groups = self$num_groups, hc_linkage_used = self$hc_linkage_used,
+                     assigned_groups = self$assigned_groups, group_labels = self$group_labels)),
+              "TRexGVSResult")
+    },
+
     #' @description Run the GVS algorithm. A selector runs once: a second call is an
     #'   error, see \code{\link{TRexSelector}}.
     select = function() {

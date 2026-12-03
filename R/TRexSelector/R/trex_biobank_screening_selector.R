@@ -94,6 +94,7 @@
         biobank_screening_control <- old$biobank_screening_control
       }
 
+      private$tFDR <- tFDR
       y_mmap <- inherits(Y, "mmap_matrix")
       if (!is.numeric(Y) && !y_mmap) {
         stop("Response evaluation Y must be a numeric vector, a numeric matrix or an mmap_matrix.")
@@ -164,12 +165,31 @@
       } else {
         return(.r_positions(trex_biobank_screening_screen_phenotype(private$ptr)))
       }
+    },
+
+    #' @description Summary statistics of records of \code{select()}, as
+    #'   \code{get_statistics()} of the C++ library and of the Python package computes them.
+    #' @param results What \code{select()} returned: one record of class
+    #'   \code{TRexBiobankScreeningResult} or a list of them.
+    #' @return A list of class \code{TRexBiobankScreeningStatistics} with \code{num_phenotypes},
+    #'   \code{num_ordinary_used}, \code{num_bootstrap_used} and \code{num_trex_used} (the
+    #'   phenotypes whose result came from the ordinary screening, from its bootstrap variant and
+    #'   from the fallback selector), \code{avg_estimated_FDR} and \code{avg_num_selected}.
+    get_statistics = function(results) {
+      if (inherits(results, "TRexBiobankScreeningResult")) {
+        results <- list(results)
+      }
+      if (!is.list(results) || !all(vapply(results, inherits, logical(1), "TRexBiobankScreeningResult"))) {
+        stop("results must be a record of select() or a list of them.", call. = FALSE)
+      }
+      trex_biobank_screening_get_statistics(private$ptr, results)
     }
   ),
   private = list(
     ptr = NULL,
     refs = NULL,
-    is_multi = FALSE
+    is_multi = FALSE,
+    tFDR = NULL
   )
 )
 

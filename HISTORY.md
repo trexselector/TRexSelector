@@ -10,6 +10,28 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-03
 
+#### The R selectors give their results, print, and the biobank statistics come to R and Python
+
+- This is step 7c of the naming pass in R, the results, the last part of R7. Fabian approved its design on
+  2026-12-03 (`notes/renaming_2.1.0/R7C_DESIGN.md`): the compact print, a result with the fields of the C++
+  result alone, the empty state before `select()`, and `get_statistics()` as a method in R and Python.
+- `$get_result()` of the six selectors with `select()` returns the result as a plain list of the class of the
+  C++ library (`TRexResult`, `TRexDAResult`, `TRexGVSResult`, `TRexScreeningResult`, `TRexTikhonovResult`,
+  `TRexSPCAResult`) with the fields of that result in their order. It is built in R from the fields, holds no
+  pointer and survives `saveRDS()` and the return from a parallel worker, which RA4 of design A asked for.
+- The selector objects print one header line with the class, the method, n, p and the target, then the
+  selection and the stopping times, or a line that asks for `$select()`. The records and the results print
+  their class and one line per element through one method of the shared class `trex_record` (U17), an array
+  by its size.
+- C++ had `TRexBiobankScreeningSelector::get_statistics(results)`, which R and Python lacked. R has
+  `$get_statistics(results)`, whose glue hands the records to C++, and Python binds
+  `TRexBiobankScreeningStatistics` and `get_statistics(results)`. Both take one record or a list of them. The
+  three screening guides name the method.
+- Tests. R 3,375, 147 more, in the new file test-results.R: the result of every selector with the class, the
+  names and the values of its fields, the empty state, the round trip through `saveRDS()`, the print of the
+  selectors and of the records, and the statistics against the counts of the records. Python 1,064, one more for
+  `get_statistics()`. C++ 726 does not change.
+
 #### The R selectors and their records have the names of C++ and Python
 
 - This is step 7b of the naming pass in R, the state of the selectors, as Fabian approved it on 2026-12-03

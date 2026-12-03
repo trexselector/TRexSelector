@@ -189,6 +189,15 @@ public:
     std::vector<TRexBiobankScreeningResult> screen_phenotypes() {
         return selector_->screen_phenotypes();
     }
+
+
+    /**
+     * @brief Summary statistics of results of the screening.
+     */
+    TRexBiobankScreeningStatistics get_statistics(
+        const std::vector<TRexBiobankScreeningResult>& results) const {
+        return selector_->get_statistics(results);
+    }
 };
 
 
@@ -239,6 +248,22 @@ inline void bind_trex_screening_biobanks(py::module& m) {
         .def_readonly("fallback_used", &TRexBiobankScreeningResult::fallback_used,
             "True if the fallback T-Rex selector gave the final selection. estimated_FDR then holds the target "
             "level and not an estimate.");
+
+    py::class_<TRexBiobankScreeningStatistics>(m, "TRexBiobankScreeningStatistics", "Summary statistics of "
+        "results of the biobank screening, from get_statistics().")
+        .def_readonly("num_phenotypes", &TRexBiobankScreeningStatistics::num_phenotypes,
+            "Number of phenotypes.")
+        .def_readonly("num_ordinary_used", &TRexBiobankScreeningStatistics::num_ordinary_used,
+            "Phenotypes whose result came from the ordinary screening.")
+        .def_readonly("num_bootstrap_used", &TRexBiobankScreeningStatistics::num_bootstrap_used,
+            "Phenotypes whose result came from the bootstrap screening.")
+        .def_readonly("num_trex_used", &TRexBiobankScreeningStatistics::num_trex_used,
+            "Phenotypes whose result came from the fallback T-Rex selector.")
+        .def_readonly("avg_estimated_FDR", &TRexBiobankScreeningStatistics::avg_estimated_FDR,
+            "Average of estimated_FDR over the phenotypes: the estimates of the screening results and "
+            "the target level of the fallback results.")
+        .def_readonly("avg_num_selected", &TRexBiobankScreeningStatistics::avg_num_selected,
+            "Average number of selected variables over the phenotypes.");
 
     py::class_<PyBiobankScreenTRex>(m, "TRexBiobankScreeningSelector",
         "Biobank screening with the T-Rex selector: per phenotype the fast screening\n"
@@ -326,6 +351,9 @@ inline void bind_trex_screening_biobanks(py::module& m) {
               kReaderSelectorDoc).c_str())
         .def("screen_phenotype", &PyBiobankScreenTRex::screen_phenotype, py::call_guard<py::gil_scoped_release>(),
             "Run screening for the single loaded phenotype.")
+        .def("get_statistics", &PyBiobankScreenTRex::get_statistics, py::arg("results"),
+             "Summary statistics of results of select() (a list of TRexBiobankScreeningResult), "
+             "as get_statistics() of the C++ library computes them.")
         .def("screen_phenotypes", &PyBiobankScreenTRex::screen_phenotypes, py::call_guard<py::gil_scoped_release>(),
             "Run screening for all loaded phenotypes.");
 

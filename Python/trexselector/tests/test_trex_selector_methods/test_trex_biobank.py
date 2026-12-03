@@ -7,6 +7,7 @@ from trexselector import (
     TRexBiobankScreeningSelector,
     TRexBiobankScreeningControl,
     TRexBiobankScreeningResult,
+    TRexBiobankScreeningStatistics,
 )
 
 
@@ -266,3 +267,26 @@ def test_biobank_computes_both_variants_whatever_use_bootstrap_ci_says():
                   "estimated_FDR_bootstrap", "selected_indices_ordinary",
                   "selected_indices_bootstrap", "fallback_used"):
         assert getattr(off, field) == getattr(on, field)
+
+
+def test_get_statistics_sums_up_the_results(signal_data):
+    """The statistics count the results by their method and average the estimate and the selection size."""
+    X, y, n, p = signal_data
+    rng = np.random.default_rng(7)
+    Y = np.column_stack([y, -y, rng.standard_normal(n)])
+    ctrl = TRexBiobankScreeningControl()
+    ctrl.K = 3
+    sel = TRexBiobankScreeningSelector(X, Y, tFDR=0.2, biobank_screening_control=ctrl, seed=2, verbose=False)
+    results = sel.select()
+    stats = sel.get_statistics(results)
+    assert isinstance(stats, TRexBiobankScreeningStatistics)
+    fallback = [r.fallback_used for r in results]
+    bootstrap = [not f and "bootstrap" in r.method_used for r, f in zip(results, fallback)]
+    assert stats.num_phenotypes == 3
+    assert stats.num_trex_used == sum(fallback)
+    assert stats.num_bootstrap_used == sum(bootstrap)
+    assert stats.num_ordinary_used == 3 - sum(fallback) - sum(bootstrap)
+    assert stats.avg_estimated_FDR == pytest.approx(np.mean([r.estimated_FDR for r in results]))
+    assert stats.avg_num_selected == pytest.approx(np.mean([len(r.selected_indices) for r in results]))
+    # One result counts as a list of one
+    assert sel.get_statistics(results[0]).num_phenotypes == 1
