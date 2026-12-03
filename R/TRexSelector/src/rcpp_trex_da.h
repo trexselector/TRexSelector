@@ -36,7 +36,6 @@ public:
         Eigen::Map<Eigen::VectorXd> y, // NOLINT (performance-unnecessary-value-param)
         double tFDR,
         const TRexDAControl& da_control,
-        const TRexControl& trex_control,
         int seed,
         bool verbose
     ) {
@@ -44,7 +43,7 @@ public:
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
 
         this->selector_ = std::make_unique<TRexDASelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, with_base_control(da_control, trex_control), seed, verbose
+            *(this->X_map_), *(this->y_map_), tFDR, da_control, seed, verbose
         );
     }
 

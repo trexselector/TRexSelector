@@ -214,6 +214,13 @@ trex_control <- function(solver_type = "TLARS",
 }
 
 
+# The base part of the control of a method: the list of trex_control() without the fields that belong
+# to the method in its own list (lambda2 and tenet_aug_use_lars of GVS, SPCA and Tikhonov).
+.base_part <- function(base, own) {
+  base[setdiff(names(base), own)]
+}
+
+
 # Group numbers of an R argument: 1 to M without gaps, one whole number per
 # variable. The core counts from 0, so its own messages would not fit R.
 .check_group_numbers <- function(groups, name) {
@@ -292,6 +299,8 @@ trex_control <- function(solver_type = "TLARS",
 #'   \code{rho_thresh_da} for one release. The old names are deprecated
 #'   and warn.
 #'
+#' @inheritParams trex_control
+#'
 #' @return A named list for use in TRexDASelector.
 #'
 #' @examples
@@ -308,11 +317,32 @@ trex_da_control <- function(da_method = "BT",
                             hc_linkage = "SINGLE",
                             hc_grid_length = 0,
                             prior_groups = NULL,
-                            bt_selection_mode = "FeasibleOnly") {
+                            bt_selection_mode = "FeasibleOnly",
+                            solver_type = "TLARS",
+                            K = 20,
+                            tloop_stagnation_stop = NULL,
+                            tloop_max_stagnant_steps = 5,
+                            parallel_rnd_experiments = FALSE,
+                            use_memory_mapping = FALSE,
+                            max_outer_threads = 1,
+                            max_inner_threads = 1,
+                            max_dummy_multiplier = 10,
+                            use_max_T_stop = TRUE,
+                            opt_thresh = 0.75,
+                            lloop_strategy = "STANDARD",
+                            tol = 1e-6,
+                            lambda2 = 0.1,
+                            rho_afs = 0.3,
+                            ncgmp_variant = 0,
+                            exch_tie_alpha = -1,
+                            exch_tie_floor = 0.5,
+                            tenet_aug_use_lars = FALSE,
+                            dummy_distribution = trex_dummy_distribution(),
+                            scaling_mode = "L2") {
   bt_selection_mode <- match.arg(bt_selection_mode, c("FeasibleOnly", "RFaithful"))
   da_method <- .match_enum(da_method, c("BT", "AR1", "EQUI", "NN"), "da_method")
   hc_linkage <- .match_linkage(hc_linkage)
-  list(
+  own <- list(
     da_method         = da_method,
     corr_coef         = corr_coef,
     rho_thresh_da     = rho_thresh_da,
@@ -321,6 +351,16 @@ trex_da_control <- function(da_method = "BT",
     prior_groups      = prior_groups,
     bt_selection_mode = bt_selection_mode
   )
+  base <- trex_control(solver_type = solver_type, K = K, tloop_stagnation_stop = tloop_stagnation_stop,
+                       tloop_max_stagnant_steps = tloop_max_stagnant_steps,
+                       parallel_rnd_experiments = parallel_rnd_experiments, use_memory_mapping = use_memory_mapping,
+                       max_outer_threads = max_outer_threads, max_inner_threads = max_inner_threads,
+                       max_dummy_multiplier = max_dummy_multiplier, use_max_T_stop = use_max_T_stop,
+                       opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, lambda2 = lambda2,
+                       rho_afs = rho_afs, ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
+                       exch_tie_floor = exch_tie_floor, tenet_aug_use_lars = tenet_aug_use_lars,
+                       dummy_distribution = dummy_distribution, scaling_mode = scaling_mode)
+  c(own, base)
 }
 
 
@@ -331,11 +371,8 @@ trex_da_control <- function(da_method = "BT",
 #' @description Build a control list for the grouped variable selection of
 #'   \code{\link{TRexGVSSelector}}. The solver follows \code{gvs_type}. For
 #'   "EN" \code{en_solver_type} chooses it: TENET (default) or TENET_AUG.
-#'   For "IEN" the \code{solver_type} of
-#'   \code{\link{trex_control}} names it, TIENET (native pathwise) or
-#'   TIENET_AUG, so the IEN track needs a base
-#'   control with one of them. The selector refuses a base control whose
-#'   solver does not fit the track.
+#'   For "IEN" \code{solver_type} names it, TIENET (native pathwise) or
+#'   TIENET_AUG. The selector refuses a solver that does not fit the track.
 #'
 #' @param gvs_type Penalty of the grouped selection: "EN" (elastic net) or "IEN" (informed
 #'   elastic net) (default: "EN").
@@ -419,6 +456,11 @@ trex_da_control <- function(da_method = "BT",
 #'   \code{lambda2}, \code{en_solver_type} and \code{prior_groups} for one release. The old names are deprecated
 #'   and warn.
 #'
+#' @param solver_type Solver of the random experiments (default: "TENET"). For \code{gvs_type = "EN"}
+#'   it is "TENET" or the solver of \code{en_solver_type}, for \code{gvs_type = "IEN"} "TIENET" or
+#'   "TIENET_AUG". The selector refuses any other solver.
+#' @inheritParams trex_control
+#'
 #' @return A named list for use in TRexGVSSelector.
 #'
 #' @examples
@@ -441,7 +483,26 @@ trex_gvs_control <- function(gvs_type = "EN",
                              cv_n_lambda2 = 100,
                              cv_dfmax_ratio = 0.8,
                              cv_seed = -1,
-                             group_labels = NULL) {
+                             group_labels = NULL,
+                             solver_type = "TENET",
+                             K = 20,
+                             tloop_stagnation_stop = NULL,
+                             tloop_max_stagnant_steps = 5,
+                             parallel_rnd_experiments = FALSE,
+                             use_memory_mapping = FALSE,
+                             max_outer_threads = 1,
+                             max_inner_threads = 1,
+                             max_dummy_multiplier = 10,
+                             use_max_T_stop = TRUE,
+                             opt_thresh = 0.75,
+                             lloop_strategy = "STANDARD",
+                             tol = 1e-6,
+                             rho_afs = 0.3,
+                             ncgmp_variant = 0,
+                             exch_tie_alpha = -1,
+                             exch_tie_floor = 0.5,
+                             dummy_distribution = trex_dummy_distribution(),
+                             scaling_mode = "L2") {
   # NULL resolves by track: the EN-shaped ridge CV for EN, the IEN-geometry
   # tuner (group-consuming, no p/2 conversion) for IEN. 1SE in both cases —
   # the MIN rule tends to pin to the grid floor.
@@ -472,7 +533,7 @@ trex_gvs_control <- function(gvs_type = "EN",
     stop("cv_dfmax_ratio must be a single finite number (<= 0 disables the ",
          "support cap). Got: ", format(cv_dfmax_ratio))
   }
-  list(
+  own <- list(
     gvs_type           = gvs_type,
     corr_max           = corr_max,
     hc_linkage         = hc_linkage,
@@ -489,6 +550,15 @@ trex_gvs_control <- function(gvs_type = "EN",
     cv_dfmax_ratio     = as.numeric(cv_dfmax_ratio),
     cv_seed            = as.integer(cv_seed)
   )
+  base <- trex_control(solver_type = solver_type, K = K, tloop_stagnation_stop = tloop_stagnation_stop,
+                       tloop_max_stagnant_steps = tloop_max_stagnant_steps,
+                       parallel_rnd_experiments = parallel_rnd_experiments, use_memory_mapping = use_memory_mapping,
+                       max_outer_threads = max_outer_threads, max_inner_threads = max_inner_threads,
+                       max_dummy_multiplier = max_dummy_multiplier, use_max_T_stop = use_max_T_stop,
+                       opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, rho_afs = rho_afs,
+                       ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha, exch_tie_floor = exch_tie_floor,
+                       dummy_distribution = dummy_distribution, scaling_mode = scaling_mode)
+  c(own, .base_part(base, c("lambda2", "tenet_aug_use_lars")))
 }
 
 
@@ -541,6 +611,9 @@ trex_gvs_control <- function(gvs_type = "EN",
 #'   \code{use_bootstrap_ci} for one release. The old names are deprecated
 #'   and warn.
 #'
+#' @param max_dummy_multiplier Not used: the screening runs with one dummy per variable.
+#' @inheritParams trex_control
+#'
 #' @return A named list for use in TRexScreeningSelector or TRexBiobankScreeningSelector.
 #'
 #' @examples
@@ -556,11 +629,32 @@ trex_screening_control <- function(use_bootstrap_ci = FALSE,
                                    screening_method = "TREX",
                                    corr_coef = -2.0,
                                    rho_thresh_da = 0.02,
-                                   n_blocks = 5) {
+                                   n_blocks = 5,
+                                   solver_type = "TLARS",
+                                   K = 20,
+                                   tloop_stagnation_stop = NULL,
+                                   tloop_max_stagnant_steps = 5,
+                                   parallel_rnd_experiments = FALSE,
+                                   use_memory_mapping = FALSE,
+                                   max_outer_threads = 1,
+                                   max_inner_threads = 1,
+                                   max_dummy_multiplier = 10,
+                                   use_max_T_stop = TRUE,
+                                   opt_thresh = 0.75,
+                                   lloop_strategy = "STANDARD",
+                                   tol = 1e-6,
+                                   lambda2 = 0.1,
+                                   rho_afs = 0.3,
+                                   ncgmp_variant = 0,
+                                   exch_tie_alpha = -1,
+                                   exch_tie_floor = 0.5,
+                                   tenet_aug_use_lars = FALSE,
+                                   dummy_distribution = trex_dummy_distribution(),
+                                   scaling_mode = "L2") {
   screening_method <- .match_enum(screening_method,
                                   c("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN"),
                                   "screening_method")
-  list(
+  own <- list(
     use_bootstrap_ci = use_bootstrap_ci,
     R_boot           = R_boot,
     ci_grid_step     = ci_grid_step,
@@ -569,6 +663,16 @@ trex_screening_control <- function(use_bootstrap_ci = FALSE,
     rho_thresh_da    = rho_thresh_da,
     n_blocks         = n_blocks
   )
+  base <- trex_control(solver_type = solver_type, K = K, tloop_stagnation_stop = tloop_stagnation_stop,
+                       tloop_max_stagnant_steps = tloop_max_stagnant_steps,
+                       parallel_rnd_experiments = parallel_rnd_experiments, use_memory_mapping = use_memory_mapping,
+                       max_outer_threads = max_outer_threads, max_inner_threads = max_inner_threads,
+                       max_dummy_multiplier = max_dummy_multiplier, use_max_T_stop = use_max_T_stop,
+                       opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, lambda2 = lambda2,
+                       rho_afs = rho_afs, ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
+                       exch_tie_floor = exch_tie_floor, tenet_aug_use_lars = tenet_aug_use_lars,
+                       dummy_distribution = dummy_distribution, scaling_mode = scaling_mode)
+  c(own, base)
 }
 
 
@@ -576,35 +680,72 @@ trex_screening_control <- function(use_bootstrap_ci = FALSE,
 #'
 #' @title T-Rex Biobank Screening Control Parameters
 #'
-#' @description Build a control list for TRexBiobankScreeningSelector: the accepted range of
-#'   the FDR estimate of the screening and the target FDR level of the fallback T-Rex
-#'   selector. \code{trex_biobank_control()} is the old name of this function. It is deprecated, warns
-#'   and calls \code{trex_biobank_screening_control()}.
+#' @description Build a control list for TRexBiobankScreeningSelector: the accepted range of the
+#'   FDR estimate of the screening, the settings of the screening and the base settings. The target
+#'   FDR level of the fallback T-Rex selector is the argument \code{tFDR} of the selector.
+#'   \code{trex_biobank_control()} is the old name of this function. It is deprecated, warns and
+#'   calls \code{trex_biobank_screening_control()}.
 #'
 #' @param lower_bound_FDR Lower bound of the accepted range of the FDR estimate of the
 #'   screening (default: 0.05). An estimate below it suggests too little power.
 #' @param upper_bound_FDR Upper bound of the accepted range of the FDR estimate of the
 #'   screening (default: 0.15). An estimate above it suggests too many false discoveries.
-#' @param target_FDR_trex Target FDR level of the fallback T-Rex selector (default: 0.1).
+#'
+#' @inheritParams trex_screening_control
+#' @inheritParams trex_control
 #'
 #' @return A named list for use in TRexBiobankScreeningSelector.
 #'
 #' @examples
 #' trex_biobank_screening_control()
 #' trex_biobank_screening_control(lower_bound_FDR = 0.02, upper_bound_FDR = 0.10)
-#' trex_biobank_screening_control(target_FDR_trex = 0.2)
 #'
 #' @family T-Rex selectors and controls
 #' @aliases trex_biobank_control
 #' @export trex_biobank_screening_control trex_biobank_control
 trex_biobank_screening_control <- function(lower_bound_FDR = 0.05,
                                            upper_bound_FDR = 0.15,
-                                           target_FDR_trex = 0.1) {
-  list(
-    lower_bound_FDR = lower_bound_FDR,
-    upper_bound_FDR = upper_bound_FDR,
-    target_FDR_trex = target_FDR_trex
-  )
+                                           use_bootstrap_ci = FALSE,
+                                           R_boot = 1000,
+                                           ci_grid_step = 0.001,
+                                           screening_method = "TREX",
+                                           corr_coef = -2.0,
+                                           rho_thresh_da = 0.02,
+                                           n_blocks = 5,
+                                           solver_type = "TLARS",
+                                           K = 20,
+                                           tloop_stagnation_stop = NULL,
+                                           tloop_max_stagnant_steps = 5,
+                                           parallel_rnd_experiments = FALSE,
+                                           use_memory_mapping = FALSE,
+                                           max_outer_threads = 1,
+                                           max_inner_threads = 1,
+                                           max_dummy_multiplier = 10,
+                                           use_max_T_stop = TRUE,
+                                           opt_thresh = 0.75,
+                                           lloop_strategy = "STANDARD",
+                                           tol = 1e-6,
+                                           lambda2 = 0.1,
+                                           rho_afs = 0.3,
+                                           ncgmp_variant = 0,
+                                           exch_tie_alpha = -1,
+                                           exch_tie_floor = 0.5,
+                                           tenet_aug_use_lars = FALSE,
+                                           dummy_distribution = trex_dummy_distribution(),
+                                           scaling_mode = "L2") {
+  c(list(lower_bound_FDR = lower_bound_FDR, upper_bound_FDR = upper_bound_FDR),
+    trex_screening_control(use_bootstrap_ci = use_bootstrap_ci, R_boot = R_boot, ci_grid_step = ci_grid_step,
+                           screening_method = screening_method, corr_coef = corr_coef, rho_thresh_da = rho_thresh_da,
+                           n_blocks = n_blocks, solver_type = solver_type, K = K,
+                           tloop_stagnation_stop = tloop_stagnation_stop,
+                           tloop_max_stagnant_steps = tloop_max_stagnant_steps,
+                           parallel_rnd_experiments = parallel_rnd_experiments, use_memory_mapping = use_memory_mapping,
+                           max_outer_threads = max_outer_threads, max_inner_threads = max_inner_threads,
+                           max_dummy_multiplier = max_dummy_multiplier, use_max_T_stop = use_max_T_stop,
+                           opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, lambda2 = lambda2,
+                           rho_afs = rho_afs, ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
+                           exch_tie_floor = exch_tie_floor, tenet_aug_use_lars = tenet_aug_use_lars,
+                           dummy_distribution = dummy_distribution, scaling_mode = scaling_mode))
 }
 
 
@@ -826,6 +967,10 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'   \code{pilot_dummy_multiplier} for one release. The old names are deprecated
 #'   and warn.
 #'
+#' @param solver_type Solver of the random experiments, "TIKNET" (default), the one solver of the
+#'   Tikhonov selector, which refuses any other.
+#' @inheritParams trex_control
+#'
 #' @return A named list for use in \code{\link{TRexTikhonovSelector}}.
 #'
 #' @examples
@@ -859,7 +1004,27 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
                                   cluster_dummies = TRUE,
                                   prior_groups = NULL,
                                   corr_max = 0.5,
-                                  hc_linkage = "SINGLE") {
+                                  hc_linkage = "SINGLE",
+                                  solver_type = "TIKNET",
+                                  K = 20,
+                                  tloop_stagnation_stop = NULL,
+                                  tloop_max_stagnant_steps = 5,
+                                  parallel_rnd_experiments = FALSE,
+                                  use_memory_mapping = FALSE,
+                                  max_outer_threads = 1,
+                                  max_inner_threads = 1,
+                                  max_dummy_multiplier = 10,
+                                  use_max_T_stop = TRUE,
+                                  opt_thresh = 0.75,
+                                  lloop_strategy = "STANDARD",
+                                  tol = 1e-6,
+                                  rho_afs = 0.3,
+                                  ncgmp_variant = 0,
+                                  exch_tie_alpha = -1,
+                                  exch_tie_floor = 0.5,
+                                  tenet_aug_use_lars = FALSE,
+                                  dummy_distribution = trex_dummy_distribution(),
+                                  scaling_mode = "L2") {
   penalty_structure <- .match_enum(penalty_structure,
                                    c("SPARSE_GENERAL", "GROUP_CENTERING"), "penalty_structure")
   lambda2_method <- .match_enum(lambda2_method,
@@ -902,7 +1067,7 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
   if (!(pilot_group_fraction > 0 && pilot_group_fraction <= 1)) {
     stop("pilot_group_fraction must be in (0, 1]. Got: ", pilot_group_fraction)
   }
-  list(
+  own <- list(
     tikhonov_K             = tikhonov_K,
     penalty_structure      = penalty_structure,
     lambda2                = lambda2,
@@ -926,4 +1091,14 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
     corr_max               = corr_max,
     hc_linkage             = hc_linkage
   )
+  base <- trex_control(solver_type = solver_type, K = K, tloop_stagnation_stop = tloop_stagnation_stop,
+                       tloop_max_stagnant_steps = tloop_max_stagnant_steps,
+                       parallel_rnd_experiments = parallel_rnd_experiments, use_memory_mapping = use_memory_mapping,
+                       max_outer_threads = max_outer_threads, max_inner_threads = max_inner_threads,
+                       max_dummy_multiplier = max_dummy_multiplier, use_max_T_stop = use_max_T_stop,
+                       opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, rho_afs = rho_afs,
+                       ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha, exch_tie_floor = exch_tie_floor,
+                       tenet_aug_use_lars = tenet_aug_use_lars, dummy_distribution = dummy_distribution,
+                       scaling_mode = scaling_mode)
+  c(own, .base_part(base, c("lambda2")))
 }

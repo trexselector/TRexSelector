@@ -9,7 +9,6 @@
 #include "rcpp_trex_gvs.h"
 
 // std includes
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -40,17 +39,18 @@ static Eigen::SparseMatrix<double> as_sparse_matrix(SEXP m) {
 
 
 /**
- * @brief Parses an R list into a TRexTikhonovControl struct.
- *
- * The base control keeps the default of the selector here. merge_tikhonov_control()
- * replaces it when the caller passes a base control.
+ * @brief Parses the list of trex_tikhonov_control() into a TRexTikhonovControl: the fields of the
+ *        Tikhonov selector and those of trex_control(). lambda2 of the list is the weight of the
+ *        penalty, which the selector reads, so the base part keeps its own.
  */
 TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
     TRexTikhonovControl params;
     check_control_fields(control, {"tikhonov_K", "penalty_structure", "lambda2", "lambda2_method", "cv_n_folds",
         "cv_n_lambda", "cv_n_lambda1", "cv_n_lambda2", "cv_dfmax_ratio", "cv_seed", "pilot_grid", "pilot_K", "pilot_T",
         "pilot_dummy_multiplier", "pilot_knee_tolerance", "pilot_statistic", "pilot_group_fraction",
-        "pilot_shared_dummies", "cluster_dummies", "prior_groups", "corr_max", "hc_linkage"}, "trex_tikhonov_control");
+        "pilot_shared_dummies", "cluster_dummies", "prior_groups", "corr_max", "hc_linkage"}, "trex_tikhonov_control",
+        true);
+    fill_base_fields(control, params, {"lambda2"});
 
     if (control.containsElementNamed("tikhonov_K") &&
         !Rf_isNull(control["tikhonov_K"])) {
@@ -195,32 +195,12 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
 // Exports
 // =========================================================================================
 
-// Shared parser from rcpp_trex_selector.cpp
-extern TRexControl parse_control_parameter(const Rcpp::List& control);
-
-// The control of a GVS run from the two R lists, from rcpp_trex_gvs.cpp
-extern GVSRunControl gvs_run_control(
-    const Rcpp::List& gvs_control_list,
-    const Rcpp::Nullable<Rcpp::List>& trex_control_list);
+// The parser of trex_gvs_control(), from rcpp_trex_gvs.cpp
+extern TRexGVSControl parse_gvs_parameter(const Rcpp::List& control);
 
 // Shared tuner-diagnostics converter from rcpp_trex_gvs.cpp
 extern Rcpp::List lambda2_cv_diagnostics_to_list(
     const trex::ml_methods::model_selection::Lambda2CVDiagnostics& d);
-
-
-/**
- * @brief The control of a run from the two R lists. A NULL base control
- *        leaves the default of the selector in place.
- */
-static TikhonovRunControl tikhonov_run_control(
-    const Rcpp::List& tik_control_list,
-    const Rcpp::Nullable<Rcpp::List>& trex_control_list) {
-    std::optional<TRexControl> trex_control;
-    if (trex_control_list.isNotNull()) {
-        trex_control = parse_control_parameter(Rcpp::List(trex_control_list));
-    }
-    return merge_tikhonov_control(parse_tikhonov_parameter(tik_control_list), trex_control);
-}
 
 
 /** @brief A G x T count table (vector of per-grid-point rows) as an R matrix. */
@@ -247,18 +227,16 @@ XPtr<RTRexTikhonovSelector> trex_tikhonov_create(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List tik_control_list,
-    Rcpp::Nullable<Rcpp::List> trex_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const TikhonovRunControl tik_ctrl =
-        tikhonov_run_control(tik_control_list, trex_control_list);
+    const TRexTikhonovControl tik_control = parse_tikhonov_parameter(tik_control_list);
     // Pin X and y until the finalizer has run: the base destructor writes the
     // de-normalized X back through the stored map (GC order is unspecified).
     return XPtr<RTRexTikhonovSelector>(
-        new RTRexTikhonovSelector(X_map, y_map, tFDR, tik_ctrl, seed, verbose),
+        new RTRexTikhonovSelector(X_map, y_map, tFDR, tik_control, seed, verbose),
         true, R_NilValue, Rcpp::List::create(X, y));
 }
 
@@ -271,17 +249,15 @@ XPtr<RTRexTikhonovSelector> trex_tikhonov_mmap_create(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List tik_control_list,
-    Rcpp::Nullable<Rcpp::List> trex_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const TikhonovRunControl tik_ctrl =
-        tikhonov_run_control(tik_control_list, trex_control_list);
+    const TRexTikhonovControl tik_control = parse_tikhonov_parameter(tik_control_list);
     // Pin the mmap holder and y until the finalizer has run (see above).
     return XPtr<RTRexTikhonovSelector>(
-        new RTRexTikhonovSelector(mapped_design_for(*X_ptr, tik_ctrl.trex_ctrl), y_map, tFDR,
-                                  tik_ctrl, seed, verbose),
+        new RTRexTikhonovSelector(mapped_design_for(*X_ptr, tik_control), y_map, tFDR,
+                                  tik_control, seed, verbose),
         true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 
@@ -449,7 +425,6 @@ Rcpp::List trex_tikhonov_lambda2_power_rule_impl(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List tik_control_list,
-    Rcpp::Nullable<Rcpp::List> trex_control_list,
     int seed,
     std::vector<double> grid,
     double knee_tolerance,
@@ -459,10 +434,9 @@ Rcpp::List trex_tikhonov_lambda2_power_rule_impl(
     // and y are read through their maps and never copied.
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const TikhonovRunControl tik_ctrl =
-        tikhonov_run_control(tik_control_list, trex_control_list);
+    const TRexTikhonovControl tik_control = parse_tikhonov_parameter(tik_control_list);
     return power_rule_result_to_list(tikhonov_lambda2_power_rule(
-        X_map, y_map, tFDR, with_base_control<TRexTikhonovControl>(tik_ctrl, tik_ctrl.trex_ctrl), seed,
+        X_map, y_map, tFDR, tik_control, seed,
         power_rule_config(std::move(grid), knee_tolerance), verbose));
 }
 
@@ -475,19 +449,16 @@ Rcpp::List trex_tikhonov_lambda2_power_rule_mmap_impl(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List tik_control_list,
-    Rcpp::Nullable<Rcpp::List> trex_control_list,
     int seed,
     std::vector<double> grid,
     double knee_tolerance,
     bool verbose
 ) {
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const TikhonovRunControl tik_ctrl =
-        tikhonov_run_control(tik_control_list, trex_control_list);
+    const TRexTikhonovControl tik_control = parse_tikhonov_parameter(tik_control_list);
     // The probes work on the file through its Eigen::Map, as a selector does
     return power_rule_result_to_list(tikhonov_lambda2_power_rule(
-        mapped_design_for(*X_ptr, tik_ctrl.trex_ctrl), y_map, tFDR,
-        with_base_control<TRexTikhonovControl>(tik_ctrl, tik_ctrl.trex_ctrl), seed,
+        mapped_design_for(*X_ptr, tik_control), y_map, tFDR, tik_control, seed,
         power_rule_config(std::move(grid), knee_tolerance), verbose));
 }
 
@@ -500,7 +471,6 @@ Rcpp::List trex_gvs_lambda2_power_rule_impl(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List gvs_control_list,
-    Rcpp::Nullable<Rcpp::List> trex_control_list,
     int seed,
     std::vector<double> grid,
     double knee_tolerance,
@@ -508,9 +478,9 @@ Rcpp::List trex_gvs_lambda2_power_rule_impl(
 ) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const GVSRunControl gvs_ctrl = gvs_run_control(gvs_control_list, trex_control_list);
+    const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
     return power_rule_result_to_list(gvs_lambda2_power_rule(
-        X_map, y_map, tFDR, with_base_control<TRexGVSControl>(gvs_ctrl, gvs_ctrl.trex_ctrl), seed,
+        X_map, y_map, tFDR, gvs_control, seed,
         power_rule_config(std::move(grid), knee_tolerance), verbose));
 }
 
@@ -523,17 +493,15 @@ Rcpp::List trex_gvs_lambda2_power_rule_mmap_impl(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List gvs_control_list,
-    Rcpp::Nullable<Rcpp::List> trex_control_list,
     int seed,
     std::vector<double> grid,
     double knee_tolerance,
     bool verbose
 ) {
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const GVSRunControl gvs_ctrl = gvs_run_control(gvs_control_list, trex_control_list);
+    const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
     return power_rule_result_to_list(gvs_lambda2_power_rule(
-        mapped_design_for(*X_ptr, gvs_ctrl.trex_ctrl), y_map, tFDR,
-        with_base_control<TRexGVSControl>(gvs_ctrl, gvs_ctrl.trex_ctrl), seed,
+        mapped_design_for(*X_ptr, gvs_control), y_map, tFDR, gvs_control, seed,
         power_rule_config(std::move(grid), knee_tolerance), verbose));
 }
 

@@ -15,6 +15,12 @@
   and `tsolver_options()`, `kappa_dummy`, `fold_dummies` and `group_penalty` of `tsolver_options()`,
   and `fold_dummy_coupling` of `trex_tikhonov_control()`. A call that passes one of them is an error.
 * The selections of the other solvers do not change.
+* The base control `control` of `TRexDASelector$new()`, `TRexGVSSelector$new()`, `TRexScreeningSelector$new()`,
+  `TRexTikhonovSelector$new()`, `TRexBiobankScreeningSelector$new()`, `trex_gvs_lambda2_power_rule()` and
+  `trex_tikhonov_lambda2_power_rule()` is gone, and so are `screen_control` of
+  `TRexBiobankScreeningSelector$new()` and `target_FDR_trex` of `trex_biobank_screening_control()`. Each
+  selector takes one control now. A call that passes one of them stops with an error that names the new
+  way.
 
 ## Changed
 
@@ -33,6 +39,16 @@
 * A control list with a field that the package does not know is an error that names the field and the
   control function. Before, a list built by hand with an old name kept the default of the field without a
   word.
+* Every selector takes one control. The control functions of the methods take the arguments of
+  `trex_control()` behind their own, so `trex_da_control(da_method = "AR1", K = 50)` sets the method and
+  the base settings in one list, as the control classes of the C++ library and the Python package do.
+  `trex_spca_control()` takes the arguments of `trex_gvs_control()` as well, and
+  `trex_biobank_screening_control()` those of `trex_screening_control()`. `lambda2` of the GVS, SPCA and
+  Tikhonov controls and `tenet_aug_use_lars` of the GVS and SPCA controls keep the meaning of their method.
+  The solver of `trex_gvs_control()` is `"TENET"` by default and that of `trex_tikhonov_control()`
+  `"TIKNET"`, as the base control of these selectors had it.
+* `TRexBiobankScreeningSelector$new()` takes the target FDR level of the fallback selector as `tFDR`
+  (default: 0.1).
 
 ## Fixed
 
@@ -158,6 +174,10 @@
 * The dummy types `"StudentT"`, `"UniformSphere"` and `"ConstrainedSparseRademacher"` and the SPCA mode
   `"ActiveSet"` are deprecated. Each warns and is read as `"STUDENT_T"`, `"UNIFORM_SPHERE"`,
   `"CONSTRAINED_SPARSE_RADEMACHER"` or `"ACTIVE_SET"`.
+* The arguments of the constructors are named by the type of their control: `trex_control` of
+  `TRexSelector$new()`, `screening_control`, `tikhonov_control` (also of
+  `trex_tikhonov_lambda2_power_rule()`), `biobank_screening_control` and `spca_control`. The old names
+  `control`, `screen_control`, `tik_control` and `biobank_control` stay for one release and warn.
 
 # TRexSelector 2.0.3
 

@@ -1,28 +1,20 @@
-# The solver of a GVS run, checked in the words of R. NULL stands for the base
-# control of the C++ class, whose solver is "TENET". Nothing is changed: EN
-# takes its solver from en_solver_type, IEN needs it named in the base control.
-.check_gvs_solver <- function(gvs_control, control) {
-  solver <- if (is.null(control)) "TENET" else control$solver_type
-  got <- if (is.null(control)) {
-    "No control was passed."
-  } else {
-    paste0("Got: \"", paste(format(solver), collapse = ", "), "\".")
-  }
+# The solver of a GVS run, checked in the words of R. Nothing is changed: EN takes
+# its solver from en_solver_type, IEN needs it named in the control.
+.check_gvs_solver <- function(gvs_control) {
+  solver <- gvs_control$solver_type
+  got <- paste0("Got: \"", paste(format(solver), collapse = ", "), "\".")
   named <- is.character(solver) && length(solver) == 1L
   if (gvs_control$gvs_type == "IEN") {
     if (!named || !(solver %in% c("TIENET", "TIENET_AUG"))) {
-      stop("gvs_type = \"IEN\" needs a base control that names its solver, ",
-           "control = trex_control(solver_type = \"TIENET\", ...) or ",
-           "\"TIENET_AUG\". ", got)
+      stop("gvs_type = \"IEN\" needs the solver \"TIENET\" or \"TIENET_AUG\", ",
+           "trex_gvs_control(gvs_type = \"IEN\", solver_type = \"TIENET\", ...). ", got)
     }
   } else {
     fits <- unique(c("TENET", gvs_control$en_solver_type))
     if (!named || !(solver %in% fits)) {
-      stop("control$solver_type must be ", paste0("\"", fits, "\"", collapse = " or "),
+      stop("gvs_control$solver_type must be ", paste0("\"", fits, "\"", collapse = " or "),
            " for gvs_type = \"EN\". ", got, " The elastic-net solver is chosen ",
-           "with en_solver_type of trex_gvs_control(). trex_control() names ",
-           "\"TLARS\" by default, so pass trex_control(solver_type = \"TENET\", ...), ",
-           "or leave control out to run the default control.")
+           "with en_solver_type of trex_gvs_control().")
     }
   }
   invisible(NULL)
@@ -46,7 +38,7 @@
 #'
 #' @section L-loop strategies:
 #' The selector supports the strategies \code{"STANDARD"}, \code{"HCONCAT"}, \code{"SKIPL"} and
-#' \code{"SEEDED"} of \code{\link{trex_control}()}, and \code{"SEEDED"} equals \code{"STANDARD"}
+#' \code{"SEEDED"} of \code{lloop_strategy}, and \code{"SEEDED"} equals \code{"STANDARD"}
 #' here. \code{"PERMUTATION"} and \code{"PERMUTATION_SEEDED"} are refused, because a row permutation
 #' destroys the covariance of the dummies within a cluster.
 #'
@@ -97,24 +89,20 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
     #' @param verbose Whether to print progress (default: TRUE).
     #' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()} (default:
     #'   \code{trex_gvs_control()}). For \code{gvs_type = "EN"} its \code{en_solver_type}
-    #'   chooses the solver, "TENET" by default.
-    #' @param control A control list from \code{\link{trex_control}()}, or \code{NULL}
-    #'   (default). With \code{NULL} the base control of the C++ class applies: the
-    #'   defaults of \code{trex_control()} with the solver "TENET". A control that is
-    #'   passed is taken as it is, so it has to name a solver of the track. For
-    #'   \code{gvs_type = "EN"} its \code{solver_type} must be "TENET" or the solver of
-    #'   \code{en_solver_type}. For \code{gvs_type = "IEN"} it must be "TIENET" (native
-    #'   pathwise) or "TIENET_AUG" (row-augmented), so the IEN track needs a base
-    #'   control: \code{trex_control(solver_type = "TIENET", ...)}. Every other solver is an
-    #'   error, also "TLARS", the default of \code{trex_control()}.
+    #'   chooses the solver, "TENET" by default. For \code{gvs_type = "IEN"} its
+    #'   \code{solver_type} names it, "TIENET" or "TIENET_AUG".
+    #' @param ... Arguments that the constructor no longer takes. The base control \code{control}
+    #'   is gone: the base settings are arguments of \code{trex_gvs_control()}, such as
+    #'   \code{trex_gvs_control(K = 50)}. A call that passes it stops with an error that says so.
     initialize = function(X, y,
                           tFDR = 0.1,
                           seed = -1,
                           verbose = TRUE,
                           gvs_control = trex_gvs_control(),
-                          control = NULL) {
-
-      .check_gvs_solver(gvs_control, control)
+                          ...) {
+      .constructor_arguments("TRexGVSSelector", list(...), names(match.call()),
+                             gone = c(control = "the base settings of gvs_control, such as trex_gvs_control(K = 50)"))
+      .check_gvs_solver(gvs_control)
 
       # lambda2 == 0 is the degenerate no-ridge case, NOT automatic CV
       # (the sentinel for that is lambda2 < 0). A user passing exactly 0
@@ -131,14 +119,14 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
         private$ptr <- .r_positions(trex_gvs_mmap_create(
-          get_ptr(X), y, tFDR, gvs_control, control, seed, verbose
+          get_ptr(X), y, tFDR, gvs_control, seed, verbose
         ))
       } else {
         X <- .as_double_matrix(X)
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
         private$ptr <- .r_positions(trex_gvs_create(
-          X, y, tFDR, gvs_control, control, seed, verbose
+          X, y, tFDR, gvs_control, seed, verbose
         ))
       }
     },
@@ -256,10 +244,9 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
 #' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()}
 #'   (default: \code{trex_gvs_control()}); its \code{lambda2} is replaced
 #'   per probe, everything else is shared by every probe.
-#' @param control A control list from \code{\link{trex_control}()}, or
-#'   \code{NULL} (default), taken as by \code{\link{TRexGVSSelector}}: with
-#'   \code{NULL} the base control of the C++ class applies, and a control
-#'   that is passed has to name a solver of the track.
+#' @param ... Arguments that the function no longer takes. The base control \code{control} is gone:
+#'   the base settings are arguments of \code{trex_gvs_control()}. A call that passes it stops with an
+#'   error that says so.
 #' @param seed Selector seed, the same for every probe (default: 0). A
 #'   negative seed would draw fresh dummies per probe and is refused.
 #' @param grid lambda2 candidates, stated for columns of unit norm, sorted
@@ -303,23 +290,22 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
 trex_gvs_lambda2_power_rule <- function(X, y,
                                         tFDR = 0.1,
                                         gvs_control = trex_gvs_control(),
-                                        control = NULL,
                                         seed = 0,
                                         grid = trex_default_lambda2_grid(),
                                         knee_tolerance = 1,
                                         verbose = FALSE) {
   .check_power_rule_arguments(seed, grid, knee_tolerance)
-  .check_gvs_solver(gvs_control, control)
+  .check_gvs_solver(gvs_control)
   .check_gvs_groups_length(gvs_control, X)
   y <- .as_double_vector(y)
   if (inherits(X, "MemoryMappedMatrix")) {
     return(.r_positions(trex_gvs_lambda2_power_rule_mmap_impl(
-      get_ptr(X), y, tFDR, gvs_control, control, as.integer(seed),
+      get_ptr(X), y, tFDR, gvs_control, as.integer(seed),
       as.numeric(grid), as.numeric(knee_tolerance), verbose
     )))
   }
   X <- .as_double_matrix(X)
-  .r_positions(trex_gvs_lambda2_power_rule_impl(X, y, tFDR, gvs_control, control,
+  .r_positions(trex_gvs_lambda2_power_rule_impl(X, y, tFDR, gvs_control,
                                    as.integer(seed), as.numeric(grid),
                                    as.numeric(knee_tolerance), verbose))
 }

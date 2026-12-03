@@ -9,7 +9,7 @@ FDR-controlled variable selection for groups of highly correlated variables.
 \section{L-loop strategies}{
 
 The selector supports the strategies \code{"STANDARD"}, \code{"HCONCAT"}, \code{"SKIPL"} and
-\code{"SEEDED"} of \code{\link{trex_control}()}, and \code{"SEEDED"} equals \code{"STANDARD"}
+\code{"SEEDED"} of \code{lloop_strategy}, and \code{"SEEDED"} equals \code{"STANDARD"}
 here. \code{"PERMUTATION"} and \code{"PERMUTATION_SEEDED"} are refused, because a row permutation
 destroys the covariance of the dummies within a cluster.
 }
@@ -139,7 +139,7 @@ supplied, else the linkage of the clustering, \code{"single"},
   seed = -1,
   verbose = TRUE,
   gvs_control = trex_gvs_control(),
-  control = NULL
+  ...
 )}
     \if{html}{\out{</div>}}
   }
@@ -158,16 +158,11 @@ reproducible.}
       \item{\code{verbose}}{Whether to print progress (default: TRUE).}
       \item{\code{gvs_control}}{A GVS control list from \code{\link{trex_gvs_control}()} (default:
 \code{trex_gvs_control()}). For \code{gvs_type = "EN"} its \code{en_solver_type}
-chooses the solver, "TENET" by default.}
-      \item{\code{control}}{A control list from \code{\link{trex_control}()}, or \code{NULL}
-(default). With \code{NULL} the base control of the C++ class applies: the
-defaults of \code{trex_control()} with the solver "TENET". A control that is
-passed is taken as it is, so it has to name a solver of the track. For
-\code{gvs_type = "EN"} its \code{solver_type} must be "TENET" or the solver of
-\code{en_solver_type}. For \code{gvs_type = "IEN"} it must be "TIENET" (native
-pathwise) or "TIENET_AUG" (row-augmented), so the IEN track needs a base
-control: \code{trex_control(solver_type = "TIENET", ...)}. Every other solver is an
-error, also "TLARS", the default of \code{trex_control()}.}
+chooses the solver, "TENET" by default. For \code{gvs_type = "IEN"} its
+\code{solver_type} names it, "TIENET" or "TIENET_AUG".}
+      \item{\code{...}}{Arguments that the constructor no longer takes. The base control \code{control}
+is gone: the base settings are arguments of \code{trex_gvs_control()}, such as
+\code{trex_gvs_control(K = 50)}. A call that passes it stops with an error that says so.}
     }
     \if{html}{\out{</div>}}
   }

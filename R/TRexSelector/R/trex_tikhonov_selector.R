@@ -1,25 +1,18 @@
-# The solver of a base control that is passed to the Tikhonov selector. NULL
-# stands for the base control of the C++ class, whose solver is TIKNET.
-.check_tikhonov_solver <- function(control) {
-  if (is.null(control)) {
-    return(invisible(NULL))
-  }
-  solver <- control$solver_type
+# The solver of the Tikhonov control, TIKNET, the one solver of the selector.
+.check_tikhonov_solver <- function(tikhonov_control) {
+  solver <- tikhonov_control$solver_type
   if (!identical(solver, "TIKNET")) {
-    stop("control$solver_type must be \"TIKNET\" for the Tikhonov selector. Got: \"",
-         paste(format(solver), collapse = ", "), "\". ",
-         "trex_control() names \"TLARS\" by default, so pass ",
-         "trex_control(solver_type = \"TIKNET\", ...), or leave control out ",
-         "to run the default control.")
+    stop("tikhonov_control$solver_type must be \"TIKNET\" for the Tikhonov selector. Got: \"",
+         paste(format(solver), collapse = ", "), "\".")
   }
   invisible(NULL)
 }
 
 # One group number per variable, checked with the name of the R argument.
-.check_tikhonov_groups_length <- function(tik_control, X) {
-  groups <- tik_control$prior_groups
+.check_tikhonov_groups_length <- function(tikhonov_control, X) {
+  groups <- tikhonov_control$prior_groups
   if (!is.null(groups) && length(groups) != ncol(X)) {
-    stop("tik_control$prior_groups must have one entry per variable (p = ", ncol(X),
+    stop("tikhonov_control$prior_groups must have one entry per variable (p = ", ncol(X),
          "). Got: ", length(groups), ".")
   }
   invisible(NULL)
@@ -52,9 +45,8 @@
 #'
 #' @section The solver:
 #' \code{"TIKNET"}, the homotopy solver, is the one solver of the selector. It
-#' is the solver of the base control that applies when \code{control} is left
-#' out, and a control that is passed has to name it. Every other solver is
-#' refused.
+#' is the default of \code{solver_type} in \code{\link{trex_tikhonov_control}()},
+#' and every other solver is refused.
 #'
 #' @section The dummies:
 #' By default they are drawn per cluster of correlated variables, as in
@@ -147,7 +139,7 @@
 #' y <- Gauss_data$y
 #' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda2 = 0.5)
 #' sel <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, verbose = FALSE,
-#'                                 tik_control = ctrl)
+#'                                 tikhonov_control = ctrl)
 #' sel$select()
 #' sel$selected_indices
 #' }
@@ -168,43 +160,45 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
     #' @param seed Random seed. A negative value (default: -1) gives a run that
     #'   is not reproducible.
     #' @param verbose Whether to print progress (default: TRUE).
-    #' @param tik_control A Tikhonov control list from
+    #' @param tikhonov_control A Tikhonov control list from
     #'   \code{\link{trex_tikhonov_control}()}. Required, because it carries the
     #'   penalty matrix \code{tikhonov_K} or the penalty structure.
-    #' @param control A control list from \code{\link{trex_control}()}, or
-    #'   \code{NULL} (default). With \code{NULL} the base control of the C++
-    #'   class applies: the defaults of \code{trex_control()} with the solver
-    #'   \code{"TIKNET"}, the pathwise homotopy solver. A control that is
-    #'   passed is taken as it is, so its \code{solver_type} must be
-    #'   \code{"TIKNET"}: \code{trex_control(solver_type = "TIKNET", ...)}. Every
-    #'   other solver is an error, also \code{"TLARS"}, the default of
-    #'   \code{trex_control()}.
+    #' @param ... Takes the old name \code{tik_control} of the argument \code{tikhonov_control} for
+    #'   one release, which warns. The base control \code{control} is gone: the base settings are
+    #'   arguments of \code{trex_tikhonov_control()}, such as \code{trex_tikhonov_control(K = 50)}. A
+    #'   call that passes it stops with an error that says so.
     initialize = function(X, y,
                           tFDR = 0.1,
                           seed = -1,
                           verbose = TRUE,
-                          tik_control,
-                          control = NULL) {
-
-      if (missing(tik_control)) {
-        stop("tik_control is required (build it with trex_tikhonov_control(); ",
+                          tikhonov_control,
+                          ...) {
+      old <- .constructor_arguments("TRexTikhonovSelector", list(...), names(match.call()),
+                                    renamed = c(tik_control = "tikhonov_control"),
+                                    gone = c(control = paste("the base settings of tikhonov_control, such as",
+                                                             "trex_tikhonov_control(K = 50)")))
+      if (missing(tikhonov_control) && !is.null(old$tikhonov_control)) {
+        tikhonov_control <- old$tikhonov_control
+      }
+      if (missing(tikhonov_control)) {
+        stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
              "it carries the penalty matrix K or the penalty structure).")
       }
-      .check_tikhonov_solver(control)
-      .check_tikhonov_groups_length(tik_control, X)
+      .check_tikhonov_solver(tikhonov_control)
+      .check_tikhonov_groups_length(tikhonov_control, X)
 
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
         private$ptr <- .r_positions(trex_tikhonov_mmap_create(
-          get_ptr(X), y, tFDR, tik_control, control, seed, verbose
+          get_ptr(X), y, tFDR, tikhonov_control, seed, verbose
         ))
       } else {
         X <- .as_double_matrix(X)
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
         private$ptr <- .r_positions(trex_tikhonov_create(
-          X, y, tFDR, tik_control, control, seed, verbose
+          X, y, tFDR, tikhonov_control, seed, verbose
         ))
       }
     },
@@ -221,7 +215,7 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
     #'   pilot builds the cluster model, runs the pilot experiments and picks
     #'   lambda2, and \code{X} is given back. It is for a caller who wants
     #'   the pick alone. It needs \code{lambda2 < 0} and
-    #'   \code{lambda2_method = "PILOT_KNEE"} in \code{tik_control} and is an
+    #'   \code{lambda2_method = "PILOT_KNEE"} in \code{tikhonov_control} and is an
     #'   error otherwise. A selector runs once: after \code{run_pilot_only()}
     #'   a call of \code{select()} or of \code{run_pilot_only()} is an error,
     #'   and so is \code{run_pilot_only()} after \code{select()}.
@@ -358,13 +352,12 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
 #'   \code{"READ_ONLY"} mode suffices under \code{scaling_mode = "NONE"}.
 #' @param y Response vector (length n).
 #' @param tFDR Target FDR level (default: 0.1).
-#' @param tik_control A Tikhonov control list from
+#' @param tikhonov_control A Tikhonov control list from
 #'   \code{\link{trex_tikhonov_control}()}. Its \code{lambda2} is replaced
 #'   per probe, everything else is shared by every probe.
-#' @param control A control list from \code{\link{trex_control}()}, or
-#'   \code{NULL} (default), taken as by \code{\link{TRexTikhonovSelector}}:
-#'   with \code{NULL} the base control of the C++ class applies, and a
-#'   control that is passed must name the solver \code{"TIKNET"}.
+#' @param ... Takes the old name \code{tik_control} of the argument \code{tikhonov_control} for one
+#'   release, which warns. The base control \code{control} is gone: the base settings are arguments of
+#'   \code{trex_tikhonov_control()}. A call that passes it stops with an error that says so.
 #' @param seed Selector seed, the same for every probe (default: 0). A
 #'   negative seed would draw fresh dummies per probe and is refused.
 #' @param grid lambda2 candidates, stated for columns of unit norm, sorted
@@ -410,7 +403,7 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
 #' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)))
-#' prof <- trex_tikhonov_lambda2_power_rule(X, y, tFDR = 0.1, tik_control = ctrl,
+#' prof <- trex_tikhonov_lambda2_power_rule(X, y, tFDR = 0.1, tikhonov_control = ctrl,
 #'                                          grid = c(0, 1, 10), seed = 1)
 #' prof$lambda2
 #' prof$counts
@@ -419,28 +412,27 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
 #' @export
 trex_tikhonov_lambda2_power_rule <- function(X, y,
                                              tFDR = 0.1,
-                                             tik_control,
-                                             control = NULL,
+                                             tikhonov_control,
                                              seed = 0,
                                              grid = trex_default_lambda2_grid(),
                                              knee_tolerance = 1,
                                              verbose = FALSE) {
-  if (missing(tik_control)) {
-    stop("tik_control is required (build it with trex_tikhonov_control(); ",
+  if (missing(tikhonov_control)) {
+    stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
          "it carries the penalty matrix K or the penalty structure).")
   }
   .check_power_rule_arguments(seed, grid, knee_tolerance)
-  .check_tikhonov_solver(control)
-  .check_tikhonov_groups_length(tik_control, X)
+  .check_tikhonov_solver(tikhonov_control)
+  .check_tikhonov_groups_length(tikhonov_control, X)
   y <- .as_double_vector(y)
   if (inherits(X, "MemoryMappedMatrix")) {
     return(.r_positions(trex_tikhonov_lambda2_power_rule_mmap_impl(
-      get_ptr(X), y, tFDR, tik_control, control, as.integer(seed),
+      get_ptr(X), y, tFDR, tikhonov_control, as.integer(seed),
       as.numeric(grid), as.numeric(knee_tolerance), verbose
     )))
   }
   X <- .as_double_matrix(X)
-  .r_positions(trex_tikhonov_lambda2_power_rule_impl(X, y, tFDR, tik_control, control,
+  .r_positions(trex_tikhonov_lambda2_power_rule_impl(X, y, tFDR, tikhonov_control,
                                         as.integer(seed), as.numeric(grid),
                                         as.numeric(knee_tolerance), verbose))
 }

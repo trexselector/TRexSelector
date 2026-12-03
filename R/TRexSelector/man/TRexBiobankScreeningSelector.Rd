@@ -25,8 +25,8 @@ data(Gauss_data)
 X <- Gauss_data$X
 # A vector is one phenotype and gives one record, a matrix gives a list of records
 y <- drop(Gauss_data$y)
-ctrl <- trex_biobank_screening_control(target_FDR_trex = 0.1)
-sel <- TRexBiobankScreeningSelector$new(X, y, biobank_control = ctrl)
+ctrl <- trex_biobank_screening_control(K = 10)
+sel <- TRexBiobankScreeningSelector$new(X, y, tFDR = 0.1, biobank_screening_control = ctrl)
 res <- sel$select()
 res$selected_indices
 }
@@ -88,12 +88,11 @@ Other T-Rex selectors and controls:
     \preformatted{TRexBiobankScreeningSelector$new(
   X,
   Y,
-  tFDR = NULL,
+  tFDR = 0.1,
   seed = -1,
   verbose = FALSE,
-  biobank_control = trex_biobank_screening_control(),
-  screen_control = trex_screening_control(),
-  control = trex_control()
+  biobank_screening_control = trex_biobank_screening_control(),
+  ...
 )}
     \if{html}{\out{</div>}}
   }
@@ -110,25 +109,25 @@ call and restore it, which needs \code{"READ_WRITE"} mode. Under
 or an \code{mmap_matrix}, the handle of a memory-mapped file, and is
 bound without a copy. It is only read, so \code{"READ_ONLY"} mode
 suffices for it.}
-      \item{\code{tFDR}}{Target FDR level of the fallback T-Rex selector. \code{NULL} (default)
-takes \code{target_FDR_trex} of \code{biobank_control}. A supplied value replaces it,
-as in TRexSelector 2.0.1.}
+      \item{\code{tFDR}}{Target FDR level of the fallback T-Rex selector (default: 0.1).}
       \item{\code{seed}}{Random seed. A negative value (default: -1) gives a run that is not
 reproducible. Phenotype \code{k} (the \code{k}-th column of
 \code{Y}) runs with \code{seed + k - 1}, so the phenotypes draw independent dummies and
 a single phenotype is reproduced by a single-phenotype run with that seed.}
       \item{\code{verbose}}{Whether to print progress (default: FALSE).}
-      \item{\code{biobank_control}}{A biobank control list from \code{\link{trex_biobank_screening_control}()}
-(default: \code{trex_biobank_screening_control()}).}
-      \item{\code{screen_control}}{A screen control list from \code{\link{trex_screening_control}()}
-(default: \code{trex_screening_control()}). Its \code{use_bootstrap_ci} has no effect
-here: the biobank screening computes the ordinary and the bootstrap variant for every
-phenotype.}
-      \item{\code{control}}{A control list from \code{\link{trex_control}()} (default:
-\code{trex_control()}). The screening takes the values \code{"STANDARD"} (default),
-\code{"SEEDED"}, \code{"PERMUTATION"} and \code{"PERMUTATION_SEEDED"} of
-\code{lloop_strategy} and refuses \code{"HCONCAT"} and \code{"SKIPL"}, as
-\code{\link{TRexScreeningSelector}} does.}
+      \item{\code{biobank_screening_control}}{A control list from
+\code{\link{trex_biobank_screening_control}()} (default:
+\code{trex_biobank_screening_control()}): the accepted range of the FDR estimate, the settings
+of the screening and the base settings. Its \code{use_bootstrap_ci} has no effect here: the
+biobank screening computes the ordinary and the bootstrap variant for every phenotype. The
+screening takes the values \code{"STANDARD"} (default), \code{"SEEDED"},
+\code{"PERMUTATION"} and \code{"PERMUTATION_SEEDED"} of \code{lloop_strategy} and refuses
+\code{"HCONCAT"} and \code{"SKIPL"}, as \code{\link{TRexScreeningSelector}} does.}
+      \item{\code{...}}{Takes the old name \code{biobank_control} of the argument
+\code{biobank_screening_control} for one release, which warns. The controls
+\code{screen_control} and \code{control} are gone: their settings are arguments of
+\code{trex_biobank_screening_control()}. A call that passes one of them stops with an error
+that says so.}
     }
     \if{html}{\out{</div>}}
   }

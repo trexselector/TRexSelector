@@ -8,12 +8,39 @@ trex_spca_control(
   spca_mode = "ACTIVE_SET",
   lambda2_ridge_loadings = 1e-06,
   gvs_type = "EN",
+  corr_max = 0.5,
+  hc_linkage = "SINGLE",
   lambda2 = -1,
   lambda2_method = "CV_1SE_CCD",
   en_solver_type = "TENET_AUG",
   tenet_aug_use_lars = FALSE,
-  K = 20L,
-  max_dummy_multiplier = 10L,
+  prior_groups = NULL,
+  cv_n_folds = 10,
+  cv_n_lambda = 1000,
+  cv_n_lambda1 = 40,
+  cv_n_lambda2 = 100,
+  cv_dfmax_ratio = 0.8,
+  cv_seed = -1,
+  group_labels = NULL,
+  solver_type = "TENET",
+  K = 20,
+  tloop_stagnation_stop = NULL,
+  tloop_max_stagnant_steps = 5,
+  parallel_rnd_experiments = FALSE,
+  use_memory_mapping = FALSE,
+  max_outer_threads = 1,
+  max_inner_threads = 1,
+  max_dummy_multiplier = 10,
+  use_max_T_stop = TRUE,
+  opt_thresh = 0.75,
+  lloop_strategy = "STANDARD",
+  tol = 1e-06,
+  rho_afs = 0.3,
+  ncgmp_variant = 0,
+  exch_tie_alpha = -1,
+  exch_tie_floor = 0.5,
+  dummy_distribution = trex_dummy_distribution(),
+  scaling_mode = "L2",
   ...
 )
 }
@@ -29,6 +56,17 @@ length (the T-Rex Thresholded PCA of the paper).}
 
 \item{gvs_type}{Penalty of the T-Rex+GVS runs. Only \code{"EN"} (default, elastic net) is
 accepted: the method is defined on the elastic net, and \code{"IEN"} is refused.}
+
+\item{corr_max}{Correlation threshold of the automatic clustering (default: 0.5). The
+dendrogram is cut at the height \code{1 - corr_max}. With "single" linkage (default)
+no two variables of different clusters correlate above \code{corr_max}. With
+"complete" linkage every two variables of one cluster correlate at least at
+\code{corr_max}, and variables of different clusters can exceed it.}
+
+\item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
+"WPGMA", in any case (default: "SINGLE"). Used when no \code{prior_groups} are supplied.
+"WARD" is rejected, because its update is valid for squared Euclidean distances only and
+the correlation distance \code{1 - abs(cor)} is not Euclidean.}
 
 \item{lambda2}{Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
 (default: \code{-1}) lets the rule \code{lambda2_method} choose it, \code{0} is the
@@ -48,10 +86,151 @@ problem.}
 system with a pure-LARS inner path that never drops variables (\code{TRUE}) instead of
 the LASSO inner path that can (\code{FALSE}, default). Ignored for \code{"TENET"}.}
 
+\item{prior_groups}{Integer vector of manually specified group assignments, one entry per
+variable, numbered 1 to M without gaps (default: NULL).}
+
+\item{cv_n_folds}{Number of folds for the k-fold cross-validation used by the
+CV \code{lambda2_method} paths (default: 10, matching \code{cv.glmnet}).
+Ignored when \code{lambda2 >= 0}.}
+
+\item{cv_n_lambda}{Number of points on the \code{lambda2} grid of the rules
+\code{"CV_1SE_SVD"}, \code{"CV_MIN_SVD"}, \code{"CV_1SE_CCD"}, \code{"CV_MIN_CCD"},
+\code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"} (default: 1000). The rules
+\code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"} use \code{cv_n_lambda2}.
+Ignored when \code{lambda2 >= 0}.}
+
+\item{cv_n_lambda1}{IEN-geometry coordinate-descent tuners
+(\code{"CV_1SE_IEN_CCD"}, \code{"CV_MIN_IEN_CCD"}) only: points on the
+profiled lambda_1 path per lambda2 value (default: 40, the shortest
+path that still reproduces the 100-point picks; the cost is U-shaped
+in this number). Ignored by the other rules and when
+\code{lambda2 >= 0}.}
+
+\item{cv_n_lambda2}{IEN-geometry coordinate-descent tuners only: points
+on the lambda2 grid (default: 100). Ignored by the other rules and
+when \code{lambda2 >= 0}.}
+
+\item{cv_dfmax_ratio}{IEN-geometry coordinate-descent tuners only: support
+cap as a fraction of the smallest fold's training size; each lambda_1
+path stops once more than \code{floor(cv_dfmax_ratio * n_train)}
+coefficients are nonzero (default: 0.8). A value \code{<= 0} disables
+the cap. Larger values allow larger supports at a higher tuner cost.
+Must be finite. Ignored by the other rules and when
+\code{lambda2 >= 0}.}
+
+\item{cv_seed}{Seed for the deterministic fold-permutation RNG used by the CV
+\code{lambda2_method} paths. \code{-1} (default) derives it from the T-Rex
+\code{seed} (deterministic when \code{seed >= 0}, hardware entropy when
+\code{seed < 0}); a value \code{>= 0} overrides \code{seed} for CV folds
+only, giving per-trial fold reproducibility.}
+
+\item{group_labels}{Optional character vector with a name per group of \code{prior_groups}, in
+the order of the group numbers. Its length must equal the number of groups. The names
+are returned in the field \code{group_labels} of the selector (default: NULL).}
+
+\item{solver_type}{Solver of the random experiments (default: "TENET"). The T-Rex+GVS runs
+take their elastic net solver from \code{en_solver_type}.}
+
 \item{K}{Number of random experiments of each T-Rex+GVS run (default: 20).}
+
+\item{tloop_stagnation_stop}{Whether to stop the T-loop on stagnation. NULL
+(default) leaves the choice to the C++ core, the same rule on every
+surface: FALSE for the path solvers (TLARS, TLASSO, TENET, TENET_AUG,
+TIENET, TIENET_AUG and TIKNET), TRUE for the greedy ones (the OMP family,
+TSTEPWISE, TSTAGEWISE, TAFS, TNCGMP, TOOLS).}
+
+\item{tloop_max_stagnant_steps}{Number of T steps in a row without a growing
+selection that ends the T-loop under the stagnation stop (default: 5, at
+least 1). The selection is counted at the highest voting level whose FDP
+estimate does not exceed \code{tFDR}.}
+
+\item{parallel_rnd_experiments}{Run the K random experiments in parallel
+(default: \code{FALSE}, the experiments run in sequence). Inside a
+parallel run every solver runs serially; the lean L-loop strategies
+(\code{"SEEDED"}, \code{"PERMUTATION"}, \code{"PERMUTATION_SEEDED"})
+always run their experiments in sequence. Was \code{use_openmp}.}
+
+\item{use_memory_mapping}{Keep the dummy matrices in memory-mapped files
+instead of in memory (default: FALSE).}
+
+\item{max_outer_threads}{Threads of the parallel K-loop (default: 1; a
+whole number of at least 1), capped at \code{K}. Ignored while
+\code{parallel_rnd_experiments} is \code{FALSE}.}
+
+\item{max_inner_threads}{Thread budget of the solvers' own passes over
+the design (default: 1, serial; a whole number of at least 1). Live
+when the experiments run in sequence; inside a parallel run the
+solvers stay serial. A pass splits only above about a million entries
+of the design, so small problems run serially whatever the budget.}
 
 \item{max_dummy_multiplier}{Cap of the dummy multiplier of each T-Rex+GVS run: the L-loop
 adds dummies up to this many times the number of variables (default: 10).}
+
+\item{use_max_T_stop}{Whether the T-loop ends at \code{ceiling(n / 2)} at the latest
+(default: TRUE). Without the bound it can run up to the number of dummies.}
+
+\item{opt_thresh}{Reference voting level of the L-loop (default: 0.75, in
+\code{[0, 1]}). The L-loop raises L until the FDP estimate at the largest
+voting level that does not exceed \code{opt_thresh} is at or below
+\code{tFDR}.}
+
+\item{lloop_strategy}{L-loop strategy (default: "STANDARD", as in C++ and
+Python). "STANDARD" draws fresh dummies at every L step, as the 1.x
+versions do. "HCONCAT" keeps the dummies of the earlier steps and appends
+p columns per step, which is faster. The two gave the same FDR in
+simulations and can select differently. "PERMUTATION" stores one base
+dummy matrix and permutes its rows per experiment. "SKIPL" skips the
+L-loop and runs with \code{max_dummy_multiplier} times p dummies at once.
+The seeded variants re-derive the dummies from the seed at every step and
+store nothing: "SEEDED" is the storage-free twin of "STANDARD"
+(bit-identical to "STANDARD" for the same seed) and "PERMUTATION_SEEDED"
+the storage-free twin of "PERMUTATION".}
+
+\item{tol}{Numerical tolerance of the selector (default: 1e-6): the threshold of
+its own comparisons and the tolerance of the solvers in its random experiments.
+A stand-alone solver defaults to machine epsilon (\code{\link{tsolver_options}}).
+The two tolerances serve different purposes and differ on purpose.}
+
+\item{rho_afs}{Shrinkage step of TAFS in (0, 1] (default: 0.3); 1 is forward stepwise.}
+
+\item{ncgmp_variant}{NCGMP variant: 0 = line_search, 1 = fully_corrective (default: 0).}
+
+\item{exch_tie_alpha}{Exchangeable-tie band width of the greedy solvers
+(TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise
+ranking-noise sd. When > 0, statistically indistinguishable top
+candidates within highly correlated clusters are picked uniformly at
+random per step, restoring the within-experiment occurrence spread that
+the dependency-aware (DA) deflation's FDR control relies on.
+\code{-1} (default): the selector decides. \code{TRexDASelector} runs
+with 0.25, every other selector without the band. \code{0} turns the
+band off, also under T-Rex+DA. The path solvers ignore the option.}
+
+\item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
+candidates, in (0, 1) (default: 0.5). Ignored unless
+\code{exch_tie_alpha > 0}.}
+
+\item{dummy_distribution}{Dummy variable distribution, created with
+\code{\link{trex_dummy_distribution}} (default: standard Normal).}
+
+\item{scaling_mode}{Working-design convention, one of \code{"L2"}
+(default), \code{"ZSCORE"} or \code{"NONE"}. \code{"L2"} centers
+\code{X} and \code{y} inside the selector and divides each column of
+\code{X} by its L2 norm; \code{"ZSCORE"} centers and divides by the
+sample SD (glmnet \code{standardize = TRUE} convention); the dummies
+follow the same convention. \code{"NONE"} takes \code{X} and \code{y}
+exactly as supplied (no centering, no scaling): pre-center and
+pre-scale as the model demands (\code{\link{trex_normalize_design}}
+reproduces the selector's own preprocessing), or supply an
+intercept-free dictionary (steering vectors, Vandermonde, Fourier
+atoms) whose columns must not be centered. The dummies keep the
+unit-L2 standard, so a \code{"NONE"} design should be
+unit-L2-commensurate (a warning names columns whose L2 norm leaves
+[0.25, 4]). Non-finite entries and dead columns (constant under
+\code{"L2"} / \code{"ZSCORE"}, all-zero under \code{"NONE"}) are
+rejected in every mode with the column named. \code{"L2"} and
+\code{"ZSCORE"} standardize the design in place and restore it, so a
+memory-mapped design must be open in \code{"READ_WRITE"} mode; under
+\code{"NONE"} nothing is written and \code{"READ_ONLY"} mode suffices.}
 
 \item{...}{Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
 \code{en_solver_type} and \code{spca_mode} for one release. The old names are deprecated
@@ -62,10 +241,9 @@ A named list for passing to \code{TRexSPCASelector$new()}.
 }
 \description{
 Build the control list of the T-Rex sparse PCA selector (T-Rex+SPCA),
-\code{\link{TRexSPCASelector}}. The list holds the parameters below. Every other parameter
-of the T-Rex+GVS run of each component (the clustering, the cross-validation grid, the
-L-loop strategy, the scaling mode, the threads) runs at its default, see
-\code{\link{trex_gvs_control}()} and \code{\link{trex_control}()}.
+\code{\link{TRexSPCASelector}}. It takes the arguments of \code{\link{trex_gvs_control}()} and of
+\code{\link{trex_control}()} behind its own, so every setting of the T-Rex+GVS run of each
+component sits in this one list.
 }
 \examples{
 trex_spca_control()

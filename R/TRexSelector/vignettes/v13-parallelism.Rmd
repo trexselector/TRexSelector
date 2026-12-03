@@ -87,14 +87,14 @@ y <- as.numeric(X %*% beta + rnorm(n))
 
 ```{r parallel}
 serial <- TRexSelector$new(X, y, tFDR = 0.1, seed = 42, verbose = FALSE,
-                           control = trex_control(K = 10))
+                           trex_control = trex_control(K = 10))
 serial$select()
 parallel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 42, verbose = FALSE,
-                             control = trex_control(K = 10, parallel_rnd_experiments = TRUE,
-                                                    max_outer_threads = 2))
+                             trex_control = trex_control(K = 10, parallel_rnd_experiments = TRUE,
+                                                         max_outer_threads = 2))
 parallel$select()
 budget <- TRexSelector$new(X, y, tFDR = 0.1, seed = 42, verbose = FALSE,
-                           control = trex_control(K = 10, max_inner_threads = 2))
+                           trex_control = trex_control(K = 10, max_inner_threads = 2))
 budget$select()
 identical(serial$selected_indices, parallel$selected_indices)
 identical(serial$selected_indices, budget$selected_indices)

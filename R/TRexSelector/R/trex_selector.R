@@ -44,26 +44,34 @@ TRexSelector <- R6::R6Class("TRexSelector",
     #'   run is not reproducible bit by bit. A Monte Carlo study gives every
     #'   trial a seed of its own, or uses -1.
     #' @param verbose Whether to print progress (default: TRUE).
-    #' @param control A control list from \code{\link{trex_control}()} (default:
-    #'   \code{trex_control()}).
+    #' @param trex_control A control list from \code{\link{trex_control}()}. \code{NULL} (default) takes
+    #'   \code{trex_control()}.
+    #' @param ... Takes the old name \code{control} of the argument \code{trex_control} for one release.
+    #'   The old name is deprecated and warns.
     initialize = function(X, y,
                           tFDR = 0.1,
                           seed = -1,
                           verbose = TRUE,
-                          control = trex_control()) {
+                          trex_control = NULL,
+                          ...) {
+      old <- .constructor_arguments("TRexSelector", list(...), names(match.call()),
+                                    renamed = c(control = "trex_control"))
+      if (!is.null(old$trex_control)) trex_control <- old$trex_control
+      # The argument is NULL here, so the call finds the function trex_control()
+      if (is.null(trex_control)) trex_control <- trex_control()
 
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
         private$ptr <- .r_positions(trex_selector_mmap_create(
-          get_ptr(X), y, tFDR, control, seed, verbose
+          get_ptr(X), y, tFDR, trex_control, seed, verbose
         ))
       } else {
         X <- .as_double_matrix(X)
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
         private$ptr <- .r_positions(trex_selector_create(
-          X, y, tFDR, control, seed, verbose
+          X, y, tFDR, trex_control, seed, verbose
         ))
       }
     },

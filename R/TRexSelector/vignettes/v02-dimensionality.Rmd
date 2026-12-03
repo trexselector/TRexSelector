@@ -133,7 +133,7 @@ for (p in c(50, 200, 1000)) {
     beta <- c(rep(1, num_act), rep(0, p - num_act))
     y <- as.vector(X %*% beta + rnorm(n))
     ctrl <- trex_control(K = 10)
-    sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 6 + trial, verbose = FALSE, control = ctrl)
+    sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 6 + trial, verbose = FALSE, trex_control = ctrl)
     sel$select()
     fdr <- fdr + metric_fdp(sel$selected_indices, true_support) / trials
     tpr <- tpr + metric_tpp(sel$selected_indices, true_support) / trials

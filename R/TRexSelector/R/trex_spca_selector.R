@@ -7,10 +7,9 @@
 #' @title T-Rex+SPCA Control Parameters
 #'
 #' @description Build the control list of the T-Rex sparse PCA selector (T-Rex+SPCA),
-#'   \code{\link{TRexSPCASelector}}. The list holds the parameters below. Every other parameter
-#'   of the T-Rex+GVS run of each component (the clustering, the cross-validation grid, the
-#'   L-loop strategy, the scaling mode, the threads) runs at its default, see
-#'   \code{\link{trex_gvs_control}()} and \code{\link{trex_control}()}.
+#'   \code{\link{TRexSPCASelector}}. It takes the arguments of \code{\link{trex_gvs_control}()} and of
+#'   \code{\link{trex_control}()} behind its own, so every setting of the T-Rex+GVS run of each
+#'   component sits in this one list.
 #'
 #' @param spca_mode Assembly of the sparse loading vectors. \code{"ACTIVE_SET"} (default) is the
 #'   ridge regression of the component on the selected variables, normalized to unit length
@@ -38,10 +37,15 @@
 #' @param K Number of random experiments of each T-Rex+GVS run (default: 20).
 #' @param max_dummy_multiplier Cap of the dummy multiplier of each T-Rex+GVS run: the L-loop
 #'   adds dummies up to this many times the number of variables (default: 10).
+#' @param solver_type Solver of the random experiments (default: "TENET"). The T-Rex+GVS runs
+#'   take their elastic net solver from \code{en_solver_type}.
 #'
 #' @param ... Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
 #'   \code{en_solver_type} and \code{spca_mode} for one release. The old names are deprecated
 #'   and warn.
+#'
+#' @inheritParams trex_gvs_control
+#' @inheritParams trex_control
 #'
 #' @return A named list for passing to \code{TRexSPCASelector$new()}.
 #'
@@ -52,44 +56,74 @@
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_spca_control <- function(spca_mode              = "ACTIVE_SET",
-                              lambda2_ridge_loadings  = 1e-6,
-                              gvs_type               = "EN",
-                              lambda2                = -1.0,
-                              lambda2_method          = "CV_1SE_CCD",
-                              en_solver_type         = "TENET_AUG",
-                              tenet_aug_use_lars     = FALSE,
-                              K                      = 20L,
-                              max_dummy_multiplier   = 10L) {
+trex_spca_control <- function(spca_mode = "ACTIVE_SET",
+                              lambda2_ridge_loadings = 1e-6,
+                              gvs_type = "EN",
+                              corr_max = 0.5,
+                              hc_linkage = "SINGLE",
+                              lambda2 = -1.0,
+                              lambda2_method = "CV_1SE_CCD",
+                              en_solver_type = "TENET_AUG",
+                              tenet_aug_use_lars = FALSE,
+                              prior_groups = NULL,
+                              cv_n_folds = 10,
+                              cv_n_lambda = 1000,
+                              cv_n_lambda1 = 40,
+                              cv_n_lambda2 = 100,
+                              cv_dfmax_ratio = 0.8,
+                              cv_seed = -1,
+                              group_labels = NULL,
+                              solver_type = "TENET",
+                              K = 20,
+                              tloop_stagnation_stop = NULL,
+                              tloop_max_stagnant_steps = 5,
+                              parallel_rnd_experiments = FALSE,
+                              use_memory_mapping = FALSE,
+                              max_outer_threads = 1,
+                              max_inner_threads = 1,
+                              max_dummy_multiplier = 10,
+                              use_max_T_stop = TRUE,
+                              opt_thresh = 0.75,
+                              lloop_strategy = "STANDARD",
+                              tol = 1e-6,
+                              rho_afs = 0.3,
+                              ncgmp_variant = 0,
+                              exch_tie_alpha = -1,
+                              exch_tie_floor = 0.5,
+                              dummy_distribution = trex_dummy_distribution(),
+                              scaling_mode = "L2") {
   spca_mode <- .match_enum(spca_mode, c("ACTIVE_SET", "THRESHOLDED"), "spca_mode",
                            .OLD_VALUES$trex_spca_control$spca_mode)
-  gvs_type <- toupper(gvs_type)
   # T-Rex+SPCA is defined on the elastic net, so an IEN request is an error
-  if (!identical(gvs_type, "EN"))
+  if (!identical(toupper(gvs_type), "EN"))
     stop("trex_spca_control: gvs_type must be \"EN\". T-Rex+SPCA is ",
          "defined on the elastic net, and the informed elastic net (IEN) is ",
          "not supported. Got: ", format(gvs_type))
   lambda2_method <- .match_enum(lambda2_method,
                                 c("CV_1SE_CCD", "CV_MIN_CCD", "CV_1SE_SVD", "CV_MIN_SVD"),
                                 "lambda2_method")
-  en_solver_type <- .match_enum(en_solver_type, c("TENET_AUG", "TENET"), "en_solver_type")
   stopifnot(
     is.numeric(lambda2_ridge_loadings), lambda2_ridge_loadings >= 0,
     is.numeric(lambda2),
     is.numeric(K),                      K >= 1L,
     is.numeric(max_dummy_multiplier),   max_dummy_multiplier >= 1L
   )
-  list(
-    spca_mode             = spca_mode,
-    lambda2_ridge_loadings = as.numeric(lambda2_ridge_loadings),
-    gvs_type              = gvs_type,
-    lambda2               = as.numeric(lambda2),
-    lambda2_method        = lambda2_method,
-    en_solver_type        = en_solver_type,
-    tenet_aug_use_lars    = as.logical(tenet_aug_use_lars),
-    K                     = as.integer(K),
-    max_dummy_multiplier  = as.integer(max_dummy_multiplier)
-  )
+  # The settings of the T-Rex+GVS run of each component and the base settings
+  gvs <- trex_gvs_control(gvs_type = gvs_type, corr_max = corr_max, hc_linkage = hc_linkage, lambda2 = lambda2,
+                          lambda2_method = lambda2_method, en_solver_type = en_solver_type,
+                          tenet_aug_use_lars = tenet_aug_use_lars, prior_groups = prior_groups, cv_n_folds = cv_n_folds,
+                          cv_n_lambda = cv_n_lambda, cv_n_lambda1 = cv_n_lambda1, cv_n_lambda2 = cv_n_lambda2,
+                          cv_dfmax_ratio = cv_dfmax_ratio, cv_seed = cv_seed, group_labels = group_labels,
+                          solver_type = solver_type, K = K, tloop_stagnation_stop = tloop_stagnation_stop,
+                          tloop_max_stagnant_steps = tloop_max_stagnant_steps,
+                          parallel_rnd_experiments = parallel_rnd_experiments, use_memory_mapping = use_memory_mapping,
+                          max_outer_threads = max_outer_threads, max_inner_threads = max_inner_threads,
+                          max_dummy_multiplier = max_dummy_multiplier, use_max_T_stop = use_max_T_stop,
+                          opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, rho_afs = rho_afs,
+                          ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
+                          exch_tie_floor = exch_tie_floor, dummy_distribution = dummy_distribution,
+                          scaling_mode = scaling_mode)
+  c(list(spca_mode = spca_mode, lambda2_ridge_loadings = as.numeric(lambda2_ridge_loadings)), gvs)
 }
 
 
@@ -135,7 +169,7 @@ trex_spca_control <- function(spca_mode              = "ACTIVE_SET",
 #' n <- 100; p <- 30
 #' X <- matrix(rnorm(n * p), n, p)
 #' sel <- TRexSPCASelector$new(X, M = 2, tFDR = 0.2,
-#'                              control = trex_spca_control(K = 5))
+#'                             spca_control = trex_spca_control(K = 5))
 #' sel$select()
 #' sel$adjusted_ev
 #' sel$active_sets
@@ -162,16 +196,22 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
     #'   during \code{select()} and restored on return.
     #' @param M Number of sparse principal components, 1 to \code{min(n, p)}.
     #' @param tFDR Target FDR level of each component, in \code{[0, 1]}.
-    #' @param control A control list from \code{\link{trex_spca_control}()}
+    #' @param spca_control A control list from \code{\link{trex_spca_control}()}
     #'   (default: \code{trex_spca_control()}).
     #' @param seed Random seed. A negative value (default: -1) gives a run that is not
     #'   reproducible. Each component runs with its own seed derived from it.
     #' @param verbose Whether to print one line per component (default: \code{FALSE}). The
     #'   T-Rex+GVS runs stay quiet.
+    #' @param ... Takes the old name \code{control} of the argument \code{spca_control} for one release.
+    #'   The old name is deprecated and warns.
     initialize = function(X, M, tFDR,
-                          control = trex_spca_control(),
+                          spca_control = trex_spca_control(),
                           seed    = -1L,
-                          verbose = FALSE) {
+                          verbose = FALSE,
+                          ...) {
+      old <- .constructor_arguments("TRexSPCASelector", list(...), names(match.call()),
+                                    renamed = c(control = "spca_control"))
+      if (!is.null(old$spca_control)) spca_control <- old$spca_control
       # A memory-mapped X is centered in the file during select() and
       # restored ("READ_WRITE"); an R matrix is bound zero-copy.
       is_mmap <- inherits(X, "mmap_matrix")
@@ -180,7 +220,7 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
         is_mmap || is.numeric(X),
         is.numeric(M),    length(M) == 1L,
         is.numeric(tFDR), length(tFDR) == 1L,
-        is.numeric(control$lambda2_ridge_loadings),
+        is.numeric(spca_control$lambda2_ridge_loadings),
         is.logical(verbose)
       )
       # The bounds of the C++ constructor, checked here so that the error comes
@@ -194,8 +234,8 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
       # lambda2 == 0 is the degenerate no-ridge case, NOT automatic CV
       # (the sentinel for that is lambda2 < 0). Warn so a user who passed 0
       # expecting CV is not silently handed pure T-LASSO.
-      if (isTRUE(control$lambda2 == 0)) {
-        warning("control$lambda2 = 0 is the degenerate no-ridge case ",
+      if (isTRUE(spca_control$lambda2 == 0)) {
+        warning("spca_control$lambda2 = 0 is the degenerate no-ridge case ",
                 "(pure T-LASSO), not automatic cross-validation. ",
                 "Use lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.")
       }
@@ -206,7 +246,7 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
       private$tFDR_    <- as.numeric(tFDR)
       private$seed_    <- as.integer(seed)
       private$verbose_ <- as.logical(verbose)
-      private$ctrl     <- control
+      private$ctrl     <- spca_control
     },
 
     #' @description Run the T-Rex sparse PCA selection.

@@ -58,11 +58,10 @@ The plain selector and the dependency-aware selector on the same data and the sa
 
 ```{r compare}
 plain <- TRexSelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                          control = trex_control(K = 10))
+                          trex_control = trex_control(K = 10))
 plain$select()
 da <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                         da_control = trex_da_control(da_method = "BT"),
-                         control = trex_control(K = 10))
+                         da_control = trex_da_control(da_method = "BT", K = 10))
 da$select()
 data.frame(selector = c("T-Rex", "T-Rex+DA"),
            selected = c(length(plain$selected_indices), length(da$selected_indices)),
@@ -125,8 +124,7 @@ a warning and is replaced by the estimate.
 
 ```{r ar1}
 ar1 <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                          da_control = trex_da_control(da_method = "AR1"),
-                          control = trex_control(K = 10))
+                          da_control = trex_da_control(da_method = "AR1", K = 10))
 ar1$select()
 ar1$selected_indices
 round(ar1$cor_coef, 3)
@@ -176,8 +174,7 @@ refinement is the constraint.
 ```{r prior}
 blocks <- rep(1:10, each = 10)
 pg <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                         da_control = trex_da_control(prior_groups = list(blocks)),
-                         control = trex_control(K = 10))
+                         da_control = trex_da_control(prior_groups = list(blocks), K = 10))
 pg$select()
 pg$selected_indices
 ```
@@ -204,8 +201,7 @@ with the band.
 
 ```{r greedy}
 greedy <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                             da_control = trex_da_control(da_method = "BT"),
-                             control = trex_control(solver_type = "TOMP", K = 10))
+                             da_control = trex_da_control(da_method = "BT", solver_type = "TOMP", K = 10))
 greedy$select()
 greedy$selected_indices
 ```

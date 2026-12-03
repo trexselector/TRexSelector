@@ -11,7 +11,6 @@
 using namespace Rcpp;
 using namespace trex::trex_selector_methods::ad::trex_spca;
 
-namespace tc = trex::trex_selector_methods::ad::trex_core;
 namespace tg = trex::trex_selector_methods::ad::trex_gvs;
 
 /*
@@ -22,112 +21,38 @@ namespace tg = trex::trex_selector_methods::ad::trex_gvs;
 
 // =============================================================================
 
-/**
- * @brief The controls of a T-Rex+SPCA run as the binding carries them: the SPCA control, the
- *        control of the T-Rex+GVS runs with the base control as `trex_ctrl`, and the elastic
- *        net solver of the R control, which is en_solver_type of the library control
- *        (default: TENET_AUG). The library takes one control.
- */
-struct SPCARunControl : TRexSPCAControl {
-    /** @brief Control of the T-Rex+GVS runs. */
-    struct GVSRunPart : tg::TRexGVSControl {
-        /** @brief The base control, by default the base part of a fresh SPCA control. */
-        tc::TRexControl trex_ctrl = TRexSPCAControl();
-    } gvs_ctrl;
-};
+// The fields of the grouped selection, from rcpp_trex_gvs.cpp
+extern void fill_gvs_fields(const Rcpp::List& control, tg::TRexGVSControl& params);
 
 /**
- * @brief Parses an R list into a TRexSPCAControl C++ struct.
- *
- * @param spca_ctrl_list R list of trex_spca_control(): mode, lambda2_ridge_loadings,
- *   gvs_type, lambda_2, lambda2_method, en_solver, tenet_aug_use_lars, K,
- *   max_dummy_multiplier. Other keys are not read.
- * @return Populated TRexSPCAControl instance.
+ * @brief Parses the list of trex_spca_control() into a TRexSPCAControl: the assembly of the loadings,
+ *        the fields of trex_gvs_control() and those of trex_control(). lambda2 and tenet_aug_use_lars
+ *        of the list are those of the T-Rex+GVS runs, so the base part keeps its own.
  */
-SPCARunControl parse_spca_control(const Rcpp::List& spca_ctrl_list) {
-    SPCARunControl ctrl;
-    check_control_fields(spca_ctrl_list, {"spca_mode", "lambda2_ridge_loadings", "gvs_type", "lambda2",
-        "lambda2_method", "en_solver_type", "tenet_aug_use_lars", "K", "max_dummy_multiplier"}, "trex_spca_control");
+TRexSPCAControl parse_spca_control(const Rcpp::List& control) {
+    TRexSPCAControl params;
+    check_control_fields(control, {"spca_mode", "lambda2_ridge_loadings", "gvs_type", "corr_max", "hc_linkage",
+        "lambda2", "lambda2_method", "en_solver_type", "tenet_aug_use_lars", "prior_groups", "group_labels",
+        "cv_n_folds", "cv_n_lambda", "cv_n_lambda1", "cv_n_lambda2", "cv_dfmax_ratio", "cv_seed"},
+        "trex_spca_control", true);
+    fill_base_fields(control, params, {"lambda2", "tenet_aug_use_lars"});
+    fill_gvs_fields(control, params);
 
-    if (spca_ctrl_list.containsElementNamed("spca_mode")) {
-        std::string mode_str = spca_ctrl_list["spca_mode"];
+    if (control.containsElementNamed("spca_mode")) {
+        std::string mode_str = control["spca_mode"];
         if (mode_str == "ACTIVE_SET") {
-            ctrl.spca_mode = SPCAMode::ACTIVE_SET;
+            params.spca_mode = SPCAMode::ACTIVE_SET;
         } else if (mode_str == "THRESHOLDED") {
-            ctrl.spca_mode = SPCAMode::THRESHOLDED;
+            params.spca_mode = SPCAMode::THRESHOLDED;
         } else {
             Rcpp::stop("Unknown SPCAMode: '" + mode_str +
                        "'. Use 'ACTIVE_SET' or 'THRESHOLDED'.");
         }
     }
-
-    if (spca_ctrl_list.containsElementNamed("lambda2_ridge_loadings")) {
-        ctrl.lambda2_ridge_loadings = spca_ctrl_list["lambda2_ridge_loadings"];
+    if (control.containsElementNamed("lambda2_ridge_loadings")) {
+        params.lambda2_ridge_loadings = control["lambda2_ridge_loadings"];
     }
-
-    // --- GVS sub-selector control ---
-    if (spca_ctrl_list.containsElementNamed("gvs_type")) {
-        std::string gvs_str = spca_ctrl_list["gvs_type"];
-        if (gvs_str == "EN") {
-            ctrl.gvs_ctrl.gvs_type = tg::GVSType::EN;
-        } else if (gvs_str == "IEN") {
-            ctrl.gvs_ctrl.gvs_type = tg::GVSType::IEN;
-        } else {
-            Rcpp::stop("Unknown GVSType: '" + gvs_str + "'. Use 'EN' or 'IEN'.");
-        }
-    }
-
-    if (spca_ctrl_list.containsElementNamed("lambda2")) {
-        ctrl.gvs_ctrl.lambda2 = spca_ctrl_list["lambda2"];
-    }
-
-    if (spca_ctrl_list.containsElementNamed("en_solver_type")) {
-        std::string solver = spca_ctrl_list["en_solver_type"];
-        if (solver == "TENET") {
-            ctrl.en_solver_type = tg::ENSolverType::TENET;
-        } else if (solver == "TENET_AUG") {
-            ctrl.en_solver_type = tg::ENSolverType::TENET_AUG;
-        } else {
-            Rcpp::stop("Unknown ENSolverType: '" + solver +
-                       "'. Use 'TENET' or 'TENET_AUG'.");
-        }
-    }
-
-    // LARS or LASSO inner path of the TENET_AUG solver. The selector passes
-    // gvs_ctrl to the T-Rex+GVS run of each component and replaces only the
-    // solver fields, so the flag reaches every run.
-    if (spca_ctrl_list.containsElementNamed("tenet_aug_use_lars")) {
-        ctrl.gvs_ctrl.tenet_aug_use_lars =
-            Rcpp::as<bool>(spca_ctrl_list["tenet_aug_use_lars"]);
-    }
-
-    if (spca_ctrl_list.containsElementNamed("lambda2_method")) {
-        std::string method_str = spca_ctrl_list["lambda2_method"];
-        if (method_str == "CV_1SE_SVD") {
-            ctrl.gvs_ctrl.lambda2_method = tg::GVSLambda2Method::CV_1SE_SVD;
-        } else if (method_str == "CV_MIN_SVD") {
-            ctrl.gvs_ctrl.lambda2_method = tg::GVSLambda2Method::CV_MIN_SVD;
-        } else if (method_str == "CV_1SE_CCD") {
-            ctrl.gvs_ctrl.lambda2_method = tg::GVSLambda2Method::CV_1SE_CCD;
-        } else if (method_str == "CV_MIN_CCD") {
-            ctrl.gvs_ctrl.lambda2_method = tg::GVSLambda2Method::CV_MIN_CCD;
-        } else {
-            Rcpp::stop("Unknown lambda2_method: '" + method_str +
-                       "'. Use 'CV_1SE_SVD', 'CV_MIN_SVD', 'CV_1SE_CCD', or 'CV_MIN_CCD'.");
-        }
-    }
-
-    // --- Base T-Rex sub-selector control (nested inside the GVS control) ---
-    if (spca_ctrl_list.containsElementNamed("K")) {
-        ctrl.gvs_ctrl.trex_ctrl.K = static_cast<std::size_t>(
-            static_cast<int>(spca_ctrl_list["K"]));
-    }
-    if (spca_ctrl_list.containsElementNamed("max_dummy_multiplier")) {
-        ctrl.gvs_ctrl.trex_ctrl.max_dummy_multiplier = static_cast<std::size_t>(
-            static_cast<int>(spca_ctrl_list["max_dummy_multiplier"]));
-    }
-
-    return ctrl;
+    return params;
 }
 
 
@@ -144,14 +69,7 @@ static Rcpp::List spca_select_on_map(
     int seed,
     bool verbose
 ) {
-    const SPCARunControl ctrl = parse_spca_control(spca_ctrl_list);
-
-    // The library takes one control: the GVS fields and the base part from gvs_ctrl, the
-    // loading assembly and the elastic net solver from the R control itself.
-    TRexSPCAControl spca_control = ctrl;
-    static_cast<tg::TRexGVSControl&>(spca_control) = ctrl.gvs_ctrl;
-    static_cast<tc::TRexControl&>(spca_control) = ctrl.gvs_ctrl.trex_ctrl;
-    spca_control.en_solver_type = ctrl.en_solver_type;
+    const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
     TRexSPCASelector spca(X_map, static_cast<Eigen::Index>(M), tFDR, spca_control, seed, verbose);
     const TRexSPCAResult& res = spca.select();   // wrapped once below, not copied here
 

@@ -118,11 +118,18 @@
   trex_screening_control = c(cor_coef = "corr_coef", rho_thr_DA = "rho_thresh_da",
                              trex_method = "screening_method", use_bootstrap_CI = "use_bootstrap_ci"),
   trex_spca_control = c(lambda_2 = "lambda2", en_solver = "en_solver_type", mode = "spca_mode"),
-  trex_tikhonov_control = c(lambda_2 = "lambda2", pilot_L_multiplier = "pilot_dummy_multiplier")
+  trex_tikhonov_control = c(lambda_2 = "lambda2", pilot_L_multiplier = "pilot_dummy_multiplier"),
+  trex_tikhonov_lambda2_power_rule = c(tik_control = "tikhonov_control")
 )
 
 # Arguments that are gone, list(<function> = c(old = "<what to use>")).
-.GONE_ARGUMENTS <- list()
+.GONE_ARGUMENTS <- list(
+  trex_biobank_screening_control = c(target_FDR_trex = "the argument tFDR of TRexBiobankScreeningSelector$new()"),
+  trex_gvs_lambda2_power_rule = c(control = "the base settings of gvs_control, such as trex_gvs_control(K = 50)"),
+  trex_tikhonov_lambda2_power_rule = c(
+    control = "the base settings of tikhonov_control, such as trex_tikhonov_control(K = 50)"
+  )
+)
 
 # Old strings of an option, list(<function> = list(<argument> = c(old = "NEW"))).
 # The new string is the enumerator of C++ and Python, which R takes in any case.
@@ -280,6 +287,40 @@ print.trex_old_constants <- function(x, ...) {
     names(given)[names(given) == old] <- new
   }
   given
+}
+
+# The arguments that the constructor $new() of a selector takes in ... for one release: an old name warns
+# and hands its value on, a control that is gone stops with what to use, and so does an argument without a
+# name in its place. supplied are the names of the call, to refuse an old name beside its new one.
+.constructor_arguments <- function(owner, dots, supplied, renamed = character(), gone = character()) {
+  if (length(dots) == 0L) {
+    return(list())
+  }
+  given <- names(dots)
+  if (is.null(given)) {
+    given <- rep("", length(dots))
+  }
+  if (any(given == "")) {
+    hint <- if (length(gone)) paste0(" The control that stood there is gone. Use ", gone[[1L]], ".") else ""
+    stop(owner, "$new() got an argument without a name after its last argument.", hint, call. = FALSE)
+  }
+  for (old in intersect(given, names(gone))) {
+    stop(.gone_text(paste0("The argument ", old, " of ", owner, "$new()"), gone[[old]]), call. = FALSE)
+  }
+  unknown <- setdiff(given, names(renamed))
+  if (length(unknown)) {
+    stop(owner, "$new() got an unused argument: ", unknown[1L], call. = FALSE)
+  }
+  out <- list()
+  for (old in given) {
+    new <- renamed[[old]]
+    if (new %in% supplied) {
+      stop(owner, "$new() got the argument '", new, "' and its old name '", old, "'.", call. = FALSE)
+    }
+    .warn_deprecated(paste0("The argument ", old), new)
+    out[new] <- list(dots[[old]])
+  }
+  out
 }
 
 # Stop when a call names an argument that is gone, with what to use.

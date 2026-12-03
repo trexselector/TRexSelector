@@ -171,7 +171,7 @@ solver can be run on its own.
 
 ```{r solver-choice}
 ctrl <- trex_control(solver_type = "TLASSO", K = 10)
-sel2 <- TRexSelector$new(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE, control = ctrl)
+sel2 <- TRexSelector$new(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE, trex_control = ctrl)
 sel2$select()
 sel2$selected_indices
 ```

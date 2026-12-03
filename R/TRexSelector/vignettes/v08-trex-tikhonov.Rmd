@@ -71,14 +71,11 @@ K[1:4, 1:4]
 # Running the selector
 
 The Tikhonov control is required, because it carries $\boldsymbol K$. The penalty weight is fixed here.
-A base control that is passed has to name the solver of the selector, `"TIKNET"`. Without a base control
-the selector runs the defaults of `trex_control()` with that solver.
+`trex_tikhonov_control()` takes the base settings of `trex_control()` too, such as `K`.
 
 ```{r run}
-ctrl <- trex_control(solver_type = "TIKNET", K = 10)
 tik <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
-                                tik_control = trex_tikhonov_control(tikhonov_K = K, lambda2 = 1),
-                                control = ctrl)
+                                tikhonov_control = trex_tikhonov_control(tikhonov_K = K, lambda2 = 1, K = 10))
 tik$select()
 tik$selected_indices
 metric_fdp(tik$selected_indices, true_support)
@@ -119,10 +116,9 @@ shrinkage under every scaling mode. Every rule reports its pick on the scale of 
 
 ```{r pilot}
 pilot <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
-                                  tik_control = trex_tikhonov_control(
-                                    tikhonov_K = K,
-                                    pilot_grid = c(0, 1, 10), pilot_K = 4, pilot_T = 2),
-                                  control = ctrl)
+                                  tikhonov_control = trex_tikhonov_control(
+                                    tikhonov_K = K, K = 10,
+                                    pilot_grid = c(0, 1, 10), pilot_K = 4, pilot_T = 2))
 pilot$select()
 pilot$lambda2_used
 pilot$lambda2_pilot$grid
@@ -131,8 +127,8 @@ pilot$lambda2_pilot$counts
 
 ```{r power-rule}
 profile <- trex_tikhonov_lambda2_power_rule(X, y, tFDR = 0.1, seed = 4,
-                                            tik_control = trex_tikhonov_control(tikhonov_K = K),
-                                            control = ctrl, grid = c(0, 1, 10))
+                                            tikhonov_control = trex_tikhonov_control(tikhonov_K = K, K = 10),
+                                            grid = c(0, 1, 10))
 profile$lambda2
 profile$counts
 ```
@@ -158,19 +154,17 @@ the penalty vanishes and the path is the lasso on per-variable cluster dummies.
 ```{r centering}
 groups <- rep(1:6, each = 10)
 gc <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
-                               tik_control = trex_tikhonov_control(
+                               tikhonov_control = trex_tikhonov_control(
                                  penalty_structure = "GROUP_CENTERING", prior_groups = groups,
-                                 lambda2 = 1),
-                               control = ctrl)
+                                 lambda2 = 1, K = 10))
 gc$select()
 gc$selected_indices
 ```
 
 # The solver
 
-The selector runs `"TIKNET"`, the pathwise homotopy algorithm of the Tikhonov net. It is the solver of the
-base control that applies when `control` is left out. `trex_control()` names `"TLARS"` by default, which
-the selector refuses as every other solver, so a base control that is passed sets `solver_type = "TIKNET"`.
+The selector runs `"TIKNET"`, the pathwise homotopy algorithm of the Tikhonov net. It is the default of
+`solver_type` in `trex_tikhonov_control()`, and the selector refuses every other solver.
 
 ```{r teardown, include = FALSE}
 trex_set_num_threads(old_threads)

@@ -27,6 +27,26 @@ trex_tikhonov_control(
   prior_groups = NULL,
   corr_max = 0.5,
   hc_linkage = "SINGLE",
+  solver_type = "TIKNET",
+  K = 20,
+  tloop_stagnation_stop = NULL,
+  tloop_max_stagnant_steps = 5,
+  parallel_rnd_experiments = FALSE,
+  use_memory_mapping = FALSE,
+  max_outer_threads = 1,
+  max_inner_threads = 1,
+  max_dummy_multiplier = 10,
+  use_max_T_stop = TRUE,
+  opt_thresh = 0.75,
+  lloop_strategy = "STANDARD",
+  tol = 1e-06,
+  rho_afs = 0.3,
+  ncgmp_variant = 0,
+  exch_tie_alpha = -1,
+  exch_tie_floor = 0.5,
+  tenet_aug_use_lars = FALSE,
+  dummy_distribution = trex_dummy_distribution(),
+  scaling_mode = "L2",
   ...
 )
 }
@@ -173,6 +193,117 @@ Ignored when \code{prior_groups} is set or \code{cluster_dummies = FALSE}.}
 update is valid for squared Euclidean distances only and the correlation
 distance \code{1 - abs(cor)} is not Euclidean. Ignored when
 \code{prior_groups} is set or \code{cluster_dummies = FALSE}.}
+
+\item{solver_type}{Solver of the random experiments, "TIKNET" (default), the one solver of the
+Tikhonov selector, which refuses any other.}
+
+\item{K}{Number of random experiments (default: 20, at least 2).}
+
+\item{tloop_stagnation_stop}{Whether to stop the T-loop on stagnation. NULL
+(default) leaves the choice to the C++ core, the same rule on every
+surface: FALSE for the path solvers (TLARS, TLASSO, TENET, TENET_AUG,
+TIENET, TIENET_AUG and TIKNET), TRUE for the greedy ones (the OMP family,
+TSTEPWISE, TSTAGEWISE, TAFS, TNCGMP, TOOLS).}
+
+\item{tloop_max_stagnant_steps}{Number of T steps in a row without a growing
+selection that ends the T-loop under the stagnation stop (default: 5, at
+least 1). The selection is counted at the highest voting level whose FDP
+estimate does not exceed \code{tFDR}.}
+
+\item{parallel_rnd_experiments}{Run the K random experiments in parallel
+(default: \code{FALSE}, the experiments run in sequence). Inside a
+parallel run every solver runs serially; the lean L-loop strategies
+(\code{"SEEDED"}, \code{"PERMUTATION"}, \code{"PERMUTATION_SEEDED"})
+always run their experiments in sequence. Was \code{use_openmp}.}
+
+\item{use_memory_mapping}{Keep the dummy matrices in memory-mapped files
+instead of in memory (default: FALSE).}
+
+\item{max_outer_threads}{Threads of the parallel K-loop (default: 1; a
+whole number of at least 1), capped at \code{K}. Ignored while
+\code{parallel_rnd_experiments} is \code{FALSE}.}
+
+\item{max_inner_threads}{Thread budget of the solvers' own passes over
+the design (default: 1, serial; a whole number of at least 1). Live
+when the experiments run in sequence; inside a parallel run the
+solvers stay serial. A pass splits only above about a million entries
+of the design, so small problems run serially whatever the budget.}
+
+\item{max_dummy_multiplier}{Cap of the dummy multiplier: the L-loop adds dummies up to
+this many times the number of variables (default: 10).}
+
+\item{use_max_T_stop}{Whether the T-loop ends at \code{ceiling(n / 2)} at the latest
+(default: TRUE). Without the bound it can run up to the number of dummies.}
+
+\item{opt_thresh}{Reference voting level of the L-loop (default: 0.75, in
+\code{[0, 1]}). The L-loop raises L until the FDP estimate at the largest
+voting level that does not exceed \code{opt_thresh} is at or below
+\code{tFDR}.}
+
+\item{lloop_strategy}{L-loop strategy (default: "STANDARD", as in C++ and
+Python). "STANDARD" draws fresh dummies at every L step, as the 1.x
+versions do. "HCONCAT" keeps the dummies of the earlier steps and appends
+p columns per step, which is faster. The two gave the same FDR in
+simulations and can select differently. "PERMUTATION" stores one base
+dummy matrix and permutes its rows per experiment. "SKIPL" skips the
+L-loop and runs with \code{max_dummy_multiplier} times p dummies at once.
+The seeded variants re-derive the dummies from the seed at every step and
+store nothing: "SEEDED" is the storage-free twin of "STANDARD"
+(bit-identical to "STANDARD" for the same seed) and "PERMUTATION_SEEDED"
+the storage-free twin of "PERMUTATION".}
+
+\item{tol}{Numerical tolerance of the selector (default: 1e-6): the threshold of
+its own comparisons and the tolerance of the solvers in its random experiments.
+A stand-alone solver defaults to machine epsilon (\code{\link{tsolver_options}}).
+The two tolerances serve different purposes and differ on purpose.}
+
+\item{rho_afs}{Shrinkage step of TAFS in (0, 1] (default: 0.3); 1 is forward stepwise.}
+
+\item{ncgmp_variant}{NCGMP variant: 0 = line_search, 1 = fully_corrective (default: 0).}
+
+\item{exch_tie_alpha}{Exchangeable-tie band width of the greedy solvers
+(TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise
+ranking-noise sd. When > 0, statistically indistinguishable top
+candidates within highly correlated clusters are picked uniformly at
+random per step, restoring the within-experiment occurrence spread that
+the dependency-aware (DA) deflation's FDR control relies on.
+\code{-1} (default): the selector decides. \code{TRexDASelector} runs
+with 0.25, every other selector without the band. \code{0} turns the
+band off, also under T-Rex+DA. The path solvers ignore the option.}
+
+\item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
+candidates, in (0, 1) (default: 0.5). Ignored unless
+\code{exch_tie_alpha > 0}.}
+
+\item{tenet_aug_use_lars}{Logical, for \code{solver_type = "TENET_AUG"} in the
+plain/DA/screening selectors. The default \code{FALSE} runs the
+STANDARD LASSO inner path (variables can be dropped); \code{TRUE}
+opts into the pure-LARS inner path that never drops variables. Inside
+\code{TRexGVSSelector} use the \code{gvs_control} knob of the same
+name instead. Ignored by every other solver.}
+
+\item{dummy_distribution}{Dummy variable distribution, created with
+\code{\link{trex_dummy_distribution}} (default: standard Normal).}
+
+\item{scaling_mode}{Working-design convention, one of \code{"L2"}
+(default), \code{"ZSCORE"} or \code{"NONE"}. \code{"L2"} centers
+\code{X} and \code{y} inside the selector and divides each column of
+\code{X} by its L2 norm; \code{"ZSCORE"} centers and divides by the
+sample SD (glmnet \code{standardize = TRUE} convention); the dummies
+follow the same convention. \code{"NONE"} takes \code{X} and \code{y}
+exactly as supplied (no centering, no scaling): pre-center and
+pre-scale as the model demands (\code{\link{trex_normalize_design}}
+reproduces the selector's own preprocessing), or supply an
+intercept-free dictionary (steering vectors, Vandermonde, Fourier
+atoms) whose columns must not be centered. The dummies keep the
+unit-L2 standard, so a \code{"NONE"} design should be
+unit-L2-commensurate (a warning names columns whose L2 norm leaves
+[0.25, 4]). Non-finite entries and dead columns (constant under
+\code{"L2"} / \code{"ZSCORE"}, all-zero under \code{"NONE"}) are
+rejected in every mode with the column named. \code{"L2"} and
+\code{"ZSCORE"} standardize the design in place and restore it, so a
+memory-mapped design must be open in \code{"READ_WRITE"} mode; under
+\code{"NONE"} nothing is written and \code{"READ_ONLY"} mode suffices.}
 
 \item{...}{Takes the old names \code{lambda_2} and \code{pilot_L_multiplier} of the arguments \code{lambda2} and
 \code{pilot_dummy_multiplier} for one release. The old names are deprecated

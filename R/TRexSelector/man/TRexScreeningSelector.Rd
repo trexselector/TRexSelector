@@ -33,7 +33,7 @@ of the runs.
 \section{L-loop strategies}{
 
 The screening takes the strategies \code{"STANDARD"} (default), \code{"SEEDED"},
-\code{"PERMUTATION"} and \code{"PERMUTATION_SEEDED"} of \code{\link{trex_control}()}.
+\code{"PERMUTATION"} and \code{"PERMUTATION_SEEDED"} of \code{lloop_strategy}.
 \code{"SEEDED"} gives the results of \code{"STANDARD"} and keeps one dummy matrix in memory at a
 time. \code{"PERMUTATION_SEEDED"} gives the results of \code{"PERMUTATION"} without storing the base
 dummy matrix. \code{"HCONCAT"} and \code{"SKIPL"} are refused, because they describe the growth of
@@ -137,8 +137,8 @@ experiments. They are the sample of the bootstrap.}
   y,
   seed = -1,
   verbose = TRUE,
-  screen_control = trex_screening_control(),
-  control = trex_control()
+  screening_control = trex_screening_control(),
+  ...
 )}
     \if{html}{\out{</div>}}
   }
@@ -154,11 +154,14 @@ writes nothing and \code{"READ_ONLY"} mode suffices.}
       \item{\code{seed}}{Random seed. A negative value (default: -1) gives a run that is not
 reproducible.}
       \item{\code{verbose}}{Whether to print progress (default: TRUE).}
-      \item{\code{screen_control}}{A screen control list from \code{\link{trex_screening_control}()}
-(default: \code{trex_screening_control()}).}
-      \item{\code{control}}{A control list from \code{\link{trex_control}()} (default:
-\code{trex_control()}). See the section on the L-loop strategies for the values of
-\code{lloop_strategy} that the screening takes.}
+      \item{\code{screening_control}}{A screen control list from \code{\link{trex_screening_control}()}
+(default: \code{trex_screening_control()}).
+See the section on the L-loop strategies for the values of \code{lloop_strategy} that
+the screening takes.}
+      \item{\code{...}}{Takes the old name \code{screen_control} of the argument \code{screening_control}
+for one release, which warns. The base control \code{control} is gone: the base settings
+are arguments of \code{trex_screening_control()}, such as
+\code{trex_screening_control(K = 50)}. A call that passes it stops with an error that says so.}
     }
     \if{html}{\out{</div>}}
   }

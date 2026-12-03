@@ -58,15 +58,12 @@ y <- as.numeric(X %*% beta + rnorm(n))
 `gvs_type = "EN"` is the default. The selector clusters the variables by correlation (single linkage, cut
 at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by `en_solver_type` (`"TENET"`
 by default and `"TENET_AUG"`, the row-augmented form, which select the same variables). The elastic-net
-penalty $\lambda2$ is fixed here. A base control that is passed has to name a solver of the selector, on
-this track `"TENET"`, because `trex_control()` names `"TLARS"` by default, which the selector refuses.
-Without a base control the selector runs the defaults of `trex_control()` with `"TENET"`.
+penalty $\lambda2$ is fixed here. `trex_gvs_control()` takes the base settings of `trex_control()` too, such
+as `K`, and its `solver_type` is `"TENET"` by default, the solver of this track.
 
 ```{r en}
-ctrl <- trex_control(solver_type = "TENET", K = 10)
 gvs <- TRexGVSSelector$new(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
-                           gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 1),
-                           control = ctrl)
+                           gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 1, K = 10))
 gvs$select()
 sort(gvs$selected_indices)
 metric_fdp(gvs$selected_indices, true_support)
@@ -100,8 +97,7 @@ within one selection of the largest, together with the selection of every grid v
 
 ```{r cv}
 cv <- TRexGVSSelector$new(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
-                          gvs_control = trex_gvs_control(gvs_type = "EN", cv_n_lambda = 100),
-                          control = ctrl)
+                          gvs_control = trex_gvs_control(gvs_type = "EN", cv_n_lambda = 100, K = 10))
 cv$select()
 cv$lambda2_used
 str(cv$lambda2_cv_diagnostics)
@@ -111,17 +107,16 @@ str(cv$lambda2_cv_diagnostics)
 
 `gvs_type = "IEN"` encodes the groups in the penalty. The groups come from `prior_groups` in the control
 (one label per variable, numbered 1 to $M$ without gaps) or from the correlation clustering. The solver of
-this track is named in the base control, `trex_control(solver_type = )`: `"TIENET"` (the native pathwise form)
-or `"TIENET_AUG"` (row augmented). The selector refuses every other solver there, so `gvs_type = "IEN"`
-needs a base control. The IEN rules of `lambda2_method` (`"CV_1SE_IEN_CCD"`, the default on this track,
+this track is named by `solver_type` of the control, `"TIENET"` (the native pathwise form) or `"TIENET_AUG"`
+(row augmented). The selector refuses every other solver there, so `gvs_type = "IEN"` needs one of the two
+named. The IEN rules of `lambda2_method` (`"CV_1SE_IEN_CCD"`, the default on this track,
 `"CV_MIN_IEN_CCD"`, `"CV_1SE_TIK_SVD"`, `"CV_MIN_TIK_SVD"`) consume the group structure and return
 $\lambda2$ on the solver scale.
 
 ```{r ien}
 ien <- TRexGVSSelector$new(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
-                           gvs_control = trex_gvs_control(gvs_type = "IEN", prior_groups = groups,
-                                                          lambda2 = 1),
-                           control = trex_control(solver_type = "TIENET", K = 10))
+                           gvs_control = trex_gvs_control(gvs_type = "IEN", prior_groups = groups, lambda2 = 1,
+                                                          solver_type = "TIENET", K = 10))
 ien$select()
 sort(ien$selected_indices)
 metric_fdp(ien$selected_indices, true_support)

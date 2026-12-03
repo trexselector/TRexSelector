@@ -31,7 +31,7 @@ set.seed(1)
 n <- 100; p <- 30
 X <- matrix(rnorm(n * p), n, p)
 sel <- TRexSPCASelector$new(X, M = 2, tFDR = 0.2,
-                             control = trex_spca_control(K = 5))
+                            spca_control = trex_spca_control(K = 5))
 sel$select()
 sel$adjusted_ev
 sel$active_sets
@@ -119,9 +119,10 @@ support.}
   X,
   M,
   tFDR,
-  control = trex_spca_control(),
+  spca_control = trex_spca_control(),
   seed = -1L,
-  verbose = FALSE
+  verbose = FALSE,
+  ...
 )}
     \if{html}{\out{</div>}}
   }
@@ -133,12 +134,14 @@ support.}
 during \code{select()} and restored on return.}
       \item{\code{M}}{Number of sparse principal components, 1 to \code{min(n, p)}.}
       \item{\code{tFDR}}{Target FDR level of each component, in \code{[0, 1]}.}
-      \item{\code{control}}{A control list from \code{\link{trex_spca_control}()}
+      \item{\code{spca_control}}{A control list from \code{\link{trex_spca_control}()}
 (default: \code{trex_spca_control()}).}
       \item{\code{seed}}{Random seed. A negative value (default: -1) gives a run that is not
 reproducible. Each component runs with its own seed derived from it.}
       \item{\code{verbose}}{Whether to print one line per component (default: \code{FALSE}). The
 T-Rex+GVS runs stay quiet.}
+      \item{\code{...}}{Takes the old name \code{control} of the argument \code{spca_control} for one release.
+The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }

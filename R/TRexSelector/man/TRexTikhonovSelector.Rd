@@ -29,9 +29,8 @@ smooth.
 \section{The solver}{
 
 \code{"TIKNET"}, the homotopy solver, is the one solver of the selector. It
-is the solver of the base control that applies when \code{control} is left
-out, and a control that is passed has to name it. Every other solver is
-refused.
+is the default of \code{solver_type} in \code{\link{trex_tikhonov_control}()},
+and every other solver is refused.
 }
 
 \section{The dummies}{
@@ -109,7 +108,7 @@ X <- Gauss_data$X
 y <- Gauss_data$y
 ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda2 = 0.5)
 sel <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, verbose = FALSE,
-                                tik_control = ctrl)
+                                tikhonov_control = ctrl)
 sel$select()
 sel$selected_indices
 }
@@ -270,8 +269,8 @@ supplied, else the linkage of the clustering). Before a run and with
   tFDR = 0.1,
   seed = -1,
   verbose = TRUE,
-  tik_control,
-  control = NULL
+  tikhonov_control,
+  ...
 )}
     \if{html}{\out{</div>}}
   }
@@ -288,17 +287,13 @@ writes nothing and \code{"READ_ONLY"} mode suffices.}
       \item{\code{seed}}{Random seed. A negative value (default: -1) gives a run that
 is not reproducible.}
       \item{\code{verbose}}{Whether to print progress (default: TRUE).}
-      \item{\code{tik_control}}{A Tikhonov control list from
+      \item{\code{tikhonov_control}}{A Tikhonov control list from
 \code{\link{trex_tikhonov_control}()}. Required, because it carries the
 penalty matrix \code{tikhonov_K} or the penalty structure.}
-      \item{\code{control}}{A control list from \code{\link{trex_control}()}, or
-\code{NULL} (default). With \code{NULL} the base control of the C++
-class applies: the defaults of \code{trex_control()} with the solver
-\code{"TIKNET"}, the pathwise homotopy solver. A control that is
-passed is taken as it is, so its \code{solver_type} must be
-\code{"TIKNET"}: \code{trex_control(solver_type = "TIKNET", ...)}. Every
-other solver is an error, also \code{"TLARS"}, the default of
-\code{trex_control()}.}
+      \item{\code{...}}{Takes the old name \code{tik_control} of the argument \code{tikhonov_control} for
+one release, which warns. The base control \code{control} is gone: the base settings are
+arguments of \code{trex_tikhonov_control()}, such as \code{trex_tikhonov_control(K = 50)}. A
+call that passes it stops with an error that says so.}
     }
     \if{html}{\out{</div>}}
   }
@@ -326,7 +321,7 @@ second call is an error, and so is a call after
 pilot builds the cluster model, runs the pilot experiments and picks
 lambda2, and \code{X} is given back. It is for a caller who wants
 the pick alone. It needs \code{lambda2 < 0} and
-\code{lambda2_method = "PILOT_KNEE"} in \code{tik_control} and is an
+\code{lambda2_method = "PILOT_KNEE"} in \code{tikhonov_control} and is an
 error otherwise. A selector runs once: after \code{run_pilot_only()}
 a call of \code{select()} or of \code{run_pilot_only()} is an error,
 and so is \code{run_pilot_only()} after \code{select()}.

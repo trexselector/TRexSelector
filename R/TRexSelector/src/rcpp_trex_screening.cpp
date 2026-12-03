@@ -11,23 +11,17 @@ using namespace Rcpp;
 using namespace trex::trex_selector_methods::ad::trex_screening;
 using namespace trex::trex_selector_methods::ad::trex_core;
 
-extern TRexControl parse_control_parameter(const Rcpp::List& control);
 extern void validate_core_solver_type(const TRexControl& params);
 
 /**
- * @brief Parses an R list into a TRexScreeningControl C++ struct.
- *
- * Configures bootstrap iterations, confidence thresholds, the base T-Rex
- * methodology mapped to the T-Rex+Screening variant and the parameters of the
- * dependency-aware variants.
+ * @brief Fills the fields of the screening into a control: bootstrap iterations, confidence
+ *        thresholds, the variant of the screening and the parameters of the dependency-aware
+ *        variants. The biobank screening reads them from its list as well.
  *
  * @param control List of parameters passed from R.
- * @return Populated TRexScreeningControl instance.
+ * @param params  The control that is filled.
  */
-TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
-    TRexScreeningControl params;
-    check_control_fields(control, {"use_bootstrap_ci", "R_boot", "ci_grid_step", "screening_method", "corr_coef",
-        "rho_thresh_da", "n_blocks"}, "trex_screening_control");
+void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& params) {
 
     if (control.containsElementNamed("use_bootstrap_ci")) {
         params.use_bootstrap_ci = control["use_bootstrap_ci"];
@@ -75,7 +69,18 @@ TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
         }
         params.n_blocks = static_cast<std::size_t>(n_blocks);
     }
+}
 
+/**
+ * @brief Parses the list of trex_screening_control() into a TRexScreeningControl: the fields of
+ *        the screening and those of trex_control().
+ */
+TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
+    TRexScreeningControl params;
+    check_control_fields(control, {"use_bootstrap_ci", "R_boot", "ci_grid_step", "screening_method", "corr_coef",
+        "rho_thresh_da", "n_blocks"}, "trex_screening_control", true);
+    fill_base_fields(control, params, {});
+    fill_screening_fields(control, params);
     return params;
 }
 
@@ -87,8 +92,7 @@ TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
 //'
 //' @param X Design matrix (n x p).
 //' @param y Response vector (n).
-//' @param screen_control_list List of T-Rex+Screening specific control parameters.
-//' @param trex_control_list List of general T-Rex control parameters.
+//' @param screen_control_list The list of trex_screening_control().
 //' @param seed Random seed for reproducibility.
 //' @param verbose Whether to print progress messages.
 //'
@@ -101,19 +105,16 @@ XPtr<RTRexScreeningSelector> trex_screening_create(
     Rcpp::NumericMatrix X,
     Rcpp::NumericVector y,
     Rcpp::List screen_control_list,
-    Rcpp::List trex_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
     TRexScreeningControl screen_control = parse_screen_parameter(screen_control_list);
-    TRexControl trex_control = parse_control_parameter(trex_control_list);
-    validate_core_solver_type(trex_control);
+    validate_core_solver_type(screen_control);
     // Pin X and y until the finalizer has run: the base destructor writes the
     // de-normalized X back through the stored map (GC order is unspecified).
-    return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(X_map, y_map, screen_control,
-                                                                     trex_control, seed, verbose),
+    return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(X_map, y_map, screen_control, seed, verbose),
                                         true, R_NilValue, Rcpp::List::create(X, y));
 }
 
@@ -125,8 +126,7 @@ XPtr<RTRexScreeningSelector> trex_screening_create(
 //'
 //' @param X_ptr Pointer to MemoryMappedMatrix for the design matrix.
 //' @param y Response vector (n).
-//' @param screen_control_list List of T-Rex+Screening specific control parameters.
-//' @param trex_control_list List of general T-Rex control parameters.
+//' @param screen_control_list The list of trex_screening_control().
 //' @param seed Random seed for reproducibility.
 //' @param verbose Whether to print progress messages.
 //'
@@ -137,17 +137,15 @@ XPtr<RTRexScreeningSelector> trex_screening_mmap_create(
     XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr,
     Rcpp::NumericVector y,
     Rcpp::List screen_control_list,
-    Rcpp::List trex_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
     TRexScreeningControl screen_control = parse_screen_parameter(screen_control_list);
-    TRexControl trex_control = parse_control_parameter(trex_control_list);
-    validate_core_solver_type(trex_control);
+    validate_core_solver_type(screen_control);
     // Pin the mmap holder and y until the finalizer has run (see above).
-    return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(mapped_design_for(*X_ptr, trex_control),
-                                        y_map, screen_control, trex_control, seed, verbose),
+    return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(mapped_design_for(*X_ptr, screen_control),
+                                        y_map, screen_control, seed, verbose),
                                         true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 

@@ -8,7 +8,35 @@
 trex_biobank_screening_control(
   lower_bound_FDR = 0.05,
   upper_bound_FDR = 0.15,
-  target_FDR_trex = 0.1
+  use_bootstrap_ci = FALSE,
+  R_boot = 1000,
+  ci_grid_step = 0.001,
+  screening_method = "TREX",
+  corr_coef = -2,
+  rho_thresh_da = 0.02,
+  n_blocks = 5,
+  solver_type = "TLARS",
+  K = 20,
+  tloop_stagnation_stop = NULL,
+  tloop_max_stagnant_steps = 5,
+  parallel_rnd_experiments = FALSE,
+  use_memory_mapping = FALSE,
+  max_outer_threads = 1,
+  max_inner_threads = 1,
+  max_dummy_multiplier = 10,
+  use_max_T_stop = TRUE,
+  opt_thresh = 0.75,
+  lloop_strategy = "STANDARD",
+  tol = 1e-06,
+  lambda2 = 0.1,
+  rho_afs = 0.3,
+  ncgmp_variant = 0,
+  exch_tie_alpha = -1,
+  exch_tie_floor = 0.5,
+  tenet_aug_use_lars = FALSE,
+  dummy_distribution = trex_dummy_distribution(),
+  scaling_mode = "L2",
+  ...
 )
 }
 \arguments{
@@ -18,21 +46,188 @@ screening (default: 0.05). An estimate below it suggests too little power.}
 \item{upper_bound_FDR}{Upper bound of the accepted range of the FDR estimate of the
 screening (default: 0.15). An estimate above it suggests too many false discoveries.}
 
-\item{target_FDR_trex}{Target FDR level of the fallback T-Rex selector (default: 0.1).}
+\item{use_bootstrap_ci}{Whether the confidence-based screening (bootstrap) makes the
+selection (default: FALSE). The FDR estimate stays one over the number of selected
+variables. With a dependency-aware variant it mostly selects nothing: the filter lowers
+the ordinary count that the confidence level has to reach, and in simulations no level
+reached it in 90 \% to 100 \% of the runs.}
+
+\item{R_boot}{Number of bootstrap resamples, at least 2 (default: 1000).}
+
+\item{ci_grid_step}{Step of the grid over the confidence level, in \code{(0, 1]}
+(default: 0.001).}
+
+\item{screening_method}{Variant of the screening (default: "TREX"). "TREX" screens without a
+dependency-aware filter. The other variants apply a dependency-aware filter to the
+relative occurrences. "TREX_DA_AR1", for a first-order autoregressive dependency,
+compares a variable with the neighbors inside the AR(1) window. "TREX_DA_EQUI", for
+equi-correlated variables, compares a variable with all other variables.
+"TREX_DA_BLOCK_EQUI", for block equi-correlated variables, makes the same comparison
+inside contiguous blocks. "TREX_DA_NN" compares a variable with the neighbors inside the
+AR(1) window whose sample correlation reaches \code{rho_thresh_da}, and a variable without
+such a neighbor keeps its relative occurrence. With a threshold at or above the
+correlation of the data no neighbor is left, and the variant selects as "TREX".}
+
+\item{corr_coef}{Correlation coefficient of the dependency-aware variants. -2.0 triggers
+auto-estimation (default: -2.0). The variants use the magnitude of a supplied coefficient.
+Any other value outside \code{[-1, 1]} gives a warning and is replaced by the estimate.}
+
+\item{rho_thresh_da}{Correlation threshold of the dependency-aware variants (default: 0.02).
+"TREX_DA_AR1": the window around a variable reaches
+\code{ceiling(log(rho_thresh_da) / log(abs(corr_coef)))} columns to each side, up to the
+first lag whose correlation \code{abs(corr_coef)^lag} has fallen to the threshold, range
+\code{[0, 1)}. "TREX_DA_NN": the same window, of which the variables stay whose sample
+correlation with the variable reaches the threshold, range \code{[0, 1)}. A threshold at
+or above the correlation of the data leaves no neighbor, the variant then selects as
+"TREX" and the filter protects no longer, so the threshold stays below the correlation
+that the filter is meant to guard against. At the default the variant selected as
+"TREX_DA_AR1" in simulations.
+"TREX_DA_EQUI" and "TREX_DA_BLOCK_EQUI": the filter is skipped when
+\code{abs(corr_coef)} does not exceed the threshold, range \code{[0, 1]}.}
+
+\item{n_blocks}{Number of blocks of "TREX_DA_BLOCK_EQUI", between 1 and the number of
+variables (default: 5).}
+
+\item{solver_type}{Solver algorithm: "TLARS", "TLASSO", "TENET", "TENET_AUG",
+"TSTAGEWISE", "TSTEPWISE", "TOMP", "TGP", "TACGP", "TMP", "TNCGMP",
+"TOOLS", "TAFS" (default: "TLARS"). "TENET_AUG"
+is the row-augmented formulation of the TENET elastic net (proved
+equivalent for \code{lambda2 >= 0}) and is accepted wherever TENET
+runs; it solves with the standard LASSO inner path unless the optional
+\code{tenet_aug_use_lars} is set. The IEN-family names "TIENET" and
+"TIENET_AUG" are accepted by the parser but only dispatchable inside
+\code{TRexGVSSelector} with \code{gvs_type = "IEN"}; "TIKNET" needs a
+penalty matrix and is dispatchable only inside
+\code{TRexTikhonovSelector}. The plain selector rejects both families
+with an informative error.}
+
+\item{K}{Number of random experiments (default: 20, at least 2).}
+
+\item{tloop_stagnation_stop}{Whether to stop the T-loop on stagnation. NULL
+(default) leaves the choice to the C++ core, the same rule on every
+surface: FALSE for the path solvers (TLARS, TLASSO, TENET, TENET_AUG,
+TIENET, TIENET_AUG and TIKNET), TRUE for the greedy ones (the OMP family,
+TSTEPWISE, TSTAGEWISE, TAFS, TNCGMP, TOOLS).}
+
+\item{tloop_max_stagnant_steps}{Number of T steps in a row without a growing
+selection that ends the T-loop under the stagnation stop (default: 5, at
+least 1). The selection is counted at the highest voting level whose FDP
+estimate does not exceed \code{tFDR}.}
+
+\item{parallel_rnd_experiments}{Run the K random experiments in parallel
+(default: \code{FALSE}, the experiments run in sequence). Inside a
+parallel run every solver runs serially; the lean L-loop strategies
+(\code{"SEEDED"}, \code{"PERMUTATION"}, \code{"PERMUTATION_SEEDED"})
+always run their experiments in sequence. Was \code{use_openmp}.}
+
+\item{use_memory_mapping}{Keep the dummy matrices in memory-mapped files
+instead of in memory (default: FALSE).}
+
+\item{max_outer_threads}{Threads of the parallel K-loop (default: 1; a
+whole number of at least 1), capped at \code{K}. Ignored while
+\code{parallel_rnd_experiments} is \code{FALSE}.}
+
+\item{max_inner_threads}{Thread budget of the solvers' own passes over
+the design (default: 1, serial; a whole number of at least 1). Live
+when the experiments run in sequence; inside a parallel run the
+solvers stay serial. A pass splits only above about a million entries
+of the design, so small problems run serially whatever the budget.}
+
+\item{max_dummy_multiplier}{Not used: the screening runs with one dummy per variable.}
+
+\item{use_max_T_stop}{Whether the T-loop ends at \code{ceiling(n / 2)} at the latest
+(default: TRUE). Without the bound it can run up to the number of dummies.}
+
+\item{opt_thresh}{Reference voting level of the L-loop (default: 0.75, in
+\code{[0, 1]}). The L-loop raises L until the FDP estimate at the largest
+voting level that does not exceed \code{opt_thresh} is at or below
+\code{tFDR}.}
+
+\item{lloop_strategy}{L-loop strategy (default: "STANDARD", as in C++ and
+Python). "STANDARD" draws fresh dummies at every L step, as the 1.x
+versions do. "HCONCAT" keeps the dummies of the earlier steps and appends
+p columns per step, which is faster. The two gave the same FDR in
+simulations and can select differently. "PERMUTATION" stores one base
+dummy matrix and permutes its rows per experiment. "SKIPL" skips the
+L-loop and runs with \code{max_dummy_multiplier} times p dummies at once.
+The seeded variants re-derive the dummies from the seed at every step and
+store nothing: "SEEDED" is the storage-free twin of "STANDARD"
+(bit-identical to "STANDARD" for the same seed) and "PERMUTATION_SEEDED"
+the storage-free twin of "PERMUTATION".}
+
+\item{tol}{Numerical tolerance of the selector (default: 1e-6): the threshold of
+its own comparisons and the tolerance of the solvers in its random experiments.
+A stand-alone solver defaults to machine epsilon (\code{\link{tsolver_options}}).
+The two tolerances serve different purposes and differ on purpose.}
+
+\item{lambda2}{Elastic-net L2 penalty (TENET hyperparameter, default: 0.1).}
+
+\item{rho_afs}{Shrinkage step of TAFS in (0, 1] (default: 0.3); 1 is forward stepwise.}
+
+\item{ncgmp_variant}{NCGMP variant: 0 = line_search, 1 = fully_corrective (default: 0).}
+
+\item{exch_tie_alpha}{Exchangeable-tie band width of the greedy solvers
+(TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise
+ranking-noise sd. When > 0, statistically indistinguishable top
+candidates within highly correlated clusters are picked uniformly at
+random per step, restoring the within-experiment occurrence spread that
+the dependency-aware (DA) deflation's FDR control relies on.
+\code{-1} (default): the selector decides. \code{TRexDASelector} runs
+with 0.25, every other selector without the band. \code{0} turns the
+band off, also under T-Rex+DA. The path solvers ignore the option.}
+
+\item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
+candidates, in (0, 1) (default: 0.5). Ignored unless
+\code{exch_tie_alpha > 0}.}
+
+\item{tenet_aug_use_lars}{Logical, for \code{solver_type = "TENET_AUG"} in the
+plain/DA/screening selectors. The default \code{FALSE} runs the
+STANDARD LASSO inner path (variables can be dropped); \code{TRUE}
+opts into the pure-LARS inner path that never drops variables. Inside
+\code{TRexGVSSelector} use the \code{gvs_control} knob of the same
+name instead. Ignored by every other solver.}
+
+\item{dummy_distribution}{Dummy variable distribution, created with
+\code{\link{trex_dummy_distribution}} (default: standard Normal).}
+
+\item{scaling_mode}{Working-design convention, one of \code{"L2"}
+(default), \code{"ZSCORE"} or \code{"NONE"}. \code{"L2"} centers
+\code{X} and \code{y} inside the selector and divides each column of
+\code{X} by its L2 norm; \code{"ZSCORE"} centers and divides by the
+sample SD (glmnet \code{standardize = TRUE} convention); the dummies
+follow the same convention. \code{"NONE"} takes \code{X} and \code{y}
+exactly as supplied (no centering, no scaling): pre-center and
+pre-scale as the model demands (\code{\link{trex_normalize_design}}
+reproduces the selector's own preprocessing), or supply an
+intercept-free dictionary (steering vectors, Vandermonde, Fourier
+atoms) whose columns must not be centered. The dummies keep the
+unit-L2 standard, so a \code{"NONE"} design should be
+unit-L2-commensurate (a warning names columns whose L2 norm leaves
+[0.25, 4]). Non-finite entries and dead columns (constant under
+\code{"L2"} / \code{"ZSCORE"}, all-zero under \code{"NONE"}) are
+rejected in every mode with the column named. \code{"L2"} and
+\code{"ZSCORE"} standardize the design in place and restore it, so a
+memory-mapped design must be open in \code{"READ_WRITE"} mode; under
+\code{"NONE"} nothing is written and \code{"READ_ONLY"} mode suffices.}
+
+\item{...}{Takes the old names \code{cor_coef}, \code{rho_thr_DA}, \code{trex_method} and \code{use_bootstrap_CI}
+of the arguments \code{corr_coef}, \code{rho_thresh_da}, \code{screening_method} and
+\code{use_bootstrap_ci} for one release. The old names are deprecated
+and warn.}
 }
 \value{
 A named list for use in TRexBiobankScreeningSelector.
 }
 \description{
-Build a control list for TRexBiobankScreeningSelector: the accepted range of
-the FDR estimate of the screening and the target FDR level of the fallback T-Rex
-selector. \code{trex_biobank_control()} is the old name of this function. It is deprecated, warns
-and calls \code{trex_biobank_screening_control()}.
+Build a control list for TRexBiobankScreeningSelector: the accepted range of the
+FDR estimate of the screening, the settings of the screening and the base settings. The target
+FDR level of the fallback T-Rex selector is the argument \code{tFDR} of the selector.
+\code{trex_biobank_control()} is the old name of this function. It is deprecated, warns and
+calls \code{trex_biobank_screening_control()}.
 }
 \examples{
 trex_biobank_screening_control()
 trex_biobank_screening_control(lower_bound_FDR = 0.02, upper_bound_FDR = 0.10)
-trex_biobank_screening_control(target_FDR_trex = 0.2)
 
 }
 \seealso{

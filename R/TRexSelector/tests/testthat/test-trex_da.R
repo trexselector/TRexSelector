@@ -33,7 +33,7 @@ test_that("TRexDASelector executes correctly with valid data", {
   y <- X[, 1] * 5 + X[, 2] * -4 + X[, 3] * 3 + rnorm(n)
 
   # Instantiate TRex selector
-  selector <- TRexDASelector$new(X, y, tFDR = 0.1, verbose = FALSE, control = trex_control(K = 5))
+  selector <- TRexDASelector$new(X, y, tFDR = 0.1, verbose = FALSE, da_control = trex_da_control(K = 5))
 
   # Execute variable selection
   selector$select()
@@ -65,8 +65,7 @@ test_that("TRexDASelector supports da_method = 'NN' (nearest-neighbour sweep)", 
   # hc_grid_length = 0 lets the core auto-select min(20, p).
   selector <- TRexDASelector$new(
     X, y, tFDR = 0.2, verbose = FALSE,
-    da_control = trex_da_control(da_method = "NN"),
-    control = trex_control(K = 5)
+    da_control = trex_da_control(da_method = "NN", K = 5)
   )
   expect_no_error(selector$select())
   expect_identical(selector$da_method_used, "NN")
@@ -95,10 +94,7 @@ test_that("TRexDASelector supports the prior-groups DA path", {
 
   selector <- TRexDASelector$new(
     X, y, tFDR = 0.2, verbose = FALSE,
-    da_control = trex_da_control(
-      prior_groups = list(fine, coarse)
-    ),
-    control = trex_control(K = 5)
+    da_control = trex_da_control(prior_groups = list(fine, coarse), K = 5)
   )
   expect_no_error(selector$select())
   # The field names the method of the run, not the default of the control
@@ -124,10 +120,7 @@ test_that("prior_groups rejects negative labels", {
   expect_error(
     TRexDASelector$new(
       X, y, tFDR = 0.2, verbose = FALSE,
-      da_control = trex_da_control(
-        prior_groups = list(c(1, 1, 2, 2, -3, 3))
-      ),
-      control = trex_control(K = 5)
+      da_control = trex_da_control(prior_groups = list(c(1, 1, 2, 2, -3, 3)), K = 5)
     ),
     "non-negative"
   )
@@ -160,7 +153,7 @@ test_that("TRexDASelector behaves memory safe with memory mapping enabled", {
   y <- rnorm(n)
 
   # Use use_memory_mapping = TRUE to confirm the sandboxed tempdir() doesn't crash
-  selector <- TRexDASelector$new(X, y, verbose = FALSE, control = trex_control(K = 3, use_memory_mapping = TRUE))
+  selector <- TRexDASelector$new(X, y, verbose = FALSE, da_control = trex_da_control(K = 3, use_memory_mapping = TRUE))
   selector$select()
 
   res_indices <- selector$selected_indices
@@ -235,8 +228,7 @@ test_that("TRexDASelector AR1 uses the magnitude of a supplied cor_coef", {
   # X + 0 hands every run its own copy of the design
   run <- function(cor_coef) {
     selector <- TRexDASelector$new(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                                   da_control = trex_da_control(da_method = "AR1", corr_coef = cor_coef),
-                                   control = trex_control(K = 5))
+                                   da_control = trex_da_control(da_method = "AR1", corr_coef = cor_coef, K = 5))
     selector$select()
     selector
   }
@@ -269,17 +261,16 @@ test_that("trex_da_control carries bt_selection_mode", {
 
   # X + 0 hands every run its own copy of the design
   run <- function(da_control) {
-    selector <- TRexDASelector$new(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                                   da_control = da_control, control = trex_control(K = 5))
+    selector <- TRexDASelector$new(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE, da_control = da_control)
     selector$select()
     selector
   }
-  expect_no_warning(default <- run(trex_da_control()))
-  expect_no_warning(feasible <- run(trex_da_control(bt_selection_mode = "FeasibleOnly")))
+  expect_no_warning(default <- run(trex_da_control(K = 5)))
+  expect_no_warning(feasible <- run(trex_da_control(K = 5, bt_selection_mode = "FeasibleOnly")))
   expect_identical(default$selected_var, feasible$selected_var)
 
   # The deprecated mode still runs, and it warns when it reaches the selector
-  expect_no_warning(deprecated <- trex_da_control(bt_selection_mode = "RFaithful"))
+  expect_no_warning(deprecated <- trex_da_control(K = 5, bt_selection_mode = "RFaithful"))
   w <- tryCatch(with_old_names(run(deprecated)), warning = function(w) w)
   expect_s3_class(w, "deprecatedWarning")
   expect_identical(conditionMessage(w),
@@ -313,8 +304,7 @@ test_that("TRexDASelector AR1 deflates every step with the penalty of the last s
     y <- as.numeric(2 * (X[, 10] + X[, 30] + X[, 50]) + rnorm(n))
 
     selector <- TRexDASelector$new(X, y, tFDR = 0.2, seed = seed, verbose = FALSE,
-                                   da_control = trex_da_control(da_method = "AR1"),
-                                   control = trex_control(K = 10))
+                                   da_control = trex_da_control(da_method = "AR1", K = 10))
     selector$select()
 
     phi_mat <- selector$phi_mat
@@ -336,8 +326,7 @@ test_that("TRexDASelector replaces a cor_coef outside [-1, 1] by the estimate wi
   # X + 0 hands every run its own copy of the design
   run <- function(da_method, cor_coef) {
     selector <- TRexDASelector$new(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                                   da_control = trex_da_control(da_method = da_method, corr_coef = cor_coef),
-                                   control = trex_control(K = 5))
+                                   da_control = trex_da_control(da_method = da_method, corr_coef = cor_coef, K = 5))
     warning_text <- capture.output(selector$select(), type = "message")
     list(cor_coef = selector$cor_coef, warning_text = paste(warning_text, collapse = " "))
   }
@@ -371,9 +360,9 @@ test_that("TRexDASelector handles concurrent execution properly (OpenMP with DA)
   # DA creates nested 3D calibrations; multithreaded runs ensure no race conditions
   selector_openmp <- expect_no_error(
     TRexDASelector$new(X, y,
-                       da_control = trex_da_control(da_method = "BT", hc_linkage = "average"),
-                       control = trex_control(K = 5, parallel_rnd_experiments = TRUE, max_inner_threads = 2,
-                           max_outer_threads = 2),
+                       da_control = trex_da_control(da_method = "BT", hc_linkage = "average", K = 5,
+                                                    parallel_rnd_experiments = TRUE, max_inner_threads = 2,
+                                                    max_outer_threads = 2),
                        verbose = FALSE)
   )
 
@@ -439,8 +428,7 @@ test_that("TRexDASelector active bindings return expected data types post-select
 
   # Using BT with a valid K for multidimensional matrices
   selector <- TRexDASelector$new(X, y, verbose = FALSE,
-                                 da_control = trex_da_control(hc_grid_length = 3),
-                                 control = trex_control(K = 3))
+                                 da_control = trex_da_control(hc_grid_length = 3, K = 3))
 
   # Execute so matrices get allocated
   selector$select()
@@ -470,7 +458,7 @@ test_that("TRexDASelector selected_var and selected_indices are consistent (1-ba
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- TRexDASelector$new(X, y, verbose = FALSE, control = trex_control(K = 3))
+  selector <- TRexDASelector$new(X, y, verbose = FALSE, da_control = trex_da_control(K = 3))
   selector$select()
 
   idx <- selector$selected_indices
@@ -490,7 +478,7 @@ test_that("TRexDASelector phi_prime is at most 1 with length p", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- TRexDASelector$new(X, y, verbose = FALSE, control = trex_control(K = 3))
+  selector <- TRexDASelector$new(X, y, verbose = FALSE, da_control = trex_da_control(K = 3))
   selector$select()
 
   phi_p <- selector$phi_prime
@@ -506,7 +494,7 @@ test_that("TRexDASelector phi_mat has T_stop rows and p columns", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- TRexDASelector$new(X, y, verbose = FALSE, control = trex_control(K = 3))
+  selector <- TRexDASelector$new(X, y, verbose = FALSE, da_control = trex_da_control(K = 3))
   selector$select()
 
   ts <- selector$T_stop
@@ -526,8 +514,7 @@ test_that("TRexDASelector DA-specific fields have valid bounds after selection",
   y <- rnorm(n)
 
   selector <- TRexDASelector$new(X, y, verbose = FALSE,
-                                 da_control = trex_da_control(da_method = "BT"),
-                                 control = trex_control(K = 3))
+                                 da_control = trex_da_control(da_method = "BT", K = 3))
   selector$select()
 
   expect_gte(selector$rho_thresh, 0.0)
@@ -547,8 +534,7 @@ test_that("TRexDASelector reports the reference threshold in the inherited matri
 
   for (method in c("BT", "NN")) {
     selector <- TRexDASelector$new(X, y, tFDR = 0.2, seed = 42, verbose = FALSE,
-                                   da_control = trex_da_control(da_method = method),
-                                   control = trex_control(K = 5))
+                                   da_control = trex_da_control(da_method = method, K = 5))
     selector$select()
 
     # Grid of 20 thresholds, reference element 15
@@ -581,8 +567,7 @@ test_that("TRexDASelector AR1 and EQUI report -2 as rho_thresh and no grid", {
 
   for (method in c("AR1", "EQUI")) {
     selector <- TRexDASelector$new(X, y, tFDR = 0.2, verbose = FALSE,
-                                   da_control = trex_da_control(da_method = method),
-                                   control = trex_control(K = 5))
+                                   da_control = trex_da_control(da_method = method, K = 5))
     selector$select()
     expect_identical(selector$da_method_used, method)
     expect_identical(selector$rho_thresh, -2)
@@ -605,12 +590,13 @@ test_that("TRexDASelector runs a greedy solver with the band unless the control 
   y <- drop(3 * rowSums(bases[, 1:3]) + rnorm(n))
 
   run <- function(da, ...) {
-    control <- trex_control(K = 50, solver_type = "TOMP", max_dummy_multiplier = 2, ...)
     sel <- if (da) {
       TRexDASelector$new(X + 0, y, tFDR = 0.2, seed = 5, verbose = FALSE,
-                         da_control = trex_da_control(da_method = "BT"), control = control)
+                         da_control = trex_da_control(da_method = "BT", K = 50, solver_type = "TOMP",
+                                                      max_dummy_multiplier = 2, ...))
     } else {
-      TRexSelector$new(X + 0, y, tFDR = 0.2, seed = 5, verbose = FALSE, control = control)
+      TRexSelector$new(X + 0, y, tFDR = 0.2, seed = 5, verbose = FALSE,
+                       trex_control = trex_control(K = 50, solver_type = "TOMP", max_dummy_multiplier = 2, ...))
     }
     sel$select()
     list(selected = sel$selected_indices, phi = sel$phi_mat)

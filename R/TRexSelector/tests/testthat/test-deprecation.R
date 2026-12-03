@@ -801,5 +801,120 @@ test_that("the old values of the controls warn, and another case of an enumerato
 })
 
 
+# =======================================================================================
+# One control per selector: the base settings sit on the control of the method
+# =======================================================================================
+
+.small_problem <- function() {
+  set.seed(5)
+  X <- matrix(rnorm(40 * 8), 40, 8)
+  list(X = X, y = X[, 1] * 3 + rnorm(40))
+}
+
+
+test_that("every method control carries the base settings of trex_control()", {
+  base <- trex_control()
+  controls <- list(da = trex_da_control(), gvs = trex_gvs_control(), screening = trex_screening_control(),
+                   tikhonov = trex_tikhonov_control(tikhonov_K = diag(3)), biobank = trex_biobank_screening_control(),
+                   spca = trex_spca_control())
+  # solver_type and lambda2 have the defaults of the method where it has its own
+  shared <- setdiff(names(base), c("solver_type", "lambda2"))
+  for (name in names(controls)) {
+    expect_true(all(names(base) %in% names(controls[[name]])), info = name)
+    expect_identical(controls[[name]][shared], base[shared], info = name)
+  }
+  expect_identical(vapply(controls, `[[`, "", "solver_type"),
+                   c(da = "TLARS", gvs = "TENET", screening = "TLARS", tikhonov = "TIKNET", biobank = "TLARS",
+                     spca = "TENET"))
+  for (fn in list(trex_da_control, trex_gvs_control, trex_screening_control, trex_biobank_screening_control,
+                  trex_spca_control)) {
+    expect_identical(fn(K = 7, scaling_mode = "zscore")[c("K", "scaling_mode")],
+                     trex_control(K = 7, scaling_mode = "zscore")[c("K", "scaling_mode")])
+  }
+})
+
+
+test_that("the old keywords of the controls warn and give what the new ones give", {
+  d <- .small_problem()
+  tik <- trex_tikhonov_control(tikhonov_K = diag(8), lambda2 = 1, K = 3)
+  cases <- list(
+    list(TRexSelector, "control", list(trex_control = trex_control(K = 3))),
+    list(TRexScreeningSelector, "screen_control", list(screening_control = trex_screening_control(K = 3))),
+    list(TRexTikhonovSelector, "tik_control", list(tikhonov_control = tik)),
+    list(TRexBiobankScreeningSelector, "biobank_control",
+         list(biobank_screening_control = trex_biobank_screening_control(K = 3)))
+  )
+  for (case in cases) {
+    old <- case[[2]]
+    run <- function(control) {
+      selector <- do.call(case[[1]]$new, c(list(d$X + 0, d$y, seed = 2, verbose = FALSE), control))
+      selector$select()
+      selector$selected_indices
+    }
+    result <- .with_deprecations(run(stats::setNames(case[[3]], old)))
+    expect_identical(result$messages, paste0("The argument ", old, " is deprecated. Use ", names(case[[3]]), "."))
+    expect_identical(result$value, run(case[[3]]), info = old)
+  }
+
+  spca <- trex_spca_control(K = 3, max_dummy_multiplier = 2)
+  loadings <- function(selector) list(selector$select()$V, selector$active_sets)
+  result <- .with_deprecations(loadings(TRexSPCASelector$new(d$X + 0, M = 1, tFDR = 0.2, seed = 2, control = spca)))
+  expect_identical(result$messages, "The argument control is deprecated. Use spca_control.")
+  expect_identical(result$value, loadings(TRexSPCASelector$new(d$X + 0, M = 1, tFDR = 0.2, seed = 2,
+                                                               spca_control = spca)))
+
+  fields <- c("grid", "counts", "selected")
+  result <- .with_deprecations(trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, tik_control = tik, seed = 2,
+                                                                grid = c(0, 1))[fields])
+  expect_identical(result$messages, "The argument tik_control is deprecated. Use tikhonov_control.")
+  expect_identical(result$value, trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, tikhonov_control = tik, seed = 2,
+                                                                  grid = c(0, 1))[fields])
+})
+
+
+test_that("a control that is gone stops with an error that names the new way", {
+  d <- .small_problem()
+  X0 <- d$X + 0
+  base <- trex_control(K = 3)
+  tik <- trex_tikhonov_control(tikhonov_K = diag(8))
+  gone <- function(owner, old, use) paste0("The argument ", old, " of ", owner, " is gone. Use ", use, ".")
+  settings <- function(control) paste0("the base settings of ", control, ", such as trex_", control, "(K = 50)")
+  biobank <- "the settings of biobank_screening_control, such as trex_biobank_screening_control(K = 50, n_blocks = 10)"
+
+  expect_error(TRexDASelector$new(d$X, d$y, control = base),
+               gone("TRexDASelector$new()", "control", settings("da_control")), fixed = TRUE)
+  expect_error(TRexGVSSelector$new(d$X, d$y, control = base),
+               gone("TRexGVSSelector$new()", "control", settings("gvs_control")), fixed = TRUE)
+  expect_error(TRexScreeningSelector$new(d$X, d$y, control = base),
+               gone("TRexScreeningSelector$new()", "control", settings("screening_control")), fixed = TRUE)
+  expect_error(TRexTikhonovSelector$new(d$X, d$y, tikhonov_control = tik, control = base),
+               gone("TRexTikhonovSelector$new()", "control", settings("tikhonov_control")), fixed = TRUE)
+  for (old in c("control", "screen_control")) {
+    arguments <- stats::setNames(list(d$X, d$y, if (old == "control") base else trex_screening_control()),
+                                 c("X", "Y", old))
+    expect_error(do.call(TRexBiobankScreeningSelector$new, arguments),
+                 gone("TRexBiobankScreeningSelector$new()", old, biobank), fixed = TRUE)
+  }
+  expect_error(trex_gvs_lambda2_power_rule(d$X, d$y, control = base, grid = c(0, 1)),
+               gone("trex_gvs_lambda2_power_rule()", "control", settings("gvs_control")), fixed = TRUE)
+  expect_error(trex_tikhonov_lambda2_power_rule(d$X, d$y, tikhonov_control = tik, control = base, grid = c(0, 1)),
+               gone("trex_tikhonov_lambda2_power_rule()", "control", settings("tikhonov_control")), fixed = TRUE)
+
+  # A call by position of the versions before puts the control behind the last argument
+  expect_error(TRexDASelector$new(d$X, d$y, 0.1, 1, FALSE, trex_da_control(), base),
+               paste("TRexDASelector$new() got an argument without a name after its last argument.",
+                     "The control that stood there is gone. Use", settings("da_control")), fixed = TRUE)
+  # An old name beside its new name, and a name that the constructor does not know
+  expect_error(TRexScreeningSelector$new(d$X, d$y, screening_control = trex_screening_control(),
+                                         screen_control = trex_screening_control()),
+               "TRexScreeningSelector$new() got the argument 'screening_control' and its old name 'screen_control'.",
+               fixed = TRUE)
+  expect_error(TRexDASelector$new(d$X, d$y, method = "AR1"), "TRexDASelector$new() got an unused argument: method",
+               fixed = TRUE)
+  # No selector was built, so the design is untouched
+  expect_identical(d$X, X0)
+})
+
+
 # The option of setup.R holds again for the test files that follow
 options(.option_of_setup)

@@ -143,7 +143,8 @@ solver family is resolved.}
   tFDR = 0.1,
   seed = -1,
   verbose = TRUE,
-  control = trex_control()
+  trex_control = NULL,
+  ...
 )}
     \if{html}{\out{</div>}}
   }
@@ -165,8 +166,10 @@ A negative seed draws them from the hardware entropy source, and the
 run is not reproducible bit by bit. A Monte Carlo study gives every
 trial a seed of its own, or uses -1.}
       \item{\code{verbose}}{Whether to print progress (default: TRUE).}
-      \item{\code{control}}{A control list from \code{\link{trex_control}()} (default:
-\code{trex_control()}).}
+      \item{\code{trex_control}}{A control list from \code{\link{trex_control}()}. \code{NULL} (default) takes
+\code{trex_control()}.}
+      \item{\code{...}}{Takes the old name \code{control} of the argument \code{trex_control} for one release.
+The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }

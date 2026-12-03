@@ -54,19 +54,6 @@ inline Eigen::Map<Eigen::MatrixXd> mapped_design_for(
     return X.get_map_for(dn::writes_design(control.scaling_mode));
 }
 
-/**
- * @brief The control that the library takes: the fields of the method from `control` and
- *        `base` as its base part. R passes the control of the method and the base control
- *        as two lists.
- */
-template <class Control>
-Control with_base_control(const Control& control,
-                          const trex::trex_selector_methods::ad::trex_core::TRexControl& base) {
-    Control flat = control;
-    static_cast<trex::trex_selector_methods::ad::trex_core::TRexControl&>(flat) = base;
-    return flat;
-}
-
 // ==============================================================================
 
 /**
@@ -217,17 +204,29 @@ parse_hc_linkage(std::string name, const std::string& owner) {
                "\nSupported: single, complete, average, wpgma.");
 }
 /**
+ * @brief The fields of trex_control(), which the control of every method carries behind its own.
+ */
+inline const std::vector<std::string>& trex_control_fields() {
+    static const std::vector<std::string> fields = {"solver_type", "K", "max_dummy_multiplier", "use_max_T_stop",
+        "opt_thresh", "lloop_strategy", "tloop_stagnation_stop", "tloop_max_stagnant_steps", "parallel_rnd_experiments",
+        "use_memory_mapping", "max_outer_threads", "max_inner_threads", "tol", "lambda2", "rho_afs", "ncgmp_variant",
+        "exch_tie_alpha", "exch_tie_floor", "tenet_aug_use_lars", "dummy_distribution", "scaling_mode"};
+    return fields;
+}
+
+/**
  * @brief Stop on a field of a control list that the parser does not know.
  *
  * @details The control functions of R build the lists, so an unknown field is a list built by
  *  hand, often with an old name, which the parser would otherwise drop without a word.
  *
- * @param control  The list.
- * @param known    The fields the parser reads.
- * @param function The control function that builds the list.
+ * @param control   The list.
+ * @param known     The fields of the method that the parser reads.
+ * @param function  The control function that builds the list.
+ * @param with_base Whether the list carries the fields of trex_control() as well.
  */
 inline void check_control_fields(const Rcpp::List& control, std::initializer_list<const char*> known,
-                                 const std::string& function) {
+                                 const std::string& function, bool with_base = false) {
     if (control.size() == 0 || Rf_isNull(control.names())) {
         return;
     }
@@ -238,11 +237,24 @@ inline void check_control_fields(const Rcpp::List& control, std::initializer_lis
         for (const char* k : known) {
             found = found || name == k;
         }
+        if (with_base) {
+            for (const std::string& k : trex_control_fields()) {
+                found = found || name == k;
+            }
+        }
         if (!found) {
             Rcpp::stop("The list of " + function + "() has the field '" + name +
                        "', which the package does not know. Build the list with " + function + "().");
         }
     }
 }
+
+/**
+ * @brief Fills the base part of a control from an R list (rcpp_trex_selector.cpp). A field named
+ *        in `own` belongs to the method there and is not read into the base part.
+ */
+void fill_base_fields(const Rcpp::List& control, trex::trex_selector_methods::ad::trex_core::TRexControl& params,
+                      std::initializer_list<const char*> own);
+
 // ==============================================================================
 #endif /* End of RCPP_TREX_SELECTOR_H */

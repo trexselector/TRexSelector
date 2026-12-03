@@ -9,6 +9,7 @@
 
 // std includes
 #include <unordered_map>
+#include <cstring>
 #include <string>
 
 // project trex includes
@@ -28,39 +29,43 @@ using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
 // =========================================================================================
 
 /**
- * @brief Parses an R list into a TRexControl C++ struct.
+ * @brief Fills the base part of a control from an R list: the fields of trex_control(), such as
+ *        the L-loop strategy, the solver type, the threads and the solver hyperparameters.
  *
- * Maps general parameters for the TRex framework, such as the L-loop strategy,
- * solver type, parallel execution settings, and specific solver hyperparameters.
+ * @details The control of every method carries these fields behind its own. A field that is
+ *  missing from the list keeps the value of `params`, so a method keeps its own defaults.
  *
  * @param control List of parameters passed from R.
- *
- * @return Populated TRexControl instance.
+ * @param params  The control whose base part is filled.
+ * @param own     Fields that belong to the method in its list (lambda2, tenet_aug_use_lars) and
+ *                are not read into the base part.
  */
-TRexControl parse_control_parameter(const Rcpp::List& control) {
-    TRexControl params;
-    check_control_fields(control, {"solver_type", "K", "max_dummy_multiplier", "use_max_T_stop", "opt_thresh",
-        "lloop_strategy", "tloop_stagnation_stop", "tloop_max_stagnant_steps", "parallel_rnd_experiments",
-        "use_memory_mapping", "max_outer_threads", "max_inner_threads", "tol", "lambda2", "rho_afs", "ncgmp_variant",
-        "exch_tie_alpha", "exch_tie_floor", "tenet_aug_use_lars", "dummy_distribution",
-        "scaling_mode"}, "trex_control");
+void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initializer_list<const char*> own) {
+    auto has = [&](const char* name) {
+        for (const char* o : own) {
+            if (std::strcmp(name, o) == 0) {
+                return false;
+            }
+        }
+        return control.containsElementNamed(name);
+    };
 
     // Experiment Configuration
-    if (control.containsElementNamed("K")) {
+    if (has("K")) {
         params.K = control["K"];
     }
-    if (control.containsElementNamed("max_dummy_multiplier")) {
+    if (has("max_dummy_multiplier")) {
         params.max_dummy_multiplier = control["max_dummy_multiplier"];
     }
-    if (control.containsElementNamed("use_max_T_stop")) {
+    if (has("use_max_T_stop")) {
         params.use_max_T_stop = control["use_max_T_stop"];
     }
-    if (control.containsElementNamed("opt_thresh")) {
+    if (has("opt_thresh")) {
         params.opt_thresh = control["opt_thresh"];
     }
 
     // L-Loop Strategy
-    if (control.containsElementNamed("lloop_strategy")) {
+    if (has("lloop_strategy")) {
         std::string strategy = control["lloop_strategy"];
         if (strategy == "SKIPL") {
             params.lloop_strategy = LLoopStrategy::SKIPL;
@@ -81,7 +86,7 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
 
     // Working-design convention: L2 (default) / ZSCORE center and
     // scale inside the selector; NONE takes X and y as supplied.
-    if (control.containsElementNamed("scaling_mode")) {
+    if (has("scaling_mode")) {
         namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
         std::string mode = control["scaling_mode"];
         if (mode == "L2") {
@@ -97,31 +102,31 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
     }
 
     // T-Loop Early Stopping; NULL leaves the core's solver rule in charge
-    if (control.containsElementNamed("tloop_stagnation_stop") &&
+    if (has("tloop_stagnation_stop") &&
         !Rf_isNull(control["tloop_stagnation_stop"])) {
         params.tloop_stagnation_stop = Rcpp::as<bool>(control["tloop_stagnation_stop"]);
     }
-    if (control.containsElementNamed("tloop_max_stagnant_steps")) {
+    if (has("tloop_max_stagnant_steps")) {
         params.tloop_max_stagnant_steps = control["tloop_max_stagnant_steps"];
     }
 
     // Threads: the K-loop team and the solvers' budget (0 = every core,
     // resolved by the selector constructor)
-    if (control.containsElementNamed("parallel_rnd_experiments")) {
+    if (has("parallel_rnd_experiments")) {
         params.parallel_rnd_experiments = control["parallel_rnd_experiments"];
     }
-    if (control.containsElementNamed("max_outer_threads")) {
+    if (has("max_outer_threads")) {
         params.max_outer_threads = Rcpp::as<int>(control["max_outer_threads"]);
     }
-    if (control.containsElementNamed("max_inner_threads")) {
+    if (has("max_inner_threads")) {
         params.max_inner_threads = Rcpp::as<int>(control["max_inner_threads"]);
     }
-    if (control.containsElementNamed("use_memory_mapping")) {
+    if (has("use_memory_mapping")) {
         params.use_memory_mapping = control["use_memory_mapping"];
     }
 
     // Solver Type mapping
-    if (control.containsElementNamed("solver_type")) {
+    if (has("solver_type")) {
         std::string solver = control["solver_type"];
 
         static const std::unordered_map<std::string, TSolverType> solver_map = {
@@ -157,31 +162,31 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
     }
 
     // Hyperparameters
-    if (control.containsElementNamed("lambda2")) {
+    if (has("lambda2")) {
         params.solver_params.lambda2 = control["lambda2"];
     }
-    if (control.containsElementNamed("rho_afs")) {
+    if (has("rho_afs")) {
         params.solver_params.rho_afs = control["rho_afs"];
     }
-    if (control.containsElementNamed("ncgmp_variant")) {
+    if (has("ncgmp_variant")) {
         params.solver_params.ncgmp_variant = control["ncgmp_variant"];
     }
-    if (control.containsElementNamed("tol")) {
+    if (has("tol")) {
         params.solver_params.tol = control["tol"];
     }
-    if (control.containsElementNamed("exch_tie_alpha")) {
+    if (has("exch_tie_alpha")) {
         params.solver_params.exch_tie_alpha = control["exch_tie_alpha"];
     }
-    if (control.containsElementNamed("exch_tie_floor")) {
+    if (has("exch_tie_floor")) {
         params.solver_params.exch_tie_floor = control["exch_tie_floor"];
     }
-    if (control.containsElementNamed("tenet_aug_use_lars")) {
+    if (has("tenet_aug_use_lars")) {
         params.solver_params.tenet_aug_use_lars =
             Rcpp::as<bool>(control["tenet_aug_use_lars"]);
     }
 
     // Dummy variable distribution
-    if (control.containsElementNamed("dummy_distribution")) {
+    if (has("dummy_distribution")) {
         using namespace trex::utils::datageneration::dummygen;
         Rcpp::List dd = control["dummy_distribution"];
         check_control_fields(dd, {"type", "a", "df", "location", "scale", "b", "c", "dim", "s", "p1",
@@ -243,6 +248,15 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
     }
 
     // The thread options are resolved by the selector constructor
+}
+
+/**
+ * @brief Parses the list of trex_control() into a TRexControl.
+ */
+TRexControl parse_control_parameter(const Rcpp::List& control) {
+    TRexControl params;
+    check_control_fields(control, {}, "trex_control", true);
+    fill_base_fields(control, params, {});
     return params;
 }
 

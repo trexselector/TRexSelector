@@ -65,7 +65,7 @@ A greedy solver (\code{"TOMP"}, \code{"TOOLS"}, \code{"TGP"}, \code{"TACGP"}, \c
 \code{"TNCGMP"}, \code{"TAFS"}) picks the top candidate of a correlated cluster deterministically,
 which removes the spread of occurrences within the cluster that the penalty relies on. The selector
 therefore runs a greedy solver with the exchangeable-tie band at 0.25 when
-\code{trex_control(exch_tie_alpha = )} is left at its default of -1. A value of 0 switches the
+\code{exch_tie_alpha} of \code{trex_da_control()} is left at its default of -1. A value of 0 switches the
 band off, and a positive value sets its width. The path solvers ignore the band.
 
 Evidence: a Monte Carlo study on AR(1) designs (1,000 runs per setting, target FDR 0.2, method
@@ -206,7 +206,7 @@ use it and return the value of the control.}
   seed = -1,
   verbose = TRUE,
   da_control = trex_da_control(),
-  control = trex_control()
+  ...
 )}
     \if{html}{\out{</div>}}
   }
@@ -225,8 +225,9 @@ reproducible.}
       \item{\code{verbose}}{Whether to print progress (default: TRUE).}
       \item{\code{da_control}}{A DA control list from \code{\link{trex_da_control}()} (default:
 \code{trex_da_control()}).}
-      \item{\code{control}}{A control list from \code{\link{trex_control}()} (default:
-\code{trex_control()}).}
+      \item{\code{...}}{Arguments that the constructor no longer takes. The base control \code{control}
+is gone: the base settings are arguments of \code{trex_da_control()}, such as
+\code{trex_da_control(K = 50)}. A call that passes it stops with an error that says so.}
     }
     \if{html}{\out{</div>}}
   }

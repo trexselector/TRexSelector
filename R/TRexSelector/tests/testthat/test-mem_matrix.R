@@ -324,7 +324,7 @@ test_that("mem_close and mem_unlink refuse while a selector holds the matrix", {
   none <- trex_control(K = 5, scaling_mode = "NONE")
   expect_identical(.holders(d$mm), 0L)
 
-  sel <- TRexSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)
+  sel <- TRexSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, trex_control = none)
   expect_identical(.holders(d$mm), 1L)
   expect_error(mem_close(d$mm), "mem_close(): 1 object still holds the matrix. Remove it first", fixed = TRUE)
   expect_error(mem_unlink(d$mm), "mem_unlink(): 1 object still holds the matrix. Remove it first", fixed = TRUE)
@@ -353,18 +353,22 @@ test_that("every selector that keeps the design counts as a holder", {
     selector$select()
     selector
   }
+  biobank <- trex_biobank_screening_control(K = 5, scaling_mode = "NONE")
   held <- list(
-    ran(TRexSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)),
-    ran(TRexDASelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)),
+    ran(TRexSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, trex_control = none)),
+    ran(TRexDASelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE,
+                           da_control = trex_da_control(K = 5, scaling_mode = "NONE"))),
     ran(TRexGVSSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE,
-                            control = modifyList(none, list(solver_type = "TENET")))),
+                            gvs_control = trex_gvs_control(K = 5, scaling_mode = "NONE"))),
     ran(TRexTikhonovSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE,
-                                 tik_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5),
-                                 control = modifyList(none, list(solver_type = "TIKNET")))),
-    ran(TRexScreeningSelector$new(d$mm, d$y, seed = 3, verbose = FALSE, control = none)),
-    ran(TRexBiobankScreeningSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)),
+                                 tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5,
+                                                                          K = 5, scaling_mode = "NONE"))),
+    ran(TRexScreeningSelector$new(d$mm, d$y, seed = 3, verbose = FALSE,
+                                  screening_control = trex_screening_control(K = 5, scaling_mode = "NONE"))),
+    ran(TRexBiobankScreeningSelector$new(d$mm, d$y, tFDR = 0.2, seed = 3, verbose = FALSE,
+                                         biobank_screening_control = biobank)),
     ran(TRexBiobankScreeningSelector$new(d$mm, cbind(d$y, rev(d$y)), tFDR = 0.2, seed = 3, verbose = FALSE,
-                                         control = none))
+                                         biobank_screening_control = biobank))
   )
   expect_identical(.holders(d$mm), length(held))
   expect_error(mem_close(d$mm), "mem_close(): 7 objects still hold the matrix. Remove them first", fixed = TRUE)
@@ -385,15 +389,17 @@ test_that("a response in a file is held by the biobank selector", {
   on.exit(unlink(c(fx, fy)), add = TRUE)
   d <- .held_design(fx)
   my <- mem_matrix_from(cbind(d$y, rev(d$y)), fy)
-  none <- trex_control(K = 5, scaling_mode = "NONE")
+  none <- trex_biobank_screening_control(K = 5, scaling_mode = "NONE")
 
   # The design in memory, the response in a file
-  sel <- TRexBiobankScreeningSelector$new(d$X + 0, my, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)
+  sel <- TRexBiobankScreeningSelector$new(d$X + 0, my, tFDR = 0.2, seed = 3, verbose = FALSE,
+                                          biobank_screening_control = none)
   expect_identical(.holders(my), 1L)
   expect_error(mem_close(my), "1 object still holds the matrix")
 
   # Both in files
-  both <- TRexBiobankScreeningSelector$new(d$mm, my, tFDR = 0.2, seed = 3, verbose = FALSE, control = none)
+  both <- TRexBiobankScreeningSelector$new(d$mm, my, tFDR = 0.2, seed = 3, verbose = FALSE,
+                                           biobank_screening_control = none)
   expect_identical(c(.holders(d$mm), .holders(my)), c(1L, 2L))
 
   rm(sel, both)
@@ -512,17 +518,23 @@ test_that("a closed handle is refused by every constructor, and the refusal leav
   none <- trex_control(K = 5, scaling_mode = "NONE")
   D <- matrix(rnorm(d$n * 4), d$n, 4)
 
-  expect_error(TRexSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
-  expect_error(TRexDASelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
+  expect_error(TRexSelector$new(d$mm, d$y, verbose = FALSE, trex_control = none), "is closed")
+  expect_error(TRexDASelector$new(d$mm, d$y, verbose = FALSE,
+                                  da_control = trex_da_control(K = 5, scaling_mode = "NONE")), "is closed")
   expect_error(TRexGVSSelector$new(d$mm, d$y, verbose = FALSE,
-                                   control = modifyList(none, list(solver_type = "TENET"))), "is closed")
+                                   gvs_control = trex_gvs_control(K = 5, scaling_mode = "NONE")), "is closed")
   expect_error(TRexTikhonovSelector$new(d$mm, d$y, verbose = FALSE,
-                                        tik_control = trex_tikhonov_control(tikhonov_K = diag(d$p),
-                                                                            lambda2 = 0.5),
-                                        control = modifyList(none, list(solver_type = "TIKNET"))), "is closed")
-  expect_error(TRexScreeningSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
-  expect_error(TRexBiobankScreeningSelector$new(d$mm, d$y, verbose = FALSE, control = none), "is closed")
-  expect_error(TRexBiobankScreeningSelector$new(d$X + 0, d$mm, verbose = FALSE, control = none), "is closed")
+                                        tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(d$p),
+                                                                                 lambda2 = 0.5, K = 5,
+                                                                                 scaling_mode = "NONE")), "is closed")
+  expect_error(TRexScreeningSelector$new(d$mm, d$y, verbose = FALSE,
+                                         screening_control = trex_screening_control(K = 5, scaling_mode = "NONE")),
+               "is closed")
+  biobank <- trex_biobank_screening_control(K = 5, scaling_mode = "NONE")
+  expect_error(TRexBiobankScreeningSelector$new(d$mm, d$y, verbose = FALSE, biobank_screening_control = biobank),
+               "is closed")
+  expect_error(TRexBiobankScreeningSelector$new(d$X + 0, d$mm, verbose = FALSE, biobank_screening_control = biobank),
+               "is closed")
   # The SPCA selector centers its design in place, so its closed handle is a read-write one
   rw <- mem_matrix(f, rows = d$n, cols = d$p)
   mem_close(rw)

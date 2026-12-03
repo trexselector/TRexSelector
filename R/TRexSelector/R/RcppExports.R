@@ -1058,24 +1058,24 @@ enet_cv_is_selection_at_grid_edge <- function(ptr) {
 
 #' @title Create RTRexBiobankScreeningSelector 1D
 #' @noRd
-trex_biobank_screening_1d_create <- function(X, y, biobank_control_list, screen_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_biobank_screening_1d_create`, X, y, biobank_control_list, screen_control_list, trex_control_list, seed, verbose)
+trex_biobank_screening_1d_create <- function(X, y, tFDR, biobank_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_biobank_screening_1d_create`, X, y, tFDR, biobank_control_list, seed, verbose)
 }
 
 #' @title Create RTRexBiobankScreeningSelector 2D
 #' @noRd
-trex_biobank_screening_2d_create <- function(X, Y, biobank_control_list, screen_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_biobank_screening_2d_create`, X, Y, biobank_control_list, screen_control_list, trex_control_list, seed, verbose)
+trex_biobank_screening_2d_create <- function(X, Y, tFDR, biobank_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_biobank_screening_2d_create`, X, Y, tFDR, biobank_control_list, seed, verbose)
 }
 
 #' @noRd
-trex_biobank_screening_1d_mmap_create <- function(X_ptr, y, biobank_control_list, screen_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_biobank_screening_1d_mmap_create`, X_ptr, y, biobank_control_list, screen_control_list, trex_control_list, seed, verbose)
+trex_biobank_screening_1d_mmap_create <- function(X_ptr, y, tFDR, biobank_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_biobank_screening_1d_mmap_create`, X_ptr, y, tFDR, biobank_control_list, seed, verbose)
 }
 
 #' @noRd
-trex_biobank_screening_2d_mmap_create <- function(X_ptr, Y, biobank_control_list, screen_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_biobank_screening_2d_mmap_create`, X_ptr, Y, biobank_control_list, screen_control_list, trex_control_list, seed, verbose)
+trex_biobank_screening_2d_mmap_create <- function(X_ptr, Y, tFDR, biobank_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_biobank_screening_2d_mmap_create`, X_ptr, Y, tFDR, biobank_control_list, seed, verbose)
 }
 
 #' @title Screen Single Phenotype
@@ -1096,14 +1096,14 @@ NULL
 
 #' @title Create TRexDASelector
 #' @noRd
-trex_da_create <- function(X, y, tFDR, da_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_da_create`, X, y, tFDR, da_control_list, trex_control_list, seed, verbose)
+trex_da_create <- function(X, y, tFDR, da_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_da_create`, X, y, tFDR, da_control_list, seed, verbose)
 }
 
 #' @title Create TRexDASelector from mmap
 #' @noRd
-trex_da_mmap_create <- function(X_ptr, y, tFDR, da_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_da_mmap_create`, X_ptr, y, tFDR, da_control_list, trex_control_list, seed, verbose)
+trex_da_mmap_create <- function(X_ptr, y, tFDR, da_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_da_mmap_create`, X_ptr, y, tFDR, da_control_list, seed, verbose)
 }
 
 #' @title Run TRexDASelector
@@ -1160,14 +1160,14 @@ trex_da_get_r_array_bt <- function(r_ptr) {
 
 #' @title Create TRexGVSSelector
 #' @noRd
-trex_gvs_create <- function(X, y, tFDR, gvs_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_gvs_create`, X, y, tFDR, gvs_control_list, trex_control_list, seed, verbose)
+trex_gvs_create <- function(X, y, tFDR, gvs_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_gvs_create`, X, y, tFDR, gvs_control_list, seed, verbose)
 }
 
 #' @title Create TRexGVSSelector from MemoryMappedMatrix
 #' @noRd
-trex_gvs_mmap_create <- function(X_ptr, y, tFDR, gvs_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_gvs_mmap_create`, X_ptr, y, tFDR, gvs_control_list, trex_control_list, seed, verbose)
+trex_gvs_mmap_create <- function(X_ptr, y, tFDR, gvs_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_gvs_mmap_create`, X_ptr, y, tFDR, gvs_control_list, seed, verbose)
 }
 
 #' @title Run TRexGVSSelector
@@ -1229,8 +1229,7 @@ trex_gvs_get_hc_method_used <- function(r_ptr) {
 #'
 #' @param X Design matrix (n x p).
 #' @param y Response vector (n).
-#' @param screen_control_list List of T-Rex+Screening specific control parameters.
-#' @param trex_control_list List of general T-Rex control parameters.
+#' @param screen_control_list The list of trex_screening_control().
 #' @param seed Random seed for reproducibility.
 #' @param verbose Whether to print progress messages.
 #'
@@ -1238,8 +1237,8 @@ trex_gvs_get_hc_method_used <- function(r_ptr) {
 #'
 #' @noRd
 #'
-trex_screening_create <- function(X, y, screen_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_screening_create`, X, y, screen_control_list, trex_control_list, seed, verbose)
+trex_screening_create <- function(X, y, screen_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_screening_create`, X, y, screen_control_list, seed, verbose)
 }
 
 #' @title Create RTRexScreeningSelector from mmap
@@ -1248,15 +1247,14 @@ trex_screening_create <- function(X, y, screen_control_list, trex_control_list, 
 #'
 #' @param X_ptr Pointer to MemoryMappedMatrix for the design matrix.
 #' @param y Response vector (n).
-#' @param screen_control_list List of T-Rex+Screening specific control parameters.
-#' @param trex_control_list List of general T-Rex control parameters.
+#' @param screen_control_list The list of trex_screening_control().
 #' @param seed Random seed for reproducibility.
 #' @param verbose Whether to print progress messages.
 #'
 #' @noRd
 #'
-trex_screening_mmap_create <- function(X_ptr, y, screen_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_screening_mmap_create`, X_ptr, y, screen_control_list, trex_control_list, seed, verbose)
+trex_screening_mmap_create <- function(X_ptr, y, screen_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_screening_mmap_create`, X_ptr, y, screen_control_list, seed, verbose)
 }
 
 #' @title Run RTRexScreeningSelector
@@ -1539,14 +1537,14 @@ trex_spca_select_mmap <- function(X_ptr, M, tFDR, spca_ctrl_list, seed, verbose)
 
 #' @title Create TRexTikhonovSelector
 #' @noRd
-trex_tikhonov_create <- function(X, y, tFDR, tik_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_tikhonov_create`, X, y, tFDR, tik_control_list, trex_control_list, seed, verbose)
+trex_tikhonov_create <- function(X, y, tFDR, tik_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_tikhonov_create`, X, y, tFDR, tik_control_list, seed, verbose)
 }
 
 #' @title Create TRexTikhonovSelector from MemoryMappedMatrix
 #' @noRd
-trex_tikhonov_mmap_create <- function(X_ptr, y, tFDR, tik_control_list, trex_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_tikhonov_mmap_create`, X_ptr, y, tFDR, tik_control_list, trex_control_list, seed, verbose)
+trex_tikhonov_mmap_create <- function(X_ptr, y, tFDR, tik_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_tikhonov_mmap_create`, X_ptr, y, tFDR, tik_control_list, seed, verbose)
 }
 
 #' @title Run TRexTikhonovSelector
@@ -1587,26 +1585,26 @@ trex_tikhonov_get_dummy_clusters <- function(r_ptr) {
 
 #' @title The knee of the full lambda_2 profile: one selection per grid value
 #' @noRd
-trex_tikhonov_lambda2_power_rule_impl <- function(X, y, tFDR, tik_control_list, trex_control_list, seed, grid, knee_tolerance, verbose) {
-    .Call(`_TRexSelector_trex_tikhonov_lambda2_power_rule_impl`, X, y, tFDR, tik_control_list, trex_control_list, seed, grid, knee_tolerance, verbose)
+trex_tikhonov_lambda2_power_rule_impl <- function(X, y, tFDR, tik_control_list, seed, grid, knee_tolerance, verbose) {
+    .Call(`_TRexSelector_trex_tikhonov_lambda2_power_rule_impl`, X, y, tFDR, tik_control_list, seed, grid, knee_tolerance, verbose)
 }
 
 #' @title The power rule of the Tikhonov selector on a memory-mapped design
 #' @noRd
-trex_tikhonov_lambda2_power_rule_mmap_impl <- function(X_ptr, y, tFDR, tik_control_list, trex_control_list, seed, grid, knee_tolerance, verbose) {
-    .Call(`_TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl`, X_ptr, y, tFDR, tik_control_list, trex_control_list, seed, grid, knee_tolerance, verbose)
+trex_tikhonov_lambda2_power_rule_mmap_impl <- function(X_ptr, y, tFDR, tik_control_list, seed, grid, knee_tolerance, verbose) {
+    .Call(`_TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl`, X_ptr, y, tFDR, tik_control_list, seed, grid, knee_tolerance, verbose)
 }
 
 #' @title The knee of the full lambda_2 profile of the GVS selector
 #' @noRd
-trex_gvs_lambda2_power_rule_impl <- function(X, y, tFDR, gvs_control_list, trex_control_list, seed, grid, knee_tolerance, verbose) {
-    .Call(`_TRexSelector_trex_gvs_lambda2_power_rule_impl`, X, y, tFDR, gvs_control_list, trex_control_list, seed, grid, knee_tolerance, verbose)
+trex_gvs_lambda2_power_rule_impl <- function(X, y, tFDR, gvs_control_list, seed, grid, knee_tolerance, verbose) {
+    .Call(`_TRexSelector_trex_gvs_lambda2_power_rule_impl`, X, y, tFDR, gvs_control_list, seed, grid, knee_tolerance, verbose)
 }
 
 #' @title The power rule of the GVS selector on a memory-mapped design
 #' @noRd
-trex_gvs_lambda2_power_rule_mmap_impl <- function(X_ptr, y, tFDR, gvs_control_list, trex_control_list, seed, grid, knee_tolerance, verbose) {
-    .Call(`_TRexSelector_trex_gvs_lambda2_power_rule_mmap_impl`, X_ptr, y, tFDR, gvs_control_list, trex_control_list, seed, grid, knee_tolerance, verbose)
+trex_gvs_lambda2_power_rule_mmap_impl <- function(X_ptr, y, tFDR, gvs_control_list, seed, grid, knee_tolerance, verbose) {
+    .Call(`_TRexSelector_trex_gvs_lambda2_power_rule_mmap_impl`, X_ptr, y, tFDR, gvs_control_list, seed, grid, knee_tolerance, verbose)
 }
 
 #' @title The default lambda_2 grid of the pilot rule and of the power rules

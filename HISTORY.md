@@ -8,6 +8,41 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-03
+
+#### Every R selector takes one control
+
+- This is step 6b of the naming pass in R, the shape of the controls, the second half of the R6 design that
+  Fabian approved on 2026-12-02 (`notes/renaming_2.1.0/R6_DESIGN.md`). The control functions of the methods
+  take the arguments of `trex_control()` behind their own, so each selector takes one control, as the control
+  classes of C++ and Python do. `trex_spca_control()` takes the arguments of `trex_gvs_control()` as well, and
+  `trex_biobank_screening_control()` those of `trex_screening_control()`.
+- The solver defaults follow the C++ constructors: `"TENET"` for `trex_gvs_control()` and
+  `trex_spca_control()`, `"TIKNET"` for `trex_tikhonov_control()`. `lambda2` of the GVS, SPCA and Tikhonov
+  controls and `tenet_aug_use_lars` of the GVS and SPCA controls keep the meaning of their method, because the
+  C++ selectors read their own fields there. The glue parses the base fields of each list into the base part of
+  the library control and skips these two names for those controls. `with_base_control()` and the run structs
+  `GVSRunControl` and `TikhonovRunControl` leave the glue.
+- The cut. `control` of the DA, GVS, screening, Tikhonov and biobank constructors and of the two power rules,
+  `screen_control` of the biobank constructor and `target_FDR_trex` of `trex_biobank_screening_control()` are
+  gone. Each stops with an error that names the new way, and so does an old call by position that puts a
+  control behind the last argument. The target of the biobank fallback is `tFDR` of the constructor (default:
+  0.1), as in C++ and Python.
+- The keywords are named by the type of their control: `trex_control` of `TRexSelector$new()`,
+  `spca_control`, `screening_control`, `tikhonov_control` (also of the Tikhonov power rule) and
+  `biobank_screening_control`. The old names stay for one release and warn. `trex_control = trex_control()`
+  would be a recursive default argument in R, so the default of `TRexSelector$new()` is `NULL`, which takes
+  `trex_control()`.
+- The solver checks of the GVS and Tikhonov selectors read `solver_type` of the method control, and the help
+  of both selectors, of `trex_gvs_control()` and of the GVS power rule names the solver of the one control.
+- The tests and the vignettes pass one control. A sweep merged an inline `trex_control()` into the method
+  control, and the cases with a shared control variable were rewritten by hand. The tests of the base control
+  of the GVS and Tikhonov selectors became tests of `solver_type` of their control. The vignettes of T-Rex+GVS,
+  T-Rex+Screening and T-Rex+Tikhonov describe the one control.
+- Tests. R 3,008, 37 more: the base settings on every method control, the old keywords with their warning
+  and an equal run, and the errors of the cut controls, of an old call by position, of an old name beside its
+  new one and of an unknown argument. C++ 726 and Python 1,063 do not change.
+
 ### 2026-12-02
 
 #### The R controls have the names of C++ and Python

@@ -7,23 +7,14 @@ using namespace Rcpp;
 using namespace trex::trex_selector_methods::ad::trex_gvs;
 using namespace trex::trex_selector_methods::ad::trex_core;
 
-// From rcpp_trex_selector.cpp
-extern TRexControl parse_control_parameter(const Rcpp::List& control);
-
 /**
- * @brief Parses an R list into a TRexGVSControl C++ struct.
- *
- * Maps parameters such as grouping correlation thresholds, linkage methods,
- * and lambda penalties associated with the Group Variable Selection variant.
+ * @brief Fills the fields of the grouped selection into a control, such as the correlation
+ *        threshold, the linkage and the ridge penalty. The SPCA control reads them as well.
  *
  * @param control List of parameters passed from R.
- * @return Populated TRexGVSControl instance.
+ * @param params  The control that is filled.
  */
-TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
-    TRexGVSControl params;
-    check_control_fields(control, {"gvs_type", "corr_max", "hc_linkage", "lambda2", "lambda2_method", "en_solver_type",
-        "tenet_aug_use_lars", "prior_groups", "group_labels", "cv_n_folds", "cv_n_lambda", "cv_n_lambda1",
-        "cv_n_lambda2", "cv_dfmax_ratio", "cv_seed"}, "trex_gvs_control");
+void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
 
     if (control.containsElementNamed("gvs_type")) {
         std::string method = control["gvs_type"];
@@ -112,7 +103,20 @@ TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
     if (control.containsElementNamed("cv_seed")) {
         params.cv_seed = Rcpp::as<int>(control["cv_seed"]);
     }
+}
 
+/**
+ * @brief Parses the list of trex_gvs_control() into a TRexGVSControl: the fields of the grouped
+ *        selection and those of trex_control(). lambda2 and tenet_aug_use_lars of the list are those
+ *        of GVS, which its runs read, so the base part keeps its own.
+ */
+TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
+    TRexGVSControl params;
+    check_control_fields(control, {"gvs_type", "corr_max", "hc_linkage", "lambda2", "lambda2_method", "en_solver_type",
+        "tenet_aug_use_lars", "prior_groups", "group_labels", "cv_n_folds", "cv_n_lambda", "cv_n_lambda1",
+        "cv_n_lambda2", "cv_dfmax_ratio", "cv_seed"}, "trex_gvs_control", true);
+    fill_base_fields(control, params, {"lambda2", "tenet_aug_use_lars"});
+    fill_gvs_fields(control, params);
     return params;
 }
 
@@ -140,21 +144,6 @@ Rcpp::List lambda2_cv_diagnostics_to_list(
     );
 }
 
-/**
- * @brief The control of a GVS run from the two R lists. A NULL base control
- *        leaves the default of the selector in place.
- */
-GVSRunControl gvs_run_control(
-    const Rcpp::List& gvs_control_list,
-    const Rcpp::Nullable<Rcpp::List>& trex_control_list) {
-    std::optional<TRexControl> trex_control;
-    if (trex_control_list.isNotNull()) {
-        trex_control = parse_control_parameter(Rcpp::List(trex_control_list));
-    }
-    return merge_gvs_control(parse_gvs_parameter(gvs_control_list), trex_control);
-}
-
-
 //' @title Create TRexGVSSelector
 //' @noRd
 // [[Rcpp::export]]
@@ -163,16 +152,15 @@ XPtr<RTRexGVSSelector> trex_gvs_create(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List gvs_control_list,
-    Rcpp::Nullable<Rcpp::List> trex_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const GVSRunControl gvs_ctrl = gvs_run_control(gvs_control_list, trex_control_list);
+    const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
     // Pin X and y until the finalizer has run: the base destructor writes the
     // de-normalized X back through the stored map (GC order is unspecified).
-    return XPtr<RTRexGVSSelector>(new RTRexGVSSelector(X_map, y_map, tFDR, gvs_ctrl, seed, verbose),
+    return XPtr<RTRexGVSSelector>(new RTRexGVSSelector(X_map, y_map, tFDR, gvs_control, seed, verbose),
                                   true, R_NilValue, Rcpp::List::create(X, y));
 }
 
@@ -184,15 +172,14 @@ XPtr<RTRexGVSSelector> trex_gvs_mmap_create(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List gvs_control_list,
-    Rcpp::Nullable<Rcpp::List> trex_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const GVSRunControl gvs_ctrl = gvs_run_control(gvs_control_list, trex_control_list);
+    const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
     // Pin the mmap holder and y until the finalizer has run (see above).
     return XPtr<RTRexGVSSelector>(
-        new RTRexGVSSelector(mapped_design_for(*X_ptr, gvs_ctrl.trex_ctrl), y_map, tFDR, gvs_ctrl, seed, verbose),
+        new RTRexGVSSelector(mapped_design_for(*X_ptr, gvs_control), y_map, tFDR, gvs_control, seed, verbose),
         true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 

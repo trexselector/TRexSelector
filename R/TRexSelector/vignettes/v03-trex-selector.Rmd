@@ -207,7 +207,7 @@ T-loops. The table lists the cells by signal-to-noise ratio (SNR) and target FDR
 ```{r strategies}
 for (s in c("HCONCAT", "STANDARD", "SEEDED")) {
   ctrl <- trex_control(lloop_strategy = s, K = 10)
-  s_sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 42, verbose = FALSE, control = ctrl)
+  s_sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 42, verbose = FALSE, trex_control = ctrl)
   s_sel$select()
   cat(sprintf("%-10s L = %d  T_stop = %d  selected: %s\n", s, s_sel$L, s_sel$T_stop,
               paste(s_sel$selected_indices, collapse = " ")))
@@ -224,7 +224,7 @@ working design.
 
 ```{r dummies}
 ctrl <- trex_control(dummy_distribution = trex_dummy_distribution("STUDENT_T", df = 3), K = 10)
-t_sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 42, verbose = FALSE, control = ctrl)
+t_sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 42, verbose = FALSE, trex_control = ctrl)
 t_sel$select()
 t_sel$selected_indices
 ```
@@ -243,7 +243,7 @@ d <- trex_normalize_design(X, y, scaling_mode = "L2")
 round(colMeans(d$X)[1:3], 12)
 sqrt(colSums(d$X^2))[1:3]
 ctrl <- trex_control(scaling_mode = "NONE")
-n_sel <- TRexSelector$new(d$X, d$y, tFDR = 0.1, seed = 42, verbose = FALSE, control = ctrl)
+n_sel <- TRexSelector$new(d$X, d$y, tFDR = 0.1, seed = 42, verbose = FALSE, trex_control = ctrl)
 n_sel$select()
 identical(n_sel$selected_indices, sel$selected_indices)
 ```
@@ -281,7 +281,7 @@ for (t in seq_along(tFDR_vec)) {
     y_mc <- as.numeric(X_mc %*% beta + rnorm(n))
     ctrl <- trex_control(K = 10)
     s <- TRexSelector$new(X_mc, y_mc, tFDR = tFDR_vec[t], seed = 1000 * t + mc,
-                          verbose = FALSE, control = ctrl)
+                          verbose = FALSE, trex_control = ctrl)
     s$select()
     fdp[mc, t] <- metric_fdp(s$selected_indices, true_support)
     tpp[mc, t] <- metric_tpp(s$selected_indices, true_support)

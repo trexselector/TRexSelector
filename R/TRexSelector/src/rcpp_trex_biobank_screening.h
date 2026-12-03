@@ -21,31 +21,6 @@ using namespace trex::trex_selector_methods::ad::trex_biobank_screening;
 // ==============================================================================
 
 /**
- * @brief The controls of a biobank screening run as the binding carries them: the control of the
- *        biobank screening, the target FDR of the fallback selector, the screening control and
- *        the base control. The library takes one control and the target as an argument.
- */
-struct BiobankRunControl : TRexBiobankScreeningControl {
-    /** @brief Target FDR level of the fallback T-Rex selector. */
-    double target_FDR_trex = 0.1;
-
-    /** @brief Control of the T-Rex+Screening runs, with the base control as `trex_ctrl`. */
-    struct ScreeningRunControl : TRexScreeningControl {
-        /** @brief The base control. */
-        TRexControl trex_ctrl;
-    } trex_screen_ctrl;
-
-    /** @brief The control that the library takes: the screening fields and the base part
-     *  from trex_screen_ctrl, the two FDR bounds from the control itself. */
-    TRexBiobankScreeningControl flat() const {
-        TRexBiobankScreeningControl out = *this;
-        static_cast<TRexScreeningControl&>(out) = trex_screen_ctrl;
-        static_cast<TRexControl&>(out) = trex_screen_ctrl.trex_ctrl;
-        return out;
-    }
-};
-
-/**
  * @brief Rcpp wrapper class for TRexBiobankScreeningSelector leveraging zero-copy references.
  */
 class RTRexBiobankScreeningSelector {
@@ -60,7 +35,8 @@ public:
     RTRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd> X,
         Eigen::Map<Eigen::VectorXd> y,
-        const BiobankRunControl& bio_ctrl,
+        double tFDR,
+        const TRexBiobankScreeningControl& bio_ctrl,
         int seed,
         bool verbose
     ) {
@@ -68,7 +44,7 @@ public:
         this->y_map_1d_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
 
         this->selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *(this->X_map_), *(this->y_map_1d_), bio_ctrl.target_FDR_trex, bio_ctrl.flat(), seed, verbose
+            *(this->X_map_), *(this->y_map_1d_), tFDR, bio_ctrl, seed, verbose
         );
     }
 
@@ -76,7 +52,8 @@ public:
     RTRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd> X,
         Eigen::Map<Eigen::MatrixXd> Y,
-        const BiobankRunControl& bio_ctrl,
+        double tFDR,
+        const TRexBiobankScreeningControl& bio_ctrl,
         int seed,
         bool verbose
     ) {
@@ -84,7 +61,7 @@ public:
         this->Y_map_2d_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(Y);
 
         this->selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *(this->X_map_), *(this->Y_map_2d_), bio_ctrl.target_FDR_trex, bio_ctrl.flat(), seed, verbose
+            *(this->X_map_), *(this->Y_map_2d_), tFDR, bio_ctrl, seed, verbose
         );
     }
 

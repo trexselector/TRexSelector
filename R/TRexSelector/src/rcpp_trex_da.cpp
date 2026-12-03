@@ -8,15 +8,11 @@ using namespace Rcpp;
 using namespace trex::trex_selector_methods::ad::trex_core;
 using namespace trex::trex_selector_methods::ad::trex_da;
 
-// Expose the parse_control_parameter from rcpp_trex_selector.cpp
-extern TRexControl parse_control_parameter(const Rcpp::List& control);
 extern void validate_core_solver_type(const TRexControl& params);
 
 /**
- * @brief Parses an R list into a TRexDAControl C++ struct.
- *
- * Extracts dependency-aware specific configurations like da_method (BT, AR1,
- * EQUI, NN), correlation coefficients, and threshold levels.
+ * @brief Parses the list of trex_da_control() into a TRexDAControl: the dependency-aware
+ *        fields, such as da_method (BT, AR1, EQUI, NN), and the fields of trex_control().
  *
  * @param control List of parameters passed from R.
  * @return Populated TRexDAControl instance.
@@ -24,7 +20,8 @@ extern void validate_core_solver_type(const TRexControl& params);
 TRexDAControl parse_da_parameter(const Rcpp::List& control) {
     TRexDAControl params;
     check_control_fields(control, {"da_method", "corr_coef", "rho_thresh_da", "hc_linkage", "hc_grid_length",
-        "prior_groups", "bt_selection_mode"}, "trex_da_control");
+        "prior_groups", "bt_selection_mode"}, "trex_da_control", true);
+    fill_base_fields(control, params, {});
 
     if (control.containsElementNamed("da_method")) {
         std::string method = control["da_method"];
@@ -88,18 +85,16 @@ XPtr<RTRexDASelector> trex_da_create(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List da_control_list,
-    Rcpp::List trex_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
     TRexDAControl da_control = parse_da_parameter(da_control_list);
-    TRexControl trex_control = parse_control_parameter(trex_control_list);
-    validate_core_solver_type(trex_control);
+    validate_core_solver_type(da_control);
     // Pin X and y until the finalizer has run: the base destructor writes the
     // de-normalized X back through the stored map (GC order is unspecified).
-    return XPtr<RTRexDASelector>(new RTRexDASelector(X_map, y_map, tFDR, da_control, trex_control, seed, verbose),
+    return XPtr<RTRexDASelector>(new RTRexDASelector(X_map, y_map, tFDR, da_control, seed, verbose),
                                  true, R_NilValue, Rcpp::List::create(X, y));
 }
 
@@ -111,17 +106,15 @@ XPtr<RTRexDASelector> trex_da_mmap_create(
     Rcpp::NumericVector y,
     double tFDR,
     Rcpp::List da_control_list,
-    Rcpp::List trex_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
     TRexDAControl da_control = parse_da_parameter(da_control_list);
-    TRexControl trex_control = parse_control_parameter(trex_control_list);
-    validate_core_solver_type(trex_control);
+    validate_core_solver_type(da_control);
     // Pin the mmap holder and y until the finalizer has run (see above).
-    return XPtr<RTRexDASelector>(new RTRexDASelector(mapped_design_for(*X_ptr, trex_control), y_map, tFDR,
-        da_control, trex_control, seed, verbose),
+    return XPtr<RTRexDASelector>(new RTRexDASelector(mapped_design_for(*X_ptr, da_control), y_map, tFDR,
+        da_control, seed, verbose),
                                  true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
 }
 

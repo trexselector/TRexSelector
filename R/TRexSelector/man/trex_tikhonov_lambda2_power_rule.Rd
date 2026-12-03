@@ -8,12 +8,12 @@ trex_tikhonov_lambda2_power_rule(
   X,
   y,
   tFDR = 0.1,
-  tik_control,
-  control = NULL,
+  tikhonov_control,
   seed = 0,
   grid = trex_default_lambda2_grid(),
   knee_tolerance = 1,
-  verbose = FALSE
+  verbose = FALSE,
+  ...
 )
 }
 \arguments{
@@ -27,14 +27,9 @@ memory-mapped design needs \code{"READ_WRITE"} mode for that, and
 
 \item{tFDR}{Target FDR level (default: 0.1).}
 
-\item{tik_control}{A Tikhonov control list from
+\item{tikhonov_control}{A Tikhonov control list from
 \code{\link{trex_tikhonov_control}()}. Its \code{lambda2} is replaced
 per probe, everything else is shared by every probe.}
-
-\item{control}{A control list from \code{\link{trex_control}()}, or
-\code{NULL} (default), taken as by \code{\link{TRexTikhonovSelector}}:
-with \code{NULL} the base control of the C++ class applies, and a
-control that is passed must name the solver \code{"TIKNET"}.}
 
 \item{seed}{Selector seed, the same for every probe (default: 0). A
 negative seed would draw fresh dummies per probe and is refused.}
@@ -52,6 +47,10 @@ selection, ties toward the smallest lambda2.}
 
 \item{verbose}{Whether the probes print their progress (default:
 \code{FALSE}).}
+
+\item{...}{Takes the old name \code{tik_control} of the argument \code{tikhonov_control} for one
+release, which warns. The base control \code{control} is gone: the base settings are arguments of
+\code{trex_tikhonov_control()}. A call that passes it stops with an error that says so.}
 }
 \value{
 A list:
@@ -101,7 +100,7 @@ data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
 ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)))
-prof <- trex_tikhonov_lambda2_power_rule(X, y, tFDR = 0.1, tik_control = ctrl,
+prof <- trex_tikhonov_lambda2_power_rule(X, y, tFDR = 0.1, tikhonov_control = ctrl,
                                          grid = c(0, 1, 10), seed = 1)
 prof$lambda2
 prof$counts
