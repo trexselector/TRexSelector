@@ -412,7 +412,7 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
     EXPECT_EQ(prior.num_groups, 4U);
     EXPECT_EQ(prior.hc_linkage_used, "prior");
 
-    // Found clusters: a partition into max_clusters non-empty clusters. With
+    // Found clusters: a partition into num_groups non-empty clusters. With
     // single linkage no two variables of different clusters correlate above
     // corr_max, which is what the cut at the height 1 - corr_max means.
     Eigen::MatrixXd Xc = d.X.rowwise() - d.X.colwise().mean();

@@ -1,5 +1,5 @@
 // =============================================================================
-//  TLASSO_Solver.hpp
+//  tsolver_lasso.hpp
 // =============================================================================
 #ifndef TSOLVERS_TSOLVER_LASSO_HPP
 #define TSOLVERS_TSOLVER_LASSO_HPP

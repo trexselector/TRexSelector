@@ -546,8 +546,8 @@ TEST(PCATest, Exceptions_RestoreWrongDimensions) {
 
 
 /**
- * @brief Test get_means()/getNorms() are accessible before fit() (set in constructor);
- *        get_loadings()/getExplainedVariance() still throw before fit().
+ * @brief Test get_means()/get_norms() are accessible before fit() (set in constructor);
+ *        get_loadings()/get_explained_variance() still throw before fit().
  */
 TEST(PCATest, Exceptions_GettersBeforeFit) {
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(20, 10);

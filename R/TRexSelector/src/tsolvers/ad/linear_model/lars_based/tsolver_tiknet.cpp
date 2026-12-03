@@ -37,7 +37,7 @@ TSolverTIKNET::TSolverTIKNET(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::MatrixXd>& D,
     Eigen::Map<Eigen::VectorXd>& y,
-    const Eigen::SparseMatrix<double>& tikhonov_matrix,
+    const Eigen::SparseMatrix<double>& tikhonov_K,
     const TSolverOptions& options
 )
     : TSolverLARS(X, D, y, options, SolverTypeLarsBased::TIKNET),
@@ -53,10 +53,10 @@ TSolverTIKNET::TSolverTIKNET(
     const auto p_idx = static_cast<Eigen::Index>(p);
 
     // ---- Validate the penalty matrix --------------------------------------
-    if (tikhonov_matrix.rows() != p_idx || tikhonov_matrix.cols() != p_idx) {
+    if (tikhonov_K.rows() != p_idx || tikhonov_K.cols() != p_idx) {
         throw std::invalid_argument(concat_msg(
-            "TSolverTIKNET: Tikhonov matrix is ", tikhonov_matrix.rows(),
-            "x", tikhonov_matrix.cols(), ", expected ", p, "x", p));
+            "TSolverTIKNET: Tikhonov matrix is ", tikhonov_K.rows(),
+            "x", tikhonov_K.cols(), ", expected ", p, "x", p));
     }
     if (lambda2_ > 0.0 && L > 0 && L % p != 0) {
         throw std::invalid_argument(
@@ -66,10 +66,10 @@ TSolverTIKNET::TSolverTIKNET(
     // Finiteness, symmetry, PSD within tolerance (shared trio helper),
     // unless the caller has checked the matrix.
     if (!options.tikhonov_validated) {
-        solver_utils::tikhonov::validate_tikhonov_K(tikhonov_matrix,
+        solver_utils::tikhonov::validate_tikhonov_K(tikhonov_K,
                                                   "TSolverTIKNET");
     }
-    tikhonov_K_ = tikhonov_matrix;
+    tikhonov_K_ = tikhonov_K;
     tikhonov_K_.makeCompressed();
 
     // ---- Coupling state ----------------------------------------------------

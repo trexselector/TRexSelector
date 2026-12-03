@@ -65,12 +65,12 @@ int main() {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
 
-    TRexGVSControl gvs_ctrl;
-    gvs_ctrl.gvs_type = GVSType::EN;
-    gvs_ctrl.lambda2 = 1.0;
-    gvs_ctrl.K = 10;
+    TRexGVSControl gvs_control;
+    gvs_control.gvs_type = GVSType::EN;
+    gvs_control.lambda2 = 1.0;
+    gvs_control.K = 10;
 
-    TRexGVSSelector gvs(X_map, y_map, 0.1, gvs_ctrl, /*seed=*/5, /*verbose=*/false);
+    TRexGVSSelector gvs(X_map, y_map, 0.1, gvs_control, /*seed=*/5, /*verbose=*/false);
     gvs.select();
     const auto& en_selected = gvs.get_selected_indices();
     print_sorted("selected:", en_selected);

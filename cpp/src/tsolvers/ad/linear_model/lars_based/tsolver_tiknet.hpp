@@ -156,7 +156,7 @@ public:
      *                  lambda2 > 0 (FOLDED layered convention: dummy column
      *                  j of each layer couples as variable j).
      * @param y         Response vector (size n).
-     * @param tikhonov_matrix Sparse PSD Tikhonov matrix K = Gamma^T Gamma
+     * @param tikhonov_K Sparse PSD Tikhonov matrix K = Gamma^T Gamma
      *                  (p x p) applied to the folded sums on the
      *                  standardized scale.
      * @param options   Every other input (TSolverOptions); this solver reads
@@ -169,7 +169,7 @@ public:
     TSolverTIKNET(Eigen::Map<Eigen::MatrixXd>& X,
                   Eigen::Map<Eigen::MatrixXd>& D,
                   Eigen::Map<Eigen::VectorXd>& y,
-                  const Eigen::SparseMatrix<double>& tikhonov_matrix,
+                  const Eigen::SparseMatrix<double>& tikhonov_K,
                   const TSolverOptions& options = TSolverOptions{});
 
     /**

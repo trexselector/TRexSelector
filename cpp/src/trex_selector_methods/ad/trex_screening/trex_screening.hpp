@@ -334,14 +334,14 @@ public:
     /**
      * @brief Apply bootstrap screening to an existing ordinary T-Rex+Screening result.
      *
-     * @details Reuses Phi, beta_mat, and dummy_betas from a prior ordinary
+     * @details Reuses Phi, avg_beta, and dummy_betas from a prior ordinary
      *          select() call to derive the confidence-based T-Rex+Screening result
      *          without re-running the K experiments.  This is used by the biobank
      *          orchestrator (Algorithm 1) to obtain both α̂ and α̂_C from a single
      *          set of K experiments.
      *
      * @param ordinary_result  Result from a prior ordinary select() call.
-     *                         Must contain non-empty dummy_betas and beta_mat.
+     *                         Must contain non-empty dummy_betas and avg_beta.
      *
      * @return TRexScreeningResult with bootstrap-based selection.
      */

@@ -163,7 +163,7 @@ TEST(TSolverGettersTest, GetCpWorksOnDisconnectedSolver) {
 }
 
 
-/** @brief Regression test: TENET get_beta/getBetaPathSparse must de-normalize dummy
+/** @brief Regression test: TENET get_beta/get_beta_path must de-normalize dummy
  *         coefficients with normsd_, exactly like real predictors with normsx_.
  *
  *  Differential setup: solver A runs on raw data with internal normalization;

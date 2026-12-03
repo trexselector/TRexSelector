@@ -619,7 +619,7 @@ public:
 
     /** @brief Health record of the lambda2 resolution of the last
      *  `select()` call. Available after `select()`; also mirrored into
-     *  `get_result().lambda2_cv`. */
+     *  `get_result().lambda2_cv_diagnostics`. */
     const ms::Lambda2CVDiagnostics& get_lambda2_cv_diagnostics() const noexcept {
         return lambda2_cv_diag_;
     }

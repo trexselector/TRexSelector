@@ -207,7 +207,7 @@ TEST(TRexThreadDeterminismTest, ScreeningSelector) {
         [](const scr::TRexScreeningResult& ref, const scr::TRexScreeningResult& run) {
             expectBitwiseEqual(ref.selected_var, run.selected_var, "selected_var");
             EXPECT_EQ(ref.estimated_FDR, run.estimated_FDR);
-            expectBitwiseEqual(ref.avg_beta, run.avg_beta, "beta_mat");
+            expectBitwiseEqual(ref.avg_beta, run.avg_beta, "avg_beta");
         });
 }
 

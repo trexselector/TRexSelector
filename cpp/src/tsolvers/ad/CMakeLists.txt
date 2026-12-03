@@ -3,7 +3,7 @@
 # Augmented-dummy (AD) T-solver family: the classical terminating solvers that
 # run on the augmented design [X, D].
 #
-# TSolver_Base, SolverOptions and solver_utils/ live here rather than one level
+# TSolverBase, TSolverOptions and solver_utils/ live here rather than one level
 # up because every user of them is an AD solver: VD_Base and SDTSolver_Base are
 # standalone roots. Promote a piece to a shared folder only when a second
 # dummy mechanism needs it.

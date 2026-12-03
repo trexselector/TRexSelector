@@ -203,7 +203,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_single_phenotype
         print_progress_message("  Running T-Rex+Screening (K experiments)...");
     }
 
-    // Run ordinary T-Rex+Screening (collects Phi, beta_mat, dummy_betas)
+    // Run ordinary T-Rex+Screening (collects Phi, avg_beta, dummy_betas)
     biobank_screening_control_.use_bootstrap_ci = false;
 
     // The selector takes the screening part of the control

@@ -669,7 +669,7 @@ public:
      *          expansion is prefix-stable across L iterations.
      *
      *          Row permutations per experiment are applied downstream by
-     *          get_permuted()/permuteInto() and are unaffected.
+     *          get_permuted()/permute_into() and are unaffected.
      *
      * @param p_new  Number of new dummy columns to append.
      *

@@ -10,6 +10,27 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-03
 
+#### The double check of C++
+
+- This is step 5a of the naming pass, the double check of the C++ package against the name list, as Fabian
+  approved it on 2026-12-03 (`notes/renaming_2.1.0/STEP5_DESIGN.md`). A fresh dump of the headers passed the
+  seven checks of the C++ sub-steps without a fault. The new check `check_package.py` read the twelve files of
+  the list and the migration data against it, and 1,492 rows agreed. A compile probe showed that each of the 80
+  old type names, enumerations and enumerators warns once, and that each of the 21 old header paths prints its
+  message. The report is `notes/renaming_2.1.0/double_check/cpp.md`.
+- `TSolverTIKNET` takes the Tikhonov matrix as `tikhonov_K`, the name of R, of Python and of the list. The
+  parameter was `tikhonov_matrix`. A call by position does not change.
+- Comments of the library and the tests named eleven old names: `TSolver_Base`, `SolverOptions`,
+  `TLASSO_Solver.hpp`, `beta_mat` for `avg_beta`, `lambda2_cv` for `lambda2_cv_diagnostics`, `permuteInto()`,
+  `memoryBytes()`, `getNorms()`, `getExplainedVariance()`, `getBetaPathSparse` and `max_clusters` for
+  `num_groups`. They name the new ones now. The comment of `ncgmp_variant` names its two enumerators.
+- The guide example of T-Rex+GVS names its control `gvs_control`.
+- Found for the next commit, by Fabian's word: C++ gains the methods and functions that R or Python have and
+  C++ lacked (the copying `transform()` of the scalers and its two siblings, `get_scores()` of `PCA`,
+  `fit_grid()` of `ElasticNet`, `write_block()` of `MemoryMappedMatrix`, `normalize_design()` and
+  `agglomerative_cluster()`), and `TRexTikhonovResult` gains `dummy_clusters`.
+- Tests. C++ 726, R 3,389 and Python 1,064 do not change.
+
 #### The migration guide has its R part
 
 - This is step 8 of the naming pass in R, the last one, as Fabian approved it on 2026-12-03

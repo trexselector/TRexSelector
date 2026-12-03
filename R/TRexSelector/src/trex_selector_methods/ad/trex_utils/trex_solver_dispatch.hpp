@@ -117,8 +117,9 @@ struct TSolverParams {
     double lambda2 = 0.1;   //
     /** @brief Shrinkage step size for AFS solver in (0, 1] (ignored by non-using solvers). */
     double rho_afs = 0.3;   //
-    /** @brief Variant selector for NCGMP solver
-     * (0: Line Search/MP, 1: Fully Corrective/OMP) (ignored by non-using solvers). */
+    /** @brief Variant selector for NCGMP solver (ignored by non-using solvers):
+     * 0 = NCGMPVariant::LINE_SEARCH (matching pursuit), 1 = NCGMPVariant::FULLY_CORRECTIVE
+     * (orthogonal matching pursuit). An int, as in Python and R. */
     int ncgmp_variant = 0;  //
     /** @brief Numerical tolerance of the selector: the threshold of its own
      *  comparisons and the tolerance of the solvers in its random experiments.
