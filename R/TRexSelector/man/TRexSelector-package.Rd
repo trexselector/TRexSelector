@@ -13,13 +13,14 @@ leading group word (R6 classes):
 }
 \section{T-Rex selectors and controls (\code{TRex*Selector}, \verb{trex_*})}{
 
-The R6 selectors \link{TRexSelector}, \link{TRexDASelector}, \link{TRexGVSSelector},
-\link{TRexScreeningSelector}, \link{TRexBiobankScreeningSelector}, \link{TRexSPCASelector}
-and \link{TRexTikhonovSelector}; their control lists \link{trex_control},
+The selectors as R6 classes, each constructed by its function: \link{trex_selector},
+\link{trex_da_selector}, \link{trex_gvs_selector}, \link{trex_screening_selector},
+\link{trex_biobank_screening_selector}, \link{trex_spca_selector} and
+\link{trex_tikhonov_selector}; their control lists \link{trex_control},
 \link{trex_da_control}, \link{trex_gvs_control}, \link{trex_screening_control},
 \link{trex_biobank_screening_control}, \link{trex_spca_control}, \link{trex_tikhonov_control} and
 \link{trex_dummy_distribution}; the helpers \link{trex_normalize_design} and
-\link{trex_gamma_to_k}.
+\link{trex_gamma_to_K}.
 }
 
 \section{T-solvers (\verb{TSolver*}, \verb{tsolver_*})}{

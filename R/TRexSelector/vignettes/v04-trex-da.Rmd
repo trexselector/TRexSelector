@@ -57,11 +57,11 @@ y <- as.numeric(X %*% beta + rnorm(n))
 The plain selector and the dependency-aware selector on the same data and the same seed.
 
 ```{r compare}
-plain <- TRexSelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                          trex_control = trex_control(K = 10))
+plain <- trex_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
+                       trex_control = trex_control(K = 10))
 plain$select()
-da <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                         da_control = trex_da_control(da_method = "BT", K = 10))
+da <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
+                       da_control = trex_da_control(da_method = "BT", K = 10))
 da$select()
 data.frame(selector = c("T-Rex", "T-Rex+DA"),
            selected = c(length(plain$selected_indices), length(da$selected_indices)),
@@ -123,8 +123,8 @@ The equi-correlated method compares a variable with all other variables and is s
 a warning and is replaced by the estimate.
 
 ```{r ar1}
-ar1 <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                          da_control = trex_da_control(da_method = "AR1", K = 10))
+ar1 <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
+                        da_control = trex_da_control(da_method = "AR1", K = 10))
 ar1$select()
 ar1$selected_indices
 round(ar1$cor_coef, 3)
@@ -173,8 +173,8 @@ refinement is the constraint.
 
 ```{r prior}
 blocks <- rep(1:10, each = 10)
-pg <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                         da_control = trex_da_control(prior_groups = list(blocks), K = 10))
+pg <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
+                       da_control = trex_da_control(prior_groups = list(blocks), K = 10))
 pg$select()
 pg$selected_indices
 ```
@@ -200,8 +200,8 @@ per setting), with an FDR of up to 0.23 for the path solver `"TLARS"` and of up 
 with the band.
 
 ```{r greedy}
-greedy <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                             da_control = trex_da_control(da_method = "BT", solver_type = "TOMP", K = 10))
+greedy <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
+                           da_control = trex_da_control(da_method = "BT", solver_type = "TOMP", K = 10))
 greedy$select()
 greedy$selected_indices
 ```

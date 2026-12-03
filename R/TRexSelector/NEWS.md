@@ -178,6 +178,15 @@
   `TRexSelector$new()`, `screening_control`, `tikhonov_control` (also of
   `trex_tikhonov_lambda2_power_rule()`), `biobank_screening_control` and `spca_control`. The old names
   `control`, `screen_control`, `tik_control` and `biobank_control` stay for one release and warn.
+* `$new()` of the seven selector classes, such as `TRexSelector$new()`, is deprecated and warns. A
+  function constructs each selector, `trex_selector()`, `trex_da_selector()`, `trex_gvs_selector()`,
+  `trex_screening_selector()`, `trex_biobank_screening_selector()`, `trex_spca_selector()` and
+  `trex_tikhonov_selector()`. The functions take the arguments in the order of the C++ library and the
+  Python package, `(X, y, tFDR, <method>_control, seed, verbose)`, and a control of `NULL` takes the
+  default control. The class names do not change, so `inherits(sel, "TRexDASelector")` and a class of a
+  user that inherits from a selector keep working.
+* `trex_gamma_to_k()` and `trex_build_group_centering_k()` have the names `trex_gamma_to_K()` and
+  `trex_build_group_centering_K()`, with the K of the papers. The old names warn for one release.
 
 # TRexSelector 2.0.3
 

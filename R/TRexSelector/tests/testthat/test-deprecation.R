@@ -811,6 +811,16 @@ test_that("the old values of the controls warn, and another case of an enumerato
   list(X = X, y = X[, 1] * 3 + rnorm(40))
 }
 
+# The function of each selector class
+.selector_functions <- c(
+  TRexSelector = "trex_selector", TRexDASelector = "trex_da_selector", TRexGVSSelector = "trex_gvs_selector",
+  TRexScreeningSelector = "trex_screening_selector", TRexBiobankScreeningSelector = "trex_biobank_screening_selector",
+  TRexSPCASelector = "trex_spca_selector", TRexTikhonovSelector = "trex_tikhonov_selector"
+)
+
+# A call of $new() of a selector warns before its own check, which these tests are about
+.quiet <- function(expr) suppressWarnings(expr, classes = "deprecatedWarning")
+
 
 test_that("every method control carries the base settings of trex_control()", {
   base <- trex_control()
@@ -838,30 +848,34 @@ test_that("the old keywords of the controls warn and give what the new ones give
   d <- .small_problem()
   tik <- trex_tikhonov_control(tikhonov_K = diag(8), lambda2 = 1, K = 3)
   cases <- list(
-    list(TRexSelector, "control", list(trex_control = trex_control(K = 3))),
-    list(TRexScreeningSelector, "screen_control", list(screening_control = trex_screening_control(K = 3))),
-    list(TRexTikhonovSelector, "tik_control", list(tikhonov_control = tik)),
-    list(TRexBiobankScreeningSelector, "biobank_control",
+    list("TRexSelector", "control", list(trex_control = trex_control(K = 3))),
+    list("TRexScreeningSelector", "screen_control", list(screening_control = trex_screening_control(K = 3))),
+    list("TRexTikhonovSelector", "tik_control", list(tikhonov_control = tik)),
+    list("TRexBiobankScreeningSelector", "biobank_control",
          list(biobank_screening_control = trex_biobank_screening_control(K = 3)))
   )
   for (case in cases) {
+    cls <- case[[1]]
     old <- case[[2]]
-    run <- function(control) {
-      selector <- do.call(case[[1]]$new, c(list(d$X + 0, d$y, seed = 2, verbose = FALSE), control))
+    run <- function(build, control) {
+      selector <- do.call(build, c(list(d$X + 0, d$y, seed = 2, verbose = FALSE), control))
       selector$select()
       selector$selected_indices
     }
-    result <- .with_deprecations(run(stats::setNames(case[[3]], old)))
-    expect_identical(result$messages, paste0("The argument ", old, " is deprecated. Use ", names(case[[3]]), "."))
-    expect_identical(result$value, run(case[[3]]), info = old)
+    result <- .with_deprecations(run(get(cls)$new, stats::setNames(case[[3]], old)))
+    expect_identical(result$messages,
+                     c(paste0(cls, "$new() is deprecated. Use ", .selector_functions[[cls]], "()."),
+                       paste0("The argument ", old, " is deprecated. Use ", names(case[[3]]), ".")))
+    expect_identical(result$value, run(.selector_functions[[cls]], case[[3]]), info = old)
   }
 
   spca <- trex_spca_control(K = 3, max_dummy_multiplier = 2)
   loadings <- function(selector) list(selector$select()$V, selector$active_sets)
   result <- .with_deprecations(loadings(TRexSPCASelector$new(d$X + 0, M = 1, tFDR = 0.2, seed = 2, control = spca)))
-  expect_identical(result$messages, "The argument control is deprecated. Use spca_control.")
-  expect_identical(result$value, loadings(TRexSPCASelector$new(d$X + 0, M = 1, tFDR = 0.2, seed = 2,
-                                                               spca_control = spca)))
+  expect_identical(result$messages, c("TRexSPCASelector$new() is deprecated. Use trex_spca_selector().",
+                                      "The argument control is deprecated. Use spca_control."))
+  expect_identical(result$value, loadings(trex_spca_selector(d$X + 0, M = 1, tFDR = 0.2, seed = 2,
+                                                             spca_control = spca)))
 
   fields <- c("grid", "counts", "selected")
   result <- .with_deprecations(trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, tik_control = tik, seed = 2,
@@ -881,18 +895,18 @@ test_that("a control that is gone stops with an error that names the new way", {
   settings <- function(control) paste0("the base settings of ", control, ", such as trex_", control, "(K = 50)")
   biobank <- "the settings of biobank_screening_control, such as trex_biobank_screening_control(K = 50, n_blocks = 10)"
 
-  expect_error(TRexDASelector$new(d$X, d$y, control = base),
+  expect_error(.quiet(TRexDASelector$new(d$X, d$y, control = base)),
                gone("TRexDASelector$new()", "control", settings("da_control")), fixed = TRUE)
-  expect_error(TRexGVSSelector$new(d$X, d$y, control = base),
+  expect_error(.quiet(TRexGVSSelector$new(d$X, d$y, control = base)),
                gone("TRexGVSSelector$new()", "control", settings("gvs_control")), fixed = TRUE)
-  expect_error(TRexScreeningSelector$new(d$X, d$y, control = base),
+  expect_error(.quiet(TRexScreeningSelector$new(d$X, d$y, control = base)),
                gone("TRexScreeningSelector$new()", "control", settings("screening_control")), fixed = TRUE)
-  expect_error(TRexTikhonovSelector$new(d$X, d$y, tikhonov_control = tik, control = base),
+  expect_error(.quiet(TRexTikhonovSelector$new(d$X, d$y, tikhonov_control = tik, control = base)),
                gone("TRexTikhonovSelector$new()", "control", settings("tikhonov_control")), fixed = TRUE)
   for (old in c("control", "screen_control")) {
     arguments <- stats::setNames(list(d$X, d$y, if (old == "control") base else trex_screening_control()),
                                  c("X", "Y", old))
-    expect_error(do.call(TRexBiobankScreeningSelector$new, arguments),
+    expect_error(.quiet(do.call(TRexBiobankScreeningSelector$new, arguments)),
                  gone("TRexBiobankScreeningSelector$new()", old, biobank), fixed = TRUE)
   }
   expect_error(trex_gvs_lambda2_power_rule(d$X, d$y, control = base, grid = c(0, 1)),
@@ -901,18 +915,140 @@ test_that("a control that is gone stops with an error that names the new way", {
                gone("trex_tikhonov_lambda2_power_rule()", "control", settings("tikhonov_control")), fixed = TRUE)
 
   # A call by position of the versions before puts the control behind the last argument
-  expect_error(TRexDASelector$new(d$X, d$y, 0.1, 1, FALSE, trex_da_control(), base),
+  expect_error(.quiet(TRexDASelector$new(d$X, d$y, 0.1, 1, FALSE, trex_da_control(), base)),
                paste("TRexDASelector$new() got an argument without a name after its last argument.",
                      "The control that stood there is gone. Use", settings("da_control")), fixed = TRUE)
   # An old name beside its new name, and a name that the constructor does not know
-  expect_error(TRexScreeningSelector$new(d$X, d$y, screening_control = trex_screening_control(),
-                                         screen_control = trex_screening_control()),
+  expect_error(.quiet(TRexScreeningSelector$new(d$X, d$y, screening_control = trex_screening_control(),
+                                                screen_control = trex_screening_control())),
                "TRexScreeningSelector$new() got the argument 'screening_control' and its old name 'screen_control'.",
                fixed = TRUE)
-  expect_error(TRexDASelector$new(d$X, d$y, method = "AR1"), "TRexDASelector$new() got an unused argument: method",
-               fixed = TRUE)
+  expect_error(.quiet(TRexDASelector$new(d$X, d$y, method = "AR1")),
+               "TRexDASelector$new() got an unused argument: method", fixed = TRUE)
   # No selector was built, so the design is untouched
   expect_identical(d$X, X0)
+})
+
+
+# =======================================================================================
+# The selectors: a function each, and the class name warns at $new()
+# =======================================================================================
+
+# Fresh data, a short run and the seed for each selector
+.selector_arguments <- function(cls) {
+  d <- .small_problem()
+  switch(cls,
+         TRexSelector = list(d$X, d$y, tFDR = 0.2, trex_control = trex_control(K = 3), seed = 2, verbose = FALSE),
+         TRexDASelector = list(d$X, d$y, tFDR = 0.2, da_control = trex_da_control(K = 3), seed = 2,
+                               verbose = FALSE),
+         TRexGVSSelector = list(d$X, d$y, tFDR = 0.2, gvs_control = trex_gvs_control(K = 3), seed = 2,
+                                verbose = FALSE),
+         TRexScreeningSelector = list(d$X, d$y, screening_control = trex_screening_control(K = 3), seed = 2,
+                                      verbose = FALSE),
+         TRexBiobankScreeningSelector = list(d$X, d$y, tFDR = 0.2,
+                                             biobank_screening_control = trex_biobank_screening_control(K = 3),
+                                             seed = 2, verbose = FALSE),
+         TRexSPCASelector = list(d$X, M = 1, tFDR = 0.2,
+                                 spca_control = trex_spca_control(K = 3, max_dummy_multiplier = 2), seed = 2),
+         TRexTikhonovSelector = list(d$X, d$y, tFDR = 0.2,
+                                     tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(8), lambda2 = 1,
+                                                                              K = 3),
+                                     seed = 2, verbose = FALSE))
+}
+
+# What a run selects: the biobank selector returns its record, the SPCA selector its loadings
+.selection <- function(selector) {
+  out <- selector$select()
+  if (inherits(selector, "TRexBiobankScreeningSelector")) {
+    return(out$selected_indices)
+  }
+  if (inherits(selector, "TRexSPCASelector")) {
+    return(selector$V)
+  }
+  selector$selected_indices
+}
+
+
+test_that("every selector has its function, and the class name warns at $new()", {
+  classes <- .old_names()$classes
+  for (cls in names(.selector_functions)) {
+    fn <- .selector_functions[[cls]]
+    expect_identical(classes[[cls]], c(class = paste0(".", cls), use = fn), info = cls)
+
+    by_function <- do.call(fn, .selector_arguments(cls))
+    expect_identical(class(by_function)[1], cls, info = cls)
+
+    result <- .with_deprecations(do.call(get(cls)$new, .selector_arguments(cls)))
+    expect_identical(result$messages, paste0(cls, "$new() is deprecated. Use ", fn, "()."), info = cls)
+    expect_identical(class(result$value), class(by_function), info = cls)
+    expect_identical(.selection(result$value), .selection(by_function), info = cls)
+  }
+})
+
+
+test_that("the function of a selector takes the arguments of C++ and Python in their order", {
+  expected <- list(
+    trex_selector = c("X", "y", "tFDR", "trex_control", "seed", "verbose"),
+    trex_da_selector = c("X", "y", "tFDR", "da_control", "seed", "verbose"),
+    trex_gvs_selector = c("X", "y", "tFDR", "gvs_control", "seed", "verbose"),
+    trex_screening_selector = c("X", "y", "screening_control", "seed", "verbose"),
+    trex_biobank_screening_selector = c("X", "Y", "tFDR", "biobank_screening_control", "seed", "verbose"),
+    trex_spca_selector = c("X", "M", "tFDR", "spca_control", "seed", "verbose"),
+    trex_tikhonov_selector = c("X", "y", "tFDR", "tikhonov_control", "seed", "verbose")
+  )
+  for (fn in names(expected)) {
+    arguments <- formals(get(fn))
+    expect_identical(names(arguments), expected[[fn]], info = fn)
+    control <- expected[[fn]][grepl("_control$", expected[[fn]])]
+    if (fn == "trex_tikhonov_selector") {
+      expect_identical(arguments[[control]], quote(expr = ), info = fn)
+    } else {
+      expect_null(arguments[[control]], info = fn)
+    }
+  }
+})
+
+
+test_that("a NULL control takes the default control", {
+  d <- .small_problem()
+  pairs <- list(
+    list(trex_selector, list(trex_control = trex_control())),
+    list(trex_da_selector, list(da_control = trex_da_control())),
+    list(trex_gvs_selector, list(gvs_control = trex_gvs_control())),
+    list(trex_screening_selector, list(screening_control = trex_screening_control()))
+  )
+  for (pair in pairs) {
+    run <- function(control) .selection(do.call(pair[[1]], c(list(d$X + 0, d$y, seed = 4, verbose = FALSE), control)))
+    expect_identical(run(list()), run(pair[[2]]), info = names(pair[[2]]))
+  }
+  expect_error(trex_tikhonov_selector(d$X, d$y), "tikhonov_control is required")
+})
+
+
+test_that("a class of a user that inherits from a selector class keeps working with a warning", {
+  d <- .small_problem()
+  MySelector <- R6::R6Class("MySelector", inherit = TRexSelector, public = list(mine = function() "mine"))
+  result <- .with_deprecations(MySelector$new(d$X + 0, d$y, tFDR = 0.2, seed = 2, verbose = FALSE,
+                                              trex_control = trex_control(K = 3)))
+  expect_identical(result$messages, "TRexSelector$new() is deprecated. Use trex_selector().")
+  expect_identical(class(result$value), c("MySelector", "TRexSelector", "R6"))
+  expect_identical(result$value$mine(), "mine")
+  expect_identical(.selection(result$value),
+                   .selection(trex_selector(d$X + 0, d$y, tFDR = 0.2, trex_control = trex_control(K = 3),
+                                            seed = 2, verbose = FALSE)))
+})
+
+
+test_that("the two functions of K take the K of the papers, and the old names warn", {
+  renamed <- c(trex_gamma_to_k = "trex_gamma_to_K", trex_build_group_centering_k = "trex_build_group_centering_K")
+  expect_identical(.old_names()$functions[names(renamed)], renamed)
+  skip_if_not_installed("Matrix")
+  arguments <- list(trex_gamma_to_k = list(diff(diag(5))), trex_build_group_centering_k = list(rep(1:2, each = 3)))
+  for (old in names(renamed)) {
+    result <- .with_deprecations(do.call(old, arguments[[old]]))
+    expect_identical(result$messages, paste0(old, "() is deprecated. Use ", renamed[[old]], "()."))
+    expect_identical(result$value, do.call(renamed[[old]], arguments[[old]]))
+  }
 })
 
 

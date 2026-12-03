@@ -166,7 +166,7 @@ are the enumerators of the C++ library and the Python package, matched in any ca
 }
 \note{
 \strong{Seeds.} The seed is an argument of the selector constructors, for
-example \code{TRexSelector$new()}. A seed of 0 or more makes a run
+example \code{trex_selector()}. A seed of 0 or more makes a run
 deterministic and reproducible: the same seed draws the same dummies. A
 negative seed (the default -1) draws them from the hardware entropy
 source, and the run is not reproducible bit by bit. A Monte Carlo study
@@ -189,18 +189,25 @@ Other T-Rex selectors and controls:
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
 \code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
-\code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
+\code{\link[=trex_biobank_screening_selector]{trex_biobank_screening_selector()}},
+\code{\link[=trex_build_group_centering_K]{trex_build_group_centering_K()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
+\code{\link[=trex_da_selector]{trex_da_selector()}},
 \code{\link[=trex_default_lambda2_grid]{trex_default_lambda2_grid()}},
 \code{\link[=trex_dummy_distribution]{trex_dummy_distribution()}},
-\code{\link[=trex_gamma_to_k]{trex_gamma_to_k()}},
+\code{\link[=trex_gamma_to_K]{trex_gamma_to_K()}},
 \code{\link[=trex_get_num_threads]{trex_get_num_threads()}},
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
+\code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
+\code{\link[=trex_screening_selector]{trex_screening_selector()}},
+\code{\link[=trex_selector]{trex_selector()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
+\code{\link[=trex_spca_selector]{trex_spca_selector()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
-\code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
+\code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}},
+\code{\link[=trex_tikhonov_selector]{trex_tikhonov_selector()}}
 }
 \concept{T-Rex selectors and controls}

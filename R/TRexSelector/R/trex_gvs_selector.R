@@ -65,15 +65,15 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' sel <- TRexGVSSelector$new(X, y, tFDR = 0.1, verbose = FALSE,
-#'                            gvs_control = trex_gvs_control(gvs_type = "EN"))
+#' sel <- trex_gvs_selector(X, y, tFDR = 0.1, verbose = FALSE,
+#'                          gvs_control = trex_gvs_control(gvs_type = "EN"))
 #' sel$select()
 #' sel$selected_indices
 #' }
 #' @family T-Rex selectors and controls
-#' @export
-TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
-  inherit = TRexSelector,
+#' @export TRexGVSSelector
+.TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
+  inherit = .TRexSelector,
   public = list(
     #' @description Create a new TRexGVSSelector object.
     #'
@@ -217,6 +217,46 @@ TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
     }
   )
 )
+
+
+#' Construct a T-Rex+GVS selector
+#'
+#' @description Constructs an object of the class [TRexGVSSelector], whose page lists its methods
+#'   and fields. The class name stays as the old way to construct it for one release:
+#'   \code{TRexGVSSelector$new()} is deprecated and warns.
+#'
+#' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
+#'   Both are bound without a copy. The selector standardizes a memory-mapped design in place and
+#'   restores it, which needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it writes
+#'   nothing and \code{"READ_ONLY"} mode suffices.
+#' @param y Response vector.
+#' @param tFDR Target FDR level (default: 0.1).
+#' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()}. \code{NULL}
+#'   (default) takes \code{trex_gvs_control()}. For \code{gvs_type = "EN"} its \code{en_solver_type}
+#'   chooses the solver, "TENET" by default. For \code{gvs_type = "IEN"} its \code{solver_type}
+#'   names it, "TIENET" or "TIENET_AUG".
+#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
+#' @param verbose Whether to print progress (default: TRUE).
+#'
+#' @return An object of the class [TRexGVSSelector].
+#'
+#' @examples
+#' \donttest{
+#' data(Gauss_data)
+#' X <- Gauss_data$X
+#' y <- Gauss_data$y
+#' sel <- trex_gvs_selector(X, y, tFDR = 0.1, verbose = FALSE,
+#'                          gvs_control = trex_gvs_control(gvs_type = "EN"))
+#' sel$select()
+#' sel$selected_indices
+#' }
+#'
+#' @family T-Rex selectors and controls
+#' @export
+trex_gvs_selector <- function(X, y, tFDR = 0.1, gvs_control = NULL, seed = -1, verbose = TRUE) {
+  if (is.null(gvs_control)) gvs_control <- trex_gvs_control()
+  .TRexGVSSelector$new(X, y, tFDR = tFDR, gvs_control = gvs_control, seed = seed, verbose = verbose)
+}
 
 
 #' @name trex_gvs_lambda2_power_rule

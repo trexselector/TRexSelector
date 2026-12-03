@@ -53,7 +53,7 @@ trex_tikhonov_control(
 \arguments{
 \item{tikhonov_K}{Penalty matrix K (p x p), symmetric and positive
 semi-definite: a base \code{matrix} or a sparse \code{Matrix::dgCMatrix}.
-\code{\link{trex_gamma_to_k}} builds it from a regularization operator
+\code{\link{trex_gamma_to_K}} builds it from a regularization operator
 Gamma. Required for \code{penalty_structure = "SPARSE_GENERAL"}, where the
 selector checks its content once at construction (finite entries,
 symmetry, positive semi-definiteness). Optional under
@@ -66,7 +66,7 @@ centering matrix, and another matrix is an error.}
 penalty. \code{"GROUP_CENTERING"}: K is the block-diagonal centering
 matrix \code{I - J / p_m} over the groups of \code{prior_groups}, which
 this structure requires, so the members of a group share a coefficient
-(\code{\link{trex_build_group_centering_k}} returns the matrix). A
+(\code{\link{trex_build_group_centering_K}} returns the matrix). A
 partition into single variables is allowed: K is then zero and the path
 is the lasso path.}
 
@@ -338,18 +338,25 @@ Other T-Rex selectors and controls:
 \code{\link{TRexSelector}},
 \code{\link{TRexTikhonovSelector}},
 \code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
-\code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
+\code{\link[=trex_biobank_screening_selector]{trex_biobank_screening_selector()}},
+\code{\link[=trex_build_group_centering_K]{trex_build_group_centering_K()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
+\code{\link[=trex_da_selector]{trex_da_selector()}},
 \code{\link[=trex_default_lambda2_grid]{trex_default_lambda2_grid()}},
 \code{\link[=trex_dummy_distribution]{trex_dummy_distribution()}},
-\code{\link[=trex_gamma_to_k]{trex_gamma_to_k()}},
+\code{\link[=trex_gamma_to_K]{trex_gamma_to_K()}},
 \code{\link[=trex_get_num_threads]{trex_get_num_threads()}},
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
+\code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
+\code{\link[=trex_screening_selector]{trex_screening_selector()}},
+\code{\link[=trex_selector]{trex_selector()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
-\code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
+\code{\link[=trex_spca_selector]{trex_spca_selector()}},
+\code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}},
+\code{\link[=trex_tikhonov_selector]{trex_tikhonov_selector()}}
 }
 \concept{T-Rex selectors and controls}

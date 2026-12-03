@@ -55,14 +55,14 @@ test_that("trex_normalize_design reproduces the selector preprocessing", {
 test_that("NONE on a pre-normalized design equals L2 on the raw design", {
   d <- planted_design()
 
-  sel_l2 <- TRexSelector$new(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                             trex_control = trex_control(K = 20))
+  sel_l2 <- trex_selector(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                          trex_control = trex_control(K = 20))
   sel_l2$select()
 
   pre <- trex_normalize_design(d$X, d$y)
   X_pre <- pre$X + 0
-  sel_none <- TRexSelector$new(pre$X, pre$y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                               trex_control = trex_control(K = 20, scaling_mode = "NONE"))
+  sel_none <- trex_selector(pre$X, pre$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                            trex_control = trex_control(K = 20, scaling_mode = "NONE"))
   sel_none$select()
 
   expect_identical(pre$X, X_pre)   # NONE never writes into the caller's matrix
@@ -88,7 +88,7 @@ test_that("non-finite entries and dead columns are rejected in every mode", {
     Xn <- X + 0
     Xn[3, 4] <- NA_real_
     # the positions are those of R: row 3, column 4
-    expect_error(TRexSelector$new(Xn, d$y, verbose = FALSE, trex_control = ctrl),
+    expect_error(trex_selector(Xn, d$y, verbose = FALSE, trex_control = ctrl),
                  "X[3, 4] is not finite", fixed = TRUE)
     expect_error(trex_normalize_design(Xn, d$y, scaling_mode = mode),
                  "X[3, 4] is not finite", fixed = TRUE)
@@ -96,7 +96,7 @@ test_that("non-finite entries and dead columns are rejected in every mode", {
     yi[2] <- Inf
     # The selector's parameter validation catches y first (its own message);
     # the normalizer names the entry when called directly.
-    expect_error(TRexSelector$new(X + 0, yi, verbose = FALSE, trex_control = ctrl),
+    expect_error(trex_selector(X + 0, yi, verbose = FALSE, trex_control = ctrl),
                  "NaN or Inf")
     expect_error(trex_normalize_design(X, yi, scaling_mode = mode),
                  "y[2] is not finite", fixed = TRUE)
@@ -105,7 +105,7 @@ test_that("non-finite entries and dead columns are rejected in every mode", {
   # Constant column: rejected under L2 / ZSCORE with the column named.
   Xc <- d$X + 0
   Xc[, 5] <- 3.5
-  expect_error(TRexSelector$new(Xc, d$y, verbose = FALSE, trex_control = trex_control(K = 3)),
+  expect_error(trex_selector(Xc, d$y, verbose = FALSE, trex_control = trex_control(K = 3)),
                "column 5 .*constant")
   expect_error(trex_normalize_design(Xc, d$y, scaling_mode = "ZSCORE"),
                "column 5 .*constant")
@@ -114,13 +114,13 @@ test_that("non-finite entries and dead columns are rejected in every mode", {
   # under NONE; an all-zero column is not.
   Xd <- X + 0
   Xd[, 5] <- 1 / sqrt(40)
-  sel <- TRexSelector$new(Xd, d$y, verbose = FALSE,
-                          trex_control = trex_control(K = 3, scaling_mode = "NONE"))
+  sel <- trex_selector(Xd, d$y, verbose = FALSE,
+                       trex_control = trex_control(K = 3, scaling_mode = "NONE"))
   expect_silent(sel$select())
   Xz <- Xd + 0
   Xz[, 5] <- 0
-  expect_error(TRexSelector$new(Xz, d$y, verbose = FALSE,
-                                trex_control = trex_control(K = 3, scaling_mode = "NONE")),
+  expect_error(trex_selector(Xz, d$y, verbose = FALSE,
+                             trex_control = trex_control(K = 3, scaling_mode = "NONE")),
                "column 5 .*NONE")
 })
 
@@ -147,40 +147,40 @@ test_that("a read-only mmap_matrix serves every selector under NONE", {
   none <- trex_control(K = 10, scaling_mode = "NONE")
 
   # The run on the file equals the run in memory
-  ref <- TRexSelector$new(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE, trex_control = none)
+  ref <- trex_selector(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE, trex_control = none)
   ref$select()
-  sel <- TRexSelector$new(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE, trex_control = none)
+  sel <- trex_selector(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE, trex_control = none)
   sel$select()
   expect_identical(sel$selected_var, ref$selected_var)
   expect_identical(sel$phi_prime, ref$phi_prime)
   expect_true(any(ref$selected_var))
 
   expect_no_error(
-    TRexDASelector$new(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                       da_control = trex_da_control(K = 10, scaling_mode = "NONE"))$select()
+    trex_da_selector(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                     da_control = trex_da_control(K = 10, scaling_mode = "NONE"))$select()
   )
   expect_no_error(
-    TRexGVSSelector$new(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                        gvs_control = trex_gvs_control(K = 10, scaling_mode = "NONE"))$select()
+    trex_gvs_selector(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                      gvs_control = trex_gvs_control(K = 10, scaling_mode = "NONE"))$select()
   )
   expect_no_error(
-    TRexTikhonovSelector$new(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                             tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5,
-                                                                      K = 10, scaling_mode = "NONE"))$select()
+    trex_tikhonov_selector(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                           tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5,
+                                                                    K = 10, scaling_mode = "NONE"))$select()
   )
   expect_no_error(
-    TRexScreeningSelector$new(d$ro, d$y, seed = 11, verbose = FALSE,
-                              screening_control = trex_screening_control(K = 10, scaling_mode = "NONE"))$select()
+    trex_screening_selector(d$ro, d$y, seed = 11, verbose = FALSE,
+                            screening_control = trex_screening_control(K = 10, scaling_mode = "NONE"))$select()
   )
   biobank <- trex_biobank_screening_control(K = 10, scaling_mode = "NONE")
   expect_no_error(
-    TRexBiobankScreeningSelector$new(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                                     biobank_screening_control = biobank)$select()
+    trex_biobank_screening_selector(d$ro, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                                    biobank_screening_control = biobank)$select()
   )
   Y <- cbind(d$y, rev(d$y))
   expect_no_error(
-    TRexBiobankScreeningSelector$new(d$ro, Y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                                     biobank_screening_control = biobank)$select()
+    trex_biobank_screening_selector(d$ro, Y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                                    biobank_screening_control = biobank)$select()
   )
 
   # The file is as it was
@@ -198,32 +198,32 @@ test_that("a read-only mmap_matrix is refused where the design is written", {
   # L2 and ZSCORE standardize the design in place. The message names the way out.
   for (mode in c("L2", "ZSCORE")) {
     ctrl <- trex_control(K = 10, scaling_mode = mode)
-    expect_error(TRexSelector$new(d$ro, d$y, verbose = FALSE, trex_control = ctrl),
+    expect_error(trex_selector(d$ro, d$y, verbose = FALSE, trex_control = ctrl),
                  "ReadOnly mode.*scaling mode NONE")
-    expect_error(TRexDASelector$new(d$ro, d$y, verbose = FALSE,
-                                    da_control = trex_da_control(K = 10, scaling_mode = mode)), "ReadOnly")
-    expect_error(TRexGVSSelector$new(d$ro, d$y, verbose = FALSE,
-                                     gvs_control = trex_gvs_control(K = 10, scaling_mode = mode)), "ReadOnly")
+    expect_error(trex_da_selector(d$ro, d$y, verbose = FALSE,
+                                  da_control = trex_da_control(K = 10, scaling_mode = mode)), "ReadOnly")
+    expect_error(trex_gvs_selector(d$ro, d$y, verbose = FALSE,
+                                   gvs_control = trex_gvs_control(K = 10, scaling_mode = mode)), "ReadOnly")
     expect_error(
-      TRexTikhonovSelector$new(d$ro, d$y, verbose = FALSE,
-                               tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5,
-                                                                        K = 10, scaling_mode = mode)),
+      trex_tikhonov_selector(d$ro, d$y, verbose = FALSE,
+                             tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5,
+                                                                      K = 10, scaling_mode = mode)),
       "ReadOnly"
     )
-    expect_error(TRexScreeningSelector$new(d$ro, d$y, verbose = FALSE,
-                                           screening_control = trex_screening_control(K = 10, scaling_mode = mode)),
+    expect_error(trex_screening_selector(d$ro, d$y, verbose = FALSE,
+                                         screening_control = trex_screening_control(K = 10, scaling_mode = mode)),
                  "ReadOnly")
     biobank <- trex_biobank_screening_control(K = 10, scaling_mode = mode)
-    expect_error(TRexBiobankScreeningSelector$new(d$ro, d$y, verbose = FALSE, biobank_screening_control = biobank),
+    expect_error(trex_biobank_screening_selector(d$ro, d$y, verbose = FALSE, biobank_screening_control = biobank),
                  "ReadOnly")
     expect_error(
-      TRexBiobankScreeningSelector$new(d$ro, cbind(d$y, d$y), verbose = FALSE, biobank_screening_control = biobank),
+      trex_biobank_screening_selector(d$ro, cbind(d$y, d$y), verbose = FALSE, biobank_screening_control = biobank),
       "ReadOnly"
     )
   }
 
   # The sparse PCA selector centers the design in every run
-  spca <- TRexSPCASelector$new(d$ro, M = 2, tFDR = 0.2, seed = 5, verbose = FALSE)
+  spca <- trex_spca_selector(d$ro, M = 2, tFDR = 0.2, seed = 5, verbose = FALSE)
   expect_error(spca$select(), "READ_WRITE")
 
   expect_identical(unname(tools::md5sum(f)), md5)

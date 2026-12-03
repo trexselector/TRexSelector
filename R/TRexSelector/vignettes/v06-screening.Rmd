@@ -51,8 +51,8 @@ y <- as.numeric(X %*% beta + rnorm(n))
 ```
 
 ```{r screen}
-scr <- TRexScreeningSelector$new(X, y, seed = 3, verbose = FALSE,
-                                 screening_control = trex_screening_control(K = 20))
+scr <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
+                               screening_control = trex_screening_control(K = 20))
 scr$select()
 scr$selected_indices
 scr$estimated_FDR
@@ -78,9 +78,9 @@ confidence-based screening is meant for the plain screening. With a dependency-a
 selects nothing, because the filter lowers the ordinary count that the confidence level has to reach.
 
 ```{r boot}
-boot <- TRexScreeningSelector$new(X, y, seed = 3, verbose = FALSE,
-                                  screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 200,
-                                                                             K = 20))
+boot <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
+                                screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 200,
+                                                                           K = 20))
 boot$select()
 boot$used_bootstrap
 boot$confidence_level
@@ -104,8 +104,8 @@ to guard against. At the default the variant selected as `"TREX_DA_AR1"` in simu
 coefficient from the data, and `estimated_correlation` reports the coefficient that was used.
 
 ```{r da}
-ar <- TRexScreeningSelector$new(X, y, seed = 3, verbose = FALSE,
-                                screening_control = trex_screening_control(screening_method = "TREX_DA_AR1", K = 20))
+ar <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
+                              screening_control = trex_screening_control(screening_method = "TREX_DA_AR1", K = 20))
 ar$select()
 round(ar$estimated_correlation, 3)
 ```
@@ -133,9 +133,9 @@ single-phenotype run with that seed reproduces it.
 ```{r biobank}
 Y <- cbind(y, as.numeric(X %*% (0.5 * beta) + rnorm(n)), rnorm(n))
 colnames(Y) <- c("strong", "weak", "null")
-bio <- TRexBiobankScreeningSelector$new(X, Y, tFDR = 0.1, seed = 3,
-                                        biobank_screening_control = trex_biobank_screening_control(0.05, 0.15,
-                                                                                                   K = 20))
+bio <- trex_biobank_screening_selector(X, Y, tFDR = 0.1, seed = 3,
+                                       biobank_screening_control = trex_biobank_screening_control(0.05, 0.15,
+                                                                                                  K = 20))
 res <- bio$select()
 length(res)
 ```

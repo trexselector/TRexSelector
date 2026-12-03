@@ -10,6 +10,31 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-03
 
+#### The R selectors have their functions
+
+- This is step 7a of the naming pass in R, the construction of the selectors. Fabian approved the design of R7,
+  `notes/renaming_2.1.0/R7_DESIGN.md`, on 2026-12-03 and cut it in three: the construction, the state and the
+  results. Seven functions construct the selectors, `trex_selector()`, `trex_da_selector()`,
+  `trex_gvs_selector()`, `trex_screening_selector()`, `trex_biobank_screening_selector()`,
+  `trex_spca_selector()` and `trex_tikhonov_selector()`, as design A of 2026-11-14 has it. They take the
+  arguments in the order of C++ and Python, `(X, y, tFDR, <method>_control, seed, verbose)`, and a control of
+  `NULL` takes the default control.
+- The R6 generators are internal (`.TRexSelector` and the others) and keep the class names, so `class(sel)`
+  does not change. The exported class names are shims for one release. `TRexSelector$new()` and the others
+  warn and keep the old order of the arguments and the old keywords of step 6b. A class of a user that inherits
+  from a selector class keeps working with the warning.
+- `trex_gamma_to_k()` and `trex_build_group_centering_k()` have the names `trex_gamma_to_K()` and
+  `trex_build_group_centering_K()`, with the K of the papers, and the old names warn. Their help pages change
+  their file names in case alone, so they moved with `git mv`, because a file system without case would merge
+  the two names.
+- The tests, the vignettes, README.Rmd and the examples construct the selectors with the functions. The
+  getting-started vignette names the functions in its list of the selectors and in its table of the variants.
+- Tests. R 3,093, 85 more: every selector has its function and the class name warns at `$new()` with the same
+  run, the functions take the arguments of C++ and Python in their order, a control of `NULL` takes the default
+  control, a class of a user inherits from a selector class, and the two old names of K warn. The tests of step
+  6b that call `$new()` with old keywords expect the warning of the class as well. C++ 726 and Python 1,063 do
+  not change.
+
 #### Every R selector takes one control
 
 - This is step 6b of the naming pass in R, the shape of the controls, the second half of the R6 design that

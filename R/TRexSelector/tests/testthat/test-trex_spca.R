@@ -74,7 +74,7 @@ test_that("trex_spca_control rejects invalid lambda2_method", {
 
 test_that("TRexSPCASelector select() runs to completion (ActiveSet + EN)", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = trex_spca_control(
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = trex_spca_control(
     spca_mode = "ACTIVE_SET", gvs_type = "EN", K = 3L, max_dummy_multiplier = 3L),
     seed = 1L)
   expect_no_error(sel$select())
@@ -82,7 +82,7 @@ test_that("TRexSPCASelector select() runs to completion (ActiveSet + EN)", {
 
 test_that("TRexSPCASelector select() runs to completion (Thresholded + EN)", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = trex_spca_control(
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = trex_spca_control(
     spca_mode = "THRESHOLDED", gvs_type = "EN", K = 3L, max_dummy_multiplier = 3L),
     seed = 1L)
   expect_no_error(sel$select())
@@ -95,14 +95,14 @@ test_that("TRexSPCASelector rejects IEN in a hand-built control list", {
   ctrl <- trex_spca_control(spca_mode = "ACTIVE_SET", K = 3L, max_dummy_multiplier = 3L)
   ctrl$gvs_type <- "IEN"
   expect_error({
-    sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+    sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
     sel$select()
   }, "gvs_type must be EN")
 })
 
 test_that("TRexSPCASelector select() accepts a fixed lambda2 bypass value", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = trex_spca_control(
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = trex_spca_control(
     gvs_type = "EN", lambda2 = 0.01, K = 3L, max_dummy_multiplier = 3L),
     seed = 1L)
   expect_no_error(sel$select())
@@ -115,21 +115,21 @@ test_that("TRexSPCASelector select() accepts a fixed lambda2 bypass value", {
 
 test_that("TRexSPCASelector: score matrix Z has correct dimensions", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   expect_equal(dim(sel$Z), c(d$n, M))
 })
 
 test_that("TRexSPCASelector: loading matrix V has correct dimensions", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   expect_equal(dim(sel$V), c(d$p, M))
 })
 
 test_that("TRexSPCASelector: adjusted_ev and cumulative_ev have length M", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   expect_equal(length(sel$adjusted_ev),  M)
   expect_equal(length(sel$cumulative_ev), M)
@@ -137,7 +137,7 @@ test_that("TRexSPCASelector: adjusted_ev and cumulative_ev have length M", {
 
 test_that("TRexSPCASelector: active_sets is a list of length M", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   expect_type(sel$active_sets, "list")
   expect_equal(length(sel$active_sets), M)
@@ -145,7 +145,7 @@ test_that("TRexSPCASelector: active_sets is a list of length M", {
 
 test_that("TRexSPCASelector: M = 1 returns correct output shapes", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, 1L, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, 1L, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   expect_equal(dim(sel$Z), c(d$n, 1L))
   expect_equal(dim(sel$V), c(d$p, 1L))
@@ -160,7 +160,7 @@ test_that("TRexSPCASelector: M = 1 returns correct output shapes", {
 
 test_that("TRexSPCASelector: active set indices are within [1, p]", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   for (as_m in sel$active_sets) {
     # An empty active set is a valid FDR-conservative outcome.
@@ -172,7 +172,7 @@ test_that("TRexSPCASelector: active set indices are within [1, p]", {
 
 test_that("TRexSPCASelector: active set indices are integers", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   for (as_m in sel$active_sets) {
     expect_type(as_m, "integer")
@@ -186,14 +186,14 @@ test_that("TRexSPCASelector: active set indices are integers", {
 
 test_that("TRexSPCASelector: adjusted_ev is non-negative", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   expect_true(all(sel$adjusted_ev >= 0))
 })
 
 test_that("TRexSPCASelector: cumulative_ev is non-decreasing and in [0, 1]", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   ev <- sel$cumulative_ev
   expect_true(all(diff(ev) >= -1e-10))
@@ -205,7 +205,7 @@ test_that("TRexSPCASelector: cumulative_ev is non-decreasing and in [0, 1]", {
 test_that("TRexSPCASelector: cumulative_ev is a fraction of the total variance", {
   d <- local_fixture()
   X0 <- d$X * 1.0
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   Xc <- scale(X0, center = TRUE, scale = FALSE)
   total_variance <- sum(Xc^2) / (d$n - 1)
@@ -226,7 +226,7 @@ test_that("TRexSPCASelector: a component without a selection has zero columns", 
   # The rule holds for every component, whatever is selected.
   for (target in c(0, 0.05, 0.2)) {
     d <- local_fixture()
-    sel <- TRexSPCASelector$new(d$X, 3L, tFDR = target, spca_control = ctrl, seed = 1L)
+    sel <- trex_spca_selector(d$X, 3L, tFDR = target, spca_control = ctrl, seed = 1L)
     sel$select()
     previous <- 0
     for (m in 1:3) {
@@ -245,9 +245,9 @@ test_that("TRexSPCASelector: a component without a selection has zero columns", 
 
 test_that("TRexSPCASelector: Thresholded keeps as many loadings as variables were selected", {
   d <- local_fixture()
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, seed = 1L,
-                              spca_control = trex_spca_control(spca_mode = "THRESHOLDED", K = 3L,
-                                                               max_dummy_multiplier = 3L))
+  sel <- trex_spca_selector(d$X, M, tFDR, seed = 1L,
+                            spca_control = trex_spca_control(spca_mode = "THRESHOLDED", K = 3L,
+                                                             max_dummy_multiplier = 3L))
   sel$select()
   expect_identical(as.integer(colSums(sel$V != 0)), lengths(sel$active_sets))
 })
@@ -261,7 +261,7 @@ test_that("TRexSPCASelector: X is restored after select()", {
   # `d$X * 1.0` forces a deep copy; R's COW does not protect against direct
   # Rcpp/Eigen writes to the underlying SEXP memory.
   X_orig <- d$X * 1.0
-  sel <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl, seed = 1L)
   sel$select()
   # The C++ layer centers X in-place and restores it on return
   expect_equal(d$X, X_orig, tolerance = 1e-12)
@@ -274,25 +274,25 @@ test_that("TRexSPCASelector: X is restored after select()", {
 
 test_that("TRexSPCASelector rejects M < 1 at construction", {
   d <- local_fixture()
-  expect_error(TRexSPCASelector$new(d$X, 0L, tFDR, spca_control = ctrl, seed = 1L))
+  expect_error(trex_spca_selector(d$X, 0L, tFDR, spca_control = ctrl, seed = 1L))
 })
 
 test_that("TRexSPCASelector rejects M above min(n, p) at construction", {
   d <- local_fixture()
-  expect_error(TRexSPCASelector$new(d$X, d$p + 1L, tFDR, spca_control = ctrl, seed = 1L),
+  expect_error(trex_spca_selector(d$X, d$p + 1L, tFDR, spca_control = ctrl, seed = 1L),
                "from 1 to min\\(n, p\\) = 10")
-  expect_no_error(TRexSPCASelector$new(d$X, d$p, tFDR, spca_control = ctrl, seed = 1L))
+  expect_no_error(trex_spca_selector(d$X, d$p, tFDR, spca_control = ctrl, seed = 1L))
 })
 
 test_that("TRexSPCASelector takes tFDR in [0, 1] and rejects values outside", {
   d <- local_fixture()
   for (bad in c(-0.1, 1.5, NA_real_)) {
-    expect_error(TRexSPCASelector$new(d$X, M, tFDR = bad, spca_control = ctrl, seed = 1L),
+    expect_error(trex_spca_selector(d$X, M, tFDR = bad, spca_control = ctrl, seed = 1L),
                  "tFDR must be in \\[0, 1\\]")
   }
   # the two ends are valid, as for the other selectors
   for (good in c(0, 1)) {
-    sel <- TRexSPCASelector$new(d$X, M, tFDR = good, spca_control = ctrl, seed = 1L)
+    sel <- trex_spca_selector(d$X, M, tFDR = good, spca_control = ctrl, seed = 1L)
     expect_no_error(sel$select())
     expect_length(sel$active_sets, M)
   }
@@ -302,14 +302,14 @@ test_that("TRexSPCASelector warns when lambda2 == 0 (degenerate no-ridge)", {
   d <- local_fixture()
   ctrl0 <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0)
   expect_warning(
-    TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl0, seed = 1L),
+    trex_spca_selector(d$X, M, tFDR, spca_control = ctrl0, seed = 1L),
     "degenerate no-ridge"
   )
   # Auto (-1) and fixed positive must not warn
   ctrl_auto <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = -1)
   ctrl_pos  <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0.05)
-  expect_no_warning(TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl_auto, seed = 1L))
-  expect_no_warning(TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl_pos,  seed = 1L))
+  expect_no_warning(trex_spca_selector(d$X, M, tFDR, spca_control = ctrl_auto, seed = 1L))
+  expect_no_warning(trex_spca_selector(d$X, M, tFDR, spca_control = ctrl_pos,  seed = 1L))
 })
 
 
@@ -324,9 +324,9 @@ test_that("TRexSPCASelector accepts tenet_aug_use_lars (LARS vs LASSO inner path
   expect_false(ctrl_lasso$tenet_aug_use_lars)
   expect_true(ctrl_lars$tenet_aug_use_lars)
   expect_no_error(
-    r1 <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl_lasso, seed = 1L)$select())
+    r1 <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl_lasso, seed = 1L)$select())
   expect_no_error(
-    r2 <- TRexSPCASelector$new(d$X, M, tFDR, spca_control = ctrl_lars, seed = 1L)$select())
+    r2 <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl_lars, seed = 1L)$select())
   expect_equal(dim(r1$V), c(d$p, M))
   expect_equal(dim(r2$V), c(d$p, M))
 })
@@ -347,8 +347,8 @@ test_that("TRexSPCASelector on a read-write mmap_matrix equals the in-memory sel
   rw <- mem_matrix_from(X, f)
   X0 <- X + 0
 
-  a <- TRexSPCASelector$new(X, M = 2, tFDR = 0.2, seed = 5, verbose = FALSE); a$select()
-  b <- TRexSPCASelector$new(rw, M = 2, tFDR = 0.2, seed = 5, verbose = FALSE); b$select()
+  a <- trex_spca_selector(X, M = 2, tFDR = 0.2, seed = 5, verbose = FALSE); a$select()
+  b <- trex_spca_selector(rw, M = 2, tFDR = 0.2, seed = 5, verbose = FALSE); b$select()
   expect_identical(b$active_sets, a$active_sets)
   expect_identical(b$adjusted_ev, a$adjusted_ev)
   expect_identical(b$V, a$V)

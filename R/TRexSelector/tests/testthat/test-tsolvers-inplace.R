@@ -64,8 +64,8 @@ test_that("a second writer on a claimed matrix is an error; readers are fine; re
 
   expect_error(tsolver_lars(X, D, y, options = writer), "already held")
   expect_error(tsolver_omp(X, D, y, options = writer), "already held")
-  expect_error(TRexSelector$new(X, y, tFDR = 0.2, verbose = FALSE,
-                                trex_control = trex_control(K = 3)), "already held")
+  expect_error(trex_selector(X, y, tFDR = 0.2, verbose = FALSE,
+                             trex_control = trex_control(K = 3)), "already held")
 
   # A reader coexists with the writer (and runs on the preprocessed data)
   r <- tsolver_stagewise(X, D, y, options = reader)

@@ -48,10 +48,11 @@ package name [[version 1.0.0](https://CRAN.R-project.org/src/contrib/Archive/TRe
 
 The package currently has five groups of tools.
 
-- **T-Rex selectors.** The core `TRexSelector` and its variants for dependent variables
-  (`TRexDASelector`), grouped variables (`TRexGVSSelector`), fast screening (`TRexScreeningSelector`,
-  `TRexBiobankScreeningSelector`), sparse principal component analysis (PCA) (`TRexSPCASelector`) and a
-  general Tikhonov penalty (`TRexTikhonovSelector`).
+- **T-Rex selectors.** The core `trex_selector()` and its variants for dependent variables
+  (`trex_da_selector()`), grouped variables (`trex_gvs_selector()`), fast screening
+  (`trex_screening_selector()`, `trex_biobank_screening_selector()`), sparse principal component analysis
+  (PCA) (`trex_spca_selector()`) and a general Tikhonov penalty (`trex_tikhonov_selector()`). Each function
+  returns an object of its R6 class, such as `TRexDASelector` for `trex_da_selector()`.
 - **T-solvers.** The terminating forward selection solvers the selectors run inside their random
   experiments, available as classes of their own.
 - **Machine learning (ML) methods.** Scalers, ridge and elastic-net regression with cross-validation,
@@ -108,13 +109,14 @@ true_support <- which(Gauss_data$support)
 true_support
 ```
 
-The selectors are R6 classes. Construct one with `$new()`, run it with `$select()` and read the results
+The selectors are R6 classes. Construct one with its function, such as `trex_selector()`, run it with
+`$select()` and read the results
 from its fields. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws them
 from the hardware entropy source, which is the right choice for Monte Carlo studies, see the T-Rex
 selector page.
 
 ```{r first-select}
-sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE)
+sel <- trex_selector(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE)
 sel$select()
 sel$selected_indices
 ```
@@ -153,15 +155,15 @@ round(sel$fdp_hat_mat[sel$T_stop, ], 3)
 
 # T-Rex variants of the library
 
-| Situation | Selector | Page |
+| Situation | Function | Page |
 | --- | --- | --- |
-| Independent or modestly dependent variables | `TRexSelector` | T-Rex selector |
-| Strongly dependent variables (autoregressive, equi-correlated, clustered) | `TRexDASelector` | T-Rex+DA |
-| Groups of correlated variables that should enter together | `TRexGVSSelector` | T-Rex+GVS |
-| Very large $p$, a fast first pass before the full selector | `TRexScreeningSelector` | T-Rex+Screening |
-| Many phenotypes against one genotype matrix | `TRexBiobankScreeningSelector` | T-Rex+Screening |
-| Sparse principal components | `TRexSPCASelector` | T-Rex+SPCA |
-| A structured penalty (smoothness, graph Laplacian, groups) | `TRexTikhonovSelector` | T-Rex+Tikhonov |
+| Independent or modestly dependent variables | `trex_selector()` | T-Rex selector |
+| Strongly dependent variables (autoregressive, equi-correlated, clustered) | `trex_da_selector()` | T-Rex+DA |
+| Groups of correlated variables that should enter together | `trex_gvs_selector()` | T-Rex+GVS |
+| Very large $p$, a fast first pass before the full selector | `trex_screening_selector()` | T-Rex+Screening |
+| Many phenotypes against one genotype matrix | `trex_biobank_screening_selector()` | T-Rex+Screening |
+| Sparse principal components | `trex_spca_selector()` | T-Rex+SPCA |
+| A structured penalty (smoothness, graph Laplacian, groups) | `trex_tikhonov_selector()` | T-Rex+Tikhonov |
 
 The solver inside the random experiments is set in `trex_control(solver_type = )`. T-LARS (terminating least
 angle regression) is the default and the solver of the T-Rex paper. T-LASSO adds the lasso modification,
@@ -171,7 +173,7 @@ solver can be run on its own.
 
 ```{r solver-choice}
 ctrl <- trex_control(solver_type = "TLASSO", K = 10)
-sel2 <- TRexSelector$new(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE, trex_control = ctrl)
+sel2 <- trex_selector(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE, trex_control = ctrl)
 sel2$select()
 sel2$selected_indices
 ```

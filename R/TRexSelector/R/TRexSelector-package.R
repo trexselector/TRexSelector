@@ -8,13 +8,14 @@
 #' leading group word (R6 classes):
 #'
 #' @section T-Rex selectors and controls (`TRex*Selector`, `trex_*`):
-#' The R6 selectors [TRexSelector], [TRexDASelector], [TRexGVSSelector],
-#' [TRexScreeningSelector], [TRexBiobankScreeningSelector], [TRexSPCASelector]
-#' and [TRexTikhonovSelector]; their control lists [trex_control],
+#' The selectors as R6 classes, each constructed by its function: [trex_selector],
+#' [trex_da_selector], [trex_gvs_selector], [trex_screening_selector],
+#' [trex_biobank_screening_selector], [trex_spca_selector] and
+#' [trex_tikhonov_selector]; their control lists [trex_control],
 #' [trex_da_control], [trex_gvs_control], [trex_screening_control],
 #' [trex_biobank_screening_control], [trex_spca_control], [trex_tikhonov_control] and
 #' [trex_dummy_distribution]; the helpers [trex_normalize_design] and
-#' [trex_gamma_to_k].
+#' [trex_gamma_to_K].
 #'
 #' @section T-solvers (`TSolver*`, `tsolver_*`):
 #' The terminating solvers as R6 classes, each constructed by its function as

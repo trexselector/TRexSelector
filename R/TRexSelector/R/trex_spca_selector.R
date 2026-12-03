@@ -47,7 +47,7 @@
 #' @inheritParams trex_gvs_control
 #' @inheritParams trex_control
 #'
-#' @return A named list for passing to \code{TRexSPCASelector$new()}.
+#' @return A named list for passing to \code{trex_spca_selector()}.
 #'
 #' @examples
 #' trex_spca_control()
@@ -168,16 +168,16 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
 #' set.seed(1)
 #' n <- 100; p <- 30
 #' X <- matrix(rnorm(n * p), n, p)
-#' sel <- TRexSPCASelector$new(X, M = 2, tFDR = 0.2,
-#'                             spca_control = trex_spca_control(K = 5))
+#' sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
+#'                           spca_control = trex_spca_control(K = 5))
 #' sel$select()
 #' sel$adjusted_ev
 #' sel$active_sets
 #' }
 #'
 #' @family T-Rex selectors and controls
-#' @export
-TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
+#' @export TRexSPCASelector
+.TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
   private = list(
     X_ref   = NULL,
     M_      = NULL,
@@ -312,3 +312,43 @@ TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
     }
   )
 )
+
+
+#' Construct a T-Rex+SPCA selector
+#'
+#' @description Constructs an object of the class [TRexSPCASelector], whose page lists its methods
+#'   and fields. The class name stays as the old way to construct it for one release:
+#'   \code{TRexSPCASelector$new()} is deprecated and warns.
+#'
+#' @param X Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in \code{"READ_WRITE"}
+#'   mode. Both are bound without a copy. \code{X} is centered in place during \code{select()} and
+#'   restored on return.
+#' @param M Number of sparse principal components, 1 to \code{min(n, p)}.
+#' @param tFDR Target FDR level of each component, in \code{[0, 1]}.
+#' @param spca_control A control list from \code{\link{trex_spca_control}()}. \code{NULL} (default)
+#'   takes \code{trex_spca_control()}.
+#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
+#'   Each component runs with its own seed derived from it.
+#' @param verbose Whether to print one line per component (default: \code{FALSE}). The T-Rex+GVS
+#'   runs stay quiet.
+#'
+#' @return An object of the class [TRexSPCASelector].
+#'
+#' @examples
+#' \donttest{
+#' set.seed(1)
+#' n <- 100; p <- 30
+#' X <- matrix(rnorm(n * p), n, p)
+#' sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
+#'                           spca_control = trex_spca_control(K = 5))
+#' sel$select()
+#' sel$adjusted_ev
+#' sel$active_sets
+#' }
+#'
+#' @family T-Rex selectors and controls
+#' @export
+trex_spca_selector <- function(X, M, tFDR, spca_control = NULL, seed = -1, verbose = FALSE) {
+  if (is.null(spca_control)) spca_control <- trex_spca_control()
+  .TRexSPCASelector$new(X, M, tFDR, spca_control = spca_control, seed = seed, verbose = verbose)
+}

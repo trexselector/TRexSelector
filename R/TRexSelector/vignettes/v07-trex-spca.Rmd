@@ -51,13 +51,13 @@ X <- 6 * Z[, 1] %*% t(V[, 1]) + 3 * Z[, 2] %*% t(V[, 2]) + matrix(rnorm(n * p), 
 
 # Running the selector
 
-`TRexSPCASelector$new(X, M, tFDR, control, seed, verbose)` extracts `M` components. The elastic-net
+`trex_spca_selector(X, M, tFDR, control, seed, verbose)` extracts `M` components. The elastic-net
 penalty of the inner selector is chosen by cross-validation by default. `X` is centered in place during
 `select()` and restored on return.
 
 ```{r run}
-spca <- TRexSPCASelector$new(X, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
-                             spca_control = trex_spca_control(K = 10))
+spca <- trex_spca_selector(X, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
+                           spca_control = trex_spca_control(K = 10))
 spca$select()
 spca$active_sets
 ```
@@ -114,8 +114,8 @@ of the centered `X`.
 T-Rex+SPCA is defined on the elastic net, and `gvs_type = "IEN"` is rejected.
 
 ```{r thresholded}
-thr <- TRexSPCASelector$new(X, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
-                            spca_control = trex_spca_control(spca_mode = "THRESHOLDED", K = 10))
+thr <- trex_spca_selector(X, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
+                          spca_control = trex_spca_control(spca_mode = "THRESHOLDED", K = 10))
 thr$select()
 thr$active_sets
 round(thr$cumulative_ev, 3)

@@ -62,8 +62,8 @@ penalty $\lambda2$ is fixed here. `trex_gvs_control()` takes the base settings o
 as `K`, and its `solver_type` is `"TENET"` by default, the solver of this track.
 
 ```{r en}
-gvs <- TRexGVSSelector$new(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
-                           gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 1, K = 10))
+gvs <- trex_gvs_selector(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
+                         gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 1, K = 10))
 gvs$select()
 sort(gvs$selected_indices)
 metric_fdp(gvs$selected_indices, true_support)
@@ -96,8 +96,8 @@ selection per value of a grid with common dummies and returns the smallest $\lam
 within one selection of the largest, together with the selection of every grid value.
 
 ```{r cv}
-cv <- TRexGVSSelector$new(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
-                          gvs_control = trex_gvs_control(gvs_type = "EN", cv_n_lambda = 100, K = 10))
+cv <- trex_gvs_selector(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
+                        gvs_control = trex_gvs_control(gvs_type = "EN", cv_n_lambda = 100, K = 10))
 cv$select()
 cv$lambda2_used
 str(cv$lambda2_cv_diagnostics)
@@ -114,9 +114,9 @@ named. The IEN rules of `lambda2_method` (`"CV_1SE_IEN_CCD"`, the default on thi
 $\lambda2$ on the solver scale.
 
 ```{r ien}
-ien <- TRexGVSSelector$new(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
-                           gvs_control = trex_gvs_control(gvs_type = "IEN", prior_groups = groups, lambda2 = 1,
-                                                          solver_type = "TIENET", K = 10))
+ien <- trex_gvs_selector(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
+                         gvs_control = trex_gvs_control(gvs_type = "IEN", prior_groups = groups, lambda2 = 1,
+                                                        solver_type = "TIENET", K = 10))
 ien$select()
 sort(ien$selected_indices)
 metric_fdp(ien$selected_indices, true_support)

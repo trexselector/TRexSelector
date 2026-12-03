@@ -136,17 +136,17 @@ X <- matrix(stats::rnorm(n * p), nrow = n, ncol = p)
 y <- X %*% beta + stats::rnorm(n)
 ```
 
-Second, run the T-Rex selector for a target FDR of 5%. The selectors are
-R6 classes, so a selector is constructed with `$new(...)`, run with
-`$select()`, and read through active fields such as `$selected_indices`
-(1-based indices):
+Second, run the T-Rex selector for a target FDR of 5%. A function
+constructs each selector, here `trex_selector()`, and returns an R6
+object, which runs with `$select()` and is read through active fields
+such as `$selected_indices` (1-based indices):
 
 ``` r
 # Seed
 set.seed(1234)
 
 # Variable selection via T-Rex
-sel <- TRexSelector$new(X, y, tFDR = 0.05, verbose = FALSE)
+sel <- trex_selector(X, y, tFDR = 0.05, verbose = FALSE)
 sel$select()
 
 paste0("True active variables: ", paste(as.character(true_actives), collapse = ", "))
@@ -245,8 +245,8 @@ same name with the prefix `ML`, such as `MLZScoreScaler`.
   and `metric_summary()` for all counts and rates of a selection in one
   call.
 - Design helpers: `trex_normalize_design()`,
-  `trex_dummy_distribution()`, `trex_gamma_to_k()`,
-  `trex_build_group_centering_k()`, `trex_default_lambda2_grid()`,
+  `trex_dummy_distribution()`, `trex_gamma_to_K()`,
+  `trex_build_group_centering_K()`, `trex_default_lambda2_grid()`,
   `trex_tikhonov_lambda2_power_rule()` and
   `trex_gvs_lambda2_power_rule()`.
 

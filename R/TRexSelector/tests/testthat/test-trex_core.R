@@ -10,39 +10,39 @@ test_that("TRexSelector correctly guards against invalid backend parameters", {
 
   # tFDR bounds constraints ([0, 1])
   expect_error(
-    TRexSelector$new(X, y, tFDR = -0.1, verbose = FALSE),
+    trex_selector(X, y, tFDR = -0.1, verbose = FALSE),
     "tFDR must be in"
   )
   expect_error(
-    TRexSelector$new(X, y, tFDR = 1.5, verbose = FALSE),
+    trex_selector(X, y, tFDR = 1.5, verbose = FALSE),
     "tFDR must be in"
   )
 
 
   # K value checks
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(K = 1)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(K = 1)),
     "K must be >= 2"
   )
 
 
   # Invalid selector solver enum matching
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(solver_type = "INVALID_METHOD")),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(solver_type = "INVALID_METHOD")),
     "solver_type must be one of"
   )
 
 
   # Invalid LLoop strategy enum matching
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE,
-                     trex_control = trex_control(lloop_strategy = "INVALID")),
+    trex_selector(X, y, verbose = FALSE,
+                  trex_control = trex_control(lloop_strategy = "INVALID")),
     "lloop_strategy must be one of"
   )
 
   # max_dummy_multiplier
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(max_dummy_multiplier = 0)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(max_dummy_multiplier = 0)),
     "max_dummy_multiplier must be >= 1. Got: 0"
   )
 })
@@ -56,8 +56,8 @@ test_that("TRexSelector handles concurrent execution properly (OpenMP)", {
 
   # Ensure the object can be created and bound appropriately with concurrency settings
   selector_openmp <- expect_no_error(
-    TRexSelector$new(X, y, verbose = FALSE,
-                     trex_control = trex_control(parallel_rnd_experiments = TRUE, max_outer_threads = 2))
+    trex_selector(X, y, verbose = FALSE,
+                  trex_control = trex_control(parallel_rnd_experiments = TRUE, max_outer_threads = 2))
   )
 
   # Run the algorithm targeting out threaded branches in C++ and falls back cleanly
@@ -76,7 +76,7 @@ test_that("a seeded selector selects the same variables whatever the thread opti
   X <- matrix(rnorm(n * p), n, p)
   y <- as.numeric(X[, 1] * 3 - X[, 2] * 2 + rnorm(n))
   run <- function(ctrl) {
-    sel <- TRexSelector$new(X, y, tFDR = 0.1, seed = 11, verbose = FALSE, trex_control = ctrl)
+    sel <- trex_selector(X, y, tFDR = 0.1, seed = 11, verbose = FALSE, trex_control = ctrl)
     sel$select()
     sel$selected_indices
   }
@@ -102,7 +102,7 @@ test_that("TRexSelector supports memory mapping workflow correctly", {
 
   # Activate the memmap_manager_ branch deeply embedded in the backend utilities
   selector_mmap <- expect_no_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(use_memory_mapping = TRUE))
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(use_memory_mapping = TRUE))
   )
 
   # Validate the full data stream workflow holds mapping pointers open effectively
@@ -122,62 +122,62 @@ test_that("TRexSelector correctly guards against edge-case hyperparameter inputs
 
   # opt_thresh bounds constraints ([0, 1])
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(opt_thresh = -0.5)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(opt_thresh = -0.5)),
     "opt_thresh"
   )
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(opt_thresh = 1.5)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(opt_thresh = 1.5)),
     "opt_thresh"
   )
 
   # tloop_max_stagnant_steps is at least 1
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(tloop_max_stagnant_steps = -1)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(tloop_max_stagnant_steps = -1)),
     "tloop_max_stagnant_steps"
   )
   expect_error(trex_control(tloop_max_stagnant_steps = 0), "tloop_max_stagnant_steps must be >= 1. Got: 0",
                fixed = TRUE)
   # a hand-built control reaches the check of the core
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = list(tloop_max_stagnant_steps = 0)),
+    trex_selector(X, y, verbose = FALSE, trex_control = list(tloop_max_stagnant_steps = 0)),
     "tloop_max_stagnant_steps must be >= 1. Got: 0", fixed = TRUE
   )
   expect_silent(trex_control(tloop_max_stagnant_steps = 1))
 
   # The thread options are whole numbers of at least 1 (there is no "every core" value)
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(max_outer_threads = -1)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(max_outer_threads = -1)),
     "max_outer_threads"
   )
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(max_inner_threads = -1)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(max_inner_threads = -1)),
     "max_inner_threads"
   )
   expect_error(trex_control(max_outer_threads = 0), "max_outer_threads")
   expect_error(trex_control(max_inner_threads = 0), "max_inner_threads")
   ctrl_bad <- trex_control()
   ctrl_bad$max_outer_threads <- 0   # bypass the R check: the backend rejects it too
-  expect_error(TRexSelector$new(X, y, verbose = FALSE, trex_control = ctrl_bad), "max_outer_threads")
+  expect_error(trex_selector(X, y, verbose = FALSE, trex_control = ctrl_bad), "max_outer_threads")
 
   # lambda2 (ENET constraint) and rho_afs (AFS constraint) bounds
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(lambda2 = -0.1)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(lambda2 = -0.1)),
     "lambda2"
   )
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(rho_afs = -0.5)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(rho_afs = -0.5)),
     "rho_afs"
   )
 
   # ncgmp_variant valid types (assumed boolean / specific int)
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(ncgmp_variant = 5)),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(ncgmp_variant = 5)),
     "ncgmp_variant"
   )
 
   # Explicitly unsupported solver variants
   expect_error(
-    TRexSelector$new(X, y, verbose = FALSE, trex_control = trex_control(solver_type = "UNKNOWN_SOLVER")),
+    trex_selector(X, y, verbose = FALSE, trex_control = trex_control(solver_type = "UNKNOWN_SOLVER")),
     "solver_type must be one of"
   )
 })
@@ -239,11 +239,11 @@ test_that("TRexSelector runs with Rademacher dummy distribution", {
   n <- 60; p <- 12
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] + X[, 2] + rnorm(n)
-  sel <- TRexSelector$new(X, y, tFDR = 0.2, verbose = FALSE,
-                          trex_control = trex_control(
-                            K = 5,
-                            dummy_distribution = trex_dummy_distribution("Rademacher")
-                          ))
+  sel <- trex_selector(X, y, tFDR = 0.2, verbose = FALSE,
+                       trex_control = trex_control(
+                         K = 5,
+                         dummy_distribution = trex_dummy_distribution("Rademacher")
+                       ))
   result <- sel$select()
   expect_type(result$selected_var, "logical")
   expect_length(result$selected_var, p)
@@ -255,11 +255,11 @@ test_that("the Mammen probabilities reach the dummy draw", {
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] + X[, 2] + rnorm(n)
   run <- function(...) {
-    sel <- TRexSelector$new(X + 0, y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                            trex_control = trex_control(
-                              K = 5,
-                              dummy_distribution = trex_dummy_distribution("Mammen", ...)
-                            ))
+    sel <- trex_selector(X + 0, y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                         trex_control = trex_control(
+                           K = 5,
+                           dummy_distribution = trex_dummy_distribution("Mammen", ...)
+                         ))
     sel$select()
     sel$phi_mat
   }
@@ -276,11 +276,11 @@ test_that("the sparse Rademacher dummies run with the default s = 0.1", {
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] + X[, 2] + rnorm(n)
   run <- function(...) {
-    sel <- TRexSelector$new(X + 0, y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                            trex_control = trex_control(
-                              K = 5,
-                              dummy_distribution = trex_dummy_distribution("CONSTRAINED_SPARSE_RADEMACHER", ...)
-                            ))
+    sel <- trex_selector(X + 0, y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                         trex_control = trex_control(
+                           K = 5,
+                           dummy_distribution = trex_dummy_distribution("CONSTRAINED_SPARSE_RADEMACHER", ...)
+                         ))
     sel$select()
     sel$phi_mat
   }
@@ -297,13 +297,13 @@ test_that("a constant column is named by its R position", {
   X <- matrix(rnorm(n * p), n, p)
   X[, 5] <- 1
   y <- rnorm(n)
-  msg <- tryCatch(TRexSelector$new(X + 0, y, verbose = FALSE), error = conditionMessage)
+  msg <- tryCatch(trex_selector(X + 0, y, verbose = FALSE), error = conditionMessage)
   expect_match(msg, "column 5 of X is constant", fixed = TRUE)
   expect_false(grepl("0-based", msg, fixed = TRUE))
   expect_match(msg, "scaling_mode = \"NONE\"", fixed = TRUE)
   expect_error(trex_normalize_design(X, y), "column 5 of X is constant", fixed = TRUE)
   X[, 5] <- 0
-  expect_error(TRexSelector$new(X + 0, y, verbose = FALSE, trex_control = trex_control(scaling_mode = "NONE")),
+  expect_error(trex_selector(X + 0, y, verbose = FALSE, trex_control = trex_control(scaling_mode = "NONE")),
                "column 5 of X has L2 norm", fixed = TRUE)
 })
 
@@ -313,17 +313,17 @@ test_that("an entry that is not finite is named by its R position", {
   X <- matrix(rnorm(n * p), n, p)
   X[3, 7] <- NA
   y <- rnorm(n)
-  msg <- tryCatch(TRexSelector$new(X + 0, y, verbose = FALSE), error = conditionMessage)
+  msg <- tryCatch(trex_selector(X + 0, y, verbose = FALSE), error = conditionMessage)
   expect_match(msg, "X[3, 7] is not finite", fixed = TRUE)
   expect_match(msg, "impute column 7 before", fixed = TRUE)
   expect_false(grepl("0-based", msg, fixed = TRUE))
-  expect_error(TRexDASelector$new(X + 0, y, verbose = FALSE), "X[3, 7] is not finite", fixed = TRUE)
+  expect_error(trex_da_selector(X + 0, y, verbose = FALSE), "X[3, 7] is not finite", fixed = TRUE)
 })
 
 test_that("an error without a position passes unchanged", {
   set.seed(7)
   X <- matrix(rnorm(40 * 12), 40, 12)
-  expect_error(TRexSelector$new(X, rnorm(40), tFDR = 2, verbose = FALSE), "Target FDR tFDR must be in [0, 1]",
+  expect_error(trex_selector(X, rnorm(40), tFDR = 2, verbose = FALSE), "Target FDR tFDR must be in [0, 1]",
                fixed = TRUE)
 })
 
@@ -332,11 +332,11 @@ test_that("TRexSelector runs with StudentT dummy distribution (df=3)", {
   n <- 60; p <- 12
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] + X[, 2] + rnorm(n)
-  sel <- TRexSelector$new(X, y, tFDR = 0.2, verbose = FALSE,
-                          trex_control = trex_control(
-                            K = 5,
-                            dummy_distribution = trex_dummy_distribution("STUDENT_T", df = 3)
-                          ))
+  sel <- trex_selector(X, y, tFDR = 0.2, verbose = FALSE,
+                       trex_control = trex_control(
+                         K = 5,
+                         dummy_distribution = trex_dummy_distribution("STUDENT_T", df = 3)
+                       ))
   result <- sel$select()
   expect_type(result$selected_var, "logical")
   expect_length(result$selected_var, p)
@@ -354,38 +354,38 @@ test_that("every selector refuses a control list with a field that the package d
   # An old name in a list built by hand
   control <- trex_control(K = 5)
   control$opt_threshold <- 0.5
-  expect_error(TRexSelector$new(X + 0, y, verbose = FALSE, trex_control = control),
+  expect_error(trex_selector(X + 0, y, verbose = FALSE, trex_control = control),
                refused("opt_threshold", "trex_control"), fixed = TRUE)
   control <- trex_control(K = 5, dummy_distribution = c(trex_dummy_distribution(), list(sd = 2)))
-  expect_error(TRexSelector$new(X + 0, y, verbose = FALSE, trex_control = control),
+  expect_error(trex_selector(X + 0, y, verbose = FALSE, trex_control = control),
                refused("sd", "trex_dummy_distribution"), fixed = TRUE)
   da <- trex_da_control(K = 5)
   da$cor_coef <- 0.5
-  expect_error(TRexDASelector$new(X + 0, y, verbose = FALSE, da_control = da),
+  expect_error(trex_da_selector(X + 0, y, verbose = FALSE, da_control = da),
                refused("cor_coef", "trex_da_control"), fixed = TRUE)
   gvs <- trex_gvs_control()
   gvs$lambda_2 <- 1
-  expect_error(TRexGVSSelector$new(X + 0, y, verbose = FALSE, gvs_control = gvs),
+  expect_error(trex_gvs_selector(X + 0, y, verbose = FALSE, gvs_control = gvs),
                refused("lambda_2", "trex_gvs_control"), fixed = TRUE)
   screening <- trex_screening_control(K = 5)
   screening$trex_method <- "TREX"
-  expect_error(TRexScreeningSelector$new(X + 0, y, verbose = FALSE, screening_control = screening),
+  expect_error(trex_screening_selector(X + 0, y, verbose = FALSE, screening_control = screening),
                refused("trex_method", "trex_screening_control"), fixed = TRUE)
   tikhonov <- trex_tikhonov_control(tikhonov_K = diag(6))
   tikhonov$lambda_2 <- 1
-  expect_error(TRexTikhonovSelector$new(X + 0, y, verbose = FALSE, tikhonov_control = tikhonov),
+  expect_error(trex_tikhonov_selector(X + 0, y, verbose = FALSE, tikhonov_control = tikhonov),
                refused("lambda_2", "trex_tikhonov_control"), fixed = TRUE)
   spca <- trex_spca_control(K = 3L, max_dummy_multiplier = 2L)
   spca$mode <- "ACTIVE_SET"
   expect_error({
-    selector <- TRexSPCASelector$new(X + 0, M = 1, tFDR = 0.2, spca_control = spca, verbose = FALSE)
+    selector <- trex_spca_selector(X + 0, M = 1, tFDR = 0.2, spca_control = spca, verbose = FALSE)
     selector$select()
   }, refused("mode", "trex_spca_control"), fixed = TRUE)
   biobank <- trex_biobank_screening_control(K = 5)
   biobank$lower_bound <- 0.1
   expect_error({
-    selector <- TRexBiobankScreeningSelector$new(X + 0, cbind(y, -y), tFDR = 0.1, verbose = FALSE,
-                                                 biobank_screening_control = biobank)
+    selector <- trex_biobank_screening_selector(X + 0, cbind(y, -y), tFDR = 0.1, verbose = FALSE,
+                                                biobank_screening_control = biobank)
     selector$select()
   }, refused("lower_bound", "trex_biobank_screening_control"), fixed = TRUE)
 })

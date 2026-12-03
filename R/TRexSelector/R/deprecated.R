@@ -20,12 +20,21 @@
   trex_fdp_dense = "metric_fdp_dense",
   trex_tpp_dense = "metric_tpp_dense",
   trex_screen_control = "trex_screening_control",
-  trex_biobank_control = "trex_biobank_screening_control"
+  trex_biobank_control = "trex_biobank_screening_control",
+  trex_gamma_to_k = "trex_gamma_to_K",
+  trex_build_group_centering_k = "trex_build_group_centering_K"
 )
 
 # Old exported class names, list(old = c(class = "<generator>", use = "<function>")):
 # the generator is the internal R6 generator, the function constructs its objects.
 .OLD_CLASSES <- list(
+  TRexSelector = c(class = ".TRexSelector", use = "trex_selector"),
+  TRexDASelector = c(class = ".TRexDASelector", use = "trex_da_selector"),
+  TRexGVSSelector = c(class = ".TRexGVSSelector", use = "trex_gvs_selector"),
+  TRexScreeningSelector = c(class = ".TRexScreeningSelector", use = "trex_screening_selector"),
+  TRexBiobankScreeningSelector = c(class = ".TRexBiobankScreeningSelector", use = "trex_biobank_screening_selector"),
+  TRexSPCASelector = c(class = ".TRexSPCASelector", use = "trex_spca_selector"),
+  TRexTikhonovSelector = c(class = ".TRexTikhonovSelector", use = "trex_tikhonov_selector"),
   MLZScoreScaler = c(class = ".MLZScoreScaler", use = "ml_zscore_scaler"),
   MLLpNormScaler = c(class = ".MLLpNormScaler", use = "ml_lp_norm_scaler"),
   MLRidgeCV = c(class = ".MLRidgeCV", use = "ml_ridge_cv"),
@@ -124,7 +133,7 @@
 
 # Arguments that are gone, list(<function> = c(old = "<what to use>")).
 .GONE_ARGUMENTS <- list(
-  trex_biobank_screening_control = c(target_FDR_trex = "the argument tFDR of TRexBiobankScreeningSelector$new()"),
+  trex_biobank_screening_control = c(target_FDR_trex = "the argument tFDR of trex_biobank_screening_selector()"),
   trex_gvs_lambda2_power_rule = c(control = "the base settings of gvs_control, such as trex_gvs_control(K = 50)"),
   trex_tikhonov_lambda2_power_rule = c(
     control = "the base settings of tikhonov_control, such as trex_tikhonov_control(K = 50)"

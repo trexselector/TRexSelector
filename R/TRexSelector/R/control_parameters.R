@@ -18,7 +18,7 @@
 #'   are the enumerators of the C++ library and the Python package, matched in any case.
 #'
 #' @note **Seeds.** The seed is an argument of the selector constructors, for
-#'   example \code{TRexSelector$new()}. A seed of 0 or more makes a run
+#'   example \code{trex_selector()}. A seed of 0 or more makes a run
 #'   deterministic and reproducible: the same seed draws the same dummies. A
 #'   negative seed (the default -1) draws them from the hardware entropy
 #'   source, and the run is not reproducible bit by bit. A Monte Carlo study
@@ -843,7 +843,7 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'
 #' @param tikhonov_K Penalty matrix K (p x p), symmetric and positive
 #'   semi-definite: a base \code{matrix} or a sparse \code{Matrix::dgCMatrix}.
-#'   \code{\link{trex_gamma_to_k}} builds it from a regularization operator
+#'   \code{\link{trex_gamma_to_K}} builds it from a regularization operator
 #'   Gamma. Required for \code{penalty_structure = "SPARSE_GENERAL"}, where the
 #'   selector checks its content once at construction (finite entries,
 #'   symmetry, positive semi-definiteness). Optional under
@@ -855,7 +855,7 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'   penalty. \code{"GROUP_CENTERING"}: K is the block-diagonal centering
 #'   matrix \code{I - J / p_m} over the groups of \code{prior_groups}, which
 #'   this structure requires, so the members of a group share a coefficient
-#'   (\code{\link{trex_build_group_centering_k}} returns the matrix). A
+#'   (\code{\link{trex_build_group_centering_K}} returns the matrix). A
 #'   partition into single variables is allowed: K is then zero and the path
 #'   is the lasso path.
 #' @param lambda2 Weight of the penalty. A negative value (default: -1) lets
@@ -1038,7 +1038,7 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
     .check_group_numbers(prior_groups, "prior_groups")
   }
   if (penalty_structure == "SPARSE_GENERAL" && is.null(tikhonov_K)) {
-    stop("tikhonov_K is required (p x p penalty matrix; use trex_gamma_to_k() ",
+    stop("tikhonov_K is required (p x p penalty matrix; use trex_gamma_to_K() ",
          "to build K from a regularization operator Gamma) unless ",
          "penalty_structure = \"GROUP_CENTERING\".")
   }

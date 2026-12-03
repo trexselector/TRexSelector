@@ -2,6 +2,7 @@
 % Please edit documentation in R/trex_tikhonov_selector.R
 \name{TRexTikhonovSelector}
 \alias{TRexTikhonovSelector}
+\alias{.TRexTikhonovSelector}
 \title{T-Rex Selector with a General Tikhonov Penalty (T-Rex+Tikhonov)}
 \description{
 FDR-controlled variable selection with the penalty
@@ -11,7 +12,7 @@ semi-definite matrix K carries the structure among the variables.
 \section{The penalty}{
 
 \code{K = t(Gamma) \%*\% Gamma} (p x p) for a regularization operator Gamma,
-see \code{\link{trex_gamma_to_k}}. Special cases:
+see \code{\link{trex_gamma_to_K}}. Special cases:
 \itemize{
 \item \code{K = I}: the ridge part of the elastic net.
 \item The group-mean matrix, with the block \code{J / p_m} for every
@@ -19,7 +20,7 @@ group m of size \code{p_m} (J is the matrix of ones): the penalty of the
 informed elastic net of \code{\link{TRexGVSSelector}}.
 \item The centering matrix, with the block \code{I - J / p_m} for every
 group (\code{penalty_structure = "GROUP_CENTERING"},
-\code{\link{trex_build_group_centering_k}}): the members of a group
+\code{\link{trex_build_group_centering_K}}): the members of a group
 share a coefficient.
 \item A banded matrix or a graph Laplacian: neighbouring coefficients are
 smooth.
@@ -107,8 +108,8 @@ data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
 ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda2 = 0.5)
-sel <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, verbose = FALSE,
-                                tikhonov_control = ctrl)
+sel <- trex_tikhonov_selector(X, y, tFDR = 0.1, verbose = FALSE,
+                              tikhonov_control = ctrl)
 sel$select()
 sel$selected_indices
 }
@@ -145,20 +146,27 @@ Other T-Rex selectors and controls:
 \code{\link{TRexScreeningSelector}},
 \code{\link{TRexSelector}},
 \code{\link[=trex_biobank_screening_control]{trex_biobank_screening_control()}},
-\code{\link[=trex_build_group_centering_k]{trex_build_group_centering_k()}},
+\code{\link[=trex_biobank_screening_selector]{trex_biobank_screening_selector()}},
+\code{\link[=trex_build_group_centering_K]{trex_build_group_centering_K()}},
 \code{\link[=trex_control]{trex_control()}},
 \code{\link[=trex_da_control]{trex_da_control()}},
+\code{\link[=trex_da_selector]{trex_da_selector()}},
 \code{\link[=trex_default_lambda2_grid]{trex_default_lambda2_grid()}},
 \code{\link[=trex_dummy_distribution]{trex_dummy_distribution()}},
-\code{\link[=trex_gamma_to_k]{trex_gamma_to_k()}},
+\code{\link[=trex_gamma_to_K]{trex_gamma_to_K()}},
 \code{\link[=trex_get_num_threads]{trex_get_num_threads()}},
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
+\code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
+\code{\link[=trex_screening_selector]{trex_screening_selector()}},
+\code{\link[=trex_selector]{trex_selector()}},
 \code{\link[=trex_spca_control]{trex_spca_control()}},
+\code{\link[=trex_spca_selector]{trex_spca_selector()}},
 \code{\link[=trex_tikhonov_control]{trex_tikhonov_control()}},
-\code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}}
+\code{\link[=trex_tikhonov_lambda2_power_rule]{trex_tikhonov_lambda2_power_rule()}},
+\code{\link[=trex_tikhonov_selector]{trex_tikhonov_selector()}}
 }
 \concept{T-Rex selectors and controls}
 \section{Super class}{

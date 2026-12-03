@@ -29,7 +29,7 @@
 #'
 #' @section The penalty:
 #' \code{K = t(Gamma) \%*\% Gamma} (p x p) for a regularization operator Gamma,
-#' see \code{\link{trex_gamma_to_k}}. Special cases:
+#' see \code{\link{trex_gamma_to_K}}. Special cases:
 #' \itemize{
 #'   \item \code{K = I}: the ridge part of the elastic net.
 #'   \item The group-mean matrix, with the block \code{J / p_m} for every
@@ -37,7 +37,7 @@
 #'     informed elastic net of \code{\link{TRexGVSSelector}}.
 #'   \item The centering matrix, with the block \code{I - J / p_m} for every
 #'     group (\code{penalty_structure = "GROUP_CENTERING"},
-#'     \code{\link{trex_build_group_centering_k}}): the members of a group
+#'     \code{\link{trex_build_group_centering_K}}): the members of a group
 #'     share a coefficient.
 #'   \item A banded matrix or a graph Laplacian: neighbouring coefficients are
 #'     smooth.
@@ -138,15 +138,15 @@
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
 #' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda2 = 0.5)
-#' sel <- TRexTikhonovSelector$new(X, y, tFDR = 0.1, verbose = FALSE,
-#'                                 tikhonov_control = ctrl)
+#' sel <- trex_tikhonov_selector(X, y, tFDR = 0.1, verbose = FALSE,
+#'                               tikhonov_control = ctrl)
 #' sel$select()
 #' sel$selected_indices
 #' }
 #' @family T-Rex selectors and controls
-#' @export
-TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
-  inherit = TRexSelector,
+#' @export TRexTikhonovSelector
+.TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
+  inherit = .TRexSelector,
   public = list(
     #' @description Create a new TRexTikhonovSelector object.
     #'
@@ -326,6 +326,44 @@ TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
 )
 
 
+#' Construct a T-Rex+Tikhonov selector
+#'
+#' @description Constructs an object of the class [TRexTikhonovSelector], whose page lists its
+#'   methods and fields. The class name stays as the old way to construct it for one release:
+#'   \code{TRexTikhonovSelector$new()} is deprecated and warns.
+#'
+#' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
+#'   Both are bound without a copy. The selector standardizes a memory-mapped design in place and
+#'   restores it, which needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it writes
+#'   nothing and \code{"READ_ONLY"} mode suffices.
+#' @param y Response vector.
+#' @param tFDR Target FDR level between 0 and 1 (default: 0.1).
+#' @param tikhonov_control A Tikhonov control list from \code{\link{trex_tikhonov_control}()}.
+#'   Required, because it carries the penalty matrix \code{tikhonov_K} or the penalty structure.
+#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
+#' @param verbose Whether to print progress (default: TRUE).
+#'
+#' @return An object of the class [TRexTikhonovSelector].
+#'
+#' @examples
+#' \donttest{
+#' data(Gauss_data)
+#' X <- Gauss_data$X
+#' y <- Gauss_data$y
+#' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda2 = 0.5)
+#' sel <- trex_tikhonov_selector(X, y, tFDR = 0.1, verbose = FALSE,
+#'                               tikhonov_control = ctrl)
+#' sel$select()
+#' sel$selected_indices
+#' }
+#'
+#' @family T-Rex selectors and controls
+#' @export
+trex_tikhonov_selector <- function(X, y, tFDR = 0.1, tikhonov_control, seed = -1, verbose = TRUE) {
+  .TRexTikhonovSelector$new(X, y, tFDR = tFDR, tikhonov_control = tikhonov_control, seed = seed, verbose = verbose)
+}
+
+
 #' @name trex_tikhonov_lambda2_power_rule
 #'
 #' @title The knee of the full lambda2 profile of the T-Rex+Tikhonov selector
@@ -480,7 +518,7 @@ trex_default_lambda2_grid <- function() {
 }
 
 
-#' @name trex_gamma_to_k
+#' @name trex_gamma_to_K
 #'
 #' @title Build a Tikhonov penalty matrix K from an operator Gamma
 #'
@@ -488,6 +526,8 @@ trex_default_lambda2_grid <- function() {
 #'   compressed) for use as \code{tikhonov_K} in
 #'   \code{\link{trex_tikhonov_control}}. For example, a first-difference
 #'   Gamma yields the smoothness-encoding graph Laplacian of a chain.
+#'   \code{trex_gamma_to_k()} is the old name of this function. It is deprecated, warns and calls
+#'   \code{trex_gamma_to_K()}.
 #'
 #' @param gamma Regularization operator (m x p): a base \code{matrix} or a
 #'   sparse \code{Matrix::dgCMatrix}.
@@ -500,21 +540,22 @@ trex_default_lambda2_grid <- function() {
 #' if (requireNamespace("Matrix", quietly = TRUE)) {
 #'   p <- 5
 #'   gamma <- diff(diag(p))
-#'   K <- trex_gamma_to_k(gamma)
+#'   K <- trex_gamma_to_K(gamma)
 #' }
 #'
+#' @aliases trex_gamma_to_k
 #' @family T-Rex selectors and controls
-#' @export
-trex_gamma_to_k <- function(gamma) {
+#' @export trex_gamma_to_K trex_gamma_to_k
+trex_gamma_to_K <- function(gamma) {
   if (!requireNamespace("Matrix", quietly = TRUE)) {
-    stop("trex_gamma_to_k() returns a sparse Matrix::dgCMatrix and needs the ",
+    stop("trex_gamma_to_K() returns a sparse Matrix::dgCMatrix and needs the ",
          "Matrix package installed.")
   }
   trex_tikhonov_gamma_to_k(gamma)
 }
 
 
-#' @name trex_build_group_centering_k
+#' @name trex_build_group_centering_K
 #'
 #' @title Build the centering penalty matrix of a group assignment
 #'
@@ -526,6 +567,8 @@ trex_gamma_to_k <- function(gamma) {
 #'   \code{\link{trex_tikhonov_control}} stands for, so a selector with that
 #'   structure needs the groups alone. A group with one member contributes
 #'   nothing.
+#'   \code{trex_build_group_centering_k()} is the old name of this function. It is deprecated, warns and calls
+#'   \code{trex_build_group_centering_K()}.
 #'
 #' @param prior_groups Integer vector with the group of each variable,
 #'   numbered 1 to M without gaps (length p).
@@ -535,14 +578,15 @@ trex_gamma_to_k <- function(gamma) {
 #'
 #' @examples
 #' if (requireNamespace("Matrix", quietly = TRUE)) {
-#'   K <- trex_build_group_centering_k(rep(1:2, each = 3))
+#'   K <- trex_build_group_centering_K(rep(1:2, each = 3))
 #' }
 #'
+#' @aliases trex_build_group_centering_k
 #' @family T-Rex selectors and controls
-#' @export
-trex_build_group_centering_k <- function(prior_groups) {
+#' @export trex_build_group_centering_K trex_build_group_centering_k
+trex_build_group_centering_K <- function(prior_groups) {
   if (!requireNamespace("Matrix", quietly = TRUE)) {
-    stop("trex_build_group_centering_k() returns a sparse Matrix::dgCMatrix and ",
+    stop("trex_build_group_centering_K() returns a sparse Matrix::dgCMatrix and ",
          "needs the Matrix package installed.")
   }
   .check_group_numbers(prior_groups, "prior_groups")

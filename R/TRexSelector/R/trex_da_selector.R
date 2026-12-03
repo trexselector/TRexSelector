@@ -99,16 +99,16 @@
 #' beta[true_support] <- 2
 #' y <- as.numeric(X %*% beta + rnorm(n))
 #'
-#' sel <- TRexDASelector$new(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-#'                           da_control = trex_da_control(da_method = "BT"))
+#' sel <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
+#'                         da_control = trex_da_control(da_method = "BT"))
 #' sel$select()
 #' sel$selected_indices
 #' }
 #'
 #' @family T-Rex selectors and controls
-#' @export
-TRexDASelector <- R6::R6Class("TRexDASelector",
-  inherit = TRexSelector,
+#' @export TRexDASelector
+.TRexDASelector <- R6::R6Class("TRexDASelector",
+  inherit = .TRexSelector,
   public = list(
     #' @description Create a new TRexDASelector object.
     #'
@@ -240,3 +240,51 @@ TRexDASelector <- R6::R6Class("TRexDASelector",
     }
   )
 )
+
+
+#' Construct a T-Rex+DA selector
+#'
+#' @description Constructs an object of the class [TRexDASelector], whose page lists its methods and
+#'   fields. The class name stays as the old way to construct it for one release:
+#'   \code{TRexDASelector$new()} is deprecated and warns.
+#'
+#' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
+#'   Both are bound without a copy. The selector standardizes a memory-mapped design in place and
+#'   restores it, which needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it writes
+#'   nothing and \code{"READ_ONLY"} mode suffices.
+#' @param y Response vector.
+#' @param tFDR Target FDR level (default: 0.1).
+#' @param da_control A DA control list from \code{\link{trex_da_control}()}. \code{NULL} (default)
+#'   takes \code{trex_da_control()}.
+#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
+#' @param verbose Whether to print progress (default: TRUE).
+#'
+#' @return An object of the class [TRexDASelector].
+#'
+#' @examples
+#' \donttest{
+#' # Dependent variables: an AR(1) process across the columns, five of them active
+#' set.seed(321)
+#' n <- 100
+#' p <- 100
+#' rho <- 0.7
+#' X <- matrix(0, n, p)
+#' X[, 1] <- rnorm(n)
+#' for (j in 2:p) X[, j] <- rho * X[, j - 1] + sqrt(1 - rho^2) * rnorm(n)
+#' true_support <- c(10, 30, 50, 70, 90)
+#' beta <- numeric(p)
+#' beta[true_support] <- 2
+#' y <- as.numeric(X %*% beta + rnorm(n))
+#'
+#' sel <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
+#'                         da_control = trex_da_control(da_method = "BT"))
+#' sel$select()
+#' sel$selected_indices
+#' }
+#'
+#' @family T-Rex selectors and controls
+#' @export
+trex_da_selector <- function(X, y, tFDR = 0.1, da_control = NULL, seed = -1, verbose = TRUE) {
+  if (is.null(da_control)) da_control <- trex_da_control()
+  .TRexDASelector$new(X, y, tFDR = tFDR, da_control = da_control, seed = seed, verbose = verbose)
+}

@@ -40,14 +40,14 @@
 #' # A vector is one phenotype and gives one record, a matrix gives a list of records
 #' y <- drop(Gauss_data$y)
 #' ctrl <- trex_biobank_screening_control(K = 10)
-#' sel <- TRexBiobankScreeningSelector$new(X, y, tFDR = 0.1, biobank_screening_control = ctrl)
+#' sel <- trex_biobank_screening_selector(X, y, tFDR = 0.1, biobank_screening_control = ctrl)
 #' res <- sel$select()
 #' res$selected_indices
 #' }
 #'
 #' @family T-Rex selectors and controls
-#' @export
-TRexBiobankScreeningSelector <- R6::R6Class("TRexBiobankScreeningSelector",
+#' @export TRexBiobankScreeningSelector
+.TRexBiobankScreeningSelector <- R6::R6Class("TRexBiobankScreeningSelector",
   public = list(
     #' @description Create a new TRexBiobankScreeningSelector object.
     #' @param X Feature matrix (n x p) in memory, or an \code{mmap_matrix},
@@ -170,3 +170,55 @@ TRexBiobankScreeningSelector <- R6::R6Class("TRexBiobankScreeningSelector",
     is_multi = FALSE
   )
 )
+
+
+#' Construct a biobank screening selector
+#'
+#' @description Constructs an object of the class [TRexBiobankScreeningSelector], whose page lists
+#'   its methods and fields. The class name stays as the old way to construct it for one release:
+#'   \code{TRexBiobankScreeningSelector$new()} is deprecated and warns.
+#'
+#' @param X Feature matrix (n x p) in memory, or an \code{mmap_matrix}, the handle of a
+#'   memory-mapped file. Both are bound without a copy. The inner selectors standardize a
+#'   memory-mapped design in place per call and restore it, which needs \code{"READ_WRITE"} mode.
+#'   Under \code{scaling_mode = "NONE"} they write nothing and \code{"READ_ONLY"} mode suffices.
+#' @param Y Response vector (1D) or matrix (2D). The matrix is in memory or an \code{mmap_matrix},
+#'   the handle of a memory-mapped file, and is bound without a copy. It is only read, so
+#'   \code{"READ_ONLY"} mode suffices for it.
+#' @param tFDR Target FDR level of the fallback T-Rex selector (default: 0.1).
+#' @param biobank_screening_control A control list from
+#'   \code{\link{trex_biobank_screening_control}()}: the accepted range of the FDR estimate, the
+#'   settings of the screening and the base settings. \code{NULL} (default) takes
+#'   \code{trex_biobank_screening_control()}. Its \code{use_bootstrap_ci} has no effect here: the
+#'   biobank screening computes the ordinary and the bootstrap variant for every phenotype. The
+#'   screening takes the values \code{"STANDARD"} (default), \code{"SEEDED"}, \code{"PERMUTATION"}
+#'   and \code{"PERMUTATION_SEEDED"} of \code{lloop_strategy} and refuses \code{"HCONCAT"} and
+#'   \code{"SKIPL"}, as \code{\link{TRexScreeningSelector}} does.
+#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
+#'   Phenotype \code{k} (the \code{k}-th column of \code{Y}) runs with \code{seed + k - 1}, so the
+#'   phenotypes draw independent dummies and a single phenotype is reproduced by a single-phenotype
+#'   run with that seed.
+#' @param verbose Whether to print progress (default: FALSE).
+#'
+#' @return An object of the class [TRexBiobankScreeningSelector].
+#'
+#' @examples
+#' \donttest{
+#' data(Gauss_data)
+#' X <- Gauss_data$X
+#' # A vector is one phenotype and gives one record, a matrix gives a list of records
+#' y <- drop(Gauss_data$y)
+#' ctrl <- trex_biobank_screening_control(K = 10)
+#' sel <- trex_biobank_screening_selector(X, y, tFDR = 0.1, biobank_screening_control = ctrl)
+#' res <- sel$select()
+#' res$selected_indices
+#' }
+#'
+#' @family T-Rex selectors and controls
+#' @export
+trex_biobank_screening_selector <- function(X, Y, tFDR = 0.1, biobank_screening_control = NULL, seed = -1,
+                                            verbose = FALSE) {
+  if (is.null(biobank_screening_control)) biobank_screening_control <- trex_biobank_screening_control()
+  .TRexBiobankScreeningSelector$new(X, Y, tFDR = tFDR, biobank_screening_control = biobank_screening_control,
+                                    seed = seed, verbose = verbose)
+}
