@@ -37,7 +37,7 @@ from .trex_selector_methods.ad import (
     Lambda2PickInfo, Lambda2PilotResult, Lambda2Probe, Lambda2PowerRuleResult, DummyClusters,
     TRexTikhonovControl, TRexTikhonovResult,
     gamma_to_K, build_group_centering_K, default_lambda2_grid,
-    normalize_design,
+    normalize_design, NormalizedDesign, NormalizationParams,
 )
 # The selector classes and the two power rules of the extension are private. The classes and
 # functions of this module wrap them and are the public ones, also under trex_selector_methods.ad.
@@ -1032,6 +1032,8 @@ __all__ = [
     "LLoopStrategy",
     "ScalingMode",
     "normalize_design",
+    "NormalizedDesign",
+    "NormalizationParams",
     "TSolverType",
     "TSolverParams",
     "DummyDistribution",

@@ -3406,13 +3406,13 @@ BEGIN_RCPP
 END_RCPP
 }
 // rcpp_normalize_design
-Rcpp::List rcpp_normalize_design(Eigen::MatrixXd X, Eigen::VectorXd y, const std::string& scaling_mode, double eps, int n_threads);
+Rcpp::List rcpp_normalize_design(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const std::string& scaling_mode, double eps, int n_threads);
 RcppExport SEXP _TRexSelector_rcpp_normalize_design(SEXP XSEXP, SEXP ySEXP, SEXP scaling_modeSEXP, SEXP epsSEXP, SEXP n_threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Eigen::MatrixXd >::type X(XSEXP);
-    Rcpp::traits::input_parameter< Eigen::VectorXd >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
     Rcpp::traits::input_parameter< const std::string& >::type scaling_mode(scaling_modeSEXP);
     Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
     Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);

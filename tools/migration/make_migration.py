@@ -320,6 +320,15 @@ def python_section(d):
                for r in sorted(d["fields"], key=lambda r: (r["class"], r["new"].lower()))]))
     add("")
 
+    add("### Reads of a result that was a dict")
+    add("")
+    add(para("`normalize_design()` returns a `NormalizedDesign` instead of a dict. A read by key warns and "
+             "gives the value of the attribute."))
+    add("")
+    add(table(["Class", "Old read", "New read"],
+              [[code(r["class"]), code(f'd["{r["old"]}"]'), code(f"d.{r['new']}")] for r in d["items"]]))
+    add("")
+
     add("### Keywords")
     add("")
     rows = []

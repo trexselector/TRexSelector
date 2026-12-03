@@ -778,7 +778,7 @@ void enet_fit_grid(
     int max_iter,
     double tol
 ) {
-    ptr->fit(const_map(X), y, lambda_grid, alpha, standardize, intercept,
+    ptr->fit_grid(const_map(X), y, lambda_grid, alpha, standardize, intercept,
              use_strong_rule, max_iter, tol);
 }
 
@@ -798,8 +798,8 @@ void enet_fit_grid_mmap(
     double tol
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;
-    ptr->fit(mmap.get_map(), y, lambda_grid, alpha, standardize, intercept,
-             use_strong_rule, max_iter, tol);
+    ptr->fit_grid(mmap.get_map(), y, lambda_grid, alpha, standardize, intercept,
+                  use_strong_rule, max_iter, tol);
 }
 
 //' @title Elastic Net coefficient path (p x n_lambda, original scale)

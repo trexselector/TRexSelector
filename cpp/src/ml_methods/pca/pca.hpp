@@ -202,7 +202,8 @@ public:
           fitted_(other.fitted_), n_threads_(other.n_threads_),
           means_(std::move(other.means_)), norms_(std::move(other.norms_)),
           loadings_(std::move(other.loadings_)),
-          explained_variance_(std::move(other.explained_variance_))
+          explained_variance_(std::move(other.explained_variance_)),
+          scores_(std::move(other.scores_))
     {
         other.disarm_();
     }
@@ -220,6 +221,7 @@ public:
             means_ = std::move(other.means_); norms_ = std::move(other.norms_);
             loadings_ = std::move(other.loadings_);
             explained_variance_ = std::move(other.explained_variance_);
+            scores_ = std::move(other.scores_);
             other.disarm_();
         }
         return *this;
@@ -230,7 +232,7 @@ public:
      * @brief Compute the truncated SVD on the already-preprocessed X.
      *
      * @details X was preprocessed in-place by the constructor. fit() runs the
-     *          truncated SVD and stores loadings_ and explained_variance_.
+     *          truncated SVD and stores loadings_, explained_variance_ and scores_.
      *          The raw pointer to X is released after fit() returns.
      *          Call restore(X) to undo the in-place preprocessing.
      *
@@ -261,9 +263,11 @@ public:
         fitted_             = true;
         data_ptr_           = nullptr;  // release stale pointer
 
+        scores_ = svd_res.U * svd_res.S.asDiagonal();
+
         PCAResult result;
         result.V                  = loadings_;
-        result.Z                  = svd_res.U * svd_res.S.asDiagonal();
+        result.Z                  = scores_;
         result.explained_variance = explained_variance_;
         return result;
     }
@@ -354,6 +358,15 @@ public:
     const Eigen::VectorXd& get_explained_variance() const {
         if (!fitted_) throw std::runtime_error("PCA::get_explained_variance() called before fit().");
         return explained_variance_;
+    }
+
+    /**
+     * @brief Principal component scores of the fitted X (n x M), the Z of the result of fit().
+     * @throws std::runtime_error if called before fit().
+     */
+    const Eigen::MatrixXd& get_scores() const {
+        if (!fitted_) throw std::runtime_error("PCA::get_scores() called before fit().");
+        return scores_;
     }
 
 
@@ -511,6 +524,9 @@ private:
 
     /** @brief Explained variance per component (eigenvalues of sample covariance). */
     Eigen::VectorXd explained_variance_;
+
+    /** @brief Principal component scores of the fitted X (n x M). */
+    Eigen::MatrixXd scores_;
 };
 
 // ===================================================================================

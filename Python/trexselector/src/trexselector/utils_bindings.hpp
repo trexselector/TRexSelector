@@ -276,24 +276,12 @@ inline void bind_utils_module(py::module& m) {
                  py::buffer_info buf = values.request();
                  if (buf.ndim != 2)
                      throw py::value_error("values must be a 2D array");
-                 if (static_cast<std::size_t>(buf.shape[0]) != row_count ||
-                     static_cast<std::size_t>(buf.shape[1]) != col_count)
-                     throw py::value_error(
-                         "values shape (" + std::to_string(buf.shape[0]) + ", " +
-                         std::to_string(buf.shape[1]) + ") does not match block dimensions (" +
-                         std::to_string(row_count) + ", " + std::to_string(col_count) + ")");
-                 if (row_start + row_count > self.rows() || col_start + col_count > self.cols())
-                     throw py::index_error("Block exceeds matrix bounds");
-
+                 // the library checks the shape (ValueError), the bounds (IndexError), the mode
                  Eigen::Map<const Eigen::MatrixXd> src(
                      static_cast<const double*>(buf.ptr),
-                     static_cast<Eigen::Index>(row_count),
-                     static_cast<Eigen::Index>(col_count));
-                 self.get_map().block(
-                     static_cast<Eigen::Index>(row_start),
-                     static_cast<Eigen::Index>(col_start),
-                     static_cast<Eigen::Index>(row_count),
-                     static_cast<Eigen::Index>(col_count)) = src;
+                     static_cast<Eigen::Index>(buf.shape[0]),
+                     static_cast<Eigen::Index>(buf.shape[1]));
+                 self.write_block(row_start, row_count, col_start, col_count, src);
              },
              py::arg("row_start"), py::arg("row_count"),
              py::arg("col_start"), py::arg("col_count"),

@@ -19,6 +19,7 @@ using trex::trex_selector_methods::ad::trex_core::TRexSelector;
 using trex::trex_selector_methods::ad::trex_core::TRexControl;
 using trex::trex_selector_methods::ad::trex_core::LLoopStrategy;
 using trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode;
+namespace data_normalizer = trex::trex_selector_methods::ad::utils::data_normalizer;
 namespace dummygen = trex::utils::datageneration::dummygen;
 namespace metrics = trex::metrics;
 //! [includes]
@@ -150,12 +151,11 @@ int main() {
 
     doc.begin("scaling");
     //! [scaling]
-    // By hand what the selector does: centered unit-L2 columns, centered response
-    Eigen::MatrixXd Xn = X.rowwise() - X.colwise().mean();
-    Xn.array().rowwise() /= Xn.colwise().norm().array();
-    Eigen::VectorXd yn = y.array() - y.mean();
-    Eigen::Map<Eigen::MatrixXd> Xn_map(Xn.data(), n, p);
-    Eigen::Map<Eigen::VectorXd> yn_map(yn.data(), n);
+    // The selector's own preprocessing on copies: centered unit-L2 columns, centered response
+    data_normalizer::NormalizedDesign d = data_normalizer::normalize_design(X, y, ScalingMode::L2);
+    std::cout << "first column scales: " << d.params.X_scales.head(3).transpose() << '\n';
+    Eigen::Map<Eigen::MatrixXd> Xn_map(d.X.data(), n, p);
+    Eigen::Map<Eigen::VectorXd> yn_map(d.y.data(), n);
 
     TRexControl n_ctrl;
     n_ctrl.scaling_mode = ScalingMode::NONE;

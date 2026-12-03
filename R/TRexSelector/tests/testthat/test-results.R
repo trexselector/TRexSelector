@@ -30,7 +30,7 @@
   TRexTikhonovResult = list(function(d) {
     trex_tikhonov_selector(d$X + 0, d$y, tFDR = 0.2, seed = 2, verbose = FALSE,
                            tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(8), lambda2 = 1, K = 3))
-  }, c("lambda2_used", "lambda2_cv_diagnostics", "lambda2_pilot"))
+  }, c("lambda2_used", "lambda2_cv_diagnostics", "lambda2_pilot", "dummy_clusters"))
 )
 .base_names <- c("selected_var", "v_thresh", "R_mat", "T_stop", "T_star", "num_dummies", "dummy_multiplier_L",
                  "FDP_hat_mat", "Phi_mat", "Phi_prime", "voting_grid")

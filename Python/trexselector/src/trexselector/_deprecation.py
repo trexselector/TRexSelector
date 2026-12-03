@@ -143,6 +143,20 @@ def alias_property(cls, old: str, new: str) -> None:
     setattr(cls, old, property(fget, fset, doc=f"Deprecated. Use ``{new}``."))
 
 
+def alias_items(cls, items: dict) -> None:
+    """Keep the old dict reads of a result that was a dict: ``obj["old"]`` warns and gives the value at
+    the new place, a dotted path of attributes such as ``params.X_means``. A key that the dict did not
+    have raises ``KeyError``."""
+    def getitem(self, key):
+        if key not in items:
+            raise KeyError(key)
+        path = items[key]
+        warn_deprecated(f'{cls.__name__}["{key}"]', f"{cls.__name__}.{path}")
+        return functools.reduce(getattr, path.split("."), self)
+
+    cls.__getitem__ = getitem
+
+
 def alias_getter(cls, old: str, new: str) -> None:
     """Keep an old getter method of a class whose value is a property now: ``obj.old()`` warns and
     gives ``obj.new``."""

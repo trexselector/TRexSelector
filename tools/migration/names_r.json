@@ -831,6 +831,21 @@
    "new": "hc_linkage_used"
   },
   {
+   "class": "NormalizedDesign",
+   "old": "X_means",
+   "new": "params$X_means"
+  },
+  {
+   "class": "NormalizedDesign",
+   "old": "X_scales",
+   "new": "params$X_scales"
+  },
+  {
+   "class": "NormalizedDesign",
+   "old": "y_mean",
+   "new": "params$y_mean"
+  },
+  {
    "class": "TRexBiobankScreeningResult",
    "old": "estimated_FDR_screen_ordinary",
    "new": "estimated_FDR_ordinary"

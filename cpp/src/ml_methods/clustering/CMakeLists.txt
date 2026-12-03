@@ -48,6 +48,7 @@
 target_sources(trex_ml_methods PRIVATE
     # --- Hierarchical Clustering (Agglomerative) ---
     ${CMAKE_CURRENT_LIST_DIR}/hierarchical/agglomerative/agglomerative_types.hpp
+    ${CMAKE_CURRENT_LIST_DIR}/hierarchical/agglomerative/agglomerative_cluster.hpp
     ${CMAKE_CURRENT_LIST_DIR}/hierarchical/agglomerative/agglomerative_dispatcher.hpp
     ${CMAKE_CURRENT_LIST_DIR}/hierarchical/agglomerative/block_tiled_matrix_policy.hpp
     ${CMAKE_CURRENT_LIST_DIR}/hierarchical/agglomerative/proj_geom_updates.hpp

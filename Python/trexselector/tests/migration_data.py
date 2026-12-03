@@ -103,6 +103,8 @@ def build():
                for (_, cls), names in A.GETTERS.items() for old, new in names.items()]
     fields = [{"class": cls, "old": old, "new": new}
               for (_, cls), names in A.PROPERTIES.items() for old, new in names.items()]
+    items = [{"class": cls, "old": old, "new": new}
+             for (_, cls), names in A.ITEMS.items() for old, new in names.items()]
 
     # keywords: of the functions and methods of the extension, and of the callables of the package root
     by_keyword, gone_keywords = {}, []
@@ -134,6 +136,7 @@ def build():
         "methods": methods,
         "getters": getters,
         "fields": fields,
+        "items": items,
         "keywords": keywords,
         "gone_fields": gone_fields,
         "gone_keywords": gone_keywords,

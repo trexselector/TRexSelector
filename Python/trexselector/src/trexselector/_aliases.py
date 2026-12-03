@@ -20,8 +20,8 @@ import functools
 import importlib
 import os
 
-from ._deprecation import (alias_enumerator, alias_getter, alias_keywords_of, alias_method, alias_module_functions,
-                           alias_module_names, alias_property, removed_property)
+from ._deprecation import (alias_enumerator, alias_getter, alias_items, alias_keywords_of, alias_method,
+                           alias_module_functions, alias_module_names, alias_property, removed_property)
 
 _CORE = "trexselector._core"
 
@@ -299,6 +299,11 @@ REMOVED_PROPERTIES: dict[tuple[str, str], dict[str, str]] = {
         "target_FDR_trex": "the argument tFDR of TRexBiobankScreeningSelector",
     },
 }
+# a result that was a dict: the old keys and the place of their value now
+ITEMS: dict[tuple[str, str], dict[str, str]] = {
+    (_AD, "NormalizedDesign"): {"X": "X", "y": "y", "X_means": "params.X_means", "X_scales": "params.X_scales",
+                                "y_mean": "params.y_mean"},
+}
 # an old getter method whose value is a property now
 _SELECTOR_GETTERS = {
     "getTFDR": "tFDR",
@@ -372,6 +377,8 @@ def install() -> None:
         cls = _class(module_name, class_name)
         for old, use in names.items():
             removed_property(cls, old, use)
+    for (module_name, class_name), items in ITEMS.items():
+        alias_items(_class(module_name, class_name), items)
     for (module_name, name), names in KEYWORDS.items():
         owner, _, attribute = name.rpartition(".")
         module = importlib.import_module(module_name)
@@ -405,6 +412,10 @@ def missing_targets() -> list[str]:
                 missing.append(f"{module_name}.{class_name}")
                 continue
             missing += [f"{module_name}.{class_name}.{new}" for new in names.values() if not hasattr(cls, new)]
+    for (module_name, class_name), items in ITEMS.items():
+        cls = _class(module_name, class_name)
+        missing += [f"{module_name}.{class_name}.{path}" for path in items.values()
+                    if not hasattr(cls, path.partition(".")[0])]
     for (module_name, name) in KEYWORDS:
         try:
             _class(module_name, name)

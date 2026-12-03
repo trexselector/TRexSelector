@@ -93,6 +93,7 @@ public:
     const Eigen::RowVectorXd& get_norms() const { ensureFitted(); return pca_->get_norms(); }
     const Eigen::MatrixXd&     get_loadings() const { ensureFitted(); return pca_->get_loadings(); }
     const Eigen::VectorXd&     get_explained_variance() const { ensureFitted(); return pca_->get_explained_variance(); }
+    const Eigen::MatrixXd&     get_scores() const { ensureFitted(); return pca_->get_scores(); }
 
 private:
     void ensureFitted() const {
@@ -109,8 +110,8 @@ private:
 // =====================================================================================
 
 /**
- * @brief Returning, layout-agnostic counterparts to the scalers' zero-copy
- *        `*_inplace` methods.
+ * @brief The scalers' transform(), fit_transform() and inverse_transform() of the
+ *        library, which return copies, beside the zero-copy `*_inplace` methods.
  *
  * @details A `const Eigen::Ref<const Eigen::MatrixXd>&` parameter accepts any
  *          2-D float64 numpy array regardless of memory order — pybind copies
@@ -124,29 +125,20 @@ private:
 template <typename Scaler>
 Eigen::MatrixXd scaler_transform_copy(Scaler& self,
                                       const Eigen::Ref<const Eigen::MatrixXd>& X) {
-    Eigen::MatrixXd out = X;
-    Eigen::Map<Eigen::MatrixXd> m(out.data(), out.rows(), out.cols());
-    self.transform_inplace(m);
-    return out;
+    return self.transform(X);
 }
 
 template <typename Scaler>
 Eigen::MatrixXd scaler_fit_transform_copy(Scaler& self,
                                           const Eigen::Ref<const Eigen::MatrixXd>& X,
                                           double threshold) {
-    Eigen::MatrixXd out = X;
-    Eigen::Map<Eigen::MatrixXd> m(out.data(), out.rows(), out.cols());
-    self.fit_transform_inplace(m, threshold);
-    return out;
+    return self.fit_transform(X, threshold);
 }
 
 template <typename Scaler>
 Eigen::MatrixXd scaler_inverse_transform_copy(const Scaler& self,
                                               const Eigen::Ref<const Eigen::MatrixXd>& X) {
-    Eigen::MatrixXd out = X;
-    Eigen::Map<Eigen::MatrixXd> m(out.data(), out.rows(), out.cols());
-    self.inverse_transform_inplace(m);
-    return out;
+    return self.inverse_transform(X);
 }
 
 /**
@@ -454,8 +446,8 @@ inline void bind_ml_methods(py::module& m) {
                Eigen::Ref<const Eigen::VectorXd> lambda_grid, double alpha,
                bool standardize, bool intercept, bool use_strong_rule,
                int max_iter, double tol) -> ElasticNet& {
-                self.fit(X, y, lambda_grid, alpha, standardize, intercept,
-                         use_strong_rule, max_iter, tol);
+                self.fit_grid(X, y, lambda_grid, alpha, standardize, intercept,
+                              use_strong_rule, max_iter, tol);
                 return self;
             },
             py::arg("X"), py::arg("y"), py::arg("lambda_grid"),
@@ -663,11 +655,12 @@ inline void bind_ml_methods(py::module& m) {
             },
             py::arg("X_new"))
         .def("restore", &PyPCA::restore)
-        .def("get_means",               &PyPCA::get_means)
         .def("get_means",              &PyPCA::get_means)
         .def("get_norms",              &PyPCA::get_norms)
         .def("get_loadings",           &PyPCA::get_loadings)
-        .def("get_explained_variance", &PyPCA::get_explained_variance);
+        .def("get_explained_variance", &PyPCA::get_explained_variance)
+        .def("get_scores",             &PyPCA::get_scores,
+             "Principal component scores of the fitted X (n x M), the Z of the result of fit().");
 
 
     // =================================================================================

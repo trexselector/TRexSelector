@@ -162,14 +162,18 @@ NULL
 #'   (\code{NULL}, the default: the library's default budget,
 #'   \code{\link{trex_get_num_threads}()}, initially 1).
 #'
-#' @return A list with \code{X} and \code{y} (the normalized copies),
-#'   \code{X_means}, \code{X_scales} (the per-column divisors: L2 norms for
-#'   \code{"L2"}, sample SDs for \code{"ZSCORE"}, ones for \code{"NONE"}) and
-#'   \code{y_mean}.
+#' @return A list of class \code{NormalizedDesign} with \code{X} and \code{y}
+#'   (the normalized copies) and \code{params}, a list of class
+#'   \code{NormalizationParams} with \code{scaling_mode}, \code{X_means},
+#'   \code{X_scales} (the per-column divisors: L2 norms for \code{"L2"},
+#'   sample SDs for \code{"ZSCORE"}, ones for \code{"NONE"}) and
+#'   \code{y_mean}. The reads \code{d$X_means}, \code{d$X_scales} and
+#'   \code{d$y_mean} of the earlier flat list warn and give the value of
+#'   \code{d$params}.
 #'
-#' @details Errors on a non-finite entry or a dead column (constant under
-#'   \code{"L2"} / \code{"ZSCORE"}, all-zero under \code{"NONE"}), naming
-#'   the column (0-based, as reported by the C++ core).
+#' @details Errors when \code{X} and \code{y} differ in their number of rows,
+#'   on a non-finite entry or a dead column (constant under \code{"L2"} /
+#'   \code{"ZSCORE"}, all-zero under \code{"NONE"}), naming the column.
 #'
 #' @examples
 #' set.seed(1)
@@ -178,6 +182,7 @@ NULL
 #' d <- trex_normalize_design(X, y)
 #' colMeans(d$X)            # ~ 0
 #' sqrt(colSums(d$X^2))     # 1
+#' d$params$X_scales        # the column L2 norms of the centered X
 #'
 #' @family T-Rex selectors and controls
 #' @export
@@ -186,7 +191,9 @@ trex_normalize_design <- function(X, y, scaling_mode = c("L2", "ZSCORE", "NONE")
   scaling_mode <- match.arg(scaling_mode)
   X <- .as_double_matrix(X)
   y <- .as_double_vector(y)
-  .r_positions(rcpp_normalize_design(X, y, scaling_mode, eps, resolve_n_threads(n_threads)))
+  d <- .r_positions(rcpp_normalize_design(X, y, scaling_mode, eps, resolve_n_threads(n_threads)))
+  d$params <- .record(d$params, "NormalizationParams")
+  .record(d, "NormalizedDesign")
 }
 
 

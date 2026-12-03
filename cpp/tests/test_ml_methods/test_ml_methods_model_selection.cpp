@@ -131,6 +131,27 @@ TEST(EnetGaussianTest, RidgeClosedFormSingleLambda) {
 
 
 /**
+ * @brief fit_grid(), the name of R and Python, fits the same path as the grid overload of fit().
+ */
+TEST(EnetGaussianTest, FitGridEqualsTheGridOverloadOfFit) {
+    const Eigen::Index n = 30, p = 6;
+    const Eigen::MatrixXd X = random_matrix(n, p, 21);
+    const Eigen::VectorXd y = X.col(0) - 0.5 * X.col(3) + 0.2 * random_vector(n, 22);
+    Eigen::VectorXd grid(4);
+    grid << 0.05, 0.5, 0.01, 0.2;   // unsorted on purpose
+
+    ElasticNet by_name, by_overload;
+    by_name.fit_grid(X, y, grid, /*alpha=*/0.7);
+    by_overload.fit(X, y, grid, /*alpha=*/0.7);
+
+    EXPECT_TRUE(by_name.get_lambdas().isApprox(by_overload.get_lambdas(), 0.0));
+    EXPECT_TRUE(by_name.get_coef().isApprox(by_overload.get_coef(), 0.0));
+    EXPECT_TRUE(by_name.get_intercepts().isApprox(by_overload.get_intercepts(), 0.0));
+    EXPECT_THROW(by_name.fit_grid(X, y, Eigen::VectorXd(0)), std::invalid_argument);
+}
+
+
+/**
  * @brief Lasso path invariants: all coefficients are zero at lambda_max (by
  *        definition of the grid anchor), the model is non-trivial at the smallest
  *        lambda, and the deviance ratio is bounded and non-decreasing along the path.

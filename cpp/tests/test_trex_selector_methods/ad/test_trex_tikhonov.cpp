@@ -455,6 +455,34 @@ TEST_F(TRexTikhonovTest, DummyClusters_AreReported) {
     EXPECT_TRUE(none.hc_linkage_used.empty());
 }
 
+/** @brief The result of the run holds the clusters of get_dummy_clusters(), and an empty record
+ *  before a run. */
+TEST_F(TRexTikhonovTest, DummyClusters_AreInTheResult) {
+    const GroupedData d(/*n=*/80, /*p=*/20, /*rho=*/0.9, /*sigma=*/1.0, /*seed=*/6);
+    const Eigen::Index p = d.X.cols();
+    TRexTikhonovControl ctrl;
+    ctrl.K          = 5;
+    ctrl.tikhonov_K = identityK(p);
+    ctrl.lambda2    = 1.0;
+    Eigen::MatrixXd X = d.X;
+    Eigen::VectorXd y = d.y;
+    Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
+    TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, 3, false);
+
+    const TRexTikhonovResult before = sel.get_result();
+    EXPECT_EQ(before.dummy_clusters.assigned_groups.size(), 0);
+    EXPECT_EQ(before.dummy_clusters.num_groups, 0U);
+
+    sel.select();
+    const TRexTikhonovResult result = sel.get_result();
+    const DummyClusters& reported = sel.get_dummy_clusters();
+    ASSERT_GT(reported.num_groups, 0U);
+    EXPECT_EQ(result.dummy_clusters.num_groups, reported.num_groups);
+    EXPECT_TRUE(result.dummy_clusters.assigned_groups == reported.assigned_groups);
+    EXPECT_EQ(result.dummy_clusters.hc_linkage_used, reported.hc_linkage_used);
+}
+
 
 /** @brief gamma_to_K builds K = Gamma^T Gamma (first-difference operator ->
  *  tridiagonal graph Laplacian). */

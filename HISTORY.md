@@ -10,6 +10,29 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-03
 
+#### C++ has what R and Python had
+
+- The double check of C++ found nine methods and functions that R or Python have and C++ lacked, although the
+  name list says the pass closes such a gap. By Fabian's word they come to C++, and the bindings call the
+  library instead of building them (`notes/renaming_2.1.0/double_check/QC_DESIGN.md`).
+- The scalers `ZScoreScaler` and `LpNormScaler` have `transform()`, `fit_transform()` and `inverse_transform()`,
+  which return a copy beside the in-place forms. `ElasticNet` has `fit_grid()`, the name of R and Python for the
+  grid overload of `fit()`. `PCA` keeps the scores `Z` of `fit()` and gives them through `get_scores()`, in Python
+  too. `MemoryMappedMatrix` has `write_block()`, which refuses a wrong shape, a block outside the matrix, a file
+  opened ReadOnly and a closed matrix.
+- `agglomerative_cluster()` is a function of the library. It takes rows as objects and copies the data once into
+  the contiguous layout of the engine, as R did, so the heights of R, Python and C++ are equal bitwise. Python
+  used a lazy transpose, and a probe on 39 cases found the same merges with heights that differed in the last
+  bits. A second form reads a memory-mapped matrix without a copy, and Python takes such a matrix now as R does.
+- `normalize_design()` is a function of the library. It returns a `NormalizedDesign` with the normalized copies
+  `X` and `y` and their `params`, a `NormalizationParams` with `scaling_mode`, `X_means`, `X_scales` and `y_mean`,
+  on the three surfaces. Python returned a dict and R a flat list without `scaling_mode`. The reads of the
+  earlier form warn for one release and give the value at the new place, `d["X_means"]` in Python and
+  `d$X_means` in R. Different numbers of rows in `X` and `y` are refused now.
+- `TRexTikhonovResult` holds `dummy_clusters`, the record of `get_dummy_clusters()`, on the three surfaces.
+- The guides of the three surfaces show `normalize_design()`, and `MIGRATION.md` lists the old reads.
+- Tests. C++ 734, 8 more, R 3,408, 19 more, Python 1,074, 10 more.
+
 #### The double check of C++
 
 - This is step 5a of the naming pass, the double check of the C++ package against the name list, as Fabian

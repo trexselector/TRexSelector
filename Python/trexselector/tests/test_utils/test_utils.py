@@ -189,6 +189,23 @@ def test_memmap_write_block_method_roundtrip(tmp_path):
     assert np.allclose(mmap.to_numpy()[:, 0:1], 0.0)
 
 
+def test_memmap_write_block_refuses_a_wrong_shape_a_block_outside_and_a_read_only_file(tmp_path):
+    filename = str(tmp_path / "wblock_refused.bin")
+    mmap = MemoryMappedMatrix.from_array(np.zeros((4, 5)), filename)
+    block = np.ones((2, 2))
+    with pytest.raises(ValueError, match="the block is 3 x 2"):
+        mmap.write_block(0, 3, 0, 2, block)
+    with pytest.raises(IndexError, match="exceeds the matrix bounds"):
+        mmap.write_block(3, 2, 0, 2, block)
+    with pytest.raises(IndexError, match="exceeds the matrix bounds"):
+        mmap.write_block(0, 2, 4, 2, block)
+    assert np.all(mmap.to_numpy() == 0.0)
+    mmap.close()
+    reader = MemoryMappedMatrix(filename, 4, 5, AccessMode.READ_ONLY)
+    with pytest.raises(RuntimeError, match="ReadOnly"):
+        reader.write_block(0, 2, 0, 2, block)
+
+
 # ---------------------------------------------------------------------------
 # MemoryMappedMatrix helpers: from_array(), create(), info(), close(), unlink()
 # ---------------------------------------------------------------------------
@@ -434,7 +451,7 @@ def test_n_threads_argument_of_the_kernels():
     np.testing.assert_array_equal(l1, l2)
     d1 = tsn.normalize_design(X, y)
     d2 = tsn.normalize_design(X, y, n_threads=2)
-    np.testing.assert_array_equal(d1["X"], d2["X"])
+    np.testing.assert_array_equal(d1.X, d2.X)
     np.testing.assert_array_equal(Ridge.solve(X, y, 0.5, n_threads=2),
                                   Ridge.solve(X, y, 0.5))
 

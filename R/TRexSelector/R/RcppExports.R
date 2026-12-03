@@ -2355,12 +2355,12 @@ mmap_matrix_write_range <- function(ptr, row_start, row_count, col_start, col_co
 
 #' @title Apply the T-Rex data normalization to copies of X and y
 #'
-#' @param X Design matrix (copied; the input is untouched).
-#' @param y Response vector (copied).
+#' @param X Design matrix (read through a map; the library copies it).
+#' @param y Response vector (read through a map).
 #' @param scaling_mode "L2", "ZSCORE" or "NONE".
 #' @param eps Dead-column threshold on the working L2 norm.
 #'
-#' @return List with X, y, X_means, X_scales, y_mean.
+#' @return List with X, y and params (scaling_mode, X_means, X_scales, y_mean).
 #'
 #' @noRd
 rcpp_normalize_design <- function(X, y, scaling_mode, eps, n_threads) {

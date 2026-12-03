@@ -231,37 +231,52 @@ inline void bind_trex_core(py::module& m_tsm) {
             "normalize_design() selects under NONE exactly what the raw design selects under L2.")
         .export_values();
 
-    // The library's own normalization as a user-callable helper, so a caller
-    // can reproduce the selector's L2 / ZSCORE preprocessing (then run under
-    // NONE), or inspect the parameters. Copies; the inputs are untouched.
+    // The parameters of the selectors' normalization, and normalize_design(), the library's own
+    // normalization of copies of X and y. Its result keeps the copies in the object: X and y are
+    // writable views of it, so they go to a selector as they are.
+    py::class_<dn::NormalizationParams>(m_tsm, "NormalizationParams",
+        "The parameters of the selectors' normalization of a design: scaling_mode, X_means, X_scales "
+        "(the per-column divisors: L2 norms for L2, sample SDs for ZSCORE, ones for NONE) and y_mean.")
+        .def_readonly("scaling_mode", &dn::NormalizationParams::scaling_mode, "The mode of the normalization.")
+        .def_readonly("X_means", &dn::NormalizationParams::X_means, "The column means of X (zeros under NONE).")
+        .def_readonly("X_scales", &dn::NormalizationParams::X_scales,
+                      "The per-column divisors of X (ones under NONE).")
+        .def_readonly("y_mean", &dn::NormalizationParams::y_mean, "The mean of y (0 under NONE).");
+
+    py::class_<dn::NormalizedDesign>(m_tsm, "NormalizedDesign",
+        "The result of normalize_design(): the normalized copies X and y and their NormalizationParams "
+        "params.")
+        .def_property("X",
+            [](dn::NormalizedDesign& self) -> Eigen::MatrixXd& { return self.X; },
+            [](dn::NormalizedDesign& self, const Eigen::MatrixXd& value) { self.X = value; },
+            py::return_value_policy::reference_internal,
+            "The normalized copy of X (a writable, Fortran-ordered view of the object).")
+        .def_property("y",
+            [](dn::NormalizedDesign& self) -> Eigen::VectorXd& { return self.y; },
+            [](dn::NormalizedDesign& self, const Eigen::VectorXd& value) { self.y = value; },
+            py::return_value_policy::reference_internal,
+            "The centered copy of y (a writable view of the object).")
+        .def_readonly("params", &dn::NormalizedDesign::params,
+                      "The parameters of the normalization (NormalizationParams).");
+
     m_tsm.def("normalize_design",
-        [](Eigen::MatrixXd X, Eigen::VectorXd y, dn::ScalingMode scaling_mode, double eps,
-           std::optional<int> n_threads) {
-            dn::NormalizationParams params;
-            dn::center_y(y, params, scaling_mode);
-            dn::center_and_l2_normalize_X(X, params, eps, /*verbose=*/false, scaling_mode,
-                                      n_threads.value_or(trex::utils::openmp::get_num_threads()));
-            py::dict out;
-            out["X"]        = X;
-            out["y"]        = y;
-            out["X_means"]  = params.X_means;
-            out["X_scales"] = params.X_scales;
-            out["y_mean"]   = params.y_mean;
-            return out;
+        [](const Eigen::Ref<const Eigen::MatrixXd>& X, const Eigen::Ref<const Eigen::VectorXd>& y,
+           dn::ScalingMode scaling_mode, double eps, std::optional<int> n_threads) {
+            return dn::normalize_design(X, y, scaling_mode, eps,
+                                        n_threads.value_or(trex::utils::openmp::get_num_threads()));
         },
         py::arg("X"), py::arg("y"),
         py::arg("scaling_mode") = dn::ScalingMode::L2,
         py::arg("eps") = 1e-6,
         py::arg("n_threads") = py::none(),
-        "Apply the selectors' data normalization to copies of X and y and return a dict with "
-        "keys 'X', 'y' (the normalized copies), 'X_means', 'X_scales' (the per-column divisors: "
-        "L2 norms for L2, sample SDs for ZSCORE, ones for NONE) and 'y_mean'. Under "
-        "ScalingMode.NONE the copies equal the inputs and the parameters are the identity. "
-        "eps is the dead-column threshold on the working L2 norm (the selectors use the solver "
-        "tolerance, default 1e-6). n_threads is the thread budget of the column passes (None: "
-        "the library's default budget, utils.get_num_threads(), initially 1). Raises ValueError "
-        "on a non-finite entry or a dead column (constant under L2 / ZSCORE, all-zero under "
-        "NONE), naming the column (0-based).");
+        "Apply the selectors' data normalization to copies of X and y and return a NormalizedDesign "
+        "with the normalized copies X and y and their parameters params (scaling_mode, X_means, "
+        "X_scales, y_mean). Under ScalingMode.NONE the copies equal the inputs and the parameters are "
+        "the identity. X and y stay unchanged. eps is the dead-column threshold on the working L2 norm "
+        "(the selectors use the solver tolerance, default 1e-6). n_threads is the thread budget of the "
+        "column passes (None: the library's default budget, utils.get_num_threads(), initially 1). "
+        "Raises ValueError when X and y differ in their number of rows, on a non-finite entry or a dead "
+        "column (constant under L2 / ZSCORE, all-zero under NONE), naming the column (0-based).");
 
     // Bind LLoopStrategy enum
     py::enum_<LLoopStrategy>(m_tsm, "LLoopStrategy", "L-loop strategy controlling how dummy variables are constructed "

@@ -265,6 +265,23 @@ public:
     Scalar operator()(std::size_t row, std::size_t col) const;
 
     /**
+     * @brief Write a block of values into the matrix (ReadWrite mode only).
+     *
+     * @param row_start First row of the block.
+     * @param row_count Number of rows of the block.
+     * @param col_start First column of the block.
+     * @param col_count Number of columns of the block.
+     * @param values    The values, row_count x col_count.
+     *
+     * @throws std::invalid_argument if values is not row_count x col_count.
+     * @throws std::out_of_range if the block leaves the matrix.
+     * @throws std::runtime_error for a file opened ReadOnly or a closed matrix.
+     */
+    void write_block(std::size_t row_start, std::size_t row_count,
+                     std::size_t col_start, std::size_t col_count,
+                     const Eigen::Ref<const MatrixType>& values);
+
+    /**
      * @brief Flush dirty pages to the backing file and drop their residency.
      *
      * @details Written pages of a read-write file mapping stay dirty in the

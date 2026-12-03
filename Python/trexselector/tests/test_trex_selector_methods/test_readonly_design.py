@@ -32,11 +32,11 @@ def readonly_design(tmp_path):
     X = rng.standard_normal((n, p))
     y = 5.0 * X[:, 1] - 3.0 * X[:, 2] + 2.0 * X[:, 3] + rng.standard_normal(n)
     d = tsn.normalize_design(X, y)
-    X_pre = np.asfortranarray(d["X"])
+    X_pre = np.asfortranarray(d.X)
     filename = str(tmp_path / "design.bin")
     MemoryMappedMatrix.from_array(X_pre, filename)
     mapped = MemoryMappedMatrix(filename, n, p, AccessMode.READ_ONLY)
-    return {"X": X_pre, "y": np.asarray(d["y"]), "view": mapped.to_numpy(), "file": filename, "p": p}
+    return {"X": X_pre, "y": np.asarray(d.y), "view": mapped.to_numpy(), "file": filename, "p": p}
 
 
 def test_readonly_view_serves_every_selector_under_none(readonly_design):
@@ -140,9 +140,9 @@ def test_any_array_that_is_not_writable_follows_the_rule():
     X = rng.standard_normal((120, 40))
     y = 5.0 * X[:, 1] - 3.0 * X[:, 2] + rng.standard_normal(120)
     d = tsn.normalize_design(X, y)
-    X_pre = np.asfortranarray(d["X"])
+    X_pre = np.asfortranarray(d.X)
     X0 = X_pre.copy(order="F")
-    y_pre = np.asarray(d["y"])
+    y_pre = np.asarray(d.y)
     X_pre.setflags(write=False)
 
     ref = tsn.TRexSelector(X0.copy(order="F"), y_pre, tFDR=0.2,
@@ -184,7 +184,7 @@ def test_biobank_reads_a_response_matrix_that_is_not_writable(tmp_path):
 
     # X and Y both not writable, under NONE
     d = tsn.normalize_design(X, Y[:, 0])
-    X_pre = np.asfortranarray(d["X"])
+    X_pre = np.asfortranarray(d.X)
     X_pre.setflags(write=False)
     none = tsn.TRexBiobankScreeningControl()
     none.R_boot = 100

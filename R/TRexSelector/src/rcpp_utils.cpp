@@ -355,21 +355,15 @@ void mmap_matrix_write_range(
     int col_start, int col_count,
     NumericMatrix values // NOLINT(performance-unnecessary-value-param)
 ) {
-    auto map = ptr->get_map();
-
-    // Bounds checking
-    if (row_start < 0 || col_start < 0 || row_count < 0 || col_count < 0 ||
-        row_start + row_count > map.rows() || col_start + col_count > map.cols()) {
+    if (row_start < 0 || col_start < 0 || row_count < 0 || col_count < 0) {
         stop("MemoryMappedMatrix: write block out of bounds");
     }
-    if (values.nrow() != row_count || values.ncol() != col_count) {
-        stop("MemoryMappedMatrix: value matrix dimensions do not match block size");
-    }
-
-    Eigen::Map<Eigen::MatrixXd> val_map(REAL(values),
-                                        static_cast<Eigen::Index>(row_count),
-                                        static_cast<Eigen::Index>(col_count));
-    map.block(row_start, col_start, row_count, col_count) = val_map;
+    // the library checks the shape, the bounds, the mode and a closed matrix
+    const Eigen::Map<const Eigen::MatrixXd> val_map(REAL(values),
+                                                    static_cast<Eigen::Index>(values.nrow()),
+                                                    static_cast<Eigen::Index>(values.ncol()));
+    ptr->write_block(static_cast<std::size_t>(row_start), static_cast<std::size_t>(row_count),
+                     static_cast<std::size_t>(col_start), static_cast<std::size_t>(col_count), val_map);
 }
 
 
@@ -379,18 +373,18 @@ void mmap_matrix_write_range(
 
 //' @title Apply the T-Rex data normalization to copies of X and y
 //'
-//' @param X Design matrix (copied; the input is untouched).
-//' @param y Response vector (copied).
+//' @param X Design matrix (read through a map; the library copies it).
+//' @param y Response vector (read through a map).
 //' @param scaling_mode "L2", "ZSCORE" or "NONE".
 //' @param eps Dead-column threshold on the working L2 norm.
 //'
-//' @return List with X, y, X_means, X_scales, y_mean.
+//' @return List with X, y and params (scaling_mode, X_means, X_scales, y_mean).
 //'
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::List rcpp_normalize_design(
-    Eigen::MatrixXd X,
-    Eigen::VectorXd y,
+    const Eigen::Map<Eigen::MatrixXd> X,
+    const Eigen::Map<Eigen::VectorXd> y,
     const std::string& scaling_mode,
     double eps,
     int n_threads
@@ -408,16 +402,16 @@ Rcpp::List rcpp_normalize_design(
                    " (expected \"L2\", \"ZSCORE\" or \"NONE\")");
     }
 
-    dn::NormalizationParams params;
-    dn::center_y(y, params, mode);
-    dn::center_and_l2_normalize_X(X, params, eps, /*verbose=*/false, mode, n_threads);
+    const dn::NormalizedDesign d = dn::normalize_design(X, y, mode, eps, n_threads);
 
     return Rcpp::List::create(
-        Rcpp::Named("X")        = X,
-        Rcpp::Named("y")        = y,
-        Rcpp::Named("X_means")  = params.X_means,
-        Rcpp::Named("X_scales") = params.X_scales,
-        Rcpp::Named("y_mean")   = params.y_mean
+        Rcpp::Named("X")      = d.X,
+        Rcpp::Named("y")      = d.y,
+        Rcpp::Named("params") = Rcpp::List::create(
+            Rcpp::Named("scaling_mode") = scaling_mode,
+            Rcpp::Named("X_means")      = d.params.X_means,
+            Rcpp::Named("X_scales")     = d.params.X_scales,
+            Rcpp::Named("y_mean")       = d.params.y_mean)
     );
 }
 

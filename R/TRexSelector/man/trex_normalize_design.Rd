@@ -29,10 +29,14 @@ the selectors' default solver tolerance).}
 \code{\link{trex_get_num_threads}()}, initially 1).}
 }
 \value{
-A list with \code{X} and \code{y} (the normalized copies),
-\code{X_means}, \code{X_scales} (the per-column divisors: L2 norms for
-\code{"L2"}, sample SDs for \code{"ZSCORE"}, ones for \code{"NONE"}) and
-\code{y_mean}.
+A list of class \code{NormalizedDesign} with \code{X} and \code{y}
+(the normalized copies) and \code{params}, a list of class
+\code{NormalizationParams} with \code{scaling_mode}, \code{X_means},
+\code{X_scales} (the per-column divisors: L2 norms for \code{"L2"},
+sample SDs for \code{"ZSCORE"}, ones for \code{"NONE"}) and
+\code{y_mean}. The reads \code{d$X_means}, \code{d$X_scales} and
+\code{d$y_mean} of the earlier flat list warn and give the value of
+\code{d$params}.
 }
 \description{
 The selectors' own preprocessing as a user-callable helper:
@@ -44,9 +48,9 @@ the centering and scaling parameters, or to validate a design before a
 long run. The inputs are copied and left untouched.
 }
 \details{
-Errors on a non-finite entry or a dead column (constant under
-\code{"L2"} / \code{"ZSCORE"}, all-zero under \code{"NONE"}), naming
-the column (0-based, as reported by the C++ core).
+Errors when \code{X} and \code{y} differ in their number of rows,
+on a non-finite entry or a dead column (constant under \code{"L2"} /
+\code{"ZSCORE"}, all-zero under \code{"NONE"}), naming the column.
 }
 \examples{
 set.seed(1)
@@ -55,6 +59,7 @@ y <- X[, 1] + rnorm(40)
 d <- trex_normalize_design(X, y)
 colMeans(d$X)            # ~ 0
 sqrt(colSums(d$X^2))     # 1
+d$params$X_scales        # the column L2 norms of the centered X
 
 }
 \seealso{

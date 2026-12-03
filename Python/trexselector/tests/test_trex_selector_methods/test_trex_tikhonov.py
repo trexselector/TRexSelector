@@ -617,6 +617,11 @@ def test_dummy_clusters_are_reported():
     prior = _pilot_selector(X, y, groups, lambda2=1.0)
     prior.select()
     assert list(prior.dummy_clusters.assigned_groups) == list(groups)
+    # the result of the run holds the same record
+    in_result = prior.get_result().dummy_clusters
+    assert list(in_result.assigned_groups) == list(groups)
+    assert in_result.num_groups == prior.dummy_clusters.num_groups
+    assert in_result.hc_linkage_used == "prior"
     assert prior.dummy_clusters.num_groups == len(set(groups))
     assert prior.dummy_clusters.hc_linkage_used == "prior"
 

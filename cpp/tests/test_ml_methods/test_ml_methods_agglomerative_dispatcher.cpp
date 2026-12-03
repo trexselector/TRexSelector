@@ -14,11 +14,16 @@
 
 // std includes
 #include <cmath>
+#include <filesystem>
+#include <random>
+#include <string>
 #include <vector>
 
 // project ml_methods includes
 #include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_dispatcher.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/distance_policy.hpp"
+#include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_cluster.hpp"
+#include "utils/memmap/memory_mapped_matrix.hpp"
 
 // ===================================================================================
 
@@ -499,6 +504,72 @@ TEST(AgglomerativeDispatcherTest, MmapBackendMatchesRam) {
         EXPECT_DOUBLE_EQ(ram_merges[i].distance, mmap_merges[i].distance);
         EXPECT_EQ(ram_merges[i].new_cluster_size, mmap_merges[i].new_cluster_size);
     }
+}
+
+
+/** @brief agglomerative_cluster() clusters the rows: its linkage equals the engine on the
+ *  contiguous transpose bitwise, the linkage converts back to the merges, and a linkage that the
+ *  metric does not allow is refused. */
+TEST(AgglomerativeDispatcherTest, AgglomerativeClusterOfRowsEqualsTheEngine) {
+    std::mt19937 gen(11);
+    std::normal_distribution<double> dist(0.0, 1.0);
+    const Eigen::MatrixXd rows = Eigen::MatrixXd::NullaryExpr(14, 5, [&](Eigen::Index, Eigen::Index) {
+        return dist(gen);
+    });
+    const Eigen::MatrixXd columns = rows.transpose();
+
+    using CorrPolicy = DistancePolicy<Eigen::MatrixXd, DistanceMetric::CORRELATION>;
+    const auto merges = AgglomerativeClustering::cluster<Eigen::MatrixXd, CorrPolicy, LinkageMethod::AVERAGE>(
+        columns, /*use_memory_mapping=*/false, /*verbose=*/false);
+    const Eigen::MatrixXd linkage = agglomerative_cluster(rows, LinkageMethod::AVERAGE, DistanceMetric::CORRELATION);
+    ASSERT_EQ(linkage.rows(), 13);
+    ASSERT_EQ(linkage.cols(), 4);
+    EXPECT_TRUE(linkage.isApprox(merge_steps_to_linkage(merges), 0.0));
+
+    const auto back = linkage_to_merge_steps(linkage);
+    ASSERT_EQ(back.size(), merges.size());
+    for (std::size_t i = 0; i < merges.size(); ++i) {
+        EXPECT_EQ(back[i].cluster1, merges[i].cluster1);
+        EXPECT_EQ(back[i].cluster2, merges[i].cluster2);
+        EXPECT_EQ(back[i].distance, merges[i].distance);
+        EXPECT_EQ(back[i].new_cluster_size, merges[i].new_cluster_size);
+    }
+    EXPECT_THROW(linkage_to_merge_steps(Eigen::MatrixXd::Zero(3, 3)), std::invalid_argument);
+
+    EXPECT_THROW(agglomerative_cluster(rows, LinkageMethod::WARD, DistanceMetric::CORRELATION),
+                 std::invalid_argument);
+    EXPECT_THROW(agglomerative_cluster(rows, LinkageMethod::MEDIAN, DistanceMetric::MANHATTAN),
+                 std::invalid_argument);
+    EXPECT_NO_THROW(agglomerative_cluster(rows, LinkageMethod::WARD));   // Euclidean by default
+}
+
+
+/** @brief The overload for a memory-mapped matrix reads a ReadOnly file without a copy and gives
+ *  the merges of the matrix in memory; the heights agree up to the rounding of the strided reads. */
+TEST(AgglomerativeDispatcherTest, AgglomerativeClusterOfAMemoryMappedMatrix) {
+    using trex::utils::memmap::AccessMode;
+    using trex::utils::memmap::MemoryMappedMatrix;
+    std::mt19937 gen(12);
+    std::normal_distribution<double> dist(0.0, 1.0);
+    const Eigen::MatrixXd rows = Eigen::MatrixXd::NullaryExpr(16, 4, [&](Eigen::Index, Eigen::Index) {
+        return dist(gen);
+    });
+    const std::string file = (std::filesystem::temp_directory_path() /
+        ("trex_hc_mmap_" + std::to_string(std::random_device{}()) + ".bin")).string();
+    { auto writer = MemoryMappedMatrix<double>::from_matrix(rows, file); }
+    {
+        const MemoryMappedMatrix<double> reader(file, 16, 4, AccessMode::READ_ONLY);
+        for (const auto linkage_method : {LinkageMethod::SINGLE, LinkageMethod::AVERAGE, LinkageMethod::WARD}) {
+            const Eigen::MatrixXd in_memory = agglomerative_cluster(rows, linkage_method);
+            const Eigen::MatrixXd mapped = agglomerative_cluster(reader, linkage_method);
+            ASSERT_EQ(mapped.rows(), in_memory.rows());
+            EXPECT_TRUE(mapped.col(0) == in_memory.col(0));
+            EXPECT_TRUE(mapped.col(1) == in_memory.col(1));
+            EXPECT_TRUE(mapped.col(3) == in_memory.col(3));
+            EXPECT_LT((mapped.col(2) - in_memory.col(2)).cwiseAbs().maxCoeff(), 1e-12);
+        }
+    }
+    std::filesystem::remove(file);
 }
 
 // ===================================================================================

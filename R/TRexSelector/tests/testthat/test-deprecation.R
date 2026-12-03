@@ -1161,6 +1161,12 @@ test_that("an old element name of a record warns and gives its value at the new 
     list(record, "selected_indices_screen_bootstrap", "selected_indices_bootstrap",
          record$selected_indices_bootstrap)
   ))
+  design <- trex_normalize_design(d$X, d$y)
+  checks <- c(checks, list(
+    list(design, "X_means", "params$X_means", design$params$X_means),
+    list(design, "X_scales", "params$X_scales", design$params$X_scales),
+    list(design, "y_mean", "params$y_mean", design$params$y_mean)
+  ))
   for (check in checks) {
     by_brackets <- old(check[[1]], check[[2]])
     expect_identical(by_brackets$messages, paste0("The element ", check[[2]], " is deprecated. Use ", check[[3]], "."),

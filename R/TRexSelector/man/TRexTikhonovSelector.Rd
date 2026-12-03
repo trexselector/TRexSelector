@@ -318,9 +318,10 @@ call that passes it stops with an error that says so.}
 \if{latex}{\out{\hypertarget{method-TRexTikhonovSelector-get_result}{}}}
 \subsection{\code{TRexTikhonovSelector$get_result()}}{
   The result of the run as a plain list of class \code{TRexTikhonovResult}: the fields of
-\code{TRexResult} (see \code{\link{TRexSelector}}) and those of the Tikhonov penalty,
-\code{lambda2_used}, \code{lambda2_cv_diagnostics} and \code{lambda2_pilot}, in the order of the C++
-library. Before \code{select()} it holds the empty state.
+\code{TRexResult} (see \code{\link{TRexSelector}}), those of the Tikhonov penalty,
+\code{lambda2_used}, \code{lambda2_cv_diagnostics} and \code{lambda2_pilot}, and
+\code{dummy_clusters}, in the order of the C++ library. Before \code{select()} it holds the empty
+state.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexTikhonovSelector$get_result()}

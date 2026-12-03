@@ -399,7 +399,7 @@ using TRexTikhonovControlParameter [[deprecated("Use TRexTikhonovControl")]] = T
 
 /**
  * @brief Result of T-Rex+Tikhonov, adding the records of the penalty weight
- *        lambda2 to the result of the T-Rex selector.
+ *        lambda2 and the clusters of the dummies to the result of the T-Rex selector.
  */
 struct TRexTikhonovResult : public tc::TRexResult {
     /** @brief The lambda2 that the run used: the supplied value, or the pick
@@ -414,6 +414,10 @@ struct TRexTikhonovResult : public tc::TRexResult {
     /** @brief What the pilot rule of the run did (`ran == false`: no pilot
      *  executed). */
     Lambda2PilotResult lambda2_pilot;
+
+    /** @brief The clusters the dummies of the run were drawn for, as
+     *  get_dummy_clusters() reports them (empty with `cluster_dummies = false`). */
+    DummyClusters dummy_clusters;
 };
 
 

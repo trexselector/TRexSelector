@@ -19,6 +19,7 @@
 #include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_dispatcher.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/dendrogram_utils.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/distance_policy.hpp"
+#include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_cluster.hpp"
 
 // Memory-mapped matrix support
 #include <utils/memmap/memory_mapped_matrix.hpp>
@@ -27,140 +28,6 @@
 
 using namespace Rcpp;
 using namespace trex::ml_methods::clustering::hierarchical::agglomerative;
-
-// ========================================================================================
-// Helper: Convert vector of MergeStep clusters to a SciPy/R compatible linkage matrix
-// ========================================================================================
-
-/**
- * @brief Merges a vector of MergeStep objects into a single Eigen::MatrixXd representing the
- *        linkage matrix.
- *
- * @param merges A vector of MergeStep objects
- *
- * @return An Eigen::MatrixXd representing the linkage matrix
- */
-Eigen::MatrixXd rcpp_merge_steps_to_linkage(const std::vector<MergeStep>& merges) {
-    if (merges.empty()) {
-        return Eigen::MatrixXd(0, 4);
-    }
-    Eigen::MatrixXd out(merges.size(), 4);
-    for (Eigen::Index i = 0; i < static_cast<Eigen::Index>(merges.size()); ++i) {
-        out(i, 0) = static_cast<double>(merges[i].cluster1);
-        out(i, 1) = static_cast<double>(merges[i].cluster2);
-        out(i, 2) = merges[i].distance;
-        out(i, 3) = static_cast<double>(merges[i].new_cluster_size);
-    }
-    return out;
-}
-
-
-/**
- * @brief Converts a linkage matrix to a vector of MergeStep objects
- *
- * @param linkage An Eigen::Map<Eigen::MatrixXd> representing the linkage matrix
- *
- * @return A vector of MergeStep objects
- */
-std::vector<MergeStep> rcpp_linkage_to_merge_steps(const Eigen::Map<Eigen::MatrixXd>& linkage) {
-    std::vector<MergeStep> merges;
-    merges.reserve(linkage.rows());
-    for (Eigen::Index i = 0; i < linkage.rows(); ++i) {
-        merges.push_back({
-            static_cast<Eigen::Index>(linkage(i, 0)),
-            static_cast<Eigen::Index>(linkage(i, 1)),
-            linkage(i, 2),
-            static_cast<Eigen::Index>(linkage(i, 3))
-        });
-    }
-    return merges;
-}
-
-
-// ========================================================================================
-// Helper: Dispatch specific Linkage Method
-// ========================================================================================
-
-/**
- * @brief Internal helper to dispatch the correct template instantiation of the clustering engine
- *
- * @tparam TransposedType The type of the transposed input data
- *                        (e.g., Eigen::MatrixXd, Eigen::Map<Eigen::MatrixXd>, etc.)
- * @tparam Metric         The distance metric to use
- *
- * @param transposed      The transposed input data
- * @param method          The linkage method to use
- * @param use_mmap        Boolean flag for memory mapping
- * @param verbose         Print the backend's allocation line
- *
- * @return A vector of MergeStep representing the clustering result
- */
-template <typename TransposedType, DistanceMetric Metric>
-std::vector<MergeStep> internal_dispatch_linkage(
-    const TransposedType& transposed,
-    LinkageMethod method,
-    bool use_mmap,
-    bool verbose,
-    int n_threads) {
-
-    using DP = DistancePolicy<TransposedType, Metric>;
-
-    switch (method) {
-        case LinkageMethod::WARD:
-            // Ward's Lance-Williams recurrence is only valid for (squared)
-            // Euclidean geometry; other combinations are rejected at compile
-            // time by the dispatcher, so only instantiate the valid ones.
-            // Correlation_LSH_Approx is the one supported exception: the core
-            // dispatcher routes it to ProjectedGeometricUpdatePolicy (Ward in
-            // 64-D SimHash-projected Euclidean space).
-            if constexpr (Metric == DistanceMetric::EUCLIDEAN ||
-                          Metric == DistanceMetric::CORRELATION_LSH_APPROX) {
-                return AgglomerativeClustering::cluster<TransposedType, DP,
-                                                LinkageMethod::WARD>(transposed, use_mmap, verbose, n_threads);
-            } else {
-                throw std::invalid_argument(
-                    "Ward linkage strictly requires Euclidean distance "
-                    "(exception: Correlation_LSH_Approx, which runs Ward in a "
-                    "SimHash-projected Euclidean space).");
-            }
-        case LinkageMethod::AVERAGE:
-            return AgglomerativeClustering::cluster<TransposedType, DP,
-                                                LinkageMethod::AVERAGE>(transposed, use_mmap, verbose, n_threads);
-        case LinkageMethod::COMPLETE:
-            return AgglomerativeClustering::cluster<TransposedType, DP,
-                                                LinkageMethod::COMPLETE>(transposed, use_mmap, verbose, n_threads);
-        case LinkageMethod::SINGLE:
-            return AgglomerativeClustering::cluster<TransposedType, DP,
-                                                LinkageMethod::SINGLE>(transposed, use_mmap, verbose, n_threads);
-        case LinkageMethod::WPGMA:
-            return AgglomerativeClustering::cluster<TransposedType, DP,
-                                                LinkageMethod::WPGMA>(transposed, use_mmap, verbose, n_threads);
-        case LinkageMethod::MEDIAN:
-            // Median/Centroid recurrences likewise require Euclidean geometry
-            if constexpr (Metric == DistanceMetric::EUCLIDEAN) {
-                return AgglomerativeClustering::cluster<TransposedType, DP,
-                                                LinkageMethod::MEDIAN>(transposed, use_mmap, verbose, n_threads);
-            } else {
-                throw std::invalid_argument(
-                    "Median linkage strictly requires Euclidean distance.");
-            }
-        case LinkageMethod::CENTROID:
-            if constexpr (Metric == DistanceMetric::EUCLIDEAN) {
-                return AgglomerativeClustering::cluster<TransposedType, DP,
-                                                LinkageMethod::CENTROID>(transposed, use_mmap, verbose, n_threads);
-            } else {
-                throw std::invalid_argument(
-                    "Centroid linkage strictly requires Euclidean distance.");
-            }
-        default:
-            throw std::invalid_argument("Unknown LinkageMethod");
-    }
-}
-
-
-// ========================================================================================
-// Exported Functions
-// ========================================================================================
 
 //' @title Rcpp Agglomerative Clustering
 //'
@@ -185,52 +52,11 @@ NumericMatrix rcpp_agglomerative_cluster(
     bool verbose = false,
     int n_threads = 1) {
 
-    // Cast integers back to C++ enums for dispatch
-    LinkageMethod method = static_cast<LinkageMethod>(method_idx);
-    DistanceMetric metric = static_cast<DistanceMetric>(metric_idx);
-
-    // The engine clusters the COLUMNS of its matrix; the R surface clusters
-    // rows (observations, as hclust does), so the data are transposed into a
-    // concrete p x n matrix. This is the one full copy of the input on this
-    // path, kept on purpose: the distance computations read each object as
-    // a contiguous column, which a lazy transpose of the R matrix would turn
-    // into strided access (slow, and the reductions would round differently).
-    // Clustering the variables of a design (T-Rex's internal use) needs no
-    // transpose and no copy: the core takes the design as is. The former
-    // note about undefined behaviour with Average + LSH_Approx described an
-    // NN-chain bug of the core, fixed there (Ward routing + chain guard),
-    // not the lazy transpose.
-    Eigen::MatrixXd transposed = data.transpose();
-    using TransposedType = Eigen::MatrixXd;
-
-    std::vector<MergeStep> merges;
-
-    switch (metric) {
-        case DistanceMetric::EUCLIDEAN:
-            merges = internal_dispatch_linkage<TransposedType,
-                                DistanceMetric::EUCLIDEAN>(transposed, method, use_mmap, verbose, n_threads);
-            break;
-        case DistanceMetric::CORRELATION:
-            merges = internal_dispatch_linkage<TransposedType,
-                                DistanceMetric::CORRELATION>(transposed, method, use_mmap, verbose, n_threads);
-            break;
-        case DistanceMetric::MANHATTAN:
-            merges = internal_dispatch_linkage<TransposedType,
-                                DistanceMetric::MANHATTAN>(transposed, method, use_mmap, verbose, n_threads);
-            break;
-        case DistanceMetric::CORRELATION_LSH_FILTER:
-            merges = internal_dispatch_linkage<TransposedType,
-                            DistanceMetric::CORRELATION_LSH_FILTER>(transposed, method, use_mmap, verbose, n_threads);
-            break;
-        case DistanceMetric::CORRELATION_LSH_APPROX:
-            merges = internal_dispatch_linkage<TransposedType,
-                            DistanceMetric::CORRELATION_LSH_APPROX>(transposed, method, use_mmap, verbose, n_threads);
-            break;
-        default:
-            stop("Unknown DistanceMetric specified.");
-    }
-
-    Eigen::MatrixXd res = rcpp_merge_steps_to_linkage(merges);
+    // The library clusters the rows (observations, as hclust does). It copies the data once into
+    // the contiguous transpose its engine reads, so the heights equal those of Python and C++.
+    const Eigen::MatrixXd res = agglomerative_cluster(data, static_cast<LinkageMethod>(method_idx),
+                                                      static_cast<DistanceMetric>(metric_idx),
+                                                      use_mmap, verbose, n_threads);
     return wrap(res);
 }
 
@@ -257,58 +83,12 @@ NumericMatrix rcpp_agglomerative_cluster_mmap(
     bool verbose = false,
     int n_threads = 1) {
 
-    // Read-only view of the file: the const overload returns a const map, so
-    // a "READ_ONLY" mapping is accepted (the clustering never writes).
+    // The file is read through a lazy transpose (no copy), and the distances are memory-mapped too.
+    // A file opened READ_ONLY is accepted, because the clustering never writes.
     const trex::utils::memmap::MemoryMappedMatrix<double>& mmap = *data_ptr;
-    const auto data = mmap.get_map();
-
-    // Cast integers back to C++ enums for dispatch
-    LinkageMethod method = static_cast<LinkageMethod>(method_idx);
-    DistanceMetric metric = static_cast<DistanceMetric>(metric_idx);
-
-    // Engine expects columns to be objects, so transpose (lazily: no copy of
-    // the file; each object is then a strided row of the mapping).
-    auto transposed = data.transpose();
-    using TransposedType = decltype(transposed);
-
-    std::vector<MergeStep> merges;
-
-    switch (metric) {
-        case DistanceMetric::EUCLIDEAN:
-            merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::EUCLIDEAN>(
-                            transposed, method, /*use_mmap=*/true, verbose, n_threads
-                        );
-            break;
-        case DistanceMetric::CORRELATION:
-            merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::CORRELATION>(
-                            transposed, method, /*use_mmap=*/true, verbose, n_threads
-                        );
-            break;
-        case DistanceMetric::MANHATTAN:
-            merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::MANHATTAN>(
-                            transposed, method, /*use_mmap=*/true, verbose, n_threads
-                        );
-            break;
-        case DistanceMetric::CORRELATION_LSH_FILTER:
-            merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::CORRELATION_LSH_FILTER>(
-                            transposed, method, /*use_mmap=*/true, verbose, n_threads
-                        );
-            break;
-        case DistanceMetric::CORRELATION_LSH_APPROX:
-            merges = internal_dispatch_linkage<TransposedType,
-                            DistanceMetric::CORRELATION_LSH_APPROX>(
-                                transposed, method, /*use_mmap=*/true, verbose, n_threads
-                            );
-            break;
-        default:
-            stop("Unknown DistanceMetric specified.");
-    }
-
-    Eigen::MatrixXd res = rcpp_merge_steps_to_linkage(merges);
+    const Eigen::MatrixXd res = agglomerative_cluster(mmap, static_cast<LinkageMethod>(method_idx),
+                                                      static_cast<DistanceMetric>(metric_idx),
+                                                      verbose, n_threads);
     return wrap(res);
 }
 
@@ -330,7 +110,7 @@ IntegerVector rcpp_cut_tree(
     int num_orig_objs,
     int num_clusters) {
 
-    auto merges = rcpp_linkage_to_merge_steps(linkage);
+    auto merges = linkage_to_merge_steps(linkage);
 
     auto clusters = DendrogramUtils::cut_tree(merges,
                                                     num_orig_objs, num_clusters);

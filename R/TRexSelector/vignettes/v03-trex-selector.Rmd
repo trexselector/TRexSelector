@@ -236,12 +236,14 @@ The selector works on a centered and scaled design. `scaling_mode = "L2"` (defau
 instead, and the dummies follow the same convention. `"NONE"` takes `X` and `y` as supplied, for a design
 that was pre-processed by the caller or for a dictionary whose columns must not be centered (steering
 vectors, Fourier atoms). `trex_normalize_design()` reproduces the selector's own preprocessing, so a
-pre-normalized design under `"NONE"` selects exactly as the raw design under `"L2"`.
+pre-normalized design under `"NONE"` selects exactly as the raw design under `"L2"`. It returns a list of
+class `NormalizedDesign` with the normalized copies `X` and `y` and their parameters `params`.
 
 ```{r none}
 d <- trex_normalize_design(X, y, scaling_mode = "L2")
 round(colMeans(d$X)[1:3], 12)
 sqrt(colSums(d$X^2))[1:3]
+round(d$params$X_scales[1:3], 4)
 ctrl <- trex_control(scaling_mode = "NONE")
 n_sel <- trex_selector(d$X, d$y, tFDR = 0.1, seed = 42, verbose = FALSE, trex_control = ctrl)
 n_sel$select()

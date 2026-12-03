@@ -460,5 +460,48 @@ TEST(StandardizationTest, SaveLoadFileRoundTripAndTypeMismatch) {
     std::remove(path.c_str());
 }
 
+
+/**
+ * @brief transform(), fit_transform() and inverse_transform() return copies that equal the
+ *        in-place forms bitwise, and leave their input unchanged (both scalers).
+ */
+TEST(StandardizationTest, CopiesMatchTheInplaceFormsAndKeepTheInput) {
+    Eigen::MatrixXd data(5, 3);
+    data << 1.0, 10.0, -2.0,
+            2.0, 25.0,  0.5,
+            4.0, 15.0,  3.0,
+            7.0, 30.0, -1.0,
+            3.0, 20.0,  2.5;
+    const Eigen::MatrixXd original = data;
+
+    auto check = [&](auto& scaler, auto& fitted_copy) {
+        // fit_transform(): a copy, X unchanged, equal to fit + transform_inplace
+        const Eigen::MatrixXd copied = scaler.fit_transform(data);
+        EXPECT_TRUE(data.isApprox(original, 0.0));
+        Eigen::MatrixXd inplace = original;
+        Eigen::Map<Eigen::MatrixXd> inplace_map(inplace.data(), inplace.rows(), inplace.cols());
+        fitted_copy.fit(original);
+        fitted_copy.transform_inplace(inplace_map);
+        EXPECT_TRUE(copied.isApprox(inplace, 0.0));
+
+        // transform(): the same values from the fitted scaler
+        EXPECT_TRUE(scaler.transform(data).isApprox(inplace, 0.0));
+        EXPECT_TRUE(data.isApprox(original, 0.0));
+
+        // inverse_transform(): back to the data, the input unchanged
+        const Eigen::MatrixXd back = scaler.inverse_transform(copied);
+        EXPECT_TRUE(back.isApprox(original, 1e-12));
+        EXPECT_TRUE(copied.isApprox(inplace, 0.0));
+    };
+    ZScoreScaler z, z_ref;
+    check(z, z_ref);
+    LpNormScaler l, l_ref;
+    check(l, l_ref);
+
+    // transform() before fit() throws as transform_inplace() does
+    ZScoreScaler unfitted;
+    EXPECT_THROW(unfitted.transform(data), std::logic_error);
+}
+
 // ========================================================================================
 } /* End of namespace trex::test::ml_methods::scaler_methods */

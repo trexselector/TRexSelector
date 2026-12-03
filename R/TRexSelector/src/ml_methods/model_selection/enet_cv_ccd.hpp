@@ -213,6 +213,33 @@ public:
     }
 
     /**
+     * @brief Fit the elastic-net path at a caller-supplied @f$\lambda@f$ grid,
+     *        under the name of R and Python. The same as the grid overload of fit().
+     *
+     * @param X               Predictor matrix (n x p).
+     * @param y               Response vector (n).
+     * @param lambda_grid     Explicit @f$\lambda@f$ values (any order, > 0).
+     * @param alpha           Elastic-net mixing in [0,1]; 1 = lasso, 0 = ridge.
+     * @param standardize     Standardise columns to unit population SD.
+     * @param intercept       Fit an unpenalised intercept by centering X and y.
+     * @param use_strong_rule Enable the sequential strong rule.
+     * @param max_iter        Max CD sweeps per @f$\lambda@f$.
+     * @param tol             Convergence tolerance (standardised units).
+     */
+    void fit_grid(Eigen::Ref<const Eigen::MatrixXd>  X,
+                  Eigen::Ref<const Eigen::VectorXd>  y,
+                  Eigen::Ref<const Eigen::VectorXd>  lambda_grid,
+                  double alpha           = 1.0,
+                  bool   standardize     = true,
+                  bool   intercept       = true,
+                  bool   use_strong_rule = false,
+                  int    max_iter        = 100000,
+                  double tol             = 1e-7)
+    {
+        fit(X, y, lambda_grid, alpha, standardize, intercept, use_strong_rule, max_iter, tol);
+    }
+
+    /**
      * @brief Fit at a caller-supplied grid on an OWNED predictor matrix,
      *        which becomes the working copy Xs_ (centred and standardised in
      *        place): one n x p matrix instead of two. Used by the CV folds.

@@ -454,6 +454,32 @@ TEST(PCATest, ReadOnlyNeverWrites) {
 }
 
 
+/** @brief get_scores() is the Z of the result of fit(), refused before fit(), and a move and a
+ *         move assignment carry it. */
+TEST(PCATest, ScoresAreZOfTheFitAndTravelWithAMove) {
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(30, 8);
+    const Eigen::MatrixXd X0 = X;
+    {
+        PCA pca(X, 3);
+        EXPECT_THROW(pca.get_scores(), std::runtime_error);
+        const PCAResult result = pca.fit();
+        ASSERT_EQ(pca.get_scores().rows(), 30);
+        ASSERT_EQ(pca.get_scores().cols(), 3);
+        EXPECT_TRUE(pca.get_scores().isApprox(result.Z, 0.0));
+
+        PCA moved(std::move(pca));
+        EXPECT_TRUE(moved.get_scores().isApprox(result.Z, 0.0));
+
+        Eigen::MatrixXd Y = X0;
+        PCA target(Y, 2);
+        target = std::move(moved);
+        EXPECT_TRUE(target.get_scores().isApprox(result.Z, 0.0));
+        EXPECT_TRUE(Y.isApprox(X0, 1e-12));   // the move assignment wrote Y back
+    }
+    EXPECT_TRUE(X.isApprox(X0, 1e-12));
+}
+
+
 /** @brief A moved-from PCA hands over the write-back duty: X is written
  *         back exactly once, by the moved-to object. */
 TEST(PCATest, MoveTransfersWriteBack) {

@@ -208,6 +208,47 @@ public:
         return *this;
     }
 
+    /**
+     * @brief Return a transformed copy of X: x' = (x - center) / scale. X stays unchanged.
+     *
+     * @param X Input matrix (n_samples x n_features).
+     *
+     * @return The transformed copy.
+     */
+    Eigen::MatrixXd transform(const Eigen::Ref<const Eigen::MatrixXd>& X) const {
+        Eigen::MatrixXd out = X;
+        Eigen::Map<Eigen::MatrixXd> out_map(out.data(), out.rows(), out.cols());
+        transform_inplace(out_map);
+        return out;
+    }
+
+    /**
+     * @brief Return an inverse-transformed copy: x = x' * scale + center. The input stays unchanged.
+     *
+     * @param X_transformed Transformed matrix (n_samples x n_features).
+     *
+     * @return The copy on the original scale.
+     */
+    Eigen::MatrixXd inverse_transform(const Eigen::Ref<const Eigen::MatrixXd>& X_transformed) const {
+        Eigen::MatrixXd out = X_transformed;
+        Eigen::Map<Eigen::MatrixXd> out_map(out.data(), out.rows(), out.cols());
+        inverse_transform_inplace(out_map);
+        return out;
+    }
+
+    /**
+     * @brief Fit on X, then return a transformed copy of it. X stays unchanged.
+     *
+     * @param X Input matrix (n_samples x n_features).
+     * @param threshold Minimum scale statistic (see fit()).
+     *
+     * @return The transformed copy.
+     */
+    Eigen::MatrixXd fit_transform(const Eigen::Ref<const Eigen::MatrixXd>& X, double threshold = 1e-12) {
+        fit(X, threshold);
+        return transform(X);
+    }
+
     // ========================================================================
     // Accessors
     // ========================================================================

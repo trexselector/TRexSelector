@@ -280,7 +280,8 @@ inline void bind_trex_tikhonov(py::module& m) {
 
     py::class_<tik::TRexTikhonovResult, trex::trex_selector_methods::ad::trex_core::TRexResult>(
         m, "TRexTikhonovResult",
-        "Result of T-Rex+Tikhonov: the TRexResult with the three records of the penalty weight.")
+        "Result of T-Rex+Tikhonov: the TRexResult with the three records of the penalty weight and the "
+        "clusters of the dummies.")
         .def_readonly("lambda2_used", &tik::TRexTikhonovResult::lambda2_used, "The lambda2 that the run "
             "used: the supplied value, or the pick of the pilot rule or of a cross-validation rule, on the "
             "scale of a supplied value. -1 before a run.")
@@ -288,7 +289,9 @@ inline void bind_trex_tikhonov(py::module& m) {
             "record of the lambda2 resolution of the run (Lambda2CVDiagnostics). ran is False when the value "
             "came from the caller.")
         .def_readonly("lambda2_pilot", &tik::TRexTikhonovResult::lambda2_pilot, "What the pilot rule of the "
-            "run did (Lambda2PilotResult). ran is False when no pilot executed.");
+            "run did (Lambda2PilotResult). ran is False when no pilot executed.")
+        .def_readonly("dummy_clusters", &tik::TRexTikhonovResult::dummy_clusters, "The clusters the dummies of "
+            "the run were drawn for (DummyClusters), as the selector's dummy_clusters reports them.");
 
     py::class_<tik::TRexTikhonovControl, TRexControl>(m, "TRexTikhonovControl",
         "Control parameters of the Tikhonov selector: the settings of TRexControl, the penalty (a p x p PSD matrix "

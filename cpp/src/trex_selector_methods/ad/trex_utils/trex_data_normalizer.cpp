@@ -291,6 +291,22 @@ void decenter_y(Eigen::VectorXd& y, const NormalizationParams& params) {
     y.array() += params.y_mean;
 }
 
+NormalizedDesign normalize_design(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                  const Eigen::Ref<const Eigen::VectorXd>& y,
+                                  ScalingMode scaling_mode, double eps, int n_threads) {
+    if (X.rows() != y.size()) {
+        std::ostringstream msg;
+        msg << "normalize_design: X has " << X.rows() << " rows and y has " << y.size() << " entries";
+        throw std::invalid_argument(msg.str());
+    }
+    NormalizedDesign out;
+    out.X = X;
+    out.y = y;
+    center_y(out.y, out.params, scaling_mode);
+    center_and_l2_normalize_X(out.X, out.params, eps, /*verbose=*/false, scaling_mode, n_threads);
+    return out;
+}
+
 
 // =================================================================================
 } /* End of namespace trex::trex_selector_methods::ad::utils::data_normalizer */

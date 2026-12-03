@@ -196,3 +196,23 @@ def test_verbose_default_is_silent(cluster_data, capfd):
     assert "allocated" not in c_stdout()
     agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN, verbose=True)
     assert "allocated" in c_stdout()
+
+
+# ---------------------------------------------------------------------------
+# A memory-mapped matrix
+# ---------------------------------------------------------------------------
+
+def test_a_memory_mapped_matrix_gives_the_merges_of_the_array(tmp_path):
+    from trexselector.utils import AccessMode, MemoryMappedMatrix
+    rng = np.random.default_rng(9)
+    data = np.asfortranarray(rng.standard_normal((18, 4)))
+    filename = str(tmp_path / "rows.bin")
+    MemoryMappedMatrix.from_array(data, filename)
+    mapped = MemoryMappedMatrix(filename, 18, 4, AccessMode.READ_ONLY)
+    for method in (LinkageMethod.SINGLE, LinkageMethod.AVERAGE, LinkageMethod.WARD):
+        in_memory = agglomerative_cluster(data, method)
+        from_file = agglomerative_cluster(mapped, method)
+        np.testing.assert_array_equal(from_file[:, [0, 1, 3]], in_memory[:, [0, 1, 3]])
+        np.testing.assert_allclose(from_file[:, 2], in_memory[:, 2], rtol=0, atol=1e-12)
+    with pytest.raises(ValueError, match="use_memory_mapping must be True"):
+        agglomerative_cluster(mapped, LinkageMethod.SINGLE, use_memory_mapping=False)

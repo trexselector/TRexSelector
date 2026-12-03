@@ -196,9 +196,10 @@ The selector works on a centered and scaled design. `scaling_mode = ScalingMode:
 centers `X` and `y` and divides each column of `X` by its L2 norm, `ScalingMode::ZSCORE` divides by
 the sample standard deviation instead, and the dummies follow the same convention.
 `ScalingMode::NONE` takes `X` and `y` as supplied, for a design that was pre-processed by the caller
-or for a dictionary whose columns must not be centered (steering vectors, Fourier atoms). A design
-normalized by hand the way the selector does it selects under `ScalingMode::NONE` exactly as the raw
-design under `ScalingMode::L2`.
+or for a dictionary whose columns must not be centered (steering vectors, Fourier atoms).
+`normalize_design()` reproduces the selector's own preprocessing, so a pre-normalized design under
+`ScalingMode::NONE` selects exactly as the raw design under `ScalingMode::L2`. It returns a
+`NormalizedDesign` with the normalized copies `X` and `y` and their parameters `params`.
 
 \snippet{trimleft} trex_selector.cpp scaling
 \output{trex_selector.scaling.txt}

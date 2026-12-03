@@ -1851,6 +1851,33 @@
    "new": "cumulative_explained_variance"
   }
  ],
+ "items": [
+  {
+   "class": "NormalizedDesign",
+   "old": "X",
+   "new": "X"
+  },
+  {
+   "class": "NormalizedDesign",
+   "old": "y",
+   "new": "y"
+  },
+  {
+   "class": "NormalizedDesign",
+   "old": "X_means",
+   "new": "params.X_means"
+  },
+  {
+   "class": "NormalizedDesign",
+   "old": "X_scales",
+   "new": "params.X_scales"
+  },
+  {
+   "class": "NormalizedDesign",
+   "old": "y_mean",
+   "new": "params.y_mean"
+  }
+ ],
  "keywords": [
   {
    "old": "use_mmap",

@@ -32,23 +32,35 @@ test_that("trex_normalize_design reproduces the selector preprocessing", {
   expect_identical(d$y, y0)
   expect_equal(colMeans(l2$X), rep(0, 6), tolerance = 1e-12)
   expect_equal(sqrt(colSums(l2$X^2)), rep(1, 6), tolerance = 1e-12)
-  expect_equal(l2$X_means, colMeans(d$X))
-  expect_equal(l2$X_scales, sqrt(colSums(sweep(d$X, 2, colMeans(d$X))^2)))
-  expect_equal(l2$y_mean, mean(d$y))
+  expect_equal(l2$params$X_means, colMeans(d$X))
+  expect_equal(l2$params$X_scales, sqrt(colSums(sweep(d$X, 2, colMeans(d$X))^2)))
+  expect_equal(l2$params$y_mean, mean(d$y))
   expect_equal(l2$y, d$y - mean(d$y))
 
   z <- trex_normalize_design(d$X, d$y, scaling_mode = "ZSCORE")
   expect_equal(sqrt(colSums(z$X^2)), rep(sqrt(39), 6), tolerance = 1e-12)
-  expect_equal(z$X_scales, apply(d$X, 2, sd))
+  expect_equal(z$params$X_scales, apply(d$X, 2, sd))
 
   none <- trex_normalize_design(d$X, d$y, scaling_mode = "NONE")
   expect_identical(none$X, X0)
   expect_identical(none$y, y0)
-  expect_true(all(none$X_means == 0))
-  expect_true(all(none$X_scales == 1))
-  expect_identical(none$y_mean, 0)
+  expect_true(all(none$params$X_means == 0))
+  expect_true(all(none$params$X_scales == 1))
+  expect_identical(none$params$y_mean, 0)
 
   expect_error(trex_normalize_design(d$X, d$y, scaling_mode = "MAX"))
+})
+
+
+test_that("trex_normalize_design returns a NormalizedDesign with its NormalizationParams", {
+  d <- planted_design(n = 40, p = 6)
+  z <- trex_normalize_design(d$X, d$y, scaling_mode = "ZSCORE")
+  expect_identical(class(z), c("NormalizedDesign", "trex_record"))
+  expect_named(z, c("X", "y", "params"))
+  expect_identical(class(z$params), c("NormalizationParams", "trex_record"))
+  expect_named(z$params, c("scaling_mode", "X_means", "X_scales", "y_mean"))
+  expect_identical(z$params$scaling_mode, "ZSCORE")
+  expect_error(trex_normalize_design(d$X, d$y[-1]), "X has 40 rows and y has 39 entries", fixed = TRUE)
 })
 
 

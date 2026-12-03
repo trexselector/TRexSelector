@@ -54,6 +54,15 @@ def test_pca_getters_match_result(data_30x8):
     assert np.allclose(pca.get_explained_variance(), res.explained_variance, atol=1e-12)
 
 
+def test_pca_scores_are_z_of_the_fit(data_30x8):
+    pca = PCA()
+    with pytest.raises(RuntimeError):
+        pca.get_scores()
+    res = pca.fit(data_30x8, 3)
+    np.testing.assert_array_equal(pca.get_scores(), res.Z)
+    pca.restore()
+
+
 # ---------------------------------------------------------------------------
 # Centering
 # ---------------------------------------------------------------------------

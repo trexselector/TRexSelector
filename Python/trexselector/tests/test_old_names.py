@@ -389,6 +389,26 @@ def test_the_property_table_holds_the_fields_and_the_root_properties():
                                                                                      "TRexSPCASelector"}
 
 
+ITEMS = [(module, cls, old, new) for (module, cls), names in _aliases.ITEMS.items() for old, new in names.items()]
+
+
+@pytest.mark.parametrize("module_name, class_name, old, new", ITEMS, ids=[f"{c}[{o}]" for _, c, o, _ in ITEMS])
+def test_old_read_by_key_warns_and_gives_the_attribute(module_name, class_name, old, new):
+    rng = np.random.default_rng(3)
+    X = rng.standard_normal((20, 4))
+    y = rng.standard_normal(20)
+    d = trexselector.normalize_design(X, y)
+    assert type(d).__name__ == class_name
+    value = _one_warning(lambda: d[old], f'{class_name}["{old}"] is deprecated. Use {class_name}.{new}.')
+    np.testing.assert_array_equal(value, functools.reduce(getattr, new.split("."), d))
+
+
+def test_a_key_that_the_dict_did_not_have_raises_key_error():
+    d = trexselector.normalize_design(np.eye(3) + 1.0, np.arange(3.0))
+    with pytest.raises(KeyError):
+        d["scaling_mode"]
+
+
 @pytest.mark.parametrize("class_name", CONTROLS)
 def test_old_field_of_a_control_reads_and_writes_the_new_field(class_name):
     names = _aliases.PROPERTIES[("trexselector._core.trex_selector_methods.ad", class_name)]

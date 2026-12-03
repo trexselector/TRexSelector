@@ -275,10 +275,6 @@ class PCA:
         ...
     def get_loadings(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         ...
-    @typing.overload
-    def get_means(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[1, n]"]:
-        ...
-    @typing.overload
     def get_means(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[1, n]"]:
         ...
     def get_norms(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[1, n]"]:
@@ -286,6 +282,10 @@ class PCA:
     def get_num_threads(self) -> int:
         """
         The thread budget of the matrix products.
+        """
+    def get_scores(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+        """
+        Principal component scores of the fitted X (n x M), the Z of the result of fit().
         """
     def restore(self) -> None:
         ...

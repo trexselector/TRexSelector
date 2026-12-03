@@ -836,6 +836,19 @@ A control or a result that derives from another one takes the old names of its b
 | `TRexTikhonovControl`        | `lambda_2`                          | `lambda2`                       |
 | `TRexTikhonovControl`        | `pilot_L_multiplier`                | `pilot_dummy_multiplier`        |
 
+### Reads of a result that was a dict
+
+`normalize_design()` returns a `NormalizedDesign` instead of a dict. A read by key warns and gives the value
+of the attribute.
+
+| Class              | Old read        | New read            |
+| ------------------ | --------------- | ------------------- |
+| `NormalizedDesign` | `d["X"]`        | `d.X`               |
+| `NormalizedDesign` | `d["y"]`        | `d.y`               |
+| `NormalizedDesign` | `d["X_means"]`  | `d.params.X_means`  |
+| `NormalizedDesign` | `d["X_scales"]` | `d.params.X_scales` |
+| `NormalizedDesign` | `d["y_mean"]`   | `d.params.y_mean`   |
+
 ### Keywords
 
 | Old keyword      | New keyword                 | Functions and constructors                                   |
@@ -1111,6 +1124,9 @@ A record is a list with an S3 class. `$` and `[[` give an old element name its v
 | `DummyClusters`              | `groups`                            | `assigned_groups`            |
 | `DummyClusters`              | `max_clusters`                      | `num_groups`                 |
 | `DummyClusters`              | `hc_method_used`                    | `hc_linkage_used`            |
+| `NormalizedDesign`           | `X_means`                           | `params$X_means`             |
+| `NormalizedDesign`           | `X_scales`                          | `params$X_scales`            |
+| `NormalizedDesign`           | `y_mean`                            | `params$y_mean`              |
 | `TRexBiobankScreeningResult` | `estimated_FDR_screen_ordinary`     | `estimated_FDR_ordinary`     |
 | `TRexBiobankScreeningResult` | `estimated_FDR_screen_bootstrap`    | `estimated_FDR_bootstrap`    |
 | `TRexBiobankScreeningResult` | `selected_indices_screen_ordinary`  | `selected_indices_ordinary`  |

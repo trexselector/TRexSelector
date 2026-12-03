@@ -23,6 +23,8 @@
 #include "ml_methods/clustering/hierarchical/agglomerative/distance_policy.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_dispatcher.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/dendrogram_utils.hpp"
+#include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_cluster.hpp"
+#include "utils/memmap/memory_mapped_matrix.hpp"
 
 // ========================================================================================
 
@@ -37,146 +39,11 @@ using namespace trex::ml_methods::clustering::hierarchical::agglomerative;
 
 
 /**
- * @brief Convert a vector of MergeStep structures into a SciPy-compatible linkage matrix.
- *
- * @details Converts `std::vector<MergeStep>` into an `[N-1, 4]`
- *          Eigen::MatrixXd, where each row represents a merge step in the clustering process.
- *          The columns correspond to:
- *          0: index of the first cluster
- *          1: index of the second cluster
- *          2: distance between the merged clusters
- *          3: size of the new cluster
- *
- * @param merges The vector of MergeStep structures.
- *
- * @return An Eigen::MatrixXd representing the linkage matrix.
- */
-inline Eigen::MatrixXd merge_steps_to_linkage(const std::vector<MergeStep>& merges) {
-    Eigen::MatrixXd linkage(merges.size(), 4);
-    for (Eigen::Index i = 0; i < merges.size(); ++i) {
-        linkage(i, 0) = static_cast<double>(merges[i].cluster1);
-        linkage(i, 1) = static_cast<double>(merges[i].cluster2);
-        linkage(i, 2) = merges[i].distance;
-        linkage(i, 3) = static_cast<double>(merges[i].new_cluster_size);
-    }
-    return linkage;
-}
-
-
-/**
- * @brief Convert a SciPy-compatible linkage matrix into a vector of MergeStep structures.
- *
- * @details Converts an `[N-1, 4]` Eigen::MatrixXd into `std::vector<MergeStep>`, where each
- *          row represents a merge step in the clustering process.
- *          The columns correspond to:
- *          0: index of the first cluster
- *          1: index of the second cluster
- *          2: distance between the merged clusters
- *          3: size of the new cluster
- *
- * @param linkage The Eigen::MatrixXd representing the linkage matrix.
- *
- * @return A vector of MergeStep structures.
- */
-inline std::vector<MergeStep> linkage_to_merge_steps(const Eigen::MatrixXd& linkage) {
-    if (linkage.cols() != 4) {
-        throw std::invalid_argument("Linkage matrix must have 4 columns.");
-    }
-    std::vector<MergeStep> merges(linkage.rows());
-    for (Eigen::Index i = 0; i < linkage.rows(); ++i) {
-        merges[i].cluster1 = static_cast<int>(linkage(i, 0));
-        merges[i].cluster2 = static_cast<int>(linkage(i, 1));
-        merges[i].distance = linkage(i, 2);
-        merges[i].new_cluster_size = static_cast<int>(linkage(i, 3));
-    }
-    return merges;
-}
-
-
-/**
- * @brief Inner dispatch helper to resolve LinkageMethod at runtime for a fixed DistanceMetric.
- *
- * @tparam TransposedType The data type of the transposed matrix (e.g., Eigen::Map).
- * @tparam MetricEnum The locally resolved distance metric evaluated at compile time.
- *
- * @param transposed_data The transposed input matrix where columns represent observations.
- * @param method The runtime-selected linkage method specifying the cluster merging criterion.
- * @param use_memory_mapping Boolean flag indicating whether to use memory-mapping for very large datasets.
- * @param verbose Print the backend's allocation line.
- *
- * @return A sequence of merge steps representing the hierarchical clustering.
- */
-template <typename TransposedType, DistanceMetric MetricEnum>
-std::vector<MergeStep> internal_dispatch_linkage(
-    const TransposedType& transposed_data,
-    LinkageMethod method,
-    bool use_memory_mapping,
-    bool verbose,
-    int n_threads) {
-
-    using DistPol = DistancePolicy<TransposedType, MetricEnum>;
-
-    switch (method) {
-        case LinkageMethod::WARD:
-            // Ward strictly requires Euclidean spatial geometry.
-            // CORRELATION_LSH_APPROX is the one supported exception: the core
-            // dispatcher routes it to ProjectedGeometricUpdatePolicy (Ward in
-            // 64-D SimHash-projected Euclidean space).
-            if constexpr (MetricEnum == DistanceMetric::EUCLIDEAN ||
-                          MetricEnum == DistanceMetric::CORRELATION_LSH_APPROX) {
-                return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                        LinkageMethod::WARD>(transposed_data, use_memory_mapping, verbose, n_threads);
-            } else {
-                throw std::invalid_argument(
-                    "Ward linkage strictly requires Euclidean distance "
-                    "(exception: CORRELATION_LSH_APPROX, which runs Ward in a "
-                    "SimHash-projected Euclidean space).");
-            }
-        case LinkageMethod::AVERAGE:
-            return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                    LinkageMethod::AVERAGE>(transposed_data, use_memory_mapping, verbose, n_threads);
-        case LinkageMethod::COMPLETE:
-            return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                    LinkageMethod::COMPLETE>(transposed_data, use_memory_mapping, verbose, n_threads);
-        case LinkageMethod::SINGLE:
-            return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                     LinkageMethod::SINGLE>(transposed_data, use_memory_mapping, verbose, n_threads);
-        case LinkageMethod::WPGMA:
-            return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                     LinkageMethod::WPGMA>(transposed_data, use_memory_mapping, verbose, n_threads);
-        case LinkageMethod::MEDIAN:
-            // Median strictly requires (squared) Euclidean geometry
-            if constexpr (MetricEnum == DistanceMetric::EUCLIDEAN) {
-                return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                         LinkageMethod::MEDIAN>(transposed_data, use_memory_mapping, verbose, n_threads);
-            } else {
-                throw std::invalid_argument("Median linkage strictly requires Euclidean distance.");
-            }
-        case LinkageMethod::CENTROID:
-            // Centroid strictly requires (squared) Euclidean geometry
-            if constexpr (MetricEnum == DistanceMetric::EUCLIDEAN) {
-                return AgglomerativeClustering::cluster<TransposedType, DistPol,
-                         LinkageMethod::CENTROID>(transposed_data, use_memory_mapping, verbose, n_threads);
-            } else {
-                throw std::invalid_argument("Centroid linkage strictly requires Euclidean distance.");
-            }
-        default:
-            throw std::invalid_argument("Unknown LinkageMethod");
-    }
-}
-
-
-/**
  * @brief Performs hierarchical agglomerative clustering on the provided data.
  *
- * @details This function provides the primary entry point for agglomerative clustering
- *          from Python. It supports multiple linkage rules and exact/approximate distances.
- *          It constructs a SciPy-compatible linkage matrix as its result.
- *
- * @param data The input data matrix where rows are objects and columns are features.
- * @param method The runtime-selected linkage method specifying the cluster merging criterion.
- * @param metric The requested distance metric to compute pairwise distances.
- * @param use_memory_mapping Boolean flag indicating whether to use memory-mapping for very large datasets.
+ * @details The library's agglomerative_cluster(): rows are the objects, and the data are copied once
+ *          into the contiguous layout of the engine, so the heights equal those of R and C++. A
+ *          memory-mapped matrix is read without a copy (the overload below).
  *
  * @return An Eigen::MatrixXd of shape [N-1, 4] representing the hierarchical linkage.
  *         Columns correspond to [cluster1, cluster2, distance, new_cluster_size].
@@ -188,47 +55,29 @@ inline Eigen::MatrixXd py_agglomerative_cluster(
     bool use_memory_mapping = false,
     bool verbose = false,
     std::optional<int> n_threads_opt = std::nullopt) {
+    return agglomerative_cluster(data, method, metric, use_memory_mapping, verbose,
+                                 n_threads_opt.value_or(trex::utils::openmp::get_num_threads()));
+}
 
-    // The thread budget of the clustering: the library's default unless given
-    const int n_threads = n_threads_opt.value_or(trex::utils::openmp::get_num_threads());
 
-    // Python has row objects, the C++ engine expects columns to be objects.
-    // `data` is a read-only view of the caller's Fortran-ordered float64 array
-    // (a C-ordered array is converted once by pybind11); a
-    // `const Eigen::MatrixXd&` parameter would copy it in full on every call.
-    auto transposed_data = data.transpose();
-    using TransposedType = decltype(transposed_data);
-
-    std::vector<MergeStep> merges;
-
-    switch (metric) {
-        case DistanceMetric::EUCLIDEAN:
-            merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::EUCLIDEAN>(transposed_data, method, use_memory_mapping, verbose, n_threads);
-            break;
-        case DistanceMetric::CORRELATION:
-            merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::CORRELATION>(transposed_data, method, use_memory_mapping, verbose, n_threads);
-            break;
-        case DistanceMetric::MANHATTAN:
-            merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::MANHATTAN>(transposed_data, method, use_memory_mapping, verbose, n_threads);
-            break;
-        case DistanceMetric::CORRELATION_LSH_FILTER:
-            merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::CORRELATION_LSH_FILTER>(transposed_data, method, use_memory_mapping,
-                                                                verbose, n_threads);
-            break;
-        case DistanceMetric::CORRELATION_LSH_APPROX:
-            merges = internal_dispatch_linkage<TransposedType,
-                        DistanceMetric::CORRELATION_LSH_APPROX>(transposed_data, method, use_memory_mapping,
-                                                                verbose, n_threads);
-            break;
-        default:
-            throw std::invalid_argument("Unknown DistanceMetric");
+/**
+ * @brief The clustering of a memory-mapped matrix: the file is read through a lazy transpose and the
+ *        distance matrix is memory-mapped as well, as in R. use_memory_mapping = False is refused,
+ *        because the distances of a memory-mapped matrix stay on disk.
+ */
+inline Eigen::MatrixXd py_agglomerative_cluster_mmap(
+    const trex::utils::memmap::MemoryMappedMatrix<double>& data,
+    LinkageMethod method,
+    DistanceMetric metric,
+    bool use_memory_mapping = true,
+    bool verbose = false,
+    std::optional<int> n_threads_opt = std::nullopt) {
+    if (!use_memory_mapping) {
+        throw std::invalid_argument("agglomerative_cluster: a memory-mapped matrix keeps its distances in "
+                                    "a memory-mapped file, so use_memory_mapping must be True");
     }
-
-    return merge_steps_to_linkage(merges);
+    return agglomerative_cluster(data, method, metric, verbose,
+                                 n_threads_opt.value_or(trex::utils::openmp::get_num_threads()));
 }
 
 
@@ -341,6 +190,17 @@ inline void bind_clustering(py::module_& m) {
           "F. Murtagh and P. Contreras, \"Algorithms for Hierarchical Clustering: An Overview, II,\"\n"
           "  Wiley Interdiscip. Rev. Data Min. Knowl. Discov., vol. 7, no. 6, Art. no. e1219, 2017,\n"
           "  doi: 10.1002/widm.1219.\n");
+
+    m.def("agglomerative_cluster", &py_agglomerative_cluster_mmap,
+          py::arg("data"),
+          py::arg("method"),
+          py::arg("metric") = DistanceMetric::EUCLIDEAN,
+          py::arg("use_memory_mapping") = true,
+          py::arg("verbose") = false,
+          py::arg("n_threads") = py::none(),
+          "The clustering of the rows of a MemoryMappedMatrix (a file opened READ_ONLY is accepted). "
+          "The file is read without a copy and the distance matrix is memory-mapped as well, so "
+          "use_memory_mapping=False raises ValueError.");
 
     m.def("cut_tree", &py_cut_tree,
           py::arg("linkage"), py::arg("n_objects"), py::arg("n_clusters"),

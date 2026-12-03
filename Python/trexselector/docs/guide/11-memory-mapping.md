@@ -184,17 +184,17 @@ import textwrap
 
 pre = tsn.normalize_design(X, y)
 path_pre = os.path.join(workdir, "design_pre.bin")
-MemoryMappedMatrix.from_array(pre["X"], path_pre).close()
+MemoryMappedMatrix.from_array(pre.X, path_pre).close()
 pre_view = MemoryMappedMatrix(path_pre, n, p, AccessMode.READ_ONLY).to_numpy()
 print(pre_view.flags.writeable)
 none = tsn.TRexControl()
 none.K = 10
 none.scaling_mode = tsn.ScalingMode.NONE
-sel_ro = tsn.TRexSelector(pre_view, pre["y"], tFDR=0.1, trex_control=none, seed=3, verbose=False)
+sel_ro = tsn.TRexSelector(pre_view, pre.y, tFDR=0.1, trex_control=none, seed=3, verbose=False)
 sel_ro.select()
 print(list(sel_ro.selected_indices) == list(sel_mem.selected_indices))
 try:
-    tsn.TRexSelector(pre_view, pre["y"], trex_control=ctrl, verbose=False)
+    tsn.TRexSelector(pre_view, pre.y, trex_control=ctrl, verbose=False)
 except ValueError as e:
     print(textwrap.fill(f"error: {e}", 90))
 ```

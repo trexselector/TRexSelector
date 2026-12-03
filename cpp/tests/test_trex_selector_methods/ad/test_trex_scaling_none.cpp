@@ -203,6 +203,36 @@ TEST(ScalingNone, NormalizerLeavesXAndYUntouchedWithIdentityParams) {
 }
 
 
+/** @brief normalize_design() works on copies: X and y stay unchanged, and the result equals
+ *  center_y() and center_and_l2_normalize_X() on copies bitwise, in each mode. A mismatch of the
+ *  rows is refused. */
+TEST(ScalingNone, NormalizeDesignEqualsTheTwoStepsOnCopies) {
+    for (auto mode : {dn::ScalingMode::L2, dn::ScalingMode::ZSCORE, dn::ScalingMode::NONE}) {
+        auto d = syntheticDesign(40, 6);
+        const Eigen::MatrixXd X0 = d.X;
+        const Eigen::VectorXd y0 = d.y;
+
+        const dn::NormalizedDesign nd = dn::normalize_design(d.X, d.y, mode);
+        EXPECT_TRUE(d.X == X0);
+        EXPECT_TRUE(d.y == y0);
+
+        Eigen::MatrixXd X = X0;
+        Eigen::VectorXd y = y0;
+        dn::NormalizationParams params;
+        dn::center_y(y, params, mode);
+        dn::center_and_l2_normalize_X(X, params, 1e-6, false, mode);
+        EXPECT_TRUE(nd.X == X);
+        EXPECT_TRUE(nd.y == y);
+        EXPECT_EQ(nd.params.scaling_mode, mode);
+        EXPECT_TRUE(nd.params.X_means == params.X_means);
+        EXPECT_TRUE(nd.params.X_scales == params.X_scales);
+        EXPECT_EQ(nd.params.y_mean, params.y_mean);
+    }
+    const auto d = syntheticDesign(40, 6);
+    EXPECT_THROW(dn::normalize_design(d.X, d.y.head(39)), std::invalid_argument);
+}
+
+
 TEST(ScalingNone, NormalizerL2AndZscoreStillRoundTrip) {
     for (auto mode : {dn::ScalingMode::L2, dn::ScalingMode::ZSCORE}) {
         auto d = syntheticDesign(60, 12);

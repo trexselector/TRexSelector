@@ -356,6 +356,28 @@ Scalar MemoryMappedMatrix<Scalar>::operator()(std::size_t row, std::size_t col) 
     return data()[col * rows_ + row];
 }
 
+template<typename Scalar>
+void MemoryMappedMatrix<Scalar>::write_block(std::size_t row_start, std::size_t row_count,
+                                             std::size_t col_start, std::size_t col_count,
+                                             const Eigen::Ref<const MatrixType>& values) {
+    if (static_cast<std::size_t>(values.rows()) != row_count ||
+        static_cast<std::size_t>(values.cols()) != col_count) {
+        throw std::invalid_argument(
+            "MemoryMappedMatrix::write_block: values are " + std::to_string(values.rows()) + " x " +
+            std::to_string(values.cols()) + ", the block is " + std::to_string(row_count) + " x " +
+            std::to_string(col_count));
+    }
+    // compared without a sum, which could wrap
+    if (row_start > rows_ || row_count > rows_ - row_start ||
+        col_start > cols_ || col_count > cols_ - col_start) {
+        throw std::out_of_range("MemoryMappedMatrix::write_block: the block exceeds the matrix bounds [" +
+                                std::to_string(rows_) + " x " + std::to_string(cols_) + "]");
+    }
+    // get_map() refuses a closed matrix and a file opened ReadOnly
+    get_map().block(static_cast<Eigen::Index>(row_start), static_cast<Eigen::Index>(col_start),
+                    static_cast<Eigen::Index>(row_count), static_cast<Eigen::Index>(col_count)) = values;
+}
+
 // Explicit Instantiations
 template class MemoryMappedMatrix<char>;
 template class MemoryMappedMatrix<unsigned char>;

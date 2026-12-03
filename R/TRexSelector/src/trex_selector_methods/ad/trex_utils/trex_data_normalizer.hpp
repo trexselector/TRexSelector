@@ -223,6 +223,50 @@ void center_y(Eigen::VectorXd& y, NormalizationParams& params,
  */
 void decenter_y(Eigen::VectorXd& y, const NormalizationParams& params);
 
+/**
+ * @brief The normalized copies of a design and the parameters of their normalization,
+ *        the result of normalize_design().
+ */
+struct NormalizedDesign {
+
+    /** @brief The normalized copy of X (centered and scaled as the scaling mode says). */
+    Eigen::MatrixXd X;
+
+    /** @brief The centered copy of y. */
+    Eigen::VectorXd y;
+
+    /** @brief The parameters: scaling_mode, X_means, X_scales and y_mean. */
+    NormalizationParams params;
+};
+
+/**
+ * @brief Apply the selectors' normalization to copies of X and y.
+ *
+ * @details The same preprocessing as a selector: center_y(), then
+ *          center_and_l2_normalize_X(). A caller can reproduce it and then run a
+ *          selector under ScalingMode::NONE, or inspect the parameters. Under
+ *          ScalingMode::NONE the copies equal the inputs and the parameters are
+ *          the identity. X and y stay unchanged.
+ *
+ * @param X            Design matrix (n x p).
+ * @param y            Response vector (n).
+ * @param scaling_mode Column scaling convention (default: L2).
+ * @param eps          Dead-column threshold on the working L2 norm (default: 1e-6,
+ *                     the selectors pass the solver tolerance).
+ * @param n_threads    Thread budget of the column pass; the library's default
+ *                     budget unless given.
+ *
+ * @return The normalized copies and their parameters.
+ *
+ * @throws std::invalid_argument if X and y differ in their number of rows, on a
+ *         non-finite entry or a dead column.
+ */
+NormalizedDesign normalize_design(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                  const Eigen::Ref<const Eigen::VectorXd>& y,
+                                  ScalingMode scaling_mode = ScalingMode::L2,
+                                  double eps = 1e-6,
+                                  int n_threads = ::trex::utils::openmp::get_num_threads());
+
 
 // =================================================================================
 } /* End of namespace trex::trex_selector_methods::ad::utils::data_normalizer */

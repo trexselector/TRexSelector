@@ -459,23 +459,36 @@ def test_normalize_design_reproduces_the_selector_preprocessing():
     d = trexselector.normalize_design(X, y)  # L2 default
     np.testing.assert_array_equal(X, X0)  # inputs untouched
     np.testing.assert_array_equal(y, y0)
-    np.testing.assert_allclose(d["X"].mean(axis=0), 0.0, atol=1e-12)
-    np.testing.assert_allclose(np.linalg.norm(d["X"], axis=0), 1.0, rtol=1e-12)
-    np.testing.assert_allclose(d["X_means"], X.mean(axis=0))
-    np.testing.assert_allclose(d["X_scales"], np.linalg.norm(X - X.mean(axis=0), axis=0))
-    assert d["y_mean"] == pytest.approx(y.mean())
-    np.testing.assert_allclose(d["y"], y - y.mean())
+    np.testing.assert_allclose(d.X.mean(axis=0), 0.0, atol=1e-12)
+    np.testing.assert_allclose(np.linalg.norm(d.X, axis=0), 1.0, rtol=1e-12)
+    np.testing.assert_allclose(d.params.X_means, X.mean(axis=0))
+    np.testing.assert_allclose(d.params.X_scales, np.linalg.norm(X - X.mean(axis=0), axis=0))
+    assert d.params.y_mean == pytest.approx(y.mean())
+    np.testing.assert_allclose(d.y, y - y.mean())
 
     z = trexselector.normalize_design(X, y, trexselector.ScalingMode.ZSCORE)
-    np.testing.assert_allclose(np.linalg.norm(z["X"], axis=0), np.sqrt(39.0), rtol=1e-12)
-    np.testing.assert_allclose(z["X_scales"], X.std(axis=0, ddof=1))
+    np.testing.assert_allclose(np.linalg.norm(z.X, axis=0), np.sqrt(39.0), rtol=1e-12)
+    np.testing.assert_allclose(z.params.X_scales, X.std(axis=0, ddof=1))
 
     none = trexselector.normalize_design(X, y, trexselector.ScalingMode.NONE)
-    np.testing.assert_array_equal(none["X"], X0)
-    np.testing.assert_array_equal(none["y"], y0)
-    assert np.all(none["X_means"] == 0.0)
-    assert np.all(none["X_scales"] == 1.0)
-    assert none["y_mean"] == 0.0
+    np.testing.assert_array_equal(none.X, X0)
+    np.testing.assert_array_equal(none.y, y0)
+    assert np.all(none.params.X_means == 0.0)
+    assert np.all(none.params.X_scales == 1.0)
+    assert none.params.y_mean == 0.0
+
+
+def test_normalize_design_returns_the_copies_and_their_parameters():
+    X, y = _planted_design(n=40, p=6)
+    d = trexselector.normalize_design(X, y, trexselector.ScalingMode.ZSCORE)
+    assert isinstance(d, trexselector.NormalizedDesign)
+    assert isinstance(d.params, trexselector.NormalizationParams)
+    assert d.params.scaling_mode == trexselector.ScalingMode.ZSCORE
+    # X and y are writable views of the object, ready for a selector
+    assert d.X.flags.writeable and d.X.flags.f_contiguous and d.y.flags.writeable
+    assert d.X is not X and not np.shares_memory(d.X, X)
+    with pytest.raises(ValueError, match="X has 40 rows and y has 39 entries"):
+        trexselector.normalize_design(X, y[:39])
 
 
 def test_none_on_prenormalized_design_equals_l2_on_raw_design():
@@ -488,7 +501,7 @@ def test_none_on_prenormalized_design_equals_l2_on_raw_design():
 
     d = trexselector.normalize_design(X, y)
     sel_none = trexselector.TRexSelector(
-        d["X"], d["y"], tFDR=0.2,
+        d.X, d.y, tFDR=0.2,
         trex_control=_control(trexselector.ScalingMode.NONE), seed=11, verbose=False)
     r_none = sel_none.select()
 

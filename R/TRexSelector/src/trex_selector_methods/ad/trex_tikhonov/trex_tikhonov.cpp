@@ -574,6 +574,7 @@ TRexTikhonovResult TRexTikhonovSelector::get_result() const {
     result.lambda2_used = lambda2_;
     result.lambda2_cv_diagnostics = lambda2_cv_diag_;
     result.lambda2_pilot = lambda2_pilot_;
+    result.dummy_clusters = dummy_clusters_;
     return result;
 }
 

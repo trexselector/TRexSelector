@@ -142,6 +142,7 @@
   ),
   Lambda2Probe = c(selected = "selected_indices"),
   DummyClusters = c(groups = "assigned_groups", max_clusters = "num_groups", hc_method_used = "hc_linkage_used"),
+  NormalizedDesign = c(X_means = "params$X_means", X_scales = "params$X_scales", y_mean = "params$y_mean"),
   TRexBiobankScreeningResult = c(
     estimated_FDR_screen_ordinary = "estimated_FDR_ordinary",
     estimated_FDR_screen_bootstrap = "estimated_FDR_bootstrap",

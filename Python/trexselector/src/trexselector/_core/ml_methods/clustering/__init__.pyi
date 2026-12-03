@@ -4,6 +4,7 @@ Hierarchical clustering algorithms
 from __future__ import annotations
 import numpy
 import numpy.typing
+import trexselector._core.utils
 import typing
 __all__: list[str] = ['AVERAGE', 'CENTROID', 'COMPLETE', 'CORRELATION', 'CORRELATION_LSH_APPROX', 'CORRELATION_LSH_FILTER', 'DistanceMetric', 'EUCLIDEAN', 'LinkageMethod', 'MANHATTAN', 'MEDIAN', 'SINGLE', 'WARD', 'WPGMA', 'agglomerative_cluster', 'cut_tree']
 class DistanceMetric:
@@ -144,6 +145,7 @@ class LinkageMethod:
     @property
     def value(self) -> int:
         ...
+@typing.overload
 def agglomerative_cluster(data: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], method: LinkageMethod, metric: DistanceMetric = ..., use_memory_mapping: bool = False, verbose: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
     """
     Perform hierarchical agglomerative clustering, returning a SciPy-style [N-1, 4] linkage matrix. verbose=True prints the backend's allocation line (the size of the distance matrix in RAM or in the memory-mapped file). n_threads is the thread budget of the distance loops (None: the library's default budget, utils.get_num_threads(), initially 1).
@@ -168,6 +170,11 @@ def agglomerative_cluster(data: typing.Annotated[numpy.typing.NDArray[numpy.floa
     F. Murtagh and P. Contreras, "Algorithms for Hierarchical Clustering: An Overview, II,"
       Wiley Interdiscip. Rev. Data Min. Knowl. Discov., vol. 7, no. 6, Art. no. e1219, 2017,
       doi: 10.1002/widm.1219.
+    """
+@typing.overload
+def agglomerative_cluster(data: trexselector._core.utils.MemoryMappedMatrix, method: LinkageMethod, metric: DistanceMetric = ..., use_memory_mapping: bool = True, verbose: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+    """
+    The clustering of the rows of a MemoryMappedMatrix (a file opened READ_ONLY is accepted). The file is read without a copy and the distance matrix is memory-mapped as well, so use_memory_mapping=False raises ValueError.
     """
 def cut_tree(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], n_objects: typing.SupportsInt | typing.SupportsIndex, n_clusters: typing.SupportsInt | typing.SupportsIndex) -> list[int]:
     """

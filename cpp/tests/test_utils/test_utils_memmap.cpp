@@ -399,6 +399,38 @@ TEST(MemMapTest, CloseKeepsTheDataAndRefusesAccess) {
 }
 
 
+/** @brief write_block() writes one block, refuses a wrong shape, a block outside the matrix, a file
+ *  opened ReadOnly and a closed matrix, and leaves the matrix unchanged on a refusal. */
+TEST(MemMapTest, WriteBlockWritesOneBlockAndRefusesTheRest) {
+    using trex::utils::memmap::AccessMode;
+    using trex::utils::memmap::MemoryMappedMatrix;
+    const ScratchFolder folder("write_block");
+    const std::string file = folder.file("data.bin");
+    const Eigen::MatrixXd data = counting_matrix();
+
+    auto mm = MemoryMappedMatrix<double>::from_matrix(data, file);
+    Eigen::MatrixXd block(2, 2);
+    block << -1.0, -3.0,
+             -2.0, -4.0;
+    mm.write_block(1, 2, 2, 2, block);
+    Eigen::MatrixXd expected = data;
+    expected.block(1, 2, 2, 2) = block;
+    EXPECT_TRUE(mm.get_map() == expected);
+
+    EXPECT_THROW(mm.write_block(0, 3, 0, 2, block), std::invalid_argument);   // shape
+    EXPECT_THROW(mm.write_block(2, 2, 0, 2, block), std::out_of_range);       // rows
+    EXPECT_THROW(mm.write_block(0, 2, 3, 2, block), std::out_of_range);       // columns
+    EXPECT_THROW(mm.write_block(static_cast<std::size_t>(-1), 2, 0, 2, block), std::out_of_range);
+    EXPECT_TRUE(mm.get_map() == expected);
+
+    mm.close();
+    MemoryMappedMatrix<double> reader(file, 3, 4, AccessMode::READ_ONLY);
+    EXPECT_THROW(reader.write_block(0, 2, 0, 2, block), std::runtime_error);
+    EXPECT_TRUE(reader.get_reader_map() == expected);
+    EXPECT_THROW(mm.write_block(0, 2, 0, 2, block), std::runtime_error);      // closed
+}
+
+
 /** @brief unlink() releases the mapping and removes the file. It says whether a file was removed. */
 TEST(MemMapTest, UnlinkRemovesTheFile) {
     using trex::utils::memmap::MemoryMappedMatrix;
