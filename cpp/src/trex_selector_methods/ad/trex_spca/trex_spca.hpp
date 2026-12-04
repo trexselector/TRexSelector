@@ -276,6 +276,29 @@ public:
      */
     const TRexSPCAResult& get_result() const noexcept { return result_; }
 
+    // The getters below read one field of get_result() each. Before select() they give its defaults.
+
+    /** @brief Scores of the sparse components (n x M). */
+    const Eigen::MatrixXd& get_Z() const noexcept { return result_.Z; }
+
+    /** @brief Sparse loadings (p x M), each column of unit L2 norm. */
+    const Eigen::MatrixXd& get_V() const noexcept { return result_.V; }
+
+    /** @brief Active set of each component: the 0-based indices of its selected variables. */
+    const std::vector<std::vector<Eigen::Index>>& get_active_sets() const noexcept {
+        return result_.active_sets;
+    }
+
+    /** @brief Adjusted explained variance per component (length M). */
+    const Eigen::VectorXd& get_adjusted_explained_variance() const noexcept {
+        return result_.adjusted_explained_variance;
+    }
+
+    /** @brief Cumulative adjusted explained variance as a fraction of the total variance (length M). */
+    const Eigen::VectorXd& get_cumulative_explained_variance() const noexcept {
+        return result_.cumulative_explained_variance;
+    }
+
 
 private:
 

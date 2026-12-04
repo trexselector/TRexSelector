@@ -35,7 +35,8 @@ linkage, cut at `corr_max`), draws its dummies per cluster and runs the T-ENET s
 the same variables). The elastic-net penalty \f$\lambda_2\f$ is fixed here. The control is a
 TRexGVSControl. It holds the settings of the base control TRexControl and the group settings on one
 level, so the number of random experiments `K` is set there, and `get_result()` returns the
-`TRexGVSResult` after `select()`.
+`TRexGVSResult` after `select()`. Each group field of that result is a getter of the selector as well,
+such as `get_num_groups()`.
 
 Two base settings follow a rule of this selector.
 

@@ -500,6 +500,35 @@ public:
      */
     const TRexDAResult& get_result() const noexcept { return da_result_; }
 
+    // The getters below read one field of get_result() each. Before select() they give its defaults.
+
+    /** @brief Dependency-aware method of the last run, PRIOR_GROUPS when prior groups were supplied. */
+    DAMethod get_da_method_used() const noexcept { return da_result_.da_method_used; }
+
+    /** @brief Correlation coefficient of AR1 and EQUI in the last run: the supplied value or the
+     *  estimate from the data. */
+    double get_corr_coef_used() const noexcept { return da_result_.corr_coef_used; }
+
+    /** @brief Grid of correlation thresholds of BT, NN and PRIOR_GROUPS, empty for AR1 and EQUI. */
+    const Eigen::VectorXd& get_rho_grid() const noexcept { return da_result_.rho_grid; }
+
+    /** @brief Correlation threshold of the selected cell of the calibration grid, -2 for AR1 and
+     *  EQUI and when no cell meets the target. */
+    double get_rho_thresh() const noexcept { return da_result_.rho_thresh; }
+
+    /** @brief FDP estimates of BT, NN and PRIOR_GROUPS, one matrix per correlation threshold. */
+    const std::vector<Eigen::MatrixXd>& get_FDP_hat_array_bt() const noexcept {
+        return da_result_.FDP_hat_array_bt;
+    }
+
+    /** @brief Dependency-aware relative occurrences of BT, NN and PRIOR_GROUPS, one matrix per
+     *  correlation threshold. */
+    const std::vector<Eigen::MatrixXd>& get_Phi_array_bt() const noexcept { return da_result_.Phi_array_bt; }
+
+    /** @brief Numbers of selected variables of BT, NN and PRIOR_GROUPS, one matrix per correlation
+     *  threshold. */
+    const std::vector<Eigen::MatrixXd>& get_R_array_bt() const noexcept { return da_result_.R_array_bt; }
+
 
 protected:
 

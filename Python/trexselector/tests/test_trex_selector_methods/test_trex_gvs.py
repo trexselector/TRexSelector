@@ -420,3 +420,33 @@ def test_gvs_refuses_the_permutation_strategies(signal_data, strategy):
     with pytest.raises(ValueError, match="PERMUTATION and PERMUTATION_SEEDED"):
         sel = trexselector.TRexGVSSelector(X, y, gvs_control=ctrl, verbose=False)
         sel.select()
+
+
+# ---------------------------------------------------------------------------
+# The state of the selector object
+# ---------------------------------------------------------------------------
+
+def test_the_selector_has_the_fields_of_its_result_as_properties(signal_data):
+    """Each GVS field of the result is a property of the selector, as in R: the defaults of the result
+    before select(), and the values of the run after it."""
+    X, y, n, p = signal_data
+    names = ("gvs_type", "lambda2_used", "num_groups", "hc_linkage_used", "assigned_groups", "group_labels")
+    control = _fast()
+    control.lambda2 = 0.5
+    sel = trexselector.TRexGVSSelector(X, y, tFDR=0.2, gvs_control=control, seed=7, verbose=False)
+
+    fresh = sel.get_result()
+    for name in names:
+        assert np.array_equal(np.asarray(getattr(sel, name)), np.asarray(getattr(fresh, name))), name
+    assert sel.num_groups == 0 and sel.hc_linkage_used == "" and len(sel.assigned_groups) == 0
+
+    res = sel.select()
+    for name in names:
+        assert np.array_equal(np.asarray(getattr(sel, name)), np.asarray(getattr(res, name))), name
+    assert sel.gvs_type == trexselector.GVSType.EN
+    assert sel.lambda2_used == 0.5
+    assert sel.num_groups > 0 and sel.hc_linkage_used != ""
+    assert len(sel.assigned_groups) == p
+    assert isinstance(sel.group_labels, list)
+    with pytest.raises(AttributeError):
+        sel.num_groups = 3

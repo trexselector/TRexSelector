@@ -91,6 +91,11 @@ public:
         return static_cast<TRexGVSSelector*>(this->selector_.get())->get_result();
     }
 
+    /** @brief The selector of the library, for the getters that read one field of the result. */
+    const TRexGVSSelector& gvs_selector() const {
+        return *static_cast<const TRexGVSSelector*>(this->selector_.get());
+    }
+
     /**
      * @brief The lambda2 tuner health record of the last select().
      */
@@ -298,7 +303,21 @@ inline void bind_trex_gvs(py::module& m) {
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyTRexGVSSelector::get_result, "Return the TRexGVSResult of the last select().")
         .def("get_lambda2_cv_diagnostics", &PyTRexGVSSelector::get_lambda2_cv_diagnostics,
-            "Return the lambda2 tuner health record of the last select().");
+            "Return the lambda2 tuner health record of the last select().")
+        .def("get_gvs_type", [](const PyTRexGVSSelector& self) { return self.gvs_selector().get_gvs_type(); },
+            "Penalty of the grouped selection that the last run applied.")
+        .def("get_lambda2_used", [](const PyTRexGVSSelector& self) { return self.gvs_selector().get_lambda2_used(); },
+            "lambda2 of the last run: the supplied value or the pick of the rule lambda2_method.")
+        .def("get_num_groups", [](const PyTRexGVSSelector& self) { return self.gvs_selector().get_num_groups(); },
+            "Number of groups M of the last run, supplied or found by the clustering.")
+        .def("get_hc_linkage_used",
+            [](const PyTRexGVSSelector& self) { return self.gvs_selector().get_hc_linkage_used(); },
+            "Origin of the groups of the last run: 'prior' or the linkage of the clustering.")
+        .def("get_assigned_groups",
+            [](const PyTRexGVSSelector& self) { return self.gvs_selector().get_assigned_groups(); },
+            "0-based group of each variable in the last run (length p).")
+        .def("get_group_labels", [](const PyTRexGVSSelector& self) { return self.gvs_selector().get_group_labels(); },
+            "Labels of the groups, empty when none were supplied.");
 }
 // =====================================================================================
 #endif /* End of TREX_PYTHON_TREX_GVS_BINDINGS_HPP */

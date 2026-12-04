@@ -488,5 +488,35 @@ TEST_F(TRexSPCATest, Result_ComponentWithoutSelectionIsZero) {
     }
 }
 
+/** @brief The getters of the selector read the fields of its result: empty before select(),
+ *         and the values of the run after it. */
+TEST_F(TRexSPCATest, Getters_ReadTheFieldsOfTheResult) {
+    TRexSPCASelector spca(X_map, M, 0.2, fast_ctrl(), seed);
+
+    // Before select(): the defaults of the result
+    EXPECT_EQ(spca.get_Z().size(), 0);
+    EXPECT_EQ(spca.get_V().size(), 0);
+    EXPECT_TRUE(spca.get_active_sets().empty());
+    EXPECT_EQ(spca.get_adjusted_explained_variance().size(), 0);
+    EXPECT_EQ(spca.get_cumulative_explained_variance().size(), 0);
+
+    spca.select();
+    const TRexSPCAResult& result = spca.get_result();
+    ASSERT_EQ(spca.get_Z().rows(), n);
+    ASSERT_EQ(spca.get_Z().cols(), M);
+    EXPECT_TRUE((spca.get_Z().array() == result.Z.array()).all());
+    ASSERT_EQ(spca.get_V().rows(), p);
+    ASSERT_EQ(spca.get_V().cols(), M);
+    EXPECT_TRUE((spca.get_V().array() == result.V.array()).all());
+    EXPECT_EQ(spca.get_active_sets(), result.active_sets);
+    EXPECT_EQ(spca.get_active_sets().size(), static_cast<std::size_t>(M));
+    ASSERT_EQ(spca.get_adjusted_explained_variance().size(), M);
+    EXPECT_TRUE((spca.get_adjusted_explained_variance().array()
+                 == result.adjusted_explained_variance.array()).all());
+    ASSERT_EQ(spca.get_cumulative_explained_variance().size(), M);
+    EXPECT_TRUE((spca.get_cumulative_explained_variance().array()
+                 == result.cumulative_explained_variance.array()).all());
+}
+
 // ========================================================================================
 } /* End of namespace trex::test::trex_selector_methods::ad::trex_spca */

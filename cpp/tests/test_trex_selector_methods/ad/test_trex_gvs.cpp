@@ -808,6 +808,39 @@ TEST(TRexGVSLambda2Rule, DefaultResolvesByTrack) {
                  std::invalid_argument);
 }
 
+/** @brief The getters of the selector read the fields of its result: its defaults before
+ *         select(), and the values of the run after it. */
+TEST_F(TRexGVSTest, Getters_ReadTheFieldsOfTheResult) {
+    TRexGVSControl control;
+    control.K = 3;
+    control.max_dummy_multiplier = 2;
+    control.lambda2 = 0.5;
+    TRexGVSSelector selector(X_map, y_map, 0.2, control, 7, false);
+
+    // Before select(): the defaults of the result
+    const TRexGVSResult fresh{};
+    EXPECT_EQ(selector.get_gvs_type(), fresh.gvs_type);
+    EXPECT_EQ(selector.get_lambda2_used(), fresh.lambda2_used);
+    EXPECT_EQ(selector.get_num_groups(), fresh.num_groups);
+    EXPECT_TRUE(selector.get_hc_linkage_used().empty());
+    EXPECT_EQ(selector.get_assigned_groups().size(), 0);
+    EXPECT_TRUE(selector.get_group_labels().empty());
+
+    selector.select();
+    const TRexGVSResult& result = selector.get_result();
+    EXPECT_EQ(selector.get_gvs_type(), result.gvs_type);
+    EXPECT_EQ(selector.get_gvs_type(), GVSType::EN);
+    EXPECT_EQ(selector.get_lambda2_used(), result.lambda2_used);
+    EXPECT_EQ(selector.get_lambda2_used(), 0.5);
+    EXPECT_EQ(selector.get_num_groups(), result.num_groups);
+    EXPECT_GT(selector.get_num_groups(), 0u);
+    EXPECT_EQ(selector.get_hc_linkage_used(), result.hc_linkage_used);
+    EXPECT_FALSE(selector.get_hc_linkage_used().empty());
+    ASSERT_EQ(selector.get_assigned_groups().size(), X.cols());
+    EXPECT_TRUE((selector.get_assigned_groups().array() == result.assigned_groups.array()).all());
+    EXPECT_EQ(selector.get_group_labels(), result.group_labels);
+}
+
 // ========================================================================================
 } /* End of namespace trex::test::trex_selector_methods::ad::trex_gvs */
 

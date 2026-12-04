@@ -398,6 +398,47 @@ class TRexDASelector(TRexSelector):
         record of the dependency estimation."""
         return self._selector.get_result()
 
+    @property
+    def da_method_used(self) -> DAMethod:
+        """Dependency-aware method of the last run, ``PRIOR_GROUPS`` when prior groups were
+        supplied. The field of the same name of ``TRexDAResult``, as the six that follow."""
+        return self._selector.get_da_method_used()
+
+    @property
+    def corr_coef_used(self) -> float:
+        """Correlation coefficient of AR1 and EQUI in the last run: the supplied value, or
+        the estimate from the data when -2 requested it."""
+        return self._selector.get_corr_coef_used()
+
+    @property
+    def rho_grid(self) -> np.ndarray:
+        """Grid of correlation thresholds of BT, NN and PRIOR_GROUPS. Empty for AR1 and EQUI."""
+        return self._selector.get_rho_grid()
+
+    @property
+    def rho_thresh(self) -> float:
+        """Correlation threshold of the selected cell of the calibration grid. -2 for AR1
+        and EQUI and when no cell meets the target."""
+        return self._selector.get_rho_thresh()
+
+    @property
+    def FDP_hat_array_bt(self) -> list[np.ndarray]:
+        """FDP estimates of BT, NN and PRIOR_GROUPS: one matrix per correlation threshold.
+        Empty for AR1 and EQUI."""
+        return self._selector.get_FDP_hat_array_bt()
+
+    @property
+    def Phi_array_bt(self) -> list[np.ndarray]:
+        """Dependency-aware relative occurrences of BT, NN and PRIOR_GROUPS: one matrix per
+        correlation threshold. Empty for AR1 and EQUI."""
+        return self._selector.get_Phi_array_bt()
+
+    @property
+    def R_array_bt(self) -> list[np.ndarray]:
+        """Numbers of selected variables of BT, NN and PRIOR_GROUPS: one matrix per
+        correlation threshold. Empty for AR1 and EQUI."""
+        return self._selector.get_R_array_bt()
+
 
 @_with_core_notes(PyTRexGVSSelector)
 class TRexGVSSelector(TRexSelector):
@@ -480,6 +521,39 @@ class TRexGVSSelector(TRexSelector):
         """The ``TRexGVSResult`` of the last ``select()``: the ``TRexResult`` with the
         GVS-specific fields."""
         return self._selector.get_result()
+
+    @property
+    def gvs_type(self) -> GVSType:
+        """Penalty of the grouped selection that the last run applied. The field of the
+        same name of ``TRexGVSResult``, as the five that follow."""
+        return self._selector.get_gvs_type()
+
+    @property
+    def lambda2_used(self) -> float:
+        """lambda2 of the last run: the supplied value, or the pick of the rule
+        ``lambda2_method``."""
+        return self._selector.get_lambda2_used()
+
+    @property
+    def num_groups(self) -> int:
+        """Number of groups M of the last run, supplied or found by the clustering."""
+        return self._selector.get_num_groups()
+
+    @property
+    def hc_linkage_used(self) -> str:
+        """Origin of the groups of the last run: ``"prior"`` when they were supplied, else
+        the linkage of the clustering."""
+        return self._selector.get_hc_linkage_used()
+
+    @property
+    def assigned_groups(self) -> np.ndarray:
+        """0-based group of each variable in the last run (length p)."""
+        return self._selector.get_assigned_groups()
+
+    @property
+    def group_labels(self) -> list[str]:
+        """Labels of the groups. Empty when none were supplied."""
+        return self._selector.get_group_labels()
 
     @property
     def lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
@@ -780,6 +854,42 @@ class TRexScreeningSelector(TRexSelector):
         """The ``TRexScreeningResult`` of the last ``select()``: the ``TRexResult``
         with the screening-specific fields."""
         return self._selector.get_result()
+
+    @property
+    def estimated_FDR(self) -> float:
+        """Estimated FDR of the last run, 1 / max(1, R) with R selected variables, so an
+        empty selection reports 1. The field of the same name of ``TRexScreeningResult``,
+        as the five that follow."""
+        return self._selector.get_estimated_FDR()
+
+    @property
+    def bootstrap_used(self) -> bool:
+        """Whether the confidence-based screening (bootstrap) made the selection of the
+        last run."""
+        return self._selector.get_bootstrap_used()
+
+    @property
+    def confidence_level(self) -> float:
+        """Confidence level that the grid search of the bootstrap picked. 0 without the
+        bootstrap."""
+        return self._selector.get_confidence_level()
+
+    @property
+    def corr_coef_used(self) -> float:
+        """Correlation coefficient of the dependency-aware variants in the last run: the
+        supplied value, or the estimate from the data. 0 for ``TREX``."""
+        return self._selector.get_corr_coef_used()
+
+    @property
+    def avg_beta(self) -> np.ndarray:
+        """Coefficients of the variables, averaged over the K experiments (length p)."""
+        return self._selector.get_avg_beta()
+
+    @property
+    def dummy_betas(self) -> np.ndarray:
+        """Non-zero coefficients of the dummies, collected over the K experiments. They are
+        the sample of the bootstrap."""
+        return self._selector.get_dummy_betas()
 
 
 @_with_core_notes(PyBiobankScreeningSelector)

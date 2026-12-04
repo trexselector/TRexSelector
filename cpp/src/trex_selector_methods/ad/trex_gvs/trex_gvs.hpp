@@ -617,6 +617,26 @@ public:
      */
     const TRexGVSResult& get_result() const noexcept { return gvs_result_; }
 
+    // The getters below read one field of get_result() each. Before select() they give its defaults.
+
+    /** @brief Penalty of the grouped selection that the last run applied. */
+    GVSType get_gvs_type() const noexcept { return gvs_result_.gvs_type; }
+
+    /** @brief lambda2 of the last run: the supplied value or the pick of the rule `lambda2_method`. */
+    double get_lambda2_used() const noexcept { return gvs_result_.lambda2_used; }
+
+    /** @brief Number of groups M of the last run, supplied or found by the clustering. */
+    std::size_t get_num_groups() const noexcept { return gvs_result_.num_groups; }
+
+    /** @brief Origin of the groups of the last run: "prior" or the linkage of the clustering. */
+    const std::string& get_hc_linkage_used() const noexcept { return gvs_result_.hc_linkage_used; }
+
+    /** @brief 0-based group of each variable in the last run (length p). */
+    const Eigen::VectorXi& get_assigned_groups() const noexcept { return gvs_result_.assigned_groups; }
+
+    /** @brief Labels of the groups, empty when none were supplied. */
+    const std::vector<std::string>& get_group_labels() const noexcept { return gvs_result_.group_labels; }
+
     /** @brief Health record of the lambda2 resolution of the last
      *  `select()` call. Available after `select()`; also mirrored into
      *  `get_result().lambda2_cv_diagnostics`. */

@@ -1661,9 +1661,37 @@ class TRexDASelector(TRexSelector):
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
+    def get_FDP_hat_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
+        """
+        FDP estimates of BT, NN and PRIOR_GROUPS, one matrix per correlation threshold.
+        """
+    def get_Phi_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
+        """
+        Dependency-aware relative occurrences of BT, NN and PRIOR_GROUPS, one matrix per threshold.
+        """
+    def get_R_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
+        """
+        Numbers of selected variables of BT, NN and PRIOR_GROUPS, one matrix per threshold.
+        """
+    def get_corr_coef_used(self) -> float:
+        """
+        Correlation coefficient of AR1 and EQUI in the last run: the supplied value or the estimate.
+        """
+    def get_da_method_used(self) -> DAMethod:
+        """
+        Dependency-aware method of the last run, PRIOR_GROUPS when prior groups were supplied.
+        """
     def get_result(self) -> TRexDAResult:
         """
         Return the TRexDAResult of the last select(), the TRexResult with the record of the dependency estimation.
+        """
+    def get_rho_grid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Grid of correlation thresholds of BT, NN and PRIOR_GROUPS, empty for AR1 and EQUI.
+        """
+    def get_rho_thresh(self) -> float:
+        """
+        Correlation threshold of the selected cell of the calibration grid, -2 for AR1 and EQUI.
         """
 class TRexGVSControl(TRexControl):
     """
@@ -1873,9 +1901,33 @@ class TRexGVSSelector(TRexSelector):
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
+    def get_assigned_groups(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
+        """
+        0-based group of each variable in the last run (length p).
+        """
+    def get_group_labels(self) -> list[str]:
+        """
+        Labels of the groups, empty when none were supplied.
+        """
+    def get_gvs_type(self) -> GVSType:
+        """
+        Penalty of the grouped selection that the last run applied.
+        """
+    def get_hc_linkage_used(self) -> str:
+        """
+        Origin of the groups of the last run: 'prior' or the linkage of the clustering.
+        """
     def get_lambda2_cv_diagnostics(self) -> Lambda2CVDiagnostics:
         """
         Return the lambda2 tuner health record of the last select().
+        """
+    def get_lambda2_used(self) -> float:
+        """
+        lambda2 of the last run: the supplied value or the pick of the rule lambda2_method.
+        """
+    def get_num_groups(self) -> int:
+        """
+        Number of groups M of the last run, supplied or found by the clustering.
         """
     def get_result(self) -> TRexGVSResult:
         """
@@ -2211,6 +2263,30 @@ class TRexScreeningSelector(TRexSelector):
     def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screening_control: TRexScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        """
+    def get_avg_beta(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Coefficients of the variables, averaged over the K experiments (length p).
+        """
+    def get_bootstrap_used(self) -> bool:
+        """
+        Whether the confidence-based screening (bootstrap) made the selection of the last run.
+        """
+    def get_confidence_level(self) -> float:
+        """
+        Confidence level that the grid search of the bootstrap picked, 0 without the bootstrap.
+        """
+    def get_corr_coef_used(self) -> float:
+        """
+        Correlation coefficient of the dependency-aware variants in the last run, 0 for TREX.
+        """
+    def get_dummy_betas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Non-zero coefficients of the dummies, collected over the K experiments.
+        """
+    def get_estimated_FDR(self) -> float:
+        """
+        Estimated FDR of the last run, 1 / max(1, R) with R selected variables.
         """
     def get_result(self) -> TRexScreeningResult:
         """

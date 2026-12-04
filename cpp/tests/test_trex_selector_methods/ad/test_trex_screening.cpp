@@ -619,5 +619,43 @@ TEST(TRexScreeningScalingTest, Method_DA_BLOCK_EQUI_ScalingModeParity) {
         << "L2 and ZSCORE scaling produced different Screen-TRex DA-BLOCK-EQUI selections.";
 }
 
+/** @brief The getters of the selector read the fields of its result: its defaults before
+ *         select(), and the values of the run after it, without and with the bootstrap. */
+TEST_F(TRexScreeningTest, Getters_ReadTheFieldsOfTheResult) {
+    for (const bool bootstrap : {false, true}) {
+        TRexScreeningControl control;
+        control.screening_method = ScreeningMethod::TREX;
+        control.use_bootstrap_ci = bootstrap;
+        control.K = 5;
+        control.lloop_strategy = LLoopStrategy::STANDARD;
+        Eigen::MatrixXd X_run = X;
+        Eigen::VectorXd y_run = y;
+        Eigen::Map<Eigen::MatrixXd> X_run_map(X_run.data(), X_run.rows(), X_run.cols());
+        Eigen::Map<Eigen::VectorXd> y_run_map(y_run.data(), y_run.size());
+        TRexScreeningSelector selector(X_run_map, y_run_map, control);
+
+        // Before select(): the defaults of the result
+        const TRexScreeningResult fresh{};
+        EXPECT_EQ(selector.get_estimated_FDR(), fresh.estimated_FDR);
+        EXPECT_EQ(selector.get_bootstrap_used(), fresh.bootstrap_used);
+        EXPECT_EQ(selector.get_confidence_level(), fresh.confidence_level);
+        EXPECT_EQ(selector.get_corr_coef_used(), fresh.corr_coef_used);
+        EXPECT_EQ(selector.get_avg_beta().size(), 0);
+        EXPECT_EQ(selector.get_dummy_betas().size(), 0);
+
+        selector.select();
+        const TRexScreeningResult& result = selector.get_result();
+        EXPECT_EQ(selector.get_estimated_FDR(), result.estimated_FDR);
+        EXPECT_GT(selector.get_estimated_FDR(), 0.0);
+        EXPECT_EQ(selector.get_bootstrap_used(), result.bootstrap_used);
+        EXPECT_EQ(selector.get_confidence_level(), result.confidence_level);
+        EXPECT_EQ(selector.get_corr_coef_used(), result.corr_coef_used);
+        ASSERT_EQ(selector.get_avg_beta().size(), X.cols());
+        EXPECT_TRUE((selector.get_avg_beta().array() == result.avg_beta.array()).all());
+        ASSERT_EQ(selector.get_dummy_betas().size(), result.dummy_betas.size());
+        EXPECT_TRUE((selector.get_dummy_betas().array() == result.dummy_betas.array()).all());
+    }
+}
+
 /// ========================================================================================
 } /* End of namespace trex::test::trex_selector_methods::ad::trex_screening */

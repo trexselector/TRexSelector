@@ -1077,5 +1077,58 @@ TEST(TRexDATest, Band_LeftToTheSelectorIsOffForThePlainSelector) {
 }
 
 
+/** @brief The getters of the selector read the fields of its result: its defaults before
+ *         select(), and the values of the run after it, for a method with a grid and for one
+ *         without. */
+TEST(TRexDATest, Getters_ReadTheFieldsOfTheResult) {
+    const auto matrices_equal = [](const std::vector<Eigen::MatrixXd>& a, const std::vector<Eigen::MatrixXd>& b) {
+        if (a.size() != b.size()) { return false; }
+        for (std::size_t i = 0; i < a.size(); ++i) {
+            if (a[i].rows() != b[i].rows() || a[i].cols() != b[i].cols() || !(a[i].array() == b[i].array()).all()) {
+                return false;
+            }
+        }
+        return true;
+    };
+    for (const DAMethod method : {DAMethod::BT, DAMethod::AR1}) {
+        SyntheticData data(150, 60, {1, 2, 3}, {5.0, -3.0, 2.0}, 1.0, 42);
+        auto X = data.get_X();
+        auto y = data.get_y();
+        Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+        Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+        TRexDAControl control;
+        control.K = 3;
+        control.max_dummy_multiplier = 2;
+        control.da_method = method;
+        TRexDASelector selector(X_map, y_map, 0.1, control, 42, false);
+
+        // Before select(): the defaults of the result
+        const TRexDAResult fresh{};
+        EXPECT_EQ(selector.get_da_method_used(), fresh.da_method_used);
+        EXPECT_EQ(selector.get_corr_coef_used(), fresh.corr_coef_used);
+        EXPECT_EQ(selector.get_rho_thresh(), fresh.rho_thresh);
+        EXPECT_EQ(selector.get_rho_grid().size(), 0);
+        EXPECT_TRUE(selector.get_FDP_hat_array_bt().empty());
+        EXPECT_TRUE(selector.get_Phi_array_bt().empty());
+        EXPECT_TRUE(selector.get_R_array_bt().empty());
+
+        selector.select();
+        const TRexDAResult& result = selector.get_result();
+        EXPECT_EQ(selector.get_da_method_used(), method);
+        EXPECT_EQ(selector.get_da_method_used(), result.da_method_used);
+        EXPECT_EQ(selector.get_corr_coef_used(), result.corr_coef_used);
+        EXPECT_EQ(selector.get_rho_thresh(), result.rho_thresh);
+        ASSERT_EQ(selector.get_rho_grid().size(), result.rho_grid.size());
+        EXPECT_TRUE((selector.get_rho_grid().array() == result.rho_grid.array()).all());
+        EXPECT_TRUE(matrices_equal(selector.get_FDP_hat_array_bt(), result.FDP_hat_array_bt));
+        EXPECT_TRUE(matrices_equal(selector.get_Phi_array_bt(), result.Phi_array_bt));
+        EXPECT_TRUE(matrices_equal(selector.get_R_array_bt(), result.R_array_bt));
+        // BT has the grid and its arrays, AR1 has none
+        EXPECT_EQ(selector.get_rho_grid().size() > 0, method == DAMethod::BT);
+        EXPECT_EQ(selector.get_FDP_hat_array_bt().empty(), method != DAMethod::BT);
+    }
+}
+
+
 // ========================================================================================
 } /* End of namespace trex::test::trex_selector_methods::ad::trex_da */

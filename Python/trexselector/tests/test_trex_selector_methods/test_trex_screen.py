@@ -379,3 +379,32 @@ def test_screen_base_attributes_hold_the_fixed_values_of_a_screening_run():
     ctrl.corr_coef = 0.5
     filtered = trexselector.TRexScreeningSelector(X, y, screening_control=ctrl, seed=3, verbose=False)
     assert filtered.select().corr_coef_used == 0.5
+
+
+# ---------------------------------------------------------------------------
+# The state of the selector object
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("bootstrap", [False, True])
+def test_the_selector_has_the_fields_of_its_result_as_properties(signal_data, fast, bootstrap):
+    """Each screening field of the result is a property of the selector, as in R: the defaults of the
+    result before select(), and the values of the run after it."""
+    X, y, n, p = signal_data
+    names = ("estimated_FDR", "bootstrap_used", "confidence_level", "corr_coef_used", "avg_beta", "dummy_betas")
+    control = fast(trexselector.TRexScreeningControl())
+    control.use_bootstrap_ci = bootstrap
+    sel = trexselector.TRexScreeningSelector(X, y, screening_control=control, seed=7, verbose=False)
+
+    fresh = sel.get_result()
+    for name in names:
+        assert np.array_equal(np.asarray(getattr(sel, name)), np.asarray(getattr(fresh, name))), name
+    assert len(sel.avg_beta) == 0 and sel.bootstrap_used is False
+
+    res = sel.select()
+    for name in names:
+        assert np.array_equal(np.asarray(getattr(sel, name)), np.asarray(getattr(res, name))), name
+    assert sel.estimated_FDR > 0
+    assert len(sel.avg_beta) == p
+    assert isinstance(sel.bootstrap_used, bool) and isinstance(sel.confidence_level, float)
+    with pytest.raises(AttributeError):
+        sel.estimated_FDR = 0.5

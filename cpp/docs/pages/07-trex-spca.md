@@ -40,7 +40,8 @@ components. The elastic-net penalty of the inner selector is chosen by cross-val
 \output{trex_spca.run.txt}
 
 The results are the scores `Z` (\f$n \times M\f$), the sparse loadings `V` (\f$p \times M\f$), the
-selected sets, and the explained variance.
+selected sets, and the explained variance. The selector has a getter for each of them, such as
+`get_Z()`, beside `get_result()`.
 
 \snippet{trimleft} trex_spca.cpp fields
 \output{trex_spca.fields.txt}

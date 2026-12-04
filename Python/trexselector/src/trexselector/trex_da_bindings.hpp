@@ -91,6 +91,11 @@ public:
     const TRexDAResult& get_result() const {
         return static_cast<TRexDASelector*>(this->selector_.get())->get_result();
     }
+
+    /** @brief The selector of the library, for the getters that read one field of the result. */
+    const TRexDASelector& da_selector() const {
+        return *static_cast<const TRexDASelector*>(this->selector_.get());
+    }
 };
 
 
@@ -279,7 +284,22 @@ inline void bind_trex_da(py::module& m) {
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyTRexDASelector::get_result,
             "Return the TRexDAResult of the last select(), the TRexResult with the record of the dependency "
-            "estimation.");
+            "estimation.")
+        .def("get_da_method_used", [](const PyTRexDASelector& self) { return self.da_selector().get_da_method_used(); },
+            "Dependency-aware method of the last run, PRIOR_GROUPS when prior groups were supplied.")
+        .def("get_corr_coef_used", [](const PyTRexDASelector& self) { return self.da_selector().get_corr_coef_used(); },
+            "Correlation coefficient of AR1 and EQUI in the last run: the supplied value or the estimate.")
+        .def("get_rho_grid", [](const PyTRexDASelector& self) { return self.da_selector().get_rho_grid(); },
+            "Grid of correlation thresholds of BT, NN and PRIOR_GROUPS, empty for AR1 and EQUI.")
+        .def("get_rho_thresh", [](const PyTRexDASelector& self) { return self.da_selector().get_rho_thresh(); },
+            "Correlation threshold of the selected cell of the calibration grid, -2 for AR1 and EQUI.")
+        .def("get_FDP_hat_array_bt",
+            [](const PyTRexDASelector& self) { return self.da_selector().get_FDP_hat_array_bt(); },
+            "FDP estimates of BT, NN and PRIOR_GROUPS, one matrix per correlation threshold.")
+        .def("get_Phi_array_bt", [](const PyTRexDASelector& self) { return self.da_selector().get_Phi_array_bt(); },
+            "Dependency-aware relative occurrences of BT, NN and PRIOR_GROUPS, one matrix per threshold.")
+        .def("get_R_array_bt", [](const PyTRexDASelector& self) { return self.da_selector().get_R_array_bt(); },
+            "Numbers of selected variables of BT, NN and PRIOR_GROUPS, one matrix per threshold.");
 }
 // =====================================================================================
 #endif /* End of TREX_PYTHON_TREX_DA_BINDINGS_HPP */

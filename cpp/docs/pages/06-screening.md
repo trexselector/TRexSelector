@@ -32,6 +32,7 @@ indices are 0-based.
 The control is a TRexScreeningControl. It holds the settings of the base control TRexControl and
 the screening settings on one level, so the number of random experiments `K` is set there.
 `select()` returns the base result, and `get_result()` the screening result with the estimated FDR.
+Each screening field of that result is a getter of the selector as well, such as `get_estimated_FDR()`.
 
 Two base settings follow a rule of this selector.
 

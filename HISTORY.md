@@ -10,6 +10,31 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### The state of the selector objects follows one rule on the three surfaces
+
+- Found by the parity report of step 5d-3 (`notes/renaming_2.1.0/double_check/together.md`). The name list
+  reads the state of a selector through `get_<name>()` in C++, a property in Python and an active field in R.
+  The T-Rex and the Tikhonov selector followed the rule on the three surfaces (21 and 25 names). For T-Rex+DA,
+  T-Rex+GVS and T-Rex+Screening R had the method fields on the object, 19 names, and C++ and Python had them
+  in the result alone. The SPCA selector of C++ had no getter for its five fields.
+- Fabian's word of 2026-12-04: "that makes sense, when we say we want to harmonize all three libraries". The
+  rule holds without an exception now. Nothing is deprecated, and no computation changed.
+- C++ gains 24 getters that read one field of the stored result each. `TRexDASelector`: `get_da_method_used()`,
+  `get_corr_coef_used()`, `get_rho_grid()`, `get_rho_thresh()`, `get_FDP_hat_array_bt()`,
+  `get_Phi_array_bt()`, `get_R_array_bt()`. `TRexGVSSelector`: `get_gvs_type()`, `get_lambda2_used()`,
+  `get_num_groups()`, `get_hc_linkage_used()`, `get_assigned_groups()`, `get_group_labels()`.
+  `TRexScreeningSelector`: `get_estimated_FDR()`, `get_bootstrap_used()`, `get_confidence_level()`,
+  `get_corr_coef_used()`, `get_avg_beta()`, `get_dummy_betas()`. `TRexSPCASelector`: `get_Z()`, `get_V()`,
+  `get_active_sets()`, `get_adjusted_explained_variance()`, `get_cumulative_explained_variance()`.
+- Python gains the 19 properties of the same names on `TRexDASelector`, `TRexGVSSelector` and
+  `TRexScreeningSelector`. Its SPCA selector had its five already. R did not change.
+- Before `select()` a new getter gives the default of the result, as the getters of the T-Rex selector do.
+- The pages on the four selectors of the C++ guide and on three of the Python guide say so in one sentence.
+- The three package checks of the naming pass hold the rule from now on: a field of the result of a selector
+  without its getter, property or active field is a find. On the dumps of before this change they reported
+  24 names for C++ and 19 for Python, and none on the dumps of today.
+- Tests. C++ 740, 4 more, Python 1,086, 5 more, R 3,572 as before.
+
 #### The texts: the word control in the guides, one spelling, the pin of libomp
 
 - This is step 5d-2 of the naming pass, the texts, as Fabian approved it on 2026-12-04

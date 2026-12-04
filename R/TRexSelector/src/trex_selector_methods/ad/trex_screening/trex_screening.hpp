@@ -330,6 +330,27 @@ public:
      */
     const TRexScreeningResult& get_result() const;
 
+    // The getters below read one field of get_result() each. Before select() they give its defaults.
+
+    /** @brief Estimated FDR of the last run, 1 / max(1, R) with R selected variables. */
+    double get_estimated_FDR() const noexcept { return screening_result_.estimated_FDR; }
+
+    /** @brief Whether the confidence-based screening (bootstrap) made the selection of the last run. */
+    bool get_bootstrap_used() const noexcept { return screening_result_.bootstrap_used; }
+
+    /** @brief Confidence level that the grid search of the bootstrap picked, 0 without the bootstrap. */
+    double get_confidence_level() const noexcept { return screening_result_.confidence_level; }
+
+    /** @brief Correlation coefficient of the dependency-aware variants in the last run: the supplied
+     *  value or the estimate from the data, 0 for TREX. */
+    double get_corr_coef_used() const noexcept { return screening_result_.corr_coef_used; }
+
+    /** @brief Coefficients of the variables, averaged over the K experiments (length p). */
+    const Eigen::VectorXd& get_avg_beta() const noexcept { return screening_result_.avg_beta; }
+
+    /** @brief Non-zero coefficients of the dummies, collected over the K experiments. */
+    const Eigen::VectorXd& get_dummy_betas() const noexcept { return screening_result_.dummy_betas; }
+
 
     /**
      * @brief Apply bootstrap screening to an existing ordinary T-Rex+Screening result.

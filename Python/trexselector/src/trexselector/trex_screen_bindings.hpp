@@ -82,6 +82,11 @@ public:
     const TRexScreeningResult& get_result() const {
         return static_cast<TRexScreeningSelector*>(this->selector_.get())->get_result();
     }
+
+    /** @brief The selector of the library, for the getters that read one field of the result. */
+    const TRexScreeningSelector& screening_selector() const {
+        return *static_cast<const TRexScreeningSelector*>(this->selector_.get());
+    }
 };
 
 
@@ -217,7 +222,24 @@ inline void bind_trex_screen(py::module& m) {
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyScreenTRexSelector::get_result,
-            "Return the TRexScreeningResult of the last select().");
+            "Return the TRexScreeningResult of the last select().")
+        .def("get_estimated_FDR",
+            [](const PyScreenTRexSelector& self) { return self.screening_selector().get_estimated_FDR(); },
+            "Estimated FDR of the last run, 1 / max(1, R) with R selected variables.")
+        .def("get_bootstrap_used",
+            [](const PyScreenTRexSelector& self) { return self.screening_selector().get_bootstrap_used(); },
+            "Whether the confidence-based screening (bootstrap) made the selection of the last run.")
+        .def("get_confidence_level",
+            [](const PyScreenTRexSelector& self) { return self.screening_selector().get_confidence_level(); },
+            "Confidence level that the grid search of the bootstrap picked, 0 without the bootstrap.")
+        .def("get_corr_coef_used",
+            [](const PyScreenTRexSelector& self) { return self.screening_selector().get_corr_coef_used(); },
+            "Correlation coefficient of the dependency-aware variants in the last run, 0 for TREX.")
+        .def("get_avg_beta", [](const PyScreenTRexSelector& self) { return self.screening_selector().get_avg_beta(); },
+            "Coefficients of the variables, averaged over the K experiments (length p).")
+        .def("get_dummy_betas",
+            [](const PyScreenTRexSelector& self) { return self.screening_selector().get_dummy_betas(); },
+            "Non-zero coefficients of the dummies, collected over the K experiments.");
 }
 
 #endif // TREX_PYTHON_TREX_SCREEN_BINDINGS_HPP

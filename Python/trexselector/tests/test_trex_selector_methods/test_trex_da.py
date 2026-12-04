@@ -407,3 +407,44 @@ def test_band_left_to_the_selector_is_off_for_the_plain_selector():
     assert np.array_equal(by_default[0], without[0])
     assert not _differ(by_default, without)
     assert _differ(by_default, with_width)
+
+
+# ---------------------------------------------------------------------------
+# The state of the selector object
+# ---------------------------------------------------------------------------
+
+_DA_STATE = ("da_method_used", "corr_coef_used", "rho_grid", "rho_thresh", "FDP_hat_array_bt", "Phi_array_bt",
+             "R_array_bt")
+
+
+def _same(a, b):
+    """Whether two values of a state field are the same, arrays and lists of arrays included."""
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return np.array_equal(np.asarray(a), np.asarray(b)) if isinstance(a, np.ndarray) else a == b
+
+
+@pytest.mark.parametrize("method", ["BT", "AR1"])
+def test_the_selector_has_the_fields_of_its_result_as_properties(signal_data, fast, method):
+    """Each field of the dependency record is a property of the selector, as in R: the defaults of the
+    result before select(), and the values of the run after it."""
+    X, y, n, p = signal_data
+    control = fast(trexselector.TRexDAControl())
+    control.da_method = getattr(trexselector.DAMethod, method)
+    sel = trexselector.TRexDASelector(X, y, da_control=control, seed=7, verbose=False)
+
+    fresh = sel.get_result()
+    for name in _DA_STATE:
+        assert _same(getattr(sel, name), getattr(fresh, name)), name
+    assert len(sel.rho_grid) == 0 and sel.FDP_hat_array_bt == []
+
+    res = sel.select()
+    for name in _DA_STATE:
+        assert _same(getattr(sel, name), getattr(res, name)), name
+    assert sel.da_method_used == getattr(trexselector.DAMethod, method)
+    assert isinstance(sel.corr_coef_used, float) and isinstance(sel.rho_thresh, float)
+    # BT has the grid and its arrays, AR1 has none
+    assert (len(sel.rho_grid) > 0) == (method == "BT")
+    assert (len(sel.FDP_hat_array_bt) > 0) == (method == "BT")
+    with pytest.raises(AttributeError):
+        sel.da_method_used = trexselector.DAMethod.NN

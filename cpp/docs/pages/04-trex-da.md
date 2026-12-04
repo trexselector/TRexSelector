@@ -41,7 +41,8 @@ T-Rex+DA puts no restriction on a base setting.
 
 TRexDASelector inherits the getters of TRexSelector (`get_selected_indices()`, `get_FDP_hat_mat()`,
 `get_T_stop()`, `get_dummy_multiplier_L()`, ...), and `get_result()` returns the `TRexDAResult` with
-the record of the dependency estimation.
+the record of the dependency estimation. Each field of that record is a getter of the selector as well,
+such as `get_da_method_used()`.
 
 \snippet{trimleft} trex_da.cpp da-result
 \output{trex_da.da-result.txt}
