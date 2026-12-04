@@ -8,6 +8,24 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-04
+
+#### The parameters of C++ follow the word rules
+
+- The double check of Python compared its parameter names with those of C++, and four parameter names of C++
+  differed from the name list or from R and Python. Step 5a had scanned the names of types, members and
+  functions and no parameters of methods. `check_package.py` scans them now, and a fresh dump shows no other
+  parameter that breaks a word rule.
+- `fit()`, `fit_transform()` and `fit_transform_inplace()` of the scalers take `thresh`, the word of the list
+  for a threshold. The parameter was `threshold`.
+- `inverse_transform()` and `inverse_transform_inplace()` of the scalers take `X_scaled`, the name that Fabian
+  chose for the three surfaces on 2026-12-04. The parameter was `X_transformed`.
+- `LpNormScaler` takes `norm_type`, as R and Python do. The parameter was `norm`.
+- `gvs_lambda2_power_rule()` takes `gvs_control` and `tikhonov_lambda2_power_rule()` takes `tikhonov_control`.
+  The parameter was `ctrl` in both.
+- No call changes, because C++ passes these arguments by position. Python follows in step 5b and R in step 5c.
+- Tests. C++ 734, R 3,408 and Python 1,074 do not change.
+
 ### 2026-12-03
 
 #### C++ has what R and Python had

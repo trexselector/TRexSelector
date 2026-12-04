@@ -27,7 +27,7 @@ namespace scaler_methods {
 // ===================================================================================
 
 DataTransformer& DataTransformer::fit(const Eigen::Ref<const Eigen::MatrixXd>& X,
-                                      double threshold) {
+                                      double thresh) {
     // Read-only: a const Ref binds to a mutable or a const map (a read-only
     // memory-mapped file included) without a copy.
 
@@ -66,7 +66,7 @@ DataTransformer& DataTransformer::fit(const Eigen::Ref<const Eigen::MatrixXd>& X
 
                 // Degenerate column: force scale 1.0 (still centered, never
                 // divided) and report it — sklearn behavior.
-                if (stat < threshold) {
+                if (stat < thresh) {
                     thread_dropped.push_back(static_cast<std::size_t>(j));
                     scales_[j] = 1.0;
                 } else {
@@ -122,7 +122,7 @@ void DataTransformer::transform_inplace(Eigen::Map<Eigen::MatrixXd>& X) const {
             X.col(j).array() -= centers_[j];
         }
 
-        // Scale (fit guarantees scales_[j] >= threshold or == 1.0)
+        // Scale (fit guarantees scales_[j] >= thresh or == 1.0)
         if (scale_) {
             X.col(j).array() /= scales_[j];
         }
@@ -131,34 +131,34 @@ void DataTransformer::transform_inplace(Eigen::Map<Eigen::MatrixXd>& X) const {
 
 
 void DataTransformer::inverse_transform_inplace(
-    Eigen::Map<Eigen::MatrixXd>& X_transformed) const {
+    Eigen::Map<Eigen::MatrixXd>& X_scaled) const {
 
     if (!fitted_) {
         throw std::logic_error(get_name() + "::inverse_transform_inplace: Not fitted");
     }
 
-    if (X_transformed.cols() != static_cast<Eigen::Index>(scales_.size())) {
+    if (X_scaled.cols() != static_cast<Eigen::Index>(scales_.size())) {
         throw std::invalid_argument(
             get_name() + "::inverse_transform_inplace: Expected " +
             std::to_string(scales_.size()) + " features, got " +
-            std::to_string(X_transformed.cols()));
+            std::to_string(X_scaled.cols()));
     }
 
     [[maybe_unused]] const int nt = trex::utils::openmp::threads_for(
-        n_threads_, static_cast<double>(X_transformed.rows()) *
-                        static_cast<double>(X_transformed.cols()));
+        n_threads_, static_cast<double>(X_scaled.rows()) *
+                        static_cast<double>(X_scaled.cols()));
     #pragma omp parallel for schedule(static) num_threads(nt) if (nt > 1)
-    for (Eigen::Index j = 0; j < X_transformed.cols(); ++j) {
+    for (Eigen::Index j = 0; j < X_scaled.cols(); ++j) {
         trex::utils::openmp::team_probe::record();
 
         // Unscale (inverse order of transform)
         if (scale_) {
-            X_transformed.col(j).array() *= scales_[j];
+            X_scaled.col(j).array() *= scales_[j];
         }
 
         // Uncenter
         if (center_) {
-            X_transformed.col(j).array() += centers_[j];
+            X_scaled.col(j).array() += centers_[j];
         }
     }
 }

@@ -172,12 +172,12 @@ public:
      * Computes per-column centers and scale statistics without modifying X.
      *
      * @param X Input data matrix (n_samples x n_features).
-     * @param threshold Minimum scale statistic; columns below it are treated
+     * @param thresh Minimum scale statistic; columns below it are treated
      *                  as degenerate (scale factor 1.0, reported as dropped).
      *
      * @return Reference to the transformer for chaining.
      */
-    DataTransformer& fit(const Eigen::Ref<const Eigen::MatrixXd>& X, double threshold = 1e-12);
+    DataTransformer& fit(const Eigen::Ref<const Eigen::MatrixXd>& X, double thresh = 1e-12);
 
     /**
      * @brief Apply the transformation in place: x' = (x - center) / scale.
@@ -189,21 +189,21 @@ public:
     /**
      * @brief Apply the inverse transformation in place: x = x' * scale + center.
      *
-     * @param X_transformed Input/output matrix to inverse transform.
+     * @param X_scaled Input/output matrix, as transform_inplace() left it.
      */
-    void inverse_transform_inplace(Eigen::Map<Eigen::MatrixXd>& X_transformed) const;
+    void inverse_transform_inplace(Eigen::Map<Eigen::MatrixXd>& X_scaled) const;
 
     /**
      * @brief Fit and transform in one call (R's scale()).
      *
      * @param X Input/output matrix; fitted read-only, then transformed in place.
-     * @param threshold Minimum scale statistic (see fit()).
+     * @param thresh Minimum scale statistic (see fit()).
      *
      * @return Reference to the transformer for chaining.
      */
     DataTransformer& fit_transform_inplace(Eigen::Map<Eigen::MatrixXd>& X,
-                                           double threshold = 1e-12) {
-        fit(X, threshold);
+                                           double thresh = 1e-12) {
+        fit(X, thresh);
         transform_inplace(X);
         return *this;
     }
@@ -225,12 +225,12 @@ public:
     /**
      * @brief Return an inverse-transformed copy: x = x' * scale + center. The input stays unchanged.
      *
-     * @param X_transformed Transformed matrix (n_samples x n_features).
+     * @param X_scaled Matrix that transform() returned (n_samples x n_features).
      *
      * @return The copy on the original scale.
      */
-    Eigen::MatrixXd inverse_transform(const Eigen::Ref<const Eigen::MatrixXd>& X_transformed) const {
-        Eigen::MatrixXd out = X_transformed;
+    Eigen::MatrixXd inverse_transform(const Eigen::Ref<const Eigen::MatrixXd>& X_scaled) const {
+        Eigen::MatrixXd out = X_scaled;
         Eigen::Map<Eigen::MatrixXd> out_map(out.data(), out.rows(), out.cols());
         inverse_transform_inplace(out_map);
         return out;
@@ -240,12 +240,12 @@ public:
      * @brief Fit on X, then return a transformed copy of it. X stays unchanged.
      *
      * @param X Input matrix (n_samples x n_features).
-     * @param threshold Minimum scale statistic (see fit()).
+     * @param thresh Minimum scale statistic (see fit()).
      *
      * @return The transformed copy.
      */
-    Eigen::MatrixXd fit_transform(const Eigen::Ref<const Eigen::MatrixXd>& X, double threshold = 1e-12) {
-        fit(X, threshold);
+    Eigen::MatrixXd fit_transform(const Eigen::Ref<const Eigen::MatrixXd>& X, double thresh = 1e-12) {
+        fit(X, thresh);
         return transform(X);
     }
 
