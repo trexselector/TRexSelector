@@ -1054,28 +1054,31 @@ A selector that derives from `TRexSelector` takes the old fields of its base wit
 
 ### Arguments
 
-| Old name             | New name                    | Functions and constructors                                                |
-| -------------------- | --------------------------- | ------------------------------------------------------------------------- |
-| `mat`                | `data`                      | `mem_matrix_from()`                                                       |
-| `use_mmap`           | `use_memory_mapping`        | `ml_agglomerative_cluster()`                                              |
-| `num_orig_objs`      | `n_objects`                 | `ml_cut_tree()`                                                           |
-| `num_clusters`       | `n_clusters`                | `ml_cut_tree()`                                                           |
-| `solver`             | `solver_type`               | `trex_control()`                                                          |
-| `opt_threshold`      | `opt_thresh`                | `trex_control()`                                                          |
-| `cor_coef`           | `corr_coef`                 | `trex_da_control()` and `trex_screening_control()`                        |
-| `rho_thr_DA`         | `rho_thresh_da`             | `trex_da_control()` and `trex_screening_control()`                        |
-| `lambda_2`           | `lambda2`                   | `trex_gvs_control()`, `trex_spca_control()` and `trex_tikhonov_control()` |
-| `en_solver`          | `en_solver_type`            | `trex_gvs_control()` and `trex_spca_control()`                            |
-| `groups`             | `prior_groups`              | `trex_gvs_control()`                                                      |
-| `trex_method`        | `screening_method`          | `trex_screening_control()`                                                |
-| `use_bootstrap_CI`   | `use_bootstrap_ci`          | `trex_screening_control()`                                                |
-| `mode`               | `spca_mode`                 | `trex_spca_control()`                                                     |
-| `pilot_L_multiplier` | `pilot_dummy_multiplier`    | `trex_tikhonov_control()`                                                 |
-| `tik_control`        | `tikhonov_control`          | `trex_tikhonov_lambda2_power_rule()` and `TRexTikhonovSelector$new()`     |
-| `control`            | `trex_control`              | `TRexSelector$new()`                                                      |
-| `screen_control`     | `screening_control`         | `TRexScreeningSelector$new()`                                             |
-| `biobank_control`    | `biobank_screening_control` | `TRexBiobankScreeningSelector$new()`                                      |
-| `control`            | `spca_control`              | `TRexSPCASelector$new()`                                                  |
+| Old name             | New name                    | Functions, constructors and methods                                                                  |
+| -------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `mat`                | `data`                      | `mem_matrix_from()`                                                                                  |
+| `use_mmap`           | `use_memory_mapping`        | `ml_agglomerative_cluster()`                                                                         |
+| `num_orig_objs`      | `n_objects`                 | `ml_cut_tree()`                                                                                      |
+| `num_clusters`       | `n_clusters`                | `ml_cut_tree()`                                                                                      |
+| `solver`             | `solver_type`               | `trex_control()`                                                                                     |
+| `opt_threshold`      | `opt_thresh`                | `trex_control()`                                                                                     |
+| `cor_coef`           | `corr_coef`                 | `trex_da_control()` and `trex_screening_control()`                                                   |
+| `rho_thr_DA`         | `rho_thresh_da`             | `trex_da_control()` and `trex_screening_control()`                                                   |
+| `lambda_2`           | `lambda2`                   | `trex_gvs_control()`, `trex_spca_control()` and `trex_tikhonov_control()`                            |
+| `en_solver`          | `en_solver_type`            | `trex_gvs_control()` and `trex_spca_control()`                                                       |
+| `groups`             | `prior_groups`              | `trex_gvs_control()`                                                                                 |
+| `trex_method`        | `screening_method`          | `trex_screening_control()`                                                                           |
+| `use_bootstrap_CI`   | `use_bootstrap_ci`          | `trex_screening_control()`                                                                           |
+| `mode`               | `spca_mode`                 | `trex_spca_control()`                                                                                |
+| `pilot_L_multiplier` | `pilot_dummy_multiplier`    | `trex_tikhonov_control()`                                                                            |
+| `tik_control`        | `tikhonov_control`          | `trex_tikhonov_lambda2_power_rule()` and `TRexTikhonovSelector$new()`                                |
+| `n`                  | `n_threads`                 | `trex_set_num_threads()`                                                                             |
+| `threshold`          | `thresh`                    | `$fit()`, `$fit_transform()` and `$fit_transform_inplace()` of `MLZScoreScaler` and `MLLpNormScaler` |
+| `X`                  | `X_scaled`                  | `$inverse_transform_inplace()` of `MLZScoreScaler` and `MLLpNormScaler`                              |
+| `control`            | `trex_control`              | `TRexSelector$new()`                                                                                 |
+| `screen_control`     | `screening_control`         | `TRexScreeningSelector$new()`                                                                        |
+| `biobank_control`    | `biobank_screening_control` | `TRexBiobankScreeningSelector$new()`                                                                 |
+| `control`            | `spca_control`              | `TRexSPCASelector$new()`                                                                             |
 
 ### Values
 
@@ -1101,6 +1104,8 @@ A string of an option is taken in any case. The values below differ by more than
 | `trex_dummy_distribution()`  | `type`      | `"UniformSphere"`               | `"UNIFORM_SPHERE"`                |
 | `trex_dummy_distribution()`  | `type`      | `"ConstrainedSparseRademacher"` | `"CONSTRAINED_SPARSE_RADEMACHER"` |
 | `trex_spca_control()`        | `spca_mode` | `"ActiveSet"`                   | `"ACTIVE_SET"`                    |
+| `ml_lp_norm_scaler()`        | `norm_type` | `1`                             | `"L1"`                            |
+| `ml_lp_norm_scaler()`        | `norm_type` | `2`                             | `"L2"`                            |
 
 ### Objects
 

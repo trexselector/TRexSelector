@@ -119,6 +119,26 @@ void run(DocSections& doc, const fs::path& workdir) {
     std::cout << (big.get_map().col(2) - column_2).cwiseAbs().maxCoeff() << '\n';
     //! [stream]
 
+    doc.begin("blocks");
+    //! [blocks]
+    const std::string path3 = (workdir / "blocks.bin").string();
+    auto blocks = MappedMatrix::create(path3, n, p);
+    const Eigen::Index width = 50;
+    for (Eigen::Index start = 0; start < p; start += width) {
+        Eigen::MatrixXd block(n, width);
+        for (Eigen::Index j = 0; j < width; ++j) {
+            std::mt19937_64 gen_j(1000 + static_cast<unsigned>(start + j));
+            std::normal_distribution<double> normal_j(0.0, 1.0);
+            for (Eigen::Index i = 0; i < n; ++i) block(i, j) = normal_j(gen_j);
+        }
+        blocks.write_block(0, static_cast<std::size_t>(n), static_cast<std::size_t>(start),
+                           static_cast<std::size_t>(width), block);
+        blocks.release_residency();              // the pages of this block leave the memory
+    }
+    std::cout << (blocks.get_map() - big.get_map()).cwiseAbs().maxCoeff() << '\n';
+    blocks.close();
+    //! [blocks]
+
     doc.begin("select");
     //! [select]
     Eigen::VectorXd beta = Eigen::VectorXd::Zero(p);

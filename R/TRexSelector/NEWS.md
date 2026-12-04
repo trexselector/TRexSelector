@@ -88,9 +88,9 @@
 * A memory-mapped matrix that is open in `"READ_ONLY"` mode returns a single element, as in `x[1, 1]`. In
   the versions 2.0.0 to 2.0.3 such a read stopped with "Cannot write element: matrix is in ReadOnly mode",
   while a row, a column and a block were read. A matrix that is open for writing was not affected.
-* `$get_norm_type()` of the Lp-norm scaler returns 1 for the L1 norm and 2 for the L2 norm, as its help
-  says and as `norm_type` takes them. In the versions 2.0.0 to 2.0.3 it returned 0 and 1. The scaling
-  itself was not affected.
+* `$get_norm_type()` of the Lp-norm scaler returns the norm that `norm_type` took, `"L1"` or `"L2"`. In
+  the versions 2.0.0 to 2.0.3 it returned 0 and 1, where its help said 1 and 2. The scaling itself was not
+  affected.
 
 ## New
 
@@ -131,6 +131,16 @@
   stopping times. The results and the records print their class and one line per element.
 * `$get_statistics(results)` of the biobank screening returns the statistics of the records of
   `$select()` as a `TRexBiobankScreeningStatistics`, as the C++ library and the Python package do.
+* `mem_release_residency()` writes the changed pages of a memory-mapped matrix to its file and lets the
+  system drop the pages from memory. The matrix stays open, and the next read loads the data from the file
+  again. A call after each block keeps the memory small while a large file is filled block by block. The
+  C++ library and the Python package have the same function.
+* `trex_da_control(da_method = )` takes `"PRIOR_GROUPS"`, as the C++ library and the Python package do. The
+  method needs `prior_groups` and is refused without them. A selector sets it itself when `prior_groups` are
+  supplied, so a run does not change.
+* `mem_info()` returns a list of the class `MemoryMappedMatrixInfo`, and `$compute()` of `ml_svd()` a list
+  of the class `SVDResult`, the names of the C++ library and the Python package. Both print their class and
+  one line per element, and every read of an element is as before.
 
 ## Deprecated
 
@@ -211,6 +221,12 @@
   user that inherits from a selector keep working.
 * `trex_gamma_to_k()` and `trex_build_group_centering_k()` have the names `trex_gamma_to_K()` and
   `trex_build_group_centering_K()`, with the K of the papers. The old names warn for one release.
+* Four arguments have the names of the C++ library and the Python package. `threshold` of `$fit()`,
+  `$fit_transform()` and `$fit_transform_inplace()` of the two scalers is `thresh`, `X` of their
+  `$inverse_transform_inplace()` is `X_scaled`, and `n` of `trex_set_num_threads()` is `n_threads`. The old
+  names stay for one release and warn. A call by position is not affected.
+* `ml_lp_norm_scaler(norm_type = )` takes `"L1"` and `"L2"`, in any case, the enumerators of the C++ library
+  and the Python package. The numbers 1 and 2 stay for one release and warn.
 * The fields of the selectors have the names of the C++ library and the Python package:
   `dummy_multiplier_L`, `FDP_hat_mat`, `Phi_mat`, `Phi_prime`, `R_mat`, `max_dummy_multiplier`,
   `use_max_T_stop`, `tloop_stagnation_stop`, `X_means` and `X_scales` of every selector, `corr_coef_used`

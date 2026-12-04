@@ -25,7 +25,7 @@ binds a mutable map.
 \examples{
 set.seed(1)
 X <- matrix(rnorm(50 * 5), 50, 5)
-scaler <- ml_lp_norm_scaler(norm_type = 2)
+scaler <- ml_lp_norm_scaler(norm_type = "L2")
 scaler$fit(X)
 X_norm <- scaler$transform_inplace(X)
 
@@ -86,7 +86,7 @@ Other ML methods:
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLLpNormScaler$new(
-  norm_type = 2,
+  norm_type = "L2",
   center = TRUE,
   scale = TRUE,
   n_threads = NULL
@@ -96,7 +96,8 @@ Other ML methods:
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{norm_type}}{Integer, 1 for L1 norm, 2 for L2 norm (default: 2)}
+      \item{\code{norm_type}}{The norm, \code{"L1"} or \code{"L2"} (default), in any case. The numbers 1 and
+2 of the versions before are deprecated.}
       \item{\code{center}}{Logical, whether to center columns to mean 0 (default: TRUE)}
       \item{\code{scale}}{Logical, whether to scale columns to unit Lp norm (default: TRUE)}
       \item{\code{n_threads}}{Integer, the thread budget of the column passes
@@ -136,14 +137,16 @@ Other ML methods:
   Fit on \code{X} and return a scaled copy of it. \code{X} stays unchanged.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLLpNormScaler$fit_transform(X, threshold = 1e-12)}
+    \preformatted{MLLpNormScaler$fit_transform(X, thresh = 1e-12, ...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is fitted and scaled.}
-      \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{thresh}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{...}}{Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }
@@ -218,7 +221,7 @@ Other ML methods:
   Compute the norm parameters.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLLpNormScaler$fit(X, threshold = 1e-12)}
+    \preformatted{MLLpNormScaler$fit(X, thresh = 1e-12, ...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -226,7 +229,9 @@ Other ML methods:
     \describe{
       \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
 \code{"READ_WRITE"} mode (the scaler core binds a mutable map).}
-      \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{thresh}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{...}}{Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }
@@ -265,19 +270,19 @@ Other ML methods:
   Inverse transform to original scale.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLLpNormScaler$inverse_transform_inplace(X)}
+    \preformatted{MLLpNormScaler$inverse_transform_inplace(X_scaled)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
+      \item{\code{X_scaled}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
 \code{"READ_WRITE"} mode.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The modified matrix \code{X} (the same handle for an \code{mmap_matrix}).
+    The modified matrix \code{X_scaled} (the same handle for an \code{mmap_matrix}).
   }
 }
 
@@ -288,7 +293,7 @@ Other ML methods:
   Fit and transform in one call, like R's scale().
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLLpNormScaler$fit_transform_inplace(X, threshold = 1e-12)}
+    \preformatted{MLLpNormScaler$fit_transform_inplace(X, thresh = 1e-12, ...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -296,7 +301,9 @@ Other ML methods:
     \describe{
       \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
 \code{"READ_WRITE"} mode.}
-      \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{thresh}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{...}}{Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }
@@ -400,14 +407,14 @@ scale factor 1 and are still centered (sklearn semantics).
 \if{html}{\out{<a id="method-MLLpNormScaler-get_norm_type"></a>}}
 \if{latex}{\out{\hypertarget{method-MLLpNormScaler-get_norm_type}{}}}
 \subsection{\code{MLLpNormScaler$get_norm_type()}}{
-  Get norm type (1 for L1, 2 for L2).
+  Get the norm of the scaler.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLLpNormScaler$get_norm_type()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    \code{"L1"} or \code{"L2"}.
   }
 }
 

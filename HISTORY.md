@@ -10,6 +10,45 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### The double check of R
+
+- This is step 5c of the naming pass, the double check of the R package against the name list, as Fabian
+  approved it on 2026-12-03 (`notes/renaming_2.1.0/STEP5_DESIGN.md`). A library with the package of the tree
+  was dumped with its internal classes and the arguments of their methods. `check_package.py` read the list
+  files of R and the migration data against the dump, and 761 rows agreed. Each of the 61 exports of 2.0.3 is
+  exported today, and no argument, method or field of 2.0.3 is left without a transition. A run probe used
+  every old name of the migration data once on real objects, 191 uses, and each warned with "X is deprecated.
+  Use Y." and gave the result of the new name. The report is `notes/renaming_2.1.0/double_check/r.md`.
+- Four arguments take the name of the three surfaces, by Fabian's words of 2026-12-04, and the old names warn
+  for one release. `$fit()`, `$fit_transform()` and `$fit_transform_inplace()` of the two scalers take
+  `thresh`, which was `threshold`. Their `$inverse_transform_inplace()` takes `X_scaled`, which was `X`.
+  `trex_set_num_threads()` takes `n_threads`, which was `n`. R completes `X` to `X_scaled` and `n` to
+  `n_threads` before a function runs, so the old name is read from the call as it was written.
+- `ml_lp_norm_scaler(norm_type = )` takes `"L1"` and `"L2"` in any case, the enumerators of C++ and Python, and
+  `$get_norm_type()` returns the string. The numbers 1 and 2 warn for one release.
+- `trex_da_control(da_method = )` takes `"PRIOR_GROUPS"`, as C++ and Python do. The library refuses the method
+  without `prior_groups`, and a selector sets it itself when they are supplied, so no run changes. The parity
+  check of 2026-11-17 had found the difference.
+- `mem_release_residency()` is new in R, the function that Python got in step 5b. The vignette on memory
+  mapping and the C++ guide page show a design written block by block, as the Python page does.
+- `mem_info()` returns a list of the class `MemoryMappedMatrixInfo` and `$compute()` of `ml_svd()` a list of
+  the class `SVDResult`, the names of the name list. Both print as the other records do. No read changes.
+- roxygen ran with the message "Block must have a @name" in every round, from a comment block of the glue
+  without a function. The block left. The glue arguments `tik_control_list` and `screen_control_list` are
+  `tikhonov_control_list` and `screening_control_list`, and `threshold` of the scaler glue is `thresh`. The
+  help of `trex_control(ncgmp_variant = )` names the enumerators `LINE_SEARCH` and `FULLY_CORRECTIVE`.
+- `MIGRATION.md` lists the four arguments and the two numbers. `make_migration.py` names the methods of a
+  class as `$fit()` of its classes.
+- Settled for the steps that follow, by Fabian's word. `restore()` without arguments, `r_index` of three
+  getters and the fields `X`, `D`, `y` and `ptr` of the T-solver objects are R's own and stay.
+  `bt_selection_mode` keeps its two spellings, because the argument is deprecated. The shape of the PCA waits
+  for step 5d. Three R scripts under `cpp/tests/validation` still use names of before the pass. They read
+  files that the C++ validation programs write, so they are not part of this step.
+- Tests. R 3,477, 66 more: the old argument names of the scalers and of the thread budget with an equal
+  result, the norm as a string and its numbers with a warning, `"PRIOR_GROUPS"` with and without its groups,
+  `mem_release_residency()` on a file filled block by block, and the classes of the two records. C++ 734 and
+  Python 1,076 do not change.
+
 #### Fix: get_norm_type() of the R Lp-norm scaler returns 1 and 2
 
 - Found in step 5c, the double check of R. `$get_norm_type()` of the scaler of `ml_lp_norm_scaler()` returned

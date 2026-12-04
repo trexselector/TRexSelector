@@ -22,7 +22,7 @@ test_that("the migration data holds every old name of the tables", {
   expect_length(data$fields, sum(lengths(tables$fields)))
   renamed <- sum(vapply(tables$constructor_arguments, function(e) length(e$renamed), 1L))
   gone <- sum(vapply(tables$constructor_arguments, function(e) length(e$gone), 1L))
-  expect_length(data$arguments, sum(lengths(tables$arguments)) + renamed)
+  expect_length(data$arguments, sum(lengths(tables$arguments)) + sum(lengths(tables$method_arguments)) + renamed)
   expect_length(data$gone_arguments, sum(lengths(tables$gone_arguments)) + gone)
   expect_length(data$values, sum(vapply(tables$values, function(v) sum(lengths(v)), 1L)))
   expect_length(data$objects, length(tables$objects))

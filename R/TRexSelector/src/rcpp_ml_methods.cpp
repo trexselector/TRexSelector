@@ -74,15 +74,15 @@ XPtr<ZScoreScaler> zscore_scaler_create(bool center, bool scale, int n_threads) 
 //'
 //' @param ptr XPtr to ZScoreScaler
 //' @param X Matrix to fit
-//' @param threshold Numerical stability threshold
+//' @param thresh Numerical stability thresh
 //' @noRd
 // [[Rcpp::export]]
 void zscore_scaler_fit(
     XPtr<ZScoreScaler> ptr, // NOLINT(performance-unnecessary-value-param)
     Eigen::Map<Eigen::MatrixXd> X,
-    double threshold = 1e-12
+    double thresh = 1e-12
 ) {
-    ptr->fit(X, threshold);
+    ptr->fit(X, thresh);
 }
 
 //' @title Transform Inplace ZScoreScaler
@@ -102,15 +102,15 @@ void zscore_scaler_transform_inplace(
 //'
 //' @param ptr XPtr to ZScoreScaler
 //' @param X Matrix to fit and transform
-//' @param threshold Numerical stability threshold
+//' @param thresh Numerical stability thresh
 //' @noRd
 // [[Rcpp::export]]
 void zscore_scaler_fit_transform_inplace(
     XPtr<ZScoreScaler> ptr, // NOLINT(performance-unnecessary-value-param)
     Eigen::Map<Eigen::MatrixXd> X,
-    double threshold = 1e-12
+    double thresh = 1e-12
 ) {
-    ptr->fit_transform_inplace(X, threshold);
+    ptr->fit_transform_inplace(X, thresh);
 }
 
 //' @title Inverse Transform Inplace ZScoreScaler
@@ -228,17 +228,17 @@ void zscore_scaler_load(
 //'
 //' @param ptr XPtr to ZScoreScaler
 //' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
-//' @param threshold Numerical stability threshold
+//' @param thresh Numerical stability thresh
 //' @noRd
 // [[Rcpp::export]]
 void zscore_scaler_fit_mmap(
     XPtr<ZScoreScaler> ptr,   // NOLINT(performance-unnecessary-value-param)
     XPtr<MmapMatrixD> mmap_ptr, // NOLINT(performance-unnecessary-value-param)
-    double threshold = 1e-12
+    double thresh = 1e-12
 ) {
     // Read-only: the const map accepts a "READ_ONLY" mapping.
     const MmapMatrixD& mmap = *mmap_ptr;
-    ptr->fit(mmap.get_map(), threshold);
+    ptr->fit(mmap.get_map(), thresh);
 }
 
 //' @title Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
@@ -259,16 +259,16 @@ void zscore_scaler_transform_inplace_mmap(
 //'
 //' @param ptr XPtr to ZScoreScaler
 //' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
-//' @param threshold Numerical stability threshold
+//' @param thresh Numerical stability thresh
 //' @noRd
 // [[Rcpp::export]]
 void zscore_scaler_fit_transform_inplace_mmap(
     XPtr<ZScoreScaler> ptr,   // NOLINT(performance-unnecessary-value-param)
     XPtr<MmapMatrixD> mmap_ptr, // NOLINT(performance-unnecessary-value-param)
-    double threshold = 1e-12
+    double thresh = 1e-12
 ) {
     auto map = mmap_ptr->get_map();
-    ptr->fit_transform_inplace(map, threshold);
+    ptr->fit_transform_inplace(map, thresh);
 }
 
 //' @title Inverse Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
@@ -306,15 +306,15 @@ XPtr<LpNormScaler> lpnorm_scaler_create(int norm_type, bool center, bool scale, 
 //'
 //' @param ptr XPtr to LpNormScaler
 //' @param X Matrix to fit
-//' @param threshold Numerical stability threshold
+//' @param thresh Numerical stability thresh
 //' @noRd
 // [[Rcpp::export]]
 void lpnorm_scaler_fit(
     XPtr<LpNormScaler> ptr, // NOLINT(performance-unnecessary-value-param)
     Eigen::Map<Eigen::MatrixXd> X,
-    double threshold = 1e-12
+    double thresh = 1e-12
 ) {
-    ptr->fit(X, threshold);
+    ptr->fit(X, thresh);
 }
 
 //' @title Transform Inplace LpNormScaler
@@ -334,15 +334,15 @@ void lpnorm_scaler_transform_inplace(
 //'
 //' @param ptr XPtr to LpNormScaler
 //' @param X Matrix to fit and transform
-//' @param threshold Numerical stability threshold
+//' @param thresh Numerical stability thresh
 //' @noRd
 // [[Rcpp::export]]
 void lpnorm_scaler_fit_transform_inplace(
     XPtr<LpNormScaler> ptr, // NOLINT(performance-unnecessary-value-param)
     Eigen::Map<Eigen::MatrixXd> X,
-    double threshold = 1e-12
+    double thresh = 1e-12
 ) {
-    ptr->fit_transform_inplace(X, threshold);
+    ptr->fit_transform_inplace(X, thresh);
 }
 
 //' @title Inverse Transform Inplace LpNormScaler
@@ -473,17 +473,17 @@ void lpnorm_scaler_load(
 //'
 //' @param ptr XPtr to LpNormScaler
 //' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
-//' @param threshold Numerical stability threshold
+//' @param thresh Numerical stability thresh
 //' @noRd
 // [[Rcpp::export]]
 void lpnorm_scaler_fit_mmap(
     XPtr<LpNormScaler> ptr,   // NOLINT(performance-unnecessary-value-param)
     XPtr<MmapMatrixD> mmap_ptr, // NOLINT(performance-unnecessary-value-param)
-    double threshold = 1e-12
+    double thresh = 1e-12
 ) {
     // Read-only: the const map accepts a "READ_ONLY" mapping.
     const MmapMatrixD& mmap = *mmap_ptr;
-    ptr->fit(mmap.get_map(), threshold);
+    ptr->fit(mmap.get_map(), thresh);
 }
 
 //' @title Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
@@ -504,16 +504,16 @@ void lpnorm_scaler_transform_inplace_mmap(
 //'
 //' @param ptr XPtr to LpNormScaler
 //' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
-//' @param threshold Numerical stability threshold
+//' @param thresh Numerical stability thresh
 //' @noRd
 // [[Rcpp::export]]
 void lpnorm_scaler_fit_transform_inplace_mmap(
     XPtr<LpNormScaler> ptr,   // NOLINT(performance-unnecessary-value-param)
     XPtr<MmapMatrixD> mmap_ptr, // NOLINT(performance-unnecessary-value-param)
-    double threshold = 1e-12
+    double thresh = 1e-12
 ) {
     auto map = mmap_ptr->get_map();
-    ptr->fit_transform_inplace(map, threshold);
+    ptr->fit_transform_inplace(map, thresh);
 }
 
 //' @title Inverse Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)

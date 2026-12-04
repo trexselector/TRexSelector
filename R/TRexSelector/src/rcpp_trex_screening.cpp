@@ -92,7 +92,7 @@ TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
 //'
 //' @param X Design matrix (n x p).
 //' @param y Response vector (n).
-//' @param screen_control_list The list of trex_screening_control().
+//' @param screening_control_list The list of trex_screening_control().
 //' @param seed Random seed for reproducibility.
 //' @param verbose Whether to print progress messages.
 //'
@@ -104,13 +104,13 @@ TRexScreeningControl parse_screen_parameter(const Rcpp::List& control) {
 XPtr<RTRexScreeningSelector> trex_screening_create(
     Rcpp::NumericMatrix X,
     Rcpp::NumericVector y,
-    Rcpp::List screen_control_list,
+    Rcpp::List screening_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexScreeningControl screen_control = parse_screen_parameter(screen_control_list);
+    TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
     validate_core_solver_type(screen_control);
     // Pin X and y until the finalizer has run: the base destructor writes the
     // de-normalized X back through the stored map (GC order is unspecified).
@@ -126,7 +126,7 @@ XPtr<RTRexScreeningSelector> trex_screening_create(
 //'
 //' @param X_ptr Pointer to MemoryMappedMatrix for the design matrix.
 //' @param y Response vector (n).
-//' @param screen_control_list The list of trex_screening_control().
+//' @param screening_control_list The list of trex_screening_control().
 //' @param seed Random seed for reproducibility.
 //' @param verbose Whether to print progress messages.
 //'
@@ -136,12 +136,12 @@ XPtr<RTRexScreeningSelector> trex_screening_create(
 XPtr<RTRexScreeningSelector> trex_screening_mmap_create(
     XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr,
     Rcpp::NumericVector y,
-    Rcpp::List screen_control_list,
+    Rcpp::List screening_control_list,
     int seed,
     bool verbose
 ) {
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexScreeningControl screen_control = parse_screen_parameter(screen_control_list);
+    TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
     validate_core_solver_type(screen_control);
     // Pin the mmap holder and y until the finalizer has run (see above).
     return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(mapped_design_for(*X_ptr, screen_control),

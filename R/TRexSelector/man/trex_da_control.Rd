@@ -42,7 +42,9 @@ for disjoint groups of highly correlated variables. "NN", nearest neighbours, is
 made for overlapping groups of highly correlated variables and sweeps the
 correlation thresholds of a rho grid of length \code{hc_grid_length}. "AR1" is
 made for a first-order autoregressive dependency across the columns. "EQUI" is
-made for variables that all share one correlation.}
+made for variables that all share one correlation. "PRIOR_GROUPS" takes the groups
+of \code{prior_groups} and is refused without them. A selector sets it itself when
+\code{prior_groups} are supplied, so the name is seldom written.}
 
 \item{corr_coef}{Correlation coefficient for AR1/EQUI. -2.0 triggers auto-estimation
 (default: -2.0). The estimate is the mean lag-1 autocorrelation of the rows for AR1
@@ -165,7 +167,8 @@ The two tolerances serve different purposes and differ on purpose.}
 
 \item{rho_afs}{Shrinkage step of TAFS in (0, 1] (default: 0.3); 1 is forward stepwise.}
 
-\item{ncgmp_variant}{NCGMP variant: 0 = line_search, 1 = fully_corrective (default: 0).}
+\item{ncgmp_variant}{NCGMP variant: 0 is \code{LINE_SEARCH} and 1 is \code{FULLY_CORRECTIVE}
+(default: 0).}
 
 \item{exch_tie_alpha}{Exchangeable-tie band width of the greedy solvers
 (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise

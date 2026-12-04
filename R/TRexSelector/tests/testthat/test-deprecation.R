@@ -213,10 +213,11 @@ test_that("the tables put every kind of old name in place", {
 })
 
 
-test_that("the package holds its old names in eleven tables", {
+test_that("the package holds its old names in twelve tables", {
   tables <- .old_names()
   expect_named(tables, c("functions", "classes", "class_names", "methods", "fields", "arguments",
-                         "gone_arguments", "values", "objects", "elements", "constructor_arguments"))
+                         "method_arguments", "gone_arguments", "values", "objects", "elements",
+                         "constructor_arguments"))
   # Every constructor of a table is a selector class with its function
   expect_true(all(names(tables$constructor_arguments) %in% names(tables$classes)))
   # Every old function and class of the tables is exported and warns, and every new name exists
@@ -626,6 +627,72 @@ test_that("the clustering takes its old argument names with a warning", {
                                       "The argument num_clusters is deprecated. Use n_clusters."))
   expect_identical(result$value, ml_cut_tree(linkage, n_objects = 5L, n_clusters = 2L))
   expect_error(ml_cut_tree(linkage, 5L, 0L), "n_clusters must be > 0 and <= n_objects")
+})
+
+
+test_that("the scalers take their old argument names with a warning", {
+  arguments <- .old_names()$method_arguments
+  expect_identical(arguments[["MLZScoreScaler$fit"]], c(threshold = "thresh"))
+  expect_identical(arguments[["MLLpNormScaler$inverse_transform_inplace"]], c(X = "X_scaled"))
+  # the second column is nearly constant: a large threshold drops it and the default keeps it
+  X <- cbind(c(1, 2, 4, 8, 16), 1 + 1e-6 * c(1, 2, 3, 4, 5), c(3, 1, 4, 1, 5))
+  message <- "The argument threshold is deprecated. Use thresh."
+  for (make in list(ml_zscore_scaler, ml_lp_norm_scaler)) {
+    new <- make()$fit(X, thresh = 1e-3)
+    expect_length(new$get_dropped_indices(), 1L)
+    expect_length(make()$fit(X)$get_dropped_indices(), 0L)
+    old <- make()
+    result <- .with_deprecations(old$fit(X, threshold = 1e-3))
+    expect_identical(result$messages, message)
+    expect_identical(old$get_dropped_indices(), new$get_dropped_indices())
+
+    result <- .with_deprecations(make()$fit_transform(X, threshold = 1e-3))
+    expect_identical(result$messages, message)
+    expect_identical(result$value, make()$fit_transform(X, thresh = 1e-3))
+    result <- .with_deprecations(make()$fit_transform_inplace(X + 0, threshold = 1e-3))
+    expect_identical(result$messages, message)
+    expect_identical(result$value, make()$fit_transform_inplace(X + 0, thresh = 1e-3))
+
+    expect_error(make()$fit(X, thresh = 1e-3, threshold = 1e-3),
+                 "got the argument 'thresh' and its old name 'threshold'")
+    expect_error(make()$fit(X, 1e-3, limit = 1), "got an unused argument: limit")
+    expect_error(make()$fit(X, 1e-3, 5), "got an unused argument")
+
+    # R completes X to X_scaled, so the old name is read from the call
+    scaler <- make()$fit(X)
+    Z <- scaler$transform(X)
+    result <- .with_deprecations(scaler$inverse_transform_inplace(X = Z + 0))
+    expect_identical(result$messages, "The argument X is deprecated. Use X_scaled.")
+    expect_equal(result$value, X)
+    expect_length(.with_deprecations(scaler$inverse_transform_inplace(Z + 0))$messages, 0L)
+    expect_equal(scaler$inverse_transform_inplace(X_scaled = Z + 0), X)
+    expect_equal(scaler$inverse_transform(X_scaled = Z), X)
+  }
+})
+
+
+test_that("the thread budget takes its old argument name with a warning", {
+  expect_identical(.old_names()$arguments$trex_set_num_threads, c(n = "n_threads"))
+  expect_identical(names(formals(trex_set_num_threads))[1L], "n_threads")
+  budget <- trex_get_num_threads()
+  on.exit(trex_set_num_threads(budget))
+  result <- .with_deprecations(trex_set_num_threads(n = 1L))
+  expect_identical(result$messages, "The argument n is deprecated. Use n_threads.")
+  expect_identical(result$value, budget)
+  expect_identical(trex_set_num_threads(n_threads = budget), 1L)
+  expect_error(trex_set_num_threads(n = 1L, n_threads = 1L), "got the argument 'n_threads' and its old name 'n'")
+})
+
+
+test_that("the Lp-norm scaler takes the numbers of its norm with a warning", {
+  expect_identical(.old_names()$values$ml_lp_norm_scaler$norm_type, c("1" = "L1", "2" = "L2"))
+  result <- .with_deprecations(ml_lp_norm_scaler(norm_type = 1))
+  expect_identical(result$messages, "norm_type = 1 is deprecated. Use \"L1\".")
+  expect_identical(result$value$get_norm_type(), "L1")
+  result <- .with_deprecations(ml_lp_norm_scaler(norm_type = 2L))
+  expect_identical(result$messages, "norm_type = 2 is deprecated. Use \"L2\".")
+  expect_identical(result$value$get_norm_type(), "L2")
+  expect_error(ml_lp_norm_scaler(norm_type = 3), "norm_type must be one of")
 })
 
 

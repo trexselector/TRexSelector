@@ -4,10 +4,16 @@
 \alias{ml_lp_norm_scaler}
 \title{Construct an Lp-norm scaler}
 \usage{
-ml_lp_norm_scaler(norm_type = 2, center = TRUE, scale = TRUE, n_threads = NULL)
+ml_lp_norm_scaler(
+  norm_type = "L2",
+  center = TRUE,
+  scale = TRUE,
+  n_threads = NULL
+)
 }
 \arguments{
-\item{norm_type}{Integer, 1 for L1 norm, 2 for L2 norm (default: 2)}
+\item{norm_type}{The norm, \code{"L1"} or \code{"L2"} (default), in any case. The numbers 1 and 2 of
+the versions before are deprecated.}
 
 \item{center}{Logical, whether to center columns to mean 0 (default: TRUE)}
 
@@ -26,7 +32,7 @@ The class name stays as the old way to construct it for one release:
 \code{MLLpNormScaler$new()} is deprecated and warns.
 }
 \examples{
-scaler <- ml_lp_norm_scaler(norm_type = 2)
+scaler <- ml_lp_norm_scaler(norm_type = "L2")
 scaler$fit(matrix(rnorm(20), 5, 4))
 scaler$get_scales()
 

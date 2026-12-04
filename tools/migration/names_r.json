@@ -582,6 +582,51 @@
    "new": "tikhonov_control"
   },
   {
+   "owner": "trex_set_num_threads",
+   "old": "n",
+   "new": "n_threads"
+  },
+  {
+   "owner": "MLZScoreScaler$fit",
+   "old": "threshold",
+   "new": "thresh"
+  },
+  {
+   "owner": "MLZScoreScaler$fit_transform",
+   "old": "threshold",
+   "new": "thresh"
+  },
+  {
+   "owner": "MLZScoreScaler$fit_transform_inplace",
+   "old": "threshold",
+   "new": "thresh"
+  },
+  {
+   "owner": "MLZScoreScaler$inverse_transform_inplace",
+   "old": "X",
+   "new": "X_scaled"
+  },
+  {
+   "owner": "MLLpNormScaler$fit",
+   "old": "threshold",
+   "new": "thresh"
+  },
+  {
+   "owner": "MLLpNormScaler$fit_transform",
+   "old": "threshold",
+   "new": "thresh"
+  },
+  {
+   "owner": "MLLpNormScaler$fit_transform_inplace",
+   "old": "threshold",
+   "new": "thresh"
+  },
+  {
+   "owner": "MLLpNormScaler$inverse_transform_inplace",
+   "old": "X",
+   "new": "X_scaled"
+  },
+  {
    "owner": "TRexSelector$new",
    "old": "control",
    "new": "trex_control"
@@ -762,6 +807,18 @@
    "argument": "spca_mode",
    "old": "ActiveSet",
    "new": "ACTIVE_SET"
+  },
+  {
+   "owner": "ml_lp_norm_scaler",
+   "argument": "norm_type",
+   "old": "1",
+   "new": "L1"
+  },
+  {
+   "owner": "ml_lp_norm_scaler",
+   "argument": "norm_type",
+   "old": "2",
+   "new": "L2"
   }
  ],
  "objects": [

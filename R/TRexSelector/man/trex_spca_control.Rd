@@ -193,7 +193,8 @@ The two tolerances serve different purposes and differ on purpose.}
 
 \item{rho_afs}{Shrinkage step of TAFS in (0, 1] (default: 0.3); 1 is forward stepwise.}
 
-\item{ncgmp_variant}{NCGMP variant: 0 = line_search, 1 = fully_corrective (default: 0).}
+\item{ncgmp_variant}{NCGMP variant: 0 is \code{LINE_SEARCH} and 1 is \code{FULLY_CORRECTIVE}
+(default: 0).}
 
 \item{exch_tie_alpha}{Exchangeable-tie band width of the greedy solvers
 (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise

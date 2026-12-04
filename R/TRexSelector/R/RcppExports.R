@@ -212,10 +212,10 @@ zscore_scaler_create <- function(center, scale, n_threads) {
 #'
 #' @param ptr XPtr to ZScoreScaler
 #' @param X Matrix to fit
-#' @param threshold Numerical stability threshold
+#' @param thresh Numerical stability thresh
 #' @noRd
-zscore_scaler_fit <- function(ptr, X, threshold = 1e-12) {
-    invisible(.Call(`_TRexSelector_zscore_scaler_fit`, ptr, X, threshold))
+zscore_scaler_fit <- function(ptr, X, thresh = 1e-12) {
+    invisible(.Call(`_TRexSelector_zscore_scaler_fit`, ptr, X, thresh))
 }
 
 #' @title Transform Inplace ZScoreScaler
@@ -231,10 +231,10 @@ zscore_scaler_transform_inplace <- function(ptr, X) {
 #'
 #' @param ptr XPtr to ZScoreScaler
 #' @param X Matrix to fit and transform
-#' @param threshold Numerical stability threshold
+#' @param thresh Numerical stability thresh
 #' @noRd
-zscore_scaler_fit_transform_inplace <- function(ptr, X, threshold = 1e-12) {
-    invisible(.Call(`_TRexSelector_zscore_scaler_fit_transform_inplace`, ptr, X, threshold))
+zscore_scaler_fit_transform_inplace <- function(ptr, X, thresh = 1e-12) {
+    invisible(.Call(`_TRexSelector_zscore_scaler_fit_transform_inplace`, ptr, X, thresh))
 }
 
 #' @title Inverse Transform Inplace ZScoreScaler
@@ -322,10 +322,10 @@ zscore_scaler_load <- function(ptr, filename) {
 #'
 #' @param ptr XPtr to ZScoreScaler
 #' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
-#' @param threshold Numerical stability threshold
+#' @param thresh Numerical stability thresh
 #' @noRd
-zscore_scaler_fit_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
-    invisible(.Call(`_TRexSelector_zscore_scaler_fit_mmap`, ptr, mmap_ptr, threshold))
+zscore_scaler_fit_mmap <- function(ptr, mmap_ptr, thresh = 1e-12) {
+    invisible(.Call(`_TRexSelector_zscore_scaler_fit_mmap`, ptr, mmap_ptr, thresh))
 }
 
 #' @title Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
@@ -341,10 +341,10 @@ zscore_scaler_transform_inplace_mmap <- function(ptr, mmap_ptr) {
 #'
 #' @param ptr XPtr to ZScoreScaler
 #' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
-#' @param threshold Numerical stability threshold
+#' @param thresh Numerical stability thresh
 #' @noRd
-zscore_scaler_fit_transform_inplace_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
-    invisible(.Call(`_TRexSelector_zscore_scaler_fit_transform_inplace_mmap`, ptr, mmap_ptr, threshold))
+zscore_scaler_fit_transform_inplace_mmap <- function(ptr, mmap_ptr, thresh = 1e-12) {
+    invisible(.Call(`_TRexSelector_zscore_scaler_fit_transform_inplace_mmap`, ptr, mmap_ptr, thresh))
 }
 
 #' @title Inverse Transform Inplace ZScoreScaler on a MemoryMappedMatrix (zero-copy)
@@ -371,10 +371,10 @@ lpnorm_scaler_create <- function(norm_type, center, scale, n_threads) {
 #'
 #' @param ptr XPtr to LpNormScaler
 #' @param X Matrix to fit
-#' @param threshold Numerical stability threshold
+#' @param thresh Numerical stability thresh
 #' @noRd
-lpnorm_scaler_fit <- function(ptr, X, threshold = 1e-12) {
-    invisible(.Call(`_TRexSelector_lpnorm_scaler_fit`, ptr, X, threshold))
+lpnorm_scaler_fit <- function(ptr, X, thresh = 1e-12) {
+    invisible(.Call(`_TRexSelector_lpnorm_scaler_fit`, ptr, X, thresh))
 }
 
 #' @title Transform Inplace LpNormScaler
@@ -390,10 +390,10 @@ lpnorm_scaler_transform_inplace <- function(ptr, X) {
 #'
 #' @param ptr XPtr to LpNormScaler
 #' @param X Matrix to fit and transform
-#' @param threshold Numerical stability threshold
+#' @param thresh Numerical stability thresh
 #' @noRd
-lpnorm_scaler_fit_transform_inplace <- function(ptr, X, threshold = 1e-12) {
-    invisible(.Call(`_TRexSelector_lpnorm_scaler_fit_transform_inplace`, ptr, X, threshold))
+lpnorm_scaler_fit_transform_inplace <- function(ptr, X, thresh = 1e-12) {
+    invisible(.Call(`_TRexSelector_lpnorm_scaler_fit_transform_inplace`, ptr, X, thresh))
 }
 
 #' @title Inverse Transform Inplace LpNormScaler
@@ -490,10 +490,10 @@ lpnorm_scaler_load <- function(ptr, filename) {
 #'
 #' @param ptr XPtr to LpNormScaler
 #' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
-#' @param threshold Numerical stability threshold
+#' @param thresh Numerical stability thresh
 #' @noRd
-lpnorm_scaler_fit_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
-    invisible(.Call(`_TRexSelector_lpnorm_scaler_fit_mmap`, ptr, mmap_ptr, threshold))
+lpnorm_scaler_fit_mmap <- function(ptr, mmap_ptr, thresh = 1e-12) {
+    invisible(.Call(`_TRexSelector_lpnorm_scaler_fit_mmap`, ptr, mmap_ptr, thresh))
 }
 
 #' @title Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
@@ -509,10 +509,10 @@ lpnorm_scaler_transform_inplace_mmap <- function(ptr, mmap_ptr) {
 #'
 #' @param ptr XPtr to LpNormScaler
 #' @param mmap_ptr XPtr to a MemoryMappedMatrix<double> (READ_WRITE mode)
-#' @param threshold Numerical stability threshold
+#' @param thresh Numerical stability thresh
 #' @noRd
-lpnorm_scaler_fit_transform_inplace_mmap <- function(ptr, mmap_ptr, threshold = 1e-12) {
-    invisible(.Call(`_TRexSelector_lpnorm_scaler_fit_transform_inplace_mmap`, ptr, mmap_ptr, threshold))
+lpnorm_scaler_fit_transform_inplace_mmap <- function(ptr, mmap_ptr, thresh = 1e-12) {
+    invisible(.Call(`_TRexSelector_lpnorm_scaler_fit_transform_inplace_mmap`, ptr, mmap_ptr, thresh))
 }
 
 #' @title Inverse Transform Inplace LpNormScaler on a MemoryMappedMatrix (zero-copy)
@@ -1235,7 +1235,7 @@ trex_gvs_get_hc_method_used <- function(r_ptr) {
 #'
 #' @param X Design matrix (n x p).
 #' @param y Response vector (n).
-#' @param screen_control_list The list of trex_screening_control().
+#' @param screening_control_list The list of trex_screening_control().
 #' @param seed Random seed for reproducibility.
 #' @param verbose Whether to print progress messages.
 #'
@@ -1243,8 +1243,8 @@ trex_gvs_get_hc_method_used <- function(r_ptr) {
 #'
 #' @noRd
 #'
-trex_screening_create <- function(X, y, screen_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_screening_create`, X, y, screen_control_list, seed, verbose)
+trex_screening_create <- function(X, y, screening_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_screening_create`, X, y, screening_control_list, seed, verbose)
 }
 
 #' @title Create RTRexScreeningSelector from mmap
@@ -1253,14 +1253,14 @@ trex_screening_create <- function(X, y, screen_control_list, seed, verbose) {
 #'
 #' @param X_ptr Pointer to MemoryMappedMatrix for the design matrix.
 #' @param y Response vector (n).
-#' @param screen_control_list The list of trex_screening_control().
+#' @param screening_control_list The list of trex_screening_control().
 #' @param seed Random seed for reproducibility.
 #' @param verbose Whether to print progress messages.
 #'
 #' @noRd
 #'
-trex_screening_mmap_create <- function(X_ptr, y, screen_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_screening_mmap_create`, X_ptr, y, screen_control_list, seed, verbose)
+trex_screening_mmap_create <- function(X_ptr, y, screening_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_screening_mmap_create`, X_ptr, y, screening_control_list, seed, verbose)
 }
 
 #' @title Run RTRexScreeningSelector
@@ -1322,17 +1322,6 @@ trex_screening_get_dummy_betas <- function(r_ptr) {
 trex_screening_get_selected_indices <- function(r_ptr) {
     .Call(`_TRexSelector_trex_screening_get_selected_indices`, r_ptr)
 }
-
-#' @title Create TRexSelector
-#'
-#' @param X Design matrix (n × p).
-#' @param y Response vector (n).
-#' @param tFDR Target FDR level (default: 0.1).
-#' @param control List of control parameters (see details).
-#' @param seed Random seed (default: -1).
-#' @param verbose Whether to print progress (default: TRUE).
-#'
-NULL
 
 #' @noRd
 NULL
@@ -1549,14 +1538,14 @@ trex_spca_select_mmap <- function(X_ptr, M, tFDR, spca_ctrl_list, seed, verbose)
 
 #' @title Create TRexTikhonovSelector
 #' @noRd
-trex_tikhonov_create <- function(X, y, tFDR, tik_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_tikhonov_create`, X, y, tFDR, tik_control_list, seed, verbose)
+trex_tikhonov_create <- function(X, y, tFDR, tikhonov_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_tikhonov_create`, X, y, tFDR, tikhonov_control_list, seed, verbose)
 }
 
 #' @title Create TRexTikhonovSelector from MemoryMappedMatrix
 #' @noRd
-trex_tikhonov_mmap_create <- function(X_ptr, y, tFDR, tik_control_list, seed, verbose) {
-    .Call(`_TRexSelector_trex_tikhonov_mmap_create`, X_ptr, y, tFDR, tik_control_list, seed, verbose)
+trex_tikhonov_mmap_create <- function(X_ptr, y, tFDR, tikhonov_control_list, seed, verbose) {
+    .Call(`_TRexSelector_trex_tikhonov_mmap_create`, X_ptr, y, tFDR, tikhonov_control_list, seed, verbose)
 }
 
 #' @title Run TRexTikhonovSelector
@@ -1597,14 +1586,14 @@ trex_tikhonov_get_dummy_clusters <- function(r_ptr) {
 
 #' @title The knee of the full lambda_2 profile: one selection per grid value
 #' @noRd
-trex_tikhonov_lambda2_power_rule_impl <- function(X, y, tFDR, tik_control_list, seed, grid, knee_tolerance, verbose) {
-    .Call(`_TRexSelector_trex_tikhonov_lambda2_power_rule_impl`, X, y, tFDR, tik_control_list, seed, grid, knee_tolerance, verbose)
+trex_tikhonov_lambda2_power_rule_impl <- function(X, y, tFDR, tikhonov_control_list, seed, grid, knee_tolerance, verbose) {
+    .Call(`_TRexSelector_trex_tikhonov_lambda2_power_rule_impl`, X, y, tFDR, tikhonov_control_list, seed, grid, knee_tolerance, verbose)
 }
 
 #' @title The power rule of the Tikhonov selector on a memory-mapped design
 #' @noRd
-trex_tikhonov_lambda2_power_rule_mmap_impl <- function(X_ptr, y, tFDR, tik_control_list, seed, grid, knee_tolerance, verbose) {
-    .Call(`_TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl`, X_ptr, y, tFDR, tik_control_list, seed, grid, knee_tolerance, verbose)
+trex_tikhonov_lambda2_power_rule_mmap_impl <- function(X_ptr, y, tFDR, tikhonov_control_list, seed, grid, knee_tolerance, verbose) {
+    .Call(`_TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl`, X_ptr, y, tFDR, tikhonov_control_list, seed, grid, knee_tolerance, verbose)
 }
 
 #' @title The knee of the full lambda_2 profile of the GVS selector
@@ -2224,6 +2213,15 @@ mmap_matrix_info <- function(ptr) {
 #' @noRd
 mmap_matrix_holders <- function(ptr) {
     .Call(`_TRexSelector_mmap_matrix_holders`, ptr)
+}
+
+#' @title Write the changed pages and let the system drop the pages of the mapping
+#'
+#' @param ptr XPtr to MemoryMappedMatrix
+#'
+#' @noRd
+mmap_matrix_release_residency <- function(ptr) {
+    invisible(.Call(`_TRexSelector_mmap_matrix_release_residency`, ptr))
 }
 
 #' @title Write the pages back and release the mapping

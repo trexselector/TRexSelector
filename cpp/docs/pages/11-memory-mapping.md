@@ -59,6 +59,14 @@ column-major order, so writing one column after another with an output stream pr
 \snippet{trimleft} memory_mapping.cpp stream
 \output{memory_mapping.stream.txt}
 
+A design is also written through the handle, block by block, with `write_block()`. The written pages
+stay in memory until the operating system has written them to the file. `release_residency()` writes
+them at once and lets the system drop the pages from memory, while the handle stays valid and the next
+read loads the data from the file again.
+
+\snippet{trimleft} memory_mapping.cpp blocks
+\output{memory_mapping.blocks.txt}
+
 ## Selectors on a mapped design
 
 The selectors take the `Eigen::Map` of the handle where they take `X`. A selector centers and scales

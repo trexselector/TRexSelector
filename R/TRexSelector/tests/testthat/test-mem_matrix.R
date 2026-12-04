@@ -171,6 +171,37 @@ test_that("mem_create checks its arguments", {
 })
 
 
+test_that("mem_release_residency() writes the pages and keeps the matrix", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f))
+  X <- matrix(rnorm(64 * 9), 64, 9)
+  mm <- mem_create(f, rows = 64, cols = 9)
+  for (start in c(1L, 4L, 7L)) {             # a file filled block by block
+    mm[, start:(start + 2L)] <- X[, start:(start + 2L)]
+    expect_null(mem_release_residency(mm))
+  }
+  # the pages are in the file, read by a second handle, and the first handle reads them again
+  ro <- mem_matrix(f, rows = 64, cols = 9, mode = "READ_ONLY")
+  expect_identical(as.matrix(ro), X)
+  expect_null(mem_release_residency(ro))
+  expect_identical(ro[3, 4], X[3, 4])
+  expect_identical(as.matrix(mm), X)
+  mem_close(ro)
+  mem_close(mm)
+  expect_null(mem_release_residency(mm))     # a closed matrix: nothing happens
+  expect_error(mem_release_residency(X), "mem_release_residency() takes a memory-mapped matrix", fixed = TRUE)
+})
+
+test_that("mem_info() returns a record of the class MemoryMappedMatrixInfo", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f))
+  mm <- mem_create(f, rows = 2, cols = 3)
+  info <- mem_info(mm)
+  mem_close(mm)
+  expect_s3_class(info, c("MemoryMappedMatrixInfo", "trex_record"), exact = TRUE)
+  expect_named(info, c("filename", "rows", "cols", "bytes", "mode", "is_open"))
+})
+
 test_that("mem_info returns the six facts of the matrix and of its file", {
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)

@@ -142,6 +142,19 @@ int mmap_matrix_holders(
 }
 
 
+//' @title Write the changed pages and let the system drop the pages of the mapping
+//'
+//' @param ptr XPtr to MemoryMappedMatrix
+//'
+//' @noRd
+// [[Rcpp::export]]
+void mmap_matrix_release_residency(
+    XPtr<MemoryMappedMatrix<double>> ptr  // NOLINT(performance-unnecessary-value-param)
+) {
+    ptr->release_residency();
+}
+
+
 //' @title Write the pages back and release the mapping
 //'
 //' @param ptr XPtr to MemoryMappedMatrix

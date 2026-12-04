@@ -432,9 +432,20 @@ def r_section(d):
     add("")
     grouped = {}
     for r in d["arguments"]:
-        grouped.setdefault((r["old"], r["new"]), []).append(r["owner"] + "()")
-    add(table(["Old name", "New name", "Functions and constructors"],
-              [[code(old), code(new), listed(code(o) for o in owners_)] for (old, new), owners_ in grouped.items()]))
+        grouped.setdefault((r["old"], r["new"]), []).append(r["owner"])
+
+    def r_owners(owners_):
+        """Functions and constructors by name, and the methods of classes as `$method()` of their classes."""
+        plain = [o + "()" for o in owners_ if "$" not in o or o.endswith("$new")]
+        of_methods = [o.split("$") for o in owners_ if "$" in o and not o.endswith("$new")]
+        if not of_methods:
+            return listed(code(o) for o in plain)
+        methods = list(dict.fromkeys("$" + m + "()" for _, m in of_methods))
+        classes = list(dict.fromkeys(c for c, _ in of_methods))
+        text = f"{listed(code(m) for m in methods)} of {listed(code(c) for c in classes)}"
+        return text if not plain else listed([code(o) for o in plain]) + ", " + text
+    add(table(["Old name", "New name", "Functions, constructors and methods"],
+              [[code(old), code(new), r_owners(owners_)] for (old, new), owners_ in grouped.items()]))
     add("")
 
     add("### Values")

@@ -64,7 +64,7 @@ max(abs(X - X_before))
 `save()` / `load()` persist the statistics.
 
 ```{r lp}
-l2 <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
+l2 <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
 invisible(l2$fit_transform_inplace(X))
 sqrt(colSums(X^2))[1:3]
 invisible(l2$inverse_transform_inplace(X))

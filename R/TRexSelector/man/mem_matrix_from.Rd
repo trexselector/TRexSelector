@@ -47,6 +47,7 @@ Other memory-mapped matrices:
 \code{\link[=mem_create]{mem_create()}},
 \code{\link[=mem_info]{mem_info()}},
 \code{\link[=mem_matrix]{mem_matrix()}},
+\code{\link[=mem_release_residency]{mem_release_residency()}},
 \code{\link[=mem_unlink]{mem_unlink()}},
 \code{\link[=print.mmap_matrix]{print.mmap_matrix()}}
 }

@@ -86,7 +86,8 @@
 #'   The two tolerances serve different purposes and differ on purpose.
 #' @param lambda2 Elastic-net L2 penalty (TENET hyperparameter, default: 0.1).
 #' @param rho_afs Shrinkage step of TAFS in (0, 1] (default: 0.3); 1 is forward stepwise.
-#' @param ncgmp_variant NCGMP variant: 0 = line_search, 1 = fully_corrective (default: 0).
+#' @param ncgmp_variant NCGMP variant: 0 is \code{LINE_SEARCH} and 1 is \code{FULLY_CORRECTIVE}
+#'   (default: 0).
 #' @param exch_tie_alpha Exchangeable-tie band width of the greedy solvers
 #'   (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise
 #'   ranking-noise sd. When > 0, statistically indistinguishable top
@@ -255,7 +256,9 @@ trex_control <- function(solver_type = "TLARS",
 #'   made for overlapping groups of highly correlated variables and sweeps the
 #'   correlation thresholds of a rho grid of length \code{hc_grid_length}. "AR1" is
 #'   made for a first-order autoregressive dependency across the columns. "EQUI" is
-#'   made for variables that all share one correlation.
+#'   made for variables that all share one correlation. "PRIOR_GROUPS" takes the groups
+#'   of \code{prior_groups} and is refused without them. A selector sets it itself when
+#'   \code{prior_groups} are supplied, so the name is seldom written.
 #' @param corr_coef Correlation coefficient for AR1/EQUI. -2.0 triggers auto-estimation
 #'   (default: -2.0). The estimate is the mean lag-1 autocorrelation of the rows for AR1
 #'   and the mean pairwise correlation of the variables for EQUI. Both methods use the
@@ -340,7 +343,7 @@ trex_da_control <- function(da_method = "BT",
                             dummy_distribution = trex_dummy_distribution(),
                             scaling_mode = "L2") {
   bt_selection_mode <- match.arg(bt_selection_mode, c("FeasibleOnly", "RFaithful"))
-  da_method <- .match_enum(da_method, c("BT", "AR1", "EQUI", "NN"), "da_method")
+  da_method <- .match_enum(da_method, c("BT", "AR1", "EQUI", "NN", "PRIOR_GROUPS"), "da_method")
   hc_linkage <- .match_linkage(hc_linkage)
   own <- list(
     da_method         = da_method,

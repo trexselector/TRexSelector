@@ -209,8 +209,53 @@
                              trex_method = "screening_method", use_bootstrap_CI = "use_bootstrap_ci"),
   trex_spca_control = c(lambda_2 = "lambda2", en_solver = "en_solver_type", mode = "spca_mode"),
   trex_tikhonov_control = c(lambda_2 = "lambda2", pilot_L_multiplier = "pilot_dummy_multiplier"),
-  trex_tikhonov_lambda2_power_rule = c(tik_control = "tikhonov_control")
+  trex_tikhonov_lambda2_power_rule = c(tik_control = "tikhonov_control"),
+  trex_set_num_threads = c(n = "n_threads")
 )
+
+# Old argument names of methods, list("<class>$<method>" = c(old = "new")), which .old_argument() reads.
+.SCALER_THRESH <- c(threshold = "thresh")
+.OLD_METHOD_ARGUMENTS <- list(
+  "MLZScoreScaler$fit" = .SCALER_THRESH,
+  "MLZScoreScaler$fit_transform" = .SCALER_THRESH,
+  "MLZScoreScaler$fit_transform_inplace" = .SCALER_THRESH,
+  "MLZScoreScaler$inverse_transform_inplace" = c(X = "X_scaled"),
+  "MLLpNormScaler$fit" = .SCALER_THRESH,
+  "MLLpNormScaler$fit_transform" = .SCALER_THRESH,
+  "MLLpNormScaler$fit_transform_inplace" = .SCALER_THRESH,
+  "MLLpNormScaler$inverse_transform_inplace" = c(X = "X_scaled")
+)
+
+# The value of an argument of a method whose name changed. call is sys.call() of the method, dots its
+# list(...) and value the value of the new argument. The old name warns and gives its value. R completes
+# an old name that is the start of its new name before the method runs, so the name is read from the
+# call as it was written, and any other old name arrives in the dots. An old name beside its new one
+# stops, and so does any other argument in the dots.
+.old_argument <- function(owner, call, dots, value) {
+  renamed <- .OLD_METHOD_ARGUMENTS[[owner]]
+  old <- names(renamed)[1L]
+  new <- renamed[[1L]]
+  written <- names(as.list(call))[-1L]
+  if (is.null(written)) {
+    written <- character()
+  }
+  if (length(dots)) {
+    given <- if (is.null(names(dots))) rep("", length(dots)) else names(dots)
+    unknown <- given[given != old]
+    if (length(unknown)) {
+      stop(owner, "() got an unused argument", if (nzchar(unknown[1L])) paste0(": ", unknown[1L]) else ".",
+           call. = FALSE)
+    }
+  }
+  if (!old %in% written) {
+    return(value)
+  }
+  if (new %in% written) {
+    stop(owner, "() got the argument '", new, "' and its old name '", old, "'.", call. = FALSE)
+  }
+  .warn_deprecated(paste0("The argument ", old), new)
+  if (old %in% names(dots)) dots[[old]] else value
+}
 
 # Arguments that are gone, list(<function> = c(old = "<what to use>")).
 .GONE_ARGUMENTS <- list(
@@ -256,7 +301,8 @@
   ),
   trex_dummy_distribution = list(type = c(StudentT = "STUDENT_T", UniformSphere = "UNIFORM_SPHERE",
                                           ConstrainedSparseRademacher = "CONSTRAINED_SPARSE_RADEMACHER")),
-  trex_spca_control = list(spca_mode = c(ActiveSet = "ACTIVE_SET"))
+  trex_spca_control = list(spca_mode = c(ActiveSet = "ACTIVE_SET")),
+  ml_lp_norm_scaler = list(norm_type = c("1" = "L1", "2" = "L2"))
 )
 
 # Exported objects of the versions before that stay for one release, c(<object> = "<what to use>").
@@ -514,6 +560,7 @@ print.trex_old_constants <- function(x, ...) {
 .old_names <- function() {
   list(functions = .OLD_FUNCTIONS, classes = .OLD_CLASSES, class_names = .OLD_CLASS_NAMES,
        methods = .OLD_METHODS, fields = .OLD_FIELDS, arguments = .OLD_ARGUMENTS,
+       method_arguments = .OLD_METHOD_ARGUMENTS,
        gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES, objects = .OLD_OBJECTS,
        elements = .OLD_ELEMENTS, constructor_arguments = .CONSTRUCTOR_ARGUMENTS)
 }

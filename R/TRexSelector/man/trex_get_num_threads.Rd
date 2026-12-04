@@ -10,10 +10,13 @@ trex_get_num_threads()
 
 trex_get_max_threads()
 
-trex_set_num_threads(n)
+trex_set_num_threads(n_threads, ...)
 }
 \arguments{
-\item{n}{Positive integer, the default thread budget.}
+\item{n_threads}{Positive integer, the default thread budget.}
+
+\item{...}{Takes the old name \code{n} of the argument \code{n_threads} for one release. The old
+name is deprecated and warns.}
 }
 \value{
 \code{trex_get_num_threads()}, \code{trex_get_max_threads()}: an

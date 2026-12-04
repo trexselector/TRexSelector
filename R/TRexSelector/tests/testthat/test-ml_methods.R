@@ -161,16 +161,25 @@ test_that("MLZScoreScaler save/load preserves means, scales, dropped_indices", {
 # Data: {1, 2, 3};  center=TRUE → centered: {-1, 0, 1}, L2 norm = sqrt(2)
 # =============================================================================
 
-test_that("get_norm_type() of the Lp-norm scaler returns the number that norm_type took", {
-  # 1 for L1 and 2 for L2, as the help says: it returned the positions 0 and 1 of the C++ enumerators
-  expect_identical(ml_lp_norm_scaler(norm_type = 1)$get_norm_type(), 1L)
-  expect_identical(ml_lp_norm_scaler(norm_type = 2)$get_norm_type(), 2L)
-  expect_identical(ml_lp_norm_scaler()$get_norm_type(), 2L)
+test_that("get_norm_type() of the Lp-norm scaler returns the norm that norm_type took", {
+  # the enumerator as a string: the getter once returned the positions 0 and 1 of the C++ enumerators
+  expect_identical(ml_lp_norm_scaler(norm_type = "L1")$get_norm_type(), "L1")
+  expect_identical(ml_lp_norm_scaler(norm_type = "L2")$get_norm_type(), "L2")
+  expect_identical(ml_lp_norm_scaler(norm_type = "l1")$get_norm_type(), "L1")
+  expect_identical(ml_lp_norm_scaler()$get_norm_type(), "L2")
+  expect_error(ml_lp_norm_scaler(norm_type = "L3"), "norm_type must be one of \"L1\", \"L2\", in any case.",
+               fixed = TRUE)
+})
+
+test_that("the result of the SVD is a record of the class SVDResult", {
+  res <- ml_svd()$compute(matrix(rnorm(40), 8, 5), M = 2L)
+  expect_s3_class(res, c("SVDResult", "trex_record"), exact = TRUE)
+  expect_named(res, c("U", "S", "V"))
 })
 
 test_that("MLLpNormScaler L2: correct means and scales", {
   data   <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
-  scaler <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
+  scaler <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   scaler$fit(data)
 
   expect_equal(scaler$get_centers()[1],  2.0)
@@ -179,7 +188,7 @@ test_that("MLLpNormScaler L2: correct means and scales", {
 
 test_that("MLLpNormScaler L2: transform normalises to unit L2 norm of centered data", {
   data   <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
-  scaler <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
+  scaler <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   scaler$fit(data)
   result <- scaler$transform_inplace(data)
 
@@ -190,7 +199,7 @@ test_that("MLLpNormScaler L2: transform normalises to unit L2 norm of centered d
 
 test_that("MLLpNormScaler L2: inverse_transform restores original values", {
   data   <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
-  scaler <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
+  scaler <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   scaler$fit(data)
   transformed <- scaler$transform_inplace(data)
   restored    <- scaler$inverse_transform_inplace(transformed)
@@ -207,7 +216,7 @@ test_that("MLLpNormScaler L2: inverse_transform restores original values", {
 
 test_that("MLLpNormScaler L1: correct scale (L1 norm of centered data)", {
   data   <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
-  scaler <- ml_lp_norm_scaler(norm_type = 1, center = TRUE)
+  scaler <- ml_lp_norm_scaler(norm_type = "L1", center = TRUE)
   scaler$fit(data)
 
   expect_equal(scaler$get_scales()[1], 2.0)
@@ -215,7 +224,7 @@ test_that("MLLpNormScaler L1: correct scale (L1 norm of centered data)", {
 
 test_that("MLLpNormScaler L1: transform normalises to unit L1 norm", {
   data   <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
-  scaler <- ml_lp_norm_scaler(norm_type = 1, center = TRUE)
+  scaler <- ml_lp_norm_scaler(norm_type = "L1", center = TRUE)
   scaler$fit(data)
   result <- scaler$transform_inplace(data)
 
@@ -232,7 +241,7 @@ test_that("MLLpNormScaler L1: transform normalises to unit L1 norm", {
 
 test_that("MLLpNormScaler no centering L2: mean is 0, scale is L2 norm of raw data", {
   data   <- matrix(c(3, 4, 0), nrow = 3, ncol = 1)
-  scaler <- ml_lp_norm_scaler(norm_type = 2, center = FALSE)
+  scaler <- ml_lp_norm_scaler(norm_type = "L2", center = FALSE)
   scaler$fit(data)
 
   expect_equal(scaler$get_centers()[1],  0.0)
@@ -241,7 +250,7 @@ test_that("MLLpNormScaler no centering L2: mean is 0, scale is L2 norm of raw da
 
 test_that("MLLpNormScaler no centering L2: transform divides by L2 norm", {
   data   <- matrix(c(3, 4, 0), nrow = 3, ncol = 1)
-  scaler <- ml_lp_norm_scaler(norm_type = 2, center = FALSE)
+  scaler <- ml_lp_norm_scaler(norm_type = "L2", center = FALSE)
   scaler$fit(data)
   result <- scaler$transform_inplace(data)
 
@@ -260,7 +269,7 @@ test_that("MLLpNormScaler no centering L2: transform divides by L2 norm", {
 
 test_that("MLLpNormScaler constant column: scale is 1, dropped_indices is 1-based", {
   data   <- matrix(rep(5.0, 3), nrow = 3, ncol = 1)
-  scaler <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
+  scaler <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   scaler$fit(data)
 
   expect_equal(scaler$get_scales()[1], 1.0)
@@ -271,7 +280,7 @@ test_that("MLLpNormScaler constant column: scale is 1, dropped_indices is 1-base
 
 test_that("MLLpNormScaler constant column: still centered to 0, inverse restores", {
   data   <- matrix(rep(5.0, 3), nrow = 3, ncol = 1)
-  scaler <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
+  scaler <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   scaler$fit(data)
   result <- scaler$transform_inplace(data)
 
@@ -291,14 +300,14 @@ test_that("MLLpNormScaler constant column: still centered to 0, inverse restores
 
 test_that("MLLpNormScaler save/load preserves means, scales, dropped_indices", {
   data     <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
-  original <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
+  original <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   original$fit(data)
 
   tf <- tempfile()
   on.exit(unlink(tf))
   original$save(tf)
 
-  restored <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)
+  restored <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   restored$load(tf)
 
   expect_true(restored$is_fitted())
@@ -352,10 +361,10 @@ test_that("MLLpNormScaler fit_transform_inplace equals fit + transform", {
   X_one <- data + 0.0
   X_two <- data + 0.0
 
-  one_call <- ml_lp_norm_scaler(norm_type = 2)
+  one_call <- ml_lp_norm_scaler(norm_type = "L2")
   r1 <- one_call$fit_transform_inplace(X_one)
 
-  two_calls <- ml_lp_norm_scaler(norm_type = 2)
+  two_calls <- ml_lp_norm_scaler(norm_type = "L2")
   two_calls$fit(X_two)
   r2 <- two_calls$transform_inplace(X_two)
 
@@ -852,7 +861,7 @@ test_that("MLLpNormScaler fit_transform_inplace works on an mmap_matrix handle",
   on.exit(unlink(f), add = TRUE)
   mm <- mem_matrix_from(X, f)
 
-  l2 <- ml_lp_norm_scaler(norm_type = 2L, center = TRUE)
+  l2 <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   l2$fit_transform_inplace(mm)
   expect_equal(max(abs(sqrt(colSums(as.matrix(mm)^2)) - 1)), 0, tolerance = 1e-12)
 
@@ -1158,7 +1167,7 @@ test_that("the scalers return scaled copies and leave their input unchanged", {
   set.seed(45)
   X <- matrix(rnorm(40 * 5, mean = 3, sd = 2), 40, 5)
   X0 <- X + 0
-  for (make in list(ml_zscore_scaler, function() ml_lp_norm_scaler(norm_type = 1))) {
+  for (make in list(ml_zscore_scaler, function() ml_lp_norm_scaler(norm_type = "L1"))) {
     fitted <- make()
     scaled <- fitted$fit_transform(X)
     expect_identical(X, X0)

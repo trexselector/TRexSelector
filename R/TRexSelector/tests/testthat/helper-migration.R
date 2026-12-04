@@ -65,7 +65,8 @@
     class_names = .migration_rows(t$class_names, function(new, old) list(old = unname(old), new = new)),
     methods = nested("methods", "class"),
     fields = nested("fields", "class"),
-    arguments = c(nested("arguments", "owner"), constructor("renamed", "new")),
+    arguments = c(nested("arguments", "owner"), nested("method_arguments", "owner"),
+                  constructor("renamed", "new")),
     gone_arguments = c(nested("gone_arguments", "owner", "use"), constructor("gone", "use")),
     values = unlist(unname(Map(function(owner, arguments) {
       unlist(unname(Map(function(argument, pairs) {

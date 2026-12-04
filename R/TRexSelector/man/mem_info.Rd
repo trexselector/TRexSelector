@@ -10,9 +10,9 @@ mem_info(x)
 \item{x}{A memory-mapped matrix, as \code{\link[=mem_matrix]{mem_matrix()}} and \code{\link[=mem_create]{mem_create()}} return it.}
 }
 \value{
-A named list with the entries \code{filename}, \code{rows}, \code{cols}, \code{bytes} (the size of the
-matrix, \code{rows * cols * 8}), \code{mode} (\code{"READ_ONLY"} or \code{"READ_WRITE"}) and \code{is_open} (\code{FALSE} after
-\code{\link[=mem_close]{mem_close()}} or \code{\link[=mem_unlink]{mem_unlink()}}).
+A list of the class \code{MemoryMappedMatrixInfo} with the entries \code{filename}, \code{rows}, \code{cols},
+\code{bytes} (the size of the matrix, \code{rows * cols * 8}), \code{mode} (\code{"READ_ONLY"} or \code{"READ_WRITE"}) and
+\code{is_open} (\code{FALSE} after \code{\link[=mem_close]{mem_close()}} or \code{\link[=mem_unlink]{mem_unlink()}}).
 }
 \description{
 Returns the path of the backing file, the shape, the size in bytes, the access mode
@@ -40,6 +40,7 @@ Other memory-mapped matrices:
 \code{\link[=mem_create]{mem_create()}},
 \code{\link[=mem_matrix]{mem_matrix()}},
 \code{\link[=mem_matrix_from]{mem_matrix_from()}},
+\code{\link[=mem_release_residency]{mem_release_residency()}},
 \code{\link[=mem_unlink]{mem_unlink()}},
 \code{\link[=print.mmap_matrix]{print.mmap_matrix()}}
 }

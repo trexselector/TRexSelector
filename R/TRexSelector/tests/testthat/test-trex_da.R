@@ -110,6 +110,30 @@ test_that("TRexDASelector supports the prior-groups DA path", {
 })
 
 
+test_that("trex_da_control() takes the method PRIOR_GROUPS, which needs prior_groups", {
+  expect_identical(trex_da_control(da_method = "prior_groups")$da_method, "PRIOR_GROUPS")
+  set.seed(11)
+  n <- 60
+  p <- 8
+  X <- matrix(rnorm(n * p), n, p)
+  y <- as.numeric(X[, 1] * 3 + rnorm(n))
+  fine <- c(1, 1, 2, 2, 3, 3, 4, 4)
+  run <- function(control) {
+    selector <- trex_da_selector(X + 0, y + 0, tFDR = 0.2, da_control = control, seed = 3, verbose = FALSE)
+    selector$select()
+    selector
+  }
+  # the name and the default method give the same run, because the selector sets the method itself
+  named <- run(trex_da_control(da_method = "PRIOR_GROUPS", prior_groups = list(fine), K = 5))
+  default <- run(trex_da_control(prior_groups = list(fine), K = 5))
+  expect_identical(named$da_method_used, "PRIOR_GROUPS")
+  expect_identical(named$selected_indices, default$selected_indices)
+  expect_identical(named$rho_grid, default$rho_grid)
+  # without the groups the library refuses the name, as in C++ and Python
+  expect_error(run(trex_da_control(da_method = "PRIOR_GROUPS", K = 5)),
+               "The method PRIOR_GROUPS requires prior_groups", fixed = TRUE)
+})
+
 test_that("prior_groups rejects negative labels", {
   set.seed(7)
   n <- 60

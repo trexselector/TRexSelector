@@ -396,9 +396,9 @@ mem_create <- function(filename, rows, cols, overwrite = FALSE) {
 #'
 #' @param x A memory-mapped matrix, as [mem_matrix()] and [mem_create()] return it.
 #'
-#' @return A named list with the entries `filename`, `rows`, `cols`, `bytes` (the size of the
-#'   matrix, `rows * cols * 8`), `mode` (`"READ_ONLY"` or `"READ_WRITE"`) and `is_open` (`FALSE` after
-#'   [mem_close()] or [mem_unlink()]).
+#' @return A list of the class `MemoryMappedMatrixInfo` with the entries `filename`, `rows`, `cols`,
+#'   `bytes` (the size of the matrix, `rows * cols * 8`), `mode` (`"READ_ONLY"` or `"READ_WRITE"`) and
+#'   `is_open` (`FALSE` after [mem_close()] or [mem_unlink()]).
 #'
 #' @examples
 #' f <- tempfile(fileext = ".bin")
@@ -411,7 +411,44 @@ mem_create <- function(filename, rows, cols, overwrite = FALSE) {
 #' @export
 mem_info <- function(x) {
   .require_mem_matrix(x, "mem_info")
-  mmap_matrix_info(x)
+  .record(mmap_matrix_info(x), "MemoryMappedMatrixInfo")
+}
+
+
+#' Write the pages of a memory-mapped matrix and release them from memory
+#'
+#' @description Writes the changed pages to the file and lets the system drop the pages of the
+#'   mapping from memory. The matrix stays open and valid, and the next read loads the data from the
+#'   file again.
+#'
+#' @details
+#' Pages that were written through the matrix stay in memory until the operating system has written
+#' them to the file. After a large file is filled block by block they add up to the size of the file.
+#' A call after each block keeps the memory of the process small. On Windows the pages are written and
+#' stay in memory. The call does nothing for a closed matrix.
+#'
+#' The library releases the pages of its own dummy matrices itself, so a selector needs no call.
+#'
+#' @param x A memory-mapped matrix, as [mem_matrix()] and [mem_create()] return it.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @examples
+#' f <- tempfile(fileext = ".bin")
+#' mm <- mem_create(f, rows = 4, cols = 6)
+#' for (j in 1:3) {
+#'   mm[, c(2 * j - 1, 2 * j)] <- matrix(rnorm(8), 4, 2)   # a block of two columns
+#'   mem_release_residency(mm)
+#' }
+#' mm[1, 1]
+#' mem_unlink(mm)
+#'
+#' @family memory-mapped matrices
+#' @export
+mem_release_residency <- function(x) {
+  .require_mem_matrix(x, "mem_release_residency")
+  mmap_matrix_release_residency(x)
+  invisible(NULL)
 }
 
 
@@ -805,7 +842,9 @@ as.matrix.mmap_matrix <- function(x, ...) {
 #'   \code{trex_get_max_threads()} reports the threads OpenMP can run on this
 #'   machine (1 in a build without OpenMP), an upper bound for a budget.
 #'
-#' @param n Positive integer, the default thread budget.
+#' @param n_threads Positive integer, the default thread budget.
+#' @param ... Takes the old name \code{n} of the argument \code{n_threads} for one release. The old
+#'   name is deprecated and warns.
 #' @return \code{trex_get_num_threads()}, \code{trex_get_max_threads()}: an
 #'   integer. \code{trex_set_num_threads()}: invisibly, the previous budget.
 #' @examples
@@ -827,9 +866,9 @@ trex_get_max_threads <- function() {
 
 #' @rdname trex_get_num_threads
 #' @export
-trex_set_num_threads <- function(n) {
-  stopifnot(is.numeric(n), length(n) == 1L, n >= 1)
-  invisible(rcpp_set_num_threads(as.integer(n)))
+trex_set_num_threads <- function(n_threads) {
+  stopifnot(is.numeric(n_threads), length(n_threads) == 1L, n_threads >= 1)
+  invisible(rcpp_set_num_threads(as.integer(n_threads)))
 }
 
 # The budget that set_num_threads() of an object takes: a positive number, NULL included

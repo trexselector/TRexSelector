@@ -131,14 +131,16 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
   Fit on \code{X} and return a scaled copy of it. \code{X} stays unchanged.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLZScoreScaler$fit_transform(X, threshold = 1e-12)}
+    \preformatted{MLZScoreScaler$fit_transform(X, thresh = 1e-12, ...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{X}}{Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is fitted and scaled.}
-      \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{thresh}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{...}}{Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }
@@ -213,7 +215,7 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
   Compute the centers and scales to be used for later scaling.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLZScoreScaler$fit(X, threshold = 1e-12)}
+    \preformatted{MLZScoreScaler$fit(X, thresh = 1e-12, ...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -221,7 +223,9 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
     \describe{
       \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
 \code{"READ_WRITE"} mode (the scaler core binds a mutable map).}
-      \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{thresh}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{...}}{Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }
@@ -260,19 +264,19 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
   Inverse transform to original scale.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLZScoreScaler$inverse_transform_inplace(X)}
+    \preformatted{MLZScoreScaler$inverse_transform_inplace(X_scaled)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
+      \item{\code{X_scaled}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
 \code{"READ_WRITE"} mode.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The modified matrix \code{X} (the same handle for an \code{mmap_matrix}).
+    The modified matrix \code{X_scaled} (the same handle for an \code{mmap_matrix}).
   }
 }
 
@@ -283,7 +287,7 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
   Fit and transform in one call, like R's scale().
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLZScoreScaler$fit_transform_inplace(X, threshold = 1e-12)}
+    \preformatted{MLZScoreScaler$fit_transform_inplace(X, thresh = 1e-12, ...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -291,7 +295,9 @@ around 0 instead of the mean when \code{center = FALSE}, as in R's scale().}
     \describe{
       \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
 \code{"READ_WRITE"} mode.}
-      \item{\code{threshold}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{thresh}}{Double, lower bound for the scale statistic (default: 1e-12).}
+      \item{\code{...}}{Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }

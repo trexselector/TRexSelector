@@ -59,12 +59,15 @@
     #' @description Fit on \code{X} and return a scaled copy of it. \code{X} stays unchanged.
     #'
     #' @param X Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is fitted and scaled.
-    #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param thresh Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+    #'   The old name is deprecated and warns.
     #'
     #' @return The scaled copy, a numeric matrix.
-    fit_transform = function(X, threshold = 1e-12) {
+    fit_transform = function(X, thresh = 1e-12, ...) {
+      thresh <- .old_argument("MLZScoreScaler$fit_transform", sys.call(), list(...), thresh)
       Y <- .copy_to_scale(X)
-      zscore_scaler_fit_transform_inplace(private$cpp_ptr, Y, threshold)
+      zscore_scaler_fit_transform_inplace(private$cpp_ptr, Y, thresh)
       Y
     },
 
@@ -100,15 +103,18 @@
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode (the scaler core binds a mutable map).
-    #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param thresh Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+    #'   The old name is deprecated and warns.
     #'
     #' @return Value.
-    fit = function(X, threshold = 1e-12) {
+    fit = function(X, thresh = 1e-12, ...) {
+      thresh <- .old_argument("MLZScoreScaler$fit", sys.call(), list(...), thresh)
       if (inherits(X, "mmap_matrix")) {
-        zscore_scaler_fit_mmap(private$cpp_ptr, X, threshold)
+        zscore_scaler_fit_mmap(private$cpp_ptr, X, thresh)
       } else {
         X <- .as_double_matrix(X)
-        zscore_scaler_fit(private$cpp_ptr, X, threshold)
+        zscore_scaler_fit(private$cpp_ptr, X, thresh)
       }
       invisible(self)
     },
@@ -131,34 +137,38 @@
 
     #' @description Inverse transform to original scale.
     #'
-    #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
+    #' @param X_scaled A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode.
     #'
-    #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
-    inverse_transform_inplace = function(X) {
-      if (inherits(X, "mmap_matrix")) {
-        zscore_scaler_inverse_transform_inplace_mmap(private$cpp_ptr, X)
-        return(invisible(X))
+    #' @return The modified matrix `X_scaled` (the same handle for an \code{mmap_matrix}).
+    inverse_transform_inplace = function(X_scaled) {
+      .old_argument("MLZScoreScaler$inverse_transform_inplace", sys.call(), list(), NULL)
+      if (inherits(X_scaled, "mmap_matrix")) {
+        zscore_scaler_inverse_transform_inplace_mmap(private$cpp_ptr, X_scaled)
+        return(invisible(X_scaled))
       }
-      X <- .as_double_matrix(X)
-      zscore_scaler_inverse_transform_inplace(private$cpp_ptr, X)
-      return(X)
+      X_scaled <- .as_double_matrix(X_scaled)
+      zscore_scaler_inverse_transform_inplace(private$cpp_ptr, X_scaled)
+      return(X_scaled)
     },
 
     #' @description Fit and transform in one call, like R's scale().
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode.
-    #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param thresh Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+    #'   The old name is deprecated and warns.
     #'
     #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
-    fit_transform_inplace = function(X, threshold = 1e-12) {
+    fit_transform_inplace = function(X, thresh = 1e-12, ...) {
+      thresh <- .old_argument("MLZScoreScaler$fit_transform_inplace", sys.call(), list(...), thresh)
       if (inherits(X, "mmap_matrix")) {
-        zscore_scaler_fit_transform_inplace_mmap(private$cpp_ptr, X, threshold)
+        zscore_scaler_fit_transform_inplace_mmap(private$cpp_ptr, X, thresh)
         return(invisible(X))
       }
       X <- .as_double_matrix(X)
-      zscore_scaler_fit_transform_inplace(private$cpp_ptr, X, threshold)
+      zscore_scaler_fit_transform_inplace(private$cpp_ptr, X, thresh)
       return(X)
     },
 
@@ -283,7 +293,7 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 #' @examples
 #' set.seed(1)
 #' X <- matrix(rnorm(50 * 5), 50, 5)
-#' scaler <- ml_lp_norm_scaler(norm_type = 2)
+#' scaler <- ml_lp_norm_scaler(norm_type = "L2")
 #' scaler$fit(X)
 #' X_norm <- scaler$transform_inplace(X)
 #'
@@ -298,17 +308,16 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 
     #' @description Initialize the MLLpNormScaler
     #'
-    #' @param norm_type Integer, 1 for L1 norm, 2 for L2 norm (default: 2)
+    #' @param norm_type The norm, \code{"L1"} or \code{"L2"} (default), in any case. The numbers 1 and
+    #'   2 of the versions before are deprecated.
     #' @param center Logical, whether to center columns to mean 0 (default: TRUE)
     #' @param scale Logical, whether to scale columns to unit Lp norm (default: TRUE)
     #' @param n_threads Integer, the thread budget of the column passes
     #'   (\code{NULL}, the default: the library's default budget,
     #'   \code{\link{trex_get_num_threads}()}, initially 1).
-    initialize = function(norm_type = 2, center = TRUE, scale = TRUE, n_threads = NULL) {
-      if (!(norm_type %in% c(1, 2))) {
-        stop("norm_type must be 1 (L1) or 2 (L2)")
-      }
-      private$cpp_ptr <- lpnorm_scaler_create(norm_type, center, scale,
+    initialize = function(norm_type = "L2", center = TRUE, scale = TRUE, n_threads = NULL) {
+      norm_type <- .match_enum(norm_type, c("L1", "L2"), "norm_type", .OLD_VALUES$ml_lp_norm_scaler$norm_type)
+      private$cpp_ptr <- lpnorm_scaler_create(if (norm_type == "L1") 1L else 2L, center, scale,
                                               resolve_n_threads(n_threads))
     },
 
@@ -326,12 +335,15 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #' @description Fit on \code{X} and return a scaled copy of it. \code{X} stays unchanged.
     #'
     #' @param X Numeric matrix, or an \code{mmap_matrix}, whose copy in memory is fitted and scaled.
-    #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param thresh Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+    #'   The old name is deprecated and warns.
     #'
     #' @return The scaled copy, a numeric matrix.
-    fit_transform = function(X, threshold = 1e-12) {
+    fit_transform = function(X, thresh = 1e-12, ...) {
+      thresh <- .old_argument("MLLpNormScaler$fit_transform", sys.call(), list(...), thresh)
       Y <- .copy_to_scale(X)
-      lpnorm_scaler_fit_transform_inplace(private$cpp_ptr, Y, threshold)
+      lpnorm_scaler_fit_transform_inplace(private$cpp_ptr, Y, thresh)
       Y
     },
 
@@ -367,15 +379,18 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode (the scaler core binds a mutable map).
-    #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param thresh Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+    #'   The old name is deprecated and warns.
     #'
     #' @return Value.
-    fit = function(X, threshold = 1e-12) {
+    fit = function(X, thresh = 1e-12, ...) {
+      thresh <- .old_argument("MLLpNormScaler$fit", sys.call(), list(...), thresh)
       if (inherits(X, "mmap_matrix")) {
-        lpnorm_scaler_fit_mmap(private$cpp_ptr, X, threshold)
+        lpnorm_scaler_fit_mmap(private$cpp_ptr, X, thresh)
       } else {
         X <- .as_double_matrix(X)
-        lpnorm_scaler_fit(private$cpp_ptr, X, threshold)
+        lpnorm_scaler_fit(private$cpp_ptr, X, thresh)
       }
       invisible(self)
     },
@@ -398,34 +413,38 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 
     #' @description Inverse transform to original scale.
     #'
-    #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
+    #' @param X_scaled A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode.
     #'
-    #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
-    inverse_transform_inplace = function(X) {
-      if (inherits(X, "mmap_matrix")) {
-        lpnorm_scaler_inverse_transform_inplace_mmap(private$cpp_ptr, X)
-        return(invisible(X))
+    #' @return The modified matrix `X_scaled` (the same handle for an \code{mmap_matrix}).
+    inverse_transform_inplace = function(X_scaled) {
+      .old_argument("MLLpNormScaler$inverse_transform_inplace", sys.call(), list(), NULL)
+      if (inherits(X_scaled, "mmap_matrix")) {
+        lpnorm_scaler_inverse_transform_inplace_mmap(private$cpp_ptr, X_scaled)
+        return(invisible(X_scaled))
       }
-      X <- .as_double_matrix(X)
-      lpnorm_scaler_inverse_transform_inplace(private$cpp_ptr, X)
-      return(X)
+      X_scaled <- .as_double_matrix(X_scaled)
+      lpnorm_scaler_inverse_transform_inplace(private$cpp_ptr, X_scaled)
+      return(X_scaled)
     },
 
     #' @description Fit and transform in one call, like R's scale().
     #'
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode.
-    #' @param threshold Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param thresh Double, lower bound for the scale statistic (default: 1e-12).
+    #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
+    #'   The old name is deprecated and warns.
     #'
     #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
-    fit_transform_inplace = function(X, threshold = 1e-12) {
+    fit_transform_inplace = function(X, thresh = 1e-12, ...) {
+      thresh <- .old_argument("MLLpNormScaler$fit_transform_inplace", sys.call(), list(...), thresh)
       if (inherits(X, "mmap_matrix")) {
-        lpnorm_scaler_fit_transform_inplace_mmap(private$cpp_ptr, X, threshold)
+        lpnorm_scaler_fit_transform_inplace_mmap(private$cpp_ptr, X, thresh)
         return(invisible(X))
       }
       X <- .as_double_matrix(X)
-      lpnorm_scaler_fit_transform_inplace(private$cpp_ptr, X, threshold)
+      lpnorm_scaler_fit_transform_inplace(private$cpp_ptr, X, thresh)
       return(X)
     },
 
@@ -473,11 +492,11 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
       lpnorm_scaler_get_scale(private$cpp_ptr)
     },
 
-    #' @description Get norm type (1 for L1, 2 for L2).
+    #' @description Get the norm of the scaler.
     #'
-    #' @return Value.
+    #' @return \code{"L1"} or \code{"L2"}.
     get_norm_type = function() {
-      lpnorm_scaler_get_norm_type(private$cpp_ptr)
+      if (lpnorm_scaler_get_norm_type(private$cpp_ptr) == 1L) "L1" else "L2"
     },
 
     #' @description Save model state to file.
@@ -515,7 +534,8 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 #'   The class name stays as the old way to construct it for one release:
 #'   \code{MLLpNormScaler$new()} is deprecated and warns.
 #'
-#' @param norm_type Integer, 1 for L1 norm, 2 for L2 norm (default: 2)
+#' @param norm_type The norm, \code{"L1"} or \code{"L2"} (default), in any case. The numbers 1 and 2 of
+#'   the versions before are deprecated.
 #' @param center Logical, whether to center columns to mean 0 (default: TRUE)
 #' @param scale Logical, whether to scale columns to unit Lp norm (default: TRUE)
 #' @param n_threads Integer, the thread budget of the column passes
@@ -525,13 +545,13 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 #' @return An object of the class [MLLpNormScaler].
 #'
 #' @examples
-#' scaler <- ml_lp_norm_scaler(norm_type = 2)
+#' scaler <- ml_lp_norm_scaler(norm_type = "L2")
 #' scaler$fit(matrix(rnorm(20), 5, 4))
 #' scaler$get_scales()
 #'
 #' @family ML methods
 #' @export
-ml_lp_norm_scaler <- function(norm_type = 2, center = TRUE, scale = TRUE, n_threads = NULL) {
+ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_threads = NULL) {
   .MLLpNormScaler$new(norm_type = norm_type, center = center, scale = scale, n_threads = n_threads)
 }
 
@@ -1442,13 +1462,13 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
     compute = function(X, M) {
       if (inherits(X, "mmap_matrix")) {
         stopifnot(is.numeric(M), M >= 1L, M <= min(dim(X)))
-        return(svd_compute_mmap(X, as.integer(M), private$min_dim_thresh_, private$block_size_,
-                                private$n_threads_))
+        return(.record(svd_compute_mmap(X, as.integer(M), private$min_dim_thresh_, private$block_size_,
+                                        private$n_threads_), "SVDResult"))
       }
       X <- .as_double_matrix(X)
       stopifnot(is.numeric(M), M >= 1L, M <= min(nrow(X), ncol(X)))
-      svd_compute(X, as.integer(M), private$min_dim_thresh_, private$block_size_,
-                  private$n_threads_)
+      .record(svd_compute(X, as.integer(M), private$min_dim_thresh_, private$block_size_,
+                          private$n_threads_), "SVDResult")
     }
   )
 )

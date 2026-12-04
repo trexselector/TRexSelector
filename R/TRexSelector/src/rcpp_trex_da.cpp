@@ -12,7 +12,7 @@ extern void validate_core_solver_type(const TRexControl& params);
 
 /**
  * @brief Parses the list of trex_da_control() into a TRexDAControl: the dependency-aware
- *        fields, such as da_method (BT, AR1, EQUI, NN), and the fields of trex_control().
+ *        fields, such as da_method (BT, AR1, EQUI, NN, PRIOR_GROUPS), and the fields of trex_control().
  *
  * @param control List of parameters passed from R.
  * @return Populated TRexDAControl instance.
@@ -29,6 +29,7 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
         else if (method == "AR1") params.da_method = DAMethod::AR1;
         else if (method == "EQUI") params.da_method = DAMethod::EQUI;
         else if (method == "NN") params.da_method = DAMethod::NN;
+        else if (method == "PRIOR_GROUPS") params.da_method = DAMethod::PRIOR_GROUPS;
         else Rcpp::stop("Unknown DAMethod: " + method);
     }
 

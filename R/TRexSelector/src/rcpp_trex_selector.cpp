@@ -261,15 +261,6 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
 }
 
 
-//' @title Create TRexSelector
-//'
-//' @param X Design matrix (n × p).
-//' @param y Response vector (n).
-//' @param tFDR Target FDR level (default: 0.1).
-//' @param control List of control parameters (see details).
-//' @param seed Random seed (default: -1).
-//' @param verbose Whether to print progress (default: TRUE).
-//'
 /**
  * @brief Reject solver types the core dispatch cannot serve — at
  * construction time and as a translatable R error.

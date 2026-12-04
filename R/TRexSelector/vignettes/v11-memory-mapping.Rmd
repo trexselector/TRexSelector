@@ -131,6 +131,26 @@ set.seed(1000 + 3)
 max(abs(as.numeric(big[, 3]) - rnorm(n)))
 ```
 
+A design is also written through the handle, block by block, with `[<-`. The written pages stay in memory
+until the operating system has written them to the file. `mem_release_residency()` writes them at once and
+lets the system drop the pages from memory, while the handle stays valid and the next read loads the data
+from the file again.
+
+```{r blocks}
+path3 <- tempfile(fileext = ".bin")
+blocks <- mem_create(path3, rows = n, cols = p)
+for (start in seq(1, p, by = 50)) {
+  block <- sapply(start:(start + 49), function(j) {
+    set.seed(1000 + j)
+    rnorm(n)
+  })
+  blocks[, start:(start + 49)] <- block
+  mem_release_residency(blocks)             # the pages of this block leave the memory
+}
+max(abs(as.matrix(blocks) - as.matrix(big)))
+mem_close(blocks)
+```
+
 # Selectors on a mapped design
 
 The selectors take the handle where they take `X`. A selector centers and scales the design in place
@@ -223,7 +243,7 @@ backend's working data, see `get_memory_bytes()` on the T-solvers.
 ```{r cleanup, include = FALSE}
 rm(mm, ro, big, s, pre_ro, sel_ro, copy, zeros)
 invisible(gc())
-unlink(c(path, path2, path_pre, path_copy))
+unlink(c(path, path2, path3, path_pre, path_copy))
 trex_set_num_threads(old_threads)
 ```
 
