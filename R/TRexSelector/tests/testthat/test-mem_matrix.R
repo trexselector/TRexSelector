@@ -469,17 +469,28 @@ test_that("a T-solver holds its design and its dummies", {
 })
 
 
-test_that("an MLPCA object holds the matrix it was constructed on", {
+test_that("an MLPCA object holds the matrix of its fit", {
   f <- tempfile(fileext = ".bin")
-  on.exit(unlink(f), add = TRUE)
+  f2 <- tempfile(fileext = ".bin")
+  on.exit(unlink(c(f, f2)), add = TRUE)
   set.seed(23)
   mm <- mem_matrix_from(matrix(rnorm(40 * 6), 40, 6), f)
+  mm2 <- mem_matrix_from(matrix(rnorm(30 * 5), 30, 5), f2)
 
-  pca <- ml_pca(mm, M = 2)
+  pca <- ml_pca()
+  expect_identical(.holders(mm), 0L)
+  pca$fit(mm, M = 2)
   expect_identical(.holders(mm), 1L)
   expect_error(mem_close(mm), "1 object still holds the matrix")
-  rm(pca)
+
+  # A second fit gives the first matrix back, so the object holds the second one alone
+  pca$fit(mm2, M = 2)
+  expect_identical(.holders(mm), 0L)
+  expect_identical(.holders(mm2), 1L)
   expect_no_error(mem_close(mm))
+  expect_error(mem_close(mm2), "1 object still holds the matrix")
+  rm(pca)
+  expect_no_error(mem_close(mm2))
 })
 
 
@@ -574,7 +585,7 @@ test_that("a closed handle is refused by every constructor, and the refusal leav
                             options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
   expect_error(tsolver_lars(d$X + 0, d$mm, d$y,
                             options = tsolver_options(normalize = FALSE, intercept = FALSE)), "is closed")
-  expect_error(ml_pca(d$mm, M = 2), "is closed")
+  expect_error(ml_pca()$fit(d$mm, M = 2), "is closed")
   expect_error(ml_zscore_scaler()$fit(d$mm), "is closed")
   expect_error(ml_ridge_cv()$fit(d$mm, d$y), "is closed")
 

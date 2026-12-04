@@ -141,6 +141,12 @@
 * `mem_info()` returns a list of the class `MemoryMappedMatrixInfo`, and `$compute()` of `ml_svd()` a list
   of the class `SVDResult`, the names of the C++ library and the Python package. Both print their class and
   one line per element, and every read of an element is as before.
+* `ml_pca()` takes the settings `center`, `normalize` and `n_threads`, and `$fit(X, M)` takes the data, the
+  shape of the C++ library and the Python package. `$fit(X, M)` returns the result, a list of the class
+  `PCAResult` with the scores `Z`, the loadings `V` and `explained_variance`. A second `$fit()` gives the
+  matrix of the first one back and fits the new data. A memory-mapped file opened in `"READ_ONLY"` mode is
+  fitted without a write when `center` and `normalize` are off. `mem_close()` waits for the object from its
+  `$fit()` on.
 
 ## Deprecated
 
@@ -234,6 +240,9 @@
   `num_groups` and `hc_linkage_used` of T-Rex+GVS, `avg_beta`, `bootstrap_used` and `corr_coef_used` of
   T-Rex+Screening, and `adjusted_explained_variance` and `cumulative_explained_variance` of T-Rex+SPCA.
   The old names, such as `L`, `phi_mat` and `max_clusters`, stay for one release and warn.
+* The call `ml_pca(X, M)`, with the data in front of the settings, is deprecated. It stays for one release,
+  warns and behaves as before: `X` is preprocessed at once, and `$fit()` without arguments fits once and
+  returns the object. Use `ml_pca()` and `$fit(X, M)`.
 
 # TRexSelector 2.0.3
 

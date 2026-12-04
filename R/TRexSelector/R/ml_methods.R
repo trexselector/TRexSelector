@@ -1511,20 +1511,86 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
 # PCA
 # ==============================================================================
 
+# The arguments of a call as they were written, each evaluated once in the frame of the caller.
+.call_arguments <- function(call, frame) {
+  call[[1L]] <- quote(list)
+  eval(call, frame)
+}
+
+# The values of the arguments of a call by the names of formal_names: names first, a start of a name
+# as R completes it, then the arguments without a name in their order.
+.match_arguments <- function(owner, arguments, formal_names) {
+  given <- names(arguments)
+  if (is.null(given)) {
+    given <- rep("", length(arguments))
+  }
+  out <- list()
+  for (i in which(given != "")) {
+    name <- formal_names[pmatch(given[i], formal_names)]
+    if (is.na(name)) {
+      stop(owner, " got an unused argument: ", given[i], call. = FALSE)
+    }
+    if (name %in% names(out)) {
+      stop(owner, " got the argument '", name, "' twice.", call. = FALSE)
+    }
+    out[name] <- list(arguments[[i]])
+  }
+  free <- setdiff(formal_names, names(out))
+  unnamed <- which(given == "")
+  if (length(unnamed) > length(free)) {
+    stop(owner, " got an unused argument.", call. = FALSE)
+  }
+  for (k in seq_along(unnamed)) {
+    out[free[k]] <- list(arguments[[unnamed[k]]])
+  }
+  out
+}
+
+# The arguments of ml_pca() and of MLPCA$new(). The call shape of the versions before, with the data in
+# the first place, is read for one release: it warns and gives X and M beside the settings.
+.pca_arguments <- function(arguments) {
+  given <- names(arguments)
+  if (is.null(given)) {
+    given <- rep("", length(arguments))
+  }
+  first <- if (any(given == "")) arguments[[which(given == "")[1L]]] else NULL
+  old <- any(c("X", "M") %in% given) || is.matrix(first) || is.data.frame(first) ||
+    inherits(first, "mmap_matrix")
+  settings <- list(center = TRUE, normalize = TRUE, n_threads = NULL)
+  formal_names <- names(settings)
+  if (old) {
+    shape <- .OLD_CALL_SHAPES$ml_pca
+    .warn_deprecated(shape[["old"]], shape[["new"]])
+    formal_names <- c("X", "M", formal_names)
+  }
+  matched <- .match_arguments("ml_pca()", arguments, formal_names)
+  if (old && !all(c("X", "M") %in% names(matched))) {
+    stop("ml_pca(X, M) needs the two arguments X and M.", call. = FALSE)
+  }
+  for (name in names(matched)) {
+    settings[name] <- list(matched[[name]])
+  }
+  settings
+}
+
+
 #' @title Principal Component Analysis
 #'
-#' @description Fits PCA to a data matrix, retaining the top-M principal
-#'   components. Centering/normalization is applied to \code{X} in-place at
-#'   construction time (the R matrix or the memory-mapped file itself, no
-#'   copy) and undone by \code{restore()}, which may be called before or
-#'   after \code{fit()} and is idempotent; an object that is garbage-collected
-#'   without \code{restore()} writes \code{X} back in its finalizer (the
-#'   same rule as the T-solvers).
+#' @description Fits a principal component analysis (PCA) to a data matrix and keeps
+#'   the top \code{M} principal components. The constructor takes the settings, and
+#'   \code{fit(X, M)} takes the data. \code{fit()} centers and normalizes \code{X}
+#'   in place (the R matrix or the memory-mapped file itself, no copy), and
+#'   \code{restore()} undoes it. An object that is garbage-collected without
+#'   \code{restore()} writes \code{X} back in its finalizer (the same rule as the
+#'   T-solvers).
 #'
-#' @details Wraps the C++ \code{PCA} class. The instance is bound to \code{X}
-#'   at creation (mirroring the C++ constructor); \code{fit()} is single-use.
-#'   The fit result is cached internally; use the \code{get_*()} accessors or
-#'   pass \code{X_new} to \code{transform()} for out-of-sample scoring.
+#' @details Wraps the C++ \code{PCA} class. \code{fit(X, M)} returns the result, a
+#'   \code{PCAResult}, and the \code{get_*()} methods read it from the object. A second
+#'   \code{fit()} gives the matrix of the first one back and fits the new data. Pass
+#'   \code{X_new} to \code{transform()} for the scores of new rows.
+#'
+#'   The call shape of the versions before, \code{ml_pca(X, M)} with \code{fit()}
+#'   without arguments, stays for one release. It is deprecated and warns.
 #'
 #' @references
 #' G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.
@@ -1532,9 +1598,9 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
 #' @examples
 #' set.seed(42)
 #' X <- matrix(rnorm(50 * 8), 50, 8)
-#' pca <- ml_pca(X, M = 3, center = TRUE)
-#' pca$fit()
-#' pca$get_explained_variance()
+#' pca <- ml_pca(center = TRUE)
+#' res <- pca$fit(X, M = 3)
+#' res$explained_variance
 #' X_new <- matrix(rnorm(10 * 8), 10, 8)
 #' pca$transform(X_new)
 #' pca$restore()
@@ -1546,42 +1612,51 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
   private = list(
     cpp_ptr = NULL,
     X_      = NULL,
-    result_ = NULL
+    result_ = NULL,
+    # The old call shape: the result that fit() without arguments hands out, and whether it did
+    pending_    = NULL,
+    old_fitted_ = FALSE,
+
+    # Fit X in place and give the PCAResult
+    fit_ = function(X, M) {
+      if (inherits(X, "mmap_matrix")) {
+        stopifnot(is.numeric(M), M >= 1L, M <= min(dim(X)))
+        result <- pca_fit_mmap(private$cpp_ptr, X, as.integer(M))
+      } else {
+        # Double storage, so the zero-copy view of the fit aliases this buffer: it is centered in
+        # place here and given back by restore()
+        X <- .as_double_matrix(X)
+        stopifnot(is.numeric(M), M >= 1L, M <= min(nrow(X), ncol(X)))
+        result <- pca_fit(private$cpp_ptr, X, as.integer(M))
+      }
+      private$X_ <- X
+      .record(result, "PCAResult")
+    }
   ),
   public = list(
 
-    #' @description Initialize PCA bound to \code{X}. Centering/normalization
-    #'   is applied to \code{X} in-place immediately.
+    #' @description Initialize a PCA with its settings. The data arrive in \code{fit()}.
     #'
-    #' @param X A numeric matrix (n x p), or an \code{mmap_matrix}
-    #'   (\code{"READ_WRITE"}: the file is modified). Modified in place when
-    #'   centering/normalizing; call \code{restore()} to undo.
-    #' @param M Integer, number of principal components.
-    #' @param center Logical, whether to center \code{X} in-place
+    #' @param center Logical, whether \code{fit()} centers \code{X} in-place
     #'   (default: \code{TRUE}).
-    #' @param normalize Logical, whether to scale the columns of \code{X}
+    #' @param normalize Logical, whether \code{fit()} scales the columns of \code{X}
     #'   in-place (default: \code{TRUE}).
     #' @param n_threads Integer, the thread budget of the matrix products of
     #'   \code{fit()} and \code{transform()} (\code{NULL}, the default: the
     #'   library's default budget, \code{\link{trex_get_num_threads}()},
     #'   initially 1).
-    initialize = function(X, M, center = TRUE, normalize = TRUE, n_threads = NULL) {
-      n_threads <- resolve_n_threads(n_threads)
-      if (inherits(X, "mmap_matrix")) {
-        stopifnot(is.numeric(M), M >= 1L, M <= min(dim(X)))
-        private$X_ <- X
-        private$cpp_ptr <- pca_create_mmap(X, as.integer(M),
-                                           as.logical(center), as.logical(normalize),
-                                           n_threads)
-        return(invisible(self))
+    #' @param ... Takes the call shape of the versions before for one release,
+    #'   \code{X} and \code{M} in front of the settings. It is deprecated and warns.
+    initialize = function(center = TRUE, normalize = TRUE, n_threads = NULL, ...) {
+      # The arguments are read as they were written, because a matrix in the first place is the old shape
+      arguments <- .pca_arguments(.call_arguments(sys.call(), parent.frame()))
+      private$cpp_ptr <- pca_create(as.logical(arguments$center), as.logical(arguments$normalize),
+                                    resolve_n_threads(arguments$n_threads))
+      if (!is.null(arguments$X)) {
+        # The old shape preprocessed X at construction, so the fit runs here and fit() hands it out
+        private$pending_ <- private$fit_(arguments$X, arguments$M)
       }
-      # Double storage so pca_create's zero-copy view aliases this buffer; the
-      # same buffer is centered in place here and un-centered by restore().
-      private$X_ <- .as_double_matrix(X)
-      stopifnot(is.numeric(M), M >= 1L, M <= min(nrow(private$X_), ncol(private$X_)))
-      private$cpp_ptr <- pca_create(private$X_, as.integer(M),
-                                    as.logical(center), as.logical(normalize),
-                                    n_threads)
+      invisible(self)
     },
 
     #' @description The thread budget of the matrix products of \code{fit()} and \code{transform()}.
@@ -1601,12 +1676,40 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
       invisible(self)
     },
 
-    #' @description Fit the PCA bound at construction time (single-use).
+    #' @description Center and normalize \code{X} in place and fit the top \code{M}
+    #'   components. A second call gives the matrix of the first one back and fits
+    #'   the new data.
     #'
-    #' @return Invisible \code{self} for method chaining.
-    fit = function() {
-      private$result_ <- pca_fit(private$cpp_ptr)
-      invisible(self)
+    #' @param X A numeric matrix (n x p), or an \code{mmap_matrix}. A matrix and a
+    #'   file opened in \code{"READ_WRITE"} mode are modified in place when
+    #'   centering or normalizing, and \code{restore()} undoes it. A file opened
+    #'   in \code{"READ_ONLY"} mode is fitted without a write, which requires
+    #'   \code{center = FALSE} and \code{normalize = FALSE}.
+    #' @param M Integer, number of principal components.
+    #'
+    #' @return The result, a list of the class \code{PCAResult} with the scores
+    #'   \code{Z} (n x M), the loadings \code{V} (p x M) and
+    #'   \code{explained_variance} (length M). An object of the old call shape
+    #'   \code{ml_pca(X, M)} takes \code{fit()} without arguments, once, and
+    #'   returns itself invisibly.
+    fit = function(X, M) {
+      if (missing(X) && missing(M)) {
+        if (private$old_fitted_) {
+          stop("PCA::fit() called on an already-fitted instance.", call. = FALSE)
+        }
+        if (is.null(private$pending_)) {
+          stop("fit() has no data. Use fit(X, M).", call. = FALSE)
+        }
+        private$result_ <- private$pending_
+        private$pending_ <- NULL
+        private$old_fitted_ <- TRUE
+        return(invisible(self))
+      }
+      result <- private$fit_(X, M)
+      private$pending_ <- NULL
+      private$old_fitted_ <- FALSE
+      private$result_ <- result
+      result
     },
 
     #' @description Project new data onto the fitted principal subspace.
@@ -1622,15 +1725,13 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
       pca_transform(private$cpp_ptr, .as_double_matrix(X_new, arg = "X_new"))
     },
 
-    #' @description Restore \code{X} to its original values (un-center/un-scale).
+    #' @description Restore \code{X} to its original values (un-center/un-scale). A
+    #'   second call does nothing, and so does a call before \code{fit()} or after
+    #'   the fit of a file opened in \code{"READ_ONLY"} mode.
     #'
     #' @return Invisible \code{self}.
     restore = function() {
-      if (inherits(private$X_, "mmap_matrix")) {
-        pca_restore_mmap(private$cpp_ptr, private$X_)
-      } else {
-        pca_restore(private$cpp_ptr, private$X_)
-      }
+      pca_restore(private$cpp_ptr)
       invisible(self)
     },
 
@@ -1675,36 +1776,39 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
 #' Construct a principal component analysis
 #'
 #' @description Constructs an object of the class [MLPCA], whose page lists its methods.
+#'   The settings go to the constructor, and the data go to \code{$fit(X, M)}.
 #'   The class name stays as the old way to construct it for one release:
 #'   \code{MLPCA$new()} is deprecated and warns.
 #'
-#' @param X A numeric matrix (n x p), or an \code{mmap_matrix}
-#'   (\code{"READ_WRITE"}: the file is modified). Modified in place when
-#'   centering/normalizing; call \code{restore()} to undo.
-#' @param M Integer, number of principal components.
-#' @param center Logical, whether to center \code{X} in-place
+#' @param center Logical, whether \code{$fit()} centers \code{X} in-place
 #'   (default: \code{TRUE}).
-#' @param normalize Logical, whether to scale the columns of \code{X}
+#' @param normalize Logical, whether \code{$fit()} scales the columns of \code{X}
 #'   in-place (default: \code{TRUE}).
 #' @param n_threads Integer, the thread budget of the matrix products of
 #'   \code{fit()} and \code{transform()} (\code{NULL}, the default: the
 #'   library's default budget, \code{\link{trex_get_num_threads}()},
 #'   initially 1).
+#' @param ... Takes the call shape of the versions before for one release,
+#'   \code{ml_pca(X, M, center, normalize, n_threads)} with \code{$fit()} without
+#'   arguments. It is deprecated and warns.
 #'
 #' @return An object of the class [MLPCA].
 #'
 #' @examples
 #' set.seed(1)
 #' X <- matrix(rnorm(40 * 6), 40, 6)
-#' pca <- ml_pca(X, M = 2)
-#' pca$fit()
-#' dim(pca$get_loadings())
+#' pca <- ml_pca()
+#' res <- pca$fit(X, M = 2)
+#' dim(res$V)
 #' pca$restore()
 #'
 #' @family ML methods
 #' @export
-ml_pca <- function(X, M, center = TRUE, normalize = TRUE, n_threads = NULL) {
-  .MLPCA$new(X = X, M = M, center = center, normalize = normalize, n_threads = n_threads)
+ml_pca <- function(center = TRUE, normalize = TRUE, n_threads = NULL, ...) {
+  # The call goes on as it was written: a matrix in the first place is the old shape, which the class reads
+  call <- sys.call()
+  call[[1L]] <- quote(.new)
+  eval(call, .named_scope(".new", .MLPCA$new, parent.frame()))
 }
 
 

@@ -143,15 +143,15 @@ int main() {
     doc.begin("pca");
     //! [pca]
     const Eigen::MatrixXd X_raw = X;
-    PCA pca(X, /*M=*/3, /*center=*/true, /*normalize=*/true);
-    PCAResult res = pca.fit();
+    PCA pca(/*center=*/true, /*normalize=*/true);
+    PCAResult res = pca.fit(X, /*M=*/3);
     std::cout << "scores:   " << res.Z.rows() << " x " << res.Z.cols() << '\n';
     std::cout << "loadings: " << pca.get_loadings().rows() << " x "
               << pca.get_loadings().cols() << '\n';
     std::cout << "explained variance: " << pca.get_explained_variance().transpose() << '\n';
     std::cout << "two rows transformed:\n" << pca.transform(X_raw.topRows(2)) << '\n';
 
-    pca.restore(X);
+    pca.restore();
     std::cout << "largest difference to the original: " << std::scientific
               << (X - X_raw).cwiseAbs().maxCoeff() << std::fixed << '\n';
     //! [pca]

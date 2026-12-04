@@ -4,40 +4,39 @@
 \alias{ml_pca}
 \title{Construct a principal component analysis}
 \usage{
-ml_pca(X, M, center = TRUE, normalize = TRUE, n_threads = NULL)
+ml_pca(center = TRUE, normalize = TRUE, n_threads = NULL, ...)
 }
 \arguments{
-\item{X}{A numeric matrix (n x p), or an \code{mmap_matrix}
-(\code{"READ_WRITE"}: the file is modified). Modified in place when
-centering/normalizing; call \code{restore()} to undo.}
-
-\item{M}{Integer, number of principal components.}
-
-\item{center}{Logical, whether to center \code{X} in-place
+\item{center}{Logical, whether \code{$fit()} centers \code{X} in-place
 (default: \code{TRUE}).}
 
-\item{normalize}{Logical, whether to scale the columns of \code{X}
+\item{normalize}{Logical, whether \code{$fit()} scales the columns of \code{X}
 in-place (default: \code{TRUE}).}
 
 \item{n_threads}{Integer, the thread budget of the matrix products of
 \code{fit()} and \code{transform()} (\code{NULL}, the default: the
 library's default budget, \code{\link{trex_get_num_threads}()},
 initially 1).}
+
+\item{...}{Takes the call shape of the versions before for one release,
+\code{ml_pca(X, M, center, normalize, n_threads)} with \code{$fit()} without
+arguments. It is deprecated and warns.}
 }
 \value{
 An object of the class \link{MLPCA}.
 }
 \description{
 Constructs an object of the class \link{MLPCA}, whose page lists its methods.
+The settings go to the constructor, and the data go to \code{$fit(X, M)}.
 The class name stays as the old way to construct it for one release:
 \code{MLPCA$new()} is deprecated and warns.
 }
 \examples{
 set.seed(1)
 X <- matrix(rnorm(40 * 6), 40, 6)
-pca <- ml_pca(X, M = 2)
-pca$fit()
-dim(pca$get_loadings())
+pca <- ml_pca()
+res <- pca$fit(X, M = 2)
+dim(res$V)
 pca$restore()
 
 }

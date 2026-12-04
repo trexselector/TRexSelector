@@ -27,6 +27,7 @@ test_that("the migration data holds every old name of the tables", {
   expect_length(data$values, sum(vapply(tables$values, function(v) sum(lengths(v)), 1L)))
   expect_length(data$objects, length(tables$objects))
   expect_length(data$elements, sum(lengths(tables$elements)))
+  expect_length(data$call_shapes, length(tables$call_shapes))
   # The text is JSON that names every old name once per row
   text <- .migration_json()
   expect_match(text, "\"old\": \"TLARS_Solver\"", fixed = TRUE)

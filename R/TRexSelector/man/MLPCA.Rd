@@ -5,26 +5,29 @@
 \alias{.MLPCA}
 \title{Principal Component Analysis}
 \description{
-Fits PCA to a data matrix, retaining the top-M principal
-components. Centering/normalization is applied to \code{X} in-place at
-construction time (the R matrix or the memory-mapped file itself, no
-copy) and undone by \code{restore()}, which may be called before or
-after \code{fit()} and is idempotent; an object that is garbage-collected
-without \code{restore()} writes \code{X} back in its finalizer (the
-same rule as the T-solvers).
+Fits a principal component analysis (PCA) to a data matrix and keeps
+the top \code{M} principal components. The constructor takes the settings, and
+\code{fit(X, M)} takes the data. \code{fit()} centers and normalizes \code{X}
+in place (the R matrix or the memory-mapped file itself, no copy), and
+\code{restore()} undoes it. An object that is garbage-collected without
+\code{restore()} writes \code{X} back in its finalizer (the same rule as the
+T-solvers).
 }
 \details{
-Wraps the C++ \code{PCA} class. The instance is bound to \code{X}
-at creation (mirroring the C++ constructor); \code{fit()} is single-use.
-The fit result is cached internally; use the \code{get_*()} accessors or
-pass \code{X_new} to \code{transform()} for out-of-sample scoring.
+Wraps the C++ \code{PCA} class. \code{fit(X, M)} returns the result, a
+\code{PCAResult}, and the \code{get_*()} methods read it from the object. A second
+\code{fit()} gives the matrix of the first one back and fits the new data. Pass
+\code{X_new} to \code{transform()} for the scores of new rows.
+
+The call shape of the versions before, \code{ml_pca(X, M)} with \code{fit()}
+without arguments, stays for one release. It is deprecated and warns.
 }
 \examples{
 set.seed(42)
 X <- matrix(rnorm(50 * 8), 50, 8)
-pca <- ml_pca(X, M = 3, center = TRUE)
-pca$fit()
-pca$get_explained_variance()
+pca <- ml_pca(center = TRUE)
+res <- pca$fit(X, M = 3)
+res$explained_variance
 X_new <- matrix(rnorm(10 * 8), 10, 8)
 pca$transform(X_new)
 pca$restore()
@@ -77,28 +80,25 @@ Other ML methods:
 \if{html}{\out{<a id="method-MLPCA-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-MLPCA-initialize}{}}}
 \subsection{\code{MLPCA$new()}}{
-  Initialize PCA bound to \code{X}. Centering/normalization
-is applied to \code{X} in-place immediately.
+  Initialize a PCA with its settings. The data arrive in \code{fit()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLPCA$new(X, M, center = TRUE, normalize = TRUE, n_threads = NULL)}
+    \preformatted{MLPCA$new(center = TRUE, normalize = TRUE, n_threads = NULL, ...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{X}}{A numeric matrix (n x p), or an \code{mmap_matrix}
-(\code{"READ_WRITE"}: the file is modified). Modified in place when
-centering/normalizing; call \code{restore()} to undo.}
-      \item{\code{M}}{Integer, number of principal components.}
-      \item{\code{center}}{Logical, whether to center \code{X} in-place
+      \item{\code{center}}{Logical, whether \code{fit()} centers \code{X} in-place
 (default: \code{TRUE}).}
-      \item{\code{normalize}}{Logical, whether to scale the columns of \code{X}
+      \item{\code{normalize}}{Logical, whether \code{fit()} scales the columns of \code{X}
 in-place (default: \code{TRUE}).}
       \item{\code{n_threads}}{Integer, the thread budget of the matrix products of
 \code{fit()} and \code{transform()} (\code{NULL}, the default: the
 library's default budget, \code{\link{trex_get_num_threads}()},
 initially 1).}
+      \item{\code{...}}{Takes the call shape of the versions before for one release,
+\code{X} and \code{M} in front of the settings. It is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }
@@ -145,14 +145,32 @@ initially 1).}
 \if{html}{\out{<a id="method-MLPCA-fit"></a>}}
 \if{latex}{\out{\hypertarget{method-MLPCA-fit}{}}}
 \subsection{\code{MLPCA$fit()}}{
-  Fit the PCA bound at construction time (single-use).
+  Center and normalize \code{X} in place and fit the top \code{M}
+components. A second call gives the matrix of the first one back and fits
+the new data.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{MLPCA$fit()}
+    \preformatted{MLPCA$fit(X, M)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{X}}{A numeric matrix (n x p), or an \code{mmap_matrix}. A matrix and a
+file opened in \code{"READ_WRITE"} mode are modified in place when
+centering or normalizing, and \code{restore()} undoes it. A file opened
+in \code{"READ_ONLY"} mode is fitted without a write, which requires
+\code{center = FALSE} and \code{normalize = FALSE}.}
+      \item{\code{M}}{Integer, number of principal components.}
+    }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Invisible \code{self} for method chaining.
+    The result, a list of the class \code{PCAResult} with the scores
+\code{Z} (n x M), the loadings \code{V} (p x M) and
+\code{explained_variance} (length M). An object of the old call shape
+\code{ml_pca(X, M)} takes \code{fit()} without arguments, once, and
+returns itself invisibly.
   }
 }
 
@@ -184,7 +202,9 @@ projection.}
 \if{html}{\out{<a id="method-MLPCA-restore"></a>}}
 \if{latex}{\out{\hypertarget{method-MLPCA-restore}{}}}
 \subsection{\code{MLPCA$restore()}}{
-  Restore \code{X} to its original values (un-center/un-scale).
+  Restore \code{X} to its original values (un-center/un-scale). A
+second call does nothing, and so does a call before \code{fit()} or after
+the fit of a file opened in \code{"READ_ONLY"} mode.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLPCA$restore()}

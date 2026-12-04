@@ -1085,65 +1085,51 @@ BEGIN_RCPP
 END_RCPP
 }
 // pca_create
-Rcpp::XPtr<PCA> pca_create(Rcpp::NumericMatrix X, int M, bool center, bool normalize, int n_threads);
-RcppExport SEXP _TRexSelector_pca_create(SEXP XSEXP, SEXP MSEXP, SEXP centerSEXP, SEXP normalizeSEXP, SEXP n_threadsSEXP) {
+Rcpp::XPtr<PCA> pca_create(bool center, bool normalize, int n_threads);
+RcppExport SEXP _TRexSelector_pca_create(SEXP centerSEXP, SEXP normalizeSEXP, SEXP n_threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
-    Rcpp::traits::input_parameter< int >::type M(MSEXP);
     Rcpp::traits::input_parameter< bool >::type center(centerSEXP);
     Rcpp::traits::input_parameter< bool >::type normalize(normalizeSEXP);
     Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(pca_create(X, M, center, normalize, n_threads));
-    return rcpp_result_gen;
-END_RCPP
-}
-// pca_create_mmap
-Rcpp::XPtr<PCA> pca_create_mmap(XPtr<MmapMatrixD> mmap_ptr, int M, bool center, bool normalize, int n_threads);
-RcppExport SEXP _TRexSelector_pca_create_mmap(SEXP mmap_ptrSEXP, SEXP MSEXP, SEXP centerSEXP, SEXP normalizeSEXP, SEXP n_threadsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< XPtr<MmapMatrixD> >::type mmap_ptr(mmap_ptrSEXP);
-    Rcpp::traits::input_parameter< int >::type M(MSEXP);
-    Rcpp::traits::input_parameter< bool >::type center(centerSEXP);
-    Rcpp::traits::input_parameter< bool >::type normalize(normalizeSEXP);
-    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(pca_create_mmap(mmap_ptr, M, center, normalize, n_threads));
+    rcpp_result_gen = Rcpp::wrap(pca_create(center, normalize, n_threads));
     return rcpp_result_gen;
 END_RCPP
 }
 // pca_fit
-Rcpp::List pca_fit(Rcpp::XPtr<PCA> ptr);
-RcppExport SEXP _TRexSelector_pca_fit(SEXP ptrSEXP) {
+Rcpp::List pca_fit(Rcpp::XPtr<PCA> ptr, Rcpp::NumericMatrix X, int M);
+RcppExport SEXP _TRexSelector_pca_fit(SEXP ptrSEXP, SEXP XSEXP, SEXP MSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::XPtr<PCA> >::type ptr(ptrSEXP);
-    rcpp_result_gen = Rcpp::wrap(pca_fit(ptr));
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
+    Rcpp::traits::input_parameter< int >::type M(MSEXP);
+    rcpp_result_gen = Rcpp::wrap(pca_fit(ptr, X, M));
+    return rcpp_result_gen;
+END_RCPP
+}
+// pca_fit_mmap
+Rcpp::List pca_fit_mmap(Rcpp::XPtr<PCA> ptr, XPtr<MmapMatrixD> mmap_ptr, int M);
+RcppExport SEXP _TRexSelector_pca_fit_mmap(SEXP ptrSEXP, SEXP mmap_ptrSEXP, SEXP MSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<PCA> >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< XPtr<MmapMatrixD> >::type mmap_ptr(mmap_ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type M(MSEXP);
+    rcpp_result_gen = Rcpp::wrap(pca_fit_mmap(ptr, mmap_ptr, M));
     return rcpp_result_gen;
 END_RCPP
 }
 // pca_restore
-void pca_restore(Rcpp::XPtr<PCA> ptr, Rcpp::NumericMatrix X);
-RcppExport SEXP _TRexSelector_pca_restore(SEXP ptrSEXP, SEXP XSEXP) {
+void pca_restore(Rcpp::XPtr<PCA> ptr);
+RcppExport SEXP _TRexSelector_pca_restore(SEXP ptrSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::XPtr<PCA> >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
-    pca_restore(ptr, X);
-    return R_NilValue;
-END_RCPP
-}
-// pca_restore_mmap
-void pca_restore_mmap(Rcpp::XPtr<PCA> ptr, XPtr<MmapMatrixD> mmap_ptr);
-RcppExport SEXP _TRexSelector_pca_restore_mmap(SEXP ptrSEXP, SEXP mmap_ptrSEXP) {
-BEGIN_RCPP
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::XPtr<PCA> >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< XPtr<MmapMatrixD> >::type mmap_ptr(mmap_ptrSEXP);
-    pca_restore_mmap(ptr, mmap_ptr);
+    pca_restore(ptr);
     return R_NilValue;
 END_RCPP
 }
@@ -3550,11 +3536,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_enet_cv_get_cv_std", (DL_FUNC) &_TRexSelector_enet_cv_get_cv_std, 1},
     {"_TRexSelector_svd_compute", (DL_FUNC) &_TRexSelector_svd_compute, 5},
     {"_TRexSelector_svd_compute_mmap", (DL_FUNC) &_TRexSelector_svd_compute_mmap, 5},
-    {"_TRexSelector_pca_create", (DL_FUNC) &_TRexSelector_pca_create, 5},
-    {"_TRexSelector_pca_create_mmap", (DL_FUNC) &_TRexSelector_pca_create_mmap, 5},
-    {"_TRexSelector_pca_fit", (DL_FUNC) &_TRexSelector_pca_fit, 1},
-    {"_TRexSelector_pca_restore", (DL_FUNC) &_TRexSelector_pca_restore, 2},
-    {"_TRexSelector_pca_restore_mmap", (DL_FUNC) &_TRexSelector_pca_restore_mmap, 2},
+    {"_TRexSelector_pca_create", (DL_FUNC) &_TRexSelector_pca_create, 3},
+    {"_TRexSelector_pca_fit", (DL_FUNC) &_TRexSelector_pca_fit, 3},
+    {"_TRexSelector_pca_fit_mmap", (DL_FUNC) &_TRexSelector_pca_fit_mmap, 3},
+    {"_TRexSelector_pca_restore", (DL_FUNC) &_TRexSelector_pca_restore, 1},
     {"_TRexSelector_pca_transform", (DL_FUNC) &_TRexSelector_pca_transform, 2},
     {"_TRexSelector_pca_transform_mmap", (DL_FUNC) &_TRexSelector_pca_transform_mmap, 2},
     {"_TRexSelector_pca_get_means", (DL_FUNC) &_TRexSelector_pca_get_means, 1},

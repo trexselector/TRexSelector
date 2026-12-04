@@ -147,8 +147,10 @@ print("U:", svd_res.U.shape, " V:", svd_res.V.shape)
 print("S:", np.round(svd_res.S, 3))
 ```
 
-`PCA` fits the top-$M$ components. `fit()` centers and normalizes `X` in place, the same rule as the
-T-solvers, and `restore()` undoes it.
+`PCA` takes the settings, and `fit(X, M)` takes the data and fits the top-$M$ components. It centers and
+normalizes `X` in place, the same rule as the T-solvers, and returns the result, and `restore()` undoes the
+preprocessing. A read-only array, such as a memory-mapped array opened for reading, is fitted without a write
+when both settings are off.
 
 ```{code-cell} python
 X_before = X.copy(order="F")

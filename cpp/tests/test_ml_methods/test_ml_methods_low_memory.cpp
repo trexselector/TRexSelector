@@ -228,4 +228,34 @@ INSTANTIATE_TEST_SUITE_P(Shapes, LowMemoryRidge, ::testing::ValuesIn(kShapes),
                              return std::string(info.param.name);
                          });
 
+/** @brief The three constructors take the thread budget behind low_memory: it is the one that
+ *         set_num_threads() sets, a value below 1 is refused, and the budget changes no result. */
+TEST(ConstructorThreadBudget, IsTheOneOfSetNumThreads) {
+    EXPECT_EQ(ElasticNet(false, 2).get_num_threads(), 2);
+    EXPECT_EQ(ElasticNetCV(true, 2).get_num_threads(), 2);
+    EXPECT_EQ(RidgeCV(true, 2).get_num_threads(), 2);
+    EXPECT_FALSE(ElasticNet(false, 2).is_low_memory());
+    EXPECT_TRUE(ElasticNetCV(true, 2).is_low_memory());
+    EXPECT_TRUE(RidgeCV(true, 2).is_low_memory());
+
+    // Without the argument the budget is the one of the default constructor
+    EXPECT_EQ(ElasticNet(true).get_num_threads(), ElasticNet().get_num_threads());
+    EXPECT_EQ(ElasticNetCV(true).get_num_threads(), ElasticNetCV().get_num_threads());
+    EXPECT_EQ(RidgeCV(true).get_num_threads(), RidgeCV().get_num_threads());
+
+    EXPECT_THROW(ElasticNet(false, 0), std::invalid_argument);
+    EXPECT_THROW(ElasticNetCV(false, 0), std::invalid_argument);
+    EXPECT_THROW(RidgeCV(false, -1), std::invalid_argument);
+
+    // The same fit under the budget of the constructor and under the one of the setter
+    Eigen::MatrixXd X; Eigen::VectorXd y; make_data(kShapes[1], X, y);
+    RidgeCV by_constructor(true, 2);
+    RidgeCV by_setter(true);
+    by_setter.set_num_threads(2);
+    by_constructor.fit(X, y, 5, 30, 1000.0, 2u);
+    by_setter.fit(X, y, 5, 30, 1000.0, 2u);
+    EXPECT_EQ((by_constructor.get_cv_mse() - by_setter.get_cv_mse()).cwiseAbs().maxCoeff(), 0.0);
+    EXPECT_EQ(by_constructor.get_index_min(), by_setter.get_index_min());
+}
+
 } // namespace trex::test::ml_methods::low_memory

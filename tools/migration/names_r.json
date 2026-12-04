@@ -927,5 +927,13 @@
    "old": "used_fallback_trex",
    "new": "fallback_used"
   }
+ ],
+ "call_shapes": [
+  {
+   "owner": "ml_pca",
+   "old": "ml_pca(X, M)",
+   "new": "ml_pca() and $fit(X, M)",
+   "note": "`$fit(X, M)` returns a `PCAResult`. `$fit()` of the old shape returns the object."
+  }
  ]
 }

@@ -91,8 +91,15 @@ public:
      *        squared condition number, so on ill-conditioned tall designs the
      *        SVD route is the more accurate one). Memory O(n^2) instead of
      *        O(n p): the route for p >> n.
+     * @param n_threads Thread budget of the Eigen products of fit() (>= 1); the
+     *        library's default budget unless given.
+     *
+     * @throws std::invalid_argument if n_threads < 1.
      */
-    explicit RidgeCV(bool low_memory) : low_memory_(low_memory) {}
+    explicit RidgeCV(bool low_memory, int n_threads = ::trex::utils::openmp::get_num_threads())
+        : low_memory_(low_memory) {
+        set_num_threads(n_threads);
+    }
 
     /** @brief Switch the fold engine; takes effect at the next fit(). */
     void set_low_memory(bool low_memory) noexcept { low_memory_ = low_memory; }

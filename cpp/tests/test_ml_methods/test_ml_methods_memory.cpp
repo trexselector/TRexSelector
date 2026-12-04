@@ -258,10 +258,10 @@ TEST(MLMemory, PCAWide) {
     Design d;
     const double g = growth_in_X(d, "PCA (wide)", [&] {
         Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
-        PCA pca(Xm, 5, true, true);
-        auto r = pca.fit();
+        PCA pca(true, true);
+        auto r = pca.fit(Xm, 5);
         volatile double sink = r.explained_variance.sum(); (void)sink;
-        pca.restore(Xm);
+        pca.restore();
     });
     EXPECT_LT(g, 0.5) << "wide PCA allocated more than its budget of 0.5 x X";
 }

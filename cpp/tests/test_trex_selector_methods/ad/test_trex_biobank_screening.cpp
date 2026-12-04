@@ -87,6 +87,48 @@ TEST_F(TRexBiobankScreeningTest, Execution_SinglePhenotypeDoesNotThrow) {
 }
 
 
+/** @brief select() gives the results of screen_phenotypes() for a response matrix and the one
+ *         result of screen_phenotype() for a response vector. */
+TEST_F(TRexBiobankScreeningTest, Select_GivesTheResultsOfEveryPhenotype) {
+    TRexBiobankScreeningControl control;
+    control.R_boot = 100;
+    control.K = 5;
+    const int seed = 3;
+    const auto same = [](const TRexBiobankScreeningResult& a, const TRexBiobankScreeningResult& b) {
+        return a.phenotype_index == b.phenotype_index && a.selected_indices == b.selected_indices
+            && a.estimated_FDR == b.estimated_FDR && a.method_used == b.method_used
+            && a.estimated_FDR_ordinary == b.estimated_FDR_ordinary
+            && a.estimated_FDR_bootstrap == b.estimated_FDR_bootstrap
+            && a.selected_indices_ordinary == b.selected_indices_ordinary
+            && a.selected_indices_bootstrap == b.selected_indices_bootstrap
+            && a.fallback_used == b.fallback_used;
+    };
+
+    // A response matrix: one result per column
+    Eigen::MatrixXd X_copy = X;
+    Eigen::Map<Eigen::MatrixXd> X_copy_map(X_copy.data(), X_copy.rows(), X_copy.cols());
+    TRexBiobankScreeningSelector by_old(X_copy_map, Y_matrix_map, 0.1, control, seed, false);
+    const auto expected = by_old.screen_phenotypes();
+    TRexBiobankScreeningSelector by_select(X_map, Y_matrix_map, 0.1, control, seed, false);
+    const auto results = by_select.select();
+    ASSERT_EQ(results.size(), expected.size());
+    ASSERT_EQ(results.size(), 3u);
+    for (std::size_t k = 0; k < results.size(); ++k) {
+        EXPECT_TRUE(same(results[k], expected[k])) << "phenotype " << k;
+    }
+
+    // A response vector: one result
+    TRexBiobankScreeningSelector single_old(X_copy_map, y_map, 0.1, control, seed, false);
+    const auto expected_single = single_old.screen_phenotype();
+    TRexBiobankScreeningSelector single_select(X_map, y_map, 0.1, control, seed, false);
+    const auto single = single_select.select();
+    ASSERT_EQ(single.size(), 1u);
+    EXPECT_TRUE(same(single[0], expected_single));
+    const auto statistics = single_select.get_statistics(single);
+    EXPECT_EQ(statistics.num_phenotypes, 1u);
+}
+
+
 namespace {
 
 /** @brief Probe exposing the seed derivation for testing. */

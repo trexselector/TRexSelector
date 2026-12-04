@@ -87,9 +87,10 @@ top-\f$M\f$ truncated SVD as an \ref trex::ml_methods::svd::SVDResult "SVDResult
 \snippet{trimleft} ml_methods.cpp svd
 \output{ml_methods.svd.txt}
 
-\ref trex::ml_methods::pca::PCA "PCA" fits the top-\f$M\f$ components. It centers and normalizes
-`X` in place at construction, the same rule as the T-solvers, `fit()` returns the scores, and
-`restore()` undoes the preprocessing.
+The constructor of \ref trex::ml_methods::pca::PCA "PCA" takes the settings, and `fit(X, M)` takes the
+data and fits the top-\f$M\f$ components. It centers and normalizes `X` in place, the same rule as the
+T-solvers, and returns the result, and `restore()` undoes the preprocessing. `fit_read_only(X, M)` fits a
+matrix that is never written, such as a memory-mapped file opened for reading, when both settings are off.
 
 \snippet{trimleft} ml_methods.cpp pca
 \output{ml_methods.pca.txt}

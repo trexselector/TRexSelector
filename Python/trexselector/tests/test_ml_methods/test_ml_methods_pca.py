@@ -134,3 +134,93 @@ def test_pca_restore_uncenters_X():
     pca.fit(X, 2)
     pca.restore()
     assert np.allclose(X, X_orig, atol=1e-12)
+
+
+def test_pca_restore_before_fit_does_nothing():
+    pca = PCA()
+    pca.restore()
+    for getter in (pca.get_means, pca.get_norms, pca.get_loadings, pca.get_explained_variance,
+                   pca.get_scores):
+        with pytest.raises(RuntimeError):
+            getter()
+    with pytest.raises(RuntimeError):
+        pca.transform(np.zeros((2, 4)))
+
+
+def test_pca_second_fit_gives_the_first_matrix_back():
+    rng = np.random.default_rng(11)
+    X = np.asfortranarray(rng.standard_normal((20, 6)))
+    Y = np.asfortranarray(rng.standard_normal((25, 4)))
+    X_orig = X.copy()
+    Y_orig = Y.copy()
+    pca = PCA()
+    pca.fit(X, 3)
+    assert not np.allclose(X, X_orig)
+    second = pca.fit(Y, 2)
+    assert np.allclose(X, X_orig, atol=1e-12)
+    assert not np.allclose(Y, Y_orig)
+    assert pca.get_loadings().shape == (4, 2)
+
+    # The values of a fresh object on the same data
+    Y2 = Y_orig.copy(order="F")
+    fresh = PCA()
+    expected = fresh.fit(Y2, 2)
+    np.testing.assert_array_equal(second.V, expected.V)
+    np.testing.assert_array_equal(second.Z, expected.Z)
+
+    # A refused fit leaves the matrix and the results of the earlier one
+    with pytest.raises(ValueError):
+        pca.fit(np.asfortranarray(rng.standard_normal((1, 4))), 1)
+    assert pca.get_loadings().shape == (4, 2)
+    pca.restore()
+    assert np.allclose(Y, Y_orig, atol=1e-12)
+
+
+# ---------------------------------------------------------------------------
+# A read-only matrix
+# ---------------------------------------------------------------------------
+
+def test_pca_fits_a_read_only_array_without_a_write():
+    rng = np.random.default_rng(13)
+    X = np.asfortranarray(rng.standard_normal((30, 8)))
+    X_orig = X.copy()
+    X.flags.writeable = False
+
+    pca = PCA(center=False, normalize=False)
+    res = pca.fit(X, 3)
+    np.testing.assert_array_equal(X, X_orig)
+    pca.restore()   # nothing to undo
+    np.testing.assert_array_equal(X, X_orig)
+    np.testing.assert_array_equal(pca.get_means(), np.zeros(8))
+    np.testing.assert_array_equal(pca.get_norms(), np.ones(8))
+
+    # The fit of a writable copy under the same settings
+    X_writable = X_orig.copy(order="F")
+    plain = PCA(center=False, normalize=False)
+    expected = plain.fit(X_writable, 3)
+    np.testing.assert_array_equal(res.V, expected.V)
+    np.testing.assert_array_equal(res.Z, expected.Z)
+    np.testing.assert_array_equal(res.explained_variance, expected.explained_variance)
+
+    # The preprocessing would write X, so both settings have to be off
+    for settings in ({}, {"center": True, "normalize": False}, {"center": False, "normalize": True}):
+        with pytest.raises(ValueError, match="read-only X requires center and normalize off"):
+            PCA(**settings).fit(X, 3)
+    np.testing.assert_array_equal(X, X_orig)
+
+
+def test_pca_fits_a_memory_mapped_array_opened_for_reading(tmp_path):
+    rng = np.random.default_rng(17)
+    X = np.asfortranarray(rng.standard_normal((40, 6)))
+    file = tmp_path / "pca_read_only.bin"
+    file.write_bytes(X.tobytes(order="F"))
+    before = file.read_bytes()
+
+    mapped = np.memmap(file, dtype=np.float64, mode="r", shape=(40, 6), order="F")
+    pca = PCA(center=False, normalize=False)
+    res = pca.fit(mapped, 2)
+    expected = PCA(center=False, normalize=False).fit(X.copy(order="F"), 2)
+    np.testing.assert_array_equal(res.V, expected.V)
+    np.testing.assert_array_equal(res.explained_variance, expected.explained_variance)
+    del pca, mapped
+    assert file.read_bytes() == before

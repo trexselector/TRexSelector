@@ -320,6 +320,18 @@ public:
     std::vector<TRexBiobankScreeningResult> screen_phenotypes();
 
 
+    /**
+     * @brief Screen every phenotype of the object, the form that the R and Python packages have.
+     *
+     * @details Calls screen_phenotype() on an object of a response vector and
+     *          screen_phenotypes() on an object of a response matrix.
+     *
+     * @return One result per phenotype in the order of the columns of Y. An object of a
+     *         response vector gives one result.
+     */
+    std::vector<TRexBiobankScreeningResult> select();
+
+
     // ======================================================================
     // Public Getters and Structures
     // ======================================================================

@@ -48,68 +48,6 @@ namespace py = pybind11;
 // =====================================================================================
 
 /**
- * @brief Zero-copy Python wrapper preserving the historical PCA API shape.
- *
- * @details The refactored C++ PCA constructs with (X, M, center, normalize) and
- *          preprocesses X in place, with a no-argument fit() and an X-taking
- *          restore(X). This wrapper keeps the Python-facing contract
- *          `PCA(center, normalize)` + `fit(X, M)` + no-arg `restore()` by holding
- *          an Eigen::Map into the (Fortran-contiguous) numpy buffer between calls.
- */
-class PyPCA {
-public:
-    explicit PyPCA(bool center = true, bool normalize = true,
-                   std::optional<int> n_threads = std::nullopt)
-        : center_(center), normalize_(normalize),
-          n_threads_(n_threads.value_or(trex::utils::openmp::get_num_threads())) {
-        if (n_threads_ < 1) throw std::invalid_argument("PCA: n_threads must be >= 1.");
-    }
-
-    trex::ml_methods::pca::PCAResult fit(Eigen::Ref<Eigen::MatrixXd> X, Eigen::Index M) {
-        x_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(), X.rows(), X.cols());
-        pca_ = std::make_unique<trex::ml_methods::pca::PCA>(*x_map_, M, center_, normalize_,
-                                                            n_threads_);
-        return pca_->fit();
-    }
-
-    // The budget of the next fit(); a fitted PCA keeps the budget it was fitted with
-    void set_num_threads(int n_threads) {
-        if (n_threads < 1) throw std::invalid_argument("PCA: n_threads must be >= 1.");
-        n_threads_ = n_threads;
-    }
-    int get_num_threads() const { return n_threads_; }
-
-    Eigen::MatrixXd transform(const Eigen::Ref<const Eigen::MatrixXd>& X_new) const {
-        ensureFitted();
-        return pca_->transform(X_new);
-    }
-
-    void restore() {
-        ensureFitted();
-        pca_->restore(*x_map_);
-    }
-
-    const Eigen::RowVectorXd& get_means() const { ensureFitted(); return pca_->get_means(); }
-    const Eigen::RowVectorXd& get_norms() const { ensureFitted(); return pca_->get_norms(); }
-    const Eigen::MatrixXd&     get_loadings() const { ensureFitted(); return pca_->get_loadings(); }
-    const Eigen::VectorXd&     get_explained_variance() const { ensureFitted(); return pca_->get_explained_variance(); }
-    const Eigen::MatrixXd&     get_scores() const { ensureFitted(); return pca_->get_scores(); }
-
-private:
-    void ensureFitted() const {
-        if (!pca_) throw std::runtime_error("PCA: call fit() before accessing results.");
-    }
-
-    bool center_;
-    bool normalize_;
-    int n_threads_;
-    std::unique_ptr<Eigen::Map<Eigen::MatrixXd>>   x_map_;
-    std::unique_ptr<trex::ml_methods::pca::PCA>    pca_;
-};
-
-// =====================================================================================
-
-/**
  * @brief The scalers' transform(), fit_transform() and inverse_transform() of the
  *        library, which return copies, beside the zero-copy `*_inplace` methods.
  *
@@ -622,44 +560,65 @@ inline void bind_ml_methods(py::module& m) {
         .def_readwrite("explained_variance", &PCAResult::explained_variance);
 
     /**
-     * @brief Fits PCA to a data matrix with optional in-place centering (RAII).
+     * @brief Principal component analysis: the settings in the constructor, the data in fit().
      *
-     * @details When center=true, X is modified in-place during fit() and restored
-     *          when restore() is called or the object is destroyed.
+     * @details fit(X, M) preprocesses a writable X in place, and restore() or the end of the
+     *          object gives X back. A read-only X is fitted without a write when center and
+     *          normalize are off.
      */
-    py::class_<PyPCA>(m, "PCA",
-        "Fits PCA to a data matrix with optional in-place centering (RAII).\n"
+    py::class_<PCA>(m, "PCA",
+        "Principal component analysis by a truncated SVD. The constructor takes the settings,\n"
+        "and fit(X, M) takes the data. fit() centers and normalizes a writable X in place, and\n"
+        "restore() or the end of the object gives X back.\n"
         "\n"
         "References\n"
         "----------\n"
         "G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.\n")
-        .def(py::init<bool, bool, std::optional<int>>(),
+        .def(py::init([](bool center, bool normalize, std::optional<int> n_threads) {
+                 return std::make_unique<PCA>(
+                     center, normalize, n_threads.value_or(trex::utils::openmp::get_num_threads()));
+             }),
              py::arg("center") = true, py::arg("normalize") = true,
              py::arg("n_threads") = py::none(),
              "n_threads: the thread budget of the matrix products of fit() and transform() "
              "(None: the library's default budget, utils.get_num_threads(), initially 1).")
-        .def("set_num_threads", &PyPCA::set_num_threads, py::arg("n_threads"),
-             "Set the thread budget of the next fit() (>= 1).")
-        .def("get_num_threads", &PyPCA::get_num_threads,
+        .def("set_num_threads", &PCA::set_num_threads, py::arg("n_threads"),
+             "Set the thread budget of fit() and transform() (>= 1).")
+        .def("get_num_threads", &PCA::get_num_threads,
              "The thread budget of the matrix products.")
         .def("fit",
-            [](PyPCA& self, Eigen::Ref<Eigen::MatrixXd> X, Eigen::Index M) {
+            [](PCA& self, Eigen::Ref<Eigen::MatrixXd> X, Eigen::Index M) {
                 return self.fit(X, M);
             },
-            py::arg("X"), py::arg("M"), py::keep_alive<1, 2>())
+            py::arg("X"), py::arg("M"), py::keep_alive<1, 2>(),
+            "Fit the top M components of X (n x p, float64, Fortran order). A writable X is centered\n"
+            "and normalized in place and stays so until restore() or the end of the object. A second\n"
+            "fit() gives the matrix of the first one back and fits the new data.")
+        .def("fit",
+            [](PCA& self,
+               Eigen::Ref<const Eigen::MatrixXd> X, // NOLINT(performance-unnecessary-value-param)
+               Eigen::Index M) {
+                return self.fit_read_only(X, M);
+            },
+            py::arg("X").noconvert(), py::arg("M"), py::keep_alive<1, 2>(),
+            "A read-only X, such as a memory-mapped array opened for reading, is fitted without a\n"
+            "write. It requires center=False and normalize=False, and restore() has nothing to undo.")
         .def("transform",
-            [](PyPCA& self,
+            [](const PCA& self,
                Eigen::Ref<const Eigen::MatrixXd> X_new // NOLINT(performance-unnecessary-value-param)
             ) {
                 return self.transform(X_new);
             },
-            py::arg("X_new"))
-        .def("restore", &PyPCA::restore)
-        .def("get_means",              &PyPCA::get_means)
-        .def("get_norms",              &PyPCA::get_norms)
-        .def("get_loadings",           &PyPCA::get_loadings)
-        .def("get_explained_variance", &PyPCA::get_explained_variance)
-        .def("get_scores",             &PyPCA::get_scores,
+            py::arg("X_new"),
+            "Scores of new rows (m x p) under the means, norms and loadings of the fit.")
+        .def("restore", [](PCA& self) { self.restore(); },
+             "Give X back by undoing the in-place preprocessing of fit(). A second call does nothing,\n"
+             "and so does a call before fit() or after the fit of a read-only X.")
+        .def("get_means",              &PCA::get_means)
+        .def("get_norms",              &PCA::get_norms)
+        .def("get_loadings",           &PCA::get_loadings)
+        .def("get_explained_variance", &PCA::get_explained_variance)
+        .def("get_scores",             &PCA::get_scores,
              "Principal component scores of the fitted X (n x M), the Z of the result of fit().");
 
 

@@ -118,6 +118,16 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_phenotype() {
 }
 
 
+std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::select() {
+    if (Y_ == nullptr) {
+        std::vector<TRexBiobankScreeningResult> results;
+        results.push_back(screen_phenotype());
+        return results;
+    }
+    return screen_phenotypes();
+}
+
+
 std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phenotypes() {
     if (Y_ == nullptr) {
         throw std::runtime_error(

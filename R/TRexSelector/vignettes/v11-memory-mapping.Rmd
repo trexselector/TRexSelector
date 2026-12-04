@@ -84,9 +84,9 @@ mapping is open.
 
 `mem_close()` writes the pages back to the file and releases the mapping. The handle then still answers
 its facts, and every access to the data is an error. `mem_unlink()` releases the mapping and removes the
-file, and it returns whether a file was removed. A selector, a T-solver and an `MLPCA` object work on the
-mapped memory of the handle they were constructed on, so both functions are refused while such an object
-is alive.
+file, and it returns whether a file was removed. A selector and a T-solver work on the mapped memory of the
+handle they were constructed on, and an `MLPCA` object works on that of its fit, so both functions are
+refused while such an object is alive.
 
 ```{r lifecycle}
 # mem_matrix_from() writes a matrix into a file and returns the handle, opened in "READ_WRITE" mode
@@ -102,8 +102,9 @@ max(abs(as.matrix(zeros)))
 tryCatch(mem_create(path_zeros, rows = n, cols = p),
          error = function(e) cat("mem_create() refused the file that exists\n"))
 
-# an MLPCA object works on the mapped memory, so mem_close() waits for it
-pca <- ml_pca(copy, M = 2, center = FALSE, normalize = FALSE)
+# an MLPCA object works on the mapped memory of its fit, so mem_close() waits for it
+pca <- ml_pca(center = FALSE, normalize = FALSE)
+res <- pca$fit(copy, M = 2)
 tryCatch(mem_close(copy), error = function(e) cat("error:", conditionMessage(e), "\n"))
 rm(pca)
 

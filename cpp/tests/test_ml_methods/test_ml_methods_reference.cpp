@@ -254,20 +254,20 @@ TEST_P(MLReference, PCA) {
     const Eigen::Index M = 4;
     Stream s;
     {
-        PCA pca(X, M, /*center=*/true, /*normalize=*/true);
+        PCA pca(/*center=*/true, /*normalize=*/true);
+        const PCAResult r = pca.fit(X, M);
         s.add("pre_X", X);                                     // the in-place preprocessing
         s.add("means", pca.get_means().transpose()); s.add("norms", pca.get_norms().transpose());
-        const PCAResult r = pca.fit();
         s.add("Z", r.Z); s.add("V", r.V); s.add("ev", r.explained_variance);
         s.add("transform", pca.transform(X0.topRows(6)));
-        pca.restore(X);
+        pca.restore();
         s.add("restored_X", X);
     }
     {
-        PCA pca(X, M, /*center=*/true, /*normalize=*/false);
-        const PCAResult r = pca.fit();
+        PCA pca(/*center=*/true, /*normalize=*/false);
+        const PCAResult r = pca.fit(X, M);
         s.add("c_Z", r.Z); s.add("c_V", r.V); s.add("c_ev", r.explained_variance);
-        pca.restore(X);
+        pca.restore();
     }
     compare_or_record(std::string("pca_") + GetParam().name, s);
 }

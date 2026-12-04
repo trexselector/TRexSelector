@@ -147,14 +147,16 @@ dim(svd_res$U)
 round(svd_res$S, 3)
 ```
 
-`MLPCA` fits the top-$M$ components. It centers and normalizes `X` in place at construction, the same
-rule as the T-solvers, and `restore()` undoes it.
+`ml_pca()` takes the settings, and `$fit(X, M)` takes the data and fits the top-$M$ components. It centers
+and normalizes `X` in place, the same rule as the T-solvers, and returns the result, and `$restore()` undoes
+the preprocessing. A memory-mapped file opened in `"READ_ONLY"` mode is fitted without a write when both
+settings are off.
 
 ```{r pca}
 X_before <- X + 0
-pca <- ml_pca(X, M = 3, center = TRUE, normalize = TRUE)
-pca$fit()
-dim(pca$get_scores())
+pca <- ml_pca(center = TRUE, normalize = TRUE)
+res <- pca$fit(X, M = 3)
+dim(res$Z)
 dim(pca$get_loadings())
 round(pca$get_explained_variance(), 3)
 round(pca$transform(X_before[1:2, ]), 3)

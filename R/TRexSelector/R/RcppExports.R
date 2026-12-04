@@ -806,59 +806,53 @@ svd_compute_mmap <- function(mmap_ptr, M, min_dim_thresh, block_size, n_threads)
     .Call(`_TRexSelector_svd_compute_mmap`, mmap_ptr, M, min_dim_thresh, block_size, n_threads)
 }
 
-#' @title Create PCA object
+#' @title Create a PCA object
 #'
-#' @description Constructs a PCA instance bound to \code{X}. Centering and/or
-#'   normalization are applied to \code{X} in-place immediately; call
-#'   \code{pca_restore()} with the same matrix to undo them.
+#' @description Constructs a PCA instance with its settings. The data arrive in
+#'   \code{pca_fit()}.
 #'
-#' @param X Numeric matrix (n x p). Modified in-place when center/normalize.
-#' @param M Integer number of principal components.
-#' @param center Logical, whether to center X in-place.
-#' @param normalize Logical, whether to scale X columns in-place.
+#' @param center Logical, whether fit() centers X in-place.
+#' @param normalize Logical, whether fit() scales the columns of X in-place.
+#' @param n_threads Integer, the budget of the Eigen products of fit() and transform().
 #'
 #' @return XPtr to a PCA instance.
 #' @noRd
-pca_create <- function(X, M, center, normalize, n_threads) {
-    .Call(`_TRexSelector_pca_create`, X, M, center, normalize, n_threads)
-}
-
-#' @title Create PCA object on a MemoryMappedMatrix (zero-copy)
-#'
-#' @description The centering / normalization is applied IN THE FILE
-#'   (read-write mapping required when center or normalize is TRUE);
-#'   \code{pca_restore_mmap()} undoes it.
-#' @noRd
-pca_create_mmap <- function(mmap_ptr, M, center, normalize, n_threads) {
-    .Call(`_TRexSelector_pca_create_mmap`, mmap_ptr, M, center, normalize, n_threads)
+pca_create <- function(center, normalize, n_threads) {
+    .Call(`_TRexSelector_pca_create`, center, normalize, n_threads)
 }
 
 #' @title Fit PCA
 #'
-#' @description Fits the PCA bound at creation time; single-use per instance.
+#' @description Centers and normalizes \code{X} in-place and fits the top \code{M}
+#'   components. The matrix of an earlier fit is given back first.
 #'
 #' @param ptr XPtr to PCA.
+#' @param X Numeric matrix (n x p). Modified in-place when center/normalize.
+#' @param M Integer number of principal components.
 #'
 #' @return Named list with \code{Z} (n x M scores), \code{V} (p x M loadings),
 #'   and \code{explained_variance} (M-vector).
 #' @noRd
-pca_fit <- function(ptr) {
-    .Call(`_TRexSelector_pca_fit`, ptr)
+pca_fit <- function(ptr, X, M) {
+    .Call(`_TRexSelector_pca_fit`, ptr, X, M)
+}
+
+#' @title Fit PCA on a MemoryMappedMatrix (zero-copy)
+#'
+#' @description A file opened in "READ_WRITE" mode is centered and normalized IN THE FILE,
+#'   and \code{pca_restore()} undoes it. A file opened in "READ_ONLY" mode is fitted without
+#'   a write, which requires center and normalize off.
+#' @noRd
+pca_fit_mmap <- function(ptr, mmap_ptr, M) {
+    .Call(`_TRexSelector_pca_fit_mmap`, ptr, mmap_ptr, M)
 }
 
 #' @title Restore X after PCA centering/normalization
 #'
-#' @param ptr XPtr to PCA.
-#' @param X The same matrix that was passed to \code{pca_create()}.
+#' @param ptr XPtr to PCA. The object knows the matrix of its fit.
 #' @noRd
-pca_restore <- function(ptr, X) {
-    invisible(.Call(`_TRexSelector_pca_restore`, ptr, X))
-}
-
-#' @title Restore a MemoryMappedMatrix after PCA centering/normalization
-#' @noRd
-pca_restore_mmap <- function(ptr, mmap_ptr) {
-    invisible(.Call(`_TRexSelector_pca_restore_mmap`, ptr, mmap_ptr))
+pca_restore <- function(ptr) {
+    invisible(.Call(`_TRexSelector_pca_restore`, ptr))
 }
 
 #' @title Transform new data with fitted PCA

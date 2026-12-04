@@ -75,7 +75,10 @@
       }, names(arguments), arguments)), recursive = FALSE)
     }, names(t$values), t$values)), recursive = FALSE),
     objects = .migration_rows(t$objects, function(old, use) list(old = old, use = unname(use))),
-    elements = nested("elements", "class")
+    elements = nested("elements", "class"),
+    call_shapes = .migration_rows(t$call_shapes, function(owner, entry) {
+      list(owner = owner, old = entry[["old"]], new = entry[["new"]], note = entry[["note"]])
+    })
   )
 }
 

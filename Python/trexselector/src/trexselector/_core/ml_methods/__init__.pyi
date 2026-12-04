@@ -259,7 +259,9 @@ class NormType:
         ...
 class PCA:
     """
-    Fits PCA to a data matrix with optional in-place centering (RAII).
+    Principal component analysis by a truncated SVD. The constructor takes the settings,
+    and fit(X, M) takes the data. fit() centers and normalizes a writable X in place, and
+    restore() or the end of the object gives X back.
 
     References
     ----------
@@ -269,8 +271,19 @@ class PCA:
         """
         n_threads: the thread budget of the matrix products of fit() and transform() (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
+    @typing.overload
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex) -> PCAResult:
-        ...
+        """
+        Fit the top M components of X (n x p, float64, Fortran order). A writable X is centered
+        and normalized in place and stays so until restore() or the end of the object. A second
+        fit() gives the matrix of the first one back and fits the new data.
+        """
+    @typing.overload
+    def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex) -> PCAResult:
+        """
+        A read-only X, such as a memory-mapped array opened for reading, is fitted without a
+        write. It requires center=False and normalize=False, and restore() has nothing to undo.
+        """
     def get_explained_variance(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         ...
     def get_loadings(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
@@ -288,13 +301,18 @@ class PCA:
         Principal component scores of the fitted X (n x M), the Z of the result of fit().
         """
     def restore(self) -> None:
-        ...
+        """
+        Give X back by undoing the in-place preprocessing of fit(). A second call does nothing,
+        and so does a call before fit() or after the fit of a read-only X.
+        """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
-        Set the thread budget of the next fit() (>= 1).
+        Set the thread budget of fit() and transform() (>= 1).
         """
     def transform(self, X_new: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        ...
+        """
+        Scores of new rows (m x p) under the means, norms and loadings of the fit.
+        """
 class PCAResult:
     def __init__(self) -> None:
         ...

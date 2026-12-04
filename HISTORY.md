@@ -10,6 +10,39 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### The PCA takes its data in fit() on the three surfaces
+
+- This is step 5d-1 of the naming pass, the library and its bindings, as Fabian approved it on 2026-12-04
+  (`notes/renaming_2.1.0/STEP5D_DESIGN.md` and `STEP5D1_DESIGN.md`). The name list gives the PCA the settings
+  in the constructor and the data in `fit()`. Python had this shape, and C++ and R take it now.
+- C++. `PCA(center, normalize, n_threads)` takes the settings, and `fit(X, M)` preprocesses `X` in place and
+  returns the `PCAResult`. `restore()` takes no argument, because the object knows the matrix of its fit, and
+  the argument of `transform()` is `X_new`. A second `fit()` gives the matrix of the first one back and fits
+  the new data, by Fabian's word. Every getter throws before `fit()`. `fit_read_only(X, M)` fits a matrix that
+  is never written and requires `center` and `normalize` off. It replaces the factory `PCA::read_only()`.
+- The old shape stays for one release as `[[deprecated]]`: the constructor with `X` and `M`, `fit()` without
+  arguments, `restore(X)` and `PCA::read_only()`. One test in `test_utils_deprecated_names.cpp` holds it.
+- The values did not change. The reference test of the ML methods was recorded with the class of d367af0b
+  and read by the new class on its three shapes, and every byte agreed. T-Rex+SPCA calls the new shape.
+- Python binds the class of the library in place of its wrapper `PyPCA`. `fit(X, M)` takes a read-only array,
+  such as a memory-mapped array opened for reading, and fits it without a write when both settings are off.
+  `restore()` before `fit()` does nothing, where it raised an error before.
+- R. `ml_pca(center, normalize, n_threads)` takes the settings, and `$fit(X, M)` returns the result, a list of
+  the class `PCAResult`, by Fabian's word. A memory-mapped file opened in `"READ_ONLY"` mode is fitted without
+  a write when both settings are off. The object holds a memory-mapped matrix from its `$fit()` on, and a
+  second `$fit()` gives the hold of the first matrix back, so `mem_close()` of that matrix runs.
+- The old call `ml_pca(X, M)` stays for one release, warns and behaves as before. The glue does not call the
+  deprecated functions of C++, because their compiler warning would stand in the install log of the package.
+  The fit of the old shape runs at construction, and `$fit()` without arguments hands it out once. The new
+  table `.OLD_CALL_SHAPES` of `R/deprecated.R` holds the call, and the migration data are exported from it.
+- `TRexBiobankScreeningSelector` of C++ gains `select()`, the method that R and Python have, by Fabian's
+  word. It returns one result per phenotype, and `screen_phenotype()` and `screen_phenotypes()` stay.
+- The C++ constructors of `ElasticNet`, `ElasticNetCV` and `RidgeCV` take `n_threads` behind `low_memory`, as
+  R and Python do. Without the argument the budget is the default budget of the library, as before.
+- The pages on the ML methods of the three guides show the new shape, and the R vignette on memory mapping
+  fits its matrix in `$fit()`. `MIGRATION.md` lists the calls with a new shape in its C++ part and its R part.
+- Tests. C++ 736, 1 more, R 3,569, 75 more, Python 1,081, 4 more.
+
 #### Investigation: the metrics follow the convention 0/0 = 0
 
 - Fabian asked on 2026-12-04 whether the FDP and TPP measures follow the convention 0/0 = 0. They do, on the

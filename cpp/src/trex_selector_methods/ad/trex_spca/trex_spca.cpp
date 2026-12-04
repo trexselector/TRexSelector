@@ -161,8 +161,8 @@ const TRexSPCAResult& TRexSPCASelector::select() {
     X_is_centered_ = true;
 
     // 1. Compute ordinary PCA on the centered X (no further preprocessing).
-    pca::PCAResult ord_pca = pca::PCA(*X_, M_, /*center=*/false, /*normalize=*/false,
-                                      spca_control_.max_inner_threads).fit();
+    pca::PCAResult ord_pca = pca::PCA(/*center=*/false, /*normalize=*/false,
+                                      spca_control_.max_inner_threads).fit(*X_, M_);
 
     // 2. Per-PC loop.
     for (Eigen::Index m = 0; m < M_; ++m) {

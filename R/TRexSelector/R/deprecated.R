@@ -257,6 +257,16 @@
   if (old %in% names(dots)) dots[[old]] else value
 }
 
+# Calls whose shape changed, list(<function> = c(old = "<old call>", new = "<new call>", note = "...")).
+# The old shape runs for one release and warns with its entries old and new.
+.OLD_CALL_SHAPES <- list(
+  ml_pca = c(
+    old = "ml_pca(X, M)",
+    new = "ml_pca() and $fit(X, M)",
+    note = "`$fit(X, M)` returns a `PCAResult`. `$fit()` of the old shape returns the object."
+  )
+)
+
 # Arguments that are gone, list(<function> = c(old = "<what to use>")).
 .GONE_ARGUMENTS <- list(
   trex_biobank_screening_control = c(target_FDR_trex = "the argument tFDR of trex_biobank_screening_selector()"),
@@ -562,5 +572,6 @@ print.trex_old_constants <- function(x, ...) {
        methods = .OLD_METHODS, fields = .OLD_FIELDS, arguments = .OLD_ARGUMENTS,
        method_arguments = .OLD_METHOD_ARGUMENTS,
        gone_arguments = .GONE_ARGUMENTS, values = .OLD_VALUES, objects = .OLD_OBJECTS,
-       elements = .OLD_ELEMENTS, constructor_arguments = .CONSTRUCTOR_ARGUMENTS)
+       elements = .OLD_ELEMENTS, constructor_arguments = .CONSTRUCTOR_ARGUMENTS,
+       call_shapes = .OLD_CALL_SHAPES)
 }

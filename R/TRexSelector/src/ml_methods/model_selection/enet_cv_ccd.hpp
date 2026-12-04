@@ -75,8 +75,15 @@ public:
      *        scale; no allocation of the size of X. Same estimator, same
      *        grid; the two engines agree to rounding (about 1e-12 in the
      *        coefficients), so a CV pick can differ only on a flat curve.
+     * @param n_threads Thread budget of the Eigen products of fit() (>= 1); the
+     *        library's default budget unless given.
+     *
+     * @throws std::invalid_argument if n_threads < 1.
      */
-    explicit ElasticNet(bool low_memory) : low_memory_(low_memory) {}
+    explicit ElasticNet(bool low_memory, int n_threads = ::trex::utils::openmp::get_num_threads())
+        : low_memory_(low_memory) {
+        set_num_threads(n_threads);
+    }
 
     /** @brief Set the thread budget of the Eigen products of fit() (>= 1);
      *  the library's default budget unless set. */
@@ -876,10 +883,20 @@ public:
     /** @brief Default constructor. */
     ElasticNetCV() = default;
 
-    /** @brief Choose the engine of the full-data and the fold fits (see
-     *  ElasticNet(bool)): true runs every fit on the raw X with a 0/1
-     *  training mask, so the CV makes no allocation of the size of X. */
-    explicit ElasticNetCV(bool low_memory) : low_memory_(low_memory) {}
+    /**
+     * @brief Choose the engine of the full-data and the fold fits.
+     *
+     * @param low_memory true runs every fit on the raw X with a 0/1 training mask, so the
+     *        CV makes no allocation of the size of X (see the constructor of ElasticNet).
+     * @param n_threads Thread budget of the Eigen products of fit() (>= 1); the library's
+     *        default budget unless given. The fold fits inherit it.
+     *
+     * @throws std::invalid_argument if n_threads < 1.
+     */
+    explicit ElasticNetCV(bool low_memory, int n_threads = ::trex::utils::openmp::get_num_threads())
+        : low_memory_(low_memory) {
+        set_num_threads(n_threads);
+    }
 
     /** @brief Set the thread budget of the Eigen products of fit() (>= 1);
      *  the library's default budget unless set. The fold fits inherit it. */

@@ -213,15 +213,20 @@ test_that("the tables put every kind of old name in place", {
 })
 
 
-test_that("the package holds its old names in twelve tables", {
+test_that("the package holds its old names in thirteen tables", {
   tables <- .old_names()
   expect_named(tables, c("functions", "classes", "class_names", "methods", "fields", "arguments",
                          "method_arguments", "gone_arguments", "values", "objects", "elements",
-                         "constructor_arguments"))
+                         "constructor_arguments", "call_shapes"))
   # Every constructor of a table is a selector class with its function
   expect_true(all(names(tables$constructor_arguments) %in% names(tables$classes)))
-  # Every old function and class of the tables is exported and warns, and every new name exists
+  # Every call shape belongs to an exported function and has its three texts
   exported <- getNamespaceExports("TRexSelector")
+  for (owner in names(tables$call_shapes)) {
+    expect_true(owner %in% exported, info = owner)
+    expect_named(tables$call_shapes[[owner]], c("old", "new", "note"), info = owner)
+  }
+  # Every old function and class of the tables is exported and warns, and every new name exists
   for (old in names(tables$functions)) {
     expect_true(old %in% exported, info = old)
     expect_true(tables$functions[[old]] %in% exported, info = old)
@@ -489,12 +494,10 @@ test_that("every ML class has its function, and the class name warns at $new()",
   for (cls in names(.ml_functions)) {
     fn <- .ml_functions[[cls]]
     expect_identical(classes[[cls]][["use"]], fn)
-    arguments <- if (cls == "MLPCA") list(matrix(rnorm(20), 10, 2), M = 1) else list()
-
-    by_function <- do.call(fn, arguments)
+    by_function <- do.call(fn, list())
     expect_identical(class(by_function), c(cls, "R6"), info = cls)
 
-    result <- .with_deprecations(do.call(get(cls)$new, arguments))
+    result <- .with_deprecations(do.call(get(cls)$new, list()))
     expect_identical(result$messages, paste0(cls, "$new() is deprecated. Use ", fn, "()."), info = cls)
     expect_identical(class(result$value), c(cls, "R6"), info = cls)
   }
@@ -508,6 +511,75 @@ test_that("the function of an ML class has the arguments of its constructor", {
     expected <- if (is.null(constructor)) NULL else formals(constructor)
     expect_identical(formals(get(.ml_functions[[cls]])), expected, info = cls)
   }
+})
+
+
+test_that("the old call shape of the PCA warns and gives the values of the new one", {
+  set.seed(31)
+  X0 <- matrix(rnorm(30 * 6), 30, 6)
+  expected_pca <- ml_pca()
+  expected <- expected_pca$fit(X0 + 0, M = 2)
+  text <- "ml_pca(X, M) is deprecated. Use ml_pca() and $fit(X, M)."
+
+  X <- X0 + 0
+  result <- .with_deprecations(ml_pca(X, M = 2))
+  expect_identical(result$messages, text)
+  pca <- result$value
+  # The old shape preprocesses X at construction, and the means stand before fit()
+  expect_false(isTRUE(all.equal(X, X0)))
+  expect_identical(pca$get_means(), expected_pca$get_means())
+  expect_null(pca$get_scores())
+  expect_error(pca$transform(X0))
+  fitted <- .with_deprecations(withVisible(pca$fit()))
+  expect_identical(fitted$messages, character(0))
+  expect_false(fitted$value$visible)
+  expect_identical(fitted$value$value, pca)
+  expect_identical(pca$get_scores(), expected$Z)
+  expect_identical(pca$get_loadings(), expected$V)
+  expect_identical(pca$get_explained_variance(), expected$explained_variance)
+  expect_error(pca$fit(), "PCA::fit() called on an already-fitted instance.", fixed = TRUE)
+  pca$restore()
+  expect_equal(X, X0, tolerance = 1e-12)
+
+  # An object of the old shape takes fit(X, M) of the new one as well
+  Y <- X0[, 1:4] + 0
+  expect_identical(pca$fit(Y, M = 2)$V, ml_pca()$fit(X0[, 1:4] + 0, M = 2)$V)
+  pca$restore()
+
+  # Every way to write the old call
+  loadings <- function(pca) suppressWarnings(pca)$fit()$get_loadings()
+  plain <- ml_pca(center = FALSE, normalize = FALSE)$fit(X0 + 0, M = 2)$V
+  centered <- ml_pca(normalize = FALSE)$fit(X0 + 0, M = 2)$V
+  expect_identical(loadings(ml_pca(X0 + 0, 2)), expected$V)
+  expect_identical(loadings(ml_pca(X = X0 + 0, M = 2)), expected$V)
+  expect_identical(loadings(ml_pca(M = 2, X = X0 + 0)), expected$V)
+  expect_identical(loadings(ml_pca(X0 + 0, 2, FALSE, FALSE)), plain)
+  expect_identical(loadings(ml_pca(X0 + 0, 2, center = FALSE, normalize = FALSE)), plain)
+  expect_identical(loadings(ml_pca(X0 + 0, M = 2, normalize = FALSE)), centered)
+  expect_identical(loadings(ml_pca(X0 + 0, 2, TRUE, FALSE, 2)), centered)
+  expect_identical(suppressWarnings(ml_pca(X0 + 0, 2, n_threads = 2))$get_num_threads(), 2L)
+
+  # The class name with the old shape warns for the name and for the shape
+  result <- .with_deprecations(MLPCA$new(X0 + 0, M = 2))
+  expect_identical(result$messages, c("MLPCA$new() is deprecated. Use ml_pca().", text))
+  expect_identical(result$value$fit()$get_loadings(), expected$V)
+
+  # An argument is evaluated once
+  count <- 0
+  data <- function() {
+    count <<- count + 1
+    X0 + 0
+  }
+  suppressWarnings(ml_pca(data(), 2))
+  expect_identical(count, 1)
+
+  expect_error(suppressWarnings(ml_pca(X0 + 0)), "ml_pca(X, M) needs the two arguments X and M.", fixed = TRUE)
+  expect_error(suppressWarnings(ml_pca(X0 + 0, 2, TRUE, TRUE, 1, 5)), "ml_pca() got an unused argument.",
+               fixed = TRUE)
+  expect_error(suppressWarnings(ml_pca(X0 + 0, M = 7)))
+  old <- options(TRexSelector.old_names = "error")
+  on.exit(options(old), add = TRUE)
+  expect_error(ml_pca(X0 + 0, M = 2), text, fixed = TRUE, class = "deprecatedError")
 })
 
 

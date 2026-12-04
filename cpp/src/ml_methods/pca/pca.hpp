@@ -8,8 +8,8 @@
  * @file pca.hpp
  *
  * @brief Principal Component Analysis (PCA) implementation using SVD solver.
- *        Supports independent in-place centering and L2-norm column normalisation,
- *        with explicit caller-controlled restoration via restore().
+ *        Supports independent in-place centering and L2-norm column normalisation
+ *        of the data of fit(), which restore() gives back.
  */
 // ===================================================================================
 
@@ -53,37 +53,35 @@ struct PCAResult {
 /**
  * @class PCA
  *
- * @brief Stateful Principal Component Analysis with optional in-place centering
- *        and L2-norm column normalisation.
+ * @brief Principal Component Analysis with optional in-place centering and
+ *        L2-norm column normalisation.
  *
- * @details Fits a truncated PCA model via the dimensionality-aware SVD.
- *          Preprocessing (centering, normalisation) is applied in-place to X
- *          immediately in the constructor via preprocess_(). fit() then runs a
- *          truncated SVD on the already-preprocessed data. The caller is
- *          responsible for restoring X via restore(X) when done.
+ * @details The object is constructed with its settings, and fit(X, M) takes the
+ *          data, as the other ML classes do. fit() centers and normalizes X in
+ *          place, runs a truncated SVD through the dimensionality-aware SVD
+ *          and returns the result. restore() gives X back, and so do the
+ *          destructor and a second fit(), which fits the object on new data.
  *
  *          - center=true    — column means are subtracted from X in-place.
  *          - normalize=true — columns are divided by their L2 norm after centering,
  *                             yielding unit-norm columns. Near-zero norms (< 1e-10)
  *                             are clamped to 1 to avoid division by zero.
- *          - Both false     — X is assumed to be pre-processed by the caller.
+ *          - Both false     — X is taken as it is and is never written.
+ *                             fit_read_only() takes a const matrix then.
  *
- *          State flags is_centered_ / is_normalized_ track what has actually been
- *          applied to X, making restore() safe to call multiple times (idempotent).
- *
- * Typical standalone workflow:
+ * Typical workflow:
  * @code
  *   Eigen::MatrixXd X = ...;
- *   PCA pca(X, M);               // X is centered + normalised in-place here
- *   PCAResult result = pca.fit(); // runs truncated SVD
+ *   PCA pca;                           // center and normalize
+ *   PCAResult result = pca.fit(X, M);  // X is preprocessed in place here
  *   Eigen::MatrixXd Z_new = pca.transform(X_new);
- *   pca.restore(X);              // undo in-place modifications
+ *   pca.restore();                     // undo the in-place preprocessing
  * @endcode
  *
- * Typical orchestrator workflow (preprocessing handled externally):
+ * Data that is preprocessed already, or a read-only memory-mapped file:
  * @code
- *   PCA pca(X_preprocessed, M, false, false);
- *   PCAResult result = pca.fit();
+ *   PCA pca(false, false);
+ *   PCAResult result = pca.fit_read_only(X_preprocessed, M);
  * @endcode
  *
  *  References:
@@ -95,38 +93,25 @@ class PCA {
 public:
 
     /**
-     * @brief Construct a PCA solver and preprocess X in-place immediately.
+     * @brief Construct a PCA with its settings. The data go to fit().
      *
-     * @details Validates dimensions, then calls preprocess_() to apply centering
-     *          and/or L2-norm normalisation to X in-place. Stores means_ and norms_
-     *          (always valid after construction). Also stores a raw pointer to X's
-     *          data buffer for use by fit(). X must remain valid until fit() returns.
+     * @param center    If true (default), fit() subtracts the column means in place.
+     * @param normalize If true (default), fit() divides the columns by their L2 norm
+     *                  after centering, in place.
+     * @param n_threads Thread budget of the Eigen products of fit() and transform()
+     *                  (>= 1); the library's default budget unless given.
      *
-     * @param X         Input data matrix (n x p). Preprocessed in-place at
-     *                  construction when center or normalize are true.
-     *                  Must outlive the call to fit().
-     * @param M         Number of principal components to retain. Must satisfy
-     *                  M <= min(n, p).
-     * @param center    If true (default), column means are subtracted in-place.
-     *                  Stored in means_; reversed by restore().
-     * @param normalize If true (default), columns are divided by their L2 norm after
-     *                  centering. Stored in norms_; reversed by restore().
-     * @param n_threads Thread budget of the Eigen products in the preprocessing and
-     *                  in fit() (>= 1); the library's default budget unless given.
-     *
-     * @throws std::invalid_argument if M > min(n, p) or n <= 1.
+     * @throws std::invalid_argument if n_threads < 1.
      */
-    explicit PCA(Eigen::Ref<Eigen::MatrixXd> X,
-                 Eigen::Index M,
-                 bool center    = true,
+    explicit PCA(bool center    = true,
                  bool normalize = true,
                  int n_threads  = ::trex::utils::openmp::get_num_threads())
-        : data_ptr_(X.data()),
-          writable_ptr_(X.data()),
-          outer_stride_(X.outerStride()),
-          n_(X.rows()),
-          p_(X.cols()),
-          M_(M),
+        : data_ptr_(nullptr),
+          writable_ptr_(nullptr),
+          outer_stride_(0),
+          n_(0),
+          p_(0),
+          M_(0),
           center_(center),
           normalize_(normalize),
           is_centered_(false),
@@ -137,27 +122,52 @@ public:
         if (n_threads < 1) {
             throw std::invalid_argument("PCA: n_threads must be >= 1.");
         }
-        validate_();
+    }
+
+    /**
+     * @brief Construct a PCA on its data and preprocess X in place at once.
+     *
+     * @deprecated Use PCA(center, normalize, n_threads) and fit(X, M). This form
+     *             stays for one release: fit() without arguments fits it.
+     *
+     * @param X         Input data matrix (n x p), preprocessed in place here.
+     * @param M         Number of principal components, M <= min(n, p).
+     * @param center    If true (default), column means are subtracted in place.
+     * @param normalize If true (default), columns are divided by their L2 norm.
+     * @param n_threads Thread budget (>= 1); the library's default budget unless given.
+     *
+     * @throws std::invalid_argument if M > min(n, p) or n <= 1.
+     */
+    [[deprecated("Use PCA(center, normalize, n_threads) and fit(X, M)")]]
+    explicit PCA(Eigen::Ref<Eigen::MatrixXd> X,
+                 Eigen::Index M,
+                 bool center    = true,
+                 bool normalize = true,
+                 int n_threads  = ::trex::utils::openmp::get_num_threads())
+        : PCA(center, normalize, n_threads)
+    {
+        check_shape_(X.rows(), X.cols(), M);
+        bind_(X.data(), X.data(), X.outerStride(), X.rows(), X.cols(), M);
         preprocess_(X);
     }
 
     /**
-     * @brief Read-only PCA: no centering, no normalisation, X is never
-     *        written.
+     * @brief A PCA on a const matrix, without preprocessing and without a write.
      *
-     * @details Accepts a const matrix or a read-only memory-mapped file;
-     *          fit() reads it through a const map. restore() is a no-op and
-     *          the destructor writes nothing back. Use it when the data is
-     *          already centered / scaled (a scaler in front keeps the
-     *          statistics), or for the raw SVD-based decomposition. A named
-     *          factory rather than a constructor overload, so that
-     *          `PCA(X, M)` keeps its meaning (center and normalize in place).
+     * @deprecated Use PCA(false, false) and fit_read_only(X, M). This form stays
+     *             for one release: fit() without arguments fits it.
      *
      * @param X Input data matrix (n x p), read only; must outlive fit().
-     * @param M Number of principal components to retain, M <= min(n, p).
+     * @param M Number of principal components, M <= min(n, p).
      */
+    [[deprecated("Use PCA(false, false) and fit_read_only(X, M)")]]
     static PCA read_only(Eigen::Ref<const Eigen::MatrixXd> X, Eigen::Index M) {
-        return PCA(ReadOnlyTag{}, X, M);
+        PCA out(false, false);
+        out.check_shape_(X.rows(), X.cols(), M);
+        out.bind_(X.data(), nullptr, X.outerStride(), X.rows(), X.cols(), M);
+        out.means_ = Eigen::RowVectorXd::Zero(out.p_);
+        out.norms_ = Eigen::RowVectorXd::Ones(out.p_);
+        return out;
     }
 
     /** @brief Set the thread budget of the Eigen products of fit() and transform() (>= 1). */
@@ -179,7 +189,7 @@ public:
      *          caller's buffer never stays preprocessed
      *          without an owner. The buffer must still be alive; the bindings
      *          pin it (R: the XPtr protection slot; Python: keep_alive).
-     *          A restore()d or read-only object writes nothing.
+     *          A restore()d object and one fitted by fit_read_only() write nothing.
      */
     ~PCA() { write_back_(); }
 
@@ -229,67 +239,106 @@ public:
 
 
     /**
-     * @brief Compute the truncated SVD on the already-preprocessed X.
+     * @brief Preprocess X in place and compute the truncated SVD.
      *
-     * @details X was preprocessed in-place by the constructor. fit() runs the
-     *          truncated SVD and stores loadings_, explained_variance_ and scores_.
-     *          The raw pointer to X is released after fit() returns.
-     *          Call restore(X) to undo the in-place preprocessing.
+     * @details Centers and normalizes X in place, as the settings of the
+     *          constructor say, and stores the loadings, the explained variance
+     *          and the scores. X stays preprocessed until restore(), the
+     *          destructor or the next fit(), so it must outlive that moment. A
+     *          second call gives the matrix of the first call back and fits the
+     *          new data.
      *
-     * @return PCAResult containing the principal component scores (Z),
-     *         loadings (V), and explained variance per component.
+     * @param X Input data matrix (n x p), preprocessed in place.
+     * @param M Number of principal components to retain, M <= min(n, p).
      *
-     * @throws std::runtime_error if called on an already-fitted instance.
+     * @return PCAResult with the scores (Z), the loadings (V) and the explained
+     *         variance per component.
+     *
+     * @throws std::invalid_argument if M > min(n, p) or n <= 1. X and the state
+     *         of an earlier fit are untouched then.
      */
-    PCAResult fit() {
-        // Eigen's products run on this object's budget for the scope of the fit
-        ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
+    PCAResult fit(Eigen::Ref<Eigen::MatrixXd> X, Eigen::Index M) {
+        check_shape_(X.rows(), X.cols(), M);
+        write_back_();
+        bind_(X.data(), X.data(), X.outerStride(), X.rows(), X.cols(), M);
+        preprocess_(X);
+        return compute_();
+    }
 
+    /**
+     * @brief Compute the truncated SVD of a matrix that is never written.
+     *
+     * @details Takes a const matrix or a read-only memory-mapped file. The
+     *          object must have been constructed with center and normalize off,
+     *          because the preprocessing would write X. Use it for data that is
+     *          centered and scaled already, or for the plain SVD-based
+     *          decomposition. restore() has nothing to undo afterwards.
+     *
+     * @param X Input data matrix (n x p), read only.
+     * @param M Number of principal components to retain, M <= min(n, p).
+     *
+     * @return PCAResult, as fit() returns it.
+     *
+     * @throws std::invalid_argument if center or normalize is on, if
+     *         M > min(n, p) or if n <= 1.
+     */
+    PCAResult fit_read_only(Eigen::Ref<const Eigen::MatrixXd> X, Eigen::Index M) {
+        if (center_ || normalize_) {
+            throw std::invalid_argument(
+                "PCA: a read-only X requires center and normalize off, because the "
+                "preprocessing writes X in place.");
+        }
+        check_shape_(X.rows(), X.cols(), M);
+        write_back_();
+        bind_(X.data(), nullptr, X.outerStride(), X.rows(), X.cols(), M);
+        means_ = Eigen::RowVectorXd::Zero(p_);
+        norms_ = Eigen::RowVectorXd::Ones(p_);
+        return compute_();
+    }
+
+    /**
+     * @brief Fit an object that was constructed on its data.
+     *
+     * @deprecated Use fit(X, M). This form stays for one release.
+     *
+     * @return PCAResult, as fit(X, M) returns it.
+     *
+     * @throws std::runtime_error if the object is fitted already or holds no data.
+     */
+    [[deprecated("Use fit(X, M)")]]
+    PCAResult fit() {
         if (fitted_) {
             throw std::runtime_error(
                 "PCA::fit() called on an already-fitted instance.");
         }
-
-        // Rebuild the caller's view with its ORIGINAL outer stride: Eigen::Ref
-        // accepts non-contiguous column blocks (e.g. X.topRows(k)), so a plain
-        // stride-less Map would silently misread such inputs.
-        Eigen::Map<const Eigen::MatrixXd, 0, Eigen::OuterStride<>> X_map(
-            data_ptr_, n_, p_, Eigen::OuterStride<>(outer_stride_));
-
-        svd::SVDResult svd_res = svd::SVD{}.compute(X_map, M_);
-
-        loadings_           = svd_res.V;
-        explained_variance_ = svd_res.S.array().square() / static_cast<double>(n_ - 1);
-        fitted_             = true;
-        data_ptr_           = nullptr;  // release stale pointer
-
-        scores_ = svd_res.U * svd_res.S.asDiagonal();
-
-        PCAResult result;
-        result.V                  = loadings_;
-        result.Z                  = scores_;
-        result.explained_variance = explained_variance_;
-        return result;
+        if (data_ptr_ == nullptr) {
+            throw std::runtime_error("PCA::fit() has no data. Use fit(X, M).");
+        }
+        return compute_();
     }
 
 
     /**
-     * @brief Restore X to its original state by reversing the in-place preprocessing.
+     * @brief Give X back by reversing the in-place preprocessing of fit().
      *
      * @details Undoes normalisation then centering (reverse of application order):
      *            X.col(j) *= norms_(j)  [if is_normalized_]
      *            X.rowwise() += means_  [if is_centered_]
-     *          Uses the is_normalized_ / is_centered_ state flags, so calling it
-     *          multiple times is safe: each flag is cleared after its step is applied,
-     *          making the second call a no-op.
-     *
-     * @param X The matrix passed to the constructor (the same buffer; the
-     *          preprocessing was applied there and is undone there). May be
-     *          called before fit(): the preprocessing happened at
-     *          construction, so a caller who does not fit still gets X back.
-     *
-     * @throws std::invalid_argument if X is not the constructor's matrix.
+     *          A second call does nothing, and so does a call on an object that
+     *          was not fitted or was fitted by fit_read_only().
      */
+    void restore() { write_back_(); }
+
+    /**
+     * @brief Give X back, with the matrix named by the caller.
+     *
+     * @deprecated Use restore(), the object knows its matrix.
+     *
+     * @param X The matrix that the object preprocessed.
+     *
+     * @throws std::invalid_argument if X is not that matrix.
+     */
+    [[deprecated("Use restore()")]]
     void restore(Eigen::Ref<Eigen::MatrixXd> X) {
         if (!is_centered_ && !is_normalized_) { return; }   // nothing to undo
         if (X.rows() != n_ || X.cols() != p_ || X.data() != writable_ptr_) {
@@ -308,19 +357,19 @@ public:
      *          norms_ is a ones vector when normalize=false, so this formula holds
      *          unconditionally.
      *
-     * @param X New data matrix (n_new x p). Must have p columns.
+     * @param X_new New data matrix (n_new x p). Must have p columns.
      *
      * @return Score matrix of shape (n_new x M).
      *
      * @throws std::runtime_error if called before fit().
      */
-    Eigen::MatrixXd transform(const Eigen::Ref<const Eigen::MatrixXd>& X) const {
+    Eigen::MatrixXd transform(const Eigen::Ref<const Eigen::MatrixXd>& X_new) const {
         if (!fitted_) {
             throw std::runtime_error("PCA::transform() called before fit().");
         }
         // Eigen's products run on this object's budget for the scope of the call
         ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
-        Eigen::MatrixXd Xc = (X.rowwise() - means_).eval();
+        Eigen::MatrixXd Xc = (X_new.rowwise() - means_).eval();
         Xc.array().rowwise() /= norms_.array();
         return Xc * loadings_;
     }
@@ -331,16 +380,22 @@ public:
     // ===================================================================================
 
     /**
-     * @brief Column means computed at construction (zero-vector when center=false).
-     *        Available immediately after construction, before fit().
+     * @brief Column means of the fitted X (zero-vector when center=false).
+     * @throws std::runtime_error if called before the data were preprocessed.
      */
-    const Eigen::RowVectorXd& get_means() const { return means_; }
+    const Eigen::RowVectorXd& get_means() const {
+        if (means_.size() == 0) throw std::runtime_error("PCA::get_means() called before fit().");
+        return means_;
+    }
 
     /**
-     * @brief Column L2 norms computed at construction (ones-vector when normalize=false).
-     *        Available immediately after construction, before fit().
+     * @brief Column L2 norms of the fitted X (ones-vector when normalize=false).
+     * @throws std::runtime_error if called before the data were preprocessed.
      */
-    const Eigen::RowVectorXd& get_norms() const { return norms_; }
+    const Eigen::RowVectorXd& get_norms() const {
+        if (norms_.size() == 0) throw std::runtime_error("PCA::get_norms() called before fit().");
+        return norms_;
+    }
 
     /**
      * @brief Principal component loadings (p x M right singular vectors).
@@ -372,11 +427,11 @@ public:
 
 private:
 
-    /** @brief Read pointer into X's data buffer for fit(); null after fit(). */
+    /** @brief Read pointer into X's data buffer for the SVD; null after it ran. */
     const double* data_ptr_;
 
-    /** @brief Write pointer into X's buffer for the write-back (restore() and
-     *  the destructor); null for the read-only constructor and after the
+    /** @brief Write pointer into X's buffer for the write-back (restore(), the
+     *  destructor and the next fit()); null for a read-only fit and after the
      *  write-back duty has been handed over by a move. Stays valid after
      *  fit(): the caller's buffer outlives the object (pinned by the
      *  bindings). */
@@ -406,16 +461,16 @@ private:
     /** @brief State flag: true while normalisation has been applied and not yet restored. */
     bool is_normalized_;
 
-    /** @brief True after fit() has been called successfully. */
+    /** @brief True after the SVD of the bound data ran. */
     bool fitted_;
 
     /** @brief Thread budget of the Eigen products of fit() and transform() (>= 1). */
     int n_threads_ = 1;
 
-    /** @brief Column means computed at construction (zero-vector when center=false). */
+    /** @brief Column means of the bound X (zero-vector when center=false), empty before. */
     Eigen::RowVectorXd means_;
 
-    /** @brief Column L2 norms computed at construction (ones-vector when normalize=false). */
+    /** @brief Column L2 norms of the bound X (ones-vector when normalize=false), empty before. */
     Eigen::RowVectorXd norms_;
 
 
@@ -423,48 +478,68 @@ private:
     // Private helpers
     // ===================================================================================
 
-    /** @brief Tag of the read-only constructor (see read_only()). */
-    struct ReadOnlyTag {};
-
-    /** @brief Read-only construction: no preprocessing, no write pointer. */
-    PCA(ReadOnlyTag, Eigen::Ref<const Eigen::MatrixXd> X, Eigen::Index M,
-        int n_threads = ::trex::utils::openmp::get_num_threads())
-        : data_ptr_(X.data()),
-          writable_ptr_(nullptr),
-          outer_stride_(X.outerStride()),
-          n_(X.rows()),
-          p_(X.cols()),
-          M_(M),
-          center_(false),
-          normalize_(false),
-          is_centered_(false),
-          is_normalized_(false),
-          fitted_(false),
-          n_threads_(n_threads)
-    {
-        if (n_threads < 1) {
-            throw std::invalid_argument("PCA: n_threads must be >= 1.");
-        }
-        validate_();
-        means_ = Eigen::RowVectorXd::Zero(p_);
-        norms_ = Eigen::RowVectorXd::Ones(p_);
-    }
-
-    /** @brief Shape checks shared by both constructors. */
-    void validate_() const {
-        if (M_ > std::min(n_, p_)) {
+    /** @brief Shape checks of the data of a fit, before anything is written. */
+    static void check_shape_(Eigen::Index n, Eigen::Index p, Eigen::Index M) {
+        if (M > std::min(n, p)) {
             throw std::invalid_argument("PCA: M must not exceed min(n, p).");
         }
-        if (n_ <= 1) {
+        if (n <= 1) {
             throw std::invalid_argument("PCA: requires at least 2 samples to compute variance.");
         }
+    }
+
+    /** @brief Take a new buffer and drop the results of an earlier fit. The
+     *  caller has written the earlier buffer back. */
+    void bind_(const double* data, double* writable, Eigen::Index outer_stride,
+               Eigen::Index n, Eigen::Index p, Eigen::Index M) {
+        data_ptr_ = data;
+        writable_ptr_ = writable;
+        outer_stride_ = outer_stride;
+        n_ = n;
+        p_ = p;
+        M_ = M;
+        is_centered_ = false;
+        is_normalized_ = false;
+        fitted_ = false;
+        means_.resize(0);
+        norms_.resize(0);
+        loadings_.resize(0, 0);
+        explained_variance_.resize(0);
+        scores_.resize(0, 0);
+    }
+
+    /** @brief The truncated SVD of the bound, preprocessed data. */
+    PCAResult compute_() {
+        // Eigen's products run on this object's budget for the scope of the fit
+        ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
+
+        // Rebuild the caller's view with its ORIGINAL outer stride: Eigen::Ref
+        // accepts non-contiguous column blocks (e.g. X.topRows(k)), so a plain
+        // stride-less Map would silently misread such inputs.
+        Eigen::Map<const Eigen::MatrixXd, 0, Eigen::OuterStride<>> X_map(
+            data_ptr_, n_, p_, Eigen::OuterStride<>(outer_stride_));
+
+        svd::SVDResult svd_res = svd::SVD{}.compute(X_map, M_);
+
+        loadings_           = svd_res.V;
+        explained_variance_ = svd_res.S.array().square() / static_cast<double>(n_ - 1);
+        fitted_             = true;
+        data_ptr_           = nullptr;  // release stale pointer
+
+        scores_ = svd_res.U * svd_res.S.asDiagonal();
+
+        PCAResult result;
+        result.V                  = loadings_;
+        result.Z                  = scores_;
+        result.explained_variance = explained_variance_;
+        return result;
     }
 
     /**
      * @brief Undo the in-place preprocessing through the stored write pointer
      *        (reverse order: normalisation first, then centering); idempotent,
      *        a no-op for a read-only, restored or disarmed object. The core of
-     *        restore() and of the destructor.
+     *        restore(), of the destructor and of a second fit().
      */
     void write_back_() noexcept {
         if (writable_ptr_ == nullptr || (!is_centered_ && !is_normalized_)) { return; }
@@ -491,10 +566,10 @@ private:
     /**
      * @brief Apply centering and L2-norm normalisation to X in-place.
      *
-     * @details Called from the constructor. Updates means_, norms_, is_centered_,
-     *          and is_normalized_ according to the center_ and normalize_ intent flags.
+     * @details Updates means_, norms_, is_centered_ and is_normalized_
+     *          according to the center_ and normalize_ intent flags.
      *
-     * @param X Data matrix to preprocess (same object passed to the constructor).
+     * @param X Data matrix to preprocess, the buffer that bind_() took.
      */
     void preprocess_(Eigen::Ref<Eigen::MatrixXd> X) {
         if (center_) {

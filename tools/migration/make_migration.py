@@ -38,6 +38,11 @@ def owners(classes):
     return f"{code(first)} and {len(classes) - 1} more"
 
 
+def calls(text):
+    """One call or several that are joined by " and ", each as code."""
+    return " and ".join(code(part) for part in text.split(" and "))
+
+
 def para(text):
     """A paragraph, wrapped at the ruler of the READMEs."""
     return textwrap.fill(text, width=WIDTH, break_long_words=False, break_on_hyphens=False)
@@ -82,6 +87,8 @@ def cpp_section(d):
     add(bullet(f"Every selector takes one control. The control of a method derives from the control it builds "
                f"on, so the fields of the {len(d['nested_controls'])} nested controls are fields of the control "
                "itself."))
+    add(bullet(f"The shape of {len(d['call_shapes'])} calls of the class `PCA` changed. The old shape stays for "
+               "one release. It compiles and gives a deprecation warning that names the new call."))
     add("")
     add("### The script")
     add("")
@@ -216,6 +223,15 @@ def cpp_section(d):
     add("")
     add(table(["Name", "Before", "Now"],
               [[code(r["name"]), code(r["old"]), code(r["new"])] for r in d["constructors"]]))
+    add("")
+
+    add("### Calls with a new shape")
+    add("")
+    add(para("The old shape stays for one release. It compiles and gives a deprecation warning that names the "
+             "new call. The script leaves these calls alone."))
+    add("")
+    add(table(["Old call", "New call", "Note"],
+              [[calls(r["old"]), calls(r["new"]), r["note"]] for r in d["call_shapes"]]))
     add("")
 
     add("### Header paths")
@@ -390,6 +406,9 @@ def r_section(d):
     add(bullet("Every selector takes one control. The control functions of the methods take the arguments of "
                "`trex_control()` behind their own, and the base control `control` of the derived selectors has "
                "no alias."))
+    shapes = "one call" if len(d["call_shapes"]) == 1 else f"{len(d['call_shapes'])} calls"
+    add(bullet(f"The shape of {shapes} changed. The old shape stays for one release and warns as an old name "
+               "does."))
     add("")
 
     add("### Functions")
@@ -479,6 +498,15 @@ def r_section(d):
     add("")
     add(table(["Name", "Use instead"],
               [[f"the argument {code(r['old'])} of {code(r['owner'] + '()')}", r["use"]] for r in d["gone_arguments"]]))
+    add("")
+
+    add("### Calls with a new shape")
+    add("")
+    add(para("The old shape stays for one release. Its use raises a `deprecatedWarning` that names the new "
+             "call, and then it does what it did."))
+    add("")
+    add(table(["Old call", "New call", "Note"],
+              [[calls(r["old"]), calls(r["new"]), r["note"]] for r in d["call_shapes"]]))
     add("")
 
     return "\n".join(out)

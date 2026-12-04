@@ -562,8 +562,8 @@ test_that("PCA fit returns correct score and loading dimensions", {
   set.seed(42)
   X <- matrix(rnorm(30 * 8), 30, 8)
   M <- 3L
-  pca <- ml_pca(X, M, center = TRUE)
-  pca$fit()
+  pca <- ml_pca(center = TRUE)
+  pca$fit(X, M)
 
   expect_equal(dim(pca$get_scores()),   c(30L, M))
   expect_equal(dim(pca$get_loadings()), c(8L, M))
@@ -573,8 +573,8 @@ test_that("PCA fit returns correct score and loading dimensions", {
 test_that("PCA loadings are orthonormal", {
   set.seed(1)
   X <- matrix(rnorm(40 * 6), 40, 6)
-  pca <- ml_pca(X, M = 4L)
-  pca$fit()
+  pca <- ml_pca()
+  pca$fit(X, M = 4L)
   V   <- pca$get_loadings()
   VtV <- t(V) %*% V
   expect_equal(VtV, diag(4L), tolerance = 1e-10)
@@ -583,8 +583,8 @@ test_that("PCA loadings are orthonormal", {
 test_that("PCA explained variance is non-negative and non-increasing", {
   set.seed(2)
   X <- matrix(rnorm(50 * 10), 50, 10)
-  pca <- ml_pca(X, M = 6L)
-  pca$fit()
+  pca <- ml_pca()
+  pca$fit(X, M = 6L)
   ev <- pca$get_explained_variance()
 
   expect_true(all(ev >= 0))
@@ -594,26 +594,26 @@ test_that("PCA explained variance is non-negative and non-increasing", {
 test_that("PCA get_means stores column means when center = TRUE", {
   set.seed(3)
   X <- matrix(rnorm(20 * 4), 20, 4)
-  # Capture column means before construction preprocesses X in-place.
+  # Capture column means before fit() preprocesses X in-place.
   col_means <- colMeans(X)
-  pca <- ml_pca(X, M = 2L, center = TRUE, normalize = FALSE)
-  pca$fit()
+  pca <- ml_pca(center = TRUE, normalize = FALSE)
+  pca$fit(X, M = 2L)
   expect_equal(pca$get_means(), col_means, tolerance = 1e-12)
 })
 
 test_that("PCA get_means is zero when center = FALSE", {
   set.seed(4)
   X <- matrix(rnorm(20 * 4), 20, 4)
-  pca <- ml_pca(X, M = 2L, center = FALSE, normalize = FALSE)
-  pca$fit()
+  pca <- ml_pca(center = FALSE, normalize = FALSE)
+  pca$fit(X, M = 2L)
   expect_equal(pca$get_means(), rep(0.0, 4L), tolerance = 1e-12)
 })
 
 test_that("PCA get_norms is one when normalize = FALSE", {
   set.seed(8)
   X <- matrix(rnorm(20 * 4), 20, 4)
-  pca <- ml_pca(X, M = 2L, normalize = FALSE)
-  pca$fit()
+  pca <- ml_pca(normalize = FALSE)
+  pca$fit(X, M = 2L)
   expect_equal(pca$get_norms(), rep(1.0, 4L), tolerance = 1e-12)
 })
 
@@ -621,9 +621,9 @@ test_that("PCA transform scores match fit scores for training data", {
   set.seed(5)
   n <- 30; p <- 6; M <- 3L
   X <- matrix(rnorm(n * p), n, p)
-  pca <- ml_pca(X, M, center = TRUE)
-  pca$fit()
-  # X was preprocessed in-place at construction; restore brings it back to
+  pca <- ml_pca(center = TRUE)
+  pca$fit(X, M)
+  # X was preprocessed in-place by fit(); restore brings it back to
   # the original values. transform() on the restored original X must
   # reproduce the fit scores.
   pca$restore()
@@ -635,8 +635,8 @@ test_that("PCA transform held-out data has correct shape", {
   set.seed(6)
   X     <- matrix(rnorm(30 * 6), 30, 6)
   X_new <- matrix(rnorm(10 * 6), 10, 6)
-  pca <- ml_pca(X, M = 3L)
-  pca$fit()
+  pca <- ml_pca()
+  pca$fit(X, M = 3L)
   Z_new <- pca$transform(X_new)
   expect_equal(dim(Z_new), c(10L, 3L))
 })
@@ -647,15 +647,81 @@ test_that("PCA restore un-centers and un-scales X", {
   # `X * 1.0` forces a deep copy; R's COW does not protect against direct
   # Rcpp/Eigen writes to the underlying SEXP memory.
   X_orig <- X * 1.0
-  pca <- ml_pca(X, M = 2L, center = TRUE, normalize = TRUE)
-  pca$fit()
-  # X was preprocessed in-place at construction; restore should undo that
+  pca <- ml_pca(center = TRUE, normalize = TRUE)
+  pca$fit(X, M = 2L)
+  # X was preprocessed in-place by fit(); restore should undo that
   pca$restore()
   expect_equal(X, X_orig, tolerance = 1e-12)
 })
 
 test_that("PCA rejects M > min(n, p)", {
-  expect_error(ml_pca(matrix(rnorm(20), 5, 4), M = 5L))
+  X <- matrix(rnorm(20), 5, 4)
+  X_orig <- X + 0
+  expect_error(ml_pca()$fit(X, M = 5L))
+  expect_identical(X, X_orig)
+})
+
+test_that("PCA fit returns the result as a record, and the getters read it", {
+  set.seed(9)
+  X <- matrix(rnorm(30 * 6), 30, 6)
+  pca <- ml_pca()
+  res <- pca$fit(X, M = 3)
+  expect_identical(class(res), c("PCAResult", "trex_record"))
+  expect_identical(names(res), c("Z", "V", "explained_variance"))
+  expect_identical(pca$get_scores(), res$Z)
+  expect_identical(pca$get_loadings(), res$V)
+  expect_identical(pca$get_explained_variance(), res$explained_variance)
+  pca$restore()
+})
+
+test_that("PCA takes its settings by name and in their order", {
+  expect_identical(ml_pca(n_threads = 2)$get_num_threads(), 2L)
+  expect_identical(ml_pca(TRUE, FALSE, 2)$get_num_threads(), 2L)
+  set.seed(10)
+  X <- matrix(rnorm(20 * 4), 20, 4)
+  expect_identical(ml_pca(FALSE, FALSE)$fit(X, 2)$V, ml_pca(center = FALSE, normalize = FALSE)$fit(X, 2)$V)
+  expect_equal(ml_pca(norm = FALSE)$fit(X + 0, 2)$V, ml_pca(normalize = FALSE)$fit(X + 0, 2)$V)
+  expect_error(ml_pca(scale = TRUE), "ml_pca() got an unused argument: scale", fixed = TRUE)
+  expect_error(ml_pca(TRUE, TRUE, 1, 2), "ml_pca() got an unused argument.", fixed = TRUE)
+  expect_error(ml_pca(TRUE, center = FALSE, normalize = TRUE, n_threads = 1),
+               "ml_pca() got an unused argument.", fixed = TRUE)
+})
+
+test_that("PCA before fit: restore does nothing and there is nothing to read", {
+  pca <- ml_pca()
+  expect_identical(pca$restore(), pca)
+  expect_null(pca$get_scores())
+  expect_null(pca$get_loadings())
+  expect_error(pca$get_means(), "before fit")
+  expect_error(pca$get_norms(), "before fit")
+  expect_error(pca$transform(matrix(0, 2, 4)))
+  expect_error(pca$fit(), "fit() has no data. Use fit(X, M).", fixed = TRUE)
+})
+
+test_that("a second PCA fit gives the first matrix back and fits the new data", {
+  set.seed(11)
+  X <- matrix(rnorm(20 * 6), 20, 6)
+  Y <- matrix(rnorm(25 * 4), 25, 4)
+  X_orig <- X + 0
+  Y_orig <- Y + 0
+  pca <- ml_pca()
+  pca$fit(X, 3)
+  expect_false(isTRUE(all.equal(X, X_orig)))
+  second <- pca$fit(Y, 2)
+  expect_equal(X, X_orig, tolerance = 1e-12)
+  expect_false(isTRUE(all.equal(Y, Y_orig)))
+  expect_identical(dim(pca$get_loadings()), c(4L, 2L))
+
+  # The values of a fresh object on the same data
+  expected <- ml_pca()$fit(Y_orig + 0, 2)
+  expect_identical(second$V, expected$V)
+  expect_identical(second$Z, expected$Z)
+
+  # A fit that is refused leaves the matrix and the results of the earlier one
+  expect_error(pca$fit(matrix(rnorm(4), 1, 4), 1))
+  expect_identical(pca$get_loadings(), second$V)
+  pca$restore()
+  expect_equal(Y, Y_orig, tolerance = 1e-12)
 })
 
 
@@ -961,16 +1027,37 @@ local({
     rw <- mem_matrix(f, n, p, mode = "READ_WRITE")
     X0 <- as.matrix(rw)
     Xm <- X0 + 0
-    a <- ml_pca(Xm, M = 3); a$fit()
-    b <- ml_pca(rw, M = 3)
+    a <- ml_pca(); a$fit(Xm, M = 3)
+    b <- ml_pca()
+    b$fit(rw, M = 3)
     expect_identical(as.matrix(rw), Xm)              # the same in-place preprocessing
-    b$fit()
     expect_identical(b$get_loadings(), a$get_loadings())
     expect_identical(b$get_explained_variance(), a$get_explained_variance())
     expect_identical(b$transform(ro), a$transform(ro))
     a$restore(); b$restore()
     expect_equal(as.matrix(rw), X0, tolerance = 1e-12)
     expect_equal(Xm, X0, tolerance = 1e-12)
+  })
+
+  test_that("MLPCA fits a read-only mmap_matrix without a write, with center and normalize off", {
+    before <- readBin(f, "raw", file.size(f))
+    X0 <- as.matrix(ro)
+    pca <- ml_pca(center = FALSE, normalize = FALSE)
+    res <- pca$fit(ro, M = 3)
+    expected <- ml_pca(center = FALSE, normalize = FALSE)$fit(X0 + 0, M = 3)
+    expect_identical(res$V, expected$V)
+    expect_identical(res$explained_variance, expected$explained_variance)
+    expect_identical(pca$get_means(), rep(0, p))
+    expect_identical(pca$get_norms(), rep(1, p))
+    expect_identical(pca$restore(), pca)             # nothing to undo
+    # The preprocessing would write the file, so both settings have to be off
+    for (settings in list(list(), list(normalize = FALSE), list(center = FALSE))) {
+      expect_error(do.call(ml_pca, settings)$fit(ro, M = 3),
+                   "a read-only X requires center and normalize off", fixed = TRUE)
+    }
+    rm(pca)
+    invisible(gc())
+    expect_identical(readBin(f, "raw", file.size(f)), before)
   })
 
   test_that("an integer matrix is coerced once and the R matrix is not read twice", {
@@ -1094,7 +1181,7 @@ test_that("every ML class with a thread budget reads and sets it", {
   X <- matrix(rnorm(30 * 4), 30, 4)
   objects <- list(ml_zscore_scaler(n_threads = 2), ml_lp_norm_scaler(n_threads = 2), ml_ridge_cv(n_threads = 2),
                   ml_elastic_net(n_threads = 2), ml_elastic_net_cv(n_threads = 2), ml_svd(n_threads = 2),
-                  ml_pca(X, M = 2, n_threads = 2))
+                  ml_pca(n_threads = 2))
   for (object in objects) {
     cls <- class(object)[1]
     expect_identical(object$get_num_threads(), 2L, info = cls)
@@ -1104,7 +1191,6 @@ test_that("every ML class with a thread budget reads and sets it", {
     expect_error(object$set_num_threads(NULL), "n_threads must be a single number", info = cls)
     expect_identical(object$get_num_threads(), 1L, info = cls)
   }
-  objects[[7]]$restore()
 })
 
 
@@ -1122,9 +1208,9 @@ test_that("a thread budget set on an object changes no result", {
   two <- ml_ridge_cv()$set_num_threads(2)$fit(X, y, n_folds = 5)
   expect_equal(two$get_cv_mse(), one$get_cv_mse(), tolerance = 1e-12)
 
-  pca_one <- ml_pca(X + 0, M = 2)
-  pca_two <- ml_pca(X + 0, M = 2)$set_num_threads(2)
-  expect_equal(abs(pca_two$fit()$get_loadings()), abs(pca_one$fit()$get_loadings()), tolerance = 1e-12)
+  pca_one <- ml_pca()
+  pca_two <- ml_pca()$set_num_threads(2)
+  expect_equal(abs(pca_two$fit(X + 0, M = 2)$V), abs(pca_one$fit(X + 0, M = 2)$V), tolerance = 1e-12)
 })
 
 

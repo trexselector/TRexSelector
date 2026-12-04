@@ -3,8 +3,9 @@
  * @file test_utils_deprecated_names.cpp
  *
  * @brief The old type names and enumerators are aliases of the new ones, the old include paths of the
- *        T-solvers, the biobank screening and the metrics forward to the new files, and the old names
- *        of the virtual functions of TSolverBase forward to the new ones.
+ *        T-solvers, the biobank screening and the metrics forward to the new files, the old names
+ *        of the virtual functions of TSolverBase forward to the new ones, and the old call shape of
+ *        the PCA gives the values of the new one.
  */
 // ========================================================================================
 
@@ -24,6 +25,7 @@
 #include <ml_methods/model_selection/enet_cv_ccd.hpp>
 #include <ml_methods/model_selection/lambda2_cv_diagnostics.hpp>
 #include <ml_methods/model_selection/ridge_cv_svd.hpp>
+#include <ml_methods/pca/pca.hpp>
 #include <ml_methods/ridge_regression/ridge.hpp>
 #include <ml_methods/svd/svd.hpp>
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
@@ -345,6 +347,72 @@ TEST(DeprecatedNamesTest, OldVirtualNamesForward) {
     EXPECT_TRUE((by_old.getBetaPathSparse().dense().array() == by_new.get_beta_path().dense().array()).all());
     EXPECT_EQ(by_old.getCp(), by_new.get_cp());
     EXPECT_EQ(by_old.memoryBytes(), by_new.get_memory_bytes());
+}
+
+/** @brief The old call shape of the PCA, with the data in the constructor, gives the values of the
+ *         new one and keeps its checks. */
+TEST(DeprecatedNamesTest, OldCallShapeOfThePCA) {
+    using trex::ml_methods::pca::PCA;
+    using trex::ml_methods::pca::PCAResult;
+    const Eigen::Index n = 30;
+    const Eigen::Index p = 8;
+    Eigen::MatrixXd X(n, p);
+    for (Eigen::Index i = 0; i < n; ++i) {
+        for (Eigen::Index j = 0; j < p; ++j) {
+            X(i, j) = std::sin(0.41 * static_cast<double>((i + 1) * (j + 1))) + 0.1 * static_cast<double>(j);
+        }
+    }
+    const Eigen::MatrixXd X0 = X;
+
+    // The values of the new shape
+    Eigen::MatrixXd X_new = X0;
+    PCA by_new;
+    const PCAResult expected = by_new.fit(X_new, 3);
+    by_new.restore();
+
+    // The old constructor checks the shape before it writes
+    EXPECT_THROW((PCA{X, 9}), std::invalid_argument);
+    EXPECT_EQ((X - X0).cwiseAbs().maxCoeff(), 0.0);
+
+    {
+        PCA by_old(X, 3);
+        // The old constructor has preprocessed X, so the means stand before fit()
+        EXPECT_FALSE(X.isApprox(X0, 1e-12));
+        EXPECT_EQ((by_old.get_means() - by_new.get_means()).cwiseAbs().maxCoeff(), 0.0);
+        EXPECT_THROW(by_old.get_loadings(), std::runtime_error);
+
+        const PCAResult result = by_old.fit();
+        EXPECT_EQ((result.V - expected.V).cwiseAbs().maxCoeff(), 0.0);
+        EXPECT_EQ((result.Z - expected.Z).cwiseAbs().maxCoeff(), 0.0);
+        EXPECT_EQ((result.explained_variance - expected.explained_variance).cwiseAbs().maxCoeff(), 0.0);
+        EXPECT_THROW(by_old.fit(), std::runtime_error);   // the old fit() runs once
+
+        // restore(X) takes the matrix of the fit alone
+        Eigen::MatrixXd other = Eigen::MatrixXd::Zero(n, p);
+        Eigen::MatrixXd wrong = Eigen::MatrixXd::Zero(n + 1, p);
+        EXPECT_THROW(by_old.restore(other), std::invalid_argument);
+        EXPECT_THROW(by_old.restore(wrong), std::invalid_argument);
+        by_old.restore(X);
+        EXPECT_TRUE(X.isApprox(X0, 1e-12));
+    }
+    EXPECT_TRUE(X.isApprox(X0, 1e-12));   // written back once
+
+    // fit() without arguments has no data on an object of the new shape
+    PCA without_data;
+    EXPECT_THROW(without_data.fit(), std::runtime_error);
+
+    // The old read-only factory never writes its matrix
+    Eigen::MatrixXd X_ro = X0;
+    const Eigen::MatrixXd& Xc = X_ro;
+    {
+        PCA ro = PCA::read_only(Xc, 3);
+        const PCAResult r = ro.fit();
+        Eigen::MatrixXd X_plain = X0;
+        PCA plain(/*center=*/false, /*normalize=*/false);
+        const PCAResult r2 = plain.fit(X_plain, 3);
+        EXPECT_EQ((r.V - r2.V).cwiseAbs().maxCoeff(), 0.0);
+    }
+    EXPECT_EQ((X_ro - X0).cwiseAbs().maxCoeff(), 0.0);
 }
 
 #if defined(__clang__)

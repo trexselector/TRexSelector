@@ -2372,6 +2372,23 @@
    "new": "(X, Y, tFDR, biobank_screening_control, seed, verbose)"
   }
  ],
+ "call_shapes": [
+  {
+   "old": "PCA(X, M, center, normalize, n_threads) and fit()",
+   "new": "PCA(center, normalize, n_threads) and fit(X, M)",
+   "note": "The settings go to the constructor, and the data go to `fit()`."
+  },
+  {
+   "old": "restore(X)",
+   "new": "restore()",
+   "note": "The object knows the matrix of its fit."
+  },
+  {
+   "old": "PCA::read_only(X, M) and fit()",
+   "new": "PCA(false, false) and fit_read_only(X, M)",
+   "note": "The fit of a matrix that is never written, with `center` and `normalize` off."
+  }
+ ],
  "headers": [
   {
    "old": "trex_selector_methods/ad/trex_screening/trex_biobank_screening.hpp",

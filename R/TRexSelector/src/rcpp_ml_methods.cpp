@@ -1056,71 +1056,10 @@ Rcpp::List svd_compute_mmap(
 // PCA
 // =================================================================================
 
-//' @title Create PCA object
-//'
-//' @description Constructs a PCA instance bound to \code{X}. Centering and/or
-//'   normalization are applied to \code{X} in-place immediately; call
-//'   \code{pca_restore()} with the same matrix to undo them.
-//'
-//' @param X Numeric matrix (n x p). Modified in-place when center/normalize.
-//' @param M Integer number of principal components.
-//' @param center Logical, whether to center X in-place.
-//' @param normalize Logical, whether to scale X columns in-place.
-//'
-//' @return XPtr to a PCA instance.
-//' @noRd
-// [[Rcpp::export]]
-Rcpp::XPtr<PCA> pca_create(
-    Rcpp::NumericMatrix X,
-    int M,
-    bool center,
-    bool normalize,
-    int n_threads
-) {
-    // Zero-copy view over the R buffer (X is REALSXP by contract). The PCA
-    // constructor preprocesses X in place and keeps a raw pointer into it
-    // until fit(); the protection slot pins X for the object's lifetime.
-    // n_threads: the budget of the Eigen products of fit() and transform().
-    Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
-    return Rcpp::XPtr<PCA>(
-        new PCA(X_map, static_cast<Eigen::Index>(M), center, normalize, n_threads),
-        true, R_NilValue, X);
-}
+namespace {
 
-//' @title Create PCA object on a MemoryMappedMatrix (zero-copy)
-//'
-//' @description The centering / normalization is applied IN THE FILE
-//'   (read-write mapping required when center or normalize is TRUE);
-//'   \code{pca_restore_mmap()} undoes it.
-//' @noRd
-// [[Rcpp::export]]
-Rcpp::XPtr<PCA> pca_create_mmap(
-    XPtr<MmapMatrixD> mmap_ptr, // NOLINT(performance-unnecessary-value-param)
-    int M,
-    bool center,
-    bool normalize,
-    int n_threads
-) {
-    auto X_map = mmap_ptr->get_map();   // mutable map over the file
-    return Rcpp::XPtr<PCA>(
-        new PCA(X_map, static_cast<Eigen::Index>(M), center, normalize, n_threads),
-        true, R_NilValue, hold_mmap(mmap_ptr));
-}
-
-//' @title Fit PCA
-//'
-//' @description Fits the PCA bound at creation time; single-use per instance.
-//'
-//' @param ptr XPtr to PCA.
-//'
-//' @return Named list with \code{Z} (n x M scores), \code{V} (p x M loadings),
-//'   and \code{explained_variance} (M-vector).
-//' @noRd
-// [[Rcpp::export]]
-Rcpp::List pca_fit(
-    Rcpp::XPtr<PCA> ptr // NOLINT(performance-unnecessary-value-param)
-) {
-    PCAResult res = ptr->fit();
+/** @brief The values of a PCAResult as a named list. */
+Rcpp::List pca_result_list(const PCAResult& res) {
     return Rcpp::List::create(
         Rcpp::Named("Z")                  = res.Z,
         Rcpp::Named("V")                  = res.V,
@@ -1128,29 +1067,125 @@ Rcpp::List pca_fit(
     );
 }
 
-//' @title Restore X after PCA centering/normalization
+/** @brief Give the counts of the tokens in a protection slot back at once. */
+void pca_release_held(SEXP held) {
+    if (TYPEOF(held) == VECSXP) {
+        for (R_xlen_t i = 0; i < Rf_xlength(held); ++i) {
+            release_if_token(VECTOR_ELT(held, i));
+        }
+        return;
+    }
+    release_if_token(held);
+}
+
+/**
+ * @brief Run a fit and put its matrix into the protection slot of the PCA object.
+ *
+ * @details The object keeps a pointer into the matrix of its fit until restore(), a later fit
+ *          or its end, so the slot protects that matrix. A fit gives the matrix of an earlier
+ *          fit back, which leaves the slot then. After a fit that failed the object may hold
+ *          either matrix, so the slot keeps both.
+ *
+ * @param ptr  The PCA object.
+ * @param held The matrix of the fit, or the token of a memory-mapped matrix.
+ * @param fit  The call of the fit, which returns the PCAResult.
+ */
+template <typename Fit>
+Rcpp::List pca_fit_held(SEXP ptr, const Rcpp::RObject& held, Fit&& fit) {
+    Rcpp::Shield<SEXP> earlier(R_ExternalPtrProtected(ptr));
+    PCAResult res;
+    try {
+        res = fit();
+    } catch (...) {
+        Rcpp::List both = Rcpp::List::create(static_cast<SEXP>(earlier), held);
+        R_SetExternalPtrProtected(ptr, both);
+        throw;
+    }
+    R_SetExternalPtrProtected(ptr, held);
+    pca_release_held(earlier);
+    return pca_result_list(res);
+}
+
+} // namespace
+
+//' @title Create a PCA object
+//'
+//' @description Constructs a PCA instance with its settings. The data arrive in
+//'   \code{pca_fit()}.
+//'
+//' @param center Logical, whether fit() centers X in-place.
+//' @param normalize Logical, whether fit() scales the columns of X in-place.
+//' @param n_threads Integer, the budget of the Eigen products of fit() and transform().
+//'
+//' @return XPtr to a PCA instance.
+//' @noRd
+// [[Rcpp::export]]
+Rcpp::XPtr<PCA> pca_create(
+    bool center,
+    bool normalize,
+    int n_threads
+) {
+    return Rcpp::XPtr<PCA>(new PCA(center, normalize, n_threads), true);
+}
+
+//' @title Fit PCA
+//'
+//' @description Centers and normalizes \code{X} in-place and fits the top \code{M}
+//'   components. The matrix of an earlier fit is given back first.
 //'
 //' @param ptr XPtr to PCA.
-//' @param X The same matrix that was passed to \code{pca_create()}.
+//' @param X Numeric matrix (n x p). Modified in-place when center/normalize.
+//' @param M Integer number of principal components.
+//'
+//' @return Named list with \code{Z} (n x M scores), \code{V} (p x M loadings),
+//'   and \code{explained_variance} (M-vector).
+//' @noRd
+// [[Rcpp::export]]
+Rcpp::List pca_fit(
+    Rcpp::XPtr<PCA> ptr, // NOLINT(performance-unnecessary-value-param)
+    Rcpp::NumericMatrix X,
+    int M
+) {
+    // Zero-copy view over the R buffer (X is REALSXP by contract). The object keeps a raw
+    // pointer into it, and the protection slot pins X from the fit on.
+    Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
+    return pca_fit_held(ptr, Rcpp::RObject(X), [&] {
+        return ptr->fit(X_map, static_cast<Eigen::Index>(M));
+    });
+}
+
+//' @title Fit PCA on a MemoryMappedMatrix (zero-copy)
+//'
+//' @description A file opened in "READ_WRITE" mode is centered and normalized IN THE FILE,
+//'   and \code{pca_restore()} undoes it. A file opened in "READ_ONLY" mode is fitted without
+//'   a write, which requires center and normalize off.
+//' @noRd
+// [[Rcpp::export]]
+Rcpp::List pca_fit_mmap(
+    Rcpp::XPtr<PCA> ptr,         // NOLINT(performance-unnecessary-value-param)
+    XPtr<MmapMatrixD> mmap_ptr,  // NOLINT(performance-unnecessary-value-param)
+    int M
+) {
+    const bool read_only = mmap_ptr->mode() == trex::utils::memmap::AccessMode::READ_ONLY;
+    return pca_fit_held(ptr, hold_mmap(mmap_ptr), [&] {
+        if (read_only) {
+            const MmapMatrixD& reader = *mmap_ptr;
+            return ptr->fit_read_only(reader.get_map(), static_cast<Eigen::Index>(M));
+        }
+        auto X_map = mmap_ptr->get_map();   // mutable map over the file
+        return ptr->fit(X_map, static_cast<Eigen::Index>(M));
+    });
+}
+
+//' @title Restore X after PCA centering/normalization
+//'
+//' @param ptr XPtr to PCA. The object knows the matrix of its fit.
 //' @noRd
 // [[Rcpp::export]]
 void pca_restore(
-    Rcpp::XPtr<PCA> ptr, // NOLINT(performance-unnecessary-value-param)
-    Rcpp::NumericMatrix X
+    Rcpp::XPtr<PCA> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
-    ptr->restore(X_map);
-}
-
-//' @title Restore a MemoryMappedMatrix after PCA centering/normalization
-//' @noRd
-// [[Rcpp::export]]
-void pca_restore_mmap(
-    Rcpp::XPtr<PCA> ptr,        // NOLINT(performance-unnecessary-value-param)
-    XPtr<MmapMatrixD> mmap_ptr  // NOLINT(performance-unnecessary-value-param)
-) {
-    auto X_map = mmap_ptr->get_map();
-    ptr->restore(X_map);
+    ptr->restore();
 }
 
 //' @title Transform new data with fitted PCA
