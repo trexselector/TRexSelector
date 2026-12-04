@@ -20,7 +20,8 @@ Wraps the C++ \code{PCA} class. \code{fit(X, M)} returns the result, a
 \code{X_new} to \code{transform()} for the scores of new rows.
 
 The call shape of the versions before, \code{ml_pca(X, M)} with \code{fit()}
-without arguments, stays for one release. It is deprecated and warns.
+without arguments, stays for one release. It is deprecated and warns. The
+getters of such an object return \code{NULL} before \code{fit()}, as they did.
 }
 \examples{
 set.seed(42)
@@ -194,7 +195,7 @@ projection.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Score matrix (n_new x M).
+    Score matrix (n_new x M). The method stops before \code{fit()}.
   }
 }
 
@@ -219,14 +220,15 @@ the fit of a file opened in \code{"READ_ONLY"} mode.
 \if{html}{\out{<a id="method-MLPCA-get_scores"></a>}}
 \if{latex}{\out{\hypertarget{method-MLPCA-get_scores}{}}}
 \subsection{\code{MLPCA$get_scores()}}{
-  Get the PC score matrix from the \code{fit()} call.
+  Get the PC score matrix from the \code{fit()} call. The method
+stops before \code{fit()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLPCA$get_scores()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Score matrix (n x M), or \code{NULL} if \code{fit()} not yet called.
+    Score matrix (n x M).
   }
 }
 
@@ -234,14 +236,15 @@ the fit of a file opened in \code{"READ_ONLY"} mode.
 \if{html}{\out{<a id="method-MLPCA-get_loadings"></a>}}
 \if{latex}{\out{\hypertarget{method-MLPCA-get_loadings}{}}}
 \subsection{\code{MLPCA$get_loadings()}}{
-  Get loading matrix from the \code{fit()} call.
+  Get loading matrix from the \code{fit()} call. The method stops
+before \code{fit()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLPCA$get_loadings()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Loading matrix (p x M), or \code{NULL} if \code{fit()} not yet called.
+    Loading matrix (p x M).
   }
 }
 
@@ -250,13 +253,14 @@ the fit of a file opened in \code{"READ_ONLY"} mode.
 \if{latex}{\out{\hypertarget{method-MLPCA-get_explained_variance}{}}}
 \subsection{\code{MLPCA$get_explained_variance()}}{
   Get explained variance per component from the \code{fit()} call.
+The method stops before \code{fit()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLPCA$get_explained_variance()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric vector of length M, or \code{NULL} if \code{fit()} not yet called.
+    Numeric vector of length M.
   }
 }
 

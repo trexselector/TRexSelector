@@ -1590,7 +1590,8 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
 #'   \code{X_new} to \code{transform()} for the scores of new rows.
 #'
 #'   The call shape of the versions before, \code{ml_pca(X, M)} with \code{fit()}
-#'   without arguments, stays for one release. It is deprecated and warns.
+#'   without arguments, stays for one release. It is deprecated and warns. The
+#'   getters of such an object return \code{NULL} before \code{fit()}, as they did.
 #'
 #' @references
 #' G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.
@@ -1631,6 +1632,15 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
       }
       private$X_ <- X
       .record(result, "PCAResult")
+    },
+
+    # The result of the fit for a getter, which stops before fit() as the C++ library does. An object
+    # of the old call shape has a fit that waits for fit() and gives NULL, as it did.
+    result_for_ = function(getter) {
+      if (is.null(private$result_) && is.null(private$pending_)) {
+        stop("PCA::", getter, "() called before fit().", call. = FALSE)
+      }
+      private$result_
     }
   ),
   public = list(
@@ -1718,9 +1728,11 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
     #'   (zero-copy). The stored training means/norms are applied before
     #'   projection.
     #'
-    #' @return Score matrix (n_new x M).
+    #' @return Score matrix (n_new x M). The method stops before \code{fit()}.
     transform = function(X_new) {
-      stopifnot(!is.null(private$result_))
+      if (is.null(private$result_)) {
+        stop("PCA::transform() called before fit().", call. = FALSE)
+      }
       if (inherits(X_new, "mmap_matrix")) return(pca_transform_mmap(private$cpp_ptr, X_new))
       pca_transform(private$cpp_ptr, .as_double_matrix(X_new, arg = "X_new"))
     },
@@ -1735,25 +1747,28 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
       invisible(self)
     },
 
-    #' @description Get the PC score matrix from the \code{fit()} call.
+    #' @description Get the PC score matrix from the \code{fit()} call. The method
+    #'   stops before \code{fit()}.
     #'
-    #' @return Score matrix (n x M), or \code{NULL} if \code{fit()} not yet called.
+    #' @return Score matrix (n x M).
     get_scores = function() {
-      private$result_$Z
+      private$result_for_("get_scores")$Z
     },
 
-    #' @description Get loading matrix from the \code{fit()} call.
+    #' @description Get loading matrix from the \code{fit()} call. The method stops
+    #'   before \code{fit()}.
     #'
-    #' @return Loading matrix (p x M), or \code{NULL} if \code{fit()} not yet called.
+    #' @return Loading matrix (p x M).
     get_loadings = function() {
-      private$result_$V
+      private$result_for_("get_loadings")$V
     },
 
     #' @description Get explained variance per component from the \code{fit()} call.
+    #'   The method stops before \code{fit()}.
     #'
-    #' @return Numeric vector of length M, or \code{NULL} if \code{fit()} not yet called.
+    #' @return Numeric vector of length M.
     get_explained_variance = function() {
-      private$result_$explained_variance
+      private$result_for_("get_explained_variance")$explained_variance
     },
 
     #' @description Get the column means used for centering.

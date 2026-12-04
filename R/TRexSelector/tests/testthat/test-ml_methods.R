@@ -687,14 +687,13 @@ test_that("PCA takes its settings by name and in their order", {
                "ml_pca() got an unused argument.", fixed = TRUE)
 })
 
-test_that("PCA before fit: restore does nothing and there is nothing to read", {
+test_that("PCA before fit: restore does nothing, and every getter stops as C++ and Python do", {
   pca <- ml_pca()
   expect_identical(pca$restore(), pca)
-  expect_null(pca$get_scores())
-  expect_null(pca$get_loadings())
-  expect_error(pca$get_means(), "before fit")
-  expect_error(pca$get_norms(), "before fit")
-  expect_error(pca$transform(matrix(0, 2, 4)))
+  for (getter in c("get_scores", "get_loadings", "get_explained_variance", "get_means", "get_norms")) {
+    expect_error(pca[[getter]](), paste0("PCA::", getter, "() called before fit()."), fixed = TRUE, info = getter)
+  }
+  expect_error(pca$transform(matrix(0, 2, 4)), "PCA::transform() called before fit().", fixed = TRUE)
   expect_error(pca$fit(), "fit() has no data. Use fit(X, M).", fixed = TRUE)
 })
 

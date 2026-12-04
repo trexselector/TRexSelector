@@ -10,6 +10,17 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### The getters of the R PCA stop before fit()
+
+- Found in step 5d-1: `$get_scores()`, `$get_loadings()` and `$get_explained_variance()` of `ml_pca()` returned
+  `NULL` before `$fit()`, where C++ and Python throw. Fabian's word of 2026-12-04: "yes, support parity".
+- The three getters stop with the text of the library, such as "PCA::get_scores() called before fit().", and
+  `$transform()` stops with its text in place of the one of `stopifnot()`. `$get_means()` and `$get_norms()`
+  stopped already, because they read the C++ object.
+- An object of the deprecated call `ml_pca(X, M)` keeps `NULL` before `$fit()` for its one release, because
+  that shape behaves as before.
+- Tests. R 3,572, 3 more. C++ 736 and Python 1,081 did not change.
+
 #### Fix: the text of screen_phenotype() names the construction of the selector
 
 - Found in step 5d-1. `screen_phenotype()` of the C++ biobank selector stops for a selector that was

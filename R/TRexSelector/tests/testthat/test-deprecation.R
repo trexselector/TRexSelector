@@ -528,8 +528,11 @@ test_that("the old call shape of the PCA warns and gives the values of the new o
   # The old shape preprocesses X at construction, and the means stand before fit()
   expect_false(isTRUE(all.equal(X, X0)))
   expect_identical(pca$get_means(), expected_pca$get_means())
+  # Before fit() the getters of the old shape give NULL, as they did
   expect_null(pca$get_scores())
-  expect_error(pca$transform(X0))
+  expect_null(pca$get_loadings())
+  expect_null(pca$get_explained_variance())
+  expect_error(pca$transform(X0), "PCA::transform() called before fit().", fixed = TRUE)
   fitted <- .with_deprecations(withVisible(pca$fit()))
   expect_identical(fitted$messages, character(0))
   expect_false(fitted$value$visible)

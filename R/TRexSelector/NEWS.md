@@ -24,6 +24,9 @@
 
 ## Changed
 
+* `$get_scores()`, `$get_loadings()` and `$get_explained_variance()` of `ml_pca()` stop before `$fit()`, as
+  the C++ library and the Python package do. They returned `NULL` there. `$transform()` stops with the same
+  kind of text. An object of the deprecated call `ml_pca(X, M)` still returns `NULL` for one release.
 * The help of `TRexDASelector` no longer says that `"FeasibleOnly"` mitigates the FDR excess of BT, NN
   and prior groups at a very high correlation within the groups. Both rules exceed the target alike
   there. A greedy solver lowers the excess slightly and does not remove it.
