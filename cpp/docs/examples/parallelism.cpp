@@ -90,8 +90,8 @@ int main() {
 
         TRexControl control;   // serial inside the worker, the default
         control.K = 10;
-        // seed -1: every trial draws its own dummies
-        TRexSelector sel(X_mc_map, y_mc_map, 0.1, control, /*seed=*/-1, false);
+        // one seed per trial: its own dummies, and the same result in every run
+        TRexSelector sel(X_mc_map, y_mc_map, 0.1, control, /*seed=*/mc + 1, false);
         sel.select();
         fdp[static_cast<std::size_t>(mc)] =
             metrics::fdp(sel.get_selected_indices(), true_support);

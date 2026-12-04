@@ -76,8 +76,11 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
 // ============================================================================
 
 /**
- * @brief Terminating Informed Elastic Net (T-IENET) solver via the native
- * pathwise LARS-IEN algorithm with dummy variables.
+ * @brief Terminating informed elastic net (T-IENET) solver, computed along the native LARS-IEN path.
+ *
+ * The ridge part of the penalty acts on the groups of variables (the group-ridge penalty) with the
+ * weight `lambda2`, and the solver makes no augmented copy of the data. The T-Rex+GVS selector runs it
+ * for the type IEN with the solver type TIENET.
  *
  *  References:
  *  -----------

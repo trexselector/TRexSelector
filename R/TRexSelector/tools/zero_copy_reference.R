@@ -18,6 +18,8 @@ if (length(args) != 2L || !args[1] %in% c("record", "compare")) {
 }
 mode <- args[1]; dir <- args[2]
 suppressPackageStartupMessages(library(TRexSelector))
+# An old name of the package stops the tool, so it cannot fall behind the names unnoticed
+options(TRexSelector.old_names = "error")
 
 shapes <- list(tall = c(400L, 30L), wide = c(60L, 900L), square = c(120L, 120L))
 
@@ -34,50 +36,50 @@ run_case <- function(name, n, p) {
   d <- make_data(n, p); X <- d$X; y <- d$y; X0 <- X + 0
   out <- list()
 
-  cv <- MLRidgeCV$new()
-  cv$fit(X, y, num_folds = 5, n_lambda = 60, lambda_ratio = 1000, seed = 11)
-  out$ridge_cv <- list(lambdas = cv$get_lambdas(), mse = cv$get_cv_errors(),
-                       sem = cv$get_cv_std(), min = cv$cv_min(), se = cv$cv_1se(),
-                       imin = cv$index_min(), i1se = cv$index_1se())
+  cv <- ml_ridge_cv()
+  cv$fit(X, y, n_folds = 5, n_lambda = 60, lambda_ratio = 1000, seed = 11)
+  out$ridge_cv <- list(lambdas = cv$get_lambdas(), mse = cv$get_cv_mse(),
+                       sem = cv$get_cv_sem(), min = cv$get_cv_min(), se = cv$get_cv_1se(),
+                       imin = cv$get_index_min(), i1se = cv$get_index_1se())
 
-  en <- MLElasticNet$new()
+  en <- ml_elastic_net()
   en$fit(X, y, alpha = 0.7, n_lambda = 40)
   out$enet <- list(lambdas = en$get_lambdas(), coef = en$get_coef(),
                    a0 = en$get_intercepts(), dev = en$get_dev_ratio(),
-                   conv = en$converged(), pred = en$predict(X[1:7, , drop = FALSE]))
+                   conv = en$get_converged(), pred = en$predict(X[1:7, , drop = FALSE]))
   grid <- en$get_lambdas()[6:15]
-  en2 <- MLElasticNet$new()
+  en2 <- ml_elastic_net()
   en2$fit_grid(X, y, grid, alpha = 0.7, standardize = FALSE, use_strong_rule = TRUE)
   out$enet_grid <- list(lambdas = en2$get_lambdas(), coef = en2$get_coef(),
                         a0 = en2$get_intercepts())
 
-  ecv <- MLElasticNetCV$new()
+  ecv <- ml_elastic_net_cv()
   ecv$fit(X, y, alpha = 0.5, n_folds = 5, n_lambda = 40, seed = 3)
-  out$enet_cv <- list(lambdas = ecv$get_lambdas(), mse = ecv$get_cv_errors(),
-                      sem = ecv$get_cv_std(), min = ecv$cv_min(), se = ecv$cv_1se(),
-                      imin = ecv$index_min(), i1se = ecv$index_1se())
+  out$enet_cv <- list(lambdas = ecv$get_lambdas(), mse = ecv$get_cv_mse(),
+                      sem = ecv$get_cv_sem(), min = ecv$get_cv_min(), se = ecv$get_cv_1se(),
+                      imin = ecv$get_index_min(), i1se = ecv$get_index_1se())
 
-  out$svd <- MLSVD$new()$compute(X, M = 5)
+  out$svd <- ml_svd()$compute(X, M = 5)
 
-  pca <- MLPCA$new(X, M = 4, center = TRUE, normalize = TRUE)
+  pca <- ml_pca(center = TRUE, normalize = TRUE)
+  pca$fit(X, M = 4)
   out$pca_pre_X <- X + 0
-  pca$fit()
   out$pca <- list(Z = pca$get_scores(), V = pca$get_loadings(),
                   ev = pca$get_explained_variance(), means = pca$get_means(),
                   norms = pca$get_norms(), tr = pca$transform(X0[1:6, , drop = FALSE]))
   pca$restore()
   out$pca_restored_X <- X + 0
 
-  out$ridge <- lapply(c(1e-2, 1, 1e2), function(l) MLRidge$new()$solve(X, y, lambda = l))
+  out$ridge <- lapply(c(1e-2, 1, 1e2), function(l) ml_ridge()$solve(X, y, lambda = l))
 
   Xs <- X + 0; Xs[, 2] <- 3
-  z <- MLZScoreScaler$new(center = TRUE, scale = TRUE)
+  z <- ml_zscore_scaler(center = TRUE, scale = TRUE)
   z$fit_transform_inplace(Xs)
   out$zscore <- list(X = Xs + 0, centers = z$get_centers(), scales = z$get_scales(),
                      dropped = z$get_dropped_indices())
   z$inverse_transform_inplace(Xs)
   out$zscore_back <- Xs + 0
-  l1 <- MLLpNormScaler$new(norm_type = 1, center = FALSE, scale = TRUE)
+  l1 <- ml_lp_norm_scaler(norm_type = "L1", center = FALSE, scale = TRUE)
   l1$fit_transform_inplace(Xs)
   out$lp <- list(X = Xs + 0, scales = l1$get_scales())
   l1$inverse_transform_inplace(Xs)
@@ -85,10 +87,8 @@ run_case <- function(name, n, p) {
 
   # Clustering of the rows (the R surface clusters observations)
   Xc <- X[1:min(n, 60L), , drop = FALSE]
-  out$hac_average <- ml_agglomerative_cluster(Xc, method = ml_linkage_method$Average,
-                                              metric = ml_distance_metric$Euclidean)
-  out$hac_ward <- ml_agglomerative_cluster(Xc, method = ml_linkage_method$Ward,
-                                           metric = ml_distance_metric$Euclidean)
+  out$hac_average <- ml_agglomerative_cluster(Xc, method = "AVERAGE", metric = "EUCLIDEAN")
+  out$hac_ward <- ml_agglomerative_cluster(Xc, method = "WARD", metric = "EUCLIDEAN")
   out$hac_cut <- ml_cut_tree(out$hac_ward, nrow(Xc), 3L)
 
   # The input matrix must be back to its original values at the end

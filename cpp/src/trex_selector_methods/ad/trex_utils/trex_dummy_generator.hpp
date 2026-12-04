@@ -129,7 +129,7 @@ public:
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
             throw std::invalid_argument(
-                "DummyGenerator::set_num_threads: n_threads must be >= 1.");
+                "T-Rex selector (dummy generator): n_threads must be >= 1.");
         }
         n_threads_ = n_threads;
     }
@@ -209,7 +209,7 @@ public:
             // per-cluster MVN convention, so fail loudly instead of drawing
             // an i.i.d. base silently.
             throw std::logic_error(
-                "DummyGenerator::generate_into: permutation-family base "
+                "T-Rex selector (dummy generator): permutation-family base "
                 "generation is unsupported in cluster mode.");
         }
 
@@ -307,7 +307,7 @@ public:
             // i.i.d. column-offset expansion).
             if (existing_cols % cluster_layer_cols_ != 0) {
                 throw std::invalid_argument(
-                    "DummyGenerator::expand_into: existing_cols must be a "
+                    "T-Rex selector (dummy generator): existing_cols must be a "
                     "multiple of the layer width p in cluster mode.");
             }
             cluster_generate_into(target, experiment_k, /*l_tag=*/0,
@@ -403,11 +403,11 @@ public:
 
         if (!base_initialized_) {
             throw std::logic_error(
-                "DummyGenerator::permute_into: base dummies not initialized");
+                "T-Rex selector (dummy generator): base dummies not initialized");
         }
         if (static_cast<std::size_t>(base_dummies_perm_.cols()) != num_dummies) {
             throw std::invalid_argument(
-                "DummyGenerator::permute_into: size mismatch, expected "
+                "T-Rex selector (dummy generator): size mismatch, expected "
                 + std::to_string(num_dummies) + " cols, got "
                 + std::to_string(base_dummies_perm_.cols()));
         }
@@ -489,7 +489,7 @@ public:
 
         if (stored_dummies_.empty()) {
             throw std::runtime_error(
-                "DummyGenerator::expand_stored: no stored dummies to expand."
+                "T-Rex selector (dummy generator): no stored dummies to expand."
                 " Call generate_and_store() first.");
         }
 
@@ -520,7 +520,7 @@ public:
     const Eigen::MatrixXd& get_stored(std::size_t k) const {
         if (k >= stored_dummies_.size()) {
             throw std::out_of_range(
-                "DummyGenerator::get_stored: k=" + std::to_string(k)
+                "T-Rex selector (dummy generator): k=" + std::to_string(k)
                 + " >= stored size " + std::to_string(stored_dummies_.size()));
         }
         return stored_dummies_[k];
@@ -602,14 +602,14 @@ public:
     {
         if (clusters_list.size() != cholesky_lower_list.size()) {
             throw std::invalid_argument(
-                "DummyGenerator::set_cluster_model: clusters_list and "
+                "T-Rex selector (dummy generator): clusters_list and "
                 "cholesky_lower_list must have equal length.");
         }
         std::size_t total = 0;
         for (const auto& cols : clusters_list) total += cols.size();
         if (total != layer_cols) {
             throw std::invalid_argument(
-                "DummyGenerator::set_cluster_model: cluster sizes sum to "
+                "T-Rex selector (dummy generator): cluster sizes sum to "
                 + std::to_string(total) + " but layer_cols = "
                 + std::to_string(layer_cols) + ".");
         }
@@ -679,7 +679,7 @@ public:
 
         if (!base_initialized_) {
             throw std::logic_error(
-                "DummyGenerator::expand_base_dummies: base dummies not initialized");
+                "T-Rex selector (dummy generator): base dummies not initialized");
         }
         if (cluster_mode_) {
             // Defense in depth: the initial base draw already throws in
@@ -687,7 +687,7 @@ public:
             // cluster branch (HCONCAT) that would otherwise silently append
             // cluster layers onto a permutation base.
             throw std::logic_error(
-                "DummyGenerator::expand_base_dummies: permutation-family base "
+                "T-Rex selector (dummy generator): permutation-family base "
                 "expansion is unsupported in cluster mode.");
         }
 
@@ -721,11 +721,11 @@ public:
 
         if (!base_initialized_) {
             throw std::logic_error(
-                "DummyGenerator::get_permuted: base dummies not initialized");
+                "T-Rex selector (dummy generator): base dummies not initialized");
         }
         if (static_cast<std::size_t>(base_dummies_perm_.cols()) != num_dummies) {
             throw std::invalid_argument(
-                "DummyGenerator::get_permuted: size mismatch, expected "
+                "T-Rex selector (dummy generator): size mismatch, expected "
                 + std::to_string(num_dummies) + " cols, got "
                 + std::to_string(base_dummies_perm_.cols()));
         }
@@ -980,7 +980,7 @@ private:
 
         if (static_cast<std::size_t>(target.rows()) != n_) {
             throw std::invalid_argument(
-                "DummyGenerator::cluster_generate_into: target rows "
+                "T-Rex selector (dummy generator): target rows "
                 + std::to_string(target.rows()) + " != n = "
                 + std::to_string(n_) + ".");
         }
@@ -989,7 +989,7 @@ private:
         if (cluster_layer_cols_ == 0 ||
             total_cols % cluster_layer_cols_ != 0) {
             throw std::invalid_argument(
-                "DummyGenerator::cluster_generate_into: target cols "
+                "T-Rex selector (dummy generator): target cols "
                 + std::to_string(total_cols) + " is not a multiple of the "
                 "layer width p = " + std::to_string(cluster_layer_cols_)
                 + ".");
@@ -997,7 +997,7 @@ private:
         const std::size_t LL = total_cols / cluster_layer_cols_;
         if (l_tag > 0 && first_layer > 0) {
             throw std::logic_error(
-                "DummyGenerator::cluster_generate_into: the fresh-per-"
+                "T-Rex selector (dummy generator): the fresh-per-"
                 "iteration scheme (l_tag > 0) regenerates all layers; "
                 "first_layer must be 0.");
         }

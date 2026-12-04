@@ -74,14 +74,14 @@ TEST_F(TRexBiobankScreeningTest, Validation_ThrowsOnMismatchedPhenotypeCalls) {
     TRexBiobankScreeningSelector single_pheno_selector(X_map, y_map, 0.1, control);
     EXPECT_THROW(single_pheno_selector.screen_phenotypes(), std::runtime_error);
     EXPECT_EQ(message_of([&] { single_pheno_selector.screen_phenotypes(); }),
-              "TRexBiobankScreeningSelector::screen_phenotypes() called without Y matrix. "
+              "TRexBiobankScreeningSelector: screen_phenotypes() called without Y matrix. "
               "Use screen_phenotype() for single phenotype.");
 
     // Multiple Phenotype constructor
     TRexBiobankScreeningSelector multi_pheno_selector(X_map, Y_matrix_map, 0.1, control);
     EXPECT_THROW(multi_pheno_selector.screen_phenotype(), std::runtime_error);
     EXPECT_EQ(message_of([&] { multi_pheno_selector.screen_phenotype(); }),
-              "TRexBiobankScreeningSelector::screen_phenotype() called on a selector with a response "
+              "TRexBiobankScreeningSelector: screen_phenotype() called on a selector with a response "
               "matrix Y. Use screen_phenotypes() instead.");
 }
 

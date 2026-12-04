@@ -89,7 +89,7 @@ public:
      *  the library's default budget unless set. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("ElasticNet::set_num_threads: n_threads must be >= 1.");
+            throw std::invalid_argument("ElasticNet: n_threads must be >= 1.");
         }
         n_threads_ = n_threads;
     }
@@ -156,7 +156,7 @@ public:
         // lambda_max == 0, and log(0) would poison the whole grid with NaNs.
         if (!(lambda_max > 1e-12) || !std::isfinite(lambda_max)) {
             throw std::runtime_error(
-                "ElasticNet::fit: lambda grid anchor is degenerate "
+                "ElasticNet: fit(): lambda grid anchor is degenerate "
                 "(y is constant or (nearly) orthogonal to X).");
         }
 
@@ -201,7 +201,7 @@ public:
         validate_inputs(X, y, alpha);
         if (lambda_grid.size() == 0) {
             throw std::invalid_argument(
-                "ElasticNet::fit: lambda_grid is empty");
+                "ElasticNet: fit(): lambda_grid is empty");
         }
         if (low_memory_) {
             const Eigen::VectorXd grid = lambda_grid;
@@ -265,7 +265,7 @@ public:
         validate_inputs(X_owned, y, alpha);
         if (lambda_grid.size() == 0) {
             throw std::invalid_argument(
-                "ElasticNet::fit_owned: lambda_grid is empty");
+                "ElasticNet: fit_owned(): lambda_grid is empty");
         }
         preprocess_owned(std::move(X_owned), y, standardize, intercept);
         lambdas_ = lambda_grid;
@@ -309,7 +309,7 @@ public:
         validate_inputs(X, y, alpha);
         if (lambda_grid.size() == 0) {
             throw std::invalid_argument(
-                "ElasticNet::fit_masked: lambda_grid is empty");
+                "ElasticNet: fit_masked(): lambda_grid is empty");
         }
         const Eigen::VectorXd grid = lambda_grid;
         fit_raw_(X, y, &mask, &grid, alpha, 0, -1.0, standardize, intercept,
@@ -535,7 +535,7 @@ private:
         p_ = X.cols();
         const bool masked = (mask != nullptr);
         if (masked && mask->size() != n_) {
-            throw std::invalid_argument("ElasticNet::fit_masked: mask length != n");
+            throw std::invalid_argument("ElasticNet: fit_masked(): mask length != n");
         }
         const double n_w = masked ? mask->sum() : static_cast<double>(n_);
         if (n_w < 2.0) {
@@ -585,7 +585,7 @@ private:
             const double lambda_max = cmax / (n_w * alpha_eff) * y_scale_;
             if (!(lambda_max > 1e-12) || !std::isfinite(lambda_max)) {
                 throw std::runtime_error(
-                    "ElasticNet::fit: lambda grid anchor is degenerate "
+                    "ElasticNet: fit(): lambda grid anchor is degenerate "
                     "(y is constant or (nearly) orthogonal to X).");
             }
             const double lmr = (lambda_min_ratio > 0.0)
@@ -902,7 +902,7 @@ public:
      *  the library's default budget unless set. The fold fits inherit it. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("ElasticNetCV::set_num_threads: n_threads must be >= 1.");
+            throw std::invalid_argument("ElasticNetCV: n_threads must be >= 1.");
         }
         n_threads_ = n_threads;
     }
@@ -946,13 +946,13 @@ public:
         // Eigen's products run on this object's budget for the scope of the fit
         ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
         if (X.rows() != y.size())
-            throw std::invalid_argument("ElasticNetCV::fit: X.rows() != y.size()");
+            throw std::invalid_argument("ElasticNetCV: fit(): X.rows() != y.size()");
         const Eigen::Index n = X.rows();
         const Eigen::Index p = X.cols();
-        if (n_folds < 2)            throw std::invalid_argument("ElasticNetCV::fit: n_folds >= 2");
+        if (n_folds < 2)            throw std::invalid_argument("ElasticNetCV: fit(): n_folds >= 2");
         if (static_cast<Eigen::Index>(n_folds) > n)
-            throw std::invalid_argument("ElasticNetCV::fit: n_folds <= n");
-        if (n_lambda <= 0)          throw std::invalid_argument("ElasticNetCV::fit: n_lambda > 0");
+            throw std::invalid_argument("ElasticNetCV: fit(): n_folds <= n");
+        if (n_lambda <= 0)          throw std::invalid_argument("ElasticNetCV: fit(): n_lambda > 0");
 
         // ---- full-data grid (descending), reused across folds --------------
         n_lambda_requested_ = n_lambda;

@@ -54,8 +54,10 @@ enum class SolverTypeOMPBased: int {
 };
 
 /**
- * @brief Terminating Orthogonal Matching Pursuit (T-OMP) solver.
- * Inherits state management, standardization, and memory mapping from TSolverBase.
+ * @brief Terminating orthogonal matching pursuit (T-OMP) solver.
+ *
+ * Each step adds the variable with the largest absolute correlation with the residual and refits the
+ * coefficients of the active set by least squares. No variable leaves the active set.
  *
  *  References:
  *  -----------

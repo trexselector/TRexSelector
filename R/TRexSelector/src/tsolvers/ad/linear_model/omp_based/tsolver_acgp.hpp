@@ -25,7 +25,11 @@ namespace trex::tsolvers::ad::linear_model::omp_based {
 /**
  * @class TSolverACGP
  *
- * @brief Terminating Approximate Conjugate Gradient Pursuit (T-ACGP) solver.
+ * @brief Terminating approximate conjugate gradient pursuit (T-ACGP) solver.
+ *
+ * The solver works as T-GP and moves along an approximate conjugate gradient direction, after
+ * Blumensath and Davies. This follows the least-squares refit of T-OMP more closely at the cost per
+ * step of T-GP.
  *
  * @details
  * Implements T-ACGP based on Blumensath & Davies (2008): "Gradient Pursuits" (Section III-C):

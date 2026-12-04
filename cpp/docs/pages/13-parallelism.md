@@ -81,8 +81,9 @@ worker, which is the default. Two details matter.
   a worker is serial. The kernels on the library's default budget never form a team inside a
   parallel region of the caller, so a default budget above one does not oversubscribe the machine
   either.
-- Every trial constructs its own data and its own selector, and draws its own dummies with
-  `seed = -1`, so the trials are independent and no object is shared between the workers.
+- Every trial constructs its own data and its own selector, and draws its own dummies with a seed
+  of its own, so the trials are independent, the study is reproducible, and no object is shared
+  between the workers.
 
 \snippet{trimleft} parallelism.cpp mc
 \output{parallelism.mc.txt}

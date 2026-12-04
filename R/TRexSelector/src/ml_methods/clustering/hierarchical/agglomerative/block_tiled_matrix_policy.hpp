@@ -73,7 +73,7 @@ namespace detail {
         constexpr double GiB = 1024.0 * 1024.0 * 1024.0;
         std::ostringstream msg;
         msg << std::fixed << std::setprecision(2)
-            << "BlockTiledMatrix: the distance matrix needs "
+            << "agglomerative clustering: the distance matrix needs "
             << static_cast<double>(needed_bytes) / GiB << " GiB of RAM, but the machine has "
             << static_cast<double>(physical_bytes) / GiB
             << " GiB. Use the memory-mapped backend (use_memory_mapping = true) for this size.";

@@ -356,3 +356,30 @@ test_that("TRexSPCASelector on a read-write mmap_matrix equals the in-memory sel
   expect_equal(as.matrix(rw), X0, tolerance = 1e-12)   # restored in the file
   expect_equal(X, X0, tolerance = 1e-12)               # and in memory
 })
+
+
+# =============================================================================
+# The state of the selector before select()
+# =============================================================================
+
+test_that("the fields of the SPCA selector are empty before select(), as get_result() gives them", {
+  fx <- local_fixture()
+  spca <- trex_spca_selector(fx$X + 0, M, tFDR, spca_control = ctrl, seed = 1L, verbose = FALSE)
+  before <- spca$get_result()
+  fields <- c("Z", "V", "active_sets", "adjusted_explained_variance", "cumulative_explained_variance")
+  for (name in fields) {
+    expect_identical(spca[[name]], before[[name]], info = name)
+  }
+  expect_identical(dim(spca$Z), c(0L, 0L))
+  expect_identical(dim(spca$V), c(0L, 0L))
+  expect_identical(spca$active_sets, list())
+  expect_identical(spca$adjusted_explained_variance, numeric(0))
+  expect_identical(spca$cumulative_explained_variance, numeric(0))
+
+  spca$select()
+  result <- spca$get_result()
+  for (name in fields) {
+    expect_identical(spca[[name]], result[[name]], info = name)
+  }
+  expect_identical(dim(spca$Z), c(fx$n, M))
+})

@@ -37,7 +37,12 @@ namespace trex::tsolvers::ad::linear_model::omp_based {
 using trex::tsolvers::ad::NCGMPVariant;
 
 /**
- * @brief Terminating Norm-Corrective Generalized Matching Pursuit (T-NCGMP) solver.
+ * @brief Terminating norm-corrective generalized matching pursuit (T-NCGMP) solver.
+ *
+ * The solver implements the norm-corrective generalized matching pursuit of Locatello et al. The
+ * option `ncgmp_variant` chooses the update. LINE_SEARCH moves along one variable, and
+ * FULLY_CORRECTIVE refits the active set by least squares. For the least-squares loss of the linear
+ * model the two variants give exactly the paths of T-MP and of T-OMP.
  *
  * @details Implements Algorithm 4 of Locatello et al. (2017).
  *

@@ -9,7 +9,10 @@ import typing
 __all__: list[str] = ['TSolverENET', 'TSolverENETAug', 'TSolverIENET', 'TSolverIENETAug', 'TSolverLARS', 'TSolverLASSO', 'TSolverStagewise', 'TSolverStepwise', 'TSolverTIKNET']
 class TSolverENET:
     """
-    Terminating elastic net (T-ENET) solver via the native T-LARS-EN path (L1 + L2 penalty).
+    Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path. The penalty
+    is the L1 norm plus ``lambda2`` times the squared L2 norm, and ``lambda2 = 0`` gives the T-LASSO
+    path. ``get_residuals()`` returns the residual of the augmented problem, n + p + L values with
+    the observations first, where the other solvers return n values.
 
     References
     ----------
@@ -191,7 +194,11 @@ class TSolverENET:
         """
 class TSolverENETAug:
     """
-    Terminating elastic net (T-ENETAug) solver via row augmentation around an inner T-LASSO.
+    Terminating elastic net (T-ENET-Aug) solver by row augmentation. The ridge penalty is written
+    into an augmented data system of n + p + L rows, which an inner T-LASSO path solves, or a pure
+    T-LARS path when ``tenet_aug_use_lars`` is set. The T-Rex+GVS selector of the 1.x versions built
+    the elastic net in this way. The solver owns the augmented copies, so its memory grows by
+    (n + p + L)(p + L + 1) numbers for ``lambda2 > 0``.
 
     References
     ----------
@@ -360,7 +367,10 @@ class TSolverENETAug:
         """
 class TSolverIENET:
     """
-    Terminating informed elastic net (T-IENET) solver via the native pathwise LARS-IEN algorithm.
+    Terminating informed elastic net (T-IENET) solver, computed along the native LARS-IEN path.
+    The ridge part of the penalty acts on the groups of variables (the group-ridge penalty) with
+    the weight ``lambda2``, and the solver makes no augmented copy of the data. The T-Rex+GVS
+    selector runs it for the type IEN with the solver type TIENET.
 
     References
     ----------
@@ -545,8 +555,11 @@ class TSolverIENET:
         """
 class TSolverIENETAug:
     """
-    Terminating informed elastic net (T-IENETAug) solver via row augmentation around an inner
-    T-LASSO.
+    Terminating informed elastic net (T-IENET-Aug) solver by row augmentation. The group-ridge
+    penalty is written into the data as one augmented row per group, scaled by the square root of
+    ``lambda2``, and an inner T-LASSO path solves the augmented system, or a pure T-LARS path when
+    ``tenet_aug_use_lars`` is set. The T-Rex+GVS selector runs it for the type IEN with the solver
+    type TIENET_AUG.
 
     References
     ----------
@@ -727,7 +740,10 @@ class TSolverIENETAug:
         """
 class TSolverLARS:
     """
-    Terminating least angle regression (T-LARS) solver.
+    Terminating least angle regression (T-LARS) solver. The solver follows the least angle
+    regression path on the design X and the dummies D and stops when ``T_stop`` dummies are in the
+    active set. A variable that entered the active set stays in it. T-LARS is the default solver
+    of the T-Rex selector.
 
     References
     ----------
@@ -903,7 +919,10 @@ class TSolverLARS:
         """
 class TSolverLASSO:
     """
-    Terminating LASSO (T-LASSO) solver: the LARS-LASSO path with variable removals.
+    Terminating LASSO (T-LASSO) solver. The solver follows the LARS-LASSO path, the exact LASSO
+    path up to its stop. A variable whose coefficient crosses zero leaves the active set and can
+    enter again later. The actions report an entry with a positive index and a removal with a
+    negative one.
 
     References
     ----------
@@ -1083,7 +1102,12 @@ class TSolverLASSO:
         """
 class TSolverStagewise:
     """
-    Terminating incremental forward stagewise (T-Stagewise) solver via the LARS-stagewise path.
+    Terminating incremental forward stagewise regression (T-Stagewise) solver, computed along the
+    LARS-stagewise path. A coefficient moves only in the direction of the sign of its correlation.
+    A variable that this rule removes from the active set keeps its coefficient, so the support of
+    the coefficient path can be larger than the active set. The selection and the count of dummies
+    that stops the path follow the support of the coefficients, and ``get_actives()`` lists the
+    active set alone.
 
     References
     ----------
@@ -1264,7 +1288,10 @@ class TSolverStagewise:
         """
 class TSolverStepwise:
     """
-    Terminating forward stepwise regression (T-Stepwise) solver.
+    Terminating forward stepwise regression (T-Stepwise) solver. Each step adds the variable with
+    the largest absolute correlation with the residual and takes the full least-squares step on
+    the active set, so the residual is orthogonal to every active variable afterwards. No variable
+    leaves the active set.
 
     References
     ----------
@@ -1432,7 +1459,11 @@ class TSolverStepwise:
         """
 class TSolverTIKNET:
     """
-    Terminating Tikhonov net (T-TIKNET) solver via the native pathwise LARS-TIK algorithm.
+    Terminating Tikhonov net (T-TIKNET) solver, computed along the native LARS-TIK path. The
+    penalty is the L1 norm plus the quadratic form ``lambda2 * beta' K beta`` with a sparse positive
+    semidefinite matrix K, which is ``K = Gamma' Gamma`` for a regularization operator Gamma. The
+    dummies are coupled to the penalty in the folded form alone. The T-Rex+Tikhonov selector runs
+    this solver.
 
     References
     ----------

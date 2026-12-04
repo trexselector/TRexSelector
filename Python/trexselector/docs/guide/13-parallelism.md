@@ -135,7 +135,7 @@ def trial(mc):
     rng = np.random.default_rng(mc)
     X = np.asfortranarray(rng.standard_normal((n, p)))
     y = X @ beta + rng.standard_normal(n)
-    sel = tsn.TRexSelector(X, y, tFDR=0.1, verbose=False)   # seed = -1 per trial
+    sel = tsn.TRexSelector(X, y, tFDR=0.1, seed=mc, verbose=False)   # one seed per trial
     sel.select()
     return metrics.fdp(sel.selected_indices, np.flatnonzero(beta).tolist())
 

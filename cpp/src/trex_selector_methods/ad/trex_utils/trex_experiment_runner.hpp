@@ -350,7 +350,7 @@ private:
         // Validate that K dummies are stored
         if (!dummy_gen_.has_stored(cfg.K)) {
             throw std::runtime_error(
-                "ExperimentRunner::run_standard: DummyGenerator does not have "
+                "T-Rex selector (experiment runner): DummyGenerator does not have "
                 + std::to_string(cfg.K) + " stored dummy matrices"
             );
         }
@@ -549,7 +549,7 @@ private:
 
         if (!memmap_mgr_->is_initialized()) {
             throw std::runtime_error(
-                "ExperimentRunner: MemmapManager not initialized");
+                "T-Rex selector (experiment runner): MemmapManager not initialized");
         }
 
         std::vector<ExperimentSummary> summaries(cfg.K);

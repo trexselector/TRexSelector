@@ -126,7 +126,7 @@ public:
      *  the library's default budget unless set. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("tikhonov_cv_svd::set_num_threads: n_threads must be >= 1.");
+            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: n_threads must be >= 1.");
         }
         n_threads_ = n_threads;
     }
@@ -270,23 +270,23 @@ private:
     {
         if (groups.size() != p)
             throw std::invalid_argument(
-                "tikhonov_cv_svd: groups.size() != X.cols()");
+                "lambda2 rule CV_*_TIK_SVD: groups.size() != X.cols()");
         const int M = groups.size() > 0 ? groups.maxCoeff() + 1 : 0;
         if (M <= 0)
-            throw std::invalid_argument("tikhonov_cv_svd: empty grouping");
+            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: empty grouping");
         std::vector<std::vector<Eigen::Index>> members(
             static_cast<std::size_t>(M));
         for (Eigen::Index j = 0; j < p; ++j) {
             const int m = groups(j);
             if (m < 0 || m >= M)
                 throw std::invalid_argument(
-                    "tikhonov_cv_svd: group ids must be 0-based contiguous");
+                    "lambda2 rule CV_*_TIK_SVD: group ids must be 0-based contiguous");
             members[static_cast<std::size_t>(m)].push_back(j);
         }
         for (const auto& g : members)
             if (g.empty())
                 throw std::invalid_argument(
-                    "tikhonov_cv_svd: group ids must be 0-based contiguous "
+                    "lambda2 rule CV_*_TIK_SVD: group ids must be 0-based contiguous "
                     "(empty group id encountered)");
 
         p_ = p;
@@ -325,23 +325,23 @@ private:
     {
         if (K.rows() != p || K.cols() != p)
             throw std::invalid_argument(
-                "tikhonov_cv_svd: K must be p x p with p = X.cols()");
+                "lambda2 rule CV_*_TIK_SVD: K must be p x p with p = X.cols()");
         const Eigen::MatrixXd Kd = Eigen::MatrixXd(K);
 
         if ((Kd - Kd.transpose()).cwiseAbs().maxCoeff() >
             1e-10 * (1.0 + Kd.cwiseAbs().maxCoeff()))
-            throw std::invalid_argument("tikhonov_cv_svd: K is not symmetric");
+            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: K is not symmetric");
 
         Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> eig(Kd);
         if (eig.info() != Eigen::Success)
             throw std::runtime_error(
-                "tikhonov_cv_svd: eigendecomposition of K failed");
+                "lambda2 rule CV_*_TIK_SVD: eigendecomposition of K failed");
         const Eigen::VectorXd& ev = eig.eigenvalues();   // ascending
         const double ev_max = ev(p - 1);
         if (ev_max <= 0.0)
-            throw std::invalid_argument("tikhonov_cv_svd: K is zero/negative");
+            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: K is zero/negative");
         if (ev(0) < -1e-10 * ev_max)
-            throw std::invalid_argument("tikhonov_cv_svd: K is not PSD");
+            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: K is not PSD");
 
         const double tol = 1e-10 * ev_max;
         Eigen::Index r = 0;
@@ -412,7 +412,7 @@ private:
                 ? (G.transpose() * yt).cwiseAbs().maxCoeff() : 0.0;
             if (!(c_max > 1e-12) || !std::isfinite(c_max)) {
                 throw std::runtime_error(
-                    "tikhonov_cv_svd::fit: lambda2 grid anchor is degenerate "
+                    "lambda2 rule CV_*_TIK_SVD: lambda2 grid anchor is degenerate "
                     "(profiled penalized block carries no correlation with y; "
                     "for p - M >= n_train with eps = 0 the contrast block "
                     "interpolates and prediction-CV cannot identify lambda2 — "
@@ -732,19 +732,19 @@ private:
     {
         if (X.rows() != y.size())
             throw std::invalid_argument(
-                "tikhonov_cv_svd::fit: X.rows() != y.size()");
+                "lambda2 rule CV_*_TIK_SVD: X.rows() != y.size()");
         if (n_folds < 2)
             throw std::invalid_argument(
-                "tikhonov_cv_svd::fit: n_folds must be >= 2");
+                "lambda2 rule CV_*_TIK_SVD: n_folds must be >= 2");
         if (static_cast<Eigen::Index>(n_folds) > X.rows())
             throw std::invalid_argument(
-                "tikhonov_cv_svd::fit: n_folds must be <= n_samples");
+                "lambda2 rule CV_*_TIK_SVD: n_folds must be <= n_samples");
         if (n_lambda <= 0)
             throw std::invalid_argument(
-                "tikhonov_cv_svd::fit: n_lambda must be positive");
+                "lambda2 rule CV_*_TIK_SVD: n_lambda must be positive");
         if (lambda_ratio <= 0.0)
             throw std::invalid_argument(
-                "tikhonov_cv_svd::fit: lambda_ratio must be positive");
+                "lambda2 rule CV_*_TIK_SVD: lambda_ratio must be positive");
     }
 
 
@@ -754,7 +754,7 @@ private:
     void check_fitted() const {
         if (!fitted_)
             throw std::runtime_error(
-                "tikhonov_cv_svd: call fit() before using this method");
+                "lambda2 rule CV_*_TIK_SVD: call fit() before using this method");
     }
 
 

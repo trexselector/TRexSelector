@@ -24,6 +24,16 @@
 
 ## Changed
 
+* The error texts of the library start with the public class or function name and a colon. The C++ form
+  `Class::method` and the names of internal building blocks left them, so a text reads the same in R, Python
+  and C++, for example "PCA: get_means() called before fit().".
+* The help of the sixteen T-solver classes describes each solver in a few sentences: what it computes, its
+  penalty and options, and what a user has to know. The C++ library and the Python package carry the same
+  text. The help named T-NCGMP a "gradient" pursuit, and it is the norm-corrective generalized matching
+  pursuit.
+* Before `$select()` the fields `Z`, `V`, `active_sets`, `adjusted_explained_variance` and
+  `cumulative_explained_variance` of `trex_spca_selector()` are empty, as `$get_result()` gives them and as
+  the fields of every other selector are. They were `NULL`.
 * `$get_scores()`, `$get_loadings()` and `$get_explained_variance()` of `ml_pca()` stop before `$fit()`, as
   the C++ library and the Python package do. They returned `NULL` there. `$transform()` stops with the same
   kind of text. An object of the deprecated call `ml_pca(X, M)` still returns `NULL` for one release.

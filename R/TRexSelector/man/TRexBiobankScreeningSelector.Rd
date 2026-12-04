@@ -14,7 +14,7 @@ The screening gives two FDR estimates, the one of its ordinary variant and the o
 bootstrap variant. A variant is accepted when its estimate lies in
 \code{[lower_bound_FDR, upper_bound_FDR]} of \code{\link{trex_biobank_screening_control}()}. Of two
 accepted variants the one with the larger estimate is taken, and the bootstrap variant on a tie.
-With no accepted variant the T-Rex selector runs at \code{target_FDR_trex}.
+With no accepted variant the T-Rex selector runs at the target \code{tFDR}.
 
 Both estimates come from one set of K experiments. The screening runs once, and the bootstrap
 variant is derived from its coefficients.

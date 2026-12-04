@@ -32,8 +32,11 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
 // =============================================================================
 
 /**
- * @brief Terminating LASSO (T-LASSO) solver with dummy variable support for
- *        FDR control.
+ * @brief Terminating LASSO (T-LASSO) solver.
+ *
+ * The solver follows the LARS-LASSO path, the exact LASSO path up to its stop. A variable whose
+ * coefficient crosses zero leaves the active set and can enter again later. The actions report an
+ * entry with a positive index and a removal with a negative one.
  *
  * @details
  *  Implements T-LASSO regression by extending T-LARS with variable removal

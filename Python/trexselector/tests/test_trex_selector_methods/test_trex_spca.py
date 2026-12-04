@@ -243,11 +243,11 @@ def test_spca_takes_the_two_ends_of_tFDR(spca_fixture, end):
     assert len(sel.active_sets) == M
 
 
-def test_spca_properties_raise_before_select(spca_fixture):
+def test_spca_properties_are_empty_before_select(spca_fixture):
+    # As every other selector and as the C++ library: the default of the result, no error
     X, _, _ = spca_fixture
     sel = TRexSPCASelector(X, M, TFDR, make_ctrl())
-    with pytest.raises(RuntimeError):
-        _ = sel.Z
+    assert sel.Z.size == 0
 
 
 # ---------------------------------------------------------------------------
@@ -367,10 +367,34 @@ def test_spca_copies_an_array_that_is_not_fortran_ordered(spca_fixture):
 def test_spca_get_result_gives_the_result_of_the_last_select(spca_fixture):
     X, _, _ = spca_fixture
     spca = TRexSPCASelector(X, M, TFDR, make_ctrl(lambda2=1.0), seed=1)
-    with pytest.raises(RuntimeError, match="select"):
-        spca.get_result()
+    before = spca.get_result()
+    assert isinstance(before, trexselector.TRexSPCAResult) and before.V.size == 0
     spca.select()
     result = spca.get_result()
     assert isinstance(result, trexselector.TRexSPCAResult)
     assert np.array_equal(result.V, spca.V) and np.array_equal(result.Z, spca.Z)
     assert result.active_sets == spca.active_sets
+
+
+# ---------------------------------------------------------------------------
+# The state of the selector before select()
+# ---------------------------------------------------------------------------
+
+def test_spca_fields_are_empty_before_select(spca_fixture):
+    """Before select() the result and the five properties are empty, as for every other selector and
+    as the C++ library gives them. After it the properties hold the fields of the result."""
+    X, n, p = spca_fixture
+    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    before = sel.get_result()
+    assert before.Z.size == 0 and before.V.size == 0 and before.active_sets == []
+    assert sel.Z.size == 0 and sel.V.size == 0
+    assert sel.active_sets == []
+    assert sel.adjusted_explained_variance.size == 0 and sel.cumulative_explained_variance.size == 0
+
+    res = sel.select()
+    assert sel.Z.shape == (n, M) and sel.V.shape == (p, M)
+    np.testing.assert_array_equal(sel.Z, res.Z)
+    np.testing.assert_array_equal(sel.V, res.V)
+    assert sel.active_sets == res.active_sets
+    np.testing.assert_array_equal(sel.adjusted_explained_variance, res.adjusted_explained_variance)
+    np.testing.assert_array_equal(sel.cumulative_explained_variance, res.cumulative_explained_variance)

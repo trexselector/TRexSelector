@@ -6,7 +6,9 @@
 \alias{TOOLS_Solver}
 \title{T-OLS Solver}
 \description{
-Terminating Orthogonal Least Squares (T-OLS) solver.
+Terminating orthogonal least squares (T-OLS) solver. The solver works as T-OMP with another selection rule.
+The correlation of a candidate with the residual is divided by the norm of the part of the candidate that is
+orthogonal to the active set. A step costs one pass over the candidates, as for T-OMP.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

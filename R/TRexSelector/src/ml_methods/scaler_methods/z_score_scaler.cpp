@@ -40,7 +40,7 @@ double ZScoreScaler::compute_scale_stat(const Eigen::Ref<const Eigen::VectorXd>&
 void ZScoreScaler::check_fit_preconditions(Eigen::Index nrows) const {
     if (scale_ && nrows < 2) {
         throw std::invalid_argument(
-            get_name() + "::fit: scale requires at least 2 samples "
+            get_name() + ": fit(): scale requires at least 2 samples "
             "(the Bessel-corrected standard deviation divides by n - 1)");
     }
 }

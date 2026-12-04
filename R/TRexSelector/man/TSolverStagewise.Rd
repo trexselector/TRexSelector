@@ -6,7 +6,11 @@
 \alias{TSTAGEWISE_Solver}
 \title{T-Stagewise Solver}
 \description{
-Terminating Stagewise Regression solver.
+Terminating incremental forward stagewise regression (T-Stagewise) solver, computed along the LARS-stagewise
+path. A coefficient moves only in the direction of the sign of its correlation. A variable that this rule
+removes from the active set keeps its coefficient, so the support of the coefficient path can be larger than
+the active set. The selection and the count of dummies that stops the path follow the support of the
+coefficients, and \code{get_actives()} lists the active set alone.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

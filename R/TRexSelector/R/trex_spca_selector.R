@@ -288,10 +288,11 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
   active = list(
 
     #' @field Z Scores of the sparse components (n x M): column m is the centered \code{X}
-    #'   times column m of \code{V}.
+    #'   times column m of \code{V}. Before \code{select()} this field and the four that follow
+    #'   are empty, as \code{get_result()} gives them.
     Z = function(value) {
       if (!missing(value)) stop("Field is read-only.")
-      private$result_$Z
+      self$get_result()$Z
     },
 
     #' @field V Sparse loadings (p x M), each column of unit L2 norm. In \code{"ACTIVE_SET"}
@@ -300,7 +301,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
     #'   \code{active_sets[[m]]} has entries, which can be other variables.
     V = function(value) {
       if (!missing(value)) stop("Field is read-only.")
-      private$result_$V
+      self$get_result()$V
     },
 
     #' @field active_sets Selected variables per component, a list of M integer vectors
@@ -308,7 +309,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
     #'   \code{"THRESHOLDED"} mode they can differ from the non-zero entries of \code{V}.
     active_sets = function(value) {
       if (!missing(value)) stop("Field is read-only.")
-      private$result_$active_sets
+      self$get_result()$active_sets
     },
 
     #' @field adjusted_explained_variance Adjusted explained variance per component (length M):
@@ -317,7 +318,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
     #'   not orthogonal.
     adjusted_explained_variance = function(value) {
       if (!missing(value)) stop("Field is read-only.")
-      private$result_$adjusted_explained_variance
+      self$get_result()$adjusted_explained_variance
     },
 
     #' @field cumulative_explained_variance Cumulative adjusted explained variance as a fraction of the total
@@ -326,7 +327,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
     #'   support.
     cumulative_explained_variance = function(value) {
       if (!missing(value)) stop("Field is read-only.")
-      private$result_$cumulative_explained_variance
+      self$get_result()$cumulative_explained_variance
     }
   )
 )

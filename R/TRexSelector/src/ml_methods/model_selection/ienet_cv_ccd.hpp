@@ -149,7 +149,7 @@ public:
      *  the library's default budget unless set. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("ien_gaussian::set_num_threads: n_threads must be >= 1.");
+            throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: n_threads must be >= 1.");
         }
         n_threads_ = n_threads;
     }
@@ -300,22 +300,22 @@ private:
     {
         if (groups.size() != p)
             throw std::invalid_argument(
-                "ien_gaussian: groups.size() != X.cols()");
+                "lambda2 rule CV_*_IEN_CCD: groups.size() != X.cols()");
         const int M = groups.size() > 0 ? groups.maxCoeff() + 1 : 0;
         if (M <= 0)
-            throw std::invalid_argument("ien_gaussian: empty grouping");
+            throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: empty grouping");
         std::vector<double> psz(static_cast<std::size_t>(M), 0.0);
         for (Eigen::Index j = 0; j < p; ++j) {
             const int m = groups(j);
             if (m < 0 || m >= M)
                 throw std::invalid_argument(
-                    "ien_gaussian: group ids must be 0-based contiguous");
+                    "lambda2 rule CV_*_IEN_CCD: group ids must be 0-based contiguous");
             psz[static_cast<std::size_t>(m)] += 1.0;
         }
         for (double s : psz)
             if (s <= 0.0)
                 throw std::invalid_argument(
-                    "ien_gaussian: group ids must be 0-based contiguous "
+                    "lambda2 rule CV_*_IEN_CCD: group ids must be 0-based contiguous "
                     "(empty group id encountered)");
         use_group_ = true;
         group_of_.assign(static_cast<std::size_t>(p), 0);
@@ -332,7 +332,7 @@ private:
     {
         if (K.rows() != p || K.cols() != p)
             throw std::invalid_argument(
-                "ien_gaussian: K must be p x p with p = X.cols()");
+                "lambda2 rule CV_*_IEN_CCD: K must be p x p with p = X.cols()");
         use_group_ = false;
         K_ = K;
         K_.makeCompressed();
@@ -341,7 +341,7 @@ private:
             Kdiag_(j) = K_.coeff(j, j);
         if (Kdiag_.minCoeff() < -1e-12)
             throw std::invalid_argument(
-                "ien_gaussian: K has negative diagonal (not PSD)");
+                "lambda2 rule CV_*_IEN_CCD: K has negative diagonal (not PSD)");
     }
 
     // ---- preprocessing: center + column-L2-normalize (T-solver scale) ------
@@ -403,7 +403,7 @@ private:
         double rsq_prev = 0.0;
         if (warm_ != nullptr && (warm_->rows() != p_ || warm_->cols() == 0))
             throw std::invalid_argument(
-                "ien_gaussian: warm-start matrix must be p x k (k >= 1) on "
+                "lambda2 rule CV_*_IEN_CCD: warm-start matrix must be p x k (k >= 1) on "
                 "the standardized/solver scale");
 
         // penalty state
@@ -573,16 +573,16 @@ private:
                          Eigen::Ref<const Eigen::VectorXd> grid)
     {
         if (X.rows() != y.size())
-            throw std::invalid_argument("ien_gaussian: X.rows() != y.size()");
+            throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: X.rows() != y.size()");
         if (X.rows() < 2)
-            throw std::invalid_argument("ien_gaussian: need n >= 2");
+            throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: need n >= 2");
         if (lambda2 < 0.0)
-            throw std::invalid_argument("ien_gaussian: lambda2 must be >= 0");
+            throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: lambda2 must be >= 0");
         if (grid.size() == 0)
-            throw std::invalid_argument("ien_gaussian: lambda1_grid is empty");
+            throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: lambda1_grid is empty");
         if (grid.minCoeff() <= 0.0)
             throw std::invalid_argument(
-                "ien_gaussian: lambda1 values must be > 0 (the lambda1 = 0 "
+                "lambda2 rule CV_*_IEN_CCD: lambda1 values must be > 0 (the lambda1 = 0 "
                 "backbone is ill-posed for p > n; see tikhonov_cv_svd)");
     }
 
@@ -655,7 +655,7 @@ public:
      *  the library's default budget unless set. The fold fits inherit it. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("ienet_cv_ccd::set_num_threads: n_threads must be >= 1.");
+            throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: n_threads must be >= 1.");
         }
         n_threads_ = n_threads;
     }
@@ -918,19 +918,19 @@ private:
     {
         if (X.rows() != y.size())
             throw std::invalid_argument(
-                "ienet_cv_ccd::fit: X.rows() != y.size()");
+                "lambda2 rule CV_*_IEN_CCD: X.rows() != y.size()");
         const Eigen::Index n = X.rows();
         const Eigen::Index p = X.cols();
         if (n_folds < 2)
-            throw std::invalid_argument("ienet_cv_ccd::fit: n_folds >= 2");
+            throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: n_folds >= 2");
         if (static_cast<Eigen::Index>(n_folds) > n)
-            throw std::invalid_argument("ienet_cv_ccd::fit: n_folds <= n");
+            throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: n_folds <= n");
         if (n_lambda2 <= 0 || n_lambda1 <= 0)
             throw std::invalid_argument(
-                "ienet_cv_ccd::fit: grid sizes must be positive");
+                "lambda2 rule CV_*_IEN_CCD: grid sizes must be positive");
         if (lambda2_ratio <= 0.0)
             throw std::invalid_argument(
-                "ienet_cv_ccd::fit: lambda2_ratio must be positive");
+                "lambda2 rule CV_*_IEN_CCD: lambda2_ratio must be positive");
 
         // ---- full-data anchor c_max = max |x_s^T y_c| (solver scale) -------
         double c_max = 0.0;
@@ -949,7 +949,7 @@ private:
         }
         if (!(c_max > 1e-12) || !std::isfinite(c_max))
             throw std::runtime_error(
-                "ienet_cv_ccd::fit: y is (nearly) orthogonal to X; "
+                "lambda2 rule CV_*_IEN_CCD: y is (nearly) orthogonal to X; "
                 "grid anchor c_max ~ 0.");
 
         // ---- lambda2 grid (ascending) and shared lambda1 path (descending) -
@@ -1200,7 +1200,7 @@ private:
     void check_fitted() const {
         if (!fitted_)
             throw std::runtime_error(
-                "ienet_cv_ccd: call fit() before using this method");
+                "lambda2 rule CV_*_IEN_CCD: call fit() before using this method");
     }
 
     // glmnet factory truncation constants for the full-data reference scan

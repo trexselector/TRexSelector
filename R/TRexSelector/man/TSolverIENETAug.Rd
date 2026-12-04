@@ -6,11 +6,10 @@
 \alias{TIENETAug_Solver}
 \title{T-IENET-Aug Solver}
 \description{
-Terminating Informed Elastic Net solver via row augmentation (TIENETAug).
-The group-ridge penalty (one augmented row per group, scaled by
-\code{sqrt(lambda2)}) is encoded in an augmented data system solved by an
-inner T-LASSO (or pure T-LARS) path. This is the solver used internally by
-\code{TRexGVSSelector} for \code{gvs_type = "IEN"}.
+Terminating informed elastic net (T-IENET-Aug) solver by row augmentation. The group-ridge penalty is
+written into the data as one augmented row per group, scaled by the square root of \code{lambda2}, and an
+inner T-LASSO path solves the augmented system, or a pure T-LARS path when \code{tenet_aug_use_lars} is set.
+The T-Rex+GVS selector runs it for the type IEN with the solver type TIENET_AUG.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

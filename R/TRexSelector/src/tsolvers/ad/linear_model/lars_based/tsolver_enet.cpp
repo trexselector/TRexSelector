@@ -537,7 +537,7 @@ Eigen::VectorXd TSolverENET::get_beta(int step) const {
                                       : static_cast<std::size_t>(step);
     if (use_step >= betaPathSparse_.size()) {
         throw std::invalid_argument(
-            concat_msg(solver_type_to_string(), "::get_beta: step ", step,
+            concat_msg(solver_type_to_string(), ": get_beta(): step ", step,
                       " out of range [0, ", betaPathSparse_.size() - 1, "].")
         );
     }

@@ -30,7 +30,11 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
 // =============================================================================
 
 /**
- * @brief T-Stepwise Regression Solver (Forward Selection with Dummy Variables)
+ * @brief Terminating forward stepwise regression (T-Stepwise) solver.
+ *
+ * Each step adds the variable with the largest absolute correlation with the residual and takes the
+ * full least-squares step on the active set, so the residual is orthogonal to every active variable
+ * afterwards. No variable leaves the active set.
  *
  * @details Specializes the TSolverLARS for classical stepwise (greedy)
  * regression with dummy variable augmentation to support FDR-controlled

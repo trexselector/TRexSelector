@@ -336,7 +336,7 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
     // 3. Common fields
     da_result_.T_stop         = T_stop_;
     da_result_.num_dummies    = num_dummies_;
-    da_result_.dummy_multiplier_L = dummy_multiplier_LL_;
+    da_result_.dummy_multiplier_L = dummy_multiplier_L_;
     da_result_.Phi_prime      = Phi_prime_;
     da_result_.voting_grid    = voting_grid_;
     da_result_.da_method_used         = da_control_.da_method;

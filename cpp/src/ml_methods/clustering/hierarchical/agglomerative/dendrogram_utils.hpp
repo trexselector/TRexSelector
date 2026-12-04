@@ -471,7 +471,7 @@ public:
         for (std::size_t i = 1; i < merges.size(); ++i) {
             if (merges[i].distance < merges[i - 1].distance) {
                 throw std::invalid_argument(
-                    "cut_tree_by_height: merge distances must be non-decreasing "
+                    "cut_tree: merge distances must be non-decreasing "
                     "(row " + std::to_string(i) + " is below row " +
                     std::to_string(i - 1) + ").");
             }

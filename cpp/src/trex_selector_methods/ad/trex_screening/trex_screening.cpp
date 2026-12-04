@@ -176,7 +176,7 @@ tc::TRexResult TRexScreeningSelector::select() {
     // 1. Enforce T-Rex+Screening fixed parameters: T = 1, L = p
     T_stop_             = 1;
     num_dummies_        = p_;
-    dummy_multiplier_LL_ = 1;
+    dummy_multiplier_L_ = 1;
 
     if (verbose_) {
         const std::string mode =
@@ -389,7 +389,7 @@ er::ExperimentResults TRexScreeningSelector::run_screening_experiments() {
         default:
             // validate_screening_trex_strategy() in constructor prevents reaching here
             throw std::logic_error(
-                "TRexScreeningSelector::run_screening_experiments: unreachable strategy branch.");
+                "TRexScreeningSelector: unreachable strategy branch.");
     }
 
     // Build ExperimentRunnerConfig: T=1, L=p, no warm-start, beta collection on

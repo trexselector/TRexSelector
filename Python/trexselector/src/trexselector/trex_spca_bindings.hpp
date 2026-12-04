@@ -86,23 +86,14 @@ public:
             M, tFDR, ctrl, seed, verbose) {}
 
     /** @brief Run the T-Rex sparse PCA selection. */
-    void select() {
-        result_ = selector_->select();
-        has_result_ = true;
-    }
+    void select() { selector_->select(); }
 
-    /** @brief Return the result from the last select() call. */
-    const TRexSPCAResult& get_result() const {
-        if (!has_result_)
-            throw std::runtime_error("Call select() before accessing results.");
-        return result_;
-    }
+    /** @brief The result of the last select() call. Its fields are empty before select(). */
+    const TRexSPCAResult& get_result() const { return selector_->get_result(); }
 
 private:
     std::unique_ptr<Eigen::Map<Eigen::MatrixXd>> X_map_;
     std::unique_ptr<TRexSPCASelector>                    selector_;
-    TRexSPCAResult                               result_;
-    bool                                         has_result_{false};
 };
 
 // =====================================================================================

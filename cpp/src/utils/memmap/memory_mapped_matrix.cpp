@@ -78,7 +78,7 @@ MemoryMappedMatrix<Scalar> MemoryMappedMatrix<Scalar>::create(
     if (fs::exists(filename)) {
         if (!overwrite) {
             throw std::runtime_error(
-                "MemoryMappedMatrix::create: the file '" + filename + "' exists. Pass overwrite = true "
+                "MemoryMappedMatrix: create(): the file '" + filename + "' exists. Pass overwrite = true "
                 "to replace it, or open it with the constructor.");
         }
         // A resize keeps the bytes of an existing file, so the file leaves first
@@ -86,7 +86,7 @@ MemoryMappedMatrix<Scalar> MemoryMappedMatrix<Scalar>::create(
         fs::remove(filename, ec);
         if (ec) {
             throw std::runtime_error(
-                "MemoryMappedMatrix::create: could not replace '" + filename + "': " + ec.message());
+                "MemoryMappedMatrix: create(): could not replace '" + filename + "': " + ec.message());
         }
     }
     return MemoryMappedMatrix(filename, rows, cols, AccessMode::READ_WRITE);
@@ -100,7 +100,7 @@ MemoryMappedMatrix<Scalar> MemoryMappedMatrix<Scalar>::from_matrix(
 ) {
     if (data.size() == 0) {
         throw std::invalid_argument(
-            "MemoryMappedMatrix::from_matrix: the matrix has no entries (" + std::to_string(data.rows()) +
+            "MemoryMappedMatrix: from_matrix(): the matrix has no entries (" + std::to_string(data.rows()) +
             " x " + std::to_string(data.cols()) + ").");
     }
     return MemoryMappedMatrix(data, filename);
@@ -240,7 +240,7 @@ bool MemoryMappedMatrix<Scalar>::unlink() {
     const bool removed = std::filesystem::remove(filename_, ec);
     if (ec) {
         throw std::runtime_error(
-            "MemoryMappedMatrix::unlink: could not remove '" + filename_ + "': " + ec.message());
+            "MemoryMappedMatrix: unlink(): could not remove '" + filename_ + "': " + ec.message());
     }
     return removed;
 }
@@ -363,14 +363,14 @@ void MemoryMappedMatrix<Scalar>::write_block(std::size_t row_start, std::size_t 
     if (static_cast<std::size_t>(values.rows()) != row_count ||
         static_cast<std::size_t>(values.cols()) != col_count) {
         throw std::invalid_argument(
-            "MemoryMappedMatrix::write_block: values are " + std::to_string(values.rows()) + " x " +
+            "MemoryMappedMatrix: write_block(): values are " + std::to_string(values.rows()) + " x " +
             std::to_string(values.cols()) + ", the block is " + std::to_string(row_count) + " x " +
             std::to_string(col_count));
     }
     // compared without a sum, which could wrap
     if (row_start > rows_ || row_count > rows_ - row_start ||
         col_start > cols_ || col_count > cols_ - col_start) {
-        throw std::out_of_range("MemoryMappedMatrix::write_block: the block exceeds the matrix bounds [" +
+        throw std::out_of_range("MemoryMappedMatrix: write_block(): the block exceeds the matrix bounds [" +
                                 std::to_string(rows_) + " x " + std::to_string(cols_) + "]");
     }
     // get_map() refuses a closed matrix and a file opened ReadOnly

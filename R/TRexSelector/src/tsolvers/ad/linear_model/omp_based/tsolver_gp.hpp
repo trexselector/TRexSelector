@@ -29,7 +29,11 @@ namespace trex::tsolvers::ad::linear_model::omp_based {
 /**
 * @class TSolverGP
 *
-* @brief Terminating Gradient Pursuit (T-GP) solver with dummy variables for FDR control.
+ * @brief Terminating gradient pursuit (T-GP) solver.
+ *
+ * Each step selects a variable as T-OMP does and then moves the coefficients of the active set along
+ * the gradient with the optimal step size, in place of the least-squares refit, after Blumensath and
+ * Davies. The same variable can be selected in several steps.
 *
 * @details
 * Implements T-GP based on Blumensath & Davies (2008): "Gradient Pursuits" (Section III-B):

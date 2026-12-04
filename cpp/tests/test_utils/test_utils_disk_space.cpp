@@ -179,7 +179,7 @@ TEST(DiskSpace, MemmapManagerChecksWorstCaseBeforeCreating) {
         FAIL() << "expected std::runtime_error";
     } catch (const std::runtime_error& e) {
         const std::string msg = e.what();
-        EXPECT_NE(msg.find("MemmapManager"), std::string::npos) << msg;
+        EXPECT_NE(msg.find("T-Rex selector (memory-mapped dummies)"), std::string::npos) << msg;
         EXPECT_NE(msg.find("max_dummy_multiplier"), std::string::npos) << msg;
     }
     EXPECT_FALSE(manager.is_initialized());

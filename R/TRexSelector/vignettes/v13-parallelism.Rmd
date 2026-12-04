@@ -125,7 +125,7 @@ trials <- parallel::mclapply(seq_len(40), function(mc) {
   set.seed(mc)
   X <- matrix(rnorm(n * p), n, p)
   y <- as.numeric(X %*% beta + rnorm(n))
-  sel <- trex_selector(X, y, tFDR = 0.1, verbose = FALSE)   # seed = -1 per trial
+  sel <- trex_selector(X, y, tFDR = 0.1, seed = mc, verbose = FALSE)   # one seed per trial
   sel$select()
   metric_fdp(sel$selected_indices, which(beta != 0))
 }, mc.cores = 4)

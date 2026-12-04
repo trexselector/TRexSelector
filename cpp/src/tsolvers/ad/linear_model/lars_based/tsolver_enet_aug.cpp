@@ -322,7 +322,7 @@ TSolverENETAug TSolverENETAug::load(
     if (!is.is_open()) {
         throw std::runtime_error(
             solver.concat_msg(solver.solver_type_to_string(),
-                             "::load: Cannot open '", filename, "'")
+                             ": load(): Cannot open '", filename, "'")
         );
     }
     cereal::PortableBinaryInputArchive iarchive(is);
@@ -334,7 +334,7 @@ TSolverENETAug TSolverENETAug::load(
         static_cast<std::size_t>(D.cols()) != solver.num_dummies_) {
         throw std::runtime_error(
             solver.concat_msg(solver.solver_type_to_string(),
-                             "::load: X/D dimensions do not match serialized state.")
+                             ": load(): X/D dimensions do not match serialized state.")
         );
     }
     return solver;

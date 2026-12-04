@@ -6,9 +6,10 @@
 \alias{TNCGMP_Solver}
 \title{T-NCGMP Solver}
 \description{
-Terminating Norm-Corrected Gradient Matching Pursuit (T-NCGMP) solver.
-Two variants are available: \code{"LINE_SEARCH"} (standard, 1-D projection)
-and \code{"FULLY_CORRECTIVE"} (OMP-style least squares over the active set).
+Terminating norm-corrective generalized matching pursuit (T-NCGMP) solver. The solver implements the
+norm-corrective generalized matching pursuit of Locatello et al. The option \code{ncgmp_variant} chooses the
+update. LINE_SEARCH moves along one variable, and FULLY_CORRECTIVE refits the active set by least squares.
+For the least-squares loss of the linear model the two variants give exactly the paths of T-MP and of T-OMP.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

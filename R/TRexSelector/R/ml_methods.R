@@ -1638,7 +1638,7 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
     # of the old call shape has a fit that waits for fit() and gives NULL, as it did.
     result_for_ = function(getter) {
       if (is.null(private$result_) && is.null(private$pending_)) {
-        stop("PCA::", getter, "() called before fit().", call. = FALSE)
+        stop("PCA: ", getter, "() called before fit().", call. = FALSE)
       }
       private$result_
     }
@@ -1705,7 +1705,7 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
     fit = function(X, M) {
       if (missing(X) && missing(M)) {
         if (private$old_fitted_) {
-          stop("PCA::fit() called on an already-fitted instance.", call. = FALSE)
+          stop("PCA: fit() called on an already-fitted instance.", call. = FALSE)
         }
         if (is.null(private$pending_)) {
           stop("fit() has no data. Use fit(X, M).", call. = FALSE)
@@ -1731,7 +1731,7 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
     #' @return Score matrix (n_new x M). The method stops before \code{fit()}.
     transform = function(X_new) {
       if (is.null(private$result_)) {
-        stop("PCA::transform() called before fit().", call. = FALSE)
+        stop("PCA: transform() called before fit().", call. = FALSE)
       }
       if (inherits(X_new, "mmap_matrix")) return(pca_transform_mmap(private$cpp_ptr, X_new))
       pca_transform(private$cpp_ptr, .as_double_matrix(X_new, arg = "X_new"))

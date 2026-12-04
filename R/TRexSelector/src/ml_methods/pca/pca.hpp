@@ -173,7 +173,7 @@ public:
     /** @brief Set the thread budget of the Eigen products of fit() and transform() (>= 1). */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("PCA::set_num_threads: n_threads must be >= 1.");
+            throw std::invalid_argument("PCA: n_threads must be >= 1.");
         }
         n_threads_ = n_threads;
     }
@@ -309,10 +309,10 @@ public:
     PCAResult fit() {
         if (fitted_) {
             throw std::runtime_error(
-                "PCA::fit() called on an already-fitted instance.");
+                "PCA: fit() called on an already-fitted instance.");
         }
         if (data_ptr_ == nullptr) {
-            throw std::runtime_error("PCA::fit() has no data. Use fit(X, M).");
+            throw std::runtime_error("PCA: fit() has no data. Use fit(X, M).");
         }
         return compute_();
     }
@@ -343,7 +343,7 @@ public:
         if (!is_centered_ && !is_normalized_) { return; }   // nothing to undo
         if (X.rows() != n_ || X.cols() != p_ || X.data() != writable_ptr_) {
             throw std::invalid_argument(
-                "PCA::restore(): X is not the matrix this PCA was constructed on.");
+                "PCA: restore(): X is not the matrix this PCA was constructed on.");
         }
         write_back_();
     }
@@ -365,7 +365,7 @@ public:
      */
     Eigen::MatrixXd transform(const Eigen::Ref<const Eigen::MatrixXd>& X_new) const {
         if (!fitted_) {
-            throw std::runtime_error("PCA::transform() called before fit().");
+            throw std::runtime_error("PCA: transform() called before fit().");
         }
         // Eigen's products run on this object's budget for the scope of the call
         ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
@@ -384,7 +384,7 @@ public:
      * @throws std::runtime_error if called before the data were preprocessed.
      */
     const Eigen::RowVectorXd& get_means() const {
-        if (means_.size() == 0) throw std::runtime_error("PCA::get_means() called before fit().");
+        if (means_.size() == 0) throw std::runtime_error("PCA: get_means() called before fit().");
         return means_;
     }
 
@@ -393,7 +393,7 @@ public:
      * @throws std::runtime_error if called before the data were preprocessed.
      */
     const Eigen::RowVectorXd& get_norms() const {
-        if (norms_.size() == 0) throw std::runtime_error("PCA::get_norms() called before fit().");
+        if (norms_.size() == 0) throw std::runtime_error("PCA: get_norms() called before fit().");
         return norms_;
     }
 
@@ -402,7 +402,7 @@ public:
      * @throws std::runtime_error if called before fit().
      */
     const Eigen::MatrixXd& get_loadings() const {
-        if (!fitted_) throw std::runtime_error("PCA::get_loadings() called before fit().");
+        if (!fitted_) throw std::runtime_error("PCA: get_loadings() called before fit().");
         return loadings_;
     }
 
@@ -411,7 +411,7 @@ public:
      * @throws std::runtime_error if called before fit().
      */
     const Eigen::VectorXd& get_explained_variance() const {
-        if (!fitted_) throw std::runtime_error("PCA::get_explained_variance() called before fit().");
+        if (!fitted_) throw std::runtime_error("PCA: get_explained_variance() called before fit().");
         return explained_variance_;
     }
 
@@ -420,7 +420,7 @@ public:
      * @throws std::runtime_error if called before fit().
      */
     const Eigen::MatrixXd& get_scores() const {
-        if (!fitted_) throw std::runtime_error("PCA::get_scores() called before fit().");
+        if (!fitted_) throw std::runtime_error("PCA: get_scores() called before fit().");
         return scores_;
     }
 

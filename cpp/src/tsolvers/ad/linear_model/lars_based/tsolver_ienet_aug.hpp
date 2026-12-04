@@ -94,7 +94,12 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
 // ============================================================================
 
 /**
- * @brief Terminating Informed Elastic Net (T-IENET) solver via row augmentation, wrapping TSolverLASSO.
+ * @brief Terminating informed elastic net (T-IENET-Aug) solver by row augmentation.
+ *
+ * The group-ridge penalty is written into the data as one augmented row per group, scaled by the
+ * square root of `lambda2`, and an inner T-LASSO path solves the augmented system, or a pure T-LARS
+ * path when `tenet_aug_use_lars` is set. The T-Rex+GVS selector runs it for the type IEN with the
+ * solver type TIENET_AUG.
  *
  *  References:
  *  -----------

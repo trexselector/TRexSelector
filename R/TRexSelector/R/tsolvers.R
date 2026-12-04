@@ -514,7 +514,9 @@ tsolver_options <- function(normalize = TRUE,
 #' T-LARS Solver
 #'
 #' @description
-#' Terminating Least Angle Regression (T-LARS) solver.
+#' Terminating least angle regression (T-LARS) solver. The solver follows the least angle regression path on
+#' the design X and the dummies D and stops when \code{T_stop} dummies are in the active set. A variable that
+#' entered the active set stays in it. T-LARS is the default solver of the T-Rex selector.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -618,7 +620,9 @@ tsolver_lars <- function(X, D, y, options = tsolver_options()) {
 #' T-LASSO Solver
 #'
 #' @description
-#' Terminating LASSO solver (T-LARS with variable removal).
+#' Terminating LASSO (T-LASSO) solver. The solver follows the LARS-LASSO path, the exact LASSO path up to its
+#' stop. A variable whose coefficient crosses zero leaves the active set and can enter again later. The actions
+#' report an entry with a positive index and a removal with a negative one.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -723,7 +727,9 @@ tsolver_lasso <- function(X, D, y, options = tsolver_options()) {
 #' T-Stepwise Solver
 #'
 #' @description
-#' Terminating Forward Stepwise Regression solver.
+#' Terminating forward stepwise regression (T-Stepwise) solver. Each step adds the variable with the largest
+#' absolute correlation with the residual and takes the full least-squares step on the active set, so the
+#' residual is orthogonal to every active variable afterwards. No variable leaves the active set.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -810,7 +816,10 @@ tsolver_stepwise <- function(X, D, y, options = tsolver_options()) {
 #' T-ENET Solver
 #'
 #' @description
-#' Terminating Elastic Net solver (L1 + L2 regularization).
+#' Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path. The penalty is the L1 norm
+#' plus \code{lambda2} times the squared L2 norm, and \code{lambda2 = 0} gives the T-LASSO path.
+#' \code{get_residuals()} returns the residual of the augmented problem, n + p + L values with the observations
+#' first, where the other solvers return n values.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -924,11 +933,12 @@ tsolver_enet <- function(X, D, y, options = tsolver_options()) {
 #' T-ENET-Aug Solver
 #'
 #' @description
-#' Terminating Elastic Net solver via row augmentation (TENETAug). The ridge
-#' penalty is encoded in an augmented data system solved by an inner T-LASSO
-#' (or pure T-LARS) path, as the T-Rex+GVS selector of the 1.x versions does
-#' (\code{trex(method = "trex+GVS")}). Inherits all common methods from
-#' \code{\link{TSolverBase}}.
+#' Terminating elastic net (T-ENET-Aug) solver by row augmentation. The ridge penalty is written into an
+#' augmented data system of n + p + L rows, which an inner T-LASSO path solves, or a pure T-LARS path when
+#' \code{tenet_aug_use_lars} is set. The T-Rex+GVS selector of the 1.x versions built the elastic net in this
+#' way. The solver owns the augmented copies, so its memory grows by (n + p + L)(p + L + 1) numbers for
+#' \code{lambda2 > 0}.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
@@ -1020,11 +1030,10 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
 #' T-IENET-Aug Solver
 #'
 #' @description
-#' Terminating Informed Elastic Net solver via row augmentation (TIENETAug).
-#' The group-ridge penalty (one augmented row per group, scaled by
-#' \code{sqrt(lambda2)}) is encoded in an augmented data system solved by an
-#' inner T-LASSO (or pure T-LARS) path. This is the solver used internally by
-#' \code{TRexGVSSelector} for \code{gvs_type = "IEN"}.
+#' Terminating informed elastic net (T-IENET-Aug) solver by row augmentation. The group-ridge penalty is
+#' written into the data as one augmented row per group, scaled by the square root of \code{lambda2}, and an
+#' inner T-LASSO path solves the augmented system, or a pure T-LARS path when \code{tenet_aug_use_lars} is set.
+#' The T-Rex+GVS selector runs it for the type IEN with the solver type TIENET_AUG.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1145,7 +1154,11 @@ tsolver_ienet_aug <- function(X, D, y, groups, options = tsolver_options()) {
 #' T-Stagewise Solver
 #'
 #' @description
-#' Terminating Stagewise Regression solver.
+#' Terminating incremental forward stagewise regression (T-Stagewise) solver, computed along the LARS-stagewise
+#' path. A coefficient moves only in the direction of the sign of its correlation. A variable that this rule
+#' removes from the active set keeps its coefficient, so the support of the coefficient path can be larger than
+#' the active set. The selection and the count of dummies that stops the path follow the support of the
+#' coefficients, and \code{get_actives()} lists the active set alone.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1255,7 +1268,9 @@ tsolver_stagewise <- function(X, D, y, options = tsolver_options()) {
 #' T-OMP Solver
 #'
 #' @description
-#' Terminating Orthogonal Matching Pursuit (T-OMP) solver.
+#' Terminating orthogonal matching pursuit (T-OMP) solver. Each step adds the variable with the largest
+#' absolute correlation with the residual and refits the coefficients of the active set by least squares. No
+#' variable leaves the active set.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1342,7 +1357,9 @@ tsolver_omp <- function(X, D, y, options = tsolver_options()) {
 #' T-GP Solver
 #'
 #' @description
-#' Terminating Gradient Pursuit (T-GP) solver.
+#' Terminating gradient pursuit (T-GP) solver. Each step selects a variable as T-OMP does and then moves the
+#' coefficients of the active set along the gradient with the optimal step size, in place of the least-squares
+#' refit, after Blumensath and Davies. The same variable can be selected in several steps.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1423,7 +1440,9 @@ tsolver_gp <- function(X, D, y, options = tsolver_options()) {
 #' T-ACGP Solver
 #'
 #' @description
-#' Terminating Approximate Conjugate Gradient Pursuit (T-ACGP) solver.
+#' Terminating approximate conjugate gradient pursuit (T-ACGP) solver. The solver works as T-GP and moves along
+#' an approximate conjugate gradient direction, after Blumensath and Davies. This follows the least-squares
+#' refit of T-OMP more closely at the cost per step of T-GP.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1503,7 +1522,10 @@ tsolver_acgp <- function(X, D, y, options = tsolver_options()) {
 #' T-MP Solver
 #'
 #' @description
-#' Terminating Matching Pursuit (T-MP) solver.
+#' Terminating matching pursuit (T-MP) solver. Each step selects the variable with the largest absolute
+#' correlation with the residual and updates the coefficient of this variable alone, after Blumensath and
+#' Davies. No least-squares refit takes place, so a step costs one pass over the candidates, and the same
+#' variable can be selected in several steps.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1583,7 +1605,9 @@ tsolver_mp <- function(X, D, y, options = tsolver_options()) {
 #' T-OLS Solver
 #'
 #' @description
-#' Terminating Orthogonal Least Squares (T-OLS) solver.
+#' Terminating orthogonal least squares (T-OLS) solver. The solver works as T-OMP with another selection rule.
+#' The correlation of a candidate with the residual is divided by the norm of the part of the candidate that is
+#' orthogonal to the active set. A step costs one pass over the candidates, as for T-OMP.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1667,9 +1691,10 @@ tsolver_ools <- function(X, D, y, options = tsolver_options()) {
 #' T-NCGMP Solver
 #'
 #' @description
-#' Terminating Norm-Corrected Gradient Matching Pursuit (T-NCGMP) solver.
-#' Two variants are available: \code{"LINE_SEARCH"} (standard, 1-D projection)
-#' and \code{"FULLY_CORRECTIVE"} (OMP-style least squares over the active set).
+#' Terminating norm-corrective generalized matching pursuit (T-NCGMP) solver. The solver implements the
+#' norm-corrective generalized matching pursuit of Locatello et al. The option \code{ncgmp_variant} chooses the
+#' update. LINE_SEARCH moves along one variable, and FULLY_CORRECTIVE refits the active set by least squares.
+#' For the least-squares loss of the linear model the two variants give exactly the paths of T-MP and of T-OMP.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1758,9 +1783,12 @@ tsolver_ncgmp <- function(X, D, y, options = tsolver_options()) {
 #' T-AFS Solver
 #'
 #' @description
-#' Terminating Adaptive Forward Stepwise (T-AFS) solver.
-#' The shrinkage parameter \code{rho} interpolates between Forward Stepwise
-#' (\code{rho = 1}) and LAR/LASSO (\code{rho -> 0}).
+#' Terminating adaptive forward stepwise regression (T-AFS) solver. The solver adapts the adaptive forward
+#' stepwise algorithm of Zhang and Tibshirani. Its shrinkage parameter \code{rho_afs} in (0, 1] interpolates
+#' between forward stepwise regression (\code{rho_afs = 1}) and the LARS-LASSO path (\code{rho_afs} towards 0).
+#' The reported degrees of freedom count the active set and the intercept. With \code{rho_afs < 1} the fit is
+#' shrunken and its effective degrees of freedom are smaller, so a Cp value on this count penalizes
+#' conservatively.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1847,11 +1875,11 @@ tsolver_afs <- function(X, D, y, options = tsolver_options()) {
 #' T-IENET Solver (native pathwise)
 #'
 #' @description
-#' Terminating Informed Elastic Net solver, native LARS homotopy on the
-#' group-ridge penalty (no augmented copies). The solver used internally by
-#' \code{TRexGVSSelector} for \code{gvs_type = "IEN"} with
-#' \code{solver = "TIENET"}. Inherits all common methods from
-#' \code{\link{TSolverBase}}.
+#' Terminating informed elastic net (T-IENET) solver, computed along the native LARS-IEN path. The ridge part
+#' of the penalty acts on the groups of variables (the group-ridge penalty) with the weight \code{lambda2}, and
+#' the solver makes no augmented copy of the data. The T-Rex+GVS selector runs it for the type IEN with the
+#' solver type TIENET.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' J. Machkour, M. Muma, and D. P. Palomar, "The Informed Elastic Net for Fast Grouped Variable Selection and
@@ -1965,12 +1993,11 @@ tsolver_ienet <- function(X, D, y, groups, options = tsolver_options()) {
 #' T-TIKNET Solver
 #'
 #' @description
-#' Terminating Tikhonov Net solver: native LARS homotopy with a general
-#' quadratic penalty \code{lambda2 * t(beta) K beta} on the folded sums (a
-#' sparse PSD \code{K = t(Gamma) Gamma}, see \code{\link{trex_gamma_to_K}}).
-#' FOLDED dummy coupling only. The solver used internally by
-#' \code{TRexTikhonovSelector} for \code{solver = "TIKNET"}. Inherits all
-#' common methods from \code{\link{TSolverBase}}.
+#' Terminating Tikhonov net (T-TIKNET) solver, computed along the native LARS-TIK path. The penalty is the L1
+#' norm plus the quadratic form \code{lambda2 * beta' K beta} with a sparse positive semidefinite matrix K,
+#' which is \code{K = Gamma' Gamma} for a regularization operator Gamma. The dummies are coupled to the penalty
+#' in the folded form alone. The T-Rex+Tikhonov selector runs this solver.
+#' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
 #' A. N. Tikhonov, "Solution of Incorrectly Formulated Problems and the Regularization Method," Soviet Math.

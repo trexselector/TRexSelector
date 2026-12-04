@@ -532,7 +532,7 @@ test_that("the old call shape of the PCA warns and gives the values of the new o
   expect_null(pca$get_scores())
   expect_null(pca$get_loadings())
   expect_null(pca$get_explained_variance())
-  expect_error(pca$transform(X0), "PCA::transform() called before fit().", fixed = TRUE)
+  expect_error(pca$transform(X0), "PCA: transform() called before fit().", fixed = TRUE)
   fitted <- .with_deprecations(withVisible(pca$fit()))
   expect_identical(fitted$messages, character(0))
   expect_false(fitted$value$visible)
@@ -540,7 +540,7 @@ test_that("the old call shape of the PCA warns and gives the values of the new o
   expect_identical(pca$get_scores(), expected$Z)
   expect_identical(pca$get_loadings(), expected$V)
   expect_identical(pca$get_explained_variance(), expected$explained_variance)
-  expect_error(pca$fit(), "PCA::fit() called on an already-fitted instance.", fixed = TRUE)
+  expect_error(pca$fit(), "PCA: fit() called on an already-fitted instance.", fixed = TRUE)
   pca$restore()
   expect_equal(X, X0, tolerance = 1e-12)
 

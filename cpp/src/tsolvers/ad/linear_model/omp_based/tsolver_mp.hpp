@@ -29,7 +29,12 @@ namespace trex::tsolvers::ad::linear_model::omp_based {
 /**
 * @class TSolverMP
 *
-* @brief Terminating Matching Pursuit (T-MP) solver with dummy variables for FDR control.
+ * @brief Terminating matching pursuit (T-MP) solver.
+ *
+ * Each step selects the variable with the largest absolute correlation with the residual and updates
+ * the coefficient of this variable alone, after Blumensath and Davies. No least-squares refit takes
+ * place, so a step costs one pass over the candidates, and the same variable can be selected in
+ * several steps.
 *
 * @details
 * Implements T-MP based on Blumensath & Davies (2008): "Gradient Pursuits" (Section III-A):

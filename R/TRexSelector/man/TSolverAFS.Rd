@@ -6,9 +6,12 @@
 \alias{TAFS_Solver}
 \title{T-AFS Solver}
 \description{
-Terminating Adaptive Forward Stepwise (T-AFS) solver.
-The shrinkage parameter \code{rho} interpolates between Forward Stepwise
-(\code{rho = 1}) and LAR/LASSO (\code{rho -> 0}).
+Terminating adaptive forward stepwise regression (T-AFS) solver. The solver adapts the adaptive forward
+stepwise algorithm of Zhang and Tibshirani. Its shrinkage parameter \code{rho_afs} in (0, 1] interpolates
+between forward stepwise regression (\code{rho_afs = 1}) and the LARS-LASSO path (\code{rho_afs} towards 0).
+The reported degrees of freedom count the active set and the intercept. With \code{rho_afs < 1} the fit is
+shrunken and its effective degrees of freedom are smaller, so a Cp value on this count penalizes
+conservatively.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

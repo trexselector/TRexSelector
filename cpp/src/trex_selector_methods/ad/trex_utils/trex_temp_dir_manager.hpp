@@ -66,7 +66,7 @@ public:
      * @throws std::runtime_error if creation fails or disk space is insufficient.
      */
     static std::string create(const std::string& prefix, std::uintmax_t min_space_required = 0,
-                              const std::string& what = "TempDirManager: the temporary files",
+                              const std::string& what = "T-Rex selector (memory-mapped dummies): the temporary files",
                               const std::string& hint = "") {
         namespace fs = std::filesystem;
 
@@ -93,7 +93,7 @@ public:
             }
         }
 
-        throw std::runtime_error("TempDirManager: Failed to create temp directory after " +
+        throw std::runtime_error("T-Rex selector (memory-mapped dummies): Failed to create temp directory after " +
                                     std::to_string(max_retries) + " attempts.");
     }
 
@@ -111,7 +111,7 @@ public:
         fs::remove_all(path, ec);
 
         if (ec && throw_on_error) {
-            throw std::runtime_error("TempDirManager: Failed to remove directory '" +
+            throw std::runtime_error("T-Rex selector (memory-mapped dummies): Failed to remove directory '" +
                 path + "': " + ec.message());
         }
     }

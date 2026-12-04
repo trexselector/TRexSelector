@@ -519,7 +519,7 @@ double TRexGVSSelector::compute_lambda2() const {
     if (ien_method) {
         if (gvs_control_.gvs_type != GVSType::IEN) {
             throw std::invalid_argument(
-                "TRexGVSSelector::compute_lambda2: the IEN-geometry lambda2 "
+                "TRexGVSSelector: the IEN-geometry lambda2 "
                 "methods (CV_*_IEN_CCD / CV_*_TIK_SVD) require gvs_type = IEN "
                 "(they consume the group structure).");
         }
@@ -578,7 +578,7 @@ double TRexGVSSelector::compute_lambda2() const {
                        resolved_cv_seed_);
                 if (cv.contrast_interpolates()) {
                     throw std::invalid_argument(
-                        "TRexGVSSelector::compute_lambda2: CV_*_TIK_SVD is "
+                        "TRexGVSSelector: CV_*_TIK_SVD is "
                         "structurally uninformative on this design "
                         "(p - M >= n_train: the unpenalized contrast block "
                         "interpolates the training folds and the CV curve is "
@@ -669,7 +669,7 @@ double TRexGVSSelector::compute_lambda2() const {
         }
         default:
             throw std::invalid_argument(
-                "TRexGVSSelector::compute_lambda2: unknown GVSLambda2Method.");
+                "TRexGVSSelector: unknown GVSLambda2Method.");
     }
 
     lambda2_cv_diag_.ran = true;
@@ -1107,7 +1107,7 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
         case tc::LLoopStrategy::PERMUTATION_SEEDED:
         default:
             throw std::logic_error(
-                "TRexGVSSelector::prepare_dummies_for_L_step: unsupported "
+                "TRexGVSSelector: unsupported "
                 "LLoopStrategy reached the dummy-preparation hook "
                 "(should have been rejected by the constructor).");
     }
@@ -1169,7 +1169,7 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
             auto dmap = memmap_mgr_->get_D_map(k, ctx.num_dummies);
             if (dmap.rows() != n_idx) {
                 throw std::runtime_error(
-                    "TRexGVSSelector::prepare_dummies_for_L_step: "
+                    "TRexGVSSelector: "
                     "mmap buffer row count does not match n.");
             }
             assemble_dummy_block(k, dmap);
@@ -1316,7 +1316,7 @@ tc::TRexResult TRexGVSSelector::finalize_selection_result(
     gvs_result_.T_stop         = base_result.T_stop;
     gvs_result_.T_star         = base_result.T_star;
     gvs_result_.num_dummies    = base_result.num_dummies;
-    gvs_result_.dummy_multiplier_L = dummy_multiplier_LL_;
+    gvs_result_.dummy_multiplier_L = dummy_multiplier_L_;
     gvs_result_.Phi_prime      = base_result.Phi_prime;
     gvs_result_.voting_grid    = base_result.voting_grid;
     gvs_result_.FDP_hat_mat    = base_result.FDP_hat_mat;
@@ -1349,7 +1349,7 @@ tc::TRexResult TRexGVSSelector::finalize_selection_result(
     // Return the (also-updated) base-sliced result.  We propagate the
     // dummy_multiplier_L the GVS hook has just resolved so any base consumer
     // that inspects the TRexResult sees the correct value.
-    base_result.dummy_multiplier_L = dummy_multiplier_LL_;
+    base_result.dummy_multiplier_L = dummy_multiplier_L_;
     return base_result;
 }
 

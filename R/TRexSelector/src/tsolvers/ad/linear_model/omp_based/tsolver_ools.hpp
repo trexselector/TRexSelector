@@ -33,7 +33,11 @@ namespace trex::tsolvers::ad::linear_model::omp_based {
 // ===================================================================================
 
 /**
- * @brief Terminating Orthogonal Least Squares (T-OLS) solver.
+ * @brief Terminating orthogonal least squares (T-OLS) solver.
+ *
+ * The solver works as T-OMP with another selection rule. The correlation of a candidate with the
+ * residual is divided by the norm of the part of the candidate that is orthogonal to the active set. A
+ * step costs one pass over the candidates, as for T-OMP.
  *
  * @details Inherits the execution flow and state management from TSolverOMP, but
  * overrides the variable selection step to project candidate columns onto

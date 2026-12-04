@@ -54,7 +54,9 @@ class NCGMPVariant:
         ...
 class TSolverACGP:
     """
-    Terminating approximate conjugate gradient pursuit (T-ACGP) solver.
+    Terminating approximate conjugate gradient pursuit (T-ACGP) solver. The solver works as T-GP
+    and moves along an approximate conjugate gradient direction, after Blumensath and Davies. This
+    follows the least-squares refit of T-OMP more closely at the cost per step of T-GP.
 
     References
     ----------
@@ -218,7 +220,10 @@ class TSolverACGP:
         """
 class TSolverGP:
     """
-    Terminating gradient pursuit (T-GP) solver.
+    Terminating gradient pursuit (T-GP) solver. Each step selects a variable as T-OMP does and
+    then moves the coefficients of the active set along the gradient with the optimal step size,
+    in place of the least-squares refit, after Blumensath and Davies. The same variable can be
+    selected in several steps.
 
     References
     ----------
@@ -382,7 +387,10 @@ class TSolverGP:
         """
 class TSolverMP:
     """
-    Terminating matching pursuit (T-MP) solver.
+    Terminating matching pursuit (T-MP) solver. Each step selects the variable with the largest
+    absolute correlation with the residual and updates the coefficient of this variable alone,
+    after Blumensath and Davies. No least-squares refit takes place, so a step costs one pass over
+    the candidates, and the same variable can be selected in several steps.
 
     References
     ----------
@@ -546,7 +554,11 @@ class TSolverMP:
         """
 class TSolverNCGMP:
     """
-    Terminating norm-corrective generalized matching pursuit (T-NCGMP) solver.
+    Terminating norm-corrective generalized matching pursuit (T-NCGMP) solver. The solver
+    implements the norm-corrective generalized matching pursuit of Locatello et al. The option
+    ``ncgmp_variant`` chooses the update. LINE_SEARCH moves along one variable, and FULLY_CORRECTIVE
+    refits the active set by least squares. For the least-squares loss of the linear model the two
+    variants give exactly the paths of T-MP and of T-OMP.
 
     References
     ----------
@@ -711,7 +723,9 @@ class TSolverNCGMP:
         """
 class TSolverOMP:
     """
-    Terminating orthogonal matching pursuit (T-OMP) solver.
+    Terminating orthogonal matching pursuit (T-OMP) solver. Each step adds the variable with the
+    largest absolute correlation with the residual and refits the coefficients of the active set
+    by least squares. No variable leaves the active set.
 
     References
     ----------
@@ -880,7 +894,10 @@ class TSolverOMP:
         """
 class TSolverOOLS:
     """
-    Terminating orthogonal least squares (T-OLS) solver.
+    Terminating orthogonal least squares (T-OLS) solver. The solver works as T-OMP with another
+    selection rule. The correlation of a candidate with the residual is divided by the norm of the
+    part of the candidate that is orthogonal to the active set. A step costs one pass over the
+    candidates, as for T-OMP.
 
     References
     ----------

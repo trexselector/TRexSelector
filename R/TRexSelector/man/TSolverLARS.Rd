@@ -6,7 +6,9 @@
 \alias{TLARS_Solver}
 \title{T-LARS Solver}
 \description{
-Terminating Least Angle Regression (T-LARS) solver.
+Terminating least angle regression (T-LARS) solver. The solver follows the least angle regression path on
+the design X and the dummies D and stops when \code{T_stop} dummies are in the active set. A variable that
+entered the active set stays in it. T-LARS is the default solver of the T-Rex selector.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

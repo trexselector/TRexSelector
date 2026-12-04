@@ -6,7 +6,9 @@
 \alias{TOMP_Solver}
 \title{T-OMP Solver}
 \description{
-Terminating Orthogonal Matching Pursuit (T-OMP) solver.
+Terminating orthogonal matching pursuit (T-OMP) solver. Each step adds the variable with the largest
+absolute correlation with the residual and refits the coefficients of the active set by least squares. No
+variable leaves the active set.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

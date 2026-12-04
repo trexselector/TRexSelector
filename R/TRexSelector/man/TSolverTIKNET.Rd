@@ -6,12 +6,11 @@
 \alias{TIKNET_Solver}
 \title{T-TIKNET Solver}
 \description{
-Terminating Tikhonov Net solver: native LARS homotopy with a general
-quadratic penalty \code{lambda2 * t(beta) K beta} on the folded sums (a
-sparse PSD \code{K = t(Gamma) Gamma}, see \code{\link{trex_gamma_to_K}}).
-FOLDED dummy coupling only. The solver used internally by
-\code{TRexTikhonovSelector} for \code{solver = "TIKNET"}. Inherits all
-common methods from \code{\link{TSolverBase}}.
+Terminating Tikhonov net (T-TIKNET) solver, computed along the native LARS-TIK path. The penalty is the L1
+norm plus the quadratic form \code{lambda2 * beta' K beta} with a sparse positive semidefinite matrix K,
+which is \code{K = Gamma' Gamma} for a regularization operator Gamma. The dummies are coupled to the penalty
+in the folded form alone. The T-Rex+Tikhonov selector runs this solver.
+Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{
 set.seed(1)

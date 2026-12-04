@@ -32,10 +32,13 @@ namespace trex::tsolvers::ad::linear_model::afs_based {
 // ===================================================================================
 
 /**
- * @brief Terminating Adaptive Forward Stepwise (T-AFS) solver.
- * Implements and adapts the AFS algorithm by Zhang & Tibshirani (2026) into the
- * terminating solver framework. It interpolates between Forward Stepwise (rho = 1)
- * and LAR/LASSO (rho -> 0).
+ * @brief Terminating adaptive forward stepwise regression (T-AFS) solver.
+ *
+ * The solver adapts the adaptive forward stepwise algorithm of Zhang and Tibshirani. Its shrinkage
+ * parameter `rho_afs` in (0, 1] interpolates between forward stepwise regression (`rho_afs = 1`) and
+ * the LARS-LASSO path (`rho_afs` towards 0). The reported degrees of freedom count the active set and
+ * the intercept. With `rho_afs < 1` the fit is shrunken and its effective degrees of freedom are
+ * smaller, so a Cp value on this count penalizes conservatively.
  *
  * @note The reported DoF is |active set| + intercept; with rho < 1 the
  * effective degrees of freedom of the shrunken fit are smaller, so

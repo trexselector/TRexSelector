@@ -80,8 +80,11 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
 // ============================================================================
 
 /**
- * @brief Terminating Tikhonov Net (T-TIKNET) solver via the native pathwise
- * LARS-TIK algorithm with FOLDED dummy coupling.
+ * @brief Terminating Tikhonov net (T-TIKNET) solver, computed along the native LARS-TIK path.
+ *
+ * The penalty is the L1 norm plus the quadratic form `lambda2 * beta' K beta` with a sparse positive
+ * semidefinite matrix K, which is `K = Gamma' Gamma` for a regularization operator Gamma. The dummies
+ * are coupled to the penalty in the folded form alone. The T-Rex+Tikhonov selector runs this solver.
  *
  *  References:
  *  -----------

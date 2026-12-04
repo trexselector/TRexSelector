@@ -6,7 +6,9 @@
 \alias{TACGP_Solver}
 \title{T-ACGP Solver}
 \description{
-Terminating Approximate Conjugate Gradient Pursuit (T-ACGP) solver.
+Terminating approximate conjugate gradient pursuit (T-ACGP) solver. The solver works as T-GP and moves along
+an approximate conjugate gradient direction, after Blumensath and Davies. This follows the least-squares
+refit of T-OMP more closely at the cost per step of T-GP.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

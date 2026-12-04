@@ -121,7 +121,7 @@ public:
         std::size_t num_files = shared_ ? 1 : K_;
         temp_dir_ = txfs::TempDirManager::create(
             "trex_memmap_", required_bytes(),
-            "MemmapManager: the memory-mapped dummy matrices (" + std::to_string(num_files) +
+            "T-Rex selector (memory-mapped dummies): the memory-mapped dummy matrices (" + std::to_string(num_files) +
                 " file(s) of " + std::to_string(n_) + " x " + std::to_string(max_dummies_) +
                 " doubles at the dummy cap)",
             "Free disk space, point the temporary directory to a larger volume (TMPDIR; "
@@ -163,7 +163,8 @@ public:
         std::size_t idx = shared_ ? 0 : k;
 
         if (idx >= D_memmaps_.size() || !D_memmaps_[idx]) {
-            throw std::runtime_error("MemmapManager: Invalid map index or uninitialized matrix.");
+            throw std::runtime_error(
+                "T-Rex selector (memory-mapped dummies): Invalid map index or uninitialized matrix.");
         }
 
         return Eigen::Map<Eigen::MatrixXd>(
@@ -190,7 +191,7 @@ public:
         std::size_t idx = shared_ ? 0 : k;
         if (idx >= D_memmaps_.size() || !D_memmaps_[idx]) {
             throw std::runtime_error(
-                "MemmapManager: Invalid map index or uninitialized matrix.");
+                "T-Rex selector (memory-mapped dummies): Invalid map index or uninitialized matrix.");
         }
         D_memmaps_[idx]->release_residency();
     }

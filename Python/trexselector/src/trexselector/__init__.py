@@ -1063,7 +1063,8 @@ class TRexSPCASelector:
 
         # The core validates M, tFDR and the control.
         self._selector = PyTRexSPCASelector(self.X, M, tFDR, spca_control, seed, verbose)
-        self._result: TRexSPCAResult | None = None
+        # The result of the selector, kept so that a property copies nothing. It is empty before select().
+        self._result: TRexSPCAResult = self._selector.get_result()
 
     @refuse_arguments(reason="M and tFDR are arguments of the constructor", use=_SPCA_CALL)
     def select(self) -> TRexSPCAResult:
@@ -1083,17 +1084,15 @@ class TRexSPCASelector:
 
     def get_result(self) -> TRexSPCAResult:
         """The ``TRexSPCAResult`` of the last ``select()``: the scores, the sparse
-        loadings, the active sets and the two explained variances."""
-        if self._result is None:
-            raise RuntimeError("Call select() first.")
+        loadings, the active sets and the two explained variances. Before
+        ``select()`` its fields are empty, and so are the five properties of the
+        selector."""
         return self._result
 
     @property
     def Z(self) -> np.ndarray:
         """Scores of the sparse components (n x M): column m is the centered X
         times column m of ``V``."""
-        if self._result is None:
-            raise RuntimeError("Call select() first.")
         return self._result.Z
 
     @property
@@ -1103,8 +1102,6 @@ class TRexSPCASelector:
         ``active_sets[m]``. In THRESHOLDED mode they are the largest ordinary
         PCA loadings, as many as ``active_sets[m]`` has entries, which can be
         other variables."""
-        if self._result is None:
-            raise RuntimeError("Call select() first.")
         return self._result.V
 
     @property
@@ -1113,8 +1110,6 @@ class TRexSPCASelector:
         the result of the T-Rex+GVS runs. The FDR control holds for these sets.
         In THRESHOLDED mode they can differ from the non-zero entries of
         ``V``."""
-        if self._result is None:
-            raise RuntimeError("Call select() first.")
         return self._result.active_sets
 
     @property
@@ -1123,8 +1118,6 @@ class TRexSPCASelector:
         r_mm^2 / (n - 1), with r_mm the m-th diagonal element of R in the QR
         decomposition Z = QR. The adjustment accounts for sparse components
         that are not orthogonal."""
-        if self._result is None:
-            raise RuntimeError("Call select() first.")
         return self._result.adjusted_explained_variance
 
     @property
@@ -1133,8 +1126,6 @@ class TRexSPCASelector:
         variance of the centered X (length M), between 0 and 1. It is not the
         PEV of Definition 1 of the paper, whose denominator (signal EV plus
         mixed EV) needs the true support."""
-        if self._result is None:
-            raise RuntimeError("Call select() first.")
         return self._result.cumulative_explained_variance
 
 

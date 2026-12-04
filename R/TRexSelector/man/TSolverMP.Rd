@@ -6,7 +6,10 @@
 \alias{TMP_Solver}
 \title{T-MP Solver}
 \description{
-Terminating Matching Pursuit (T-MP) solver.
+Terminating matching pursuit (T-MP) solver. Each step selects the variable with the largest absolute
+correlation with the residual and updates the coefficient of this variable alone, after Blumensath and
+Davies. No least-squares refit takes place, so a step costs one pass over the candidates, and the same
+variable can be selected in several steps.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

@@ -151,7 +151,7 @@ public:
                 // the sentinel must never reach container indexing.
                 if (d < 0) {
                     throw std::runtime_error(
-                        "NNChain: no active nearest neighbor for cluster " +
+                        "agglomerative clustering: no active nearest neighbor for cluster " +
                         std::to_string(c) + " — the distances are inconsistent "
                         "(non-finite entries?).");
                 }
@@ -197,7 +197,7 @@ public:
                     // looping forever or corrupting memory.
                     if (chain.size() > static_cast<std::size_t>(3 * num_objects_)) {
                         throw std::invalid_argument(
-                            "NNChain: chain exceeded 3*N — nearest-neighbor cycle detected. "
+                            "agglomerative clustering: chain exceeded 3*N — nearest-neighbor cycle detected. "
                             "The distance update strategy is not consistent with the reducibility "
                             "property required by the NN-chain algorithm. "
                             "Consider switching to a metric-consistent linkage/metric pair."

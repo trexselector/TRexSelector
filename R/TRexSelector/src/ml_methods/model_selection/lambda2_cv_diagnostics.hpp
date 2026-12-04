@@ -160,7 +160,7 @@ inline std::string boundary_pick_message(const Lambda2CVDiagnostics& d,
     if (!d.boundary_pick) { return {}; }
 
     std::ostringstream os;
-    os << class_tag << "::compute_lambda2: " << method
+    os << class_tag << ": " << method
        << " returned lambda2 = " << lambda2 << " as a BOUNDARY pick";
     if (d.at_grid_edge) {
         // "first" / "last" by index: the IEN tuner's grid ascends, the EN

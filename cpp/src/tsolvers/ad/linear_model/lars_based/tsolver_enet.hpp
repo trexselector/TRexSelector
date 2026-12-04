@@ -33,8 +33,11 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
 // ============================================================================
 
 /**
- * @brief T-ElasticNet solver via T-LARS-EN with L1 + L2 (ridge)
- * regularization and dummy variables.
+ * @brief Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path.
+ *
+ * The penalty is the L1 norm plus `lambda2` times the squared L2 norm, and `lambda2 = 0` gives the
+ * T-LASSO path. `get_residuals()` returns the residual of the augmented problem, n + p + L values with
+ * the observations first, where the other solvers return n values.
  *
  * @details Implements T-ElasticNet by T-LARS-EN path algorithm with:
  *  - Dummy variable augmentation for FDR-controlled variable selection

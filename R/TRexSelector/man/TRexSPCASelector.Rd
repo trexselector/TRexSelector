@@ -90,7 +90,8 @@ Other T-Rex selectors and controls:
 the new field.}
 
     \item{\code{Z}}{Scores of the sparse components (n x M): column m is the centered \code{X}
-times column m of \code{V}.}
+times column m of \code{V}. Before \code{select()} this field and the four that follow
+are empty, as \code{get_result()} gives them.}
 
     \item{\code{V}}{Sparse loadings (p x M), each column of unit L2 norm. In \code{"ACTIVE_SET"}
 mode the non-zero entries of column m are the variables of \code{active_sets[[m]]}.

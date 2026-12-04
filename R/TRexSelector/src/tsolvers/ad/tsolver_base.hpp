@@ -1047,7 +1047,7 @@ protected:
         std::ofstream ofs(filename, std::ios::binary);
         if (!ofs.is_open()) {
             throw std::runtime_error(
-                concat_msg(solver_type_to_string(), "::save: Cannot open '", filename, "'"));
+                concat_msg(solver_type_to_string(), ": save(): Cannot open '", filename, "'"));
         }
         cereal::PortableBinaryOutputArchive oarchive(ofs);
         oarchive(self);
@@ -1067,7 +1067,7 @@ protected:
         if (!is.is_open()) {
             throw std::runtime_error(
                 solver.concat_msg(solver.solver_type_to_string(),
-                                 "::load: Cannot open '", filename, "'"));
+                                 ": load(): Cannot open '", filename, "'"));
         }
         cereal::PortableBinaryInputArchive iarchive(is);
         iarchive(solver);

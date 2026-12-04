@@ -6,7 +6,10 @@
 \alias{TENET_Solver}
 \title{T-ENET Solver}
 \description{
-Terminating Elastic Net solver (L1 + L2 regularization).
+Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path. The penalty is the L1 norm
+plus \code{lambda2} times the squared L2 norm, and \code{lambda2 = 0} gives the T-LASSO path.
+\code{get_residuals()} returns the residual of the augmented problem, n + p + L values with the observations
+first, where the other solvers return n values.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

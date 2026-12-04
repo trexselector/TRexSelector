@@ -508,7 +508,7 @@ protected:
     Eigen::VectorXd lloop_last_Phi_;
 
     /** @brief Current dummy multiplier in L-loop. */
-    std::size_t dummy_multiplier_LL_{0};
+    std::size_t dummy_multiplier_L_{0};
 
     /** @brief Cached base seed for the PERMUTATION L-loop strategy.
      *
@@ -741,7 +741,7 @@ public:
     const Eigen::VectorXd& get_Phi_prime() const noexcept { return Phi_prime_; }
 
     /** @brief Get dummy multiplier L. */
-    std::size_t get_dummy_multiplier_L() const noexcept { return dummy_multiplier_LL_; }
+    std::size_t get_dummy_multiplier_L() const noexcept { return dummy_multiplier_L_; }
 
 protected:
 
@@ -1087,17 +1087,17 @@ protected:
      * @brief Per-iteration policy context for the unified L-loop driver.
      *
      * Bundles the strategy enum, a flag telling the driver whether to forward
-     * the current `dummy_multiplier_LL_` as `seed_factor` (vs. fixed 0), and
+     * the current `dummy_multiplier_L_` as `seed_factor` (vs. fixed 0), and
      * the strategy-specific dummy-generation callable.
      */
     struct LLoopPolicyContext {
         /** Experiment strategy to forward to ExperimentRunnerConfig. */
         er::ExperimentStrategy strategy;
-        /** If true, pass `dummy_multiplier_LL_` as `seed_factor`; else 0. */
+        /** If true, pass `dummy_multiplier_L_` as `seed_factor`; else 0. */
         bool seed_factor_uses_LL;
         /**
          * @brief Strategy-specific per-iteration dummy work.
-         * @param LL Current value of `dummy_multiplier_LL_` (1-based).
+         * @param LL Current value of `dummy_multiplier_L_` (1-based).
          * @param num_dummies `LL * p_` for this iteration.
          * @param existing_on_disk_out Output: columns already on memmap disk
          *        (used by HCONCAT for the runner config); set to 0 if N/A.
@@ -1119,19 +1119,19 @@ protected:
      *        PERMUTATION_SEEDED).
      *
      * Implements the common while-loop skeleton:
-     *   - guard `dummy_multiplier_LL_ <= max_dummy_multiplier &&
+     *   - guard `dummy_multiplier_L_ <= max_dummy_multiplier &&
      *           (FDP_hat empty || FDP_hat(opt_point_) > tFDR_)`,
-     *   - compute `num_dummies_ = dummy_multiplier_LL_ * p_`,
+     *   - compute `num_dummies_ = dummy_multiplier_L_ * p_`,
      *   - delegate strategy-specific dummy work to `ctx.policy`,
      *   - build runner config + run experiments,
      *   - update `Phi_prime` and `FDP_hat` via `compute_Phi_prime` /
      *     `compute_FDP_hat`,
-     *   - increment `dummy_multiplier_LL_`.
+     *   - increment `dummy_multiplier_L_`.
      *
      * @note SKIPL is intentionally NOT routed through this driver: it has no
      *       loop, performs a single shot with `num_dummies_ =
      *       max_dummy_multiplier * p_`, and never increments
-     *       `dummy_multiplier_LL_`.
+     *       `dummy_multiplier_L_`.
      *
      * @param ctx Strategy policy context.
      * @param FDP_hat Current FDP estimates (updated in-place).

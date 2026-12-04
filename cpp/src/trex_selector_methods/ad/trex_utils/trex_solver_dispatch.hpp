@@ -326,8 +326,8 @@ std::unique_ptr<TSolver> make_solver_for_config(const SolverConfig& cfg) {
         // couples as its base (t - p) mod p.
         if (cfg.tikhonov_K == nullptr) {
             throw std::invalid_argument(
-                "trex_solver_dispatch: the sparse-K solver requires a "
-                "Tikhonov matrix (SolverConfig::tikhonov_K).");
+                "T-Rex selector (solver dispatch): the sparse-K solver requires a "
+                "Tikhonov matrix (tikhonov_K of the control).");
         }
         return std::make_unique<TSolver>(
             cfg.X, cfg.D, cfg.y, *cfg.tikhonov_K, options);
@@ -422,10 +422,10 @@ inline SparseBetaPath dispatch_by_type(TSolverType solver_type, const SolverConf
         case TSolverType::TENET:      return dispatch_solver<lars::TSolverENET>(cfg);
         case TSolverType::TENET_AUG: return dispatch_solver<lars::TSolverENETAug>(cfg);
         case TSolverType::TIENET:     throw std::invalid_argument(
-                "trex_solver_dispatch: TIENET is a GVS-only solver (needs a "
+                "T-Rex selector (solver dispatch): TIENET is a GVS-only solver (needs a "
                 "group assignment); use TRexGVSSelector with gvs_type=IEN.");
         case TSolverType::TIENET_AUG: throw std::invalid_argument(
-                "trex_solver_dispatch: TIENET_AUG is a GVS-only solver; "
+                "T-Rex selector (solver dispatch): TIENET_AUG is a GVS-only solver; "
                 "use TRexGVSSelector with gvs_type=IEN.");
         case TSolverType::TIKNET:
             // Dispatchable only with a Tikhonov matrix (TRexTikhonovSelector
@@ -436,8 +436,8 @@ inline SparseBetaPath dispatch_by_type(TSolverType solver_type, const SolverConf
                 return dispatch_solver<lars::TSolverTIKNET>(cfg);
             }
             throw std::invalid_argument(
-                "trex_solver_dispatch: TIKNET needs a Tikhonov matrix "
-                "(TRexTikhonovSelector / SolverConfig::tikhonov_K).");
+                "T-Rex selector (solver dispatch): TIKNET needs a Tikhonov matrix "
+                "(use TRexTikhonovSelector with tikhonov_K).");
         case TSolverType::TSTAGEWISE: return dispatch_solver<lars::TSolverStagewise>(cfg);
 
         // OMP family
@@ -452,7 +452,7 @@ inline SparseBetaPath dispatch_by_type(TSolverType solver_type, const SolverConf
         case TSolverType::TAFS:       return dispatch_solver<afs::TSolverAFS>(cfg);
 
         default:
-            throw std::invalid_argument("trex_solver_dispatch: unsupported TSolverType");
+            throw std::invalid_argument("T-Rex selector (solver dispatch): unsupported TSolverType");
     }
 }
 

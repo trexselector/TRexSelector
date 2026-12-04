@@ -796,7 +796,7 @@ TEST(Lambda2CvDiagnosticsTest, GridPickRecordAndMessage) {
     EXPECT_TRUE(d.at_grid_edge);
     const std::string upper = boundary_pick_message(d, "S", "CV_1SE_CCD", 2.0);
     EXPECT_NE(upper.find("last point"), std::string::npos);
-    EXPECT_NE(upper.find("S::compute_lambda2: CV_1SE_CCD"), std::string::npos);
+    EXPECT_NE(upper.find("S: CV_1SE_CCD"), std::string::npos);
     EXPECT_NE(upper.find("returned unchanged"), std::string::npos);
     EXPECT_EQ(upper.find("cv_n_lambda1"), std::string::npos);  // no profile mode
     EXPECT_EQ(upper.find("cv_dfmax_ratio"), std::string::npos);

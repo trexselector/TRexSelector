@@ -6,7 +6,9 @@
 \alias{TSTEPWISE_Solver}
 \title{T-Stepwise Solver}
 \description{
-Terminating Forward Stepwise Regression solver.
+Terminating forward stepwise regression (T-Stepwise) solver. Each step adds the variable with the largest
+absolute correlation with the residual and takes the full least-squares step on the active set, so the
+residual is orthogonal to every active variable afterwards. No variable leaves the active set.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{

@@ -749,7 +749,10 @@ inline void bind_tsolvers_module(py::module& m) {
     using namespace trex::tsolvers::ad::linear_model::lars_based;
 
     bind_standard_tsolver<TSolverLARS>(m_lars, "TSolverLARS",
-        "Terminating least angle regression (T-LARS) solver.\n"
+        "Terminating least angle regression (T-LARS) solver. The solver follows the least angle\n"
+        "regression path on the design X and the dummies D and stops when ``T_stop`` dummies are in the\n"
+        "active set. A variable that entered the active set stays in it. T-LARS is the default solver\n"
+        "of the T-Rex selector.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -768,7 +771,10 @@ inline void bind_tsolvers_module(py::module& m) {
              "Set the Kahan summation refresh interval (call before execute_step).");
 
     bind_standard_tsolver<TSolverLASSO>(m_lars, "TSolverLASSO",
-        "Terminating LASSO (T-LASSO) solver: the LARS-LASSO path with variable removals.\n"
+        "Terminating LASSO (T-LASSO) solver. The solver follows the LARS-LASSO path, the exact LASSO\n"
+        "path up to its stop. A variable whose coefficient crosses zero leaves the active set and can\n"
+        "enter again later. The actions report an entry with a positive index and a removal with a\n"
+        "negative one.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -789,7 +795,10 @@ inline void bind_tsolvers_module(py::module& m) {
              "Get the cycling ratio (removals / additions).");
 
     bind_standard_tsolver<TSolverStepwise>(m_lars, "TSolverStepwise",
-        "Terminating forward stepwise regression (T-Stepwise) solver.\n"
+        "Terminating forward stepwise regression (T-Stepwise) solver. Each step adds the variable with\n"
+        "the largest absolute correlation with the residual and takes the full least-squares step on\n"
+        "the active set, so the residual is orthogonal to every active variable afterwards. No variable\n"
+        "leaves the active set.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -802,7 +811,12 @@ inline void bind_tsolvers_module(py::module& m) {
              "Get the regularization parameter sequence (max correlation per step).");
 
     bind_standard_tsolver<TSolverStagewise>(m_lars, "TSolverStagewise",
-        "Terminating incremental forward stagewise (T-Stagewise) solver via the LARS-stagewise path.\n"
+        "Terminating incremental forward stagewise regression (T-Stagewise) solver, computed along the\n"
+        "LARS-stagewise path. A coefficient moves only in the direction of the sign of its correlation.\n"
+        "A variable that this rule removes from the active set keeps its coefficient, so the support of\n"
+        "the coefficient path can be larger than the active set. The selection and the count of dummies\n"
+        "that stops the path follow the support of the coefficients, and ``get_actives()`` lists the\n"
+        "active set alone.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -824,7 +838,10 @@ inline void bind_tsolvers_module(py::module& m) {
              "Get the cycling ratio (removals / additions).");
 
     bind_standard_tsolver<TSolverENET>(m_lars, "TSolverENET",
-        "Terminating elastic net (T-ENET) solver via the native T-LARS-EN path (L1 + L2 penalty).\n"
+        "Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path. The penalty\n"
+        "is the L1 norm plus ``lambda2`` times the squared L2 norm, and ``lambda2 = 0`` gives the T-LASSO\n"
+        "path. ``get_residuals()`` returns the residual of the augmented problem, n + p + L values with\n"
+        "the observations first, where the other solvers return n values.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -847,7 +864,11 @@ inline void bind_tsolvers_module(py::module& m) {
              "Get the cycling ratio (removals / additions).");
 
     bind_standard_tsolver<TSolverENETAug>(m_lars, "TSolverENETAug",
-        "Terminating elastic net (T-ENETAug) solver via row augmentation around an inner T-LASSO.\n"
+        "Terminating elastic net (T-ENET-Aug) solver by row augmentation. The ridge penalty is written\n"
+        "into an augmented data system of n + p + L rows, which an inner T-LASSO path solves, or a pure\n"
+        "T-LARS path when ``tenet_aug_use_lars`` is set. The T-Rex+GVS selector of the 1.x versions built\n"
+        "the elastic net in this way. The solver owns the augmented copies, so its memory grows by\n"
+        "(n + p + L)(p + L + 1) numbers for ``lambda2 > 0``.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -866,8 +887,11 @@ inline void bind_tsolvers_module(py::module& m) {
     // TIENETAug: Informed Elastic Net via augmented LASSO (group-ridge penalty);
     // the group vector is data, not an option.
     py::class_<PySolverWrapper<TSolverIENETAug>> cls_tienet_aug(m_lars, "TSolverIENETAug",
-        "Terminating informed elastic net (T-IENETAug) solver via row augmentation around an inner\n"
-        "T-LASSO.\n"
+        "Terminating informed elastic net (T-IENET-Aug) solver by row augmentation. The group-ridge\n"
+        "penalty is written into the data as one augmented row per group, scaled by the square root of\n"
+        "``lambda2``, and an inner T-LASSO path solves the augmented system, or a pure T-LARS path when\n"
+        "``tenet_aug_use_lars`` is set. The T-Rex+GVS selector runs it for the type IEN with the solver\n"
+        "type TIENET_AUG.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -914,7 +938,10 @@ inline void bind_tsolvers_module(py::module& m) {
 
     // TIENET: native pathwise LARS-IEN (no augmented copies); groups are data.
     bind_groups_tsolver<TSolverIENET>(m_lars, "TSolverIENET",
-        "Terminating informed elastic net (T-IENET) solver via the native pathwise LARS-IEN algorithm.\n"
+        "Terminating informed elastic net (T-IENET) solver, computed along the native LARS-IEN path.\n"
+        "The ridge part of the penalty acts on the groups of variables (the group-ridge penalty) with\n"
+        "the weight ``lambda2``, and the solver makes no augmented copy of the data. The T-Rex+GVS\n"
+        "selector runs it for the type IEN with the solver type TIENET.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -940,7 +967,11 @@ inline void bind_tsolvers_module(py::module& m) {
 
     // TIKNET: native LARS homotopy under lambda2 * beta' K beta (FOLDED dummies).
     bind_tikhonov_tsolver<TSolverTIKNET>(m_lars, "TSolverTIKNET",
-        "Terminating Tikhonov net (T-TIKNET) solver via the native pathwise LARS-TIK algorithm.\n"
+        "Terminating Tikhonov net (T-TIKNET) solver, computed along the native LARS-TIK path. The\n"
+        "penalty is the L1 norm plus the quadratic form ``lambda2 * beta' K beta`` with a sparse positive\n"
+        "semidefinite matrix K, which is ``K = Gamma' Gamma`` for a regularization operator Gamma. The\n"
+        "dummies are coupled to the penalty in the folded form alone. The T-Rex+Tikhonov selector runs\n"
+        "this solver.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -976,7 +1007,9 @@ inline void bind_tsolvers_module(py::module& m) {
     using namespace trex::tsolvers::ad::linear_model::omp_based;
 
     bind_standard_tsolver<TSolverOMP>(m_omp, "TSolverOMP",
-        "Terminating orthogonal matching pursuit (T-OMP) solver.\n"
+        "Terminating orthogonal matching pursuit (T-OMP) solver. Each step adds the variable with the\n"
+        "largest absolute correlation with the residual and refits the coefficients of the active set\n"
+        "by least squares. No variable leaves the active set.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -992,7 +1025,10 @@ inline void bind_tsolvers_module(py::module& m) {
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
     bind_standard_tsolver<TSolverGP>(m_omp, "TSolverGP",
-        "Terminating gradient pursuit (T-GP) solver.\n"
+        "Terminating gradient pursuit (T-GP) solver. Each step selects a variable as T-OMP does and\n"
+        "then moves the coefficients of the active set along the gradient with the optimal step size,\n"
+        "in place of the least-squares refit, after Blumensath and Davies. The same variable can be\n"
+        "selected in several steps.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -1003,7 +1039,9 @@ inline void bind_tsolvers_module(py::module& m) {
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
     bind_standard_tsolver<TSolverACGP>(m_omp, "TSolverACGP",
-        "Terminating approximate conjugate gradient pursuit (T-ACGP) solver.\n"
+        "Terminating approximate conjugate gradient pursuit (T-ACGP) solver. The solver works as T-GP\n"
+        "and moves along an approximate conjugate gradient direction, after Blumensath and Davies. This\n"
+        "follows the least-squares refit of T-OMP more closely at the cost per step of T-GP.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -1014,7 +1052,10 @@ inline void bind_tsolvers_module(py::module& m) {
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
     bind_standard_tsolver<TSolverMP>(m_omp, "TSolverMP",
-        "Terminating matching pursuit (T-MP) solver.\n"
+        "Terminating matching pursuit (T-MP) solver. Each step selects the variable with the largest\n"
+        "absolute correlation with the residual and updates the coefficient of this variable alone,\n"
+        "after Blumensath and Davies. No least-squares refit takes place, so a step costs one pass over\n"
+        "the candidates, and the same variable can be selected in several steps.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -1025,7 +1066,10 @@ inline void bind_tsolvers_module(py::module& m) {
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
     bind_standard_tsolver<TSolverOOLS>(m_omp, "TSolverOOLS",
-        "Terminating orthogonal least squares (T-OLS) solver.\n"
+        "Terminating orthogonal least squares (T-OLS) solver. The solver works as T-OMP with another\n"
+        "selection rule. The correlation of a candidate with the residual is divided by the norm of the\n"
+        "part of the candidate that is orthogonal to the active set. A step costs one pass over the\n"
+        "candidates, as for T-OMP.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -1039,7 +1083,11 @@ inline void bind_tsolvers_module(py::module& m) {
         "  pp. 2511-2515.\n",
         "Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.");
     bind_standard_tsolver<TSolverNCGMP>(m_omp, "TSolverNCGMP",
-        "Terminating norm-corrective generalized matching pursuit (T-NCGMP) solver.\n"
+        "Terminating norm-corrective generalized matching pursuit (T-NCGMP) solver. The solver\n"
+        "implements the norm-corrective generalized matching pursuit of Locatello et al. The option\n"
+        "``ncgmp_variant`` chooses the update. LINE_SEARCH moves along one variable, and FULLY_CORRECTIVE\n"
+        "refits the active set by least squares. For the least-squares loss of the linear model the two\n"
+        "variants give exactly the paths of T-MP and of T-OMP.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -1058,7 +1106,12 @@ inline void bind_tsolvers_module(py::module& m) {
     using namespace trex::tsolvers::ad::linear_model::afs_based;
 
     bind_standard_tsolver<TSolverAFS>(m_afs, "TSolverAFS",
-        "Terminating adaptive forward stepwise (T-AFS) solver.\n"
+        "Terminating adaptive forward stepwise regression (T-AFS) solver. The solver adapts the\n"
+        "adaptive forward stepwise algorithm of Zhang and Tibshirani. Its shrinkage parameter ``rho_afs``\n"
+        "in (0, 1] interpolates between forward stepwise regression (``rho_afs = 1``) and the LARS-LASSO\n"
+        "path (``rho_afs`` towards 0). The reported degrees of freedom count the active set and the\n"
+        "intercept. With ``rho_afs < 1`` the fit is shrunken and its effective degrees of freedom are\n"
+        "smaller, so a Cp value on this count penalizes conservatively.\n"
         "\n"
         "References\n"
         "----------\n"

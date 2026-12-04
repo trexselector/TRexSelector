@@ -6,11 +6,12 @@
 \alias{TENETAug_Solver}
 \title{T-ENET-Aug Solver}
 \description{
-Terminating Elastic Net solver via row augmentation (TENETAug). The ridge
-penalty is encoded in an augmented data system solved by an inner T-LASSO
-(or pure T-LARS) path, as the T-Rex+GVS selector of the 1.x versions does
-(\code{trex(method = "trex+GVS")}). Inherits all common methods from
-\code{\link{TSolverBase}}.
+Terminating elastic net (T-ENET-Aug) solver by row augmentation. The ridge penalty is written into an
+augmented data system of n + p + L rows, which an inner T-LASSO path solves, or a pure T-LARS path when
+\code{tenet_aug_use_lars} is set. The T-Rex+GVS selector of the 1.x versions built the elastic net in this
+way. The solver owns the augmented copies, so its memory grows by (n + p + L)(p + L + 1) numbers for
+\code{lambda2 > 0}.
+Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{
 set.seed(1)

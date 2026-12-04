@@ -535,7 +535,7 @@ double TRexTikhonovSelector::compute_lambda2() const {
                    resolved_cv_seed_);
             if (cv.contrast_interpolates()) {
                 throw std::invalid_argument(
-                    "TRexTikhonovSelector::compute_lambda2: CV_*_TIK_SVD is "
+                    "TRexTikhonovSelector: CV_*_TIK_SVD is "
                     "structurally uninformative on this design "
                     "(null_dim >= n_train: the unpenalized null-space block "
                     "interpolates the training folds). Use CV_*_IEN_CCD "
@@ -556,11 +556,11 @@ double TRexTikhonovSelector::compute_lambda2() const {
         }
         case TikhonovLambda2Method::PILOT_KNEE:
             throw std::logic_error(
-                "TRexTikhonovSelector::compute_lambda2: the pilot rule is "
+                "TRexTikhonovSelector: the pilot rule is "
                 "resolved by run_lambda2_pilot(), not here.");
     }
     throw std::invalid_argument(
-        "TRexTikhonovSelector::compute_lambda2: unknown TikhonovLambda2Method.");
+        "TRexTikhonovSelector: unknown TikhonovLambda2Method.");
 }
 
 
@@ -611,7 +611,7 @@ std::size_t TRexTikhonovSelector::pilot_dummy_tag() const {
             break;
     }
     throw std::logic_error(
-        "TRexTikhonovSelector::pilot_dummy_tag: the PERMUTATION family has no "
+        "TRexTikhonovSelector: the PERMUTATION family has no "
         "shared pilot block (refused at construction).");
 }
 
@@ -740,7 +740,7 @@ double TRexTikhonovSelector::run_lambda2_pilot() {
 const Lambda2PilotResult& TRexTikhonovSelector::run_pilot_only() {
     if (!pilot_requested()) {
         throw std::invalid_argument(
-            "TRexTikhonovSelector::run_pilot_only: requires lambda2 < 0 and "
+            "TRexTikhonovSelector: run_pilot_only(): requires lambda2 < 0 and "
             "lambda2_method = PILOT_KNEE.");
     }
     begin_run();

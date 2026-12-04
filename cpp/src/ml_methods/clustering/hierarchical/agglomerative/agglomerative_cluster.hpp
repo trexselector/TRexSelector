@@ -55,7 +55,7 @@ inline Eigen::MatrixXd merge_steps_to_linkage(const std::vector<MergeStep>& merg
  */
 inline std::vector<MergeStep> linkage_to_merge_steps(const Eigen::Ref<const Eigen::MatrixXd>& linkage) {
     if (linkage.cols() != 4) {
-        throw std::invalid_argument("linkage_to_merge_steps: the linkage matrix must have 4 columns");
+        throw std::invalid_argument("cut_tree: the linkage matrix must have 4 columns");
     }
     std::vector<MergeStep> merges(static_cast<std::size_t>(linkage.rows()));
     for (Eigen::Index i = 0; i < linkage.rows(); ++i) {

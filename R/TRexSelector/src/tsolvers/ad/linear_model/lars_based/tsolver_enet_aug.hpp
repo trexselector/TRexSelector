@@ -63,7 +63,12 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
 // ============================================================================
 
 /**
- * @brief T-ElasticNet solver via data augmentation.
+ * @brief Terminating elastic net (T-ENET-Aug) solver by row augmentation.
+ *
+ * The ridge penalty is written into an augmented data system of n + p + L rows, which an inner T-LASSO
+ * path solves, or a pure T-LARS path when `tenet_aug_use_lars` is set. The T-Rex+GVS selector of the
+ * 1.x versions built the elastic net in this way. The solver owns the augmented copies, so its memory
+ * grows by (n + p + L)(p + L + 1) numbers for `lambda2 > 0`.
  *
  * @details Delegates all LARS logic to an inner TSolverLASSO running on
  * the augmented (n+p+L)-row system.  The augmentation encodes the ridge

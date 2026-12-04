@@ -6,11 +6,11 @@
 \alias{TIENET_Solver}
 \title{T-IENET Solver (native pathwise)}
 \description{
-Terminating Informed Elastic Net solver, native LARS homotopy on the
-group-ridge penalty (no augmented copies). The solver used internally by
-\code{TRexGVSSelector} for \code{gvs_type = "IEN"} with
-\code{solver = "TIENET"}. Inherits all common methods from
-\code{\link{TSolverBase}}.
+Terminating informed elastic net (T-IENET) solver, computed along the native LARS-IEN path. The ridge part
+of the penalty acts on the groups of variables (the group-ridge penalty) with the weight \code{lambda2}, and
+the solver makes no augmented copy of the data. The T-Rex+GVS selector runs it for the type IEN with the
+solver type TIENET.
+Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{
 set.seed(1)

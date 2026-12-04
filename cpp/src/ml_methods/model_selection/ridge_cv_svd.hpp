@@ -108,7 +108,7 @@ public:
      *  the library's default budget unless set. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("RidgeCV::set_num_threads: n_threads must be >= 1.");
+            throw std::invalid_argument("RidgeCV: n_threads must be >= 1.");
         }
         n_threads_ = n_threads;
     }
@@ -150,26 +150,26 @@ public:
 
         if (X.rows() != y.size()) {
             throw std::invalid_argument(
-                "RidgeCV::fit: X.rows() != y.size()");
+                "RidgeCV: fit(): X.rows() != y.size()");
         }
         const Eigen::Index n = X.rows();
         const Eigen::Index p = X.cols();
 
         if (n_folds < 2) {
             throw std::invalid_argument(
-                "RidgeCV::fit: n_folds must be >= 2");
+                "RidgeCV: fit(): n_folds must be >= 2");
         }
         if (static_cast<Eigen::Index>(n_folds) > n) {
             throw std::invalid_argument(
-                "RidgeCV::fit: n_folds must be <= n_samples");
+                "RidgeCV: fit(): n_folds must be <= n_samples");
         }
         if (n_lambda <= 0) {
             throw std::invalid_argument(
-                "RidgeCV::fit: n_lambda must be positive");
+                "RidgeCV: fit(): n_lambda must be positive");
         }
         if (lambda_ratio <= 0.0) {
             throw std::invalid_argument(
-                "RidgeCV::fit: lambda_ratio must be positive");
+                "RidgeCV: fit(): lambda_ratio must be positive");
         }
 
 
@@ -215,7 +215,7 @@ public:
 
         if (c_max <= 1e-12) {
             throw std::runtime_error(
-                "RidgeCV::fit: y is (nearly) orthogonal to X; "
+                "RidgeCV: fit(): y is (nearly) orthogonal to X; "
                 "lambda grid anchor c_max ≈ 0.");
         }
 
@@ -366,7 +366,7 @@ public:
             }
             if (r == 0) {
                 throw std::runtime_error(
-                    "RidgeCV::fit: SVD rank is zero in training fold " +
+                    "RidgeCV: fit(): SVD rank is zero in training fold " +
                     std::to_string(f));
             }
 
@@ -601,7 +601,7 @@ private:
         Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(K_tr);
         if (es.info() != Eigen::Success) {
             throw std::runtime_error(
-                "RidgeCV::fit: eigen-decomposition of the training kernel failed in fold " +
+                "RidgeCV: fit(): eigen-decomposition of the training kernel failed in fold " +
                 std::to_string(f));
         }
         const Eigen::VectorXd& ev = es.eigenvalues();      // ascending
@@ -614,7 +614,7 @@ private:
         }
         if (r == 0) {
             throw std::runtime_error(
-                "RidgeCV::fit: SVD rank is zero in training fold " + std::to_string(f));
+                "RidgeCV: fit(): SVD rank is zero in training fold " + std::to_string(f));
         }
         const auto U_r  = es.eigenvectors().rightCols(r);   // the r largest
         const auto ev_r = ev.tail(r);

@@ -73,10 +73,10 @@ inline Lambda2PickInfo pick_lambda2_index(const std::vector<std::size_t>& counts
                                           double knee_tolerance = 1.0)
 {
     if (counts.empty()) {
-        throw std::invalid_argument("pick_lambda2_index: empty selection-count profile");
+        throw std::invalid_argument("lambda2 pilot rule: empty selection-count profile");
     }
     if (!(knee_tolerance >= 0.0)) {
-        throw std::invalid_argument("pick_lambda2_index: knee_tolerance must be >= 0");
+        throw std::invalid_argument("lambda2 pilot rule: knee_tolerance must be >= 0");
     }
     Lambda2PickInfo info;
     info.max_num_selected = *std::max_element(counts.begin(), counts.end());
@@ -125,15 +125,15 @@ inline GroupMajorityCount group_majority_count(const Eigen::VectorXd& phi,
                                                double fraction)
 {
     if (static_cast<std::size_t>(phi.size()) != groups.size()) {
-        throw std::invalid_argument("group_majority_count: phi and groups differ in size");
+        throw std::invalid_argument("lambda2 pilot rule: phi and groups differ in size");
     }
     if (!(fraction > 0.0 && fraction <= 1.0)) {
-        throw std::invalid_argument("group_majority_count: fraction must be in (0, 1]");
+        throw std::invalid_argument("lambda2 pilot rule: fraction must be in (0, 1]");
     }
     Eigen::Index M = 0;
     for (const Eigen::Index g : groups) {
         if (g < 0) {
-            throw std::invalid_argument("group_majority_count: negative group id");
+            throw std::invalid_argument("lambda2 pilot rule: negative group id");
         }
         M = std::max(M, g + 1);
     }
@@ -186,11 +186,11 @@ inline double lambda2_scale_factor(bool zscore, std::size_t n)
 inline std::vector<double> validate_lambda2_grid(const std::vector<double>& grid_in)
 {
     if (grid_in.empty()) {
-        throw std::invalid_argument("validate_lambda2_grid: the lambda2 grid is empty");
+        throw std::invalid_argument("lambda2 grid: the grid is empty");
     }
     for (const double v : grid_in) {
         if (!(v >= 0.0) || !fpc::isfinite(v)) {
-            throw std::invalid_argument("validate_lambda2_grid: lambda2 values must be finite and >= 0");
+            throw std::invalid_argument("lambda2 grid: the values must be finite and >= 0");
         }
     }
     std::vector<double> grid = grid_in;

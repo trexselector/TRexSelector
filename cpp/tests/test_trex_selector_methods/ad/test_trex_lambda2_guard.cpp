@@ -168,7 +168,7 @@ TEST(Lambda2Guard, GvsIenPureNoiseIsABoundaryPickAndWarnsOnce) {
     EXPECT_EQ(r.diag.grid_index, r.diag.grid_size - 1) << "expected the grid ceiling";
 
     EXPECT_EQ(countOf(r.stderr_text, "BOUNDARY pick"), 1u) << r.stderr_text;
-    EXPECT_NE(r.stderr_text.find("TRexGVSSelector::compute_lambda2: CV_1SE_IEN_CCD"),
+    EXPECT_NE(r.stderr_text.find("TRexGVSSelector: CV_1SE_IEN_CCD"),
               std::string::npos) << r.stderr_text;
     EXPECT_NE(r.stderr_text.find("last point of the lambda2 grid"), std::string::npos);
     EXPECT_NE(r.stderr_text.find("returned unchanged"), std::string::npos);
@@ -280,7 +280,7 @@ TEST(Lambda2Guard, TikhonovIenPureNoiseIsABoundaryPickAndWarnsOnce) {
     EXPECT_TRUE(diag.boundary_pick)
         << "grid_index " << diag.grid_index << ", profile_at_edge " << diag.profile_at_edge;
     EXPECT_EQ(countOf(err, "BOUNDARY pick"), 1u) << err;
-    EXPECT_NE(err.find("TRexTikhonovSelector::compute_lambda2: CV_1SE_IEN_CCD"),
+    EXPECT_NE(err.find("TRexTikhonovSelector: CV_1SE_IEN_CCD"),
               std::string::npos) << err;
     EXPECT_GT(sel.get_lambda2_used(), 0.0);
 #else

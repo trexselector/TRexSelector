@@ -10,6 +10,37 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### After the pass: one text for an error, one help text per solver, four small finds
+
+- Fabian asked on 2026-12-04 for four points before the push of the day. This entry holds three of them, and
+  the review of the guide pages has its own entry.
+- The error texts. 176 error and warning texts of `cpp/src` started with a C++ name, 94 of them in the form
+  `Class::method`, about 50 with the name of an internal building block, and 29 with a prefix put together at
+  run time. By his choice they are reworded at the source, so a text reads the same on the three surfaces. A
+  text starts with the public class or function name and a colon. A public method follows as `method()`, an
+  internal method is left out, and an internal name gives way to public words: "lambda2 rule CV_*_IEN_CCD"
+  for `ienet_cv_ccd` and `ien_gaussian`, "lambda2 rule CV_*_TIK_SVD" for `tikhonov_cv_svd`, "T-Rex selector
+  (dummy generator)" for `DummyGenerator`, and the like. "PCA::get_means() called before fit()." reads
+  "PCA: get_means() called before fit()." now. The enumerators of the scaling mode in the texts of the data
+  normalizer stay, because R translates them. The tool is `notes/tools/audit/messages/reword_messages.py`.
+- The help texts of the solvers. The class texts of the sixteen T-solvers had 94 to 1,624 characters in C++,
+  103 to 384 in R and 43 to 98 in Python. By his choice each solver has one user text of three to six
+  sentences on the three surfaces: what it computes, its penalty and options, and what a user has to know.
+  C++ keeps its algorithm notes below the text. The R help had named T-NCGMP a "gradient" pursuit. The texts
+  are written by `notes/tools/audit/api_parity/write_solver_help.py`.
+- The SPCA selector before `select()`. Python raised an error and R gave `NULL`, where C++ and every other
+  selector give the defaults of the result. Python and R give the empty result now, and the properties and
+  fields read it.
+- The private member `dummy_multiplier_LL_` of the T-Rex selector carried a doubled letter and is
+  `dummy_multiplier_L_`.
+- The Monte Carlo snippet of the page on parallelism ran its trials with seed -1, so its printed mean FDP
+  changed with every build of the guide (0.018 to 0.029 in five runs). Each trial has a seed of its own on the
+  three surfaces now.
+- `R/TRexSelector/tools/zero_copy_reference.R` wrote the names of before the pass and no longer ran. It has
+  the names of today, treats an old name as an error, and its record and its comparison agree.
+- The help of the biobank selector of R named the removed argument `target_FDR_trex`.
+- Tests. C++ 740 as before, R 3,588, 16 more, Python 1,087, 1 more.
+
 #### The naming pass is closed: the three surfaces together
 
 - This is step 5d-3 of the naming pass, the last one. The report is

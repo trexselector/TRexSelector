@@ -63,8 +63,11 @@ enum class SolverTypeLarsBased: int {
 
 
 /**
- * @brief Terminating Least Angle Regression (T-LARS) solver.
- * Supports in-memory and memory-mapped data over Eigen::Map.
+ * @brief Terminating least angle regression (T-LARS) solver.
+ *
+ * The solver follows the least angle regression path on the design X and the dummies D and stops when
+ * `T_stop` dummies are in the active set. A variable that entered the active set stays in it. T-LARS
+ * is the default solver of the T-Rex selector.
  *
  *  References:
  *  -----------

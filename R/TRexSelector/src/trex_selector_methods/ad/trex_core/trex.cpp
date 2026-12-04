@@ -243,7 +243,7 @@ void TRexSelector::restore() {
 void TRexSelector::begin_run() {
     if (released_) {
         throw std::runtime_error(
-            "TRexSelector::select(): restore() gave X back before select() ran; "
+            "TRexSelector: select(): restore() gave X back before select() ran; "
             "this selector can no longer run, construct a new one. (A select() "
             "that ended with an error gives X back as well.)");
     }
@@ -421,7 +421,7 @@ TRexResult TRexSelector::select() {
 
     result.T_stop = T_stop_;
     result.num_dummies = num_dummies_;
-    result.dummy_multiplier_L = dummy_multiplier_LL_;
+    result.dummy_multiplier_L = dummy_multiplier_L_;
     result.FDP_hat_mat = FDP_hat_mat_;
     result.Phi_mat = Phi_mat_;
     result.Phi_prime = Phi_prime_;
@@ -944,7 +944,7 @@ void TRexSelector::prepare_dummies_for_L_step(LStepContext& ctx) {
         }
         default: {
             throw std::invalid_argument(
-                "TRexSelector::prepare_dummies_for_L_step: unsupported L-loop strategy.");
+                "TRexSelector: unsupported L-loop strategy.");
         }
     }
 }
@@ -1031,9 +1031,9 @@ void TRexSelector::run_lloop_calibration_skipl(
     exp_results = std::move(view.exp_results);
     FDP_hat     = std::move(view.FDP_hat);
 
-    // Set dummy_multiplier_LL_ so the T-loop uses the same seed_factor as the
+    // Set dummy_multiplier_L_ so the T-loop uses the same seed_factor as the
     // initial generation (rather than inheriting the 0-initialised default).
-    dummy_multiplier_LL_ = trex_control_.max_dummy_multiplier;
+    dummy_multiplier_L_ = trex_control_.max_dummy_multiplier;
 }
 
 
@@ -1046,17 +1046,17 @@ void TRexSelector::run_lloop_calibration(
     Eigen::VectorXd& FDP_hat,
     er::ExperimentResults& exp_results)
 {
-    while (dummy_multiplier_LL_ <= trex_control_.max_dummy_multiplier &&
+    while (dummy_multiplier_L_ <= trex_control_.max_dummy_multiplier &&
           (FDP_hat.size() == 0 ||
            FDP_hat(static_cast<Eigen::Index>(opt_point_)) > tFDR_)) {
 
-        num_dummies_ = dummy_multiplier_LL_ * p_;
+        num_dummies_ = dummy_multiplier_L_ * p_;
 
         std::size_t existing_on_disk = 0;
-        ctx.policy(dummy_multiplier_LL_, num_dummies_, existing_on_disk);
+        ctx.policy(dummy_multiplier_L_, num_dummies_, existing_on_disk);
 
         const std::size_t seed_factor =
-            ctx.seed_factor_uses_LL ? dummy_multiplier_LL_ : 0;
+            ctx.seed_factor_uses_LL ? dummy_multiplier_L_ : 0;
 
         // Per-step body via virtual hook (subclasses may inject deflation).
         StepView view = evaluate_step(num_dummies_, T_stop_,
@@ -1074,11 +1074,11 @@ void TRexSelector::run_lloop_calibration(
             print_progress(oss.str());
         }
 
-        ++dummy_multiplier_LL_;
+        ++dummy_multiplier_L_;
     }
 
-    dummy_multiplier_LL_ =
-        (dummy_multiplier_LL_ > 1) ? (dummy_multiplier_LL_ - 1) : 1;
+    dummy_multiplier_L_ =
+        (dummy_multiplier_L_ > 1) ? (dummy_multiplier_L_ - 1) : 1;
 }
 
 
@@ -1092,7 +1092,7 @@ void TRexSelector::run_lloop_calibration_standard(
     )
 {
     T_stop_ = 1;
-    dummy_multiplier_LL_ = 1;
+    dummy_multiplier_L_ = 1;
     FDP_hat.resize(0);
 
     LLoopPolicyContext ctx;
@@ -1124,7 +1124,7 @@ void TRexSelector::run_lloop_calibration_hconcat(
     )
 {
     T_stop_ = 1;
-    dummy_multiplier_LL_ = 1;
+    dummy_multiplier_L_ = 1;
     FDP_hat.resize(0);
 
     LLoopPolicyContext ctx;
@@ -1161,7 +1161,7 @@ void TRexSelector::run_lloop_calibration_permutation(
     )
 {
     T_stop_ = 1;
-    dummy_multiplier_LL_ = 1;
+    dummy_multiplier_L_ = 1;
     FDP_hat.resize(0);
 
     LLoopPolicyContext ctx;
@@ -1199,7 +1199,7 @@ void TRexSelector::run_lloop_calibration_seeded(
     er::ExperimentResults& exp_results)
 {
     T_stop_ = 1;
-    dummy_multiplier_LL_ = 1;
+    dummy_multiplier_L_ = 1;
     FDP_hat.resize(0);
 
     // The L-loop dispatcher routes both SEEDED and PERMUTATION_SEEDED to
@@ -1339,7 +1339,7 @@ void TRexSelector::run_tloop(
         const std::size_t tloop_seed_factor =
             (trex_control_.lloop_strategy == LLoopStrategy::HCONCAT)
                 ? 0
-                : dummy_multiplier_LL_;
+                : dummy_multiplier_L_;
         // Warm starts across T-steps retain each experiment's dummy matrix
         // in RAM (the retained solver holds a non-owning view into it, see
         // run_with_temporary_dummies). For the seeded / permutation family
@@ -1461,7 +1461,7 @@ TRexResult TRexSelector::get_result() const {
     result.T_stop = T_stop_;
     result.T_star = T_star_;
     result.num_dummies = num_dummies_;
-    result.dummy_multiplier_L = dummy_multiplier_LL_;
+    result.dummy_multiplier_L = dummy_multiplier_L_;
     result.FDP_hat_mat = FDP_hat_mat_;
     result.Phi_mat = Phi_mat_;
     result.Phi_prime = Phi_prime_;
