@@ -63,9 +63,8 @@ def test_precision_perfect():
 
 
 def test_precision_empty_selection():
-    # No selections → precision is 0 (or defined as 1 by convention)
-    result = metrics.precision([], [0, 1])
-    assert isinstance(result, float)
+    # No selection: the precision is 0, by the convention 0/0 = 0
+    assert metrics.precision([], [0, 1]) == 0.0
 
 
 def test_recall_perfect():
@@ -149,6 +148,34 @@ def test_the_counts_of_a_selection():
     assert metrics.true_positives([0, 1, 5], [0, 1, 2]) == 2
     assert metrics.false_positives([0, 1, 5], [0, 1, 2]) == 1
     assert metrics.false_negatives([0, 1, 5], [0, 1, 2]) == 1
+
+
+def test_a_measure_with_zero_over_zero_is_zero():
+    none, some = [], [1, 2, 5]
+    # Nothing is selected
+    assert metrics.fdp(none, some) == 0.0
+    assert metrics.fdp(none, none) == 0.0
+    assert metrics.precision(none, some) == 0.0
+    assert metrics.precision(none, none) == 0.0
+    # The true support is empty
+    assert metrics.tpp(some, none) == 0.0
+    assert metrics.tpp(none, none) == 0.0
+    assert metrics.recall(some, none) == 0.0
+    assert metrics.recall(none, none) == 0.0
+    # Coefficient vectors without a non-zero entry
+    zero, beta = np.zeros(4), np.array([1.0, -2.0, 0.0, 0.0])
+    assert metrics.fdp_dense(zero, beta) == 0.0
+    assert metrics.fdp_dense(zero, zero) == 0.0
+    assert metrics.tpp_dense(beta, zero) == 0.0
+    assert metrics.tpp_dense(zero, zero) == 0.0
+    # The F1 score of two zeros, and the summary of two empty sets
+    assert metrics.f1_score(0.0, 0.0) == 0.0
+    assert metrics.f1(none, none) == 0.0
+    s = metrics.summary(none, none)
+    assert (s.fdp, s.tpp, s.precision, s.f1) == (0.0, 0.0, 0.0, 0.0)
+    # No 0/0: under an empty true support every selected variable is a false positive
+    assert metrics.fdp(some, none) == 1.0
+    assert metrics.fdp_dense(beta, zero) == 1.0
 
 
 def test_the_counts_of_empty_sets():

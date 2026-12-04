@@ -286,7 +286,7 @@ inline double tpp_dense(const Eigen::MatrixBase<Derived1>& beta_hat,
  * @param selected_indices Proposed selected variable indices.
  * @param true_support Indices of true active variables.
  *
- * @return Precision
+ * @return Precision = |true positives| / max(|selected variables|, 1)
  */
 inline double precision(
     const std::vector<std::size_t>& selected_indices,
@@ -312,7 +312,7 @@ inline double precision(
  * @param selected_indices Proposed selected variable indices.
  * @param true_support Indices of true active variables.
  *
- * @return Recall
+ * @return Recall = |true positives| / max(|active variables|, 1), which equals the TPP
  */
 inline double recall(
     const std::vector<std::size_t>& selected_indices,

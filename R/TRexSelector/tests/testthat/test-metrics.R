@@ -266,6 +266,36 @@ test_that("metric_summary is a named numeric vector with the value of every sing
 })
 
 
+test_that("a measure with 0/0 is 0", {
+  none <- integer(0)
+  some <- c(1L, 2L, 5L)
+  # Nothing is selected
+  expect_identical(metric_fdp(none, some), 0)
+  expect_identical(metric_fdp(none, none), 0)
+  expect_identical(metric_precision(none, some), 0)
+  expect_identical(metric_precision(none, none), 0)
+  # The true support is empty
+  expect_identical(metric_tpp(some, none), 0)
+  expect_identical(metric_tpp(none, none), 0)
+  expect_identical(metric_recall(some, none), 0)
+  expect_identical(metric_recall(none, none), 0)
+  # Coefficient vectors without a non-zero entry
+  zero <- numeric(4)
+  beta <- c(1, -2, 0, 0)
+  expect_identical(metric_fdp_dense(zero, beta), 0)
+  expect_identical(metric_fdp_dense(zero, zero), 0)
+  expect_identical(metric_tpp_dense(beta, zero), 0)
+  expect_identical(metric_tpp_dense(zero, zero), 0)
+  # The F1 score of two zeros, and the summary of two empty sets
+  expect_identical(metric_f1_score(0, 0), 0)
+  expect_identical(metric_f1(none, none), 0)
+  expect_identical(unname(metric_summary(none, none)[c("fdp", "tpp", "precision", "f1")]), rep(0, 4))
+  # No 0/0: under an empty true support every selected variable is a false positive
+  expect_identical(metric_fdp(some, none), 1)
+  expect_identical(metric_fdp_dense(beta, zero), 1)
+})
+
+
 test_that("metric_summary of empty sets has the values of the single functions", {
   expect_equal(unname(metric_summary(integer(0), integer(0))), rep(0, 7))
   expect_equal(unname(metric_summary(integer(0), 1:2)), c(0, 0, 2, 0, 0, 0, 0))

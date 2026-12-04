@@ -10,6 +10,22 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### Investigation: the metrics follow the convention 0/0 = 0
+
+- Fabian asked on 2026-12-04 whether the FDP and TPP measures follow the convention 0/0 = 0. They do, on the
+  three surfaces. R and Python hand their arguments to the functions of `trex::metrics`, and these return 0 for
+  an empty selection (`fdp()`, `precision()`, `fdp_dense()`), for an empty true support (`tpp()`, `recall()`,
+  `tpp_dense()`) and for two zeros (`f1_score()`). A run of the same cases in C++, R and Python gave the same
+  values. `FDP_hat` of the selectors is 0 for a voting threshold that selects nothing.
+- One estimate is 1 for an empty selection by its formula: `estimated_FDR` of T-Rex+Screening is
+  1 / max(1, R). Its numerator is 1, so it is no case of 0/0, and it did not change.
+- The tests did not hold every case. C++ lacked the TPP under an empty true support, R the dense TPP without
+  an active variable, and Python four cases. The Python test of the precision of an empty selection read the
+  type of the value alone, and its comment allowed 1. One test with the same cases holds the convention on
+  each surface now.
+- The help of `precision()` and `recall()` in C++ gives the formula with max(., 1), as `fdp()` and `tpp()` do.
+- Tests. C++ 735, 1 more, R 3,494, 17 more, Python 1,077, 1 more.
+
 #### The double check of R
 
 - This is step 5c of the naming pass, the double check of the R package against the name list, as Fabian

@@ -97,6 +97,47 @@ TEST(EvalMetricsTest, TPP) {
 }
 
 
+/** @brief The convention 0/0 = 0: a measure with nothing to count in its denominator is 0. */
+TEST(EvalMetricsTest, ZeroOverZeroIsZero) {
+    const std::vector<std::size_t> none;
+    const std::vector<std::size_t> some = {1, 2, 5};
+
+    // Nothing is selected
+    EXPECT_DOUBLE_EQ(metrics::fdp(none, some), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::fdp(none, none), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::precision(none, some), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::precision(none, none), 0.0);
+
+    // The true support is empty
+    EXPECT_DOUBLE_EQ(metrics::tpp(some, none), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::tpp(none, none), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::recall(some, none), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::recall(none, none), 0.0);
+
+    // Coefficient vectors without a non-zero entry
+    const Eigen::VectorXd zero = Eigen::VectorXd::Zero(4);
+    Eigen::VectorXd beta(4);
+    beta << 1.0, -2.0, 0.0, 0.0;
+    EXPECT_DOUBLE_EQ(metrics::fdp_dense(zero, beta), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::fdp_dense(zero, zero), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::tpp_dense(beta, zero), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::tpp_dense(zero, zero), 0.0);
+
+    // The F1 score of two zeros, and the summary of two empty sets
+    EXPECT_DOUBLE_EQ(metrics::f1_score(0.0, 0.0), 0.0);
+    EXPECT_DOUBLE_EQ(metrics::f1(none, none), 0.0);
+    const metrics::MetricsSummary s = metrics::summary(none, none);
+    EXPECT_DOUBLE_EQ(s.fdp, 0.0);
+    EXPECT_DOUBLE_EQ(s.tpp, 0.0);
+    EXPECT_DOUBLE_EQ(s.precision, 0.0);
+    EXPECT_DOUBLE_EQ(s.f1, 0.0);
+
+    // No 0/0: under an empty true support every selected variable is a false positive
+    EXPECT_DOUBLE_EQ(metrics::fdp(some, none), 1.0);
+    EXPECT_DOUBLE_EQ(metrics::fdp_dense(beta, zero), 1.0);
+}
+
+
 /** @brief Test for precision and recall. */
 TEST(EvalMetricsTest, PrecisionAndRecall) {
     std::vector<std::size_t> truth = {1, 3, 5, 7};
