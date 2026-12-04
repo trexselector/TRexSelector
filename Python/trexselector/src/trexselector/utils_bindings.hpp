@@ -266,6 +266,13 @@ inline void bind_utils_module(py::module& m) {
              "Returns True if a file was removed and False if it was already gone. Raises "
              "BufferError while a view of to_numpy() is alive.")
 
+        .def("release_residency", &MemoryMappedMatrix<double>::release_residency,
+             "Write the changed pages to the file and let the system drop the pages of the "
+             "mapping from memory. The matrix and every view of to_numpy() stay valid, and the "
+             "next read loads the data from the file again. Use it after filling a large file "
+             "block by block, so the written pages do not stay in memory. On Windows the pages "
+             "are written and stay in memory. Does nothing for a closed matrix.")
+
         // Block write — write_block(row_start, row_count, col_start, col_count, values)
         .def("write_block",
              [](MemoryMappedMatrix<double>& self,

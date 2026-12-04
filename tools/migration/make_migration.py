@@ -336,7 +336,10 @@ def python_section(d):
         if all("." in owner for owner in r["owners"]):
             names = sorted({owner.split(".")[1] + "()" for owner in r["owners"]})
             classes = sorted({owner.split(".")[0] for owner in r["owners"]})
-            who = f"{listed(code(n) for n in names)} of the {len(classes)} T-solvers"
+            if all(c.startswith("TSolver") for c in classes):
+                who = f"{listed(code(n) for n in names)} of the {len(classes)} T-solvers"
+            else:
+                who = f"{listed(code(n) for n in names)} of {listed(code(c) for c in classes)}"
         else:
             who = listed(code(owner + "()") for owner in r["owners"])
         rows.append([code(r["old"]), code(r["new"]), who])

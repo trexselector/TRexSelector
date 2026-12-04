@@ -69,12 +69,12 @@ Under `EN` the field stays at that default, because a value that conflicts with 
 refused.
 
 ```{code-cell} python
-gvs_ctrl = tsn.TRexGVSControl()
-gvs_ctrl.gvs_type = tsn.GVSType.EN
-gvs_ctrl.lambda2 = 1.0
-gvs_ctrl.K = 10
+gvs_control = tsn.TRexGVSControl()
+gvs_control.gvs_type = tsn.GVSType.EN
+gvs_control.lambda2 = 1.0
+gvs_control.K = 10
 
-gvs = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=gvs_ctrl, seed=5, verbose=False)
+gvs = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=gvs_control, seed=5, verbose=False)
 res = gvs.select()
 print("selected:", sorted(gvs.selected_indices))
 print("FDP:", metrics.fdp(gvs.selected_indices, true_support))

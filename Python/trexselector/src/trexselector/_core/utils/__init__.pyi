@@ -131,6 +131,10 @@ class MemoryMappedMatrix:
         """
         Access mode the file was opened with.
         """
+    def release_residency(self) -> None:
+        """
+        Write the changed pages to the file and let the system drop the pages of the mapping from memory. The matrix and every view of to_numpy() stay valid, and the next read loads the data from the file again. Use it after filling a large file block by block, so the written pages do not stay in memory. On Windows the pages are written and stay in memory. Does nothing for a closed matrix.
+        """
     def rows(self) -> int:
         """
         Number of rows.

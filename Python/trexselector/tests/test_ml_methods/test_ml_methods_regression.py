@@ -265,7 +265,7 @@ def test_ridge_cv_fit_returns_self_and_selects_lambda(regression_data):
     # ridge_cv_svd uses an ASCENDING grid (low -> high lambda)
     assert np.all(np.diff(lam) >= 0), "ridge lambda grid is ascending"
     # 1se rule selects a lambda at least as regularized (larger) than the min,
-    # which in an ascending grid means index_1se >= index_min
+    # which in an ascending grid means get_index_1se() >= get_index_min()
     assert cv.get_cv_1se() >= cv.get_cv_min()
     assert 0 <= cv.get_index_min() < len(lam)
     assert cv.get_index_min() <= cv.get_index_1se() < len(lam)

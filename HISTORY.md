@@ -10,6 +10,39 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### The double check of Python
+
+- This is step 5b of the naming pass, the double check of the Python package against the name list, as Fabian
+  approved it on 2026-12-03 (`notes/renaming_2.1.0/STEP5_DESIGN.md`). A wheel of the tree was dumped with and
+  without its old names. `check_package.py` read the nine list files of Python and the migration data against
+  the dumps, and 2,262 rows agreed. Each of the 157 public names of the modules of 1.0.3 is a name today or an
+  old name that warns, and no member, enumerator or constructor keyword of 1.0.3 is left without a transition.
+  A run probe used every old name of the migration data once, 888 uses, and each warned with "X is deprecated.
+  Use Y." and gave the result of the new name. The report is `notes/renaming_2.1.0/double_check/python.md`.
+- Three arguments take the name of the three surfaces, by Fabian's word of 2026-12-04, and their old keywords
+  warn for one release. `fit()`, `fit_transform()` and `fit_transform_inplace()` of `ZScoreScaler` and
+  `LpNormScaler` take `thresh`, which was `threshold`. `inverse_transform()` and `inverse_transform_inplace()`
+  of `LpNormScaler` take `X_scaled`, as `ZScoreScaler` does, which was `X_normed`. `Ridge.solve()` takes
+  `lambda_`, which was `lambda_val`, because `lambda` is a keyword of Python. `MIGRATION.md` lists the three.
+- `MemoryMappedMatrix.release_residency()` is new in Python. It writes the changed pages to the file and lets
+  the system drop the pages of the mapping from memory, while the matrix and its views stay valid. C++ had the
+  method, and the library calls it for its own dummy matrices. A user who fills a large file block by block had
+  no way to release the written pages but to close the matrix. R follows in step 5c.
+- An old keyword of a static method leaves the method static. `Ridge.solve()` is the first of this kind.
+- Four guide pages named a local variable like an old name of the package. They read `gvs_control`,
+  `biobank_screening_control`, `spca_control` and `R_mat` now. The page on memory mapping shows a design
+  written block by block with `release_residency()`.
+- `tools/migration/make_migration.py` names the classes that an old keyword belongs to. It called every class
+  with such a method a T-solver.
+- Settled for the steps that follow, by Fabian's word. The Python `PCA` keeps its shape, with the data at
+  `fit(X, M)` as the name list says, and C++ and R take that shape in step 5d with their old constructor for
+  one release. `get_folded_sums()`, `get_group_sums()` and the four accessors of the memory-mapped matrix that
+  return a pointer or an Eigen::Map stay C++ only. The name list has the rows of the types that the pass
+  added, `MetricsSummary`, `MemoryMappedMatrixInfo` and `NormalizedDesign`.
+- Tests. Python 1,076, 2 more: the old keywords of the scalers and of the ridge solver with an equal result,
+  and `release_residency()` on a file filled block by block, with a live view, on a file opened for reading
+  and on a closed matrix. C++ 734 and R 3,408 do not change.
+
 #### The parameters of C++ follow the word rules
 
 - The double check of Python compared its parameter names with those of C++, and four parameter names of C++

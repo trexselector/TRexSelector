@@ -189,6 +189,32 @@ def test_memmap_write_block_method_roundtrip(tmp_path):
     assert np.allclose(mmap.to_numpy()[:, 0:1], 0.0)
 
 
+def test_release_residency_writes_the_pages_and_keeps_the_matrix_and_its_views(tmp_path):
+    filename = str(tmp_path / "residency.bin")
+    rng = np.random.default_rng(11)
+    X = np.asfortranarray(rng.standard_normal((64, 9)))
+    m = MemoryMappedMatrix.create(filename, 64, 9)
+    for start in range(0, 9, 3):                # a file filled block by block
+        m.write_block(0, 64, start, 3, X[:, start:start + 3])
+        assert m.release_residency() is None
+    # the pages are in the file, read by a second mapping, and the matrix reads them again
+    assert np.array_equal(MemoryMappedMatrix(filename, 64, 9, AccessMode.READ_ONLY).to_numpy(), X)
+    view = m.to_numpy()
+    m.release_residency()                       # a live view stays valid
+    assert np.array_equal(view, X) and m.is_open()
+    view[3, 4] = -7.0
+    m.release_residency()
+    assert m[3, 4] == -7.0
+    del view
+    # a file opened for reading, and a closed matrix
+    read_only = MemoryMappedMatrix(filename, 64, 9, AccessMode.READ_ONLY)
+    read_only.release_residency()
+    assert read_only[3, 4] == -7.0
+    m.close()
+    m.release_residency()
+    assert not m.is_open()
+
+
 def test_memmap_write_block_refuses_a_wrong_shape_a_block_outside_and_a_read_only_file(tmp_path):
     filename = str(tmp_path / "wblock_refused.bin")
     mmap = MemoryMappedMatrix.from_array(np.zeros((4, 5)), filename)

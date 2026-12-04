@@ -274,6 +274,7 @@ PROPERTIES: dict[tuple[str, str], dict[str, str]] = {
 }
 # Old keywords of functions and methods of the extension: (module, function or Class.method) -> {old: new}
 _SAVE_AND_LOAD = {"filepath": "filename"}
+_SCALER_FIT = {"threshold": "thresh"}
 KEYWORDS: dict[tuple[str, str], dict[str, str]] = {
     (f"{_CORE}.ml_methods.clustering", "agglomerative_cluster"): {"use_mmap": "use_memory_mapping"},
     (f"{_CORE}.ml_methods.clustering", "cut_tree"): {"num_orig_objs": "n_objects", "num_clusters": "n_clusters"},
@@ -283,6 +284,13 @@ KEYWORDS: dict[tuple[str, str], dict[str, str]] = {
                                (f"{_CORE}.tsolvers.ad.omp_based", _OMP_SOLVERS),
                                (f"{_CORE}.tsolvers.ad.afs_based", _AFS_SOLVERS))
        for cls in classes.values() for method in ("save", "load")},
+    # the scalers: the word of the list for a threshold, and one name for the matrix that transform() returned
+    **{(f"{_CORE}.ml_methods", f"{cls}.{method}"): _SCALER_FIT
+       for cls in ("ZScoreScaler", "LpNormScaler") for method in ("fit", "fit_transform", "fit_transform_inplace")},
+    **{(f"{_CORE}.ml_methods", f"LpNormScaler.{method}"): {"X_normed": "X_scaled"}
+       for method in ("inverse_transform", "inverse_transform_inplace")},
+    # the ridge weight: lambda is a keyword of Python
+    (f"{_CORE}.ml_methods", "Ridge.solve"): {"lambda_val": "lambda_"},
 }
 
 # Fields that are gone, with what to use. A control holds every setting on one level, so the nested

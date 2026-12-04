@@ -53,10 +53,10 @@ centered in place during `select()` and restored on return. The number of random
 the inner selector is a field of the control.
 
 ```{code-cell} python
-spca_ctrl = tsn.TRexSPCAControl()
-spca_ctrl.K = 10
+spca_control = tsn.TRexSPCAControl()
+spca_control.K = 10
 
-spca = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=spca_ctrl, seed=9)
+spca = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=spca_control, seed=9)
 res = spca.select()
 res.active_sets
 ```
@@ -148,7 +148,7 @@ from trexselector.utils import MemoryMappedMatrix
 workdir = tempfile.mkdtemp()
 path = os.path.join(workdir, "X.bin")
 X_map = MemoryMappedMatrix.from_array(X, path)
-mapped = tsn.TRexSPCASelector(X_map.to_numpy(), M=2, tFDR=0.1, spca_control=spca_ctrl, seed=9)
+mapped = tsn.TRexSPCASelector(X_map.to_numpy(), M=2, tFDR=0.1, spca_control=spca_control, seed=9)
 mapped_res = mapped.select()
 print("same active sets:", mapped_res.active_sets == res.active_sets)
 print("file restored:   ", np.allclose(X_map.to_numpy(), X))

@@ -153,13 +153,13 @@ once.
 
 ```{code-cell} python
 fdp = sel.FDP_hat_mat          # stopping times x voting levels
-r_mat = sel.R_mat              # selected variables per cell
+R_mat = sel.R_mat              # selected variables per cell
 print("FDP_hat_mat:", fdp.shape)
-print("R_mat:      ", r_mat.shape)
+print("R_mat:      ", R_mat.shape)
 print("FDP_hat, row of T_stop:", np.round(fdp[sel.T_stop - 1], 3))
 if sel.T_star > 0:             # T_star is 0 when no cell is feasible
     print("FDP_hat, row of T_star:", np.round(fdp[sel.T_star - 1], 3))
-    print("R_mat,   row of T_star:", r_mat[sel.T_star - 1].astype(int))
+    print("R_mat,   row of T_star:", R_mat[sel.T_star - 1].astype(int))
 ```
 
 ```{code-cell} python

@@ -154,12 +154,12 @@ seed reproduces it.
 Y = np.column_stack([y, X @ (0.5 * beta) + rng.standard_normal(n), rng.standard_normal(n)])
 phenotypes = ["strong", "weak", "null"]
 
-bio_ctrl = tsn.TRexBiobankScreeningControl()
-bio_ctrl.K = 20
-bio_ctrl.lower_bound_FDR = 0.05
-bio_ctrl.upper_bound_FDR = 0.15
+biobank_screening_control = tsn.TRexBiobankScreeningControl()
+biobank_screening_control.K = 20
+biobank_screening_control.lower_bound_FDR = 0.05
+biobank_screening_control.upper_bound_FDR = 0.15
 
-bio = tsn.TRexBiobankScreeningSelector(X, Y, tFDR=0.1, biobank_screening_control=bio_ctrl, seed=3,
+bio = tsn.TRexBiobankScreeningSelector(X, Y, tFDR=0.1, biobank_screening_control=biobank_screening_control, seed=3,
                                        verbose=False)
 records = bio.select()
 len(records)

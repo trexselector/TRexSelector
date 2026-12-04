@@ -131,8 +131,8 @@ Eigen::MatrixXd scaler_transform_copy(Scaler& self,
 template <typename Scaler>
 Eigen::MatrixXd scaler_fit_transform_copy(Scaler& self,
                                           const Eigen::Ref<const Eigen::MatrixXd>& X,
-                                          double threshold) {
-    return self.fit_transform(X, threshold);
+                                          double thresh) {
+    return self.fit_transform(X, thresh);
 }
 
 template <typename Scaler>
@@ -186,16 +186,16 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_threads", &ZScoreScaler::get_num_threads,
              "The thread budget of the column passes.")
         .def("fit",
-            [](ZScoreScaler& self, Eigen::Ref<const Eigen::MatrixXd> X, double threshold) -> ZScoreScaler& {
+            [](ZScoreScaler& self, Eigen::Ref<const Eigen::MatrixXd> X, double thresh) -> ZScoreScaler& {
                 // read-only: any float64 array, read-only or C-ordered (converted once)
-                self.fit(X, threshold);
+                self.fit(X, thresh);
             return self;
-        }, py::arg("X"), py::arg("threshold") = 1e-12,
+        }, py::arg("X"), py::arg("thresh") = 1e-12,
            py::return_value_policy::reference_internal)
         .def("transform", &scaler_transform_copy<ZScoreScaler>, py::arg("X"),
              "Return a scaled copy of X (any memory order accepted; X unchanged).")
         .def("fit_transform", &scaler_fit_transform_copy<ZScoreScaler>,
-             py::arg("X"), py::arg("threshold") = 1e-12,
+             py::arg("X"), py::arg("thresh") = 1e-12,
              "Fit on X, then return a scaled copy (any memory order; X unchanged).")
         .def("inverse_transform", &scaler_inverse_transform_copy<ZScoreScaler>,
              py::arg("X_scaled"),
@@ -211,11 +211,11 @@ inline void bind_ml_methods(py::module& m) {
             self.inverse_transform_inplace(X_map);
         }, py::arg("X_scaled"))
         .def("fit_transform_inplace",
-            [](ZScoreScaler& self, Eigen::Ref<Eigen::MatrixXd> X, double threshold) -> ZScoreScaler& {
+            [](ZScoreScaler& self, Eigen::Ref<Eigen::MatrixXd> X, double thresh) -> ZScoreScaler& {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
-            self.fit_transform_inplace(X_map, threshold);
+            self.fit_transform_inplace(X_map, thresh);
             return self;
-        }, py::arg("X"), py::arg("threshold") = 1e-12,
+        }, py::arg("X"), py::arg("thresh") = 1e-12,
            py::return_value_policy::reference_internal)
         .def("is_fitted", &ZScoreScaler::is_fitted)
         .def("get_dropped_indices", &ZScoreScaler::get_dropped_indices)
@@ -270,20 +270,20 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_threads", &LpNormScaler::get_num_threads,
              "The thread budget of the column passes.")
         .def("fit", [](LpNormScaler& self,
-            Eigen::Ref<const Eigen::MatrixXd> X, double threshold) -> LpNormScaler& {
+            Eigen::Ref<const Eigen::MatrixXd> X, double thresh) -> LpNormScaler& {
                 // read-only: any float64 array, read-only or C-ordered (converted once)
-                self.fit(X, threshold);
+                self.fit(X, thresh);
                 return self;
-        }, py::arg("X"), py::arg("threshold") = 1e-12,
+        }, py::arg("X"), py::arg("thresh") = 1e-12,
            py::return_value_policy::reference_internal)
         .def("transform", &scaler_transform_copy<LpNormScaler>, py::arg("X"),
              "Return a normalized copy of X (any memory order accepted; X unchanged).")
         .def("fit_transform", &scaler_fit_transform_copy<LpNormScaler>,
-             py::arg("X"), py::arg("threshold") = 1e-12,
+             py::arg("X"), py::arg("thresh") = 1e-12,
              "Fit on X, then return a normalized copy (any memory order; X unchanged).")
         .def("inverse_transform", &scaler_inverse_transform_copy<LpNormScaler>,
-             py::arg("X_normed"),
-             "Return a denormalized copy of X_normed (any memory order; input unchanged).")
+             py::arg("X_scaled"),
+             "Return a denormalized copy of X_scaled (any memory order; input unchanged).")
         .def("transform_inplace",
              [](LpNormScaler& self, Eigen::Ref<Eigen::MatrixXd> X) {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
@@ -293,13 +293,13 @@ inline void bind_ml_methods(py::module& m) {
              [](const LpNormScaler& self, Eigen::Ref<Eigen::MatrixXd> X) {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
             self.inverse_transform_inplace(X_map);
-        }, py::arg("X_normed"))
+        }, py::arg("X_scaled"))
         .def("fit_transform_inplace",
-             [](LpNormScaler& self, Eigen::Ref<Eigen::MatrixXd> X, double threshold) -> LpNormScaler& {
+             [](LpNormScaler& self, Eigen::Ref<Eigen::MatrixXd> X, double thresh) -> LpNormScaler& {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
-            self.fit_transform_inplace(X_map, threshold);
+            self.fit_transform_inplace(X_map, thresh);
             return self;
-        }, py::arg("X"), py::arg("threshold") = 1e-12,
+        }, py::arg("X"), py::arg("thresh") = 1e-12,
            py::return_value_policy::reference_internal)
         .def("is_fitted", &LpNormScaler::is_fitted)
         .def("get_dropped_indices", &LpNormScaler::get_dropped_indices)
@@ -689,7 +689,7 @@ inline void bind_ml_methods(py::module& m) {
                 return Ridge::solve(X, y, lambda,
                                           n_threads.value_or(trex::utils::openmp::get_num_threads()));
             },
-            py::arg("X"), py::arg("y"), py::arg("lambda_val"), py::arg("n_threads") = py::none(),
+            py::arg("X"), py::arg("y"), py::arg("lambda_"), py::arg("n_threads") = py::none(),
             "n_threads: the thread budget of the matrix products (None: the library's "
             "default budget, utils.get_num_threads(), initially 1).");
 

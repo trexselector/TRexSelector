@@ -1946,6 +1946,33 @@
    ]
   },
   {
+   "old": "threshold",
+   "new": "thresh",
+   "owners": [
+    "ZScoreScaler.fit",
+    "ZScoreScaler.fit_transform",
+    "ZScoreScaler.fit_transform_inplace",
+    "LpNormScaler.fit",
+    "LpNormScaler.fit_transform",
+    "LpNormScaler.fit_transform_inplace"
+   ]
+  },
+  {
+   "old": "X_normed",
+   "new": "X_scaled",
+   "owners": [
+    "LpNormScaler.inverse_transform",
+    "LpNormScaler.inverse_transform_inplace"
+   ]
+  },
+  {
+   "old": "lambda_val",
+   "new": "lambda_",
+   "owners": [
+    "Ridge.solve"
+   ]
+  },
+  {
    "old": "screen_control",
    "new": "screening_control",
    "owners": [

@@ -222,11 +222,13 @@ def alias_keywords_of(owner, name: str, old_to_new: dict) -> None:
     """Keep old keyword names of ``owner.name``, a function of a module or a method of a class.
 
     The function is replaced by a wrapper that accepts an old keyword with a warning. A module of the
-    package that holds the same function under the same name gets the wrapper as well.
+    package that holds the same function under the same name gets the wrapper as well. A static
+    method of a class stays a static method.
     """
     original = getattr(owner, name)
     wrapper = alias_keywords(**old_to_new)(original)
-    setattr(owner, name, wrapper)
+    static = isinstance(owner, type) and isinstance(inspect.getattr_static(owner, name), staticmethod)
+    setattr(owner, name, staticmethod(wrapper) if static else wrapper)
     if isinstance(owner, type(sys)):
         for module_name, module in list(sys.modules.items()):
             if module_name.partition(".")[0] == _PACKAGE and module.__dict__.get(name) is original:

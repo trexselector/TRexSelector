@@ -851,18 +851,21 @@ of the attribute.
 
 ### Keywords
 
-| Old keyword      | New keyword                 | Functions and constructors                                   |
-| ---------------- | --------------------------- | ------------------------------------------------------------ |
-| `use_mmap`       | `use_memory_mapping`        | `agglomerative_cluster()`                                    |
-| `num_orig_objs`  | `n_objects`                 | `cut_tree()`                                                 |
-| `num_clusters`   | `n_clusters`                | `cut_tree()`                                                 |
-| `num_threads`    | `n_threads`                 | `set_num_threads()`                                          |
-| `filepath`       | `filename`                  | `load()` and `save()` of the 16 T-solvers                    |
-| `screen_control` | `screening_control`         | `TRexScreeningSelector()`                                    |
-| `bio_ctrl`       | `biobank_screening_control` | `TRexBiobankScreeningSelector()`                             |
-| `spca_ctrl`      | `spca_control`              | `TRexSPCASelector()`                                         |
-| `ctrl`           | `spca_control`              | `TRexSPCASelector()`                                         |
-| `tik_control`    | `tikhonov_control`          | `TRexTikhonovSelector()` and `tikhonov_lambda2_power_rule()` |
+| Old keyword      | New keyword                 | Functions and constructors                                                                    |
+| ---------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
+| `use_mmap`       | `use_memory_mapping`        | `agglomerative_cluster()`                                                                     |
+| `num_orig_objs`  | `n_objects`                 | `cut_tree()`                                                                                  |
+| `num_clusters`   | `n_clusters`                | `cut_tree()`                                                                                  |
+| `num_threads`    | `n_threads`                 | `set_num_threads()`                                                                           |
+| `filepath`       | `filename`                  | `load()` and `save()` of the 16 T-solvers                                                     |
+| `threshold`      | `thresh`                    | `fit()`, `fit_transform()` and `fit_transform_inplace()` of `LpNormScaler` and `ZScoreScaler` |
+| `X_normed`       | `X_scaled`                  | `inverse_transform()` and `inverse_transform_inplace()` of `LpNormScaler`                     |
+| `lambda_val`     | `lambda_`                   | `solve()` of `Ridge`                                                                          |
+| `screen_control` | `screening_control`         | `TRexScreeningSelector()`                                                                     |
+| `bio_ctrl`       | `biobank_screening_control` | `TRexBiobankScreeningSelector()`                                                              |
+| `spca_ctrl`      | `spca_control`              | `TRexSPCASelector()`                                                                          |
+| `ctrl`           | `spca_control`              | `TRexSPCASelector()`                                                                          |
+| `tik_control`    | `tikhonov_control`          | `TRexTikhonovSelector()` and `tikhonov_lambda2_power_rule()`                                  |
 
 ### Names without an alias
 

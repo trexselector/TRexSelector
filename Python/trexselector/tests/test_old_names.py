@@ -717,10 +717,11 @@ KEYWORDS = [(module, name, old, new) for (module, name), names in _aliases.KEYWO
 
 
 def test_the_table_of_the_old_keywords():
-    # use_mmap, num_orig_objs, num_clusters, num_threads, and filepath of save() and load() of 16 T-solvers
-    assert len(KEYWORDS) == 4 + 2 * 16
+    # use_mmap, num_orig_objs, num_clusters, num_threads, filepath of save() and load() of 16 T-solvers,
+    # threshold of three methods of two scalers, X_normed of two methods, and lambda_val of Ridge.solve()
+    assert len(KEYWORDS) == 4 + 2 * 16 + 3 * 2 + 2 + 1
     assert {old for _, _, old, _ in KEYWORDS} == {"use_mmap", "num_orig_objs", "num_clusters", "num_threads",
-                                                  "filepath"}
+                                                  "filepath", "threshold", "X_normed", "lambda_val"}
 
 
 def test_old_keywords_of_the_clustering_and_of_the_thread_budget(cluster_data):
@@ -771,6 +772,51 @@ def test_old_keyword_of_save_and_load_of_a_tsolver(solver_data, tmp_path):
     second = solver()
     _one_warning(lambda: second.load(filepath=old_file), "The argument filepath is deprecated. Use filename.")
     assert np.array_equal(second.get_beta(), first.get_beta())
+
+
+def test_old_keywords_of_the_scalers_and_of_the_ridge_solver(solver_data):
+    import numpy as np
+    from trexselector.ml_methods import LpNormScaler, Ridge, ZScoreScaler
+
+    X, _, y, n, p = solver_data
+    X = X.copy(order="F")
+    X[:, 0] = 1.0 + 1e-6 * X[:, 1]             # a column that a large threshold drops and the default keeps
+    message = "The argument threshold is deprecated. Use thresh."
+    for scaler_class in (ZScoreScaler, LpNormScaler):
+        new = scaler_class().fit(X, thresh=1e-3)
+        assert list(new.get_dropped_indices()) == [0] and list(scaler_class().fit(X).get_dropped_indices()) == []
+        old = scaler_class()
+        assert _one_warning(lambda: old.fit(X, threshold=1e-3), message) is old     # fit() returns the scaler
+        assert list(old.get_dropped_indices()) == [0]
+        copy = _one_warning(lambda: scaler_class().fit_transform(X, threshold=1e-3), message)
+        assert np.array_equal(copy, scaler_class().fit_transform(X, thresh=1e-3))
+        in_place, expected = X.copy(order="F"), X.copy(order="F")
+        _one_warning(lambda: scaler_class().fit_transform_inplace(in_place, threshold=1e-3), message)
+        scaler_class().fit_transform_inplace(expected, thresh=1e-3)
+        assert np.array_equal(in_place, expected)
+        # the old and the new keyword in one call
+        with pytest.raises(TypeError, match="got the argument 'thresh' and its old name 'threshold'"):
+            scaler_class().fit(X, thresh=1e-3, threshold=1e-3)
+
+    scaler = LpNormScaler().fit(X)
+    scaled = scaler.transform(X)
+    message = "The argument X_normed is deprecated. Use X_scaled."
+    assert np.array_equal(_one_warning(lambda: scaler.inverse_transform(X_normed=scaled), message),
+                          scaler.inverse_transform(X_scaled=scaled))
+    back, expected = scaled.copy(order="F"), scaled.copy(order="F")
+    _one_warning(lambda: scaler.inverse_transform_inplace(X_normed=back), message)
+    scaler.inverse_transform_inplace(X_scaled=expected)
+    assert np.array_equal(back, expected) and np.allclose(back, X)
+    # the two scalers name the argument alike
+    z = ZScoreScaler().fit(X)
+    assert np.allclose(z.inverse_transform(X_scaled=z.transform(X)), X)
+
+    # the ridge solver is a static method: called on the class and on an object
+    message = "The argument lambda_val is deprecated. Use lambda_."
+    beta = Ridge.solve(X, y, lambda_=0.5)
+    assert np.array_equal(_one_warning(lambda: Ridge.solve(X, y, lambda_val=0.5), message), beta)
+    assert np.array_equal(Ridge().solve(X, y, lambda_=0.5), beta)
+    assert np.array_equal(Ridge.solve(X, y, 0.5), beta)
 
 
 # ---------------------------------------------------------------------------------------------------

@@ -137,6 +137,23 @@ big = MemoryMappedMatrix(path2, n, p, AccessMode.READ_WRITE)
 print(np.max(np.abs(big.to_numpy()[:, 2] - np.random.default_rng(1000 + 2).standard_normal(n))))
 ```
 
+A design is also written through the handle, block by block, with `write_block()`. The written pages
+stay in memory until the operating system has written them to the file. `release_residency()` writes
+them at once and lets the system drop the pages from memory, while the handle and its views stay
+valid and the next read loads the data from the file again.
+
+```{code-cell} python
+path3 = os.path.join(workdir, "blocks.bin")
+blocks = MemoryMappedMatrix.create(path3, n, p)
+for start in range(0, p, 50):
+    block = np.column_stack([np.random.default_rng(1000 + j).standard_normal(n)
+                             for j in range(start, start + 50)])
+    blocks.write_block(0, n, start, 50, block)
+    blocks.release_residency()              # the pages of this block leave the memory
+print(np.max(np.abs(blocks.to_numpy() - big.to_numpy())))
+blocks.close()
+```
+
 ## Selectors on a mapped design
 
 The selectors take the view of the handle where they take `X`. A selector centers and scales the
