@@ -304,7 +304,7 @@ public:
      *
      * @return Screening result with selected variables and metadata.
      *
-     * @throws std::runtime_error if called with multiple phenotypes
+     * @throws std::runtime_error if the selector was constructed on a response matrix Y
      *         (use screen_phenotypes() instead).
      */
     TRexBiobankScreeningResult screen_phenotype();
@@ -315,7 +315,8 @@ public:
      *
      * @return Screening results for all phenotypes with selected variables and metadata.
      *
-     * @throws std::runtime_error if called without Y matrix (use screen_phenotype() instead).
+     * @throws std::runtime_error if the selector was constructed on a response vector y
+     *         (use screen_phenotype() instead).
      */
     std::vector<TRexBiobankScreeningResult> screen_phenotypes();
 

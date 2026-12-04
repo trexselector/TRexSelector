@@ -10,6 +10,15 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### Fix: the text of screen_phenotype() names the construction of the selector
+
+- Found in step 5d-1. `screen_phenotype()` of the C++ biobank selector stops for a selector that was
+  constructed on a response matrix. Its text said "called without Y matrix", the opposite. It says "called on
+  a selector with a response matrix Y. Use screen_phenotypes() instead." now. The check itself was right.
+- Only C++ reaches the text. `select()` of R and of Python chooses the method by the response.
+- The help of the two methods names the construction that each one refuses. The test of the two calls reads
+  both texts.
+
 #### The PCA takes its data in fit() on the three surfaces
 
 - This is step 5d-1 of the naming pass, the library and its bindings, as Fabian approved it on 2026-12-04
