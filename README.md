@@ -96,10 +96,10 @@ The C++ core builds on the following software:
 <!-- Rendered from references.bib:
      python3 tools/references/render_references.py --format md guennebaud2010eigen boost2026libraries
          grant2017cereal openmp2021spec -->
-* G. Guennebaud, B. Jacob et al., Eigen v3, <https://libeigen.gitlab.io/>, 2010.
-* The Boost Community, Boost C++ Libraries, <https://www.boost.org/>, 2026.
-* W. S. Grant and R. Voorhies, cereal: A C++11 Library for Serialization, <https://uscilab.github.io/cereal/>, 2017.
-* OpenMP Architecture Review Board, OpenMP Application Programming Interface, Version 5.2, <https://www.openmp.org/specifications/>, 2021.
+* G. Guennebaud, B. Jacob et al., Eigen v3, 2010, <https://libeigen.gitlab.io/>.
+* The Boost Community, Boost C++ Libraries, 2026, <https://www.boost.org/>.
+* W. S. Grant and R. Voorhies, cereal: A C++11 Library for Serialization, 2017, <https://uscilab.github.io/cereal/>.
+* OpenMP Architecture Review Board, OpenMP Application Programming Interface, Version 5.2, 2021, <https://www.openmp.org/specifications/>.
 
 ---
 
