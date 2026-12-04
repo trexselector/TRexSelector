@@ -10,6 +10,30 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### The naming pass is closed: the three surfaces together
+
+- This is step 5d-3 of the naming pass, the last one. The report is
+  `notes/renaming_2.1.0/double_check/together.md`, and the closing is Section 12 of
+  `notes/renaming_2.1.0/NAMING_2.1.0.md`.
+- The eight controls agree in every field and every default on the three surfaces, from 15 fields of the
+  solver options to 43 of the Tikhonov control. The default objects of R were read by a run, and the defaults
+  that a derived C++ control sets in its constructor from the headers. C++ and Python keep the seven solver
+  parameters in `solver_params`, and R takes them as arguments of the control, which stays.
+- The name list against fresh dumps of the closing tree: 1,586 rows for C++, 2,353 for Python and 808 for R,
+  none open. The old names: 80 names, 21 headers and the four deprecated members of the PCA warn once each in
+  the C++ compile probe, the Python probe passes 897 uses, and the R probe passes every use.
+- The report found the state fields of the selector objects, which the entry below closed.
+- The strings of `method_used` of the biobank result stay, by Fabian's word of 2026-12-04: "Screen-TRex
+  (ordinary)", "Screen-TRex (bootstrap-CI)" and "T-Rex (fallback)", the same on the three surfaces.
+- What differs between the surfaces and stays has Fabian's word line by line: the names that are C++ only,
+  `to_numpy()` and `lambda_` of Python, the constructor functions and the group word of the classes of R,
+  `restore()` without arguments, `r_index` and the public fields of the T-solver objects of R,
+  `reconnect(X, D)` of Python and R, and `counts()` and `selection()` as methods or as elements.
+- The two lists that the naming plan had collected since 2026-11-17 are checked off, every line settled.
+- The pass in numbers: one list of 991 rows with 718 names that change, C++ in nine sub-steps, Python in
+  seven, R in eight, and the double check in six. 45 commits carry "Naming pass" in their headline. The old
+  names stay for one release, and `MIGRATION.md` lists each one.
+
 #### The state of the selector objects follows one rule on the three surfaces
 
 - Found by the parity report of step 5d-3 (`notes/renaming_2.1.0/double_check/together.md`). The name list
