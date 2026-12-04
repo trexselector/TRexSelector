@@ -110,7 +110,7 @@ int main() {
     biobank_screening_control.upper_bound_FDR = 0.15;
 
     TRexBiobankScreeningSelector bio(X_map, Y_map, /*tFDR=*/0.1, biobank_screening_control, 3, false);
-    const std::vector records = bio.screen_phenotypes();
+    const std::vector records = bio.select();
     std::cout << "records: " << records.size() << '\n';
     //! [biobank]
 

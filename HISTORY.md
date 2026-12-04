@@ -10,6 +10,35 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### The guide pages 3 to 13 say the same on the three surfaces
+
+- The fourth point that Fabian asked for on 2026-12-04, by his choice: the three surfaces are compared page by
+  page, every plain discrepancy is fixed, and the content questions are collected for him.
+- The comparison of the eleven pages gave about 190 findings (`notes/research/guide_review/pages_*.md`). The
+  C++ and the Python guide mirrored each other closely. Nearly every finding was a place where the R vignette
+  was shorter: a paragraph on the control, a table of the rules of a selector, the sentence on
+  `get_result()`, a printed value.
+- About 130 findings are applied, the kinds missing text, contradiction, code, order and style with a fix
+  that the other surfaces determine. 36 guide files changed, most of all the eleven R vignettes.
+- Four R vignettes (pages 5, 8, 10 and 12) wrote the penalty as `\lambda2` in formulas since the commit
+  8782fdb5, where the rename of the argument had hit the math. They write the subscript again.
+- Contradictions that are corrected, among others: the R page of T-Rex+DA named `trex_control()` for the tie
+  band of a `trex_da_control()`, the R page of the screening described `avg_beta` as one column per
+  experiment, the R page of T-Rex+SPCA named an argument `control` in the signature, the C++ page of
+  T-Rex+GVS called `TIENET` the default of the IEN track, and two pages counted four solver namespaces where
+  there are three.
+- Examples that changed. The R example of the informed elastic net fixed `lambda2 = 1` and selected seven of
+  the ten active variables against its own closing sentence. It leaves the penalty to the rule, as C++ and
+  Python do, and selects the ten. The C++ example of the biobank screening calls `select()`, and the C++
+  example on memory mapping calls `normalize_design()`, as the other two guides do. The Monte Carlo snippet of
+  the page on parallelism has the same settings on the three surfaces.
+- Not changed and collected for Fabian: 40 questions on the substance, one line each in
+  `notes/research/guide_review/QUESTIONS_FOR_FABIAN.md`, and the findings whose fix is a choice, such as the
+  data seeds of page 4 that differ per surface.
+- Verified by a run before the platform round: the thirteen C++ examples, the cells of the thirteen Python
+  pages and the code of the eleven R vignettes with the old names as errors.
+- Tests. C++ 740, R 3,588 and Python 1,087, as before.
+
 #### After the pass: one text for an error, one help text per solver, four small finds
 
 - Fabian asked on 2026-12-04 for four points before the push of the day. This entry holds three of them, and

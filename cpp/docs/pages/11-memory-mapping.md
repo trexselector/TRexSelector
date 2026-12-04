@@ -30,7 +30,7 @@ map writes the file. The headers and names of this page:
 \output{memory_mapping.create.txt}
 
 The handle supports the element access one needs to inspect and to edit the file, and the map gives
-the block access of Eigen. Reading through the map touches the pages of the file, the library never
+the block access of Eigen. Reading through the map touches the pages of the file, and the library never
 copies the design. A file opened in `AccessMode::READ_ONLY` refuses element writes with an exception.
 
 \snippet{trimleft} memory_mapping.cpp access
@@ -47,6 +47,8 @@ dimensions, the size in bytes, the access mode and whether the mapping is open.
 `close()` writes the pages back to the file and releases the mapping before the destructor would.
 The handle then still answers its facts, and every access to the data throws an exception.
 `unlink()` releases the mapping and removes the file, and it returns whether a file was removed.
+An `Eigen::Map` that was handed out before is no longer valid after either call, so a selector or a
+T-solver that holds one is finished first.
 
 \snippet{trimleft} memory_mapping.cpp helpers
 \output{memory_mapping.helpers.txt}
@@ -61,8 +63,8 @@ column-major order, so writing one column after another with an output stream pr
 
 A design is also written through the handle, block by block, with `write_block()`. The written pages
 stay in memory until the operating system has written them to the file. `release_residency()` writes
-them at once and lets the system drop the pages from memory, while the handle stays valid and the next
-read loads the data from the file again.
+them at once and lets the system drop the pages from memory, while the handle and its maps stay valid and
+the next read loads the data from the file again.
 
 \snippet{trimleft} memory_mapping.cpp blocks
 \output{memory_mapping.blocks.txt}
@@ -94,8 +96,8 @@ several processes use one design at once.
 The default mode `AccessMode::READ_WRITE` serves every use and is the one the examples of this guide
 work with. A file opened in `AccessMode::READ_ONLY` serves where nothing is written into it. For the
 selectors that is `ScalingMode::NONE`, under which a selector takes the design as supplied. The file then
-holds the design the selector works on, centered and scaled beforehand, and `center_y()` with
-`center_and_l2_normalize_X()` applies exactly the preprocessing of the selector. `get_map()` of a
+holds the design the selector works on, centered and scaled beforehand, and `normalize_design()` applies
+exactly the preprocessing of the selector. `get_map()` of a
 read-only handle throws, because its `Eigen::Map` can be written. `get_map_for(writes)` picks the
 `Eigen::Map` from what the caller states, `get_map()` for a writer and `get_reader_map()` for a reader,
 and `writes_design()` answers the question for a scaling mode. Several processes can share one read-only file, because

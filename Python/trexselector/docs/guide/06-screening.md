@@ -23,8 +23,8 @@ experiments without the L-loop and the T-loop: $K$ experiments with $p$ dummies 
 first dummy, and a false discovery rate (FDR) estimate read off the vote. The estimate is one over the
 number of selected variables, and it is 1 when nothing is selected. The screening reports this
 estimated FDR instead of controlling a target, so it is a fast first pass. The biobank screening wraps it in a
-decision rule per phenotype: when the estimated FDR of the screening falls into an acceptance window,
-the screening result is kept, otherwise the full T-Rex selector runs as a fallback.
+decision rule per phenotype. When the estimated FDR of the screening falls into an acceptance window,
+the screening result is kept, and otherwise the full T-Rex selector runs as a fallback.
 
 ## T-Rex+Screening
 
@@ -115,7 +115,7 @@ the correlation that the filter is meant to guard against. At the default the va
 other variables and `TREX_DA_BLOCK_EQUI` with the variables of its block out of `n_blocks`, and both
 are skipped when `abs(corr_coef)` does not exceed `rho_thresh_da`. Setting `corr_coef` to `-2`, the default,
 estimates the coefficient from the data, and `corr_coef_used` reports the coefficient that was
-used.
+used. The design of this page has independent columns, so the estimate is close to zero.
 
 ```{code-cell} python
 ar_control = tsn.TRexScreeningControl()
@@ -133,10 +133,10 @@ The screening stops at the first dummy, so about one null variable is expected t
 On a response of pure noise it selected at least one variable in a quarter to a half of the runs in
 simulations, with fewer than one selected variable on average. A small selection is therefore no
 evidence of a signal. The estimated FDR rests on that expected number of false discoveries and is no
-bound on the FDP of a run. With two or more variables selected on noise it is 0.5 or less, while
-every one of them is false. The biobank screening below accepts a screening result only when the
-estimate lies in its window and runs the T-Rex selector otherwise, which selected nothing on noise
-in about 99 % of the runs.
+bound on the false discovery proportion (FDP) of a run. With two or more variables selected on noise
+it is 0.5 or less, while every one of them is false. The biobank screening below accepts a screening
+result only when the estimate lies in its window and runs the T-Rex selector otherwise, which
+selected nothing on noise in about 99 % of the runs.
 
 ## The biobank screening
 
@@ -149,7 +149,7 @@ base settings serve the screening runs and the fallback selector. Its `use_boots
 because both variants are computed for every phenotype, and `HCONCAT` and `SKIPL` are refused as under
 T-Rex+Screening. The phenotypes draw independent
 dummies, because phenotype `i` (0-based) runs with `seed + i`, and a single-phenotype run with that
-seed reproduces it.
+seed reproduces it. `select()` returns one record per phenotype.
 
 ```{code-cell} python
 Y = np.column_stack([y, X @ (0.5 * beta) + rng.standard_normal(n), rng.standard_normal(n)])

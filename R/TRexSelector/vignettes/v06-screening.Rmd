@@ -28,16 +28,17 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 A genomics biobank holds hundreds of thousands of variables and hundreds of phenotypes. Running the full
 T-Rex calibration on every phenotype is costly, and for most phenotypes the answer is that nothing is
 selected. T-Rex+Screening [@machkour2023screen] is a single-pass version of the random experiments without
-the L-loop and the T-loop: $K$ experiments with $p$ dummies each, stopped at the first dummy, and an
-estimate of the false discovery rate (FDR) read off the vote. The estimate is one over the number of
-selected variables, and it is 1 when nothing is selected. The screening reports this estimated FDR instead
-of controlling a target, so it is a fast first pass. The biobank screening wraps it in a decision rule per
-phenotype: when the estimated FDR of the screening falls into an acceptance window, the screening result
-is kept, otherwise the full T-Rex selector runs as a fallback.
+the L-loop and the T-loop: $K$ experiments with $p$ dummies each, stopped at the first dummy, and a false
+discovery rate (FDR) estimate read off the vote. The estimate is one over the number of selected variables,
+and it is 1 when nothing is selected. The screening reports this estimated FDR instead of controlling a
+target, so it is a fast first pass. The biobank screening wraps it in a decision rule per phenotype. When
+the estimated FDR of the screening falls into an acceptance window, the screening result is kept, and
+otherwise the full T-Rex selector runs as a fallback.
 
 # T-Rex+Screening
 
-The screening selector takes no target FDR.
+The screening selector takes no target FDR. The data are generated with a fixed seed, five active variables
+of coefficient 2 among 300.
 
 ```{r data}
 set.seed(2024)
@@ -50,6 +51,18 @@ X <- matrix(rnorm(n * p), n, p)
 y <- as.numeric(X %*% beta + rnorm(n))
 ```
 
+The control is `trex_screening_control()`. It takes the base settings of `trex_control()` and the screening
+settings on one level, so the number of random experiments `K` is set there. `get_result()` returns the result
+of class `TRexScreeningResult` with the estimated FDR after `select()`. Each screening field of that result is
+a field of the selector as well, such as `estimated_FDR`.
+
+Two base settings follow a rule of this selector.
+
+| Field                  | Rule under T-Rex+Screening                                        |
+| ---------------------- | ----------------------------------------------------------------- |
+| `max_dummy_multiplier` | Pinned to 1, because screening runs with exactly $L = p$ dummies. |
+| `lloop_strategy`       | `"HCONCAT"` and `"SKIPL"` are refused.                            |
+
 ```{r screen}
 scr <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
                                screening_control = trex_screening_control(K = 20))
@@ -58,9 +71,9 @@ scr$selected_indices
 scr$estimated_FDR
 ```
 
-`avg_beta` holds the coefficients of the original variables at the stop of each experiment (one column
-per experiment) and `dummy_betas` those of the dummies, the material the estimate is read off. The
-dummies are fresh per experiment under the default L-loop strategy `"STANDARD"`.
+`avg_beta` holds the coefficients of the original variables at the stop, averaged over the experiments, and
+`dummy_betas` the non-zero coefficients of the dummies collected during the screening, the material the
+estimate is read off. The dummies are fresh per experiment under the default L-loop strategy `"STANDARD"`.
 
 ```{r mats}
 dim(scr$avg_beta)
@@ -69,13 +82,14 @@ dim(scr$dummy_betas)
 
 ## A bootstrap confidence interval
 
-`use_bootstrap_ci = TRUE` selects by the coefficients instead of the vote. The non-zero dummy coefficients
-of the experiments are resampled `R_boot` times, at least twice, for a confidence interval of their mean,
-and a variable is selected when its averaged coefficient lies outside that interval. `confidence_level` is
-the smallest level at which the selection is no larger than the ordinary one, searched on a grid of step
-`ci_grid_step` in $(0, 1]$. The estimated FDR is again one over the number of selected variables. The
-confidence-based screening is meant for the plain screening. With a dependency-aware variant it mostly
-selects nothing, because the filter lowers the ordinary count that the confidence level has to reach.
+`use_bootstrap_ci = TRUE` in `trex_screening_control()` selects by the coefficients instead of the vote. The
+non-zero dummy coefficients of the experiments are resampled `R_boot` times, at least twice, for a confidence
+interval of their mean, and a variable is selected when its averaged coefficient lies outside that interval.
+`confidence_level` is the smallest level at which the selection is no larger than the ordinary one, searched
+on a grid of step `ci_grid_step` in $(0, 1]$. The estimated FDR is again one over the number of selected
+variables. The confidence-based screening is meant for the plain screening. With a dependency-aware variant
+it mostly selects nothing, because the filter lowers the ordinary count that the confidence level has to
+reach.
 
 ```{r boot}
 boot <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
@@ -101,7 +115,8 @@ to guard against. At the default the variant selected as `"TREX_DA_AR1"` in simu
 `"TREX_DA_EQUI"` compares a variable with all other variables and
 `"TREX_DA_BLOCK_EQUI"` with the variables of its block out of `n_blocks`, and both are skipped when
 `abs(corr_coef)` does not exceed `rho_thresh_da`. Setting `corr_coef` to `-2`, the default, estimates the
-coefficient from the data, and `corr_coef_used` reports the coefficient that was used.
+coefficient from the data, and `corr_coef_used` reports the coefficient that was used. The design of this
+page has independent columns, so the estimate is close to zero.
 
 ```{r da}
 ar <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
@@ -116,28 +131,32 @@ The screening stops at the first dummy, so about one null variable is expected t
 response of pure noise it selected at least one variable in a quarter to a half of the runs in
 simulations, with fewer than one selected variable on average. A small selection is therefore no evidence
 of a signal. The estimated FDR rests on that expected number of false discoveries and is no bound on the
-FDP of a run. With two or more variables selected on noise it is 0.5 or less, while every one of them is
-false. The biobank screening below accepts a screening result only when the estimate lies in its window
-and runs the T-Rex selector otherwise, which selected nothing on noise in about 99 % of the runs.
+false discovery proportion (FDP) of a run. With two or more variables selected on noise it is 0.5 or less,
+while every one of them is false. The biobank screening below accepts a screening result only when the
+estimate lies in its window and runs the T-Rex selector otherwise, which selected nothing on noise in
+about 99 % of the runs.
 
 # The biobank screening
 
-`TRexBiobankScreeningSelector` screens one or many phenotypes against one genotype matrix. `Y` is a
-vector for one phenotype or a matrix with one column per phenotype. The control is
-`trex_biobank_screening_control()`. Its acceptance window of the estimated FDR runs from `lower_bound_FDR` to
-`upper_bound_FDR`, and it takes the settings of the screening and the base settings too. `tFDR` of the
-constructor is the target of the fallback selector. The phenotypes draw
-independent dummies, because the phenotype in column `k` runs with `seed + k - 1`, and a
-single-phenotype run with that seed reproduces it.
+`trex_biobank_screening_selector()` screens one or many phenotypes against one genotype matrix. `Y` is a vector
+for one phenotype or a matrix with one column per phenotype. The control is `trex_biobank_screening_control()`,
+whose `lower_bound_FDR` and `upper_bound_FDR` are the acceptance window of the estimated FDR. The argument
+`tFDR` of the constructor is the target of the fallback selector. The control takes the settings of the
+screening runs and the base settings on the same level, and the base settings serve the screening runs and the
+fallback selector. Its `use_bootstrap_ci` has no effect, because both variants are computed for every
+phenotype, and `"HCONCAT"` and `"SKIPL"` are refused as under T-Rex+Screening. The phenotypes draw independent
+dummies, because the phenotype in column `k` runs with `seed + k - 1`, and a single-phenotype run with that
+seed reproduces it. `select()` returns one record per phenotype.
 
 ```{r biobank}
 Y <- cbind(y, as.numeric(X %*% (0.5 * beta) + rnorm(n)), rnorm(n))
-colnames(Y) <- c("strong", "weak", "null")
-bio <- trex_biobank_screening_selector(X, Y, tFDR = 0.1, seed = 3,
-                                       biobank_screening_control = trex_biobank_screening_control(0.05, 0.15,
-                                                                                                  K = 20))
-res <- bio$select()
-length(res)
+phenotypes <- c("strong", "weak", "null")
+bio <- trex_biobank_screening_selector(
+  X, Y, tFDR = 0.1, seed = 3, verbose = FALSE,
+  biobank_screening_control = trex_biobank_screening_control(lower_bound_FDR = 0.05, upper_bound_FDR = 0.15,
+                                                             K = 20))
+records <- bio$select()
+length(records)
 ```
 
 Each record names the phenotype, the method that produced the result and whether the fallback ran.
@@ -146,12 +165,12 @@ is the target level `tFDR`, at which the T-Rex selector controls the FDR. An est
 target, so `fallback_used` tells the two cases apart.
 
 ```{r records}
-summary_tab <- do.call(rbind, lapply(res, function(r)
-  data.frame(phenotype = r$phenotype_index, selected = length(r$selected_indices),
+summary_tab <- do.call(rbind, lapply(records, function(r)
+  data.frame(phenotype = phenotypes[r$phenotype_index], selected = length(r$selected_indices),
              estimated_FDR = round(r$estimated_FDR, 3), method = r$method_used,
              fallback = r$fallback_used)))
 summary_tab
-res[[1]]$selected_indices
+records[[1]]$selected_indices
 ```
 
 The record also keeps the ordinary and the bootstrap screening results

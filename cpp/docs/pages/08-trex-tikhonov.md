@@ -66,7 +66,7 @@ exist.
   count is within `pilot_knee_tolerance` of the largest, the knee of the profile. `pilot_K`,
   `pilot_T` and `pilot_dummy_multiplier` size the pilot, `pilot_statistic` names the count
   (`PilotStatistic::MAJORITY`, `CALIBRATED`, `GROUP_MAJORITY`). `run_pilot_only()` runs the pilot
-  without the selection.
+  without the selection and returns its record.
 - The k-fold cross-validation rules consume \f$\boldsymbol K\f$: `CV_1SE_IEN_CCD`, `CV_MIN_IEN_CCD`,
   `CV_1SE_TIK_SVD` and `CV_MIN_TIK_SVD`. `cv_n_folds`, `cv_n_lambda1`, `cv_n_lambda2`,
   `cv_dfmax_ratio` and `cv_seed` control them. They judge a fitted estimate, so on structured
@@ -93,7 +93,7 @@ supplied value, so `get_lambda2_used()` can be passed as `lambda2`.
 
 The false discovery rate (FDR) guarantee needs dummies that are exchangeable with the null variables
 under the penalty. Two mechanisms take care of that. `cluster_dummies = true` (default) draws the
-dummies as per-cluster coloured layers on a correlation clustering of the variables (`prior_groups`,
+dummies as per-cluster colored layers on a correlation clustering of the variables (`prior_groups`,
 or hierarchical clustering with `corr_max` and `hc_linkage`), and every dummy joins the
 \f$\boldsymbol K\f$-coupling of the variable it mirrors (the folded coupling). `cluster_dummies =
 false` exists for validation runs. `get_dummy_clusters()` reports the clusters of a run.

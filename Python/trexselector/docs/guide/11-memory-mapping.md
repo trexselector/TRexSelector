@@ -21,7 +21,7 @@ memory. The C++ backend binds such a file exactly as it binds a NumPy array, so 
 every T-solver, the scalers, the low-memory regression engines and the clustering accept one. That
 is how a sparse regression problem with five million variables was solved on a laptop
 {cite}`scheidt2023bigtrex`. The file holds the matrix as raw doubles in column-major order, the
-layout of Fortran-ordered NumPy arrays and of Eigen, without a header.
+layout of Fortran-ordered NumPy arrays, of R and of Eigen, without a header.
 
 The file is mapped through Boost.Interprocess {cite}`gaztanaga2008interprocess`, the library of the
 Boost C++ Libraries for memory-mapped files and shared memory. The library binds any buffer, mapped
@@ -37,10 +37,9 @@ view.
 
 ## Creating and opening a mapped matrix
 
-`MemoryMappedMatrix.from_array()` writes an array to a file and returns the handle, and the
-constructor of the class creates or opens a file with its dimensions and the access mode. The
-handle's `to_numpy()` is a zero-copy view of the mapping, a Fortran-ordered array of doubles that
-reads and writes the file.
+The class `MemoryMappedMatrix` creates or opens a file with its dimensions and the access mode. Its
+`to_numpy()` is a zero-copy view of the mapping, a Fortran-ordered array of doubles that reads and
+writes the file, so assigning an array to the view writes the file.
 
 ```{code-cell} python
 import os
@@ -55,14 +54,15 @@ n, p = 100, 200
 X = np.asfortranarray(rng.standard_normal((n, p)))
 workdir = tempfile.mkdtemp()
 path = os.path.join(workdir, "design.bin")
-mm = MemoryMappedMatrix.from_array(X, path)
+mm = MemoryMappedMatrix(path, n, p, AccessMode.READ_WRITE)
+mm.to_numpy()[:] = X
 print(type(mm).__name__, (mm.rows(), mm.cols()))
 print(os.path.getsize(path) == 8 * n * p)
 ```
 
 The handle supports the element access one needs to inspect and to edit the file, and the view gives
-the block access of NumPy. Reading through the view touches the pages of the file, the backend never
-copies the design.
+the block access of NumPy. Reading through the view touches the pages of the file, and the backend
+never copies the design. A file opened in `AccessMode.READ_ONLY` refuses element writes with an error.
 
 ```{code-cell} python
 view = mm.to_numpy()
@@ -239,7 +239,7 @@ print(s.get_active_predictor_indices())
 s.restore(view, D, y)
 z = ZScoreScaler()
 z.fit_transform_inplace(view)
-print(round(float(view[:, 0].mean()), 12))
+print(abs(view[:, 0].mean()) < 1e-12)
 z.inverse_transform_inplace(view)
 en = ElasticNet(low_memory=True)
 en.fit(view, y, alpha=1.0, n_lambda=20)

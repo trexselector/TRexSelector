@@ -51,8 +51,8 @@ print("centers:", np.round(z.get_centers()[:3], 3))
 print("scales: ", np.round(z.get_scales()[:3], 3))
 X_before = X.copy(order="F")
 z.transform_inplace(X)
-print("column means after:", np.round(X.mean(axis=0)[:3], 12))
-print("column sd after:   ", np.round(X.std(axis=0, ddof=1)[:3], 12))
+print("largest |column mean| after:", np.abs(X.mean(axis=0)).max())
+print("column sd after:", np.round(X.std(axis=0, ddof=1)[:3], 12))
 z.inverse_transform_inplace(X)
 print("largest difference to the original:", np.abs(X - X_before).max())
 ```
@@ -83,6 +83,19 @@ cv.fit(X, y, n_folds=5, n_lambda=50)
 print("lambda_min:", round(cv.get_cv_min(), 4), " lambda_1se:", round(cv.get_cv_1se(), 4))
 ```
 
+The cross-validation curve is available through `get_lambdas()`, `get_cv_mse()` and `get_cv_sem()`. The
+one-standard-error choice is the largest penalty whose error stays within one standard error of the
+minimum, so its error lies between the minimum and the largest error on the grid.
+
+```{code-cell} python
+errors = cv.get_cv_mse()
+i_min, i_1se = cv.get_index_min(), cv.get_index_1se()
+print("grid points:", len(cv.get_lambdas()))
+print(f"CV error at lambda_min: {errors[i_min]:.3f} (standard error {cv.get_cv_sem()[i_min]:.3f})")
+print(f"CV error at lambda_1se: {errors[i_1se]:.3f}")
+print(f"largest CV error on the grid: {errors.max():.3f}")
+```
+
 ```{code-cell} python
 :tags: [hide-input]
 import matplotlib.pyplot as plt
@@ -95,7 +108,7 @@ ax.legend()
 ax.set_xscale("log")
 ax.set_xlabel("Lambda")
 ax.set_ylabel("CV error")
-ax.set_title("Cross-validation error of the ridge penalty with the minimum and the one-standard-error choice")
+ax.set_title("Cross-validation error of the ridge penalty with the minimum and the one-standard-error choice.")
 plt.show()
 ```
 
@@ -136,8 +149,8 @@ without an allocation of the size of `X`.
 
 ## SVD and PCA
 
-`SVD().compute(X, M)` returns the top-$M$ truncated SVD, by a direct, a Gram or a randomized
-path depending on the shape of `X`.
+`SVD().compute(X, M)` returns the top-$M$ truncated SVD as an `SVDResult` with `U`, `S` and `V`, by a
+direct, a Gram or a randomized path depending on the shape of `X`.
 
 ```{code-cell} python
 from trexselector.ml_methods import SVD, PCA
@@ -168,10 +181,10 @@ print("largest difference to the original:", np.abs(X - X_before).max())
 ## Hierarchical clustering
 
 `agglomerative_cluster()` runs agglomerative clustering on the rows of a matrix with a linkage from
-`LinkageMethod` (Ward, average, complete, single, WPGMA, median, centroid) and a metric from
-`DistanceMetric` (Euclidean, correlation, Manhattan, and two locality-sensitive hashing (LSH)
-variants of the correlation distance for very wide data). Single linkage runs the SLINK algorithm
-{cite}`sibson1973slink`, the other linkages the nearest-neighbor chain
+`LinkageMethod` (Ward, average, complete, single, weighted pair group method with arithmetic mean (WPGMA),
+median, centroid) and a metric from `DistanceMetric` (Euclidean, correlation, Manhattan, and two
+locality-sensitive hashing (LSH) variants of the correlation distance for very wide data). Single linkage
+runs the SLINK algorithm {cite}`sibson1973slink`, the other linkages the nearest-neighbor chain
 {cite}`benzecri1982nnchain,murtagh2012overview` with the Lance-Williams update
 {cite}`lance1967linkage`. The result is a linkage matrix in the layout of SciPy, and `cut_tree()`
 cuts it into a given number of clusters.

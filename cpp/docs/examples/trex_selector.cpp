@@ -153,6 +153,8 @@ int main() {
     //! [scaling]
     // The selector's own preprocessing on copies: centered unit-L2 columns, centered response
     data_normalizer::NormalizedDesign d = data_normalizer::normalize_design(X, y, ScalingMode::L2);
+    std::cout << "first column means:  " << d.X.colwise().mean().head(3) << '\n';
+    std::cout << "first column norms:  " << d.X.colwise().norm().head(3) << '\n';
     std::cout << "first column scales: " << d.params.X_scales.head(3).transpose() << '\n';
     Eigen::Map<Eigen::MatrixXd> Xn_map(d.X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> yn_map(d.y.data(), n);

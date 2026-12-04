@@ -32,7 +32,7 @@ back when `select()` returns. The values come back up to rounding, because cente
 their inverse are floating-point operations. In between, `X` holds the working design. `restore()`
 writes back early for a selector that will not run, and a selector that is destroyed without running
 writes back in its destructor. A `select()` that ends with an exception writes back at once and
-retires the selector. A selector runs once: after `select()` the design is back at its original
+retires the selector. A selector runs once. After `select()` the design is back at its original
 scale, so a second `select()` on the same object throws `std::runtime_error`, and a new selector is
 constructed for a new run.
 
@@ -91,8 +91,8 @@ size of `X`.
 | `ElasticNetCV` | one working copy per fit | every fold on `X` itself with a training mask |
 
 The two engines compute the same estimator on the same grid and agree to rounding. The selectors
-that tune \f$\lambda_2\f$ by cross-validation (GVS, SPCA, Tikhonov) use these engines, and the elastic-net
-tuner of the sparse principal component selector keeps its peak memory under 0.3 times the size of `X`.
+that tune \f$\lambda_2\f$ by cross-validation (T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov) use these engines,
+and the elastic-net tuner of T-Rex+SPCA keeps its peak memory under 0.3 times the size of `X`.
 
 \snippet{trimleft} no_copies.cpp low-memory
 \output{no_copies.low-memory.txt}

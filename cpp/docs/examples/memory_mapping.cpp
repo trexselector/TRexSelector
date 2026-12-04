@@ -161,19 +161,15 @@ void run(DocSections& doc, const fs::path& workdir) {
     doc.begin("readonly");
     //! [readonly]
     // The design the selector works on: centered columns of unit L2 norm and a centered y
-    dn::NormalizationParams params;
-    Eigen::MatrixXd X_pre = X;
-    Eigen::VectorXd y_pre = y;
-    dn::center_y(y_pre, params);
-    dn::center_and_l2_normalize_X(X_pre, params);
+    dn::NormalizedDesign pre = dn::normalize_design(X, y);
     const std::string path_pre = (workdir / "design_pre.bin").string();
     {
         MappedMatrix writer(path_pre, n, p, AccessMode::READ_WRITE);
-        writer.get_map() = X_pre;
+        writer.get_map() = pre.X;
     }
 
     MappedMatrix pre_ro(path_pre, n, p, AccessMode::READ_ONLY);
-    Eigen::Map<Eigen::VectorXd> y_pre_map(y_pre.data(), n);
+    Eigen::Map<Eigen::VectorXd> y_pre_map(pre.y.data(), n);
     TRexControl none = control;
     none.scaling_mode = dn::ScalingMode::NONE;
 

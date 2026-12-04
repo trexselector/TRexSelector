@@ -144,7 +144,7 @@ method applied.
 ## Greedy solvers under T-Rex+DA
 
 The deflation relies on the spread of occurrences within a group of dependent variables. A greedy
-solver (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS) picks the top candidate of a tie
+solver (`TOMP`, `TOOLS`, `TGP`, `TACGP`, `TMP`, `TNCGMP` and `TAFS`) picks the top candidate of a tie
 deterministically and removes that spread. The exchangeable-tie band restores it, since statistically
 indistinguishable top candidates within a correlated cluster are then picked uniformly at random per
 step. T-Rex+DA therefore runs a greedy solver with a band of 0.25 unless the control sets it.
@@ -158,7 +158,7 @@ true positive rate lower by 0.07 to 0.13. At correlations up to 0.8 the target h
 as well, and the band cost 0.03 to 0.05 of the true positive rate there.
 
 The study shows the control up to a correlation of 0.9. At 0.95 the target no longer held (500 runs
-per setting), with an FDR of up to 0.23 for the path solver TLARS and of up to 0.30 for TOMP with the
+per setting), with an FDR of up to 0.23 for the path solver `TLARS` and of up to 0.30 for `TOMP` with the
 band.
 
 \snippet{trimleft} trex_da.cpp greedy

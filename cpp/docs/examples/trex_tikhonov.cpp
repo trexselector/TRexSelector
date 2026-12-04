@@ -3,7 +3,6 @@
 #include "doc_output.hpp"
 
 //! [includes]
-#include <iomanip>
 #include <iostream>
 #include <random>
 #include <vector>
@@ -20,7 +19,6 @@ using trex::trex_selector_methods::ad::trex_tikhonov::TRexTikhonovControl;
 using trex::trex_selector_methods::ad::trex_tikhonov::TikhonovPenaltyStructure;
 using trex::trex_selector_methods::ad::trex_tikhonov::Lambda2PowerRuleConfig;
 using trex::trex_selector_methods::ad::trex_tikhonov::tikhonov_lambda2_power_rule;
-using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
 namespace metrics = trex::metrics;
 //! [includes]
 

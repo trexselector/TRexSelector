@@ -54,7 +54,7 @@ when `select()` returns. The values come back up to rounding, because centering,
 inverse are floating-point operations. In between, `X` holds the working design. `restore()` writes back
 early for a selector that will not run, and a selector that is garbage collected without running writes
 back in its finalizer. A `select()` that ends with an error writes back at once and retires the selector.
-A selector runs once: after `select()` the design is back at its original scale, so a second `select()`
+A selector runs once. After `select()` the design is back at its original scale, so a second `select()`
 on the same object is an error, and a new selector is constructed for a new run.
 
 ```{r selector}
@@ -72,15 +72,15 @@ max(abs(X - X_before))                 # restored up to rounding
 
 # T-solvers: writers and readers
 
-A T-solver with `normalize = TRUE` or `intercept = TRUE` is a writer. It transforms `X` and `D` in
-place, keeps the statistics, and holds a claim on both matrices until `restore()` or garbage collection
+A T-solver with `normalize = TRUE` or `intercept = TRUE` in its `tsolver_options()` is a writer. It transforms
+`X` and `D` in place, keeps the statistics, and holds a claim on both matrices until `restore()` or garbage collection
 writes them back. A second writer on a claimed matrix is refused, because a second transformation would
 move the data by rounding.
 
 ```{r writers}
 D <- matrix(rnorm(n * p), n, p)
 w1 <- tsolver_lars(X, D, y)
-tryCatch(tsolver_lasso(X, D, y), error = function(e) cat("error:", conditionMessage(e), "\n"))
+tryCatch(tsolver_lasso(X, D, y), error = function(e) cat("error:", substr(conditionMessage(e), 1, 90), "...\n"))
 w1$restore()
 ```
 
@@ -137,8 +137,8 @@ The ridge and elastic-net classes have a `low_memory` engine that avoids every a
 | `MLElasticNetCV` | one working copy per fit | every fold on `X` itself with a training mask |
 
 The two engines compute the same estimator on the same grid and agree to rounding. The selectors that
-tune $\lambda2$ by cross-validation (GVS, SPCA, Tikhonov) use these engines, and the elastic-net tuner
-of the sparse principal component selector keeps its peak memory under 0.3 times the size of `X`.
+tune $\lambda_2$ by cross-validation (T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov) use these engines, and the
+elastic-net tuner of T-Rex+SPCA keeps its peak memory under 0.3 times the size of `X`.
 
 ```{r low-memory}
 cv_a <- ml_ridge_cv()

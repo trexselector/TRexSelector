@@ -42,18 +42,19 @@ noise.
 set.seed(77)
 n <- 200
 p <- 60
-Z <- matrix(rnorm(n * 2), n, 2)
-V <- matrix(0, p, 2)
-V[1:10, 1] <- 1 / sqrt(10)
-V[31:40, 2] <- 1 / sqrt(10)
-X <- 6 * Z[, 1] %*% t(V[, 1]) + 3 * Z[, 2] %*% t(V[, 2]) + matrix(rnorm(n * p), n, p)
+Z_true <- matrix(rnorm(n * 2), n, 2)
+V_true <- matrix(0, p, 2)
+V_true[1:10, 1] <- 1 / sqrt(10)
+V_true[31:40, 2] <- 1 / sqrt(10)
+X <- 6 * Z_true[, 1] %*% t(V_true[, 1]) + 3 * Z_true[, 2] %*% t(V_true[, 2]) + matrix(rnorm(n * p), n, p)
 ```
 
 # Running the selector
 
-`trex_spca_selector(X, M, tFDR, control, seed, verbose)` extracts `M` components. The elastic-net
-penalty of the inner selector is chosen by cross-validation by default. `X` is centered in place during
-`select()` and restored on return.
+`trex_spca_selector(X, M, tFDR, spca_control, seed, verbose)` takes the design, the number of components `M`,
+the target FDR and one control, and `select()` extracts the components. The elastic-net penalty of the inner
+selector is chosen by cross-validation by default. `X` is centered in place during `select()` and restored on
+return. The number of random experiments `K` of the inner selector is an argument of the control.
 
 ```{r run}
 spca <- trex_spca_selector(X, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
@@ -63,7 +64,8 @@ spca$active_sets
 ```
 
 The results are the scores `Z` ($n \times M$), the sparse loadings `V` ($p \times M$), the selected
-sets, and the explained variance.
+sets, and the explained variance. The selector has a field for each of them, such as `Z`, beside
+`get_result()`.
 
 ```{r fields}
 dim(spca$Z)
@@ -72,15 +74,26 @@ round(spca$adjusted_explained_variance, 3)
 round(spca$cumulative_explained_variance, 3)
 ```
 
+The non-zero entries of the two loading vectors and the share of each loading's squared norm that falls on
+its true support. The true supports are variables 1 to 10 and 31 to 40.
+
+```{r nonzero}
+supports <- list(1:10, 31:40)
+for (m in 1:2) {
+  cat(sprintf("loading %d, non-zero at:", m), which(spca$V[, m] != 0), "\n")
+  cat("   squared norm on the true support:", round(sum(spca$V[supports[[m]], m]^2), 3), "\n")
+}
+```
+
 ```{r loadings}
 #| fig.width: 8.5
 #| fig.height: 3.2
 #| fig.cap: "The two sparse loading vectors. The true supports are variables 1 to 10 and 31 to 40."
 library(ggplot2)
 loadings <- data.frame(variable = rep(seq_len(p), 2), loading = c(spca$V[, 1], spca$V[, 2]),
-                       component = rep(c("loading 1", "loading 2"), each = p))
-on_support <- (loadings$component == "loading 1" & loadings$variable %in% 1:10) |
-  (loadings$component == "loading 2" & loadings$variable %in% 31:40)
+                       component = rep(c("Loading 1", "Loading 2"), each = p))
+on_support <- (loadings$component == "Loading 1" & loadings$variable %in% 1:10) |
+  (loadings$component == "Loading 2" & loadings$variable %in% 31:40)
 loadings$kind <- ifelse(on_support, "true support", "other")
 ggplot(loadings, aes(variable, loading, colour = kind)) +
   geom_hline(yintercept = 0, linewidth = 0.3, colour = "grey40") +
@@ -100,18 +113,29 @@ of the centered `X`.
 
 # The control
 
-`trex_spca_control()` sets the inner machinery.
+The constructor takes one control, `trex_spca_control()`. It takes the assembly of the loadings, the settings
+of the group selector of each component (`trex_gvs_control()`) and those of its random experiments
+(`trex_control()`) on one level.
 
 - `spca_mode`: `"ACTIVE_SET"` (default) assembles the loading by a ridge regression of the component on the
   selected variables with penalty `lambda2_ridge_loadings`, `"THRESHOLDED"` keeps the top $|A|$
   ordinary loadings and normalizes them.
 - `lambda2` and `lambda2_method`: the elastic-net penalty of the inner group selector, fixed or chosen
   by ridge cross-validation (`"CV_1SE_CCD"` by default when `lambda2 < 0`). A value of 0 is the
-  degenerate lasso case and gives a warning.
-- `en_solver_type`: `"TENET_AUG"` (default) or `"TENET"`, two forms of the same elastic net.
+  lasso case without the ridge part and gives a warning.
+- `en_solver_type`: `"TENET_AUG"` or `"TENET"`, two forms of the same elastic net. `trex_spca_control()` names
+  `"TENET_AUG"`, the form of the paper, while `trex_gvs_control()` names `"TENET"`.
 - `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of the inner selector.
 
-T-Rex+SPCA is defined on the elastic net, and `gvs_type = "IEN"` is rejected.
+T-Rex+SPCA is defined on the elastic net and not on the informed elastic net (IEN), so four inherited
+settings follow a rule of this selector.
+
+| Field            | Rule under T-Rex+SPCA                                                |
+| ---------------- | -------------------------------------------------------------------- |
+| `gvs_type`       | `"EN"`. `"IEN"` is refused.                                          |
+| `lambda2_method` | The four rules of the elastic net. The rules of the IEN are refused. |
+| `solver_type`    | No effect, because the selector sets it from `en_solver_type`.       |
+| `lloop_strategy` | `"PERMUTATION"` and `"PERMUTATION_SEEDED"` are refused.              |
 
 ```{r thresholded}
 thr <- trex_spca_selector(X, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
@@ -125,7 +149,20 @@ round(thr$cumulative_explained_variance, 3)
 
 `X` may be a memory-mapped matrix opened in `"READ_WRITE"` mode (see the memory-mapping page). It is
 centered in the file during `select()` and restored. The centering happens under every scaling mode,
-so a file opened in `"READ_ONLY"` mode is refused.
+so a file opened in `"READ_ONLY"` mode is refused. `mem_matrix_from()` writes a matrix to such a file and
+returns the handle.
+
+```{r mmap}
+path <- tempfile(fileext = ".bin")
+X_map <- mem_matrix_from(X, path)
+mapped <- trex_spca_selector(X_map, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
+                             spca_control = trex_spca_control(K = 10))
+mapped$select()
+identical(mapped$active_sets, spca$active_sets)   # same active sets
+isTRUE(all.equal(as.matrix(X_map), X))            # file restored
+rm(mapped)
+mem_unlink(X_map)
+```
 
 # Examples
 

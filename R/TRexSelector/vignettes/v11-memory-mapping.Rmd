@@ -29,7 +29,8 @@ A memory-mapped matrix lives in a file on disk, and the operating system pages t
 memory. The C++ backend binds such a file exactly as it binds an R matrix, so every selector, every
 T-solver, the scalers, the low-memory regression engines and the clustering accept one. That is how a
 sparse regression problem with five million variables was solved on a laptop [@scheidt2023bigtrex]. The
-file holds the matrix as raw doubles in column-major order, the layout of R and Eigen, without a header.
+file holds the matrix as raw doubles in column-major order, the layout of R, of Eigen and of Fortran-ordered
+NumPy arrays, without a header.
 
 The file is mapped through Boost.Interprocess [@gaztanaga2008interprocess], the library of the Boost
 C++ Libraries for memory-mapped files and shared memory. In R, the bigmemory package
@@ -44,8 +45,8 @@ knitr::include_graphics("figures/memory_agnostic.png")
 
 # Creating and opening a mapped matrix
 
-`mem_matrix_from()` writes an R matrix to a file and returns a handle, `mem_matrix()` opens an existing
-file with its dimensions and the access mode.
+`mem_matrix()` creates or opens a file with its dimensions and the access mode, and an assignment to the
+handle writes the file.
 
 ```{r create}
 set.seed(5)
@@ -53,14 +54,16 @@ n <- 100
 p <- 200
 X <- matrix(rnorm(n * p), n, p)
 path <- tempfile(fileext = ".bin")
-mm <- mem_matrix_from(X, path)
+mm <- mem_matrix(path, rows = n, cols = p, mode = "READ_WRITE")
+mm[, seq_len(p)] <- X
 class(mm)
 dim(mm)
 file.size(path) == 8 * n * p
 ```
 
 The handle supports the matrix operations one needs to inspect and to edit the file. Reading a block
-copies it into R memory, the backend never does.
+copies it into R memory, while the backend never does. A file opened in `"READ_ONLY"` mode refuses element
+writes with an error.
 
 ```{r ops}
 round(mm[1:2, 1:3], 3)
@@ -82,18 +85,18 @@ it is. `mem_create()` allocates a new file of zeros and refuses a file that exis
 handle in a list, with the file name, the dimensions, the size in bytes, the access mode and whether the
 mapping is open.
 
-`mem_close()` writes the pages back to the file and releases the mapping. The handle then still answers
-its facts, and every access to the data is an error. `mem_unlink()` releases the mapping and removes the
-file, and it returns whether a file was removed. A selector and a T-solver work on the mapped memory of the
-handle they were constructed on, and an `MLPCA` object works on that of its fit, so both functions are
-refused while such an object is alive.
+`mem_close()` writes the pages back to the file and releases the mapping before the garbage collector
+would. The handle then still answers its facts, and every access to the data is an error. `mem_unlink()`
+releases the mapping and removes the file, and it returns whether a file was removed. A selector and a
+T-solver work on the mapped memory of the handle they were constructed on, and an `MLPCA` object works on
+that of its fit, so both functions are refused while such an object is alive.
 
 ```{r lifecycle}
 # mem_matrix_from() writes a matrix into a file and returns the handle, opened in "READ_WRITE" mode
 path_copy <- tempfile(fileext = ".bin")
 copy <- mem_matrix_from(X, path_copy)
 facts <- mem_info(copy)
-cat(facts$rows, "x", facts$cols, "with", facts$bytes, "bytes, open:", facts$is_open, "\n")
+cat(facts$rows, " x ", facts$cols, ", ", facts$bytes, " bytes, open: ", facts$is_open, "\n", sep = "")
 
 # mem_create() gives a new file of zeros and refuses a file that exists
 path_zeros <- tempfile(fileext = ".bin")
@@ -196,13 +199,13 @@ of them writes into it.
 ```{r readonly}
 pre <- trex_normalize_design(X, y)
 path_pre <- tempfile(fileext = ".bin")
-invisible(mem_matrix_from(pre$X, path_pre))
+mem_close(mem_matrix_from(pre$X, path_pre))
 pre_ro <- mem_matrix(path_pre, rows = n, cols = p, mode = "READ_ONLY")
 sel_ro <- trex_selector(pre_ro, pre$y, tFDR = 0.1, seed = 3, verbose = FALSE,
                         trex_control = trex_control(K = 10, scaling_mode = "NONE"))
 sel_ro$select()
 identical(sel_ro$selected_indices, sel_mem$selected_indices)
-tryCatch(trex_selector(pre_ro, pre$y, verbose = FALSE),
+tryCatch(trex_selector(pre_ro, pre$y, verbose = FALSE, trex_control = trex_control(K = 10)),
          error = function(e) cat(strwrap(paste("error:", conditionMessage(e)), 90), sep = "\n"))
 ```
 
@@ -226,7 +229,7 @@ s$get_active_predictor_indices()
 s$restore()
 z <- ml_zscore_scaler()
 invisible(z$fit_transform_inplace(mm))
-round(mean(mm[, 1]), 12)
+abs(mean(mm[, 1])) < 1e-12
 invisible(z$inverse_transform_inplace(mm))
 en <- ml_elastic_net(low_memory = TRUE)
 en$fit(mm, y, alpha = 1, n_lambda = 20)

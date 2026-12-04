@@ -56,19 +56,31 @@ the inner selector is a field of the control.
 spca_control = tsn.TRexSPCAControl()
 spca_control.K = 10
 
-spca = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=spca_control, seed=9)
+spca = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=spca_control, seed=9, verbose=False)
 res = spca.select()
 res.active_sets
 ```
 
 The results are the scores `Z` ($n \times M$), the sparse loadings `V` ($p \times M$), the selected
-sets, and the explained variance.
+sets, and the explained variance. The selector has an attribute for each of them, such as `Z`, beside
+`get_result()`.
 
 ```{code-cell} python
 print("Z:", res.Z.shape)
 print("V:", res.V.shape)
 print("adjusted_explained_variance:  ", np.round(res.adjusted_explained_variance, 3))
 print("cumulative_explained_variance:", np.round(res.cumulative_explained_variance, 3))
+```
+
+The non-zero entries of the two loading vectors and the share of each loading's squared norm that
+falls on its true support. The true supports are variables 0 to 9 and 30 to 39.
+
+```{code-cell} python
+supports = [range(0, 10), range(30, 40)]
+for m in range(2):
+    print(f"loading {m + 1}, non-zero at:", np.flatnonzero(res.V[:, m]).tolist())
+    on_support = float(np.sum(res.V[list(supports[m]), m] ** 2))
+    print("   squared norm on the true support:", round(on_support, 3))
 ```
 
 ```{code-cell} python
@@ -88,6 +100,7 @@ for m, ax in enumerate(axes):
 fig.legend(*axes[0].get_legend_handles_labels(), loc="outside center right")
 fig.suptitle("The two sparse loading vectors. The true supports are variables 0 to 9 and 30 to 39.",
              fontsize=9)
+plt.show()
 ```
 
 Sparse components are not orthogonal in general, so the explained variance is adjusted for the
@@ -97,21 +110,23 @@ variance of the centered `X`.
 
 ## The control
 
-`TRexSPCAControl` holds the assembly of the loadings, the settings of the group selector of each
-component (`TRexGVSControl`) and those of its random experiments (`TRexControl`) on one level.
+The constructor takes one control, a `TRexSPCAControl`. It holds the assembly of the loadings, the
+settings of the group selector of each component (`TRexGVSControl`) and those of its random
+experiments (`TRexControl`) on one level.
 
 - `spca_mode`: `SPCAMode.ACTIVE_SET` (default) assembles the loading by a ridge regression of the component
   on the selected variables with penalty `lambda2_ridge_loadings`, `SPCAMode.THRESHOLDED` keeps the
   top $|A|$ ordinary loadings and normalizes them.
 - `lambda2` and `lambda2_method`: the elastic-net penalty of the inner group
   selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda2 < 0`).
-  A value of 0 is the degenerate lasso case and gives a warning.
+  A value of 0 is the lasso case without the ridge part and gives a warning.
 - `en_solver_type`: `ENSolverType.TENET_AUG` or `TENET`, two forms of the same elastic net. A fresh
   `TRexSPCAControl()` names `TENET_AUG`, the form of the paper, while a fresh `TRexGVSControl()` names
   `TENET`.
 - `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of the inner selector.
 
-T-Rex+SPCA is defined on the elastic net, so four inherited settings follow a rule of this selector.
+T-Rex+SPCA is defined on the elastic net and not on the informed elastic net (IEN), so four inherited
+settings follow a rule of this selector.
 
 | Field            | Rule under T-Rex+SPCA                                                |
 | ---------------- | -------------------------------------------------------------------- |
@@ -125,7 +140,7 @@ thr_control = tsn.TRexSPCAControl()
 thr_control.spca_mode = tsn.SPCAMode.THRESHOLDED
 thr_control.K = 10
 
-thr = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=thr_control, seed=9)
+thr = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=thr_control, seed=9, verbose=False)
 thr_res = thr.select()
 print("active sets:  ", thr_res.active_sets)
 print("cumulative_explained_variance:", np.round(thr_res.cumulative_explained_variance, 3))
@@ -148,7 +163,7 @@ from trexselector.utils import MemoryMappedMatrix
 workdir = tempfile.mkdtemp()
 path = os.path.join(workdir, "X.bin")
 X_map = MemoryMappedMatrix.from_array(X, path)
-mapped = tsn.TRexSPCASelector(X_map.to_numpy(), M=2, tFDR=0.1, spca_control=spca_control, seed=9)
+mapped = tsn.TRexSPCASelector(X_map.to_numpy(), M=2, tFDR=0.1, spca_control=spca_control, seed=9, verbose=False)
 mapped_res = mapped.select()
 print("same active sets:", mapped_res.active_sets == res.active_sets)
 print("file restored:   ", np.allclose(X_map.to_numpy(), X))

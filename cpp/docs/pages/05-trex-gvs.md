@@ -71,15 +71,21 @@ the path (0 is healthy).
 \snippet{trimleft} trex_gvs.cpp cv
 \output{trex_gvs.cv.txt}
 
+`gvs_lambda2_power_rule()` chooses the penalty by the selector's own principle instead. It runs one
+selection per value of a grid with common dummies and returns the smallest \f$\lambda_2\f$ whose
+selection is at most one variable smaller than the largest, together with the selection of every grid
+value.
+
 ## The informed elastic net
 
 `gvs_type = GVSType::IEN` encodes the groups in the penalty. The groups come from `prior_groups` in
 the control (one label per variable, numbered 0 to \f$M - 1\f$ without gaps) or from the correlation
-clustering. The solver is set in `solver_type` of the control:
-`TSolverType::TIENET` (default, the native pathwise form) or
-`TIENET_AUG` (row augmented). The IEN rules of `lambda2_method` (`CV_1SE_IEN_CCD`, the default on
-this track, `CV_MIN_IEN_CCD`, `CV_1SE_TIK_SVD`, `CV_MIN_TIK_SVD`) consume the group structure and
-return \f$\lambda_2\f$ on the solver scale. The penalty is left to the IEN rule here.
+clustering. The solver of this track is named in `solver_type` of the control, `TSolverType::TIENET`
+(the native pathwise form) or `TIENET_AUG` (row augmented). The selector refuses every other solver
+there, so `gvs_type = GVSType::IEN` needs one of the two. The IEN rules of `lambda2_method`
+(`CV_1SE_IEN_CCD`, the default on this track, `CV_MIN_IEN_CCD`, `CV_1SE_TIK_SVD`, `CV_MIN_TIK_SVD`)
+consume the group structure and return \f$\lambda_2\f$ on the solver scale. The penalty is left to
+the IEN rule here.
 
 \snippet{trimleft} trex_gvs.cpp ien
 \output{trex_gvs.ien.txt}

@@ -121,9 +121,9 @@ once.
 
 \image html trex_selector_phi.png "Figure 3: Relative occurrences after the last stopping time. The true support stands out." width=80%
 
-Relative occurrences at `T_stop`, the last stopping time. The true support has occurrence one, and
-nearly all null variables stay far below the voting level. The selection itself is taken from the
-earlier stopping time `T_star`, as described above.
+Relative occurrences at `T_stop`, the last stopping time. The true support stands out, and the dashed
+line is the voting level of the selection. The selection itself is taken from the earlier stopping
+time `T_star`, as described above.
 
 `get_Phi_prime()` is the calibrated occurrence that enters the FDP estimate (at most 1, possibly
 negative), `get_X_means()`, `get_X_scales()` and `get_y_mean()` are the centering and scaling constants the
@@ -229,8 +229,8 @@ A Monte Carlo study over three target levels. Each trial draws its own data and 
 
 \image html trex_selector_mc.png "Figure 4: Estimated FDR against the target (left) and the TPR (right), 20 trials per level." width=90%
 
-The estimated FDR stays below the target at every level, 20 trials per level. The simulations of
-the T-Rex paper \cite machkour2025trex show the same over a far wider range of settings.
+The estimated FDR stays below the target at every level. The simulations of the T-Rex paper
+\cite machkour2025trex show the same over a far wider range of settings.
 
 ## Examples
 

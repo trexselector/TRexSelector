@@ -21,7 +21,7 @@ of predictors and dummies that stops as soon as `T_stop` dummies are active. The
 one inside every random experiment, and every T-solver is available as a class of its own, for a
 single terminated path, for a study of the solvers, or as a building block. The terminated form of
 each algorithm follows the T-Rex paper {cite}`machkour2025trex`, the greedy family the terminating
-greedy pursuits {cite}`scheidt2026greedy`. The classes live in the four submodules of
+greedy pursuits {cite}`scheidt2026greedy`. The classes live in the three submodules of
 `trexselector.tsolvers.ad`.
 
 | Family | Submodule | Classes | Algorithm |
@@ -36,9 +36,10 @@ greedy pursuits {cite}`scheidt2026greedy`. The classes live in the four submodul
 | OMP | `omp_based` | `TSolverMP`, `TSolverNCGMP` | matching pursuit {cite}`mallat1993mp` and non-negative constrained generalized matching pursuit {cite}`locatello2017mpfw` |
 | AFS | `afs_based` | `TSolverAFS` | adaptive forward stepwise {cite}`zhang2026afs` |
 
-The path solvers (LARS family) walk a regularization path, the greedy solvers (OMP and AFS
-families) add one variable per step. The informed solvers take a `groups` array, the Tikhonov
-solvers a penalty matrix `tikhonov_K`.
+The path solvers of the least angle regression (LARS) family walk a regularization path, the greedy
+solvers of the orthogonal matching pursuit (OMP) and the adaptive forward stepwise (AFS) families add
+one variable per step. The informed solvers take a `groups` array, the Tikhonov solvers a penalty
+matrix `tikhonov_K`.
 
 ## One terminated path
 
@@ -89,7 +90,7 @@ print("first actions:    ", solver.get_actions()[:4])
 `get_actions()` records the path as signed codes per step in the convention of the R package lars,
 `+(j + 1)` for the addition and `-(j + 1)` for the removal of the 0-based variable `j`. `get_beta()`
 is the coefficient vector of the last step and `get_beta_path()` the whole path, one column per step
-with the all-zero start.
+with the all-zero start, on the original coefficient scale.
 
 ```{code-cell} python
 print("beta path:", solver.get_beta_path().shape)
@@ -158,12 +159,14 @@ handles = [plt.Line2D([], [], color="C0", linewidth=1.8, label="true predictor")
            plt.Line2D([], [], color="C1", linestyle="--", label="dummy"),
            plt.Line2D([], [], color="C1", linestyle=":", linewidth=0.9, label="dummy enters")]
 fig.legend(handles=handles, loc="outside center right")
+fig.suptitle("T-LARS paths terminated at T_stop = 1 and continued to T_stop = 3.", fontsize=9)
 plt.show()
 ```
 
 The true predictors enter first and keep growing, further predictors follow with small coefficients,
 and the dummies end the path. The second panel repeats the first up to its last step and continues
-from there, because the continuation walks the stored path on.
+from there, because the continuation walks the stored path on. The label over each step names the
+variable that enters.
 
 ## The options
 
@@ -173,8 +176,8 @@ one by one.
 
 | Field | Meaning |
 | --- | --- |
-| `normalize`, `intercept`, `scaling_mode` | center and scale the columns of `X` and `D` in place (`ScalingMode.L2` or `ZSCORE`) and center `y` |
-| `precentered` | the caller centered the data: the active set is capped at $n - 1$ and the intercept counts in the degrees of freedom |
+| `normalize`, `intercept`, `scaling_mode` | center and scale the columns of `X` and `D` in place (`TSolverScalingMode.L2` or `ZSCORE`) and center `y` |
+| `precentered` | the caller centered the data, so the active set is capped at $n - 1$ and the intercept counts in the degrees of freedom |
 | `tol` | the numerical tolerance of the comparisons (machine epsilon by default) |
 | `tie_seed` | the seed of the tie-break engine (0 by default, so exact ties resolve reproducibly) |
 | `n_threads` | the thread budget of the solver's own passes (1 serial, at least 1, and a pass splits only above about a million entries of the design) |
@@ -254,10 +257,10 @@ groups = np.repeat(np.arange(5, dtype=np.int32), 10)
 structured_opts = TSolverOptions(normalize=False, intercept=False, precentered=True, lambda2=0.5)
 ien = TSolverIENET(X, D, y_c, groups, structured_opts)
 ien.execute_step(T_stop=3)
-print("TIENET:", ien.get_active_predictor_indices())
+print("TIENET:", ien.get_num_steps(), "steps, predictors", ien.get_active_predictor_indices())
 tik = TSolverTIKNET(X, D, y_c, np.eye(p), structured_opts)
 tik.execute_step(T_stop=3)
-print("TIKNET:", tik.get_active_predictor_indices())
+print("TIKNET:", tik.get_num_steps(), "steps, predictors", tik.get_active_predictor_indices())
 ```
 
 ## Saving and loading

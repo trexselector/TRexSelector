@@ -32,9 +32,9 @@ Two latent factors, the first loading on variables 0 to 9 and the second on vari
 
 `TRexSPCASelector(X, M, tFDR, spca_control, seed, verbose)` takes the
 design, the number of components `M`, the target FDR and one control, and `select()` extracts the
-components. The elastic-net penalty of the inner selector is chosen by cross-validation by default.
-`X` is centered in place during `select()` and restored on return. The number of random experiments
-`K` of the inner selector is a field of the control.
+components and returns the result. The elastic-net penalty of the inner selector is chosen by
+cross-validation by default. `X` is centered in place during `select()` and restored on return. The
+number of random experiments `K` of the inner selector is a field of the control.
 
 \snippet{trimleft} trex_spca.cpp run
 \output{trex_spca.run.txt}
@@ -55,9 +55,9 @@ falls on its true support. The true supports are variables 0 to 9 and 30 to 39.
 \image html trex_spca_loadings.png "Figure 1: The two sparse loading vectors. The true supports are variables 0 to 9 and 30 to 39." width=90%
 
 Sparse components are not orthogonal in general, so the explained variance is adjusted for the
-non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the marginal adjusted
-variance per component and `cumulative_explained_variance` the cumulative fraction of the total variance of the
-centered design.
+non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted variance of
+each component, and `cumulative_explained_variance` is the cumulative adjusted variance as a fraction of the total
+variance of the centered `X`.
 
 ## The control
 
@@ -77,7 +77,8 @@ experiments (TRexControl) on one level.
 - `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of
   the inner selector.
 
-T-Rex+SPCA is defined on the elastic net, so four inherited settings follow a rule of this selector.
+T-Rex+SPCA is defined on the elastic net and not on the informed elastic net (IEN), so four inherited
+settings follow a rule of this selector.
 
 | Field            | Rule under T-Rex+SPCA                                                |
 | ---------------- | -------------------------------------------------------------------- |
@@ -93,8 +94,8 @@ T-Rex+SPCA is defined on the elastic net, so four inherited settings follow a ru
 
 `X` may be the `get_map()` view of a MemoryMappedMatrix opened in `AccessMode::READ_WRITE` (see
 \ref memory_mapping "the memory-mapping page"). It is centered in the file during `select()` and
-restored. The centering happens under every scaling mode, so a file opened in
-`AccessMode::READ_ONLY` does not serve. Assigning a matrix to the map writes it into the file.
+restored. The centering happens under every scaling mode, so `get_map()` of a file opened in
+`AccessMode::READ_ONLY` is refused. Assigning a matrix to the map writes it into the file.
 
 \snippet{trimleft} trex_spca.cpp mmap
 \output{trex_spca.mmap.txt}

@@ -19,9 +19,9 @@ solvers' passes.
 ## The default thread budget of the library
 
 The library is single-threaded by default on every machine. Every parallel region runs on an
-explicit budget, and the methods without an option of their own (the scalers, the clustering, the ML
-regressions, the normalizer, the dummy and data generators) take the library's default budget, which
-starts at 1. In the namespace `trex::utils::openmp`, `get_num_threads()` reads that default,
+explicit budget, and the methods without an option of their own (the scalers, the clustering, the ridge and
+elastic-net regressions, `normalize_design()`, the dummy and data generators) take the library's default
+budget, which starts at 1. In the namespace `trex::utils::openmp`, `get_num_threads()` reads that default,
 `set_num_threads()` sets it for the process and returns the previous value, and the thread argument
 or the `set_num_threads()` member of those classes overrides it per object. Inside a selector the
 same kernels take `max_inner_threads`. `get_max_threads()` reports the threads OpenMP can run on
@@ -93,7 +93,7 @@ worker, which is the default. Two details matter.
 The library takes OpenMP from the toolchain when it is configured, and the CMake option
 `TREX_WITH_OPENMP=OFF` forces the single-threaded build where OpenMP exists. `find_package()` sets
 `TRexSelector_WITH_OPENMP`, so a consuming project can tell which build it links. A single-threaded
-build selects the same variables, it only runs the experiments and the passes in sequence.
+build selects the same variables and only runs the experiments and the passes in sequence.
 
 ## The CRAN rule
 

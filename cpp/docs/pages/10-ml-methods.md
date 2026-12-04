@@ -56,8 +56,8 @@ minimum, so its error lies between the minimum and the largest error on the grid
 
 \image html ml_methods_ridge.png "Figure 1: Cross-validation error of the ridge penalty with the minimum and the one-standard-error choice." width=80%
 
-`RidgeCV(true)` runs the dual (kernel) form on column blocks of `X` read in place, with memory
-\f$O(n^2)\f$ instead of \f$O(np)\f$, the route for \f$p \gg n\f$.
+`RidgeCV` with `low_memory = true` in its constructor runs the dual (kernel) form on column blocks of
+`X` read in place, with memory \f$O(n^2)\f$ instead of \f$O(np)\f$, the route for \f$p \gg n\f$.
 
 ## The elastic net
 
@@ -100,8 +100,8 @@ matrix that is never written, such as a memory-mapped file opened for reading, w
 The static `cluster()` function of `AgglomerativeClustering` in the namespace
 \ref trex::ml_methods::clustering::hierarchical::agglomerative "agglomerative" runs
 agglomerative clustering on the columns of a matrix with a linkage from the `LinkageMethod` enum
-(Ward, average,
-complete, single, WPGMA, median, centroid) and a metric from the `DistanceMetric` enum (Euclidean,
+(Ward, average, complete, single, weighted pair group method with arithmetic mean (WPGMA), median,
+centroid) and a metric from the `DistanceMetric` enum (Euclidean,
 correlation, Manhattan, and two locality-sensitive hashing (LSH) variants of the correlation
 distance for very wide data), both chosen at compile time through the template arguments and a
 `DistancePolicy`. Single linkage runs the SLINK algorithm \cite sibson1973slink, the other linkages

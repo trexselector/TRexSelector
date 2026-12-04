@@ -24,6 +24,11 @@
 
 ## Changed
 
+* The vignettes 3 to 13 say what the pages of the C++ and the Python guide say. They gain the paragraphs,
+  the tables of the rules and the outputs that the other two guides had, such as the stopping time `T_star`,
+  `$get_result()` and `metric_summary()`. Four vignettes wrote the penalty without its subscript in formulas,
+  which is corrected. The example of the informed elastic net leaves the penalty to its rule, as the other
+  guides do.
 * The error texts of the library start with the public class or function name and a colon. The C++ form
   `Class::method` and the names of internal building blocks left them, so a text reads the same in R, Python
   and C++, for example "PCA: get_means() called before fit().".

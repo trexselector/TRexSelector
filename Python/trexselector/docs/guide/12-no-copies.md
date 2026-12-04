@@ -56,7 +56,7 @@ back when `select()` returns. The values come back up to rounding, because cente
 their inverse are floating-point operations. In between, `X` holds the working design. `restore()`
 writes back early for a selector that will not run, and a selector that is garbage collected without
 running writes back in its finalizer. A `select()` that ends with an error writes back at once and
-retires the selector. A selector runs once: after `select()` the design is back at its original
+retires the selector. A selector runs once. After `select()` the design is back at its original
 scale, so a second `select()` on the same object raises `RuntimeError`, and a new selector is
 constructed for a new run.
 
@@ -75,8 +75,8 @@ print(np.max(np.abs(X - X_before)))                      # restored up to roundi
 
 ## T-solvers: writers and readers
 
-A T-solver with `normalize = True` or `intercept = True` is a writer. It transforms `X` and `D` in
-place, keeps the statistics, and holds a claim on both matrices until `restore()` or garbage
+A T-solver with `normalize = True` or `intercept = True` in its `TSolverOptions` is a writer. It transforms
+`X` and `D` in place, keeps the statistics, and holds a claim on both matrices until `restore()` or garbage
 collection writes them back. A second writer on a claimed matrix is refused, because a second
 transformation would move the data by rounding. The `restore()` of a T-solver takes the three arrays
 it was constructed on.
@@ -150,8 +150,8 @@ size of `X`.
 | `ElasticNetCV` | one working copy per fit | every fold on `X` itself with a training mask |
 
 The two engines compute the same estimator on the same grid and agree to rounding. The selectors
-that tune $\lambda_2$ by cross-validation (GVS, SPCA, Tikhonov) use these engines, and the elastic-net
-tuner of the sparse principal component selector keeps its peak memory under 0.3 times the size of `X`.
+that tune $\lambda_2$ by cross-validation (T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov) use these engines,
+and the elastic-net tuner of T-Rex+SPCA keeps its peak memory under 0.3 times the size of `X`.
 
 ```{code-cell} python
 from trexselector.ml_methods import RidgeCV
