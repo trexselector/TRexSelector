@@ -226,6 +226,29 @@ def test_get_rss(solver_data, factory):
     assert all(v >= 0 for v in rss)
 
 
+def make_tienet_aug(X, D, y):
+    return TSolverIENETAug(X, D, y, _groups_for(X.shape[1]), TSolverOptions(lambda2=0.5))
+
+
+ALL_SOLVER_FACTORIES = STANDARD_SOLVER_FACTORIES + [make_tenet_aug, make_tienet_aug]
+
+
+@pytest.mark.parametrize("factory", ALL_SOLVER_FACTORIES, ids=[f.__name__ for f in ALL_SOLVER_FACTORIES])
+def test_path_statistics_start_at_the_all_zero_step(solver_data, factory):
+    X, D, y, n, p = solver_data
+    solver = factory(X, D, y)
+    solver.execute_step(T_stop=5, early_stop=True)
+    steps = solver.get_num_steps()
+    assert steps > 0
+    # one entry per column of the coefficient path: the all-zero start, then the steps
+    for values in (solver.get_rss(), solver.get_r2(), solver.get_cp(), solver.get_cp(1.0), solver.get_dof()):
+        assert len(values) == steps + 1
+    assert solver.get_beta_path().shape[1] == steps + 1
+    assert solver.get_r2()[0] == 0.0
+    assert solver.get_dof()[0] == 1    # the intercept alone
+    assert solver.get_rss()[0] > solver.get_rss()[-1]
+
+
 @pytest.mark.parametrize("factory", STANDARD_SOLVER_FACTORIES,
                          ids=[f.__name__ for f in STANDARD_SOLVER_FACTORIES])
 def test_get_dummy_start_index(solver_data, factory):

@@ -262,12 +262,14 @@ tsolver_options <- function(normalize = TRUE,
     #'   RSS / (n - df) at the last step with n - df > 0 and RSS > 0.
     #' @param sigma_hat_sq Positive numeric, the noise variance, or \code{NULL}
     #'   (default) for the estimate of the solver.
-    #' @return Numeric vector of Cp scores, one per step.
+    #' @return Numeric vector of Cp scores: the all-zero start first, then one
+    #'   per step (\code{get_num_steps() + 1} values), as the C++ library, the
+    #'   Python package and the R package lars return them.
     get_cp = function(sigma_hat_sq = NULL) {
       if (is.null(sigma_hat_sq)) {
-        return(tsolver_get_cp(self$ptr)[-1])
+        return(tsolver_get_cp(self$ptr))
       }
-      tsolver_get_cp_with_sigma(self$ptr, as.numeric(sigma_hat_sq))[-1]
+      tsolver_get_cp_with_sigma(self$ptr, as.numeric(sigma_hat_sq))
     },
 
     #' @description Deprecated. Use \code{get_cp(sigma_hat_sq)}.
@@ -279,21 +281,24 @@ tsolver_options <- function(normalize = TRUE,
     },
 
     #' @description Get residual sum of squares along the solution path.
-    #' @return Numeric vector of RSS values, one per step.
+    #' @return Numeric vector of RSS values: the all-zero start first, then one
+    #'   per step (\code{get_num_steps() + 1} values).
     get_rss = function() {
-      tsolver_get_rss(self$ptr)[-1]
+      tsolver_get_rss(self$ptr)
     },
 
     #' @description Get R-squared values along the solution path.
-    #' @return Numeric vector of R-squared values, one per step.
+    #' @return Numeric vector of R-squared values: the all-zero start first,
+    #'   then one per step (\code{get_num_steps() + 1} values).
     get_r2 = function() {
-      tsolver_get_r2(self$ptr)[-1]
+      tsolver_get_r2(self$ptr)
     },
 
     #' @description Get degrees of freedom along the solution path.
-    #' @return Numeric vector of degrees of freedom, one per step.
+    #' @return Numeric vector of degrees of freedom: the all-zero start first,
+    #'   then one per step (\code{get_num_steps() + 1} values).
     get_dof = function() {
-      tsolver_get_dof(self$ptr)[-1]
+      tsolver_get_dof(self$ptr)
     },
 
     #' @description Get currently active variable indices.

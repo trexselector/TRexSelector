@@ -24,6 +24,11 @@
 
 ## Changed
 
+* `$get_rss()`, `$get_r2()`, `$get_cp()` and `$get_dof()` of the T-solvers return the all-zero start first
+  and one value per step after it, `$get_num_steps() + 1` values. The C++ library, the Python package and
+  the R package lars count like this, and so do the columns of `$get_beta_path()`. The four methods left
+  the first value out before, so code that reads a value by its position finds it one place later now.
+  `tail(x, k)` gives the values of the last `k` steps.
 * The vignettes 3 to 13 say what the pages of the C++ and the Python guide say. They gain the paragraphs,
   the tables of the rules and the outputs that the other two guides had, such as the stopping time `T_star`,
   `$get_result()` and `metric_summary()`. Four vignettes wrote the penalty without its subscript in formulas,
@@ -144,7 +149,11 @@
   Python package have it.
 * Every selector with `$select()` has `$get_result()`, which returns the result as a plain list of the class
   of the C++ library, such as `TRexDAResult`, with the fields of that result in their order. The list holds
-  no pointer, so it survives `saveRDS()` and the return from a parallel worker.
+  no pointer, so it survives `saveRDS()` and the return from a parallel worker. For the methods `"BT"`,
+  `"NN"` and `"PRIOR_GROUPS"` of T-Rex+DA the matrices `FDP_hat_mat` and `Phi_mat` of the result are empty,
+  as in the C++ library and the Python package, because the values of every correlation threshold are in
+  `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt`. The fields of the selector hold the two matrices at
+  the reference threshold.
 * The selector objects print one line with the class, n, p and the target FDR, then the selection and the
   stopping times. The results and the records print their class and one line per element.
 * `$get_statistics(results)` of the biobank screening returns the statistics of the records of

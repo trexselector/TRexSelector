@@ -97,8 +97,10 @@ original coefficient scale.
 ```{r path}
 dim(solver$get_beta_path())
 round(solver$get_beta()[true_support], 3)
-path_diag <- data.frame(lambda = solver$get_lambda(), rss = solver$get_rss(),
-                        r2 = solver$get_r2(), cp = solver$get_cp(), dof = solver$get_dof())
+lam <- solver$get_lambda()                    # one value per step
+k <- length(lam)                              # the other diagnostics start at the all-zero step
+path_diag <- data.frame(lambda = lam, rss = tail(solver$get_rss(), k), r2 = tail(solver$get_r2(), k),
+                        cp = tail(solver$get_cp(), k), dof = tail(solver$get_dof(), k))
 round(head(path_diag, 5), 3)
 solver$restore()    # give X and D back before the next solver claims them
 ```

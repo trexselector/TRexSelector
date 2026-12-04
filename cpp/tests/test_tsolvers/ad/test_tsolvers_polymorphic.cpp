@@ -180,6 +180,16 @@ TYPED_TEST(TSolverPolymorphicTest, ExecutionSmokeTest) {
     if (solver->get_num_steps() > 0) {
         EXPECT_GT(solver->get_rss().front(), solver->get_rss().back());
     }
+
+    // The path statistics start at the all-zero step: one entry per column of the path
+    const std::size_t entries = solver->get_num_steps() + 1;
+    EXPECT_EQ(solver->get_rss().size(), entries);
+    EXPECT_EQ(solver->get_r2().size(), entries);
+    EXPECT_EQ(solver->get_dof().size(), entries);
+    EXPECT_EQ(solver->get_cp().size(), entries);
+    EXPECT_EQ(solver->get_cp(1.0).size(), entries);
+    EXPECT_EQ(solver->get_beta_path().steps.size(), entries);
+    EXPECT_EQ(solver->get_r2().front(), 0.0);
 }
 
 

@@ -258,7 +258,10 @@ is gone: the base settings are arguments of \code{trex_da_control()}, such as
 \code{TRexResult} (see \code{\link{TRexSelector}}) and those of the dependency-aware correction,
 \code{rho_thresh}, \code{rho_grid}, \code{da_method_used}, \code{corr_coef_used},
 \code{FDP_hat_array_bt}, \code{Phi_array_bt} and \code{R_array_bt}, in the order of the C++ library.
-Before \code{select()} it holds the empty state.
+For the methods BT, NN and prior groups the three arrays hold the values of every correlation
+threshold, and \code{FDP_hat_mat} and \code{Phi_mat} of the result are empty, as in the C++ library
+and the Python package. The fields of the same names of the selector hold the values at the
+reference threshold. Before \code{select()} the result holds the empty state.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexDASelector$get_result()}

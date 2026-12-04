@@ -77,12 +77,14 @@ class TSolverENET:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step.
+        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step with provided sigma squared.
+        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        first, then one per step.
         """
     def get_cycling_ratio(self) -> float:
         """
@@ -90,7 +92,8 @@ class TSolverENET:
         """
     def get_dof(self) -> list[int]:
         """
-        Get the degrees of freedom at each step.
+        Get the degrees of freedom: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_dropped_indices(self) -> list[int]:
         """
@@ -134,7 +137,8 @@ class TSolverENET:
         """
     def get_r2(self) -> list[float]:
         """
-        Get the coefficient of determination (R^2) at each step.
+        Get the coefficient of determination (R^2): the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -142,7 +146,8 @@ class TSolverENET:
         """
     def get_rss(self) -> list[float]:
         """
-        Get the residual sum of squares at each step.
+        Get the residual sum of squares: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_warnings(self) -> list[str]:
         """
@@ -262,16 +267,19 @@ class TSolverENETAug:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step.
+        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step with provided sigma squared.
+        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        first, then one per step.
         """
     def get_dof(self) -> list[int]:
         """
-        Get the degrees of freedom at each step.
+        Get the degrees of freedom: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_dropped_indices(self) -> list[int]:
         """
@@ -307,7 +315,8 @@ class TSolverENETAug:
         """
     def get_r2(self) -> list[float]:
         """
-        Get the coefficient of determination (R^2) at each step.
+        Get the coefficient of determination (R^2): the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -315,7 +324,8 @@ class TSolverENETAug:
         """
     def get_rss(self) -> list[float]:
         """
-        Get the residual sum of squares at each step.
+        Get the residual sum of squares: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_warnings(self) -> list[str]:
         """
@@ -434,16 +444,19 @@ class TSolverIENET:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step.
+        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step with provided sigma squared.
+        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        first, then one per step.
         """
     def get_dof(self) -> list[int]:
         """
-        Get the degrees of freedom at each step.
+        Get the degrees of freedom: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_dropped_indices(self) -> list[int]:
         """
@@ -495,7 +508,8 @@ class TSolverIENET:
         """
     def get_r2(self) -> list[float]:
         """
-        Get the coefficient of determination (R^2) at each step.
+        Get the coefficient of determination (R^2): the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -503,7 +517,8 @@ class TSolverIENET:
         """
     def get_rss(self) -> list[float]:
         """
-        Get the residual sum of squares at each step.
+        Get the residual sum of squares: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_warnings(self) -> list[str]:
         """
@@ -623,16 +638,19 @@ class TSolverIENETAug:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step.
+        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step with provided sigma squared.
+        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        first, then one per step.
         """
     def get_dof(self) -> list[int]:
         """
-        Get the degrees of freedom at each step.
+        Get the degrees of freedom: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_dropped_indices(self) -> list[int]:
         """
@@ -680,7 +698,8 @@ class TSolverIENETAug:
         """
     def get_r2(self) -> list[float]:
         """
-        Get the coefficient of determination (R^2) at each step.
+        Get the coefficient of determination (R^2): the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -688,7 +707,8 @@ class TSolverIENETAug:
         """
     def get_rss(self) -> list[float]:
         """
-        Get the residual sum of squares at each step.
+        Get the residual sum of squares: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_warnings(self) -> list[str]:
         """
@@ -802,16 +822,19 @@ class TSolverLARS:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step.
+        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step with provided sigma squared.
+        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        first, then one per step.
         """
     def get_dof(self) -> list[int]:
         """
-        Get the degrees of freedom at each step.
+        Get the degrees of freedom: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_dropped_indices(self) -> list[int]:
         """
@@ -855,7 +878,8 @@ class TSolverLARS:
         """
     def get_r2(self) -> list[float]:
         """
-        Get the coefficient of determination (R^2) at each step.
+        Get the coefficient of determination (R^2): the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -863,7 +887,8 @@ class TSolverLARS:
         """
     def get_rss(self) -> list[float]:
         """
-        Get the residual sum of squares at each step.
+        Get the residual sum of squares: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_warnings(self) -> list[str]:
         """
@@ -985,12 +1010,14 @@ class TSolverLASSO:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step.
+        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step with provided sigma squared.
+        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        first, then one per step.
         """
     def get_cycling_ratio(self) -> float:
         """
@@ -998,7 +1025,8 @@ class TSolverLASSO:
         """
     def get_dof(self) -> list[int]:
         """
-        Get the degrees of freedom at each step.
+        Get the degrees of freedom: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_dropped_indices(self) -> list[int]:
         """
@@ -1042,7 +1070,8 @@ class TSolverLASSO:
         """
     def get_r2(self) -> list[float]:
         """
-        Get the coefficient of determination (R^2) at each step.
+        Get the coefficient of determination (R^2): the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -1050,7 +1079,8 @@ class TSolverLASSO:
         """
     def get_rss(self) -> list[float]:
         """
-        Get the residual sum of squares at each step.
+        Get the residual sum of squares: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_warnings(self) -> list[str]:
         """
@@ -1171,12 +1201,14 @@ class TSolverStagewise:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step.
+        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step with provided sigma squared.
+        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        first, then one per step.
         """
     def get_cycling_ratio(self) -> float:
         """
@@ -1184,7 +1216,8 @@ class TSolverStagewise:
         """
     def get_dof(self) -> list[int]:
         """
-        Get the degrees of freedom at each step.
+        Get the degrees of freedom: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_dropped_indices(self) -> list[int]:
         """
@@ -1228,7 +1261,8 @@ class TSolverStagewise:
         """
     def get_r2(self) -> list[float]:
         """
-        Get the coefficient of determination (R^2) at each step.
+        Get the coefficient of determination (R^2): the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -1236,7 +1270,8 @@ class TSolverStagewise:
         """
     def get_rss(self) -> list[float]:
         """
-        Get the residual sum of squares at each step.
+        Get the residual sum of squares: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_warnings(self) -> list[str]:
         """
@@ -1350,16 +1385,19 @@ class TSolverStepwise:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step.
+        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step with provided sigma squared.
+        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        first, then one per step.
         """
     def get_dof(self) -> list[int]:
         """
-        Get the degrees of freedom at each step.
+        Get the degrees of freedom: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_dropped_indices(self) -> list[int]:
         """
@@ -1399,7 +1437,8 @@ class TSolverStepwise:
         """
     def get_r2(self) -> list[float]:
         """
-        Get the coefficient of determination (R^2) at each step.
+        Get the coefficient of determination (R^2): the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -1407,7 +1446,8 @@ class TSolverStepwise:
         """
     def get_rss(self) -> list[float]:
         """
-        Get the residual sum of squares at each step.
+        Get the residual sum of squares: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_warnings(self) -> list[str]:
         """
@@ -1534,16 +1574,19 @@ class TSolverTIKNET:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step.
+        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values at each step with provided sigma squared.
+        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        first, then one per step.
         """
     def get_dof(self) -> list[int]:
         """
-        Get the degrees of freedom at each step.
+        Get the degrees of freedom: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_dropped_indices(self) -> list[int]:
         """
@@ -1587,7 +1630,8 @@ class TSolverTIKNET:
         """
     def get_r2(self) -> list[float]:
         """
-        Get the coefficient of determination (R^2) at each step.
+        Get the coefficient of determination (R^2): the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -1595,7 +1639,8 @@ class TSolverTIKNET:
         """
     def get_rss(self) -> list[float]:
         """
-        Get the residual sum of squares at each step.
+        Get the residual sum of squares: the all-zero start first, then one per step
+        (get_num_steps() + 1 values).
         """
     def get_tikhonov_K(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """

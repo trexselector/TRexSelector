@@ -256,7 +256,9 @@ RSS / (n - df) at the last step with n - df > 0 and RSS > 0.
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric vector of Cp scores, one per step.
+    Numeric vector of Cp scores: the all-zero start first, then one
+per step (\code{get_num_steps() + 1} values), as the C++ library, the
+Python package and the R package lars return them.
   }
 }
 
@@ -293,7 +295,8 @@ RSS / (n - df) at the last step with n - df > 0 and RSS > 0.
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric vector of RSS values, one per step.
+    Numeric vector of RSS values: the all-zero start first, then one
+per step (\code{get_num_steps() + 1} values).
   }
 }
 
@@ -308,7 +311,8 @@ RSS / (n - df) at the last step with n - df > 0 and RSS > 0.
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric vector of R-squared values, one per step.
+    Numeric vector of R-squared values: the all-zero start first,
+then one per step (\code{get_num_steps() + 1} values).
   }
 }
 
@@ -323,7 +327,8 @@ RSS / (n - df) at the last step with n - df > 0 and RSS > 0.
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric vector of degrees of freedom, one per step.
+    Numeric vector of degrees of freedom: the all-zero start first,
+then one per step (\code{get_num_steps() + 1} values).
   }
 }
 

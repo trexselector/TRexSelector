@@ -116,7 +116,8 @@ the reference threshold, which sits at three quarters of the grid (element 15 of
 selection then searches all cells of stopping time, voting level and threshold, and `rho_thresh` is the
 threshold of the cell it takes. The inherited fields `FDP_hat_mat`, `Phi_mat` and `Phi_prime` therefore
 hold the values at the reference threshold, while `R_mat`, `v_thresh` and the selection belong to
-`rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt`.
+`rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt` of
+the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these methods.
 
 The autoregressive and equi-correlated methods draw the same independent dummies as the other methods
 and penalize the relative occurrences. The autoregressive method compares a variable with the neighbors

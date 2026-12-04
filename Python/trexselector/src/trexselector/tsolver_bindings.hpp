@@ -418,15 +418,20 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
         .def("solver_type_to_string", &PySolverWrapper<Solver>::solver_type_to_string,
              "Returns a string descriptor mapping for the underlying wrapped T-Solver.")
         .def("get_cp", &PySolverWrapper<Solver>::get_cp,
-             "Get the estimated Mallow's Cp values at each step.")
+             "Get the estimated Mallow's Cp values: the all-zero start first, then one per step\n"
+             "(get_num_steps() + 1 values).")
         .def("get_cp", &PySolverWrapper<Solver>::get_cp_with_sigma, py::arg("sigma_hat_sq"),
-             "Get the estimated Mallow's Cp values at each step with provided sigma squared.")
+             "Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start\n"
+             "first, then one per step.")
         .def("get_rss", &PySolverWrapper<Solver>::get_rss,
-             "Get the residual sum of squares at each step.")
+             "Get the residual sum of squares: the all-zero start first, then one per step\n"
+             "(get_num_steps() + 1 values).")
         .def("get_r2", &PySolverWrapper<Solver>::get_r2,
-             "Get the coefficient of determination (R^2) at each step.")
+             "Get the coefficient of determination (R^2): the all-zero start first, then one per step\n"
+             "(get_num_steps() + 1 values).")
         .def("get_dof", &PySolverWrapper<Solver>::get_dof,
-             "Get the degrees of freedom at each step.")
+             "Get the degrees of freedom: the all-zero start first, then one per step\n"
+             "(get_num_steps() + 1 values).")
         .def("get_residuals", &PySolverWrapper<Solver>::get_residuals,
              "Get the residual vector at the current step.")
         .def("get_actions", &PySolverWrapper<Solver>::get_actions,

@@ -10,6 +10,37 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### R counts the path statistics from the all-zero start and gives the T-Rex+DA result of C++
+
+- Two differences between R and the other two surfaces that the guide review found. Fabian decided both on
+  2026-12-04: R follows C++ in the result of T-Rex+DA, and R returns the k + 1 values of the path statistics.
+- The path statistics. `$get_rss()`, `$get_r2()`, `$get_cp()` and `$get_dof()` of the R T-solvers cut the first
+  value, the one of the all-zero start, in every tagged version (v1.0.0 to v1.0.3), while `$get_beta_path()`
+  of the same object kept its all-zero column. C++ and Python return every value. The R package lars counts
+  as C++ does: a run of five steps gives five values of lambda and six of RSS, R2, Cp and df. R returns
+  `get_num_steps() + 1` values now. This changes what R 2.0.3 returns, so NEWS.md lists it under "Changed".
+- The help says the same on the three surfaces: the all-zero start first, then one value per step. The
+  Doxygen briefs and the docstrings said "at each step" and gave no count.
+- A probe over the sixteen solver classes, T-NCGMP in both variants, at two stopping times: the five getters
+  and the columns of the coefficient path have `get_num_steps() + 1` entries in every case. The count is a
+  test on each surface now, C++ over the fifteen classes of the typed solver test, Python over sixteen
+  factories and R over its seventeen factory entries.
+- The R vignette of the T-solvers takes the last k values of the four statistics beside the k values of
+  lambda, as the C++ and the Python page do.
+- The result of T-Rex+DA. `$get_result()` of R filled `FDP_hat_mat` and `Phi_mat` from the fields of the
+  selector for every method. C++ and Python leave the two empty for BT, NN and prior groups, because the
+  values of every correlation threshold are in the three arrays. R follows. The fields of the selector keep
+  the two matrices at the reference threshold on each surface. `$get_result()` is new in R 2.1.0, so NEWS.md
+  extends its entry under "New".
+- A probe of the five methods gives the same shapes in R and Python. An R test pins them, as
+  `test_trex_da.cpp` and `test_trex_da.py` did already.
+- The comments of the R solver tests counted 21 factory entries. There are seventeen since the
+  coordinate-descent family left.
+- Found on the way, not changed and noted for Fabian. `get_lambda()` of `TSolverENET` returns k + 1 values
+  for k steps, where the other path solvers return k and the help says one value per step. The first RSS of
+  `TSolverENETAug` is not the centered sum of squares of the response (2,630.4 against 2,604.3 in the probe).
+- Tests. C++ 741, R 3,722 and Python 1,103.
+
 #### Fix: get_cp(sigma_hat_sq) compiles on a TSolverENET object
 
 - `TSolverENET` overrides `get_cp()`, and the override hid the overload `get_cp(double sigma_hat_sq)` of

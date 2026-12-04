@@ -9,10 +9,10 @@
 #
 # Test groups
 #   1. Input validation
-#   2. Polymorphic execution test (all 21 factory entries)
+#   2. Polymorphic execution test (all 17 factory entries)
 #   3. Getter return-type and contract checks (TSolverLARS reference)
 #   4. Solver-specific getter checks (lambda, num_removals, cycling_ratio)
-#   5. Warm-start / serialization (all 21 factory entries)
+#   5. Warm-start / serialization (all 17 factory entries)
 # =============================================================================
 
 # ---------------------------------------------------------------------------
@@ -28,7 +28,7 @@ D <- matrix(rnorm(n * d), n, d)
 y <- X[, 5] * 4.0 + X[, 15] * (-2.5) + X[, 25] * 3.1 + rnorm(n)
 
 # ---------------------------------------------------------------------------
-# Solver factory (21 entries: 20 solver types, TNCGMP counted for both variants)
+# Solver factory (17 entries: 16 solver types, TNCGMP counted for both variants)
 #
 # In-place contract: the R6 solvers map X and D without copying.
 # A factory call with the defaults builds a WRITER that preprocesses X and D in
@@ -117,7 +117,7 @@ test_that("TSolverNCGMP rejects unknown variant string", {
 
 
 # =============================================================================
-# Group 2: Polymorphic execution test (all 21 factory entries)
+# Group 2: Polymorphic execution test (all 17 factory entries)
 # Mirrors test_tsolvers_polymorphic.cpp :: ExecutionSmokeTest
 # =============================================================================
 
@@ -131,10 +131,14 @@ test_that("All solver types execute without error and produce a valid RSS path",
     expect_gt(nsteps, 0L, label = nm)
 
     rss <- s$get_rss()
-    expect_length(rss, nsteps)
+    expect_length(rss, nsteps + 1L)   # the all-zero start first, as in C++ and Python
 
-    # RSS must decrease from first to last step
-    expect_gt(rss[[1]], rss[[nsteps]], label = nm)
+    # RSS must decrease from the start to the last step
+    expect_gt(rss[[1]], rss[[nsteps + 1L]], label = nm)
+    for (stat in list(s$get_r2(), s$get_cp(), s$get_cp(1.0), s$get_dof())) {
+      expect_length(stat, nsteps + 1L)
+    }
+    expect_identical(ncol(s$get_beta_path()), nsteps + 1L, label = nm)
 
     s$restore()   # hand X and D back before the next writer
   }
@@ -170,7 +174,9 @@ local({
   test_that("get_rss returns a positive, strictly decreasing numeric vector", {
     rss <- s$get_rss()
     expect_type(rss, "double")
-    expect_length(rss, nsteps)
+    expect_length(rss, nsteps + 1L)
+    # the first value belongs to the all-zero start: the centered response alone
+    expect_equal(rss[[1]], sum((y - mean(y))^2), tolerance = 1e-10)
     expect_true(all(rss > 0), label = "all RSS > 0")
     expect_true(all(diff(rss) <= 1e-12), label = "RSS is non-increasing")
   })
@@ -178,22 +184,30 @@ local({
   test_that("get_r2 returns a numeric vector in [0,1] that is non-decreasing", {
     r2 <- s$get_r2()
     expect_type(r2, "double")
-    expect_length(r2, nsteps)
+    expect_length(r2, nsteps + 1L)
+    expect_identical(r2[[1]], 0)
     expect_true(all(r2 >= 0 & r2 <= 1), label = "R2 in [0,1]")
     expect_true(all(diff(r2) >= -1e-12), label = "R2 non-decreasing")
   })
 
-  test_that("get_cp returns a numeric vector of length nsteps", {
+  test_that("get_cp returns a numeric vector of length nsteps + 1", {
     cp <- s$get_cp()
     expect_type(cp, "double")
-    expect_length(cp, nsteps)
+    expect_length(cp, nsteps + 1L)
   })
 
-  test_that("get_dof returns a non-negative numeric vector of length nsteps", {
+  test_that("get_dof returns a non-negative numeric vector of length nsteps + 1", {
     dof <- s$get_dof()
     expect_type(dof, "double")
-    expect_length(dof, nsteps)
+    expect_length(dof, nsteps + 1L)
     expect_true(all(dof >= 0), label = "all DoF >= 0")
+    expect_equal(dof[[1]], 1)   # the all-zero start counts the intercept alone
+  })
+
+  test_that("the path statistics and the coefficient path have one entry per column", {
+    # one length for the five, as in the C++ library, the Python package and lars
+    expect_identical(ncol(s$get_beta_path()), nsteps + 1L)
+    expect_length(s$get_lambda(), nsteps)
   })
 
   test_that("get_actives(r_index=TRUE) returns 1-based indices within [1, p]", {
@@ -336,7 +350,7 @@ test_that("TSolverIENETAug: get_lambda2, get_groups (1-based), get_num_groups", 
 
 
 # =============================================================================
-# Group 5: Warm-start / serialization — all 21 factory entries
+# Group 5: Warm-start / serialization — all 17 factory entries
 # Mirrors test_tsolvers_polymorphic.cpp :: SerializationEquivalence and the
 # C++ buffer-guard round trip: X and D are pre-scaled ONCE (the statistics
 # live in the scalers), and the reference, checkpoint and resumed solvers are
@@ -448,7 +462,7 @@ test_that("the T-solver base methods added in the surface catch-up work", {
   expect_equal(dim(bp), c(p + d, nsteps + 1L))
   expect_true(all(bp[, 1] == 0))
   expect_equal(bp[seq_len(p), nsteps + 1L], s$get_beta(), tolerance = 1e-12)
-  expect_length(s$get_cp(1.0), nsteps)
+  expect_length(s$get_cp(1.0), nsteps + 1L)
   expect_identical(s$get_num_actives(),
                    length(s$get_active_predictor_indices()) + length(s$get_active_dummy_indices()))
   expect_setequal(s$get_active_predictor_indices(), s$get_actives())
@@ -506,7 +520,8 @@ test_that("precentered counts the intercept like intercept = TRUE and caps the a
   expect_identical(reader$get_actions(), fitted$get_actions())
   expect_identical(reader$get_dof(), fitted$get_dof())
   expect_identical(reader$get_cp(), fitted$get_cp())
-  # get_dof() starts at step 1; the intercept is counted at every step
+  # get_dof() starts at the all-zero step; the intercept is counted at every step
+  expect_equal(reader$get_dof()[[1]], 1)
   expect_equal(tail(reader$get_dof(), 1), reader$get_num_actives() + 1)
   expect_lte(reader$get_num_actives(), nn - 1L)
 })

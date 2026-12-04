@@ -162,10 +162,19 @@
     #'   \code{TRexResult} (see \code{\link{TRexSelector}}) and those of the dependency-aware correction,
     #'   \code{rho_thresh}, \code{rho_grid}, \code{da_method_used}, \code{corr_coef_used},
     #'   \code{FDP_hat_array_bt}, \code{Phi_array_bt} and \code{R_array_bt}, in the order of the C++ library.
-    #'   Before \code{select()} it holds the empty state.
+    #'   For the methods BT, NN and prior groups the three arrays hold the values of every correlation
+    #'   threshold, and \code{FDP_hat_mat} and \code{Phi_mat} of the result are empty, as in the C++ library
+    #'   and the Python package. The fields of the same names of the selector hold the values at the
+    #'   reference threshold. Before \code{select()} the result holds the empty state.
     #' @return A list of class \code{TRexDAResult}.
     get_result = function() {
-      .record(c(private$result_fields(),
+      fields <- private$result_fields()
+      if (self$da_method_used %in% c("BT", "NN", "PRIOR_GROUPS")) {
+        # the values of every threshold are in the three arrays, as in the C++ library
+        fields$FDP_hat_mat <- matrix(numeric(0), 0, 0)
+        fields$Phi_mat <- matrix(numeric(0), 0, 0)
+      }
+      .record(c(fields,
                 list(rho_thresh = self$rho_thresh, rho_grid = self$rho_grid, da_method_used = self$da_method_used,
                      corr_coef_used = self$corr_coef_used, FDP_hat_array_bt = self$FDP_hat_array_bt,
                      Phi_array_bt = self$Phi_array_bt, R_array_bt = self$R_array_bt)),

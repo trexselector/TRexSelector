@@ -498,7 +498,8 @@ public:
     [[deprecated("Use get_beta_path()")]]
     virtual SparseBetaPath getBetaPathSparse() const final { return get_beta_path(); }
 
-    /** @brief Return the estimated Mallow's Cp values at each step. */
+    /** @brief Return the estimated Mallow's Cp values: the all-zero start first, then one per
+     *  step (get_num_steps() + 1 values). */
     virtual std::vector<double> get_cp() const;
 
     /** @brief Old name of get_cp(), kept for one release. It is final,
@@ -507,7 +508,8 @@ public:
     [[deprecated("Use get_cp()")]]
     virtual std::vector<double> getCp() const final { return get_cp(); }
 
-    /** @brief Return the estimated Mallow's Cp values at each step with provided sigma squared. */
+    /** @brief Return the estimated Mallow's Cp values with provided sigma squared: the all-zero
+     *  start first, then one per step. */
     std::vector<double> get_cp(double sigma_hat_sq) const;
 
     /**
@@ -561,13 +563,16 @@ public:
     virtual void reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::MatrixXd>& D);
 
     // --- Inline Getters (no explicit inline attribute necessary) ---
-    /** @brief Return the residual sum of squares at each step. */
+    /** @brief Return the residual sum of squares: the all-zero start first, then one per step
+     *  (get_num_steps() + 1 values). */
     const std::vector<double>& get_rss() const noexcept { return RSS_; }
 
-    /** @brief Return the R-squared values at each step. */
+    /** @brief Return the R-squared values: the all-zero start first, then one per step
+     *  (get_num_steps() + 1 values). */
     const std::vector<double>& get_r2() const noexcept { return R2_; }
 
-    /** @brief Return the degrees of freedom at each step. */
+    /** @brief Return the degrees of freedom: the all-zero start first, then one per step
+     *  (get_num_steps() + 1 values). */
     const std::vector<std::size_t>& get_dof() const noexcept { return DoF_; }
 
     /** @brief Return the residuals at the current step. */

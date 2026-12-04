@@ -549,6 +549,44 @@ test_that("TRexDASelector DA-specific fields have valid bounds after selection",
 })
 
 
+test_that("the result of TRexDASelector holds the two matrices for AR1 and EQUI alone, as in C++", {
+  set.seed(42)
+  n <- 100
+  p <- 40
+  X <- matrix(rnorm(n * p), n, p)
+  y <- X[, 1] * 5 + X[, 2] * -4 + X[, 3] * 3 + rnorm(n)
+  controls <- list(BT = trex_da_control(da_method = "BT", K = 5), NN = trex_da_control(da_method = "NN", K = 5),
+                   PRIOR_GROUPS = trex_da_control(da_method = "PRIOR_GROUPS", K = 5,
+                                                  prior_groups = list(rep(seq_len(10L), each = 4L))),
+                   AR1 = trex_da_control(da_method = "AR1", K = 5), EQUI = trex_da_control(da_method = "EQUI", K = 5))
+
+  for (method in names(controls)) {
+    selector <- trex_da_selector(X + 0, y, tFDR = 0.2, seed = 42, verbose = FALSE, da_control = controls[[method]])
+    selector$select()
+    result <- selector$get_result()
+    expect_identical(result$da_method_used, method)
+    # the fields of the selector hold the two matrices for every method
+    expect_identical(nrow(selector$FDP_hat_mat), selector$T_stop, info = method)
+    expect_identical(dim(selector$Phi_mat), c(selector$T_stop, as.integer(p)), info = method)
+
+    if (method %in% c("AR1", "EQUI")) {
+      expect_identical(result$FDP_hat_mat, selector$FDP_hat_mat, info = method)
+      expect_identical(result$Phi_mat, selector$Phi_mat, info = method)
+      next
+    }
+    # a method with a grid of thresholds: the values are in the arrays, the two matrices are empty
+    for (name in c("FDP_hat_mat", "Phi_mat")) {
+      expect_type(result[[name]], "double")
+      expect_identical(dim(result[[name]]), c(0L, 0L), info = paste(method, name))
+    }
+    expect_identical(result$FDP_hat_array_bt, selector$FDP_hat_array_bt, info = method)
+    expect_identical(result$Phi_array_bt, selector$Phi_array_bt, info = method)
+    expect_identical(dim(result$FDP_hat_array_bt)[1:2], dim(selector$FDP_hat_mat), info = method)
+    expect_identical(dim(result$Phi_array_bt)[1:2], dim(selector$Phi_mat), info = method)
+  }
+})
+
+
 test_that("TRexDASelector reports the reference threshold in the inherited matrices", {
   set.seed(42)
   n <- 100
