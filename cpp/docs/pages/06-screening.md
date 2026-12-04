@@ -69,11 +69,11 @@ nothing, because the filter lowers the ordinary count that the confidence level 
 
 `screening_method` makes the screening dependency-aware, with the ScreeningMethod enum. The dummies stay
 the same independent dummies, and the variants lower the relative occurrence of a variable that
-resembles its correlated neighbours. `TREX_DA_AR1` compares a variable with the neighbours inside a
+resembles its correlated neighbors. `TREX_DA_AR1` compares a variable with the neighbors inside a
 window, which holds the lags whose correlation `|corr_coef|^lag` reaches `rho_thresh_da`. `TREX_DA_NN`
-keeps the neighbours of that window whose sample correlation reaches `rho_thresh_da`, and a variable
-without such a neighbour keeps its relative occurrence. With a threshold at or above the correlation
-of the data no neighbour is left, and `TREX_DA_NN` selects as `TREX`, so the threshold stays below
+keeps the neighbors of that window whose sample correlation reaches `rho_thresh_da`, and a variable
+without such a neighbor keeps its relative occurrence. With a threshold at or above the correlation
+of the data no neighbor is left, and `TREX_DA_NN` selects as `TREX`, so the threshold stays below
 the correlation that the filter is meant to guard against. At the default the variant selected as
 `TREX_DA_AR1` in simulations. `TREX_DA_EQUI` compares a variable with all
 other variables and `TREX_DA_BLOCK_EQUI` with the variables of its block out of `n_blocks`, and both

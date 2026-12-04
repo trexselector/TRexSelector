@@ -52,10 +52,10 @@ int main() {
     const Eigen::MatrixXd X_before = X;
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
-    TRexControl ctrl;
-    ctrl.K = 10;
+    TRexControl control;
+    control.K = 10;
 
-    TRexSelector sel(X_map, y_map, 0.1, ctrl, /*seed=*/2, /*verbose=*/false);
+    TRexSelector sel(X_map, y_map, 0.1, control, /*seed=*/2, /*verbose=*/false);
     std::cout << std::fixed << std::setprecision(6);
     std::cout << X.colwise().norm().head(3) << '\n';   // the working design: unit columns
     sel.select();

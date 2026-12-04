@@ -50,20 +50,20 @@ int main() {
 
     doc.begin("parallel");
     //! [parallel]
-    TRexControl serial_ctrl;
-    serial_ctrl.K = 10;
-    TRexSelector serial(X_map, y_map, 0.1, serial_ctrl, /*seed=*/42, /*verbose=*/false);
+    TRexControl serial_control;
+    serial_control.K = 10;
+    TRexSelector serial(X_map, y_map, 0.1, serial_control, /*seed=*/42, /*verbose=*/false);
     serial.select();
 
-    TRexControl outer_ctrl = serial_ctrl;
-    outer_ctrl.parallel_rnd_experiments = true;
-    outer_ctrl.max_outer_threads = 2;
-    TRexSelector parallel(X_map, y_map, 0.1, outer_ctrl, 42, false);
+    TRexControl outer_control = serial_control;
+    outer_control.parallel_rnd_experiments = true;
+    outer_control.max_outer_threads = 2;
+    TRexSelector parallel(X_map, y_map, 0.1, outer_control, 42, false);
     parallel.select();
 
-    TRexControl inner_ctrl = serial_ctrl;
-    inner_ctrl.max_inner_threads = 2;
-    TRexSelector budget(X_map, y_map, 0.1, inner_ctrl, 42, false);
+    TRexControl inner_control = serial_control;
+    inner_control.max_inner_threads = 2;
+    TRexSelector budget(X_map, y_map, 0.1, inner_control, 42, false);
     budget.select();
 
     for (std::size_t j : serial.get_selected_indices()) std::cout << j << ' ';
@@ -88,10 +88,10 @@ int main() {
         Eigen::Map<Eigen::MatrixXd> X_mc_map(X_mc.data(), n, p);
         Eigen::Map<Eigen::VectorXd> y_mc_map(y_mc.data(), n);
 
-        TRexControl ctrl;   // serial inside the worker, the default
-        ctrl.K = 10;
+        TRexControl control;   // serial inside the worker, the default
+        control.K = 10;
         // seed -1: every trial draws its own dummies
-        TRexSelector sel(X_mc_map, y_mc_map, 0.1, ctrl, /*seed=*/-1, false);
+        TRexSelector sel(X_mc_map, y_mc_map, 0.1, control, /*seed=*/-1, false);
         sel.select();
         fdp[static_cast<std::size_t>(mc)] =
             metrics::fdp(sel.get_selected_indices(), true_support);

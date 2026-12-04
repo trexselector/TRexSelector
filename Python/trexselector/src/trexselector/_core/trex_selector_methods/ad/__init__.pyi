@@ -61,13 +61,13 @@ class DAMethod:
 
     Members:
 
-      AR1 : Made for a first-order autoregressive dependency across the columns. A variable is compared with a window of neighbouring variables.
+      AR1 : Made for a first-order autoregressive dependency across the columns. A variable is compared with a window of neighboring variables.
 
       EQUI : Made for variables that all share one correlation. A variable is compared with all other variables.
 
       BT : Binary tree, made for disjoint groups of highly correlated variables. The groups come from a hierarchical clustering.
 
-      NN : Nearest neighbours, made for overlapping groups of highly correlated variables. The groups come from a sweep of correlation thresholds.
+      NN : Nearest neighbors, made for overlapping groups of highly correlated variables. The groups come from a sweep of correlation thresholds.
 
       PRIOR_GROUPS : Groups supplied by the user, clustered within each group. The selector sets this method itself when prior_groups is supplied. Choosing it without prior_groups raises ValueError at construction.
     """
@@ -2552,7 +2552,7 @@ class TRexTikhonovSelector(TRexSelector):
     Special cases: K = I is the ridge part of the elastic net. The group-mean matrix is the penalty of
     the informed elastic net of TRexGVSSelector. The group-centering matrix
     (TikhonovPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded
-    matrix or a graph Laplacian makes neighbouring coefficients smooth.
+    matrix or a graph Laplacian makes neighboring coefficients smooth.
 
     The solver. TIKNET, the homotopy solver, is the one solver of the selector and the default of
     TRexTikhonovControl. Every other solver is refused.

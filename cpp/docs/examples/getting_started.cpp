@@ -86,11 +86,11 @@ int main() {
 
     doc.begin("solver");
     //! [solver]
-    TRexControl ctrl;
-    ctrl.solver_type = TSolverType::TLASSO;
-    ctrl.K = 10;
+    TRexControl control;
+    control.solver_type = TSolverType::TLASSO;
+    control.K = 10;
 
-    TRexSelector sel2(X_map, y_map, 0.1, ctrl, 1234, false);
+    TRexSelector sel2(X_map, y_map, 0.1, control, 1234, false);
     sel2.select();
     print_indices("selected:", sel2.get_selected_indices());
     //! [solver]

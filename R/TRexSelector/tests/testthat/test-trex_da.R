@@ -54,7 +54,7 @@ test_that("TRexDASelector executes correctly with valid data", {
 
 
 
-test_that("TRexDASelector supports da_method = 'NN' (nearest-neighbour sweep)", {
+test_that("TRexDASelector supports da_method = 'NN' (nearest-neighbor sweep)", {
   set.seed(42)
   n <- 50
   p <- 20

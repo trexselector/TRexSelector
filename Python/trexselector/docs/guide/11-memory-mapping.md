@@ -163,11 +163,11 @@ mode (the page on [working without data copies](12-no-copies.md) has the contrac
 ```{code-cell} python
 beta = np.r_[np.full(4, 1.5), np.zeros(p - 4)]
 y = X @ beta + rng.standard_normal(n)
-ctrl = tsn.TRexControl()
-ctrl.K = 10
-sel_mem = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=3, verbose=False)
+control = tsn.TRexControl()
+control.K = 10
+sel_mem = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=3, verbose=False)
 sel_mem.select()
-sel_map = tsn.TRexSelector(mm.to_numpy(), y, tFDR=0.1, trex_control=ctrl, seed=3, verbose=False)
+sel_map = tsn.TRexSelector(mm.to_numpy(), y, tFDR=0.1, trex_control=control, seed=3, verbose=False)
 sel_map.select()
 print(list(sel_mem.selected_indices) == list(sel_map.selected_indices))
 print(np.max(np.abs(mm.to_numpy() - X)))      # the file is restored up to rounding
@@ -211,7 +211,7 @@ sel_ro = tsn.TRexSelector(pre_view, pre.y, tFDR=0.1, trex_control=none, seed=3, 
 sel_ro.select()
 print(list(sel_ro.selected_indices) == list(sel_mem.selected_indices))
 try:
-    tsn.TRexSelector(pre_view, pre.y, trex_control=ctrl, verbose=False)
+    tsn.TRexSelector(pre_view, pre.y, trex_control=control, verbose=False)
 except ValueError as e:
     print(textwrap.fill(f"error: {e}", 90))
 ```

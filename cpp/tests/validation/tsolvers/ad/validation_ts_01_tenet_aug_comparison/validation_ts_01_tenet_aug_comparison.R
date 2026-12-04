@@ -2,9 +2,9 @@
 # validation_ts_01_tenet_aug_comparison.R
 # ==============================================================================
 #
-# Equivalence check between the Gram-based TENET_Solver, the augmented-LASSO
-# TENETAug_Solver, and a manual elastic-net-to-LASSO augmentation solved with
-# TLASSO_Solver (the R "lasso_star" recipe).
+# Equivalence check between the Gram-based tsolver_enet(), the augmented-LASSO
+# tsolver_enet_aug(), and a manual elastic-net-to-LASSO augmentation solved with
+# tsolver_lasso() (the R "lasso_star" recipe).
 #
 # Mirrors the co-located validation_ts_01_tenet_aug_comparison.cpp.
 #
@@ -66,11 +66,11 @@ run_comparison <- function(scenario_name, X, D, y, true_beta_X, scaler_type,
 
   # Apply the standardizer in place (separate instances for X and D).
   if (scaler_type == "zscore") {
-    sc_X <- ZScoreScaler$new(center = TRUE, scale = TRUE)
-    sc_D <- ZScoreScaler$new(center = TRUE, scale = TRUE)
+    sc_X <- ml_zscore_scaler(center = TRUE, scale = TRUE)
+    sc_D <- ml_zscore_scaler(center = TRUE, scale = TRUE)
   } else {
-    sc_X <- LpNormScaler$new(norm_type = 2, center = TRUE)
-    sc_D <- LpNormScaler$new(norm_type = 2, center = TRUE)
+    sc_X <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
+    sc_D <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   }
   sc_X$fit(X)
   sc_X$transform_inplace(X)
@@ -79,13 +79,14 @@ run_comparison <- function(scenario_name, X, D, y, true_beta_X, scaler_type,
   y <- y - mean(y)
 
   # TENET: Gram-based elastic net, full path.
-  tenet <- TENET_Solver$new(X, D, y, lambda2, normalize = FALSE,
-                            intercept = FALSE, verbose = FALSE)
+  raw_options <- tsolver_options(normalize = FALSE, intercept = FALSE, verbose = FALSE)
+  enet_options <- tsolver_options(normalize = FALSE, intercept = FALSE, verbose = FALSE,
+                                  lambda2 = lambda2)
+  tenet <- tsolver_enet(X, D, y, options = enet_options)
   tenet$execute_step(T_stop, early_stop = FALSE)
 
   # TENETAug: augmented-LASSO elastic net, full path.
-  tenet_aug <- TENETAug_Solver$new(X, D, y, lambda2, normalize = FALSE,
-                                   intercept = FALSE, verbose = FALSE)
+  tenet_aug <- tsolver_enet_aug(X, D, y, options = enet_options)
   tenet_aug$execute_step(T_stop, early_stop = FALSE)
 
   # Manual TLASSO on hand-augmented matrices (the R lasso_star recipe):
@@ -103,8 +104,7 @@ run_comparison <- function(scenario_name, X, D, y, true_beta_X, scaler_type,
   D_aug[(n + p + 1):naug, ] <- d2 * d1 * diag(L)
   y_aug <- c(y, rep(0, p + L))
 
-  tlasso_aug <- TLASSO_Solver$new(X_aug, D_aug, y_aug, normalize = FALSE,
-                                  intercept = FALSE, verbose = FALSE)
+  tlasso_aug <- tsolver_lasso(X_aug, D_aug, y_aug, options = raw_options)
   tlasso_aug$execute_step(T_stop, early_stop = FALSE)
 
   # X-block beta paths: p x (steps+1); manual path de-normalized by 1/d2.

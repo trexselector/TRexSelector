@@ -18,6 +18,15 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
+# macOS: pin libomp to the stable Homebrew LLVM symlink, as the library does. The path that CMake
+# finds through the compiler carries the version of LLVM, and `brew upgrade llvm` removes it.
+if(APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND EXISTS /opt/homebrew/opt/llvm/lib/libomp.dylib)
+    set(OpenMP_CXX_FLAGS      "-fopenmp=libomp -I/opt/homebrew/opt/llvm/include")
+    set(OpenMP_CXX_LIB_NAMES  "libomp")
+    set(OpenMP_libomp_LIBRARY /opt/homebrew/opt/llvm/lib/libomp.dylib
+        CACHE FILEPATH "libomp path - pinned to stable Homebrew symlink" FORCE)
+endif()
+
 find_package(TRexSelector REQUIRED)
 
 set(DOC_OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/output" CACHE PATH "Folder of the captured outputs")

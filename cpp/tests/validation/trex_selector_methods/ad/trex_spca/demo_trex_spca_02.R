@@ -30,9 +30,9 @@
 #         validation_trex_spca_04_rdump_pipeline --use-r-lambda2 --n <num_MC>
 #
 # MIGRATED: the T-Rex+GVS(EN) selection now runs through the R binding
-# (TRexGVSSelector) instead of the pure-R trex() of TRexSelector 1.x. The legacy
+# (trex_gvs_selector()) instead of the pure-R trex() of TRexSelector 1.x. The legacy
 # type = "lar"/"lasso" inner-solver switch maps to the EN solver via
-# trex_gvs_control(en_solver = "TENET" / "TENET_AUG") -- see note at the calls.
+# trex_gvs_control(en_solver_type = "TENET" / "TENET_AUG") -- see note at the calls.
 # ==============================================================================
 
 library(TRexSelector)
@@ -166,17 +166,17 @@ for (mc in 0:(num_MC - 1)) {
 
   # ---- T-Rex+GVS (Elastic Net) selection on PC1 (== demo_01) ----
   # Run BOTH inner solvers on the SAME X, y1, lambda2 so the ONLY difference is
-  # the inner forward-selection algorithm. TRexGVSSelector derives its solver
-  # from gvs_type = "EN"; the legacy type switch therefore maps to en_solver:
-  #   type = "lar"   -> en_solver = "TENET"     (pure forward; never drops a var)
-  #   type = "lasso" -> en_solver = "TENET_AUG" (LARS-LASSO / augmented, can drop)
+  # the inner forward-selection algorithm. The selector derives its solver
+  # from gvs_type = "EN"; the legacy type switch therefore maps to en_solver_type:
+  #   type = "lar"   -> en_solver_type = "TENET"     (pure forward; never drops a var)
+  #   type = "lasso" -> en_solver_type = "TENET_AUG" (LARS-LASSO / augmented, can drop)
   # Selector seed is deterministic (mc + 1) so the dump reproduces across runs.
-  trex_res <- TRexGVSSelector$new(
-    X = X, y = y1, tFDR = target_fdr, seed = as.integer(mc + 1L), verbose = FALSE,
+  trex_res <- trex_gvs_selector(
+    X, y1, target_fdr,
     gvs_control = trex_gvs_control(gvs_type = "EN", corr_max = 0.5,
-                                   hc_linkage = "Single", lambda_2 = lam2,
-                                   en_solver = "TENET"),
-    control = trex_control(solver = "TLARS"))
+                                   hc_linkage = "SINGLE", lambda2 = lam2,
+                                   en_solver_type = "TENET"),
+    seed = as.integer(mc + 1L), verbose = FALSE)
   trex_res$select()
 
   active_set <- trex_res$selected_indices   # 1-based
@@ -200,13 +200,13 @@ for (mc in 0:(num_MC - 1)) {
   sum_k <- sum_k + k; sum_fdr <- sum_fdr + fdr
   sum_tpr <- sum_tpr + tpr; sum_lam2 <- sum_lam2 + lam2
 
-  # ---- same selection, but with en_solver = "TENET_AUG" (LARS-LASSO) ----
-  trex_res_l <- TRexGVSSelector$new(
-    X = X, y = y1, tFDR = target_fdr, seed = as.integer(mc + 1L), verbose = FALSE,
+  # ---- same selection, but with en_solver_type = "TENET_AUG" (LARS-LASSO) ----
+  trex_res_l <- trex_gvs_selector(
+    X, y1, target_fdr,
     gvs_control = trex_gvs_control(gvs_type = "EN", corr_max = 0.5,
-                                   hc_linkage = "Single", lambda_2 = lam2,
-                                   en_solver = "TENET_AUG"),
-    control = trex_control(solver = "TLARS"))
+                                   hc_linkage = "SINGLE", lambda2 = lam2,
+                                   en_solver_type = "TENET_AUG"),
+    seed = as.integer(mc + 1L), verbose = FALSE)
   trex_res_l$select()
 
   active_set_l <- trex_res_l$selected_indices  # 1-based

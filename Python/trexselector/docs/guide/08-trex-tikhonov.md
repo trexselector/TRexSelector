@@ -24,7 +24,7 @@ $\frac{\lambda_2}{2} \|\boldsymbol\Gamma \boldsymbol\beta\|_2^2 =
 with $\boldsymbol K = \boldsymbol\Gamma^\top \boldsymbol\Gamma$. The matrix encodes what the analyst
 knows about the coefficients. $\boldsymbol K = \boldsymbol I$ gives the ridge penalty of the elastic
 net, a first-difference operator $\boldsymbol\Gamma$ gives the graph Laplacian of a chain and asks
-neighbouring coefficients to be equal (smoothness), a graph Laplacian in general
+neighboring coefficients to be equal (smoothness), a graph Laplacian in general
 {cite}`smola2003graphkernels,chung1997spectral` couples the variables along the edges of a graph, a
 group-mean matrix reproduces the penalty of the informed elastic net, and a block-diagonal centering
 matrix asks the members of a group to share a coefficient. The Tikhonov T-Rex selector runs the
@@ -69,12 +69,12 @@ base control `TRexControl` and the Tikhonov settings on one level, so the number
 ```{code-cell} python
 from trexselector import metrics
 
-tik_ctrl = tsn.TRexTikhonovControl()
-tik_ctrl.tikhonov_K = K
-tik_ctrl.lambda2 = 1.0
-tik_ctrl.K = 10
+tikhonov_control = tsn.TRexTikhonovControl()
+tikhonov_control.tikhonov_K = K
+tikhonov_control.lambda2 = 1.0
+tikhonov_control.K = 10
 
-tik = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=tik_ctrl, seed=4, verbose=False)
+tik = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=tikhonov_control, seed=4, verbose=False)
 tik.select()
 print("selected:", tik.selected_indices)
 print("FDP:", metrics.fdp(tik.selected_indices, true_support))
@@ -114,14 +114,14 @@ the same shrinkage under every scaling mode. Every rule reports its pick on the 
 value, so `lambda2_used` can be passed as `lambda2`.
 
 ```{code-cell} python
-pilot_ctrl = tsn.TRexTikhonovControl()
-pilot_ctrl.tikhonov_K = K
-pilot_ctrl.pilot_grid = [0.0, 1.0, 10.0]
-pilot_ctrl.pilot_K = 4
-pilot_ctrl.pilot_T = 2
-pilot_ctrl.K = 10
+pilot_control = tsn.TRexTikhonovControl()
+pilot_control.tikhonov_K = K
+pilot_control.pilot_grid = [0.0, 1.0, 10.0]
+pilot_control.pilot_K = 4
+pilot_control.pilot_T = 2
+pilot_control.K = 10
 
-pilot = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=pilot_ctrl, seed=4, verbose=False)
+pilot = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=pilot_control, seed=4, verbose=False)
 pilot.select()
 print("lambda2 used:", pilot.lambda2_used)
 print("grid:  ", pilot.lambda2_pilot.grid)
@@ -129,10 +129,10 @@ print("counts:", pilot.lambda2_pilot.counts)
 ```
 
 ```{code-cell} python
-rule_ctrl = tsn.TRexTikhonovControl()
-rule_ctrl.tikhonov_K = K
-rule_ctrl.K = 10
-profile = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.1, tikhonov_control=rule_ctrl, seed=4,
+rule_control = tsn.TRexTikhonovControl()
+rule_control.tikhonov_K = K
+rule_control.K = 10
+profile = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.1, tikhonov_control=rule_control, seed=4,
                                           grid=[0.0, 1.0, 10.0])
 print("lambda2:", profile.lambda2)
 print("counts:  ", profile.counts())
@@ -159,13 +159,13 @@ dummies.
 ```{code-cell} python
 groups = np.repeat(np.arange(6), 10)
 
-gc_ctrl = tsn.TRexTikhonovControl()
-gc_ctrl.penalty_structure = tsn.TikhonovPenaltyStructure.GROUP_CENTERING
-gc_ctrl.prior_groups = groups
-gc_ctrl.lambda2 = 1.0
-gc_ctrl.K = 10
+gc_control = tsn.TRexTikhonovControl()
+gc_control.penalty_structure = tsn.TikhonovPenaltyStructure.GROUP_CENTERING
+gc_control.prior_groups = groups
+gc_control.lambda2 = 1.0
+gc_control.K = 10
 
-gc = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=gc_ctrl, seed=4, verbose=False)
+gc = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=gc_control, seed=4, verbose=False)
 gc.select()
 gc.selected_indices
 ```

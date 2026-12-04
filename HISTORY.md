@@ -10,6 +10,32 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### The texts: the word control in the guides, one spelling, the pin of libomp
+
+- This is step 5d-2 of the naming pass, the texts, as Fabian approved it on 2026-12-04
+  (`notes/renaming_2.1.0/STEP5D_DESIGN.md`).
+- The locals of the three guides take the word of the name list, 241 places in 25 files. `ctrl` is `control`,
+  a local with a prefix keeps the prefix, such as `pilot_control` and `bt_control`, and two take the word of the
+  API, `tikhonov_control` and `biobank_screening_control`. The helper `control()` of the Python page on
+  parallelism is `make_control()`, because a local has its old name now. The pages print what they printed.
+- Every text writes "neighbor", 89 places in 28 source files. The help pages and the Python stub were written
+  again from them. Two error texts of the clustering are among the places, "nearest-neighbor search undefined"
+  and "no active nearest neighbor". HISTORY.md and the sections of the released versions in NEWS.md keep their
+  spelling, because they are closed records.
+- Four R scripts under `cpp/tests/validation` have the names of today: the two scripts of the SPCA
+  comparison, the comparison of the elastic-net solvers and its helper `ts_demo_utils.R`. The helper called
+  four metric functions that the package no longer has. The report of step 5c had named three scripts.
+- The four scripts were NOT run, because they read files that the C++ validation programs write. Each of
+  their calls of the package was tried once on small random data with the old names as errors. The try showed
+  that `trex_gvs_control()` refuses `solver_type = "TLARS"` for the type `"EN"`. The old scripts passed that
+  solver in a base control that the selector did not read, so the argument left the calls.
+  `diag_bt_dendro_compare.R` calls `trex()` of the 1.x versions on purpose and did not change.
+- `cpp/docs/examples/CMakeLists.txt` pins libomp to the stable Homebrew link, as `cpp/CMakeLists.txt` does,
+  by Fabian's word. CMake found the library through the compiler under a path with the version of LLVM, and a
+  Homebrew upgrade removes that path, which stopped a round on 2026-12-04. Checked on a fresh cache and on the
+  old one.
+- Tests. C++ 736, R 3,572 and Python 1,081, as before.
+
 #### The getters of the R PCA stop before fit()
 
 - Found in step 5d-1: `$get_scores()`, `$get_loadings()` and `$get_explained_variance()` of `ml_pca()` returned

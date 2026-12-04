@@ -162,10 +162,10 @@ the adaptive forward stepwise family are greedy and faster per step. The T-solve
 the families, and every solver can be run on its own.
 
 ```{code-cell} python
-ctrl = tsn.TRexControl()
-ctrl.solver_type = tsn.TSolverType.TLASSO
-ctrl.K = 10
-sel2 = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=1234, verbose=False)
+control = tsn.TRexControl()
+control.solver_type = tsn.TSolverType.TLASSO
+control.K = 10
+sel2 = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=1234, verbose=False)
 sel2.select()
 sel2.selected_indices
 ```

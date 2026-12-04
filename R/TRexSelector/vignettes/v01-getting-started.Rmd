@@ -172,8 +172,8 @@ stepwise family are greedy and faster per step. The T-solvers page describes the
 solver can be run on its own.
 
 ```{r solver-choice}
-ctrl <- trex_control(solver_type = "TLASSO", K = 10)
-sel2 <- trex_selector(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE, trex_control = ctrl)
+control <- trex_control(solver_type = "TLASSO", K = 10)
+sel2 <- trex_selector(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE, trex_control = control)
 sel2$select()
 sel2$selected_indices
 ```

@@ -252,7 +252,7 @@ trex_control <- function(solver_type = "TLARS",
 #' @description Build a control list for the dependency-aware correction of TRexDASelector.
 #'
 #' @param da_method Dependency model (default: "BT"). "BT", the binary tree, is made
-#'   for disjoint groups of highly correlated variables. "NN", nearest neighbours, is
+#'   for disjoint groups of highly correlated variables. "NN", nearest neighbors, is
 #'   made for overlapping groups of highly correlated variables and sweeps the
 #'   correlation thresholds of a rho grid of length \code{hc_grid_length}. "AR1" is
 #'   made for a first-order autoregressive dependency across the columns. "EQUI" is
@@ -285,7 +285,7 @@ trex_control <- function(solver_type = "TLARS",
 #'   within each constraint group, and the calibration rho grid (length
 #'   \code{hc_grid_length}) is built from the pooled within-group dendrogram
 #'   heights plus the conservative rho = 1 singleton anchor. The deflation
-#'   therefore acts on tight data-driven neighbourhoods inside the known
+#'   therefore acts on tight data-driven neighborhoods inside the known
 #'   groups, never on the raw groups themselves. (default: \code{NULL}).
 #' @param bt_selection_mode Deprecated. Which cells of the calibration grid may win the
 #'   selection of the methods BT, NN and prior groups. \code{"FeasibleOnly"} (default)

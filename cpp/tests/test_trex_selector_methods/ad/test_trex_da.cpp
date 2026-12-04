@@ -538,7 +538,7 @@ TEST(TRexDATest, Deflation_PenaltyOfTheLastStepForEveryMethod) {
     const Eigen::MatrixXd X = Eigen::MatrixXd::Random(30, p);
     const Eigen::VectorXd y = Eigen::VectorXd::Random(30);
 
-    // Variable 3 stays at 0.5 while its neighbour 2 rises to 0.5.
+    // Variable 3 stays at 0.5 while its neighbor 2 rises to 0.5.
     Eigen::MatrixXd phi(p, T);
     phi << 0.2, 0.6, 1.0,
            0.2, 0.3, 0.4,
@@ -583,7 +583,7 @@ TEST(TRexDATest, Deflation_PenaltyOfTheLastStepForEveryMethod) {
         }
     };
 
-    // AR1 with a half-width of 1: the direct neighbours.
+    // AR1 with a half-width of 1: the direct neighbors.
     const DACorrectionResult ar1 = deflate(DAMethod::AR1, [](TRexDASelectorProbe& trex) {
         trex.da_setup_.kap = 1;
     });
@@ -813,7 +813,7 @@ Eigen::MatrixXd make_group_factor_X(Eigen::Index n,
 
 /** @brief PRIOR_GROUPS builds a BT-style structure by sub-clustering WITHIN
  *  the prior groups: the rho grid ends at the conservative rho = 1 singleton
- *  anchor, no neighbourhood ever crosses a prior-group boundary, and the
+ *  anchor, no neighborhood ever crosses a prior-group boundary, and the
  *  coarsest grid point recovers (at most) the whole prior group.
  */
 TEST(TRexDATest, Method_PriorGroups_ConstrainedSubclusteringStructure) {
@@ -856,21 +856,21 @@ TEST(TRexDATest, Method_PriorGroups_ConstrainedSubclusteringStructure) {
             // Hard constraint: mates never leave the prior group.
             for (const auto k : mates) {
                 EXPECT_EQ(k / group_size, j / group_size)
-                    << "Neighbourhood crossed a prior-group boundary.";
+                    << "Neighborhood crossed a prior-group boundary.";
                 EXPECT_NE(k, j);
             }
             // Tightness: never more mates than the prior group offers.
             EXPECT_LE(mates.size(),
                       static_cast<std::size_t>(group_size - 1));
         }
-        // rho = 1 anchor: all neighbourhoods empty (paper's conservative
+        // rho = 1 anchor: all neighborhoods empty (paper's conservative
         // Psi = 1/2 penalty applies to every variable).
         EXPECT_TRUE(setup.gr_j_list[static_cast<std::size_t>(j)]
                                    [static_cast<std::size_t>(grid_len - 1)]
                         .empty());
     }
     EXPECT_TRUE(any_nonempty)
-        << "Sub-clustering produced no neighbourhoods at any grid point.";
+        << "Sub-clustering produced no neighborhoods at any grid point.";
 }
 
 

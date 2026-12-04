@@ -22,7 +22,7 @@ informed elastic net of \code{\link{TRexGVSSelector}}.
 group (\code{penalty_structure = "GROUP_CENTERING"},
 \code{\link{trex_build_group_centering_K}}): the members of a group
 share a coefficient.
-\item A banded matrix or a graph Laplacian: neighbouring coefficients are
+\item A banded matrix or a graph Laplacian: neighboring coefficients are
 smooth.
 }
 }

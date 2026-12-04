@@ -56,7 +56,7 @@ namespace detail {
  * @brief Reject non-finite input before any engine sees it.
  *
  * @details A NaN or Inf entry makes every distance involving that column
- *  NaN; the nearest-neighbour searches then compare false everywhere and
+ *  NaN; the nearest-neighbor searches then compare false everywhere and
  *  return their sentinel index into container indexing (the CTRexSelector
  *  hclust crash, misdiagnosed for a day as an OpenMP stack overflow). The
  *  check is O(np) against the O(p^2 n) clustering and scans the columns in
@@ -110,7 +110,7 @@ void reject_non_finite(const MatrixType& data, int n_threads) {
         "AgglomerativeClustering: non-finite entry at row " +
         std::to_string(first_bad_row(j)) + ", column " + std::to_string(j) +
         " — every distance of that column would be NaN and the "
-        "nearest-neighbour search undefined; clean the data first.");
+        "nearest-neighbor search undefined; clean the data first.");
 }
 
 }  // namespace detail

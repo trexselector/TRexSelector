@@ -448,7 +448,7 @@ TEST(ScalingNone, InterceptFreeDictionaryIsRejectedUnderL2AndSelectableUnderNone
     // Under NONE the dictionary is used as supplied and the DC atom is a
     // selectable variable: the planted support (DC, cos 3, sin 5) is
     // recovered, with at most one extra atom (tFDR 0.2 permits a false
-    // positive; the partial window correlates neighbouring harmonics).
+    // positive; the partial window correlates neighboring harmonics).
     {
         auto dict = interceptFreeDictionary();
         const Eigen::MatrixXd X0 = dict.X;

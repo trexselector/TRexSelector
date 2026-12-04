@@ -268,7 +268,7 @@ std::unique_ptr<T> makeSolver(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::
     o.lambda2 = 0.5;
     const Eigen::Index p = X.cols();
     if constexpr (std::is_same_v<T, TSolverIENET> || std::is_same_v<T, TSolverIENETAug>) {
-        // groups of five neighbouring variables
+        // groups of five neighboring variables
         Eigen::VectorXi groups(p);
         for (Eigen::Index j = 0; j < p; ++j) { groups(j) = static_cast<int>(j / 5); }
         return std::make_unique<T>(X, D, y, groups, o);

@@ -233,10 +233,10 @@ calibrates a larger $L$ and runs longer T-loops. The table lists the cells by si
 
 ```{code-cell} python
 for strategy in (tsn.LLoopStrategy.HCONCAT, tsn.LLoopStrategy.STANDARD, tsn.LLoopStrategy.SEEDED):
-    ctrl = tsn.TRexControl()
-    ctrl.lloop_strategy = strategy
-    ctrl.K = 10
-    s_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=42, verbose=False)
+    control = tsn.TRexControl()
+    control.lloop_strategy = strategy
+    control.K = 10
+    s_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
     s_sel.select()
     print(f"{strategy.name:<10} L = {s_sel.dummy_multiplier_L}  T_stop = {s_sel.T_stop}  "
           f"selected: {' '.join(str(j) for j in s_sel.selected_indices)}")
@@ -252,10 +252,10 @@ on the exchangeability of dummies and null variables along the path, which the s
 provides for the centered and scaled working design.
 
 ```{code-cell} python
-ctrl = tsn.TRexControl()
-ctrl.dummy_distribution = tsn.DummyDistribution.student_t(3.0)
-ctrl.K = 10
-t_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=42, verbose=False)
+control = tsn.TRexControl()
+control.dummy_distribution = tsn.DummyDistribution.student_t(3.0)
+control.K = 10
+t_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
 t_sel.select()
 t_sel.selected_indices
 ```
@@ -276,9 +276,9 @@ d = tsn.normalize_design(X, y, scaling_mode=tsn.ScalingMode.L2)
 print(np.round(d.X.mean(axis=0)[:3], 12))
 print(np.linalg.norm(d.X, axis=0)[:3])
 print(np.round(d.params.X_scales[:3], 4))
-ctrl = tsn.TRexControl()
-ctrl.scaling_mode = tsn.ScalingMode.NONE
-n_sel = tsn.TRexSelector(d.X, d.y, tFDR=0.1, trex_control=ctrl, seed=42, verbose=False)
+control = tsn.TRexControl()
+control.scaling_mode = tsn.ScalingMode.NONE
+n_sel = tsn.TRexSelector(d.X, d.y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
 n_sel.select()
 np.array_equal(n_sel.selected_indices, sel.selected_indices)
 ```
@@ -320,9 +320,9 @@ for t, target in enumerate(tFDR_vec):
         rng_mc = np.random.default_rng(seed)
         X_mc = np.asfortranarray(rng_mc.standard_normal((n, p)))
         y_mc = X_mc @ beta + rng_mc.standard_normal(n)
-        ctrl = tsn.TRexControl()
-        ctrl.K = 10
-        s = tsn.TRexSelector(X_mc, y_mc, tFDR=target, trex_control=ctrl, seed=seed, verbose=False)
+        control = tsn.TRexControl()
+        control.K = 10
+        s = tsn.TRexSelector(X_mc, y_mc, tFDR=target, trex_control=control, seed=seed, verbose=False)
         s.select()
         m = metrics.summary(s.selected_indices, true_support)
         fdp[mc, t] = m.fdp

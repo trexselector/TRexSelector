@@ -98,7 +98,7 @@ def test_memmap_setitem_modifies_element(tmp_path):
     mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "setitem.bin"))
     mmap[1, 2] = 99.0
     assert mmap.to_numpy()[1, 2] == pytest.approx(99.0)
-    # Neighbours untouched
+    # Neighbors untouched
     assert mmap.to_numpy()[0, 2] == pytest.approx(0.0)
     assert mmap.to_numpy()[1, 1] == pytest.approx(0.0)
 
@@ -132,7 +132,7 @@ def test_memmap_setitem_block_roundtrip(tmp_path):
     mmap[0:3, 1:5] = block
     result = mmap.to_numpy()[0:3, 1:5]
     assert np.allclose(result, block)
-    # Neighbouring region must be untouched
+    # Neighboring region must be untouched
     assert np.allclose(mmap.to_numpy()[3:, :], 0.0)
     assert np.allclose(mmap.to_numpy()[:, 0:1], 0.0)
 
@@ -184,7 +184,7 @@ def test_memmap_write_block_method_roundtrip(tmp_path):
     mmap.write_block(0, 3, 1, 4, block)
     result = mmap.to_numpy()[0:3, 1:5]
     assert np.allclose(result, block)
-    # Neighbouring region must be untouched
+    # Neighboring region must be untouched
     assert np.allclose(mmap.to_numpy()[3:, :], 0.0)
     assert np.allclose(mmap.to_numpy()[:, 0:1], 0.0)
 

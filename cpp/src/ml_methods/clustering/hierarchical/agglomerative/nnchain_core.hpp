@@ -151,7 +151,7 @@ public:
                 // the sentinel must never reach container indexing.
                 if (d < 0) {
                     throw std::runtime_error(
-                        "NNChain: no active nearest neighbour for cluster " +
+                        "NNChain: no active nearest neighbor for cluster " +
                         std::to_string(c) + " — the distances are inconsistent "
                         "(non-finite entries?).");
                 }

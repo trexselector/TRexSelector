@@ -56,10 +56,10 @@ Two base settings follow a rule of this selector.
 | `lloop_strategy`       | `HCONCAT` and `SKIPL` are refused.                                |
 
 ```{code-cell} python
-ctrl = tsn.TRexScreeningControl()
-ctrl.K = 20
+control = tsn.TRexScreeningControl()
+control.K = 20
 
-scr = tsn.TRexScreeningSelector(X, y, screening_control=ctrl, seed=3, verbose=False)
+scr = tsn.TRexScreeningSelector(X, y, screening_control=control, seed=3, verbose=False)
 res = scr.select()
 print("selected:     ", scr.selected_indices)
 print("estimated FDR:", res.estimated_FDR)
@@ -87,12 +87,12 @@ is meant for the plain screening. With a dependency-aware variant it mostly sele
 the filter lowers the ordinary count that the confidence level has to reach.
 
 ```{code-cell} python
-boot_ctrl = tsn.TRexScreeningControl()
-boot_ctrl.K = 20
-boot_ctrl.use_bootstrap_ci = True
-boot_ctrl.R_boot = 200
+boot_control = tsn.TRexScreeningControl()
+boot_control.K = 20
+boot_control.use_bootstrap_ci = True
+boot_control.R_boot = 200
 
-boot = tsn.TRexScreeningSelector(X, y, screening_control=boot_ctrl, seed=3, verbose=False)
+boot = tsn.TRexScreeningSelector(X, y, screening_control=boot_control, seed=3, verbose=False)
 boot_res = boot.select()
 print("bootstrap_used:  ", boot_res.bootstrap_used)
 print("confidence_level:", boot_res.confidence_level)
@@ -104,11 +104,11 @@ print("selected:        ", boot.selected_indices)
 
 `screening_method` makes the screening dependency-aware, with the `ScreeningMethod` enum. The dummies stay
 the same independent dummies, and the variants lower the relative occurrence of a variable that
-resembles its correlated neighbours. `TREX_DA_AR1` compares a variable with the neighbours inside a
+resembles its correlated neighbors. `TREX_DA_AR1` compares a variable with the neighbors inside a
 window, which holds the lags whose correlation `abs(corr_coef)**lag` reaches `rho_thresh_da`. `TREX_DA_NN`
-keeps the neighbours of that window whose sample correlation reaches `rho_thresh_da`, and a variable
-without such a neighbour keeps its relative occurrence. With a threshold at or above the correlation
-of the data no neighbour is left, and `TREX_DA_NN` selects as `TREX`, so the threshold stays below
+keeps the neighbors of that window whose sample correlation reaches `rho_thresh_da`, and a variable
+without such a neighbor keeps its relative occurrence. With a threshold at or above the correlation
+of the data no neighbor is left, and `TREX_DA_NN` selects as `TREX`, so the threshold stays below
 the correlation that the filter is meant to guard against. At the default the variant selected as
 `TREX_DA_AR1` in simulations. `TREX_DA_EQUI` compares a variable with all
 other variables and `TREX_DA_BLOCK_EQUI` with the variables of its block out of `n_blocks`, and both
@@ -117,11 +117,11 @@ estimates the coefficient from the data, and `corr_coef_used` reports the coeffi
 used.
 
 ```{code-cell} python
-ar_ctrl = tsn.TRexScreeningControl()
-ar_ctrl.K = 20
-ar_ctrl.screening_method = tsn.ScreeningMethod.TREX_DA_AR1
+ar_control = tsn.TRexScreeningControl()
+ar_control.K = 20
+ar_control.screening_method = tsn.ScreeningMethod.TREX_DA_AR1
 
-ar = tsn.TRexScreeningSelector(X, y, screening_control=ar_ctrl, seed=3, verbose=False)
+ar = tsn.TRexScreeningSelector(X, y, screening_control=ar_control, seed=3, verbose=False)
 ar_res = ar.select()
 print("estimated correlation:", round(ar_res.corr_coef_used, 3))
 ```

@@ -83,20 +83,20 @@ y = X @ beta + rng.standard_normal(n)
 ```
 
 ```{code-cell} python
-def control(**settings):
-    ctrl = tsn.TRexControl()
-    ctrl.K = 10
+def make_control(**settings):
+    control = tsn.TRexControl()
+    control.K = 10
     for name, value in settings.items():
-        setattr(ctrl, name, value)
-    return ctrl
+        setattr(control, name, value)
+    return control
 
-serial = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control(), seed=42, verbose=False)
+serial = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=make_control(), seed=42, verbose=False)
 serial.select()
-ctrl_outer = control(parallel_rnd_experiments=True, max_outer_threads=2)
-parallel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl_outer, seed=42, verbose=False)
+outer_control = make_control(parallel_rnd_experiments=True, max_outer_threads=2)
+parallel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=outer_control, seed=42, verbose=False)
 parallel.select()
-ctrl_inner = control(max_inner_threads=2)
-budget = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl_inner, seed=42, verbose=False)
+inner_control = make_control(max_inner_threads=2)
+budget = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=inner_control, seed=42, verbose=False)
 budget.select()
 print(list(serial.selected_indices))
 print(list(serial.selected_indices) == list(parallel.selected_indices))

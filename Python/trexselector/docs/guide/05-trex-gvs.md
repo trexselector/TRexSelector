@@ -104,12 +104,12 @@ tuner: whether it ran, its seconds, and `num_profile_at_edge`, the number of $\l
 profiled $\lambda_1$ optimum sat on a truncation edge of the path (0 is healthy).
 
 ```{code-cell} python
-cv_ctrl = tsn.TRexGVSControl()
-cv_ctrl.gvs_type = tsn.GVSType.EN
-cv_ctrl.cv_n_lambda = 100
-cv_ctrl.K = 10
+cv_control = tsn.TRexGVSControl()
+cv_control.gvs_type = tsn.GVSType.EN
+cv_control.cv_n_lambda = 100
+cv_control.K = 10
 
-cv = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=cv_ctrl, seed=5, verbose=False)
+cv = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=cv_control, seed=5, verbose=False)
 cv_res = cv.select()
 diag = cv_res.lambda2_cv_diagnostics
 print("lambda2_used:       ", cv_res.lambda2_used)
@@ -132,13 +132,13 @@ refuses every other solver there, so `gvs_type = GVSType.IEN` needs one of the t
 is left to the IEN rule here.
 
 ```{code-cell} python
-ien_ctrl = tsn.TRexGVSControl()
-ien_ctrl.gvs_type = tsn.GVSType.IEN
-ien_ctrl.prior_groups = groups.tolist()
-ien_ctrl.solver_type = tsn.TSolverType.TIENET
-ien_ctrl.K = 10
+ien_control = tsn.TRexGVSControl()
+ien_control.gvs_type = tsn.GVSType.IEN
+ien_control.prior_groups = groups.tolist()
+ien_control.solver_type = tsn.TSolverType.TIENET
+ien_control.K = 10
 
-ien = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=ien_ctrl, seed=5, verbose=False)
+ien = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=ien_control, seed=5, verbose=False)
 ien_res = ien.select()
 print("selected:    ", sorted(ien.selected_indices))
 print("lambda2_used:", round(ien_res.lambda2_used, 4))

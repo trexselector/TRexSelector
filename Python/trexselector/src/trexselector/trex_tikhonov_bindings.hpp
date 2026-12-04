@@ -468,7 +468,7 @@ inline void bind_trex_tikhonov(py::module& m) {
         "Special cases: K = I is the ridge part of the elastic net. The group-mean matrix is the penalty of\n"
         "the informed elastic net of TRexGVSSelector. The group-centering matrix\n"
         "(TikhonovPenaltyStructure.GROUP_CENTERING) makes the members of a group share a coefficient. A banded\n"
-        "matrix or a graph Laplacian makes neighbouring coefficients smooth.\n"
+        "matrix or a graph Laplacian makes neighboring coefficients smooth.\n"
         "\n"
         "The solver. TIKNET, the homotopy solver, is the one solver of the selector and the default of\n"
         "TRexTikhonovControl. Every other solver is refused.\n"

@@ -405,8 +405,8 @@ void TRexDASelector::setup_da() {
 // ===================================================================================
 //
 // The prior groups are merge CONSTRAINTS on the dependency structure, not
-// deflation neighbourhoods. The nearest-partner penalty Psi (Definition 1 of
-// the T-Rex+DA paper) assumes tight neighbourhoods in which the closest-Phi
+// deflation neighborhoods. The nearest-partner penalty Psi (Definition 1 of
+// the T-Rex+DA paper) assumes tight neighborhoods in which the closest-Phi
 // member is a genuine shadow.
 // Inside a large user group nearly every variable has SOME member with an
 // almost identical Phi, so delta -> 2 uniformly and the shadow/active ranking is
@@ -414,7 +414,7 @@ void TRexDASelector::setup_da() {
 // Sub-clustering within each group restores the deflation's operating assumptions:
 // HAC on the correlation distance runs per group (merges across group boundaries
 // are structurally impossible), and the rho grid spans from whole-group
-// neighbourhoods (coarsest cut) down to the conservative rho = 1 singleton
+// neighborhoods (coarsest cut) down to the conservative rho = 1 singleton
 // anchor, exactly like DA-BT.
 
 void TRexDASelector::setup_da_prior_groups() {
@@ -458,7 +458,7 @@ void TRexDASelector::setup_da_prior_groups() {
 
     // 3. Global rho grid from the pooled heights (ascending correlation
     //    levels), terminated by the rho = 1 singleton anchor where all
-    //    neighbourhoods are empty and the paper's conservative Psi = 1/2
+    //    neighborhoods are empty and the paper's conservative Psi = 1/2
     //    penalty applies everywhere.
     std::vector<double> rho_grid_full;
     rho_grid_full.reserve(pooled_heights.size() + 1);
@@ -497,7 +497,7 @@ void TRexDASelector::setup_da_prior_groups() {
     da_setup_.corr_coef_used = da_control_.corr_coef;
     da_setup_.kap = 0;
 
-    // 4. Per-rho neighbourhoods: cut each group's dendrogram at 1 - rho and
+    // 4. Per-rho neighborhoods: cut each group's dendrogram at 1 - rho and
     //    record the resulting tight clusters (local -> global indices).
     da_setup_.gr_j_list.assign(
         p_, std::vector<std::vector<Eigen::Index>>(grid_len));
@@ -632,7 +632,7 @@ void TRexDASelector::setup_da_bt() {
 
 
 // ===================================================================================
-// DA Setup 3: NN (nearest-neighbour threshold sweep)
+// DA Setup 3: NN (nearest-neighbor threshold sweep)
 // ===================================================================================
 
 void TRexDASelector::setup_da_nn() {
@@ -662,7 +662,7 @@ void TRexDASelector::setup_da_nn() {
     // Build gr_j_list per variable: for each j, compute the true Pearson
     // correlation |<x_j, x_k>| / (||x_j|| ||x_k||) against every k != j, and
     // for every rho level r where |cor| >= rho_grid(r) record k as a
-    // neighbour of j.
+    // neighbor of j.
     //
     // This avoids materialising the full p x p correlation matrix
     // (X^T * X), which would dominate memory at large p. Each row j scans
@@ -678,7 +678,7 @@ void TRexDASelector::setup_da_nn() {
     // reduces to the raw dot product), while under ScalingMode::ZSCORE the
     // columns carry a common sqrt(n-1) scale that must be divided out. A
     // near-zero norm (constant column) yields inv_norm = 0 so it has no
-    // neighbours at any positive rho threshold.
+    // neighbors at any positive rho threshold.
     const Eigen::VectorXd col_norms = X_->colwise().norm();
     Eigen::VectorXd inv_norms(p);
     for (Eigen::Index j = 0; j < p; ++j) {

@@ -124,11 +124,11 @@ int main() {
     for (Named s : {Named{LLoopStrategy::HCONCAT, "HCONCAT"},
                     Named{LLoopStrategy::STANDARD, "STANDARD"},
                     Named{LLoopStrategy::SEEDED, "SEEDED"}}) {
-        TRexControl ctrl;
-        ctrl.lloop_strategy = s.strategy;
-        ctrl.K = 10;
+        TRexControl control;
+        control.lloop_strategy = s.strategy;
+        control.K = 10;
 
-        TRexSelector s_sel(X_map, y_map, 0.1, ctrl, 42, false);
+        TRexSelector s_sel(X_map, y_map, 0.1, control, 42, false);
         s_sel.select();
         std::cout << std::left << std::setw(10) << s.name
                   << " L = " << s_sel.get_dummy_multiplier_L()
@@ -140,11 +140,11 @@ int main() {
 
     doc.begin("dummies");
     //! [dummies]
-    TRexControl t_ctrl;
-    t_ctrl.dummy_distribution = dummygen::DummyDistribution::student_t(3.0);
-    t_ctrl.K = 10;
+    TRexControl t_control;
+    t_control.dummy_distribution = dummygen::DummyDistribution::student_t(3.0);
+    t_control.K = 10;
 
-    TRexSelector t_sel(X_map, y_map, 0.1, t_ctrl, 42, false);
+    TRexSelector t_sel(X_map, y_map, 0.1, t_control, 42, false);
     t_sel.select();
     print_indices("selected:", t_sel.get_selected_indices());
     //! [dummies]
@@ -157,9 +157,9 @@ int main() {
     Eigen::Map<Eigen::MatrixXd> Xn_map(d.X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> yn_map(d.y.data(), n);
 
-    TRexControl n_ctrl;
-    n_ctrl.scaling_mode = ScalingMode::NONE;
-    TRexSelector n_sel(Xn_map, yn_map, 0.1, n_ctrl, 42, false);
+    TRexControl n_control;
+    n_control.scaling_mode = ScalingMode::NONE;
+    TRexSelector n_sel(Xn_map, yn_map, 0.1, n_control, 42, false);
     n_sel.select();
     std::cout << std::boolalpha << "same selection as under L2: "
               << (n_sel.get_selected_indices() == sel.get_selected_indices()) << '\n';
@@ -194,9 +194,9 @@ int main() {
             Eigen::Map<Eigen::MatrixXd> X_mc_map(X_mc.data(), n, p);
             Eigen::Map<Eigen::VectorXd> y_mc_map(y_mc.data(), n);
 
-            TRexControl ctrl;
-            ctrl.K = 10;
-            TRexSelector s(X_mc_map, y_mc_map, targets[t], ctrl, seed, false);
+            TRexControl control;
+            control.K = 10;
+            TRexSelector s(X_mc_map, y_mc_map, targets[t], control, seed, false);
             s.select();
             const metrics::MetricsSummary m = metrics::summary(s.get_selected_indices(), true_support);
             fdr += m.fdp / MC;

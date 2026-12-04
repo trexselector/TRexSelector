@@ -12,7 +12,7 @@ dummies no longer mirror the nulls and the false discovery proportion (FDP) esti
 anti-conservative. The dependency-aware T-Rex selector (T-Rex+DA) \cite machkour2025datrex
 restores the control by estimating the dependency structure and by deflating the vote within groups
 of dependent variables. It has been applied to sparse index tracking with autoregressive and
-nearest-neighbour stock dependency models \cite machkour2025indextracking and \cite machkour2024ar1.
+nearest-neighbor stock dependency models \cite machkour2025indextracking and \cite machkour2024ar1.
 
 ## An autoregressive design
 
@@ -53,8 +53,8 @@ the record of the dependency estimation.
 | Method | Dependency model | Parameters |
 | --- | --- | --- |
 | `BT` (default) | binary tree: hierarchical clustering of the variables at correlation thresholds, the threshold is calibrated on a grid | `hc_linkage`, `hc_grid_length` |
-| `NN` | nearest neighbours: a correlation-threshold sweep of the same form | `hc_grid_length` |
-| `AR1` | first-order autoregressive: a variable is compared with its neighbours inside a window | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
+| `NN` | nearest neighbors: a correlation-threshold sweep of the same form | `hc_grid_length` |
+| `AR1` | first-order autoregressive: a variable is compared with its neighbors inside a window | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
 | `EQUI` | equi-correlated: a variable is compared with all other variables | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
 
 Each method stands for the dependency model of its paper and is made for data that follow that
@@ -63,7 +63,7 @@ It is made for variables that form disjoint groups of highly correlated variable
 studied with one active variable per group. The autoregressive method follows \cite machkour2024ar1.
 It is made for variables whose correlation decays with their distance in the column order, as in a
 first-order autoregressive process, and it does not assume one active variable per group. The
-nearest-neighbour method follows \cite machkour2025indextracking. It is made for overlapping groups
+nearest-neighbor method follows \cite machkour2025indextracking. It is made for overlapping groups
 of highly correlated variables, as they are characteristic for stock returns. The equi-correlated
 method is made for variables that all share one correlation.
 
@@ -72,7 +72,7 @@ The binary tree method clusters the variables by correlation distance with the l
 thresholds (the default `0` lets the core take \f$\min(20, p)\f$ points) and keeps the threshold
 `rho_thresh`.
 
-The binary tree method, the nearest-neighbour method and the prior groups evaluate every step on the
+The binary tree method, the nearest-neighbor method and the prior groups evaluate every step on the
 whole grid of correlation thresholds. The L-loop and the T-loop read the FDP estimate at one of them,
 the reference threshold, which sits at three quarters of the grid (element 15 of the default 20). The
 selection then searches all cells of stopping time, voting level and threshold, and `rho_thresh` is
@@ -84,7 +84,7 @@ methods.
 
 The autoregressive and equi-correlated methods draw the same independent dummies as the other methods
 and penalize the relative occurrences. The autoregressive method compares a variable with the
-neighbours inside a window that reaches `ceil(log(rho_thresh_da) / log(|corr_coef|))` columns to each
+neighbors inside a window that reaches `ceil(log(rho_thresh_da) / log(|corr_coef|))` columns to each
 side, up to the first lag whose correlation `|corr_coef|^lag` has fallen to `rho_thresh_da`, a threshold
 in \f$[0, 1)\f$. The equi-correlated method compares a variable with all other variables and is
 skipped when `|corr_coef|` does not exceed `rho_thresh_da`. Both methods use the magnitude of the
@@ -118,7 +118,7 @@ penalty per step does not, because the penalty of a variable changes from step t
 estimate then becomes too small.
 
 A Monte Carlo comparison of the two constructions with 1,000 runs per setting on block,
-autoregressive and independent designs supports the choice. With the nearest-neighbour method the
+autoregressive and independent designs supports the choice. With the nearest-neighbor method the
 per-step penalty exceeded a target FDR of 0.1, with 0.15 on an independent design and 0.13 on a
 block design, where the last-step penalty gave 0.00 and 0.03. No setting had the last-step penalty
 above the target and the per-step penalty below it. The per-step penalty selected more variables
@@ -132,7 +132,7 @@ groups have always used the penalty of the last step.
 When the groups of dependent variables are known, pass them as `prior_groups`, a vector of label
 vectors of length \f$p\f$ with a group label per variable. The dependency estimation then runs within
 the given groups, with hierarchical clustering inside each group, and the calibration grid is built
-from the within-group dendrogram heights. The deflation acts on data-driven neighbourhoods inside
+from the within-group dendrogram heights. The deflation acts on data-driven neighborhoods inside
 the known groups, never on the raw groups themselves. Several levels can be supplied, and their
 finest common refinement is the constraint. The result then reports `DAMethod::PRIOR_GROUPS` as the
 method applied.
@@ -167,7 +167,7 @@ band.
 
 The [TRexSelector_Examples](https://github.com/trexselector/TRexSelector_Examples/tree/main)
 repository holds runnable demos and Monte Carlo studies of T-Rex+DA under autoregressive, block,
-heavy-tailed, grouped, nearest-neighbour and equi-correlated dependency, with their results and a
+heavy-tailed, grouped, nearest-neighbor and equi-correlated dependency, with their results and a
 README per demo, in
 [R](https://github.com/trexselector/TRexSelector_Examples/tree/main/R/trex_selector_methods/ad/trex_da),
 [Python](https://github.com/trexselector/TRexSelector_Examples/tree/main/Python/trex_selector_methods/ad/trex_da)

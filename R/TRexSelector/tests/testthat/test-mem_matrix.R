@@ -24,7 +24,7 @@ test_that("mmap_matrix single element write round-trips correctly", {
 
   mm[2, 3] <- 99.0
   expect_equal(mm[2, 3], 99.0)
-  # Neighbouring elements untouched
+  # Neighboring elements untouched
   expect_equal(mm[1, 3], mat[1, 3])
   expect_equal(mm[2, 4], mat[2, 4])
 })

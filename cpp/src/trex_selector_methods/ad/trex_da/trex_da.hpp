@@ -18,7 +18,7 @@
  *  - AR1:          AR(1) windowed deflation (ordered predictors).
  *  - EQUI:         Global equicorrelation deflation.
  *  - BT:           Binary-tree dendrogram from hierarchical clustering.
- *  - NN:           Nearest-neighbour threshold sweep on the correlation matrix.
+ *  - NN:           Nearest-neighbor threshold sweep on the correlation matrix.
  *  - PRIOR_GROUPS: User-supplied group structure at multiple hierarchy levels.
  *
  * Calibration Paths:
@@ -80,7 +80,7 @@ enum class DAMethod {
      *  groups of highly correlated variables. */
     BT,
 
-    /** @brief Nearest-neighbour correlation threshold sweep. Made for
+    /** @brief Nearest-neighbor correlation threshold sweep. Made for
      *  overlapping groups of highly correlated variables. */
     NN,
 
@@ -182,8 +182,8 @@ struct TRexDAControl : tc::TRexControl {
      *  (subsampled to hc_grid_length, capped by the conservative rho = 1
      *  singleton anchor), and the BT-style 3D calibration selects the
      *  operating point. The nearest-partner deflation therefore always acts
-     *  on tight data-driven neighbourhoods INSIDE the known groups — the
-     *  groups themselves are never used directly as deflation neighbourhoods
+     *  on tight data-driven neighborhoods INSIDE the known groups — the
+     *  groups themselves are never used directly as deflation neighborhoods
      *  (that degenerates for group sizes > 2).
      */
     std::vector<std::vector<Eigen::Index>> prior_groups;
@@ -209,13 +209,13 @@ using TRexDAControlParameter [[deprecated("Use TRexDAControl")]] = TRexDAControl
 // ===================================================================================
 
 /**
- * @brief Internal structure holding the precomputed neighbourhood information.
+ * @brief Internal structure holding the precomputed neighborhood information.
  */
 struct DASetupResult {
     /** @brief True for BT, NN, or PRIOR_GROUPS (3D calibration paths). */
     bool use_bt_style = false;
 
-    /** @brief Group-mate indices: gr_j_list[j][rho_level] = vector of neighbour
+    /** @brief Group-mate indices: gr_j_list[j][rho_level] = vector of neighbor
      *  indices for variable j.
      */
     std::vector<std::vector<std::vector<Eigen::Index>>> gr_j_list;
@@ -620,7 +620,7 @@ protected:
 
 
     // ============================================================
-    // DA Setup — Neighbourhood / Correlation Dispatch
+    // DA Setup — Neighborhood / Correlation Dispatch
     // ============================================================
 
     /**
@@ -640,7 +640,7 @@ protected:
      *  constrains the dendrogram (no merges across group boundaries); HAC
      *  runs per group, the rho grid is pooled from the within-group merge
      *  heights (plus the rho = 1 singleton anchor), and gr_j_list holds the
-     *  per-rho tight neighbourhoods obtained by cutting each group's
+     *  per-rho tight neighborhoods obtained by cutting each group's
      *  dendrogram — never the raw prior groups themselves.
      */
     void setup_da_prior_groups();
@@ -648,7 +648,7 @@ protected:
     /** @brief DA-Setup 2: dendrogram-based clustering on |cor(X)|. */
     void setup_da_bt();
 
-    /** @brief DA-Setup 3: nearest-neighbour correlation threshold sweep. */
+    /** @brief DA-Setup 3: nearest-neighbor correlation threshold sweep. */
     void setup_da_nn();
 
     /** @brief DA-Setup 4: AR(1) model — estimate ρ and compute window κ. */

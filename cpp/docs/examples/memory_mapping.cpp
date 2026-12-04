@@ -147,12 +147,12 @@ void run(DocSections& doc, const fs::path& workdir) {
     Eigen::VectorXd y = X * beta + noise;
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
-    TRexControl ctrl;
-    ctrl.K = 10;
+    TRexControl control;
+    control.K = 10;
 
-    TRexSelector sel_mem(X_map, y_map, 0.1, ctrl, /*seed=*/3, /*verbose=*/false);
+    TRexSelector sel_mem(X_map, y_map, 0.1, control, /*seed=*/3, /*verbose=*/false);
     sel_mem.select();
-    TRexSelector sel_map(view, y_map, 0.1, ctrl, 3, false);   // the map of the file
+    TRexSelector sel_map(view, y_map, 0.1, control, 3, false);   // the map of the file
     sel_map.select();
     std::cout << (sel_mem.get_selected_indices() == sel_map.get_selected_indices()) << '\n';
     std::cout << (view - X).cwiseAbs().maxCoeff() << '\n';   // restored up to rounding
@@ -174,7 +174,7 @@ void run(DocSections& doc, const fs::path& workdir) {
 
     MappedMatrix pre_ro(path_pre, n, p, AccessMode::READ_ONLY);
     Eigen::Map<Eigen::VectorXd> y_pre_map(y_pre.data(), n);
-    TRexControl none = ctrl;
+    TRexControl none = control;
     none.scaling_mode = dn::ScalingMode::NONE;
 
     auto reader_view = pre_ro.get_map_for(dn::writes_design(none.scaling_mode));   // reads only
@@ -182,7 +182,7 @@ void run(DocSections& doc, const fs::path& workdir) {
     sel_ro.select();
     std::cout << (sel_ro.get_selected_indices() == sel_mem.get_selected_indices()) << '\n';
     try {
-        pre_ro.get_map_for(dn::writes_design(ctrl.scaling_mode));   // L2 writes into the design
+        pre_ro.get_map_for(dn::writes_design(control.scaling_mode));   // L2 writes into the design
     } catch (const std::runtime_error& e) {
         std::cout << wrapped(std::string("error: ") + e.what()) << '\n';
     }

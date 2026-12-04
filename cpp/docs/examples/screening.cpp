@@ -51,10 +51,10 @@ int main() {
 
     doc.begin("screen");
     //! [screen]
-    TRexScreeningControl ctrl;
-    ctrl.K = 20;
+    TRexScreeningControl control;
+    control.K = 20;
 
-    TRexScreeningSelector scr(X_map, y_map, ctrl, /*seed=*/3, /*verbose=*/false);
+    TRexScreeningSelector scr(X_map, y_map, control, /*seed=*/3, /*verbose=*/false);
     scr.select();
     const auto& res = scr.get_result();
     print_indices("selected:     ", scr.get_selected_indices());
@@ -69,11 +69,11 @@ int main() {
 
     doc.begin("boot");
     //! [boot]
-    TRexScreeningControl boot_ctrl = ctrl;
-    boot_ctrl.use_bootstrap_ci = true;
-    boot_ctrl.R_boot = 200;
+    TRexScreeningControl boot_control = control;
+    boot_control.use_bootstrap_ci = true;
+    boot_control.R_boot = 200;
 
-    TRexScreeningSelector boot(X_map, y_map, boot_ctrl, 3, false);
+    TRexScreeningSelector boot(X_map, y_map, boot_control, 3, false);
     boot.select();
     const auto& boot_res = boot.get_result();
     std::cout << std::boolalpha;
@@ -85,10 +85,10 @@ int main() {
 
     doc.begin("da");
     //! [da]
-    TRexScreeningControl ar_ctrl = ctrl;
-    ar_ctrl.screening_method = ScreeningMethod::TREX_DA_AR1;
+    TRexScreeningControl ar_control = control;
+    ar_control.screening_method = ScreeningMethod::TREX_DA_AR1;
 
-    TRexScreeningSelector ar(X_map, y_map, ar_ctrl, 3, false);
+    TRexScreeningSelector ar(X_map, y_map, ar_control, 3, false);
     ar.select();
     std::cout << std::fixed << std::setprecision(3) << "estimated correlation: "
               << ar.get_result().corr_coef_used << '\n';
@@ -104,12 +104,12 @@ int main() {
     const std::vector<std::string> phenotypes = {"strong", "weak", "null"};
     Eigen::Map<Eigen::MatrixXd> Y_map(Y.data(), n, 3);
 
-    TRexBiobankScreeningControl bio_ctrl;
-    bio_ctrl.K = 20;                      // the base settings and the screening settings are its fields
-    bio_ctrl.lower_bound_FDR = 0.05;
-    bio_ctrl.upper_bound_FDR = 0.15;
+    TRexBiobankScreeningControl biobank_screening_control;
+    biobank_screening_control.K = 20;   // the base settings and the screening settings are its fields
+    biobank_screening_control.lower_bound_FDR = 0.05;
+    biobank_screening_control.upper_bound_FDR = 0.15;
 
-    TRexBiobankScreeningSelector bio(X_map, Y_map, /*tFDR=*/0.1, bio_ctrl, 3, false);
+    TRexBiobankScreeningSelector bio(X_map, Y_map, /*tFDR=*/0.1, biobank_screening_control, 3, false);
     const std::vector records = bio.screen_phenotypes();
     std::cout << "records: " << records.size() << '\n';
     //! [biobank]

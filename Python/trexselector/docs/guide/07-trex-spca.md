@@ -121,11 +121,11 @@ T-Rex+SPCA is defined on the elastic net, so four inherited settings follow a ru
 | `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused.                  |
 
 ```{code-cell} python
-thr_ctrl = tsn.TRexSPCAControl()
-thr_ctrl.spca_mode = tsn.SPCAMode.THRESHOLDED
-thr_ctrl.K = 10
+thr_control = tsn.TRexSPCAControl()
+thr_control.spca_mode = tsn.SPCAMode.THRESHOLDED
+thr_control.K = 10
 
-thr = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=thr_ctrl, seed=9)
+thr = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=thr_control, seed=9)
 thr_res = thr.select()
 print("active sets:  ", thr_res.active_sets)
 print("cumulative_explained_variance:", np.round(thr_res.cumulative_explained_variance, 3))

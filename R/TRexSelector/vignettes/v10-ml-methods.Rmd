@@ -170,7 +170,7 @@ max(abs(X - X_before))
 (`"WARD"`, `"AVERAGE"`, `"COMPLETE"`, `"SINGLE"`, `"WPGMA"`, `"MEDIAN"`, `"CENTROID"`) and a metric
 (`"EUCLIDEAN"`, `"CORRELATION"`, `"MANHATTAN"`, and two locality-sensitive hashing (LSH) variants of the
 correlation distance for very wide data). Both are strings in any case. Single linkage runs the SLINK algorithm
-[@sibson1973slink], the other linkages the nearest-neighbour chain [@benzecri1982nnchain;
+[@sibson1973slink], the other linkages the nearest-neighbor chain [@benzecri1982nnchain;
 @murtagh2012overview] with the Lance-Williams update [@lance1967linkage]. The result is a linkage
 matrix, and `ml_cut_tree()` cuts it into a given number of clusters.
 

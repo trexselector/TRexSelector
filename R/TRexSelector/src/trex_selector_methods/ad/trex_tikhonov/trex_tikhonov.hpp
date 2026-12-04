@@ -442,7 +442,7 @@ struct TRexTikhonovResult : public tc::TRexResult {
  *    - K = blockdiag(I - 1_m 1_m^T / p_m) (group centering,
  *      TikhonovPenaltyStructure::GROUP_CENTERING): the members of a group share
  *      a coefficient.
- *    - a banded matrix or a graph Laplacian: neighbouring coefficients are
+ *    - a banded matrix or a graph Laplacian: neighboring coefficients are
  *      smooth.
  *
  *  The solver. TIKNET, the homotopy solver, is the one solver of the

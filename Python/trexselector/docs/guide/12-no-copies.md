@@ -65,9 +65,9 @@ n, p = 80, 40
 X = np.asfortranarray(rng.standard_normal((n, p)))
 y = X[:, 0] * 2 + rng.standard_normal(n)
 X_before = X.copy()
-ctrl = tsn.TRexControl()
-ctrl.K = 10
-sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=2, verbose=False)
+control = tsn.TRexControl()
+control.K = 10
+sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=2, verbose=False)
 print(np.round(np.sqrt((X ** 2).sum(axis=0))[:3], 6))   # the working design: unit columns
 sel.select()
 print(np.max(np.abs(X - X_before)))                      # restored up to rounding

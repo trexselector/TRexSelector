@@ -171,7 +171,7 @@ print("largest difference to the original:", np.abs(X - X_before).max())
 `LinkageMethod` (Ward, average, complete, single, WPGMA, median, centroid) and a metric from
 `DistanceMetric` (Euclidean, correlation, Manhattan, and two locality-sensitive hashing (LSH)
 variants of the correlation distance for very wide data). Single linkage runs the SLINK algorithm
-{cite}`sibson1973slink`, the other linkages the nearest-neighbour chain
+{cite}`sibson1973slink`, the other linkages the nearest-neighbor chain
 {cite}`benzecri1982nnchain,murtagh2012overview` with the Lance-Williams update
 {cite}`lance1967linkage`. The result is a linkage matrix in the layout of SciPy, and `cut_tree()`
 cuts it into a given number of clusters.

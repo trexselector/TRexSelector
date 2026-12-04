@@ -102,12 +102,12 @@ public:
 inline void bind_trex_da(py::module& m) {
     py::enum_<DAMethod>(m, "DAMethod", "Dependency-aware (DA) methods.")
         .value("AR1", DAMethod::AR1, "Made for a first-order autoregressive dependency across the columns. A "
-            "variable is compared with a window of neighbouring variables.")
+            "variable is compared with a window of neighboring variables.")
         .value("EQUI", DAMethod::EQUI, "Made for variables that all share one correlation. A variable is compared "
             "with all other variables.")
         .value("BT", DAMethod::BT, "Binary tree, made for disjoint groups of highly correlated variables. The "
             "groups come from a hierarchical clustering.")
-        .value("NN", DAMethod::NN, "Nearest neighbours, made for overlapping groups of highly correlated "
+        .value("NN", DAMethod::NN, "Nearest neighbors, made for overlapping groups of highly correlated "
             "variables. The groups come from a sweep of correlation thresholds.")
         .value("PRIOR_GROUPS", DAMethod::PRIOR_GROUPS, "Groups supplied by the user, clustered within each group. "
             "The selector sets this method itself when prior_groups is supplied. Choosing it without prior_groups "

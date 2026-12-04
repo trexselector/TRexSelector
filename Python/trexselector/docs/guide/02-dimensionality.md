@@ -129,9 +129,9 @@ for p in (50, 200, 1000):
         beta[:num_act] = 1.0
         X = np.asfortranarray(rng.standard_normal((n, p)))
         y = X @ beta + rng.standard_normal(n)
-        ctrl = tsn.TRexControl()
-        ctrl.K = 10
-        sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=ctrl, seed=7 + trial, verbose=False)
+        control = tsn.TRexControl()
+        control.K = 10
+        sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=7 + trial, verbose=False)
         sel.select()
         fdr += metrics.fdp(sel.selected_indices, true_support) / trials
         tpr += metrics.tpp(sel.selected_indices, true_support) / trials

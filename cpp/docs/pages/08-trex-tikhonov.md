@@ -12,7 +12,7 @@ lasso. Tikhonov regularization in general form \cite tikhonov1963regularization 
 with \f$\boldsymbol K = \boldsymbol\Gamma^\top \boldsymbol\Gamma\f$. The matrix encodes what the
 analyst knows about the coefficients. \f$\boldsymbol K = \boldsymbol I\f$ gives the ridge penalty of
 the elastic net, a first-difference operator \f$\boldsymbol\Gamma\f$ gives the graph Laplacian of a
-chain and asks neighbouring coefficients to be equal (smoothness), a graph Laplacian in general
+chain and asks neighboring coefficients to be equal (smoothness), a graph Laplacian in general
 \cite smola2003graphkernels and \cite chung1997spectral couples the variables along the edges of a
 graph, a group-mean matrix reproduces the penalty of the informed elastic net, and a block-diagonal
 centering matrix asks the members of a group to share a coefficient. The Tikhonov T-Rex selector

@@ -40,9 +40,9 @@ int main() {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
             Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
 
-            TRexControl ctrl;
-            ctrl.K = 10;
-            TRexSelector sel(X_map, y_map, 0.1, ctrl, 7 + trial, false);
+            TRexControl control;
+            control.K = 10;
+            TRexSelector sel(X_map, y_map, 0.1, control, 7 + trial, false);
             sel.select();
             fdr += metrics::fdp(sel.get_selected_indices(), true_support) / trials;
             tpr += metrics::tpp(sel.get_selected_indices(), true_support) / trials;

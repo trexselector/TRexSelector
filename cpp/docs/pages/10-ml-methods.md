@@ -105,7 +105,7 @@ complete, single, WPGMA, median, centroid) and a metric from the `DistanceMetric
 correlation, Manhattan, and two locality-sensitive hashing (LSH) variants of the correlation
 distance for very wide data), both chosen at compile time through the template arguments and a
 `DistancePolicy`. Single linkage runs the SLINK algorithm \cite sibson1973slink, the other linkages
-the nearest-neighbour chain \cite benzecri1982nnchain and \cite murtagh2012overview with the
+the nearest-neighbor chain \cite benzecri1982nnchain and \cite murtagh2012overview with the
 Lance-Williams update \cite lance1967linkage. The result is the chronological vector of merge steps,
 each a `MergeStep` with the two cluster ids, the merge distance and the size of the new cluster. The
 linkage matrix of the R and Python packages is built from it. `DendrogramUtils::cut_tree()` cuts the
