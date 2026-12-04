@@ -10,6 +10,18 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### Fix: get_cp(sigma_hat_sq) compiles on a TSolverENET object
+
+- `TSolverENET` overrides `get_cp()`, and the override hid the overload `get_cp(double sigma_hat_sq)` of
+  `TSolverBase`. A call of the overload on an object of the class did not compile. C++ 1.0.3 has the same
+  defect under the old name `getCp(double)`. Python and R were not affected, because their bindings call the
+  method of the base class.
+- The class names the overloads of the base class with a using-declaration. A test calls the overload on an
+  object of the class and compares it with the call through the base class.
+- Found by the new test of the count of the path statistics, which calls the five getters on every solver
+  class.
+- Tests. C++ 741, one more than before.
+
 #### The guide pages 3 to 13 say the same on the three surfaces
 
 - The fourth point that Fabian asked for on 2026-12-04, by his choice: the three surfaces are compared page by

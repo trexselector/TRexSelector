@@ -355,6 +355,34 @@ TEST(TSolverGettersTest, TENETCpIsNaNInHighDimensionalRegime) {
 }
 
 
+/** @brief get_cp(sigma_hat_sq) is callable on a TSolverENET object, whose
+ *         override of get_cp() must not hide the overload of the base class. */
+TEST(TSolverGettersTest, TENETCpTakesTheNoiseVariance) {
+    std::srand(37);
+    const Eigen::Index n = 150, p = 15, L = 15;
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(n, p);
+    Eigen::MatrixXd D = Eigen::MatrixXd::Random(n, L);
+    Eigen::VectorXd y = 3.0 * X.col(0) - 2.0 * X.col(4) + 0.5 * Eigen::VectorXd::Random(n);
+
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
+    Eigen::Map<Eigen::MatrixXd> D_map(D.data(), n, L);
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
+
+    TSolverENET solver(X_map, D_map, y_map, trex::tsolvers::ad::TSolverOptions{.lambda2 = 0.5});
+    solver.execute_step(2, true);
+
+    const std::vector<double> cp = solver.get_cp(2.0);
+    const trex::tsolvers::ad::TSolverBase& base = solver;
+    EXPECT_EQ(cp, base.get_cp(2.0));
+    ASSERT_EQ(cp.size(), solver.get_rss().size());
+    // Cp_k = RSS_k / sigma^2 - n + 2 df_k, so the noise variance enters through the RSS alone
+    const std::vector<double> cp_unit = solver.get_cp(1.0);
+    for (std::size_t k = 0; k < cp.size(); ++k) {
+        EXPECT_NEAR(cp_unit[k] - cp[k], solver.get_rss()[k] / 2.0, 1e-9 * solver.get_rss()[k]);
+    }
+}
+
+
 /** @brief Parity: TENET with lambda2 = 0 must reduce exactly to T-LASSO
  *         (documented in the TENET class docs, previously untested). */
 TEST(TSolverGettersTest, TENETWithZeroLambda2MatchesTLASSO) {

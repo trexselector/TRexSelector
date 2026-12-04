@@ -146,6 +146,9 @@ public:
      */
     std::vector<double> get_cp() const override;
 
+    // The override above would hide get_cp(double sigma_hat_sq) of the base class
+    using TSolverBase::get_cp;
+
     /**
      * @brief Get EN-corrected coefficient vector at a given path step.
      * @param step Path step index (-1 = last step).
