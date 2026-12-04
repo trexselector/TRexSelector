@@ -88,6 +88,9 @@
 * A memory-mapped matrix that is open in `"READ_ONLY"` mode returns a single element, as in `x[1, 1]`. In
   the versions 2.0.0 to 2.0.3 such a read stopped with "Cannot write element: matrix is in ReadOnly mode",
   while a row, a column and a block were read. A matrix that is open for writing was not affected.
+* `$get_norm_type()` of the Lp-norm scaler returns 1 for the L1 norm and 2 for the L2 norm, as its help
+  says and as `norm_type` takes them. In the versions 2.0.0 to 2.0.3 it returned 0 and 1. The scaling
+  itself was not affected.
 
 ## New
 

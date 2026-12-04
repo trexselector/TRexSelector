@@ -462,7 +462,7 @@ lpnorm_scaler_get_scale <- function(ptr) {
 #' @title Get norm type from LpNormScaler
 #'
 #' @param ptr XPtr to LpNormScaler
-#' @return Integer norm type
+#' @return Integer norm type, 1 for L1 and 2 for L2
 #' @noRd
 lpnorm_scaler_get_norm_type <- function(ptr) {
     .Call(`_TRexSelector_lpnorm_scaler_get_norm_type`, ptr)

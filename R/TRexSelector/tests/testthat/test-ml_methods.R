@@ -161,6 +161,13 @@ test_that("MLZScoreScaler save/load preserves means, scales, dropped_indices", {
 # Data: {1, 2, 3};  center=TRUE → centered: {-1, 0, 1}, L2 norm = sqrt(2)
 # =============================================================================
 
+test_that("get_norm_type() of the Lp-norm scaler returns the number that norm_type took", {
+  # 1 for L1 and 2 for L2, as the help says: it returned the positions 0 and 1 of the C++ enumerators
+  expect_identical(ml_lp_norm_scaler(norm_type = 1)$get_norm_type(), 1L)
+  expect_identical(ml_lp_norm_scaler(norm_type = 2)$get_norm_type(), 2L)
+  expect_identical(ml_lp_norm_scaler()$get_norm_type(), 2L)
+})
+
 test_that("MLLpNormScaler L2: correct means and scales", {
   data   <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
   scaler <- ml_lp_norm_scaler(norm_type = 2, center = TRUE)

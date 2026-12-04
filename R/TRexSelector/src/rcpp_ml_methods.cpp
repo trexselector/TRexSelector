@@ -433,13 +433,14 @@ bool lpnorm_scaler_get_scale(
 //' @title Get norm type from LpNormScaler
 //'
 //' @param ptr XPtr to LpNormScaler
-//' @return Integer norm type
+//' @return Integer norm type, 1 for L1 and 2 for L2
 //' @noRd
 // [[Rcpp::export]]
 int lpnorm_scaler_get_norm_type(
     XPtr<LpNormScaler> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    return static_cast<int>(ptr->get_norm_type());
+    // The numbers of the argument norm_type, not the positions of the enumerators
+    return ptr->get_norm_type() == LpNormScaler::NormType::L1 ? 1 : 2;
 }
 
 //' @title Save LpNormScaler

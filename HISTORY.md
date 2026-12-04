@@ -10,6 +10,15 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-04
 
+#### Fix: get_norm_type() of the R Lp-norm scaler returns 1 and 2
+
+- Found in step 5c, the double check of R. `$get_norm_type()` of the scaler of `ml_lp_norm_scaler()` returned
+  0 for the L1 norm and 1 for the L2 norm, the positions of the two enumerators in C++, while its help says "1
+  for L1, 2 for L2" and the argument `norm_type` takes 1 and 2. The glue returns 1 and 2 now. The versions
+  2.0.0 to 2.0.3 have the defect. The scaling was not affected, and Python and C++ return their enumerator.
+- No test read the getter. One reads it now for both norms and for the default.
+- Tests. R 3,411, 3 more. C++ 734 and Python 1,076 do not change.
+
 #### The double check of Python
 
 - This is step 5b of the naming pass, the double check of the Python package against the name list, as Fabian
