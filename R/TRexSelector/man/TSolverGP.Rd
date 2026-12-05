@@ -23,11 +23,11 @@ solver$get_beta()
 
 }
 \references{
-T. Blumensath and M. E. Davies, "Gradient Pursuits," IEEE Trans. Signal Process., vol. 56, no. 6,
-pp. 2370-2382, 2008.
+T. Blumensath and M. E. Davies, "Gradient pursuits," IEEE Trans. Signal Process., vol. 56, no. 6,
+pp. 2370–2382, 2008, doi: 10.1109/TSP.2007.916124.
 
-F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control," in
-Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515.
+F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false discovery rate control," in
+Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515.
 }
 \seealso{
 Other T-solvers:

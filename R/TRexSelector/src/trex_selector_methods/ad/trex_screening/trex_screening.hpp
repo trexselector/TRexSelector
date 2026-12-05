@@ -229,10 +229,11 @@ using ScreenTRexSelectionResult [[deprecated("Use TRexScreeningResult")]] = TRex
  *
  *  References:
  *  -----------
- *   J. Machkour, M. Muma, and D. P. Palomar, "False Discovery Rate Control for Fast Screening of Large-Scale
- *     Genomics Biobanks," in Proc. 22nd IEEE Statist. Signal Process. Workshop (SSP), 2023, pp. 666-670.
- *   J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
- *     High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+ *   J. Machkour, M. Muma, and D. P. Palomar, "False discovery rate control for fast screening of large-scale
+ *     genomics biobanks," in Proc. 22nd IEEE Statist. Signal Process. Workshop (SSP), 2023, pp. 666–670,
+ *     doi: 10.1109/SSP53291.2023.10207957.
+ *   J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+ *     high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
  *     Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
  */
 class TRexScreeningSelector : public tc::TRexSelector {

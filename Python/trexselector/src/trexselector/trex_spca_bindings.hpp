@@ -209,11 +209,12 @@ inline void bind_trex_spca(py::module& m) {
         "\n"
         "References\n"
         "----------\n"
-        "J. Machkour, A. Breloy, M. Muma, D. P. Palomar, and F. Pascal, \"Sparse PCA with False\n"
-        "  Discovery Rate Controlled Variable Selection,\" in Proc. IEEE 49th Int. Conf. Acoust.,\n"
-        "  Speech, Signal Process. (ICASSP), 2024, pp. 9716-9720.\n"
-        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector:\n"
-        "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
+        "J. Machkour, A. Breloy, M. Muma, D. P. Palomar, and F. Pascal, \"Sparse PCA with false\n"
+        "  discovery rate controlled variable selection,\" in Proc. IEEE 49th Int. Conf. Acoust.,\n"
+        "  Speech, Signal Process. (ICASSP), 2024, pp. 9716–9720,\n"
+        "  doi: 10.1109/ICASSP48485.2024.10448237.\n"
+        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
+        "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
         .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Index, double,
                       const TRexSPCAControl&, int, bool>(),

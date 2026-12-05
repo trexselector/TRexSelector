@@ -562,9 +562,9 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
 #' @description Performs explicit K-Fold cross-validation for Ridge Regression model selection.
 #'
 #' @references
-#' A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal Problems,"
-#'   Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article in the Special 40th
-#'   Anniversary Issue).
+#' A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal problems,"
+#'   Technometrics, vol. 42, no. 1, pp. 80–86, 2000, doi: 10.1080/00401706.2000.10485983 (Reprint of the 1970
+#'   article in the Special 40th Anniversary Issue).
 #'
 #' G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.
 #'
@@ -864,11 +864,11 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
 #'   between lasso (\code{alpha = 1}) and ridge (\code{alpha = 0}).
 #'
 #' @references
-#' H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
-#'   Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
+#' H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R. Stat. Soc. Ser. B
+#'   Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005, doi: 10.1111/j.1467-9868.2005.00503.x.
 #'
-#' J. Friedman, T. Hastie, and R. Tibshirani, "Regularization Paths for Generalized Linear Models via
-#'   Coordinate Descent," J. Stat. Softw., vol. 33, no. 1, pp. 1-22, 2010, doi: 10.18637/jss.v033.i01.
+#' J. Friedman, T. Hastie, and R. Tibshirani, "Regularization paths for generalized linear models via
+#'   coordinate descent," J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010, doi: 10.18637/jss.v033.i01.
 #'
 #' @examples
 #' set.seed(1)
@@ -1116,17 +1116,17 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
 #'   interpolates between lasso (\code{alpha = 1}) and ridge (\code{alpha = 0}).
 #'
 #' @references
-#' H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
-#'   Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
+#' H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R. Stat. Soc. Ser. B
+#'   Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005, doi: 10.1111/j.1467-9868.2005.00503.x.
 #'
-#' J. Friedman, T. Hastie, and R. Tibshirani, "Regularization Paths for Generalized Linear Models via
-#'   Coordinate Descent," J. Stat. Softw., vol. 33, no. 1, pp. 1-22, 2010, doi: 10.18637/jss.v033.i01.
+#' J. Friedman, T. Hastie, and R. Tibshirani, "Regularization paths for generalized linear models via
+#'   coordinate descent," J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010, doi: 10.18637/jss.v033.i01.
 #'
-#' R. Tibshirani, J. Bien, J. Friedman, T. Hastie, N. Simon, J. Taylor, and R. J. Tibshirani, "Strong Rules
-#'   for Discarding Predictors in Lasso-Type Problems," J. R. Stat. Soc. Ser. B Stat. Methodol., vol. 74,
-#'   no. 2, pp. 245-266, 2012, doi: 10.1111/j.1467-9868.2011.01004.x.
+#' R. Tibshirani, J. Bien, J. Friedman, T. Hastie, N. Simon, J. Taylor, and R. J. Tibshirani, "Strong rules
+#'   for discarding predictors in lasso-type problems," J. R. Stat. Soc. Ser. B Stat. Methodol., vol. 74,
+#'   no. 2, pp. 245–266, 2012, doi: 10.1111/j.1467-9868.2011.01004.x.
 #'
-#' L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and Regression Trees. Wadsworth,
+#' L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and regression trees. Wadsworth,
 #'   Belmont, CA, 1984.
 #'
 #' @examples
@@ -1841,9 +1841,9 @@ ml_pca <- function(center = TRUE, normalize = TRUE, n_threads = NULL, ...) {
 #' @details Wraps the C++ \code{MLRidge::solve(X, y, lambda)} static method.
 #'
 #' @references
-#' A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal Problems,"
-#'   Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article in the Special 40th
-#'   Anniversary Issue).
+#' A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal problems,"
+#'   Technometrics, vol. 42, no. 1, pp. 80–86, 2000, doi: 10.1080/00401706.2000.10485983 (Reprint of the 1970
+#'   article in the Special 40th Anniversary Issue).
 #'
 #' @examples
 #' set.seed(42)

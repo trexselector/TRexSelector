@@ -164,9 +164,10 @@ inline void bind_utils_module(py::module& m) {
         "\n"
         "References\n"
         "----------\n"
-        "F. Scheidt, J. Machkour, and M. Muma, \"Solving FDR-Controlled Sparse Regression Problems\n"
-        "  with Five Million Variables on a Laptop,\" in Proc. IEEE 9th Int. Workshop Comput. Adv.\n"
-        "  Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 116-120.\n")
+        "F. Scheidt, J. Machkour, and M. Muma, \"Solving FDR-controlled sparse regression problems\n"
+        "  with five million variables on a laptop,\" in Proc. IEEE 9th Int. Workshop Comput. Adv.\n"
+        "  Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 116–120,\n"
+        "  doi: 10.1109/CAMSAP58249.2023.10403478.\n")
 
         .def(py::init<const std::string&, std::size_t, std::size_t, AccessMode>(),
              py::arg("filename"), py::arg("rows"), py::arg("cols"),

@@ -535,16 +535,16 @@ struct TRexGVSResult : public tc::TRexResult {
  *
  *  References:
  *  -----------
- *   J. Machkour, M. Muma, and D. P. Palomar, "False Discovery Rate Control for Grouped Variable Selection in
- *     High-Dimensional Linear Models Using the T-Knock Filter," in Proc. 30th Eur. Signal Process. Conf.
- *     (EUSIPCO), 2022, pp. 892-896.
- *   J. Machkour, M. Muma, and D. P. Palomar, "The Informed Elastic Net for Fast Grouped Variable Selection
- *     and FDR Control in Genomics Research," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
- *     Process. (CAMSAP), 2023, pp. 466-470.
- *   H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser.
- *     B Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
- *   J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
- *     High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+ *   J. Machkour, M. Muma, and D. P. Palomar, "False discovery rate control for grouped variable selection in
+ *     high-dimensional linear models using the T-Knock filter," in Proc. 30th Eur. Signal Process. Conf.
+ *     (EUSIPCO), 2022, pp. 892–896, doi: 10.23919/EUSIPCO55093.2022.9909883.
+ *   J. Machkour, M. Muma, and D. P. Palomar, "The informed elastic net for fast grouped variable selection
+ *     and FDR control in genomics research," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
+ *     Process. (CAMSAP), 2023, pp. 466–470, doi: 10.1109/CAMSAP58249.2023.10403489.
+ *   H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R. Stat. Soc. Ser.
+ *     B Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005, doi: 10.1111/j.1467-9868.2005.00503.x.
+ *   J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+ *     high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
  *     Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
  */
 class TRexGVSSelector : public tc::TRexSelector {

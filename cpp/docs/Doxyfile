@@ -4,7 +4,7 @@
 
 PROJECT_NAME           = "TRexSelector C++"
 PROJECT_NUMBER         = $(TREX_VERSION)
-PROJECT_BRIEF          = "Fast variable selection in high-dimensional settings with FDR control"
+PROJECT_BRIEF          = "Fast variable selection in high-dimensional settings, aiming to control the FDR"
 OUTPUT_DIRECTORY       = _build
 OUTPUT_LANGUAGE        = English
 

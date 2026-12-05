@@ -34,6 +34,11 @@
   `$get_result()` and `metric_summary()`. Four vignettes wrote the penalty without its subscript in formulas,
   which is corrected. The example of the informed elastic net leaves the penalty to its rule, as the other
   guides do.
+* The references of the help pages, the vignettes and the README follow the IEEE reference style with titles
+  in sentence case, as the Python and the C++ documentation do. The overview vignette and the vignette
+  "Getting started" are rewritten together with the two other guides. They say that the methods aim to control
+  the false discovery rate, list the selectors with their papers, and explain the installation and OpenMP,
+  which is optional and runs one thread by default.
 * The error texts of the library start with the public class or function name and a colon. The C++ form
   `Class::method` and the names of internal building blocks left them, so a text reads the same in R, Python
   and C++, for example "PCA: get_means() called before fit().".

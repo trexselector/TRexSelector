@@ -525,11 +525,11 @@ tsolver_options <- function(normalize = TRUE,
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-#'   no. 2, pp. 407-499, 2004.
+#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+#'   no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples
@@ -631,17 +631,17 @@ tsolver_lars <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' R. Tibshirani, "Regression Shrinkage and Selection via the Lasso," J. R. Stat. Soc. Ser. B Stat. Methodol.,
-#'   vol. 58, no. 1, pp. 267-288, 1996.
+#' R. Tibshirani, "Regression shrinkage and selection via the lasso," J. R. Stat. Soc. Ser. B Stat. Methodol.,
+#'   vol. 58, no. 1, pp. 267–288, 1996, doi: 10.1111/j.2517-6161.1996.tb02080.x.
 #'
-#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-#'   no. 2, pp. 407-499, 2004.
+#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+#'   no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 #'
-#' M. R. Osborne, B. Presnell, and B. A. Turlach, "On the LASSO and Its Dual," J. Comput. Graph. Statist.,
-#'   vol. 9, no. 2, pp. 319-337, 2000.
+#' M. R. Osborne, B. Presnell, and B. A. Turlach, "On the LASSO and its dual," J. Comput. Graph. Statist.,
+#'   vol. 9, no. 2, pp. 319–337, 2000, doi: 10.1080/10618600.2000.10474883.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples
@@ -738,11 +738,11 @@ tsolver_lasso <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-#'   no. 2, pp. 407-499, 2004.
+#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+#'   no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples
@@ -828,14 +828,14 @@ tsolver_stepwise <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
-#'   Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
+#' H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R. Stat. Soc. Ser. B
+#'   Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005, doi: 10.1111/j.1467-9868.2005.00503.x.
 #'
-#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-#'   no. 2, pp. 407-499, 2004.
+#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+#'   no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples
@@ -946,18 +946,18 @@ tsolver_enet <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
-#'   Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
+#' H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R. Stat. Soc. Ser. B
+#'   Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005, doi: 10.1111/j.1467-9868.2005.00503.x.
 #'
-#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-#'   no. 2, pp. 407-499, 2004.
+#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+#'   no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "False Discovery Rate Control for Grouped Variable Selection in
-#'   High-Dimensional Linear Models Using the T-Knock Filter," in Proc. 30th Eur. Signal Process. Conf.
-#'   (EUSIPCO), 2022, pp. 892-896.
+#' J. Machkour, M. Muma, and D. P. Palomar, "False discovery rate control for grouped variable selection in
+#'   high-dimensional linear models using the T-Knock filter," in Proc. 30th Eur. Signal Process. Conf.
+#'   (EUSIPCO), 2022, pp. 892–896, doi: 10.23919/EUSIPCO55093.2022.9909883.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples
@@ -1042,18 +1042,18 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Informed Elastic Net for Fast Grouped Variable Selection and
-#'   FDR Control in Genomics Research," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
-#'   Process. (CAMSAP), 2023, pp. 466-470.
+#' J. Machkour, M. Muma, and D. P. Palomar, "The informed elastic net for fast grouped variable selection and
+#'   FDR control in genomics research," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
+#'   Process. (CAMSAP), 2023, pp. 466–470, doi: 10.1109/CAMSAP58249.2023.10403489.
 #'
-#' H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
-#'   Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
+#' H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R. Stat. Soc. Ser. B
+#'   Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005, doi: 10.1111/j.1467-9868.2005.00503.x.
 #'
-#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-#'   no. 2, pp. 407-499, 2004.
+#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+#'   no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples
@@ -1167,17 +1167,17 @@ tsolver_ienet_aug <- function(X, D, y, groups, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-#'   no. 2, pp. 407-499, 2004.
+#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+#'   no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 #'
-#' T. Hastie, J. Taylor, R. Tibshirani, and G. Walther, "Forward Stagewise Regression and the Monotone Lasso,"
-#'   Electron. J. Stat., vol. 1, pp. 1-29, 2007, doi: 10.1214/07-EJS004.
+#' T. Hastie, J. Taylor, R. Tibshirani, and G. Walther, "Forward stagewise regression and the monotone lasso,"
+#'   Electron. J. Stat., vol. 1, pp. 1–29, 2007, doi: 10.1214/07-EJS004.
 #'
-#' R. J. Tibshirani, "A General Framework for Fast Stagewise Algorithms," J. Mach. Learn. Res., vol. 16,
-#'   no. 78, pp. 2543-2588, 2015.
+#' R. J. Tibshirani, "A general framework for fast stagewise algorithms," J. Mach. Learn. Res., vol. 16,
+#'   no. 78, pp. 2543–2588, 2015.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples
@@ -1279,18 +1279,18 @@ tsolver_stagewise <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' Y. C. Pati, R. Rezaiifar, and P. S. Krishnaprasad, "Orthogonal Matching Pursuit: Recursive Function
-#'   Approximation with Applications to Wavelet Decomposition," in Proc. 27th Asilomar Conf. Signals, Syst.,
-#'   Comput., 1993, pp. 40-44.
+#' Y. C. Pati, R. Rezaiifar, and P. S. Krishnaprasad, "Orthogonal matching pursuit: Recursive function
+#'   approximation with applications to wavelet decomposition," in Proc. 27th Asilomar Conf. Signals, Syst.,
+#'   Comput., 1993, pp. 40–44, doi: 10.1109/ACSSC.1993.342465.
 #'
-#' J. A. Tropp, "Greed is Good: Algorithmic Results for Sparse Approximation," IEEE Trans. Inf. Theory,
-#'   vol. 50, no. 10, pp. 2231-2242, 2004, doi: 10.1109/TIT.2004.834793.
+#' J. A. Tropp, "Greed is good: Algorithmic results for sparse approximation," IEEE Trans. Inf. Theory,
+#'   vol. 50, no. 10, pp. 2231–2242, 2004, doi: 10.1109/TIT.2004.834793.
 #'
-#' T. Blumensath and M. E. Davies, "On the Difference Between Orthogonal Matching Pursuit and Orthogonal Least
-#'   Squares," unpublished note, draft of March 29, 2007.
+#' T. Blumensath and M. E. Davies, "On the difference between orthogonal matching pursuit and orthogonal least
+#'   squares," unpublished note, draft of March 29, 2007.
 #'
-#' F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control," in
-#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515.
+#' F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false discovery rate control," in
+#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515.
 #'
 #' @examples
 #' set.seed(1)
@@ -1368,11 +1368,11 @@ tsolver_omp <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' T. Blumensath and M. E. Davies, "Gradient Pursuits," IEEE Trans. Signal Process., vol. 56, no. 6,
-#'   pp. 2370-2382, 2008.
+#' T. Blumensath and M. E. Davies, "Gradient pursuits," IEEE Trans. Signal Process., vol. 56, no. 6,
+#'   pp. 2370–2382, 2008, doi: 10.1109/TSP.2007.916124.
 #'
-#' F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control," in
-#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515.
+#' F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false discovery rate control," in
+#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515.
 #'
 #' @examples
 #' set.seed(1)
@@ -1451,11 +1451,11 @@ tsolver_gp <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' T. Blumensath and M. E. Davies, "Gradient Pursuits," IEEE Trans. Signal Process., vol. 56, no. 6,
-#'   pp. 2370-2382, 2008.
+#' T. Blumensath and M. E. Davies, "Gradient pursuits," IEEE Trans. Signal Process., vol. 56, no. 6,
+#'   pp. 2370–2382, 2008, doi: 10.1109/TSP.2007.916124.
 #'
-#' F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control," in
-#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515.
+#' F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false discovery rate control," in
+#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515.
 #'
 #' @examples
 #' set.seed(1)
@@ -1534,11 +1534,11 @@ tsolver_acgp <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' S. G. Mallat and Z. Zhang, "Matching Pursuits with Time-Frequency Dictionaries," IEEE Trans. Signal
-#'   Process., vol. 41, no. 12, pp. 3397-3415, 1993, doi: 10.1109/78.258082.
+#' S. G. Mallat and Z. Zhang, "Matching pursuits with time-frequency dictionaries," IEEE Trans. Signal
+#'   Process., vol. 41, no. 12, pp. 3397–3415, 1993, doi: 10.1109/78.258082.
 #'
-#' F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control," in
-#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515.
+#' F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false discovery rate control," in
+#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515.
 #'
 #' @examples
 #' set.seed(1)
@@ -1616,15 +1616,15 @@ tsolver_mp <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' S. Chen, S. A. Billings, and W. Luo, "Orthogonal Least Squares Methods and Their Application to Non-Linear
-#'   System Identification," Int. J. Control, vol. 50, no. 5, pp. 1873-1896, 1989,
+#' S. Chen, S. A. Billings, and W. Luo, "Orthogonal least squares methods and their application to non-linear
+#'   system identification," Int. J. Control, vol. 50, no. 5, pp. 1873–1896, 1989,
 #'   doi: 10.1080/00207178908953472.
 #'
-#' T. Blumensath and M. E. Davies, "On the Difference Between Orthogonal Matching Pursuit and Orthogonal Least
-#'   Squares," unpublished note, draft of March 29, 2007.
+#' T. Blumensath and M. E. Davies, "On the difference between orthogonal matching pursuit and orthogonal least
+#'   squares," unpublished note, draft of March 29, 2007.
 #'
-#' F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control," in
-#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515.
+#' F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false discovery rate control," in
+#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515.
 #'
 #' @examples
 #' set.seed(1)
@@ -1703,12 +1703,12 @@ tsolver_ools <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' F. Locatello, R. Khanna, M. Tschannen, and M. Jaggi, "A Unified Optimization View on Generalized Matching
-#'   Pursuit and Frank-Wolfe," in Proc. 20th Int. Conf. Artif. Intell. Statist. (AISTATS), Proc. Mach. Learn.
-#'   Res. vol. 54, 2017, pp. 860-868.
+#' F. Locatello, R. Khanna, M. Tschannen, and M. Jaggi, "A unified optimization view on generalized matching
+#'   pursuit and Frank-Wolfe," in Proc. 20th Int. Conf. Artif. Intell. Statist. (AISTATS), Proc. Mach. Learn.
+#'   Res. vol. 54, 2017, pp. 860–868.
 #'
-#' F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control," in
-#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515.
+#' F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false discovery rate control," in
+#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515.
 #'
 #' @examples
 #' set.seed(1)
@@ -1797,11 +1797,11 @@ tsolver_ncgmp <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' I. Zhang and R. Tibshirani, "Adaptive Forward Stepwise: A Method for High Sparsity Regression," J. Mach.
-#'   Learn. Res., vol. 27, no. 35, pp. 1-24, 2026.
+#' I. Zhang and R. Tibshirani, "Adaptive forward stepwise: A method for high sparsity regression," J. Mach.
+#'   Learn. Res., vol. 27, no. 35, pp. 1–24, 2026.
 #'
-#' F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control," in
-#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515.
+#' F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false discovery rate control," in
+#'   Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515.
 #'
 #' @examples
 #' set.seed(1)
@@ -1887,18 +1887,18 @@ tsolver_afs <- function(X, D, y, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Informed Elastic Net for Fast Grouped Variable Selection and
-#'   FDR Control in Genomics Research," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
-#'   Process. (CAMSAP), 2023, pp. 466-470.
+#' J. Machkour, M. Muma, and D. P. Palomar, "The informed elastic net for fast grouped variable selection and
+#'   FDR control in genomics research," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
+#'   Process. (CAMSAP), 2023, pp. 466–470, doi: 10.1109/CAMSAP58249.2023.10403489.
 #'
-#' H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
-#'   Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
+#' H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R. Stat. Soc. Ser. B
+#'   Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005, doi: 10.1111/j.1467-9868.2005.00503.x.
 #'
-#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-#'   no. 2, pp. 407-499, 2004.
+#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+#'   no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples
@@ -2005,26 +2005,26 @@ tsolver_ienet <- function(X, D, y, groups, options = tsolver_options()) {
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
-#' A. N. Tikhonov, "Solution of Incorrectly Formulated Problems and the Regularization Method," Soviet Math.
-#'   Dokl., vol. 4, pp. 1035-1038, 1963 (English translation of Dokl. Akad. Nauk SSSR 151 (1963), no. 3,
-#'   501-504).
+#' A. N. Tikhonov, "Solution of incorrectly formulated problems and the regularization method," Soviet Math.
+#'   Dokl., vol. 4, pp. 1035–1038, 1963 (English translation of Dokl. Akad. Nauk SSSR 151 (1963), no. 3,
+#'   501–504).
 #'
-#' Y. Park, L. Reichel, G. Rodriguez, and X. Yu, "Parameter Determination for Tikhonov Regularization Problems
-#'   in General Form," J. Comput. Appl. Math., vol. 343, pp. 12-25, 2018, doi: 10.1016/j.cam.2018.04.049.
+#' Y. Park, L. Reichel, G. Rodriguez, and X. Yu, "Parameter determination for Tikhonov regularization problems
+#'   in general form," J. Comput. Appl. Math., vol. 343, pp. 12–25, 2018, doi: 10.1016/j.cam.2018.04.049.
 #'
-#' A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal Problems,"
-#'   Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article in the Special 40th
-#'   Anniversary Issue).
+#' A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal problems,"
+#'   Technometrics, vol. 42, no. 1, pp. 80–86, 2000, doi: 10.1080/00401706.2000.10485983 (Reprint of the 1970
+#'   article in the Special 40th Anniversary Issue).
 #'
-#' Y. Miche, M. van Heeswijk, P. Bas, O. Simula, and A. Lendasse, "TROP-ELM: A Double-Regularized ELM Using
-#'   LARS and Tikhonov Regularization," Neurocomputing, vol. 74, pp. 2413-2421, 2011,
+#' Y. Miche, M. van Heeswijk, P. Bas, O. Simula, and A. Lendasse, "TROP-ELM: A double-regularized ELM using
+#'   LARS and Tikhonov regularization," Neurocomputing, vol. 74, pp. 2413–2421, 2011,
 #'   doi: 10.1016/j.neucom.2010.12.042.
 #'
-#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-#'   no. 2, pp. 407-499, 2004.
+#' B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+#'   no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 #'
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples

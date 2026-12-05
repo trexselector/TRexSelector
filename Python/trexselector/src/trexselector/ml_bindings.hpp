@@ -271,9 +271,10 @@ inline void bind_ml_methods(py::module& m) {
         "\n"
         "References\n"
         "----------\n"
-        "A. E. Hoerl and R. W. Kennard, \"Ridge Regression: Biased Estimation for Nonorthogonal\n"
-        "  Problems,\" Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article\n"
-        "  in the Special 40th Anniversary Issue).\n"
+        "A. E. Hoerl and R. W. Kennard, \"Ridge regression: Biased estimation for nonorthogonal\n"
+        "  problems,\" Technometrics, vol. 42, no. 1, pp. 80–86, 2000,\n"
+        "  doi: 10.1080/00401706.2000.10485983 (Reprint of the 1970 article in the Special 40th\n"
+        "  Anniversary Issue).\n"
         "G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.\n")
         .def(py::init<>())
         .def(py::init([](bool low_memory, std::optional<int> n_threads) {
@@ -333,10 +334,11 @@ inline void bind_ml_methods(py::module& m) {
         "\n"
         "References\n"
         "----------\n"
-        "H. Zou and T. Hastie, \"Regularization and Variable Selection via the Elastic Net,\" J. R.\n"
-        "  Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.\n"
-        "J. Friedman, T. Hastie, and R. Tibshirani, \"Regularization Paths for Generalized Linear\n"
-        "  Models via Coordinate Descent,\" J. Stat. Softw., vol. 33, no. 1, pp. 1-22, 2010,\n"
+        "H. Zou and T. Hastie, \"Regularization and variable selection via the elastic net,\" J. R.\n"
+        "  Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005,\n"
+        "  doi: 10.1111/j.1467-9868.2005.00503.x.\n"
+        "J. Friedman, T. Hastie, and R. Tibshirani, \"Regularization paths for generalized linear\n"
+        "  models via coordinate descent,\" J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010,\n"
         "  doi: 10.18637/jss.v033.i01.\n")
         .def(py::init<>())
         .def(py::init([](bool low_memory, std::optional<int> n_threads) {
@@ -425,17 +427,18 @@ inline void bind_ml_methods(py::module& m) {
         "\n"
         "References\n"
         "----------\n"
-        "H. Zou and T. Hastie, \"Regularization and Variable Selection via the Elastic Net,\" J. R.\n"
-        "  Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.\n"
-        "J. Friedman, T. Hastie, and R. Tibshirani, \"Regularization Paths for Generalized Linear\n"
-        "  Models via Coordinate Descent,\" J. Stat. Softw., vol. 33, no. 1, pp. 1-22, 2010,\n"
+        "H. Zou and T. Hastie, \"Regularization and variable selection via the elastic net,\" J. R.\n"
+        "  Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005,\n"
+        "  doi: 10.1111/j.1467-9868.2005.00503.x.\n"
+        "J. Friedman, T. Hastie, and R. Tibshirani, \"Regularization paths for generalized linear\n"
+        "  models via coordinate descent,\" J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010,\n"
         "  doi: 10.18637/jss.v033.i01.\n"
         "R. Tibshirani, J. Bien, J. Friedman, T. Hastie, N. Simon, J. Taylor, and R. J.\n"
-        "  Tibshirani, \"Strong Rules for Discarding Predictors in Lasso-Type Problems,\" J. R.\n"
-        "  Stat. Soc. Ser. B Stat. Methodol., vol. 74, no. 2, pp. 245-266, 2012,\n"
+        "  Tibshirani, \"Strong rules for discarding predictors in lasso-type problems,\" J. R.\n"
+        "  Stat. Soc. Ser. B Stat. Methodol., vol. 74, no. 2, pp. 245–266, 2012,\n"
         "  doi: 10.1111/j.1467-9868.2011.01004.x.\n"
-        "L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and Regression\n"
-        "  Trees. Wadsworth, Belmont, CA, 1984.\n")
+        "L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and regression\n"
+        "  trees. Wadsworth, Belmont, CA, 1984.\n")
         .def(py::init<>())
         .def(py::init([](bool low_memory, std::optional<int> n_threads) {
                  ElasticNetCV cv(low_memory);
@@ -637,9 +640,10 @@ inline void bind_ml_methods(py::module& m) {
         "\n"
         "References\n"
         "----------\n"
-        "A. E. Hoerl and R. W. Kennard, \"Ridge Regression: Biased Estimation for Nonorthogonal\n"
-        "  Problems,\" Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article\n"
-        "  in the Special 40th Anniversary Issue).\n")
+        "A. E. Hoerl and R. W. Kennard, \"Ridge regression: Biased estimation for nonorthogonal\n"
+        "  problems,\" Technometrics, vol. 42, no. 1, pp. 80–86, 2000,\n"
+        "  doi: 10.1080/00401706.2000.10485983 (Reprint of the 1970 article in the Special 40th\n"
+        "  Anniversary Issue).\n")
         .def(py::init<>())
         .def_static("solve",
             [](Eigen::Ref<const Eigen::MatrixXd> X, // NOLINT(performance-unnecessary-value-param)

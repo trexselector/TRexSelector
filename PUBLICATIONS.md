@@ -13,7 +13,7 @@ newest first.
 - J. Machkour, M. Muma, and D. P. Palomar, "High-dimensional false discovery rate control for
   dependent variables," *Signal Process.*, vol. 234, article 109990, 2025.
   (<https://doi.org/10.1016/j.sigpro.2025.109990>)
-- J. Machkour, M. Muma, and D. P. Palomar, "The terminating-random experiments selector: Fast
+- J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
   high-dimensional variable selection with false discovery rate control," *Signal Process.*, vol.
   231, article 109894, 2025. (<https://doi.org/10.1016/j.sigpro.2025.109894>)
 

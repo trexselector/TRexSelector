@@ -22,9 +22,10 @@ This page gives an overview of how each package gets OpenMP on each platform and
 - **Linux.** A source install compiles with the OpenMP flags of R. The configure script of the
    package reads them from R's Makeconf, since R 4.6 no longer serves `SHLIB_OPENMP_CXXFLAGS`
    through `R CMD config`.
-- **macOS.** CRAN builds R for macOS without OpenMP, so the CRAN binary of the package runs on one
-  thread. A build from source uses the `omp.h` header of Homebrew's libomp together with the OpenMP
-  runtime that R itself ships.
+- **macOS.** CRAN builds R for macOS without OpenMP flags, so the CRAN binary of the package runs on
+  one thread. A build from source uses an `omp.h` header, from Homebrew's libomp or from the OpenMP
+  package of mac.r-project.org (installed under `/usr/local/include`), together with the OpenMP runtime
+  that R itself ships in `$R_HOME/lib`.
 
   ```sh
   brew install libomp
@@ -36,6 +37,17 @@ This page gives an overview of how each package gets OpenMP on each platform and
   ```
 
   Without the header the package compiles single-threaded and `trex_get_max_threads()` returns 1.
+
+  An R that was itself built with OpenMP flags, for example from source with a compiler that supports
+  OpenMP, writes them into its Makeconf. The configure script of the package reads them there first,
+  so the package uses them on macOS as well. An R built with Apple clang leaves the flags empty, as
+  CRAN's R does.
+
+  CRAN's page on OpenMP for R on macOS describes a further route. It switches OpenMP on for every
+  source build of a CRAN R through `~/.R/Makevars` (`CPPFLAGS += -Xclang -fopenmp` and
+  `LDFLAGS += -lomp`), with a libomp runtime that matches the Xcode version, and calls it experimental.
+  TRexSelector does not need it, because its configure script finds the header and the runtime of R
+  without these lines. The combination of both is untested.
 - `TREX_OPENMP=no` in the environment of the installation forces the single-threaded build on every
   platform.
 
@@ -53,8 +65,9 @@ CRAN checks packages on at most two cores. The tests and the vignettes of the R 
 ## Python
 
 Every wheel on the Python Package Index (PyPI) bundles the OpenMP runtime of its platform, so the
- package runs on several threads out of the box. A build from source takes OpenMP from the
- toolchain.
+ package can run on several threads with no further install. By default it runs on one thread, and
+ the parallelism page of the user guide shows how to set more. A build from source takes OpenMP from
+ the toolchain.
 On macOS install Homebrew's LLVM and libomp (`brew install llvm libomp`), which the build picks up,
  because Apple clang has no OpenMP.
 The switch below forces the single-threaded build.

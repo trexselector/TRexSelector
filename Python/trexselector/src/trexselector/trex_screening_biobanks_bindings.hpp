@@ -286,14 +286,15 @@ inline void bind_trex_screening_biobanks(py::module& m) {
         "\n"
         "References\n"
         "----------\n"
-        "J. Machkour, M. Muma, and D. P. Palomar, \"False Discovery Rate Control for Fast\n"
-        "  Screening of Large-Scale Genomics Biobanks,\" in Proc. 22nd IEEE Statist. Signal\n"
-        "  Process. Workshop (SSP), 2023, pp. 666-670.\n"
-        "F. Scheidt, J. Machkour, and M. Muma, \"Solving FDR-Controlled Sparse Regression Problems\n"
-        "  with Five Million Variables on a Laptop,\" in Proc. IEEE 9th Int. Workshop Comput. Adv.\n"
-        "  Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 116-120.\n"
-        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector:\n"
-        "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
+        "J. Machkour, M. Muma, and D. P. Palomar, \"False discovery rate control for fast\n"
+        "  screening of large-scale genomics biobanks,\" in Proc. 22nd IEEE Statist. Signal\n"
+        "  Process. Workshop (SSP), 2023, pp. 666–670, doi: 10.1109/SSP53291.2023.10207957.\n"
+        "F. Scheidt, J. Machkour, and M. Muma, \"Solving FDR-controlled sparse regression problems\n"
+        "  with five million variables on a laptop,\" in Proc. IEEE 9th Int. Workshop Comput. Adv.\n"
+        "  Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 116–120,\n"
+        "  doi: 10.1109/CAMSAP58249.2023.10403478.\n"
+        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
+        "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
         .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double,
             const TRexBiobankScreeningControl&, int, bool>(),

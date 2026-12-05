@@ -275,7 +275,7 @@ with `build_vignettes = TRUE`, and their sources are in the [vignettes
 directory](https://github.com/trexselector/TRexSelector/tree/main/R/TRexSelector/vignettes)
 of the repository.
 
-1.  Getting started with TRexSelector
+1.  Getting started with the TRexSelector package
 2.  Data dimensionality and FDR control
 3.  The T-Rex selector
 4.  T-Rex+DA: dependent variables
@@ -325,17 +325,17 @@ The three papers at the theoretical core of the framework so far:
          koka2026vdtrex -->
 
 - J. Machkour, M. Muma, and D. P. Palomar, “The Terminating-Random
-  Experiments Selector: Fast High-Dimensional Variable Selection with
-  False Discovery Rate Control,” Signal Process., vol. 231, Art. no.
+  Experiments selector: Fast high-dimensional variable selection with
+  false discovery rate control,” Signal Process., vol. 231, Art. no.
   109894, 2025, [doi:
   10.1016/j.sigpro.2025.109894](https://doi.org/10.1016/j.sigpro.2025.109894).
-- J. Machkour, M. Muma, and D. P. Palomar, “High-Dimensional False
-  Discovery Rate Control for Dependent Variables,” Signal Process.,
+- J. Machkour, M. Muma, and D. P. Palomar, “High-dimensional false
+  discovery rate control for dependent variables,” Signal Process.,
   vol. 234, Art. no. 109990, 2025, [doi:
   10.1016/j.sigpro.2025.109990](https://doi.org/10.1016/j.sigpro.2025.109990).
-- T. Koka, J. Machkour, D. P. Palomar, and M. Muma, “Virtual Dummies:
-  Enabling Scalable FDR-Controlled Variable Selection via Sequential
-  Sampling of Null Features,”
+- T. Koka, J. Machkour, D. P. Palomar, and M. Muma, “Virtual dummies:
+  Enabling scalable FDR-controlled variable selection via sequential
+  sampling of null features,”
   [arXiv:2604.07464](https://arxiv.org/abs/2604.07464), 2026 (Submitted
   to J. Mach. Learn. Res.).
 
@@ -352,19 +352,19 @@ where the toolchain provides it:
 - G. Guennebaud, B. Jacob et al., Eigen v3,
   <https://libeigen.gitlab.io/>, 2010.
 - D. Eddelbuettel and R. François, “Rcpp: Seamless R and C++
-  Integration,” J. Stat. Softw., vol. 40, no. 8, pp. 1-18, 2011, [doi:
+  integration,” J. Stat. Softw., vol. 40, no. 8, pp. 1–18, 2011, [doi:
   10.18637/jss.v040.i08](https://doi.org/10.18637/jss.v040.i08).
-- D. Bates and D. Eddelbuettel, “Fast and Elegant Numerical Linear
-  Algebra Using the RcppEigen Package,” J. Stat. Softw., vol. 52, no. 5,
-  pp. 1-24, 2013, [doi:
+- D. Bates and D. Eddelbuettel, “Fast and elegant numerical linear
+  algebra using the RcppEigen package,” J. Stat. Softw., vol. 52, no. 5,
+  pp. 1–24, 2013, [doi:
   10.18637/jss.v052.i05](https://doi.org/10.18637/jss.v052.i05).
-- D. Eddelbuettel, J. W. Emerson, and M. J. Kane, BH: Boost C++ Header
-  Files, <https://CRAN.R-project.org/package=BH>, 2025, [doi:
+- D. Eddelbuettel, J. W. Emerson, and M. J. Kane, BH: Boost C++ header
+  files, <https://CRAN.R-project.org/package=BH>, 2025, [doi:
   10.32614/CRAN.package.BH](https://doi.org/10.32614/CRAN.package.BH).
-- W. Wu, Rcereal: Cereal Headers for R and C++ Serialization,
+- W. Wu, Rcereal: Cereal headers for R and C++ serialization,
   <https://CRAN.R-project.org/package=Rcereal>, 2024, [doi:
   10.32614/CRAN.package.Rcereal](https://doi.org/10.32614/CRAN.package.Rcereal).
-- W. Chang, R6: Encapsulated Classes with Reference Semantics,
+- W. Chang, R6: Encapsulated classes with reference semantics,
   <https://CRAN.R-project.org/package=R6>, 2025, [doi:
   10.32614/CRAN.package.R6](https://doi.org/10.32614/CRAN.package.R6).
 

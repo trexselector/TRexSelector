@@ -138,11 +138,11 @@ class DummyDistribution:
 
     References
     ----------
-    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
-      Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal
+    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector:
+      Fast high-dimensional variable selection with false discovery rate control," Signal
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
-    E. Mammen, "Bootstrap and Wild Bootstrap for High Dimensional Linear Models," Ann.
-      Statist., vol. 21, no. 1, pp. 255-285, 1993, doi: 10.1214/aos/1176349025.
+    E. Mammen, "Bootstrap and wild bootstrap for high dimensional linear models," Ann.
+      Statist., vol. 21, no. 1, pp. 255–285, 1993, doi: 10.1214/aos/1176349025.
     """
     class Type:
         """
@@ -1248,14 +1248,15 @@ class TRexBiobankScreeningSelector:
 
     References
     ----------
-    J. Machkour, M. Muma, and D. P. Palomar, "False Discovery Rate Control for Fast
-      Screening of Large-Scale Genomics Biobanks," in Proc. 22nd IEEE Statist. Signal
-      Process. Workshop (SSP), 2023, pp. 666-670.
-    F. Scheidt, J. Machkour, and M. Muma, "Solving FDR-Controlled Sparse Regression Problems
-      with Five Million Variables on a Laptop," in Proc. IEEE 9th Int. Workshop Comput. Adv.
-      Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 116-120.
-    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
-      Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal
+    J. Machkour, M. Muma, and D. P. Palomar, "False discovery rate control for fast
+      screening of large-scale genomics biobanks," in Proc. 22nd IEEE Statist. Signal
+      Process. Workshop (SSP), 2023, pp. 666–670, doi: 10.1109/SSP53291.2023.10207957.
+    F. Scheidt, J. Machkour, and M. Muma, "Solving FDR-controlled sparse regression problems
+      with five million variables on a laptop," in Proc. IEEE 9th Int. Workshop Comput. Adv.
+      Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 116–120,
+      doi: 10.1109/CAMSAP58249.2023.10403478.
+    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector:
+      Fast high-dimensional variable selection with false discovery rate control," Signal
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
@@ -1637,17 +1638,17 @@ class TRexDASelector(TRexSelector):
 
     References
     ----------
-    J. Machkour, M. Muma, and D. P. Palomar, "High-Dimensional False Discovery Rate Control
-      for Dependent Variables," Signal Process., vol. 234, Art. no. 109990, 2025,
+    J. Machkour, M. Muma, and D. P. Palomar, "High-dimensional false discovery rate control
+      for dependent variables," Signal Process., vol. 234, Art. no. 109990, 2025,
       doi: 10.1016/j.sigpro.2025.109990.
-    J. Machkour, D. P. Palomar, and M. Muma, "FDR-Controlled Portfolio Optimization for
-      Sparse Financial Index Tracking," in Proc. IEEE Int. Conf. Acoust., Speech, Signal
-      Process. (ICASSP), 2025, pp. 1-5, doi: 10.1109/ICASSP49660.2025.10890629.
-    J. Machkour, M. Muma, and D. P. Palomar, "FDR-Controlled Sparse Index Tracking with
-      Autoregressive Stock Dependency Models," in Proc. Eur. Signal Process. Conf.
-      (EUSIPCO), 2024, pp. 2662-2666.
-    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
-      Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal
+    J. Machkour, D. P. Palomar, and M. Muma, "FDR-controlled portfolio optimization for
+      sparse financial index tracking," in Proc. IEEE Int. Conf. Acoust., Speech, Signal
+      Process. (ICASSP), 2025, pp. 1–5, doi: 10.1109/ICASSP49660.2025.10890629.
+    J. Machkour, M. Muma, and D. P. Palomar, "FDR-controlled sparse index tracking with
+      autoregressive stock dependency models," in Proc. Eur. Signal Process. Conf.
+      (EUSIPCO), 2024, pp. 2662–2666, doi: 10.23919/EUSIPCO63174.2024.10715329.
+    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector:
+      Fast high-dimensional variable selection with false discovery rate control," Signal
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
@@ -1877,16 +1878,19 @@ class TRexGVSSelector(TRexSelector):
 
     References
     ----------
-    J. Machkour, M. Muma, and D. P. Palomar, "False Discovery Rate Control for Grouped
-      Variable Selection in High-Dimensional Linear Models Using the T-Knock Filter," in
-      Proc. 30th Eur. Signal Process. Conf. (EUSIPCO), 2022, pp. 892-896.
-    J. Machkour, M. Muma, and D. P. Palomar, "The Informed Elastic Net for Fast Grouped
-      Variable Selection and FDR Control in Genomics Research," in Proc. IEEE 9th Int.
-      Workshop Comput. Adv. Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 466-470.
-    H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R.
-      Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
-    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
-      Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal
+    J. Machkour, M. Muma, and D. P. Palomar, "False discovery rate control for grouped
+      variable selection in high-dimensional linear models using the T-Knock filter," in
+      Proc. 30th Eur. Signal Process. Conf. (EUSIPCO), 2022, pp. 892–896,
+      doi: 10.23919/EUSIPCO55093.2022.9909883.
+    J. Machkour, M. Muma, and D. P. Palomar, "The informed elastic net for fast grouped
+      variable selection and FDR control in genomics research," in Proc. IEEE 9th Int.
+      Workshop Comput. Adv. Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 466–470,
+      doi: 10.1109/CAMSAP58249.2023.10403489.
+    H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R.
+      Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005,
+      doi: 10.1111/j.1467-9868.2005.00503.x.
+    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector:
+      Fast high-dimensional variable selection with false discovery rate control," Signal
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
@@ -2091,11 +2095,12 @@ class TRexSPCASelector:
 
     References
     ----------
-    J. Machkour, A. Breloy, M. Muma, D. P. Palomar, and F. Pascal, "Sparse PCA with False
-      Discovery Rate Controlled Variable Selection," in Proc. IEEE 49th Int. Conf. Acoust.,
-      Speech, Signal Process. (ICASSP), 2024, pp. 9716-9720.
-    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
-      Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal
+    J. Machkour, A. Breloy, M. Muma, D. P. Palomar, and F. Pascal, "Sparse PCA with false
+      discovery rate controlled variable selection," in Proc. IEEE 49th Int. Conf. Acoust.,
+      Speech, Signal Process. (ICASSP), 2024, pp. 9716–9720,
+      doi: 10.1109/ICASSP48485.2024.10448237.
+    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector:
+      Fast high-dimensional variable selection with false discovery rate control," Signal
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
@@ -2246,11 +2251,11 @@ class TRexScreeningSelector(TRexSelector):
 
     References
     ----------
-    J. Machkour, M. Muma, and D. P. Palomar, "False Discovery Rate Control for Fast
-      Screening of Large-Scale Genomics Biobanks," in Proc. 22nd IEEE Statist. Signal
-      Process. Workshop (SSP), 2023, pp. 666-670.
-    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
-      Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal
+    J. Machkour, M. Muma, and D. P. Palomar, "False discovery rate control for fast
+      screening of large-scale genomics biobanks," in Proc. 22nd IEEE Statist. Signal
+      Process. Workshop (SSP), 2023, pp. 666–670, doi: 10.1109/SSP53291.2023.10207957.
+    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector:
+      Fast high-dimensional variable selection with false discovery rate control," Signal
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
@@ -2298,8 +2303,8 @@ class TRexSelector:
 
     References
     ----------
-    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
-      Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal
+    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector:
+      Fast high-dimensional variable selection with false discovery rate control," Signal
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
@@ -2667,22 +2672,23 @@ class TRexTikhonovSelector(TRexSelector):
 
     References
     ----------
-    A. N. Tikhonov, "Solution of Incorrectly Formulated Problems and the Regularization
-      Method," Soviet Math. Dokl., vol. 4, pp. 1035-1038, 1963 (English translation of Dokl.
-      Akad. Nauk SSSR 151 (1963), no. 3, 501-504).
-    Y. Park, L. Reichel, G. Rodriguez, and X. Yu, "Parameter Determination for Tikhonov
-      Regularization Problems in General Form," J. Comput. Appl. Math., vol. 343, pp. 12-25,
+    A. N. Tikhonov, "Solution of incorrectly formulated problems and the regularization
+      method," Soviet Math. Dokl., vol. 4, pp. 1035–1038, 1963 (English translation of Dokl.
+      Akad. Nauk SSSR 151 (1963), no. 3, 501–504).
+    Y. Park, L. Reichel, G. Rodriguez, and X. Yu, "Parameter determination for Tikhonov
+      regularization problems in general form," J. Comput. Appl. Math., vol. 343, pp. 12–25,
       2018, doi: 10.1016/j.cam.2018.04.049.
-    A. J. Smola and R. Kondor, "Kernels and Regularization on Graphs," in Learning Theory
+    A. J. Smola and R. Kondor, "Kernels and regularization on graphs," in Learning Theory
       and Kernel Machines (COLT/Kernel 2003), Lecture Notes in Artificial Intelligence
-      vol. 2777, 2003, pp. 144-158.
-    F. R. K. Chung, Spectral Graph Theory. CBMS Regional Conference Series in Mathematics,
+      vol. 2777, 2003, pp. 144–158, doi: 10.1007/978-3-540-45167-9_12.
+    F. R. K. Chung, Spectral graph theory. CBMS Regional Conference Series in Mathematics,
       no. 92. American Mathematical Society, 1997.
-    A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal
-      Problems," Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article
-      in the Special 40th Anniversary Issue).
-    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector:
-      Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal
+    A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal
+      problems," Technometrics, vol. 42, no. 1, pp. 80–86, 2000,
+      doi: 10.1080/00401706.2000.10485983 (Reprint of the 1970 article in the Special 40th
+      Anniversary Issue).
+    J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector:
+      Fast high-dimensional variable selection with false discovery rate control," Signal
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload

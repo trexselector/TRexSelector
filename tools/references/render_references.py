@@ -3,9 +3,12 @@
 
 The master bibliography at the repository root is the single source of the
 scientific references. This script renders one plain-text line per entry
-(authors, title, venue, volume, pages, year, DOI) and wraps it as a comment
-block for the C++ headers, the R roxygen blocks or the Python docstrings, so
-that the three languages carry identical text.
+(authors, title, venue, volume, pages, year, DOI) in the IEEE style and wraps
+it as a comment block for the C++ headers, the R roxygen blocks or the Python
+docstrings, so that the three languages carry identical text. Titles are set in
+sentence case as pandoc sets them for the R vignettes: braces in the bib protect
+their content (acronyms, names), and the first word of the title and the first
+word after a colon keep their capital.
 
 Usage:
     render_references.py --list
@@ -50,9 +53,67 @@ def latex_to_text(value):
     text = re.sub(r"\\emph\{([^{}]*)\}", r"\1", text)
     text = re.sub(r"\\url\{([^{}]*)\}", r"\1", text)
     text = text.replace("{", "").replace("}", "")
-    text = text.replace("---", "-").replace("--", "-")
+    text = text.replace("---", "\u2014").replace("--", "\u2013")
     text = text.replace("``", '"').replace("''", '"')
     return " ".join(text.split())
+
+
+def _protected_split(raw):
+    """Split a raw title into ("text", ...) and ("prot", ...) pieces; a "prot" piece is a top-level
+    brace group with its braces."""
+    pieces, current, depth = [], [], 0
+    for char in raw:
+        if char == "{":
+            if depth == 0 and current:
+                pieces.append(("text", "".join(current)))
+                current = []
+            depth += 1
+            current.append(char)
+        elif char == "}":
+            depth -= 1
+            current.append(char)
+            if depth == 0:
+                pieces.append(("prot", "".join(current)))
+                current = []
+        else:
+            current.append(char)
+    if current:
+        pieces.append(("text", "".join(current)))
+    return pieces
+
+
+def _lower_part(part):
+    """Lowercase a word part that is capitalized and otherwise lower case (Selection -> selection);
+    acronyms, inner capitals and single letters stay (FDR, NumPy, R)."""
+    letters = re.sub(r"[^A-Za-z]", "", part)
+    if len(letters) > 1 and letters[0].isupper() and letters[1:].islower():
+        i = part.index(letters[0])
+        return part[:i] + part[i].lower() + part[i + 1:]
+    return part
+
+
+def sentence_case(raw):
+    """Sentence case of a raw BibTeX title. Brace groups stay as written, the first word keeps its
+    capital and so does the first word after a colon, a question mark or a period."""
+    out, keep, first = [], True, True
+    for kind, piece in _protected_split(raw):
+        if kind == "prot":
+            out.append(piece)
+            keep = first = False
+            continue
+        for token in re.split(r"(\s+)", piece):
+            if not token or token.isspace():
+                out.append(token)
+                continue
+            parts = token.split("-")
+            if keep:
+                parts = parts[:1] + [_lower_part(x) for x in parts[1:]] if first else parts
+            else:
+                parts = [_lower_part(x) for x in parts]
+            out.append("-".join(parts))
+            keep = token.endswith((":", "?", "."))
+            first = False
+    return "".join(out)
 
 
 def parse_bib(text):
@@ -141,19 +202,57 @@ def format_authors(field):
     return ", ".join(names[:-1]) + ", and " + names[-1]
 
 
+# Marks inside a rendered line: the venue (italic in HTML) and the quotes around the title.
+_EM_ON, _EM_OFF, _Q_ON, _Q_OFF = "\x01", "\x02", "\x03", "\x04"
+
+
 def render(entry):
-    """One plain-text line in the IEEE-like order used by the T-Rex papers."""
+    """One plain-text line in the IEEE order used by the T-Rex papers."""
+    line = _render(entry)
+    for mark in (_EM_ON, _EM_OFF):
+        line = line.replace(mark, "")
+    return line.replace(_Q_ON, '"').replace(_Q_OFF, '"')
+
+
+def segments(entry):
+    """The line as (kind, text, url) segments for the HTML bibliographies of the guides: kind "text",
+    "em" (the venue, in italics) or "link" (the DOI, an arXiv id or a URL), the title in typographic
+    quotes."""
+    line = _render(entry).replace(_Q_ON, "\u201c").replace(_Q_OFF, "\u201d")
+    out = []
+    for piece in re.split(f"({_EM_ON}.*?{_EM_OFF})", line):
+        if piece.startswith(_EM_ON):
+            out.append(("em", piece[1:-1], None))
+            continue
+        pos = 0
+        for m in re.finditer(r"doi: (\S+?)(?=\.?$|,? \()|arXiv:(\d{4}\.\d{4,5}(?:v\d+)?)|https?://[^\s,]+", piece):
+            out.append(("text", piece[pos:m.start()], None))
+            if m.group(1):
+                out.append(("link", m.group(0), f"https://doi.org/{m.group(1)}"))
+            elif m.group(2):
+                out.append(("link", m.group(0), f"https://arxiv.org/abs/{m.group(2)}"))
+            else:
+                out.append(("link", m.group(0).rstrip("."), m.group(0).rstrip(".")))
+                if m.group(0).endswith("."):
+                    out.append(("text", ".", None))
+            pos = m.end()
+        out.append(("text", piece[pos:], None))
+    return [seg for seg in out if seg[1]]
+
+
+def _render(entry):
     kind = entry["type"]
     get = lambda name: latex_to_text(entry.get(name, ""))
     authors = format_authors(entry["author"]) if "author" in entry else ""
-    title = get("title")
+    title = latex_to_text(sentence_case(entry.get("title", "")))
     year = get("year")
     doi = get("doi")
     pages = get("pages")
     tail = []
 
+    em = lambda text: f"{_EM_ON}{text}{_EM_OFF}" if text else text
     if kind == "article":
-        parts = [f'{authors}, "{title}," {get("journal")}']
+        parts = [f'{authors}, {_Q_ON}{title},{_Q_OFF} {em(get("journal"))}']
         if get("volume"):
             parts.append(f"vol. {get('volume')}")
         if get("number"):
@@ -165,7 +264,7 @@ def render(entry):
         parts.append(year)
         line = ", ".join(parts)
     elif kind == "inproceedings":
-        parts = [f'{authors}, "{title}," in {get("booktitle")}']
+        parts = [f'{authors}, {_Q_ON}{title},{_Q_OFF} in {em(get("booktitle"))}']
         if get("series"):
             parts.append(f"{get('series')} vol. {get('volume')}" if get("volume") else get("series"))
         parts.append(year)
@@ -173,7 +272,7 @@ def render(entry):
             parts.append(f"pp. {pages}")
         line = ", ".join(parts)
     elif kind == "book":
-        parts = [f"{authors}, {title}"]
+        parts = [f"{authors}, {em(title)}"]
         if get("series"):
             parts.append(f"{get('series')}, no. {get('number')}" if get("number") else get("series"))
         line = ". ".join(parts) + f". {get('publisher')}"
@@ -182,11 +281,11 @@ def render(entry):
         line += f", {year}"
     elif kind == "unpublished":
         note = _lower_first(get("note")) or "unpublished"
-        line = f'{authors}, "{title}," {note}'
+        line = f'{authors}, {_Q_ON}{title},{_Q_OFF} {note}'
         if not get("note"):
             line += f", {year}"
     elif kind == "online":
-        line = f'{authors}, "{title}," arXiv:{get("eprint")}, {year}'
+        line = f'{authors}, {_Q_ON}{title},{_Q_OFF} arXiv:{get("eprint")}, {year}'
         if get("note"):
             tail.append(get("note"))
     else:  # misc and anything else

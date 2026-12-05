@@ -54,9 +54,10 @@ rc=$?
 echo "doxygen exit $rc, $(wc -l < "$HERE/_build/doxygen_warnings.log" | tr -d ' ') warning lines"
 [ "$rc" -ne 0 ] && STATUS=1
 
-# Doxygen's bibliography style prints no DOI, so the links are added to the citation list afterwards.
+# Doxygen's bibliography style is not IEEE, so the entries of the citation list are rewritten afterwards
+# with the renderer of the other surfaces.
 if [ "$rc" -eq 0 ] && [ -f "$HERE/_build/html/citelist.html" ]; then
-    python3 "$HERE/tools/add_doi_links.py" "$HERE/_build/html/citelist.html" "$HERE/../../references.bib" \
+    python3 "$HERE/tools/ieee_citelist.py" "$HERE/_build/html/citelist.html" "$HERE/../../references.bib" \
         || STATUS=1
 fi
 

@@ -349,11 +349,11 @@ inline void bind_trex_core(py::module& m_tsm) {
         "\n"
         "References\n"
         "----------\n"
-        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector:\n"
-        "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
+        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
+        "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n"
-        "E. Mammen, \"Bootstrap and Wild Bootstrap for High Dimensional Linear Models,\" Ann.\n"
-        "  Statist., vol. 21, no. 1, pp. 255-285, 1993, doi: 10.1214/aos/1176349025.\n");
+        "E. Mammen, \"Bootstrap and wild bootstrap for high dimensional linear models,\" Ann.\n"
+        "  Statist., vol. 21, no. 1, pp. 255–285, 1993, doi: 10.1214/aos/1176349025.\n");
 
     py::enum_<dg::DummyDistribution::Type>(dummy_dist, "Type",
         "Dummy distribution type enumeration.")
@@ -533,8 +533,8 @@ inline void bind_trex_core(py::module& m_tsm) {
         "\n"
         "References\n"
         "----------\n"
-        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector:\n"
-        "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
+        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
+        "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
         .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double, const TRexControl&,
             int, bool>(),

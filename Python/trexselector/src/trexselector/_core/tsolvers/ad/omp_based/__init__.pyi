@@ -60,11 +60,11 @@ class TSolverACGP:
 
     References
     ----------
-    T. Blumensath and M. E. Davies, "Gradient Pursuits," IEEE Trans. Signal Process.,
-      vol. 56, no. 6, pp. 2370-2382, 2008.
-    F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False
-      Discovery Rate Control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
-      pp. 2511-2515.
+    T. Blumensath and M. E. Davies, "Gradient pursuits," IEEE Trans. Signal Process.,
+      vol. 56, no. 6, pp. 2370–2382, 2008, doi: 10.1109/TSP.2007.916124.
+    F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false
+      discovery rate control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
+      pp. 2511–2515.
     """
     @typing.overload
     def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
@@ -232,11 +232,11 @@ class TSolverGP:
 
     References
     ----------
-    T. Blumensath and M. E. Davies, "Gradient Pursuits," IEEE Trans. Signal Process.,
-      vol. 56, no. 6, pp. 2370-2382, 2008.
-    F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False
-      Discovery Rate Control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
-      pp. 2511-2515.
+    T. Blumensath and M. E. Davies, "Gradient pursuits," IEEE Trans. Signal Process.,
+      vol. 56, no. 6, pp. 2370–2382, 2008, doi: 10.1109/TSP.2007.916124.
+    F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false
+      discovery rate control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
+      pp. 2511–2515.
     """
     @typing.overload
     def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
@@ -404,11 +404,11 @@ class TSolverMP:
 
     References
     ----------
-    S. G. Mallat and Z. Zhang, "Matching Pursuits with Time-Frequency Dictionaries," IEEE
-      Trans. Signal Process., vol. 41, no. 12, pp. 3397-3415, 1993, doi: 10.1109/78.258082.
-    F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False
-      Discovery Rate Control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
-      pp. 2511-2515.
+    S. G. Mallat and Z. Zhang, "Matching pursuits with time-frequency dictionaries," IEEE
+      Trans. Signal Process., vol. 41, no. 12, pp. 3397–3415, 1993, doi: 10.1109/78.258082.
+    F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false
+      discovery rate control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
+      pp. 2511–2515.
     """
     @typing.overload
     def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
@@ -577,12 +577,12 @@ class TSolverNCGMP:
 
     References
     ----------
-    F. Locatello, R. Khanna, M. Tschannen, and M. Jaggi, "A Unified Optimization View on
-      Generalized Matching Pursuit and Frank-Wolfe," in Proc. 20th Int. Conf. Artif. Intell.
-      Statist. (AISTATS), Proc. Mach. Learn. Res. vol. 54, 2017, pp. 860-868.
-    F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False
-      Discovery Rate Control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
-      pp. 2511-2515.
+    F. Locatello, R. Khanna, M. Tschannen, and M. Jaggi, "A unified optimization view on
+      generalized matching pursuit and Frank-Wolfe," in Proc. 20th Int. Conf. Artif. Intell.
+      Statist. (AISTATS), Proc. Mach. Learn. Res. vol. 54, 2017, pp. 860–868.
+    F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false
+      discovery rate control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
+      pp. 2511–2515.
     """
     @typing.overload
     def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
@@ -749,16 +749,17 @@ class TSolverOMP:
 
     References
     ----------
-    Y. C. Pati, R. Rezaiifar, and P. S. Krishnaprasad, "Orthogonal Matching Pursuit:
-      Recursive Function Approximation with Applications to Wavelet Decomposition," in Proc.
-      27th Asilomar Conf. Signals, Syst., Comput., 1993, pp. 40-44.
-    J. A. Tropp, "Greed is Good: Algorithmic Results for Sparse Approximation," IEEE Trans.
-      Inf. Theory, vol. 50, no. 10, pp. 2231-2242, 2004, doi: 10.1109/TIT.2004.834793.
-    T. Blumensath and M. E. Davies, "On the Difference Between Orthogonal Matching Pursuit
-      and Orthogonal Least Squares," unpublished note, draft of March 29, 2007.
-    F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False
-      Discovery Rate Control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
-      pp. 2511-2515.
+    Y. C. Pati, R. Rezaiifar, and P. S. Krishnaprasad, "Orthogonal matching pursuit:
+      Recursive function approximation with applications to wavelet decomposition," in Proc.
+      27th Asilomar Conf. Signals, Syst., Comput., 1993, pp. 40–44,
+      doi: 10.1109/ACSSC.1993.342465.
+    J. A. Tropp, "Greed is good: Algorithmic results for sparse approximation," IEEE Trans.
+      Inf. Theory, vol. 50, no. 10, pp. 2231–2242, 2004, doi: 10.1109/TIT.2004.834793.
+    T. Blumensath and M. E. Davies, "On the difference between orthogonal matching pursuit
+      and orthogonal least squares," unpublished note, draft of March 29, 2007.
+    F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false
+      discovery rate control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
+      pp. 2511–2515.
     """
     @typing.overload
     def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
@@ -926,14 +927,14 @@ class TSolverOOLS:
 
     References
     ----------
-    S. Chen, S. A. Billings, and W. Luo, "Orthogonal Least Squares Methods and Their
-      Application to Non-Linear System Identification," Int. J. Control, vol. 50, no. 5,
-      pp. 1873-1896, 1989, doi: 10.1080/00207178908953472.
-    T. Blumensath and M. E. Davies, "On the Difference Between Orthogonal Matching Pursuit
-      and Orthogonal Least Squares," unpublished note, draft of March 29, 2007.
-    F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False
-      Discovery Rate Control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
-      pp. 2511-2515.
+    S. Chen, S. A. Billings, and W. Luo, "Orthogonal least squares methods and their
+      application to non-linear system identification," Int. J. Control, vol. 50, no. 5,
+      pp. 1873–1896, 1989, doi: 10.1080/00207178908953472.
+    T. Blumensath and M. E. Davies, "On the difference between orthogonal matching pursuit
+      and orthogonal least squares," unpublished note, draft of March 29, 2007.
+    F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false
+      discovery rate control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
+      pp. 2511–2515.
     """
     @typing.overload
     def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:

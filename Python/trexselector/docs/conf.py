@@ -3,9 +3,15 @@ build time, next to the API reference from the docstrings of the installed packa
 
 import importlib.metadata
 import inspect
+import pathlib
 import re
+import sys
 
 import nbclient.client
+import pybtex.plugin
+import pybtex.richtext
+import pybtex.style
+import pybtex.style.formatting
 import zmq
 
 project = "trexselector"
@@ -20,10 +26,36 @@ extensions = [
     "sphinxcontrib.bibtex",
 ]
 
-# The master bibliography of the repository, cited with {cite} roles, numbered in order of citation.
+# The master bibliography of the repository, cited with {cite} roles, numbered in order of citation. The
+# entries are set in the IEEE style of the other surfaces by the renderer of the repository, which also
+# writes the reference blocks of the docstrings: the venue in italics, the title in quotes, the DOI as a link.
 bibtex_bibfiles = ["../../../references.bib"]
-bibtex_default_style = "unsrt"
+bibtex_default_style = "trex_ieee"
 bibtex_reference_style = "label"
+
+_ROOT = pathlib.Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(_ROOT / "tools" / "references"))
+import render_references  # noqa: E402
+
+_BIB = render_references.parse_bib((_ROOT / "references.bib").read_text(encoding="utf-8"))
+
+
+class _IEEEStyle(pybtex.style.formatting.BaseStyle):
+    """Numbered entries in citation order, each the line of render_references.segments()."""
+
+    def format_entry(self, label, entry, bib_data=None):
+        parts = []
+        for kind, text, url in render_references.segments(_BIB[entry.key]):
+            if kind == "em":
+                parts.append(pybtex.richtext.Tag("em", text))
+            elif kind == "link":
+                parts.append(pybtex.richtext.HRef(url, text))
+            else:
+                parts.append(pybtex.richtext.Text(text))
+        return pybtex.style.FormattedEntry(entry.key, pybtex.richtext.Text(*parts), label)
+
+
+pybtex.plugin.register_plugin("pybtex.style.formatting", "trex_ieee", _IEEEStyle)
 
 # MyST-NB: every guide page is a notebook in Markdown form, executed at build time.
 nb_execution_mode = "force"

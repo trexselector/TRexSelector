@@ -6,14 +6,21 @@
 body {
   background-color: #fff;
   margin: 1em auto;
-  max-width: 760px;
+  max-width: 50em;          /* the text column of all three guides */
   overflow: visible;
   padding-left: 2em;
   padding-right: 2em;
   font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
   color: #24292e;
+}
+
+/* The text size of the Python guide: 16px, and 10% more on a window of 1552px or more. */
+@media (min-width: 1552px) {
+  body {
+    font-size: 17.6px;
+  }
 }
 
 /* Table of contents: a box at the top on narrow screens, a fixed column on the
@@ -153,7 +160,7 @@ pre {
   border: 1px solid #d0d7de;
   margin: 8px 0px 14px 0px;
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: 0.8125em;
   line-height: 1.4;
 }
 pre:not([class]) {
@@ -598,4 +605,16 @@ code > span.er { color: #a61717; background-color: #e3d2d2; } /* ErrorTok */
   pre code span.fu, pre code span.bu { color: #5e9bea; }
   pre code span.va, pre code span.cn { color: #79c0ff; }
   pre code span.al, pre code span.er { color: #ff6b6b; background-color: transparent; }
+}
+
+/* The subtitle of the overview, under the title. */
+.trex-subtitle {
+  display: block;
+  font-size: 1.35em;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+  margin: 0.2em 0 0.6em;
 }

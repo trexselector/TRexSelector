@@ -38,8 +38,8 @@
  *
  *  References:
  *  -----------
- *   J. Chen and Z. Chen, "Extended Bayesian Information Criteria for Model Selection with Large Model
- *     Spaces," Biometrika, vol. 95, no. 3, pp. 759-771, 2008, doi: 10.1093/biomet/asn034.
+ *   J. Chen and Z. Chen, "Extended Bayesian information criteria for model selection with large model
+ *     spaces," Biometrika, vol. 95, no. 3, pp. 759–771, 2008, doi: 10.1093/biomet/asn034.
  */
 // ===================================================================================
 

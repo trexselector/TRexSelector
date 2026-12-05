@@ -18,11 +18,11 @@ class TSolverAFS:
 
     References
     ----------
-    I. Zhang and R. Tibshirani, "Adaptive Forward Stepwise: A Method for High Sparsity
-      Regression," J. Mach. Learn. Res., vol. 27, no. 35, pp. 1-24, 2026.
-    F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False
-      Discovery Rate Control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
-      pp. 2511-2515.
+    I. Zhang and R. Tibshirani, "Adaptive forward stepwise: A method for high sparsity
+      regression," J. Mach. Learn. Res., vol. 27, no. 35, pp. 1–24, 2026.
+    F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false
+      discovery rate control," in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026,
+      pp. 2511–2515.
     """
     @typing.overload
     def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:

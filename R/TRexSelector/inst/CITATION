@@ -20,7 +20,7 @@ bibentry("Article",
   pages       = "109894",
   year        = "2025",
   doi         = "10.1016/j.sigpro.2025.109894",
-  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector: Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894."
+  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector: Fast high-dimensional variable selection with false discovery rate control,\" Signal Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894."
 )
 
 bibentry("Article",
@@ -33,7 +33,7 @@ bibentry("Article",
   pages       = "109990",
   year        = "2025",
   doi         = "10.1016/j.sigpro.2025.109990",
-  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"High-Dimensional False Discovery Rate Control for Dependent Variables,\" Signal Process., vol. 234, Art. no. 109990, 2025, doi: 10.1016/j.sigpro.2025.109990."
+  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"High-dimensional false discovery rate control for dependent variables,\" Signal Process., vol. 234, Art. no. 109990, 2025, doi: 10.1016/j.sigpro.2025.109990."
 )
 
 bibentry("InProceedings",
@@ -45,7 +45,7 @@ bibentry("InProceedings",
   pages       = "892-896",
   year        = "2022",
   doi         = "10.23919/EUSIPCO55093.2022.9909883",
-  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"False Discovery Rate Control for Grouped Variable Selection in High-Dimensional Linear Models Using the T-Knock Filter,\" in Proc. 30th Eur. Signal Process. Conf. (EUSIPCO), 2022, pp. 892-896, doi: 10.23919/EUSIPCO55093.2022.9909883."
+  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"False discovery rate control for grouped variable selection in high-dimensional linear models using the T-Knock filter,\" in Proc. 30th Eur. Signal Process. Conf. (EUSIPCO), 2022, pp. 892–896, doi: 10.23919/EUSIPCO55093.2022.9909883."
 )
 
 bibentry("InProceedings",
@@ -57,7 +57,7 @@ bibentry("InProceedings",
   pages       = "466-470",
   year        = "2023",
   doi         = "10.1109/CAMSAP58249.2023.10403489",
-  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"The Informed Elastic Net for Fast Grouped Variable Selection and FDR Control in Genomics Research,\" in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 466-470, doi: 10.1109/CAMSAP58249.2023.10403489."
+  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"The informed elastic net for fast grouped variable selection and FDR control in genomics research,\" in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 466–470, doi: 10.1109/CAMSAP58249.2023.10403489."
 )
 
 bibentry("InProceedings",
@@ -69,7 +69,7 @@ bibentry("InProceedings",
   pages       = "666-670",
   year        = "2023",
   doi         = "10.1109/SSP53291.2023.10207957",
-  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"False Discovery Rate Control for Fast Screening of Large-Scale Genomics Biobanks,\" in Proc. 22nd IEEE Statist. Signal Process. Workshop (SSP), 2023, pp. 666-670, doi: 10.1109/SSP53291.2023.10207957."
+  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"False discovery rate control for fast screening of large-scale genomics biobanks,\" in Proc. 22nd IEEE Statist. Signal Process. Workshop (SSP), 2023, pp. 666–670, doi: 10.1109/SSP53291.2023.10207957."
 )
 
 bibentry("InProceedings",
@@ -83,7 +83,7 @@ bibentry("InProceedings",
   pages       = "9716-9720",
   year        = "2024",
   doi         = "10.1109/ICASSP48485.2024.10448237",
-  textVersion = "J. Machkour, A. Breloy, M. Muma, D. P. Palomar, and F. Pascal, \"Sparse PCA with False Discovery Rate Controlled Variable Selection,\" in Proc. IEEE 49th Int. Conf. Acoust., Speech, Signal Process. (ICASSP), 2024, pp. 9716-9720, doi: 10.1109/ICASSP48485.2024.10448237."
+  textVersion = "J. Machkour, A. Breloy, M. Muma, D. P. Palomar, and F. Pascal, \"Sparse PCA with false discovery rate controlled variable selection,\" in Proc. IEEE 49th Int. Conf. Acoust., Speech, Signal Process. (ICASSP), 2024, pp. 9716–9720, doi: 10.1109/ICASSP48485.2024.10448237."
 )
 
 bibentry("InProceedings",
@@ -95,7 +95,7 @@ bibentry("InProceedings",
   pages       = "116-120",
   year        = "2023",
   doi         = "10.1109/CAMSAP58249.2023.10403478",
-  textVersion = "F. Scheidt, J. Machkour, and M. Muma, \"Solving FDR-Controlled Sparse Regression Problems with Five Million Variables on a Laptop,\" in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 116-120, doi: 10.1109/CAMSAP58249.2023.10403478."
+  textVersion = "F. Scheidt, J. Machkour, and M. Muma, \"Solving FDR-controlled sparse regression problems with five million variables on a laptop,\" in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt. Process. (CAMSAP), 2023, pp. 116–120, doi: 10.1109/CAMSAP58249.2023.10403478."
 )
 
 bibentry("InProceedings",
@@ -105,7 +105,7 @@ bibentry("InProceedings",
   booktitle   = "Proc. Eur. Signal Process. Conf. (EUSIPCO)",
   pages       = "2511-2515",
   year        = "2026",
-  textVersion = "F. Scheidt and M. Muma, \"Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515."
+  textVersion = "F. Scheidt and M. Muma, \"Terminating greedy pursuits for high-dimensional false discovery rate control,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515."
 )
 
 bibentry("Misc",
@@ -116,7 +116,7 @@ bibentry("Misc",
                    as.person("Michael Muma")),
   note        = "arXiv:2604.07464",
   year        = "2026",
-  textVersion = "T. Koka, J. Machkour, D. P. Palomar, and M. Muma, \"Virtual Dummies: Enabling Scalable FDR-Controlled Variable Selection via Sequential Sampling of Null Features,\" arXiv:2604.07464, 2026 (Submitted to J. Mach. Learn. Res.)."
+  textVersion = "T. Koka, J. Machkour, D. P. Palomar, and M. Muma, \"Virtual dummies: Enabling scalable FDR-controlled variable selection via sequential sampling of null features,\" arXiv:2604.07464, 2026 (Submitted to J. Mach. Learn. Res.)."
 )
 
 bibentry("InProceedings",
@@ -128,7 +128,7 @@ bibentry("InProceedings",
   pages       = "1-5",
   year        = "2025",
   doi         = "10.1109/ICASSP49660.2025.10890629",
-  textVersion = "J. Machkour, D. P. Palomar, and M. Muma, \"FDR-Controlled Portfolio Optimization for Sparse Financial Index Tracking,\" in Proc. IEEE Int. Conf. Acoust., Speech, Signal Process. (ICASSP), 2025, pp. 1-5, doi: 10.1109/ICASSP49660.2025.10890629."
+  textVersion = "J. Machkour, D. P. Palomar, and M. Muma, \"FDR-controlled portfolio optimization for sparse financial index tracking,\" in Proc. IEEE Int. Conf. Acoust., Speech, Signal Process. (ICASSP), 2025, pp. 1–5, doi: 10.1109/ICASSP49660.2025.10890629."
 )
 
 bibentry("InProceedings",
@@ -140,7 +140,7 @@ bibentry("InProceedings",
   pages       = "2662-2666",
   year        = "2024",
   doi         = "10.23919/EUSIPCO63174.2024.10715329",
-  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"FDR-Controlled Sparse Index Tracking with Autoregressive Stock Dependency Models,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2024, pp. 2662-2666, doi: 10.23919/EUSIPCO63174.2024.10715329."
+  textVersion = "J. Machkour, M. Muma, and D. P. Palomar, \"FDR-controlled sparse index tracking with autoregressive stock dependency models,\" in Proc. Eur. Signal Process. Conf. (EUSIPCO), 2024, pp. 2662–2666, doi: 10.23919/EUSIPCO63174.2024.10715329."
 )
 
 citFooter("The library builds on Eigen: G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.")

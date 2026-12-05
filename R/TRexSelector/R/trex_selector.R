@@ -11,8 +11,8 @@
 #' @importFrom R6 R6Class
 #'
 #' @references
-#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-#'   High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+#' J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+#'   high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 #'   Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 #'
 #' @examples

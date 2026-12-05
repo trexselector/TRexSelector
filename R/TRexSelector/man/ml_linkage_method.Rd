@@ -18,10 +18,10 @@ entry warns and gives its string, so \code{ml_linkage_method$Ward} is \code{"WAR
 versions before, the entries were the integer codes 0 to 6.
 }
 \references{
-G. N. Lance and W. T. Williams, "A General Theory of Classificatory Sorting Strategies: I. Hierarchical
-Systems," Comput. J., vol. 9, pp. 373-380, 1967.
+G. N. Lance and W. T. Williams, "A general theory of classificatory sorting strategies: I. Hierarchical
+systems," Comput. J., vol. 9, pp. 373–380, 1967, doi: 10.1093/comjnl/9.4.373.
 
-D. Müllner, "Modern Hierarchical, Agglomerative Clustering Algorithms," arXiv:1109.2378, 2011.
+D. Müllner, "Modern hierarchical, agglomerative clustering algorithms," arXiv:1109.2378, 2011.
 }
 \seealso{
 Other ML methods:

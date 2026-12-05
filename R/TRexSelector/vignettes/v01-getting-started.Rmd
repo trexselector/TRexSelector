@@ -1,16 +1,18 @@
 ---
-title: "Getting started with TRexSelector"
+title: "Getting started with the TRexSelector package"
 output:
   rmarkdown::html_vignette:
     toc: true
     css: vignette_styles.css
     includes:
       before_body: vignette_nav.html
+    pandoc_args: ["--citeproc", "--lua-filter=ieee_refs.lua"]
 bibliography: references.bib
 csl: ieee.csl
 link-citations: true
+citeproc: false
 vignette: >
-  %\VignetteIndexEntry{Getting started with TRexSelector}
+  %\VignetteIndexEntry{Getting started with the TRexSelector package}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -26,42 +28,65 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 
 # What the package does
 
-The Terminating-Random Experiments (T-Rex) selector selects variables while controlling the false
-discovery rate (FDR) at a target level chosen by the user, and it does so with a high true positive rate
-(TPR) [@machkour2025trex]. It applies to low- and high-dimensional designs and is tailored to the
-high-dimensional problem. It takes a design matrix $\boldsymbol{X}$ with $n$ observations of $p$
-variables, a response vector $\boldsymbol{y}$ and the target FDR, and runs $K$ random experiments in
-which the real variables compete with computer-generated dummy variables, random columns with finite
-mean and variance that act as flagged null variables. In every experiment the dummies are appended to
-the design, a forward selection solver walks its path and stops as soon as $T$ dummies have entered, and
-the share of experiments in which a variable was selected is its vote. Because a dummy enters as easily
-as a null variable, the included dummies give an estimate of the false discoveries, and a calibration
-over the number of dummies, the stopping time and the voting level selects as many variables as the FDR
-target allows, with a finite-sample guarantee that holds for a broad class of forward selection solvers.
-The scheme is not tied to the linear model and scales to millions of variables. The library currently
-covers the supervised linear model with a response vector and a design matrix.
+The Terminating-Random Experiments (T-Rex) selector is a variable selection method that aims to control
+the false discovery rate (FDR) at a target level set by the user, while keeping the selection power high,
+as measured by the true positive rate (TPR) [@machkour2025trex]. It applies to low- and high-dimensional designs but is
+tailored for the latter.
+
+Its inputs are a design matrix $\boldsymbol{X}$ with $n$ observations of $p$ variables, a response vector
+$\boldsymbol{y}$ of length $n$ and the target FDR. The selector runs $K$ random experiments in which the real
+variables compete with computer-generated dummy variables. The dummies are random columns with finite
+mean and variance that act as flagged null variables.
+
+In every experiment the dummies are appended to the design, and a forward selection solver walks its path
+until $T$ dummies have entered the active set. The share of experiments that select a variable is its
+relative occurrence, which measures the evidence for that variable.
+
+A dummy enters as easily as a null variable, so the included dummies give an estimate of the false
+discoveries. A calibration over the number of dummies, the stopping time and the voting level then selects
+as many variables as the FDR target allows. The scheme is not tied to the linear model and is scalable to
+millions of variables, given the hardware resources or the disk space for memory mapping. The library
+currently supports only the linear model with a response vector and a design matrix.
+
+# The tools of the package
 
 The R package is the R interface to the TRexSelector C++ library. The same library drives the Python
 package and the C++ software development kit, so the three surfaces select the same variables on the
 same data. Since version 2.0.0 it replaces the pure-R implementation of the 1.x releases under the same
 package name [[version 1.0.0](https://CRAN.R-project.org/src/contrib/Archive/TRexSelector/TRexSelector_1.0.0.tar.gz)].
 
-The package currently has five groups of tools.
+The package has six groups of tools. The T-Rex selector variants, the T-solvers and the machine learning
+methods except the clustering are R6 classes, and a function constructs each object, such as
+`trex_da_selector()` for `TRexDASelector` or `tsolver_lars()` for `TSolverLARS`. The other tools are
+plain functions.
 
-- **T-Rex selectors.** The core `trex_selector()` and its variants for dependent variables
-  (`trex_da_selector()`), grouped variables (`trex_gvs_selector()`), fast screening
-  (`trex_screening_selector()`, `trex_biobank_screening_selector()`), sparse principal component analysis
-  (PCA) (`trex_spca_selector()`) and a general Tikhonov penalty (`trex_tikhonov_selector()`). Each function
-  returns an object of its R6 class, such as `TRexDASelector` for `trex_da_selector()`.
-- **T-solvers.** The terminating forward selection solvers the selectors run inside their random
-  experiments, available as classes of their own.
-- **Machine learning (ML) methods.** Scalers, ridge and elastic-net regression with cross-validation,
-  singular value decomposition (SVD), PCA and hierarchical clustering.
-- **Memory-mapped matrices.** Disk-backed designs are accepted everywhere a matrix is accepted. The
-  algorithms are agnostic to the data representation, so the library processes designs larger than the
-  random-access memory (RAM) of the machine out of core.
-- **Utilities.** The selection metrics (false discovery proportion, true positive proportion, precision
-  and recall), the normalizers, the dummy distributions, and the threading functions.
+- **T-Rex selectors:** the currently supported classes.
+  - `TRexSelector`, the core selector, for independent or modestly dependent variables [@machkour2025trex]
+  - `TRexDASelector` for strongly dependent variables, such as autoregressive, equi-correlated or clustered
+    ones [@machkour2025datrex]
+  - `TRexGVSSelector` for groups of correlated variables that should enter together [@machkour2022gvs;
+    @machkour2023ien]
+  - `TRexScreeningSelector` for very large $p$, as a fast first pass before the full selector
+    [@machkour2023screen]
+  - `TRexBiobankScreeningSelector` for many phenotypes against one genotype matrix [@machkour2023screen]
+  - `TRexSPCASelector` for sparse principal component analysis (PCA) [@machkour2024spca]
+  - `TRexTikhonovSelector` for a structured penalty, such as smoothness, a graph Laplacian or groups
+- **T-solvers:** the terminating forward selection solvers that the selectors run inside their random
+  experiments, also available on their own.
+  - the least angle regression (LARS) family
+  - the orthogonal matching pursuit (OMP) family
+  - adaptive forward stepwise (AFS)
+- **Machine learning (ML) methods:**
+  - scalers
+  - ridge and elastic-net regression with cross-validation
+  - singular value decomposition (SVD) and PCA
+  - hierarchical clustering
+- **Memory-mapped matrices:** disk-backed designs [@scheidt2023bigtrex] are accepted wherever a design in
+  memory is accepted. The algorithms do not depend on how the data are stored, so designs larger than the
+  random-access memory (RAM) of the machine are processed out of core.
+- **Metrics:** false discovery proportion, true positive proportion, precision, recall, the F1 score and a
+  summary of all of them.
+- **Utilities:** the normalizer of the design, the dummy distributions and the threading functions.
 
 # Installation
 
@@ -72,31 +97,35 @@ The released package is on the Comprehensive R Archive Network (CRAN)
 install.packages("TRexSelector")
 ```
 
-CRAN provides binaries for Windows and macOS. On Linux, and for every install from source, the package
-compiles its C++ backend, so a C++20 compiler is required (GCC 10, Clang 12, Apple Clang 14, Rtools on
-Windows, or newer) together with R (>= 4.3).
+The package needs R 4.3 or newer. On Windows and macOS, `install.packages()` installs a binary that CRAN
+built. On Linux it downloads the sources and compiles them during the install. Every build from source
+needs a C++20 compiler (GCC 10, Clang 12, Apple Clang 14, Rtools on Windows, or newer).
 
-The `main` branch of the repository carries the released sources, the version that is on CRAN, in the
-`R/TRexSelector/` subdirectory, and the development happens on the `dev_beyond` branch. Install the
-R-side prerequisites once, then the package from GitHub.
+The `main` branch of the [GitHub repository](https://github.com/trexselector/TRexSelector) holds the
+sources of the released version, the one on CRAN, in the subdirectory `R/TRexSelector/`. The development
+takes place on the `dev_beyond` branch. The R package builds on Rcpp [@eddelbuettel2011rcpp] and
+RcppEigen [@bates2013rcppeigen] for the bindings, on the Boost headers of BH [@eddelbuettel2025bh] for
+the memory mapping, on the cereal headers of Rcereal [@wu2024rcereal] for the serialization and on R6
+[@chang2025r6] for its classes. `install.packages()` and `remotes::install_github()` install them
+automatically, so an install from GitHub needs only remotes first.
 
 ```{r, eval = FALSE}
-install.packages(c("Rcpp", "RcppEigen", "BH", "Rcereal", "R6", "remotes"))
+install.packages("remotes")
 remotes::install_github("trexselector/TRexSelector", subdir = "R/TRexSelector")
 ```
 
-OpenMP is optional. The CRAN binary for Windows is built with it, and on Linux the package compiles with
-the OpenMP flags of R. CRAN's R for macOS has none, so the macOS binary runs on one thread, while a build
-from source (`install.packages("TRexSelector", type = "source")`) uses the `omp.h` header of Homebrew's
-libomp (`brew install libomp`) together with the OpenMP runtime that R itself ships. Without a header the
-package compiles single-threaded and `trex_get_max_threads()` returns 1. The parallelism page explains
-what the threads are used for.
+By default every function of the package runs on one thread. However, to increase the processing speed,
+the package optionally supports multi-threading with OpenMP. Whether a build has OpenMP depends on the
+platform. The CRAN binary for Windows is built with it, and on Linux the package compiles with the
+OpenMP flags of R. CRAN builds R for macOS without OpenMP flags, so the CRAN binary for macOS runs on
+one thread. A build from source on macOS (`install.packages("TRexSelector", type = "source")`) uses an
+`omp.h` header, from Homebrew's libomp (`brew install libomp`) or from the OpenMP package of
+mac.r-project.org, together with the OpenMP runtime that R itself ships. Without that header the package
+compiles single-threaded, and `trex_get_max_threads()` returns 1. An R that was itself built with
+OpenMP flags passes them on to the package, also on macOS. The [parallelism page](v13-parallelism.html)
+shows how to set more threads.
 
-The package builds on Rcpp [@eddelbuettel2011rcpp] and RcppEigen [@bates2013rcppeigen] for the bindings,
-on the Boost headers of BH [@eddelbuettel2025bh] for the memory mapping, on the cereal headers of Rcereal
-[@wu2024rcereal] for the serialization, and on R6 [@chang2025r6] for its classes.
-
-# A first run
+# A first run of the T-Rex selector
 
 The package ships a small Gaussian data set with $n = 50$ observations, $p = 100$ variables and three
 active variables.
@@ -112,8 +141,8 @@ true_support
 The selectors are R6 classes. Construct one with its function, such as `trex_selector()`, run it with
 `$select()` and read the results
 from its fields. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws them
-from the hardware entropy source, which is the right choice for Monte Carlo studies, see the T-Rex
-selector page.
+from the hardware entropy source, so every run draws new dummies. The section
+[Seeds](v03-trex-selector.html#seeds) of the T-Rex selector page covers the seeds of a Monte Carlo study.
 
 ```{r first-select}
 sel <- trex_selector(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE)
@@ -124,11 +153,12 @@ sel$selected_indices
 The two metrics of variable selection compare the selection with the true support. The false discovery
 proportion (FDP) is the share of false positives among the selected variables and the true positive
 proportion (TPP) is the share of the true support that was found. Their expectations are the FDR and the
-TPR.
+TPR. The summary returns all counts and rates of a selection in one call.
 
 ```{r metrics}
 metric_fdp(sel$selected_indices, true_support)
 metric_tpp(sel$selected_indices, true_support)
+unlist(metric_summary(sel$selected_indices, true_support))
 ```
 
 # The result fields
@@ -136,16 +166,18 @@ metric_tpp(sel$selected_indices, true_support)
 Every selector exposes the calibration it arrived at.
 
 ```{r fields}
-sel$num_selected   # number of selected variables
-sel$T_stop         # stopping time: dummies included when the T-loop stopped
-sel$dummy_multiplier_L              # calibrated dummy multiplier, the selector used L * p dummies
-sel$v_thresh       # voting level the selection was read at
-sel$K              # random experiments
+sel$num_selected         # number of selected variables
+sel$T_stop               # stopping time of the T-loop
+sel$T_star               # stopping time of the selection
+sel$dummy_multiplier_L   # dummy multiplier (L * p dummies)
+sel$v_thresh             # voting level of the selection
+sel$K                    # number of random experiments
 ```
 
 `FDP_hat_mat` holds the FDP estimate per stopping time (rows) and voting level (columns), `Phi_mat` the
 relative occurrence of every variable over the $K$ experiments after each stopping time, and
-`voting_grid` the voting levels. The T-Rex selector page walks through them.
+`voting_grid` the voting levels. The [T-Rex selector page](v03-trex-selector.html#the-result-fields)
+walks through them.
 
 ```{r matrices}
 dim(sel$FDP_hat_mat)
@@ -153,23 +185,17 @@ head(sel$voting_grid)
 round(sel$FDP_hat_mat[sel$T_stop, ], 3)
 ```
 
-# T-Rex variants of the library
+# Choosing a solver
 
-| Situation | Function | Page |
-| --- | --- | --- |
-| Independent or modestly dependent variables | `trex_selector()` | T-Rex selector |
-| Strongly dependent variables (autoregressive, equi-correlated, clustered) | `trex_da_selector()` | T-Rex+DA |
-| Groups of correlated variables that should enter together | `trex_gvs_selector()` | T-Rex+GVS |
-| Very large $p$, a fast first pass before the full selector | `trex_screening_selector()` | T-Rex+Screening |
-| Many phenotypes against one genotype matrix | `trex_biobank_screening_selector()` | T-Rex+Screening |
-| Sparse principal components | `trex_spca_selector()` | T-Rex+SPCA |
-| A structured penalty (smoothness, graph Laplacian, groups) | `trex_tikhonov_selector()` | T-Rex+Tikhonov |
-
-The solver inside the random experiments is set in `trex_control(solver_type = )`. T-LARS (terminating least
-angle regression) is the default and the solver of the T-Rex paper. T-LASSO adds the lasso modification,
-T-ENET the elastic net, and the orthogonal matching pursuit (OMP) family and the adaptive forward
-stepwise family are greedy and faster per step. The T-solvers page describes the families, and every
-solver can be run on its own.
+To support different selection principles, the package allows the user to choose among several
+terminating forward selection solvers, which operate inside the random experiments and are set by
+`trex_control(solver_type = )`. The default is the terminating least angle regression (T-LARS), the
+solver of the T-Rex paper [@machkour2025trex]. Next to it stands the LARS family of equiangular path
+solvers, such as T-LASSO with the lasso modification or T-ENET, the elastic net variant. The greedy
+solvers form the family of the terminating orthogonal matching pursuit (T-OMP) [@scheidt2026greedy]. The
+terminating adaptive forward stepwise solver (T-AFS) connects both, because its shrinkage parameter moves
+it between forward stepwise selection and the LARS-lasso path. The [T-solvers page](v09-tsolvers.html)
+describes all families and the control options of every solver, and every solver also runs on its own.
 
 ```{r solver-choice}
 control <- trex_control(solver_type = "TLASSO", K = 10)
@@ -177,17 +203,6 @@ sel2 <- trex_selector(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE, trex_contr
 sel2$select()
 sel2$selected_indices
 ```
-
-# Citing the package
-
-```{r, eval = FALSE}
-citation("TRexSelector")
-```
-
-The methods are published in [@machkour2025trex] (T-Rex), [@machkour2025datrex] (T-Rex+DA),
-[@machkour2022gvs; @machkour2023ien] (T-Rex+GVS), [@machkour2023screen] (T-Rex+Screening),
-[@machkour2024spca] (T-Rex+SPCA), [@scheidt2023bigtrex] (memory mapping) and [@scheidt2026greedy]
-(the terminating greedy pursuits).
 
 ```{r teardown, include = FALSE}
 trex_set_num_threads(old_threads)

@@ -58,7 +58,7 @@ section on the design below). Indices are 0-based.
 \snippet{trimleft} trex_selector.cpp run
 \output{trex_selector.run.txt}
 
-### Seeds
+### Seeds {#trex_selector_seeds}
 
 `seed` seeds the dummy draws. With a fixed seed a run is reproducible on one platform. The dummies
 come from the C++ standard library's random engines, whose Normal distribution differs between
@@ -87,7 +87,7 @@ stagnation stop is a
 `std::optional<bool>` that defaults to `std::nullopt`, which resolves to off for the path solvers
 (T-LARS, T-LASSO, the elastic nets) and to on for the greedy solvers.
 
-## The result fields
+## The result fields {#trex_selector_result_fields}
 
 \snippet{trimleft} trex_selector.cpp result-fields
 \output{trex_selector.result-fields.txt}

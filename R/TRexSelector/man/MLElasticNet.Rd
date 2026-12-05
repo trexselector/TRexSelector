@@ -23,11 +23,11 @@ en$predict(X[1:5, ])
 
 }
 \references{
-H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
-Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
+H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R. Stat. Soc. Ser. B
+Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005, doi: 10.1111/j.1467-9868.2005.00503.x.
 
-J. Friedman, T. Hastie, and R. Tibshirani, "Regularization Paths for Generalized Linear Models via
-Coordinate Descent," J. Stat. Softw., vol. 33, no. 1, pp. 1-22, 2010, doi: 10.18637/jss.v033.i01.
+J. Friedman, T. Hastie, and R. Tibshirani, "Regularization paths for generalized linear models via
+coordinate descent," J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010, doi: 10.18637/jss.v033.i01.
 }
 \seealso{
 Other ML methods:

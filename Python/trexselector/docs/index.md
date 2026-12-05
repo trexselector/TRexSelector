@@ -1,17 +1,20 @@
 # The trexselector Python package
 
-**Fast variable selection in high-dimensional settings with control of the false discovery rate (FDR).**
+<span class="trex-subtitle">Fast variable selection in high-dimensional settings, aiming to control the
+false discovery rate (FDR).</span>
 
-The Python package of the Terminating-Random Experiments (T-Rex) selector, with bindings to the
-[TRexSelector C++ library](https://github.com/trexselector/TRexSelector). The
-[R package](https://CRAN.R-project.org/package=TRexSelector) binds the same library. This guide walks
-through the package with code that runs when it is built, so every output shown is the output of the
-code above it, and the API reference describes every class and function from its docstring. The
+This guide introduces the Python package of the Terminating-Random Experiments (T-Rex) selector and
+its extensions, a family of algorithms that aim to select as many variables as possible while keeping
+the FDR below a target that you set. The Python package and its twin, the
+[R package](https://CRAN.R-project.org/package=TRexSelector), are both built on the
+[TRexSelector C++ library](https://github.com/trexselector/TRexSelector). The pages walk you through
+the package with code examples and explanations of the underlying algorithms. The
+[API reference](api/index.md) covers all details. The
 [vignettes](https://CRAN.R-project.org/package=TRexSelector/vignettes/TRexSelector.html) of the
-R package and the user guide of the C++ library present the same content page for page.
+R package and the user guide for C++ present the same content.
 
-The method family grows within a series of papers, among which the following three form the theoretical
-core of the framework so far:
+The method family grows within a series of papers, of which the following three form the theoretical core
+so far:
 
 > J. Machkour, M. Muma, and D. P. Palomar, "The terminating-random experiments selector: Fast
 > high-dimensional variable selection with false discovery rate control," *Signal Processing*,
@@ -24,6 +27,8 @@ core of the framework so far:
 > T. Koka, J. Machkour, D. P. Palomar, and M. Muma, "Virtual dummies: Enabling scalable FDR-controlled
 > variable selection via sequential sampling of null features," arXiv:2604.07464, 2026.
 > (<https://arxiv.org/abs/2604.07464>)
+
+## User guide
 
 ```{toctree}
 :maxdepth: 1
@@ -45,18 +50,25 @@ Without data copies <guide/12-no-copies>
 Parallelism <guide/13-parallelism>
 ```
 
-The pages cite the literature, and the [bibliography](references.md) collects it. The guide is built with
-Sphinx {cite}`brandl2026sphinx` and MyST-NB {cite}`executablebooks2026mystnb`, and its figures are drawn
-with matplotlib {cite}`hunter2007matplotlib`.
+## Reference
 
 ```{toctree}
-:maxdepth: 1
+:hidden:
 :caption: Reference
 
 api/index
 references
 T-Rex publications <https://github.com/trexselector/TRexSelector/blob/main/PUBLICATIONS.md>
 ```
+
+- The [API reference](api/index.md), every class and function of the package with its docstring.
+- The [bibliography](references.md), the literature that the pages cite.
+- [T-Rex publications](https://github.com/trexselector/TRexSelector/blob/main/PUBLICATIONS.md), every paper of
+  the method family.
+- The [CITATION.cff](https://github.com/trexselector/TRexSelector/blob/main/CITATION.cff) of the repository gives
+  the package entry and the method papers.
+- The guide is built with Sphinx {cite}`brandl2026sphinx` and MyST-NB {cite}`executablebooks2026mystnb`, and its
+  figures are drawn with matplotlib {cite}`hunter2007matplotlib`.
 
 ## Links
 

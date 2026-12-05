@@ -8,6 +8,55 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-05
+
+#### One reference style on the three surfaces, and the landing pages and the first page of the guides reworked
+
+- The guide walk that Fabian started on 2026-12-05. He reads the three guides in the browser from the landing
+  pages on and proposes texts, and every change lands on the R, the Python and the C++ page alike.
+- One reference style, IEEE with titles in sentence case (his choice). `tools/references/render_references.py`
+  renders every entry with typographic quotes, an en dash in page ranges, the venue in italics and links for
+  the DOI, arXiv and URL. The help pages, docstrings, header comments, READMEs, `inst/CITATION` and
+  `PUBLICATIONS.md` take it from there as before. The R vignettes take it through the new pandoc filter
+  `vignettes/ieee_refs.lua`, written by `tools/references/make_vignette_filter.py` and run after the citation
+  step of pandoc (`citeproc: false` and both steps in `pandoc_args`). The Python guide takes it through a
+  pybtex style in `docs/conf.py`, the C++ guide through `cpp/docs/tools/ieee_citelist.py` (was
+  `add_doi_links.py`), which also numbers the citations in the order of their first use. The four renderings
+  agree entry by entry.
+- `tools/references/update_blocks.py` rewrites the rendered blocks of the sources after a change of the
+  bibliography or of the renderer, 311 entries in 61 files. The vendored R sources, the man pages, the stubs
+  and the knit R README follow through their own tools.
+- `references.bib`. The book titles of the proceedings carry inner braces, "Terminating-Random Experiments"
+  and "Writing R Extensions" keep their capitals, and the SciPy 1.0 paper is new, its fields taken from
+  Crossref.
+- The claim on the false discovery rate is milder. The landing pages and the first page say that the methods
+  "aim to control" the FDR. The remaining places are listed by `notes/tools/audit/fdr_claims` and follow in
+  the walk.
+- The landing pages. The subtitle reads "Fast variable selection in high-dimensional settings, aiming to
+  control the false discovery rate (FDR)". The first paragraph is shorter, the R page links the reference
+  manual as PDF, the build sentence is the last bullet of "Reference", and Python and C++ gained a bullet on
+  `CITATION.cff`.
+- One look on the three guides. The text is 16 px (17.6 px in wide windows) in a left-aligned column of
+  50 em, measured equal at two window widths.
+- The first page, "Getting started". "What the package does" describes the method in four paragraphs, with the
+  relative occurrence of a variable and the dummies as flagged null variables. A new section "The tools of the
+  package" lists the six groups word for word the same on the three pages, the seven selector classes with
+  their papers in place of the table of selectors. The installation explains the CRAN binaries and the build
+  on Linux, the route from GitHub, the dependencies (Python names SciPy now) and OpenMP, which is optional and
+  runs one thread by default. The first run selects exactly the three active variables on each page, as
+  Python and C++ draw their data with the design of the R data set `Gauss_data` (coefficient 5). The same six
+  result fields with the same comments, and the metrics summary, are shown on all three. "Choosing a solver"
+  explains the families, with T-AFS between forward stepwise and the LARS-lasso path.
+- `OPENMP.md` and the Python README no longer say that the wheels run on several threads out of the box. The
+  default is one thread. `OPENMP.md` describes two more routes to OpenMP on macOS, an R that was built with
+  OpenMP flags and the `~/.R/Makevars` route of mac.r-project.org.
+- Open for Fabian. Python prints `v_thresh` as 0.9999999999999998 on the first page, which is question 1 of
+  page 3. The synthetic data generators of C++ have no R or Python binding.
+- No code of the library changed. The example program of the first C++ page draws its data with the new
+  coefficient and prints the summary.
+- Tests. C++ 741, R 3,722 and Python 1,103, unchanged. The platform round on the working tree passed all eight
+  steps, and R CMD check --as-cran reports OK.
+
 ### 2026-12-04
 
 #### R counts the path statistics from the all-zero start and gives the T-Rex+DA result of C++

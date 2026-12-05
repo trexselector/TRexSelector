@@ -24,14 +24,14 @@ solver$get_beta()
 
 }
 \references{
-H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R. Stat. Soc. Ser. B
-Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
+H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R. Stat. Soc. Ser. B
+Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005, doi: 10.1111/j.1467-9868.2005.00503.x.
 
-B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-no. 2, pp. 407-499, 2004.
+B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 
-J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 }
 \seealso{

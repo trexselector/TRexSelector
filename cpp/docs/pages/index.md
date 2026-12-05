@@ -1,18 +1,20 @@
 # The TRexSelector C++ library
 
-**Fast variable selection in high-dimensional settings with control of the false discovery rate (FDR).**
+<span class="trex-subtitle">Fast variable selection in high-dimensional settings, aiming to control the
+false discovery rate (FDR).</span>
 
-The C++ core library of the Terminating-Random Experiments (T-Rex) selector. The
-[R package](https://CRAN.R-project.org/package=TRexSelector) and the
-[Python package](https://pypi.org/project/trexselector/) are bindings to it. This guide walks through
-the library with example programs that are compiled against the installed library and run when the
-documentation is built, so every output shown is the output of the code above it, and the API reference
-describes every class and function from its header comments. The
+This guide introduces the C++ library of the Terminating-Random Experiments (T-Rex) selector and its
+extensions, a family of algorithms that aim to select as many variables as possible while keeping the
+FDR below a target that you set. The library is the core that the
+[R package](https://CRAN.R-project.org/package=TRexSelector) and its twin, the
+[Python package](https://pypi.org/project/trexselector/), are both built on. The pages walk you
+through the library with example programs and explanations of the underlying algorithms. The
+<a href="annotated.html">API reference</a> covers all details. The
 [vignettes](https://CRAN.R-project.org/package=TRexSelector/vignettes/TRexSelector.html) of the
-R package and the user guide of the Python package present the same content page for page.
+R package and the user guide for Python present the same content.
 
-The method family grows within a series of papers, among which the following three form the theoretical
-core of the framework so far:
+The method family grows within a series of papers, of which the following three form the theoretical core
+so far:
 
 > J. Machkour, M. Muma, and D. P. Palomar, "The terminating-random experiments selector: Fast
 > high-dimensional variable selection with false discovery rate control," *Signal Processing*,
@@ -44,9 +46,6 @@ core of the framework so far:
 12. \subpage no_copies
 13. \subpage parallelism
 
-The pages cite the literature, and the \ref citelist "bibliography" collects it. The guide is built with
-Doxygen \cite vanheesch2026doxygen, and its figures are drawn with matplotlib \cite hunter2007matplotlib.
-
 <h2>Reference</h2>
 
 - <a href="annotated.html">Classes</a>, the selectors, solvers, ML methods and utilities with their members.
@@ -54,6 +53,10 @@ Doxygen \cite vanheesch2026doxygen, and its figures are drawn with matplotlib \c
 - <a href="files.html">Files</a>, the headers by directory.
 - <a href="https://github.com/trexselector/TRexSelector/blob/main/PUBLICATIONS.md">T-Rex publications</a>,
   every paper of the method family.
+- The <a href="https://github.com/trexselector/TRexSelector/blob/main/CITATION.cff">CITATION.cff</a> of the
+  repository gives the library entry and the method papers.
+- The guide is built with Doxygen \cite vanheesch2026doxygen, and its figures are drawn with matplotlib
+  \cite hunter2007matplotlib.
 
 <h2>Links</h2>
 

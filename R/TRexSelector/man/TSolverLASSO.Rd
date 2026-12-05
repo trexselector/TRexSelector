@@ -23,17 +23,17 @@ solver$get_beta()
 
 }
 \references{
-R. Tibshirani, "Regression Shrinkage and Selection via the Lasso," J. R. Stat. Soc. Ser. B Stat. Methodol.,
-vol. 58, no. 1, pp. 267-288, 1996.
+R. Tibshirani, "Regression shrinkage and selection via the lasso," J. R. Stat. Soc. Ser. B Stat. Methodol.,
+vol. 58, no. 1, pp. 267–288, 1996, doi: 10.1111/j.2517-6161.1996.tb02080.x.
 
-B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least Angle Regression," Ann. Statist., vol. 32,
-no. 2, pp. 407-499, 2004.
+B. Efron, T. Hastie, I. Johnstone, and R. Tibshirani, "Least angle regression," Ann. Statist., vol. 32,
+no. 2, pp. 407–499, 2004, doi: 10.1214/009053604000000067.
 
-M. R. Osborne, B. Presnell, and B. A. Turlach, "On the LASSO and Its Dual," J. Comput. Graph. Statist.,
-vol. 9, no. 2, pp. 319-337, 2000.
+M. R. Osborne, B. Presnell, and B. A. Turlach, "On the LASSO and its dual," J. Comput. Graph. Statist.,
+vol. 9, no. 2, pp. 319–337, 2000, doi: 10.1080/10618600.2000.10474883.
 
-J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast
-High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231,
+J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast
+high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231,
 Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
 }
 \seealso{

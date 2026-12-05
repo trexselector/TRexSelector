@@ -1,7 +1,11 @@
-/* The trexselector site: a wider content column for the tables of the guide, tables and code as in the
-   R vignettes. */
-:root {
-  --content-width: 50em;
+/* The trexselector site: tables and code as in the R vignettes. */
+
+/* The text column of all three guides, 50em, where the window holds it beside the sidebar (and the table of
+   contents of the page from 82em on). Narrower windows keep the layout of the theme. */
+@media (min-width: 86em), (min-width: 71em) and (max-width: 82em) {
+  .content {
+    width: 50em;
+  }
 }
 article table.docutils {
   margin: 1em auto;
@@ -129,4 +133,27 @@ article[role="main"] li {
   text-align: justify;
   hyphens: auto;
   -webkit-hyphens: auto;
+}
+
+/* The subtitle of the landing page, under the title, as in the R vignettes and the C++ guide. */
+.trex-subtitle {
+  display: block;
+  font-size: 1.35em;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0.2em 0 0.6em;
+}
+
+/* The page starts at the left edge, as the R vignettes and the C++ guide do: the sidebar keeps its own
+   width instead of half of the free space, and the content follows it. */
+@media (min-width: 63em) {
+  .sidebar-drawer {
+    width: 15em;
+  }
+}
+
+/* The landing page shows "User guide" and "Reference" as headings, as the R and C++ guides do: the captions of
+   the toctrees label the sidebar groups and stay out of the page body. */
+article .toctree-wrapper p.caption {
+  display: none;
 }

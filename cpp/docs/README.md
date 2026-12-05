@@ -21,8 +21,9 @@ bash cpp/docs/build_docs.sh
 open cpp/docs/_build/html/index.html
 ```
 
-After Doxygen, `tools/add_doi_links.py` appends the DOI of every entry of the citation list from
-`references.bib`, since Doxygen's own bibliography style prints none.
+After Doxygen, `tools/ieee_citelist.py` rewrites every entry of the citation list in the IEEE style of
+the other surfaces, with the renderer `tools/references/render_references.py` of the repository, since
+Doxygen's own bibliography style differs and prints no DOI.
 
 Doxygen 1.18.0 as released dies at random with a bus error in its comment scanner, about one run in
 three on this guide, because a command without braces makes it read two bytes before the scanner

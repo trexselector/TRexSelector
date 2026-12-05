@@ -6,12 +6,14 @@ three languages never drift apart and no citation machinery (Doxygen `\cite`, Rd
 
 ## Files
 
-| File | Purpose |
-| --- | --- |
-| `../../references.bib` | Master bibliography. Comment lines above an entry record where its fields were read from. |
-| `references_map.json` | Which keys each documented class cites, in citation order (C++ class names). |
-| `render_references.py` | Renders keys as one-line plain-text references, wrapped for each language. |
-| `make_inst_citation.py` | Writes `R/TRexSelector/inst/CITATION` (package entry plus the T-Rex method papers). |
+| File                      | Purpose                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `../../references.bib`    | Master bibliography. Comment lines above an entry record where its fields were read from.       |
+| `references_map.json`     | Which keys each documented class cites, in citation order (C++ class names).                    |
+| `render_references.py`    | Renders keys as one-line IEEE references, wrapped for each language.                            |
+| `update_blocks.py`        | Rewrites the rendered blocks of the sources in place after a change of the bib or the renderer. |
+| `make_vignette_filter.py` | Writes `R/TRexSelector/vignettes/ieee_refs.lua`, which sets the vignette bibliographies.        |
+| `make_inst_citation.py`   | Writes `R/TRexSelector/inst/CITATION` (package entry plus the T-Rex method papers).             |
 
 Render a block:
 
@@ -28,9 +30,19 @@ DOI or the arXiv id as a link, bare URLs in angle brackets); the command stands 
 list. The two application papers of the root README's opening story live in the bibliography's "Application
 references" section.
 
-One reference line reads: initials and surnames, "title," venue, volume, number, pages, year, DOI. The entries
-of a class follow the order of `references_map.json`: the origin papers of the method first, then the T-Rex paper
-for the terminating form (the greedy-pursuits paper for the greedy solvers).
+One reference line reads in the IEEE style: initials and surnames, "title," venue, volume, number, pages, year,
+DOI. A conference paper gives the year before the pages, as IEEE does. Titles are in sentence case: the first word
+and the first word after a colon keep their capital, braces in the bib protect acronyms and names
+(`{FDR}`, `{Terminating-Random Experiments}`, `{R}`), and every `booktitle` stands in braces so that pandoc keeps
+the case of the venue. Page ranges carry an en dash. The entries of a class follow the order of
+`references_map.json`: the origin papers of the method first, then the T-Rex paper for the terminating form (the
+greedy-pursuits paper for the greedy solvers).
+
+The three user guides print the same lines. `render_references.segments()` gives each line with the venue in
+italics, the title in typographic quotes and the DOI as a link: the C++ guide rewrites Doxygen's citation list
+with it (`cpp/docs/tools/ieee_citelist.py`), the Python guide formats its bibliography with it (the pybtex style
+`trex_ieee` in `Python/trexselector/docs/conf.py`), and the R vignettes run pandoc's citation step and then the
+generated filter `ieee_refs.lua`, which replaces the text of each entry.
 
 ## Block format per language
 
@@ -85,7 +97,10 @@ alone.
 
 ## Rules
 
-- Fields are never typed by hand in the sources: change `references.bib`, re-render, paste.
+- Fields are never typed by hand in the sources: change `references.bib`, then run
+  `python3 tools/references/update_blocks.py --old-rev HEAD --write` (the renderer and the bib of the
+  revision identify the old blocks), the README lists, `make_inst_citation.py`, `make_vignette_filter.py`,
+  `bundle_for_cran.sh`, roxygen and the stub generator.
 - Existing hand-written citation lists in the class blocks are replaced by the rendered block; prose mentions
   such as "Section III-A of Blumensath and Davies" stay.
 - Comments state the technical content only: no names of people from the project, no work packages, no dates.

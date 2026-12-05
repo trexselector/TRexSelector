@@ -87,19 +87,19 @@ The papers behind the opening story:
 <!-- Rendered from references.bib:
      python3 tools/references/render_references.py --format md machkour2025trex huffman2018biobanks
          harvey2016crosssection -->
-* J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231, Art. no. 109894, 2025, [doi: 10.1016/j.sigpro.2025.109894](https://doi.org/10.1016/j.sigpro.2025.109894).
+* J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231, Art. no. 109894, 2025, [doi: 10.1016/j.sigpro.2025.109894](https://doi.org/10.1016/j.sigpro.2025.109894).
 * J. E. Huffman, "Examining the current standards for genetic discovery and replication in the era of mega-biobanks," Nat. Commun., vol. 9, no. 1, Art. no. 5054, 2018, [doi: 10.1038/s41467-018-07348-x](https://doi.org/10.1038/s41467-018-07348-x).
-* C. R. Harvey, Y. Liu, and H. Zhu, "… and the Cross-Section of Expected Returns," Rev. Financ. Stud., vol. 29, no. 1, pp. 5-68, 2016, [doi: 10.1093/rfs/hhv059](https://doi.org/10.1093/rfs/hhv059).
+* C. R. Harvey, Y. Liu, and H. Zhu, "… and the cross-section of expected returns," Rev. Financ. Stud., vol. 29, no. 1, pp. 5–68, 2016, [doi: 10.1093/rfs/hhv059](https://doi.org/10.1093/rfs/hhv059).
 
 The C++ core builds on the following software:
 
 <!-- Rendered from references.bib:
      python3 tools/references/render_references.py --format md guennebaud2010eigen boost2026libraries
          grant2017cereal openmp2021spec -->
-* G. Guennebaud, B. Jacob et al., Eigen v3, 2010, <https://libeigen.gitlab.io/>.
-* The Boost Community, Boost C++ Libraries, 2026, <https://www.boost.org/>.
-* W. S. Grant and R. Voorhies, cereal: A C++11 Library for Serialization, 2017, <https://uscilab.github.io/cereal/>.
-* OpenMP Architecture Review Board, OpenMP Application Programming Interface, Version 5.2, 2021, <https://www.openmp.org/specifications/>.
+* G. Guennebaud, B. Jacob et al., Eigen v3, <https://libeigen.gitlab.io/>, 2010.
+* The Boost Community, Boost C++ libraries, <https://www.boost.org/>, 2026.
+* W. S. Grant and R. Voorhies, cereal: A C++11 library for serialization, <https://uscilab.github.io/cereal/>, 2017.
+* OpenMP Architecture Review Board, OpenMP application programming interface, version 5.2, <https://www.openmp.org/specifications/>, 2021.
 
 ---
 

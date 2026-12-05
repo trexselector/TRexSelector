@@ -98,9 +98,9 @@ struct TieAwareDistance {
  *
  *  References:
  *  -----------
- *   R. Sibson, "SLINK: An Optimally Efficient Algorithm for the Single-Link Cluster Method," Comput. J.,
- *     vol. 16, no. 1, pp. 30-34, 1973.
- *   D. Müllner, "Modern Hierarchical, Agglomerative Clustering Algorithms," arXiv:1109.2378, 2011.
+ *   R. Sibson, "SLINK: An optimally efficient algorithm for the single-link cluster method," Comput. J.,
+ *     vol. 16, no. 1, pp. 30–34, 1973, doi: 10.1093/comjnl/16.1.30.
+ *   D. Müllner, "Modern hierarchical, agglomerative clustering algorithms," arXiv:1109.2378, 2011.
  */
 template <typename MatrixType, typename DistancePolicy>
 class SLINK {

@@ -37,7 +37,7 @@ int main() {
 
     Eigen::MatrixXd X = Eigen::MatrixXd::NullaryExpr(n, p, [&] { return normal(gen); });
     Eigen::VectorXd beta = Eigen::VectorXd::Zero(p);
-    beta.head(num_act).setOnes();
+    beta.head(num_act).setConstant(5.0);
     Eigen::VectorXd noise = Eigen::VectorXd::NullaryExpr(n, [&] { return normal(gen); });
     Eigen::VectorXd y = X * beta + noise;
 
@@ -63,16 +63,21 @@ int main() {
     const std::vector<std::size_t>& selected = sel.get_selected_indices();
     std::cout << "FDP: " << metrics::fdp(selected, true_support) << '\n';
     std::cout << "TPP: " << metrics::tpp(selected, true_support) << '\n';
+    const metrics::MetricsSummary s = metrics::summary(selected, true_support);
+    std::cout << "MetricsSummary(true_positives=" << s.true_positives
+              << ", false_positives=" << s.false_positives << ", false_negatives=" << s.false_negatives
+              << ", fdp=" << s.fdp << ", tpp=" << s.tpp << ", precision=" << s.precision
+              << ", f1=" << s.f1 << ")\n";
     //! [metrics]
 
     doc.begin("result-fields");
     //! [result-fields]
-    std::cout << "selected: " << sel.get_num_selected() << '\n';       // selected variables
-    std::cout << "T_stop:   " << sel.get_T_stop() << '\n';             // stopping time of the T-loop
-    std::cout << "T_star:   " << sel.get_T_star() << '\n';             // stopping time of the selection
-    std::cout << "L:        " << sel.get_dummy_multiplier_L() << '\n';  // L * p dummies
-    std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';   // voting level
-    std::cout << "K:        " << sel.get_K() << '\n';                 // random experiments
+    std::cout << "selected: " << sel.get_num_selected() << '\n';         // number of selected variables
+    std::cout << "T_stop:   " << sel.get_T_stop() << '\n';               // stopping time of the T-loop
+    std::cout << "T_star:   " << sel.get_T_star() << '\n';               // stopping time of the selection
+    std::cout << "L:        " << sel.get_dummy_multiplier_L() << '\n';   // dummy multiplier (L * p dummies)
+    std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';             // voting level of the selection
+    std::cout << "K:        " << sel.get_K() << '\n';                    // number of random experiments
     //! [result-fields]
 
     doc.begin("matrices");

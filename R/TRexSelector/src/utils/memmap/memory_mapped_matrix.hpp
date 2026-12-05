@@ -87,9 +87,9 @@ struct MemoryMappedMatrixInfo {
  *
  *  References:
  *  -----------
- *   F. Scheidt, J. Machkour, and M. Muma, "Solving FDR-Controlled Sparse Regression Problems with Five
- *     Million Variables on a Laptop," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
- *     Process. (CAMSAP), 2023, pp. 116-120.
+ *   F. Scheidt, J. Machkour, and M. Muma, "Solving FDR-controlled sparse regression problems with five
+ *     million variables on a laptop," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
+ *     Process. (CAMSAP), 2023, pp. 116–120, doi: 10.1109/CAMSAP58249.2023.10403478.
  */
 template<typename Scalar>
 class MemoryMappedMatrix {

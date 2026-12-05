@@ -104,15 +104,15 @@ namespace model_selection {
  *
  *  References:
  *  -----------
- *   A. N. Tikhonov, "Solution of Incorrectly Formulated Problems and the Regularization Method," Soviet Math.
- *     Dokl., vol. 4, pp. 1035-1038, 1963 (English translation of Dokl. Akad. Nauk SSSR 151 (1963), no. 3,
- *     501-504).
- *   Y. Park, L. Reichel, G. Rodriguez, and X. Yu, "Parameter Determination for Tikhonov Regularization
- *     Problems in General Form," J. Comput. Appl. Math., vol. 343, pp. 12-25, 2018,
+ *   A. N. Tikhonov, "Solution of incorrectly formulated problems and the regularization method," Soviet Math.
+ *     Dokl., vol. 4, pp. 1035–1038, 1963 (English translation of Dokl. Akad. Nauk SSSR 151 (1963), no. 3,
+ *     501–504).
+ *   Y. Park, L. Reichel, G. Rodriguez, and X. Yu, "Parameter determination for Tikhonov regularization
+ *     problems in general form," J. Comput. Appl. Math., vol. 343, pp. 12–25, 2018,
  *     doi: 10.1016/j.cam.2018.04.049.
- *   A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal Problems,"
- *     Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article in the Special 40th
- *     Anniversary Issue).
+ *   A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal problems,"
+ *     Technometrics, vol. 42, no. 1, pp. 80–86, 2000, doi: 10.1080/00401706.2000.10485983 (Reprint of the
+ *     1970 article in the Special 40th Anniversary Issue).
  *   G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.
  */
 class tikhonov_cv_svd {

@@ -58,8 +58,8 @@ namespace trex::ml_methods::clustering::hierarchical::agglomerative {
  *
  *  References:
  *  -----------
- *   M. S. Charikar, "Similarity Estimation Techniques from Rounding Algorithms," in Proc. ACM Symp. Theory
- *     Comput. (STOC), 2002.
+ *   M. S. Charikar, "Similarity estimation techniques from rounding algorithms," in Proc. ACM Symp. Theory
+ *     Comput. (STOC), 2002, doi: 10.1145/509907.509965.
  */
 template <typename MatrixType, typename DistancePolicyType, LinkageMethod SelectedMethod>
 class ProjectedGeometricUpdatePolicy {

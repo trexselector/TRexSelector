@@ -57,15 +57,15 @@ namespace trex::ml_methods::clustering::hierarchical::agglomerative {
  *  References:
  *  -----------
  *   J.-P. Benzécri, "Construction d'une classification ascendante hiérarchique par la recherche en chaîne des
- *     voisins réciproques," Les Cahiers de l'Analyse des Données, vol. 7, no. 2, pp. 209-218, 1982.
+ *     voisins réciproques," Les Cahiers de l'Analyse des Données, vol. 7, no. 2, pp. 209–218, 1982.
  *   J. Juan, "Programme de classification hiérarchique par l'algorithme de la recherche en chaîne des voisins
- *     réciproques," Les Cahiers de l'Analyse des Données, vol. 7, no. 2, pp. 219-225, 1982.
- *   F. Murtagh and P. Contreras, "Algorithms for Hierarchical Clustering: An Overview," Wiley Interdiscip.
- *     Rev. Data Min. Knowl. Discov., vol. 2, no. 1, pp. 86-97, 2012, doi: 10.1002/widm.53.
- *   F. Murtagh and P. Contreras, "Algorithms for Hierarchical Clustering: An Overview, II," Wiley
+ *     réciproques," Les Cahiers de l'Analyse des Données, vol. 7, no. 2, pp. 219–225, 1982.
+ *   F. Murtagh and P. Contreras, "Algorithms for hierarchical clustering: An overview," Wiley Interdiscip.
+ *     Rev. Data Min. Knowl. Discov., vol. 2, no. 1, pp. 86–97, 2012, doi: 10.1002/widm.53.
+ *   F. Murtagh and P. Contreras, "Algorithms for hierarchical clustering: An overview, II," Wiley
  *     Interdiscip. Rev. Data Min. Knowl. Discov., vol. 7, no. 6, Art. no. e1219, 2017,
  *     doi: 10.1002/widm.1219.
- *   D. Müllner, "Modern Hierarchical, Agglomerative Clustering Algorithms," arXiv:1109.2378, 2011.
+ *   D. Müllner, "Modern hierarchical, agglomerative clustering algorithms," arXiv:1109.2378, 2011.
  */
 template <typename MatrixType, typename DistancePolicy>
 class NNChain {

@@ -361,9 +361,9 @@ The three papers at the theoretical core of the framework so far:
 <!-- Rendered from references.bib:
      python3 tools/references/render_references.py --format md machkour2025trex machkour2025datrex
          koka2026vdtrex -->
-* J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231, Art. no. 109894, 2025, [doi: 10.1016/j.sigpro.2025.109894](https://doi.org/10.1016/j.sigpro.2025.109894).
-* J. Machkour, M. Muma, and D. P. Palomar, "High-Dimensional False Discovery Rate Control for Dependent Variables," Signal Process., vol. 234, Art. no. 109990, 2025, [doi: 10.1016/j.sigpro.2025.109990](https://doi.org/10.1016/j.sigpro.2025.109990).
-* T. Koka, J. Machkour, D. P. Palomar, and M. Muma, "Virtual Dummies: Enabling Scalable FDR-Controlled Variable Selection via Sequential Sampling of Null Features," [arXiv:2604.07464](https://arxiv.org/abs/2604.07464), 2026 (Submitted to J. Mach. Learn. Res.).
+* J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231, Art. no. 109894, 2025, [doi: 10.1016/j.sigpro.2025.109894](https://doi.org/10.1016/j.sigpro.2025.109894).
+* J. Machkour, M. Muma, and D. P. Palomar, "High-dimensional false discovery rate control for dependent variables," Signal Process., vol. 234, Art. no. 109990, 2025, [doi: 10.1016/j.sigpro.2025.109990](https://doi.org/10.1016/j.sigpro.2025.109990).
+* T. Koka, J. Machkour, D. P. Palomar, and M. Muma, "Virtual dummies: Enabling scalable FDR-controlled variable selection via sequential sampling of null features," [arXiv:2604.07464](https://arxiv.org/abs/2604.07464), 2026 (Submitted to J. Mach. Learn. Res.).
 
 The library builds on the following software, Eigen for the linear algebra, Boost.Interprocess for the
 memory mapping, cereal for the serialization and OpenMP for the threads, with an optional BLAS/LAPACK
@@ -373,9 +373,9 @@ backend:
      python3 tools/references/render_references.py --format md guennebaud2010eigen boost2026libraries
          grant2017cereal openmp2021spec -->
 * G. Guennebaud, B. Jacob et al., Eigen v3, <https://libeigen.gitlab.io/>, 2010.
-* The Boost Community, Boost C++ Libraries, <https://www.boost.org/>, 2026.
-* W. S. Grant and R. Voorhies, cereal: A C++11 Library for Serialization, <https://uscilab.github.io/cereal/>, 2017.
-* OpenMP Architecture Review Board, OpenMP Application Programming Interface, Version 5.2, <https://www.openmp.org/specifications/>, 2021.
+* The Boost Community, Boost C++ libraries, <https://www.boost.org/>, 2026.
+* W. S. Grant and R. Voorhies, cereal: A C++11 library for serialization, <https://uscilab.github.io/cereal/>, 2017.
+* OpenMP Architecture Review Board, OpenMP application programming interface, version 5.2, <https://www.openmp.org/specifications/>, 2021.
 
 ## License
 

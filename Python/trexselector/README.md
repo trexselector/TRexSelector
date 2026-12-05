@@ -31,9 +31,9 @@ pip install trexselector
 
 * PyPI provides binary wheels for Linux (x86_64), macOS (arm64) and Windows (x86_64) for Python 3.10 to 3.15, so no
   compiler is needed there. NumPy ≥ 1.26 and SciPy ≥ 1.11 are installed alongside.
-* Every wheel bundles the OpenMP runtime of its platform, so the package runs on several threads out of the box.
-  `trexselector.utils.get_max_threads()` reports the threads available, which is also the check after an
-  installation.
+* Every wheel bundles the OpenMP runtime of its platform, so the package can run on several threads with no
+  further install. By default it runs on one thread. `trexselector.utils.get_max_threads()` reports the threads
+  available, which is also the check after an installation.
 * A build from source compiles the C++ backend. This needs a C++20 compiler, CMake ≥ 3.24 and the C++ dependencies
   Eigen3, Boost ≥ 1.80 and cereal, as the
   [C++ core README](https://github.com/trexselector/TRexSelector/blob/main/cpp/README.md) lists per platform. OpenMP
@@ -213,9 +213,9 @@ The three papers at the theoretical core of the framework so far:
 <!-- Rendered from references.bib:
      python3 tools/references/render_references.py --format md machkour2025trex machkour2025datrex
          koka2026vdtrex -->
-* J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments Selector: Fast High-Dimensional Variable Selection with False Discovery Rate Control," Signal Process., vol. 231, Art. no. 109894, 2025, [doi: 10.1016/j.sigpro.2025.109894](https://doi.org/10.1016/j.sigpro.2025.109894).
-* J. Machkour, M. Muma, and D. P. Palomar, "High-Dimensional False Discovery Rate Control for Dependent Variables," Signal Process., vol. 234, Art. no. 109990, 2025, [doi: 10.1016/j.sigpro.2025.109990](https://doi.org/10.1016/j.sigpro.2025.109990).
-* T. Koka, J. Machkour, D. P. Palomar, and M. Muma, "Virtual Dummies: Enabling Scalable FDR-Controlled Variable Selection via Sequential Sampling of Null Features," [arXiv:2604.07464](https://arxiv.org/abs/2604.07464), 2026 (Submitted to J. Mach. Learn. Res.).
+* J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast high-dimensional variable selection with false discovery rate control," Signal Process., vol. 231, Art. no. 109894, 2025, [doi: 10.1016/j.sigpro.2025.109894](https://doi.org/10.1016/j.sigpro.2025.109894).
+* J. Machkour, M. Muma, and D. P. Palomar, "High-dimensional false discovery rate control for dependent variables," Signal Process., vol. 234, Art. no. 109990, 2025, [doi: 10.1016/j.sigpro.2025.109990](https://doi.org/10.1016/j.sigpro.2025.109990).
+* T. Koka, J. Machkour, D. P. Palomar, and M. Muma, "Virtual dummies: Enabling scalable FDR-controlled variable selection via sequential sampling of null features," [arXiv:2604.07464](https://arxiv.org/abs/2604.07464), 2026 (Submitted to J. Mach. Learn. Res.).
 
 The package builds on the following software, Eigen for the linear algebra of the C++ core, pybind11 for
 the bindings and NumPy for the arrays, with cereal for the serialization, Boost.Interprocess for the memory
@@ -225,8 +225,8 @@ mapping and OpenMP for the threads inside the core:
      python3 tools/references/render_references.py --format md guennebaud2010eigen jakob2017pybind11
          harris2020numpy -->
 * G. Guennebaud, B. Jacob et al., Eigen v3, <https://libeigen.gitlab.io/>, 2010.
-* W. Jakob, J. Rhinelander, and D. Moldovan, pybind11: Seamless Operability Between C++11 and Python, <https://github.com/pybind/pybind11>, 2017.
-* C. R. Harris, K. J. Millman, S. J. van der Walt et al., "Array Programming with NumPy," Nature, vol. 585, pp. 357-362, 2020, [doi: 10.1038/s41586-020-2649-2](https://doi.org/10.1038/s41586-020-2649-2).
+* W. Jakob, J. Rhinelander, and D. Moldovan, pybind11: Seamless operability between C++11 and Python, <https://github.com/pybind/pybind11>, 2017.
+* C. R. Harris, K. J. Millman, S. J. van der Walt et al., "Array programming with NumPy," Nature, vol. 585, pp. 357–362, 2020, [doi: 10.1038/s41586-020-2649-2](https://doi.org/10.1038/s41586-020-2649-2).
 
 ## License
 

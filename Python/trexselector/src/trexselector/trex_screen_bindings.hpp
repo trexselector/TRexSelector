@@ -200,11 +200,11 @@ inline void bind_trex_screen(py::module& m) {
         "\n"
         "References\n"
         "----------\n"
-        "J. Machkour, M. Muma, and D. P. Palomar, \"False Discovery Rate Control for Fast\n"
-        "  Screening of Large-Scale Genomics Biobanks,\" in Proc. 22nd IEEE Statist. Signal\n"
-        "  Process. Workshop (SSP), 2023, pp. 666-670.\n"
-        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments Selector:\n"
-        "  Fast High-Dimensional Variable Selection with False Discovery Rate Control,\" Signal\n"
+        "J. Machkour, M. Muma, and D. P. Palomar, \"False discovery rate control for fast\n"
+        "  screening of large-scale genomics biobanks,\" in Proc. 22nd IEEE Statist. Signal\n"
+        "  Process. Workshop (SSP), 2023, pp. 666–670, doi: 10.1109/SSP53291.2023.10207957.\n"
+        "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
+        "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
         .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexScreeningControl&,
             int, bool>(),

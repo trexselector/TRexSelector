@@ -14,12 +14,14 @@ class DistanceMetric:
 
     References
     ----------
-    M. S. Charikar, "Similarity Estimation Techniques from Rounding Algorithms," in Proc.
-      ACM Symp. Theory Comput. (STOC), 2002.
-    P. Indyk and R. Motwani, "Approximate Nearest Neighbors: Towards Removing the Curse of
-      Dimensionality," in Proc. 30th ACM Symp. Theory Comput. (STOC), 1998, pp. 604-613.
-    P. Li, T. J. Hastie, and K. W. Church, "Very Sparse Random Projections," in Proc. ACM
-      SIGKDD Int. Conf. Knowl. Discovery Data Mining (KDD), 2006.
+    M. S. Charikar, "Similarity estimation techniques from rounding algorithms," in Proc.
+      ACM Symp. Theory Comput. (STOC), 2002, doi: 10.1145/509907.509965.
+    P. Indyk and R. Motwani, "Approximate nearest neighbors: Towards removing the curse of
+      dimensionality," in Proc. 30th ACM Symp. Theory Comput. (STOC), 1998, pp. 604–613,
+      doi: 10.1145/276698.276876.
+    P. Li, T. J. Hastie, and K. W. Church, "Very sparse random projections," in Proc. ACM
+      SIGKDD Int. Conf. Knowl. Discovery Data Mining (KDD), 2006,
+      doi: 10.1145/1150402.1150436.
 
 
     Members:
@@ -81,9 +83,10 @@ class LinkageMethod:
 
     References
     ----------
-    G. N. Lance and W. T. Williams, "A General Theory of Classificatory Sorting Strategies:
-      I. Hierarchical Systems," Comput. J., vol. 9, pp. 373-380, 1967.
-    D. Müllner, "Modern Hierarchical, Agglomerative Clustering Algorithms," arXiv:1109.2378,
+    G. N. Lance and W. T. Williams, "A general theory of classificatory sorting strategies:
+      I. Hierarchical systems," Comput. J., vol. 9, pp. 373–380, 1967,
+      doi: 10.1093/comjnl/9.4.373.
+    D. Müllner, "Modern hierarchical, agglomerative clustering algorithms," arXiv:1109.2378,
       2011.
 
 
@@ -152,22 +155,23 @@ def agglomerative_cluster(data: typing.Annotated[numpy.typing.NDArray[numpy.floa
 
     References
     ----------
-    R. Sibson, "SLINK: An Optimally Efficient Algorithm for the Single-Link Cluster Method,"
-      Comput. J., vol. 16, no. 1, pp. 30-34, 1973.
+    R. Sibson, "SLINK: An optimally efficient algorithm for the single-link cluster method,"
+      Comput. J., vol. 16, no. 1, pp. 30–34, 1973, doi: 10.1093/comjnl/16.1.30.
     J.-P. Benzécri, "Construction d'une classification ascendante hiérarchique par la
       recherche en chaîne des voisins réciproques," Les Cahiers de l'Analyse des Données,
-      vol. 7, no. 2, pp. 209-218, 1982.
+      vol. 7, no. 2, pp. 209–218, 1982.
     J. Juan, "Programme de classification hiérarchique par l'algorithme de la recherche en
       chaîne des voisins réciproques," Les Cahiers de l'Analyse des Données, vol. 7, no. 2,
-      pp. 219-225, 1982.
-    G. N. Lance and W. T. Williams, "A General Theory of Classificatory Sorting Strategies:
-      I. Hierarchical Systems," Comput. J., vol. 9, pp. 373-380, 1967.
-    D. Müllner, "Modern Hierarchical, Agglomerative Clustering Algorithms," arXiv:1109.2378,
+      pp. 219–225, 1982.
+    G. N. Lance and W. T. Williams, "A general theory of classificatory sorting strategies:
+      I. Hierarchical systems," Comput. J., vol. 9, pp. 373–380, 1967,
+      doi: 10.1093/comjnl/9.4.373.
+    D. Müllner, "Modern hierarchical, agglomerative clustering algorithms," arXiv:1109.2378,
       2011.
-    F. Murtagh and P. Contreras, "Algorithms for Hierarchical Clustering: An Overview,"
-      Wiley Interdiscip. Rev. Data Min. Knowl. Discov., vol. 2, no. 1, pp. 86-97, 2012,
+    F. Murtagh and P. Contreras, "Algorithms for hierarchical clustering: An overview,"
+      Wiley Interdiscip. Rev. Data Min. Knowl. Discov., vol. 2, no. 1, pp. 86–97, 2012,
       doi: 10.1002/widm.53.
-    F. Murtagh and P. Contreras, "Algorithms for Hierarchical Clustering: An Overview, II,"
+    F. Murtagh and P. Contreras, "Algorithms for hierarchical clustering: An overview, II,"
       Wiley Interdiscip. Rev. Data Min. Knowl. Discov., vol. 7, no. 6, Art. no. e1219, 2017,
       doi: 10.1002/widm.1219.
     """

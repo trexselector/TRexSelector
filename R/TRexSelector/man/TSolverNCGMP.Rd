@@ -25,12 +25,12 @@ solver$get_beta()
 
 }
 \references{
-F. Locatello, R. Khanna, M. Tschannen, and M. Jaggi, "A Unified Optimization View on Generalized Matching
-Pursuit and Frank-Wolfe," in Proc. 20th Int. Conf. Artif. Intell. Statist. (AISTATS), Proc. Mach. Learn.
-Res. vol. 54, 2017, pp. 860-868.
+F. Locatello, R. Khanna, M. Tschannen, and M. Jaggi, "A unified optimization view on generalized matching
+pursuit and Frank-Wolfe," in Proc. 20th Int. Conf. Artif. Intell. Statist. (AISTATS), Proc. Mach. Learn.
+Res. vol. 54, 2017, pp. 860–868.
 
-F. Scheidt and M. Muma, "Terminating Greedy Pursuits for High-Dimensional False Discovery Rate Control," in
-Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511-2515.
+F. Scheidt and M. Muma, "Terminating greedy pursuits for high-dimensional false discovery rate control," in
+Proc. Eur. Signal Process. Conf. (EUSIPCO), 2026, pp. 2511–2515.
 }
 \seealso{
 Other T-solvers:

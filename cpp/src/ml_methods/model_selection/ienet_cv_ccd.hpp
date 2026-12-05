@@ -633,15 +633,15 @@ private:
  *
  *  References:
  *  -----------
- *   J. Machkour, M. Muma, and D. P. Palomar, "The Informed Elastic Net for Fast Grouped Variable Selection
- *     and FDR Control in Genomics Research," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
- *     Process. (CAMSAP), 2023, pp. 466-470.
- *   J. Friedman, T. Hastie, and R. Tibshirani, "Regularization Paths for Generalized Linear Models via
- *     Coordinate Descent," J. Stat. Softw., vol. 33, no. 1, pp. 1-22, 2010, doi: 10.18637/jss.v033.i01.
- *   R. Tibshirani, J. Bien, J. Friedman, T. Hastie, N. Simon, J. Taylor, and R. J. Tibshirani, "Strong Rules
- *     for Discarding Predictors in Lasso-Type Problems," J. R. Stat. Soc. Ser. B Stat. Methodol., vol. 74,
- *     no. 2, pp. 245-266, 2012, doi: 10.1111/j.1467-9868.2011.01004.x.
- *   L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and Regression Trees.
+ *   J. Machkour, M. Muma, and D. P. Palomar, "The informed elastic net for fast grouped variable selection
+ *     and FDR control in genomics research," in Proc. IEEE 9th Int. Workshop Comput. Adv. Multi-Sensor Adapt.
+ *     Process. (CAMSAP), 2023, pp. 466–470, doi: 10.1109/CAMSAP58249.2023.10403489.
+ *   J. Friedman, T. Hastie, and R. Tibshirani, "Regularization paths for generalized linear models via
+ *     coordinate descent," J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010, doi: 10.18637/jss.v033.i01.
+ *   R. Tibshirani, J. Bien, J. Friedman, T. Hastie, N. Simon, J. Taylor, and R. J. Tibshirani, "Strong rules
+ *     for discarding predictors in lasso-type problems," J. R. Stat. Soc. Ser. B Stat. Methodol., vol. 74,
+ *     no. 2, pp. 245–266, 2012, doi: 10.1111/j.1467-9868.2011.01004.x.
+ *   L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and regression trees.
  *     Wadsworth, Belmont, CA, 1984.
  */
 class ienet_cv_ccd {

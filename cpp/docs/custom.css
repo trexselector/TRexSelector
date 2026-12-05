@@ -10,7 +10,16 @@ html {
     --code-background: #eef3f2;
     --code-foreground: #24292f;
     --side-nav-background: #fbfcfc;
-    --content-maxwidth: 1000px;
+    --page-font-size: 16px;
+    --content-maxwidth: calc(50 * var(--page-font-size));   /* the text column of all three guides */
+}
+
+/* The text size of the Python guide: 16px, and 10% more on a window of 1552px or more. */
+@media (min-width: 1552px) {
+    html {
+        --page-font-size: 17.6px;
+        --navigation-font-size: 15.8px;
+    }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -192,4 +201,20 @@ div.contents li {
     text-align: justify;
     hyphens: auto;
     -webkit-hyphens: auto;
+}
+
+/* The subtitle of the main page, under the title, as in the R vignettes and the Python guide. */
+.trex-subtitle {
+    display: block;
+    font-size: 1.35em;
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 0.2em 0 0.6em;
+}
+
+/* The content starts next to the sidebar instead of the center, as in the R vignettes and the Python
+   guide. */
+div.contents, div.header .title, div.header .summary {
+    margin-left: 0;
+    margin-right: auto;
 }

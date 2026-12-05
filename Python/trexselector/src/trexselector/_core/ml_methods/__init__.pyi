@@ -13,10 +13,11 @@ class ElasticNet:
 
     References
     ----------
-    H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R.
-      Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
-    J. Friedman, T. Hastie, and R. Tibshirani, "Regularization Paths for Generalized Linear
-      Models via Coordinate Descent," J. Stat. Softw., vol. 33, no. 1, pp. 1-22, 2010,
+    H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R.
+      Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005,
+      doi: 10.1111/j.1467-9868.2005.00503.x.
+    J. Friedman, T. Hastie, and R. Tibshirani, "Regularization paths for generalized linear
+      models via coordinate descent," J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010,
       doi: 10.18637/jss.v033.i01.
     """
     @typing.overload
@@ -85,17 +86,18 @@ class ElasticNetCV:
 
     References
     ----------
-    H. Zou and T. Hastie, "Regularization and Variable Selection via the Elastic Net," J. R.
-      Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301-320, 2005.
-    J. Friedman, T. Hastie, and R. Tibshirani, "Regularization Paths for Generalized Linear
-      Models via Coordinate Descent," J. Stat. Softw., vol. 33, no. 1, pp. 1-22, 2010,
+    H. Zou and T. Hastie, "Regularization and variable selection via the elastic net," J. R.
+      Stat. Soc. Ser. B Stat. Methodol., vol. 67, no. 2, pp. 301–320, 2005,
+      doi: 10.1111/j.1467-9868.2005.00503.x.
+    J. Friedman, T. Hastie, and R. Tibshirani, "Regularization paths for generalized linear
+      models via coordinate descent," J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010,
       doi: 10.18637/jss.v033.i01.
     R. Tibshirani, J. Bien, J. Friedman, T. Hastie, N. Simon, J. Taylor, and R. J.
-      Tibshirani, "Strong Rules for Discarding Predictors in Lasso-Type Problems," J. R.
-      Stat. Soc. Ser. B Stat. Methodol., vol. 74, no. 2, pp. 245-266, 2012,
+      Tibshirani, "Strong rules for discarding predictors in lasso-type problems," J. R.
+      Stat. Soc. Ser. B Stat. Methodol., vol. 74, no. 2, pp. 245–266, 2012,
       doi: 10.1111/j.1467-9868.2011.01004.x.
-    L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and Regression
-      Trees. Wadsworth, Belmont, CA, 1984.
+    L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and regression
+      trees. Wadsworth, Belmont, CA, 1984.
     """
     @typing.overload
     def __init__(self) -> None:
@@ -340,9 +342,10 @@ class Ridge:
 
     References
     ----------
-    A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal
-      Problems," Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article
-      in the Special 40th Anniversary Issue).
+    A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal
+      problems," Technometrics, vol. 42, no. 1, pp. 80–86, 2000,
+      doi: 10.1080/00401706.2000.10485983 (Reprint of the 1970 article in the Special 40th
+      Anniversary Issue).
     """
     @staticmethod
     def solve(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], lambda_: typing.SupportsFloat | typing.SupportsIndex, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
@@ -357,9 +360,10 @@ class RidgeCV:
 
     References
     ----------
-    A. E. Hoerl and R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal
-      Problems," Technometrics, vol. 42, no. 1, pp. 80-86, 2000 (Reprint of the 1970 article
-      in the Special 40th Anniversary Issue).
+    A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal
+      problems," Technometrics, vol. 42, no. 1, pp. 80–86, 2000,
+      doi: 10.1080/00401706.2000.10485983 (Reprint of the 1970 article in the Special 40th
+      Anniversary Issue).
     G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.
     """
     @typing.overload
