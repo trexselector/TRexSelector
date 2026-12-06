@@ -10,6 +10,24 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-06
 
+#### Investigation: the paired probe of the SD and VD grid, 2,878 of 2,880 pairs with the same selection
+
+- Fabian started the probe that d731cd9c had prepared on 2026-12-06 at 23:41
+  (notes/research/voting_grid_sentinel/probe_sd_vd): the selector sources of f09fdc2d against the tree at
+  0753d014, 20 replicates, VD and SD with LARS, OMP and AFS, K = 20, 10, 24 and 50, three designs, the targets
+  0.1 and 0.2, 2,880 pairs in 2.4 minutes.
+- K = 20 and K = 10: 1,440 of 1,440 pairs with the same selection and `T_stop`. `v_thresh` reads the last
+  level in the 1,196 pairs whose old run ended at the closing level, and is the same in all others.
+- K = 24 and K = 50: 1,438 of 1,440 pairs with the same selection, all with the same `T_stop`. In 129 of them
+  the same selection carries another regular `v_thresh`, because two levels of the old grid admitted the same
+  counts.
+- The two other pairs are both K = 24, LARS, the block design and the target 0.1 (VD trial 17, SD trial 9).
+  The new run selects one variable more at the level 20/24, a null variable in both. The old levels 7 and 8
+  both admitted the counts from 20 on, so no level stood for the variables of at least 21 experiments, and the
+  old level 11 admitted 23, so the variables of all 24 experiments were reached through the closing level
+  alone. The new grid has one level per count.
+- Mean FDP 0.1300 and 0.1301 (VD), 0.1349 and 0.1349 (SD), mean TPP unchanged.
+
 #### The SD sparsity calibration stops at its first feasible level
 
 - Fabian on the cost of the calibration, which the probe of the voting grid had shown: "I am always interested
