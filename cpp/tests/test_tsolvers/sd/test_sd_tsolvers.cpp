@@ -16,6 +16,8 @@
  *        3. Resumability: execute_step(T1) then execute_step(T2) equals a
  *           fresh execute_step(T2) under the same seed.
  *        4. TRexSD determinism: same options + seed => same selection.
+ *        5. TRexSD voting grid: the grid of the T-Rex paper on the 1/K
+ *           lattice, v_thresh = 1 without a feasible cell, K below 2 refused.
  */
 // ========================================================================================
 
@@ -23,7 +25,9 @@
 #include <gtest/gtest.h>
 
 // std includes
+#include <algorithm>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 // Eigen includes
@@ -266,6 +270,101 @@ TEST(SDSelection, TRexSDDeterministicUnderSeed) {
     }
     EXPECT_EQ(r1.T_stop, r2.T_stop);
     EXPECT_DOUBLE_EQ(r1.v_thresh, r2.v_thresh);
+}
+
+// ========================================================================================
+// 5. TRexSD: voting grid, the run without a feasible cell, the check of K
+// ========================================================================================
+
+/** @brief The voting grid of the T-Rex paper: each level is the one division (K + 2i) / (2K), up to
+ *         the last level below 1. A tie Phi = m / K with a level is not above it (K = 24 has such
+ *         ties that the sum 0.5 + i / K misses by one unit in the last place).
+ */
+TEST(SDSelection, TRexSDVotingGridEndsAtTheLastLevelBelowOne) {
+    SDData data(kN, kP, 9);
+
+    for (int K : {20, 5, 2, 24}) {
+        tsd::TRexSDOptions opts;
+        opts.tFDR      = 0.2;
+        opts.K         = K;
+        opts.rho_d     = 0.1;
+        opts.calib     = tsd::CalibMode::CalibrateT;
+        opts.L_factor  = 1;
+        opts.verbose   = false;
+        opts.seed      = kSeed;
+        opts.n_threads = 1;
+
+        tsd::TRexSD selector(opts);
+        const tsd::TRexSDResult result = selector.run(data.X, data.y);
+
+        const Eigen::VectorXd& V = result.V;
+        ASSERT_EQ(V.size(), (K + 1) / 2) << "K = " << K;
+        for (Eigen::Index i = 0; i < V.size(); ++i) {
+            EXPECT_EQ(V(i), double(K + 2 * i) / double(2 * K)) << "K = " << K << ", level " << i;
+            if (K % 2 == 0) {
+                const Eigen::Index m = K / 2 + i;   // the count whose share m / K equals the level
+                EXPECT_FALSE(double(m) / double(K) > V(i)) << "K = " << K << ", tie at level " << i;
+            }
+        }
+        EXPECT_LT(V(V.size() - 1), 1.0) << "K = " << K;
+        EXPECT_EQ(result.FDP_hat_mat.cols(), V.size()) << "K = " << K;
+
+        const bool on_grid = (V.array() == result.v_thresh).any();
+        EXPECT_TRUE(on_grid || (result.v_thresh == 1.0 && result.selected_var.size() == 0))
+            << "K = " << K << ", v_thresh " << result.v_thresh;
+    }
+}
+
+/** @brief Without a feasible cell the selection is empty and v_thresh is exactly 1. A target of 0
+ *         admits the empty cells alone, and the planted support fills every level in every row.
+ */
+TEST(SDSelection, TRexSDNoFeasibleCellGivesVThreshOne) {
+    SDData data(kN, kP, 9);
+
+    struct Mode { tsd::CalibMode calib; bool posthoc; int T_stop; };
+    for (const Mode& mode : {Mode{tsd::CalibMode::CalibrateT, false, -1}, Mode{tsd::CalibMode::CalibrateT, true, 3},
+                             Mode{tsd::CalibMode::FixedTL, false, 1}}) {
+        tsd::TRexSDOptions opts;
+        opts.tFDR         = 0.0;
+        opts.K            = 10;
+        opts.rho_d        = 0.1;
+        opts.calib        = mode.calib;
+        opts.posthoc_mode = mode.posthoc;
+        opts.T_stop       = mode.T_stop;
+        opts.L_factor     = 1;
+        opts.verbose      = false;
+        opts.seed         = kSeed;
+        opts.n_threads    = 1;
+
+        tsd::TRexSD selector(opts);
+        const tsd::TRexSDResult result = selector.run(data.X, data.y);
+
+        // Some variable is in all K experiments in every row, so no level is empty
+        ASSERT_GT(result.Phi_mat.rows(), 0);
+        ASSERT_EQ(result.Phi_mat.rowwise().maxCoeff().minCoeff(), 1.0);
+        ASSERT_GT(result.FDP_hat_mat.minCoeff(), 0.0);
+
+        EXPECT_EQ(result.selected_var.size(), 0);
+        EXPECT_EQ(result.v_thresh, 1.0);
+    }
+}
+
+/** @brief K below 2 is refused, as in the AD selector. */
+TEST(SDSelection, TRexSDRefusesFewerThanTwoExperiments) {
+    SDData data(kN, kP, 9);
+
+    for (int K : {1, 0}) {
+        tsd::TRexSDOptions opts;
+        opts.K         = K;
+        opts.rho_d     = 0.1;
+        opts.L_factor  = 1;
+        opts.verbose   = false;
+        opts.seed      = kSeed;
+        opts.n_threads = 1;
+
+        tsd::TRexSD selector(opts);
+        EXPECT_THROW(selector.run(data.X, data.y), std::invalid_argument) << "K = " << K;
+    }
 }
 
 }  // namespace trex::test::tsolvers::sd

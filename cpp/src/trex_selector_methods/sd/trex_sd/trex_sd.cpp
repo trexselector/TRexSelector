@@ -92,16 +92,13 @@ std::unique_ptr<tsolvers::sd::SDTSolver_Base> TRexSD::make_solver_(
 // ========================================================================
 // Voting grid (verbatim parity with trex_vd)
 // ========================================================================
-Eigen::VectorXd TRexSD::make_V_(int K, double eps) const {
-    std::vector<double> v;
-    v.reserve(K + 1);
-    for (int i = 0; i < K; ++i) {
-        double val = 0.5 + double(i) / double(K);
-        if (val < 1.0) v.push_back(val);
-    }
-    v.push_back(1.0 - eps);
-    Eigen::VectorXd V(v.size());
-    for (int i = 0; i < (int)v.size(); ++i) V(i) = v[i];
+Eigen::VectorXd TRexSD::make_V_(int K) const {
+    // The grid of the T-Rex paper (Algorithm 2): 0.5, 0.5 + 1/K, ... up to the
+    // last level below 1. Each level is ONE division (K + 2i) / (2K), so a tie
+    // with Phi = m / K is the same double and Phi > v stays strict.
+    const int n_v = (K + 1) / 2;
+    Eigen::VectorXd V(n_v);
+    for (int i = 0; i < n_v; ++i) V(i) = double(K + 2 * i) / double(2 * K);
     return V;
 }
 
@@ -176,7 +173,8 @@ TRexSD::SelectResult TRexSD::select_var_(
 
     SelectResult result;
     if (T_cands.empty()) {
-        result.v_thresh = V(n_v - 1);
+        // No feasible cell: empty selection and v_thresh = 1, as in the AD selector
+        result.v_thresh = 1.0;
         result.selected_var = Eigen::VectorXi(0);
         return result;
     }
@@ -257,7 +255,8 @@ TRexSDResult TRexSD::run_fixed_T_(
     Eigen::VectorXd pp = Phi_prime_fun_(p, 1, num_dummies, phi_T_mat, Phi);
     Eigen::VectorXd fh = fdp_hat_(V, Phi, pp);
 
-    double best_v = V(n_v - 1);
+    // Without a feasible level best_v stays 1, as in the AD selector
+    double best_v = 1.0;
     int best_R = 0;
     int best_j = -1;
 
@@ -560,6 +559,12 @@ TRexSDResult TRexSD::run(Eigen::MatrixXd& X, const Eigen::VectorXd& y)
 {
     const int n = (int)X.rows(), p = (int)X.cols();
 
+    // At least two random experiments, as in the AD selector
+    if (opt_.K < 2) {
+        throw std::invalid_argument(
+            "TRexSD: the number of random experiments K must be >= 2. Got: " + std::to_string(opt_.K));
+    }
+
     // Threads: values below 1 throw, the K-loop is capped at K
     auto resolve_threads = [](int value, const char* name) {
         if (value < 1) {
@@ -571,7 +576,7 @@ TRexSDResult TRexSD::run(Eigen::MatrixXd& X, const Eigen::VectorXd& y)
     const int n_threads = std::min(opt_.K, resolve_threads(opt_.n_threads, "n_threads"));
     n_inner_resolved_ = resolve_threads(opt_.n_inner_threads, "n_inner_threads");
 
-    Eigen::VectorXd V = make_V_(opt_.K, opt_.eps);
+    Eigen::VectorXd V = make_V_(opt_.K);
 
     // ---- Dummy sparsity: auto-calibrate once, reuse across all K.
     //      (Uses the L_factor budget as the reference L; if the L-loop

@@ -75,7 +75,7 @@ enum class CalibMode : uint8_t { FixedTL = 0, CalibrateT = 1,
 // ---------- Options ----------
 struct TRexSDOptions {
     double tFDR      = 0.2;
-    int    K         = 20;     // number of random experiments
+    int    K         = 20;     // number of random experiments, at least 2
     int    L_factor  = 2;      // L = L_factor * p (sparse dummies are cheap)
     int    max_L_factor = 10;  // L-loop ceiling (classic max_dummy_multiplier)
     double rho_d     = 0.0;    // 0 = auto-calibrate once (General solver only)
@@ -115,12 +115,12 @@ struct TRexSDOptions {
 // ---------- Result ----------
 struct TRexSDResult {
     Eigen::VectorXi selected_var;
-    double          v_thresh    = 0.0;
+    double          v_thresh    = 0.0;   // voting level of the selection, 1 without a feasible cell
     int             T_stop      = 0;
     int             num_dummies = 0;
     double          rho_d_used  = 0.0;
     std::size_t     k_used      = 0;
-    Eigen::VectorXd V;
+    Eigen::VectorXd V;             // voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1
     Eigen::MatrixXd FDP_hat_mat;   // (T_stop × |V|)
     Eigen::MatrixXd Phi_mat;       // (T_stop × p)
     Eigen::VectorXd Phi_prime;
@@ -164,7 +164,7 @@ private:
         int p, int n_threads);
 
     // ---- Statistical helpers (verbatim parity with trex_vd) ----
-    Eigen::VectorXd make_V_(int K, double eps) const;
+    Eigen::VectorXd make_V_(int K) const;
 
     Eigen::VectorXd Phi_prime_fun_(int p, int T_stop, int num_dummies,
                                    const Eigen::MatrixXd& phi_T_mat,

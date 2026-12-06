@@ -12,9 +12,13 @@
  *
  * @details Ported from the virtual-dummies project (Koka, Machkour, Muma).
  *          The calibration logic is kept verbatim for parity with the
- *          reference implementation, with one deliberate deviation: Phi_prime
- *          is capped at 1 like in trex_core (see compute_Phi_prime there for
- *          the rationale).
+ *          reference implementation, with these deliberate deviations.
+ *          Phi_prime is capped at 1 like in trex_core (see compute_Phi_prime
+ *          there for the rationale). The voting grid is the one of the T-Rex
+ *          paper, 0.5, 0.5 + 1/K, ... up to the last level below 1, each level
+ *          one division (K + 2i) / (2K), while the reference adds 0.5 + i / K
+ *          and closes the grid with 1 - eps. v_thresh is 1 when no cell meets
+ *          the target FDR, and K below 2 is refused.
  *
  * Solver dispatch: SolverType selects LARS / OMP / AFS via VD_Base.
  *
@@ -61,7 +65,7 @@ enum class CalibMode  : uint8_t { FixedTL = 0, CalibrateT = 1, CalibrateL = 2, C
 // ---------- Options ----------
 struct TRexVDOptions {
     double tFDR         = 0.2;
-    int    K            = 20;        // number of random experiments
+    int    K            = 20;        // number of random experiments, at least 2
     int    L_factor     = 10;        // L = L_factor * p  (when L is fixed)
     int    T_stop       = -1;        // -1 = auto (min(L, n/2)); >0 = explicit ceiling/fixed T
     int    max_L_factor = 50;        // ceiling for L calibration
@@ -87,11 +91,11 @@ struct TRexVDOptions {
 // ---------- Result ----------
 struct TRexVDResult {
     Eigen::VectorXi selected_var;
-    double          v_thresh      = 0.0;
+    double          v_thresh      = 0.0;   // voting level of the selection, 1 without a feasible cell
     int             T_stop        = 0;
     int             num_dummies   = 0;
     int             L_calibrated  = 0;
-    Eigen::VectorXd V;
+    Eigen::VectorXd V;              // voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1
     Eigen::MatrixXd FDP_hat_mat;    // (T_stop × |V|)
     Eigen::MatrixXd Phi_mat;        // (T_stop × p)
     Eigen::VectorXd Phi_prime;
@@ -136,7 +140,7 @@ private:
         int p, int n_threads);
 
     // ---- Statistical helpers ----
-    Vec make_V_(int K, double eps) const;
+    Vec make_V_(int K) const;
 
     Vec Phi_prime_fun_(int p, int T_stop, int num_dummies,
                        const MatC& phi_T_mat, const Vec& Phi) const;

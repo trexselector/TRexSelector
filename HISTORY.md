@@ -10,6 +10,44 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-06
 
+#### Fix: the SD and VD families take the voting grid of the T-Rex paper, on the 1/K lattice
+
+- Fabian asked for a second look at his removal of the level 1 - eps (f09fdc2d). The audit found no harm. For
+  relative occurrences on the 1/K lattice the removed level selected the same set as the level below it, the
+  variables of all K experiments (checked in exact double arithmetic for K = 2 to 2,000), so plain T-Rex,
+  T-Rex+GVS and the pilot of T-Rex+Tikhonov keep every selection and stopping time. T-Rex+DA reads its stop at
+  1 - 1/K, as Algorithm 1 of its paper does, and the 560 paired runs of the study were read again: the same
+  selections, and another `T_star` in 79 of the 480 T-Rex+DA runs. Two comments of `trex.hpp`
+  (`get_voting_grid()`, `create_voting_grid()`) still named 1 - eps and now name the grid of the paper.
+- His proposal: the same grid for the SD and VD families. The check of it found a defect of their own grid.
+  `make_V_()` built a level as the sum `0.5 + i / K` (two roundings), which lies one unit in the last place
+  below the tie for 88 of the 100 even K up to 200 (K = 24 at the levels 8 and 11, K = 50 at 9 and 21, K = 100
+  at 18, 41, 42 and 43, while K = 20, 10 and 8 are clean). There a variable of exactly K/2 + i experiments
+  passed the strict `Phi > v`. For K = 6, 24, 38, 54, 94, 96, 154 and 166 this is the top level 1 - 1/K, so
+  the removal of the closing level alone would have let the early stop read the variables of K - 1
+  experiments.
+- His decisions: each level is the one division `(K + 2i) / (2K)`, as in `create_voting_grid()`, and the grid
+  ends at its last level below 1. Without a feasible cell `v_thresh` is exactly 1, as in the AD family (it was
+  the closing level 1 - 1e-12). `run()` refuses K below 2 with `std::invalid_argument`, as the AD selector
+  does, since an empty grid would be read out of bounds (K = 1 ran before). The header of `trex_vd.hpp` lists
+  the three points as deviations from the virtual-dummies reference.
+- For K = 20, 10 and 8 the levels are the doubles they were, and the closing level was a second column of the
+  set of all K experiments. Selections and stopping times stay, and `v_thresh` reads 0.95 where it read
+  1 - 1e-12. For a K with such a tie a selection can change.
+- Tests, three per family (`test_trex_vd.cpp`, `test_sd_tsolvers.cpp`): the grid for K = 20, 5, 2 and 24 with
+  exact equality and the ties, `v_thresh = 1` without a feasible cell on the three execution paths (target 0),
+  and K = 1 and 0 refused. All six failed on the old sources. With the closing level alone removed the grid
+  test failed for K = 24 at the levels 7, 8, 10 and 11.
+- A paired probe for Fabian to start (notes/research/voting_grid_sentinel/probe_sd_vd): the selector sources
+  of f09fdc2d and of the tree in one program, VD and SD with LARS, OMP and AFS, K = 20, 10, 24 and 50, three
+  designs, the targets 0.1 and 0.2. Its smoke run of two replicates gave 288 of 288 pairs with the same
+  selection and `T_stop`.
+- A first smoke run looked as if SD were slow. Fabian doubted that the grid could be the cause, and the
+  measurement confirmed him. `TRexSD::run()` with `rho_d = 0` calibrates the dummy sparsity with 2,000,000
+  Monte Carlo draws per level, 4.8 s per call at n = 100 whatever K and the solver are (unchanged since
+  c150a218). With the sparsity handed over a run takes 3 ms against 10 ms of VD, so the probe calibrates once
+  per data set.
+
 #### The voting grid of the T-Rex paper, without the level 1 - eps
 
 - Fabian's remark in the guide walk: a voting level of 1, as the occurrence figure of page 3 drew it, is the

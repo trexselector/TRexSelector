@@ -722,7 +722,8 @@ public:
      *  cell satisfies the FDP constraint. */
     std::size_t get_T_star() const noexcept { return T_star_; }
 
-    /** @brief Get voting grid vector V = [0.5, 0.5+1/K, ..., 1-eps]. */
+    /** @brief Get the voting levels 0.5, 0.5 + 1/K, ... up to the last level
+     *  below 1 (1 - 1/K for an even K). */
     const Eigen::VectorXd& get_voting_grid() const noexcept { return voting_grid_; }
 
     /** @brief Get voting threshold. */
@@ -749,8 +750,8 @@ protected:
     // Core T-Rex Computation — Voting & FDP
     // ============================================================
 
-    /** @brief Generate voting grid V = [0.5, 0.5 + 1/K, ..., 1-eps] for the
-     *  configured number of random experiments K. */
+    /** @brief Generate the voting levels 0.5, 0.5 + 1/K, ... up to the last
+     *  level below 1 for the configured number of random experiments K. */
     Eigen::VectorXd create_voting_grid() const;
 
     /** @brief The same grid for an arbitrary number of experiments K (a

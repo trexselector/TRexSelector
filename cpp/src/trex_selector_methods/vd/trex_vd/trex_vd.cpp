@@ -73,16 +73,14 @@ std::unique_ptr<vd::VD_Base> TRexVD::make_solver_(
 // ========================================================================
 // Voting grid
 // ========================================================================
-Vec TRexVD::make_V_(int K, double eps) const {
-    std::vector<double> v;
-    v.reserve(K + 1);
-    for (int i = 0; i < K; ++i) {
-        double val = 0.5 + double(i) / double(K);
-        if (val < 1.0) v.push_back(val);
-    }
-    v.push_back(1.0 - eps);
-    Vec V(v.size());
-    for (int i = 0; i < (int)v.size(); ++i) V(i) = v[i];
+Vec TRexVD::make_V_(int K) const {
+    // The grid of the T-Rex paper (Algorithm 2): 0.5, 0.5 + 1/K, ... up to the
+    // last level below 1. Each level is ONE division (K + 2i) / (2K), so a tie
+    // with Phi = m / K is the same double and Phi > v stays strict. The
+    // virtual-dummies reference adds 0.5 + i / K and closes with 1 - eps.
+    const int n_v = (K + 1) / 2;
+    Vec V(n_v);
+    for (int i = 0; i < n_v; ++i) V(i) = double(K + 2 * i) / double(2 * K);
     return V;
 }
 
@@ -162,7 +160,8 @@ TRexVD::SelectResult TRexVD::select_var_(
 
     SelectResult result;
     if (T_cands.empty()) {
-        result.v_thresh = V(n_v - 1);
+        // No feasible cell: empty selection and v_thresh = 1, as in the AD selector
+        result.v_thresh = 1.0;
         result.selected_var = Eigen::VectorXi(0);
         return result;
     }
@@ -240,8 +239,9 @@ TRexVDResult TRexVD::run_fixed_T_(
     Vec pp = Phi_prime_fun_(p, 1, num_dummies, phi_T_mat, Phi);
     Vec fh = fdp_hat_(V, Phi, pp);
 
-    // Sweep v only: find largest R with FDP_hat ≤ α
-    double best_v = V(n_v - 1);
+    // Sweep v only: find largest R with FDP_hat ≤ α. Without a feasible
+    // level best_v stays 1, as in the AD selector.
+    double best_v = 1.0;
     int best_R = 0;
     int best_j = -1;
 
@@ -554,6 +554,12 @@ TRexVDResult TRexVD::run(
 {
     const int n = (int)X.rows(), p = (int)X.cols();
 
+    // At least two random experiments, as in the AD selector
+    if (opt_.K < 2) {
+        throw std::invalid_argument(
+            "TRexVD: the number of random experiments K must be >= 2. Got: " + std::to_string(opt_.K));
+    }
+
     // Threads of the K-loop: values below 1 throw, the count is capped at K
     if (opt_.n_threads < 1) {
         throw std::invalid_argument(
@@ -562,7 +568,7 @@ TRexVDResult TRexVD::run(
     const int n_threads = std::min(opt_.K, opt_.n_threads);
 
     // Voting grid
-    Vec V = make_V_(opt_.K, opt_.eps);
+    Vec V = make_V_(opt_.K);
 
     if (opt_.verbose) {
         const char* solver_names[] = {"LARS", "OMP", "AFS", "AFS_Logistic"};

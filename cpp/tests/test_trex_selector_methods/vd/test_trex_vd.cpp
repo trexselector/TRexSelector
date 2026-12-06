@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 // project trex includes
@@ -221,6 +222,89 @@ TEST_F(TRexVDTest, FixedTLModeRuns) {
     EXPECT_EQ(result.T_stop, 3);
     EXPECT_EQ(result.Phi_mat.rows(), 1);   // fixed-T mode records final T only
     EXPECT_GE(result.selected_var.size(), 0);
+}
+
+// =================================================================================
+// Voting grid, the run without a feasible cell, the check of K
+// =================================================================================
+
+/** @brief The voting grid of the T-Rex paper: each level is the one division (K + 2i) / (2K), up to
+ *         the last level below 1. A tie Phi = m / K with a level is not above it (K = 24 has such
+ *         ties that the sum 0.5 + i / K misses by one unit in the last place).
+ */
+TEST_F(TRexVDTest, VotingGridEndsAtTheLastLevelBelowOne) {
+    for (int K : {20, 5, 2, 24}) {
+        TRexVDOptions opt;
+        opt.tFDR = 0.2;
+        opt.K = K;
+        opt.L_factor = 4;
+        opt.calib = CalibMode::CalibrateT;
+        opt.seed = 42;
+        opt.verbose = false;
+
+        TRexVD selector(opt);
+        const TRexVDResult result = selector.run(X_, y_);
+
+        const Vec& V = result.V;
+        ASSERT_EQ(V.size(), (K + 1) / 2) << "K = " << K;
+        for (int i = 0; i < (int)V.size(); ++i) {
+            EXPECT_EQ(V(i), double(K + 2 * i) / double(2 * K)) << "K = " << K << ", level " << i;
+            if (K % 2 == 0) {
+                const int m = K / 2 + i;   // the count whose share m / K equals the level
+                EXPECT_FALSE(double(m) / double(K) > V(i)) << "K = " << K << ", tie at level " << i;
+            }
+        }
+        EXPECT_LT(V(V.size() - 1), 1.0) << "K = " << K;
+        EXPECT_EQ(result.FDP_hat_mat.cols(), V.size()) << "K = " << K;
+
+        const bool on_grid = (V.array() == result.v_thresh).any();
+        EXPECT_TRUE(on_grid || (result.v_thresh == 1.0 && result.selected_var.size() == 0))
+            << "K = " << K << ", v_thresh " << result.v_thresh;
+    }
+}
+
+/** @brief Without a feasible cell the selection is empty and v_thresh is exactly 1. A target of 0
+ *         admits the empty cells alone, and the true support fills every level in every row.
+ */
+TEST_F(TRexVDTest, NoFeasibleCellGivesVThreshOne) {
+    struct Mode { CalibMode calib; bool posthoc; int T_stop; };
+    for (const Mode& mode : {Mode{CalibMode::CalibrateT, false, -1}, Mode{CalibMode::CalibrateT, true, 3},
+                             Mode{CalibMode::FixedTL, false, 1}}) {
+        TRexVDOptions opt;
+        opt.tFDR = 0.0;
+        opt.K = 10;
+        opt.L_factor = 4;
+        opt.T_stop = mode.T_stop;
+        opt.calib = mode.calib;
+        opt.posthoc_mode = mode.posthoc;
+        opt.seed = 42;
+        opt.verbose = false;
+
+        TRexVD selector(opt);
+        const TRexVDResult result = selector.run(X_, y_);
+
+        // Some variable is in all K experiments in every row, so no level is empty
+        ASSERT_GT(result.Phi_mat.rows(), 0);
+        ASSERT_EQ(result.Phi_mat.rowwise().maxCoeff().minCoeff(), 1.0);
+        ASSERT_GT(result.FDP_hat_mat.minCoeff(), 0.0);
+
+        EXPECT_EQ(result.selected_var.size(), 0);
+        EXPECT_EQ(result.v_thresh, 1.0);
+    }
+}
+
+/** @brief K below 2 is refused, as in the AD selector. */
+TEST_F(TRexVDTest, RefusesFewerThanTwoExperiments) {
+    for (int K : {1, 0}) {
+        TRexVDOptions opt;
+        opt.K = K;
+        opt.L_factor = 4;
+        opt.seed = 42;
+        opt.verbose = false;
+
+        TRexVD selector(opt);
+        EXPECT_THROW(selector.run(X_, y_), std::invalid_argument) << "K = " << K;
+    }
 }
 
 }  // namespace trex::test::trex_selector_methods::vd::trex_vd
