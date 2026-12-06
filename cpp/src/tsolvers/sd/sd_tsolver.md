@@ -288,15 +288,21 @@ data before the race:
 4. recommend the smallest k with `m_k(L) ≤ m_tol` (default 1) and
    `L = L_factor · p` (default 2).
 
-Cost: two `X^T v` passes, one sort, `mc_draws · |k_grid|` MC samples —
-seconds at p = 10⁶. Demo 2's scenario C runs it live; with `m_tol = 1` and
+Cost: two `X^T v` passes, one sort, and per level k `mc_draws` MC samples
+of 2k index draws — seconds, whatever n and p are (4 to 10 s for the full
+grid, measured from p = 100 to p = 30,000). The levels run in ascending
+order on one random stream, and the recommendation is the first feasible
+one, so `stop_at_first_feasible = true` skips the later levels: the same k,
+`rho_d` and `feasible`, a table that ends at the recommended level, and 1 to
+4 % of the time when k = 1 or 3 is feasible. Demo 2's scenario C runs it live; with `m_tol = 1` and
 the (slightly signal-contaminated) pilot residual it picks k=75; `m_tol = 2`
 would pick k=3. The MC quantile at depth `1 − 1/L` is max-order-statistic
 noisy near the feasibility boundary — the ceiling cap and the m-tolerance
 absorb this, but treat the boundary k as approximate.
 
 Folded into the solvers: `SD_TLARS_Solver` with `rho_d = 0` auto-calibrates
-in the constructor (result readable via `get_auto_calibration()`), and
+in the constructor with `stop_at_first_feasible` (result readable via
+`get_auto_calibration()`, its table ends at the recommended k), and
 `L_max = 0` selects the auto budget — the calibration's L when rho_d is
 auto, else 2p (SD2 likewise defaults `L_max = 0` to 2p; its k is 1 by
 construction).

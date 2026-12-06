@@ -26,7 +26,8 @@
  *          solver map API.
  *
  *          rho_d = 0 auto-calibrates the dummy sparsity once (sd_calibration
- *          at the chosen budget L) and reuses it for all K experiments.
+ *          at the chosen budget L, stopped at its first feasible level) and
+ *          reuses it for all K experiments.
  */
 // ===================================================================================
 

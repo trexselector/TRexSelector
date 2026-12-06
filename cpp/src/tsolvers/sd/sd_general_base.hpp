@@ -240,8 +240,9 @@ public:
      * @param y     Centered response vector (n); copied.
      * @param rho_d Dummy non-zero fraction (2k ~= rho_d * n). Pass 0 to
      *              auto-calibrate k from the data via sd_calibration
-     *              (pilot screen + MC; seconds at large p). The result is
-     *              readable via get_auto_calibration().
+     *              (pilot screen + MC, stopped at the first feasible k). The
+     *              result is readable via get_auto_calibration(), and its
+     *              table ends at the recommended k.
      * @param L_max Total dummy budget. Pass 0 for the auto budget:
      *              the calibration's L when rho_d == 0, else 2p.
      * @param T_stop Early-stopping threshold T: the number of included
@@ -262,6 +263,8 @@ public:
         if (rho_d == 0.0) {
             calibration::Options copt;
             if (L_max_ != 0) copt.L = L_max_;
+            // The same k and rho_d, without the levels after the recommended one
+            copt.stop_at_first_feasible = true;
             auto_calibration_ = calibration::calibrate(*X_, y_, copt);
             configure_sparsity(auto_calibration_->rho_d);
             if (L_max_ == 0) L_max_ = auto_calibration_->L;

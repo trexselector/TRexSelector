@@ -586,6 +586,8 @@ TRexSDResult TRexSD::run(Eigen::MatrixXd& X, const Eigen::VectorXd& y)
     if (opt_.solver == SDSolverType::General && opt_.rho_d == 0.0) {
         tsolvers::sd::calibration::Options copt;
         copt.L = (std::size_t)(opt_.L_factor * p);
+        // Only k, rho_d and feasible are read here: skip the levels after k
+        copt.stop_at_first_feasible = true;
         auto calib = tsolvers::sd::calibration::calibrate(X, y, copt);
         rho_d_resolved_ = calib.rho_d;
         k_resolved_ = calib.k;

@@ -28,8 +28,17 @@
  *          the bars). X must be preprocessed to the solver contract
  *          (centered, equal-norm columns; y centered).
  *
- *          Cost: two X^T v passes, one sort of p bars, and mc_draws * |grid|
- *          MC samples — O(seconds) even at p = 1e6.
+ *          Cost: two X^T v passes, one sort of p bars, and for every level
+ *          k of the grid mc_draws MC samples of 2k index draws each —
+ *          O(seconds), whatever n and p are.
+ *
+ *          The levels run in ascending order on one random stream, and the
+ *          recommendation is the first feasible one. The later levels only
+ *          fill the table and hold most of the draws. With
+ *          Options::stop_at_first_feasible they are skipped: the same k,
+ *          rho_d and feasible from the same draws, a table that ends at the
+ *          recommended level, and a few percent of the time when a small k
+ *          is feasible. Nothing is saved when no level is feasible.
  */
 // ===================================================================================
 
@@ -51,6 +60,9 @@ struct Options {
     std::vector<std::size_t> k_grid{1, 3, 7, 15, 25, 50, 75};
     std::size_t mc_draws{2'000'000};
     uint64_t seed{123};
+    /// Stop after the first feasible k: the same k, rho_d and feasible, the
+    /// table ends at that level. false computes every level of the grid.
+    bool stop_at_first_feasible{false};
 };
 
 struct Row {
@@ -68,7 +80,8 @@ struct Result {
     std::size_t L{0};         ///< recommended dummy budget
     double sigma_hat{0.0};    ///< ||r||/sqrt(n) of the pilot residual
     double bar{0.0};          ///< top null bar (m = 1)
-    std::vector<Row> table;   ///< full per-k diagnostics
+    std::vector<Row> table;   ///< per-k diagnostics: every level of the grid, or
+                              ///< the levels up to k with stop_at_first_feasible
 };
 
 inline Result calibrate(const Eigen::Ref<const Eigen::MatrixXd>& X,
@@ -174,6 +187,9 @@ inline Result calibrate(const Eigen::Ref<const Eigen::MatrixXd>& X,
             res.k = k;  // fallback: best-effort k if nothing is feasible
         }
         best_m = std::min(best_m, m_entry);
+
+        // The levels after the first feasible one only fill the table
+        if (opt.stop_at_first_feasible && res.feasible) break;
     }
 
     // rho_d that reproduces k under the solvers' 2*floor(n*rho/2) formula

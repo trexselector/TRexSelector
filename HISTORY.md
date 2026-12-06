@@ -10,6 +10,37 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-06
 
+#### The SD sparsity calibration stops at its first feasible level
+
+- Fabian on the cost of the calibration, which the probe of the voting grid had shown: "I am always interested
+  into optimizing the algorithm." `calibrate()` tests the sparsity levels 1, 3, 7, 15, 25, 50 and 75 in
+  ascending order on one random stream, 2,000,000 Monte Carlo draws of 2k indices per level, and recommends
+  the first feasible one. The levels after it only fill the diagnostics table, and they hold 96 to 99 % of the
+  draws when k = 1 or 3 is recommended. A profile on seven problems from p = 100 to p = 30,000
+  (notes/research/sd_calibration_cost): 3.8 to 9.7 s for the full grid, 0.03 to 0.17 s with the grid cut after
+  the recommended level, and the same recommendation in all seven.
+- His choice among four options: the exact one, without a change of the method. `calibration::Options` has
+  `stop_at_first_feasible` (default false, every level as before). `TRexSD::run()` and the constructor of the
+  general SD solvers switch it on, since they read k, `rho_d` and `feasible`, and the table of
+  `get_auto_calibration()` then ends at the recommended level. A run of `TRexSD` with `rho_d = 0` at
+  n = p = 100 takes 0.05 s where it took 4.9 s, with the same selection and stopping time. Without a feasible
+  level nothing is saved: on the block design of the grid probe (ten blocks with correlation 0.8) the
+  calibration finds none, computes every level and keeps its 5 s.
+- Three tests (`test_sd_tsolvers.cpp`): the stopped calibration gives the recommendation and the rows of the
+  full grid for eight budgets and two tolerances, a case that stops at a later level (data from the raw output
+  of the generator, a bounded search over the seeds of the draws, where about every second seed qualifies),
+  and the selector and a solver with `rho_d = 0` against a direct call.
+- Found by the first version of the test: two calls of `calibrate()` on the same data draw the same indices
+  and still differ in the last bits. The pilot residual depends on the addresses of its temporaries on the
+  BLAS build (relative differences up to 1e-14, twelve calls gave two values of the reach). The tests compare
+  the counts exactly and the values within a relative 1e-10.
+- Not part of the change, for a session on the mathematics: the number of draws does not follow L (the
+  quantile rests on 10,000 exceedances at p = 100 and on one at p = 1,000,000), an exact tail for k = 1, and an
+  own index draw (`std::uniform_int_distribution` costs 5 to 14 ns per draw depending on n, and its stream
+  differs between the standard libraries). Seen on the way: on the data of the profile the calibration
+  recommends k = 1 at n = 300 with p = 10,000 and with p = 30,000, while `trex_sd.md` reports k = 7 at that
+  scale on the data of its study and names the reach criterion as insufficient (its open problem 1).
+
 #### Fix: the SD and VD families take the voting grid of the T-Rex paper, on the 1/K lattice
 
 - Fabian asked for a second look at his removal of the level 1 - eps (f09fdc2d). The audit found no harm. For

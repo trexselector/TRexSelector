@@ -232,7 +232,9 @@ against its strongest columns (OLS projection ≈ post-signal residual),
 measure the empirical bars $b_m$, compute per candidate $k$ the exact
 ceiling + MC quantile $q_k(L)$, and recommend the smallest $k$ with
 $m_k(L) \le m_{\mathrm{tol}}$. Folded into the solver constructors
-(`rho_d = 0`, `L_max = 0` → auto). The **L-loop** (selector-level,
+(`rho_d = 0`, `L_max = 0` → auto). `TRexSD` and the constructors stop the
+calibration at that level (`stop_at_first_feasible`): the levels after it
+change nothing in the recommendation and hold most of the Monte Carlo draws. The **L-loop** (selector-level,
 `CalibrateL` / `CalibrateBoth`): $L = p, 2p, \dots$ until
 $\widehat{\mathrm{FDP}}(T{=}1, v{=}0.75) \le \alpha$.
 
