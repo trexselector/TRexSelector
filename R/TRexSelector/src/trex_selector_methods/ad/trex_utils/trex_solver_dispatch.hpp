@@ -134,7 +134,8 @@ struct TSolverParams {
      * that the DA deflation's FDR control relies on.
      * -1 (default): the selector decides. The T-Rex+DA selector runs with
      * 0.25, every other selector without the band. 0 = off, also under
-     * T-Rex+DA. The path solvers ignore the option. */
+     * T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore the
+     * option. */
     double exch_tie_alpha = -1.0;
     /** @brief Minimum |correlation| for exchangeable-tie candidates in
      * (0, 1) (ignored unless exch_tie_alpha > 0). */

@@ -27,15 +27,15 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 
 # Why dependent variables need a correction
 
-The false discovery rate (FDR) guarantee of the T-Rex selector rests on the exchangeability of the null
-variables and the dummies along the solution path. Independent dummies are exchangeable with independent
-null variables. When the variables are strongly dependent, a null variable that is correlated with an
-active one enters the path earlier than an independent dummy would, so the dummies no longer mirror the
-nulls and the false discovery proportion (FDP) estimate becomes anti-conservative. The dependency-aware
-T-Rex selector (T-Rex+DA) [@machkour2025datrex] restores the control by estimating the dependency
-structure and by deflating the vote within groups of dependent variables. It has been applied to sparse
-index tracking with autoregressive and nearest-neighbor stock dependency models
-[@machkour2025indextracking; @machkour2024ar1].
+The T-Rex selector aims to control the false discovery rate (FDR) through dummies that behave like the
+null variables along the solution path, and independent dummies do so for independent null variables. When
+the variables are strongly dependent, a null variable correlated with an active one enters the path
+earlier than an independent dummy would. The dummies then no longer mirror the null variables, and the
+estimate of the false discovery proportion (FDP) becomes anti-conservative. The dependency-aware T-Rex
+selector (T-Rex+DA) [@machkour2025datrex] accounts for this by estimating the dependency structure and
+deflating the vote within groups of dependent variables. It has been applied to sparse index tracking with
+autoregressive and nearest-neighbor stock dependency models [@machkour2025indextracking;
+@machkour2024ar1].
 
 # An autoregressive design
 
@@ -56,10 +56,28 @@ beta[true_support] <- 2
 y <- as.numeric(X %*% beta + rnorm(n))
 ```
 
-The plain selector and the dependency-aware selector on the same data and the same seed. The control of
-`trex_da_selector()` is a `trex_da_control()`. It holds the settings of the base control `trex_control()`
-and the dependency-aware settings on one level, so the number of random experiments `K` is set there.
-T-Rex+DA puts no restriction on a base setting.
+```{r corr, fig.width = 5.5, fig.height = 4.6}
+#| fig.cap: >-
+#|   Figure 1: Absolute correlations of the variables. The AR(1) dependence shows as a band along the
+#|   diagonal, and green ticks mark the active variables.
+library(ggplot2)
+corr <- abs(cor(X))   # absolute correlations of the columns
+heat <- data.frame(row = as.vector(row(corr)), col = as.vector(col(corr)), value = as.vector(corr))
+ggplot(heat, aes(col, row, fill = value)) +
+  geom_raster() +
+  annotate("segment", x = true_support, xend = true_support, y = -0.06 * nrow(corr), yend = 0.4,
+           colour = "#1A9850", linewidth = 0.8) +
+  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"), limits = c(0, 1),
+                       name = "|correlation|") +
+  scale_y_reverse() +
+  coord_equal() +
+  labs(x = "Variable", y = "Variable") +
+  theme_minimal(base_size = 11)
+```
+
+The example runs the plain selector and the dependency-aware selector on the same data with the same seed.
+The control of `trex_da_selector()` is `trex_da_control()`, which also holds the settings of
+`trex_control()`, such as `K`.
 
 ```{r compare}
 plain <- trex_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
@@ -91,44 +109,43 @@ round(da$rho_grid, 3)
 
 `trex_da_control(da_method = )` chooses how the dependency is handled.
 
-| Method | Dependency model | Parameters |
-| --- | --- | --- |
-| `"BT"` (default) | binary tree: hierarchical clustering of the variables at correlation thresholds, the threshold is calibrated on a grid | `hc_linkage`, `hc_grid_length` |
-| `"NN"` | nearest neighbors: a correlation-threshold sweep of the same form | `hc_grid_length` |
-| `"AR1"` | first-order autoregressive: a variable is compared with its neighbors inside a window | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
-| `"EQUI"` | equi-correlated: a variable is compared with all other variables | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
+| Method           | Dependency model                                                                                     | Parameters                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `"BT"` (default) | binary tree, hierarchical clustering of the variables at correlation thresholds calibrated on a grid | `hc_linkage`, `hc_grid_length`                     |
+| `"NN"`           | nearest neighbors, a correlation-threshold sweep of the same form                                    | `hc_grid_length`                                   |
+| `"AR1"`          | first-order autoregressive, each variable compared with its neighbors inside a window                | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
+| `"EQUI"`         | equi-correlated, each variable compared with all others                                              | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
 
 Each method stands for the dependency model of its paper and is made for data that follow that model. The
 binary tree method follows the hierarchical graphical model of [@machkour2025datrex]. It is made for
-variables that form disjoint groups of highly correlated variables, and it was studied with one active
-variable per group. The autoregressive method follows [@machkour2024ar1]. It is made for variables whose
-correlation decays with their distance in the column order, as in a first-order autoregressive process,
-and it does not assume one active variable per group. The nearest-neighbor method follows
-[@machkour2025indextracking]. It is made for overlapping groups of highly correlated variables, as they
-are characteristic for stock returns. The equi-correlated method is made for variables that all share one
-correlation.
+disjoint groups of highly correlated variables, and it was studied with one active variable per group. The
+autoregressive method follows [@machkour2024ar1]. It is made for variables whose correlation decays with
+their distance in the column order, as in a first-order autoregressive process, and it does not assume one
+active variable per group. The nearest-neighbor method follows [@machkour2025indextracking]. It is made
+for overlapping groups of highly correlated variables, as they are characteristic of stock returns. The
+equi-correlated method is made for variables that all share one correlation.
 
 The binary tree method clusters the variables by correlation distance with the linkage `hc_linkage`
 (`"SINGLE"` by default), evaluates the FDP estimate at `hc_grid_length` correlation thresholds (the default
 `0` lets the core take $\min(20, p)$ points) and keeps the threshold `rho_thresh`.
 
-The binary tree method, the nearest-neighbor method and the prior groups evaluate every step on the
-whole grid of correlation thresholds. The L-loop and the T-loop read the FDP estimate at one of them,
-the reference threshold, which sits at three quarters of the grid (element 15 of the default 20). The
-selection then searches all cells of stopping time, voting level and threshold, and `rho_thresh` is the
-threshold of the cell it takes. The inherited fields `FDP_hat_mat`, `Phi_mat` and `Phi_prime` therefore
-hold the values at the reference threshold, while `R_mat`, `v_thresh` and the selection belong to
-`rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt` of
-the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these methods.
+The binary tree method, the nearest-neighbor method and the prior groups evaluate every step on the whole
+grid of correlation thresholds. The L-loop and the T-loop read the FDP estimate at one of them, the
+reference threshold, which sits at three quarters of the grid (the fifteenth of the default 20
+thresholds). The selection then searches all cells of stopping time, voting level and threshold, and
+`rho_thresh` belongs to the cell it takes. The inherited fields `FDP_hat_mat`, `Phi_mat` and `Phi_prime`
+therefore hold the values at the reference threshold, while `R_mat`, `v_thresh` and the selection belong
+to `rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt`
+of the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these methods.
 
-The autoregressive and equi-correlated methods draw the same independent dummies as the other methods
-and penalize the relative occurrences. The autoregressive method compares a variable with the neighbors
-inside a window that reaches `ceiling(log(rho_thresh_da) / log(abs(corr_coef)))` columns to each side, up to
-the first lag whose correlation `abs(corr_coef)^lag` has fallen to `rho_thresh_da`, a threshold in $[0, 1)$.
+The autoregressive and equi-correlated methods draw the same independent dummies as the other methods and
+penalize the relative occurrences. The autoregressive method compares a variable with the neighbors inside
+a window that reaches `ceiling(log(rho_thresh_da) / log(abs(corr_coef)))` columns to each side, up to the
+first lag whose correlation `abs(corr_coef)^lag` has fallen to `rho_thresh_da`, a threshold in $[0, 1)$.
 The equi-correlated method compares a variable with all other variables and is skipped when
-`abs(corr_coef)` does not exceed `rho_thresh_da`. Both methods use the magnitude of the coefficient. Setting
-`corr_coef` to `-2` estimates the coefficient from the data, and any other value outside $[-1, 1]$ gives
-a warning and is replaced by the estimate.
+`abs(corr_coef)` does not exceed `rho_thresh_da`. Both methods use the magnitude of the coefficient.
+Setting `corr_coef` to `-2` estimates it from the data, and any other value outside $[-1, 1]$ gives a
+warning and is replaced by the estimate.
 
 ```{r ar1}
 ar1 <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
@@ -140,9 +157,9 @@ round(ar1$corr_coef_used, 3)
 
 # The penalty of the last step
 
-All five methods penalize the relative occurrences in the same way. With $\Phi_t(j)$ the relative
-occurrence of variable $j$ after $t$ included dummies (step $t$ of the T-loop) and $T$ the stopping time
-at which the path is evaluated, its last step, the selector works with
+The four methods and the prior groups penalize the relative occurrences in the same way. With $\Phi_t(j)$
+the relative occurrence of variable $j$ after $t$ included dummies (step $t$ of the T-loop) and $T$ the
+stopping time at which the path is evaluated, its last step, the selector works with
 
 $$
 \Phi_t^{\mathrm{DA}}(j) = \Psi_T(j) \, \Phi_t(j), \qquad
@@ -153,31 +170,29 @@ where $j'$ runs over the variables that $j$ is compared with, its group, its win
 variables. A variable without a group gets $\Psi_T(j) = 1/2$.
 
 This is a deliberate deviation from the papers. Read literally, they recompute the penalty at every step,
-$\Psi_t(j)$ from $\Phi_t$, while the selector takes the penalty of the last step for all steps. The
-reason is the FDP estimator. It sums over the increments
-$\Phi_t^{\mathrm{DA}}(j) - \Phi_{t-1}^{\mathrm{DA}}(j)$ and counts expected false discoveries only while
-no increment is negative. One penalty per variable keeps the increments non-negative. A penalty per step
-does not, because the penalty of a variable changes from step to step, and the FDP estimate then becomes
-too small.
+$\Psi_t(j)$ from $\Phi_t$, while the selector keeps $\Psi_T(j)$ fixed along the path. The reason is the
+FDP estimator, which sums the increments $\Phi_t^{\mathrm{DA}}(j) - \Phi_{t-1}^{\mathrm{DA}}(j)$ and
+counts expected false discoveries only while no increment is negative. A fixed penalty per variable keeps
+the increments non-negative. A recomputed one does not, since it changes along the path, and the FDP
+estimate then becomes too small.
 
-A Monte Carlo comparison of the two constructions with 1,000 runs per setting on block, autoregressive
-and independent designs supports the choice. With the nearest-neighbor method the per-step penalty
-exceeded a target FDR of 0.1, with 0.15 on an independent design and 0.13 on a block design, where the
-last-step penalty gave 0.00 and 0.03. No setting had the last-step penalty above the target and the
-per-step penalty below it. The per-step penalty selected more variables only where its estimate was
-invalid, and on autoregressive designs the last-step penalty had the higher true positive rate. The
-methods `"AR1"` and `"EQUI"` used the per-step penalty up to TRexSelector 2.0.1, so their selections can
-differ slightly from earlier versions, while `"BT"`, `"NN"` and the prior groups have always used the
-penalty of the last step.
+A Monte Carlo comparison with 1,000 runs per setting on block, autoregressive and independent designs
+supports the choice. With the nearest-neighbor method the recomputed penalty exceeded a target FDR of 0.1,
+reaching 0.15 on an independent design and 0.13 on a block design, where the fixed one gave 0.00 and 0.03.
+The reverse, a fixed penalty above the target with a recomputed one below it, occurred in no setting. The
+recomputed variant selected more variables only where its estimate was invalid, and on autoregressive
+designs the fixed variant had the higher true positive rate. The methods `"AR1"` and `"EQUI"` recomputed
+the penalty up to TRexSelector 2.0.1, so their selections can differ slightly from earlier versions, while
+`"BT"`, `"NN"` and the prior groups have always kept it fixed.
 
 # Prior groups
 
-When the groups of dependent variables are known, pass them as `prior_groups`, a list of integer
-vectors of length $p$ with a group label per variable. The dependency estimation then runs within the
-given groups, with hierarchical clustering inside each group, and the calibration grid is built from the
-within-group dendrogram heights. The deflation acts on data-driven neighborhoods inside the known
-groups, never on the raw groups themselves. Several levels can be supplied, and their finest common
-refinement is the constraint. The selector then reports `"PRIOR_GROUPS"` as the method applied.
+When the groups of dependent variables are known, pass them as `prior_groups`, a list of integer vectors
+of length $p$ with a group label per variable. The dependency estimation then runs within the given
+groups, with hierarchical clustering inside each of them, and the calibration grid is built from the
+within-group dendrogram heights. The deflation acts on data-driven neighborhoods inside the known groups,
+never on the raw groups themselves. Several levels can be supplied, and their finest common refinement is
+the constraint. The selector then reports `"PRIOR_GROUPS"` as the method applied.
 
 ```{r prior}
 blocks <- rep(1:10, each = 10)
@@ -190,19 +205,19 @@ pg$da_method_used
 
 # Greedy solvers under T-Rex+DA
 
-The deflation relies on the spread of occurrences within a group of dependent variables. A greedy
-solver (`"TOMP"`, `"TOOLS"`, `"TGP"`, `"TACGP"`, `"TMP"`, `"TNCGMP"` and `"TAFS"`) picks the top
-candidate of a tie deterministically and removes that spread. The exchangeable-tie band restores it,
-since statistically indistinguishable top candidates within a correlated cluster are then picked
-uniformly at random per step. T-Rex+DA therefore runs a greedy solver with a band of 0.25 unless the
-control sets it. `exch_tie_alpha` of `trex_da_control()` takes another width, and 0 switches the band off.
-The path solvers ignore the option.
+The deflation relies on the spread of occurrences within a group of dependent variables. A greedy solver
+(`"TOMP"`, `"TOOLS"`, `"TGP"`, `"TACGP"`, `"TMP"`, `"TNCGMP"` and `"TAFS"`) picks the top candidate of a
+tie deterministically and removes that spread. The exchangeable-tie band restores it, since statistically
+indistinguishable top candidates within a correlated cluster are then picked uniformly at random per step.
+T-Rex+DA therefore runs a greedy solver with a band of 0.25 unless the control sets it. `exch_tie_alpha`
+of `trex_da_control()` takes another width, and 0 switches the band off. The path solvers and the stepwise
+and stagewise solvers ignore the option.
 
 Without the band the greedy solvers can exceed the target FDR at a high correlation. In a Monte Carlo
-study on AR(1) designs with a correlation of 0.9 (1,000 runs per setting, target FDR 0.2) each of the
-seven greedy solvers had an FDR of 0.21 to 0.27 without the band and of 0.13 to 0.17 with it, at a
-true positive rate lower by 0.07 to 0.13. At correlations up to 0.8 the target held without the band
-as well, and the band cost 0.03 to 0.05 of the true positive rate there.
+study with the method `"AR1"` on AR(1) designs with a correlation of 0.9 (1,000 runs per setting, target
+FDR 0.2) each of the seven greedy solvers had an FDR of 0.21 to 0.27 without the band and of 0.13 to 0.17
+with it, at a true positive rate lower by 0.07 to 0.13. At correlations up to 0.8 the target held without
+the band as well, which then cost 0.03 to 0.05 of the true positive rate there.
 
 The study shows the control up to a correlation of 0.9. At 0.95 the target no longer held (500 runs
 per setting), with an FDR of up to 0.23 for the path solver `"TLARS"` and of up to 0.30 for `"TOMP"`
@@ -214,6 +229,42 @@ greedy <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
 greedy$select()
 greedy$selected_indices
 ```
+
+# T-Rex+DA in a small simulation
+
+A Monte Carlo study of 25 trials on the design of this page compares the plain selector with T-Rex+DA
+under the methods `"BT"` and `"AR1"` at a target FDR of 0.1. Every trial draws its own data and its own dummies.
+
+```{r mc}
+MC <- 25
+runs <- list("T-Rex" = NULL, "T-Rex+DA, BT" = "BT", "T-Rex+DA, AR1" = "AR1")
+fdp <- tpp <- matrix(NA_real_, MC, length(runs), dimnames = list(NULL, names(runs)))
+for (mc in seq_len(MC)) {
+  set.seed(1000 + mc)
+  X_mc <- matrix(0, n, p)
+  X_mc[, 1] <- rnorm(n)
+  for (j in 2:p) X_mc[, j] <- rho * X_mc[, j - 1] + sqrt(1 - rho^2) * rnorm(n)
+  y_mc <- as.numeric(X_mc %*% beta + rnorm(n))
+  for (k in seq_along(runs)) {        # one selector after the other, each standardizes the design in place
+    s <- if (is.null(runs[[k]])) {
+      trex_selector(X_mc, y_mc, tFDR = 0.1, seed = mc, verbose = FALSE, trex_control = trex_control(K = 10))
+    } else {
+      trex_da_selector(X_mc, y_mc, tFDR = 0.1, seed = mc, verbose = FALSE,
+                       da_control = trex_da_control(da_method = runs[[k]], K = 10))
+    }
+    s$select()
+    m <- metric_summary(s$selected_indices, true_support)
+    fdp[mc, k] <- m[["fdp"]]
+    tpp[mc, k] <- m[["tpp"]]
+  }
+}
+data.frame(selector = names(runs), FDR = round(colMeans(fdp), 3), TPR = round(colMeans(tpp), 3))
+```
+
+On this design the plain selector exceeds the target, while T-Rex+DA lowers the FDR to about the target or
+below and selects fewer of the active variables. With 25 trials the averages carry a Monte Carlo error of
+a few hundredths. Over 400 data sets of this design the method `"BT"` averaged an FDR of 0.07 and `"AR1"`
+of 0.00, both at a TPR of about 0.7.
 
 # Examples
 

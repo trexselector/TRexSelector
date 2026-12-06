@@ -1,5 +1,5 @@
 ---
-title: "Data dimensionality and FDR control"
+title: "Dimensionality and FDR control"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -12,7 +12,7 @@ csl: ieee.csl
 link-citations: true
 citeproc: false
 vignette: >
-  %\VignetteIndexEntry{Data dimensionality and FDR control}
+  %\VignetteIndexEntry{Dimensionality and FDR control}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -58,7 +58,7 @@ $$
 $$
 
 The quantities inside the expectations are the false discovery proportion (FDP) and the true positive
-proportion (TPP) of one selection, which `metric_fdp()` and `metric_tpp()` compute when the true support is
+proportion (TPP) of one selection, which the metrics of the package compute when the true support is
 known, as in a simulation. Benjamini and Hochberg introduced the FDR as the error rate for multiple
 hypothesis testing [@benjamini1995fdr], and Benjamini reviewed its origins and its first fifteen years
 in [@benjamini2010discovering]. The older family-wise error rate asks for no false discovery at all and
@@ -69,57 +69,67 @@ as possible.
 
 # Three regimes
 
-What a procedure can do depends on the number of variables relative to the number of observations.
+What a procedure can do depends on the number of variables $p$ relative to the number of observations $n$,
+while the data volume $n \cdot p$ decides the memory and the runtime. The diagonal $p = n$, not the size of
+$p$ alone, decides the regime (Figure 1). A biobank with twenty thousand participants and a hundred
+variables is a low-dimensional problem, while a gene expression microarray with a hundred samples and
+twenty thousand genes is a high-dimensional one.
+
+```{r regimes-map, echo = FALSE, out.width = "85%"}
+#| fig.cap: >-
+#|   Figure 1: The three regimes in the plane of the number of variables p and the number of observations n.
+#|   The dashed line p = 1000 n is a rule of thumb for where computation and memory start to dominate.
+knitr::include_graphics("figures/dimensionality_map.png")
+```
 
 ## Low dimensionality, $n \geq p$
 
 With at least as many observations as variables the least squares estimate exists, and every
 coefficient has a standard error, a test statistic and a p-value. Multiple testing is classical here.
 The Benjamini–Hochberg procedure on the $p$ p-values controls the FDR under the assumptions of the model
-and the dependence conditions of the procedure [@benjamini1995fdr; @benjamini2001dependency], and the
-T-Rex selector works here as well.
+and the dependence conditions of the procedure [@benjamini1995fdr; @benjamini2001dependency]. The
+fixed-X knockoff filter does so without p-values for $n \geq 2p$ [@barber2015knockoffs]. The T-Rex
+selector works here as well.
 
 ## High dimensionality, $p > n$
 
-With more variables than observations the least squares estimate does not exist, because
-$\boldsymbol{X}^\top \boldsymbol{X}$ is singular, and the classical p-values go with it. Sparse path
+With more variables than observations the least squares estimate is not unique, because
+$\boldsymbol{X}^\top \boldsymbol{X}$ is singular, and the classical p-values do not exist. Sparse path
 methods like the lasso [@tibshirani1996lasso] and least angle regression [@efron2004lars], and greedy
-pursuits like orthogonal matching pursuit, build a model one variable at a time and work for any $p$,
-but their stopping rules are tuned for prediction error, so they select without controlling the FDR.
-The T-Rex selector wraps these solvers in its random experiments and supplies the FDR control they lack,
-in finite samples and without p-values [@machkour2025trex], and for strongly dependent variables the
-dependency-aware variant T-Rex+DA restores the exchangeability its guarantee rests on
-[@machkour2025datrex].
+pursuits like orthogonal matching pursuit [@pati1993omp], build a model one variable at a time and work
+for any $p$. Their stopping rules, however, are tuned for prediction error, so they select without
+controlling the FDR. The T-Rex selector runs these solvers inside its random experiments and adds what
+they lack, a selection that aims to control the FDR at a target set by the user, without p-values and
+without a model of the covariates [@machkour2025trex]. Its dependency-aware variant T-Rex+DA extends this
+to strongly dependent variables [@machkour2025datrex].
+
+Other approaches to FDR control in this regime include the debiased lasso, whose p-values give an
+asymptotic control with the Benjamini–Hochberg procedure [@javanmard2019debiased], and the
+Benjamini–Hochberg procedure on e-values (e-BH), which controls the FDR under any dependence once valid
+e-values are at hand [@wang2022evalues]. Model-X knockoffs with the knockoff+ threshold control the FDR in
+finite samples when the distribution of the covariates is known, and in practice their second-order
+construction works with an estimated covariance [@candes2018modelx]. For the wider family of knockoff
+methods, see the documentation of the Python package
+[knockpy](https://amspector100.github.io/knockpy/index.html).
 
 ## Highest dimensionality, $p \gg n$
 
-In genomics a design has hundreds of thousands or millions of variables and up to a hundred thousand
-observations, and the method is the same while the computation is not. Each random experiment enlarges
-the design by $L \cdot p$ dummy columns, $K$ experiments run, and the design itself may not fit in
+This regime arises mostly in genomics. The imputed genotypes of the UK Biobank grew from 93 million
+variants of about 488,000 participants in 2018 [@bycroft2018ukbiobank] to 343 million variants in 2024
+[@shi2024gelukb], and the whole-genome sequencing of 490,640 participants, released in 2023, found about
+1.5 billion variants [@ukbiobank2025wgs], beyond the dashed line of Figure 1. The method stays the same
+while the computation does not. Each random experiment enlarges the design by
+$L \in \{p, 2p, \ldots, 10p\}$ dummy columns, $K$ experiments run, and the design itself may not fit in
 memory. T-Rex+Screening runs the random experiments once as a fast first pass [@machkour2023screen],
 memory-mapped designs keep the data on disk [@scheidt2023bigtrex], the seeded dummy strategies store no
 dummy matrices, the greedy solvers are cheaper per step [@scheidt2026greedy], and the thread budgets of
 the package put the cores to work.
 
-# The regimes in one map
-
-```{r regimes-map, echo = FALSE, fig.cap = "Figure 1: The three regimes in the plane of p and n.", out.width = "85%"}
-knitr::include_graphics("figures/dimensionality_map.png")
-```
-
-The diagonal $p = n$ separates low from high dimensionality, and the dashed line $p = 1000\,n$ marks
-where the computation starts to dominate, a rule of thumb rather than a theorem. The markers show
-typical settings. The diagonal, not the size of $p$ alone, decides the regime. A biobank with twenty thousand
-participants and a hundred variables is a low-dimensional problem, while a laboratory study with sixty
-samples and two thousand genes is a high-dimensional one. Large samples with many variables sit near
-the diagonal and belong to either side, which is why the map replaces the four quadrants of small and
-large samples with few and many variables.
-
 # The T-Rex selector across the regimes
 
 The selector is defined for any $n$ and $p$. One data-generating process with five active variables of
 coefficient one at $n = 100$ and three values of $p$ walks through the regimes, ten trials per regime
-with ten random experiments each, every trial with its own data and dummies.
+with ten random experiments each, every trial with its own data and dummies. Indices are 1-based.
 
 ```{r regimes}
 set.seed(7)
@@ -144,9 +154,10 @@ for (p in c(50, 200, 1000)) {
 }
 ```
 
-The estimated FDR stays below the target in every regime, while the TPR falls as $p$ grows relative
-to $n$. Dimensionality costs power, not the control of the false discoveries. In the low-dimensional
-case the classical route exists next to the selector, and in the two others it does not.
+Averaged over the ten trials, the FDP stays below the target in every regime, while the TPR falls as $p$
+grows relative to $n$. In this example dimensionality costs power, not the control of the false
+discoveries. In the low-dimensional case the classical route exists next to the selector, and in the two
+others it does not.
 
 ```{r teardown, include = FALSE}
 trex_set_num_threads(old_threads)

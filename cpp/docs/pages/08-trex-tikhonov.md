@@ -16,7 +16,7 @@ chain and asks neighboring coefficients to be equal (smoothness), a graph Laplac
 \cite smola2003graphkernels and \cite chung1997spectral couples the variables along the edges of a
 graph, a group-mean matrix reproduces the penalty of the informed elastic net, and a block-diagonal
 centering matrix asks the members of a group to share a coefficient. The Tikhonov T-Rex selector
-runs the terminating Tikhonov-net solver TSolverTIKNET, a pathwise homotopy algorithm, with such a
+runs the terminating Tikhonov-net solver (TIKNET), a pathwise homotopy algorithm, with such a
 matrix inside the random experiments.
 
 The headers and names of this page:
@@ -41,47 +41,50 @@ made for. The data are drawn with a fixed seed, and the indices are 0-based.
 \snippet{trimleft} trex_tikhonov.cpp penalty
 \output{trex_tikhonov.penalty.txt}
 
+\snippet{trimleft} trex_tikhonov.cpp profile
+
+\image html trex_tikhonov_profile.png "Figure 1: The true coefficients, a block of ten equal values (left), and the chain Laplacian K on the first twelve variables (right). Its band couples every variable with its two neighbors." width=90%
+
 ## Running the selector
 
-The Tikhonov control is required, because it carries \f$\boldsymbol K\f$. It holds the settings
-of the base control TRexControl and the Tikhonov settings on one level, so the number of random
-experiments `K` is set there. The penalty weight is fixed here.
+The control of TRexTikhonovSelector is TRexTikhonovControl, which also holds the settings of
+TRexControl, such as `K`. It is required, because it carries the penalty matrix \f$\boldsymbol K\f$. The
+penalty weight is fixed here.
 
 \snippet{trimleft} trex_tikhonov.cpp run
 \output{trex_tikhonov.run.txt}
 
 TRexTikhonovSelector inherits the getters of TRexSelector and adds `get_lambda2_used()`,
-`get_lambda2_cv_diagnostics()`, `get_lambda2_pilot()` and `get_dummy_clusters()`. `get_result()`
-returns a TRexTikhonovResult, which is the result of the T-Rex selector with the three records of
-\f$\lambda_2\f$ as `lambda2_used`, `lambda2_cv_diagnostics` and `lambda2_pilot`. A selector runs
-once, as every selector does.
+`get_lambda2_cv_diagnostics()`, `get_lambda2_pilot()` and `get_dummy_clusters()`. `get_result()` returns
+a TRexTikhonovResult, the result of the T-Rex selector with these four fields. A selector runs once, as
+all of them do.
 
-## Choosing lambda2
+## Choosing λ₂
 
-`lambda2 < 0` (the default) hands the choice to `lambda2_method`, a `TikhonovLambda2Method`. Three rules
-exist.
+`lambda2 < 0` (the default) hands the choice to `lambda2_method`, a `TikhonovLambda2Method`. Two kinds
+of rules are values of the field, and the power rule is a function beside it.
 
 - `PILOT_KNEE` (the default) reads \f$\lambda_2\f$ off a few random experiments per candidate of
-  `pilot_grid`, by the selector's own principle: the smallest \f$\lambda_2\f$ whose pilot selection
-  count is within `pilot_knee_tolerance` of the largest, the knee of the profile. `pilot_K`,
+  `pilot_grid`, by the selector's own principle. Its pick is the smallest \f$\lambda_2\f$ whose pilot
+  selection count is within `pilot_knee_tolerance` of the largest, the knee of the profile. `pilot_K`,
   `pilot_T` and `pilot_dummy_multiplier` size the pilot, `pilot_statistic` names the count
-  (`PilotStatistic::MAJORITY`, `CALIBRATED`, `GROUP_MAJORITY`). `run_pilot_only()` runs the pilot
-  without the selection and returns its record.
+  (`PilotStatistic::MAJORITY`, `CALIBRATED`, `GROUP_MAJORITY`), and `run_pilot_only()` runs it without
+  the selection and returns its record.
 - The k-fold cross-validation rules consume \f$\boldsymbol K\f$: `CV_1SE_IEN_CCD`, `CV_MIN_IEN_CCD`,
-  `CV_1SE_TIK_SVD` and `CV_MIN_TIK_SVD`. `cv_n_folds`, `cv_n_lambda1`, `cv_n_lambda2`,
-  `cv_dfmax_ratio` and `cv_seed` control them. They judge a fitted estimate, so on structured
-  designs they tend to pick the edges of their grid.
-- `tikhonov_lambda2_power_rule()` runs one full selection per grid value with common dummies and
-  takes the knee of that profile. It is the reference rule behind the pilot, at the cost of one
-  selection per grid value, and it returns every probe's selection. Its grid and tolerance come in a
-  `Lambda2PowerRuleConfig`, whose grid defaults to `default_lambda2_grid()`, the grid of the pilot
-  rule. `gvs_lambda2_power_rule()` is the same rule on the T-Rex+GVS selector.
+  `CV_1SE_TIK_SVD` and `CV_MIN_TIK_SVD`. `cv_n_folds`, `cv_n_lambda1`, `cv_n_lambda2`, `cv_dfmax_ratio`
+  and `cv_seed` control them. They judge a fitted estimate, so on structured designs they tend to pick
+  the edges of their grid.
+- `tikhonov_lambda2_power_rule()` runs one full selection per grid value with common dummies and takes
+  the knee of that profile. It is the reference rule behind the pilot, at the cost of one selection per
+  grid value, and it returns every probe's selection. Its grid and tolerance come in a
+  `Lambda2PowerRuleConfig`, whose grid defaults to `default_lambda2_grid()`, the grid of the pilot rule.
+  `gvs_lambda2_power_rule()` applies it to the T-Rex+GVS selector.
 
-A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid`
-or the grid of a power rule, is stated for columns of unit norm. Under `ScalingMode::ZSCORE` the
-columns have the squared norm \f$n - 1\f$, so the rules run at the grid times \f$n - 1\f$, and one
-grid means the same shrinkage under every scaling mode. Every rule reports its pick on the scale of a
-supplied value, so `get_lambda2_used()` can be passed as `lambda2`.
+A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid` or
+that of a power rule, is stated for columns of unit norm. Under `ScalingMode::ZSCORE` they have the
+squared norm \f$n - 1\f$, so the rules run at the grid times \f$n - 1\f$, and one grid means the same
+shrinkage under every scaling mode. Every rule reports its pick on the scale of a supplied value, so
+`get_lambda2_used()` can be passed as `lambda2`.
 
 \snippet{trimleft} trex_tikhonov.cpp pilot
 \output{trex_tikhonov.pilot.txt}
@@ -89,14 +92,17 @@ supplied value, so `get_lambda2_used()` can be passed as `lambda2`.
 \snippet{trimleft} trex_tikhonov.cpp power-rule
 \output{trex_tikhonov.power-rule.txt}
 
+On these data both rules pick \f$\lambda_2\f$ = 0, the smallest value of the grid, so the penalty matrix
+plays no part in the selection.
+
 ## Dummies for a structured penalty
 
-The false discovery rate (FDR) guarantee needs dummies that are exchangeable with the null variables
-under the penalty. Two mechanisms take care of that. `cluster_dummies = true` (default) draws the
-dummies as per-cluster colored layers on a correlation clustering of the variables (`prior_groups`,
-or hierarchical clustering with `corr_max` and `hc_linkage`), and every dummy joins the
-\f$\boldsymbol K\f$-coupling of the variable it mirrors (the folded coupling). `cluster_dummies =
-false` exists for validation runs. `get_dummy_clusters()` reports the clusters of a run.
+The T-Rex selector aims to control the false discovery rate (FDR) with dummies that are exchangeable
+with the null variables under the penalty. Two mechanisms take care of that. `cluster_dummies = true`
+(default) draws the dummies as per-cluster colored layers on a correlation clustering of the variables
+(`prior_groups`, or a hierarchical one with `corr_max` and `hc_linkage`), and every dummy joins the
+\f$\boldsymbol K\f$-coupling of the variable it mirrors (the folded coupling). `cluster_dummies = false`
+exists for validation runs. `get_dummy_clusters()` reports the clusters of a run.
 
 ## Group centering
 

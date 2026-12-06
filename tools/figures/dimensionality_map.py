@@ -1,6 +1,9 @@
-"""Draw the regime map of the dimensionality page: the (p, n) plane up to p = 1e8 with the boundaries
+"""Draw the regime map of the dimensionality page: the (p, n) plane up to p = 1e10 with the boundaries
 p = n and p = 1000 n, the three regimes shaded in one hue from light to dark, and typical settings as
-markers.
+markers, among them the imputed and the whole-genome sequenced cohorts of the UK Biobank.
+
+The JSS manuscript prints the same map at the JSS sizes and with "p values" (replication/figures/Python/
+regimes_map.py there), this script at the sizes of the three user guides.
 
 usage: python dimensionality_map.py <output folder>
 """
@@ -12,6 +15,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.ticker import LogLocator, NullFormatter  # noqa: E402
 
 TEAL_DARK, TEAL, TEAL_LIGHT, TINT = "#336C68", "#6BB2AD", "#BFDDDA", "#E6F1F0"
 INK, MUTED = "#24292f", "#57606a"
@@ -20,8 +24,8 @@ out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 out.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({"font.size": 11, "font.family": "DejaVu Sans"})
-fig, ax = plt.subplots(figsize=(7.4, 6.0))
-LO, P_HI, N_HI = 1e1, 1e8, 1e6
+fig, ax = plt.subplots(figsize=(7.8, 5.4))
+LO, P_HI, N_HI = 1e1, 1e10, 1e6
 RULE = 1e3  # the dashed boundary p = RULE * n
 ax.set_xscale("log")
 ax.set_yscale("log")
@@ -44,46 +48,53 @@ def boundary_label(x, y, text, va):
     return ax.text(x, y, text, color=TEAL_DARK, rotation_mode="anchor", ha="left", va=va, fontsize=10.5)
 
 
-boundary_labels = [boundary_label(1.5e5, 1.5e5 * 1.25, "p = n", "bottom"),
-                   boundary_label(1.5e5, 1.5e2 / 1.3, "p = 1000 n", "top")]  # below the dashed line
+boundary_labels = [boundary_label(1.5e5, 1.5e5 * 1.25, "$p = n$", "bottom"),
+                   boundary_label(1.5e5, 1.5e2 / 1.3, "$p = 1000\\,n$", "top")]  # below the dashed line
 
-# Regime labels: the title, and the keywords a factor `gap` below it (log axis).
-def regime(x, y, title, sub, sub_color=MUTED, gap=3.0):
+
+def regime(x, y, title, sub, sub_color=MUTED, gap=3.0, sub_dx=1.0):
+    """The title of a regime, and its keywords a factor `gap` below it and a factor `sub_dx` to the
+    side (log axes), so that both can follow the slanted band of the high regime."""
     ax.text(x, y, title, color=INK, ha="center", va="center", fontsize=12.5, fontweight="bold", zorder=3)
-    ax.text(x, y / gap, sub, color=sub_color, ha="center", va="top", fontsize=9.5, zorder=3, linespacing=1.4)
-
-def shift(percent):
-    """A horizontal shift by a share of the plot width, seven decades wide, as a factor in p."""
-    return 10 ** (percent / 100 * 7)
+    ax.text(x * sub_dx, y / gap, sub, color=sub_color, ha="center", va="top", fontsize=9.5, zorder=3,
+            linespacing=1.4)
 
 
-def lift(percent):
-    """A vertical shift by a share of the plot height, five decades tall, as a factor in n."""
-    return 10 ** (percent / 100 * 5)
-
-
-regime(1.2e2 * shift(15), 1.5e5, "Low dimensionality\n$n \\geq p$",
-       "least squares, p-values,\nclassical multiple testing")
-regime(4.0e4 * shift(10), 1.0e4, "High dimensionality\n$p > n$",
-       "sparsity, path solvers,\ndummies for FDR control", gap=2.5)
-regime(5.0e6, 1.6e2, "Highest\ndimensionality\n$p \\gg n$",
+regime(1.1e3, 1.5e5, "Low dimensionality\n$n \\geq p$",
+       "least squares, p-values,\nfixed-X knockoffs")
+regime(4.6e5, 1.0e4, "High dimensionality\n$p > n$",
+       "sparsity, path solvers,\ndummies and knockoffs", gap=2.5, sub_dx=0.16)
+regime(5.0e7, 1.6e2, "Highest\ndimensionality\n$p \\gg n$",
        "screening, memory mapping,\nthread budgets", sub_color=INK, gap=5.5)
 
-# Typical settings: the label beside the marker, or above it where a boundary runs close by.
-def point(x, y, label, dx=1.5, ha="left", above=False):
+
+def point(x, y, label, dx=1.5, ha="left", above=False, below=False):
+    """A typical setting: the label beside the marker, or above or below it where a boundary or
+    another label runs close by."""
     ax.plot([x], [y], marker="o", ms=7, mfc="white", mec=INK, mew=1.4, zorder=4)
     if above:
         ax.text(x, y * 1.7, label, color=INK, ha="center", va="bottom", fontsize=9.5, zorder=4)
+    elif below:
+        ax.text(x, y / 1.7, label, color=INK, ha="center", va="top", fontsize=9.5, zorder=4)
     else:
         ax.text(x * dx, y, label, color=INK, ha=ha, va="center", fontsize=9.5, zorder=4)
 
-point(4e1, 1e4, "classical regression")
+
+point(4e1, 1e4, "classical\nregression")
 point(3e2, 2e3, "financial factors", above=True)
-point(8e7, 8e4, "genomics biobank", dx=0.65, ha="right")  # millions of variants, about 1e5 participants
+point(2e4, 1e2, "gene expression\nmicroarray", dx=0.65, ha="right")  # 2e4 genes, 100 samples
+# UK Biobank: 93.1e6 imputed variants of 487,442 participants, 1.14e9 sequenced variants of 490,640
+point(9.31e7, 4.87e5, "UK Biobank\nimputed", dx=0.65, ha="right")
+point(1.14e9, 4.91e5, "UK Biobank\nsequenced", below=True)
 
 ax.set_xlabel("Number of variables $p$", color=INK, fontsize=11.5)
 ax.set_ylabel("Number of observations $n$", color=INK, fontsize=11.5)
-ax.tick_params(colors=MUTED, labelsize=9.5)
+# A labelled tick at every decade, unlabelled log ticks at 2 to 9 in between.
+for axis in (ax.xaxis, ax.yaxis):
+    axis.set_major_locator(LogLocator(base=10, numticks=20))
+    axis.set_minor_locator(LogLocator(base=10, subs=range(2, 10), numticks=20))
+    axis.set_minor_formatter(NullFormatter())
+ax.tick_params(which="both", colors=MUTED, labelsize=9.5)
 for side in ("top", "right"):
     ax.spines[side].set_visible(False)
 for side in ("left", "bottom"):

@@ -790,3 +790,20 @@ def test_the_derived_selectors_return_their_own_result_from_get_result(fast):
     assert isinstance(screening.get_result(), trexselector.TRexScreeningResult)
     assert screening.get_result().T_star == screening_result.T_star == screening.T_star == 1
     assert screening.max_dummy_multiplier == 1          # pinned by the screening
+
+
+def test_voting_grid_ends_at_the_last_point_below_one(signal_data):
+    """0.5 in steps of 1/K up to the last point below 1, as in the T-Rex paper; v_thresh is
+    a point of the grid, or exactly 1 for the empty selection."""
+    X, y, n, p = signal_data
+    for K in (20, 5):
+        control = trexselector.TRexControl()
+        control.K = K
+        sel = trexselector.TRexSelector(np.asfortranarray(X.copy()), y.copy(), tFDR=0.2, trex_control=control,
+                                        seed=4, verbose=False)
+        sel.select()
+        grid = np.asarray(sel.voting_grid).ravel()
+        expected = np.array([(K + 2 * i) / (2 * K) for i in range((K + 1) // 2)])
+        assert np.array_equal(grid, expected)
+        assert sel.FDP_hat_mat.shape[1] == grid.size
+        assert sel.v_thresh in grid or (sel.v_thresh == 1.0 and sel.T_star == 0)

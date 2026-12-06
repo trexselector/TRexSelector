@@ -14,62 +14,131 @@ import trexselector.utils
 trexselector.utils.set_num_threads(min(2, trexselector.utils.get_max_threads()))
 ```
 
-## FDR and TPR
+## How the selector works
 
-Let $\widehat{\mathcal{A}} \subseteq \{1, \ldots, p\}$ be the set of selected variables and
-$\mathcal{A}$ the set of true active variables. With $1 \vee a = \max\{1, a\}$, the false discovery
-rate (FDR) and the true positive rate (TPR) are
+The T-Rex selector turns a forward selection method, which grows a model one variable at a time, into a
+procedure that aims to control the false discovery rate (FDR) at a target set by the user
+{cite}`machkour2025trex`. It lets dummy variables, drawn independently of the data, compete with the
+original variables. The [dimensionality page](02-dimensionality.md) defines the FDR and the true
+positive rate (TPR). The selector proceeds in five steps.
+
+1. Generate $K$ dummy matrices $\boldsymbol D_1, \ldots, \boldsymbol D_K$ with $L$ columns of independent
+   standard normal entries each.
+2. Append each dummy matrix to $\boldsymbol X$, which gives the enlarged designs
+   $[\boldsymbol X \; \boldsymbol D_k]$ with $p + L$ columns.
+3. Run the forward selection method on each enlarged design and terminate it as soon as $T$ dummies have
+   entered. The original variables included up to that point form the candidate set $\mathcal C_k(T)$ of
+   random experiment $k$, and the dummies are discarded.
+4. Raise $T$ by one and repeat step 3 while the estimate of the false discovery proportion (FDP) stays
+   within the target.
+5. Fuse the $K$ candidate sets into the selection through the relative occurrences of the variables.
+
+```{figure} figures/trex_scheme.png
+:width: 100%
+:align: center
+
+Figure 1: The T-Rex selector. Each of the $K$ random experiments appends its own dummy matrix to the
+design, runs a forward selection method until $T$ dummies have entered and returns its candidate set.
+The calibration fuses the candidate sets, estimates the FDP and raises $T$ until the estimate exceeds
+the target level $\alpha$.
+```
+
+The enlarged design is notation. The selector keeps $\boldsymbol X$ and the dummies apart, and the solvers
+address the columns of both through one index space, so the design is never copied. A dummy that enters a
+random experiment is a flagged null variable, which makes the dummies a negative control group.
+
+```{figure} figures/enlarged_design.png
+:width: 100%
+:align: center
+
+Figure 2: The enlarged design of random experiment $k$, with the $p$ original variables, active and null,
+and the $L$ dummy columns of $\boldsymbol D_k$.
+```
+
+The relative occurrence of variable $j$ is the share of the $K$ candidate sets that include it, and the
+selection at voting level $v \in [0.5, 1)$ holds the variables whose relative occurrence exceeds that
+level,
 
 $$
-\operatorname{FDR} = \mathbb{E}\left[\frac{|\widehat{\mathcal{A}} \setminus \mathcal{A}|}
-{1 \vee |\widehat{\mathcal{A}}|}\right],
+\Phi_T(j) = \frac{1}{K} \sum_{k=1}^{K} \mathbf{1}\{j \in \mathcal{C}_k(T)\},
 \qquad
-\operatorname{TPR} = \mathbb{E}\left[\frac{|\mathcal{A} \cap \widehat{\mathcal{A}}|}
-{1 \vee |\mathcal{A}|}\right].
+\widehat{\mathcal{A}}(v, T) = \{j : \Phi_T(j) > v\}.
 $$
 
-The quantities inside the expectations are the false discovery proportion (FDP) and the true
-positive proportion (TPP) of one selection. `fdp()` and `tpp()` of the module `trexselector.metrics`
-compute them from index sets, and `fdp_dense()` and `tpp_dense()` from coefficient vectors.
-`summary()` returns them with the precision, the F1 score and the three counts in one `MetricsSummary`.
-The T-Rex selector controls the FDR at the target `tFDR` and maximizes the number of selected
-variables under that constraint {cite}`machkour2025trex`.
+A selected variable has therefore entered more than half of the random experiments. The number of
+selected null variables is not observable, so the selector estimates it. Active variables tend to enter
+early, null variables and dummies later and interspersed with each other. The selector deflates the
+occurrence increments of the later steps by the ratio of the dummies to the candidates included at that
+step, which gives the deflated relative occurrences $\Phi'_T(j)$, and estimates the FDP of a selection
+as
 
-## The framework
+$$
+\widehat{\operatorname{FDP}}(v, T) = \frac{\sum_{j \in \widehat{\mathcal{A}}(v, T)} \bigl(1 - \Phi'_T(j)\bigr)}
+{\max\{|\widehat{\mathcal{A}}(v, T)|, 1\}}.
+$$
 
-```{figure} figures/T-Rex_framework.png
-:width: 85%
-:align: center
+Each term $1 - \Phi'_T(j)$ estimates the probability that the selected variable $j$ is a false discovery.
+The T-Rex paper {cite}`machkour2025trex` gives the deflation in full, the theory of the selector and
+simulations over a wide range of settings.
 
-Figure 1: The T-Rex framework.
-```
+## The calibration
 
-The selector runs $K$ random experiments. In experiment $k$ the design $\boldsymbol{X}$ ($n \times
-p$) is enlarged by a dummy matrix with $L \cdot p$ columns drawn independently of the data, a
-forward selection solver walks the solution path of the enlarged design, and the path is terminated
-as soon as $T$ dummies have entered the model. The dummies are a negative control group. A null
-variable and a dummy are exchangeable along the path, so the number of included dummies estimates
-the number of included null variables.
+The calibration sets the number of dummies $L$, the stopping time $T$ and the voting level $v$ from the
+data and the target alone. The L-loop starts with $L = p$ dummies and adds $p$ at a time until the FDP
+estimate at the reference voting level $\tilde v = 0.75$ no longer exceeds the target, or until $L$
+reaches the cap of `max_dummy_multiplier` times $p$. The T-loop then raises $T$ one dummy at a time
+until the estimate at the highest voting level exceeds the target, or until $\lceil n / 2 \rceil$ under
+`use_max_T_stop`. `T_stop` is the stopping time at which it ended.
 
-```{figure} figures/predictor_matrix_with_dummies.png
-:width: 65%
-:align: center
+The voting grid runs from 0.5 in steps of $1/K$ up to its last level below 1, 0.95 for $K = 20$, as in
+the T-Rex paper. A relative occurrence is a multiple of $1/K$, so that last level selects the variables
+that all $K$ experiments include. The number of random experiments $K$ is not calibrated. A larger $K$
+makes the vote finer at a proportional cost, and the T-Rex paper reports excellent results from $K = 20$
+on, the default, and no notable gain beyond $K = 100$.
 
-Figure 2: The enlarged design (predictors and dummies).
-```
+The selection is the cell $(v, T)$ with the most selected variables among the stopping times before
+`T_stop` (only $T = 1$ when `T_stop` is 1) whose FDP estimate does not exceed the target. Among equal
+counts the highest voting level wins, then the latest stopping time. Its voting level is `v_thresh` and
+its stopping time `T_star`, which in most runs lies one step before `T_stop` and sometimes earlier. When
+no cell meets the target, the selection is empty, `v_thresh` is 1, above every level of the grid, and
+`T_star` is 0.
 
-The candidate sets of the $K$ experiments are fused by a vote. A variable is selected at voting
-level $v$ when it appears in more than $v \cdot K$ of the candidate sets. The calibration searches
-the voting level and the stopping time $T$ for the largest selection whose FDP estimate stays below
-the target. The number of dummies is calibrated too. The L-loop starts at $L = 1$ and raises $L$
-until the FDP estimate at the reference voting level falls below the target or the cap
-`max_dummy_multiplier` is reached.
+`tloop_stagnation_stop` ends the T-loop early when the selection at the highest feasible voting level
+has not grown for `tloop_max_stagnant_steps` steps in a row {cite}`scheidt2026greedy`. It defaults to
+`None`, which resolves to off for the equiangular path solvers (T-LARS, T-LASSO, the elastic nets and
+the Tikhonov net TIKNET) and to on for the greedy solvers.
 
-## Running the selector
+The two tables map the symbols onto the settings of `TRexControl` and onto the attributes of the selector.
 
-The data are drawn with a fixed seed, $n = 100$ observations, $p = 150$ variables and five active
-variables. The design is created in Fortran order, the layout the core reads without a copy (see the
-section on the design below). Indices are 0-based.
+| Symbol     | Meaning                                         | Setting                                             | Default         |
+| ---------- | ----------------------------------------------- | --------------------------------------------------- | --------------- |
+| $\alpha$   | target FDR                                      | `tFDR` of `TRexSelector`                            | 0.1             |
+| $K$        | number of random experiments                    | `K`                                                 | 20              |
+| $L$        | dummies per experiment, grown in steps of $p$   | `max_dummy_multiplier`, the cap of $L / p$          | 10              |
+| $T$        | stopping time, bounded by $\lceil n / 2 \rceil$ | `use_max_T_stop`                                    | `True`          |
+| $\tilde v$ | reference voting level of the L-loop            | `opt_thresh`                                        | 0.75            |
+|            | stagnation stop of the T-loop                   | `tloop_stagnation_stop`, `tloop_max_stagnant_steps` | by solver, 5    |
+|            | dummy distribution                              | `dummy_distribution`                                | standard normal |
+|            | forward selection method                        | `solver_type`                                       | `TLARS`         |
+
+| Symbol                                    | Meaning                                               | Attribute                                         |
+| ----------------------------------------- | ----------------------------------------------------- | ------------------------------------------------- |
+| $\widehat{\mathcal{A}}(v^*, T^*)$         | the selection                                         | `selected_indices`                                |
+| $v^*$                                     | voting level of the selection                         | `v_thresh`                                        |
+| $T^*$                                     | stopping time of the selection                        | `T_star`                                          |
+|                                           | stopping time at which the T-loop stopped             | `T_stop`                                          |
+| $L$                                       | calibrated number of dummies                          | `num_dummies`, and `dummy_multiplier_L` $= L / p$ |
+| $\Phi_T(j)$                               | relative occurrences per stopping time                | `Phi_mat`                                         |
+| $\Phi'_T(j)$                              | deflated occurrences, at most 1, possibly negative    | `Phi_prime`                                       |
+| $\widehat{\operatorname{FDP}}(v, T)$      | FDP estimate per stopping time and voting level       | `FDP_hat_mat`, `voting_grid`                      |
+| $\lvert\widehat{\mathcal{A}}(v, T)\rvert$ | selected variables per stopping time and voting level | `R_mat`                                           |
+|                                           | centering and scaling constants                       | `X_means`, `X_scales`, `y_mean`                   |
+
+## Data setup and running the model
+
+The data are drawn with a fixed seed, $n = 100$ observations, $p = 150$ variables, five of them active.
+The design is created in Fortran order, the layout the core reads without a copy (see the section on the
+design below). Indices are 0-based.
 
 ```{code-cell} python
 import numpy as np
@@ -86,70 +155,59 @@ y = X @ beta + rng.standard_normal(n)
 ```
 
 ```{code-cell} python
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+
+teal = LinearSegmentedColormap.from_list("teal", ["#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"])
+corr = np.abs(np.corrcoef(X[:, :60], rowvar=False))   # absolute correlations of the columns
+w = len(corr)
+fig, ax = plt.subplots(figsize=(5.2, 4.4))
+im = ax.imshow(corr, cmap=teal, vmin=0, vmax=1, interpolation="nearest")
+ax.vlines(true_support, -0.5 - 0.06 * w, -0.5, colors="#1A9850", linewidth=2, clip_on=False)
+ax.set_ylim(w - 0.5, -0.5 - 0.07 * w)
+ax.grid(False)
+ax.set_xlabel("Variable")
+ax.set_ylabel("Variable")
+fig.colorbar(im, ax=ax, label="|correlation|")
+plt.show()
+```
+
+Figure 3: Absolute correlations of the first 60 variables. They are independent, so only the diagonal
+stands out, and green ticks mark the active variables.
+
+```{code-cell} python
 sel = tsn.TRexSelector(X, y, tFDR=0.1, seed=42, verbose=False)
 sel.select()
 sel.selected_indices
 ```
 
-### Seeds
+### Seeding the selector
 
-`seed` seeds the dummy draws. With a fixed seed a run is reproducible on one platform. The dummies
-come from the C++ standard library's random engines, whose Normal distribution differs between
-standard library implementations, so a seeded run on macOS, Linux and Windows draws different
-dummies and can select differently in the borderline cases.
+`seed` initializes the dummy draws. With a fixed seed a run is reproducible on one platform. The dummies
+come from the C++ standard library's random engines, whose Normal distribution differs between standard
+library implementations, so a seeded run on macOS, Linux and Windows draws different dummies and can
+select differently in the borderline cases.
 
-A seed of 0 or more makes a run deterministic. A Monte Carlo study over many trials gives every
-trial a seed of its own, which keeps the study reproducible, or passes `seed=-1` (the default). With
--1 every trial draws its dummies from the hardware entropy source, and the study is not reproducible
-bit by bit.
+A seed of 0 or more makes a run deterministic. A Monte Carlo study gives every trial a seed of its own,
+which keeps the study reproducible, or passes `seed=-1` (the default). With -1 every trial draws its
+dummies from the hardware entropy source, and the study is not reproducible bit by bit.
 
-### The number of random experiments
-
-`K` is the number of random experiments. The T-Rex paper uses $K = 20$, the default. A larger $K$
-makes the vote finer, since the voting grid has steps of $1/K$, at a proportional cost.
-
-```{code-cell} python
-sel.voting_grid
-```
-
-### Early stopping of the T-loop
-
-The T-loop raises the stopping time $T$ one dummy at a time. `use_max_T_stop = True` (default)
-bounds it by $\lceil n / 2 \rceil$, and `tloop_stagnation_stop` stops the loop when the selection at
-the highest feasible voting level has not grown for `tloop_max_stagnant_steps` steps in a row. The
-stagnation stop defaults to `None`, which
-resolves to off for the path solvers (T-LARS, T-LASSO, the elastic nets) and to on for the greedy
-solvers.
-
-## The result fields
+### The result fields
 
 ```{code-cell} python
 print("T_stop:  ", sel.T_stop)
 print("T_star:  ", sel.T_star)
 print("L:       ", sel.dummy_multiplier_L)
 print("v_thresh:", sel.v_thresh)
+print("voting grid:", np.round(sel.voting_grid, 2))
 ```
 
-`FDP_hat_mat` is the FDP estimate per stopping time (rows, up to `T_stop`) and voting level
-(columns), `R_mat` the number of selected variables per stopping time and voting level, and
-`Phi_mat` the relative occurrence of each variable over the $K$ experiments after each stopping
-time. The rows are 0-based, so the row of the last stopping time is `T_stop - 1`.
-
-`T_stop` is the stopping time at which the T-loop stopped, so the random experiments ran until
-`T_stop` dummies were included. It is not the stopping time of the selection. The loop stops when the
-estimate at the highest voting level exceeds the target, or earlier at its bound or by the stagnation
-stop, and the selection is the cell with the
-largest count among the stopping times before `T_stop` whose estimate does not exceed the target.
-Among equal counts the highest voting level wins, then the latest stopping time. `v_thresh` is the
-voting level of that cell and `T_star` its stopping time, so the selected variables are those whose
-relative occurrence in row `T_star - 1` of `Phi_mat` exceeds `v_thresh`. `T_star` is one stopping time
-before `T_stop` in most runs and sometimes earlier, and `R_mat` has one row less than the other two
-matrices, so its last row belongs to `T_stop - 1`. When no cell meets the target, the selection is
-empty, `v_thresh` is 1 and `T_star` is 0.
-
-`get_result()` returns all of these fields in one `TRexResult`, which is the object that `select()`
-returned. It is assembled at every call, so the returned object is kept when it is read more than
-once.
+The rows of `FDP_hat_mat` and `Phi_mat` belong to the stopping times 1 to `T_stop`, and the rows of
+`R_mat` to the stopping times 1 to `T_stop - 1`, because the cells at `T_stop` are not part of the
+selection (one row each when `T_stop` is 1). The rows are 0-based, so the row of stopping time $t$ is
+$t - 1$. `get_result()` returns all of these fields in one `TRexResult`, which is the object that
+`select()` returned. It is assembled at every call, so the returned object is kept when it is read more
+than once.
 
 ```{code-cell} python
 fdp = sel.FDP_hat_mat          # stopping times x voting levels
@@ -165,71 +223,79 @@ if sel.T_star > 0:             # T_star is 0 when no cell is feasible
 ```{code-cell} python
 import matplotlib.pyplot as plt
 
-phi = sel.Phi_mat[sel.T_stop - 1]
+phi = sel.Phi_mat[sel.T_star - 1]          # the row of the selection
 variable = np.arange(p)
-is_true = np.isin(variable, true_support)
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.vlines(variable[is_true], 0, phi[is_true], colors="C0", linewidth=2, label="true support")
-ax.vlines(variable[~is_true], 0, phi[~is_true], colors="0.6", linewidth=2, label="other")
-ax.axhline(sel.v_thresh, linestyle="--", color="C1", label="voting threshold")
+drawn = phi > 0                            # the variables that entered at least once
+true = drawn & np.isin(variable, true_support)
+other = drawn & ~np.isin(variable, true_support)
+fig, ax = plt.subplots(figsize=(6.5, 3.8))
+ax.vlines(variable[true], 0, phi[true], colors="#1A9850", linewidth=2, zorder=2)
+ax.plot(variable[true], phi[true], "o", color="#1A9850", markersize=6, label="true support", zorder=3)
+ax.vlines(variable[other], 0, phi[other], colors="#D95F02", linewidth=1.2, zorder=2)
+ax.plot(variable[other], phi[other], "o", color="#D95F02", markersize=4, label="other", zorder=3)
+ax.axhline(sel.v_thresh, linestyle="--", color="0.15", linewidth=1.2, label="voting level", zorder=1)
+ax.set_xlim(-2, p + 1)
+ax.set_ylim(0, 1.08)
 ax.set_xlabel("Variable")
 ax.set_ylabel("Relative occurrence")
-ax.legend()
+ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=3, frameon=False)
 plt.show()
 ```
 
-Relative occurrences at `T_stop`, the last stopping time. The true support stands out, and the dashed
-line is the voting level of the selection. The selection itself is taken from the earlier stopping
-time `T_star`, as described above.
+Figure 4: Relative occurrences at `T_star`, the stopping time of the selection, for the variables that
+entered at least one candidate set. The selection holds the variables above the dashed voting level, and
+the true support stands out.
 
-`Phi_prime` is the calibrated occurrence that enters the FDP estimate (at most 1, possibly
-negative), `X_means`, `X_scales` and `y_mean` are the centering and scaling constants the selector
-applied, and `num_dummies` is the number of dummies of the last run.
+## Dummies
 
-## The L-loop strategies
+### Dummy generation
 
-`lloop_strategy` of `TRexControl` says how the dummies of the L-loop are produced, with the
-`LLoopStrategy` enum.
+The dummies are standard normal by default, and their law matters little for a large number of
+observations $n$. For any distribution with finite mean and variance, the sample correlations between
+the dummies and the residual of a correlation-based forward selection approach the same normal limit as
+$n$ grows, and the supplement of the T-Rex paper finds no visible difference between normal, uniform,
+Student t and Gumbel dummies {cite}`machkour2025trex`. This holds for draws without reference to the
+design, while knockoffs have to mimic its covariance. `DummyDistribution` offers the uniform,
+Rademacher, Student t, Laplace, Gumbel, triangle, uniform sphere, Mammen {cite}`mammen1993bootstrap`,
+constrained sparse Rademacher and logistic distributions through its named constructors,
+`DummyDistribution.normal()`, `DummyDistribution.student_t(df)` and so on.
 
-| Strategy | Dummies | Storage |
-| --- | --- | --- |
-| `STANDARD` (default) | fresh matrices at every L step | $K$ matrices |
-| `HCONCAT` | the same $K$ matrices grow by $p$ columns per L step | $K$ matrices |
-| `SEEDED` | the draws of `STANDARD`, re-derived from the seed at every step | none |
-| `PERMUTATION` | one base dummy matrix, its rows permuted per experiment | one matrix |
-| `PERMUTATION_SEEDED` | the base matrix and its permutations, re-derived from the seed | none |
-| `SKIPL` | no L-loop, the cap `max_dummy_multiplier` is used directly | $K$ matrices |
+```{code-cell} python
+control = tsn.TRexControl()
+control.dummy_distribution = tsn.DummyDistribution.student_t(3.0)
+control.K = 10
+t_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
+t_sel.select()
+t_sel.selected_indices
+```
 
-`SKIPL` skips the calibration of $L$ and runs with the cap at once. Under a large fixed $L$ without
-the stagnation stop its FDP estimate is anti-conservative. The expected null inflow per T step
-shrinks with $L$, so the T-loop runs deep. There the same few null variables keep entering across
-the random experiments, because $X$ and $y$ are the same in all of them, and they collect more
-occurrence above the reference voting level than the estimate books as false. The total inflow
-itself stays about right. In the Examples demo 04 (signal-to-noise ratio 5, $T$ about 145) the
-strategy with twenty times $p$ dummies under T-LARS reached an FDR of 0.133 at a target of 0.1, and
-0.026 with the stagnation stop on. The selector warns from `max_dummy_multiplier = 10` on when the
-stop is off, and the calibrated strategies are the safe choice.
+### The L-loop strategies
 
-The seeded strategies store nothing and suit designs where $K \cdot L \cdot p$ columns do not fit in
-memory. `SEEDED` selects exactly as `STANDARD` for the same seed, and `PERMUTATION_SEEDED` exactly
-as `PERMUTATION`. Fresh and grown dummies give the same FDR. A paired study of 500 trials in nine
-cells (signal-to-noise ratio 0.5, 1 and 2 times target FDR 0.05, 0.1 and 0.2, $n = 300$, $p =
-1{,}000$, ten active variables, $K = 20$, T-LARS) found the FDR equal within Monte Carlo error in
-every cell and the grown form ahead in TPR by 0.6 percentage points on average, because it
-calibrates a larger $L$ and runs longer T-loops. The table lists the cells by signal-to-noise ratio
-(SNR) and target FDR (tFDR).
+`lloop_strategy` of `TRexControl` says how the L-loop produces its dummies, with the `LLoopStrategy` enum.
 
-| SNR | tFDR | FDR fresh | FDR grown | TPR fresh | TPR grown |
-| --- | --- | --- | --- | --- | --- |
-| 0.5 | 0.05 | 0.011 | 0.010 | 0.113 | 0.115 |
-| 0.5 | 0.10 | 0.041 | 0.041 | 0.253 | 0.266 |
-| 0.5 | 0.20 | 0.103 | 0.103 | 0.395 | 0.398 |
-| 1.0 | 0.05 | 0.016 | 0.017 | 0.598 | 0.608 |
-| 1.0 | 0.10 | 0.038 | 0.038 | 0.738 | 0.738 |
-| 1.0 | 0.20 | 0.096 | 0.096 | 0.845 | 0.851 |
-| 2.0 | 0.05 | 0.014 | 0.015 | 0.941 | 0.952 |
-| 2.0 | 0.10 | 0.036 | 0.035 | 0.983 | 0.982 |
-| 2.0 | 0.20 | 0.137 | 0.129 | 0.998 | 0.997 |
+| Strategy             | Dummies                                                         | Storage      |
+| -------------------- | --------------------------------------------------------------- | ------------ |
+| `STANDARD` (default) | fresh matrices at every L step                                  | $K$ matrices |
+| `HCONCAT`            | the same $K$ matrices grow by $p$ columns per L step            | $K$ matrices |
+| `SEEDED`             | the draws of `STANDARD`, re-derived from the seed at every step | none         |
+| `PERMUTATION`        | one base dummy matrix, its rows permuted per experiment         | one matrix   |
+| `PERMUTATION_SEEDED` | the base matrix and its permutations, re-derived from the seed  | none         |
+| `SKIPL`              | no L-loop, the cap `max_dummy_multiplier` is used directly      | $K$ matrices |
+
+`SKIPL` skips the calibration of $L$ and runs with the cap at once. Under a large fixed $L$ without the
+stagnation stop its FDP estimate is anti-conservative, because the T-loop runs deep and the same few
+null variables keep entering across the random experiments. In the Examples demo 04 (signal-to-noise
+ratio 5, $T$ about 145) `SKIPL` with $L = 20\,p$ under T-LARS reached an FDR of 0.133 at a target of
+0.1, and 0.026 when the stagnation stop was on. The selector therefore warns from a cap of 10 on, the
+default, whenever a path solver runs without the stop, and the calibrated strategies are the safe
+choice.
+
+The seeded strategies store nothing and suit designs where the $K \cdot L$ dummy columns do not fit in
+memory. `SEEDED` selects exactly as `STANDARD` for the same seed, and `PERMUTATION_SEEDED` exactly as
+`PERMUTATION`. Fresh and grown dummies give nearly the same FDR. In a paired study of 500 trials in nine
+cells ($n = 300$, $p = 1{,}000$, ten active variables, $K = 20$, T-LARS) the FDR agreed within Monte
+Carlo error in eight cells and differed by 0.008 in the ninth, and the grown form `HCONCAT` was ahead in
+TPR by 0.5 percentage points on average, because it calibrates a larger $L$ and runs longer T-loops.
 
 ```{code-cell} python
 for strategy in (tsn.LLoopStrategy.HCONCAT, tsn.LLoopStrategy.STANDARD, tsn.LLoopStrategy.SEEDED):
@@ -242,31 +308,15 @@ for strategy in (tsn.LLoopStrategy.HCONCAT, tsn.LLoopStrategy.STANDARD, tsn.LLoo
           f"selected: {' '.join(str(j) for j in s_sel.selected_indices)}")
 ```
 
-## Dummy distributions
+## Preparing the design
 
-The dummies are standard Normal by default. `DummyDistribution` offers the uniform, Rademacher,
-Student t, Laplace, Gumbel, triangle, uniform sphere, Mammen {cite}`mammen1993bootstrap`,
-constrained sparse Rademacher and logistic distributions through its named constructors,
-`DummyDistribution.normal()`, `DummyDistribution.student_t(df)` and so on. The FDR guarantee rests
-on the exchangeability of dummies and null variables along the path, which the standard Normal
-provides for the centered and scaled working design.
+### Scaling modes
 
-```{code-cell} python
-control = tsn.TRexControl()
-control.dummy_distribution = tsn.DummyDistribution.student_t(3.0)
-control.K = 10
-t_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
-t_sel.select()
-t_sel.selected_indices
-```
-
-## Scaling modes
-
-The selector works on a centered and scaled design. `scaling_mode = ScalingMode.L2` (default)
-centers `X` and `y` and divides each column of `X` by its L2 norm, `ScalingMode.ZSCORE` divides by
-the sample standard deviation instead, and the dummies follow the same convention.
-`ScalingMode.NONE` takes `X` and `y` as supplied, for a design that was pre-processed by the caller
-or for a dictionary whose columns must not be centered (steering vectors, Fourier atoms).
+The selector standardizes the design before the random experiments. `scaling_mode = ScalingMode.L2`
+(default) centers `X` and `y` and divides each column of `X` by its L2 norm, `ScalingMode.ZSCORE`
+divides by the sample standard deviation instead, and the dummies follow the same convention.
+`ScalingMode.NONE` takes `X` and `y` as supplied, for a design that was preprocessed by the caller or
+for a dictionary whose columns must not be centered (steering vectors, Fourier atoms).
 `normalize_design()` reproduces the selector's own preprocessing, so a pre-normalized design under
 `ScalingMode.NONE` selects exactly as the raw design under `ScalingMode.L2`. It returns a
 `NormalizedDesign` with the normalized copies `X` and `y` and their parameters `params`.
@@ -283,10 +333,10 @@ n_sel.select()
 np.array_equal(n_sel.selected_indices, sel.selected_indices)
 ```
 
-Non-finite entries and constant columns are rejected with a `ValueError` that names the column. Under
-`ScalingMode.NONE` a constant column runs and only an all-zero column is rejected.
+The selector rejects non-finite entries and constant columns with a `ValueError` that gives the index.
+Under `ScalingMode.NONE` constant columns pass, and only all-zero ones are rejected.
 
-## The design is used in place
+### The design is used in place
 
 The selector centers and scales `X` in place at construction and writes the original values back
 when `select()` returns, so no copy of the design is made. Between construction and `select()` the
@@ -304,14 +354,18 @@ r_sel.restore()
 print(np.abs(X - X_before).max())      # restored up to rounding
 ```
 
-## FDR control in a small simulation
+## The FDR in a small simulation
 
-A Monte Carlo study over three target levels. Each trial draws its own data and its own dummies, and
-`metrics.summary()` evaluates its selection in one call.
+A Monte Carlo study over five target levels, in which every trial draws its own data and its own
+dummies. The metrics of the package evaluate a selection when the true support is known. `fdp()` and
+`tpp()` of the module `trexselector.metrics` compute the FDP and the true positive proportion (TPP) from
+index sets, and `fdp_dense()` and `tpp_dense()` from coefficient vectors. `summary()` returns them with
+the precision, the F1 score and the three counts in one `MetricsSummary`, and the study calls it once
+per trial.
 
 ```{code-cell} python
-tFDR_vec = [0.1, 0.2, 0.3]
-MC = 20
+tFDR_vec = [0.01, 0.05, 0.1, 0.2, 0.3]
+MC = 25
 fdp = np.empty((MC, len(tFDR_vec)))
 tpp = np.empty_like(fdp)
 for t, target in enumerate(tFDR_vec):
@@ -328,19 +382,21 @@ for t, target in enumerate(tFDR_vec):
         fdp[mc, t] = m.fdp
         tpp[mc, t] = m.tpp
 for target, f, tp in zip(tFDR_vec, fdp.mean(axis=0), tpp.mean(axis=0)):
-    print(f"tFDR {target:.1f}   FDR {f:.3f}   TPR {tp:.3f}")
+    print(f"tFDR {target:.2f}   FDR {f:.3f}   TPR {tp:.3f}")
 ```
 
 ```{code-cell} python
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.5, 3.5))
 ax1.plot(tFDR_vec, fdp.mean(axis=0), "o-", label=f"mean over {MC} trials")
-ax1.plot([0, 0.35], [0, 0.35], "--", color="C1", label="FDR equal to the target")
-ax1.set_xlim(0.05, 0.35)
+ax1.plot([0, 0.32], [0, 0.32], "--", color="C1", label="FDR equal to the target")
+ax1.set_xlim(0, 0.32)
+ax1.set_xticks(tFDR_vec)
 ax1.set_ylim(0, 0.5)
 ax1.set_xlabel("Target FDR")
 ax1.set_ylabel("FDR")
 ax2.plot(tFDR_vec, tpp.mean(axis=0), "o-")
-ax2.set_xlim(0.05, 0.35)
+ax2.set_xlim(0, 0.32)
+ax2.set_xticks(tFDR_vec)
 ax2.set_ylim(0, 1.05)
 ax2.set_xlabel("Target FDR")
 ax2.set_ylabel("TPR")
@@ -348,9 +404,11 @@ fig.legend(*ax1.get_legend_handles_labels(), loc="outside center right")
 plt.show()
 ```
 
-Estimated FDR against the target (left) and the TPR (right), 20 trials per level. The estimated FDR
-stays below the target at every level. The simulations of the T-Rex paper {cite}`machkour2025trex`
-show the same over a far wider range of settings.
+Figure 5: The FDP averaged over 25 trials against the target (left) and the TPR (right). Averaged over
+the 25 trials, the FDP stays below the target at every level. At the target 0.01 the selection stays
+empty in all 25 trials, so the TPR is 0 there. With five active variables the FDP estimate of a
+non-empty selection did not fall that low in any trial. The simulations of the T-Rex paper
+{cite}`machkour2025trex` show the same over a far wider range of settings.
 
 ## Examples
 

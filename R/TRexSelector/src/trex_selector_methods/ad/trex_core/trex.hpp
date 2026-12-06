@@ -113,7 +113,7 @@ inline constexpr bool is_greedy_solver(
 enum class LLoopStrategy {
     SKIPL,                 // Stored, one-shot: fixed dummies = max_dummy_multiplier * p.
     STANDARD,              // Stored, fresh dummies at each L-loop iteration (default).
-    HCONCAT,               // Stored, the matrices grow by p columns per L step (faster, same FDR).
+    HCONCAT,               // Stored, the matrices grow by p columns per L step (faster, nearly the same FDR).
     PERMUTATION,           // Stored base dummy matrix + deterministic row permutations per k.
     PERMUTATION_SEEDED,  // Seed-derived base + row permutations per k; nothing stored.
     SEEDED               // STANDARD's draws re-derived per k and L step; nothing stored.
@@ -160,7 +160,7 @@ struct TRexControl {
      *  STANDARD draws a fresh set of dummies at every L-loop iteration, as
      *  the 1.x versions do (random_experiments / add_dummies_GVS). HCONCAT
      *  keeps the dummies of the earlier iterations and appends p columns per
-     *  iteration, which is faster. The two gave the same FDR in simulations
+     *  iteration, which is faster. The two gave nearly the same FDR in simulations
      *  and can select differently. LLoopStrategy lists the other strategies.
      */
     LLoopStrategy lloop_strategy = LLoopStrategy::STANDARD;
@@ -328,8 +328,8 @@ struct TRexResult {
      *  estimate (p × 1), at most 1 and possibly negative. */
     Eigen::VectorXd Phi_prime;
 
-    /** @brief Voting levels 0.5, 0.5 + 1/K, ... below 1, closed by
-     *  1 - eps. */
+    /** @brief Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1
+     *  (1 - 1/K for an even K). */
     Eigen::VectorXd voting_grid;
 
     virtual ~TRexResult() = default;

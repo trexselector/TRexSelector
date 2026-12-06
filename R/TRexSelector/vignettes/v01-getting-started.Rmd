@@ -142,7 +142,7 @@ The selectors are R6 classes. Construct one with its function, such as `trex_sel
 `$select()` and read the results
 from its fields. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws them
 from the hardware entropy source, so every run draws new dummies. The section
-[Seeds](v03-trex-selector.html#seeds) of the T-Rex selector page covers the seeds of a Monte Carlo study.
+[Seeding the selector](v03-trex-selector.html#seeding-the-selector) on page 3 covers the seeds of a Monte Carlo study.
 
 ```{r first-select}
 sel <- trex_selector(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE)

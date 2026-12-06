@@ -192,8 +192,8 @@
       trex_selector_get_dummy_multiplier_l(private$ptr)
     },
 
-    #' @field voting_grid Voting levels 0.5, 0.5 + 1/K, ..., 1 - eps that the
-    #'   selection searches.
+    #' @field voting_grid Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1
+    #'   (1 - 1/K for an even K) that the selection searches.
     voting_grid = function(value) {
       if (!missing(value)) stop("voting_grid is read-only.")
       trex_selector_get_voting_grid(private$ptr)

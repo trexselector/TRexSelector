@@ -384,3 +384,19 @@ test_that("an error from inside the random experiments reaches R, and the design
   expect_equal(X, X0, tolerance = 1e-12)          # given back
   expect_error(sel$select(), "can no longer run") # retired
 })
+
+
+test_that("the voting grid ends at the last point below one, as in the T-Rex paper", {
+  # 0.5 in steps of 1/K, (K + 2i) / (2K) below 1: K = 20 gives 0.5 to 0.95, K = 5 gives 0.5, 0.7, 0.9. The
+  # 1.x versions added 1 - eps for an even K through the rounding of seq(), the paper's grid stops below it.
+  # v_thresh is a point of the grid, or exactly 1 for the empty selection.
+  d <- .planted_data(n = 50, p = 10)
+  for (K in c(20L, 5L)) {
+    sel <- trex_selector(d$X + 0, d$y, tFDR = 0.2, seed = 4, verbose = FALSE, trex_control = trex_control(K = K))
+    sel$select()
+    grid <- as.numeric(sel$voting_grid)
+    expect_identical(grid, (K + 2 * seq(0, (K - 1) %/% 2)) / (2 * K))
+    expect_equal(ncol(sel$FDP_hat_mat), length(grid))
+    expect_true(sel$v_thresh %in% grid || (sel$v_thresh == 1 && sel$T_star == 0))
+  }
+})

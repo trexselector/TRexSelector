@@ -78,17 +78,25 @@ def tsolvers_path():
 
 
 def trex_selector_phi():
-    """Page 3: the relative occurrences after the last stopping time with the voting threshold."""
+    """Page 3: the relative occurrences at T_star with the voting level, the variables that entered at
+    least once, in the colors of the R and Python pages."""
     rows = np.loadtxt(OUT / "trex_selector.figure_phi.csv", delimiter=",", ndmin=2)
     meta = read_meta(OUT / "trex_selector.figure_phi.meta.txt")
     variable, phi, is_true = rows[:, 0], rows[:, 1], rows[:, 2] > 0
-    fig, ax = plt.subplots(figsize=(6, 4))
-    ax.vlines(variable[is_true], 0, phi[is_true], colors="C0", linewidth=2, label="true support")
-    ax.vlines(variable[~is_true], 0, phi[~is_true], colors="0.6", linewidth=2, label="other")
-    ax.axhline(float(meta["v_thresh"]), linestyle="--", color="C1", label="voting threshold")
+    drawn = phi > 0
+    true, other = drawn & is_true, drawn & ~is_true
+    fig, ax = plt.subplots(figsize=(6.5, 3.8))
+    ax.vlines(variable[true], 0, phi[true], colors="#1A9850", linewidth=2, zorder=2)
+    ax.plot(variable[true], phi[true], "o", color="#1A9850", markersize=6, label="true support", zorder=3)
+    ax.vlines(variable[other], 0, phi[other], colors="#D95F02", linewidth=1.2, zorder=2)
+    ax.plot(variable[other], phi[other], "o", color="#D95F02", markersize=4, label="other", zorder=3)
+    ax.axhline(float(meta["v_thresh"]), linestyle="--", color="0.15", linewidth=1.2, label="voting level",
+               zorder=1)
+    ax.set_xlim(-2, len(variable) + 1)
+    ax.set_ylim(0, 1.08)
     ax.set_xlabel("Variable")
     ax.set_ylabel("Relative occurrence")
-    ax.legend()
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=3, frameon=False)
     fig.savefig(FIG / "trex_selector_phi.png")
     plt.close(fig)
     return "trex_selector_phi.png"
@@ -99,14 +107,16 @@ def trex_selector_mc():
     rows = np.loadtxt(OUT / "trex_selector.figure_mc.csv", delimiter=",", ndmin=2)
     target, fdr, tpr = rows[:, 0], rows[:, 1], rows[:, 2]
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.5, 3.5))
-    ax1.plot(target, fdr, "o-", label="mean over 20 trials")
-    ax1.plot([0, 0.35], [0, 0.35], "--", color="C1", label="FDR equal to the target")
-    ax1.set_xlim(0.05, 0.35)
+    ax1.plot(target, fdr, "o-", label="mean over 25 trials")
+    ax1.plot([0, 0.32], [0, 0.32], "--", color="C1", label="FDR equal to the target")
+    ax1.set_xlim(0, 0.32)
+    ax1.set_xticks(target)
     ax1.set_ylim(0, 0.5)
     ax1.set_xlabel("Target FDR")
     ax1.set_ylabel("FDR")
     ax2.plot(target, tpr, "o-")
-    ax2.set_xlim(0.05, 0.35)
+    ax2.set_xlim(0, 0.32)
+    ax2.set_xticks(target)
     ax2.set_ylim(0, 1.05)
     ax2.set_xlabel("Target FDR")
     ax2.set_ylabel("TPR")
@@ -152,7 +162,59 @@ def ml_methods_ridge():
     return "ml_methods_ridge.png"
 
 
-FIGURES = [trex_selector_phi, trex_selector_mc, trex_spca_loadings, tsolvers_path, ml_methods_ridge]
+def correlation_figure(stem):
+    """Pages 3, 4, 5 and 7: the absolute correlations of the data of the page, with the active variables
+    marked above the matrix, in the look of the Python and R pages."""
+    def make():
+        from matplotlib.colors import LinearSegmentedColormap
+        corr = np.loadtxt(OUT / f"{stem}.figure_corr.csv", delimiter=",", ndmin=2)
+        active = [int(v) for v in read_meta(OUT / f"{stem}.figure_corr.meta.txt")["active"].split()]
+        teal = LinearSegmentedColormap.from_list("teal", ["#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"])
+        w = len(corr)
+        fig, ax = plt.subplots(figsize=(5.2, 4.4))
+        im = ax.imshow(corr, cmap=teal, vmin=0, vmax=1, interpolation="nearest")
+        ax.vlines(active, -0.5 - 0.06 * w, -0.5, colors="#1A9850", linewidth=2, clip_on=False)
+        ax.set_ylim(w - 0.5, -0.5 - 0.07 * w)
+        ax.grid(False)
+        ax.set_xlabel("Variable")
+        ax.set_ylabel("Variable")
+        fig.colorbar(im, ax=ax, label="|correlation|")
+        fig.savefig(FIG / f"{stem}_corr.png")
+        plt.close(fig)
+        return f"{stem}_corr.png"
+    make.__name__ = f"{stem}_corr"
+    return make
+
+
+def trex_tikhonov_profile():
+    """Page 8: the true coefficients and the chain Laplacian on the first twelve variables."""
+    from matplotlib.colors import LinearSegmentedColormap
+    rows = np.loadtxt(OUT / "trex_tikhonov.figure_beta.csv", delimiter=",", ndmin=2)
+    corner = np.loadtxt(OUT / "trex_tikhonov.figure_K.csv", delimiter=",", ndmin=2)
+    variable, beta = rows[:, 0], rows[:, 1]
+    on = beta != 0
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.5, 3.8), gridspec_kw={"width_ratios": [1.5, 1]})
+    ax1.vlines(variable[on], 0, beta[on], colors="#1A9850", linewidth=2)
+    ax1.plot(variable[on], beta[on], "o", color="#1A9850", markersize=5)
+    ax1.axhline(0, color="0.4", linewidth=0.8)
+    ax1.set_xlim(-1, len(variable))
+    ax1.set_xlabel("Variable")
+    ax1.set_ylabel("True coefficient")
+    diverging = LinearSegmentedColormap.from_list("div", ["#D95F02", "#FFFFFF", "#336C68"])
+    ax2.imshow(corner, cmap=diverging, vmin=-2, vmax=2, interpolation="nearest")
+    for i, j in zip(*np.nonzero(corner)):
+        ax2.text(j, i, f"{corner[i, j]:g}", ha="center", va="center", fontsize=8)
+    ax2.grid(False)
+    ax2.set_xlabel("Variable")
+    ax2.set_ylabel("Variable")
+    fig.savefig(FIG / "trex_tikhonov_profile.png")
+    plt.close(fig)
+    return "trex_tikhonov_profile.png"
+
+
+FIGURES = [trex_selector_phi, trex_selector_mc, trex_spca_loadings, tsolvers_path, ml_methods_ridge,
+           trex_tikhonov_profile] + [
+    correlation_figure(stem) for stem in ("trex_selector", "trex_da", "trex_gvs", "trex_spca")]
 
 if __name__ == "__main__":
     FIG.mkdir(parents=True, exist_ok=True)

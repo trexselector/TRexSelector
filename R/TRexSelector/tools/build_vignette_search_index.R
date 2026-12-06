@@ -8,7 +8,9 @@
 # The anchors follow pandoc's rule for automatic identifiers: lowercase, non-alphanumeric characters
 # other than underscore, hyphen and period removed, runs of spaces to one hyphen, leading non-letters
 # removed, "-1", "-2" appended to repeats within a page. Math in a heading counts with its TeX source,
-# so "$p > n$" contributes "p-n".
+# so "$p > n$" contributes "p-n". The search box shows such a heading in Unicode ("$\lambda_2$" as
+# the Greek letter with a subscript two), and a third entry, the TeX without markup ("lambda2"), keeps
+# it findable by name.
 
 vignettes <- file.path(dirname(dirname(normalizePath(sub("--file=", "", grep("--file=", commandArgs(),
                                                                                   value = TRUE))))),
@@ -30,6 +32,20 @@ heading_text <- function(line) {
   x <- gsub("`", "", x)
   trimws(x)
 }
+
+# The TeX commands of the headings in Unicode
+tex_unicode <- c("\\lambda" = "λ", "\\geq" = "≥", "\\leq" = "≤", "\\gg" = "≫")
+
+# The text of a heading as the search box shows it: the math in Unicode, without dollar signs.
+display_text <- function(x) {
+  for (cmd in names(tex_unicode)) x <- gsub(cmd, tex_unicode[[cmd]], x, fixed = TRUE)
+  for (d in 0:9) x <- gsub(paste0("_", d), intToUtf8(0x2080 + d), x, fixed = TRUE)
+  if (any(grepl("\\", x, fixed = TRUE))) stop("a TeX command without an entry in tex_unicode: ", x)
+  gsub("$", "", x, fixed = TRUE)
+}
+
+# The search key of a heading with math: the TeX without dollar signs, backslashes and underscores.
+search_key <- function(x) gsub("[$\\\\_{}]", "", x)
 
 page_entry <- function(file, number) {
   lines <- readLines(file, warn = FALSE)
@@ -65,7 +81,9 @@ files <- c(file.path(vignettes, "TRexSelector.Rmd"),
 entries <- lapply(seq_along(files), function(i) page_entry(files[i], i - 1))
 # one heading per line, so the lines of the header file stay within the ruler
 rows <- vapply(entries, function(e) {
-  heads <- paste0("    [", js_string(e$heads), ",", js_string(e$ids), "]", collapse = ",\n")
+  # a heading with math carries its search key as a third entry
+  key <- ifelse(grepl("$", e$heads, fixed = TRUE), paste0(",", js_string(search_key(e$heads))), "")
+  heads <- paste0("    [", js_string(display_text(e$heads)), ",", js_string(e$ids), key, "]", collapse = ",\n")
   sprintf("  {p:%s,n:%d,t:%s,h:[\n%s\n  ]}", js_string(e$page), e$number, js_string(e$title), heads)
 }, character(1))
 block <- c("<script>", "var trexSearchIndex = [", paste0(rows, collapse = ",\n"), "];", "</script>")

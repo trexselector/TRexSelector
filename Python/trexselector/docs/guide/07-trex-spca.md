@@ -5,7 +5,7 @@ kernelspec:
   display_name: Python 3
 ---
 
-# T-Rex+SPCA: sparse principal components under FDR control
+# T-Rex+SPCA: sparse principal components
 
 ```{code-cell} python
 :tags: [remove-cell]
@@ -14,21 +14,24 @@ import trexselector.utils
 trexselector.utils.set_num_threads(min(2, trexselector.utils.get_max_threads()))
 ```
 
-## Sparse loadings with a guarantee
+## Sparse loadings from selected variables
 
 Principal component analysis (PCA) finds the directions of largest variance, and every variable
-contributes to every loading vector. Sparse PCA asks for loadings with few non-zero entries, so that
-a component can be read as a small set of variables. The T-Rex sparse PCA (T-Rex+SPCA)
-{cite}`machkour2024spca` decides which variables enter a loading vector with the T-Rex selector. For
-each of the $M$ components, ordinary PCA gives the component as a response, a T-Rex+GVS run with the
-elastic net selects the variables for it at the target false discovery rate (FDR), and a sparse
-loading vector is assembled from the selected set. The selected set of every component is
-FDR-controlled.
+contributes to every loading vector. Sparse PCA asks for loadings with few non-zero entries, so that a
+component can be read as a small set of variables. The sparse PCA of Zou, Hastie and Tibshirani
+{cite}`zou2006spca` obtains such loadings from an elastic net per component, and its implementation
+`spca()` in the R package elasticnet {cite}`zou2020elasticnet` leaves the sparsity of each component to
+the user. The T-Rex sparse PCA (T-Rex+SPCA) {cite}`machkour2024spca` selects the variables of each
+component with the T-Rex selector at a target false discovery rate (FDR). Like `spca()`, it assembles
+the loadings with a small ridge penalty of $10^{-6}$ (`lambda2_ridge_loadings`). For each of the $M$
+components, ordinary PCA supplies the response, a T-Rex+GVS run with the elastic net selects the
+variables for it at the target FDR, and a sparse loading vector is assembled from the selected set. The
+selection of every component aims to control the FDR at the target.
 
 ## Data with two sparse factors
 
-Two latent factors, the first loading on variables 0 to 9 and the second on variables 30 to 39
-(0-based), plus noise.
+Two latent factors, the first loading on variables 0 to 9 and the second on 30 to 39 (0-based), plus
+noise.
 
 ```{code-cell} python
 import numpy as np
@@ -43,6 +46,27 @@ V_true[30:40, 1] = 1 / np.sqrt(10)
 X = (6 * np.outer(Z_true[:, 0], V_true[:, 0]) + 3 * np.outer(Z_true[:, 1], V_true[:, 1])
      + rng.standard_normal((n, p)))
 ```
+
+```{code-cell} python
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+
+teal = LinearSegmentedColormap.from_list("teal", ["#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"])
+corr = np.abs(np.corrcoef(X, rowvar=False))   # absolute correlations of the columns
+w = len(corr)
+fig, ax = plt.subplots(figsize=(5.2, 4.4))
+im = ax.imshow(corr, cmap=teal, vmin=0, vmax=1, interpolation="nearest")
+ax.vlines(list(range(0, 10)) + list(range(30, 40)), -0.5 - 0.06 * w, -0.5, colors="#1A9850", linewidth=2, clip_on=False)
+ax.set_ylim(w - 0.5, -0.5 - 0.07 * w)
+ax.grid(False)
+ax.set_xlabel("Variable")
+ax.set_ylabel("Variable")
+fig.colorbar(im, ax=ax, label="|correlation|")
+plt.show()
+```
+
+Figure 1: Absolute correlations of the variables. The two factors show as two blocks, the second lighter
+at its smaller scale, and green ticks mark the true supports.
 
 ## Running the selector
 
@@ -72,8 +96,8 @@ print("adjusted_explained_variance:  ", np.round(res.adjusted_explained_variance
 print("cumulative_explained_variance:", np.round(res.cumulative_explained_variance, 3))
 ```
 
-The non-zero entries of the two loading vectors and the share of each loading's squared norm that
-falls on its true support. The true supports are variables 0 to 9 and 30 to 39.
+The non-zero entries of the two loading vectors and the share of each squared norm that falls on its
+true support. The true supports are variables 0 to 9 and 30 to 39.
 
 ```{code-cell} python
 supports = [range(0, 10), range(30, 40)]
@@ -98,15 +122,15 @@ for m, ax in enumerate(axes):
     ax.set_xlabel("Variable")
     ax.set_ylabel(f"Loading {m + 1}")
 fig.legend(*axes[0].get_legend_handles_labels(), loc="outside center right")
-fig.suptitle("The two sparse loading vectors. The true supports are variables 0 to 9 and 30 to 39.",
+fig.suptitle("Figure 2: The two sparse loading vectors. The true supports are variables 0 to 9 and 30 to 39.",
              fontsize=9)
 plt.show()
 ```
 
 Sparse components are not orthogonal in general, so the explained variance is adjusted for the
-non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted variance of
-each component, and `cumulative_explained_variance` is the cumulative adjusted variance as a fraction of the total
-variance of the centered `X`.
+non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted
+variance of each component, and `cumulative_explained_variance` their running sum as a fraction of the
+total variance of the centered `X`.
 
 ## The control
 
@@ -120,9 +144,9 @@ experiments (`TRexControl`) on one level.
 - `lambda2` and `lambda2_method`: the elastic-net penalty of the inner group
   selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda2 < 0`).
   A value of 0 is the lasso case without the ridge part and gives a warning.
-- `en_solver_type`: `ENSolverType.TENET_AUG` or `TENET`, two forms of the same elastic net. A fresh
-  `TRexSPCAControl()` names `TENET_AUG`, the form of the paper, while a fresh `TRexGVSControl()` names
-  `TENET`.
+- `en_solver_type`: `ENSolverType.TENET_AUG` or `TENET`, two forms of the same elastic net.
+  `TRexSPCAControl()` starts with `TENET_AUG`, the form of the paper, while `TRexGVSControl()` starts
+  with `TENET`.
 - `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of the inner selector.
 
 T-Rex+SPCA is defined on the elastic net and not on the informed elastic net (IEN), so four inherited
@@ -135,6 +159,8 @@ settings follow a rule of this selector.
 | `solver_type`    | No effect, because the selector sets it from `en_solver_type`.       |
 | `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused.                  |
 
+The thresholded mode keeps the top $|A|$ entries of the ordinary loading, which can lie outside the selected set.
+
 ```{code-cell} python
 thr_control = tsn.TRexSPCAControl()
 thr_control.spca_mode = tsn.SPCAMode.THRESHOLDED
@@ -142,35 +168,12 @@ thr_control.K = 10
 
 thr = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=thr_control, seed=9, verbose=False)
 thr_res = thr.select()
-print("active sets:  ", thr_res.active_sets)
+for m in range(2):
+    print(f"loading {m + 1}, non-zero at:", np.flatnonzero(thr_res.V[:, m]).tolist())
 print("cumulative_explained_variance:", np.round(thr_res.cumulative_explained_variance, 3))
 ```
 
-## Memory-mapped data
-
-`X` may be the `to_numpy()` view of a `MemoryMappedMatrix` opened in `AccessMode.READ_WRITE` (see
-[the memory-mapping page](11-memory-mapping.md)). It is centered in the file during `select()` and
-restored. The centering happens under every scaling mode, so the view of a file opened in
-`AccessMode.READ_ONLY` is refused. `MemoryMappedMatrix.from_array()` writes an array to such a file
-and returns the handle.
-
-```{code-cell} python
-import os
-import shutil
-import tempfile
-from trexselector.utils import MemoryMappedMatrix
-
-workdir = tempfile.mkdtemp()
-path = os.path.join(workdir, "X.bin")
-X_map = MemoryMappedMatrix.from_array(X, path)
-mapped = tsn.TRexSPCASelector(X_map.to_numpy(), M=2, tFDR=0.1, spca_control=spca_control, seed=9, verbose=False)
-mapped_res = mapped.select()
-print("same active sets:", mapped_res.active_sets == res.active_sets)
-print("file restored:   ", np.allclose(X_map.to_numpy(), X))
-
-del mapped, mapped_res, X_map
-shutil.rmtree(workdir)
-```
+On these data both modes give the same positions, and the loadings differ in their values.
 
 ## Examples
 

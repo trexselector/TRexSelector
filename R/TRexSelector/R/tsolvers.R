@@ -63,7 +63,8 @@ NULL
 #'   \code{trex_control(max_inner_threads = )}.
 #' @param exch_tie_alpha Exchangeable-tie band width of the greedy solvers
 #'   (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise
-#'   ranking-noise sd; 0 (default) turns it off. The path solvers ignore it.
+#'   ranking-noise sd; 0 (default) turns it off. The path solvers and the stepwise and stagewise solvers ignore
+#'   it.
 #' @param exch_tie_floor Minimum absolute correlation for exchangeable-tie
 #'   candidates, in [0, 1). Default 0.5.
 #' @param lambda2 L2 (ridge / group-ridge) penalty weight, >= 0. Read by
@@ -475,7 +476,7 @@ tsolver_options <- function(normalize = TRUE,
 
     #' @description Exchangeable-tie band of the greedy solvers (TOMP, TOOLS,
     #'   TGP, TACGP, TMP, TNCGMP and TAFS); \code{alpha <= 0} turns it off.
-    #'   The path solvers ignore it.
+    #'   The path solvers and the stepwise and stagewise solvers ignore it.
     #' @param alpha Band width in units of the ranking-noise sd.
     #' @param floor Minimum |correlation| of a tie candidate (default 0.5).
     #' @return Invisibly returns \code{self}.

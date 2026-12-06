@@ -5,10 +5,12 @@
 //! [includes]
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <map>
 #include <random>
+#include <string>
 #include <vector>
 
 #include <Eigen/Dense>
@@ -59,6 +61,20 @@ int main() {
     for (std::size_t j : true_support) beta[static_cast<Eigen::Index>(j)] = 1.0;
     Eigen::VectorXd y = X * beta + Eigen::VectorXd::NullaryExpr(n, draw);
     //! [data]
+
+    doc.begin("corr");
+    //! [corr]
+    // Absolute correlations of the columns, the data of the figure below
+    const Eigen::MatrixXd Xc = X.rowwise() - X.colwise().mean();
+    const Eigen::VectorXd norms = Xc.colwise().norm().transpose();
+    const Eigen::MatrixXd corr = (Xc.transpose() * Xc).cwiseQuotient(norms * norms.transpose()).cwiseAbs();
+    std::ofstream corr_csv(std::string(DOC_OUTPUT_DIR) + "/trex_gvs.figure_corr.csv");
+    corr_csv << corr.format(Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
+    //! [corr]
+    std::ofstream corr_meta(std::string(DOC_OUTPUT_DIR) + "/trex_gvs.figure_corr.meta.txt");
+    corr_meta << "active";
+    for (std::size_t j : true_support) corr_meta << ' ' << j;
+    corr_meta << '\n';
 
     doc.begin("en");
     //! [en]

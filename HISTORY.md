@@ -8,6 +8,73 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-06
+
+#### The voting grid of the T-Rex paper, without the level 1 - eps
+
+- Fabian's remark in the guide walk: a voting level of 1, as the occurrence figure of page 3 drew it, is the
+  wrong way to show the selection. `create_voting_grid()` closed the grid with the level 1 - eps for every K,
+  so a selection of the variables of all K experiments reported `v_thresh = 1 - eps`. The paper (Algorithm 2)
+  ends the grid at 1 - 1/K. The 1.x versions hold 1 - eps for an even K only, through the rounding of
+  `seq(0.5, 1 - eps, by = 1/K)`, which adds 1e-10 to its count and clamps the last point (K = 20 and 10 end
+  with 1 - eps, K = 5 at 0.9). A first reading of the 1.x call took 1 - eps for a mere bound, and the new R
+  test caught that.
+- His decision after a measurement: the grid of the paper. `create_voting_grid()` stops at the last point
+  below 1, the header, the R help of `voting_grid`, the Python docstrings and the stub say so, and a test on
+  each surface pins the grid for K = 20, 5 (and 2 in C++) and `v_thresh` on the grid or exactly 1 for the
+  empty selection.
+- The measurement (notes/research/voting_grid_sentinel), the same data and seeds against HEAD and the working
+  tree: plain T-Rex 80 of 80 runs with the same selection and `T_stop`. T-Rex+DA (BT, NN, AR1, EQUI, prior
+  groups, BT with TOMP on AR(1), block and independent designs) 480 of 480 with the same selection, `T_stop`
+  lower in 81 runs and higher in one. The penalized occurrences rarely reach 1, so the estimate at 1 - eps
+  stayed at 0 and the T-loop ran to its bound in 48 of these runs.
+- The VD and SD families build their own grid with 1 - eps and are not part of the change.
+
+#### Guide walk: pages 2 to 8 reworked
+
+- Page 2, "Dimensionality and FDR control" (was "Data dimensionality and FDR control"), distilled from section 2
+  of Fabian's JSS manuscript: the data volume, the regimes with the map of the manuscript
+  (`tools/figures/dimensionality_map.py`), other FDR methods (debiased lasso, e-BH, model-X knockoffs with the
+  knockoff+ threshold, the knockpy documentation), the UK Biobank sizes of 2018, 2023 and 2024. Seven new
+  entries of `references.bib`, checked against Crossref.
+- Page 3, "The T-Rex selector", reworked from section 3 of the manuscript: the five steps with the scheme of
+  the manuscript as Figure 1, a new Figure 2 (`tools/figures/enlarged_design.py`), the relative occurrence
+  and the FDP estimate, the calibration with two tables of symbols, settings and fields, "Dummy generation",
+  the L-loop strategies with the corrected study of fresh and grown dummies (0.5 points of TPR, FDR equal in
+  eight of nine cells), and Figure 3 at `T_star` in green, orange and a dark dashed voting level. The figures
+  `T-Rex_framework.png` and `predictor_matrix_with_dummies.png` are gone.
+- Page 4, T-Rex+DA, point fixes: no "guarantee" in the opening, "the fifteenth of the default 20 thresholds",
+  "the four methods and the prior groups", the study of the band named with the method AR1, the penalty of the
+  last step as "fixed" against "recomputed", one sentence for the control, and a new section "T-Rex+DA in a small
+  simulation" (25 trials of T-Rex, BT and AR1) in place of a seed search. A search over 400 data seeds
+  (notes/research/guide_review/page04_seeds) had shown the single run of the page to be a rare draw.
+- The stepwise and stagewise solvers never apply the exchangeable-tie band. "The path solvers ignore the option"
+  names them now on the page and in the help of the three surfaces, and "the same FDR" of fresh and grown
+  dummies reads "nearly the same FDR" in trex.hpp, the R help, the Python docstrings and cpp/README.md (0.5
+  points of TPR).
+- Pages 5 to 7: the grid position of the tuner explained, the IEN grids named, "Both tracks recover the two active
+  groups on these data", the bootstrap sample of the screening, FDP and TPP of the screening run, the titles
+  "T-Rex+Screening and the biobank screening" and "T-Rex+SPCA: sparse principal components", the thresholded
+  example of T-Rex+SPCA with its non-zero loadings, and short-distance repetitions removed (Fabian's rule).
+- R: `grid_index` of `lambda2_cv_diagnostics` counts from 1 and is `NA` without a tuner, as every other R
+  position. The C++ warning on a boundary pick names the first or last grid point without a position.
+- Fabian's idea: a correlation heatmap of the data on pages 3, 4, 5 and 7, so the reader sees the independence,
+  the AR(1) band, the groups and the two factors before the selectors run.
+- Page 7 cites the sparse PCA of Zou, Hastie and Tibshirani (2006) and `spca()` of the CRAN package elasticnet,
+  whose ridge of 1e-6 T-Rex+SPCA keeps. Two new entries of `references.bib`. The section "Memory-mapped data"
+  left the page, because page 11 covers it.
+- Page 8, T-Rex+Tikhonov: the Tikhonov-net solver (TIKNET) written out, "aims to control" the FDR, the power
+  rule as a function beside the field of the rules, the penalty matrix named `K_chain` in the example code, a
+  new Figure 1 with the true coefficients and the chain Laplacian, and a sentence that both rules pick
+  $\lambda_2 = 0$ on these data.
+- Fabian's proposal: the headings "Choosing lambda2" of pages 5 and 8 carry the Greek symbol, as TeX on R and
+  Python and as "λ₂" on C++, because Doxygen hands a formula in a heading to its navigation tree as raw TeX.
+  C++ page 2 writes its regimes as "n ≥ p", "p > n" and "p ≫ n". The search box of the R vignettes shows the
+  math of a heading in Unicode and still finds "lambda2" (`build_vignette_search_index.R`).
+- A check of the 66 review findings of pages 5 to 8 against the sources found them resolved, apart from GVS on
+  pages 7 and 8, which stays as it is (page 5 writes it out first). Page 6 writes out the FDP once, R links the
+  memory-mapping page as Python and C++ do, and Python prints the confidence level in the short form of C++.
+
 ### 2026-12-05
 
 #### One reference style on the three surfaces, and the landing pages and the first page of the guides reworked

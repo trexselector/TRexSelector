@@ -166,8 +166,8 @@ inline std::string boundary_pick_message(const Lambda2CVDiagnostics& d,
         // "first" / "last" by index: the IEN tuner's grid ascends, the EN
         // CCD tuner's descends (glmnet order), so no value-order word here.
         os << ": it is the " << (d.grid_index == 0 ? "first" : "last")
-           << " point of the lambda2 grid (index " << d.grid_index << " of "
-           << d.grid_size << "), so it is the grid boundary, not a CV "
+           << " point of the lambda2 grid of " << d.grid_size
+           << " points, so it is the grid boundary, not a CV "
               "optimum; the CV curve is flat or still improving there (low "
               "SNR, or the grid does not bracket the optimum)";
     }

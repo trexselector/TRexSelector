@@ -138,7 +138,7 @@ voting level that does not exceed \code{opt_thresh} is at or below
 \item{lloop_strategy}{L-loop strategy (default: "STANDARD", as in C++ and
 Python). "STANDARD" draws fresh dummies at every L step, as the 1.x
 versions do. "HCONCAT" keeps the dummies of the earlier steps and appends
-p columns per step, which is faster. The two gave the same FDR in
+p columns per step, which is faster. The two gave nearly the same FDR in
 simulations and can select differently. "PERMUTATION" stores one base
 dummy matrix and permutes its rows per experiment. "SKIPL" skips the
 L-loop and runs with \code{max_dummy_multiplier} times p dummies at once.
@@ -167,7 +167,8 @@ random per step, restoring the within-experiment occurrence spread that
 the dependency-aware (DA) deflation's FDR control relies on.
 \code{-1} (default): the selector decides. \code{TRexDASelector} runs
 with 0.25, every other selector without the band. \code{0} turns the
-band off, also under T-Rex+DA. The path solvers ignore the option.}
+band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore
+the option.}
 
 \item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
 candidates, in (0, 1) (default: 0.5). Ignored unless

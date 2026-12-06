@@ -13,12 +13,14 @@
 
 #include <trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp>
 #include <trex_selector_methods/ad/trex_screening/trex_screening.hpp>
+#include <metrics/metrics.hpp>
 
 using trex::trex_selector_methods::ad::trex_biobank_screening::TRexBiobankScreeningSelector;
 using trex::trex_selector_methods::ad::trex_biobank_screening::TRexBiobankScreeningControl;
 using trex::trex_selector_methods::ad::trex_screening::TRexScreeningControl;
 using trex::trex_selector_methods::ad::trex_screening::ScreeningMethod;
 using trex::trex_selector_methods::ad::trex_screening::TRexScreeningSelector;
+namespace metrics = trex::metrics;
 //! [includes]
 
 //! [helpers]
@@ -59,6 +61,8 @@ int main() {
     const auto& res = scr.get_result();
     print_indices("selected:     ", scr.get_selected_indices());
     std::cout << "estimated FDR: " << res.estimated_FDR << '\n';
+    std::cout << "FDP: " << metrics::fdp(scr.get_selected_indices(), true_support) << '\n';
+    std::cout << "TPP: " << metrics::tpp(scr.get_selected_indices(), true_support) << '\n';
     //! [screen]
 
     doc.begin("mats");

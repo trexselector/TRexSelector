@@ -967,6 +967,38 @@ TEST(TRexCoreTest, TStarIsTheStoppingTimeOfTheWinningCell) {
 }
 
 
+/** @brief The voting grid of the T-Rex paper: 0.5 in steps of 1/K up to the last
+ *         point below 1, and v_thresh is one of its points, or exactly 1 for the empty selection.
+ */
+TEST(TRexCoreTest, VotingGridEndsAtTheLastPointBelowOne) {
+    SyntheticData data(100, 60, {1, 2, 3, 4, 5}, {5.0, -4.0, 4.0, -3.0, 3.0}, 1.0, 42);
+    for (std::size_t K : {std::size_t{20}, std::size_t{5}, std::size_t{2}}) {
+        auto X = data.get_X();
+        auto y = data.get_y();
+        Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+        Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+        TRexControl ctrl;
+        ctrl.K = K;
+        TRexSelector trex(X_map, y_map, 0.2, ctrl, 42, false);
+        const TRexResult res = trex.select();
+
+        // (K + 2i) / (2K) for i = 0, 1, ... while below 1: K = 20 gives 0.5 to 0.95, K = 5 gives 0.5, 0.7, 0.9
+        const Eigen::VectorXd& grid = res.voting_grid;
+        ASSERT_EQ(grid.size(), static_cast<Eigen::Index>((K + 1) / 2)) << "K = " << K;
+        for (Eigen::Index i = 0; i < grid.size(); ++i) {
+            EXPECT_DOUBLE_EQ(grid(i), static_cast<double>(K + 2 * static_cast<std::size_t>(i)) /
+                                      static_cast<double>(2 * K)) << "K = " << K << ", point " << i;
+        }
+        EXPECT_LT(grid(grid.size() - 1), 1.0);
+        EXPECT_EQ(res.FDP_hat_mat.cols(), grid.size());
+
+        const bool on_grid = (grid.array() == res.v_thresh).any();
+        EXPECT_TRUE(on_grid || (res.v_thresh == 1.0 && res.T_star == 0)) << "K = " << K << ", v_thresh "
+                                                                          << res.v_thresh;
+    }
+}
+
+
 /** @brief get_result() gives the result that select() returned, and T_star names the row of Phi_mat
  *         that the selection is read from.
  */

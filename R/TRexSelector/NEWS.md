@@ -24,6 +24,19 @@
 
 ## Changed
 
+* The voting grid of the selectors ends at its last level below 1, `1 - 1/K` for an even `K` (0.95 for the
+  default `K = 20`), as in the T-Rex paper. Up to 2.0.3 it closed with the level `1 - .Machine$double.eps`,
+  and the 1.x versions did so for an even `K`. A selection of the variables that all `K` random experiments
+  include now reports `v_thresh = 0.95` instead of a value that prints as 1, and `voting_grid`,
+  `FDP_hat_mat` and `R_mat` have one column less. The selections of `TRexSelector` do not change, because
+  its relative occurrences are multiples of `1/K`. The T-loop of `TRexDASelector` reads its stop at the new
+  last level and ends earlier in some runs. In a paired study of 480 runs on AR(1), block and independent
+  designs (the methods `"BT"`, `"NN"`, `"AR1"` and `"EQUI"`, prior groups, and `"BT"` with `"TOMP"`) the
+  selections were the same in every run, and `T_stop` was lower in 81 runs and higher in one. The empty
+  selection keeps `v_thresh = 1`.
+* `grid_index` of `lambda2_cv_diagnostics` (`TRexGVSSelector`, `TRexTikhonovSelector`) counts from 1, as every
+  other position in the package does, and is `NA` when no tuner ran. It counted from 0 before and was -1
+  without a tuner. The warning on a boundary pick names the first or the last grid point without a position.
 * `$get_rss()`, `$get_r2()`, `$get_cp()` and `$get_dof()` of the T-solvers return the all-zero start first
   and one value per step after it, `$get_num_steps() + 1` values. The C++ library, the Python package and
   the R package lars count like this, and so do the columns of `$get_beta_path()`. The four methods left

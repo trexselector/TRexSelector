@@ -125,7 +125,8 @@ struct TSolverOptions {
      *  TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise
      *  ranking-noise sd: statistically indistinguishable top candidates
      *  within highly correlated clusters are picked uniformly at random per
-     *  step. 0 (default): off. The path solvers ignore it. */
+     *  step. 0 (default): off. The path solvers and the stepwise and stagewise solvers ignore
+     *  it. */
     double exch_tie_alpha = 0.0;
 
     /** @brief Minimum |correlation| for exchangeable-tie candidates in

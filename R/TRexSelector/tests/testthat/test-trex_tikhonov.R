@@ -250,7 +250,7 @@ test_that("lambda2 auto-resolves via the IEN-geometry tuner", {
 
   # Boundary-pick guard fields.
   expect_identical(diag$grid_size, 10L)
-  expect_true(diag$grid_index >= 0L && diag$grid_index < 10L)
+  expect_true(diag$grid_index >= 1L && diag$grid_index <= 10L)   # counted from 1
   expect_identical(diag$boundary_pick, diag$at_grid_edge || diag$profile_at_edge)
 })
 

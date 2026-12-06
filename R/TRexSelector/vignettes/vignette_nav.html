@@ -57,30 +57,29 @@ var trexSearchIndex = [
     ["Choosing a solver","choosing-a-solver"],
     ["Bibliography","bibliography"]
   ]},
-  {p:"v02-dimensionality.html",n:2,t:"Data dimensionality and FDR control",h:[
+  {p:"v02-dimensionality.html",n:2,t:"Dimensionality and FDR control",h:[
     ["The variable selection problem","the-variable-selection-problem"],
     ["FDR and TPR","fdr-and-tpr"],
     ["Three regimes","three-regimes"],
-    ["Low dimensionality, $n \\geq p$","low-dimensionality-n-geq-p"],
-    ["High dimensionality, $p > n$","high-dimensionality-p-n"],
-    ["Highest dimensionality, $p \\gg n$","highest-dimensionality-p-gg-n"],
-    ["The regimes in one map","the-regimes-in-one-map"],
+    ["Low dimensionality, n ≥ p","low-dimensionality-n-geq-p","Low dimensionality, n geq p"],
+    ["High dimensionality, p > n","high-dimensionality-p-n","High dimensionality, p > n"],
+    ["Highest dimensionality, p ≫ n","highest-dimensionality-p-gg-n","Highest dimensionality, p gg n"],
     ["The T-Rex selector across the regimes","the-t-rex-selector-across-the-regimes"],
     ["Bibliography","bibliography"]
   ]},
   {p:"v03-trex-selector.html",n:3,t:"The T-Rex selector",h:[
-    ["FDR and TPR","fdr-and-tpr"],
-    ["The framework","the-framework"],
-    ["Running the selector","running-the-selector"],
-    ["Seeds","seeds"],
-    ["The number of random experiments","the-number-of-random-experiments"],
-    ["Early stopping of the T-loop","early-stopping-of-the-t-loop"],
+    ["How the selector works","how-the-selector-works"],
+    ["The calibration","the-calibration"],
+    ["Data setup and running the model","data-setup-and-running-the-model"],
+    ["Seeding the selector","seeding-the-selector"],
     ["The result fields","the-result-fields"],
+    ["Dummies","dummies"],
+    ["Dummy generation","dummy-generation"],
     ["The L-loop strategies","the-l-loop-strategies"],
-    ["Dummy distributions","dummy-distributions"],
+    ["Preparing the design","preparing-the-design"],
     ["Scaling modes","scaling-modes"],
     ["The design is used in place","the-design-is-used-in-place"],
-    ["FDR control in a small simulation","fdr-control-in-a-small-simulation"],
+    ["The FDR in a small simulation","the-fdr-in-a-small-simulation"],
     ["Examples","examples"],
     ["Bibliography","bibliography"]
   ]},
@@ -91,6 +90,7 @@ var trexSearchIndex = [
     ["The penalty of the last step","the-penalty-of-the-last-step"],
     ["Prior groups","prior-groups"],
     ["Greedy solvers under T-Rex+DA","greedy-solvers-under-t-rexda"],
+    ["T-Rex+DA in a small simulation","t-rexda-in-a-small-simulation"],
     ["Examples","examples"],
     ["Bibliography","bibliography"]
   ]},
@@ -98,12 +98,12 @@ var trexSearchIndex = [
     ["Groups of correlated variables","groups-of-correlated-variables"],
     ["Data with groups","data-with-groups"],
     ["The elastic net policy","the-elastic-net-policy"],
-    ["Choosing lambda2","choosing-lambda2"],
+    ["Choosing λ₂","choosing-lambda_2","Choosing lambda2"],
     ["The informed elastic net","the-informed-elastic-net"],
     ["Examples","examples"],
     ["Bibliography","bibliography"]
   ]},
-  {p:"v06-screening.html",n:6,t:"Screening: T-Rex+Screening and the biobank screening",h:[
+  {p:"v06-screening.html",n:6,t:"T-Rex+Screening and the biobank screening",h:[
     ["Screening before selecting","screening-before-selecting"],
     ["T-Rex+Screening","t-rexscreening"],
     ["A bootstrap confidence interval","a-bootstrap-confidence-interval"],
@@ -114,12 +114,11 @@ var trexSearchIndex = [
     ["Examples","examples"],
     ["Bibliography","bibliography"]
   ]},
-  {p:"v07-trex-spca.html",n:7,t:"T-Rex+SPCA: sparse principal components under FDR control",h:[
-    ["Sparse loadings with a guarantee","sparse-loadings-with-a-guarantee"],
+  {p:"v07-trex-spca.html",n:7,t:"T-Rex+SPCA: sparse principal components",h:[
+    ["Sparse loadings from selected variables","sparse-loadings-from-selected-variables"],
     ["Data with two sparse factors","data-with-two-sparse-factors"],
     ["Running the selector","running-the-selector"],
     ["The control","the-control"],
-    ["Memory-mapped data","memory-mapped-data"],
     ["Examples","examples"],
     ["Bibliography","bibliography"]
   ]},
@@ -127,7 +126,7 @@ var trexSearchIndex = [
     ["From the elastic net to a penalty matrix","from-the-elastic-net-to-a-penalty-matrix"],
     ["A smooth coefficient profile","a-smooth-coefficient-profile"],
     ["Running the selector","running-the-selector"],
-    ["Choosing lambda2","choosing-lambda2"],
+    ["Choosing λ₂","choosing-lambda_2","Choosing lambda2"],
     ["Dummies for a structured penalty","dummies-for-a-structured-penalty"],
     ["Group centering","group-centering"],
     ["The solver","the-solver"],
@@ -269,7 +268,8 @@ document.addEventListener("DOMContentLoaded", function () {
       trexSearchIndex.forEach(function (pg) {
         if (count < 40 && pg.t.toLowerCase().indexOf(q) >= 0) { addHit(pg.p, pg.n, pg.t); count++; }
         pg.h.forEach(function (h) {
-          if (count < 40 && h[0].toLowerCase().indexOf(q) >= 0) { addHit(pg.p + "#" + h[1], pg.n, h[0]); count++; }
+          var key = (h[0] + " " + (h[2] || "")).toLowerCase();
+          if (count < 40 && key.indexOf(q) >= 0) { addHit(pg.p + "#" + h[1], pg.n, h[0]); count++; }
         });
       });
       if (count === 0) {

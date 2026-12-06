@@ -120,7 +120,7 @@ The selector is a class. It takes Eigen maps of the design and the response, so 
 they are and the design is used in place. Construct it, run it with `select()` and read the results
 from its getters. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws
 them from the hardware entropy source, so every run draws new dummies. The section
-\ref trex_selector_seeds "Seeds" of the T-Rex selector page covers the seeds of a Monte Carlo study.
+\ref trex_selector_seeds "Seeding the selector" on page 3 covers the seeds of a Monte Carlo study.
 
 \snippet{trimleft} getting_started.cpp first-run
 \output{getting_started.first-run.txt}

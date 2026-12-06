@@ -57,7 +57,8 @@
 #' which removes the spread of occurrences within the cluster that the penalty relies on. The selector
 #' therefore runs a greedy solver with the exchangeable-tie band at 0.25 when
 #' \code{exch_tie_alpha} of \code{trex_da_control()} is left at its default of -1. A value of 0 switches the
-#' band off, and a positive value sets its width. The path solvers ignore the band.
+#' band off, and a positive value sets its width. The path solvers and the stepwise and stagewise solvers
+#' ignore the band.
 #'
 #' Evidence: a Monte Carlo study on AR(1) designs (1,000 runs per setting, target FDR 0.2, method
 #' \code{"AR1"}, November 2026). At a correlation of 0.9 each of the seven greedy solvers had an

@@ -282,8 +282,8 @@ class TRexSelector:
 
     @property
     def voting_grid(self) -> np.ndarray:
-        """Voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps, that the
-        selection searches."""
+        """Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1 (1 - 1/K for an
+        even K) that the selection searches."""
         return self._selector.get_voting_grid()
 
     @property

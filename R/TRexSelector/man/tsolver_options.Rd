@@ -61,7 +61,8 @@ region of the caller. The T-Rex selectors set it from
 
 \item{exch_tie_alpha}{Exchangeable-tie band width of the greedy solvers
 (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise
-ranking-noise sd; 0 (default) turns it off. The path solvers ignore it.}
+ranking-noise sd; 0 (default) turns it off. The path solvers and the stepwise and stagewise solvers ignore
+it.}
 
 \item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
 candidates, in [0, 1). Default 0.5.}

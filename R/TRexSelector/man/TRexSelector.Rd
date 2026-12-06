@@ -103,8 +103,8 @@ constraint: the selection is then empty and \code{v_thresh} is 1.}
     \item{\code{dummy_multiplier_L}}{Calibrated dummy multiplier L (the selector uses
 L * p dummies).}
 
-    \item{\code{voting_grid}}{Voting levels 0.5, 0.5 + 1/K, ..., 1 - eps that the
-selection searches.}
+    \item{\code{voting_grid}}{Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1
+(1 - 1/K for an even K) that the selection searches.}
 
     \item{\code{FDP_hat_mat}}{Estimated false discovery proportion per T step
 (rows) and voting level (columns).}

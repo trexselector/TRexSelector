@@ -680,7 +680,7 @@ inline void bind_solver_options(py::module& m) {
             "of the caller. The T-Rex selectors set it from max_inner_threads.")
        .def_readwrite("exch_tie_alpha", &TSolverOptions::exch_tie_alpha,
             "Exchangeable-tie band width of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS); "
-            "0 (default) = off. The path solvers ignore it.")
+            "0 (default) = off. The path solvers and the stepwise and stagewise solvers ignore it.")
        .def_readwrite("exch_tie_floor", &TSolverOptions::exch_tie_floor,
             "Minimum |correlation| for exchangeable-tie candidates in [0, 1). Default 0.5.")
        .def_readwrite("lambda2", &TSolverOptions::lambda2,

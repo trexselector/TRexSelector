@@ -276,12 +276,12 @@ directory](https://github.com/trexselector/TRexSelector/tree/main/R/TRexSelector
 of the repository.
 
 1.  Getting started with the TRexSelector package
-2.  Data dimensionality and FDR control
+2.  Dimensionality and FDR control
 3.  The T-Rex selector
 4.  T-Rex+DA: dependent variables
 5.  T-Rex+GVS: grouped variable selection
-6.  Screening: T-Rex+Screening and the biobank screening
-7.  T-Rex+SPCA: sparse principal components under FDR control
+6.  T-Rex+Screening and the biobank screening
+7.  T-Rex+SPCA: sparse principal components
 8.  T-Rex+Tikhonov: a general penalty matrix
 9.  The T-solvers
 10. The ML methods

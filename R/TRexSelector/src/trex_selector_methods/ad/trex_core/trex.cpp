@@ -525,14 +525,11 @@ Eigen::VectorXd TRexSelector::create_voting_grid() const {
 }
 
 Eigen::VectorXd TRexSelector::create_voting_grid(std::size_t K) const {
-    // Machine epsilon on purpose (not eps_ = solver tolerance): the sentinel
-    // must stay above the last regular grid point 1 - 1/K for any K, which a
-    // large user-supplied solver tol (e.g. 1e-2 with K >= 100) would violate,
-    // making the grid non-monotone. This also matches the 1.x versions
-    // (V = seq(0.5, 1 - .Machine$double.eps, by = 1/K)).
-    const double v_end   = 1.0 - std::numeric_limits<double>::epsilon();
-
-    // Regular grid points: 0.5, 0.5 + 1/K, ... strictly below 1.0, each one
+    // The grid of the T-Rex paper (Algorithm 2): 0.5, 0.5 + 1/K, ... up to the
+    // last point below 1, which selects the variables of all K experiments,
+    // since Phi is a multiple of 1/K. The 1.x versions, seq(0.5, 1 - eps,
+    // by = 1/K), also hold 1 - eps for an even K through the rounding of seq().
+    // Grid points: 0.5, 0.5 + 1/K, ... strictly below 1.0, each one
     // computed as ONE correctly rounded division (K + 2i) / (2K). Phi is the
     // correctly rounded m / K (ExperimentRunner::aggregate_results), so a
     // mathematical tie m / K == 0.5 + i / K yields the identical double and
@@ -548,11 +545,6 @@ Eigen::VectorXd TRexSelector::create_voting_grid(std::size_t K) const {
         if (vi >= 1.0) { break; }
         v.push_back(vi);
     }
-
-    // Floating-point-robust sentinel for "selected in all K experiments".
-    // Avoid reliance on bit-exact agreement between grid's arithmetic and
-    // independently-accumulated Phi values in the experiment runner.
-    v.push_back(v_end);
 
     Eigen::VectorXd grid(static_cast<Eigen::Index>(v.size()));
     for (Eigen::Index i = 0; i < static_cast<Eigen::Index>(v.size()); ++i) {

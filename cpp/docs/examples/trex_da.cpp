@@ -4,9 +4,11 @@
 
 //! [includes]
 #include <cmath>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <random>
+#include <string>
 #include <vector>
 
 #include <Eigen/Dense>
@@ -65,6 +67,20 @@ int main() {
     for (std::size_t j : true_support) beta[static_cast<Eigen::Index>(j)] = 2.0;
     Eigen::VectorXd y = X * beta + Eigen::VectorXd::NullaryExpr(n, draw);
     //! [data]
+
+    doc.begin("corr");
+    //! [corr]
+    // Absolute correlations of the columns, the data of the figure below
+    const Eigen::MatrixXd Xc = X.rowwise() - X.colwise().mean();
+    const Eigen::VectorXd norms = Xc.colwise().norm().transpose();
+    const Eigen::MatrixXd corr = (Xc.transpose() * Xc).cwiseQuotient(norms * norms.transpose()).cwiseAbs();
+    std::ofstream corr_csv(std::string(DOC_OUTPUT_DIR) + "/trex_da.figure_corr.csv");
+    corr_csv << corr.format(Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
+    //! [corr]
+    std::ofstream corr_meta(std::string(DOC_OUTPUT_DIR) + "/trex_da.figure_corr.meta.txt");
+    corr_meta << "active";
+    for (std::size_t j : true_support) corr_meta << ' ' << j;
+    corr_meta << '\n';
 
     doc.begin("compare");
     //! [compare]
@@ -142,5 +158,51 @@ int main() {
     print_indices("selected:", greedy.get_selected_indices());
     //! [greedy]
 
+
+    doc.begin("mc");
+    //! [mc]
+    const int MC = 25;
+    const char* names[] = {"T-Rex", "T-Rex+DA, BT", "T-Rex+DA, AR1"};
+    double fdr[3] = {0.0, 0.0, 0.0}, tpr[3] = {0.0, 0.0, 0.0};
+    for (int mc = 0; mc < MC; ++mc) {
+        std::mt19937_64 gen_mc(static_cast<unsigned>(1000 + mc + 1));
+        std::normal_distribution<double> normal_mc(0.0, 1.0);
+        const auto draw_mc = [&] { return normal_mc(gen_mc); };
+        Eigen::MatrixXd X_mc(n, p);
+        X_mc.col(0) = Eigen::VectorXd::NullaryExpr(n, draw_mc);
+        for (Eigen::Index j = 1; j < p; ++j) {
+            X_mc.col(j) = rho * X_mc.col(j - 1)
+                        + std::sqrt(1.0 - rho * rho) * Eigen::VectorXd::NullaryExpr(n, draw_mc);
+        }
+        Eigen::VectorXd y_mc = X_mc * beta + Eigen::VectorXd::NullaryExpr(n, draw_mc);
+        Eigen::Map<Eigen::MatrixXd> X_mc_map(X_mc.data(), n, p);
+        Eigen::Map<Eigen::VectorXd> y_mc_map(y_mc.data(), n);
+        for (int k = 0; k < 3; ++k) {   // one selector after the other, each standardizes the design in place
+            std::vector<std::size_t> sel;
+            if (k == 0) {
+                TRexControl control;
+                control.K = 10;
+                TRexSelector s(X_mc_map, y_mc_map, 0.1, control, mc + 1, false);
+                s.select();
+                sel = s.get_selected_indices();
+            } else {
+                TRexDAControl control;
+                control.K = 10;
+                control.da_method = k == 1 ? DAMethod::BT : DAMethod::AR1;
+                TRexDASelector s(X_mc_map, y_mc_map, 0.1, control, mc + 1, false);
+                s.select();
+                sel = s.get_selected_indices();
+            }
+            const metrics::MetricsSummary m = metrics::summary(sel, true_support);
+            fdr[k] += m.fdp / MC;
+            tpr[k] += m.tpp / MC;
+        }
+    }
+    std::cout << std::fixed << std::setprecision(3);
+    for (int k = 0; k < 3; ++k) {
+        std::cout << std::left << std::setw(15) << names[k] << std::right
+                  << "FDR " << fdr[k] << "   TPR " << tpr[k] << '\n';
+    }
+    //! [mc]
     return 0;
 }

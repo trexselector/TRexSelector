@@ -581,7 +581,7 @@ class LLoopStrategy:
 
       STANDARD : Stored; fresh dummies at each L-loop iteration (default).
 
-      HCONCAT : Stored; the dummy matrices grow by p columns per L step (faster, same FDR in simulations, not the same selection as STANDARD).
+      HCONCAT : Stored; the dummy matrices grow by p columns per L step (faster, nearly the same FDR in simulations, not the same selection as STANDARD).
 
       PERMUTATION : Stored base dummy matrix + deterministic row permutations per experiment.
 
@@ -1360,7 +1360,7 @@ class TRexControl:
     @property
     def lloop_strategy(self) -> LLoopStrategy:
         """
-        L-loop strategy (default STANDARD). STANDARD draws fresh dummies at every L step, as the 1.x versions do. HCONCAT keeps the dummies of the earlier steps and appends p columns per step, which is faster. The two gave the same FDR in simulations and can select differently. See LLoopStrategy for the others.
+        L-loop strategy (default STANDARD). STANDARD draws fresh dummies at every L step, as the 1.x versions do. HCONCAT keeps the dummies of the earlier steps and appends p columns per step, which is faster. The two gave nearly the same FDR in simulations and can select differently. See LLoopStrategy for the others.
         """
     @lloop_strategy.setter
     def lloop_strategy(self, arg0: LLoopStrategy) -> None:
@@ -1627,14 +1627,15 @@ class TRexDASelector(TRexSelector):
     which removes the spread of occurrences within the cluster that the penalty relies on.
     The selector therefore runs a greedy solver with the exchangeable-tie band at 0.25 when
     solver_params.exch_tie_alpha of the control is left at its default of -1. A value of
-    0 switches the band off, and a positive value sets its width. The path solvers ignore the
-    band. Evidence: a Monte Carlo study on AR(1) designs (1,000 runs per setting, target FDR
-    0.2, method AR1, November 2026). At a correlation of 0.9 each of the seven greedy
-    solvers had an FDR of 0.21 to 0.27 without the band and of 0.13 to 0.17 with it, at a
-    true positive rate lower by 0.07 to 0.13. At correlations up to 0.8 the target held
-    without the band as well. The study shows the control up to a correlation of 0.9. At
-    0.95 the target no longer held (500 runs per setting), with an FDR of up to 0.23 for
-    the path solver TLARS and of up to 0.30 for TOMP with the band.
+    0 switches the band off, and a positive value sets its width. The path solvers and the
+    stepwise and stagewise solvers ignore the band. Evidence: a Monte Carlo study on AR(1)
+    designs (1,000 runs per setting, target FDR 0.2, method AR1, November 2026). At a
+    correlation of 0.9 each of the seven greedy solvers had an FDR of 0.21 to 0.27 without
+    the band and of 0.13 to 0.17 with it, at a true positive rate lower by 0.07 to 0.13. At
+    correlations up to 0.8 the target held without the band as well. The study shows the
+    control up to a correlation of 0.9. At 0.95 the target no longer held (500 runs per
+    setting), with an FDR of up to 0.23 for the path solver TLARS and of up to 0.30 for TOMP
+    with the band.
 
     References
     ----------
@@ -1994,7 +1995,7 @@ class TRexResult:
     @property
     def voting_grid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
-        Voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.
+        Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1 (1 - 1/K for an even K).
         """
 class TRexSPCAControl(TRexGVSControl):
     """
@@ -2399,7 +2400,7 @@ class TRexSelector:
         """
     def get_voting_grid(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
-        Return the voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.
+        Return the voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1 (1 - 1/K for an even K).
         """
     def get_y_mean(self) -> float:
         """
@@ -2734,7 +2735,7 @@ class TSolverParams:
     @property
     def exch_tie_alpha(self) -> float:
         """
-        Exchangeable-tie band width of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS) in pairwise ranking-noise sd units. -1 (default): the selector decides. TRexDASelector runs with 0.25, every other selector without the band. 0 = off, also under T-Rex+DA. The path solvers ignore the option.
+        Exchangeable-tie band width of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS) in pairwise ranking-noise sd units. -1 (default): the selector decides. TRexDASelector runs with 0.25, every other selector without the band. 0 = off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore the option.
         """
     @exch_tie_alpha.setter
     def exch_tie_alpha(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:

@@ -28,7 +28,7 @@ neighboring coefficients to be equal (smoothness), a graph Laplacian in general
 {cite}`smola2003graphkernels,chung1997spectral` couples the variables along the edges of a graph, a
 group-mean matrix reproduces the penalty of the informed elastic net, and a block-diagonal centering
 matrix asks the members of a group to share a coefficient. The Tikhonov T-Rex selector runs the
-terminating Tikhonov-net solver TIKNET, a pathwise homotopy algorithm, with such a matrix inside the
+terminating Tikhonov-net solver (TIKNET), a pathwise homotopy algorithm, with such a matrix inside the
 random experiments.
 
 ## A smooth coefficient profile
@@ -55,22 +55,50 @@ matrix of SciPy. A dense array is accepted everywhere a penalty matrix is.
 
 ```{code-cell} python
 gamma = np.diff(np.eye(p), axis=0)    # first differences, (p - 1) x p
-K = tsn.gamma_to_K(gamma)
-print(type(K).__name__, K.shape, "with", K.nnz, "non-zero entries")
-print(K[:4, :4].toarray())
+K_chain = tsn.gamma_to_K(gamma)
+print(type(K_chain).__name__, K_chain.shape, "with", K_chain.nnz, "non-zero entries")
+print(K_chain[:4, :4].toarray())
 ```
+
+```{code-cell} python
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.5, 3.8), gridspec_kw={"width_ratios": [1.5, 1]})
+variable = np.arange(p)
+on = np.isin(variable, true_support)
+ax1.vlines(variable[on], 0, beta[on], colors="#1A9850", linewidth=2)
+ax1.plot(variable[on], beta[on], "o", color="#1A9850", markersize=5)
+ax1.axhline(0, color="0.4", linewidth=0.8)
+ax1.set_xlim(-1, p)
+ax1.set_xlabel("Variable")
+ax1.set_ylabel("True coefficient")
+corner = K_chain[:12, :12].toarray()                 # the chain Laplacian on the first twelve variables
+diverging = LinearSegmentedColormap.from_list("div", ["#D95F02", "#FFFFFF", "#336C68"])
+ax2.imshow(corner, cmap=diverging, vmin=-2, vmax=2, interpolation="nearest")
+for i, j in zip(*np.nonzero(corner)):
+    ax2.text(j, i, f"{corner[i, j]:g}", ha="center", va="center", fontsize=8)
+ax2.grid(False)
+ax2.set_xlabel("Variable")
+ax2.set_ylabel("Variable")
+plt.show()
+```
+
+Figure 1: The true coefficients, a block of ten equal values (left), and the chain Laplacian
+$\boldsymbol K$ on the first twelve variables (right). Its band couples every variable with its two
+neighbors.
 
 ## Running the selector
 
-The Tikhonov control is required, because it carries $\boldsymbol K$. It holds the settings of the
-base control `TRexControl` and the Tikhonov settings on one level, so the number of random experiments
-`K` is set there. The penalty weight is fixed here.
+The control of `TRexTikhonovSelector` is `TRexTikhonovControl`, which also holds the settings of
+`TRexControl`, such as `K`. It is required, because it carries the penalty matrix $\boldsymbol K$. The
+penalty weight is fixed here.
 
 ```{code-cell} python
 from trexselector import metrics
 
 tikhonov_control = tsn.TRexTikhonovControl()
-tikhonov_control.tikhonov_K = K
+tikhonov_control.tikhonov_K = K_chain
 tikhonov_control.lambda2 = 1.0
 tikhonov_control.K = 10
 
@@ -83,41 +111,40 @@ print("lambda2 used:", tik.lambda2_used)
 ```
 
 `TRexTikhonovSelector` inherits the attributes of `TRexSelector` and adds `lambda2_used`,
-`lambda2_cv_diagnostics`, `lambda2_pilot` and `dummy_clusters`. `select()` and `get_result()` return
-a `TRexTikhonovResult`, which is the result of the T-Rex selector with the three records of
-$\lambda_2$ as `lambda2_used`, `lambda2_cv_diagnostics` and `lambda2_pilot`. A selector runs once, as
-every selector does.
+`lambda2_cv_diagnostics`, `lambda2_pilot` and `dummy_clusters`. `select()` and `get_result()` return a
+`TRexTikhonovResult`, the result of the T-Rex selector with these four fields. A selector runs once, as
+all of them do.
 
-## Choosing lambda2
+## Choosing $\lambda_2$
 
-`lambda2 < 0` (the default) hands the choice to `lambda2_method`, a `TikhonovLambda2Method`. Three rules
-exist.
+`lambda2 < 0` (the default) hands the choice to `lambda2_method`, a `TikhonovLambda2Method`. Two kinds
+of rules are values of the field, and the power rule is a function beside it.
 
 - `PILOT_KNEE` (the default) reads $\lambda_2$ off a few random experiments per candidate of
-  `pilot_grid`, by the selector's own principle: the smallest $\lambda_2$ whose pilot selection
-  count is within `pilot_knee_tolerance` of the largest, the knee of the profile. `pilot_K`,
+  `pilot_grid`, by the selector's own principle. Its pick is the smallest $\lambda_2$ whose pilot
+  selection count is within `pilot_knee_tolerance` of the largest, the knee of the profile. `pilot_K`,
   `pilot_T` and `pilot_dummy_multiplier` size the pilot, `pilot_statistic` names the count
-  (`PilotStatistic.MAJORITY`, `CALIBRATED`, `GROUP_MAJORITY`). `run_pilot_only()` runs the pilot
-  without the selection and returns its record.
+  (`PilotStatistic.MAJORITY`, `CALIBRATED`, `GROUP_MAJORITY`), and `run_pilot_only()` runs it without
+  the selection and returns its record.
 - The k-fold cross-validation rules consume $\boldsymbol K$: `CV_1SE_IEN_CCD`, `CV_MIN_IEN_CCD`,
-  `CV_1SE_TIK_SVD` and `CV_MIN_TIK_SVD`. `cv_n_folds`, `cv_n_lambda1`, `cv_n_lambda2`,
-  `cv_dfmax_ratio` and `cv_seed` control them. They judge a fitted estimate, so on structured
-  designs they tend to pick the edges of their grid.
-- `tikhonov_lambda2_power_rule()` runs one full selection per grid value with common dummies and
-  takes the knee of that profile. It is the reference rule behind the pilot, at the cost of one
-  selection per grid value, and it returns every probe's selection. Its grid and tolerance are the
-  arguments `grid` and `knee_tolerance`, and without `grid` it runs on `default_lambda2_grid()`, the
-  grid of the pilot rule. `gvs_lambda2_power_rule()` is the same rule on the T-Rex+GVS selector.
+  `CV_1SE_TIK_SVD` and `CV_MIN_TIK_SVD`. `cv_n_folds`, `cv_n_lambda1`, `cv_n_lambda2`, `cv_dfmax_ratio`
+  and `cv_seed` control them. They judge a fitted estimate, so on structured designs they tend to pick
+  the edges of their grid.
+- `tikhonov_lambda2_power_rule()` runs one full selection per grid value with common dummies and takes
+  the knee of that profile. It is the reference rule behind the pilot, at the cost of one selection per
+  grid value, and it returns every probe's selection. Its grid and tolerance are the arguments `grid`
+  and `knee_tolerance`, and without `grid` it runs on `default_lambda2_grid()`, the grid of the pilot
+  rule. `gvs_lambda2_power_rule()` applies it to the T-Rex+GVS selector.
 
-A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid`
-or the grid of a power rule, is stated for columns of unit norm. Under `ScalingMode.ZSCORE` the
-columns have the squared norm $n - 1$, so the rules run at the grid times $n - 1$, and one grid means
-the same shrinkage under every scaling mode. Every rule reports its pick on the scale of a supplied
-value, so `lambda2_used` can be passed as `lambda2`.
+A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid` or
+that of a power rule, is stated for columns of unit norm. Under `ScalingMode.ZSCORE` they have the
+squared norm $n - 1$, so the rules run at the grid times $n - 1$, and one grid means the same shrinkage
+under every scaling mode. Every rule reports its pick on the scale of a supplied value, so
+`lambda2_used` can be passed as `lambda2`.
 
 ```{code-cell} python
 pilot_control = tsn.TRexTikhonovControl()
-pilot_control.tikhonov_K = K
+pilot_control.tikhonov_K = K_chain
 pilot_control.pilot_grid = [0.0, 1.0, 10.0]
 pilot_control.pilot_K = 4
 pilot_control.pilot_T = 2
@@ -132,7 +159,7 @@ print("counts:", pilot.lambda2_pilot.counts)
 
 ```{code-cell} python
 rule_control = tsn.TRexTikhonovControl()
-rule_control.tikhonov_K = K
+rule_control.tikhonov_K = K_chain
 rule_control.K = 10
 profile = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.1, tikhonov_control=rule_control, seed=4,
                                           grid=[0.0, 1.0, 10.0])
@@ -140,12 +167,15 @@ print("lambda2:", profile.lambda2)
 print("counts:  ", profile.counts())
 ```
 
+On these data both rules pick $\lambda_2$ = 0, the smallest value of the grid, so the penalty matrix
+plays no part in the selection.
+
 ## Dummies for a structured penalty
 
-The false discovery rate (FDR) guarantee needs dummies that are exchangeable with the null variables
-under the penalty. Two mechanisms take care of that. `cluster_dummies = True` (default) draws the
-dummies as per-cluster colored layers on a correlation clustering of the variables (`prior_groups`,
-or hierarchical clustering with `corr_max` and `hc_linkage`), and every dummy joins the
+The T-Rex selector aims to control the false discovery rate (FDR) with dummies that are exchangeable
+with the null variables under the penalty. Two mechanisms take care of that. `cluster_dummies = True`
+(default) draws the dummies as per-cluster colored layers on a correlation clustering of the variables
+(`prior_groups`, or a hierarchical one with `corr_max` and `hc_linkage`), and every dummy joins the
 $\boldsymbol K$-coupling of the variable it mirrors (the folded coupling). `cluster_dummies = False`
 exists for validation runs. `dummy_clusters` reports the clusters of a run.
 

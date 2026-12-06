@@ -5,7 +5,7 @@ kernelspec:
   display_name: Python 3
 ---
 
-# Data dimensionality and FDR control
+# Dimensionality and FDR control
 
 ```{code-cell} python
 :tags: [remove-cell]
@@ -57,55 +57,64 @@ target and the TPR as high as possible.
 
 ## Three regimes
 
-What a procedure can do depends on the number of variables relative to the number of observations.
-
-### Low dimensionality, $n \geq p$
-
-With at least as many observations as variables the least squares estimate exists, and every
-coefficient has a standard error, a test statistic and a p-value. Multiple testing is classical
-here. The Benjamini–Hochberg procedure on the $p$ p-values controls the FDR under the assumptions of
-the model and the dependence conditions of the procedure {cite}`benjamini1995fdr,benjamini2001dependency`,
-and the T-Rex selector works here as well.
-
-### High dimensionality, $p > n$
-
-With more variables than observations the least squares estimate does not exist, because
-$\boldsymbol{X}^\top \boldsymbol{X}$ is singular, and the classical p-values go with it. Sparse path
-methods like the lasso {cite}`tibshirani1996lasso` and least angle regression {cite}`efron2004lars`,
-and greedy pursuits like orthogonal matching pursuit, build a model one variable at a time and work
-for any $p$, but their stopping rules are tuned for prediction error, so they select without
-controlling the FDR. The T-Rex selector wraps these solvers in its random experiments and supplies the
-FDR control they lack, in finite samples and without p-values {cite}`machkour2025trex`, and for
-strongly dependent variables the dependency-aware variant T-Rex+DA restores the exchangeability its
-guarantee rests on {cite}`machkour2025datrex`.
-
-### Highest dimensionality, $p \gg n$
-
-In genomics a design has hundreds of thousands or millions of variables and up to a hundred thousand
-observations, and the method is the same while the computation is not. Each random experiment
-enlarges the design by $L \cdot p$ dummy columns, $K$ experiments run, and the design itself may not
-fit in memory. T-Rex+Screening runs the random experiments once as a fast first pass
-{cite}`machkour2023screen`, memory-mapped designs keep the data on disk {cite}`scheidt2023bigtrex`,
-the seeded dummy strategies store no dummy matrices, the greedy solvers are cheaper per step
-{cite}`scheidt2026greedy`, and the thread budgets of the library put the cores to work.
-
-## The regimes in one map
+What a procedure can do depends on the number of variables $p$ relative to the number of observations
+$n$, while the data volume $n \cdot p$ decides the memory and the runtime. The diagonal $p = n$, not the
+size of $p$ alone, decides the regime (Figure 1). A biobank with twenty thousand participants and a
+hundred variables is a low-dimensional problem, while a gene expression microarray with a hundred
+samples and twenty thousand genes is a high-dimensional one.
 
 ```{figure} figures/dimensionality_map.png
 :width: 85%
 :align: center
 
 Figure 1: The three regimes in the plane of the number of variables $p$ and the number of
-observations $n$.
+observations $n$. The dashed line $p = 1000\,n$ is a rule of thumb for where computation and memory
+start to dominate.
 ```
 
-The diagonal $p = n$ separates low from high dimensionality, and the dashed line $p = 1000\,n$ marks
-where the computation starts to dominate, a rule of thumb rather than a theorem. The markers show
-typical settings. The diagonal, not the size of $p$ alone, decides the regime. A biobank with twenty thousand
-participants and a hundred variables is a low-dimensional problem, while a laboratory study with
-sixty samples and two thousand genes is a high-dimensional one. Large samples with many variables sit
-near the diagonal and belong to either side, which is why the map replaces the four quadrants of
-small and large samples with few and many variables.
+### Low dimensionality, $n \geq p$
+
+With at least as many observations as variables the least squares estimate exists, and every
+coefficient has a standard error, a test statistic and a p-value. Multiple testing is classical
+here. The Benjamini–Hochberg procedure on the $p$ p-values controls the FDR under the assumptions of
+the model and the dependence conditions of the procedure {cite}`benjamini1995fdr,benjamini2001dependency`.
+The fixed-X knockoff filter does so without p-values for $n \geq 2p$ {cite}`barber2015knockoffs`. The
+T-Rex selector works here as well.
+
+### High dimensionality, $p > n$
+
+With more variables than observations the least squares estimate is not unique, because
+$\boldsymbol{X}^\top \boldsymbol{X}$ is singular, and the classical p-values do not exist. Sparse
+path methods like the lasso {cite}`tibshirani1996lasso` and least angle regression
+{cite}`efron2004lars`, and greedy pursuits like orthogonal matching pursuit {cite}`pati1993omp`, build
+a model one variable at a time and work for any $p$. Their stopping rules, however, are tuned for
+prediction error, so they select without controlling the FDR. The T-Rex selector runs these solvers
+inside its random experiments and adds what they lack, a selection that aims to control the FDR at a
+target set by the user, without p-values and without a model of the covariates {cite}`machkour2025trex`.
+Its dependency-aware variant T-Rex+DA extends this to strongly dependent variables
+{cite}`machkour2025datrex`.
+
+Other approaches to FDR control in this regime include the debiased lasso, whose p-values give an
+asymptotic control with the Benjamini–Hochberg procedure {cite}`javanmard2019debiased`, and the
+Benjamini–Hochberg procedure on e-values (e-BH), which controls the FDR under any dependence once valid
+e-values are at hand {cite}`wang2022evalues`. Model-X knockoffs with the knockoff+ threshold control the
+FDR in finite samples when the distribution of the covariates is known, and in practice their
+second-order construction works with an estimated covariance {cite}`candes2018modelx`. For the wider
+family of knockoff methods, see the documentation of the Python package
+[knockpy](https://amspector100.github.io/knockpy/index.html).
+
+### Highest dimensionality, $p \gg n$
+
+This regime arises mostly in genomics. The imputed genotypes of the UK Biobank grew from 93 million
+variants of about 488,000 participants in 2018 {cite}`bycroft2018ukbiobank` to 343 million variants in
+2024 {cite}`shi2024gelukb`, and the whole-genome sequencing of 490,640 participants, released in 2023,
+found about 1.5 billion variants {cite}`ukbiobank2025wgs`, beyond the dashed line of Figure 1. The
+method stays the same while the computation does not. Each random experiment enlarges the design by
+$L \in \{p, 2p, \ldots, 10p\}$ dummy columns, $K$ experiments run, and the design itself may not fit in
+memory. T-Rex+Screening runs the random experiments once as a fast first pass
+{cite}`machkour2023screen`, memory-mapped designs keep the data on disk {cite}`scheidt2023bigtrex`, the
+seeded dummy strategies store no dummy matrices, the greedy solvers are cheaper per step
+{cite}`scheidt2026greedy`, and the thread budgets of the package put the cores to work.
 
 ## The T-Rex selector across the regimes
 
@@ -138,6 +147,7 @@ for p in (50, 200, 1000):
     print(f"p = {p:4d}  n/p = {n / p:5.2f}  FDR = {fdr:.2f}  TPR = {tpr:.2f}")
 ```
 
-The estimated FDR stays below the target in every regime, while the TPR falls as $p$ grows relative
-to $n$. Dimensionality costs power, not the control of the false discoveries. In the low-dimensional
-case the classical route exists next to the selector, and in the two others it does not.
+Averaged over the ten trials, the FDP stays below the target in every regime, while the TPR falls as $p$
+grows relative to $n$. In this example dimensionality costs power, not the control of the false
+discoveries. In the low-dimensional case the classical route exists next to the selector, and in the two
+others it does not.

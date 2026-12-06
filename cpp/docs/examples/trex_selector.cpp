@@ -7,6 +7,7 @@
 #include <iomanip>
 #include <iostream>
 #include <random>
+#include <string>
 #include <vector>
 
 #include <Eigen/Dense>
@@ -51,6 +52,20 @@ int main() {
     const std::vector<std::size_t> true_support = {0, 1, 2, 3, 4};
     //! [data]
 
+    doc.begin("corr");
+    //! [corr]
+    // Absolute correlations of the columns, the data of the figure below
+    const Eigen::MatrixXd Xc = X.leftCols(60).rowwise() - X.leftCols(60).colwise().mean();
+    const Eigen::VectorXd norms = Xc.colwise().norm().transpose();
+    const Eigen::MatrixXd corr = (Xc.transpose() * Xc).cwiseQuotient(norms * norms.transpose()).cwiseAbs();
+    std::ofstream corr_csv(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_corr.csv");
+    corr_csv << corr.format(Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
+    //! [corr]
+    std::ofstream corr_meta(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_corr.meta.txt");
+    corr_meta << "active";
+    for (std::size_t j : true_support) corr_meta << ' ' << j;
+    corr_meta << '\n';
+
     doc.begin("run");
     //! [run]
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
@@ -62,17 +77,13 @@ int main() {
     print_indices("selected:", sel.get_selected_indices());
     //! [run]
 
-    doc.begin("voting-grid");
-    //! [voting-grid]
-    std::cout << "voting grid: " << sel.get_voting_grid().transpose() << '\n';
-    //! [voting-grid]
-
     doc.begin("result-fields");
     //! [result-fields]
     std::cout << "T_stop:   " << sel.get_T_stop() << '\n';
     std::cout << "T_star:   " << sel.get_T_star() << '\n';
     std::cout << "L:        " << sel.get_dummy_multiplier_L() << '\n';
     std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';
+    std::cout << std::setprecision(2) << "voting grid: " << sel.get_voting_grid().transpose() << '\n';
     //! [result-fields]
 
     doc.begin("matrices");
@@ -95,21 +106,7 @@ int main() {
 
     doc.begin("phi");
     //! [phi]
-    const Eigen::VectorXd phi = sel.get_Phi_mat().row(last);   // after the last stopping time
-    std::cout << std::setprecision(2) << "phi of the true support:";
-    for (std::size_t j : true_support) {
-        std::cout << ' ' << phi[static_cast<Eigen::Index>(j)];
-    }
-    std::cout << '\n';
-
-    int at_voting_level = 0, below_half = 0;
-    for (Eigen::Index j = 5; j < p; ++j) {
-        if (phi[j] >= sel.get_v_thresh()) ++at_voting_level;
-        if (phi[j] < 0.5) ++below_half;
-    }
-    std::cout << "null variables at the voting level: " << at_voting_level << '\n';
-    std::cout << "null variables below 0.5: " << below_half << " of " << p - 5 << '\n';
-
+    const Eigen::VectorXd phi = sel.get_Phi_mat().row(star);   // the row of the selection
     std::ofstream phi_csv(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_phi.csv");
     for (Eigen::Index j = 0; j < p; ++j) {   // the data of the figure: variable, phi, true
         phi_csv << j << ',' << phi[j] << ',' << (j < 5 ? 1 : 0) << '\n';
@@ -181,8 +178,8 @@ int main() {
 
     doc.begin("mc");
     //! [mc]
-    const std::vector<double> targets = {0.1, 0.2, 0.3};
-    const int MC = 20;
+    const std::vector<double> targets = {0.01, 0.05, 0.1, 0.2, 0.3};
+    const int MC = 25;
     std::ofstream mc_csv(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_mc.csv");   // the figure
     for (std::size_t t = 0; t < targets.size(); ++t) {
         double fdr = 0.0, tpr = 0.0;
@@ -204,7 +201,7 @@ int main() {
             fdr += m.fdp / MC;
             tpr += m.tpp / MC;
         }
-        std::cout << std::fixed << "tFDR " << std::setprecision(1) << targets[t]
+        std::cout << std::fixed << "tFDR " << std::setprecision(2) << targets[t]
                   << "   FDR " << std::setprecision(3) << fdr << "   TPR " << tpr << '\n';
         mc_csv << targets[t] << ',' << fdr << ',' << tpr << '\n';
     }

@@ -369,8 +369,8 @@ struct TRexDAResult : public tc::TRexResult {
  *  within the cluster that the penalty relies on. This class therefore runs a greedy
  *  solver with the exchangeable-tie band at DA_EXCH_TIE_ALPHA = 0.25 when the base
  *  control leaves solver_params.exch_tie_alpha at its default of -1. A value of 0
- *  switches the band off, and a positive value sets its width. The path solvers ignore
- *  the band.
+ *  switches the band off, and a positive value sets its width. The path solvers and the
+ *  stepwise and stagewise solvers ignore the band.
  *  Evidence: a Monte Carlo study on AR(1) designs (1,000 runs per setting, target FDR
  *  0.2, method AR1, November 2026). At a correlation of 0.9 each of the seven greedy
  *  solvers had an FDR of 0.21 to 0.27 without the band and of 0.13 to 0.17 with it, at

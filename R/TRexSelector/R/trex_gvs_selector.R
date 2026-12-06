@@ -172,8 +172,9 @@
     #'   (-1 = disabled), \code{dfmax_ratio} (IEN tuner: the
     #'   \code{cv_dfmax_ratio} it was called with; 0 when no IEN-geometry
     #'   tuner ran), \code{low_dimensional}, and the boundary-pick guard
-    #'   fields: \code{grid_index} / \code{grid_size} (0-based position of
-    #'   the returned lambda2 on the tuner's grid), \code{at_grid_edge} (the
+    #'   fields: \code{grid_index} / \code{grid_size} (position of the
+    #'   returned lambda2 on the tuner's grid, counted from 1, \code{NA}
+    #'   when no tuner ran), \code{at_grid_edge} (the
     #'   pick is the first or last grid point, so the grid boundary rather
     #'   than a CV optimum), \code{profile_at_edge} (IEN tuner: the profiled
     #'   lambda_1 optimum of the chosen lambda2 sat on the truncation edge),

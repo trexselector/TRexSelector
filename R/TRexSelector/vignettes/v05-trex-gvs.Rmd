@@ -27,19 +27,18 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 
 # Groups of correlated variables
 
-In genomics and finance, variables come in groups of highly correlated members that carry the same
-signal. The lasso picks one member of a group and drops the others, while the elastic net
-[@zou2005elasticnet] spreads the coefficient over the group and lets the members enter together. The
-T-Rex selector for grouped variable selection (GVS) [@machkour2022gvs] runs the terminating elastic net
-(T-ENET) inside the random experiments and draws its dummies in groups too, so that the dummies mirror
-the group structure of the null variables. The informed elastic net (IEN) [@machkour2023ien] goes one
-step further and encodes the known or estimated groups in the penalty. It keeps the grouping effect of
-the elastic net at a lower computation time, and it is the elastic net when every variable is its own
-group.
+In genomics and finance, variables come in groups of highly correlated members that carry the same signal.
+The lasso picks one member of a group and drops the others, while the elastic net [@zou2005elasticnet]
+spreads the coefficient over the group and lets the members enter together. The T-Rex selector for grouped
+variable selection (GVS) [@machkour2022gvs] runs the terminating elastic net (T-ENET) inside the random
+experiments and draws its dummies in groups too, so that they mirror the group structure of the null
+variables. The informed elastic net (IEN) [@machkour2023ien] goes one step further and encodes the known
+or estimated groups in the penalty. It keeps the grouping effect of the elastic net at a lower computation
+time, and it is the elastic net when every variable is its own group.
 
 # Data with groups
 
-Twenty groups of five variables, each group driven by one latent factor. The first two groups are active.
+Twenty groups of five variables, each driven by one latent factor. The first two groups are active.
 
 ```{r data}
 set.seed(11)
@@ -55,15 +54,34 @@ beta[true_support] <- 1
 y <- as.numeric(X %*% beta + rnorm(n))
 ```
 
+```{r corr, fig.width = 5.5, fig.height = 4.6}
+#| fig.cap: >-
+#|   Figure 1: Absolute correlations of the variables. The twenty groups of five show as blocks along the
+#|   diagonal, and green ticks mark the active variables.
+library(ggplot2)
+corr <- abs(cor(X))   # absolute correlations of the columns
+heat <- data.frame(row = as.vector(row(corr)), col = as.vector(col(corr)), value = as.vector(corr))
+ggplot(heat, aes(col, row, fill = value)) +
+  geom_raster() +
+  annotate("segment", x = true_support, xend = true_support, y = -0.06 * nrow(corr), yend = 0.4,
+           colour = "#1A9850", linewidth = 0.8) +
+  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"), limits = c(0, 1),
+                       name = "|correlation|") +
+  scale_y_reverse() +
+  coord_equal() +
+  labs(x = "Variable", y = "Variable") +
+  theme_minimal(base_size = 11)
+```
+
 # The elastic net policy
 
 `gvs_type = "EN"` is the default. The selector clusters the variables by correlation (single linkage, cut
-at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by `en_solver_type` (`"TENET"`
-by default and `"TENET_AUG"`, the row-augmented form, which select the same variables). The elastic-net
-penalty $\lambda_2$ is fixed here. The control is `trex_gvs_control()`. It takes the base settings of
-`trex_control()` and the group settings on one level, so the number of random experiments `K` is set there,
-and `get_result()` returns the result of class `TRexGVSResult` after `select()`. Each group field of that
-result is a field of the selector as well, such as `num_groups`.
+at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by `en_solver_type`
+(`"TENET"` by default and `"TENET_AUG"`, the row-augmented form, which select the same variables). The
+elastic-net penalty $\lambda_2$ is fixed here. The control of `trex_gvs_selector()` is
+`trex_gvs_control()`, which also holds the settings of `trex_control()`, such as `K`. `get_result()`
+returns the result of class `TRexGVSResult` after `select()`. Each group field of that result is a field
+of the selector as well, such as `num_groups`.
 
 Two base settings follow a rule of this selector.
 
@@ -72,8 +90,8 @@ Two base settings follow a rule of this selector.
 | `solver_type`    | With `"EN"` it is derived from `en_solver_type`. With `"IEN"` it names the solver. |
 | `lloop_strategy` | `"PERMUTATION"` and `"PERMUTATION_SEEDED"` are refused.                            |
 
-`trex_gvs_control()` names `"TENET"`, where `trex_control()` names `"TLARS"`. Under `"EN"` the field stays at
-that default, because a value that conflicts with `en_solver_type` is refused.
+`trex_gvs_control()` starts with `"TENET"`, where `trex_control()` starts with `"TLARS"`. Under `"EN"` the
+field stays at that default, because a value that conflicts with `en_solver_type` is refused.
 
 ```{r en}
 gvs <- trex_gvs_selector(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
@@ -94,16 +112,16 @@ gvs$lambda2_used
 table(gvs$assigned_groups)[1:5]
 ```
 
-# Choosing lambda2
+# Choosing $\lambda_2$
 
-A negative `lambda2` (the default `-1`) lets the selector determine the penalty. `lambda2_method`
-names the rule. For the elastic net the default is `"CV_1SE_CCD"`, a ridge cross-validation by
-coordinate descent read with the one-standard-error rule, with `"CV_MIN_CCD"`, `"CV_1SE_SVD"` and
-`"CV_MIN_SVD"` as alternatives. The one-standard-error rule is preferred because the minimum rule tends to
-pin the penalty to the floor of the grid. `cv_n_folds`, `cv_n_lambda` and `cv_seed` control the
-cross-validation. `lambda2_cv_diagnostics` is the health record of the tuner: whether it ran, its
-seconds, and `num_profile_at_edge`, the number of $\lambda_2$ values whose profiled $\lambda_1$ optimum
-sat on a truncation edge of the path (0 is healthy).
+A negative `lambda2` (the default `-1`) lets the selector determine the penalty. `lambda2_method` names
+the rule. For the elastic net the default is `"CV_1SE_CCD"`, a ridge cross-validation by coordinate
+descent read with the one-standard-error rule, with `"CV_MIN_CCD"`, `"CV_1SE_SVD"` and `"CV_MIN_SVD"` as
+alternatives. The one-standard-error rule is preferred because the minimum tends to pin the penalty to the
+floor of the grid. `cv_n_folds`, `cv_n_lambda` and `cv_seed` control the cross-validation.
+`lambda2_cv_diagnostics` is the health record of the tuner: whether it ran, its seconds, and
+`num_profile_at_edge`, the number of $\lambda_2$ values whose profiled $\lambda_1$ optimum sat on a
+truncation edge of the path (0 is healthy).
 
 ```{r cv}
 cv <- trex_gvs_selector(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
@@ -118,19 +136,24 @@ c(diagnostics$grid_index, diagnostics$grid_size)
 diagnostics$boundary_pick
 ```
 
+`grid_index` is the position of the chosen penalty on the tuner's grid of `grid_size` points, counted from
+1, and `boundary_pick` says whether the pick sits on an edge of its grid, which the selector reports with
+a warning. The example lowers `cv_n_lambda` from its default of 1,000 to 100, so the page builds fast.
+
 `trex_gvs_lambda2_power_rule()` chooses the penalty by the selector's own principle instead. It runs one
 selection per value of a grid with common dummies and returns the smallest $\lambda_2$ whose selection is
 at most one variable smaller than the largest, together with the selection of every grid value.
 
 # The informed elastic net
 
-`gvs_type = "IEN"` encodes the groups in the penalty. The groups come from `prior_groups` in the control
-(one label per variable, numbered 1 to $M$ without gaps) or from the correlation clustering. The solver of
-this track is named in `solver_type` of the control, `"TIENET"` (the native pathwise form) or `"TIENET_AUG"`
-(row augmented). The selector refuses every other solver there, so `gvs_type = "IEN"` needs one of the two.
-The IEN rules of `lambda2_method` (`"CV_1SE_IEN_CCD"`, the default on this track, `"CV_MIN_IEN_CCD"`,
+`gvs_type = "IEN"` encodes the groups in the penalty. They come from `prior_groups` in the control (one
+label per variable, numbered 1 to $M$ without gaps) or from the correlation clustering. The solver of this
+track is named in `solver_type` of the control, `"TIENET"` (the native pathwise form) or `"TIENET_AUG"`
+(row augmented). The selector refuses every other solver there, so `gvs_type = "IEN"` needs one of the
+two. The IEN rules of `lambda2_method` (`"CV_1SE_IEN_CCD"`, the default on this track, `"CV_MIN_IEN_CCD"`,
 `"CV_1SE_TIK_SVD"`, `"CV_MIN_TIK_SVD"`) consume the group structure and return $\lambda_2$ on the solver
-scale. The penalty is left to the IEN rule here.
+scale. The rules `"CV_1SE_IEN_CCD"` and `"CV_MIN_IEN_CCD"` read the grids `cv_n_lambda2` and
+`cv_n_lambda1` instead of `cv_n_lambda`. The penalty is left to the IEN rule here.
 
 ```{r ien}
 ien <- trex_gvs_selector(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,
@@ -143,7 +166,7 @@ metric_fdp(ien$selected_indices, true_support)
 metric_tpp(ien$selected_indices, true_support)
 ```
 
-With the groups known and the penalty informed, the active groups enter complete.
+Both tracks recover the two active groups on these data.
 
 # Examples
 

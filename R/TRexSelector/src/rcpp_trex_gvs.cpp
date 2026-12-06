@@ -134,8 +134,8 @@ Rcpp::List lambda2_cv_diagnostics_to_list(
         Rcpp::Named("support_cap")       = static_cast<int>(d.support_cap),
         Rcpp::Named("dfmax_ratio")       = d.dfmax_ratio,
         Rcpp::Named("low_dimensional")   = d.low_dimensional,
-        // Boundary-pick guard: the chosen pick on its grid.
-        Rcpp::Named("grid_index")        = static_cast<int>(d.grid_index),
+        // Boundary-pick guard: the chosen pick on its grid, counted from 1 as R counts, NA without a tuner.
+        Rcpp::Named("grid_index")        = d.grid_index >= 0 ? static_cast<int>(d.grid_index) + 1 : NA_INTEGER,
         Rcpp::Named("grid_size")         = static_cast<int>(d.grid_size),
         Rcpp::Named("at_grid_edge")      = d.at_grid_edge,
         Rcpp::Named("profile_at_edge")   = d.profile_at_edge,

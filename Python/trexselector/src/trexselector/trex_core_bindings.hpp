@@ -284,7 +284,7 @@ inline void bind_trex_core(py::module& m_tsm) {
         .value("SKIPL", LLoopStrategy::SKIPL, "Stored, one-shot: fixed dummies = max_dummy_multiplier * p.")
         .value("STANDARD", LLoopStrategy::STANDARD, "Stored; fresh dummies at each L-loop iteration (default).")
         .value("HCONCAT", LLoopStrategy::HCONCAT, "Stored; the dummy matrices grow by p columns per L step (faster, "
-            "same FDR in simulations, not the same selection as STANDARD).")
+            "nearly the same FDR in simulations, not the same selection as STANDARD).")
         .value("PERMUTATION", LLoopStrategy::PERMUTATION, "Stored base dummy matrix + deterministic row permutations "
             "per experiment.")
         .value("PERMUTATION_SEEDED", LLoopStrategy::PERMUTATION_SEEDED, "Seed-derived base + row permutations per "
@@ -337,7 +337,8 @@ inline void bind_trex_core(py::module& m_tsm) {
         .def_readwrite("exch_tie_alpha", &disp::TSolverParams::exch_tie_alpha, "Exchangeable-tie band width "
             "of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS) in pairwise ranking-noise sd "
             "units. -1 (default): the selector decides. TRexDASelector runs with 0.25, every other selector without "
-            "the band. 0 = off, also under T-Rex+DA. The path solvers ignore the option.")
+            "the band. 0 = off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers "
+            "ignore the option.")
         .def_readwrite("exch_tie_floor", &disp::TSolverParams::exch_tie_floor, "Minimum |correlation| for "
             "exchangeable-tie candidates in (0, 1); ignored unless exch_tie_alpha > 0.")
         .def_readwrite("tenet_aug_use_lars", &disp::TSolverParams::tenet_aug_use_lars, "TENET_AUG: False "
@@ -452,7 +453,7 @@ inline void bind_trex_core(py::module& m_tsm) {
         .def_readwrite("lloop_strategy", &TRexControl::lloop_strategy,
             "L-loop strategy (default STANDARD). STANDARD draws fresh dummies at every L step, as the 1.x "
             "versions do. HCONCAT keeps the dummies of the earlier steps and appends p columns per step, "
-            "which is faster. The two gave the same FDR in simulations and can select differently. See "
+            "which is faster. The two gave nearly the same FDR in simulations and can select differently. See "
             "LLoopStrategy for the others.")
         .def_readwrite("tloop_stagnation_stop", &TRexControl::tloop_stagnation_stop,
                        "T-loop early stopping when the selection stagnates. None (default) resolves by solver "
@@ -525,7 +526,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "Calibrated relative occurrences that enter the FDP estimate (length p), at most 1 and "
             "possibly negative.")
         .def_readonly("voting_grid", &TRexResult::voting_grid,
-            "Voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.");
+            "Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1 (1 - 1/K for an even K).");
 
     // Bind PyTRexSelector
     py::class_<PyTRexSelector>(m_tsm, "TRexSelector",
@@ -601,7 +602,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "Return T_stop, the stopping time at which the T-loop stopped. The selection is taken from an "
             "earlier one, see TRexResult.T_stop.")
         .def("get_voting_grid", &PyTRexSelector::get_voting_grid,
-            "Return the voting levels 0.5, 0.5 + 1/K, ... below 1, closed by 1 - eps.")
+            "Return the voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1 (1 - 1/K for an even K).")
         .def("get_v_thresh", &PyTRexSelector::get_v_thresh,
             "Return the voting threshold of the selection.")
         .def("get_FDP_hat_mat", &PyTRexSelector::get_FDP_hat_mat,

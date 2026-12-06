@@ -726,7 +726,7 @@ design (\code{tsolver_options(n_threads = )}): 1 serial, at least 1.
 \subsection{\code{TSolverBase$set_exchangeable_tie()}}{
   Exchangeable-tie band of the greedy solvers (TOMP, TOOLS,
 TGP, TACGP, TMP, TNCGMP and TAFS); \code{alpha <= 0} turns it off.
-The path solvers ignore it.
+The path solvers and the stepwise and stagewise solvers ignore it.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$set_exchangeable_tie(alpha, floor = 0.5)}

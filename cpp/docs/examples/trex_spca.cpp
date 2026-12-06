@@ -4,7 +4,6 @@
 
 //! [includes]
 #include <cmath>
-#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -15,13 +14,10 @@
 #include <Eigen/Dense>
 
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
-#include <utils/memmap/memory_mapped_matrix.hpp>
 
 using trex::trex_selector_methods::ad::trex_spca::SPCAMode;
 using trex::trex_selector_methods::ad::trex_spca::TRexSPCASelector;
 using trex::trex_selector_methods::ad::trex_spca::TRexSPCAControl;
-using trex::utils::memmap::AccessMode;
-using trex::utils::memmap::MemoryMappedMatrix;
 //! [includes]
 
 //! [helpers]
@@ -52,6 +48,22 @@ int main() {
                       + 3.0 * Z_true.col(1) * V_true.col(1).transpose() + noise;
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
     //! [data]
+
+    doc.begin("corr");
+    //! [corr]
+    // Absolute correlations of the columns, the data of the figure below
+    const Eigen::MatrixXd Xc = X.rowwise() - X.colwise().mean();
+    const Eigen::VectorXd norms = Xc.colwise().norm().transpose();
+    const Eigen::MatrixXd corr = (Xc.transpose() * Xc).cwiseQuotient(norms * norms.transpose()).cwiseAbs();
+    std::ofstream corr_csv(std::string(DOC_OUTPUT_DIR) + "/trex_spca.figure_corr.csv");
+    corr_csv << corr.format(Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
+    //! [corr]
+    std::ofstream corr_meta(std::string(DOC_OUTPUT_DIR) + "/trex_spca.figure_corr.meta.txt");
+    corr_meta << "active";
+    for (Eigen::Index j = 0; j < p; ++j) {
+        if (j < 10 || (j >= 30 && j < 40)) corr_meta << ' ' << j;
+    }
+    corr_meta << '\n';
 
     doc.begin("run");
     //! [run]
@@ -95,30 +107,15 @@ int main() {
 
     TRexSPCASelector thr(X_map, 2, 0.1, thr_control, 9, false);
     const auto& thr_res = thr.select();
-    print_active_sets(thr_res.active_sets);
+    for (Eigen::Index m = 0; m < 2; ++m) {
+        std::cout << "loading " << m + 1 << ", non-zero at:";
+        for (Eigen::Index j = 0; j < p; ++j) {
+            if (thr_res.V(j, m) != 0.0) std::cout << ' ' << j;
+        }
+        std::cout << '\n';
+    }
     std::cout << "cumulative_explained_variance: " << thr_res.cumulative_explained_variance.transpose() << '\n';
     //! [thresholded]
-
-    doc.begin("mmap");
-    //! [mmap]
-    namespace fs = std::filesystem;
-    const fs::path workdir = fs::temp_directory_path() / "trex_guide_trex_spca";
-    fs::create_directories(workdir);
-    const std::string path = (workdir / "X.bin").string();
-    {
-        MemoryMappedMatrix<double> file(path, n, p, AccessMode::READ_WRITE);
-        file.get_map() = X;                                 // writes the design into the file
-        Eigen::Map<Eigen::MatrixXd> X_file = file.get_map();
-
-        TRexSPCASelector mapped(X_file, 2, 0.1, spca_control, 9, false);
-        const auto& mapped_res = mapped.select();
-        const bool same_sets = mapped_res.active_sets == res.active_sets;
-        std::cout << std::boolalpha;
-        std::cout << "same active sets: " << same_sets << '\n';
-        std::cout << "file restored:    " << file.get_map().isApprox(X) << '\n';
-    }
-    fs::remove_all(workdir);
-    //! [mmap]
 
     return 0;
 }

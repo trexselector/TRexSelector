@@ -3,7 +3,9 @@
 #include "doc_output.hpp"
 
 //! [includes]
+#include <fstream>
 #include <iostream>
+#include <string>
 #include <random>
 #include <vector>
 
@@ -62,16 +64,26 @@ int main() {
     Eigen::SparseMatrix<double> gamma(p - 1, p);
     gamma.setFromTriplets(entries.begin(), entries.end());
 
-    Eigen::SparseMatrix<double> K = TRexTikhonovSelector::gamma_to_K(gamma);
-    std::cout << "K: " << K.rows() << " x " << K.cols() << ", " << K.nonZeros()
+    Eigen::SparseMatrix<double> K_chain = TRexTikhonovSelector::gamma_to_K(gamma);
+    std::cout << "K_chain: " << K_chain.rows() << " x " << K_chain.cols() << ", " << K_chain.nonZeros()
               << " nonzeros\n";
-    std::cout << Eigen::MatrixXd(K).topLeftCorner(4, 4) << '\n';
+    std::cout << Eigen::MatrixXd(K_chain).topLeftCorner(4, 4) << '\n';
     //! [penalty]
+
+    doc.begin("profile");
+    //! [profile]
+    // The data of the figure below: the true coefficients and the corner of K_chain
+    std::ofstream beta_csv(std::string(DOC_OUTPUT_DIR) + "/trex_tikhonov.figure_beta.csv");
+    for (Eigen::Index j = 0; j < p; ++j) beta_csv << j << ',' << beta[j] << '\n';
+    std::ofstream k_csv(std::string(DOC_OUTPUT_DIR) + "/trex_tikhonov.figure_K.csv");
+    k_csv << Eigen::MatrixXd(K_chain).topLeftCorner(12, 12).format(
+        Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
+    //! [profile]
 
     doc.begin("run");
     //! [run]
     TRexTikhonovControl tikhonov_control;
-    tikhonov_control.tikhonov_K = K;
+    tikhonov_control.tikhonov_K = K_chain;
     tikhonov_control.lambda2 = 1.0;
     tikhonov_control.K = 10;
 
@@ -87,7 +99,7 @@ int main() {
     doc.begin("pilot");
     //! [pilot]
     TRexTikhonovControl pilot_control;
-    pilot_control.tikhonov_K = K;
+    pilot_control.tikhonov_K = K_chain;
     pilot_control.pilot_grid = {0.0, 1.0, 10.0};
     pilot_control.pilot_K = 4;
     pilot_control.pilot_T = 2;
@@ -107,7 +119,7 @@ int main() {
     doc.begin("power-rule");
     //! [power-rule]
     TRexTikhonovControl rule_control;
-    rule_control.tikhonov_K = K;
+    rule_control.tikhonov_K = K_chain;
     rule_control.K = 10;
     Lambda2PowerRuleConfig cfg;
     cfg.grid = {0.0, 1.0, 10.0};

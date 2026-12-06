@@ -127,7 +127,7 @@ true_support
 The selectors are classes. Construct one, run it with `select()` and read the results from its
 attributes. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws them from
 the hardware entropy source, so every run draws new dummies. The section
-[Seeds](03-trex-selector.md#seeds) of the T-Rex selector page covers the seeds of a Monte Carlo study.
+[Seeding the selector](03-trex-selector.md#seeding-the-selector) on page 3 covers the seeds of a Monte Carlo study.
 
 ```{code-cell} python
 sel = tsn.TRexSelector(X, y, tFDR=0.1, seed=1234, verbose=False)
