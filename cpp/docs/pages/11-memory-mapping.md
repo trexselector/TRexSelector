@@ -63,8 +63,8 @@ column-major order, so writing one column after another with an output stream pr
 
 A design is also written through the handle, block by block, with `write_block()`. The written pages
 stay in memory until the operating system has written them to the file. `release_residency()` writes
-them at once and lets the system drop the pages from memory, while the handle and its maps stay valid and
-the next read loads the data from the file again.
+them at once and lets the system drop the pages from memory (on Windows the call only writes them),
+while the handle and its maps stay valid and the next read loads the data from the file again.
 
 \snippet{trimleft} memory_mapping.cpp blocks
 \output{memory_mapping.blocks.txt}
@@ -80,8 +80,8 @@ the design in place and restores it when `select()` returns, so the file must be
 
 The same holds for TRexDASelector, TRexGVSSelector, TRexScreeningSelector, TRexBiobankScreeningSelector,
 TRexSPCASelector and TRexTikhonovSelector. `TRexControl::use_memory_mapping = true` additionally keeps the
-dummy matrices of the random experiments in mapped files under the library's temporary directory
-(`trex::utils::get_global_temp_dir()`, which `set_global_temp_dir()` moves), for the case where
+dummy matrices of the random experiments in mapped files under the temporary directory, which
+`TempDirManager::set_custom_temp_dir()` moves (otherwise the folder of `TMPDIR`), for the case where
 \f$K \cdot L \cdot p\f$ dummy columns do not fit either.
 
 One file serves one selector at a time. Do not run several selectors on the same file at the same
@@ -100,8 +100,9 @@ holds the design the selector works on, centered and scaled beforehand, and `nor
 exactly the preprocessing of the selector. `get_map()` of a
 read-only handle throws, because its `Eigen::Map` can be written. `get_map_for(writes)` picks the
 `Eigen::Map` from what the caller states, `get_map()` for a writer and `get_reader_map()` for a reader,
-and `writes_design()` answers the question for a scaling mode. Several processes can share one read-only file, because
-none of them writes into it.
+and `writes_design()` answers the question for a scaling mode. A write through `get_reader_map()` into a
+read-only file ends the process. Several processes can share one read-only file, because none of them
+writes into it.
 
 \snippet{trimleft} memory_mapping.cpp readonly
 \output{memory_mapping.readonly.txt}

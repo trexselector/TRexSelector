@@ -19,7 +19,7 @@ solvers' passes.
 ## The default thread budget of the library
 
 The library is single-threaded by default on every machine. Every parallel region runs on an
-explicit budget, and the methods without an option of their own (the scalers, the clustering, the ridge and
+explicit budget, and the methods without a control of their own (the scalers, the clustering, the ridge and
 elastic-net regressions, `normalize_design()`, the dummy and data generators) take the library's default
 budget, which starts at 1. In the namespace `trex::utils::openmp`, `get_num_threads()` reads that default,
 `set_num_threads()` sets it for the process and returns the previous value, and the thread argument
@@ -63,6 +63,9 @@ solvers.
 \snippet{trimleft} parallelism.cpp parallel
 \output{parallelism.parallel.txt}
 
+On data of this size only the dummy generator crosses the threshold, so the equal selection of `budget`
+shows the split generator. The passes of the solvers split on larger designs.
+
 ## Determinism
 
 A seeded selector derives one seed per random experiment from `seed` and the experiment index, so
@@ -78,9 +81,10 @@ standard library. Then the trials own the cores, and the library should run seri
 worker, which is the default. Two details matter.
 
 - The selectors and the solvers take their budget from their control, so the default control inside
-  a worker is serial. The kernels on the library's default budget never form a team inside a
+  a worker is serial. The kernels on the library's default budget never form a team inside an OpenMP
   parallel region of the caller, so a default budget above one does not oversubscribe the machine
-  either.
+  in that case. Threads of the standard library are not recognized, so keep the default budget at one
+  with them.
 - Every trial constructs its own data and its own selector, and draws its own dummies with a seed
   of its own, so the trials are independent, the study is reproducible, and no object is shared
   between the workers.
@@ -94,11 +98,3 @@ The library takes OpenMP from the toolchain when it is configured, and the CMake
 `TREX_WITH_OPENMP=OFF` forces the single-threaded build where OpenMP exists. `find_package()` sets
 `TRexSelector_WITH_OPENMP`, so a consuming project can tell which build it links. A single-threaded
 build selects the same variables and only runs the experiments and the passes in sequence.
-
-## The CRAN rule
-
-CRAN checks the R package on at most two cores. The pages of this guide and the tests of the library
-follow the same rule with the idiom of the first section of this page, which caps the default budget
-for the duration of the program and restores it at the end.
-
-\snippet{trimleft} parallelism.cpp restore-budget

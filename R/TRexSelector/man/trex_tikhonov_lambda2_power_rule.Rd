@@ -82,7 +82,7 @@ The old element names \code{selected}, \code{grid}, \code{max_selected} and
 \code{n_ties} give their values for one release and warn.
 }
 \description{
-Runs one FDR-controlled selection of
+Runs one selection of
 \code{\link{TRexTikhonovSelector}} per value of \code{grid} with the same
 seed, so the probes share their dummies and differ by the penalty weight
 alone, and picks the smallest lambda2 whose selection is within
@@ -92,8 +92,8 @@ This is the reference rule behind the default
 \code{\link{trex_tikhonov_control}}, which reads the same knee off a few
 random experiments per grid value at a fraction of the cost. The full
 profile costs one selection per grid value and returns every probe's
-selection. The pick depends on y and lies outside the fixed-lambda2 FDR
-guarantee that each probe carries.
+selection. The pick depends on y and lies outside the setting of a fixed
+lambda2, in which each probe aims to control the FDR.
 \code{\link{trex_gvs_lambda2_power_rule}} is the same rule on the
 T-Rex+GVS selector.
 }

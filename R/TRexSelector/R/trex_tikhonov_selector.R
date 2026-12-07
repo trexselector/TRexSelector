@@ -23,7 +23,7 @@
 #'
 #' @title T-Rex Selector with a General Tikhonov Penalty (T-Rex+Tikhonov)
 #'
-#' @description FDR-controlled variable selection with the penalty
+#' @description Variable selection that aims to control the FDR, with the penalty
 #'   \code{(lambda2 / 2) * t(beta) \%*\% K \%*\% beta}, whose positive
 #'   semi-definite matrix K carries the structure among the variables.
 #'
@@ -83,7 +83,7 @@
 #'     grid value. The pilot dummies come from a seed stream of their own, so
 #'     the main run is a T-Rex run at a fixed lambda2 whose dummies do not
 #'     depend on the pick. The pick itself depends on y and lies outside the
-#'     FDR guarantee of a fixed lambda2. In simulations the pick cost nothing
+#'     setting of a fixed lambda2. In simulations the pick cost nothing
 #'     under the global null and at most 0.02 of true positive rate against
 #'     the best fixed value under the alternatives. The record is the field
 #'     \code{lambda2_pilot}, and
@@ -384,7 +384,7 @@ trex_tikhonov_selector <- function(X, y, tFDR = 0.1, tikhonov_control, seed = -1
 #'
 #' @title The knee of the full lambda2 profile of the T-Rex+Tikhonov selector
 #'
-#' @description Runs one FDR-controlled selection of
+#' @description Runs one selection of
 #'   \code{\link{TRexTikhonovSelector}} per value of \code{grid} with the same
 #'   seed, so the probes share their dummies and differ by the penalty weight
 #'   alone, and picks the smallest lambda2 whose selection is within
@@ -394,8 +394,8 @@ trex_tikhonov_selector <- function(X, y, tFDR = 0.1, tikhonov_control, seed = -1
 #'   \code{\link{trex_tikhonov_control}}, which reads the same knee off a few
 #'   random experiments per grid value at a fraction of the cost. The full
 #'   profile costs one selection per grid value and returns every probe's
-#'   selection. The pick depends on y and lies outside the fixed-lambda2 FDR
-#'   guarantee that each probe carries.
+#'   selection. The pick depends on y and lies outside the setting of a fixed
+#'   lambda2, in which each probe aims to control the FDR.
 #'   \code{\link{trex_gvs_lambda2_power_rule}} is the same rule on the
 #'   T-Rex+GVS selector.
 #'

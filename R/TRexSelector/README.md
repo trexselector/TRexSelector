@@ -4,12 +4,12 @@
 
 [![CRAN](https://www.r-pkg.org/badges/version/TRexSelector)](https://CRAN.R-project.org/package=TRexSelector)
 
-**Fast variable selection in high-dimensional settings with control of
-the false discovery rate (FDR).**
+**Fast variable selection in high-dimensional settings, aiming to
+control the false discovery rate (FDR).**
 
 The T-Rex selector runs terminating random experiments with dummy
 variables and fuses their selected active sets into the final set of
-selected variables. It provably controls the false discovery rate (FDR),
+selected variables. It aims to control the false discovery rate (FDR),
 the expected fraction of false positives among the selected variables,
 at a user-defined target level while selecting as many variables as
 possible, and so reaches a high true positive rate (TPR). It is fast and
@@ -172,12 +172,12 @@ thread budgets.
 
 | Selector | Task | Control |
 |----|----|----|
-| `TRexSelector` | FDR-controlled variable selection, the T-Rex selector | `trex_control()` |
+| `TRexSelector` | variable selection that aims to control the FDR, the T-Rex selector | `trex_control()` |
 | `TRexDASelector` | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `trex_da_control()` |
 | `TRexGVSSelector` | group variable selection (GVS), T-Rex+GVS | `trex_gvs_control()` |
-| `TRexScreeningSelector` | fast FDR-controlled screening of many variables, T-Rex+Screening | `trex_screening_control()` |
+| `TRexScreeningSelector` | fast screening of many variables with an FDR estimate, T-Rex+Screening | `trex_screening_control()` |
 | `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs | `trex_biobank_screening_control()` |
-| `TRexSPCASelector` | sparse principal component analysis (SPCA) under FDR control | `trex_spca_control()` |
+| `TRexSPCASelector` | sparse principal component analysis (SPCA) that aims to control the FDR | `trex_spca_control()` |
 | `TRexTikhonovSelector` | selection with a general Tikhonov penalty matrix | `trex_tikhonov_control()` |
 
 The selector runs K random experiments on a design of p variables, each

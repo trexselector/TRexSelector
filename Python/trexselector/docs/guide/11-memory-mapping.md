@@ -139,8 +139,8 @@ print(np.max(np.abs(big.to_numpy()[:, 2] - np.random.default_rng(1000 + 2).stand
 
 A design is also written through the handle, block by block, with `write_block()`. The written pages
 stay in memory until the operating system has written them to the file. `release_residency()` writes
-them at once and lets the system drop the pages from memory, while the handle and its views stay
-valid and the next read loads the data from the file again.
+them at once and lets the system drop the pages from memory (on Windows the call only writes them),
+while the handle and its views stay valid and the next read loads the data from the file again.
 
 ```{code-cell} python
 path3 = os.path.join(workdir, "blocks.bin")
@@ -176,7 +176,9 @@ print(np.max(np.abs(mm.to_numpy() - X)))      # the file is restored up to round
 The same holds for `TRexDASelector`, `TRexGVSSelector`, `TRexScreeningSelector`,
 `TRexBiobankScreeningSelector`, `TRexSPCASelector` and `TRexTikhonovSelector`.
 `TRexControl.use_memory_mapping = True` additionally keeps the dummy matrices of the random
-experiments in mapped files, for the case where $K \cdot L \cdot p$ dummy columns do not fit either.
+experiments in mapped files under the temporary directory, which `trexselector.utils.set_temp_dir()`
+moves (otherwise the folder of `TMPDIR`), for the case where $K \cdot L \cdot p$ dummy columns do not
+fit either.
 
 One file serves one selector at a time. Do not run several selectors on the same file at the same
 time under `ScalingMode.L2` or `ScalingMode.ZSCORE`, neither through a second handle in one process

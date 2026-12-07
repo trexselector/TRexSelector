@@ -77,18 +77,20 @@ reads. That is a selector under `ScalingMode::NONE`, which takes the design as s
 that is a reader, and the fits of the regressions. A selector under `ScalingMode::L2` or
 `ScalingMode::ZSCORE`, a writer among the T-solvers, the in-place scalers and TRexSPCASelector write into
 the design and need `AccessMode::READ_WRITE`. The handle keeps the two apart. Its `get_map()` is
-refused for a read-only file, and `get_reader_map()` is the `Eigen::Map` for code that only reads.
+refused for a read-only file, and `get_reader_map()` is the `Eigen::Map` for code that only reads. A
+write through it into a read-only file ends the process.
 
 ## The low-memory engines
 
-The ridge and elastic-net classes have a `low_memory` engine that avoids every allocation of the
-size of `X`.
+The ridge and elastic-net classes have a `low_memory` engine, made for \f$p \gg n\f$, that never
+allocates a copy of `X`. The ridge engine forms \f$n \times n\f$ kernels instead, which are smaller than
+`X` only when \f$n < p\f$.
 
-| Class | `low_memory = false` | `low_memory = true` |
-| --- | --- | --- |
-| `RidgeCV` | each fold gathers and standardizes its training rows and takes a thin singular value decomposition (SVD), about three to four copies of `X` in flight | the dual (kernel) form, \f$n \times n\f$ kernels accumulated from column blocks read in place, memory \f$O(n^2)\f$ |
-| `ElasticNet` | coordinate descent on a centered and standardized working copy, one \f$n \times p\f$ matrix | coordinate descent on `X` itself, no allocation of the size of `X` |
-| `ElasticNetCV` | one working copy per fit | every fold on `X` itself with a training mask |
+| Class          | `low_memory = false`                                                                                                                                  | `low_memory = true`                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `RidgeCV`      | each fold gathers and standardizes its training rows and takes a thin singular value decomposition (SVD), about three to four copies of `X` in flight | the dual (kernel) form, \f$n \times n\f$ kernels accumulated from column blocks read in place, memory \f$O(n^2)\f$ |
+| `ElasticNet`   | coordinate descent on a centered and standardized working copy, one \f$n \times p\f$ matrix                                                           | coordinate descent on `X` itself, no allocation of the size of `X`                                                 |
+| `ElasticNetCV` | one working copy per fit                                                                                                                              | every fold on `X` itself with a training mask                                                                      |
 
 The two engines compute the same estimator on the same grid and agree to rounding. The selectors
 that tune \f$\lambda_2\f$ by cross-validation (T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov) use these engines,

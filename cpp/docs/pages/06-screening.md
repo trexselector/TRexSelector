@@ -4,15 +4,17 @@
 
 ## Screening before selecting
 
-A genomics biobank holds hundreds of thousands of variables and several hundred phenotypes. Running the
-full T-Rex calibration on every phenotype is costly, and for most phenotypes the answer is that nothing
-is selected. T-Rex+Screening \cite machkour2023screen is a single-pass version of the random experiments
-without the L-loop and the T-loop: \f$K\f$ experiments with \f$p\f$ dummies each, stopped at the first
-dummy, and a false discovery rate (FDR) estimate read off the vote. The estimate is one over the number
-of selected variables, and it is 1 when nothing is selected. The screening reports this estimated FDR
-instead of controlling a target, so it is a fast first pass. The biobank screening wraps it in a
-decision rule per phenotype. When its estimated FDR falls into an acceptance window, the screening
-result is kept, and otherwise the full T-Rex selector runs as a fallback.
+A genomics biobank holds hundreds of thousands of variables and hundreds of phenotypes. Running the full
+T-Rex calibration on every phenotype is expensive, and most phenotypes yield no selection anyway.
+
+T-Rex+Screening \cite machkour2023screen offers a fast first pass. It runs the random experiments once,
+without the L-loop and the T-loop, with \f$K\f$ experiments of \f$p\f$ dummies each, stopped at the
+first dummy. Instead of aiming to control the false discovery rate (FDR) at a target level, it estimates
+the FDR from the selection, as one over the number of selected variables, or 1 when nothing is selected.
+
+Biobank screening wraps this fast pass in a decision rule per phenotype. If the estimated FDR falls
+inside an acceptance window, the screening result is kept. Otherwise, the full T-Rex selector runs as a
+fallback.
 
 ## T-Rex+Screening
 
@@ -24,49 +26,53 @@ A small helper prints index vectors:
 
 \snippet{trimleft} screening.cpp helpers
 
-The data are generated with a fixed seed, five active variables of coefficient 2 among 300, and the
-indices are 0-based.
+The data are synthetic and drawn with a fixed seed, with five active variables of coefficient 2 among
+300, and the indices are 0-based.
 
 \snippet{trimleft} screening.cpp data
 
-The variables are independent, as on \ref trex_selector "page 3", so their correlations look like Figure 3 there.
+As on \ref trex_selector "page 3", the variables are independent, so their correlations resemble
+Figure 3 there.
 
-The control of TRexScreeningSelector is TRexScreeningControl, which also holds the settings of
-TRexControl, such as `K`. `select()` returns the base result, and `get_result()` the screening result
-with the estimated FDR. Each screening field of that result is a getter of the selector as well, such as
-`get_estimated_FDR()`.
+The control of TRexScreeningSelector is TRexScreeningControl, which sets the options of T-Rex+Screening
+and also holds the settings of TRexControl, such as `K`. `select()` returns the base result, and
+`get_result()` the screening result with the estimated FDR. Every screening field of that result is a
+getter of the selector as well, such as `get_estimated_FDR()`.
 
-Two base settings follow a rule of this selector.
+Two base settings follow special rules under T-Rex+Screening.
 
-| Field                  | Rule under T-Rex+Screening                                            |
-| ---------------------- | --------------------------------------------------------------------- |
-| `max_dummy_multiplier` | Pinned to 1, because screening runs with exactly \f$L = p\f$ dummies. |
-| `lloop_strategy`       | `HCONCAT` and `SKIPL` are refused.                                    |
+| Field                  | Rule under T-Rex+Screening                                              |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `max_dummy_multiplier` | Pinned to 1, because screening always uses exactly \f$L = p\f$ dummies. |
+| `lloop_strategy`       | `HCONCAT` and `SKIPL` are not allowed.                                  |
 
 \snippet{trimleft} screening.cpp screen
 \output{screening.screen.txt}
 
-The estimate is no bound on the false discovery proportion (FDP) of one run, as the section on a
-response without signal shows.
+The estimated FDR does not bound the false discovery proportion (FDP) of a single run, as the section
+"A response without signal" shows.
 
-`avg_beta` holds the coefficients of the original variables at the stop, averaged over the experiments,
-and `dummy_betas` the non-zero coefficients of the dummies collected during the screening, the sample of
-the bootstrap of the next section. The dummies are fresh per experiment under the default L-loop
-strategy `STANDARD`.
+Two fields keep the coefficients of the run. `avg_beta` holds the coefficient of each original variable
+at the stop, averaged over the experiments, and `dummy_betas` collects the non-zero dummy coefficients,
+the sample of the bootstrap in the next section. Under the default L-loop strategy `STANDARD`, fresh
+dummies are drawn for every experiment.
 
 \snippet{trimleft} screening.cpp mats
 \output{screening.mats.txt}
 
 ### A bootstrap confidence interval
 
-`use_bootstrap_ci = true` in the TRexScreeningControl selects by the coefficients instead of the vote.
-The non-zero dummy coefficients of the experiments are resampled `R_boot` times, at least twice, for a
-confidence interval of their mean, and a variable is selected when its averaged coefficient lies outside
-that interval. `confidence_level` is the smallest level at which the selection is no larger than the
-ordinary one, searched on a grid from 0 with the step `ci_grid_step`, a value in \f$(0, 1]\f$. The
-estimated FDR is again one over the number of selected variables. The confidence-based variant is meant
-for the plain screening. With a dependency-aware variant it mostly selects nothing, because the filter
-lowers the ordinary count that the confidence level has to reach.
+Setting `use_bootstrap_ci = true` in the TRexScreeningControl selects the variables by their averaged
+coefficients instead of their votes. It resamples the non-zero dummy coefficients `R_boot` times, at
+least twice, to build a confidence interval for their mean, and selects every variable whose averaged
+coefficient lies outside that interval. The estimated FDR stays one over the number of selected
+variables.
+
+The selector searches `confidence_level` on a grid that starts at 0 with the step `ci_grid_step`, a
+value in \f$(0, 1]\f$, and picks the smallest level whose selection is no larger than the ordinary one.
+Use this variant only with the plain screening. With a dependency-aware variant it mostly selects
+nothing, because the dependency filter already lowers the ordinary count that the confidence level has
+to match.
 
 \snippet{trimleft} screening.cpp boot
 \output{screening.boot.txt}
@@ -74,70 +80,86 @@ lowers the ordinary count that the confidence level has to reach.
 ### Dependent variables
 
 `screening_method` makes the screening dependency-aware, with the ScreeningMethod enum. The dummies stay
-independent, and the variants lower the relative occurrence of a variable that resembles its correlated
-neighbors. `TREX_DA_AR1` compares a variable with the neighbors inside a window, which holds the lags
-whose correlation `|corr_coef|^lag` reaches `rho_thresh_da`. `TREX_DA_NN` keeps the neighbors of that
-window whose sample correlation reaches `rho_thresh_da`, and a variable without such a neighbor keeps
-its relative occurrence. With a threshold at or above the correlation of the data no neighbor is left,
-and `TREX_DA_NN` selects as `TREX`, so the threshold stays below the correlation that the filter is
-meant to guard against. At the default the variant selected as `TREX_DA_AR1` in simulations.
-`TREX_DA_EQUI` compares a variable with all others and `TREX_DA_BLOCK_EQUI` with those of its block out
-of `n_blocks`, and both are skipped when `|corr_coef|` does not exceed `rho_thresh_da`. Setting
-`corr_coef` to `-2`, the default, estimates it from the data, and `corr_coef_used` reports the value
-that was used. The design of this page has independent columns, so the estimate is close to zero.
+independent, and each variant penalizes a variable that closely resembles its correlated neighbors,
+through a comparison within a group of variables. The variants differ in how that group arises. All of
+them read the correlation coefficient `corr_coef` and the threshold `rho_thresh_da` (0.02 by default).
+
+`TREX_DA_AR1` is made for variables whose correlation decays with their distance in the column order, as
+in a first-order autoregressive process. It compares a variable with those inside a window that reaches
+`ceil(log(rho_thresh_da) / log(|corr_coef|))` columns to each side, up to the first lag whose
+correlation `|corr_coef|^lag` has fallen to `rho_thresh_da`, a threshold in \f$[0, 1)\f$.
+
+`TREX_DA_NN` keeps only those neighbors in that window whose sample correlation with the variable
+reaches `rho_thresh_da`. A variable without such a neighbor is not penalized. This variant is a filter of
+its own and not the nearest-neighbor method of \ref trex_da "page 4". With a threshold at or above the
+correlation of the data, no neighbor is left and the variant selects as `TREX`. The threshold therefore
+stays below the correlation that the filter is meant to guard against. At the default, the variant
+selected as `TREX_DA_AR1` in simulations.
+
+`TREX_DA_EQUI` is made for variables that all share one correlation and compares a variable with all
+others. It is skipped when `|corr_coef|` does not exceed `rho_thresh_da`.
+
+`TREX_DA_BLOCK_EQUI` makes the same comparison inside contiguous blocks of columns, `n_blocks` of them
+(5 by default), and is skipped under the same condition.
+
+All four variants use the magnitude of `corr_coef`. Setting it to `-2` (the constant
+`AUTO_ESTIMATE_CORRELATION`), the default, estimates it from the data, and `corr_coef_used` reports the
+value that was used. Any other value outside \f$[-1, 1]\f$ gives a warning and is replaced by the
+estimate. The design of this page has independent columns, so the estimate is close to zero.
 
 \snippet{trimleft} screening.cpp da
 \output{screening.da.txt}
 
 ### A response without signal
 
-The screening stops at the first dummy, so about one null variable is expected to enter before it.
-On a response of pure noise it selected at least one variable in a quarter to a half of the runs in
-simulations, with fewer than one selected variable on average. A small selection is therefore no
-evidence of a signal. The estimated FDR rests on that expected number of false discoveries and is no
-bound on the FDP of a run. With two or more variables selected on noise
-it is 0.5 or less, while every one of them is false. The biobank screening below accepts a screening
-result only when the estimate lies in its window and runs the T-Rex selector otherwise, which
-selected nothing on noise in about 99 % of the runs.
+Because the screening stops at the first dummy, about one null variable is expected to enter before it.
+On pure noise the screening selected at least one variable in a quarter to a half of the simulated runs,
+though fewer than one variable on average. A small selection is therefore no evidence of a real signal.
 
-## The biobank screening
+The estimated FDR rests on that expected number of false discoveries and does not bound the FDP of a
+single run. When two or more variables are selected on pure noise, the estimate drops to 0.5 or below,
+although every selected variable is false. Biobank screening guards against this, because it accepts a
+screening result only inside its FDR window and falls back to the full T-Rex selector otherwise. On pure
+noise, the fallback returned no variable in about 99 % of the runs.
 
-TRexBiobankScreeningSelector screens one or many phenotypes against one genotype matrix. The constructor
-takes `Y` as a vector map for one phenotype or as a matrix map with one column for each. The
-control is a TRexBiobankScreeningControl, whose `lower_bound_FDR` and `upper_bound_FDR` are the
-acceptance window of the estimated FDR. The argument `tFDR` of the constructor is the target of the
-fallback selector. The control holds the settings of the screening runs and the base settings on one
-level, and the latter serve both the screening runs and the fallback selector. Its `use_bootstrap_ci`
-has no effect, because both variants are computed for every phenotype, and `HCONCAT` and `SKIPL` are
-refused as under T-Rex+Screening. The phenotypes draw independent dummies, because phenotype `i`
-(0-based) runs with `seed + i`, and a single-phenotype run with that seed reproduces it. `select()`
-returns one record per phenotype.
+## Biobank screening
+
+TRexBiobankScreeningSelector screens one or more phenotypes against a single genotype matrix. The
+constructor takes `Y` as a vector map for one phenotype or as a matrix map with one column per
+phenotype.
+
+Its control, TRexBiobankScreeningControl, sets the acceptance window through `lower_bound_FDR` and
+`upper_bound_FDR`. It takes the screening and the base settings on one level, and the base settings
+serve both the screening runs and the fallback selector. The target level of the fallback is the
+argument `tFDR` of the constructor. `use_bootstrap_ci` has no effect here, because both the ordinary and
+the bootstrap variant are always computed, and `HCONCAT` and `SKIPL` stay not allowed.
+
+The phenotypes draw independent dummies, because phenotype `i` (0-based) runs with the seed `seed + i`.
+A single-phenotype run with that seed reproduces it exactly. `select()` returns one record per
+phenotype, and `screen_phenotype()` returns a single record instead of a vector.
 
 \snippet{trimleft} screening.cpp biobank
 \output{screening.biobank.txt}
 
-Each record names the phenotype, the method that produced the result and whether the fallback ran. For a
-screening result `estimated_FDR` is the estimate of the accepted variant. For a fallback result it is
-the target level `tFDR` of the T-Rex selector that ran instead. An estimate can equal the target, so
-`fallback_used` tells the two cases apart.
+Each record reports the phenotype, the method used and whether the fallback ran. For an accepted
+screening result, `estimated_FDR` is the estimate of that variant. For a fallback result, it is the
+target `tFDR` of the fallback. An estimate can equal the target, so `fallback_used` tells the two apart.
 
 \snippet{trimleft} screening.cpp records
 \output{screening.records.txt}
 
-The record also keeps the ordinary and the bootstrap screening results
-(`selected_indices_ordinary`, `estimated_FDR_bootstrap`, ...), so the decision can be
-audited. For a single phenotype `screen_phenotype()` returns one record instead of a vector.
-The statistics of the records, the number of phenotypes, how many results came from each screening
-variant and from the fallback selector, and the averages of `estimated_FDR` and of the number of
-selected variables, come from `get_statistics(results)`, a method of the selector.
+Each record also keeps the ordinary and the bootstrap screening results (`selected_indices_ordinary`,
+`estimated_FDR_bootstrap`, ...), so you can audit the decision. `get_statistics(results)`, a method of
+the selector, summarizes a run with the number of phenotypes, the results per screening variant and from
+the fallback, and the averages of `estimated_FDR` and of the number of selected variables.
 
 ## Large designs
 
-Both screening selectors accept a memory-mapped design (the `get_map()` view of a
-MemoryMappedMatrix), which \ref memory_mapping "the memory-mapping page" describes, and the biobank
-screening a memory-mapped response matrix `Y`, which it only reads. The combination of the screening
-and a memory-mapped design is what solved sparse regression problems with five million variables on
-a laptop \cite scheidt2023bigtrex.
+Both screening selectors accept a memory-mapped design matrix (the `get_map()` view of a
+MemoryMappedMatrix, see \ref memory_mapping "the memory-mapping page"). Biobank screening also accepts a
+memory-mapped response matrix `Y`, which it only reads. Pairing the screening with memory-mapped designs
+is what made it possible to solve sparse regression problems with five million variables on a laptop
+\cite scheidt2023bigtrex.
 
 ## Examples
 

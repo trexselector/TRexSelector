@@ -6,8 +6,8 @@
 #'
 #' @title T-Rex Screening Selector (T-Rex+Screening)
 #'
-#' @description Fast FDR-controlled variable screening in one pass of the random experiments, until
-#'   one dummy is included (T = 1), with as many dummies as variables (L = p).
+#' @description Fast variable screening with an FDR estimate, in one pass of the random experiments,
+#'   until one dummy is included (T = 1), with as many dummies as variables (L = p).
 #'
 #' @section Fields inherited from TRexSelector:
 #' The screening has no target FDR and no calibration, so the fields of \code{TRexSelector} hold fixed

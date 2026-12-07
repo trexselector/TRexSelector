@@ -7,6 +7,7 @@
 #include <RcppEigen.h>
 #include "rcpp_trex_spca.h"
 #include <utils/memmap/memory_mapped_matrix.hpp>
+#include <utils/logging/logger.hpp>
 
 using namespace Rcpp;
 using namespace trex::trex_selector_methods::ad::trex_spca;
@@ -70,7 +71,10 @@ static Rcpp::List spca_select_on_map(
     bool verbose
 ) {
     const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
+    // The R6 class warns on lambda2 = 0 in R, so the line of the library stays off here
+    trex::utils::logging::ScopedWarningsOff quiet(spca_control.lambda2 == 0.0);
     TRexSPCASelector spca(X_map, static_cast<Eigen::Index>(M), tFDR, spca_control, seed, verbose);
+    quiet.restore();
     const TRexSPCAResult& res = spca.select();   // wrapped once below, not copied here
 
     // Convert active sets to R-friendly 1-based integer vectors

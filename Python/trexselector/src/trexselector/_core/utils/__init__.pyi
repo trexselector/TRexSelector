@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy
 import numpy.typing
 import typing
-__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'MemoryMappedMatrixInfo', 'READ_ONLY', 'READ_WRITE', 'get_max_threads', 'get_num_threads', 'set_num_threads']
+__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'MemoryMappedMatrixInfo', 'READ_ONLY', 'READ_WRITE', 'get_max_threads', 'get_num_threads', 'set_num_threads', 'set_temp_dir']
 class AccessMode:
     """
     Members:
@@ -203,6 +203,10 @@ def get_num_threads() -> int:
 def set_num_threads(n_threads: typing.SupportsInt | typing.SupportsIndex) -> int:
     """
     Set the library's default thread budget (>= 1) for the process and return the previous budget; see get_num_threads().
+    """
+def set_temp_dir(temp_dir: str) -> None:
+    """
+    Set the directory of the library's temporary files for the process: the memory-mapped dummy matrices of TRexControl.use_memory_mapping and the memory-mapped distance matrices of the clustering. The directory must exist when the files are created. An empty string returns to the system default, the folder that the environment variable TMPDIR names.
     """
 READ_ONLY: AccessMode  # value = <AccessMode.READ_ONLY: 0>
 READ_WRITE: AccessMode  # value = <AccessMode.READ_WRITE: 1>

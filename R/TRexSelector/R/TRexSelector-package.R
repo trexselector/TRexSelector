@@ -1,8 +1,8 @@
 #' TRexSelector: the T-Rex selector, its T-solvers and ML utilities
 #'
 #' @description
-#' FDR-controlled variable selection with the Terminating-Random Experiments
-#' (T-Rex) selector, the terminating solvers it runs on, and the machine
+#' Variable selection that aims to control the FDR, with the Terminating-Random
+#' Experiments (T-Rex) selector, the terminating solvers it runs on, and the machine
 #' learning utilities around them. The exported symbols form five groups,
 #' recognizable by their prefix (functions and constant lists) or their
 #' leading group word (R6 classes):

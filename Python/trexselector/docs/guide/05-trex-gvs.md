@@ -70,23 +70,23 @@ diagonal, and green ticks mark the active variables.
 
 ## The elastic net policy
 
-`gvs_type = GVSType.EN` is the default. The selector clusters the variables by correlation (single
-linkage, cut at `corr_max`), draws its dummies per cluster and runs the T-ENET solver chosen by
-`en_solver_type` (`ENSolverType.TENET` by default and `TENET_AUG`, the row-augmented form, which select
-the same variables). The elastic-net penalty $\lambda_2$ is fixed here. The control of `TRexGVSSelector`
-is `TRexGVSControl`, which also holds the settings of `TRexControl`, such as `K`. `select()` returns a
+`gvs_type` chooses the penalty with the `GVSType` enum, the elastic net `EN` (the default) or the
+informed elastic net `IEN`. Each penalty comes with two solvers that select the same variables. The
+homotopy algorithm works on the data as they are, and the row-augmented form runs T-LASSO on data with
+extra rows that encode the penalty.
+
+| `gvs_type`     | Penalty              | Homotopy algorithm | Row-augmented form | Chosen in                         |
+| -------------- | -------------------- | ------------------ | ------------------ | --------------------------------- |
+| `EN` (default) | elastic net          | `TENET` (default)  | `TENET_AUG`        | `en_solver_type` (`ENSolverType`) |
+| `IEN`          | informed elastic net | `TIENET`           | `TIENET_AUG`       | `solver_type` (`TSolverType`)     |
+
+Under `IEN` the solver has no default and must be named. Under `EN` the selector clusters the variables
+by correlation (single linkage, cut at `corr_max`) and draws its dummies per cluster. The penalty
+$\lambda_2$ is fixed in the example below. The control of `TRexGVSSelector` is `TRexGVSControl`, which
+sets the options of T-Rex+GVS and also holds the settings of `TRexControl`, such as `K`. The selector
+refuses the values `PERMUTATION` and `PERMUTATION_SEEDED` of `lloop_strategy`. `select()` returns a
 `TRexGVSResult`, as `get_result()` does after the run. Each group field of that result is an attribute
 of the selector as well, such as `num_groups`.
-
-Two base settings follow a rule of this selector.
-
-| Field            | Rule under T-Rex+GVS                                                           |
-| ---------------- | ------------------------------------------------------------------------------ |
-| `solver_type`    | With `EN` it is derived from `en_solver_type`. With `IEN` it names the solver. |
-| `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused.                            |
-
-`TRexGVSControl()` starts with `TSolverType.TENET`, where `TRexControl()` starts with `TLARS`. Under
-`EN` the field stays at that default, because a value that conflicts with `en_solver_type` is refused.
 
 ```{code-cell} python
 gvs_control = tsn.TRexGVSControl()
@@ -114,14 +114,23 @@ print("first clusters:", dict(zip(labels[:5].tolist(), counts[:5].tolist())))
 
 ## Choosing $\lambda_2$
 
-A negative `lambda2` (the default `-1`) lets the selector determine the penalty. `lambda2_method` names
-the rule. For the elastic net the default is `GVSLambda2Method.CV_1SE_CCD`, a ridge cross-validation by
-coordinate descent read with the one-standard-error rule, with `CV_MIN_CCD`, `CV_1SE_SVD` and
-`CV_MIN_SVD` as alternatives. The one-standard-error rule is preferred because the minimum tends to pin
-the penalty to the floor of the grid. `cv_n_folds`, `cv_n_lambda` and `cv_seed` control the
-cross-validation. `lambda2_cv_diagnostics` of the result is the health record of the tuner: whether it
-ran, its seconds, and `num_profile_at_edge`, the number of $\lambda_2$ values whose profiled $\lambda_1$
-optimum sat on a truncation edge of the path (0 is healthy).
+A negative `lambda2` (the default `-1`) lets the selector determine the penalty, and `lambda2_method`
+names the rule with the `GVSLambda2Method` enum. For the elastic net the rules use one of two
+formalisms. The CCD rules cross-validate the elastic net of glmnet {cite}`friedman2010glmnet` by cyclic
+coordinate descent (CCD) with glmnet's `alpha = 0`, as the 1.x versions do. The SVD rules cross-validate
+ridge regression in closed form through the SVD. The two differ in their grid and their standardization,
+and both read the error curve with the one-standard-error rule or at the minimum.
+
+| Formalism                     | One-standard-error rule | Minimum      |
+| ----------------------------- | ----------------------- | ------------ |
+| elastic net of glmnet, by CCD | `CV_1SE_CCD` (default)  | `CV_MIN_CCD` |
+| ridge regression, by SVD      | `CV_1SE_SVD`            | `CV_MIN_SVD` |
+
+The one-standard-error rule is preferred because the minimum tends to pin the penalty to the floor of the
+grid. `cv_n_folds`, `cv_n_lambda` and `cv_seed` control the cross-validation. `lambda2_cv_diagnostics`
+of the result is the health record of the tuner: whether it ran, its seconds, and `num_profile_at_edge`,
+the number of $\lambda_2$ values whose profiled $\lambda_1$ optimum sat on a truncation edge of the path
+(0 is healthy).
 
 ```{code-cell} python
 cv_control = tsn.TRexGVSControl()
@@ -153,12 +162,11 @@ is at most one variable smaller than the largest, together with the selection of
 
 `gvs_type = GVSType.IEN` encodes the groups in the penalty. They come from `prior_groups` in the control
 (one label per variable, numbered 0 to $M - 1$ without gaps) or from the correlation clustering. The
-solver of this track is named in `solver_type` of the control, `TSolverType.TIENET` (the native pathwise
-form) or `TIENET_AUG` (row augmented). The selector refuses every other solver there, so `gvs_type =
-GVSType.IEN` needs one of the two. The IEN rules of `lambda2_method` (`CV_1SE_IEN_CCD`, the default on
-this track, `CV_MIN_IEN_CCD`, `CV_1SE_TIK_SVD`, `CV_MIN_TIK_SVD`) consume the group structure and return
-$\lambda_2$ on the solver scale. The rules `CV_1SE_IEN_CCD` and `CV_MIN_IEN_CCD` read the grids
-`cv_n_lambda2` and `cv_n_lambda1` instead of `cv_n_lambda`. The penalty is left to the IEN rule here.
+solver is named in `solver_type`, as the table above shows. The IEN rules of `lambda2_method`
+(`CV_1SE_IEN_CCD`, the default on this track, `CV_MIN_IEN_CCD`, `CV_1SE_TIK_SVD`, `CV_MIN_TIK_SVD`)
+consume the group structure and return $\lambda_2$ on the solver scale. The rules `CV_1SE_IEN_CCD` and
+`CV_MIN_IEN_CCD` read the grids `cv_n_lambda2` and `cv_n_lambda1` instead of `cv_n_lambda`. The penalty
+is left to the IEN rule here.
 
 ```{code-cell} python
 ien_control = tsn.TRexGVSControl()

@@ -102,10 +102,12 @@ def test_utils_symbols_importable():
         get_max_threads,
         get_num_threads,
         set_num_threads,
+        set_temp_dir,
     )
     assert callable(get_max_threads)
     assert callable(get_num_threads)
     assert callable(set_num_threads)
+    assert callable(set_temp_dir)
     assert callable(MemoryMappedMatrix)
     for helper in ("from_array", "create", "info", "close", "unlink", "filename", "is_open", "mode"):
         assert callable(getattr(MemoryMappedMatrix, helper)), helper

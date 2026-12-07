@@ -1,11 +1,11 @@
 # TRexSelector — C++ Core Library
 
-**Fast variable selection in high-dimensional settings with control of the false discovery rate (FDR).**
+**Fast variable selection in high-dimensional settings, aiming to control the false discovery rate (FDR).**
 
 The C++20 core of the T-Rex selector: every selector variant, terminating solver and supporting
 kernel is implemented here once and reaches R and Python through thin binding layers. The T-Rex
 selector runs terminating random experiments with dummy variables and fuses their selected active
-sets into the final set of selected variables. It provably controls the false discovery rate (FDR),
+sets into the final set of selected variables. It aims to control the false discovery rate (FDR),
 the expected fraction of false positives among the selected variables, at a user-defined target level
 while selecting as many variables as possible, and so reaches a high true positive rate (TPR). This
 README covers the dependencies, building the library and its tests, installing and consuming it from
@@ -217,15 +217,15 @@ control struct. The control of a selector that builds on the T-Rex selector deri
 control `TRexControl`, so it also carries the T-solver choice, the dummy settings and the thread
 budgets on the same level as its own settings.
 
-| Selector                       | Task                                                             | Control                       |
-| ------------------------------ | ---------------------------------------------------------------- | ----------------------------- |
-| `TRexSelector`                 | FDR-controlled variable selection, the T-Rex selector            | `TRexControl`                 |
-| `TRexDASelector`               | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `TRexDAControl`               |
-| `TRexGVSSelector`              | group variable selection (GVS), T-Rex+GVS                        | `TRexGVSControl`              |
-| `TRexScreeningSelector`        | FDR-controlled screening of many variables, T-Rex+Screening      | `TRexScreeningControl`        |
-| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs                   | `TRexBiobankScreeningControl` |
-| `TRexSPCASelector`             | sparse principal component analysis (SPCA) under FDR control     | `TRexSPCAControl`             |
-| `TRexTikhonovSelector`         | selection with a general Tikhonov penalty matrix                 | `TRexTikhonovControl`         |
+| Selector                       | Task                                                                    | Control                       |
+| ------------------------------ | ----------------------------------------------------------------------- | ----------------------------- |
+| `TRexSelector`                 | variable selection that aims to control the FDR, the T-Rex selector     | `TRexControl`                 |
+| `TRexDASelector`               | dependency-aware (DA) selection of dependent variables, T-Rex+DA        | `TRexDAControl`               |
+| `TRexGVSSelector`              | group variable selection (GVS), T-Rex+GVS                               | `TRexGVSControl`              |
+| `TRexScreeningSelector`        | fast screening of many variables with an FDR estimate, T-Rex+Screening  | `TRexScreeningControl`        |
+| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs                          | `TRexBiobankScreeningControl` |
+| `TRexSPCASelector`             | sparse principal component analysis (SPCA) that aims to control the FDR | `TRexSPCAControl`             |
+| `TRexTikhonovSelector`         | selection with a general Tikhonov penalty matrix                        | `TRexTikhonovControl`         |
 
 Two further families live next to it and are not bound in R or Python yet. The virtual-dummy family,
 `vd/`, holds `TRexVD` with its own solvers (`VD_LARS`, `VD_OMP`, `VD_AFS`, `VD_AFS_Logistic` under

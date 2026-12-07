@@ -2,10 +2,10 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/trexselector.svg)](https://pypi.org/project/trexselector/)
 
-**Fast variable selection in high-dimensional settings with control of the false discovery rate (FDR).**
+**Fast variable selection in high-dimensional settings, aiming to control the false discovery rate (FDR).**
 
 The T-Rex selector runs terminating random experiments with dummy variables and fuses their selected active sets into
-the final set of selected variables. It provably controls the false discovery rate (FDR), the expected fraction of
+the final set of selected variables. It aims to control the false discovery rate (FDR), the expected fraction of
 false positives among the selected variables, at a user-defined target level while selecting as many variables as
 possible, and so reaches a high true positive rate (TPR). It is fast and memory-efficient enough for designs with
 millions of variables, as they arise in genomics or financial engineering. Since version 1.0.0 the Python package
@@ -106,15 +106,15 @@ result object from `select()`. The control of a selector that builds on the T-Re
 `TRexControl`, so it also carries the T-solver choice, the dummy settings and the thread budgets on the same level
 as its own settings.
 
-| Selector                       | Task                                                             | Control                       |
-| ------------------------------ | ---------------------------------------------------------------- | ----------------------------- |
-| `TRexSelector`                 | FDR-controlled variable selection, the T-Rex selector            | `TRexControl`                 |
-| `TRexDASelector`               | dependency-aware (DA) selection of dependent variables, T-Rex+DA | `TRexDAControl`               |
-| `TRexGVSSelector`              | group variable selection (GVS), T-Rex+GVS                        | `TRexGVSControl`              |
-| `TRexScreeningSelector`        | FDR-controlled screening of many variables, T-Rex+Screening      | `TRexScreeningControl`        |
-| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs                   | `TRexBiobankScreeningControl` |
-| `TRexSPCASelector`             | sparse principal component analysis (SPCA) under FDR control     | `TRexSPCAControl`             |
-| `TRexTikhonovSelector`         | selection with a general Tikhonov penalty matrix                 | `TRexTikhonovControl`         |
+| Selector                       | Task                                                                    | Control                       |
+| ------------------------------ | ----------------------------------------------------------------------- | ----------------------------- |
+| `TRexSelector`                 | variable selection that aims to control the FDR, the T-Rex selector     | `TRexControl`                 |
+| `TRexDASelector`               | dependency-aware (DA) selection of dependent variables, T-Rex+DA        | `TRexDAControl`               |
+| `TRexGVSSelector`              | group variable selection (GVS), T-Rex+GVS                               | `TRexGVSControl`              |
+| `TRexScreeningSelector`        | fast screening of many variables with an FDR estimate, T-Rex+Screening  | `TRexScreeningControl`        |
+| `TRexBiobankScreeningSelector` | phenotype screening of genomic biobank designs                          | `TRexBiobankScreeningControl` |
+| `TRexSPCASelector`             | sparse principal component analysis (SPCA) that aims to control the FDR | `TRexSPCAControl`             |
+| `TRexTikhonovSelector`         | selection with a general Tikhonov penalty matrix                        | `TRexTikhonovControl`         |
 
 The selector runs K random experiments on a design of p variables, each experiment with its own dummy matrix, and
 its L-loop calibrates the number of dummies as a multiple L of p. The control object sets the strategy of that loop,

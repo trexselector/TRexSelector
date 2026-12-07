@@ -11,7 +11,7 @@
  *
  * @details The TSolverGP class implements the T-GP algorithm for variable selection
  * in linear regression, with support for dummy variable driven early stopping, as
- * necesary for the TRex framework and its FDR control.
+ * necessary for the T-Rex framework.
  * It inherits state management, standardization, and diagnostics from the TSolverOMP
  * class.
  */

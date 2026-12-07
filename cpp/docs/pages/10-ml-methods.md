@@ -8,8 +8,8 @@ The machine learning (ML) methods are the numerical building blocks the selector
 ridge and elastic-net regression with cross-validation (the \f$\lambda_2\f$ tuners), the singular
 value decomposition (SVD) and principal component analysis (PCA) behind the sparse PCA selector, and
 the hierarchical clustering behind the dependency-aware and the grouped selectors. They are exposed
-as classes and functions of their own in the namespace `trex::ml_methods` under `src/ml_methods/`,
-built on Eigen \cite guennebaud2010eigen. The headers and names of this page:
+as classes and functions of their own in the namespace `trex::ml_methods` under `src/ml_methods/`.
+The headers and names of this page:
 
 \snippet{trimleft} ml_methods.cpp includes
 
@@ -63,14 +63,23 @@ minimum, so its error lies between the minimum and the largest error on the grid
 
 The class \ref trex::ml_methods::model_selection::ElasticNet "ElasticNet" fits the
 elastic-net path \cite zou2005elasticnet by coordinate descent over a glmnet-style grid
-\cite friedman2010glmnet. `alpha = 1` is the lasso, `alpha = 0` the ridge. The coefficients are
-reported on the original scale.
+\cite friedman2010glmnet. At each point of the grid it solves
+
+\f[
+\min_{\beta_0, \boldsymbol\beta}\ \frac{1}{2n} \sum_{i=1}^{n} (y_i - \beta_0 - \mathbf{x}_i^\top \boldsymbol\beta)^2 +
+\lambda \Big( \frac{1 - \alpha}{2} \|\boldsymbol\beta\|_2^2 + \alpha \|\boldsymbol\beta\|_1 \Big).
+\f]
+
+The factor \f$1/(2n)\f$ puts its \f$\lambda\f$ on another scale than the \f$\lambda\f$ of Ridge.
+`alpha = 1` is the lasso, `alpha = 0` the ridge. The coefficients are reported on the original scale.
+The strong rules \cite tibshirani2012strong are available through `use_strong_rule` of `fit()` and are
+off by default, as in glmnet.
 
 \snippet{trimleft} ml_methods.cpp enet
 \output{ml_methods.enet.txt}
 
 The class \ref trex::ml_methods::model_selection::ElasticNetCV "ElasticNetCV" selects the penalty by
-cross-validation on a shared grid. The strong rules \cite tibshirani2012strong speed up the sweeps.
+cross-validation on a shared grid.
 
 \snippet{trimleft} ml_methods.cpp enet-cv
 \output{ml_methods.enet-cv.txt}

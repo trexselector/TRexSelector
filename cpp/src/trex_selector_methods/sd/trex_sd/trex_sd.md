@@ -355,7 +355,7 @@ General $k = 7$, AFS $\rho = 0.3$). This comparison is `sim_trex_sd_mc`'s
 *default* study (no mode argument; the recorded run additionally carried
 paired Pair × {LARS, OMP} columns for the one-off rescue question below).
 The greedy solvers were added on the standing observation that OMP/AFS
-handle variable selection and FDR control better than the LARS machinery —
+handle variable selection at a target FDR better than the LARS machinery —
 the MC confirms it as strict dominance. At $\alpha = 0.2$ (FDR / TPR):
 
 | snr | Gen-LARS | Gen-OMP | Gen-AFS | Pair-LARS | Pair-OMP |

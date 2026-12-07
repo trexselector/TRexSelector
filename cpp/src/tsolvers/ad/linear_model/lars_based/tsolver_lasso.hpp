@@ -45,7 +45,7 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
  *  - Removes variables when coefficients cross zero (L1 penalty enforcement)
  *  - Performs Cholesky downdate using Givens rotations for numerical stability
  *  - Supports variable cycling (add → remove → re-add sequences)
- *  - Tracks dummy variables for FDR-controlled variable selection
+ *  - Tracks dummy variables for the variable selection of the T-Rex selector
  *  - Supports early stopping when T_stop dummies enter active set
  *  - Produces exact T-LASSO solution path equivalent to standard LASSO
  *

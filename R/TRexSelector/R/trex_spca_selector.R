@@ -131,8 +131,8 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
 #'
 #' @title T-Rex Sparse PCA Selector (T-Rex+SPCA)
 #'
-#' @description Sparse principal components whose non-zero loadings are selected with FDR
-#'   control. Each ordinary principal component is the response of a T-Rex+GVS run with the
+#' @description Sparse principal components whose non-zero loadings come from selections that aim
+#'   to control the FDR. Each ordinary principal component is the response of a T-Rex+GVS run with the
 #'   elastic net.
 #'
 #' @details
@@ -305,7 +305,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
     },
 
     #' @field active_sets Selected variables per component, a list of M integer vectors
-    #'   (1-based), the result of the T-Rex+GVS runs. The FDR control holds for these sets. In
+    #'   (1-based), the result of the T-Rex+GVS runs, which aim to control the FDR. In
     #'   \code{"THRESHOLDED"} mode they can differ from the non-zero entries of \code{V}.
     active_sets = function(value) {
       if (!missing(value)) stop("Field is read-only.")

@@ -303,9 +303,12 @@ test_that("TRexSPCASelector warns when lambda2 == 0 (degenerate no-ridge)", {
   d <- local_fixture()
   ctrl0 <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0)
   expect_warning(
-    trex_spca_selector(d$X, M, tFDR, spca_control = ctrl0, seed = 1L),
+    sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl0, seed = 1L),
     "degenerate no-ridge"
   )
+  # the run gives no second line from the library
+  msgs <- capture.output(sel$select(), type = "message")
+  expect_false(any(grepl("lambda2 = 0 is the degenerate", msgs, fixed = TRUE)))
   # Auto (-1) and fixed positive must not warn
   ctrl_auto <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = -1)
   ctrl_pos  <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0.05)

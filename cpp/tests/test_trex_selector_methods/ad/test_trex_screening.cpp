@@ -9,6 +9,7 @@
 #include <Eigen/Dense>
 
 // std includes
+#include <cmath>
 #include <limits>
 #include <random>
 #include <stdexcept>
@@ -511,6 +512,38 @@ TEST_F(TRexScreeningTest, Execution_BootstrapScreenTRexDoesNotThrow) {
         auto result = selector.get_result();
         selector.select();
     });
+}
+
+/** @brief A found confidence level is k * ci_grid_step exactly, without the drift of a running sum,
+ *  and a step of 0.1 has no stray level just below 1 (1 means that no level was found). */
+TEST(TRexScreeningBootstrapTest, Bootstrap_ConfidenceLevelIsAMultipleOfTheStep) {
+    std::mt19937_64 gen(2024);
+    std::normal_distribution<double> normal(0.0, 1.0);
+    const Eigen::Index n = 100, p = 300;
+    Eigen::MatrixXd X = Eigen::MatrixXd::NullaryExpr(n, p, [&] { return normal(gen); });
+    Eigen::VectorXd beta = Eigen::VectorXd::Zero(p);
+    for (Eigen::Index j : {2, 49, 119, 199, 279}) beta[j] = 2.0;
+    Eigen::VectorXd noise = Eigen::VectorXd::NullaryExpr(n, [&] { return normal(gen); });
+    Eigen::VectorXd y = X * beta + noise;
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
+
+    for (double step : {0.001, 0.1}) {
+        TRexScreeningControl control;
+        control.K = 20;
+        control.use_bootstrap_ci = true;
+        control.R_boot = 200;
+        control.ci_grid_step = step;
+        TRexScreeningSelector selector(X_map, y_map, control, /*seed=*/3, /*verbose=*/false);
+        selector.select();
+        const double level = selector.get_result().confidence_level;
+        if (level < 1.0) {
+            EXPECT_EQ(level, std::round(level / step) * step) << "step " << step;
+            EXPECT_LT(std::round(level / step), std::round(1.0 / step)) << "step " << step;
+        } else {
+            EXPECT_EQ(level, 1.0) << "step " << step;
+        }
+    }
 }
 
 /// ========================================================================================

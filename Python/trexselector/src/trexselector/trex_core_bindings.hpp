@@ -530,7 +530,7 @@ inline void bind_trex_core(py::module& m_tsm) {
 
     // Bind PyTRexSelector
     py::class_<PyTRexSelector>(m_tsm, "TRexSelector",
-        "T-Rex Selector: FDR-controlled variable selection via dummy comparison.\n"
+        "T-Rex Selector: variable selection via dummy comparison that aims to control the FDR.\n"
         "\n"
         "References\n"
         "----------\n"

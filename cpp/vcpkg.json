@@ -1,7 +1,7 @@
 {
     "name": "trex-selector",
     "version": "0.1.0",
-    "description": "T-Rex Selector for FDR-controlled variable selection in high-dimensional regression",
+    "description": "T-Rex Selector, variable selection in high-dimensional regression that aims to control the FDR",
     "license": "GPL-3.0-only",
     "dependencies": [
         "eigen3",

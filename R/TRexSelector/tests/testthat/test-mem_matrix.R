@@ -594,3 +594,26 @@ test_that("a closed handle is refused by every constructor, and the refusal leav
   expect_identical(.holders(d$mm), 0L)
   expect_true(mem_unlink(d$mm))
 })
+
+test_that("trex_set_temp_dir() moves the memory-mapped dummies of a selector", {
+  set.seed(5)
+  X <- matrix(rnorm(40 * 20), 40, 20)
+  y <- as.numeric(2 * X[, 1] + rnorm(40))
+  base <- tempfile("trex_temp_dir_")
+  dir.create(base)
+  on.exit({
+    trex_set_temp_dir(tempdir())                          # back to the default of the package
+    unlink(base, recursive = TRUE)
+  }, add = TRUE)
+  control <- trex_control(K = 4, use_memory_mapping = TRUE)
+  trex_set_temp_dir(file.path(base, "missing"))           # a folder that does not exist
+  expect_error(trex_selector(X, y, tFDR = 0.2, trex_control = control, seed = 1, verbose = FALSE)$select(),
+               "Failed to create temp directory")
+  trex_set_temp_dir(base)
+  sel <- trex_selector(X, y, tFDR = 0.2, trex_control = control, seed = 1, verbose = FALSE)
+  sel$select()
+  rm(sel)
+  invisible(gc())
+  expect_length(list.files(base, pattern = "^trex_memmap_"), 0L)   # the run removed its files
+  expect_error(trex_set_temp_dir(c("a", "b")), "single character string")
+})

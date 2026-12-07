@@ -419,14 +419,14 @@ inline void bind_trex_tikhonov(py::module& m) {
           py::arg("seed") = 0,
           py::arg("grid") = tik::default_lambda2_grid(),
           py::arg("knee_tolerance") = 1.0, py::arg("verbose") = false,
-          "The power rule on the GVS selector: one FDR-controlled selection per value of grid for lambda2, the "
+          "The power rule on the GVS selector: one selection per value of grid for lambda2, the "
           "ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then "
           "the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is "
           "stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. "
           "gvs_control is taken as by TRexGVSSelector, and its lambda2 is replaced per probe. X (F-contiguous "
           "float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick "
-          "depends on y and lies outside the fixed-lambda2 FDR guarantee that each probe "
-          "carries. A negative seed is refused.");
+          "depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control "
+          "the FDR. A negative seed is refused.");
 
     m.def("tikhonov_lambda2_power_rule",
           [](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::VectorXd> y, double tFDR,
@@ -446,7 +446,7 @@ inline void bind_trex_tikhonov(py::module& m) {
           py::arg("seed") = 0,
           py::arg("grid") = tik::default_lambda2_grid(),
           py::arg("knee_tolerance") = 1.0, py::arg("verbose") = false,
-          "The knee of the full lambda2 profile of the Tikhonov T-Rex: one FDR-controlled selection per grid value "
+          "The knee of the full lambda2 profile of the Tikhonov T-Rex: one selection per grid value "
           "with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance "
           "selections of the largest (0 reads the largest selection, ties toward the smallest lambda2). This is the "
           "reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it "
@@ -455,12 +455,12 @@ inline void bind_trex_tikhonov(py::module& m) {
           "probes run at its values times n - 1, as the pilot rule does. "
           "X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X "
           "in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the "
-          "fixed-lambda2 FDR guarantee that each probe carries.");
+          "setting of a fixed lambda2, in which each probe aims to control the FDR.");
 
     py::class_<PyTRexTikhonovSelector, PyTRexSelector>(m, "TRexTikhonovSelector",
-        "T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov): FDR-controlled variable selection\n"
-        "with the penalty (lambda2 / 2) * beta^T K beta, whose positive semi-definite matrix K carries the\n"
-        "structure among the variables.\n"
+        "T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov): variable selection that aims to\n"
+        "control the FDR, with the penalty (lambda2 / 2) * beta^T K beta, whose positive semi-definite\n"
+        "matrix K carries the structure among the variables.\n"
         "\n"
         "Notes\n"
         "-----\n"
@@ -490,7 +490,7 @@ inline void bind_trex_tikhonov(py::module& m) {
         "than half of the experiments are counted. The pick is the smallest lambda2 whose count is within\n"
         "pilot_knee_tolerance of the largest. The pilot dummies come from a seed stream of their own, so the\n"
         "main run is a T-Rex run at a fixed lambda2 whose dummies do not depend on the pick. The pick\n"
-        "itself depends on y and lies outside the FDR guarantee of a fixed lambda2. In simulations the pick\n"
+        "itself depends on y and lies outside the setting of a fixed lambda2. In simulations the pick\n"
         "cost nothing under the global null and at most 0.02 of true positive rate against the best fixed\n"
         "value under the alternatives. The record is lambda2_pilot, and tikhonov_lambda2_power_rule() runs\n"
         "the same rule on full selections. The rules CV_*_IEN_CCD cross-validate with the lambda_1 path\n"

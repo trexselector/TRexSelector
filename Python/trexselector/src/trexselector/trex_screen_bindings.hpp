@@ -168,7 +168,7 @@ inline void bind_trex_screen(py::module& m) {
             "for TREX.");
 
     py::class_<PyScreenTRexSelector, PyTRexSelector>(m, "TRexScreeningSelector",
-        "T-Rex screening selector (T-Rex+Screening): fast FDR-controlled variable screening in one\n"
+        "T-Rex screening selector (T-Rex+Screening): fast variable screening with an FDR estimate, in one\n"
         "pass of the random experiments, until one dummy is included (T = 1), with as many dummies\n"
         "as variables (L = p).\n"
         "\n"

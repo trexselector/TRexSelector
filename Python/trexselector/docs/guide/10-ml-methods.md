@@ -20,9 +20,8 @@ The machine learning (ML) methods are the numerical building blocks the selector
 ridge and elastic-net regression with cross-validation (the $\lambda_2$ tuners), the singular value
 decomposition (SVD) and principal component analysis (PCA) behind the sparse PCA selector, and the
 hierarchical clustering behind the dependency-aware and the grouped selectors. They are exposed as
-classes and functions of their own under `trexselector.ml_methods`, built on Eigen
-{cite}`guennebaud2010eigen`. The data are drawn with a fixed seed, as a Fortran-ordered array, which
-the in-place methods share without a copy.
+classes and functions of their own under `trexselector.ml_methods`. The data are drawn with a fixed
+seed, as a Fortran-ordered array, which the in-place methods share without a copy.
 
 ```{code-cell} python
 import numpy as np
@@ -97,7 +96,6 @@ print(f"largest CV error on the grid: {errors.max():.3f}")
 ```
 
 ```{code-cell} python
-:tags: [hide-input]
 import matplotlib.pyplot as plt
 
 fig, ax = plt.subplots(figsize=(6, 4))
@@ -112,14 +110,23 @@ ax.set_title("Cross-validation error of the ridge penalty with the minimum and t
 plt.show()
 ```
 
-`RidgeCV(low_memory=True)` runs the dual (kernel) form on column blocks of `X` read in place, with
+`RidgeCV(low_memory = True)` runs the dual (kernel) form on column blocks of `X` read in place, with
 memory $O(n^2)$ instead of $O(np)$, the route for $p \gg n$.
 
 ## The elastic net
 
 `ElasticNet` fits the elastic-net path {cite}`zou2005elasticnet` by coordinate descent over a
-glmnet-style grid {cite}`friedman2010glmnet`. `alpha = 1` is the lasso, `alpha = 0` the ridge. The
-coefficients are reported on the original scale.
+glmnet-style grid {cite}`friedman2010glmnet`. At each point of the grid it solves
+
+$$
+\min_{\beta_0, \boldsymbol\beta}\ \frac{1}{2n} \sum_{i=1}^{n} (y_i - \beta_0 - \mathbf{x}_i^\top \boldsymbol\beta)^2 +
+\lambda \Big( \frac{1 - \alpha}{2} \|\boldsymbol\beta\|_2^2 + \alpha \|\boldsymbol\beta\|_1 \Big).
+$$
+
+The factor $1/(2n)$ puts its $\lambda$ on another scale than the $\lambda$ of `Ridge`. `alpha = 1` is the
+lasso, `alpha = 0` the ridge. The coefficients are reported on the original scale. The strong rules
+{cite}`tibshirani2012strong` are available through `use_strong_rule` of `fit()` and are off by
+default, as in glmnet.
 
 ```{code-cell} python
 from trexselector.ml_methods import ElasticNet, ElasticNetCV
@@ -135,8 +142,7 @@ print("predictions of three rows at the last point:",
       np.round(en.predict(np.asfortranarray(X[:3]))[:, -1], 3))
 ```
 
-`ElasticNetCV` selects the penalty by cross-validation on a shared grid. The strong rules
-{cite}`tibshirani2012strong` speed up the sweeps.
+`ElasticNetCV` selects the penalty by cross-validation on a shared grid.
 
 ```{code-cell} python
 encv = ElasticNetCV()
@@ -144,7 +150,7 @@ encv.fit(X, y, alpha=0.5, n_folds=5, n_lambda=50)
 print("lambda_min:", round(encv.get_cv_min(), 4), " lambda_1se:", round(encv.get_cv_1se(), 4))
 ```
 
-Both classes accept `low_memory=True` and then run on `X` itself, a memory-mapped matrix included,
+Both classes accept `low_memory = True` and then run on `X` itself, a memory-mapped matrix included,
 without an allocation of the size of `X`.
 
 ## SVD and PCA
@@ -214,7 +220,7 @@ link_vars = agglomerative_cluster(np.asfortranarray(X.T), LinkageMethod.SINGLE,
 cut_tree(link_vars, n_objects=p, n_clusters=5)[:6]
 ```
 
-`use_memory_mapping=True` keeps the intermediate distances in memory-mapped files, and a memory-mapped `data`
+`use_memory_mapping = True` keeps the intermediate distances in memory-mapped files, and a memory-mapped `data`
 matrix is clustered in place.
 
 ## Examples

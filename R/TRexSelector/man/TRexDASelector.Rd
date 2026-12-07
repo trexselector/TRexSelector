@@ -5,7 +5,7 @@
 \alias{.TRexDASelector}
 \title{Dependency-Aware T-Rex Selector (T-Rex+DA)}
 \description{
-FDR-controlled variable selection for dependent variables.
+Variable selection for dependent variables that aims to control the FDR.
 }
 \section{The penalty of the last step}{
 

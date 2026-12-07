@@ -27,6 +27,7 @@
 // utils includes
 #include <utils/memmap/memory_mapped_matrix.hpp>
 #include <utils/openmp/utils_openmp.hpp>
+#include <trex_selector_methods/ad/trex_utils/trex_temp_dir_manager.hpp>
 
 // =====================================================================================
 
@@ -429,6 +430,20 @@ inline void bind_utils_module(py::module& m) {
           py::arg("n_threads"),
           "Set the library's default thread budget (>= 1) for the process and return the "
           "previous budget; see get_num_threads().");
+
+    // =================================================================================
+    // Temporary directory
+    // =================================================================================
+    m.def("set_temp_dir",
+          [](const std::string& temp_dir) {
+              trex::trex_selector_methods::ad::utils::filesystem::TempDirManager::set_custom_temp_dir(temp_dir);
+          },
+          py::arg("temp_dir"),
+          "Set the directory of the library's temporary files for the process: the "
+          "memory-mapped dummy matrices of TRexControl.use_memory_mapping and the "
+          "memory-mapped distance matrices of the clustering. The directory must exist when "
+          "the files are created. An empty string returns to the system default, the folder "
+          "that the environment variable TMPDIR names.");
 }
 
 // =====================================================================================

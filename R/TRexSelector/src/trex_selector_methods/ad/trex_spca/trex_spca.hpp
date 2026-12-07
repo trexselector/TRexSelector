@@ -87,7 +87,7 @@ struct TRexSPCAResult {
     Eigen::MatrixXd V;
 
     /** @brief Selected variables per component (0-based), the result of the
-     *  T-Rex+GVS runs. The FDR control holds for these sets. In Thresholded
+     *  T-Rex+GVS runs, which aim to control the FDR. In Thresholded
      *  mode they can differ from the non-zero entries of V (see V). */
     std::vector<std::vector<Eigen::Index>> active_sets;
 
@@ -150,7 +150,7 @@ using TRexSPCAControlParameter [[deprecated("Use TRexSPCAControl")]] = TRexSPCAC
  * @class TRexSPCASelector
  *
  * @brief T-Rex sparse PCA selector (T-Rex+SPCA): sparse principal components
- *        whose non-zero loadings are selected with FDR control. Each ordinary
+ *        whose non-zero loadings come from selections that aim to control the FDR. Each ordinary
  *        principal component is the response of a T-Rex+GVS run with the
  *        elastic net.
  *
@@ -210,7 +210,8 @@ public:
      *                   - en_solver_type: the elastic net solver of the runs.
      *                   - lambda2: a negative value (default: -1) lets the rule
      *                     lambda2_method choose it, 0 is the T-LASSO without the
-     *                     ridge part, and a positive value is used as it is. A
+     *                     ridge part (the constructor warns once), and a positive
+     *                     value is used as it is. A
      *                     supplied value refers to the scale of the standardized
      *                     columns. Under ScalingMode::ZSCORE the columns have the
      *                     squared norm n - 1, so the same shrinkage needs the value

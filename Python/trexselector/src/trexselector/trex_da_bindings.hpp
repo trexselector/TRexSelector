@@ -125,7 +125,7 @@ inline void bind_trex_da(py::module& m) {
             "(default). This is the rule of Algorithm 1 of the dependency-aware T-Rex selector.")
         .value("RFaithful",    BTSelectionMode::RFaithful,    "Deprecated. Every cell with the largest selection "
             "count, also one whose FDP estimate exceeds the target, as the 1.x versions of the R package do. It is "
-            "not the rule of Algorithm 1, and the FDR control theorem does not cover it. It raises the realized FDR "
+            "not the rule of Algorithm 1, and the theory of the paper does not cover it. It raises the realized FDR "
             "and lowers the power, most with NN at low correlation, where it exceeds the target.")
         .export_values();
 
@@ -183,8 +183,8 @@ inline void bind_trex_da(py::module& m) {
             "Empty for AR1 and EQUI.");
 
     py::class_<PyTRexDASelector, PyTRexSelector>(m, "TRexDASelector",
-        "Dependency-aware T-Rex selector (T-Rex+DA): FDR-controlled variable selection for dependent\n"
-        "variables, with a correlation-structure model (AR1, EQUI, BT, NN or PRIOR_GROUPS) that\n"
+        "Dependency-aware T-Rex selector (T-Rex+DA): variable selection for dependent variables that\n"
+        "aims to control the FDR, with a correlation-structure model (AR1, EQUI, BT, NN or PRIOR_GROUPS) that\n"
         "accounts for the dependencies among the variables.\n"
         "\n"
         "Notes\n"

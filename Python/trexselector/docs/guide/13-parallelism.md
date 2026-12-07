@@ -31,7 +31,7 @@ solvers' passes.
 ## The default thread budget of the package
 
 The package is single-threaded by default on every machine. Every parallel region of the backend
-runs on an explicit budget, and the methods without an option of their own (the scalers, the
+runs on an explicit budget, and the methods without a control of their own (the scalers, the
 clustering, the ridge and elastic-net regressions, `normalize_design()`, the dummy and data generators) take the
 package's default budget, which starts at 1. `get_num_threads()` reads that default,
 `set_num_threads()` sets it for the process and returns the previous value, and the `n_threads`
@@ -103,6 +103,9 @@ print(list(serial.selected_indices) == list(parallel.selected_indices))
 print(list(serial.selected_indices) == list(budget.selected_indices))
 ```
 
+On data of this size only the dummy generator crosses the threshold, so the equal selection of `budget`
+shows the split generator. The passes of the solvers split on larger designs.
+
 ## Determinism
 
 A seeded selector derives one seed per random experiment from `seed` and the experiment index, so
@@ -146,10 +149,13 @@ def trial(mc):
     return metrics.fdp(sel.selected_indices, np.flatnonzero(beta).tolist())
 
 
-with ProcessPoolExecutor(max_workers=2) as pool:
-    fdps = list(pool.map(trial, range(20)))
-print(np.mean(fdps))
+if __name__ == "__main__":
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        fdps = list(pool.map(trial, range(20)))
+    print(np.mean(fdps))
 ```
+
+Under `spawn` a script needs the guard `if __name__ == "__main__":`, because every worker imports it.
 
 ## Builds without OpenMP
 
@@ -157,15 +163,3 @@ Every wheel on PyPI bundles the OpenMP runtime of its platform, so an installed 
 the box. A build from source takes OpenMP from the toolchain, and the CMake switch
 `TREX_WITH_OPENMP=OFF` forces the single-threaded build where OpenMP exists. A single-threaded build
 selects the same variables and only runs the experiments and the passes in sequence.
-
-## The CRAN rule
-
-CRAN checks the R package on at most two cores. The pages of this guide and the tests of the Python
-package follow the same rule with the idiom below, which caps the default budget for the duration of
-the work and restores it at the end. The hidden first cell of every page sets the cap.
-
-```python
-old_threads = set_num_threads(min(2, get_max_threads()))
-# ... the work ...
-set_num_threads(old_threads)
-```

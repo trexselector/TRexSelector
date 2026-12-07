@@ -6,7 +6,7 @@
 #'
 #' @title T-Rex Selector
 #'
-#' @description FDR-controlled variable selection algorithm.
+#' @description Variable selection algorithm that aims to control the FDR.
 #'
 #' @importFrom R6 R6Class
 #'

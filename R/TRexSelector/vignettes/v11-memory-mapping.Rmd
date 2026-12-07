@@ -139,8 +139,8 @@ max(abs(as.numeric(big[, 3]) - rnorm(n)))
 
 A design is also written through the handle, block by block, with `[<-`. The written pages stay in memory
 until the operating system has written them to the file. `mem_release_residency()` writes them at once and
-lets the system drop the pages from memory, while the handle stays valid and the next read loads the data
-from the file again.
+lets the system drop the pages from memory (on Windows the call only writes them), while the handle stays
+valid and the next read loads the data from the file again.
 
 ```{r blocks}
 path3 <- tempfile(fileext = ".bin")
@@ -179,7 +179,8 @@ max(abs(as.matrix(mm) - X))      # the file is restored up to rounding
 The same holds for `TRexDASelector`, `TRexGVSSelector`, `TRexScreeningSelector`,
 `TRexBiobankScreeningSelector`, `TRexSPCASelector` and `TRexTikhonovSelector`.
 `trex_control(use_memory_mapping = TRUE)` additionally keeps the dummy matrices of the random
-experiments in mapped files, for the case where $K \cdot L \cdot p$ dummy columns do not fit either.
+experiments in mapped files under the temporary directory of the R session (`tempdir()`), which
+`trex_set_temp_dir()` moves, for the case where $K \cdot L \cdot p$ dummy columns do not fit either.
 
 One file serves one selector at a time. Do not run several selectors on the same file at the same
 time under `"L2"` or `"ZSCORE"`, neither through a second handle in one session nor in several

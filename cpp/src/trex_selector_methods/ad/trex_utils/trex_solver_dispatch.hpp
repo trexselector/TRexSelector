@@ -131,7 +131,7 @@ struct TSolverParams {
      * ranking-noise sd. When > 0, statistically indistinguishable top
      * candidates within highly correlated clusters are picked uniformly at
      * random per step, restoring the within-experiment occurrence spread
-     * that the DA deflation's FDR control relies on.
+     * that the DA deflation relies on.
      * -1 (default): the selector decides. The T-Rex+DA selector runs with
      * 0.25, every other selector without the band. 0 = off, also under
      * T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore the

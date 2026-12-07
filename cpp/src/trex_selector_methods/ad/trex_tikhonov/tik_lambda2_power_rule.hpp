@@ -9,7 +9,7 @@
  *
  * @brief Data-driven lambda2 for the Tikhonov T-Rex (and for the elastic-net
  *        ridge weight of the GVS T-Rex) by the selector's own principle: on a
- *        grid of lambda2 values, take the smallest one whose FDR-controlled
+ *        grid of lambda2 values, take the smallest one whose
  *        selection is within a tolerance of the LARGEST (the knee).
  *
  * @details
@@ -43,14 +43,15 @@
  *   information criterion, a prediction error) can be evaluated on the same
  *   runs without repeating them.
  *
- *   **FDR status.** Every probe is an FDR-controlled selection at the target.
- *   The pick over the grid depends on y and is therefore OUTSIDE the
- *   fixed-lambda2 guarantee; under the global null the union bound gives
+ *   **FDR status.** Every probe is a selection that aims to control the FDR at the
+ *   target. The pick over the grid depends on y and therefore lies OUTSIDE
+ *   the setting of a fixed lambda2; under the global null the union bound gives
  *   P(any selection) <= |grid| x P(any selection at one lambda2), and under
  *   an alternative the exposure is the spread of the counts across the grid,
  *   which on structured designs is dominated by true positives. The rule is
  *   validated in simulations. A sample-splitting use (pick on one half of
- *   the rows, select on the other) restores the guarantee at a power cost.
+ *   the rows, select on the other) restores the setting of a fixed lambda2
+ *   at a power cost.
  */
 // ===================================================================================
 

@@ -115,6 +115,16 @@ def test_spca_rejects_ien(spca_fixture):
         TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
 
 
+def test_spca_warns_once_on_lambda2_zero(spca_fixture, capfd):
+    # lambda2 = 0 is the T-LASSO without the ridge part: one Python warning, no line of the library
+    X, _, _ = spca_fixture
+    ctrl = make_ctrl(lambda2=0.0)
+    with pytest.warns(UserWarning, match="degenerate no-ridge"):
+        sel = TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
+    sel.select()
+    assert "lambda2 = 0 is the degenerate" not in capfd.readouterr().err
+
+
 def test_spca_select_runs_with_lambda_2_bypass(spca_fixture):
     X, _, _ = spca_fixture
     ctrl = make_ctrl(lambda2=0.01)

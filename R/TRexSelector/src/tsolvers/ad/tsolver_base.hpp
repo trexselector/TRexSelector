@@ -413,7 +413,7 @@ public:
      * delta = 2 - min|Phi_j - Phi_k| degenerates to the identity (no
      * suppression of collinear shadows). Randomizing statistically
      * indistinguishable picks restores the within-trial occurrence spread
-     * across exchangeable cluster members that the DA FDR control relies on
+     * across exchangeable cluster members that the DA deflation relies on
      * (LARS-type solvers produce this spread via their path geometry).
      * The T-Rex+DA selector runs these solvers with alpha = 0.25 unless its
      * control sets the band. Default 0 = off (exact legacy behavior). The

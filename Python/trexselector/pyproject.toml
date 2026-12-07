@@ -5,7 +5,7 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "trexselector"
 version = "1.0.3"
-description = "Python API for the TRexSelector C++ library (T-Rex selector with FDR control)"
+description = "Python API for the TRexSelector C++ library (T-Rex selector, aiming to control the FDR)"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]

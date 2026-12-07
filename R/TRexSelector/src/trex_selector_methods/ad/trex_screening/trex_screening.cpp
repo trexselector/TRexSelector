@@ -496,7 +496,11 @@ void TRexScreeningSelector::perform_bootstrap_selection(
     Eigen::VectorXi optimal_mask =
         Eigen::VectorXi::Zero(static_cast<Eigen::Index>(p_));
 
-    for (double gamma = 0.0; gamma < 1.0; gamma += screening_control_.ci_grid_step) {
+    // The levels k * step below 1, a product rather than a running sum, so a level carries no
+    // rounding drift and a step such as 0.1 gives no stray level just below 1
+    for (std::size_t k = 0;; ++k) {
+        const double gamma = static_cast<double>(k) * screening_control_.ci_grid_step;
+        if (gamma >= 1.0) break;
 
         const auto ci = calculate_bootstrap_ci(
             boot_means, t0, gamma);

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <string>
 #include <vector>
 
 // project trex includes
@@ -48,6 +49,20 @@ protected:
           y_map(y.data(), y.size()) {}
 };
 
+
+/** @brief lambda2 = 0 gives one warning in the constructor, a positive lambda2 none. */
+TEST_F(TRexGVSTest, Warning_LambdaTwoZeroIsTheDegenerateCase) {
+    const std::string marker = "TRexGVSSelector: lambda2 = 0 is the degenerate no-ridge case";
+    for (double lambda2 : {0.0, 0.5}) {
+        TRexGVSControl control;
+        control.K = 3;
+        control.lambda2 = lambda2;
+        testing::internal::CaptureStderr();
+        TRexGVSSelector selector(X_map, y_map, 0.2, control, /*seed=*/1, /*verbose=*/false);
+        const std::string err = testing::internal::GetCapturedStderr();
+        EXPECT_EQ(err.find(marker) != std::string::npos, lambda2 == 0.0) << "lambda2 " << lambda2;
+    }
+}
 
 /** @brief Construct a new test f object to validate constructor constraints. */
 TEST_F(TRexGVSTest, Validation_ThrowsOnSolverMismatch) {

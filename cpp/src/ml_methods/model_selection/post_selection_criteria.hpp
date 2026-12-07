@@ -15,7 +15,7 @@
  * @details These are the classical "size-penalized fit" rules, provided so
  *   that a selection procedure's hyperparameter (the Tikhonov T-Rex's
  *   lambda2, say) can be compared against them on identical runs. They
- *   judge the estimate, not the selection: with an FDR-controlled selection
+ *   judge the estimate, not the selection: with a selection at a target FDR
  *   every extra member is a true positive with probability 1 - FDR, yet
  *   these criteria charge log n (BIC) or more (EBIC) for it, so they fall
  *   back to smaller supports wherever the added members carry coefficients

@@ -871,6 +871,31 @@ trex_set_num_threads <- function(n_threads) {
   invisible(rcpp_set_num_threads(as.integer(n_threads)))
 }
 
+#' Directory of the temporary files
+#'
+#' @description The memory-mapped dummy matrices of
+#'   \code{trex_control(use_memory_mapping = TRUE)} and the memory-mapped
+#'   distance matrices of the clustering are written into temporary files.
+#'   At load time the package puts them under the temporary directory of the
+#'   R session, \code{tempdir()}. \code{trex_set_temp_dir()} moves them to
+#'   another directory for this session, for example to a volume with more
+#'   free space. The directory must exist when the files are created, and
+#'   \code{trex_set_temp_dir(tempdir())} returns to the default of the package.
+#'
+#' @param temp_dir A single character string, the path of the directory.
+#' @return Invisibly, \code{NULL}.
+#' @examples
+#' trex_set_temp_dir(tempdir())
+#' @family memory-mapped matrices
+#' @export
+trex_set_temp_dir <- function(temp_dir) {
+  if (!is.character(temp_dir) || length(temp_dir) != 1L || is.na(temp_dir)) {
+    stop("temp_dir must be a single character string.", call. = FALSE)
+  }
+  rcpp_set_custom_temp_dir(temp_dir)
+  invisible(NULL)
+}
+
 # The budget that set_num_threads() of an object takes: a positive number, NULL included
 # in the refusal, because the setter has no default.
 .n_threads_value <- function(n_threads) {

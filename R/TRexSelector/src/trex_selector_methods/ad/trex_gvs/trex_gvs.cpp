@@ -255,6 +255,11 @@ void TRexGVSSelector::validate_gvs_parameters() const {
     // Note: lambda2 < 0 is the "auto-compute" sentinel. It is a valid input,
     // so it is not rejected here. lambda2 == 0 is the degenerate (pure-TLASSO)
     // case, lambda2 > 0 is a fixed ridge penalty.
+    if (gvs_control_.lambda2 == 0.0) {
+        TREX_WARN("TRexGVSSelector: lambda2 = 0 is the degenerate no-ridge case (pure T-LASSO), "
+                  "not automatic cross-validation. Use lambda2 < 0 (e.g. -1) to determine "
+                  "lambda2 by cross-validation.");
+    }
 
     // Support cap of the IEN-geometry tuner: any finite value (<= 0 disables).
     if (!std::isfinite(gvs_control_.cv_dfmax_ratio)) {
@@ -492,8 +497,8 @@ double TRexGVSSelector::compute_lambda2() const {
     // Both EN and IEN fit on the original (X, y).  Fitting on the IEN augmented reference
     // system [X; G_ref] was investigated and reverted: for high-correlation DGPs (rho ≈ 0.99)
     // it inflates lambda2 by ~3 orders of magnitude, driving all active-group columns to
-    // near-identical normalised structure (bottom row ≈ 0.97), which collapses T-Rex FDR
-    // control in the same way as small lambda2.
+    // near-identical normalised structure (bottom row ≈ 0.97), which inflates the realized FDR of
+    // T-Rex in the same way as small lambda2.
     //
     // IEN lambda2 sensitivity (inherited from the 1.x versions of the R
     // package, which use the SAME CV value and the SAME * p/2 conversion for both

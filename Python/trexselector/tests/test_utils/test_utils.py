@@ -13,6 +13,7 @@ from trexselector.utils import (
     MemoryMappedMatrixInfo,
     get_max_threads,
     set_num_threads,
+    set_temp_dir,
 )
 
 
@@ -486,3 +487,23 @@ def test_set_num_threads_restore():
     original = get_max_threads()
     set_num_threads(1)
     set_num_threads(original)
+
+
+def test_set_temp_dir_moves_the_memory_mapped_dummies(tmp_path):
+    rng = np.random.default_rng(5)
+    X = np.asfortranarray(rng.standard_normal((40, 20)))
+    y = 2.0 * X[:, 0] + rng.standard_normal(40)
+    control = tsn.TRexControl()
+    control.K = 4
+    control.use_memory_mapping = True
+    try:
+        set_temp_dir(str(tmp_path / "missing"))           # a folder that does not exist
+        with pytest.raises(RuntimeError, match="Failed to create temp directory"):
+            tsn.TRexSelector(X, y, tFDR=0.2, trex_control=control, seed=1, verbose=False).select()
+        set_temp_dir(str(tmp_path))
+        sel = tsn.TRexSelector(X, y, tFDR=0.2, trex_control=control, seed=1, verbose=False)
+        sel.select()
+        del sel
+    finally:
+        set_temp_dir("")                                    # back to the system default
+    assert not list(tmp_path.glob("trex_memmap_*"))         # the run removed its files

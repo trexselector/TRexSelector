@@ -112,7 +112,7 @@ enum class BTSelectionMode {
     /** @brief Deprecated. Every cell with the largest count may win, also one
      *  whose FDP estimate exceeds the target. This is the rule of the 1.x
      *  versions of the R package. It is not the rule of Algorithm 1, and the
-     *  FDR control theorem does not cover it. It raises the realized FDR and
+     *  theory of the paper does not cover it. It raises the realized FDR and
      *  lowers the power, most with NN at low correlation, where it exceeds
      *  the target.
      *  @deprecated Use FeasibleOnly. */
@@ -326,8 +326,8 @@ struct TRexDAResult : public tc::TRexResult {
 };
 
 /**
- * @brief Dependency-aware T-Rex selector (T-Rex+DA): FDR-controlled variable
- *        selection for dependent variables.
+ * @brief Dependency-aware T-Rex selector (T-Rex+DA): variable selection for
+ *        dependent variables that aims to control the FDR.
  *
  * @details
  *  Inherits from TRexSelector. The selector inserts a dependency-aware deflation

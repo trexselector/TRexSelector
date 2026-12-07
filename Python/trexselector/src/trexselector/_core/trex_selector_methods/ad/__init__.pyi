@@ -16,7 +16,7 @@ class BTSelectionMode:
 
       FeasibleOnly : Only cells whose FDP estimate holds the target (default). This is the rule of Algorithm 1 of the dependency-aware T-Rex selector.
 
-      RFaithful : Deprecated. Every cell with the largest selection count, also one whose FDP estimate exceeds the target, as the 1.x versions of the R package do. It is not the rule of Algorithm 1, and the FDR control theorem does not cover it. It raises the realized FDR and lowers the power, most with NN at low correlation, where it exceeds the target.
+      RFaithful : Deprecated. Every cell with the largest selection count, also one whose FDP estimate exceeds the target, as the 1.x versions of the R package do. It is not the rule of Algorithm 1, and the theory of the paper does not cover it. It raises the realized FDR and lowers the power, most with NN at low correlation, where it exceeds the target.
     """
     FeasibleOnly: typing.ClassVar[BTSelectionMode]  # value = <BTSelectionMode.FeasibleOnly: 0>
     RFaithful: typing.ClassVar[BTSelectionMode]  # value = <BTSelectionMode.RFaithful: 1>
@@ -1184,7 +1184,7 @@ class TRexBiobankScreeningResult:
     @property
     def estimated_FDR(self) -> float:
         """
-        FDR level of the final selection: the estimate of the accepted screening variant, or, for a fallback result, the target level tFDR, at which the T-Rex selector controls the FDR. An estimate can equal the target, so fallback_used tells the two cases apart.
+        FDR level of the final selection: the estimate of the accepted screening variant, or, for a fallback result, the target level tFDR, at which the T-Rex selector aims to control the FDR. An estimate can equal the target, so fallback_used tells the two cases apart.
         """
     @property
     def estimated_FDR_bootstrap(self) -> float:
@@ -1566,8 +1566,8 @@ class TRexDAResult(TRexResult):
         """
 class TRexDASelector(TRexSelector):
     """
-    Dependency-aware T-Rex selector (T-Rex+DA): FDR-controlled variable selection for dependent
-    variables, with a correlation-structure model (AR1, EQUI, BT, NN or PRIOR_GROUPS) that
+    Dependency-aware T-Rex selector (T-Rex+DA): variable selection for dependent variables that
+    aims to control the FDR, with a correlation-structure model (AR1, EQUI, BT, NN or PRIOR_GROUPS) that
     accounts for the dependencies among the variables.
 
     Notes
@@ -1863,8 +1863,8 @@ class TRexGVSResult(TRexResult):
         """
 class TRexGVSSelector(TRexSelector):
     """
-    T-Rex selector for grouped variable selection (T-Rex+GVS): FDR-controlled variable
-    selection for groups of highly correlated variables.
+    T-Rex selector for grouped variable selection (T-Rex+GVS): variable selection for groups of
+    highly correlated variables that aims to control the FDR.
 
     Notes
     -----
@@ -2050,7 +2050,7 @@ class TRexSPCAResult:
     @property
     def active_sets(self) -> list[list[int]]:
         """
-        Selected variables per component (list of M index lists, 0-based), the result of the T-Rex+GVS runs. The FDR control holds for these sets. In THRESHOLDED mode they can differ from the non-zero entries of V.
+        Selected variables per component (list of M index lists, 0-based), the result of the T-Rex+GVS runs, which aim to control the FDR. In THRESHOLDED mode they can differ from the non-zero entries of V.
         """
     @active_sets.setter
     def active_sets(self, arg0: collections.abc.Sequence[collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]]) -> None:
@@ -2074,8 +2074,8 @@ class TRexSPCAResult:
 class TRexSPCASelector:
     """
     T-Rex sparse PCA selector (T-Rex+SPCA): sparse principal components whose non-zero
-    loadings are selected with FDR control. Each ordinary principal component is the response
-    of a T-Rex+GVS run with the elastic net.
+    loadings come from selections that aim to control the FDR. Each ordinary principal component is
+    the response of a T-Rex+GVS run with the elastic net.
 
     Notes
     -----
@@ -2220,7 +2220,7 @@ class TRexScreeningResult(TRexResult):
         """
 class TRexScreeningSelector(TRexSelector):
     """
-    T-Rex screening selector (T-Rex+Screening): fast FDR-controlled variable screening in one
+    T-Rex screening selector (T-Rex+Screening): fast variable screening with an FDR estimate, in one
     pass of the random experiments, until one dummy is included (T = 1), with as many dummies
     as variables (L = p).
 
@@ -2300,7 +2300,7 @@ class TRexScreeningSelector(TRexSelector):
         """
 class TRexSelector:
     """
-    T-Rex Selector: FDR-controlled variable selection via dummy comparison.
+    T-Rex Selector: variable selection via dummy comparison that aims to control the FDR.
 
     References
     ----------
@@ -2624,9 +2624,9 @@ class TRexTikhonovResult(TRexResult):
         """
 class TRexTikhonovSelector(TRexSelector):
     """
-    T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov): FDR-controlled variable selection
-    with the penalty (lambda2 / 2) * beta^T K beta, whose positive semi-definite matrix K carries the
-    structure among the variables.
+    T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov): variable selection that aims to
+    control the FDR, with the penalty (lambda2 / 2) * beta^T K beta, whose positive semi-definite
+    matrix K carries the structure among the variables.
 
     Notes
     -----
@@ -2656,7 +2656,7 @@ class TRexTikhonovSelector(TRexSelector):
     than half of the experiments are counted. The pick is the smallest lambda2 whose count is within
     pilot_knee_tolerance of the largest. The pilot dummies come from a seed stream of their own, so the
     main run is a T-Rex run at a fixed lambda2 whose dummies do not depend on the pick. The pick
-    itself depends on y and lies outside the FDR guarantee of a fixed lambda2. In simulations the pick
+    itself depends on y and lies outside the setting of a fixed lambda2. In simulations the pick
     cost nothing under the global null and at most 0.02 of true positive rate against the best fixed
     value under the alternatives. The record is lambda2_pilot, and tikhonov_lambda2_power_rule() runs
     the same rule on full selections. The rules CV_*_IEN_CCD cross-validate with the lambda_1 path
@@ -2994,7 +2994,7 @@ def gamma_to_K(gamma: scipy.sparse.csc_matrix) -> scipy.sparse.csc_matrix:
     """
 def gvs_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
     """
-    The power rule on the GVS selector: one FDR-controlled selection per value of grid for lambda2, the ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. gvs_control is taken as by TRexGVSSelector, and its lambda2 is replaced per probe. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside the fixed-lambda2 FDR guarantee that each probe carries. A negative seed is refused.
+    The power rule on the GVS selector: one selection per value of grid for lambda2, the ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. gvs_control is taken as by TRexGVSSelector, and its lambda2 is replaced per probe. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control the FDR. A negative seed is refused.
     """
 def normalize_design(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], scaling_mode: ScalingMode = ..., eps: typing.SupportsFloat | typing.SupportsIndex = 1e-06, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> NormalizedDesign:
     """
@@ -3002,7 +3002,7 @@ def normalize_design(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[
     """
 def tikhonov_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tikhonov_control: TRexTikhonovControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
     """
-    The knee of the full lambda2 profile of the Tikhonov T-Rex: one FDR-controlled selection per grid value with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest lambda2). This is the reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the fixed-lambda2 FDR guarantee that each probe carries.
+    The knee of the full lambda2 profile of the Tikhonov T-Rex: one selection per grid value with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest lambda2). This is the reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control the FDR.
     """
 ACTIVE_SET: SPCAMode  # value = <SPCAMode.ACTIVE_SET: 0>
 AR1: DAMethod  # value = <DAMethod.AR1: 0>

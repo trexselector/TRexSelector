@@ -24,21 +24,21 @@ each algorithm follows the T-Rex paper {cite}`machkour2025trex`, the greedy fami
 greedy pursuits {cite}`scheidt2026greedy`. The classes live in the three submodules of
 `trexselector.tsolvers.ad`.
 
-| Family | Submodule | Classes | Algorithm |
-| --- | --- | --- | --- |
-| LARS | `lars_based` | `TSolverLARS`, `TSolverLASSO`, `TSolverStepwise` | least angle regression and its lasso and stepwise modifications {cite}`efron2004lars,tibshirani1996lasso` |
-| LARS | `lars_based` | `TSolverStagewise` | forward stagewise {cite}`hastie2007stagewise,tibshirani2015stagewise` |
-| LARS | `lars_based` | `TSolverENET`, `TSolverENETAug` | the elastic net {cite}`zou2005elasticnet`, Gram based and row augmented |
-| LARS | `lars_based` | `TSolverIENET`, `TSolverIENETAug` | the informed elastic net {cite}`machkour2023ien`, pathwise and row augmented |
-| LARS | `lars_based` | `TSolverTIKNET` | the Tikhonov net, pathwise |
-| OMP | `omp_based` | `TSolverOMP`, `TSolverOOLS` | orthogonal matching pursuit and orthogonal least squares {cite}`pati1993omp,chen1989ols,blumensath2007ompols` |
-| OMP | `omp_based` | `TSolverGP`, `TSolverACGP` | gradient and approximate conjugate gradient pursuit {cite}`blumensath2008gp` |
-| OMP | `omp_based` | `TSolverMP`, `TSolverNCGMP` | matching pursuit {cite}`mallat1993mp` and non-negative constrained generalized matching pursuit {cite}`locatello2017mpfw` |
-| AFS | `afs_based` | `TSolverAFS` | adaptive forward stepwise {cite}`zhang2026afs` |
+| Family | Submodule    | Classes                                          | Algorithm                                                                                                                 |
+| ------ | ------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| LARS   | `lars_based` | `TSolverLARS`, `TSolverLASSO`, `TSolverStepwise` | least angle regression and its lasso and stepwise modifications {cite}`efron2004lars,tibshirani1996lasso`                 |
+| LARS   | `lars_based` | `TSolverStagewise`                               | forward stagewise {cite}`hastie2007stagewise,tibshirani2015stagewise`                                                     |
+| LARS   | `lars_based` | `TSolverENET`, `TSolverENETAug`                  | the elastic net {cite}`zou2005elasticnet`, Gram based and row augmented                                                   |
+| LARS   | `lars_based` | `TSolverIENET`, `TSolverIENETAug`                | the informed elastic net {cite}`machkour2023ien`, pathwise and row augmented                                              |
+| LARS   | `lars_based` | `TSolverTIKNET`                                  | the Tikhonov net, pathwise                                                                                                |
+| OMP    | `omp_based`  | `TSolverOMP`, `TSolverOOLS`                      | orthogonal matching pursuit and orthogonal least squares {cite}`pati1993omp,chen1989ols,blumensath2007ompols`             |
+| OMP    | `omp_based`  | `TSolverGP`, `TSolverACGP`                       | gradient and approximate conjugate gradient pursuit {cite}`blumensath2008gp`                                              |
+| OMP    | `omp_based`  | `TSolverMP`, `TSolverNCGMP`                      | matching pursuit {cite}`mallat1993mp` and non-negative constrained generalized matching pursuit {cite}`locatello2017mpfw` |
+| AFS    | `afs_based`  | `TSolverAFS`                                     | adaptive forward stepwise {cite}`zhang2026afs`                                                                            |
 
 The path solvers of the least angle regression (LARS) family walk a regularization path, the greedy
 solvers of the orthogonal matching pursuit (OMP) and the adaptive forward stepwise (AFS) families add
-one variable per step. The informed solvers take a `groups` array, the Tikhonov solvers a penalty
+one variable per step. The informed solvers take a `groups` array, the Tikhonov solver a penalty
 matrix `tikhonov_K`.
 
 ## One terminated path
@@ -174,17 +174,18 @@ variable that enters.
 the fields it needs and ignores the rest. It is constructed with keywords, or its attributes are set
 one by one.
 
-| Field | Meaning |
-| --- | --- |
-| `normalize`, `intercept`, `scaling_mode` | center and scale the columns of `X` and `D` in place (`TSolverScalingMode.L2` or `ZSCORE`) and center `y` |
-| `precentered` | the caller centered the data, so the active set is capped at $n - 1$ and the intercept counts in the degrees of freedom |
-| `tol` | the numerical tolerance of the comparisons (machine epsilon by default) |
-| `tie_seed` | the seed of the tie-break engine (0 by default, so exact ties resolve reproducibly) |
-| `n_threads` | the thread budget of the solver's own passes (1 serial, at least 1, and a pass splits only above about a million entries of the design) |
-| `exch_tie_alpha`, `exch_tie_floor` | the exchangeable-tie band of the greedy solvers |
-| `lambda2` | the quadratic penalty of the elastic nets (0.1 by default) |
-| `rho_afs`, `ncgmp_variant`, `tenet_aug_use_lars` | solver-specific switches |
-| `verbose` | print the steps |
+| Field                                            | Meaning                                                                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `normalize`, `intercept`, `scaling_mode`         | center and scale the columns of `X` and `D` in place (`TSolverScalingMode.L2` or `ZSCORE`) and center `y`                               |
+| `precentered`                                    | the caller centered the data, so the active set is capped at $n - 1$ and the intercept counts in the degrees of freedom                 |
+| `tol`                                            | the numerical tolerance of the comparisons (machine epsilon by default)                                                                 |
+| `tie_seed`                                       | the seed of the tie-break engine (0 by default, so exact ties resolve reproducibly)                                                     |
+| `n_threads`                                      | the thread budget of the solver's own passes (1 serial, at least 1, and a pass splits only above about a million entries of the design) |
+| `exch_tie_alpha`, `exch_tie_floor`               | the exchangeable-tie band of the greedy solvers                                                                                         |
+| `lambda2`                                        | the quadratic penalty of the elastic nets (0.1 by default)                                                                              |
+| `rho_afs`, `ncgmp_variant`, `tenet_aug_use_lars` | solver-specific switches                                                                                                                |
+| `tikhonov_validated`                             | TIKNET skips its check of the penalty matrix, for a caller that has already checked it (false by default)                               |
+| `verbose`                                        | print the steps                                                                                                                         |
 
 ```{code-cell} python
 from trexselector.tsolvers.ad.lars_based import TSolverENET
@@ -248,16 +249,19 @@ for name, make in constructors.items():
     print(f"{name:<11}{s.get_num_steps():>6}  {s.get_active_predictor_indices()}")
 ```
 
-The informed solvers and the Tikhonov solvers take their structure as an extra argument.
+The informed solvers and the Tikhonov solver take their structure as an extra argument.
 
 ```{code-cell} python
-from trexselector.tsolvers.ad.lars_based import TSolverIENET, TSolverTIKNET
+from trexselector.tsolvers.ad.lars_based import TSolverIENET, TSolverIENETAug, TSolverTIKNET
 
 groups = np.repeat(np.arange(5, dtype=np.int32), 10)
 structured_opts = TSolverOptions(normalize=False, intercept=False, precentered=True, lambda2=0.5)
 ien = TSolverIENET(X, D, y_c, groups, structured_opts)
 ien.execute_step(T_stop=3)
 print("TIENET:", ien.get_num_steps(), "steps, predictors", ien.get_active_predictor_indices())
+ien_aug = TSolverIENETAug(X, D, y_c, groups, structured_opts)
+ien_aug.execute_step(T_stop=3)
+print("TIENETAug:", ien_aug.get_num_steps(), "steps, predictors", ien_aug.get_active_predictor_indices())
 tik = TSolverTIKNET(X, D, y_c, np.eye(p), structured_opts)
 tik.execute_step(T_stop=3)
 print("TIKNET:", tik.get_num_steps(), "steps, predictors", tik.get_active_predictor_indices())
@@ -265,9 +269,8 @@ print("TIKNET:", tik.get_num_steps(), "steps, predictors", tik.get_active_predic
 
 ## Saving and loading
 
-`save()` serializes the state of a solver to a file and `load()` restores it into a solver
-constructed on the same data in the same state. The loaded solver is a reader and continues the path
-where it was saved.
+`save()` writes the state of a solver to a file, and `load()` restores that state into a new solver on
+the same data. The loaded solver is a reader and continues the path where it was saved.
 
 ```{code-cell} python
 import os
@@ -309,6 +312,6 @@ shutil.rmtree(work_dir)
 The [TRexSelector_Examples](https://github.com/trexselector/TRexSelector_Examples/tree/main)
 repository holds runnable demos and Monte Carlo studies of every T-solver and five performance
 studies, with their results and a README per demo, in
-[R](https://github.com/trexselector/TRexSelector_Examples/tree/main/R/tsolvers/ad),
-[Python](https://github.com/trexselector/TRexSelector_Examples/tree/main/Python/tsolvers/ad) and
-[C++](https://github.com/trexselector/TRexSelector_Examples/tree/main/cpp/tsolvers/ad).
+[R](https://github.com/trexselector/TRexSelector_Examples/tree/main/R/tsolvers),
+[Python](https://github.com/trexselector/TRexSelector_Examples/tree/main/Python/tsolvers) and
+[C++](https://github.com/trexselector/TRexSelector_Examples/tree/main/cpp/tsolvers).

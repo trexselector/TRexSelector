@@ -395,7 +395,7 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
     set(CPACK_PACKAGE_NAME                 "TRexSelector")
     set(CPACK_PACKAGE_VENDOR               "Team T-Rex")
     set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
-        "C++ T-Rex Selector for FDR-controlled variable selection in high-dimensional regression")
+        "C++ T-Rex Selector, variable selection in high-dimensional regression that aims to control the FDR")
     set(CPACK_PACKAGE_VERSION              ${PROJECT_VERSION})
     set(CPACK_PACKAGE_VERSION_MAJOR        ${PROJECT_VERSION_MAJOR})
     set(CPACK_PACKAGE_VERSION_MINOR        ${PROJECT_VERSION_MINOR})

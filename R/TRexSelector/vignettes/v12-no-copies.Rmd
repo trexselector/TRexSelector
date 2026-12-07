@@ -129,14 +129,15 @@ read-only file with an error and need `"READ_WRITE"` mode.
 
 # The low-memory engines
 
-The ridge and elastic-net classes have a `low_memory` engine that avoids every allocation of the size of
-`X`.
+The ridge and elastic-net classes have a `low_memory` engine, made for $p \gg n$, that never allocates a
+copy of `X`. The ridge engine forms $n \times n$ kernels instead, which are smaller than `X` only when
+$n < p$.
 
-| Class | `low_memory = FALSE` | `low_memory = TRUE` |
-| --- | --- | --- |
-| `MLRidgeCV` | each fold gathers and standardizes its training rows and takes a thin singular value decomposition (SVD), about three to four copies of `X` in flight | the dual (kernel) form, $n \times n$ kernels accumulated from column blocks read in place, memory $O(n^2)$ |
-| `MLElasticNet` | coordinate descent on a centered and standardized working copy, one $n \times p$ matrix | coordinate descent on `X` itself, no allocation of the size of `X` |
-| `MLElasticNetCV` | one working copy per fit | every fold on `X` itself with a training mask |
+| Class            | `low_memory = FALSE`                                                                                                                                  | `low_memory = TRUE`                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `MLRidgeCV`      | each fold gathers and standardizes its training rows and takes a thin singular value decomposition (SVD), about three to four copies of `X` in flight | the dual (kernel) form, $n \times n$ kernels accumulated from column blocks read in place, memory $O(n^2)$ |
+| `MLElasticNet`   | coordinate descent on a centered and standardized working copy, one $n \times p$ matrix                                                               | coordinate descent on `X` itself, no allocation of the size of `X`                                         |
+| `MLElasticNetCV` | one working copy per fit                                                                                                                              | every fold on `X` itself with a training mask                                                              |
 
 The two engines compute the same estimator on the same grid and agree to rounding. The selectors that
 tune $\lambda_2$ by cross-validation (T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov) use these engines, and the

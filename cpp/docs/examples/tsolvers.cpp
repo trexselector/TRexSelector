@@ -206,6 +206,7 @@ int main() {
                                   .precentered = true, .lambda2 = 0.5};
 
     run_reader<lars::TSolverIENET>("TIENET", X_map, D_map, yc_map, groups, structured_opts);
+    run_reader<lars::TSolverIENETAug>("TIENETAug", X_map, D_map, yc_map, groups, structured_opts);
     run_reader<lars::TSolverTIKNET>("TIKNET", X_map, D_map, yc_map, identity, structured_opts);
     //! [structured]
 

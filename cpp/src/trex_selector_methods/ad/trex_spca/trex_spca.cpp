@@ -74,6 +74,14 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
             "TRexSPCASelector: tFDR must be in [0, 1]. Got: " + std::to_string(tFDR_));
     }
 
+    // lambda2 == 0 is the T-LASSO without the ridge part, not the automatic choice (a negative
+    // lambda2). The warning comes once here, and the T-Rex+GVS runs of the components keep quiet.
+    if (spca_control_.lambda2 == 0.0) {
+        TREX_WARN("TRexSPCASelector: lambda2 = 0 is the degenerate no-ridge case (pure T-LASSO), "
+                  "not automatic cross-validation. Use lambda2 < 0 (e.g. -1) to determine "
+                  "lambda2 by cross-validation.");
+    }
+
     // T-Rex+SPCA is defined on the elastic net. An IEN request would change the
     // algorithm, so it is rejected rather than silently run as EN.
     if (spca_control_.gvs_type != tg::GVSType::EN) {
@@ -190,9 +198,12 @@ const TRexSPCAResult& TRexSPCASelector::select() {
         std::vector<Eigen::Index> active_set;
         {
             Eigen::Map<Eigen::VectorXd> z_map(z_m.data(), n);
+            // The constructor of this selector gave the warning on lambda2 = 0 already
+            trex::utils::logging::ScopedWarningsOff quiet(gvs_control.lambda2 == 0.0);
             tg::TRexGVSSelector gvs(*X_, z_map, tFDR_,
                                     gvs_control,
                                     seed_pc, /*verbose=*/false);
+            quiet.restore();
             gvs.select();
 
             // X is column-normalized here; extract indices before restoration.

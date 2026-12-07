@@ -5,7 +5,8 @@
 \alias{.TRexGVSSelector}
 \title{T-Rex Selector for Grouped Variable Selection (T-Rex+GVS)}
 \description{
-FDR-controlled variable selection for groups of highly correlated variables.
+Variable selection for groups of highly correlated variables that aims to control
+the FDR.
 }
 \section{L-loop strategies}{
 

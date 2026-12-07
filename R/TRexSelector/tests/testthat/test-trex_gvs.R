@@ -197,12 +197,16 @@ test_that("TRexGVSSelector warns when lambda2 == 0 (degenerate no-ridge)", {
   # Each live selector needs its own X buffer (shared-buffer claim guard).
   fresh <- function() matrix(rnorm(n * p), n, p)
 
-  expect_warning(
-    trex_gvs_selector(fresh(), y,
-                      gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0),
-                      verbose = FALSE),
-    "degenerate no-ridge"
-  )
+  msgs <- capture.output(
+    expect_warning(
+      trex_gvs_selector(fresh(), y,
+                        gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0),
+                        verbose = FALSE),
+      "degenerate no-ridge"
+    ),
+    type = "message")
+  # the warning of the library stays off, so the message does not appear a second time
+  expect_false(any(grepl("TRexGVSSelector: lambda2 = 0", msgs, fixed = TRUE)))
   # Auto (-1) and fixed positive must not warn
   expect_no_warning(
     trex_gvs_selector(fresh(), y,

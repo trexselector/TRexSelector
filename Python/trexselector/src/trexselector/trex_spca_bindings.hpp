@@ -21,6 +21,7 @@
 
 // trex_spca include
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
+#include <utils/logging/logger.hpp>
 #include "deprecation.hpp"
 #include "design_views.hpp"
 #include "trex_gvs_bindings.hpp"
@@ -62,6 +63,8 @@ public:
         bool verbose
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(), X.rows(), X.cols());
+        // The Python class warns on lambda2 = 0 in Python, so the line of the library stays off here
+        trex::utils::logging::ScopedWarningsOff quiet(ctrl.lambda2 == 0.0);
         selector_ = std::make_unique<TRexSPCASelector>(*X_map_, M, tFDR, ctrl, seed, verbose);
     }
 
@@ -168,7 +171,7 @@ inline void bind_trex_spca(py::module& m) {
                        "active_sets[m] has entries, which can be other variables.")
         .def_readwrite("active_sets",  &TRexSPCAResult::active_sets,
                        "Selected variables per component (list of M index lists, 0-based), the result "
-                       "of the T-Rex+GVS runs. The FDR control holds for these sets. In THRESHOLDED "
+                       "of the T-Rex+GVS runs, which aim to control the FDR. In THRESHOLDED "
                        "mode they can differ from the non-zero entries of V.")
         .def_readwrite("adjusted_explained_variance",  &TRexSPCAResult::adjusted_explained_variance,
                        "Adjusted explained variance per component (length M): r_mm^2 / (n - 1), with "
@@ -187,8 +190,8 @@ inline void bind_trex_spca(py::module& m) {
 
     py::class_<PyTRexSPCASelector>(m, "TRexSPCASelector",
         "T-Rex sparse PCA selector (T-Rex+SPCA): sparse principal components whose non-zero\n"
-        "loadings are selected with FDR control. Each ordinary principal component is the response\n"
-        "of a T-Rex+GVS run with the elastic net.\n"
+        "loadings come from selections that aim to control the FDR. Each ordinary principal component is\n"
+        "the response of a T-Rex+GVS run with the elastic net.\n"
         "\n"
         "Notes\n"
         "-----\n"

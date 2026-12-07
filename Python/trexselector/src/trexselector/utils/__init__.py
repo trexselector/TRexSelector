@@ -6,6 +6,7 @@ from .._core.utils import (
     get_max_threads,
     get_num_threads,
     set_num_threads,
+    set_temp_dir,
 )
 
 __all__ = [
@@ -15,4 +16,5 @@ __all__ = [
     "get_max_threads",
     "get_num_threads",
     "set_num_threads",
+    "set_temp_dir",
 ]

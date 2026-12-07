@@ -163,8 +163,8 @@ that says so.}
 \code{fallback_used} (indices are 1-based). The old element names, such as
 \code{used_fallback_trex}, give their values for one release and warn.
 \code{estimated_FDR} is the estimate of the accepted screening variant, or, for a
-fallback result, the target level \code{tFDR}, at which the T-Rex selector controls the
-FDR. An estimate can equal the target, so \code{fallback_used} tells the two cases
+fallback result, the target level \code{tFDR}, at which the T-Rex selector aims to control
+the FDR. An estimate can equal the target, so \code{fallback_used} tells the two cases
 apart. The two screening estimates and
 the two screening index vectors are stored for every phenotype, a fallback result
 included. For a matrix \code{Y}, a plain list of such records,

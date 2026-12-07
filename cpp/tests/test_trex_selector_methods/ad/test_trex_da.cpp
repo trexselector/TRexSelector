@@ -227,7 +227,7 @@ Eigen::VectorXi run_trex_da_bt_select(Eigen::Index n,
 TEST(TRexDATest, Method_BT_SelectionModeField) {
     const Eigen::Index n = 150, p = 300;
 
-    // The default candidate policy must be the FDR-controlling FeasibleOnly.
+    // The default candidate policy must be FeasibleOnly, the rule of Algorithm 1.
     TRexDAControl da_default;
     EXPECT_EQ(da_default.bt_selection_mode, BTSelectionMode::FeasibleOnly);
 

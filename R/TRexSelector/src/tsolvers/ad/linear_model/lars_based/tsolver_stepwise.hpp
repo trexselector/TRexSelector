@@ -37,8 +37,8 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
  * afterwards. No variable leaves the active set.
  *
  * @details Specializes the TSolverLARS for classical stepwise (greedy)
- * regression with dummy variable augmentation to support FDR-controlled
- * variable selection.
+ * regression with dummy variable augmentation for the variable selection of
+ * the T-Rex selector.
  *
  * Algorithm:
  * Given current residual r and active set A, at step k:

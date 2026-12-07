@@ -146,6 +146,11 @@
 * `metric_summary()` returns the three counts, the FDP, the TPP, the precision and the F1 score of a
   selection in one named numeric vector. In the loop of a simulation study `replicate()` gives the matrix
   of all runs at once, and its row means estimate the FDR and the TPR.
+* `trex_set_temp_dir()` moves the temporary files of the package, the memory-mapped dummy matrices of
+  `trex_control(use_memory_mapping = TRUE)` and the memory-mapped distance matrices of the clustering,
+  from `tempdir()` to another directory, for example to a volume with more free space. The C++ library
+  (`TempDirManager::set_custom_temp_dir()`) and the Python package (`trexselector.utils.set_temp_dir()`)
+  have the same setter.
 * `options(TRexSelector.old_names = "error")` makes a call under a deprecated name stop instead of warn,
   which finds the old names of a script. The default is `"warn"`.
 * The memory-mapped matrix has six more functions, which the C++ library and the Python package have as

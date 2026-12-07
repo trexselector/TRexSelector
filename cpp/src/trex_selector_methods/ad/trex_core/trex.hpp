@@ -7,7 +7,7 @@
 /**
  * @file trex.hpp
  *
- * @brief T-Rex Selector for FDR-controlled variable selection.
+ * @brief T-Rex Selector, a variable selection method that aims to control the FDR.
  */
 // ===================================================================================
 
@@ -336,7 +336,7 @@ struct TRexResult {
 };
 
 /**
- * @brief T-Rex Selector for FDR-controlled variable selection.
+ * @brief T-Rex Selector, a variable selection method that aims to control the FDR.
  *
  * @details
  *  Base class implementing the T-Rex algorithm.
@@ -795,7 +795,7 @@ protected:
         const Eigen::VectorXd& Phi_prime) const;
 
     /**
-     * @brief Select variables with FDR control.
+     * @brief Select variables, aiming to control the FDR at the target.
      *
      * @param FDP_hat_mat Matrix of FDP estimates.
      * @param Phi_mat Matrix of relative occurrences.

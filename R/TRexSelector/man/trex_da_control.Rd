@@ -86,7 +86,7 @@ Algorithm 1 of the dependency-aware T-Rex selector. \code{"RFaithful"} is
 deprecated and raises a warning in \code{\link{TRexDASelector}}. It admits every
 cell with the largest selection count, also one whose FDP estimate exceeds the
 target, as the 1.x versions of the package do. It is not the rule of Algorithm 1,
-and the FDR control theorem does not cover it. It raises the realized FDR and
+and the theory of the paper does not cover it. It raises the realized FDR and
 lowers the power, most with NN at low correlation, where it exceeds the target.
 Ignored by AR1 and EQUI.}
 
@@ -175,7 +175,7 @@ The two tolerances serve different purposes and differ on purpose.}
 ranking-noise sd. When > 0, statistically indistinguishable top
 candidates within highly correlated clusters are picked uniformly at
 random per step, restoring the within-experiment occurrence spread that
-the dependency-aware (DA) deflation's FDR control relies on.
+the dependency-aware (DA) deflation relies on.
 \code{-1} (default): the selector decides. \code{TRexDASelector} runs
 with 0.25, every other selector without the band. \code{0} turns the
 band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore

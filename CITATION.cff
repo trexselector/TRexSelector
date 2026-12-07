@@ -9,8 +9,8 @@ message: "If you use this software, please cite the package and the paper of the
 type: software
 title: "TRexSelector: T-Rex Selector: High-Dimensional Variable Selection and FDR Control"
 abstract: >-
-  High-dimensional variable selection with false discovery rate (FDR) control through terminating
-  random experiments (the T-Rex selector) in C++, R and Python.
+  High-dimensional variable selection that aims to control the false discovery rate (FDR), through
+  terminating random experiments (the T-Rex selector) in C++, R and Python.
 authors:
   - name: "Team T-Rex"
 version: 1.0.3

@@ -34,7 +34,8 @@
 #'
 #' @title T-Rex Selector for Grouped Variable Selection (T-Rex+GVS)
 #'
-#' @description FDR-controlled variable selection for groups of highly correlated variables.
+#' @description Variable selection for groups of highly correlated variables that aims to control
+#'   the FDR.
 #'
 #' @section L-loop strategies:
 #' The selector supports the strategies \code{"STANDARD"}, \code{"HCONCAT"}, \code{"SKIPL"} and
@@ -281,15 +282,15 @@ trex_gvs_selector <- function(X, y, tFDR = 0.1, gvs_control = NULL, seed = -1, v
 #'
 #' @title The knee of the full lambda2 profile of the T-Rex+GVS selector
 #'
-#' @description Runs one FDR-controlled selection of
+#' @description Runs one selection of
 #'   \code{\link{TRexGVSSelector}} per value of \code{grid} for
 #'   \code{lambda2}, the ridge part of the elastic net or of the informed
 #'   elastic net, with the same seed, so the probes share their dummies and
 #'   differ by the penalty weight alone. The pick is the smallest lambda2
 #'   whose selection is within \code{knee_tolerance} selections of the largest
 #'   (the knee of the profile). The result holds every probe's selection. The
-#'   pick depends on y and lies outside the fixed-lambda2 FDR guarantee that
-#'   each probe carries. \code{\link{trex_tikhonov_lambda2_power_rule}} is the
+#'   pick depends on y and lies outside the setting of a fixed lambda2, in
+#'   which each probe aims to control the FDR. \code{\link{trex_tikhonov_lambda2_power_rule}} is the
 #'   same rule on the Tikhonov selector.
 #'
 #' @param X Feature matrix (n x p) in memory, or an \code{mmap_matrix}, the

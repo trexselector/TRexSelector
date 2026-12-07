@@ -429,7 +429,7 @@ struct TRexTikhonovResult : public tc::TRexResult {
  * @class TRexTikhonovSelector
  *
  * @brief T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov):
- *        FDR-controlled variable selection with the penalty
+ *        variable selection that aims to control the FDR, with the penalty
  *        (lambda2 / 2) * beta^T K beta, whose positive semi-definite matrix
  *        K carries the structure among the variables.
  *
@@ -477,8 +477,8 @@ struct TRexTikhonovResult : public tc::TRexResult {
  *      |grid| x pilot_K paths, a fraction of one selection per grid value.
  *      The pilot dummies come from a seed stream of their own, so the main
  *      run is a T-Rex run at a fixed lambda2 whose dummies do not depend on
- *      the pick. The pick itself depends on y and lies outside the FDR
- *      guarantee of a fixed lambda2. In simulations the pick cost nothing
+ *      the pick. The pick itself depends on y and lies outside the
+ *      setting of a fixed lambda2. In simulations the pick cost nothing
  *      under the global null and at most 0.02 of true positive rate
  *      against the best fixed value under the alternatives. The record is
  *      in get_lambda2_pilot(), and tikhonov_lambda2_power_rule() runs

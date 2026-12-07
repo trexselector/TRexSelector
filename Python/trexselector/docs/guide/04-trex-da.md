@@ -116,39 +116,46 @@ enum.
 | `AR1`          | first-order autoregressive, each variable compared with its neighbors inside a window                | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
 | `EQUI`         | equi-correlated, each variable compared with all others                                              | `corr_coef` (estimated when `-2`), `rho_thresh_da` |
 
-Each method stands for the dependency model of its paper and is made for data that follow that model.
+Each listed method stands for a dependency model and is made for data that follow it. All four draw
+independent dummies as the T-Rex selector does and penalize the relative occurrence of a variable through
+a comparison within its group, as the next section shows. They differ in how the groups arise. The
+binary tree and nearest-neighbor methods build them on a grid of correlation thresholds, and the
+selection chooses the grid point. The autoregressive and equi-correlated methods derive them from one
+correlation coefficient `corr_coef` and a fixed threshold `rho_thresh_da`.
+
 The binary tree method follows the hierarchical graphical model of {cite}`machkour2025datrex`. It is
-made for disjoint groups of highly correlated variables, and it was studied with one active variable per
-group. The autoregressive method follows {cite}`machkour2024ar1`. It is made for variables whose
-correlation decays with their distance in the column order, as in a first-order autoregressive process,
-and it does not assume one active variable per group. The nearest-neighbor method follows
-{cite}`machkour2025indextracking`. It is made for overlapping groups of highly correlated variables, as
-they are characteristic of stock returns. The equi-correlated method is made for variables that all
-share one correlation.
+made for disjoint groups of highly correlated variables and was studied with one active variable per
+group. It clusters the columns by correlation distance with the linkage `hc_linkage`
+(`LinkageMethod.SINGLE` by default) and takes its thresholds from the merge heights of the dendrogram.
 
-The binary tree method clusters the variables by correlation distance with the linkage `hc_linkage`
-(`LinkageMethod.SINGLE` by default), evaluates the FDP estimate at `hc_grid_length` correlation
-thresholds (the default `0` lets the core take $\min(20, p)$ points) and keeps the threshold
-`rho_thresh`.
+The nearest-neighbor method follows {cite}`machkour2025indextracking`. It is made for overlapping groups
+of highly correlated variables, as they are characteristic of stock returns. Its thresholds are evenly
+spaced from 0 to 1, and at each of them a variable is grouped with all others whose absolute correlation
+with it reaches that value.
 
-The binary tree method, the nearest-neighbor method and the prior groups evaluate every step on the
-whole grid of correlation thresholds. The L-loop and the T-loop read the FDP estimate at one of them,
-the reference threshold, which sits at three quarters of the grid (the fifteenth of the default 20
-thresholds). The selection then searches all cells of stopping time, voting level and threshold, and
-`rho_thresh` belongs to the cell it takes. The attributes `FDP_hat_mat`, `Phi_mat` and `Phi_prime` of
-the selector therefore hold the values at the reference threshold, while `R_mat`, `v_thresh` and the
-selection belong to `rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`,
-`Phi_array_bt` and `R_array_bt` of the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these
-methods.
+The binary tree and nearest-neighbor methods use `hc_grid_length` thresholds, and the default `0` lets
+the core take $\min(20, p)$. Together with the prior groups, they evaluate every step at all thresholds.
+The L-loop and the T-loop read the FDP estimate at one of them, the reference threshold, which sits at
+three quarters of the grid (the fifteenth of the default 20). The selection then searches all cells of
+stopping time, voting level and threshold, and `rho_thresh` belongs to the cell it takes. The attributes
+`FDP_hat_mat`, `Phi_mat` and `Phi_prime` of the selector therefore hold the values at the reference
+threshold, while `R_mat`, `v_thresh` and the selection belong to `rho_thresh`. The values at every
+threshold are in `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt` of the result, whose `FDP_hat_mat`
+and `Phi_mat` are empty for these methods.
 
-The autoregressive and equi-correlated methods draw the same independent dummies as the other methods
-and penalize the relative occurrences. The autoregressive method compares a variable with the neighbors
-inside a window that reaches `ceil(log(rho_thresh_da) / log(abs(corr_coef)))` columns to each side, up
-to the first lag whose correlation `abs(corr_coef)**lag` has fallen to `rho_thresh_da`, a threshold in
-$[0, 1)$. The equi-correlated method compares a variable with all other variables and is skipped when
-`abs(corr_coef)` does not exceed `rho_thresh_da`. Both methods use the magnitude of the coefficient.
-Setting `corr_coef` to `-2` estimates it from the data, and any other value outside $[-1, 1]$ gives a
-warning and is replaced by the estimate.
+The autoregressive method follows {cite}`machkour2024ar1`. It is made for variables whose correlation
+decays with their distance in the column order, as in a first-order autoregressive process, and it does
+not assume one active variable per group. It compares a variable with those inside a window that reaches
+`ceil(log(rho_thresh_da) / log(abs(corr_coef)))` columns to each side, up to the first lag whose
+correlation `abs(corr_coef)**lag` has fallen to `rho_thresh_da`, a threshold in $[0, 1)$.
+
+The equi-correlated method is made for variables that all share one correlation, a model that
+{cite}`machkour2025datrex` names among those T-Rex+DA can take in. It compares a variable with all
+others and is skipped when `abs(corr_coef)` does not exceed `rho_thresh_da`.
+
+The autoregressive and equi-correlated methods use the magnitude of `corr_coef`. Setting it to `-2`
+estimates the coefficient from the data, and any other value outside $[-1, 1]$ gives a warning and is
+replaced by the estimate.
 
 ```{code-cell} python
 ar1_control = tsn.TRexDAControl()

@@ -254,7 +254,7 @@ def test_gvs_base_settings_are_fields_of_the_control(signal_data):
     assert gvs_ctrl.K == 7                              # the control is not changed by the selector
 
 
-def test_gvs_warns_on_lambda2_zero(signal_data):
+def test_gvs_warns_on_lambda2_zero(signal_data, capfd):
     """lambda2 == 0 is the degenerate no-ridge case, not automatic CV; the
     wrapper must warn so users don't silently get pure T-LASSO."""
     X, y, n, p = signal_data
@@ -262,6 +262,8 @@ def test_gvs_warns_on_lambda2_zero(signal_data):
     gvs_ctrl.lambda2 = 0.0
     with pytest.warns(UserWarning, match="degenerate no-ridge"):
         trexselector.TRexGVSSelector(X, y, gvs_control=gvs_ctrl, verbose=False)
+    # the warning of the library stays off, so the message does not appear a second time
+    assert "TRexGVSSelector: lambda2 = 0" not in capfd.readouterr().err
 
 
 def test_gvs_no_lambda2_warning_for_auto_or_positive(signal_data):

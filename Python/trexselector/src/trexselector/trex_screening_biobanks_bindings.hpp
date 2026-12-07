@@ -229,7 +229,7 @@ inline void bind_trex_screening_biobanks(py::module& m) {
             "predictors.")
         .def_readonly("estimated_FDR", &TRexBiobankScreeningResult::estimated_FDR, "FDR level of the final selection: "
             "the estimate of the accepted screening variant, or, for a fallback result, the target level "
-            "tFDR, at which the T-Rex selector controls the FDR. An estimate can equal the target, so "
+            "tFDR, at which the T-Rex selector aims to control the FDR. An estimate can equal the target, so "
             "fallback_used tells the two cases apart.")
         .def_readonly("method_used", &TRexBiobankScreeningResult::method_used, "Method that gave the final selection: "
             "'Screen-TRex (ordinary)', 'Screen-TRex (bootstrap-CI)' or 'T-Rex (fallback)'.")

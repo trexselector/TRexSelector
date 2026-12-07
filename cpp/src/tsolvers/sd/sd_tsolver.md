@@ -207,7 +207,7 @@ bundled with FDP 0.85.
 **On the power criticism (single-path TPR < 1).** The loss decomposes into
 three parts. (a) *Intrinsic*: the path positions show signals 8–10 ranked
 below dozens of null correlations (k=1 exhibit: greens at positions 12, 15,
-~190 in a wall of red) — no FDR-controlling single race can take them
+~190 in a wall of red) — no single race that aims to control the FDR can take them
 without first admitting the nulls that outrank them; the 7 TP / 0 FP row is
 the cleanly separable prefix, i.e. the single-path oracle at FDP 0.
 (b) *The selector layer*: single-path demos run ONE random experiment. The
@@ -238,7 +238,7 @@ L=2p). Signal scenario (|S|=10, snr=2, detection boundary):
 
 Near-null scenario (snr=0.01): single path T=1 errs in 52% of trials
 (FDR 0.520 ± 0.050); **TRexSD selects the empty set in all 100 trials at
-both targets (FDR 0.000)**. Conclusions: (i) FDR is controlled with the
+both targets (FDR 0.000)**. Conclusions: (i) the realized FDR stays below the target with the
 usual T-Rex conservatism margin at every configuration; (ii) the
 k=7-vs-k=75 tail concern does not materialize at this scale — results are
 statistically identical, so the sparse-dummy null is a valid calibrator at

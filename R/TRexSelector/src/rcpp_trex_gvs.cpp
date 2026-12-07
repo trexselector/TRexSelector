@@ -2,6 +2,7 @@
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
 #include "rcpp_trex_gvs.h"
+#include <utils/logging/logger.hpp>
 
 using namespace Rcpp;
 using namespace trex::trex_selector_methods::ad::trex_gvs;
@@ -160,6 +161,8 @@ XPtr<RTRexGVSSelector> trex_gvs_create(
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
     const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
+    // The R6 class warns on lambda2 = 0 in R, so the line of the library stays off here
+    trex::utils::logging::ScopedWarningsOff quiet(gvs_control.lambda2 == 0.0);
     // Pin X and y until the finalizer has run: the base destructor writes the
     // de-normalized X back through the stored map (GC order is unspecified).
     return XPtr<RTRexGVSSelector>(new RTRexGVSSelector(X_map, y_map, tFDR, gvs_control, seed, verbose),
@@ -179,6 +182,8 @@ XPtr<RTRexGVSSelector> trex_gvs_mmap_create(
 ) {
     Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
     const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
+    // The R6 class warns on lambda2 = 0 in R, so the line of the library stays off here
+    trex::utils::logging::ScopedWarningsOff quiet(gvs_control.lambda2 == 0.0);
     // Pin the mmap holder and y until the finalizer has run (see above).
     return XPtr<RTRexGVSSelector>(
         new RTRexGVSSelector(mapped_design_for(*X_ptr, gvs_control), y_map, tFDR, gvs_control, seed, verbose),

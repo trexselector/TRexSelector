@@ -30,10 +30,10 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 The machine learning (ML) methods are the numerical building blocks the selectors use: scalers, ridge
 and elastic-net regression with cross-validation (the $\lambda_2$ tuners), the singular value
 decomposition (SVD) and principal component analysis (PCA) behind the sparse PCA selector, and the
-hierarchical clustering behind the dependency-aware and the grouped selectors. They are built on Eigen
-[@guennebaud2010eigen]. A function of the prefix `ml_` constructs each method, such as `ml_zscore_scaler()`,
-and returns an object of the R6 class of the same name with the prefix `ML`, here `MLZScoreScaler`. The data
-are drawn with a fixed seed into a double matrix, which the in-place methods share without a copy.
+hierarchical clustering behind the dependency-aware and the grouped selectors. A function of the prefix
+`ml_` constructs each method, such as `ml_zscore_scaler()`, and returns an object of the R6 class of the
+same name with the prefix `ML`, here `MLZScoreScaler`. The data are drawn with a fixed seed into a double
+matrix, which the in-place methods share without a copy.
 
 ```{r data}
 set.seed(8)
@@ -124,8 +124,17 @@ with memory $O(n^2)$ instead of $O(np)$, the route for $p \gg n$.
 # The elastic net
 
 `MLElasticNet` fits the elastic-net path [@zou2005elasticnet] by coordinate descent over a glmnet-style
-grid [@friedman2010glmnet]. `alpha = 1` is the lasso, `alpha = 0` the ridge. The coefficients are
-reported on the original scale.
+grid [@friedman2010glmnet]. At each point of the grid it solves
+
+$$
+\min_{\beta_0, \boldsymbol\beta}\ \frac{1}{2n} \sum_{i=1}^{n} (y_i - \beta_0 - \mathbf{x}_i^\top \boldsymbol\beta)^2 +
+\lambda \Big( \frac{1 - \alpha}{2} \|\boldsymbol\beta\|_2^2 + \alpha \|\boldsymbol\beta\|_1 \Big).
+$$
+
+The factor $1/(2n)$ puts its $\lambda$ on another scale than the $\lambda$ of `MLRidge`. `alpha = 1` is the
+lasso, `alpha = 0` the ridge. The coefficients are reported on the original scale. The strong rules
+[@tibshirani2012strong] are available through `use_strong_rule` of `fit()` and are off by default, as in
+glmnet.
 
 ```{r enet}
 en <- ml_elastic_net()
@@ -138,8 +147,7 @@ round(B[1:5, ncol(B)], 3)
 round(en$predict(X[1:3, ])[, ncol(B)], 3)
 ```
 
-`MLElasticNetCV` selects the penalty by cross-validation on a shared grid. The strong rules
-[@tibshirani2012strong] speed up the sweeps.
+`MLElasticNetCV` selects the penalty by cross-validation on a shared grid.
 
 ```{r enet-cv}
 encv <- ml_elastic_net_cv()
@@ -163,8 +171,8 @@ dim(svd_res$V)
 round(svd_res$S, 3)
 ```
 
-`ml_pca()` takes the settings, and `$fit(X, M)` takes the data and fits the top-$M$ components. It centers
-and normalizes `X` in place, the same rule as the T-solvers, and returns the result, and `$restore()` undoes
+`ml_pca()` takes the settings, and `fit(X, M)` takes the data and fits the top-$M$ components. It centers
+and normalizes `X` in place, the same rule as the T-solvers, and returns the result, and `restore()` undoes
 the preprocessing. A memory-mapped file opened in `"READ_ONLY"` mode is fitted without a write when both
 settings are off.
 

@@ -1,6 +1,6 @@
 # T-REX SELECTOR
 
-**FDR-controlled variable selection in high-dimensional regression and classification.
+**Variable selection in high-dimensional regression and classification that aims to control the FDR.
 A C++20 library with R and Python bindings.**
 
 ---
@@ -16,15 +16,15 @@ these findings are likely false [(Harvey, Liu, and Zhu, 2016)](https://doi.org/1
 
 The T-Rex Selector selects variables in low- and high-dimensional settings alike, and it is tailored
 to the high-dimensional case, where the number of variables exceeds the number of observations. It
-controls the rate of false discoveries at a level you choose, with rigorous finite-sample guarantees,
-and it is fast and memory-efficient enough to run on millions of variables
+aims to control the rate of false discoveries at a level you choose, and it is fast and memory-efficient
+enough to run on millions of variables
  [(Machkour, Muma, and Palomar, 2025)](https://www.sciencedirect.com/science/article/pii/S016516842500009X).
 
 The algorithm works by generating random dummy variables that act as a calibration baseline:
 during each of *K* independent random experiments, a terminating solver traces solution paths
 through both the real predictors and the dummies.
 By comparing how often each real predictor is selected relative to the dummies across all
-experiments, a voting threshold is derived that provably bounds the FDR.
+experiments, a voting threshold is derived that aims to control the FDR.
 
 **Project website:** [trexselector.com](https://trexselector.com)
 
@@ -36,15 +36,15 @@ experiments, a voting threshold is derived that provably bounds the FDR.
 
 ## Implemented Variants
 
-| Class                          | Description                                               |
-|--------------------------------|-----------------------------------------------------------|
-| `TRexSelector`                 | Core FDR-controlled selector for linear regression        |
-| `TRexDASelector`               | Dependency-aware variant for correlated predictors        |
-| `TRexGVSSelector`              | Grouped variable selection                                |
-| `TRexScreeningSelector`        | Fast FDR-controlled variable pre-screening for large *p*  |
-| `TRexBiobankScreeningSelector` | High-throughput genomic / biobank screening               |
-| `TRexSPCASelector`             | FDR-controlled sparse principal component analysis        |
-| `TRexTikhonovSelector`         | Selection with a general Tikhonov penalty matrix          |
+| Class                          | Description                                                      |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `TRexSelector`                 | Core selector for linear regression, aiming to control the FDR   |
+| `TRexDASelector`               | Dependency-aware variant for correlated predictors               |
+| `TRexGVSSelector`              | Grouped variable selection                                       |
+| `TRexScreeningSelector`        | Fast variable pre-screening for large *p* with an FDR estimate   |
+| `TRexBiobankScreeningSelector` | High-throughput genomic / biobank screening                      |
+| `TRexSPCASelector`             | Sparse principal component analysis that aims to control the FDR |
+| `TRexTikhonovSelector`         | Selection with a general Tikhonov penalty matrix                 |
 
 ---
 

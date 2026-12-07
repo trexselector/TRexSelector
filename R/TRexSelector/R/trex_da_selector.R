@@ -2,7 +2,7 @@
 #'
 #' @title Dependency-Aware T-Rex Selector (T-Rex+DA)
 #'
-#' @description FDR-controlled variable selection for dependent variables.
+#' @description Variable selection for dependent variables that aims to control the FDR.
 #'
 #' @section The penalty of the last step:
 #' The dependency-aware relative occurrences of variable \eqn{j} at step \eqn{t} of the T-loop are

@@ -69,6 +69,7 @@ Other memory-mapped matrices:
 \code{\link[=mem_matrix_from]{mem_matrix_from()}},
 \code{\link[=mem_release_residency]{mem_release_residency()}},
 \code{\link[=mem_unlink]{mem_unlink()}},
-\code{\link[=print.mmap_matrix]{print.mmap_matrix()}}
+\code{\link[=print.mmap_matrix]{print.mmap_matrix()}},
+\code{\link[=trex_set_temp_dir]{trex_set_temp_dir()}}
 }
 \concept{memory-mapped matrices}

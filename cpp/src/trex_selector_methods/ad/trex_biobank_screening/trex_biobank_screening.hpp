@@ -54,7 +54,7 @@ struct TRexBiobankScreeningResult {
      *
      * @details The estimate of the accepted screening variant, or, for a
      *  fallback result, the target level `tFDR` of the selector, at which the
-     *  T-Rex selector controls the FDR. An estimate can equal the target, so
+     *  T-Rex selector aims to control the FDR. An estimate can equal the target, so
      *  `fallback_used` tells the two cases apart.
      */
     double estimated_FDR;

@@ -7,8 +7,8 @@
 /**
  * @file trex_screening.hpp
  *
- * @brief T-Rex screening selector (T-Rex+Screening): fast FDR-controlled
- *        screening at T = 1, L = p.
+ * @brief T-Rex screening selector (T-Rex+Screening): fast screening with an
+ *        FDR estimate at T = 1, L = p.
  */
 // ===================================================================================
 
@@ -171,8 +171,8 @@ using ScreenTRexSelectionResult [[deprecated("Use TRexScreeningResult")]] = TRex
 // ===================================================================================
 
 /**
- * @brief T-Rex screening selector (T-Rex+Screening): fast FDR-controlled variable
- *        screening in one pass of the random experiments, until one dummy is
+ * @brief T-Rex screening selector (T-Rex+Screening): fast variable screening with
+ *        an FDR estimate, in one pass of the random experiments, until one dummy is
  *        included (T = 1), with as many dummies as variables (L = p).
  *
  * @details

@@ -70,15 +70,15 @@ element names \code{selected}, \code{grid}, \code{max_selected} and
 \code{n_ties} give their values for one release and warn.
 }
 \description{
-Runs one FDR-controlled selection of
+Runs one selection of
 \code{\link{TRexGVSSelector}} per value of \code{grid} for
 \code{lambda2}, the ridge part of the elastic net or of the informed
 elastic net, with the same seed, so the probes share their dummies and
 differ by the penalty weight alone. The pick is the smallest lambda2
 whose selection is within \code{knee_tolerance} selections of the largest
 (the knee of the profile). The result holds every probe's selection. The
-pick depends on y and lies outside the fixed-lambda2 FDR guarantee that
-each probe carries. \code{\link{trex_tikhonov_lambda2_power_rule}} is the
+pick depends on y and lies outside the setting of a fixed lambda2, in
+which each probe aims to control the FDR. \code{\link{trex_tikhonov_lambda2_power_rule}} is the
 same rule on the Tikhonov selector.
 }
 \examples{

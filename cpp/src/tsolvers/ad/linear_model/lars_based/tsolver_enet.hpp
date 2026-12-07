@@ -40,7 +40,7 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
  * the observations first, where the other solvers return n values.
  *
  * @details Implements T-ElasticNet by T-LARS-EN path algorithm with:
- *  - Dummy variable augmentation for FDR-controlled variable selection
+ *  - Dummy variable augmentation for the variable selection of the T-Rex selector
  *  - Early stopping when T_stop dummies enter active set
  *  - L1 penalty (LASSO): Variable selection via zero-crossing removal
  *  - L2 penalty (Ridge): Gram matrix modification G_A -> G_A + λ₂I

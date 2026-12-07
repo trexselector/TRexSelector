@@ -109,7 +109,7 @@
  *          the IEN-geometry tuners (CV_*_IEN_CCD / CV_*_TIK_SVD) return
  *          lambda2 on the SOLVER scale directly (no p/2 conversion, only
  *          the ZSCORE working-scale factor);
- *        * lambda2 == 0: degenerate case -> pure T-LASSO (no ridge);
+ *        * lambda2 == 0: degenerate case -> pure T-LASSO (no ridge), with a warning;
  *        * lambda2 >  0: fixed ridge penalty.
  *
  *  Indexing convention:
@@ -325,7 +325,8 @@ struct TRexGVSControl : tc::TRexControl {
      *    auto-computation via `lambda2_method`. The EN-shaped tuners scale
      *    the CV pick by p / 2 to LARS units; the IEN-geometry tuners return
      *    it on the solver scale directly (see `GVSLambda2Method`).
-     *  - `== 0`: fixed degenerate case -> pure TLASSO (no ridge penalty).
+     *  - `== 0`: fixed degenerate case -> pure TLASSO (no ridge penalty), with a
+     *    warning, because 0 is no request for the automatic choice.
      *  - `> 0` : fixed ridge penalty.
      *
      *  A supplied value refers to the scale of the standardized columns.
@@ -513,8 +514,8 @@ struct TRexGVSResult : public tc::TRexResult {
 };
 
 /**
- * @brief T-Rex selector for grouped variable selection (T-Rex+GVS): FDR-controlled
- *        variable selection for groups of highly correlated variables.
+ * @brief T-Rex selector for grouped variable selection (T-Rex+GVS): variable
+ *        selection for groups of highly correlated variables that aims to control the FDR.
  *
  * @details
  *  L-loop strategies: STANDARD, HCONCAT, SKIPL and SEEDED are supported, and SEEDED

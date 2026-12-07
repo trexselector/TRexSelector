@@ -3,7 +3,7 @@ Type: Package
 Title: T-Rex Selector: High-Dimensional Variable Selection and FDR Control
 Version: 2.0.3
 Description: Variable selection for regression and classification in high-dimensional
- settings with control of the false discovery rate (FDR) at a user-specified target level.
+ settings, aiming to control the false discovery rate (FDR) at a user-specified target level.
  The implementations are primarily based on the T-Rex selector of Machkour, Muma and
  Palomar (2025) <doi:10.1016/j.sigpro.2025.109894> and its dependency-aware extension for
  correlated variables by Machkour, Muma and Palomar (2025) <doi:10.1016/j.sigpro.2025.109990>.

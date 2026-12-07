@@ -42,7 +42,7 @@ passes.
 # The default thread budget of the package
 
 The package is single-threaded by default on every machine. Every parallel region of the backend runs on
-an explicit budget, and the methods without an option of their own (the scalers, the clustering, the ridge
+an explicit budget, and the methods without a control of their own (the scalers, the clustering, the ridge
 and elastic-net regressions, `trex_normalize_design()`, the dummy and data generators) take the package's
 default budget, which starts at 1. `trex_get_num_threads()` reads that default, `trex_set_num_threads()`
 sets it for the session and returns the previous value, and the `n_threads` argument or
@@ -104,6 +104,9 @@ identical(serial$selected_indices, parallel$selected_indices)
 identical(serial$selected_indices, budget$selected_indices)
 ```
 
+On data of this size only the dummy generator crosses the threshold, so the equal selection of `budget`
+shows the split generator. The passes of the solvers split on larger designs.
+
 # Determinism
 
 A seeded selector derives one seed per random experiment from `seed` and the experiment index, so the
@@ -149,18 +152,6 @@ forces the single-threaded build. A single-threaded build selects the same varia
 experiments and the passes in sequence. What a package may rely on is stated in Writing R Extensions
 [@rcore2026exts], and the page "OpenMP on your platform" of the repository [@trex2026openmp] walks
 through the build on each platform.
-
-# The CRAN rule
-
-CRAN checks packages on at most two cores. The vignettes and the tests of this package follow the rule
-with the idiom of their setup chunk, which caps the default budget for the duration of the page and restores it
-at the end.
-
-```{r cap, eval = FALSE}
-old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
-# ... the work ...
-trex_set_num_threads(old_threads)
-```
 
 ```{r teardown, include = FALSE}
 trex_set_num_threads(old_threads)

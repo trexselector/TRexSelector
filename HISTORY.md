@@ -8,6 +8,37 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-07
+
+#### Fix: The screening grid, the lambda2 = 0 warning in C++, a temp-dir setter, guide pages 4 to 13
+
+- The confidence grid of T-Rex+Screening takes the levels k * `ci_grid_step` below 1 as products. The running
+  sum drifted (0.97600000000000076 for 0.976) and gave a step of 0.1 a stray eleventh level just below 1. The
+  test `Bootstrap_ConfidenceLevelIsAMultipleOfTheStep` pins the levels by exact equality and fails on the
+  old sum.
+- C++ T-Rex+GVS and T-Rex+SPCA warn on `lambda2 = 0`, the T-LASSO without the ridge part, as R and Python
+  did alone. T-Rex+SPCA warns once, and its T-Rex+GVS runs keep quiet through the new
+  `trex::utils::logging::ScopedWarningsOff`. The bindings keep their catchable warnings and switch the C++
+  line off for their constructor call, so the message appears once on every surface.
+- `trexselector.utils.set_temp_dir()` and the R function `trex_set_temp_dir()` move the temporary files, the
+  memory-mapped dummy matrices and the clustering files, as `TempDirManager::set_custom_temp_dir()` does in
+  C++. The C++ guide named `set_global_temp_dir()` for the dummy files, which moves the clustering files
+  alone.
+- The guide walk (his proposals and his word on every point): page 4 gives one paragraph per dependency
+  method, page 5 a table of the two penalties with their solvers and the two formalisms of the lambda2 rules
+  (the elastic net of glmnet by CCD with `alpha = 0`, ridge regression by SVD), page 6 a shorter text with
+  the dependent variables as on page 4, pages 9 to 13 the open review findings and questions, among them
+  the false sentence on the strong rules of `ElasticNetCV` (its fits run without them). The section "The
+  CRAN rule" left page 13, and page 9 links the T-solver demos at the folder with the README.
+- The claim on FDR control is milder outside the guides as well: headers, docstrings, R help, READMEs,
+  DESCRIPTION, CITATION.cff and the package metadata say "aims to control the FDR", and T-Rex+Screening
+  "with an FDR estimate". Paper titles and the page 2 sentences on other methods stay.
+- Platform round on the working tree (check folder build_2026-12-07a), green on every step: macOS with 754 C++
+  tests, 3,733 R tests, 1,106 Python tests and `cran_check` OK, R-devel `--as-cran` with the two NOTEs of
+  the container, the manylinux wheels of CPython 3.10 to 3.14, the three CI jobs on Ubuntu arm64, the
+  objects under clang 14 with libc++ and MinGW-w64, the C++ tests on Ubuntu x86-64, and the stand-in for
+  CRAN's clang flavors and the build without OpenMP.
+
 ### 2026-12-06
 
 #### Investigation: the paired probe of the SD and VD grid, 2,878 of 2,880 pairs with the same selection

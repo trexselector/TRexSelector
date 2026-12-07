@@ -13,7 +13,7 @@
  * variable generation and augmentation of feature matrices.
  *
  * All distributions are centered (mean ≈ 0) and scaled appropriately
- * for use as null features in false discovery rate control methods.
+ * for use as null features in methods that aim to control the false discovery rate.
  *
  * Distributions must satisfy:
  * - Exchangeability: No inherent ordering or correlation structure

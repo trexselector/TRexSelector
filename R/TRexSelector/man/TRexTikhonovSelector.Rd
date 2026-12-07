@@ -5,7 +5,7 @@
 \alias{.TRexTikhonovSelector}
 \title{T-Rex Selector with a General Tikhonov Penalty (T-Rex+Tikhonov)}
 \description{
-FDR-controlled variable selection with the penalty
+Variable selection that aims to control the FDR, with the penalty
 \code{(lambda2 / 2) * t(beta) \%*\% K \%*\% beta}, whose positive
 semi-definite matrix K carries the structure among the variables.
 }
@@ -74,7 +74,7 @@ the grid times \code{pilot_K} paths, a fraction of one selection per
 grid value. The pilot dummies come from a seed stream of their own, so
 the main run is a T-Rex run at a fixed lambda2 whose dummies do not
 depend on the pick. The pick itself depends on y and lies outside the
-FDR guarantee of a fixed lambda2. In simulations the pick cost nothing
+setting of a fixed lambda2. In simulations the pick cost nothing
 under the global null and at most 0.02 of true positive rate against
 the best fixed value under the alternatives. The record is the field
 \code{lambda2_pilot}, and

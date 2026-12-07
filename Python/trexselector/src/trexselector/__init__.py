@@ -110,7 +110,7 @@ def _with_core_notes(core_cls):
 @_with_core_notes(PyTRexSelector)
 class TRexSelector:
     """
-    T-Rex Selector: FDR-controlled variable selection via dummy comparison.
+    T-Rex Selector: variable selection via dummy comparison that aims to control the FDR.
 
     X is used without a copy when it is a Fortran-contiguous float64 array, for
     example the ``to_numpy()`` view of a ``MemoryMappedMatrix``. The selector
@@ -343,8 +343,8 @@ class TRexSelector:
 @_with_core_notes(PyTRexDASelector)
 class TRexDASelector(TRexSelector):
     """
-    Dependency-aware T-Rex selector (T-Rex+DA): FDR-controlled variable
-    selection for dependent variables.
+    Dependency-aware T-Rex selector (T-Rex+DA): variable selection for
+    dependent variables that aims to control the FDR.
 
     Parameters
     ----------
@@ -443,8 +443,9 @@ class TRexDASelector(TRexSelector):
 @_with_core_notes(PyTRexGVSSelector)
 class TRexGVSSelector(TRexSelector):
     """
-    T-Rex selector for grouped variable selection (T-Rex+GVS): FDR-controlled
-    variable selection for groups of highly correlated variables.
+    T-Rex selector for grouped variable selection (T-Rex+GVS): variable
+    selection for groups of highly correlated variables that aims to control
+    the FDR.
 
     The solver follows the penalty. On the EN track ``gvs_control.en_solver_type``
     chooses it, ``TENET`` by default. On the IEN track ``gvs_control.solver_type``
@@ -583,7 +584,7 @@ class TRexGVSSelector(TRexSelector):
 class TRexTikhonovSelector(TRexSelector):
     """
     T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov):
-    FDR-controlled variable selection with the penalty
+    variable selection that aims to control the FDR, with the penalty
     (lambda2 / 2) * beta^T K beta, whose positive semi-definite matrix K
     carries the structure among the variables.
 
@@ -713,7 +714,7 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     """
     The knee of the full lambda2 profile of the Tikhonov selector.
 
-    Runs one FDR-controlled selection of ``TRexTikhonovSelector`` per value of ``grid`` with
+    Runs one selection of ``TRexTikhonovSelector`` per value of ``grid`` with
     the same seed, so the probes share their dummies and differ by the penalty
     weight alone, and picks the smallest lambda2 whose selection is within
     ``knee_tolerance`` selections of the largest (the knee of the profile; 0
@@ -722,8 +723,8 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     which reads the same knee off a few random experiments per grid value at a
     fraction of the cost; the full profile costs one selection per grid value
     and returns every probe's selection (``Lambda2PowerRuleResult``). The pick
-    depends on y and lies outside the fixed-lambda2 FDR guarantee that each
-    probe carries.
+    depends on y and lies outside the setting of a fixed lambda2, in which
+    each probe aims to control the FDR.
 
     Without ``grid`` the default grid of the pilot rule is used,
     ``default_lambda2_grid()``: 0, 1, 3, 10, 30, 100, 300, 1000, 3000.
@@ -763,7 +764,7 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     """
     The knee of the full lambda2 profile of the GVS selector.
 
-    Runs one FDR-controlled selection of ``TRexGVSSelector`` per value of
+    Runs one selection of ``TRexGVSSelector`` per value of
     ``grid`` for ``lambda2``, the ridge part of the elastic net or of the
     informed elastic net, with the same seed, so the probes share their
     dummies and differ by the penalty weight alone. The pick is the smallest
@@ -771,7 +772,7 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
     largest (0 reads the largest selection, ties toward the smallest
     lambda2). The result holds every probe's selection
     (``Lambda2PowerRuleResult``). The pick depends on y and lies outside the
-    fixed-lambda2 FDR guarantee that each probe carries.
+    setting of a fixed lambda2, in which each probe aims to control the FDR.
 
     Without ``grid`` the default grid is used, ``default_lambda2_grid()``.
     ``grid`` is stated for columns of unit norm. Under ``ScalingMode.ZSCORE``
@@ -799,8 +800,8 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray, tFDR: float = 0.1,
 @_with_core_notes(PyTRexScreeningSelector)
 class TRexScreeningSelector(TRexSelector):
     """
-    T-Rex screening selector (T-Rex+Screening): fast FDR-controlled variable
-    screening in one pass of the random experiments, until one dummy is
+    T-Rex screening selector (T-Rex+Screening): fast variable screening
+    with an FDR estimate, in one pass of the random experiments, until one dummy is
     included (T = 1), with as many dummies as variables (L = p).
 
     Parameters
@@ -997,7 +998,8 @@ _SPCA_CALL = "TRexSPCASelector(X, M, tFDR, spca_control) and select() without ar
 class TRexSPCASelector:
     """
     T-Rex sparse PCA selector (T-Rex+SPCA): sparse principal components whose
-    non-zero loadings are selected with FDR control. Each ordinary principal
+    non-zero loadings come from selections that aim to control the FDR. Each
+    ordinary principal
     component is the response of a T-Rex+GVS run with the elastic net.
 
     X is used without a copy when it is a Fortran-contiguous float64 array, for
@@ -1107,7 +1109,7 @@ class TRexSPCASelector:
     @property
     def active_sets(self) -> list[list[int]]:
         """Selected variables per component (list of M index lists, 0-based),
-        the result of the T-Rex+GVS runs. The FDR control holds for these sets.
+        the result of the T-Rex+GVS runs, which aim to control the FDR.
         In THRESHOLDED mode they can differ from the non-zero entries of
         ``V``."""
         return self._result.active_sets

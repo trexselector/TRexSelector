@@ -22,6 +22,7 @@
 // trex includes
 #include <ml_methods/model_selection/lambda2_cv_diagnostics.hpp>
 #include <trex_selector_methods/ad/trex_gvs/trex_gvs.hpp>
+#include <utils/logging/logger.hpp>
 #include "trex_core_bindings.hpp"
 
 // =====================================================================================
@@ -62,6 +63,8 @@ public:
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                   y.size());
 
+        // The Python class warns on lambda2 = 0 in Python, so the line of the library stays off here
+        trex::utils::logging::ScopedWarningsOff quiet(gvs_control.lambda2 == 0.0);
         this->selector_ = std::make_unique<TRexGVSSelector>(
             *(this->X_map_), *(this->y_map_), tFDR, gvs_control, seed, verbose
         );
@@ -258,8 +261,8 @@ inline void bind_trex_gvs(py::module& m) {
             "tuner (Lambda2CVDiagnostics).");
 
     py::class_<PyTRexGVSSelector, PyTRexSelector>(m, "TRexGVSSelector",
-        "T-Rex selector for grouped variable selection (T-Rex+GVS): FDR-controlled variable\n"
-        "selection for groups of highly correlated variables.\n"
+        "T-Rex selector for grouped variable selection (T-Rex+GVS): variable selection for groups of\n"
+        "highly correlated variables that aims to control the FDR.\n"
         "\n"
         "Notes\n"
         "-----\n"

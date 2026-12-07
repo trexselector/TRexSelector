@@ -13,10 +13,12 @@
 #include <limits>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // project trex includes
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
+#include <utils/logging/logger.hpp>
 
 // ========================================================================================
 
@@ -73,7 +75,7 @@ protected:
      *      (GVS selects them, but their ordinary loadings are small), and
      *    - columns {6, 7, 8}: large norm, weak correlation (GVS rejects them,
      *      but their ordinary loadings can outrank columns {3, 4, 5}).
-     *  The remaining columns are pure noise, so that the FDR-controlled active
+     *  The remaining columns are pure noise, so that the selected active
      *  set is a proper subset of {1, ..., p} (with very small p the selector
      *  admits every column and the two supports trivially coincide).
      *  Uses its own RNG rather than Eigen::Random so the design is independent
@@ -519,4 +521,22 @@ TEST_F(TRexSPCATest, Getters_ReadTheFieldsOfTheResult) {
 }
 
 // ========================================================================================
+/** @brief lambda2 = 0 gives one warning for the whole run, although every component runs
+ *         T-Rex+GVS, and the warning stream is on again after the runs. */
+TEST_F(TRexSPCATest, Warning_LambdaTwoZeroWarnsOnce) {
+    const std::string marker = "lambda2 = 0 is the degenerate no-ridge case";
+    TRexSPCAControl control = fast_ctrl();
+    control.lambda2 = 0.0;
+    testing::internal::CaptureStderr();
+    TRexSPCASelector spca(X_map, M, 0.2, control, seed);
+    spca.select();
+    const std::string err = testing::internal::GetCapturedStderr();
+    std::size_t count = 0;
+    for (auto pos = err.find(marker); pos != std::string::npos; pos = err.find(marker, pos + 1)) ++count;
+    EXPECT_EQ(count, 1u);
+    EXPECT_NE(err.find("TRexSPCASelector: " + marker), std::string::npos);
+    EXPECT_TRUE(trex::utils::logging::warnings_enabled());
+}
+
+
 } /* End of namespace trex::test::trex_selector_methods::ad::trex_spca */

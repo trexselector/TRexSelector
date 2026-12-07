@@ -38,6 +38,39 @@ inline void set_warnings_enabled(bool enabled) noexcept
     warnings_enabled_flag().store(enabled, std::memory_order_relaxed);
 }
 
+/**
+ * @brief Switches the warning stream off for a scope, when asked to, and restores the former
+ *        state at the end of the scope or at restore().
+ *
+ * @details A caller that has already given a warning, a binding in the warning of its own
+ *  language for example, keeps the same message from appearing twice.
+ */
+class ScopedWarningsOff {
+public:
+    /** @brief Switches the stream off when @p off is true. */
+    explicit ScopedWarningsOff(bool off) noexcept
+        : previous_(warnings_enabled()), active_(off)
+    {
+        if (active_) set_warnings_enabled(false);
+    }
+
+    /** @brief Restores the former state before the end of the scope. */
+    void restore() noexcept
+    {
+        if (active_) set_warnings_enabled(previous_);
+        active_ = false;
+    }
+
+    ~ScopedWarningsOff() { restore(); }
+
+    ScopedWarningsOff(const ScopedWarningsOff&) = delete;
+    ScopedWarningsOff& operator=(const ScopedWarningsOff&) = delete;
+
+private:
+    bool previous_;
+    bool active_;
+};
+
 } // namespace trex::utils::logging
 
 #ifdef CRAN_BUILD
