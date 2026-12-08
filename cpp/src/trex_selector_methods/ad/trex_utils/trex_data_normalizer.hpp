@@ -41,8 +41,9 @@ namespace trex::trex_selector_methods::ad::utils::data_normalizer {
  *  the unit-L2 standard (centered, ||d_j||_2 = 1), the lambda2 tuners
  *  report on the unit-L2 scale, and the FDR calibration reference is the
  *  same one the L2 default uses. A design pre-normalized with
- *  center_and_l2_normalize_X / center_y and run under NONE therefore selects
- *  exactly what the raw design selects under L2 (test-enforced).
+ *  center_and_l2_normalize_X / center_y and run under NONE with the control's
+ *  precentered = true therefore selects exactly what the raw design selects
+ *  under L2 (test-enforced).
  */
 enum class ScalingMode {
     /** @brief Divide each centered column by its L2 norm (||x_j||_2 = 1).

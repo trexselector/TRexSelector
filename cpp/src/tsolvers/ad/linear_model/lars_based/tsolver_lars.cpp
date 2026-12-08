@@ -57,12 +57,38 @@ TSolverLARS::TSolverLARS(
     const TSolverOptions& options,
     SolverTypeLarsBased algorithm_type
     )
+    : TSolverLARS(X, D, y, options, algorithm_type, std::vector<std::size_t>{}) {}
+
+
+TSolverLARS::TSolverLARS(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::MatrixXd>& D,
+    Eigen::Map<Eigen::VectorXd>& y,
+    const TSolverOptions& options,
+    SolverTypeLarsBased algorithm_type,
+    std::vector<std::size_t> preset_dropped
+    )
     : TSolverBase(X, D, y, options),
       algo_type_(algorithm_type) {
+
+    // A preset drop set belongs to a reader: a writer derives its own in preprocess()
+    if (!preset_dropped.empty()) {
+        if (normalize_ || intercept_) {
+            throw std::invalid_argument(
+                concat_msg(solver_type_to_string(), ": a preset drop set needs normalize = intercept = false."));
+        }
+        for (std::size_t j : preset_dropped) {
+            if (j >= p_original_ + num_dummies_) {
+                throw std::invalid_argument(
+                    concat_msg(solver_type_to_string(), ": preset dropped column ", j, " out of range."));
+            }
+        }
+    }
 
     // 1. Inherited proprocessing handles X, D, y centering and normalization
     dropped_indices_.clear();
     if (normalize_ || intercept_) { preprocess(); }
+    if (!preset_dropped.empty()) { dropped_indices_ = std::move(preset_dropped); }
     initialize_inactives();
 
     // 2. State Limit
@@ -99,6 +125,41 @@ TSolverLARS::TSolverLARS(
 
 TSolverLARS::TSolverLARS(SolverTypeLarsBased type) : TSolverBase(), algo_type_(type) {}
 TSolverLARS::TSolverLARS() : TSolverBase(), algo_type_(SolverTypeLarsBased::TLARS) {}
+
+
+// ============================================================================
+// Archive migration hooks of the solvers by row augmentation
+// ============================================================================
+
+void TSolverLARS::hand_over_statistics(Eigen::VectorXd& meansx, Eigen::VectorXd& normsx, Eigen::VectorXd& meansd,
+                                       Eigen::VectorXd& normsd, double& mu_y, Eigen::VectorXd& y) {
+    // The row bound stays: intercept_dof() counts intercept_ or precentered_
+    const bool centered = intercept_dof() == 1;
+    meansx = std::move(meansx_);
+    normsx = std::move(normsx_);
+    meansd = std::move(meansd_);
+    normsd = std::move(normsd_);
+    mu_y = mu_y_;
+    y = y_;
+    meansx_.resize(0);
+    normsx_.resize(0);
+    meansd_.resize(0);
+    normsd_.resize(0);
+    mu_y_ = 0.0;
+    normalize_ = false;
+    intercept_ = false;
+    precentered_ = centered;
+}
+
+
+void TSolverLARS::count_intercept_dof() {
+    if (intercept_dof() == 1) { return; }
+    precentered_ = true;
+    for (std::size_t& dof : DoF_) { ++dof; }
+    if (effective_n_ > 0) { --effective_n_; }
+    max_actives_ = std::min(max_actives_, effective_n_);
+    maxSteps_ = 8 * std::min(max_actives_, effective_n_);
+}
 
 
 // ============================================================================
@@ -304,6 +365,11 @@ std::pair<double, Eigen::VectorXd> TSolverLARS::compute_step_size(
     Eigen::VectorXd a(num_inactives);
     double gamma = std::numeric_limits<double>::max();
 
+    // Active set at its bound: no variable can join, the step is the full least-squares step
+    // Cmax / A_A, and a LASSO drop can still end it (as R lars and tlars, and TSolverENET and
+    // TSolverIENET). The joining rates are still needed for the correlation update.
+    const bool saturated = actives_.size() >= max_actives_;
+
     [[maybe_unused]] const int nt = threads_for(static_cast<double>(X_->rows()) *
                               static_cast<double>(num_inactives));
     #pragma omp parallel num_threads(nt) if (nt > 1)
@@ -315,6 +381,7 @@ std::pair<double, Eigen::VectorXd> TSolverLARS::compute_step_size(
             std::size_t j = inactives_[i];
             double a_j = get_column(j).dot(u);
             a(static_cast<Eigen::Index>(i)) = a_j;
+            if (saturated) { continue; }
             double c_j = correlations_(static_cast<Eigen::Index>(j));
 
             double g1 = (Cmax - c_j) / (A_A_ - a_j);
@@ -335,6 +402,11 @@ std::pair<double, Eigen::VectorXd> TSolverLARS::compute_step_size(
         }
     }
 
+    if (saturated) {
+        log_info("Active set at its bound; joining disabled, terminal LS step.");
+        return {Cmax / A_A_, a};
+    }
+
     if (gamma == std::numeric_limits<double>::max()) {
         if (num_inactives == 0) {
             // Path exhausted: every variable (reals + dummies) is active, so
@@ -353,7 +425,9 @@ std::pair<double, Eigen::VectorXd> TSolverLARS::compute_step_size(
         return {Cmax / A_A_, a};
     }
 
-    return {gamma, a};
+    // No step goes beyond the full least-squares step: at Cmax / A_A every correlation reaches
+    // zero and the path ends (the cap of R lars).
+    return {std::min(gamma, Cmax / A_A_), a};
 }
 
 

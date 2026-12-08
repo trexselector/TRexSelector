@@ -5,6 +5,7 @@ Covers: TSolverIENETAug, the TENETAug constructor extensions
 the solver-level TSolverScalingMode enum, set_tolerance, and the
 active-predictor/dummy index getters.
 """
+import gc
 import os
 
 import numpy as np
@@ -15,6 +16,7 @@ from trexselector.tsolvers.ad.lars_based import (
     TSolverLARS,
     TSolverENET,
     TSolverENETAug,
+    TSolverIENET,
     TSolverIENETAug,
 )
 from trexselector.tsolvers.ad.omp_based import TSolverOMP
@@ -319,6 +321,11 @@ def test_reconnect_of_a_reader(data):
     reader.reconnect(X2, D2)
     reader.execute_step(2)
     assert reader.get_num_steps() > 0
+    # The response fixes n: other rows are refused
+    with pytest.raises(RuntimeError, match="dimensions do not match"):
+        reader.reconnect(np.asfortranarray(X2[:30]), np.asfortranarray(D2[:30]))
+    reader.execute_step(4)
+    assert reader.get_num_steps() > 2
 
 
 def test_holds_preprocessed_until_restore(data):
@@ -330,3 +337,349 @@ def test_holds_preprocessed_until_restore(data):
     reader = TSolverLARS(X.copy(order="F"), D.copy(order="F"), y,
                          TSolverOptions(normalize=False, intercept=False))
     assert not reader.holds_preprocessed()
+
+
+# ---------------------------------------------------------------------------
+# load() into a built solver
+# ---------------------------------------------------------------------------
+
+_LOAD_GROUPS = np.repeat(np.arange(4, dtype=np.int32), 2)
+
+
+def _raw_data(seed, n=50, p=8):
+    """Columns with unequal means and spreads, so that a writer changes every entry."""
+    rng = np.random.default_rng(seed)
+    X = np.asfortranarray(rng.normal(3.0, 2.0, size=(n, p)) + np.arange(p))
+    D = np.asfortranarray(rng.normal(-1.0, 1.5, size=(n, p)))
+    y = np.asfortranarray(2.0 * X[:, 0] - X[:, 1] + rng.standard_normal(n))
+    return X, D, y
+
+
+_WRITERS = [
+    ("TSolverLARS", lambda X, D, y: TSolverLARS(X, D, y)),
+    ("TSolverENET", lambda X, D, y: TSolverENET(X, D, y, TSolverOptions(lambda2=0.5))),
+    ("TSolverIENET", lambda X, D, y: TSolverIENET(X, D, y, _LOAD_GROUPS, TSolverOptions(lambda2=0.5))),
+]
+
+
+def _expect_same_path(a, b):
+    assert a.get_num_steps() == b.get_num_steps()
+    assert a.get_actions() == b.get_actions()
+    assert np.array_equal(a.get_beta_path(), b.get_beta_path())
+    assert a.get_lambda() == b.get_lambda()
+    assert a.get_rss() == b.get_rss()
+
+
+@pytest.mark.parametrize("make", [w[1] for w in _WRITERS], ids=[w[0] for w in _WRITERS])
+def test_writer_load_continues_as_the_saver(tmp_path, make):
+    """A writer on the same data takes the saved state, keeps its duty to write back and
+    continues to the bit as the saver does in memory."""
+    X0, D0, y = _raw_data(7)
+    filename = os.path.join(tmp_path, "saved.bin")
+    X1, D1 = X0.copy(order="F"), D0.copy(order="F")
+    saver = make(X1, D1, y)
+    saver.execute_step(2)
+    saver.save(filename)
+
+    X2, D2 = X0.copy(order="F"), D0.copy(order="F")
+    loader = make(X2, D2, y)
+    loader.load(filename)
+    assert loader.holds_preprocessed()
+    _expect_same_path(loader, saver)
+
+    saver.execute_step(4)
+    loader.execute_step(4)
+    assert loader.get_num_steps() > 2
+    _expect_same_path(loader, saver)
+
+    # The writer gives its arrays back intact
+    del loader
+    gc.collect()
+    np.testing.assert_allclose(X2, X0, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(D2, D0, rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("make", [w[1] for w in _WRITERS], ids=[w[0] for w in _WRITERS])
+def test_writer_load_refuses_other_data_and_changes_nothing(tmp_path, make):
+    X0, D0, y = _raw_data(7)
+    filename = os.path.join(tmp_path, "saved.bin")
+    saver = make(X0.copy(order="F"), D0.copy(order="F"), y)
+    saver.execute_step(2)
+    saver.save(filename)
+    del saver
+    gc.collect()
+
+    Xb0, Db0, _ = _raw_data(8)
+    Xb, Db = Xb0.copy(order="F"), Db0.copy(order="F")
+    other = make(Xb, Db, y)
+    other.execute_step(1)
+    path = other.get_beta_path()
+    with pytest.raises(RuntimeError, match="built on other data or with other options"):
+        other.load(filename)
+    assert np.array_equal(other.get_beta_path(), path)
+    assert other.holds_preprocessed()
+    del other
+    gc.collect()
+    np.testing.assert_allclose(Xb, Xb0, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(Db, Db0, rtol=0, atol=1e-12)
+
+
+_AUGMENTED = [
+    ("TSolverENETAug", lambda X, D, y, groups, o: TSolverENETAug(X, D, y, o)),
+    ("TSolverIENETAug", lambda X, D, y, groups, o: TSolverIENETAug(X, D, y, groups, o)),
+]
+
+
+@pytest.mark.parametrize("use_lars", [False, True])
+@pytest.mark.parametrize("make", [a[1] for a in _AUGMENTED], ids=[a[0] for a in _AUGMENTED])
+def test_augmented_load_at_lambda2_zero(tmp_path, make, use_lars):
+    """At lambda2 = 0 the inner solver preprocesses the copies of the augmented solver in place. A
+    built solver loads a state as the saver continues it, also one of another n, and refuses another
+    number of predictors before any change."""
+    options = TSolverOptions(lambda2=0.0, tenet_aug_use_lars=use_lars)
+    X0, D0, y = _raw_data(7)
+    filename = os.path.join(tmp_path, "saved.bin")
+    saver = make(X0.copy(order="F"), D0.copy(order="F"), y, _LOAD_GROUPS, options)
+    saver.execute_step(2)
+    saver.save(filename)
+    loader = make(X0.copy(order="F"), D0.copy(order="F"), y, _LOAD_GROUPS, options)
+    loader.execute_step(1)
+    loader.load(filename)
+    _expect_same_path(loader, saver)
+    saver.execute_step(4)
+    loader.execute_step(4)
+    _expect_same_path(loader, saver)
+
+    # Another n
+    Xn, Dn, yn = _raw_data(9, n=70)
+    other_n = make(Xn, Dn, yn, _LOAD_GROUPS, options)
+    other_n.execute_step(2)
+    other_n.save(filename)
+    loader.load(filename)
+    _expect_same_path(loader, other_n)
+
+    # Another p: refused, and the state stays
+    Xp, Dp, yp = _raw_data(10, p=6)
+    other_p = make(Xp, Dp, yp, np.repeat(np.arange(3, dtype=np.int32), 2), options)
+    other_p.execute_step(2)
+    other_p.save(filename)
+    path = loader.get_beta_path()
+    with pytest.raises(RuntimeError, match="dimensions do not match"):
+        loader.load(filename)
+    assert np.array_equal(loader.get_beta_path(), path)
+
+
+_READER = TSolverOptions(normalize=False, intercept=False)
+
+
+@pytest.mark.parametrize("writer", [True, False], ids=["writer", "reader"])
+def test_failed_load_changes_nothing(tmp_path, writer):
+    """A file cut short raises, and the path, the duty to write back and the arrays stay."""
+    options = TSolverOptions() if writer else _READER
+    X0, D0, y = _raw_data(7)
+    filename = os.path.join(tmp_path, "saved.bin")
+    saver = TSolverLARS(X0.copy(order="F"), D0.copy(order="F"), y, options)
+    saver.execute_step(2)
+    saver.save(filename)
+    with open(filename, "rb") as fh:
+        data = fh.read()
+
+    X1, D1 = X0.copy(order="F"), D0.copy(order="F")
+    solver = TSolverLARS(X1, D1, y, options)
+    solver.execute_step(1)
+    twin = TSolverLARS(X0.copy(order="F"), D0.copy(order="F"), y, options)
+    twin.execute_step(1)
+    path = solver.get_beta_path()
+    cut = os.path.join(tmp_path, "cut.bin")
+    for keep in (len(data) * 3 // 10, len(data) // 2, len(data) * 9 // 10):
+        with open(cut, "wb") as fh:
+            fh.write(data[:keep])
+        with pytest.raises(RuntimeError):
+            solver.load(cut)
+        assert np.array_equal(solver.get_beta_path(), path)
+        assert solver.holds_preprocessed() == writer
+
+    # The solver continues as its twin and gives its arrays back intact
+    solver.execute_step(4)
+    twin.execute_step(4)
+    _expect_same_path(solver, twin)
+    del solver
+    gc.collect()
+    np.testing.assert_allclose(X1, X0, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(D1, D0, rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("n", [70, 30])
+def test_reader_load_refuses_another_n(tmp_path, n):
+    """The saved response fixes n, so a reader refuses a state of another n and keeps its path."""
+    filename = os.path.join(tmp_path, "saved.bin")
+    Xn, Dn, yn = _raw_data(9, n=n)
+    other = TSolverLARS(Xn, Dn, yn, _READER)
+    other.execute_step(2)
+    other.save(filename)
+    X0, D0, y = _raw_data(7)
+    solver = TSolverLARS(X0, D0, y, _READER)
+    solver.execute_step(1)
+    path = solver.get_beta_path()
+    with pytest.raises(RuntimeError, match="dimensions do not match"):
+        solver.load(filename)
+    assert np.array_equal(solver.get_beta_path(), path)
+
+
+_BUDGET = [
+    ("TSolverLARS-writer", lambda X, D, y: TSolverLARS(X, D, y)),
+    ("TSolverLARS-reader", lambda X, D, y: TSolverLARS(X, D, y, _READER)),
+    ("TSolverENETAug", lambda X, D, y: TSolverENETAug(X, D, y, TSolverOptions(lambda2=0.0))),
+    ("TSolverIENETAug", lambda X, D, y: TSolverIENETAug(X, D, y, _LOAD_GROUPS, TSolverOptions(lambda2=0.0))),
+]
+
+
+@pytest.mark.parametrize("make", [b[1] for b in _BUDGET], ids=[b[0] for b in _BUDGET])
+def test_load_keeps_the_thread_budget(tmp_path, make):
+    """load() takes the state in place, as in R and C++, so the budget set on the solver stays."""
+    X0, D0, y = _raw_data(7)
+    filename = os.path.join(tmp_path, "saved.bin")
+    saver = make(X0.copy(order="F"), D0.copy(order="F"), y)
+    saver.execute_step(2)
+    saver.save(filename)
+    solver = make(X0.copy(order="F"), D0.copy(order="F"), y)
+    solver.set_num_threads(2)
+    solver.load(filename)
+    assert solver.get_num_threads() == 2
+    saver.set_num_threads(2)
+    saver.execute_step(4)
+    solver.execute_step(4)
+    _expect_same_path(solver, saver)
+
+
+# ---------------------------------------------------------------------------
+# Path statistics of the elastic-net pairs
+# ---------------------------------------------------------------------------
+
+_PAIRS = [
+    ("EN", lambda X, D, y, o: TSolverENET(X, D, y, o), lambda X, D, y, o: TSolverENETAug(X, D, y, o)),
+    ("IEN", lambda X, D, y, o: TSolverIENET(X, D, y, _LOAD_GROUPS, o),
+     lambda X, D, y, o: TSolverIENETAug(X, D, y, _LOAD_GROUPS, o)),
+]
+
+
+@pytest.mark.parametrize("lambda2", [0.0, 0.5, 5.0])
+@pytest.mark.parametrize("pair", _PAIRS, ids=[p[0] for p in _PAIRS])
+def test_augmented_statistics_count_the_data_rows(tmp_path, pair, lambda2):
+    """RSS, R^2, DoF, Cp and the residuals of an augmented solver count the data rows as those of its pathwise
+    twin do, also after a continuation and after a load, which rebuilds them from the inner solver."""
+    _, make_path, make_aug = pair
+    options = TSolverOptions(lambda2=lambda2)
+    X0, D0, y = _raw_data(7)
+    path = make_path(X0.copy(order="F"), D0.copy(order="F"), y, options)
+    aug = make_aug(X0.copy(order="F"), D0.copy(order="F"), y, options)
+    filename = os.path.join(tmp_path, "aug.bin")
+    for T in (2, 4):
+        path.execute_step(T)
+        aug.execute_step(T)
+        assert aug.get_num_steps() == path.get_num_steps()
+        np.testing.assert_allclose(aug.get_rss(), path.get_rss(), rtol=1e-9, atol=1e-12 * path.get_rss()[0])
+        np.testing.assert_allclose(aug.get_r2(), path.get_r2(), rtol=0, atol=1e-9)
+        assert aug.get_dof() == path.get_dof()
+        np.testing.assert_allclose(aug.get_cp(), path.get_cp(), rtol=1e-9, atol=1e-9)
+        # n values on both sides, equal, with the sum of squares of the last RSS
+        for solver in (path, aug):
+            r = solver.get_residuals()
+            assert r.shape == (y.shape[0],)
+            np.testing.assert_allclose(r @ r, solver.get_rss()[-1], rtol=1e-9, atol=1e-12 * path.get_rss()[0])
+        np.testing.assert_allclose(aug.get_residuals(), path.get_residuals(), rtol=0,
+                                   atol=1e-9 * np.sqrt(path.get_rss()[0]))
+    assert aug.get_r2()[0] == 0.0
+    aug.save(filename)
+    loaded = make_aug(X0.copy(order="F"), D0.copy(order="F"), y, options)
+    loaded.load(filename)
+    assert loaded.get_rss() == aug.get_rss()
+    assert loaded.get_r2() == aug.get_r2()
+    np.testing.assert_array_equal(loaded.get_residuals(), aug.get_residuals())
+
+
+@pytest.mark.parametrize("lambda2", [0.0, 0.5])
+@pytest.mark.parametrize("pair", _PAIRS, ids=[p[0] for p in _PAIRS])
+def test_augmented_solvers_skip_the_already_preprocessed_warning(pair, lambda2):
+    """On centered X and D with intercept=True (the inputs of T-Rex+GVS) the pathwise twin preprocesses the arrays
+    in place and warns once for X and once for D, while the augmented solver works on its own copies and logs no
+    such warning."""
+    _, make_path, make_aug = pair
+    options = TSolverOptions(lambda2=lambda2, normalize=False, intercept=True)
+    X0, D0, y = _raw_data(7)
+    Xc = np.asfortranarray(X0 - X0.mean(axis=0))
+    Dc = np.asfortranarray(D0 - D0.mean(axis=0))
+    path = make_path(Xc.copy(order="F"), Dc.copy(order="F"), y, options)
+    assert sum("was already centered" in w for w in path.get_warnings()) == 2
+    aug = make_aug(Xc.copy(order="F"), Dc.copy(order="F"), y, options)
+    aug.execute_step(3)
+    assert not any("already" in w for w in aug.get_warnings())
+
+
+# ---------------------------------------------------------------------------
+# The text of the tie-break engine in a saved file
+# ---------------------------------------------------------------------------
+
+def _foreign_engine_texts(data):
+    """The bytes of an archive with its engine text (digits and blanks behind an 8-byte length, 624 or 625 words)
+    one word longer and one word shorter: the forms that another standard library writes."""
+    for i in range(8, len(data)):
+        if not 0x30 <= data[i] <= 0x39:
+            continue
+        length = int.from_bytes(data[i - 8:i], "little")
+        if not 2 * 624 - 1 <= length <= min(11 * 626, len(data) - i):
+            continue
+        text = data[i:i + length]
+        if text.strip(b"0123456789 "):
+            continue
+        return [data[:i - 8] + len(new).to_bytes(8, "little") + new + data[i + length:]
+                for new in (text + b" 624", text[:text.rfind(b" ")])]
+    return []
+
+
+_ENGINE = [
+    ("TSolverLARS-writer", lambda X, D, y: TSolverLARS(X, D, y)),
+    ("TSolverLARS-reader", lambda X, D, y: TSolverLARS(X, D, y, _READER)),
+    ("TSolverENETAug", lambda X, D, y: TSolverENETAug(X, D, y, TSolverOptions(lambda2=0.5))),
+    ("TSolverIENETAug", lambda X, D, y: TSolverIENETAug(X, D, y, _LOAD_GROUPS, TSolverOptions(lambda2=0.5))),
+]
+
+
+@pytest.mark.parametrize("make", [e[1] for e in _ENGINE], ids=[e[0] for e in _ENGINE])
+def test_load_refuses_the_engine_text_of_another_standard_library(tmp_path, make):
+    """A file whose engine text has the form of another standard library raises RuntimeError, and the solver
+    keeps its path, its duty to write back and its arrays; the file as saved loads."""
+    X0, D0, y = _raw_data(7)
+    filename = os.path.join(tmp_path, "saved.bin")
+    bad = os.path.join(tmp_path, "bad.bin")
+    saver = make(X0.copy(order="F"), D0.copy(order="F"), y)
+    saver.execute_step(3)
+    saver.save(filename)
+    with open(filename, "rb") as fh:
+        variants = _foreign_engine_texts(fh.read())
+    assert len(variants) == 2, "no engine text in the file"
+
+    X1, D1 = X0.copy(order="F"), D0.copy(order="F")
+    solver = make(X1, D1, y)
+    solver.execute_step(2)
+    twin = make(X0.copy(order="F"), D0.copy(order="F"), y)
+    twin.execute_step(2)
+    path = solver.get_beta_path()
+    holds = solver.holds_preprocessed()
+    for content in variants:
+        with open(bad, "wb") as fh:
+            fh.write(content)
+        with pytest.raises(RuntimeError, match="standard library"):
+            solver.load(bad)
+        assert np.array_equal(solver.get_beta_path(), path)
+        assert solver.holds_preprocessed() == holds
+    solver.execute_step(4)
+    twin.execute_step(4)
+    _expect_same_path(solver, twin)
+
+    solver.load(filename)
+    _expect_same_path(solver, saver)
+    del solver
+    gc.collect()
+    np.testing.assert_allclose(X1, X0, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(D1, D0, rtol=0, atol=1e-12)

@@ -4,7 +4,10 @@
 #include "TRexSelector_types.h"   // TSolverRcpp, the zero-copy holder
 #include <cctype>
 #include <fstream>
+#include <iterator>
 #include <memory>
+#include <sstream>
+#include <string>
 #include <cereal/archives/portable_binary.hpp>
 #include <tsolvers/ad/tsolver_base.hpp>
 #include <tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp>
@@ -756,6 +759,13 @@ NumericVector tsolver_get_lambda(
     if (auto* p = dynamic_cast<TSolverLARS*>(ptr->solver_)) {
         return Rcpp::wrap(p->get_lambda());
     }
+    // The two wrappers derive from TSolverBase and report the knots of their inner solver
+    if (auto* p = dynamic_cast<TSolverENETAug*>(ptr->solver_)) {
+        return Rcpp::wrap(p->get_lambda());
+    }
+    if (auto* p = dynamic_cast<TSolverIENETAug*>(ptr->solver_)) {
+        return Rcpp::wrap(p->get_lambda());
+    }
     stop("tsolver_get_lambda: Solver type does not have a lambda path.");
 }
 
@@ -912,22 +922,30 @@ void tsolver_restore(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-
 /**
  * @brief Load a saved state into a solver of a holder.
  *
- * @details A writer keeps the duty to write X and D back and does it with the statistics
- *  it loads, so the saved solver must preprocess as it does (the same data, the same
- *  options). A copy loaded first checks this, so a refused load changes nothing.
+ * @details The file is read once, and a copy loads its bytes and reconnects first, so a broken
+ *  file or other sizes (the augmented solvers take another n) fail before the solver changes.
+ *  A writer keeps the duty to write X and D back with the loaded statistics, so the copy must
+ *  also preprocess as it does. The solver then loads in place from the same bytes and keeps
+ *  its thread budget and tie band.
  */
 template <class Derived>
 void load_into(TSolverRcpp* holder, Derived* solver, const std::string& filename) {
-    if (solver->holds_preprocessed()) {
-        const Derived saved = Derived::load(filename, holder->X_map_, holder->D_map_);
-        if (!solver->is_preprocessed_like(saved)) {
+    std::ifstream file(filename, std::ios::binary);
+    const std::string bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    {
+        Derived saved;
+        std::istringstream is(bytes);
+        cereal::PortableBinaryInputArchive archive(is);
+        archive(saved);
+        saved.reconnect(holder->X_map_, holder->D_map_);
+        if (solver->holds_preprocessed() && !solver->is_preprocessed_like(saved)) {
             stop("tsolver_load: this solver holds X and D preprocessed and keeps the duty to write them "
                  "back, and the saved solver was built on other data or with other options. Load into a "
                  "writer built on the same data with the same options, or into a reader (normalize and "
                  "intercept FALSE) on data in the saved state.");
         }
     }
-    std::ifstream is(filename, std::ios::binary);
+    std::istringstream is(bytes);
     cereal::PortableBinaryInputArchive archive(is);
     archive(*solver);
     // X_ and D_ are not serialised; reconnect to the holder's stable maps.
@@ -1211,9 +1229,9 @@ void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr,
 //' @noRd
 // [[Rcpp::export]]
 double tsolver_tenet_get_alpha(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    auto* s = dynamic_cast<TSolverENET*>(ptr->solver_);
-    if (s == nullptr) stop("get_alpha: not a TENET solver.");
-    return s->get_alpha();
+    if (auto* s = dynamic_cast<TSolverENET*>(ptr->solver_)) return s->get_alpha();
+    if (auto* s = dynamic_cast<TSolverENETAug*>(ptr->solver_)) return s->get_alpha();
+    stop("get_alpha: not a TENET or TENETAug solver.");
 }
 
 //' @noRd

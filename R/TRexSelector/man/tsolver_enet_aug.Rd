@@ -16,7 +16,9 @@ tsolver_enet_aug(X, D, y, options = tsolver_options())
 \item{y}{Numeric response vector.}
 
 \item{options}{Solver options from \code{\link{tsolver_options}}; this
-solver reads \code{lambda2} (the ridge penalty, >= 0) and
+solver reads \code{lambda2} (the ridge penalty, >= 0), the
+preprocessing flags (\code{normalize}, \code{intercept},
+\code{scaling_mode}) of its own copies, \code{precentered}, and
 \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
 solver that never drops variables).}
 }

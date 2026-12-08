@@ -44,7 +44,9 @@ NULL
 #' \code{normalize = FALSE} and \code{intercept = FALSE} a solver is a
 #' \emph{reader} that runs as constructed and never writes; a pipeline with
 #' several solvers on one matrix pre-scales once in front ([MLLpNormScaler])
-#' and constructs readers. y is never written. See [TSolverBase].
+#' and constructs readers. y is never written. \code{TSolverENETAug} and
+#' \code{TSolverIENETAug} standardize copies of their own instead and never
+#' write X or D. See [TSolverBase].
 #' @param scaling_mode \code{"L2"} (default) or \code{"ZSCORE"}, in any case, the
 #'   column scaling applied when \code{normalize} is \code{TRUE}.
 #' @param verbose Logical; print status and diagnostics. Default \code{FALSE}.
@@ -77,7 +79,9 @@ NULL
 #'   (default) or \code{"FULLY_CORRECTIVE"}, in any case.
 #' @param tenet_aug_use_lars Logical; TENETAug and TIENETAug run the
 #'   augmented system with a pure-LARS inner path that never drops variables
-#'   (default \code{FALSE}: LASSO inner path).
+#'   (default \code{FALSE}: LASSO inner path). The pure-LARS path takes the
+#'   same standardized copies, but it stays outside the equivalence of the
+#'   augmented solvers with TENET and TIENET.
 #' @param tikhonov_validated Logical; TIKNET. \code{TRUE} says that the
 #'   Tikhonov matrix was checked by the caller (finite entries, symmetric, positive
 #'   semi-definite), and the solver skips its own check. For a caller that builds many
@@ -161,7 +165,11 @@ tsolver_options <- function(normalize = TRUE,
 #' other data or with other options is refused. \code{$reconnect()} binds the
 #' solver to other matrices of the same sizes, and a writer that holds \code{X}
 #' and \code{D} preprocessed rebinds only to its own. \code{y} is never written
-#' (the solver centers an internal copy).
+#' (the solver centers an internal copy). \code{TSolverENETAug} and
+#' \code{TSolverIENETAug} standardize copies of their own instead and never
+#' write \code{X} or \code{D}. They accept an \code{mmap_matrix} open in
+#' \code{"READ_ONLY"} mode with \code{normalize} and \code{intercept}
+#' \code{FALSE}.
 #'
 #' @field X Numeric matrix of predictors in memory, or an \code{mmap_matrix}
 #'   (the handle of a memory-mapped file).
@@ -258,9 +266,12 @@ tsolver_options <- function(normalize = TRUE,
       b[seq_len(ncol(self$X))]
     },
 
-    #' @description Mallows' Cp along the solution path. Without
+    #' @description Mallows' Cp along the solution path, RSS / sigma^2 - n +
+    #'   2 df, \code{NaN} at a step with df >= n. Without
     #'   \code{sigma_hat_sq} the solver estimates the noise variance as
-    #'   RSS / (n - df) at the last step with n - df > 0 and RSS > 0.
+    #'   RSS / (n - df) at the last step with n - df > 0 and RSS > 0, and
+    #'   every entry is \code{NaN} when no step has n - df > 0 and RSS > 0.
+    #'   Every solver takes this rule.
     #' @param sigma_hat_sq Positive numeric, the noise variance, or \code{NULL}
     #'   (default) for the estimate of the solver.
     #' @return Numeric vector of Cp scores: the all-zero start first, then one
@@ -347,7 +358,27 @@ tsolver_options <- function(normalize = TRUE,
     #'   state, or into a writer built with the same options on the same data,
     #'   which keeps the duty to write back. A writer on other data or with
     #'   other options is refused, because it would write its matrices back
-    #'   with the saved statistics.
+    #'   with the saved statistics. Other sizes of \code{X} and \code{D} are
+    #'   refused as well. \code{TSolverENETAug} and \code{TSolverIENETAug} own
+    #'   copies of their data, so they load a state saved on other data with
+    #'   the same numbers of predictors and dummies, also with another n. They
+    #'   also load a file of an earlier release. At \code{lambda2 = 0} it
+    #'   continues as a file of this release. At \code{lambda2 > 0} its
+    #'   coefficients keep the values of that release (\code{TSolverENETAug}
+    #'   those of its system built from the raw \code{X} and \code{D},
+    #'   \code{TSolverIENETAug} those on the standardized scale) and its
+    #'   intercept is 0, while under \code{intercept} or \code{precentered} its
+    #'   degrees of freedom count the intercept and \code{TSolverIENETAug}
+    #'   bounds the active set by n - 1 + M. RSS and R-squared of these two
+    #'   solvers are not stored in the file, so every file gives those of the
+    #'   data rows. A file holds the state of the tie breaker as text in the
+    #'   form of the C++ standard library that wrote it. libstdc++ (GCC:
+    #'   Linux, and R on Windows) writes the 624 words of the state and its
+    #'   position, while libc++ (Clang: macOS) and the Microsoft library
+    #'   (MSVC: Python on Windows) write the 624 words alone. A file of the
+    #'   other form is refused on load, so R and Python on Windows cannot
+    #'   exchange a file. A refused or failed load changes nothing, and the
+    #'   solver keeps its thread budget and tie band.
     #' @param filename Character; path to the input file.
     #' @return Invisibly returns \code{self}.
     load = function(filename) {
@@ -376,7 +407,9 @@ tsolver_options <- function(normalize = TRUE,
     },
 
     #' @description Residual vector at the current step.
-    #' @return Numeric vector of length n.
+    #' @return Numeric vector of length n, the data rows. The penalty rows that
+    #'   \code{TSolverENET}, \code{TSolverENETAug} and \code{TSolverIENETAug}
+    #'   carry internally are left out.
     get_residuals = function() {
       tsolver_get_residuals(self$ptr)
     },
@@ -823,9 +856,9 @@ tsolver_stepwise <- function(X, D, y, options = tsolver_options()) {
 #'
 #' @description
 #' Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path. The penalty is the L1 norm
-#' plus \code{lambda2} times the squared L2 norm, and \code{lambda2 = 0} gives the T-LASSO path.
-#' \code{get_residuals()} returns the residual of the augmented problem, n + p + L values with the observations
-#' first, where the other solvers return n values.
+#' plus \code{lambda2} times the squared L2 norm, and \code{lambda2 = 0} gives the T-LASSO path. RSS, R-squared
+#' and \code{get_residuals()} count the n data rows, the fit of the naive elastic net, and Mallows' Cp takes the
+#' rule of \code{get_cp()} that every solver takes.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -888,13 +921,15 @@ tsolver_stepwise <- function(X, D, y, options = tsolver_options()) {
 
     #' @description Get the regularization (lambda) path.
     #'
-    #' @return Numeric vector of lambda values, one per step.
+    #' @return Numeric vector of lambda values, one per step: the knot at its
+    #'   start, the maximal correlation that the step uses.
     get_lambda = function() {
       tsolver_get_lambda(self$ptr)
     },
 
-    #' @description The elastic-net mixing alpha implied by lambda2.
-    #' @return Numeric scalar.
+    #' @description The elastic-net mixing alpha = lambda1 / (lambda1 + lambda2),
+    #'   with lambda1 the current level after the last step.
+    #' @return Numeric scalar, 1 before the first step.
     get_alpha = function() {
       tsolver_tenet_get_alpha(self$ptr)
     }
@@ -944,6 +979,15 @@ tsolver_enet <- function(X, D, y, options = tsolver_options()) {
 #' \code{tenet_aug_use_lars} is set. The T-Rex+GVS selector of the 1.x versions built the elastic net in this
 #' way. The solver owns the augmented copies, so its memory grows by (n + p + L)(p + L + 1) numbers for
 #' \code{lambda2 > 0}.
+#' The solver standardizes its own copies of X, D and y as \code{TSolverENET} does in place (\code{normalize},
+#' \code{intercept}, \code{scaling_mode}), counts the intercept under \code{intercept} or \code{precentered} as
+#' \code{TSolverENET} does, keeps the dropped columns out of the inner path and gives the coefficients and the
+#' intercept on the original scale of X and D. RSS, R-squared, Cp and \code{get_residuals()} count the n data rows,
+#' not the ridge rows, as \code{TSolverENET} does. The solver logs the drop warnings of the standardization, but
+#' not the warning on already preprocessed X or D, because it never writes the caller's X, D or y. Its path
+#' equals that of \code{TSolverENET} in exact arithmetic when \code{precentered} is set only on centered X, D and
+#' y, and numerically on data without ties or collinearity inside the tolerance. The pure-LARS inner path stays
+#' outside this equivalence. X, D and y stay unchanged.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -987,12 +1031,30 @@ tsolver_enet <- function(X, D, y, options = tsolver_options()) {
     #'   (the handle of a memory-mapped file).
     #' @param y Numeric response vector.
     #' @param options Solver options from \code{\link{tsolver_options}}; this
-    #'   solver reads \code{lambda2} (the ridge penalty, >= 0) and
+    #'   solver reads \code{lambda2} (the ridge penalty, >= 0), the
+    #'   preprocessing flags (\code{normalize}, \code{intercept},
+    #'   \code{scaling_mode}) of its own copies, \code{precentered}, and
     #'   \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
     #'   solver that never drops variables).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
       self$ptr <- tsolver_tenet_aug_create(self$X, self$D, self$y, options)
+    },
+
+    #' @description Get the regularization (lambda) path.
+    #'
+    #' @return Numeric vector of lambda values, one per step: the knot at its
+    #'   start, the maximal correlation that the step of the inner solver uses.
+    get_lambda = function() {
+      tsolver_get_lambda(self$ptr)
+    },
+
+    #' @description The elastic-net mixing alpha = lambda1 / (lambda1 + lambda2),
+    #'   with lambda1 the current level after the last step, the maximal
+    #'   correlation of the active columns of the inner solver.
+    #' @return Numeric scalar, 1 before the first step.
+    get_alpha = function() {
+      tsolver_tenet_get_alpha(self$ptr)
     }
   )
 )
@@ -1010,7 +1072,9 @@ tsolver_enet <- function(X, D, y, options = tsolver_options()) {
 #'   (the handle of a memory-mapped file).
 #' @param y Numeric response vector.
 #' @param options Solver options from \code{\link{tsolver_options}}; this
-#'   solver reads \code{lambda2} (the ridge penalty, >= 0) and
+#'   solver reads \code{lambda2} (the ridge penalty, >= 0), the
+#'   preprocessing flags (\code{normalize}, \code{intercept},
+#'   \code{scaling_mode}) of its own copies, \code{precentered}, and
 #'   \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
 #'   solver that never drops variables).
 #'
@@ -1040,6 +1104,17 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
 #' written into the data as one augmented row per group, scaled by the square root of \code{lambda2}, and an
 #' inner T-LASSO path solves the augmented system, or a pure T-LARS path when \code{tenet_aug_use_lars} is set.
 #' The T-Rex+GVS selector runs it for the type IEN with the solver type TIENET_AUG.
+#' The solver standardizes its own copies of X, D and y as \code{TSolverIENET} does in place
+#' (\code{normalize}, \code{intercept}, \code{scaling_mode}), keeps the dropped columns out of the inner path
+#' and gives the coefficients and the intercept on the original scale of X and D. It bounds the active set by
+#' n - 1 + M under \code{intercept} or \code{precentered} and by n + M without them (n - 1 or n at
+#' \code{lambda2 = 0}), as \code{TSolverIENET} does. RSS, R-squared, Cp and \code{get_residuals()} count the n
+#' data rows, not the group-ridge rows, as \code{TSolverIENET} does. The solver logs the drop warnings of the
+#' standardization, but not the
+#' warning on already preprocessed X or D, because it never writes the caller's X, D or y. Its path equals that
+#' of \code{TSolverIENET} in exact arithmetic when \code{precentered} is set only on centered X, D and y, and
+#' numerically on data without ties or collinearity inside the tolerance. The pure-LARS inner path stays outside
+#' this equivalence. X, D and y stay unchanged.
 #' Inherits all common methods from \code{\link{TSolverBase}}.
 #'
 #' @references
@@ -1087,7 +1162,9 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
     #' @param groups Integer vector of 1-based group ids, one per predictor
     #'   column of \code{X} (contiguous ids starting at 1).
     #' @param options Solver options from \code{\link{tsolver_options}}; this
-    #'   solver reads \code{lambda2} (the group-ridge penalty, >= 0) and
+    #'   solver reads \code{lambda2} (the group-ridge penalty, >= 0), the
+    #'   preprocessing flags (\code{normalize}, \code{intercept},
+    #'   \code{scaling_mode}) of its own copies, \code{precentered}, and
     #'   \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
     #'   solver that never drops variables).
     initialize = function(X, D, y, groups, options = tsolver_options()) {
@@ -1095,6 +1172,14 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
       groups <- as.integer(groups)
       self$ptr <- tsolver_tienet_aug_create(self$X, self$D, self$y,
                                             groups, options)
+    },
+
+    #' @description Get the regularization (lambda) path.
+    #'
+    #' @return Numeric vector of lambda values, one per step: the knot at its
+    #'   start, the maximal correlation that the step of the inner solver uses.
+    get_lambda = function() {
+      tsolver_get_lambda(self$ptr)
     },
 
     #' @description Get the group-ridge penalty lambda2 used.
@@ -1132,7 +1217,9 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
 #' @param groups Integer vector of 1-based group ids, one per predictor
 #'   column of \code{X} (contiguous ids starting at 1).
 #' @param options Solver options from \code{\link{tsolver_options}}; this
-#'   solver reads \code{lambda2} (the group-ridge penalty, >= 0) and
+#'   solver reads \code{lambda2} (the group-ridge penalty, >= 0), the
+#'   preprocessing flags (\code{normalize}, \code{intercept},
+#'   \code{scaling_mode}) of its own copies, \code{precentered}, and
 #'   \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
 #'   solver that never drops variables).
 #'

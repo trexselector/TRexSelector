@@ -7,9 +7,9 @@
 \title{T-ENET Solver}
 \description{
 Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path. The penalty is the L1 norm
-plus \code{lambda2} times the squared L2 norm, and \code{lambda2 = 0} gives the T-LASSO path.
-\code{get_residuals()} returns the residual of the augmented problem, n + p + L values with the observations
-first, where the other solvers return n values.
+plus \code{lambda2} times the squared L2 norm, and \code{lambda2 = 0} gives the T-LASSO path. RSS, R-squared
+and \code{get_residuals()} count the n data rows, the fit of the naive elastic net, and Mallows' Cp takes the
+rule of \code{get_cp()} that every solver takes.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{
@@ -189,7 +189,8 @@ default 0 is the plain lasso path).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric vector of lambda values, one per step.
+    Numeric vector of lambda values, one per step: the knot at its
+start, the maximal correlation that the step uses.
   }
 }
 
@@ -197,14 +198,15 @@ default 0 is the plain lasso path).}
 \if{html}{\out{<a id="method-TSolverENET-get_alpha"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverENET-get_alpha}{}}}
 \subsection{\code{TSolverENET$get_alpha()}}{
-  The elastic-net mixing alpha implied by lambda2.
+  The elastic-net mixing alpha = lambda1 / (lambda1 + lambda2),
+with lambda1 the current level after the last step.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverENET$get_alpha()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric scalar.
+    Numeric scalar, 1 before the first step.
   }
 }
 

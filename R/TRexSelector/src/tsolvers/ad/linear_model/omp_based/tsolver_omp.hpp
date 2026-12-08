@@ -77,8 +77,8 @@ protected:
     SolverTypeOMPBased algo_type_{SolverTypeOMPBased::TOMP};
 
     /** @brief Cache of X_A^T y in active-set order for the refit in
-     *  update_beta_path(). Not serialized: a loaded solver recomputes it on
-     *  its next step with the same dot products. */
+     *  update_beta_path(). Not serialized: a load empties it, and the solver
+     *  recomputes it on its next step with the same dot products. */
     std::vector<double> xty_active_{};
 
     /** @brief Protected constructor for inheritance. */
@@ -190,6 +190,8 @@ public:
             cereal::make_nvp("algo_type", algo_type)
         );
         algo_type_ = static_cast<SolverTypeOMPBased>(algo_type);
+        // A load into a built solver replaces the actives and y_, so their cache goes too
+        if constexpr (Archive::is_loading::value) { xty_active_.clear(); }
     }
 
     /**
@@ -213,6 +215,8 @@ public:
      * @param D Map to dummy matrix.
      *
      * @return Deserialized TSolverOMP object connected to X and D.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverOMP load(const std::string& filename,
                             Eigen::Map<Eigen::MatrixXd>& X,

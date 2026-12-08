@@ -113,6 +113,8 @@ struct TRexSPCAResult {
  * @brief Control of the T-Rex sparse PCA selector: the settings of the base control, the
  *        ones of the T-Rex+GVS run of each component and the ones of the loading assembly
  *        on one level.
+ * @details The selector centers X in every run, so its T-Rex+GVS runs always take centered
+ *  data and `precentered` of the base control has no effect here.
  */
 struct TRexSPCAControl : tg::TRexGVSControl {
 

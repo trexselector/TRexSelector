@@ -20,6 +20,9 @@ function(add_trex_test TEST_NAME)
             trex::trex_selector_methods
     )
     target_compile_features(${TEST_NAME} PRIVATE cxx_std_20)
+    # Committed test data, such as archives of an earlier save format (see data/README.md)
+    target_compile_definitions(${TEST_NAME} PRIVATE
+        TREX_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
     # PRE_TEST: run test discovery serially at ctest time instead of as a
     # POST_BUILD step. During a saturated parallel build the post-build
     # discovery process can get starved/killed on slow CI runners, which
@@ -73,6 +76,7 @@ add_trex_test(test_tsolvers_mmap test_tsolvers/ad/test_tsolvers_mmap.cpp)
 add_trex_test(test_tsolvers_polymorphic test_tsolvers/ad/test_tsolvers_polymorphic.cpp)
 add_trex_test(test_tsolvers_tik test_tsolvers/ad/test_tsolvers_tik.cpp)
 add_trex_test(test_tsolvers_buffer_guard test_tsolvers/ad/test_tsolvers_buffer_guard.cpp)
+add_trex_test(test_tsolvers_enet_quartet test_tsolvers/ad/test_tsolvers_enet_quartet.cpp)
 # get_memory_bytes(): hand counts, growth, exclusions; the peak test replaces
 # malloc / operator new in its own executable (macOS and glibc, else skipped).
 add_trex_test(test_tsolvers_memory test_tsolvers/ad/test_tsolvers_memory.cpp)
@@ -87,6 +91,7 @@ add_trex_test(test_trex_core test_trex_selector_methods/ad/test_trex_core.cpp)
 add_trex_test(test_trex_lloop_seeded test_trex_selector_methods/ad/test_trex_lloop_seeded.cpp)
 add_trex_test(test_trex_da test_trex_selector_methods/ad/test_trex_da.cpp)
 add_trex_test(test_trex_gvs test_trex_selector_methods/ad/test_trex_gvs.cpp)
+add_trex_test(test_trex_enet_quartet_selectors test_trex_selector_methods/ad/test_trex_enet_quartet_selectors.cpp)
 add_trex_test(test_trex_screening test_trex_selector_methods/ad/test_trex_screening.cpp)
 add_trex_test(test_trex_biobank_screening test_trex_selector_methods/ad/test_trex_biobank_screening.cpp)
 add_trex_test(test_trex_spca test_trex_selector_methods/ad/test_trex_spca.cpp)

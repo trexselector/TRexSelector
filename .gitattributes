@@ -9,3 +9,6 @@
 *.h text
 *.hxx text
 *.hpp text
+
+# Binary files are never normalized: the test archives stay byte for byte.
+*.bin binary

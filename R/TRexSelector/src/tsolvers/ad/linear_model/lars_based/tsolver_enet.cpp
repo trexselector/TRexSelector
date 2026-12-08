@@ -16,15 +16,10 @@
 // tsolvers includes
 #include <tsolvers/ad/linear_model/lars_based/tsolver_enet.hpp>
 
-// utils includes
-#include <utils/fp_classify/fp_classify.hpp>
-
 // ============================================================================
 
 // Embedded into namespace trex::tsolvers::ad::linear_model::lars_based
 namespace trex::tsolvers::ad::linear_model::lars_based {
-
-namespace fpc = trex::utils::fp_classify;
 
 // ============================================================================
 // Constructors
@@ -120,6 +115,9 @@ void TSolverENET::execute_step(std::size_t T_stop, bool early_stop) {
             }
 
             currentStep_++;
+            // The knot of this step: the level of the reduced active set
+            lambda_.push_back(Cmax_active);
+            if (!lambda_current_) { lambda_current_ = Cmax_active; }
             actions_.emplace_back();  // no ADD; cascading drops append
 
             // Exclude the just-dropped variables from candidacy for THIS
@@ -160,8 +158,7 @@ void TSolverENET::execute_step(std::size_t T_stop, bool early_stop) {
             r_.head(u1.size()) -= gamma * u1;
             r_.tail(u2.size()) -= gamma * u2;
 
-            double next_lambda = lambda_.back() - std::abs(gamma * A_A_);
-            lambda_.push_back(std::max(0.0, next_lambda));
+            lambda_current_ = std::max(0.0, *lambda_current_ - std::abs(gamma * A_A_));
 
             double rss_rec = r_.head(y_.size()).dot(r_.head(y_.size()));
             RSS_.push_back(rss_rec);
@@ -205,24 +202,26 @@ void TSolverENET::execute_step(std::size_t T_stop, bool early_stop) {
         // STEP 2: Active set update
         // ========================================================
 
-        // EXACT L1 Tracking: Initialize at Step 0 (Matches R: penalty <- max(abs(Cvec)))
-        if (currentStep_ == 0 && lambda_.empty()) {
-            lambda_.push_back(Cmax);
-        }
-
+        // The knot of this step: the level at its start
         currentStep_++;
+        lambda_.push_back(Cmax);
         actions_.emplace_back(update_active_set(new_vars));
 
         if (actives_.empty() || R_.size() == 0) {
             log_warning("Active set or Cholesky is empty; aborting.");
-            // Roll back the aborted step (the initial lambda_ entry is kept;
-            // rejections remain recorded in dropped_indices_) and rebuild
-            // inactives_ so dropped columns cannot be re-selected.
+            // Roll back the aborted step so actions_/lambda_ stay aligned
+            // with the diagnostics arrays (rejections remain recorded in
+            // dropped_indices_) and rebuild inactives_ so dropped columns
+            // cannot be re-selected.
             actions_.pop_back();
+            lambda_.pop_back();
             currentStep_--;
             update_inactive_set();
             break;
         }
+
+        // The current lambda1 starts at the first knot (R: penalty <- max(abs(Cvec)))
+        if (!lambda_current_) { lambda_current_ = Cmax; }
 
         // ========================================================
         // STEP 3: Equi-angular computation
@@ -272,10 +271,9 @@ void TSolverENET::execute_step(std::size_t T_stop, bool early_stop) {
         // Update augmented residuals
         r_ -= gamma * u;
 
-        // Update penalty/lambda: penalty[k] = penalty[k-1] - |gamma * A|
-        // -> tracks the decreasing L1 constraint as we move along the path
-        double next_lambda = lambda_.back() - std::abs(gamma * A_A_);
-        lambda_.push_back(std::max(0.0, next_lambda));
+        // Current lambda1: penalty[k] = penalty[k-1] - |gamma * A| (R enet),
+        // the decreasing L1 level along the path
+        lambda_current_ = std::max(0.0, *lambda_current_ - std::abs(gamma * A_A_));
 
         // Update diagnostics
         double rss = r_.head(y_.size()).dot(r_.head(y_.size()));
@@ -483,50 +481,6 @@ void TSolverENET::refresh_dropped_correlation(std::size_t dropped_var) {
 }
 
 
-
-std::vector<double> TSolverENET::get_cp() const {
-    std::vector<double> cp_out;
-
-    // If no RSS or DoF information, return empty
-    if (RSS_.empty() || DoF_.empty()) { return cp_out; }
-
-    // Derive n from serialized state so Cp is available on disconnected solvers
-    std::size_t n = effective_n_ + intercept_dof();
-    double rss_final = RSS_.back();
-    double p_total = static_cast<double>(p_original_ + num_dummies_);
-
-    if (!fpc::isfinite(rss_final) || rss_final <= 0) {
-        cp_out.assign(RSS_.size(), fpc::quiet_nan());
-        return cp_out;
-    }
-
-    // The residual-variance estimate rss_final / (n - p_total - 1) requires
-    // n > p_total + 1; in the high-dimensional regime (typical for T-Rex,
-    // where p_total = p + num_dummies) Cp is undefined — return NaN instead
-    // of garbage from a negative variance estimate.
-    if (static_cast<double>(n) - p_total - 1.0 <= 0.0) {
-        cp_out.assign(RSS_.size(), fpc::quiet_nan());
-        return cp_out;
-    }
-
-    cp_out.reserve(RSS_.size());
-    for (std::size_t k = 0; k < RSS_.size(); ++k) {
-        double dof = static_cast<double>(DoF_[k]);
-
-        if (DoF_[k] < n && RSS_[k] > 0 && fpc::isfinite(RSS_[k])) {
-            // MATCHES R CODE: ((n - m - 1) * RSS) / RSS_final - n + 2 * df
-            // Note: first term uses p_total (m), second term uses dof (df)
-            double cp_val = ((static_cast<double>(n) - p_total - 1.0) * RSS_[k]) / rss_final
-                          - static_cast<double>(n) + 2.0 * dof;
-            cp_out.push_back(cp_val);
-        } else {
-            cp_out.push_back(fpc::quiet_nan());
-        }
-    }
-
-    return cp_out;
-}
-
 // ============================================================================
 // Coefficient Accessors with EN Scaling
 // ============================================================================
@@ -542,7 +496,7 @@ Eigen::VectorXd TSolverENET::get_beta(int step) const {
         );
     }
 
-    // Recover naive elastic net coefficients (beta_pure = beta_aug / d2)
+    // Corrected elastic net coefficients beta_aug / d2 = (1 + lambda2) times the naive ones (Zou and Hastie)
     Eigen::VectorXd coef = Eigen::VectorXd::Zero(
         static_cast<Eigen::Index>(p_original_ + num_dummies_));
     const SparseBetaStep& s = betaPathSparse_[use_step];
@@ -569,14 +523,10 @@ SparseBetaPath TSolverENET::get_beta_path() const {
 
 
 double TSolverENET::get_alpha() const {
-    // Compute mixing parameter α = λ₁/(λ₁ + λ₂)
-    if (lambda_.empty()) { return 1.0; }
+    // Compute mixing parameter α = λ₁/(λ₁ + λ₂), λ₁ the current level (unset before the first step)
+    if (!lambda_current_) { return 1.0; }
 
-    // lambda_ holds the initial penalty plus one entry per step; the current
-    // value lives at index currentStep_.
-    std::size_t idx = std::min(currentStep_, lambda_.size() - 1);
-
-    double lambda1 = lambda_[idx];
+    double lambda1 = *lambda_current_;
     double total = lambda1 + lambda2_;
     // Guard against division by zero (both penalties zero = no regularization)
     if (total < eps_) return 1.0;
@@ -587,6 +537,21 @@ double TSolverENET::get_alpha() const {
 // ============================================================================
 // Serialization
 // ============================================================================
+
+void TSolverENET::split_lambda_slot() {
+    if (lambda_.size() == currentStep_ + 1) {
+        lambda_current_ = lambda_.back();
+        lambda_.pop_back();
+    } else if (lambda_.empty() && currentStep_ == 0) {
+        lambda_current_.reset();
+    } else {
+        throw std::runtime_error(
+            concat_msg(solver_type_to_string(), ": load(): the archive holds ", lambda_.size(),
+                       " lambda values for ", currentStep_, " steps; expected the knots and the current",
+                       " lambda1 (steps + 1 values), or none before the first step."));
+    }
+}
+
 
 void TSolverENET::save(const std::string& filename) const { save_impl(*this, filename); }
 

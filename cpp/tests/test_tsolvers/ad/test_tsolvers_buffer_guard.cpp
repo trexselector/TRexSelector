@@ -18,7 +18,9 @@
  *          registry is shared with the T-Rex selectors. The last test pins
  *          the recommended pipeline pattern: pre-scale once in front, then
  *          reference / checkpoint / resumed solvers on the same buffers as
- *          readers, bit-identical paths.
+ *          readers, bit-identical paths. The solvers by row augmentation
+ *          standardize copies of their own and log no already-preprocessed
+ *          warning.
  */
 // ========================================================================================
 
@@ -29,14 +31,19 @@
 #include <Eigen/Dense>
 
 // std includes
+#include <algorithm>
 #include <filesystem>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 // tsolvers includes
 #include <tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp>
 #include <tsolvers/ad/linear_model/lars_based/tsolver_stagewise.hpp>
 #include <tsolvers/ad/linear_model/lars_based/tsolver_enet.hpp>
+#include <tsolvers/ad/linear_model/lars_based/tsolver_enet_aug.hpp>
+#include <tsolvers/ad/linear_model/lars_based/tsolver_ienet.hpp>
+#include <tsolvers/ad/linear_model/lars_based/tsolver_ienet_aug.hpp>
 #include <tsolvers/ad/linear_model/omp_based/tsolver_omp.hpp>
 #include <tsolvers/ad/solver_utils/buffer_registry.hpp>
 
@@ -48,6 +55,7 @@
 
 // utils includes
 #include <utils/datageneration/utils_datagen.hpp>
+#include <utils/logging/logger.hpp>
 
 // ========================================================================================
 
@@ -423,6 +431,63 @@ TEST_F(TSolverBufferGuardTest, WriterOnPreprocessedDataWarns) {
 
     sx.inverse_transform_inplace(Xm);
     sd.inverse_transform_inplace(Dm);
+}
+
+/** @brief Number of recorded warnings that contain a text. */
+std::size_t count_warnings(const std::vector<std::string>& warnings, const std::string& text) {
+    return static_cast<std::size_t>(std::count_if(warnings.begin(), warnings.end(), [&](const std::string& w) {
+        return w.find(text) != std::string::npos;
+    }));
+}
+
+/**
+ * @brief The solvers by row augmentation standardize copies of their own, so on centered X and D with
+ *        intercept = true (the inputs of T-Rex+GVS) they log no already-preprocessed warning, while the
+ *        pathwise twin, a writer on the caller's buffers, logs one for X and one for D. A constant column
+ *        gives the drop warning in both.
+ */
+TEST_F(TSolverBufferGuardTest, AugmentedSolversSkipTheAlreadyPreprocessedWarning) {
+    const trex::utils::logging::ScopedWarningsOff quiet(true);
+    X.rowwise() -= X.colwise().mean();
+    D.rowwise() -= D.colwise().mean();
+    auto Xm = mapX(); auto Dm = mapD(); auto ym = mapY();
+    Eigen::VectorXi groups(X.cols());
+    for (Eigen::Index j = 0; j < groups.size(); ++j) { groups(j) = static_cast<int>(j % 10); }
+    const std::string already = "was already centered";
+
+    for (double lambda2 : {0.0, 0.5}) {
+        SCOPED_TRACE(::testing::Message() << "lambda2 " << lambda2);
+        TSolverOptions o{.normalize = false, .intercept = true, .verbose = false};
+        o.lambda2 = lambda2;
+        {
+            TSolverENET path(Xm, Dm, ym, o);
+            EXPECT_EQ(count_warnings(path.get_warnings(), already), 2U);
+        }
+        {
+            TSolverIENET path(Xm, Dm, ym, groups, o);
+            EXPECT_EQ(count_warnings(path.get_warnings(), already), 2U);
+        }
+        TSolverENETAug en(Xm, Dm, ym, o);
+        TSolverIENETAug ien(Xm, Dm, ym, groups, o);
+        en.execute_step(3, true);
+        ien.execute_step(3, true);
+        EXPECT_EQ(count_warnings(en.get_warnings(), "already"), 0U);
+        EXPECT_EQ(count_warnings(ien.get_warnings(), "already"), 0U);
+    }
+
+    // The drop warnings stay: a constant column under normalize
+    X.col(4).setConstant(2.5);
+    TSolverOptions o = writer();
+    o.lambda2 = 0.5;
+    const std::string dropped = "Column 4 has variance < eps_; dropped";
+    {
+        TSolverENET path(Xm, Dm, ym, o);
+        EXPECT_EQ(count_warnings(path.get_warnings(), dropped), 1U);
+    }
+    TSolverENETAug en(Xm, Dm, ym, o);
+    TSolverIENETAug ien(Xm, Dm, ym, groups, o);
+    EXPECT_EQ(count_warnings(en.get_warnings(), dropped), 1U);
+    EXPECT_EQ(count_warnings(ien.get_warnings(), dropped), 1U);
 }
 
 // ========================================================================================

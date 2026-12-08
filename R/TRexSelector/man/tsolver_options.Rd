@@ -80,7 +80,9 @@ selectors; 1 is forward stepwise.}
 
 \item{tenet_aug_use_lars}{Logical; TENETAug and TIENETAug run the
 augmented system with a pure-LARS inner path that never drops variables
-(default \code{FALSE}: LASSO inner path).}
+(default \code{FALSE}: LASSO inner path). The pure-LARS path takes the
+same standardized copies, but it stays outside the equivalence of the
+augmented solvers with TENET and TIENET.}
 
 \item{tikhonov_validated}{Logical; TIKNET. \code{TRUE} says that the
 Tikhonov matrix was checked by the caller (finite entries, symmetric, positive
@@ -110,7 +112,9 @@ second in-place transformation moves the data by rounding. With
 \code{normalize = FALSE} and \code{intercept = FALSE} a solver is a
 \emph{reader} that runs as constructed and never writes; a pipeline with
 several solvers on one matrix pre-scales once in front (\link{MLLpNormScaler})
-and constructs readers. y is never written. See \link{TSolverBase}.
+and constructs readers. y is never written. \code{TSolverENETAug} and
+\code{TSolverIENETAug} standardize copies of their own instead and never
+write X or D. See \link{TSolverBase}.
 }
 
 \examples{

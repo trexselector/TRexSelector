@@ -30,6 +30,7 @@
 
 // Eigen includes
 #include <Eigen/Dense>
+#include <Eigen/Sparse>
 
 // std includes
 #include <cmath>
@@ -45,6 +46,7 @@
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
 #include <trex_selector_methods/ad/trex_da/trex_da.hpp>
 #include <trex_selector_methods/ad/trex_gvs/trex_gvs.hpp>
+#include <trex_selector_methods/ad/trex_tikhonov/trex_tikhonov.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_data_normalizer.hpp>
 
 // project utils includes
@@ -142,7 +144,7 @@ struct SelectorRun {
 };
 
 SelectorRun runSelector(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode,
-                double tFDR = 0.2, int seed = 11, std::size_t K = 10) {
+                double tFDR = 0.2, int seed = 11, std::size_t K = 10, bool precentered = false) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
@@ -150,6 +152,7 @@ SelectorRun runSelector(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode 
     ctrl.K = K;
     ctrl.max_dummy_multiplier = 2;
     ctrl.scaling_mode = mode;
+    ctrl.precentered = precentered;
 
     TRexSelector sel(X_map, y_map, tFDR, ctrl, seed, /*verbose=*/false);
     const auto res = sel.select();
@@ -412,7 +415,7 @@ TEST(ScalingNone, NoneOnPrenormalizedDesignEqualsL2OnRawDesign) {
     dn::center_y(pre.y, params);
     dn::center_and_l2_normalize_X(pre.X, params, 1e-6, false, dn::ScalingMode::L2);
     const SelectorRun none = runSelector(pre.X, pre.y, dn::ScalingMode::NONE,
-                                         /*tFDR=*/0.2, /*seed=*/11, /*K=*/20);
+                                         /*tFDR=*/0.2, /*seed=*/11, /*K=*/20, /*precentered=*/true);
 
     EXPECT_EQ(l2.T_stop, none.T_stop);
     EXPECT_TRUE(l2.selected_var == none.selected_var);
@@ -504,7 +507,8 @@ struct DerivedRun {
     std::size_t T_stop;
 };
 
-DerivedRun runGvs(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) {
+DerivedRun runGvs(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode, bool precentered = false,
+                  double lambda2 = 0.5, double tFDR = 0.2) {
     using trex::trex_selector_methods::ad::trex_gvs::TRexGVSSelector;
     using trex::trex_selector_methods::ad::trex_gvs::TRexGVSControl;
     using trex::trex_selector_methods::ad::trex_gvs::GVSType;
@@ -515,18 +519,19 @@ DerivedRun runGvs(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) 
 
     TRexGVSControl ctrl;
     ctrl.gvs_type = GVSType::EN;
-    ctrl.lambda2 = 0.5;                       // fixed: no CV tuner
+    ctrl.lambda2 = lambda2;                   // fixed: no CV tuner
     ctrl.solver_type = disp::TSolverType::TENET;
     ctrl.K = 5;
     ctrl.max_dummy_multiplier = 2;
     ctrl.scaling_mode = mode;
+    ctrl.precentered = precentered;
 
-    TRexGVSSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
+    TRexGVSSelector sel(X_map, y_map, tFDR, ctrl, 11, false);
     (void)sel.select();
     return {sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
 }
 
-DerivedRun runDa(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) {
+DerivedRun runDa(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode, bool precentered = false) {
     using trex::trex_selector_methods::ad::trex_da::TRexDASelector;
     using trex::trex_selector_methods::ad::trex_da::TRexDAControl;
     using trex::trex_selector_methods::ad::trex_da::DAMethod;
@@ -539,6 +544,7 @@ DerivedRun runDa(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode) {
     ctrl.K = 5;
     ctrl.max_dummy_multiplier = 2;
     ctrl.scaling_mode = mode;
+    ctrl.precentered = precentered;
 
     TRexDASelector sel(X_map, y_map, 0.2, ctrl, 11, false);
     (void)sel.select();
@@ -556,11 +562,92 @@ RawDesign prenormalized(const RawDesign& raw) {
 } // namespace
 
 
+/** @brief Under NONE with precentered the selector checks once that X and y are centered and warns
+ *  otherwise. A pre-normalized design is silent, and without precentered nothing is checked. */
+TEST(ScalingNone, PrecenteredUnderNoneWarnsOnDataThatAreNotCentered) {
+#ifndef CRAN_BUILD
+    auto construct = [](RawDesign d, bool precentered) {
+        Eigen::Map<Eigen::MatrixXd> X_map(d.X.data(), d.X.rows(), d.X.cols());
+        Eigen::Map<Eigen::VectorXd> y_map(d.y.data(), d.y.size());
+        TRexControl ctrl;
+        ctrl.scaling_mode = dn::ScalingMode::NONE;
+        ctrl.precentered = precentered;
+        testing::internal::CaptureStderr();
+        { TRexSelector sel(X_map, y_map, 0.2, ctrl, 11, false); }
+        return testing::internal::GetCapturedStderr();
+    };
+    const RawDesign raw = syntheticDesign(60, 8);
+    const std::string warned = construct(raw, true);
+    EXPECT_NE(warned.find("ScalingMode::NONE with precentered: 8 of 8 design columns and the response"),
+              std::string::npos) << warned;
+    EXPECT_EQ(construct(prenormalized(raw), true).find("with precentered"), std::string::npos);
+    EXPECT_EQ(construct(raw, false).find("with precentered"), std::string::npos);
+#endif
+}
+
+
+/** @brief Every solver type of the base selector, and TIKNET in T-Rex+Tikhonov, selects under NONE with
+ *  precentered on a pre-normalized design exactly what it selects under L2 on the raw design (T_stop, selection
+ *  and Phi_prime bitwise). The four solvers of T-Rex+GVS are compared path by path in
+ *  test_trex_enet_quartet_selectors.cpp. */
+TEST(ScalingNone, EverySolverTypeUnderNoneWithPrecenteredSelectsAsUnderL2) {
+    namespace disp = trex::trex_selector_methods::ad::utils::solver_dispatch;
+    namespace tk = trex::trex_selector_methods::ad::trex_tikhonov;
+    using disp::TSolverType;
+    const RawDesign raw = syntheticDesign(80, 30, 5);
+    const RawDesign pre = prenormalized(raw);
+    auto run = [](RawDesign d, dn::ScalingMode mode, bool precentered, TSolverType st) {
+        Eigen::Map<Eigen::MatrixXd> X_map(d.X.data(), d.X.rows(), d.X.cols());
+        Eigen::Map<Eigen::VectorXd> y_map(d.y.data(), d.y.size());
+        TRexControl ctrl;
+        ctrl.K = 5;
+        ctrl.max_dummy_multiplier = 2;
+        ctrl.solver_type = st;
+        ctrl.scaling_mode = mode;
+        ctrl.precentered = precentered;
+        TRexSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
+        (void)sel.select();
+        return DerivedRun{sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
+    };
+    for (TSolverType st : {TSolverType::TLARS, TSolverType::TLASSO, TSolverType::TENET, TSolverType::TENET_AUG,
+                           TSolverType::TSTEPWISE, TSolverType::TSTAGEWISE, TSolverType::TOMP, TSolverType::TGP,
+                           TSolverType::TACGP, TSolverType::TMP, TSolverType::TNCGMP, TSolverType::TOOLS,
+                           TSolverType::TAFS}) {
+        const DerivedRun l2 = run(raw, dn::ScalingMode::L2, false, st);
+        const DerivedRun none = run(pre, dn::ScalingMode::NONE, true, st);
+        EXPECT_EQ(l2.T_stop, none.T_stop) << "solver type " << static_cast<int>(st);
+        EXPECT_TRUE(l2.selected_var == none.selected_var) << "solver type " << static_cast<int>(st);
+        EXPECT_TRUE(l2.phi_prime == none.phi_prime) << "solver type " << static_cast<int>(st);
+    }
+
+    auto run_tiknet = [](RawDesign d, dn::ScalingMode mode, bool precentered) {
+        Eigen::Map<Eigen::MatrixXd> X_map(d.X.data(), d.X.rows(), d.X.cols());
+        Eigen::Map<Eigen::VectorXd> y_map(d.y.data(), d.y.size());
+        tk::TRexTikhonovControl ctrl;
+        Eigen::SparseMatrix<double> K(d.X.cols(), d.X.cols());
+        K.setIdentity();
+        ctrl.tikhonov_K = K;
+        ctrl.K = 5;
+        ctrl.max_dummy_multiplier = 2;
+        ctrl.scaling_mode = mode;
+        ctrl.precentered = precentered;
+        tk::TRexTikhonovSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
+        (void)sel.select();
+        return DerivedRun{sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
+    };
+    const DerivedRun l2 = run_tiknet(raw, dn::ScalingMode::L2, false);
+    const DerivedRun none = run_tiknet(pre, dn::ScalingMode::NONE, true);
+    EXPECT_EQ(l2.T_stop, none.T_stop) << "TIKNET";
+    EXPECT_TRUE(l2.selected_var == none.selected_var) << "TIKNET";
+    EXPECT_TRUE(l2.phi_prime == none.phi_prime) << "TIKNET";
+}
+
+
 TEST(ScalingNone, GvsNoneOnPrenormalizedDesignEqualsL2OnRawDesign) {
     auto raw = syntheticDesign(120, 30);
     auto pre = prenormalized(raw);
     const DerivedRun l2   = runGvs(raw.X, raw.y, dn::ScalingMode::L2);
-    const DerivedRun none = runGvs(pre.X, pre.y, dn::ScalingMode::NONE);
+    const DerivedRun none = runGvs(pre.X, pre.y, dn::ScalingMode::NONE, /*precentered=*/true);
     EXPECT_EQ(l2.T_stop, none.T_stop);
     EXPECT_TRUE(l2.selected_var == none.selected_var);
     EXPECT_TRUE(l2.phi_prime == none.phi_prime) << "Phi_prime differs bitwise";
@@ -571,7 +658,7 @@ TEST(ScalingNone, DaNoneOnPrenormalizedDesignEqualsL2OnRawDesign) {
     auto raw = syntheticDesign(120, 30);
     auto pre = prenormalized(raw);
     const DerivedRun l2   = runDa(raw.X, raw.y, dn::ScalingMode::L2);
-    const DerivedRun none = runDa(pre.X, pre.y, dn::ScalingMode::NONE);
+    const DerivedRun none = runDa(pre.X, pre.y, dn::ScalingMode::NONE, /*precentered=*/true);
     EXPECT_EQ(l2.T_stop, none.T_stop);
     EXPECT_TRUE(l2.selected_var == none.selected_var);
     EXPECT_TRUE(l2.phi_prime == none.phi_prime) << "Phi_prime differs bitwise";

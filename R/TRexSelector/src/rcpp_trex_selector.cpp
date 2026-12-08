@@ -100,6 +100,10 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
                        " (expected \"L2\", \"ZSCORE\" or \"NONE\")");
         }
     }
+    // Under NONE: the caller centered X and y (TRexControl::precentered)
+    if (has("precentered")) {
+        params.precentered = Rcpp::as<bool>(control["precentered"]);
+    }
 
     // T-Loop Early Stopping; NULL leaves the core's solver rule in charge
     if (has("tloop_stagnation_stop") &&

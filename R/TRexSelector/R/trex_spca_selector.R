@@ -39,6 +39,8 @@
 #'   adds dummies up to this many times the number of variables (default: 10).
 #' @param solver_type Solver of the random experiments (default: "TENET"). The T-Rex+GVS runs
 #'   take their elastic net solver from \code{en_solver_type}.
+#' @param precentered No effect here: T-Rex+SPCA centers \code{X} in every run, so its T-Rex+GVS runs
+#'   always take centered data.
 #'
 #' @param ... Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
 #'   \code{en_solver_type} and \code{spca_mode} for one release. The old names are deprecated
@@ -91,7 +93,8 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
                               exch_tie_alpha = -1,
                               exch_tie_floor = 0.5,
                               dummy_distribution = trex_dummy_distribution(),
-                              scaling_mode = "L2") {
+                              scaling_mode = "L2",
+                              precentered = FALSE) {
   spca_mode <- .match_enum(spca_mode, c("ACTIVE_SET", "THRESHOLDED"), "spca_mode",
                            .OLD_VALUES$trex_spca_control$spca_mode)
   # T-Rex+SPCA is defined on the elastic net, so an IEN request is an error
@@ -122,7 +125,8 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
                           opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, rho_afs = rho_afs,
                           ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
                           exch_tie_floor = exch_tie_floor, dummy_distribution = dummy_distribution,
-                          scaling_mode = scaling_mode)
+                          scaling_mode = scaling_mode,
+                          precentered = precentered)
   c(list(spca_mode = spca_mode, lambda2_ridge_loadings = as.numeric(lambda2_ridge_loadings)), gvs)
 }
 

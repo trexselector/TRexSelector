@@ -11,6 +11,15 @@ augmented data system of n + p + L rows, which an inner T-LASSO path solves, or 
 \code{tenet_aug_use_lars} is set. The T-Rex+GVS selector of the 1.x versions built the elastic net in this
 way. The solver owns the augmented copies, so its memory grows by (n + p + L)(p + L + 1) numbers for
 \code{lambda2 > 0}.
+The solver standardizes its own copies of X, D and y as \code{TSolverENET} does in place (\code{normalize},
+\code{intercept}, \code{scaling_mode}), counts the intercept under \code{intercept} or \code{precentered} as
+\code{TSolverENET} does, keeps the dropped columns out of the inner path and gives the coefficients and the
+intercept on the original scale of X and D. RSS, R-squared, Cp and \code{get_residuals()} count the n data rows,
+not the ridge rows, as \code{TSolverENET} does. The solver logs the drop warnings of the standardization, but
+not the warning on already preprocessed X or D, because it never writes the caller's X, D or y. Its path
+equals that of \code{TSolverENET} in exact arithmetic when \code{precentered} is set only on centered X, D and
+y, and numerically on data without ties or collinearity inside the tolerance. The pure-LARS inner path stays
+outside this equivalence. X, D and y stay unchanged.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{
@@ -82,6 +91,8 @@ Other T-solvers:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-TSolverENETAug-initialize}{\code{TSolverENETAug$new()}}
+    \item \href{#method-TSolverENETAug-get_lambda}{\code{TSolverENETAug$get_lambda()}}
+    \item \href{#method-TSolverENETAug-get_alpha}{\code{TSolverENETAug$get_alpha()}}
     \item \href{#method-TSolverENETAug-clone}{\code{TSolverENETAug$clone()}}
   }
 }
@@ -142,11 +153,46 @@ Other T-solvers:
 (the handle of a memory-mapped file).}
       \item{\code{y}}{Numeric response vector.}
       \item{\code{options}}{Solver options from \code{\link{tsolver_options}}; this
-solver reads \code{lambda2} (the ridge penalty, >= 0) and
+solver reads \code{lambda2} (the ridge penalty, >= 0), the
+preprocessing flags (\code{normalize}, \code{intercept},
+\code{scaling_mode}) of its own copies, \code{precentered}, and
 \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
 solver that never drops variables).}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverENETAug-get_lambda"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverENETAug-get_lambda}{}}}
+\subsection{\code{TSolverENETAug$get_lambda()}}{
+  Get the regularization (lambda) path.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverENETAug$get_lambda()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric vector of lambda values, one per step: the knot at its
+start, the maximal correlation that the step of the inner solver uses.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverENETAug-get_alpha"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverENETAug-get_alpha}{}}}
+\subsection{\code{TSolverENETAug$get_alpha()}}{
+  The elastic-net mixing alpha = lambda1 / (lambda1 + lambda2),
+with lambda1 the current level after the last step, the maximal
+correlation of the active columns of the inner solver.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverENETAug$get_alpha()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar, 1 before the first step.
   }
 }
 

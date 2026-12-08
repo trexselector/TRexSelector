@@ -263,12 +263,20 @@ struct TRexControl {
      *  dummies keep the unit-L2 standard, so a NONE design should be
      *  unit-L2-commensurate; a design pre-normalized with
      *  data_normalizer::center_and_l2_normalize_X / center_y selects under NONE
-     *  exactly what the raw design selects under L2. Non-finite entries and
-     *  dead columns are rejected in every mode (std::invalid_argument). L2
-     *  and ZSCORE standardize X in place and restore it, so a memory-mapped
-     *  X needs AccessMode::READ_WRITE. NONE writes nothing into X, so
-     *  AccessMode::READ_ONLY serves (data_normalizer::writes_design()). */
+     *  with `precentered = true` exactly what the raw design selects under L2.
+     *  Non-finite entries and dead columns are rejected in every mode
+     *  (std::invalid_argument). L2 and ZSCORE standardize X in place and
+     *  restore it, so a memory-mapped X needs AccessMode::READ_WRITE. NONE
+     *  writes nothing into X, so AccessMode::READ_ONLY serves
+     *  (data_normalizer::writes_design()). */
     dn::ScalingMode scaling_mode = dn::ScalingMode::L2;
+
+    /** @brief Under ScalingMode::NONE: the caller centered X and y. The
+     *  solvers then count the intercept, so the active set is capped at n - 1
+     *  as under L2 and ZSCORE, where the selector centers X and y itself and
+     *  this field has no effect. Default false: X and y as supplied, for
+     *  example a dictionary whose columns must not be centered. */
+    bool precentered = false;
 
 };
 

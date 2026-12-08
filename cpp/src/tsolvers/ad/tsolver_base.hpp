@@ -114,7 +114,13 @@ struct SparseBetaPath {
  * Provides unified state management, memory-mapping support, and handles the
  * split design matrix (Original Predictors X + Dummy Predictors D) via a
  * unified index space. get_memory_bytes() reports the heap bytes a solver holds,
- * without the borrowed X and D.
+ * without the borrowed X and D. A file holds the state of the tie breaker as
+ * text in the form of the C++ standard library that wrote it. libstdc++ (GCC:
+ * Linux, and R on Windows) writes the 624 words of the state and its position,
+ * while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on
+ * Windows) write the 624 words alone. A file of the other form is refused on
+ * load, so R and Python on Windows cannot exchange a file. load() throws
+ * std::runtime_error for it (read_rng_state()).
  */
 class TSolverBase {
 protected:
@@ -499,7 +505,10 @@ public:
     virtual SparseBetaPath getBetaPathSparse() const final { return get_beta_path(); }
 
     /** @brief Return the estimated Mallow's Cp values: the all-zero start first, then one per
-     *  step (get_num_steps() + 1 values). */
+     *  step (get_num_steps() + 1 values). Cp_k = RSS_k / sigma^2 - n + 2 DoF_k, with the noise
+     *  variance sigma^2 = RSS_i / (n - DoF_i) of the last step i with DoF_i < n and RSS_i > 0;
+     *  NaN where DoF_k >= n, and in every entry when no step gives the estimate. Every solver
+     *  takes this rule, the elastic-net solvers with RSS and DoF of the data rows. */
     virtual std::vector<double> get_cp() const;
 
     /** @brief Old name of get_cp(), kept for one release. It is final,
@@ -553,6 +562,7 @@ public:
      * @details It binds a solver that load() brought back without data. A writer that
      *  holds X and D preprocessed rebinds only to the same matrices, because its
      *  write-back goes through the stored views: restore() gives them back first.
+     *  The matrices have the p and L of the state, and the n of its response.
      *
      * @param X Reference to the new design matrix (n x p).
      * @param D Reference to the new dummy design matrix (n x num_dummies).
@@ -575,8 +585,12 @@ public:
      *  (get_num_steps() + 1 values). */
     const std::vector<std::size_t>& get_dof() const noexcept { return DoF_; }
 
-    /** @brief Return the residuals at the current step. */
-    Eigen::VectorXd get_residuals() const noexcept { return r_; }
+    /** @brief Return the residuals of the n data rows at the current step, y minus the fit on the
+     *  solver's scale (n values for every solver). The penalty rows that TSolverENET, TSolverENETAug
+     *  and TSolverIENETAug carry internally are left out, so their RSS counts these n rows alone. */
+    Eigen::VectorXd get_residuals() const noexcept {
+        return r_.head(std::max<Eigen::Index>(r_.size() - num_penalty_rows(), 0));
+    }
 
     /**
      * @brief Return the actions taken at each step.
@@ -657,6 +671,10 @@ protected:
     // Unified Internal Tools
     // ==========================================================================
 
+    /** @brief Number of penalty rows that follow the n data rows in r_: 0 here, overridden by the
+     *  solvers that run on an augmented system (TSolverENET, TSolverENETAug, TSolverIENETAug). */
+    virtual Eigen::Index num_penalty_rows() const noexcept { return 0; }
+
     /** @brief Encode the addition of 0-based variable @p j for actions_
      *  (1-based signed, R lars convention; see get_actions()). */
     static constexpr int action_add(std::size_t j) noexcept {
@@ -695,6 +713,34 @@ protected:
 
     /** @brief Preprocess the data as part of class constructor. */
     void preprocess();
+
+    /**
+     * @brief The standardization of preprocess() without the buffer claims: X, then D with its drops offset
+     *  by p, then y. The statistics, the drops and the warnings go into this object. The solvers by row
+     *  augmentation run it on their own n-row copies, which equals the in-place run to the bit.
+     * @param X Predictors (n x p), changed in place.
+     * @param D Dummies (n x L), changed in place; skipped without dummies.
+     * @param y Response, centered in place under intercept_.
+     * @param warn_preprocessed Log the warning of warn_if_already_preprocessed() (preprocess()). The solvers by
+     *  row augmentation pass false, because they never write the caller's X, D or y. The drop warnings stay.
+     */
+    void standardize_blocks(Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::MatrixXd> D,
+                            Eigen::Ref<Eigen::VectorXd> y, bool warn_preprocessed = true);
+
+    /**
+     * @brief Check the statistics of a standardization that a load is about to commit against the sizes of
+     *  the loaded state, so that a damaged file fails before the commit and never reaches a getter.
+     * @param p, L Sizes of the loaded state.
+     * @param meansx, normsx Statistics of X, each empty or of length p.
+     * @param meansd, normsd Statistics of D, each empty or of length L.
+     * @param scaling_mode Loaded scaling mode, a value of TSolverScalingMode.
+     * @param dropped Loaded drop set, every index below p + L.
+     * @throws std::runtime_error naming the first field that does not fit.
+     */
+    void check_loaded_statistics(std::size_t p, std::size_t L, const Eigen::VectorXd& meansx,
+                                 const Eigen::VectorXd& normsx, const Eigen::VectorXd& meansd,
+                                 const Eigen::VectorXd& normsd, int scaling_mode,
+                                 const std::vector<std::size_t>& dropped) const;
 
     /** @brief Write X and D back through the stored maps if this object's
      *  preprocessing is in effect, and release the claims; the shared core of
@@ -770,6 +816,14 @@ protected:
      * the column norms when normalize_ is set.
      */
     SparseBetaPath make_scaled_sparse_path(double pre_divisor) const;
+
+    /** @brief The scaling of make_scaled_sparse_path() on a given path: each value divided by
+     *  @p pre_divisor first, then by its column scale under normalize_. */
+    void scale_sparse_path(SparseBetaPath& path, double pre_divisor) const;
+
+    /** @brief Divide dense coefficients (p + num_dummies) by their column scales under normalize_, as
+     *  get_beta() does; a no-op without scales. */
+    void scale_coefficients(Eigen::VectorXd& coef) const;
 
     // ============================================================================
     // Correlation Utilities
@@ -1081,13 +1135,51 @@ protected:
     }
 
     /**
+     * @brief The tie-break engine of an archive, read from its text form.
+     *
+     * @details The text is the standard library's own form of std::mt19937: libc++ and the Microsoft library
+     *  write the 624 words of the state, libstdc++ adds the position as a 625th number. A text that does not read
+     *  cleanly and completely, up to trailing blanks, comes from a library of the other form or is damaged, and
+     *  its engine would continue in a wrong state. A read that throws (the Microsoft library) counts as unread.
+     * @param text The text of the engine in the archive.
+     * @return The engine of the text.
+     * @throws std::runtime_error if the text does not read cleanly and completely with this standard library.
+     */
+    std::mt19937 read_rng_state(const std::string& text) const {
+        std::istringstream in(text);
+        std::mt19937 rng;
+        bool read = false;
+        try {
+            in >> rng;
+            read = !in.fail();
+            if (read) { in >> std::ws; }
+        } catch (const std::exception&) {
+            read = false;
+        }
+        if (!read || !in.eof()) {
+            throw std::runtime_error(concat_msg(
+                solver_type_to_string(), ": load(): the state of the tie-break engine in the file does not read "
+                "with this C++ standard library, so another standard library wrote the file or the file is damaged. "
+                "libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, while "
+                "libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 words alone, "
+                "and a file of the other form does not load."));
+        }
+        return rng;
+    }
+
+    /**
      * @brief Serialize all necessary data members to reconstruct the solver's state.
      *
      * @tparam Archive Cereal archive type.
      *
      * @param archive Output/input archive object.
      *
+     * @throws std::runtime_error on load if the text of the tie-break engine does not read with this C++ standard
+     *  library (read_rng_state()), the text of a library of the other form (class note) or a damaged one.
+     *
      * @note X_ and D_ are not serialized and must be reconnected after deserialization.
+     * @note A load through cereal into a built solver is not atomic: a throw can leave fields of the file in it.
+     *  The static load() of the solvers builds a fresh object and is the route that changes nothing on a throw.
      */
     template<class Archive>
     void serialize(Archive& archive) {
@@ -1141,8 +1233,7 @@ protected:
         );
 
         scaling_mode_ = static_cast<TSolverScalingMode>(scaling_mode);
-        std::istringstream rng_in(rng_state);
-        rng_in >> rng_;
+        if constexpr (Archive::is_loading::value) { rng_ = read_rng_state(rng_state); }
 
         // Rebuild the support lookup from the (de)serialized beta_idx_
         // (no-op round-trip on save).

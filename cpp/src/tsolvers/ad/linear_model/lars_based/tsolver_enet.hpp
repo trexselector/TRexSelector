@@ -13,6 +13,7 @@
 // ============================================================================
 
 // std includes
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -36,8 +37,9 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
  * @brief Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path.
  *
  * The penalty is the L1 norm plus `lambda2` times the squared L2 norm, and `lambda2 = 0` gives the
- * T-LASSO path. `get_residuals()` returns the residual of the augmented problem, n + p + L values with
- * the observations first, where the other solvers return n values.
+ * T-LASSO path. RSS, R² and `get_residuals()` count the n data rows, the fit of the naive elastic net,
+ * and Mallows' Cp takes the rule of TSolverBase::get_cp(). The p + L penalty rows of the augmented
+ * residual stay internal.
  *
  * @details Implements T-ElasticNet by T-LARS-EN path algorithm with:
  *  - Dummy variable augmentation for the variable selection of the T-Rex selector
@@ -45,10 +47,6 @@ namespace trex::tsolvers::ad::linear_model::lars_based {
  *  - L1 penalty (LASSO): Variable selection via zero-crossing removal
  *  - L2 penalty (Ridge): Gram matrix modification G_A -> G_A + λ₂I
  *  - When λ₂ = 0, reduces to T-Lasso
- *
- * @note get_residuals() returns the AUGMENTED residual vector of length
- * n + p_total (observation part first, penalty part after), not the
- * n-vector returned by the sibling solvers.
  *
  *  References:
  *  -----------
@@ -70,6 +68,10 @@ protected:
     double d1_{0.0};      ///< Derived parameter: sqrt(lambda2)
     double d2_{0.0};      ///< Derived parameter: 1 / sqrt(1 + lambda2)
     double l1norm_{0.0};  ///< L1 norm of active coefficients (scaled by d2)
+
+    /** @brief Current lambda1, the level after the last step, kept by the recursion
+     *  lambda1 - |gamma * A| apart from the knots in lambda_; unset before the first step. */
+    std::optional<double> lambda_current_;
 
     // ============================================================================
     // Protected constructor for inheritance
@@ -141,15 +143,6 @@ public:
     // ============================================================================
 
     /**
-     * @brief Compute Mallows' Cp for each step of the solution path.
-     * @return Vector of Cp values (NaN for steps where it is undefined).
-     */
-    std::vector<double> get_cp() const override;
-
-    // The override above would hide get_cp(double sigma_hat_sq) of the base class
-    using TSolverBase::get_cp;
-
-    /**
      * @brief Get EN-corrected coefficient vector at a given path step.
      * @param step Path step index (-1 = last step).
      * @return Coefficient vector with EN scaling removed.
@@ -163,8 +156,9 @@ public:
     SparseBetaPath get_beta_path() const override;
 
     /**
-     * @brief Get elastic net mixing parameter alpha = lambda1 / (lambda1 + lambda2).
-     * @return Mixing parameter in [0, 1], or 1.0 if no regularization.
+     * @brief Get elastic net mixing parameter alpha = lambda1 / (lambda1 + lambda2), with lambda1
+     * the current level after the last step (not a knot of get_lambda()).
+     * @return Mixing parameter in [0, 1]; 1.0 before the first step or if no regularization.
      */
     double get_alpha() const;
 
@@ -176,23 +170,48 @@ public:
 
     /**
      * @brief Serialize all internal T-ElasticNet solver state except input matrices.
+     *
+     * The lambda slot of the archive holds the k knots followed by the current lambda1, k + 1
+     * values, or none before the first step: the layout of the archives of earlier releases,
+     * which therefore load unchanged. A load splits the slot by the step count.
      * @tparam Archive Cereal archive type.
      * @param archive  Output/input archive object.
+     * @throws std::runtime_error on load if the slot fits neither layout.
+     * @note A save swaps a copy of the slot into lambda_ for the time of the archive call and
+     *       swaps it back, so the buffer that get_lambda() returns keeps its address. Like the
+     *       base archive, a save writes to the solver and must not overlap other calls on it.
      */
     template<class Archive>
     void serialize(Archive& archive) {
-        archive(
-            cereal::base_class<TSolverLARS>(this),
-            CEREAL_NVP(lambda2_),
-            CEREAL_NVP(d1_),
-            CEREAL_NVP(d2_),
-            CEREAL_NVP(l1norm_)
-        );
+        if constexpr (Archive::is_saving::value) {
+            if (!lambda_current_) {
+                archive_fields(archive);
+                return;
+            }
+            // The slot on file: the knots, then the current lambda1, in a buffer of its own
+            std::vector<double> slot;
+            slot.reserve(lambda_.size() + 1);
+            slot.assign(lambda_.begin(), lambda_.end());
+            slot.push_back(*lambda_current_);
+            lambda_.swap(slot);
+            try {
+                archive_fields(archive);
+            } catch (...) {
+                lambda_.swap(slot);
+                throw;
+            }
+            lambda_.swap(slot);
+        } else {
+            archive_fields(archive);
+            split_lambda_slot();
+        }
     }
 
     /**
      * @brief Save solver state to file (binary serialization).
      * @param filename Output file path.
+     * @note The save writes to the solver for its duration (see serialize()), so it must not
+     *       run concurrently with other calls on the same solver.
      */
     void save(const std::string& filename) const override;
 
@@ -202,6 +221,8 @@ public:
      * @param X        Map to feature matrix.
      * @param D        Map to dummy matrix.
      * @return Deserialized TSolverENET connected to X and D.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverENET load(const std::string& filename,
                              Eigen::Map<Eigen::MatrixXd>& X,
@@ -216,6 +237,11 @@ public:
                    Eigen::Map<Eigen::MatrixXd>& D) override;
 
 protected:
+    /** @brief The p + L penalty rows after the n data rows of the augmented residual r_. */
+    Eigen::Index num_penalty_rows() const noexcept override {
+        return static_cast<Eigen::Index>(p_original_ + num_dummies_);
+    }
+
     // ============================================================================
     // EN-specific Cholesky & Correlation Updates
     // ============================================================================
@@ -238,6 +264,29 @@ private:
     // ============================================================================
     // EN-specific Internal Helpers
     // ============================================================================
+
+    /**
+     * @brief Archive the fields of the solver in their order on file.
+     * @tparam Archive Cereal archive type.
+     * @param archive  Output/input archive object.
+     */
+    template<class Archive>
+    void archive_fields(Archive& archive) {
+        archive(
+            cereal::base_class<TSolverLARS>(this),
+            CEREAL_NVP(lambda2_),
+            CEREAL_NVP(d1_),
+            CEREAL_NVP(d2_),
+            CEREAL_NVP(l1norm_)
+        );
+    }
+
+    /**
+     * @brief Split the lambda slot of a loaded archive: k + 1 values give the k knots and the
+     * current lambda1, none at k = 0 leaves the current lambda1 unset.
+     * @throws std::runtime_error for any other length.
+     */
+    void split_lambda_slot();
 
     /**
      * @brief Validate that lambda2 is non-negative.

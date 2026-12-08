@@ -188,6 +188,8 @@ public:
      * @param filename Path to input file.
      * @param X Map to feature matrix.
      * @param D Map to dummy matrix.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverStepwise load(const std::string& filename,
                                  Eigen::Map<Eigen::MatrixXd>& X,

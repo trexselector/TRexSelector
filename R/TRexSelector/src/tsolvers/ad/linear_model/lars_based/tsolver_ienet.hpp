@@ -260,6 +260,8 @@ public:
      * @param X        Map to feature matrix.
      * @param D        Map to dummy matrix.
      * @return Deserialized TSolverIENET connected to X and D.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverIENET load(const std::string& filename,
                               Eigen::Map<Eigen::MatrixXd>& X,
@@ -306,7 +308,9 @@ protected:
      *
      * @param Cmax Current maximal modified correlation.
      * @param u    Equiangular predictor combination (observation space).
-     * @return Pair of {gamma, projection vector a over inactives}.
+     * @return Pair of {gamma, projection vector a over inactives}. With the active set at its
+     *         bound gamma is the full least-squares step Cmax / A_A, and no step is longer
+     *         (R lars).
      */
     std::pair<double, Eigen::VectorXd> compute_step_size_ienet(
         double Cmax,

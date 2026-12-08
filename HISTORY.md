@@ -8,6 +8,58 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-08
+
+#### Fix: The elastic-net quartet gives the same results, the LARS step at the bound, precentered under NONE
+
+- His goal: T-ENET and T-ENET-Aug, T-IENET and T-IENET-Aug give the same results, on their own and inside every
+  selector. A difference between twins is a defect, and a T-solver stops by its dummies alone (his word).
+- The standard of the quartet (plan notes/plan/enet_quartet.md, steps 0 to 3): `get_lambda()` gives one value per
+  step in all four, T-ENET's current lambda1 sits apart in `get_alpha()`, and the two wrappers gain `get_lambda()`
+  and T-ENET-Aug `get_alpha()`. Both wrappers standardize copies of their own under every flag and run an inner
+  reader, so T-ENET-Aug honors `normalize` and `intercept` at every lambda2 and T-IENET-Aug returns the original
+  scale with the intercept. RSS, R2, Cp and `get_residuals()` count the n data rows, T-ENET's Cp takes the base
+  rule, and T-IENET-Aug bounds the active set by n - 1 + M as T-IENET. The wrapper files start with the markers
+  -1 and -2, old files migrate, and a file of the other wrapper is refused.
+- Loading: a load into a built wrapper at lambda2 = 0 with `normalize` or `intercept` continues the saved path
+  (96 of 384 probe configurations went another way), a refused load leaves the solver unchanged, `reconnect()`
+  refuses another n, T-OMP clears its cached products on load, Python's load keeps the thread budget, and a
+  file whose generator text another C++ standard library wrote is refused with the solver named.
+- T-LARS, T-LASSO (also inside both wrappers) and T-Stagewise take the full least-squares step once the active
+  set reaches its bound, as R `lars` (`gamhat <- Cmax/A`) and tlars (tlars_cpp.cpp:701) do, and every step is
+  capped at `Cmax/A`, also in T-IENET. No result changed in 225 base-selector runs and 294 probe runs.
+- T-Rex+GVS passes `solver_params.tol` to its solvers as the base selector does (machine epsilon before, the
+  relative occurrences changed in 8 of 294 probe runs, no selection), and gives T-IENET-Aug the centered dummies
+  and the options of T-IENET (under NONE on raw data the twins selected differently in 8 of 12 probe runs).
+- `TRexControl::precentered` (R `trex_control(precentered = )`, Python `TRexControl.precentered`): under NONE
+  the caller centered X and y, the solvers count the intercept, and a pre-normalized design selects exactly as
+  the raw design under L2. One warning per selector if a column or y is not centered. T-Rex+SPCA passes true to
+  its T-Rex+GVS runs, because it centers X itself. NONE stays (his word).
+- Tests: `test_tsolvers_enet_quartet.cpp` (33,621 cells, archives under cpp/tests/data/enet_quartet),
+  `test_trex_enet_quartet_selectors.cpp` (memory-mapped against in memory, the twins in every selector, 20
+  pinned selections of 2dcd4745, the guard step, the paths of NONE with precentered), every solver type and
+  TIKNET under NONE with precentered equal to L2, the warning, the precentered contract of TIKNET, and the
+  field on every control and selector in R and Python.
+- Guide pages 3 (NONE and precentered, with the examples) and 9 (the twins, the two wrappers never write) on
+  three surfaces, and the 2.1.0 NEWS of R (6 Changed, 9 Fixed, 2 New), by his word.
+- The memory test of the ML methods (`test_ml_methods_memory.cpp`) failed under ASan since it exists. ASan's
+  allocator counts its own bookkeeping in `malloc_zone_statistics` (wide SVD 1.24 x X against 0.33 x X), so five
+  budgets failed, and the `asan-ubsan` preset compiled without optimization, so RidgeCV ran for more than 25
+  minutes (11 minutes in a Debug build without a sanitizer). Under a sanitizer the test reads
+  `__sanitizer_get_current_allocated_bytes()`, the bytes of the program alone, and measures the recorded growth.
+  The preset compiles at `-O1`, as the AddressSanitizer documentation recommends: RidgeCV 44 s, the full C++ suite
+  under ASan and UBSan 811 of 811 in 768 s (2,137 s before), without a report. No regular check ran the full
+  suite under a sanitizer before (no CI job, no step of the platform round), and the local round has that step
+  now.
+- Platform round on the working tree (check folder build_2026-12-08a), green on every step: macOS with 811 C++
+  tests, 3,945 R tests, 1,152 Python tests and the 13 guide examples, the manylinux wheels of CPython 3.10 to 3.14,
+  the three CI jobs on Ubuntu arm64, the objects under clang 14 with libc++ and MinGW-w64, the C++ tests on Ubuntu
+  x86-64 and the stand-in for CRAN's clang flavors. `cran_check` failed first on stale objects of an in-tree
+  build in R/TRexSelector/src (R's make tracks no header changes, a new field of TRexControl), and after they
+  went to the trash it gave Status OK (build_2026-12-08b), R-devel `--as-cran` the two NOTEs of the container.
+  The selector baseline of 2026-12-07 is unchanged in all 40 configurations, and the guide examples of pages 3
+  to 7 and 9 give the outputs of 2dcd4745 on three surfaces, the wall time aside.
+
 ### 2026-12-07
 
 #### Fix: The screening grid, the lambda2 = 0 warning in C++, a temp-dir setter, guide pages 4 to 13

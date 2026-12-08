@@ -1059,7 +1059,7 @@ class ScalingMode:
 
       ZSCORE : Divide each centered column by its sample SD (n-1); glmnet standardize=TRUE convention.
 
-      NONE : Leave X and y untouched (no centering, no scaling); the design should be unit-L2-commensurate since the dummies keep the unit-L2 standard. A design pre-normalized with normalize_design() selects under NONE exactly what the raw design selects under L2.
+      NONE : Leave X and y untouched (no centering, no scaling); the design should be unit-L2-commensurate since the dummies keep the unit-L2 standard. A design pre-normalized with normalize_design() selects under NONE with precentered=True exactly what the raw design selects under L2.
     """
     L2: typing.ClassVar[ScalingMode]  # value = <ScalingMode.L2: 0>
     NONE: typing.ClassVar[ScalingMode]  # value = <ScalingMode.NONE: 2>
@@ -1404,6 +1404,14 @@ class TRexControl:
         """
     @parallel_rnd_experiments.setter
     def parallel_rnd_experiments(self, arg0: bool) -> None:
+        ...
+    @property
+    def precentered(self) -> bool:
+        """
+        Under ScalingMode.NONE: the caller centered X and y (default False). The solvers then count the intercept, so the active set is capped at n - 1 as under L2 and ZSCORE, and a design pre-normalized with normalize_design() selects exactly what the raw design selects under L2. The selector warns once if a column of X or y is not centered. False takes X and y as supplied, for example a dictionary whose columns must not be centered. Under L2 and ZSCORE the selector centers itself and the field has no effect, and TRexSPCASelector centers X in every run.
+        """
+    @precentered.setter
+    def precentered(self, arg0: bool) -> None:
         ...
     @property
     def scaling_mode(self) -> ScalingMode:

@@ -168,6 +168,8 @@ public:
      * @param X Map to the predictor matrix (required for reconstruction).
      * @param D Map to the dummy predictor matrix (required for reconstruction).
      * @return TSolverNCGMP The deserialized TSolverNCGMP object.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverNCGMP load(const std::string& filename,
                               Eigen::Map<Eigen::MatrixXd>& X,

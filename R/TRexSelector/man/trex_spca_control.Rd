@@ -41,6 +41,7 @@ trex_spca_control(
   exch_tie_floor = 0.5,
   dummy_distribution = trex_dummy_distribution(),
   scaling_mode = "L2",
+  precentered = FALSE,
   ...
 )
 }
@@ -233,6 +234,9 @@ rejected in every mode with the column named. \code{"L2"} and
 \code{"ZSCORE"} standardize the design in place and restore it, so a
 memory-mapped design must be open in \code{"READ_WRITE"} mode; under
 \code{"NONE"} nothing is written and \code{"READ_ONLY"} mode suffices.}
+
+\item{precentered}{No effect here: T-Rex+SPCA centers \code{X} in every run, so its T-Rex+GVS runs
+always take centered data.}
 
 \item{...}{Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
 \code{en_solver_type} and \code{spca_mode} for one release. The old names are deprecated

@@ -102,6 +102,31 @@
   `selected_indices_bootstrap` and `fallback_used`. An old element name, such as `max_selected` or
   `used_fallback_trex`, gives its value for one release and warns, and `grid` of a power rule result
   gives the `lambda2` of its probes.
+* `$get_lambda()` of `tsolver_enet()` returns one value per step, the knot where the step starts, as the other
+  LARS solvers do. Up to 2.0.3 it returned k + 1 values for k steps, the last one the current lambda1, as the
+  elastic net of the 1.x versions did. `$get_alpha()` reads the current lambda1 as before. A file of an earlier
+  release loads with its last value moved into the current lambda1.
+* `tsolver_enet_aug()` honors `normalize` and `intercept` at every `lambda2`. It standardizes copies of `X`, `D`
+  and `y`, appends the ridge rows and returns the coefficients on the original scale with the intercept. Up to
+  2.0.3 it ignored both options for `lambda2 > 0`. `tsolver_ienet_aug()` returns its coefficients on the
+  original scale with the intercept, where up to 2.0.3 it returned them on the standardized scale with the
+  intercept 0. Under the same options each augmented solver now gives the path, the coefficients and the
+  statistics of `tsolver_enet()` and `tsolver_ienet()`, exactly in arithmetic and numerically on data without
+  ties. The pure T-LARS inner path of `tenet_aug_use_lars` stays outside this equivalence.
+* `$get_rss()`, `$get_r2()` and `$get_residuals()` of `tsolver_enet()`, `tsolver_enet_aug()` and
+  `tsolver_ienet_aug()` count the n data rows. Up to 2.0.3 `$get_residuals()` of `tsolver_enet()` returned the
+  n + p + L entries of the augmented residual, and RSS and R-squared of the two augmented solvers counted the
+  penalty rows at `lambda2 > 0`. `$get_cp()` of `tsolver_enet()` takes the rule of the other solvers. Up to 2.0.3
+  it had a rule of its own, which gave NaN at every step for n <= p + L + 1.
+* `tsolver_ienet_aug()` bounds the active set by n - 1 + M on centered data, M the number of groups, as
+  `tsolver_ienet()` does. Up to 2.0.3 its inner T-LASSO allowed n + M. In 300 small high-dimensional runs of
+  `trex_gvs_selector()` with `"TIENET_AUG"` no selection changed, and the relative occurrences changed in 72
+  runs, all of them where a path reached the bound. They now agree with `"TIENET"`.
+* The files of `tsolver_enet_aug()` and `tsolver_ienet_aug()` start with a marker of the solver, and a file of
+  the other solver is refused. Files of earlier releases load and are migrated.
+* `tsolver_enet_aug()` and `tsolver_ienet_aug()` give no warning on data that look preprocessed, because they
+  standardize copies of their own. Inside `trex_gvs_selector()` with `"TIENET_AUG"` the warning came from every
+  experiment before.
 
 ## Fixed
 
@@ -132,6 +157,37 @@
 * `$get_norm_type()` of the Lp-norm scaler returns the norm that `norm_type` took, `"L1"` or `"L2"`. In
   the versions 2.0.0 to 2.0.3 it returned 0 and 1, where its help said 1 and 2. The scaling itself was not
   affected.
+* T-LARS, T-LASSO, also inside `tsolver_enet_aug()` and `tsolver_ienet_aug()`, and T-Stagewise take the full
+  least-squares step once the active set reaches its bound. No variable joins then, and a LASSO drop can still
+  end the step, as in `lars` and `tlars` and as `tsolver_enet()` and `tsolver_ienet()` did. Up to 2.0.3 the step
+  ended at an entry time, which at the bound rests on rounding, and the augmented solvers could part from their
+  twins there. No step is longer than the full step, as in `lars`. In 225 runs of `trex_selector()` with
+  `"TLARS"`, `"TLASSO"` and `"TSTAGEWISE"` and in 294 runs of the selectors of the elastic nets no result
+  changed.
+* `trex_gvs_selector()` and `trex_spca_selector()` pass the tolerance `tol` of their control, 1e-6 by default,
+  to their solvers, as `trex_selector()` does. Up to 2.0.3 they ran at machine epsilon and ignored `tol`. A
+  path that reaches the rank of its data now ends there by the end test of the solver instead of going on with
+  steps that rest on rounding. In 294 probe runs no selection changed, and the relative occurrences changed in
+  8, all on one design with n = 20 and p = 60.
+* `trex_gvs_selector()` with `gvs_type = "IEN"` and `"TIENET_AUG"` hands the solver the centered dummies and the
+  options of `"TIENET"`. Up to 2.0.3 the solver centered `X`, `D` and `y` itself, which under
+  `scaling_mode = "NONE"` on data that are not centered solved another problem than `"TIENET"`. The selections
+  differed in 8 of 12 probe runs. Under `"L2"` and `"ZSCORE"` no result changes.
+* `trex_spca_selector()` under `scaling_mode = "NONE"` lets its T-Rex+GVS runs count the intercept of the data,
+  which it centers in every run. Up to 2.0.3 they allowed one active variable more, as on data that are not
+  centered.
+* `$load()` of `tsolver_enet_aug()` and `tsolver_ienet_aug()` at `lambda2 = 0` with `normalize` or `intercept`
+  continues the saved path. Up to 2.0.3 the load into the solver continued on another path, in a probe in 96 of
+  384 configurations, all of them at `lambda2 = 0` with one of the two options.
+* A refused `$load()` leaves the solver as it was. Up to 2.0.3 a reader whose load was refused had its fields
+  overwritten already.
+* `$reconnect()` of a solver that holds a response refuses `X` with another number of rows. Up to 2.0.3 it was
+  accepted without a message.
+* `$load()` of a T-OMP solver on another response continues with the products of that response. Up to 2.0.3
+  the solver kept the cached products of the old one.
+* `$load()` refuses a file that another C++ standard library wrote, with an error that names the solver. The
+  file holds the state of the tie breaker as text, and libstdc++ (Linux, Windows) and libc++ (macOS) write it in
+  different forms. Up to 2.0.3 such a file loaded with a partial state of the tie breaker, without a message.
 
 ## New
 
@@ -197,6 +253,14 @@
   matrix of the first one back and fits the new data. A memory-mapped file opened in `"READ_ONLY"` mode is
   fitted without a write when `center` and `normalize` are off. `mem_close()` waits for the object from its
   `$fit()` on.
+* `trex_control(precentered = )` and the controls of every selector state under `scaling_mode = "NONE"` that the
+  caller centered `X` and `y`. The solvers then count the intercept, so the active set is capped at n - 1 as
+  under `"L2"` and `"ZSCORE"`, and a design pre-normalized with `trex_normalize_design()` selects exactly as the
+  raw design under `"L2"`. The selector warns once if a column or the response is not centered. The default
+  `FALSE` takes `X` and `y` as supplied, for example a dictionary whose columns must not be centered. In
+  `trex_spca_control()` the field has no effect, because T-Rex+SPCA centers `X` in every run.
+* `$get_lambda()` of `tsolver_enet_aug()` and `tsolver_ienet_aug()`, one value per step on the scale of the
+  twin, and `$get_alpha()` of `tsolver_enet_aug()`, as `tsolver_enet()` has them.
 
 ## Deprecated
 

@@ -31,7 +31,7 @@ class TSolverAFS:
 
         X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once.
 
-        In-place contract: with normalize=True or intercept=True the solver is a WRITER. It centers/scales the columns of X and D IN PLACE through the views, keeps the statistics itself and holds a claim on both buffers until restore() or destruction, both of which write X and D back (restore() is idempotent and must be given the same arrays); constructing a second writer (T-solver or T-Rex selector) on a claimed buffer raises RuntimeError, because a second in-place transformation moves the data by rounding. With normalize=False and intercept=False the solver is a READER: it runs as constructed and never touches the buffers. A pipeline with several solvers on one buffer should pre-scale once in front (LpNormScaler) and construct the solvers as readers; a solver resumed with load() is a reader that expects the buffers in the saved state. y is never written (the solver centers an internal copy). A READER also accepts X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous float64, zero-copy); a WRITER raises ValueError for them.
+        In-place contract: with normalize=True or intercept=True the solver is a WRITER. It centers/scales the columns of X and D IN PLACE through the views, keeps the statistics itself and holds a claim on both buffers until restore() or destruction, both of which write X and D back (restore() is idempotent and must be given the same arrays); constructing a second writer (T-solver or T-Rex selector) on a claimed buffer raises RuntimeError, because a second in-place transformation moves the data by rounding. With normalize=False and intercept=False the solver is a READER: it runs as constructed and never touches the buffers. A pipeline with several solvers on one buffer should pre-scale once in front (LpNormScaler) and construct the solvers as readers. load() expects X and D in the state they were saved in: load into a reader on pre-scaled data, or into a writer constructed with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError. y is never written (the solver centers an internal copy). A READER also accepts X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous float64, zero-copy); a WRITER raises ValueError for them.
         """
     @typing.overload
     def __init__(self, X: numpy.typing.NDArray[numpy.float64], D: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
@@ -74,7 +74,10 @@ class TSolverAFS:
     def get_cp(self) -> list[float]:
         """
         Get the estimated Mallow's Cp values: the all-zero start first, then one per step
-        (get_num_steps() + 1 values).
+        (get_num_steps() + 1 values). Cp = RSS / sigma^2 - n + 2 df, NaN at a step with df >= n,
+        with the noise variance sigma^2 = RSS / (n - df) of the last step with n - df > 0 and
+        RSS > 0, and NaN in every entry when no step has n - df > 0 and RSS > 0. Every solver takes
+        this rule.
         """
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
@@ -126,7 +129,8 @@ class TSolverAFS:
         """
     def get_residuals(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
-        Get the residual vector at the current step.
+        Get the residual vector at the current step, n values (the data rows). The penalty rows
+        that TSolverENET, TSolverENETAug and TSolverIENETAug carry internally are left out.
         """
     def get_rss(self) -> list[float]:
         """
@@ -147,11 +151,11 @@ class TSolverAFS:
         """
     def load(self, filename: str) -> None:
         """
-        Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.
+        Restore the solver state from a binary file created by save(). The loaded solver expects X and D in the state they were saved in. Load into a reader on data in that state, or into a writer built with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError, because it would write its arrays back with the saved statistics. Other sizes of X and D raise RuntimeError as well. TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on other data with the same numbers of predictors and dummies, also with another n. They also load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At lambda2 > 0 its coefficients keep the values of that release (TSolverENETAug those of its system built from the raw X and D, TSolverIENETAug those on the standardized scale) and its intercept is 0, while under intercept or precentered its degrees of freedom count the intercept and TSolverIENETAug bounds the active set by n - 1 + M. RSS and R^2 of these two solvers are not stored in the file, so every file gives those of the data rows. A file holds the state of the tie breaker as text in the form of the C++ standard library that wrote it. libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 words alone. A file of the other form is refused on load with RuntimeError, so R and Python on Windows cannot exchange a file. A refused or failed load changes nothing, and the solver keeps its thread budget and tie band.
         """
     def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
         """
-        Reconnect the underlying native solver engine to a new batch of underlying Matrices.
+        Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed rebinds only to its own, because it writes them back through its views, and restore() gives them back first. A refused call raises RuntimeError and changes nothing.
         """
     def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"]) -> None:
         """

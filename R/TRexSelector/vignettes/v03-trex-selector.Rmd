@@ -315,16 +315,16 @@ centers `X` and `y` and divides each column of `X` by its L2 norm, `"ZSCORE"` di
 standard deviation instead, and the dummies follow the same convention. `"NONE"` takes `X` and `y` as
 supplied, for a design that was preprocessed by the caller or for a dictionary whose columns must not be
 centered (steering vectors, Fourier atoms). `trex_normalize_design()` reproduces the selector's own
-preprocessing, so a pre-normalized design under `"NONE"` selects exactly as the raw design under `"L2"`.
-It returns a list of class `NormalizedDesign` with the normalized copies `X` and `y` and their parameters
-`params`.
+preprocessing. `precentered = TRUE` states that the caller centered `X` and `y`, and a pre-normalized design
+under `"NONE"` then selects exactly as the raw design under `"L2"`. It returns a list of class
+`NormalizedDesign` with the normalized copies `X` and `y` and their parameters `params`.
 
 ```{r none}
 d <- trex_normalize_design(X, y, scaling_mode = "L2")
 round(colMeans(d$X)[1:3], 12)
 sqrt(colSums(d$X^2))[1:3]
 round(d$params$X_scales[1:3], 4)
-control <- trex_control(scaling_mode = "NONE")
+control <- trex_control(scaling_mode = "NONE", precentered = TRUE)
 n_sel <- trex_selector(d$X, d$y, tFDR = 0.1, seed = 4, verbose = FALSE, trex_control = control)
 n_sel$select()
 identical(n_sel$selected_indices, sel$selected_indices)

@@ -230,6 +230,11 @@ METHODS_WHERE_PRESENT: dict[tuple[str, str], dict[str, str]] = {
     **{(f"{_CORE}.tsolvers.ad.afs_based", new): _TSOLVER_METHODS for new in _AFS_SOLVERS.values()},
     **{(f"{_CORE}.ml_methods", name): _ML_METHODS for name in ("RidgeCV", "ElasticNet", "ElasticNetCV", "SVD", "PCA")},
 }
+# Methods that a class of a shared table gained in 1.1.0: no old name existed for them, so none is put in place.
+NEW_METHODS: dict[tuple[str, str], frozenset[str]] = {
+    (f"{_CORE}.tsolvers.ad.lars_based", "TSolverENETAug"): frozenset({"get_lambda", "get_alpha"}),
+    (f"{_CORE}.tsolvers.ad.lars_based", "TSolverIENETAug"): frozenset({"get_lambda"}),
+}
 STATIC_METHODS: dict[tuple[str, str], dict[str, str]] = {}
 
 # ---- fields of the controls and results, and properties of the selectors ----
@@ -393,14 +398,19 @@ def install() -> None:
         alias_keywords_of(_class(module_name, owner) if owner else module, attribute, names)
     for (module_name, class_name), names in METHODS_WHERE_PRESENT.items():
         cls = _class(module_name, class_name)
-        for old, new in names.items():
-            if hasattr(cls, new):
-                alias_method(cls, old, new)
+        for old, new in present_methods(module_name, class_name, cls, names).items():
+            alias_method(cls, old, new)
 
 
 def _class(module_name: str, class_name: str):
     """The class of a table key. ``Outer.Inner`` names a class inside a class."""
     return functools.reduce(getattr, class_name.split("."), importlib.import_module(module_name))
+
+
+def present_methods(module_name: str, class_name: str, cls, names: dict[str, str]) -> dict[str, str]:
+    """The old names of a shared table that a class carries: its new name exists and is not in ``NEW_METHODS``."""
+    new_here = NEW_METHODS.get((module_name, class_name), frozenset())
+    return {old: new for old, new in names.items() if hasattr(cls, new) and new not in new_here}
 
 
 def missing_targets() -> list[str]:
@@ -436,7 +446,15 @@ def missing_targets() -> list[str]:
         except AttributeError:
             missing.append(f"{module_name}.{class_name}")
             continue
-        used |= {(id(names), new) for new in names.values() if hasattr(cls, new)}
+        used |= {(id(names), new) for new in present_methods(module_name, class_name, cls, names).values()}
     for names in {id(names): names for names in METHODS_WHERE_PRESENT.values()}.values():
         missing += [f"a shared table: {new}" for new in names.values() if (id(names), new) not in used]
+    # An entry of NEW_METHODS names a method of its class
+    for (module_name, class_name), new_names in NEW_METHODS.items():
+        try:
+            cls = _class(module_name, class_name)
+        except AttributeError:
+            missing.append(f"{module_name}.{class_name}")
+            continue
+        missing += [f"{module_name}.{class_name}.{new}" for new in sorted(new_names) if not hasattr(cls, new)]
     return missing

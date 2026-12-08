@@ -315,6 +315,7 @@ test_that("TSolverENET: get_lambda, get_num_removals, get_cycling_ratio all corr
   s <- tsolver_enet(X, D, y, options = tsolver_options(lambda2 = 0.5))
   s$execute_step(T_stop = 8)
   expect_type(s$get_lambda(), "double")
+  expect_length(s$get_lambda(), s$get_num_steps())   # one knot per step
   nr <- s$get_num_removals()
   expect_type(nr, "integer")
   expect_gte(nr, 0L)
@@ -323,6 +324,85 @@ test_that("TSolverENET: get_lambda, get_num_removals, get_cycling_ratio all corr
   expect_gte(cr, 0.0)
   expect_lte(cr, 1.0)
   s$restore()
+})
+
+test_that("the augmented solvers report the knots of their twins, T-ENET-Aug also alpha", {
+  # Pre-scaled data with the flags off, as the selectors run them: the twins solve one system
+  Xs <- scale(X) / sqrt(n - 1)
+  Ds <- scale(D) / sqrt(n - 1)
+  ys <- y - mean(y)
+  opts <- tsolver_options(normalize = FALSE, intercept = FALSE, precentered = TRUE, lambda2 = 0.5)
+  e <- tsolver_enet(Xs, Ds, ys, options = opts)
+  a <- tsolver_enet_aug(Xs, Ds, ys, options = opts)
+  expect_identical(a$get_lambda(), numeric(0))
+  expect_identical(a$get_alpha(), 1)
+  e$execute_step(T_stop = 4)
+  a$execute_step(T_stop = 4)
+  expect_identical(a$get_actions(), e$get_actions())
+  expect_length(a$get_lambda(), a$get_num_steps())
+  expect_equal(a$get_lambda(), e$get_lambda(), tolerance = 1e-12)
+  expect_equal(a$get_alpha(), e$get_alpha(), tolerance = 1e-10)
+  expect_lt(a$get_alpha(), 1)
+
+  ien <- tsolver_ienet(Xs, Ds, ys, groups = .tienet_groups, options = opts)
+  ien_aug <- tsolver_ienet_aug(Xs, Ds, ys, groups = .tienet_groups, options = opts)
+  ien$execute_step(T_stop = 4)
+  ien_aug$execute_step(T_stop = 4)
+  expect_identical(ien_aug$get_actions(), ien$get_actions())
+  expect_length(ien_aug$get_lambda(), ien_aug$get_num_steps())
+  expect_equal(ien_aug$get_lambda(), ien$get_lambda(), tolerance = 1e-12)
+})
+
+test_that("the augmented solvers count RSS, R-squared, DoF, Cp and the residuals on the data rows, as their twins do", {
+  # Raw data and the default flags: each twin standardizes, the wrapper its own copies
+  for (lambda2 in c(0, 0.5, 5)) {
+    o <- tsolver_options(lambda2 = lambda2)
+    pairs <- list(
+      list(tsolver_enet(X + 0, D + 0, y, options = o), tsolver_enet_aug(X, D, y, options = o)),
+      list(tsolver_ienet(X + 0, D + 0, y, groups = .tienet_groups, options = o),
+           tsolver_ienet_aug(X, D, y, groups = .tienet_groups, options = o))
+    )
+    for (pair in pairs) {
+      path <- pair[[1]]
+      aug <- pair[[2]]
+      path$execute_step(T_stop = 4)
+      aug$execute_step(T_stop = 4)
+      expect_identical(aug$get_num_steps(), path$get_num_steps())
+      expect_equal(aug$get_rss(), path$get_rss(), tolerance = 1e-9)
+      expect_equal(aug$get_r2(), path$get_r2(), tolerance = 1e-9)
+      expect_identical(aug$get_dof(), path$get_dof())
+      expect_equal(aug$get_cp(), path$get_cp(), tolerance = 1e-9)
+      expect_identical(aug$get_r2()[[1]], 0)
+      # n values on both sides, equal, with the sum of squares of the last RSS
+      for (s in list(path, aug)) {
+        expect_length(s$get_residuals(), n)
+        expect_equal(sum(s$get_residuals()^2), tail(s$get_rss(), 1), tolerance = 1e-9)
+      }
+      expect_equal(aug$get_residuals(), path$get_residuals(), tolerance = 1e-9)
+      path$restore()
+    }
+  }
+})
+
+test_that("the augmented solvers log no already-preprocessed warning on centered data, their twins do", {
+  # The inputs of T-Rex+GVS: centered X and D with intercept = TRUE. The twin preprocesses the
+  # matrices in place and warns once for X and once for D, the wrapper works on its own copies.
+  Xc <- X - rep(colMeans(X), each = nrow(X))
+  Dc <- D - rep(colMeans(D), each = nrow(D))
+  for (lambda2 in c(0, 0.5)) {
+    o <- tsolver_options(lambda2 = lambda2, normalize = FALSE, intercept = TRUE)
+    pairs <- list(
+      list(tsolver_enet(Xc + 0, Dc + 0, y, options = o), tsolver_enet_aug(Xc, Dc, y, options = o)),
+      list(tsolver_ienet(Xc + 0, Dc + 0, y, groups = .tienet_groups, options = o),
+           tsolver_ienet_aug(Xc, Dc, y, groups = .tienet_groups, options = o))
+    )
+    for (pair in pairs) {
+      expect_identical(sum(grepl("was already centered", pair[[1]]$get_warnings())), 2L)
+      pair[[2]]$execute_step(T_stop = 3)
+      expect_false(any(grepl("already", pair[[2]]$get_warnings())))
+      pair[[1]]$restore()
+    }
+  }
 })
 
 test_that("TSolverStagewise: get_num_removals non-negative, get_cycling_ratio in [0,1]", {

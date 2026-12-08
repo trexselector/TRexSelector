@@ -9,8 +9,12 @@
  *          operator-new counter cannot see it. The measure is the number of
  *          bytes that are live on the heap, read from the allocator
  *          (malloc_zone_statistics on macOS, mallinfo2 of glibc 2.33 or later
- *          on Linux). On every other platform this file holds one skipped
- *          test. A second thread reads the value without a pause while a
+ *          on Linux). Under a sanitizer those statistics count the
+ *          allocator's own bookkeeping (wide SVD 1.24 x X under ASan against
+ *          0.33 x X without, in a Debug build as well), so the measure reads
+ *          the sanitizer's __sanitizer_get_current_allocated_bytes() there,
+ *          the bytes of the program alone. On every other platform this file
+ *          holds one skipped test. A second thread reads the value without a pause while a
  *          call runs on a design of 32 MB, and the growth of its peak over
  *          the level before the call is the working memory of the call.
  *
@@ -47,8 +51,21 @@
 #include <string>
 #include <thread>
 
-// heap statistics of the platform
-#if defined(__APPLE__)
+// heap statistics of the platform, under a sanitizer those of its allocator interface
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || \
+    __has_feature(memory_sanitizer)
+#define TREX_TEST_SANITIZED 1
+#endif
+#endif
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+#define TREX_TEST_SANITIZED 1
+#endif
+
+#if defined(TREX_TEST_SANITIZED)
+#include <sanitizer/allocator_interface.h>
+#define TREX_TEST_HEAP_STATISTICS 1
+#elif defined(__APPLE__)
 #include <malloc/malloc.h>
 #define TREX_TEST_HEAP_STATISTICS 1
 #elif defined(__GLIBC__) && defined(__GLIBC_PREREQ)
@@ -94,7 +111,9 @@ namespace {
 
 /** @brief Bytes that are allocated on the heap at this moment. */
 double live_heap_bytes() {
-#if defined(__APPLE__)
+#if defined(TREX_TEST_SANITIZED)
+    return static_cast<double>(__sanitizer_get_current_allocated_bytes());
+#elif defined(__APPLE__)
     malloc_statistics_t st {};
     malloc_zone_statistics(nullptr, &st);
     return static_cast<double>(st.size_in_use);

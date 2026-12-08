@@ -328,6 +328,175 @@ test_that("load() into a writer on the same data resumes the path of an uninterr
 })
 
 
+test_that("load() into a T-ENET or T-IENET writer on the same data continues as the saver", {
+  set.seed(9)
+  n <- 50
+  p <- 8
+  X0 <- matrix(rnorm(n * p, mean = 3, sd = 2), n, p)
+  D0 <- matrix(rnorm(n * p, mean = -1), n, p)
+  y <- as.numeric(X0[, 1] * 2 - X0[, 2] + rnorm(n))
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  o <- tsolver_options(lambda2 = 0.5)
+  makers <- list(
+    function(X, D) tsolver_enet(X, D, y, options = o),
+    function(X, D) tsolver_ienet(X, D, y, groups = rep(seq_len(p / 2), each = 2), options = o)
+  )
+  for (make in makers) {
+    X1 <- X0 + 0
+    D1 <- D0 + 0
+    saver <- make(X1, D1)
+    saver$execute_step(2)
+    saver$save(f)
+    X2 <- X0 + 0
+    D2 <- D0 + 0
+    loader <- make(X2, D2)
+    loader$load(f)
+    expect_true(loader$holds_preprocessed())
+    saver$execute_step(4)
+    loader$execute_step(4)
+    expect_gt(loader$get_num_steps(), 2)
+    expect_identical(loader$get_actions(), saver$get_actions())
+    expect_identical(loader$get_beta_path(), saver$get_beta_path())
+    expect_identical(loader$get_lambda(), saver$get_lambda())
+
+    # The writer gives its matrices back intact
+    rm(loader)
+    invisible(gc())
+    expect_equal(X2, X0, tolerance = 1e-12)
+    expect_equal(D2, D0, tolerance = 1e-12)
+  }
+})
+
+
+test_that("load() into a built augmented solver at lambda2 = 0 continues as the saver and refuses another p", {
+  # At lambda2 = 0 the inner solver preprocesses the copies of the augmented solver in place
+  set.seed(11)
+  n <- 50
+  p <- 8
+  raw <- function(n, p) {
+    X0 <- matrix(rnorm(n * p, mean = 3, sd = 2), n, p)
+    list(X = X0, D = matrix(rnorm(n * p, mean = -1), n, p), y = as.numeric(X0[, 1] * 2 - X0[, 2] + rnorm(n)))
+  }
+  a <- raw(n, p)
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  makers <- list(
+    function(r, o) tsolver_enet_aug(r$X + 0, r$D + 0, r$y, options = o),
+    function(r, o) tsolver_ienet_aug(r$X + 0, r$D + 0, r$y, groups = rep(seq_len(ncol(r$X) / 2), each = 2),
+                                     options = o)
+  )
+  for (use_lars in c(FALSE, TRUE)) {
+    o <- tsolver_options(lambda2 = 0, tenet_aug_use_lars = use_lars)
+    for (make in makers) {
+      saver <- make(a, o)
+      saver$execute_step(2)
+      saver$save(f)
+      loader <- make(a, o)
+      loader$execute_step(1)
+      loader$load(f)
+      saver$execute_step(4)
+      loader$execute_step(4)
+      expect_identical(loader$get_actions(), saver$get_actions())
+      expect_identical(loader$get_beta_path(), saver$get_beta_path())
+
+      # A state of another n loads, as the static load of C++ takes it
+      other_n <- make(raw(70, p), o)
+      other_n$execute_step(2)
+      other_n$save(f)
+      loader$load(f)
+      other_n$execute_step(4)
+      loader$execute_step(4)
+      expect_identical(loader$get_beta_path(), other_n$get_beta_path())
+
+      # Another p is refused before anything changes
+      other_p <- make(raw(n, 6), o)
+      other_p$execute_step(2)
+      other_p$save(f)
+      path <- loader$get_beta_path()
+      expect_error(loader$load(f), "dimensions do not match")
+      expect_identical(loader$get_beta_path(), path)
+      loader$execute_step(5)
+      expect_gt(loader$get_num_steps(), 0)
+    }
+  }
+})
+
+
+test_that("load() into a reader refuses a broken file and other sizes and changes nothing", {
+  set.seed(13)
+  n <- 40
+  p <- 6
+  raw <- function(n, p) {
+    X0 <- matrix(rnorm(n * p), n, p)
+    list(X = X0, D = matrix(rnorm(n * p), n, p), y = as.numeric(X0[, 1] - X0[, 2] + rnorm(n)))
+  }
+  a <- raw(n, p)
+  f <- tempfile(fileext = ".bin")
+  cut <- tempfile(fileext = ".bin")
+  on.exit(unlink(c(f, cut)), add = TRUE)
+  saver <- tsolver_lars(a$X, a$D, a$y, options = reader)
+  saver$execute_step(2)
+  saver$save(f)
+  bytes <- readBin(f, "raw", file.size(f))
+  twin <- tsolver_lars(a$X, a$D, a$y, options = reader)
+  twin$execute_step(1)
+  solver <- tsolver_lars(a$X, a$D, a$y, options = reader)
+  solver$execute_step(1)
+  path <- solver$get_beta_path()
+
+  # A file cut short
+  for (keep in round(length(bytes) * c(0.3, 0.5, 0.9))) {
+    writeBin(bytes[seq_len(keep)], cut)
+    expect_error(solver$load(cut))
+    expect_identical(solver$get_beta_path(), path)
+  }
+
+  # Another p, and another n
+  for (b in list(raw(n, p + 2), raw(2 * n, p))) {
+    other <- tsolver_lars(b$X, b$D, b$y, options = reader)
+    other$execute_step(2)
+    other$save(f)
+    expect_error(solver$load(f), "dimensions do not match")
+    expect_identical(solver$get_beta_path(), path)
+  }
+
+  # The solver continues as its twin
+  solver$execute_step(4)
+  twin$execute_step(4)
+  expect_identical(solver$get_actions(), twin$get_actions())
+  expect_identical(solver$get_beta_path(), twin$get_beta_path())
+})
+
+
+test_that("load() keeps the thread budget of the solver", {
+  set.seed(17)
+  n <- 50
+  p <- 8
+  X0 <- matrix(rnorm(n * p, mean = 3, sd = 2), n, p)
+  D0 <- matrix(rnorm(n * p, mean = -1), n, p)
+  y0 <- as.numeric(X0[, 1] * 2 - X0[, 2] + rnorm(n))
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  groups <- rep(seq_len(p / 2), each = 2)
+  makers <- list(
+    function() tsolver_lars(X0 + 0, D0 + 0, y0, options = writer),
+    function() tsolver_lars(X0 + 0, D0 + 0, y0, options = reader),
+    function() tsolver_enet_aug(X0 + 0, D0 + 0, y0, options = tsolver_options(lambda2 = 0)),
+    function() tsolver_ienet_aug(X0 + 0, D0 + 0, y0, groups = groups, options = tsolver_options(lambda2 = 0))
+  )
+  for (make in makers) {
+    saver <- make()
+    saver$execute_step(2)
+    saver$save(f)
+    solver <- make()
+    solver$set_num_threads(2)
+    solver$load(f)
+    expect_equal(solver$get_num_threads(), 2)
+  }
+})
+
+
 test_that("load() refuses a writer on other data or with other options and changes nothing", {
   set.seed(3)
   n <- 40
@@ -436,4 +605,78 @@ test_that("reconnect() moves the hold of a reader from one file to another at on
   # A refused reconnect takes no hold
   expect_error(s$reconnect(m2, Ds[, -1]), "D dimensions do not match", fixed = TRUE)
   expect_identical(c(holders(m2), holders(md)), c(1L, 1L))
+})
+
+
+test_that("load() refuses a file whose tie-breaker text another standard library wrote and changes nothing", {
+  # The text of the tie breaker: digits and blanks behind an 8-byte length (little endian), 624 or 625 words
+  engine_text <- function(bytes) {
+    digit <- bytes >= as.raw(0x30) & bytes <= as.raw(0x39)
+    text <- digit | bytes == as.raw(0x20)
+    for (i in which(digit)) {
+      if (i <= 8) next
+      len <- sum(as.numeric(bytes[(i - 8):(i - 1)]) * 256^(0:7))
+      if (len < 2 * 624 - 1 || len > 11 * 626 || i + len - 1 > length(bytes)) next
+      if (all(text[i:(i + len - 1)])) return(c(i, len))
+    }
+    NULL
+  }
+  with_text <- function(bytes, at, new) {
+    len <- length(new)
+    len_field <- as.raw(c(len %% 256, (len %/% 256) %% 256, rep(0, 6)))
+    c(bytes[seq_len(at[1] - 9)], len_field, new, bytes[(at[1] + at[2]):length(bytes)])
+  }
+  set.seed(17)
+  n <- 40
+  p <- 6
+  X0 <- matrix(rnorm(n * p, mean = 2), n, p)
+  D0 <- matrix(rnorm(n * p), n, p)
+  y0 <- as.numeric(X0[, 1] - X0[, 2] + rnorm(n))
+  f <- tempfile(fileext = ".bin")
+  bad <- tempfile(fileext = ".bin")
+  on.exit(unlink(c(f, bad)), add = TRUE)
+  makers <- list(
+    writer = function(X, D) tsolver_lars(X, D, y0),
+    reader = function(X, D) tsolver_lars(X, D, y0, options = reader),
+    enet_aug = function(X, D) tsolver_enet_aug(X, D, y0, options = tsolver_options(lambda2 = 0.5)),
+    ienet_aug = function(X, D) tsolver_ienet_aug(X, D, y0, groups = rep(seq_len(p / 2), each = 2),
+                                                 options = tsolver_options(lambda2 = 0.5))
+  )
+  for (nm in names(makers)) {
+    make <- makers[[nm]]
+    saver <- make(X0 + 0, D0 + 0)
+    saver$execute_step(3)
+    saver$save(f)
+    bytes <- readBin(f, "raw", file.size(f))
+    at <- engine_text(bytes)
+    expect_false(is.null(at), label = nm)
+    text <- bytes[at[1]:(at[1] + at[2] - 1)]
+    last_blank <- max(which(text == as.raw(0x20)))
+    variants <- list(c(text, charToRaw(" 624")), text[seq_len(last_blank - 1)])
+
+    X1 <- X0 + 0
+    D1 <- D0 + 0
+    s <- make(X1, D1)
+    s$execute_step(2)
+    twin <- make(X0 + 0, D0 + 0)
+    twin$execute_step(2)
+    path <- s$get_beta_path()
+    holds <- s$holds_preprocessed()
+    for (v in variants) {
+      writeBin(with_text(bytes, at, v), bad)
+      expect_error(s$load(bad), "standard library", label = nm)
+      expect_identical(s$get_beta_path(), path, label = nm)
+      expect_identical(s$holds_preprocessed(), holds, label = nm)
+    }
+    s$execute_step(4)
+    twin$execute_step(4)
+    expect_identical(s$get_beta_path(), twin$get_beta_path(), label = nm)
+
+    # The file as saved loads
+    s$load(f)
+    expect_identical(s$get_beta_path(), saver$get_beta_path(), label = nm)
+    s$restore()
+    expect_equal(X1, X0, tolerance = 1e-12)
+    expect_equal(D1, D0, tolerance = 1e-12)
+  }
 })

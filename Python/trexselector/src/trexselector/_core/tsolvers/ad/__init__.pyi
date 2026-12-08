@@ -42,7 +42,7 @@ class TSolverOptions:
     @property
     def intercept(self) -> bool:
         """
-        Center X and D in place (a writer, as for normalize) and the solver's internal copy of y (an intercept is fitted). False when the caller pre-centered. Default True.
+        Center X and D in place (a writer, as for normalize) and the solver's internal copy of y (an intercept is fitted). False when the caller pre-centered. Default True. TSolverENETAug and TSolverIENETAug center copies of their own instead and never write X or D.
         """
     @intercept.setter
     def intercept(self, arg0: bool) -> None:
@@ -74,7 +74,7 @@ class TSolverOptions:
     @property
     def normalize(self) -> bool:
         """
-        Scale each column of X (and D) to unit L2 norm (or unit SD, see scaling_mode), IN PLACE through the views (the solver becomes a writer and claims the buffers until restore() or destruction). False when the caller pre-scaled. Default True.
+        Scale each column of X (and D) to unit L2 norm (or unit SD, see scaling_mode), IN PLACE through the views (the solver becomes a writer and claims the buffers until restore() or destruction). False when the caller pre-scaled. Default True. TSolverENETAug and TSolverIENETAug scale copies of their own instead and never write X or D.
         """
     @normalize.setter
     def normalize(self, arg0: bool) -> None:
@@ -106,7 +106,7 @@ class TSolverOptions:
     @property
     def tenet_aug_use_lars(self) -> bool:
         """
-        TENETAug / TIENETAug: pure-LARS inner path that never drops variables (True) instead of the LASSO inner path (False, default).
+        TENETAug / TIENETAug: pure-LARS inner path that never drops variables (True) instead of the LASSO inner path (False, default). The pure-LARS path takes the same standardized copies, but it stays outside the equivalence of the augmented solvers with TENET and TIENET.
         """
     @tenet_aug_use_lars.setter
     def tenet_aug_use_lars(self, arg0: bool) -> None:

@@ -83,7 +83,8 @@ protected:
     // LARS specific state variables
     // ==========================================================================
 
-    /** @brief Regularization parameter sequence (max. correlation per step). */
+    /** @brief Regularization parameter sequence: the knot at the start of each step
+     *  (max. correlation that the step uses). */
     std::vector<double> lambda_;
 
     /**
@@ -141,6 +142,44 @@ protected:
                  Eigen::Map<Eigen::VectorXd>& y,
                  const TSolverOptions& options,
                  SolverTypeLarsBased algorithm_type);
+
+    /**
+     * @brief Data constructor of a reader that starts with a drop set, the internal hook of the solvers by
+     *        row augmentation: their own standardization drops the degenerate columns, and the inner solver
+     *        excludes them before it derives its limits, as the pathwise twin does after preprocess().
+     * @param preset_dropped Unified column indices (< p + L), in the order of the twin's drop set.
+     * @throws std::invalid_argument for a writer (normalize or intercept) with drops, or an index out of range.
+     */
+    TSolverLARS(Eigen::Map<Eigen::MatrixXd>& X,
+                 Eigen::Map<Eigen::MatrixXd>& D,
+                 Eigen::Map<Eigen::VectorXd>& y,
+                 const TSolverOptions& options,
+                 SolverTypeLarsBased algorithm_type,
+                 std::vector<std::size_t> preset_dropped);
+
+    /**
+     * @brief Archive migration of an inner writer of the solvers by row augmentation at lambda2 = 0 (released
+     *        layout): the statistics move to the wrapper, and the solver becomes the reader of the present
+     *        route with the same row bound (precentered = intercept_dof()).
+     * @param meansx, normsx, meansd, normsd Receive the column statistics; empty for a reader.
+     * @param mu_y Receives the mean of the response.
+     * @param y Receives a copy of the response the solver works on, centered under intercept, which a fresh
+     *        wrapper holds as its own response.
+     */
+    void hand_over_statistics(Eigen::VectorXd& meansx, Eigen::VectorXd& normsx, Eigen::VectorXd& meansd,
+                              Eigen::VectorXd& normsd, double& mu_y, Eigen::VectorXd& y);
+
+    /**
+     * @brief Archive migration of an inner reader of the solvers by row augmentation at lambda2 > 0 (released
+     *        layout) whose wrapper carries an intercept: the solver counts it itself, as precentered on the
+     *        augmented system, which adds 1 to every DoF and lowers the row bound by 1.
+     */
+    void count_intercept_dof();
+
+    // The solvers by row augmentation build and migrate their inner solver through the hooks above,
+    // and read its coefficient path for the data-row statistics
+    friend class TSolverENETAug;
+    friend class TSolverIENETAug;
 
 public:
 
@@ -236,9 +275,8 @@ public:
     // Specific Getters and Setters for TLARS
     // ============================================================================
 
-    /** @brief Get regularization parameter sequence (lambda = max. correlation per step).
-     *  @note T-ENET uses a different convention: an initial entry followed by
-     *  the decreasing L1 penalty per step, i.e. size() == steps + 1. */
+    /** @brief Get regularization parameter sequence: one value per step, the knot at its
+     *  start, i.e. the max. correlation that the step uses (size() == steps). */
     const std::vector<double>& get_lambda() const noexcept { return lambda_; }
 
     /**
@@ -333,6 +371,8 @@ public:
      * @param D Map to dummy matrix.
      *
      * @return Deserialized TSolverLARS object connected to X and D.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverLARS load(const std::string& filename,
                              Eigen::Map<Eigen::MatrixXd>& X,
@@ -434,7 +474,10 @@ protected:
      * @param u Equiangular predictor combination.
      *
      * @return Pair of {gamma, projection_vector} where projection[i] = X^T_{inactives} u.
-     *         Maximum safe increment (gamma), constrained to no over-shooting/ties.
+     *         Maximum safe increment (gamma), constrained to no over-shooting/ties. With the
+     *         active set at its bound (max_actives_) no variable can join, and gamma is the full
+     *         least-squares step Cmax / A_A, as in R lars and tlars. No step is longer
+     *         than Cmax / A_A (the cap of R lars).
      */
     virtual std::pair<double, Eigen::VectorXd> compute_step_size(
         double Cmax,

@@ -194,6 +194,8 @@ const TRexSPCAResult& TRexSPCASelector::select() {
         // value can never reach the derivation check of the T-Rex+GVS selector.
         tg::TRexGVSControl gvs_control = spca_control_;   // the GVS part of the control
         gvs_control.solver_type = tg::to_solver_type(gvs_control.en_solver_type);
+        // X is centered above and z_m holds its scores, so the data are centered in every mode
+        gvs_control.precentered = true;
 
         std::vector<Eigen::Index> active_set;
         {

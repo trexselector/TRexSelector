@@ -158,6 +158,7 @@ int main() {
 
     TRexControl n_control;
     n_control.scaling_mode = ScalingMode::NONE;
+    n_control.precentered = true;   // the caller centered X and y
     TRexSelector n_sel(Xn_map, yn_map, 0.1, n_control, 42, false);
     n_sel.select();
     std::cout << std::boolalpha << "same selection as under L2: "

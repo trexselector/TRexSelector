@@ -128,17 +128,32 @@ void TSolverBase::preprocess() {
         claim_d_ = bufreg::BufferClaim(D_->data(), writer_claim_message("D"));
     }
 
+    // 1.-5. The shared standardization, on the caller's buffers
+    Eigen::MatrixXd no_dummies;
+    const Eigen::Ref<Eigen::MatrixXd> D = D_.has_value() ? Eigen::Ref<Eigen::MatrixXd>(*D_)
+                                                         : Eigen::Ref<Eigen::MatrixXd>(no_dummies);
+    standardize_blocks(*X_, D, y_);
+
+    // From here on this object is responsible for writing back.
+    holds_preprocessed_.value = true;
+}
+
+
+void TSolverBase::standardize_blocks(Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::MatrixXd> D,
+                                     Eigen::Ref<Eigen::VectorXd> y, bool warn_preprocessed) {
+    const bool with_dummies = num_dummies_ > 0 && D.cols() > 0;
+
     // 1. Preprocess original predictors X
-    su_preproc::preprocess_mat_statistics(*X_, intercept_, normalize_,
+    su_preproc::preprocess_mat_statistics(X, intercept_, normalize_,
         eps_, meansx_, normsx_, dropped_indices_, scaling_mode_,
-        threads_for(static_cast<double>(X_->rows()) * static_cast<double>(X_->cols())));
+        threads_for(static_cast<double>(X.rows()) * static_cast<double>(X.cols())));
 
     // 2. Preprocess dummy predictors D (Offset dropped indices)
-    if (D_.has_value() && num_dummies_ > 0) {
+    if (with_dummies) {
         std::vector<std::size_t> d_dropped;
-        su_preproc::preprocess_mat_statistics(*D_, intercept_, normalize_,
+        su_preproc::preprocess_mat_statistics(D, intercept_, normalize_,
             eps_, meansd_, normsd_, d_dropped, scaling_mode_,
-            threads_for(static_cast<double>(D_->rows()) * static_cast<double>(D_->cols())));
+            threads_for(static_cast<double>(D.rows()) * static_cast<double>(D.cols())));
 
         // Map D drops into the unified index space
         for (std::size_t j : d_dropped) {
@@ -147,7 +162,7 @@ void TSolverBase::preprocess() {
     }
 
     // 3. Center Response
-    if (intercept_) { su_preproc::center_response(y_, mu_y_); }
+    if (intercept_) { su_preproc::center_response(y, mu_y_); }
 
     // 4. Log any dropped columns due to low variance
     if (normalize_ && !dropped_indices_.empty()) {
@@ -162,13 +177,35 @@ void TSolverBase::preprocess() {
     //    pre-scaled pipeline that should run as constructed, or a previous
     //    writer that was destroyed without restore()). A warning, not an
     //    error: standardized raw data are legitimate. No extra pass.
+    if (!warn_preprocessed) { return; }  // own copies: the caller's data stay untouched
     warn_if_already_preprocessed("X", meansx_, normsx_);
-    if (D_.has_value() && num_dummies_ > 0) {
+    if (with_dummies) {
         warn_if_already_preprocessed("D", meansd_, normsd_);
     }
+}
 
-    // From here on this object is responsible for writing back.
-    holds_preprocessed_.value = true;
+
+void TSolverBase::check_loaded_statistics(std::size_t p, std::size_t L, const Eigen::VectorXd& meansx,
+                                          const Eigen::VectorXd& normsx, const Eigen::VectorXd& meansd,
+                                          const Eigen::VectorXd& normsd, int scaling_mode,
+                                          const std::vector<std::size_t>& dropped) const {
+    const auto fits = [](const Eigen::VectorXd& v, std::size_t n) {
+        return v.size() == 0 || static_cast<std::size_t>(v.size()) == n;
+    };
+    const char* bad = !fits(meansx, p) ? "meansx_" : !fits(normsx, p) ? "normsx_"
+                    : !fits(meansd, L) ? "meansd_" : !fits(normsd, L) ? "normsd_" : nullptr;
+    if (bad == nullptr && scaling_mode != static_cast<int>(TSolverScalingMode::L2) &&
+        scaling_mode != static_cast<int>(TSolverScalingMode::ZSCORE)) {
+        bad = "scaling_mode";
+    }
+    if (bad == nullptr && std::any_of(dropped.begin(), dropped.end(), [&](std::size_t j) { return j >= p + L; })) {
+        bad = "dropped_indices_";
+    }
+    if (bad != nullptr) {
+        throw std::runtime_error(concat_msg(solver_type_to_string(), ": load(): the field ", bad,
+                                            " does not fit the sizes of the archive (p = ", p, ", L = ", L,
+                                            "), so the file is damaged."));
+    }
 }
 
 
@@ -418,7 +455,12 @@ SparseBetaPath TSolverBase::make_scaled_sparse_path(double pre_divisor) const {
     SparseBetaPath out;
     out.p_total = p_original_ + num_dummies_;
     out.steps = betaPathSparse_;
+    scale_sparse_path(out, pre_divisor);
+    return out;
+}
 
+
+void TSolverBase::scale_sparse_path(SparseBetaPath& out, double pre_divisor) const {
     for (SparseBetaStep& step : out.steps) {
         for (std::size_t k = 0; k < step.idx.size(); ++k) {
             // Same operation order as the dense accessors: penalty rescale
@@ -438,7 +480,6 @@ SparseBetaPath TSolverBase::make_scaled_sparse_path(double pre_divisor) const {
             step.val[k] = v;
         }
     }
-    return out;
 }
 
 
@@ -751,11 +792,16 @@ Eigen::VectorXd TSolverBase::get_beta(int step) const {
     for (std::size_t k = 0; k < s.idx.size(); ++k) {
         coef(static_cast<Eigen::Index>(s.idx[k])) = s.val[k];
     }
+    scale_coefficients(coef);
+    return coef;
+}
+
+
+void TSolverBase::scale_coefficients(Eigen::VectorXd& coef) const {
     if (normalize_) {
         if (normsx_.size() > 0) coef.head(p_original_).array() /= normsx_.array();
         if (normsd_.size() > 0) coef.tail(num_dummies_).array() /= normsd_.array();
     }
-    return coef;
 }
 
 
@@ -920,6 +966,15 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
         throw std::runtime_error(
             concat_msg(
                 solver_type_to_string(), ": reconnect(): D dimensions do not match serialized state."
+            )
+        );
+    }
+    // The response of the state fixes n; a solver without one (a wrapper) takes any n
+    if (y_.size() > 0 && y_.size() != X.rows()) {
+        throw std::runtime_error(
+            concat_msg(
+                solver_type_to_string(), ": reconnect(): X dimensions do not match serialized state: ",
+                X.rows(), " rows, and the response has ", y_.size(), "."
             )
         );
     }

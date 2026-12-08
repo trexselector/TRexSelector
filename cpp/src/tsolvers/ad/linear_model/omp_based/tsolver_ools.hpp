@@ -147,6 +147,8 @@ public:
      * @param X Map to the predictor matrix (used for reconnecting after loading).
      * @param D Map to the dummy predictor matrix (used for reconnecting after loading).
      * @return A TSolverOOLS object loaded from the specified file.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverOOLS load(const std::string& filename,
                              Eigen::Map<Eigen::MatrixXd>& X,

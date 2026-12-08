@@ -723,7 +723,7 @@ Eigen::MatrixXd TRexGVSSelector::draw_cluster_dummy_layer(std::mt19937& rng) con
 //
 // dst is (n x L) = horzcat of `dummy_layers_[k]`. All augmentation (ridge /
 // group-indicator rows) is built inside TSolverENETAug / TSolverIENETAug.
-// Column scaling: caller (EN variants center + rescale; IEN passes raw).
+// Column scaling: the caller centers the columns (every variant, norms kept).
 
 template <typename Derived>
 void TRexGVSSelector::assemble_dummy_block(std::size_t k,
@@ -905,9 +905,10 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
                 opts.lambda2            = lambda2_;
                 opts.normalize          = false;
                 opts.intercept          = false;
-                // X_ and y_ are centered in every mode except NONE, D_k
-                // always: the design has rank n - 1.
-                opts.precentered        = (trex_control_.scaling_mode != dn::ScalingMode::NONE);
+                // X_ and y_ are centered in every mode except NONE, where the
+                // control's precentered states it, D_k always: rank n - 1.
+                opts.precentered        = (trex_control_.scaling_mode != dn::ScalingMode::NONE)
+                                          || trex_control_.precentered;
                 opts.verbose            = false;
                 opts.scaling_mode       = solver_scaling;
                 opts.tenet_aug_use_lars = gvs_control_.tenet_aug_use_lars;
@@ -925,6 +926,9 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
                 // The inner split of the cores is the solver's budget; inside
                 // the parallel K-loop its regions stay serial anyway.
                 opts.n_threads = trex_control_.max_inner_threads;
+                // The tolerance of the control (1e-6 by default), as the base selector passes it
+                // (trex_solver_dispatch.hpp). The activeness threshold below stays machine epsilon.
+                opts.tol = trex_control_.solver_params.tol;
                 if (ien_native) {
                     // IEN native: pathwise LARS-IEN (no augmented copies).
                     // X is the shared base-normalized map, D_k was CENTERED
@@ -943,24 +947,15 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
                         opts
                     );
                 } else if (ien) {
-                    // IEN aug: group-informed row augmentation inside
-                    // TSolverIENETAug. D_k is RAW; with normalize=false,
-                    // intercept=true the wrapper CENTERS its OWNED copies of
-                    // the data blocks (no per-column rescaling — the
-                    // realized dummy norms are part of the null, the
-                    // as-drawn dummy convention; centering is a no-op on the
-                    // already-normalized X) BEFORE appending the group-ridge
-                    // rows. The same flags govern the degenerate
-                    // lambda2 == 0 collapse (inner solver centers, does not
-                    // rescale).
-                    tsolvers::ad::TSolverOptions ien_aug_opts = opts;
-                    ien_aug_opts.intercept = true;
+                    // IEN aug: the inputs and options of TIENET (center-only D_k, normalize and intercept
+                    // false), so both solve one problem in every scaling mode. The wrapper appends the
+                    // group-ridge rows to its copies (none at lambda2 = 0), its inner solver is a reader.
                     solver = std::make_unique<lars::TSolverIENETAug>(
                         *X_solver_map_,
                         *D_solver_maps_[k],
                         *y_solver_map_,
                         gvs_setup_.assigned_groups,
-                        ien_aug_opts
+                        opts
                     );
                 } else if (en_aug) {
                     // EN-aug: Zou-Hastie augmentation inside TSolverENETAug,
@@ -1081,12 +1076,6 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
     const std::size_t K     = trex_control_.K;
     const std::size_t LL    = ctx.L_iter;
 
-    const bool ien = (gvs_control_.gvs_type == GVSType::IEN);
-    // The native IEN solver (pathwise LARS-IEN) consumes the center-only
-    // D_k directly; only the TIENETAug wrapper takes it raw.
-    const bool ien_native = ien &&
-        (trex_control_.solver_type == disp::TSolverType::TIENET);
-
     // Fresh dummy data invalidates the cached solvers. Clear them BEFORE the
     // dummy buffers they view are reassigned below, so no dangling view
     // exists even transiently (same contract as the base-class L-loop hook).
@@ -1157,13 +1146,10 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
     // ALL variants keep the realized dummy column norms (the as-drawn dummy
     // convention below — the chi fluctuation of the MVN draw is part of the dummy null
     // distribution; erasing it made dummies systematically less competitive
-    // and inflated the realized FDR). EN variants and IEN native (TIENET):
-    // the dummy columns are CENTERED ONLY here (the native solver runs with
-    // normalize/intercept=false on the shared pre-normalized X and must not
-    // touch its data). IEN aug (TIENETAug): the block stays RAW — the
-    // wrapper centers its owned copies itself (normalize=false,
-    // intercept=true) before appending the group-ridge rows, yielding the
-    // identical center-only convention.
+    // and inflated the realized FDR). The dummy columns of every variant are
+    // CENTERED ONLY here: the solvers run with normalize/intercept=false on
+    // the shared pre-normalized X and must not touch its data, and both IEN
+    // solvers receive the same block.
     if (gvs_use_memory_mapping_) {
         // Memory-mapped path: write directly into the per-K mmap buffers
         // pre-allocated in on_select_begin() (n rows each).
@@ -1178,7 +1164,6 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
                     "mmap buffer row count does not match n.");
             }
             assemble_dummy_block(k, dmap);
-            if (!ien || ien_native) {
             // The as-drawn dummy convention: dummies enter the solver centered
             // only, with NO per-column norm equalization. The cluster-MVN draw
             // already carries the correct population scale (Sigma_m computed
@@ -1190,11 +1175,8 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
             // lambda2): PC1 FDR inflated from ~0.10 (the 1.x versions of the R
             // package, which keep the fluctuation) to ~0.13. Center-only matches
             // their pipeline (dummies are centered by the augmented scale() there).
-            // Applies to the EN variants AND the native IEN solver
-            // (TIENET); only the TIENETAug wrapper takes
-            // the block raw and reaches the same state via its own centering.
-                dmap.rowwise() -= dmap.colwise().mean();
-            }
+            // Applies to every variant, EN and IEN, pathwise and augmented.
+            dmap.rowwise() -= dmap.colwise().mean();
             // Bind the long-lived Map for run_K_experiments. The owning
             // storage is the mmap file managed by memmap_mgr_.
             D_solver_maps_[k] = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(
@@ -1208,12 +1190,10 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
         D_solver_maps_.resize(K);
         for (std::size_t k = 0; k < K; ++k) {
             assemble_dummy_block(k, D_solver_bufs_[k]);
-            if (!ien || ien_native) {
-                // Center-only, as-drawn norms — see the
-                // memory-mapped branch above for the full rationale.
-                D_solver_bufs_[k].rowwise() -=
-                    D_solver_bufs_[k].colwise().mean();
-            }
+            // Center-only, as-drawn norms — see the
+            // memory-mapped branch above for the full rationale.
+            D_solver_bufs_[k].rowwise() -=
+                D_solver_bufs_[k].colwise().mean();
             D_solver_maps_[k] = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(
                 D_solver_bufs_[k].data(),
                 D_solver_bufs_[k].rows(),

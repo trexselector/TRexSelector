@@ -184,6 +184,8 @@ public:
      * @param D Map to dummy matrix.
      *
      * @return Deserialized TSolverStagewise object connected to X and D.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverStagewise load(const std::string& filename,
                                   Eigen::Map<Eigen::MatrixXd>& X,

@@ -3,7 +3,8 @@
 
 Usage: python3 tools/check_line_length.py [--max 120] [--summary] [PATH ...]
 
-Exempt: binary and data files (images, CSV, RDS, RDA, BIN, PDF), generated files
+Exempt: binary and data files (images, CSV, RDS, RDA, BIN, PDF, the text files of test data
+under cpp/tests/data, which stay as written), generated files
 (the pybind11 stubs, the roxygen man pages, RcppExports, inst/CITATION, the
 vendored C++ copy of the R package, the Makevars written by bundle_for_cran.sh),
 third-party files (the CSL style, the vendored Doxygen theme), patch files (their
@@ -27,6 +28,7 @@ EXEMPT_PATTERNS = (
     re.compile(r"^R/TRexSelector/inst/CITATION$"),
     re.compile(r"^\.clang-tidy$"),
     re.compile(r"^cpp/docs/vendor/"),
+    re.compile(r"^cpp/tests/data/.*\.txt$"),
 )
 URL_RE = re.compile(r"https?://|doi\.org/|doi: 10\.")
 TABLE_ROW_RE = re.compile(r"^\s*\|")

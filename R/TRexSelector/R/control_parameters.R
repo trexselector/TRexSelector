@@ -128,6 +128,13 @@
 #'   \code{"ZSCORE"} standardize the design in place and restore it, so a
 #'   memory-mapped design must be open in \code{"READ_WRITE"} mode; under
 #'   \code{"NONE"} nothing is written and \code{"READ_ONLY"} mode suffices.
+#' @param precentered Logical (default \code{FALSE}). Under \code{scaling_mode = "NONE"}: the caller
+#'   centered \code{X} and \code{y}. The solvers then count the intercept, so the active set is capped at
+#'   \code{n - 1} as under \code{"L2"} and \code{"ZSCORE"}, and a design pre-normalized with
+#'   \code{\link{trex_normalize_design}} selects exactly what the raw design selects under \code{"L2"}. The
+#'   selector warns once if a column of \code{X} or \code{y} is not centered. \code{FALSE} takes \code{X}
+#'   and \code{y} as supplied, for example a dictionary whose columns must not be centered. Under
+#'   \code{"L2"} and \code{"ZSCORE"} the selector centers itself and the field has no effect.
 #'
 #' @param ... Takes the old names \code{solver} and \code{opt_threshold} of the arguments \code{solver_type} and
 #'   \code{opt_thresh} for one release. The old names are deprecated
@@ -162,7 +169,8 @@ trex_control <- function(solver_type = "TLARS",
                          exch_tie_floor = 0.5,
                          tenet_aug_use_lars = FALSE,
                          dummy_distribution = trex_dummy_distribution(),
-                         scaling_mode = "L2") {
+                         scaling_mode = "L2",
+                         precentered = FALSE) {
 
   if (max_dummy_multiplier < 1) {
     stop("max_dummy_multiplier must be >= 1. Got: ", max_dummy_multiplier)
@@ -174,6 +182,9 @@ trex_control <- function(solver_type = "TLARS",
   lloop_strategy <- .match_enum(lloop_strategy, c("SKIPL", "STANDARD", "HCONCAT", "PERMUTATION",
                                                  "PERMUTATION_SEEDED", "SEEDED"), "lloop_strategy")
   scaling_mode <- .match_enum(scaling_mode, c("L2", "ZSCORE", "NONE"), "scaling_mode")
+  if (!is.logical(precentered) || length(precentered) != 1L || is.na(precentered)) {
+    stop("precentered must be TRUE or FALSE.")
+  }
   if (tloop_max_stagnant_steps < 1) {
     stop("tloop_max_stagnant_steps must be >= 1. Got: ", tloop_max_stagnant_steps)
   }
@@ -211,7 +222,8 @@ trex_control <- function(solver_type = "TLARS",
     exch_tie_floor          = exch_tie_floor,
     tenet_aug_use_lars      = tenet_aug_use_lars,
     dummy_distribution      = dummy_distribution,
-    scaling_mode            = scaling_mode
+    scaling_mode            = scaling_mode,
+    precentered             = precentered
   )
 }
 
@@ -342,7 +354,8 @@ trex_da_control <- function(da_method = "BT",
                             exch_tie_floor = 0.5,
                             tenet_aug_use_lars = FALSE,
                             dummy_distribution = trex_dummy_distribution(),
-                            scaling_mode = "L2") {
+                            scaling_mode = "L2",
+                            precentered = FALSE) {
   bt_selection_mode <- match.arg(bt_selection_mode, c("FeasibleOnly", "RFaithful"))
   da_method <- .match_enum(da_method, c("BT", "AR1", "EQUI", "NN", "PRIOR_GROUPS"), "da_method")
   hc_linkage <- .match_linkage(hc_linkage)
@@ -363,7 +376,8 @@ trex_da_control <- function(da_method = "BT",
                        opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, lambda2 = lambda2,
                        rho_afs = rho_afs, ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
                        exch_tie_floor = exch_tie_floor, tenet_aug_use_lars = tenet_aug_use_lars,
-                       dummy_distribution = dummy_distribution, scaling_mode = scaling_mode)
+                       dummy_distribution = dummy_distribution, scaling_mode = scaling_mode,
+                       precentered = precentered)
   c(own, base)
 }
 
@@ -506,7 +520,8 @@ trex_gvs_control <- function(gvs_type = "EN",
                              exch_tie_alpha = -1,
                              exch_tie_floor = 0.5,
                              dummy_distribution = trex_dummy_distribution(),
-                             scaling_mode = "L2") {
+                             scaling_mode = "L2",
+                             precentered = FALSE) {
   # NULL resolves by track: the EN-shaped ridge CV for EN, the IEN-geometry
   # tuner (group-consuming, no p/2 conversion) for IEN. 1SE in both cases —
   # the MIN rule tends to pin to the grid floor.
@@ -561,7 +576,8 @@ trex_gvs_control <- function(gvs_type = "EN",
                        max_dummy_multiplier = max_dummy_multiplier, use_max_T_stop = use_max_T_stop,
                        opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, rho_afs = rho_afs,
                        ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha, exch_tie_floor = exch_tie_floor,
-                       dummy_distribution = dummy_distribution, scaling_mode = scaling_mode)
+                       dummy_distribution = dummy_distribution, scaling_mode = scaling_mode,
+                       precentered = precentered)
   c(own, .base_part(base, c("lambda2", "tenet_aug_use_lars")))
 }
 
@@ -654,7 +670,8 @@ trex_screening_control <- function(use_bootstrap_ci = FALSE,
                                    exch_tie_floor = 0.5,
                                    tenet_aug_use_lars = FALSE,
                                    dummy_distribution = trex_dummy_distribution(),
-                                   scaling_mode = "L2") {
+                                   scaling_mode = "L2",
+                                   precentered = FALSE) {
   screening_method <- .match_enum(screening_method,
                                   c("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN"),
                                   "screening_method")
@@ -675,7 +692,8 @@ trex_screening_control <- function(use_bootstrap_ci = FALSE,
                        opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, lambda2 = lambda2,
                        rho_afs = rho_afs, ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
                        exch_tie_floor = exch_tie_floor, tenet_aug_use_lars = tenet_aug_use_lars,
-                       dummy_distribution = dummy_distribution, scaling_mode = scaling_mode)
+                       dummy_distribution = dummy_distribution, scaling_mode = scaling_mode,
+                       precentered = precentered)
   c(own, base)
 }
 
@@ -736,7 +754,8 @@ trex_biobank_screening_control <- function(lower_bound_FDR = 0.05,
                                            exch_tie_floor = 0.5,
                                            tenet_aug_use_lars = FALSE,
                                            dummy_distribution = trex_dummy_distribution(),
-                                           scaling_mode = "L2") {
+                                           scaling_mode = "L2",
+                                           precentered = FALSE) {
   c(list(lower_bound_FDR = lower_bound_FDR, upper_bound_FDR = upper_bound_FDR),
     trex_screening_control(use_bootstrap_ci = use_bootstrap_ci, R_boot = R_boot, ci_grid_step = ci_grid_step,
                            screening_method = screening_method, corr_coef = corr_coef, rho_thresh_da = rho_thresh_da,
@@ -749,7 +768,8 @@ trex_biobank_screening_control <- function(lower_bound_FDR = 0.05,
                            opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, lambda2 = lambda2,
                            rho_afs = rho_afs, ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
                            exch_tie_floor = exch_tie_floor, tenet_aug_use_lars = tenet_aug_use_lars,
-                           dummy_distribution = dummy_distribution, scaling_mode = scaling_mode))
+                           dummy_distribution = dummy_distribution, scaling_mode = scaling_mode,
+                           precentered = precentered))
 }
 
 
@@ -1028,7 +1048,8 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
                                   exch_tie_floor = 0.5,
                                   tenet_aug_use_lars = FALSE,
                                   dummy_distribution = trex_dummy_distribution(),
-                                  scaling_mode = "L2") {
+                                  scaling_mode = "L2",
+                                  precentered = FALSE) {
   penalty_structure <- .match_enum(penalty_structure,
                                    c("SPARSE_GENERAL", "GROUP_CENTERING"), "penalty_structure")
   lambda2_method <- .match_enum(lambda2_method,
@@ -1103,6 +1124,7 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
                        opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, rho_afs = rho_afs,
                        ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha, exch_tie_floor = exch_tie_floor,
                        tenet_aug_use_lars = tenet_aug_use_lars, dummy_distribution = dummy_distribution,
-                       scaling_mode = scaling_mode)
+                       scaling_mode = scaling_mode,
+                       precentered = precentered)
   c(own, .base_part(base, c("lambda2")))
 }

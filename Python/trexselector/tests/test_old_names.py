@@ -308,10 +308,26 @@ def test_the_shared_method_tables_cover_their_classes():
     for module_name, class_name in classes:
         cls = _class(module_name, class_name)
         names = _aliases.METHODS_WHERE_PRESENT[(module_name, class_name)]
-        present = [old for old, new in names.items() if hasattr(cls, new)]
+        present = _aliases.present_methods(module_name, class_name, cls, names)
         assert present, f"{class_name} has none of its table"
         for old in present:
             assert callable(cls.__dict__[old]) and cls.__dict__[old].__name__ == old
+
+
+def test_a_method_new_in_1_1_0_has_no_old_name_on_its_class():
+    from trexselector.tsolvers.ad.lars_based import TSolverENET, TSolverENETAug, TSolverIENETAug
+
+    assert _aliases.NEW_METHODS
+    for (module_name, class_name), new_names in _aliases.NEW_METHODS.items():
+        cls = _class(module_name, class_name)
+        names = _aliases.METHODS_WHERE_PRESENT[(module_name, class_name)]
+        for old, new in names.items():
+            if new in new_names:
+                assert hasattr(cls, new) and old not in cls.__dict__, f"{class_name}.{old}"
+    for old in ("getLambda", "getAlpha"):
+        assert not hasattr(TSolverENETAug, old)
+        assert callable(TSolverENET.__dict__[old])
+    assert not hasattr(TSolverIENETAug, "getLambda")
 
 
 def test_old_methods_of_a_tsolver_give_what_the_new_ones_give(solver_data):

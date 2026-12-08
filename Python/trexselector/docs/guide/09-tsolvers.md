@@ -41,6 +41,10 @@ solvers of the orthogonal matching pursuit (OMP) and the adaptive forward stepwi
 one variable per step. The informed solvers take a `groups` array, the Tikhonov solver a penalty
 matrix `tikhonov_K`.
 
+`TSolverENETAug` gives the path of `TSolverENET` and `TSolverIENETAug` that of `TSolverIENET` under the
+same options, with the same coefficients and statistics. This holds exactly in arithmetic and numerically
+on data without ties, and not for the pure T-LARS inner path of `tenet_aug_use_lars`.
+
 ## One terminated path
 
 The data are drawn with a fixed seed. `X` and `D` are Fortran-ordered float64 arrays, which the
@@ -203,6 +207,9 @@ scales the columns of `X` and `D` in place, holds the statistics, and writes the
 back when `restore()` is called or when the object is garbage collected. A second writer on a
 claimed array is an error, because a second in-place transformation would move the data by rounding.
 `y` is never written.
+
+`TSolverENETAug` and `TSolverIENETAug` are the exception: they standardize copies of their own and
+never write `X` or `D`.
 
 ```{code-cell} python
 from trexselector.tsolvers.ad.lars_based import TSolverLASSO

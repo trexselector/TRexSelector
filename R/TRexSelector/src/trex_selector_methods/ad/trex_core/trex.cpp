@@ -161,6 +161,26 @@ TRexSelector::TRexSelector(
                              trex_control_.max_inner_threads);
     X_is_normalized_ = true;
 
+    // Under NONE with precentered the solvers count an intercept, which needs centered data: one
+    // pass over X and y, one warning. A column counts as centered when |mean| <= tol * rms.
+    if (trex_control_.scaling_mode == dn::ScalingMode::NONE && trex_control_.precentered) {
+        const auto n_rows = static_cast<double>(X_->rows());
+        auto off_center = [&](const auto& v) {
+            const double mean = v.sum() / n_rows;
+            const double rms = v.norm() / std::sqrt(n_rows);
+            return std::abs(mean) > eps_ * rms;
+        };
+        Eigen::Index stray = 0;
+        for (Eigen::Index j = 0; j < X_->cols(); ++j) { stray += off_center(X_->col(j)) ? 1 : 0; }
+        const bool y_stray = off_center(y_);
+        if (stray > 0 || y_stray) {
+            TREX_WARN("ScalingMode::NONE with precentered: " << stray << " of " << X_->cols()
+                      << " design columns" << (y_stray ? " and the response" : "")
+                      << " are not centered (|mean| above tol times the root mean square). The solvers "
+                         "count an intercept for centered data: center X and y, or set precentered to false.");
+        }
+    }
+
     // The dummy generator's regions run on the selector's inner budget
     // (serial inside a parallel K-loop, see threads_for()).
     dummy_gen_.set_num_threads(trex_control_.max_inner_threads);
@@ -483,9 +503,10 @@ er::ExperimentRunnerConfig TRexSelector::build_runner_config(
                                     ? trex::tsolvers::ad::TSolverScalingMode::ZSCORE
                                     : trex::tsolvers::ad::TSolverScalingMode::L2;
     // The constructor centered X and y in every mode except NONE (the
-    // user-managed design is left untouched): the solvers then run on
-    // centered data of rank n - 1.
-    cfg.precentered           = (trex_control_.scaling_mode != dn::ScalingMode::NONE);
+    // user-managed design is left untouched), and under NONE the control's
+    // precentered states it: the solvers then run on centered data of rank n - 1.
+    cfg.precentered           = (trex_control_.scaling_mode != dn::ScalingMode::NONE)
+                                || trex_control_.precentered;
     cfg.use_warm_start        = use_warm_start;
     cfg.use_memory_mapping    = trex_control_.use_memory_mapping;
     // The K-loop runs on max_outer_threads threads only when the experiments

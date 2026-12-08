@@ -14,6 +14,7 @@
 
 // std includes
 #include <string>
+#include <utility>
 #include <vector>
 
 // Cereal includes
@@ -107,6 +108,22 @@ protected:
      */
     explicit TSolverLASSO(SolverTypeLarsBased solver_type) :
                             TSolverLARS(solver_type) {}
+
+    /**
+     * @brief Data constructor of a reader that starts with a drop set, the internal hook of the solvers by
+     *        row augmentation (see the matching constructor of TSolverLARS).
+     * @param preset_dropped Unified column indices (< p + L), in the order of the twin's drop set.
+     */
+    TSolverLASSO(Eigen::Map<Eigen::MatrixXd>& X,
+                  Eigen::Map<Eigen::MatrixXd>& D,
+                  Eigen::Map<Eigen::VectorXd>& y,
+                  const TSolverOptions& options,
+                  std::vector<std::size_t> preset_dropped)
+        : TSolverLARS(X, D, y, options, SolverTypeLarsBased::TLASSO, std::move(preset_dropped)) {}
+
+    // The solvers by row augmentation build their inner solver through the hook above
+    friend class TSolverENETAug;
+    friend class TSolverIENETAug;
 
 public:
     // ==========================================================================
@@ -221,6 +238,8 @@ public:
      *
      * @return Deserialized TSolverLASSO object connected to X and ready for
      *         warm-start.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverLASSO load(const std::string& filename,
                               Eigen::Map<Eigen::MatrixXd>& X,

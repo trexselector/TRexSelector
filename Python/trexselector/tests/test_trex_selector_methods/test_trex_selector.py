@@ -491,7 +491,7 @@ def test_normalize_design_returns_the_copies_and_their_parameters():
         trexselector.normalize_design(X, y[:39])
 
 
-def test_none_on_prenormalized_design_equals_l2_on_raw_design():
+def test_none_with_precentered_on_prenormalized_design_equals_l2_on_raw_design():
     X, y = _planted_design()
 
     sel_l2 = trexselector.TRexSelector(
@@ -500,9 +500,11 @@ def test_none_on_prenormalized_design_equals_l2_on_raw_design():
     r_l2 = sel_l2.select()
 
     d = trexselector.normalize_design(X, y)
+    none_control = _control(trexselector.ScalingMode.NONE)
+    none_control.precentered = True
     sel_none = trexselector.TRexSelector(
         d.X, d.y, tFDR=0.2,
-        trex_control=_control(trexselector.ScalingMode.NONE), seed=11, verbose=False)
+        trex_control=none_control, seed=11, verbose=False)
     r_none = sel_none.select()
 
     assert r_l2.T_stop == r_none.T_stop
@@ -807,3 +809,64 @@ def test_voting_grid_ends_at_the_last_point_below_one(signal_data):
         assert np.array_equal(grid, expected)
         assert sel.FDP_hat_mat.shape[1] == grid.size
         assert sel.v_thresh in grid or (sel.v_thresh == 1.0 and sel.T_star == 0)
+
+
+@pytest.mark.parametrize("name", ["TRexControl", "TRexDAControl", "TRexGVSControl", "TRexScreeningControl",
+                                  "TRexBiobankScreeningControl", "TRexTikhonovControl", "TRexSPCAControl"])
+def test_every_control_carries_precentered(name):
+    ctrl = getattr(trexselector, name)()
+    assert ctrl.precentered is False
+    ctrl.precentered = True
+    assert ctrl.precentered is True
+
+
+def test_precentered_reaches_every_selector(capfd):
+    """Under NONE on data that are not centered every selector warns once with precentered=True and stays
+    silent without it. TRexSPCASelector centers X itself, so its runs never warn."""
+    X, y = _planted_design(n=60, p=12)
+    NONE = trexselector.ScalingMode.NONE
+
+    def control(cls, precentered, **fields):
+        ctrl = getattr(trexselector, cls)()
+        ctrl.K = 5
+        ctrl.scaling_mode = NONE
+        ctrl.precentered = precentered
+        for key, value in fields.items():
+            setattr(ctrl, key, value)
+        return ctrl
+
+    def make(name, pc):
+        Xc = np.asfortranarray(X.copy())
+        yc = y.copy()
+        if name == "base":
+            return trexselector.TRexSelector(Xc, yc, tFDR=0.2, trex_control=control("TRexControl", pc),
+                                             seed=11, verbose=False)
+        if name == "da":
+            return trexselector.TRexDASelector(Xc, yc, tFDR=0.2, da_control=control("TRexDAControl", pc),
+                                               seed=11, verbose=False)
+        if name == "gvs":
+            return trexselector.TRexGVSSelector(Xc, yc, tFDR=0.2,
+                                                gvs_control=control("TRexGVSControl", pc, lambda2=0.5),
+                                                seed=11, verbose=False)
+        if name == "tikhonov":
+            return trexselector.TRexTikhonovSelector(
+                Xc, yc, tFDR=0.2, seed=11, verbose=False,
+                tikhonov_control=control("TRexTikhonovControl", pc, tikhonov_K=np.eye(12), lambda2=0.5))
+        if name == "screening":
+            return trexselector.TRexScreeningSelector(Xc, yc, screening_control=control("TRexScreeningControl", pc),
+                                                      seed=11, verbose=False)
+        return trexselector.TRexBiobankScreeningSelector(
+            Xc, yc, tFDR=0.2, seed=11, verbose=False,
+            biobank_screening_control=control("TRexBiobankScreeningControl", pc))
+
+    for name in ["base", "da", "gvs", "tikhonov", "screening", "biobank"]:
+        capfd.readouterr()
+        make(name, True).select()
+        assert "ScalingMode::NONE with precentered" in capfd.readouterr().err, name
+        make(name, False).select()
+        assert "with precentered" not in capfd.readouterr().err, name
+
+    capfd.readouterr()
+    trexselector.TRexSPCASelector(np.asfortranarray(X.copy()), 1, 0.2, seed=11, verbose=False,
+                                  spca_control=control("TRexSPCAControl", True, lambda2=0.5)).select()
+    assert "with precentered" not in capfd.readouterr().err

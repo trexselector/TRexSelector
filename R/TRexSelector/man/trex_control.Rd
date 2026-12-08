@@ -26,6 +26,7 @@ trex_control(
   tenet_aug_use_lars = FALSE,
   dummy_distribution = trex_dummy_distribution(),
   scaling_mode = "L2",
+  precentered = FALSE,
   ...
 )
 }
@@ -154,6 +155,14 @@ rejected in every mode with the column named. \code{"L2"} and
 \code{"ZSCORE"} standardize the design in place and restore it, so a
 memory-mapped design must be open in \code{"READ_WRITE"} mode; under
 \code{"NONE"} nothing is written and \code{"READ_ONLY"} mode suffices.}
+
+\item{precentered}{Logical (default \code{FALSE}). Under \code{scaling_mode = "NONE"}: the caller
+centered \code{X} and \code{y}. The solvers then count the intercept, so the active set is capped at
+\code{n - 1} as under \code{"L2"} and \code{"ZSCORE"}, and a design pre-normalized with
+\code{\link{trex_normalize_design}} selects exactly what the raw design selects under \code{"L2"}. The
+selector warns once if a column of \code{X} or \code{y} is not centered. \code{FALSE} takes \code{X}
+and \code{y} as supplied, for example a dictionary whose columns must not be centered. Under
+\code{"L2"} and \code{"ZSCORE"} the selector centers itself and the field has no effect.}
 
 \item{...}{Takes the old names \code{solver} and \code{opt_threshold} of the arguments \code{solver_type} and
 \code{opt_thresh} for one release. The old names are deprecated

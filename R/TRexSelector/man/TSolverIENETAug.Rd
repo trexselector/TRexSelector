@@ -10,6 +10,17 @@ Terminating informed elastic net (T-IENET-Aug) solver by row augmentation. The g
 written into the data as one augmented row per group, scaled by the square root of \code{lambda2}, and an
 inner T-LASSO path solves the augmented system, or a pure T-LARS path when \code{tenet_aug_use_lars} is set.
 The T-Rex+GVS selector runs it for the type IEN with the solver type TIENET_AUG.
+The solver standardizes its own copies of X, D and y as \code{TSolverIENET} does in place
+(\code{normalize}, \code{intercept}, \code{scaling_mode}), keeps the dropped columns out of the inner path
+and gives the coefficients and the intercept on the original scale of X and D. It bounds the active set by
+n - 1 + M under \code{intercept} or \code{precentered} and by n + M without them (n - 1 or n at
+\code{lambda2 = 0}), as \code{TSolverIENET} does. RSS, R-squared, Cp and \code{get_residuals()} count the n
+data rows, not the group-ridge rows, as \code{TSolverIENET} does. The solver logs the drop warnings of the
+standardization, but not the
+warning on already preprocessed X or D, because it never writes the caller's X, D or y. Its path equals that
+of \code{TSolverIENET} in exact arithmetic when \code{precentered} is set only on centered X, D and y, and
+numerically on data without ties or collinearity inside the tolerance. The pure-LARS inner path stays outside
+this equivalence. X, D and y stay unchanged.
 Inherits all common methods from \code{\link{TSolverBase}}.
 }
 \examples{
@@ -83,6 +94,7 @@ Other T-solvers:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-TSolverIENETAug-initialize}{\code{TSolverIENETAug$new()}}
+    \item \href{#method-TSolverIENETAug-get_lambda}{\code{TSolverIENETAug$get_lambda()}}
     \item \href{#method-TSolverIENETAug-get_lambda2}{\code{TSolverIENETAug$get_lambda2()}}
     \item \href{#method-TSolverIENETAug-get_groups}{\code{TSolverIENETAug$get_groups()}}
     \item \href{#method-TSolverIENETAug-get_num_groups}{\code{TSolverIENETAug$get_num_groups()}}
@@ -148,11 +160,29 @@ Other T-solvers:
       \item{\code{groups}}{Integer vector of 1-based group ids, one per predictor
 column of \code{X} (contiguous ids starting at 1).}
       \item{\code{options}}{Solver options from \code{\link{tsolver_options}}; this
-solver reads \code{lambda2} (the group-ridge penalty, >= 0) and
+solver reads \code{lambda2} (the group-ridge penalty, >= 0), the
+preprocessing flags (\code{normalize}, \code{intercept},
+\code{scaling_mode}) of its own copies, \code{precentered}, and
 \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
 solver that never drops variables).}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverIENETAug-get_lambda"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverIENETAug-get_lambda}{}}}
+\subsection{\code{TSolverIENETAug$get_lambda()}}{
+  Get the regularization (lambda) path.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverIENETAug$get_lambda()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric vector of lambda values, one per step: the knot at its
+start, the maximal correlation that the step of the inner solver uses.
   }
 }
 

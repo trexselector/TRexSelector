@@ -217,8 +217,9 @@ The selector standardizes the design before the random experiments. `scaling_mod
 divides by the sample standard deviation instead, and the dummies follow the same convention.
 `ScalingMode::NONE` takes `X` and `y` as supplied, for a design that was preprocessed by the caller or
 for a dictionary whose columns must not be centered (steering vectors, Fourier atoms).
-`normalize_design()` reproduces the selector's own preprocessing, so a pre-normalized design under
-`ScalingMode::NONE` selects exactly as the raw design under `ScalingMode::L2`. It returns a
+`normalize_design()` reproduces the selector's own preprocessing. `precentered = true` states that the
+caller centered `X` and `y`, and a pre-normalized design under `ScalingMode::NONE` then selects exactly as
+the raw design under `ScalingMode::L2`. It returns a
 `NormalizedDesign` with the normalized copies `X` and `y` and their parameters `params`.
 
 \snippet{trimleft} trex_selector.cpp scaling

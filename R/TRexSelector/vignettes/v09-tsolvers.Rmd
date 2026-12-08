@@ -52,6 +52,10 @@ solvers of the orthogonal matching pursuit (OMP) and the adaptive forward stepwi
 one variable per step. The informed solvers take a `groups` vector, the Tikhonov solver a penalty
 matrix `tikhonov_K`.
 
+`tsolver_enet_aug()` gives the path of `tsolver_enet()` and `tsolver_ienet_aug()` that of `tsolver_ienet()`
+under the same options, with the same coefficients and statistics. This holds exactly in arithmetic and
+numerically on data without ties, and not for the pure T-LARS inner path of `tenet_aug_use_lars`.
+
 # One terminated path
 
 The data are drawn with a fixed seed. `X` and `D` are double matrices, which the solvers share without a
@@ -204,6 +208,9 @@ With `normalize = TRUE` or `intercept = TRUE` (the defaults) a solver is a write
 the columns of `X` and `D` in place, holds the statistics, and writes the original values back when
 `restore()` is called or when the object is garbage collected. A second writer on a claimed matrix is an
 error, because a second in-place transformation would move the data by rounding. `y` is never written.
+
+`tsolver_enet_aug()` and `tsolver_ienet_aug()` are the exception: they standardize copies of their own and
+never write `X` or `D`.
 
 ```{r writer}
 X_before <- X + 0           # a copy, a plain assignment would share the buffer with X

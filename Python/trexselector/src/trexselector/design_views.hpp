@@ -49,6 +49,11 @@ inline const std::string kSolverDesignRule =
     "writable arrays. With normalize=False and intercept=False it only reads them and accepts "
     "arrays that are not writable.";
 
+/** @brief The arrays that the solvers by row augmentation take, which copy X and D. */
+inline const std::string kAugmentedDesignRule =
+    "TSolverENETAug and TSolverIENETAug standardize copies of X and D and never write them. They "
+    "accept arrays that are not writable with normalize=False and intercept=False.";
+
 /** @brief Docstring of the selector constructors that take an array as it is. */
 inline const std::string kReaderSelectorDoc =
     "Construct on a design that is not writable, for example the to_numpy() view of a "

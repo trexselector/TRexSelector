@@ -30,6 +30,10 @@ solvers of the orthogonal matching pursuit (OMP) and the adaptive forward stepwi
 one variable per step. The informed solvers take a `groups` vector, the Tikhonov solver a sparse
 penalty matrix `tikhonov_K`.
 
+TSolverENETAug gives the path of TSolverENET and TSolverIENETAug that of TSolverIENET under the same
+options, with the same coefficients and statistics. This holds exactly in arithmetic and numerically on
+data without ties, and not for the pure T-LARS inner path of `tenet_aug_use_lars`.
+
 The headers and names of this page, and three helpers. The first prints index vectors, the second
 constructs a solver of a given type as a reader, runs it to three dummies and prints its steps and
 active predictors, and the third writes a snapshot of a path for the figure:
@@ -113,6 +117,9 @@ scales the columns of `X` and `D` in place, holds the statistics, and writes the
 back when `restore()` is called or when the object is destroyed. A second writer on a claimed
 matrix throws, because a second in-place transformation would move the data by rounding. `y` is
 never written.
+
+TSolverENETAug and TSolverIENETAug are the exception: they standardize copies of their own and never
+write `X` or `D`.
 
 \snippet{trimleft} tsolvers.cpp writers
 \output{tsolvers.writers.txt}

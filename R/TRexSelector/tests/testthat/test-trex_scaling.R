@@ -64,7 +64,7 @@ test_that("trex_normalize_design returns a NormalizedDesign with its Normalizati
 })
 
 
-test_that("NONE on a pre-normalized design equals L2 on the raw design", {
+test_that("NONE with precentered on a pre-normalized design equals L2 on the raw design", {
   d <- planted_design()
 
   sel_l2 <- trex_selector(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
@@ -74,7 +74,7 @@ test_that("NONE on a pre-normalized design equals L2 on the raw design", {
   pre <- trex_normalize_design(d$X, d$y)
   X_pre <- pre$X + 0
   sel_none <- trex_selector(pre$X, pre$y, tFDR = 0.2, seed = 11, verbose = FALSE,
-                            trex_control = trex_control(K = 20, scaling_mode = "NONE"))
+                            trex_control = trex_control(K = 20, scaling_mode = "NONE", precentered = TRUE))
   sel_none$select()
 
   expect_identical(pre$X, X_pre)   # NONE never writes into the caller's matrix
@@ -239,4 +239,57 @@ test_that("a read-only mmap_matrix is refused where the design is written", {
   expect_error(spca$select(), "READ_WRITE")
 
   expect_identical(unname(tools::md5sum(f)), md5)
+})
+
+
+test_that("every control builder carries precentered to the selector", {
+  builders <- list(
+    trex_control = trex_control, trex_da_control = trex_da_control, trex_gvs_control = trex_gvs_control,
+    trex_screening_control = trex_screening_control,
+    trex_biobank_screening_control = trex_biobank_screening_control,
+    trex_tikhonov_control = function(...) trex_tikhonov_control(tikhonov_K = diag(3), ...),
+    trex_spca_control = trex_spca_control
+  )
+  for (name in names(builders)) {
+    expect_identical(builders[[name]]()$precentered, FALSE, info = name)
+    expect_identical(builders[[name]](precentered = TRUE)$precentered, TRUE, info = name)
+  }
+  expect_error(trex_control(precentered = NA), "precentered must be TRUE or FALSE")
+  expect_error(trex_control(precentered = c(TRUE, FALSE)), "precentered must be TRUE or FALSE")
+})
+
+test_that("precentered reaches every selector: under NONE on data that are not centered it warns", {
+  d <- planted_design(n = 60, p = 12)
+  messages <- function(expr) paste(capture.output(expr, type = "message"), collapse = "\n")
+  runs <- list(
+    base = function(pc) trex_selector(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                                      trex_control = trex_control(K = 5, scaling_mode = "NONE",
+                                                                  precentered = pc))$select(),
+    da = function(pc) trex_da_selector(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                                       da_control = trex_da_control(K = 5, scaling_mode = "NONE",
+                                                                    precentered = pc))$select(),
+    gvs = function(pc) trex_gvs_selector(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                                         gvs_control = trex_gvs_control(K = 5, lambda2 = 0.5, scaling_mode = "NONE",
+                                                                        precentered = pc))$select(),
+    tikhonov = function(pc) trex_tikhonov_selector(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                                                   tikhonov_control = trex_tikhonov_control(
+                                                     tikhonov_K = diag(12), lambda2 = 0.5, K = 5,
+                                                     scaling_mode = "NONE", precentered = pc))$select(),
+    screening = function(pc) trex_screening_selector(d$X + 0, d$y, seed = 11, verbose = FALSE,
+                                                     screening_control = trex_screening_control(
+                                                       K = 5, scaling_mode = "NONE", precentered = pc))$select(),
+    biobank = function(pc) trex_biobank_screening_selector(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
+                                                           biobank_screening_control = trex_biobank_screening_control(
+                                                             K = 5, scaling_mode = "NONE",
+                                                             precentered = pc))$select()
+  )
+  for (name in names(runs)) {
+    expect_match(messages(runs[[name]](TRUE)), "ScalingMode::NONE with precentered", info = name)
+    expect_no_match(messages(runs[[name]](FALSE)), "with precentered", info = name)
+  }
+  # T-Rex+SPCA centers X itself, so its runs never see data that are not centered
+  spca <- messages(trex_spca_selector(d$X + 0, 1, 0.2, seed = 11, verbose = FALSE,
+                                      spca_control = trex_spca_control(K = 5, lambda2 = 0.5, scaling_mode = "NONE",
+                                                                       precentered = TRUE))$select())
+  expect_no_match(spca, "with precentered")
 })

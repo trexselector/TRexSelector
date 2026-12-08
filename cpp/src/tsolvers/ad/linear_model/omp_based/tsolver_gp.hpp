@@ -239,6 +239,8 @@ public:
      * @param D Map to dummy matrix.
      *
      * @return Deserialized TSolverGP object connected to X.
+     * @throws std::runtime_error if the file holds the tie-break engine in the text form of another C++
+     *         standard library (TSolverBase), or if it is damaged.
      */
     static TSolverGP load(const std::string& filename,
                            Eigen::Map<Eigen::MatrixXd>& X,

@@ -35,7 +35,11 @@ options on the same data (it keeps the duty to write back). A writer on
 other data or with other options is refused. \code{$reconnect()} binds the
 solver to other matrices of the same sizes, and a writer that holds \code{X}
 and \code{D} preprocessed rebinds only to its own. \code{y} is never written
-(the solver centers an internal copy).
+(the solver centers an internal copy). \code{TSolverENETAug} and
+\code{TSolverIENETAug} standardize copies of their own instead and never
+write \code{X} or \code{D}. They accept an \code{mmap_matrix} open in
+\code{"READ_ONLY"} mode with \code{normalize} and \code{intercept}
+\code{FALSE}.
 }
 
 \examples{
@@ -239,9 +243,12 @@ the addition from the removal of the first variable.}
 \if{html}{\out{<a id="method-TSolverBase-get_cp"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverBase-get_cp}{}}}
 \subsection{\code{TSolverBase$get_cp()}}{
-  Mallows' Cp along the solution path. Without
+  Mallows' Cp along the solution path, RSS / sigma^2 - n +
+2 df, \code{NaN} at a step with df >= n. Without
 \code{sigma_hat_sq} the solver estimates the noise variance as
-RSS / (n - df) at the last step with n - df > 0 and RSS > 0.
+RSS / (n - df) at the last step with n - df > 0 and RSS > 0, and
+every entry is \code{NaN} when no step has n - df > 0 and RSS > 0.
+Every solver takes this rule.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$get_cp(sigma_hat_sq = NULL)}
@@ -432,7 +439,27 @@ the state they were saved in. Load into a reader on data in that
 state, or into a writer built with the same options on the same data,
 which keeps the duty to write back. A writer on other data or with
 other options is refused, because it would write its matrices back
-with the saved statistics.
+with the saved statistics. Other sizes of \code{X} and \code{D} are
+refused as well. \code{TSolverENETAug} and \code{TSolverIENETAug} own
+copies of their data, so they load a state saved on other data with
+the same numbers of predictors and dummies, also with another n. They
+also load a file of an earlier release. At \code{lambda2 = 0} it
+continues as a file of this release. At \code{lambda2 > 0} its
+coefficients keep the values of that release (\code{TSolverENETAug}
+those of its system built from the raw \code{X} and \code{D},
+\code{TSolverIENETAug} those on the standardized scale) and its
+intercept is 0, while under \code{intercept} or \code{precentered} its
+degrees of freedom count the intercept and \code{TSolverIENETAug}
+bounds the active set by n - 1 + M. RSS and R-squared of these two
+solvers are not stored in the file, so every file gives those of the
+data rows. A file holds the state of the tie breaker as text in the
+form of the C++ standard library that wrote it. libstdc++ (GCC:
+Linux, and R on Windows) writes the 624 words of the state and its
+position, while libc++ (Clang: macOS) and the Microsoft library
+(MSVC: Python on Windows) write the 624 words alone. A file of the
+other form is refused on load, so R and Python on Windows cannot
+exchange a file. A refused or failed load changes nothing, and the
+solver keeps its thread budget and tie band.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$load(filename)}
@@ -491,7 +518,9 @@ A refused call changes nothing.
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric vector of length n.
+    Numeric vector of length n, the data rows. The penalty rows that
+\code{TSolverENET}, \code{TSolverENETAug} and \code{TSolverIENETAug}
+carry internally are left out.
   }
 }
 

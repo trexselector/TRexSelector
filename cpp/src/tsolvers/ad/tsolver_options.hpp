@@ -78,7 +78,9 @@ struct TSolverOptions {
 
     /** @brief Whether a solver with these options writes into X and D: it
      *  preprocesses them in place when normalize or intercept is on (a
-     *  writer). With both off it only reads them (a reader). */
+     *  writer). With both off it only reads them (a reader). TSolverENETAug
+     *  and TSolverIENETAug standardize copies of their own instead and never
+     *  write X or D. */
     bool writes_design() const noexcept { return normalize || intercept; }
 
     /** @brief The caller centered X, D and y (intercept = false on centered
@@ -150,7 +152,9 @@ struct TSolverOptions {
 
     /** @brief TENETAug / TIENETAug: run the augmented system with a pure-LARS
      *  inner path that never drops variables (true) instead of the default
-     *  LASSO inner path (false). */
+     *  LASSO inner path (false). The pure-LARS path takes the same
+     *  standardized copies, but it stays outside the equivalence of the
+     *  augmented solvers with TENET and TIENET. */
     bool tenet_aug_use_lars = false;
 
     /** @brief TIKNET: the caller has checked the Tikhonov matrix (finite

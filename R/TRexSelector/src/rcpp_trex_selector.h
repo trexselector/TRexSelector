@@ -213,7 +213,8 @@ inline const std::vector<std::string>& trex_control_fields() {
     static const std::vector<std::string> fields = {"solver_type", "K", "max_dummy_multiplier", "use_max_T_stop",
         "opt_thresh", "lloop_strategy", "tloop_stagnation_stop", "tloop_max_stagnant_steps", "parallel_rnd_experiments",
         "use_memory_mapping", "max_outer_threads", "max_inner_threads", "tol", "lambda2", "rho_afs", "ncgmp_variant",
-        "exch_tie_alpha", "exch_tie_floor", "tenet_aug_use_lars", "dummy_distribution", "scaling_mode"};
+        "exch_tie_alpha", "exch_tie_floor", "tenet_aug_use_lars", "dummy_distribution", "scaling_mode",
+        "precentered"};
     return fields;
 }
 

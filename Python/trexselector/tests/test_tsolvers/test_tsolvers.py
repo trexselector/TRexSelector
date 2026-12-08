@@ -295,27 +295,70 @@ def test_tlars_get_lambda(solver_data):
     assert all(v >= 0 for v in lam)
 
 
-# Every solver of the family that records a lambda path returns it, as in R and C++
+# Every solver of the family that records a lambda path returns it, one knot per step, as in R and C++
 LAMBDA_PATH_SOLVERS = [
-    ("TSolverLARS", lambda X, D, y: TSolverLARS(X, D, y), 0),
-    ("TSolverLASSO", lambda X, D, y: TSolverLASSO(X, D, y), 0),
-    ("TSolverStepwise", lambda X, D, y: TSolverStepwise(X, D, y), 0),
-    ("TSolverStagewise", lambda X, D, y: TSolverStagewise(X, D, y), 0),
-    # T-ENET records an initial entry before the first step
-    ("TSolverENET", lambda X, D, y: TSolverENET(X, D, y, TSolverOptions(lambda2=0.5)), 1),
+    ("TSolverLARS", lambda X, D, y: TSolverLARS(X, D, y)),
+    ("TSolverLASSO", lambda X, D, y: TSolverLASSO(X, D, y)),
+    ("TSolverStepwise", lambda X, D, y: TSolverStepwise(X, D, y)),
+    ("TSolverStagewise", lambda X, D, y: TSolverStagewise(X, D, y)),
+    # The elastic-net quartet as well, the wrappers from their inner solver
+    ("TSolverENET", lambda X, D, y: TSolverENET(X, D, y, TSolverOptions(lambda2=0.5))),
+    ("TSolverENETAug", lambda X, D, y: TSolverENETAug(X, D, y, TSolverOptions(lambda2=0.5))),
+    ("TSolverIENET", lambda X, D, y: TSolverIENET(X, D, y, _groups_for(X.shape[1]), TSolverOptions(lambda2=0.5))),
+    ("TSolverIENETAug", make_tienet_aug),
 ]
 
 
-@pytest.mark.parametrize("make, extra", [(s[1], s[2]) for s in LAMBDA_PATH_SOLVERS],
-                         ids=[s[0] for s in LAMBDA_PATH_SOLVERS])
-def test_lars_family_get_lambda(solver_data, make, extra):
+@pytest.mark.parametrize("make", [s[1] for s in LAMBDA_PATH_SOLVERS], ids=[s[0] for s in LAMBDA_PATH_SOLVERS])
+def test_lars_family_get_lambda(solver_data, make):
     X, D, y, n, p = solver_data
     solver = make(X, D, y)
     solver.execute_step(T_stop=3, early_stop=True)
     lam = solver.get_lambda()
     assert isinstance(lam, list)
-    assert len(lam) == solver.get_num_steps() + extra
+    assert len(lam) == solver.get_num_steps()
     assert all(np.isfinite(v) and v >= 0 for v in lam)
+
+
+def _prescaled(X, D, y):
+    """Unit-L2 centered columns and a centered y: the inputs of the selectors, read with the flags off."""
+    def unit(A):
+        A = A - A.mean(axis=0)
+        return np.asfortranarray(A / np.linalg.norm(A, axis=0))
+    return unit(X), unit(D), np.asfortranarray(y - y.mean())
+
+
+def test_augmented_solvers_report_the_knots_of_their_twins(solver_data):
+    X, D, y, n, p = solver_data
+    Xs, Ds, ys = _prescaled(X, D, y)
+    options = TSolverOptions(normalize=False, intercept=False, precentered=True, lambda2=0.5)
+    groups = _groups_for(p)
+    pairs = [
+        (TSolverENET(Xs, Ds, ys, options), TSolverENETAug(Xs, Ds, ys, options)),
+        (TSolverIENET(Xs, Ds, ys, groups, options), TSolverIENETAug(Xs, Ds, ys, groups, options)),
+    ]
+    for path, aug in pairs:
+        assert aug.get_lambda() == []
+        path.execute_step(T_stop=3, early_stop=True)
+        aug.execute_step(T_stop=3, early_stop=True)
+        assert aug.get_actions() == path.get_actions()
+        assert len(aug.get_lambda()) == aug.get_num_steps()
+        np.testing.assert_allclose(aug.get_lambda(), path.get_lambda(), rtol=1e-12, atol=0)
+
+
+def test_tenet_aug_get_alpha_follows_tenet(solver_data):
+    X, D, y, n, p = solver_data
+    Xs, Ds, ys = _prescaled(X, D, y)
+    options = TSolverOptions(normalize=False, intercept=False, precentered=True, lambda2=0.5)
+    path = TSolverENET(Xs, Ds, ys, options)
+    aug = TSolverENETAug(Xs, Ds, ys, options)
+    # No lambda1 before the first step
+    assert path.get_alpha() == 1.0
+    assert aug.get_alpha() == 1.0
+    path.execute_step(T_stop=3, early_stop=True)
+    aug.execute_step(T_stop=3, early_stop=True)
+    assert 0.0 <= aug.get_alpha() < 1.0
+    assert aug.get_alpha() == pytest.approx(path.get_alpha(), rel=1e-10)
 
 
 def test_tlars_get_kahan_refresh_interval(solver_data):

@@ -317,8 +317,9 @@ The selector standardizes the design before the random experiments. `scaling_mod
 divides by the sample standard deviation instead, and the dummies follow the same convention.
 `ScalingMode.NONE` takes `X` and `y` as supplied, for a design that was preprocessed by the caller or
 for a dictionary whose columns must not be centered (steering vectors, Fourier atoms).
-`normalize_design()` reproduces the selector's own preprocessing, so a pre-normalized design under
-`ScalingMode.NONE` selects exactly as the raw design under `ScalingMode.L2`. It returns a
+`normalize_design()` reproduces the selector's own preprocessing. `precentered = True` states that the
+caller centered `X` and `y`, and a pre-normalized design under `ScalingMode.NONE` then selects exactly as
+the raw design under `ScalingMode.L2`. It returns a
 `NormalizedDesign` with the normalized copies `X` and `y` and their parameters `params`.
 
 ```{code-cell} python
@@ -328,6 +329,7 @@ print(np.linalg.norm(d.X, axis=0)[:3])
 print(np.round(d.params.X_scales[:3], 4))
 control = tsn.TRexControl()
 control.scaling_mode = tsn.ScalingMode.NONE
+control.precentered = True
 n_sel = tsn.TRexSelector(d.X, d.y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
 n_sel.select()
 np.array_equal(n_sel.selected_indices, sel.selected_indices)

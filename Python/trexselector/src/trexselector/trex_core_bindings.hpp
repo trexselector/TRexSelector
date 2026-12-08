@@ -228,7 +228,8 @@ inline void bind_trex_core(py::module& m_tsm) {
             "standardize=TRUE convention.")
         .value("NONE",   dn::ScalingMode::NONE,   "Leave X and y untouched (no centering, no scaling); the design "
             "should be unit-L2-commensurate since the dummies keep the unit-L2 standard. A design pre-normalized with "
-            "normalize_design() selects under NONE exactly what the raw design selects under L2.")
+            "normalize_design() selects under NONE with precentered=True exactly what the raw design selects under "
+            "L2.")
         .export_values();
 
     // The parameters of the selectors' normalization, and normalize_design(), the library's own
@@ -488,6 +489,13 @@ inline void bind_trex_core(py::module& m_tsm) {
             "keep the unit-L2 standard). Non-finite entries and dead columns are rejected in every mode (ValueError). "
             "L2 and ZSCORE standardize X in place and restore it, so X must be writable. NONE writes nothing into X, "
             "so an array that is not writable serves (the view of a READ_ONLY MemoryMappedMatrix).")
+        .def_readwrite("precentered",         &TRexControl::precentered,         "Under ScalingMode.NONE: the "
+            "caller centered X and y (default False). The solvers then count the intercept, so the active set is "
+            "capped at n - 1 as under L2 and ZSCORE, and a design pre-normalized with normalize_design() selects "
+            "exactly what the raw design selects under L2. The selector warns once if a column of X or y is not "
+            "centered. False takes X and y as supplied, for example a dictionary whose columns must not be "
+            "centered. Under L2 and ZSCORE the selector centers itself and the field has no effect, and "
+            "TRexSPCASelector centers X in every run.")
         .def_readwrite("dummy_distribution",  &TRexControl::dummy_distribution,  "Distribution used to "
             "generate dummy variables.");
 

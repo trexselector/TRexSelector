@@ -94,9 +94,8 @@ def build():
     for table in (A.METHODS, A.METHODS_WHERE_PRESENT, A.STATIC_METHODS):
         for (module_name, class_name), names in table.items():
             cls = A._class(module_name, class_name)
-            for old, new in names.items():
-                if hasattr(cls, new):
-                    by_method.setdefault((_group(module_name), old, new), []).append(class_name)
+            for old, new in A.present_methods(module_name, class_name, cls, names).items():
+                by_method.setdefault((_group(module_name), old, new), []).append(class_name)
     methods = [{"group": group, "old": old, "new": new, "classes": owners}
                for (group, old, new), owners in by_method.items()]
     getters = [{"class": cls, "old": old, "new": new}

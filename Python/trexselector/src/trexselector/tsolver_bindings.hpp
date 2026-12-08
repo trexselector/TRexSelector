@@ -45,7 +45,15 @@
 #include "deprecation.hpp"
 #include "design_views.hpp"
 
+// cereal includes
+#include <cereal/archives/portable_binary.hpp>
+
 // std includes
+#include <fstream>
+#include <iterator>
+#include <sstream>
+#include <stdexcept>
+#include <string>
 #include <utility>
 
 // =====================================================================================
@@ -266,7 +274,7 @@ public:
     /** @brief Get cycling ratio of removals to additions (TLASSO/TSTAGEWISE/TENET-specific). */
     double get_cycling_ratio() const { return solver_->get_cycling_ratio(); }
 
-    /** @brief Get the Elastic Net mixing parameter alpha (TENET-specific). */
+    /** @brief Get the Elastic Net mixing parameter alpha (TENET and TENETAug). */
     double get_alpha() const { return solver_->get_alpha(); }
 
     /** @brief Get the secondary L2/group-ridge penalty lambda2 (TIENETAug-specific). */
@@ -325,10 +333,36 @@ public:
     }
 
     /**
-     * @brief Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.
+     * @brief Load a saved state in place, as the R binding does: a copy loads the bytes of the file first,
+     *  so a broken file, other sizes, or for a writer (which keeps its duty to write back) other data or
+     *  options fail before the solver changes. The thread budget and the tie band stay.
+     * @throws std::runtime_error for a bad file, other sizes, or a writer and a state of other data or options.
      */
     void load(const std::string& filename) {
-        solver_ = std::make_unique<Solver>(Solver::load(filename, *X_map_, *D_map_));
+        std::ifstream file(filename, std::ios::binary);
+        if (!file.is_open()) {
+            throw std::runtime_error(
+                solver_->solver_type_to_string() + ": load(): Cannot open '" + filename + "'");
+        }
+        const std::string bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+        {
+            Solver saved;
+            std::istringstream is(bytes);
+            cereal::PortableBinaryInputArchive archive(is);
+            archive(saved);
+            saved.reconnect(*X_map_, *D_map_);
+            if (solver_->holds_preprocessed() && !solver_->is_preprocessed_like(saved)) {
+                throw std::runtime_error(
+                    "load(): this solver holds X and D preprocessed and keeps the duty to write them back, and "
+                    "the saved solver was built on other data or with other options. Load into a writer built "
+                    "on the same data with the same options, or into a reader (normalize=False and "
+                    "intercept=False) on data in the saved state.");
+            }
+        }
+        std::istringstream is(bytes);
+        cereal::PortableBinaryInputArchive archive(is);
+        archive(*solver_);
+        solver_->reconnect(*X_map_, *D_map_);
     }
 };
 
@@ -351,12 +385,23 @@ inline const std::string kInPlaceContractDoc =
     "in-place transformation moves the data by rounding. With normalize=False and "
     "intercept=False the solver is a READER: it runs as constructed and never "
     "touches the buffers. A pipeline with several solvers on one buffer should "
-    "pre-scale once in front (LpNormScaler) and construct the solvers as readers; a "
-    "solver resumed with load() is a reader that expects the buffers in the saved "
-    "state. y is never written (the solver centers an internal copy). A READER "
+    "pre-scale once in front (LpNormScaler) and construct the solvers as readers. "
+    "load() expects X and D in the state they were saved in: load into a reader on "
+    "pre-scaled data, or into a writer constructed with the same options on the same "
+    "data, which keeps the duty to write back. A writer on other data or with other "
+    "options raises RuntimeError. y is never written (the solver centers an internal copy). A READER "
     "also accepts X and D that are not writable, for example the to_numpy() view "
     "of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous "
     "float64, zero-copy); a WRITER raises ValueError for them.";
+
+/** @brief Contract of the solvers by row augmentation, which standardize copies of their own. */
+inline const std::string kAugmentedContractDoc =
+    "\n\nX and D are Fortran-ordered float64 arrays. An array of another layout or type is refused "
+    "with TypeError, and numpy.asfortranarray() converts it once. The solver copies X, D and y, "
+    "standardizes its own copies under normalize and intercept, and never writes X, D or y, so "
+    "restore() has nothing to give back. X and D that are not writable are accepted with "
+    "normalize=False and intercept=False only, and ValueError is raised otherwise. load() accepts a "
+    "state saved on other data with the same numbers of predictors and dummies, also with another n.";
 
 /** @brief Docstring of the solver constructors that take X and D as they are. */
 inline const std::string kReaderSolverDoc =
@@ -365,13 +410,23 @@ inline const std::string kReaderSolverDoc =
     "float64 arrays and are accessed zero-copy. " + kSolverDesignRule +
     " Otherwise ValueError is raised.";
 
-/** @brief X or D of a solver from an array that is taken as it is. */
+/** @brief Docstring of the constructors of the solvers by row augmentation that take X and D as they are. */
+inline const std::string kAugmentedReaderDoc =
+    "Initializes the solver on X and D that are not writable, for example the to_numpy() view "
+    "of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous "
+    "float64 arrays. " + kAugmentedDesignRule + " Otherwise ValueError is raised.";
+
+/** @brief How a solver holds X and D: views on the caller's arrays, or copies of its own (TENETAug, TIENETAug). */
+enum class DesignAccess { kViews, kCopies };
+
+/** @brief X or D of a solver from an array that is taken as it is; @p rule is the sentence of a refusal. */
 inline Eigen::Ref<Eigen::MatrixXd> solver_design_ref(
     const DesignArray& M,
     const trex::tsolvers::ad::TSolverOptions& options,
-    const char* name
+    const char* name,
+    const std::string& rule = kSolverDesignRule
 ) {
-    return reader_design_map(M, options.writes_design(), name, kSolverDesignRule);
+    return reader_design_map(M, options.writes_design(), name, rule);
 }
 
 /** @brief X and D of a solver, checked in this order. Two calls inside one
@@ -380,10 +435,12 @@ inline Eigen::Ref<Eigen::MatrixXd> solver_design_ref(
 inline std::pair<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>> solver_design_refs(
     const DesignArray& X,
     const DesignArray& D,
-    const trex::tsolvers::ad::TSolverOptions& options
+    const trex::tsolvers::ad::TSolverOptions& options,
+    DesignAccess access = DesignAccess::kViews
 ) {
-    Eigen::Ref<Eigen::MatrixXd> X_ref = solver_design_ref(X, options, "X");
-    Eigen::Ref<Eigen::MatrixXd> D_ref = solver_design_ref(D, options, "D");
+    const std::string& rule = (access == DesignAccess::kCopies) ? kAugmentedDesignRule : kSolverDesignRule;
+    Eigen::Ref<Eigen::MatrixXd> X_ref = solver_design_ref(X, options, "X", rule);
+    Eigen::Ref<Eigen::MatrixXd> D_ref = solver_design_ref(D, options, "D", rule);
     return {X_ref, D_ref};
 }
 
@@ -419,7 +476,10 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "Returns a string descriptor mapping for the underlying wrapped T-Solver.")
         .def("get_cp", &PySolverWrapper<Solver>::get_cp,
              "Get the estimated Mallow's Cp values: the all-zero start first, then one per step\n"
-             "(get_num_steps() + 1 values).")
+             "(get_num_steps() + 1 values). Cp = RSS / sigma^2 - n + 2 df, NaN at a step with df >= n,\n"
+             "with the noise variance sigma^2 = RSS / (n - df) of the last step with n - df > 0 and\n"
+             "RSS > 0, and NaN in every entry when no step has n - df > 0 and RSS > 0. Every solver takes\n"
+             "this rule.")
         .def("get_cp", &PySolverWrapper<Solver>::get_cp_with_sigma, py::arg("sigma_hat_sq"),
              "Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start\n"
              "first, then one per step.")
@@ -433,7 +493,8 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "Get the degrees of freedom: the all-zero start first, then one per step\n"
              "(get_num_steps() + 1 values).")
         .def("get_residuals", &PySolverWrapper<Solver>::get_residuals,
-             "Get the residual vector at the current step.")
+             "Get the residual vector at the current step, n values (the data rows). The penalty rows\n"
+             "that TSolverENET, TSolverENETAug and TSolverIENETAug carry internally are left out.")
         .def("get_actions", &PySolverWrapper<Solver>::get_actions,
              "Get the integer codes for actions taken at each step. Entries "
              "follow the R lars convention: 1-based signed indices, +(j+1) "
@@ -486,7 +547,10 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "Clear the recorded warnings.")
         .def("reconnect", &PySolverWrapper<Solver>::reconnect, py::arg("X"), py::arg("D"),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
-             "Reconnect the underlying native solver engine to a new batch of underlying Matrices.")
+             "Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of "
+             "the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed "
+             "rebinds only to its own, because it writes them back through its views, and restore() gives "
+             "them back first. A refused call raises RuntimeError and changes nothing.")
         .def("restore", &PySolverWrapper<Solver>::restore, py::arg("X"), py::arg("D"),
              py::arg("y"),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
@@ -496,7 +560,25 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
         .def("save", &PySolverWrapper<Solver>::save, py::arg("filename"),
              "Serialize calculation state directly to disk utilizing Cereal.")
         .def("load", &PySolverWrapper<Solver>::load, py::arg("filename"),
-             "Hydrate a solver explicitly from a pre-calculated Cereal output file on disk.");
+             "Restore the solver state from a binary file created by save(). The loaded solver expects X "
+             "and D in the state they were saved in. Load into a reader on data in that state, or into a "
+             "writer built with the same options on the same data, which keeps the duty to write back. A "
+             "writer on other data or with other options raises RuntimeError, because it would write its "
+             "arrays back with the saved statistics. Other sizes of X and D raise RuntimeError as well. "
+             "TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on "
+             "other data with the same numbers of predictors and dummies, also with another n. They also "
+             "load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At "
+             "lambda2 > 0 its coefficients keep the values of that release (TSolverENETAug those of its "
+             "system built from the raw X and D, TSolverIENETAug those on the standardized scale) and its "
+             "intercept is 0, while under intercept or precentered its degrees of freedom count the "
+             "intercept and TSolverIENETAug bounds the active set by n - 1 + M. RSS and R^2 of these two "
+             "solvers are not stored in the file, so every file gives those of the data rows. A file holds "
+             "the state of the tie breaker as text in the form of the C++ standard library that wrote it. "
+             "libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, "
+             "while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 "
+             "words alone. A file of the other form is refused on load with RuntimeError, so R and Python on "
+             "Windows cannot exchange a file. A refused or failed load changes nothing, and the solver keeps "
+             "its thread budget and tie band.");
     return cls;
 }
 
@@ -516,16 +598,22 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
  * @param class_doc The class docstring: a one-line brief of the solver and
  *        its References section.
  * @param doc One sentence naming the TSolverOptions fields this solver reads.
+ * @param access Views on the caller's arrays (the in-place contract) or copies of the solver's own, which
+ *        selects the constructor docs and the rule for arrays that are not writable.
  */
 template<typename Solver>
 py::class_<PySolverWrapper<Solver>> bind_standard_tsolver(py::module& m, const std::string& name,
                                                           const char* class_doc,
-                                                          const std::string& doc = {}) {
+                                                          const std::string& doc = {},
+                                                          DesignAccess access = DesignAccess::kViews) {
     using trex::tsolvers::ad::TSolverOptions;
     py::class_<PySolverWrapper<Solver>> cls(m, name.c_str(), class_doc);
+    const bool copies = access == DesignAccess::kCopies;
     const std::string init_doc =
-        "Initializes the solver via zero-copy views of X, D and y; every other input "
-        "comes from `options` (TSolverOptions). " + doc + kInPlaceContractDoc;
+        (copies ? "Initializes the solver on copies of X, D and y; every other input "
+                : "Initializes the solver via zero-copy views of X, D and y; every other input ") +
+        std::string("comes from `options` (TSolverOptions). ") + doc +
+        (copies ? kAugmentedContractDoc : kInPlaceContractDoc);
     cls.def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>,
                       Eigen::Ref<Eigen::VectorXd>, const TSolverOptions&>(),
              py::arg("X"),
@@ -534,15 +622,15 @@ py::class_<PySolverWrapper<Solver>> bind_standard_tsolver(py::module& m, const s
              py::arg("options") = TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              init_doc.c_str());
-    cls.def(py::init([](const DesignArray& X, const DesignArray& D, Eigen::Ref<Eigen::VectorXd> y,
-                        const TSolverOptions& options) {
-                 auto [X_ref, D_ref] = solver_design_refs(X, D, options);
+    cls.def(py::init([access](const DesignArray& X, const DesignArray& D, Eigen::Ref<Eigen::VectorXd> y,
+                              const TSolverOptions& options) {
+                 auto [X_ref, D_ref] = solver_design_refs(X, D, options, access);
                  return std::make_unique<PySolverWrapper<Solver>>(X_ref, D_ref, y, options);
              }),
              py::arg("X").noconvert(), py::arg("D").noconvert(), py::arg("y"),
              py::arg("options") = TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
-             kReaderSolverDoc.c_str());
+             (copies ? kAugmentedReaderDoc : kReaderSolverDoc).c_str());
     add_standard_tsolver_methods<Solver>(cls);
     return cls;
 }
@@ -654,10 +742,12 @@ inline void bind_solver_options(py::module& m) {
        .def_readwrite("normalize", &TSolverOptions::normalize,
             "Scale each column of X (and D) to unit L2 norm (or unit SD, see scaling_mode), "
             "IN PLACE through the views (the solver becomes a writer and claims the buffers "
-            "until restore() or destruction). False when the caller pre-scaled. Default True.")
+            "until restore() or destruction). False when the caller pre-scaled. Default True. "
+            "TSolverENETAug and TSolverIENETAug scale copies of their own instead and never write X or D.")
        .def_readwrite("intercept", &TSolverOptions::intercept,
             "Center X and D in place (a writer, as for normalize) and the solver's internal "
-            "copy of y (an intercept is fitted). False when the caller pre-centered. Default True.")
+            "copy of y (an intercept is fitted). False when the caller pre-centered. Default True. "
+            "TSolverENETAug and TSolverIENETAug center copies of their own instead and never write X or D.")
        .def_readwrite("precentered", &TSolverOptions::precentered,
             "The caller centered X, D and y (intercept=False on centered data, as in the T-Rex "
             "selectors). The centered columns span at most n - 1 dimensions, so the solver counts "
@@ -692,7 +782,8 @@ inline void bind_solver_options(py::module& m) {
             "TNCGMP variant (NCGMPVariant). Default LINE_SEARCH.")
        .def_readwrite("tenet_aug_use_lars", &TSolverOptions::tenet_aug_use_lars,
             "TENETAug / TIENETAug: pure-LARS inner path that never drops variables (True) instead of the LASSO inner "
-                "path (False, default).")
+                "path (False, default). The pure-LARS path takes the same standardized copies, but it stays outside "
+                "the equivalence of the augmented solvers with TENET and TIENET.")
        .def_readwrite("tikhonov_validated", &TSolverOptions::tikhonov_validated,
             "TIKNET: True says that the Tikhonov matrix was checked by the caller (finite "
             "entries, symmetric, positive semi-definite), and the solver skips its own check. For a caller "
@@ -847,8 +938,8 @@ inline void bind_tsolvers_module(py::module& m) {
     bind_standard_tsolver<TSolverENET>(m_lars, "TSolverENET",
         "Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path. The penalty\n"
         "is the L1 norm plus ``lambda2`` times the squared L2 norm, and ``lambda2 = 0`` gives the T-LASSO\n"
-        "path. ``get_residuals()`` returns the residual of the augmented problem, n + p + L values with\n"
-        "the observations first, where the other solvers return n values.\n"
+        "path. RSS, R^2 and ``get_residuals()`` count the n data rows, the fit of the naive elastic net,\n"
+        "and Mallows' Cp takes the rule of ``get_cp()`` that every solver takes.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -862,10 +953,11 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n",
         "Reads options.lambda2, the secondary L2 penalty (default 0: the lasso path).")
         .def("get_lambda", &PySolverWrapper<TSolverENET>::get_lambda,
-             "Get the regularization parameter sequence: an initial entry followed by the decreasing L1 "
-             "penalty per step, so its length is the number of steps plus one.")
+             "Get the regularization parameter sequence, one value per step: the knot at its start, the max "
+             "correlation that the step uses.")
         .def("get_alpha", &PySolverWrapper<TSolverENET>::get_alpha,
-             "Get the Elastic Net mixing parameter alpha implied by lambda2.")
+             "Get the elastic net mixing parameter alpha = lambda1 / (lambda1 + lambda2), with lambda1 the "
+             "current level after the last step (1 before the first step).")
         .def("get_num_removals", &PySolverWrapper<TSolverENET>::get_num_removals,
              "Get the total number of variable removals during solution path.")
         .def("get_cycling_ratio", &PySolverWrapper<TSolverENET>::get_cycling_ratio,
@@ -877,6 +969,17 @@ inline void bind_tsolvers_module(py::module& m) {
         "T-LARS path when ``tenet_aug_use_lars`` is set. The T-Rex+GVS selector of the 1.x versions built\n"
         "the elastic net in this way. The solver owns the augmented copies, so its memory grows by\n"
         "(n + p + L)(p + L + 1) numbers for ``lambda2 > 0``.\n"
+        "\n"
+        "The solver standardizes its own copies of X, D and y as TSolverENET does in place (``normalize``,\n"
+        "``intercept``, ``scaling_mode``), counts the intercept under ``intercept`` or ``precentered`` as\n"
+        "TSolverENET does, keeps the dropped columns out of the inner path and gives the coefficients and\n"
+        "the intercept on the original scale of X and D. RSS, R^2, Cp and ``get_residuals()`` count the n\n"
+        "data rows, not the ridge rows, as TSolverENET does. The solver logs the drop warnings of the\n"
+        "standardization, but not the warning on already preprocessed X or D, because it never writes the\n"
+        "caller's X, D or y. Its path equals that of TSolverENET in exact arithmetic when ``precentered``\n"
+        "is set only on centered X, D and y, and numerically on data without ties or collinearity inside\n"
+        "the tolerance. The pure-LARS inner path stays outside this equivalence. X, D and y stay\n"
+        "unchanged.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -892,7 +995,16 @@ inline void bind_tsolvers_module(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n",
-        "Reads options.lambda2 and options.tenet_aug_use_lars (pure-LARS inner path).");
+        "Reads options.lambda2, the preprocessing flags (normalize, intercept, scaling_mode) of its own "
+        "copies, options.precentered, and options.tenet_aug_use_lars (pure-LARS inner path).",
+        DesignAccess::kCopies)
+        .def("get_lambda", &PySolverWrapper<TSolverENETAug>::get_lambda,
+             "Get the regularization parameter sequence, one value per step: the knot at its start, the max "
+             "correlation that the step of the inner solver uses.")
+        .def("get_alpha", &PySolverWrapper<TSolverENETAug>::get_alpha,
+             "Get the elastic net mixing parameter alpha = lambda1 / (lambda1 + lambda2), with lambda1 the "
+             "current level after the last step, the max correlation of the active columns of the inner "
+             "solver (1 before the first step).");
 
     // TIENETAug: Informed Elastic Net via augmented LASSO (group-ridge penalty);
     // the group vector is data, not an option.
@@ -902,6 +1014,18 @@ inline void bind_tsolvers_module(py::module& m) {
         "``lambda2``, and an inner T-LASSO path solves the augmented system, or a pure T-LARS path when\n"
         "``tenet_aug_use_lars`` is set. The T-Rex+GVS selector runs it for the type IEN with the solver\n"
         "type TIENET_AUG.\n"
+        "\n"
+        "The solver standardizes its own copies of X, D and y as TSolverIENET does in place\n"
+        "(``normalize``, ``intercept``, ``scaling_mode``), keeps the dropped columns out of the inner path\n"
+        "and gives the coefficients and the intercept on the original scale of X and D. It bounds the\n"
+        "active set by n - 1 + M under ``intercept`` or ``precentered`` and by n + M without them (n - 1\n"
+        "or n at ``lambda2 = 0``), as TSolverIENET does. RSS, R^2, Cp and ``get_residuals()`` count the n\n"
+        "data rows, not the group-ridge rows, as TSolverIENET does. The solver logs the drop warnings of\n"
+        "the standardization, but not the warning on already preprocessed X or D, because it never writes\n"
+        "the caller's X, D or y. Its path equals that of TSolverIENET in exact arithmetic when\n"
+        "``precentered`` is set only on centered X, D and y, and numerically on data without ties or\n"
+        "collinearity inside the tolerance. The pure-LARS inner path stays outside this equivalence. X, D\n"
+        "and y stay unchanged.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -926,21 +1050,26 @@ inline void bind_tsolvers_module(py::module& m) {
              py::arg("groups"),
              py::arg("options") = trex::tsolvers::ad::TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
-             ("Initializes the augmented-LASSO Informed Elastic Net solver with a 0-based group"
-              " id per original variable (`groups`, length p); reads options.lambda2 (the"
-              " group-ridge penalty) and options.tenet_aug_use_lars." + kInPlaceContractDoc).c_str());
+             ("Initializes the augmented-LASSO Informed Elastic Net solver on copies of X, D and y with a"
+              " 0-based group id per original variable (`groups`, length p); reads options.lambda2 (the"
+              " group-ridge penalty), the preprocessing flags (normalize, intercept, scaling_mode) of its"
+              " own copies, options.precentered, and options.tenet_aug_use_lars." +
+              kAugmentedContractDoc).c_str());
     cls_tienet_aug.def(py::init([](const DesignArray& X, const DesignArray& D, Eigen::Ref<Eigen::VectorXd> y,
                                    const Eigen::VectorXi& groups,
                                    const trex::tsolvers::ad::TSolverOptions& options) {
-                 auto [X_ref, D_ref] = solver_design_refs(X, D, options);
+                 auto [X_ref, D_ref] = solver_design_refs(X, D, options, DesignAccess::kCopies);
                  return std::make_unique<PySolverWrapper<TSolverIENETAug>>(X_ref, D_ref, y, groups, options);
              }),
              py::arg("X").noconvert(), py::arg("D").noconvert(), py::arg("y"), py::arg("groups"),
              py::arg("options") = trex::tsolvers::ad::TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
-             kReaderSolverDoc.c_str());
+             kAugmentedReaderDoc.c_str());
     add_standard_tsolver_methods<TSolverIENETAug>(cls_tienet_aug);
     cls_tienet_aug
+        .def("get_lambda", &PySolverWrapper<TSolverIENETAug>::get_lambda,
+             "Get the regularization parameter sequence, one value per step: the knot at its start, the max "
+             "correlation that the step of the inner solver uses.")
         .def("get_lambda2", &PySolverWrapper<TSolverIENETAug>::get_lambda2,
              "Get the group-ridge penalty lambda2 used.")
         .def("get_groups", &PySolverWrapper<TSolverIENETAug>::get_groups,

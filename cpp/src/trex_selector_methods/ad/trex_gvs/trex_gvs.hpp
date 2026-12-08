@@ -53,11 +53,10 @@
  *                                 (sqrt(lambda2)/sqrt(p_m)) on cluster-m cols),
  *                           D_aug = [ D ; B tiled once per dummy layer ],
  *                           y_aug = [ y ; 0_M ],
- *                         centering its owned copies of the DATA blocks
- *                         (no per-column rescaling; B rows never normalized)
- *                         BEFORE augmentation, and runs an inner T-LASSO.
- *                         GVS passes the RAW MVN dummy block (the wrapper
- *                         centers it itself).
+ *                         and runs an inner T-LASSO. GVS passes it the
+ *                         same center-only dummy block and the same
+ *                         options as TIENET, so both solve one problem
+ *                         in every scaling mode.
  *                     Both receive the 0-based cluster assignment from
  *                     the one-time clustering of X.
  *
@@ -68,9 +67,8 @@
  *    Column scaling: X_ is centered + rescaled by the base class
  *    (ScalingMode::L2 or ZSCORE). ALL dummy blocks keep their realized
  *    column norms (chi fluctuation = part of the dummy null; the as-drawn
- *    dummy convention): EN variants and native IEN (TIENET) are centered
- *    (only) before being handed to the solver; the augmented IEN (TIENET_AUG)
- *    block is passed raw and centered inside the wrapper (see above).
+ *    dummy convention): every block is centered (only) before it is handed
+ *    to the solver.
  *
  *  Design notes:
  *  ------------
@@ -703,9 +701,8 @@ protected:
     /** @brief Per-experiment dummy block D ((n x num_dummies) per k).
      *  In-memory mode: stable across T-iterations within one L-iter,
      *  rebuilt per L-iter. Memory-mapped mode: empty (storage lives in
-     *  the inherited `memmap_mgr_`). EN variants and native IEN (TIENET):
-     *  centered only (realized norms kept); augmented IEN (TIENET_AUG): raw
-     *  MVN draws (the wrapper centers its owned copies itself). */
+     *  the inherited `memmap_mgr_`). Every variant: centered only (realized
+     *  norms kept). */
     std::vector<Eigen::MatrixXd> D_solver_bufs_;
 
     /** @brief Stable Map over X_ seen by the solver (all variants; the

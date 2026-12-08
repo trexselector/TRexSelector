@@ -491,7 +491,9 @@ std::pair<double, Eigen::VectorXd> TSolverIENET::compute_step_size_ienet(
         return {Cmax / A_A_, a};
     }
 
-    return {gamma, a};
+    // No step goes beyond the full least-squares step: at Cmax / A_A every correlation reaches
+    // zero and the path ends (the cap of R lars).
+    return {std::min(gamma, Cmax / A_A_), a};
 }
 
 

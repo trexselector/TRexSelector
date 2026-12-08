@@ -18,6 +18,7 @@
 
 // std includes
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <limits>
@@ -825,6 +826,66 @@ TEST_F(TSolverTikTest, TiknetAcceptsValidTikhonovK) {
         EXPECT_NO_THROW(TSolverTIKNET(m.Xm, m.Dm, m.ym, groupCenteringK(p, 5),
             trex::tsolvers::ad::TSolverOptions{.lambda2 = 1.0}));
     }
+}
+
+
+/** @brief Contract of TSolverOptions::precentered for TIKNET, as for the other solvers in
+ *  test_tsolvers_polymorphic.cpp: a reader on caller-centered data counts the intercept exactly as
+ *  intercept = true does on the same data (same path, degrees of freedom and Cp). The data are exactly
+ *  centered integers, so the intercept run's own centering is a bitwise no-op. */
+TEST_F(TSolverTikTest, PrecenteredCountsInterceptLikeIntercept_TIKNET) {
+    constexpr Eigen::Index n = 20, p = 30, L = 30;
+    auto centered_integers = [](Eigen::Index rows, Eigen::Index cols, unsigned seed) {
+        std::mt19937 rng(seed);
+        std::uniform_int_distribution<int> draw(-6, 6);
+        Eigen::MatrixXd M(rows, cols);
+        for (Eigen::Index j = 0; j < cols; ++j) {
+            double sum = 0.0;
+            for (Eigen::Index i = 0; i + 1 < rows; ++i) {
+                M(i, j) = static_cast<double>(draw(rng));
+                sum += M(i, j);
+            }
+            M(rows - 1, j) = -sum;
+        }
+        return M;
+    };
+    const Eigen::MatrixXd X0 = centered_integers(n, p, 11);
+    const Eigen::MatrixXd D0 = centered_integers(n, L, 12);
+    Eigen::VectorXd beta = Eigen::VectorXd::Zero(p);
+    beta(1) = 3.0; beta(4) = -2.0; beta(9) = 2.0;
+    const Eigen::VectorXd y0 = X0 * beta + centered_integers(n, 1, 13).col(0);
+    const auto K = groupMeanK(p, 5);
+
+    trex::tsolvers::ad::TSolverOptions with_intercept{.lambda2 = 0.5};
+    with_intercept.normalize = false;
+    with_intercept.intercept = true;
+    with_intercept.tie_seed = 7;
+    trex::tsolvers::ad::TSolverOptions reader = with_intercept;
+    reader.intercept = false;
+    reader.precentered = true;
+
+    // The run takes every dummy and so goes into saturation
+    Mapped a(X0, D0, y0);
+    TSolverTIKNET fitted(a.Xm, a.Dm, a.ym, K, with_intercept);
+    fitted.execute_step(static_cast<std::size_t>(L), true);
+    Mapped b(X0, D0, y0);
+    TSolverTIKNET precentered(b.Xm, b.Dm, b.ym, K, reader);
+    precentered.execute_step(static_cast<std::size_t>(L), true);
+
+    EXPECT_EQ(fitted.get_actions(), precentered.get_actions());
+    EXPECT_EQ(fitted.get_dof(), precentered.get_dof());
+    EXPECT_EQ(fitted.get_num_actives(), precentered.get_num_actives());
+    const auto cp_fitted = fitted.get_cp();
+    const auto cp_precentered = precentered.get_cp();
+    ASSERT_EQ(cp_fitted.size(), cp_precentered.size());
+    for (std::size_t k = 0; k < cp_fitted.size(); ++k) {
+        if (std::isnan(cp_fitted[k])) {
+            EXPECT_TRUE(std::isnan(cp_precentered[k])) << "step " << k;
+        } else {
+            EXPECT_EQ(cp_fitted[k], cp_precentered[k]) << "step " << k;
+        }
+    }
+    EXPECT_EQ(precentered.get_dof().front(), 1u);
 }
 
 
