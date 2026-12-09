@@ -34,7 +34,8 @@ random experiments.
 ## A smooth coefficient profile
 
 The active variables are a contiguous block with equal coefficients, the case a chain Laplacian is
-made for. The data are drawn with a fixed seed, and the indices are 0-based.
+made for. Neighboring variables correlate with $\rho = 0.5$, an autoregressive design of order one, and
+the coefficients are small, 0.4. The data are drawn with a fixed seed, and the indices are 0-based.
 
 ```{code-cell} python
 import numpy as np
@@ -43,10 +44,13 @@ import trexselector as tsn
 rng = np.random.default_rng(2718)
 n = 120
 p = 60
+rho = 0.5
 true_support = list(range(20, 30))
 beta = np.zeros(p)
-beta[true_support] = 1.0
+beta[true_support] = 0.4
 X = rng.standard_normal((n, p))
+for j in range(1, p):
+    X[:, j] = rho * X[:, j - 1] + np.sqrt(1 - rho**2) * X[:, j]   # neighbors correlate with rho
 y = X @ beta + rng.standard_normal(n)
 ```
 
@@ -145,7 +149,7 @@ under every scaling mode. Every rule reports its pick on the scale of a supplied
 ```{code-cell} python
 pilot_control = tsn.TRexTikhonovControl()
 pilot_control.tikhonov_K = K_chain
-pilot_control.pilot_grid = [0.0, 1.0, 10.0]
+pilot_control.pilot_grid = [0.0, 0.3, 1.0, 3.0, 10.0, 30.0]
 pilot_control.pilot_K = 4
 pilot_control.pilot_T = 2
 pilot_control.K = 10
@@ -162,13 +166,13 @@ rule_control = tsn.TRexTikhonovControl()
 rule_control.tikhonov_K = K_chain
 rule_control.K = 10
 profile = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.1, tikhonov_control=rule_control, seed=4,
-                                          grid=[0.0, 1.0, 10.0])
+                                          grid=[0.0, 0.3, 1.0, 3.0, 10.0, 30.0])
 print("lambda2:", profile.lambda2)
 print("counts:  ", profile.counts())
 ```
 
-On these data both rules pick $\lambda_2$ = 0, the smallest value of the grid, so the penalty matrix
-plays no part in the selection.
+On these data both rules pick a positive $\lambda_2$ inside the grid, so the penalty matrix takes part in
+the selection.
 
 ## Dummies for a structured penalty
 

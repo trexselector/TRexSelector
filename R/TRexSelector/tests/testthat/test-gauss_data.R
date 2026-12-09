@@ -77,7 +77,7 @@ test_that("TRexGVSSelector (EN and IEN) runs on Gauss_data and returns valid sel
                              gvs_control = trex_gvs_control(gvs_type = gvs,
                                                             solver_type = if (gvs == "IEN") "TIENET" else "TENET",
                                                             K = 20))
-    sel$select()
+    select_with_pick_check(sel)
 
     idx <- sel$selected_indices
     sv  <- sel$selected_var

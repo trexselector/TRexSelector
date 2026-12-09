@@ -126,7 +126,7 @@ test_that("TRexScreeningSelector replaces a cor_coef outside [-1, 1] by the esti
   run <- function(screening_method, cor_coef) {
     control <- trex_screening_control(screening_method = screening_method, corr_coef = cor_coef, K = 5)
     selector <- trex_screening_selector(X + 0, y, seed = 7, verbose = FALSE, screening_control = control)
-    warning_text <- capture.output(selector$select(), type = "message")
+    warning_text <- warning_texts(selector$select())
     list(cor_coef = selector$corr_coef_used, warning_text = paste(warning_text, collapse = " "))
   }
 

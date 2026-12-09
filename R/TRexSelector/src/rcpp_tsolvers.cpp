@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_trex_warnings.h"
 #include "TRexSelector_types.h"   // TSolverRcpp, the zero-copy holder
 #include <cctype>
 #include <fstream>
@@ -177,14 +178,16 @@ XPtr<TSolverRcpp> tsolver_lars_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverLARS(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverLARS(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverLASSO
@@ -203,14 +206,16 @@ XPtr<TSolverRcpp> tsolver_tlasso_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverLASSO(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverLASSO(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverStepwise
@@ -229,14 +234,16 @@ XPtr<TSolverRcpp> tsolver_tstepwise_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverStepwise(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverStepwise(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverStagewise
@@ -255,14 +262,16 @@ XPtr<TSolverRcpp> tsolver_tstagewise_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverStagewise(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverStagewise(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverENET
@@ -281,14 +290,16 @@ XPtr<TSolverRcpp> tsolver_tenet_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverENET(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverENET(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverENETAug
@@ -307,14 +318,16 @@ XPtr<TSolverRcpp> tsolver_tenet_aug_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverENETAug(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverENETAug(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverIENETAug
@@ -335,14 +348,16 @@ XPtr<TSolverRcpp> tsolver_tienet_aug_create(
     IntegerVector groups,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverIENETAug(h->X_map_, h->D_map_, h->y_map_, groups_from_r(groups), opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverIENETAug(h->X_map_, h->D_map_, h->y_map_, groups_from_r(groups), opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverIENET
@@ -363,14 +378,16 @@ XPtr<TSolverRcpp> tsolver_tienet_create(
     IntegerVector groups,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverIENET(h->X_map_, h->D_map_, h->y_map_, groups_from_r(groups), opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverIENET(h->X_map_, h->D_map_, h->y_map_, groups_from_r(groups), opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverTIKNET
@@ -391,14 +408,16 @@ XPtr<TSolverRcpp> tsolver_tiknet_create(
     SEXP tikhonov_K,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverTIKNET(h->X_map_, h->D_map_, h->y_map_, tsolver_as_sparse_matrix(tikhonov_K), opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverTIKNET(h->X_map_, h->D_map_, h->y_map_, tsolver_as_sparse_matrix(tikhonov_K), opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverOMP
@@ -417,14 +436,16 @@ XPtr<TSolverRcpp> tsolver_omp_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverOMP(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverOMP(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverGP
@@ -443,14 +464,16 @@ XPtr<TSolverRcpp> tsolver_tgp_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverGP(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverGP(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverACGP
@@ -469,14 +492,16 @@ XPtr<TSolverRcpp> tsolver_tacgp_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverACGP(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverACGP(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverMP
@@ -495,14 +520,16 @@ XPtr<TSolverRcpp> tsolver_tmp_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverMP(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverMP(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverOOLS
@@ -521,14 +548,16 @@ XPtr<TSolverRcpp> tsolver_tools_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverOOLS(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverOOLS(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverNCGMP
@@ -547,14 +576,16 @@ XPtr<TSolverRcpp> tsolver_tncgmp_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverNCGMP(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverNCGMP(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 //' @title Create TSolverAFS
@@ -573,14 +604,16 @@ XPtr<TSolverRcpp> tsolver_tafs_create(
     Rcpp::NumericVector y,
     Rcpp::List options
 ) {
-    const TSolverOptions opts = parse_solver_options(options);
-    auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
-                                           map_of(y));
-    h->solver_ = new TSolverAFS(h->X_map_, h->D_map_, h->y_map_, opts);
-    // The protection slot pins X, D and y until the finalizer has run (a
-    // writer's restore() writes back through the maps).
-    return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                             Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    return trex_r::with_library_warnings([&]() {
+        const TSolverOptions opts = parse_solver_options(options);
+        auto h = std::make_unique<TSolverRcpp>(design_map_of(X, opts, "X"), design_map_of(D, opts, "D"),
+                                               map_of(y));
+        h->solver_ = new TSolverAFS(h->X_map_, h->D_map_, h->y_map_, opts);
+        // The protection slot pins X, D and y until the finalizer has run (a
+        // writer's restore() writes back through the maps).
+        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
+                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+    });
 }
 
 // ==============================================================================
@@ -599,9 +632,11 @@ void tsolver_execute_step(
     int T_stop,
     bool early_stop = true
 ) {
-    // Treat -1 or any negative as full computation (max size_t)
-    std::size_t c_T_stop = (T_stop < 0) ? -1 : static_cast<std::size_t>(T_stop);
-    ptr->solver_->execute_step(c_T_stop, early_stop);
+    trex_r::with_library_warnings([&]() {
+        // Treat -1 or any negative as full computation (max size_t)
+        std::size_t c_T_stop = (T_stop < 0) ? -1 : static_cast<std::size_t>(T_stop);
+        ptr->solver_->execute_step(c_T_stop, early_stop);
+    });
 }
 
 
@@ -932,11 +967,11 @@ template <class Derived>
 void load_into(TSolverRcpp* holder, Derived* solver, const std::string& filename) {
     std::ifstream file(filename, std::ios::binary);
     const std::string bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    const std::string context = solver->solver_type_to_string() + ": load() of '" + filename + "'";
     {
         Derived saved;
         std::istringstream is(bytes);
-        cereal::PortableBinaryInputArchive archive(is);
-        archive(saved);
+        trex::utils::serialization::load_checked(is, context, [&saved](auto& archive) { archive(saved); });
         saved.reconnect(holder->X_map_, holder->D_map_);
         if (solver->holds_preprocessed() && !solver->is_preprocessed_like(saved)) {
             stop("tsolver_load: this solver holds X and D preprocessed and keeps the duty to write them "
@@ -946,8 +981,7 @@ void load_into(TSolverRcpp* holder, Derived* solver, const std::string& filename
         }
     }
     std::istringstream is(bytes);
-    cereal::PortableBinaryInputArchive archive(is);
-    archive(*solver);
+    trex::utils::serialization::load_checked(is, context, [solver](auto& archive) { archive(*solver); });
     // X_ and D_ are not serialised; reconnect to the holder's stable maps.
     solver->reconnect(holder->X_map_, holder->D_map_);
 }

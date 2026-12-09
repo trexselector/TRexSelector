@@ -391,11 +391,14 @@ test_that("the augmented solvers log no already-preprocessed warning on centered
   Dc <- D - rep(colMeans(D), each = nrow(D))
   for (lambda2 in c(0, 0.5)) {
     o <- tsolver_options(lambda2 = lambda2, normalize = FALSE, intercept = TRUE)
-    pairs <- list(
+    texts <- warning_texts(pairs <- list(
       list(tsolver_enet(Xc + 0, Dc + 0, y, options = o), tsolver_enet_aug(Xc, Dc, y, options = o)),
       list(tsolver_ienet(Xc + 0, Dc + 0, y, groups = .tienet_groups, options = o),
            tsolver_ienet_aug(Xc, Dc, y, groups = .tienet_groups, options = o))
-    )
+    ))
+    # The same two warnings of each twin come as R warnings, none of a wrapper
+    expect_identical(sub(" .*", "", texts), c("[TENET]", "[TENET]", "[TIENET]", "[TIENET]"))
+    expect_match(texts, "the input matrix [XD] was already centered")
     for (pair in pairs) {
       expect_identical(sum(grepl("was already centered", pair[[1]]$get_warnings())), 2L)
       pair[[2]]$execute_step(T_stop = 3)
@@ -587,9 +590,13 @@ test_that("precentered counts the intercept like intercept = TRUE and caps the a
   Dc <- centered_int(nn, 30L)
   yc <- drop(Xc[, 2] * 3 - Xc[, 5] * 2 + centered_int(nn, 1L))
 
-  fitted <- tsolver_omp(Xc + 0, Dc + 0, yc,
-                        options = tsolver_options(normalize = FALSE, intercept = TRUE,
-                                                  tie_seed = 7))
+  texts <- warning_texts(
+    fitted <- tsolver_omp(Xc + 0, Dc + 0, yc,
+                          options = tsolver_options(normalize = FALSE, intercept = TRUE,
+                                                    tie_seed = 7)))
+  # The writer centers columns that are centered already, and says so for X and D
+  expect_length(texts, 2L)
+  expect_match(texts, "^\\[TOMP\\] \\[WARNING\\] the input matrix [XD] was already centered")
   on.exit(fitted$restore(), add = TRUE)
   reader <- tsolver_omp(Xc, Dc, yc,
                         options = tsolver_options(normalize = FALSE, intercept = FALSE,

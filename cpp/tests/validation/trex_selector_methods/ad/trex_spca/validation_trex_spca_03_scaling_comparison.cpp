@@ -112,7 +112,7 @@ void demo_trex_spca_scaling_sweep(const SimConfig&           cfg,
         auto r1 = run_mc_trials_trex_spca(
             cfg.num_MC, snr_lbl + " [ENaug-Act-L2]",
             make_data, cfg.tFDR, SPCAMode::ACTIVE_SET, offset,
-            cfg.lambda2, ENSolverType::TENET_AUG, ScalingMode::L2);
+            cfg.lambda2, TSolverType::TENET_AUG, ScalingMode::L2);
         fdr_map["ENaug-Act-L2"](ei) = r1.avg_fdr;
         tpr_map["ENaug-Act-L2"](ei) = r1.avg_tpr;
         pev_map["ENaug-Act-L2"](ei) = r1.avg_pev;
@@ -121,7 +121,7 @@ void demo_trex_spca_scaling_sweep(const SimConfig&           cfg,
         auto r2 = run_mc_trials_trex_spca(
             cfg.num_MC, snr_lbl + " [ENaug-Act-Z]",
             make_data, cfg.tFDR, SPCAMode::ACTIVE_SET, offset,
-            cfg.lambda2, ENSolverType::TENET_AUG, ScalingMode::ZSCORE);
+            cfg.lambda2, TSolverType::TENET_AUG, ScalingMode::ZSCORE);
         fdr_map["ENaug-Act-Z"](ei) = r2.avg_fdr;
         tpr_map["ENaug-Act-Z"](ei) = r2.avg_tpr;
         pev_map["ENaug-Act-Z"](ei) = r2.avg_pev;
@@ -130,7 +130,7 @@ void demo_trex_spca_scaling_sweep(const SimConfig&           cfg,
         auto r3 = run_mc_trials_trex_spca(
             cfg.num_MC, snr_lbl + " [ENaug-Thr-L2]",
             make_data, cfg.tFDR, SPCAMode::THRESHOLDED, offset,
-            cfg.lambda2, ENSolverType::TENET_AUG, ScalingMode::L2);
+            cfg.lambda2, TSolverType::TENET_AUG, ScalingMode::L2);
         fdr_map["ENaug-Thr-L2"](ei) = r3.avg_fdr;
         tpr_map["ENaug-Thr-L2"](ei) = r3.avg_tpr;
         pev_map["ENaug-Thr-L2"](ei) = r3.avg_pev;
@@ -139,7 +139,7 @@ void demo_trex_spca_scaling_sweep(const SimConfig&           cfg,
         auto r4 = run_mc_trials_trex_spca(
             cfg.num_MC, snr_lbl + " [ENaug-Thr-Z]",
             make_data, cfg.tFDR, SPCAMode::THRESHOLDED, offset,
-            cfg.lambda2, ENSolverType::TENET_AUG, ScalingMode::ZSCORE);
+            cfg.lambda2, TSolverType::TENET_AUG, ScalingMode::ZSCORE);
         fdr_map["ENaug-Thr-Z"](ei) = r4.avg_fdr;
         tpr_map["ENaug-Thr-Z"](ei) = r4.avg_tpr;
         pev_map["ENaug-Thr-Z"](ei) = r4.avg_pev;

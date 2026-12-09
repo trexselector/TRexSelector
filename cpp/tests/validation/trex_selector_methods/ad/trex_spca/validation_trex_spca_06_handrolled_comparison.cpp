@@ -87,7 +87,7 @@ tg::TRexGVSControl make_legacy_gvs_ctrl()
     // The base control is the default of the T-Rex+GVS selector, which names TENET.
     tg::TRexGVSControl ctrl;
     ctrl.gvs_type              = tg::GVSType::EN;
-    ctrl.en_solver_type             = tg::ENSolverType::TENET;
+    ctrl.solver_type           = disp::TSolverType::TENET;
     ctrl.lambda2              = -1.0;
     ctrl.lambda2_method        = tg::GVSLambda2Method::CV_1SE_CCD;
     return ctrl;
@@ -184,7 +184,7 @@ SPCASingleResult run_class(const Eigen::MatrixXd& Xc,
 
     TRexSPCAControl ctrl;
     ctrl.spca_mode                    = mode;
-    ctrl.en_solver_type = ENSolverType::TENET;
+    ctrl.solver_type    = disp::TSolverType::TENET;
     ctrl.lambda2        = -1.0;
     ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
     // Selector scaling: library default (L2) — matches the legacy lm_dummy.R

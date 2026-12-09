@@ -84,6 +84,11 @@
    "module": "trexselector"
   },
   {
+   "old": "ENSolverType",
+   "new": "TSolverType",
+   "module": "trexselector"
+  },
+  {
    "old": "TikLambda2Method",
    "new": "TikhonovLambda2Method",
    "module": "trexselector"
@@ -1663,7 +1668,7 @@
   {
    "class": "TRexGVSControl",
    "old": "en_solver",
-   "new": "en_solver_type"
+   "new": "solver_type"
   },
   {
    "class": "TRexGVSControl",

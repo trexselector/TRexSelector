@@ -387,10 +387,10 @@ trex_da_control <- function(da_method = "BT",
 #' @title T-Rex+GVS Control Parameters
 #'
 #' @description Build a control list for the grouped variable selection of
-#'   \code{\link{TRexGVSSelector}}. The solver follows \code{gvs_type}. For
-#'   "EN" \code{en_solver_type} chooses it: TENET (default) or TENET_AUG.
-#'   For "IEN" \code{solver_type} names it, TIENET (native pathwise) or
-#'   TIENET_AUG. The selector refuses a solver that does not fit the track.
+#'   \code{\link{TRexGVSSelector}}. \code{solver_type} names the solver of
+#'   both tracks: "TENET" (default) or "TENET_AUG" for \code{gvs_type = "EN"},
+#'   "TIENET" (default) or "TIENET_AUG" for \code{gvs_type = "IEN"}. The
+#'   selector refuses a solver that does not fit the track.
 #'
 #' @param gvs_type Penalty of the grouped selection: "EN" (elastic net) or "IEN" (informed
 #'   elastic net) (default: "EN").
@@ -423,14 +423,8 @@ trex_da_control <- function(da_method = "BT",
 #'   IEN-geometry \code{"CV_1SE_IEN_CCD"}, \code{"CV_MIN_IEN_CCD"},
 #'   \code{"CV_1SE_TIK_SVD"}, \code{"CV_MIN_TIK_SVD"} (require
 #'   \code{gvs_type = "IEN"} — they consume the group structure).
-#' @param en_solver_type Elastic Net solver variant for \code{gvs_type = "EN"}:
-#'   \code{"TENET"} (default, Gram-based) or \code{"TENET_AUG"}
-#'   (row-augmented LASSO). Both solve the same EN problem and select the
-#'   same variables. The switch exists to validate solver equivalence,
-#'   \strong{not} to choose a LARS vs LASSO path (for that, see
-#'   \code{tenet_aug_use_lars}).
-#' @param tenet_aug_use_lars Logical. For the augmented solvers, \code{en_solver_type =
-#'   "TENET_AUG"} or \code{gvs_type = "IEN"} with the solver \code{"TIENET_AUG"}: run
+#' @param tenet_aug_use_lars Logical. For the augmented solvers, \code{solver_type =
+#'   "TENET_AUG"} or \code{"TIENET_AUG"}: run
 #'   the augmented system with a pure-LARS inner path that never drops variables
 #'   (\code{TRUE}) instead of the default LASSO inner path that can
 #'   (\code{FALSE}, default). This is the LARS-vs-LASSO distinction. Ignored for
@@ -471,12 +465,16 @@ trex_da_control <- function(da_method = "BT",
 #'   only, giving per-trial fold reproducibility.
 #'
 #' @param ... Takes the old names \code{lambda_2}, \code{en_solver} and \code{groups} of the arguments
-#'   \code{lambda2}, \code{en_solver_type} and \code{prior_groups} for one release. The old names are deprecated
+#'   \code{lambda2}, \code{solver_type} and \code{prior_groups} for one release. The old names are deprecated
 #'   and warn.
 #'
-#' @param solver_type Solver of the random experiments (default: "TENET"). For \code{gvs_type = "EN"}
-#'   it is "TENET" or the solver of \code{en_solver_type}, for \code{gvs_type = "IEN"} "TIENET" or
-#'   "TIENET_AUG". The selector refuses any other solver.
+#' @param solver_type Solver of the random experiments. For \code{gvs_type = "EN"} "TENET", the elastic
+#'   net on the Gram matrix, or "TENET_AUG", the elastic net as a LASSO on row-augmented data. For
+#'   \code{gvs_type = "IEN"} "TIENET" (native pathwise) or "TIENET_AUG" (row-augmented). The two
+#'   solvers of a track solve the same problem and select the same variables. \code{NULL} (default)
+#'   takes "TENET" for "EN" and "TIENET" for "IEN", and "TENET" stands for "TIENET" on the IEN track,
+#'   as the default of the C++ library and the Python package does. The selector refuses any other
+#'   solver.
 #' @inheritParams trex_control
 #'
 #' @return A named list for use in TRexGVSSelector.
@@ -492,7 +490,6 @@ trex_gvs_control <- function(gvs_type = "EN",
                              hc_linkage = "SINGLE",
                              lambda2 = -1.0,
                              lambda2_method = NULL,
-                             en_solver_type = "TENET",
                              tenet_aug_use_lars = FALSE,
                              prior_groups = NULL,
                              cv_n_folds = 10,
@@ -502,7 +499,7 @@ trex_gvs_control <- function(gvs_type = "EN",
                              cv_dfmax_ratio = 0.8,
                              cv_seed = -1,
                              group_labels = NULL,
-                             solver_type = "TENET",
+                             solver_type = NULL,
                              K = 20,
                              tloop_stagnation_stop = NULL,
                              tloop_max_stagnant_steps = 5,
@@ -541,7 +538,10 @@ trex_gvs_control <- function(gvs_type = "EN",
          "tuner (it consumes the group structure) and requires ",
          "gvs_type = \"IEN\".")
   }
-  en_solver_type <- .match_enum(en_solver_type, c("TENET", "TENET_AUG"), "en_solver_type")
+  # NULL resolves by track, and "TENET" stands for "TIENET" on the IEN track, as in C++ and Python
+  if (is.null(solver_type) || (gvs_type == "IEN" && identical(solver_type, "TENET"))) {
+    solver_type <- if (gvs_type == "IEN") "TIENET" else "TENET"
+  }
   hc_linkage <- .match_linkage(hc_linkage)
   if (!is.null(prior_groups)) {
     .check_group_numbers(prior_groups, "prior_groups")
@@ -558,7 +558,6 @@ trex_gvs_control <- function(gvs_type = "EN",
     hc_linkage         = hc_linkage,
     lambda2            = lambda2,
     lambda2_method     = lambda2_method,
-    en_solver_type     = en_solver_type,
     tenet_aug_use_lars = as.logical(tenet_aug_use_lars),
     prior_groups       = prior_groups,
     group_labels       = if (is.null(group_labels)) NULL else as.character(group_labels),

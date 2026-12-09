@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_trex_warnings.h"
 #include "rcpp_trex_gvs.h"
 #include <utils/logging/logger.hpp>
 
@@ -22,14 +23,6 @@ void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
         if (method == "EN") params.gvs_type = GVSType::EN;
         else if (method == "IEN") params.gvs_type = GVSType::IEN;
         else Rcpp::stop("Unknown GVSType: " + method);
-    }
-
-    if (control.containsElementNamed("en_solver_type")) {
-        std::string solver = control["en_solver_type"];
-        if (solver == "TENET") params.en_solver_type = ENSolverType::TENET;
-        else if (solver == "TENET_AUG") params.en_solver_type = ENSolverType::TENET_AUG;
-        else Rcpp::stop("Unknown ENSolverType: '" + solver +
-                        "'. Use 'TENET' or 'TENET_AUG'.");
     }
 
     if (control.containsElementNamed("tenet_aug_use_lars")) {
@@ -113,7 +106,7 @@ void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
  */
 TRexGVSControl parse_gvs_parameter(const Rcpp::List& control) {
     TRexGVSControl params;
-    check_control_fields(control, {"gvs_type", "corr_max", "hc_linkage", "lambda2", "lambda2_method", "en_solver_type",
+    check_control_fields(control, {"gvs_type", "corr_max", "hc_linkage", "lambda2", "lambda2_method",
         "tenet_aug_use_lars", "prior_groups", "group_labels", "cv_n_folds", "cv_n_lambda", "cv_n_lambda1",
         "cv_n_lambda2", "cv_dfmax_ratio", "cv_seed"}, "trex_gvs_control", true);
     fill_base_fields(control, params, {"lambda2", "tenet_aug_use_lars"});
@@ -158,15 +151,15 @@ XPtr<RTRexGVSSelector> trex_gvs_create(
     int seed,
     bool verbose
 ) {
-    Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
-    Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
-    // The R6 class warns on lambda2 = 0 in R, so the line of the library stays off here
-    trex::utils::logging::ScopedWarningsOff quiet(gvs_control.lambda2 == 0.0);
-    // Pin X and y until the finalizer has run: the base destructor writes the
-    // de-normalized X back through the stored map (GC order is unspecified).
-    return XPtr<RTRexGVSSelector>(new RTRexGVSSelector(X_map, y_map, tFDR, gvs_control, seed, verbose),
-                                  true, R_NilValue, Rcpp::List::create(X, y));
+    return trex_r::with_library_warnings([&]() {
+        Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
+        Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
+        const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
+        // Pin X and y until the finalizer has run: the base destructor writes the
+        // de-normalized X back through the stored map (GC order is unspecified).
+        return XPtr<RTRexGVSSelector>(new RTRexGVSSelector(X_map, y_map, tFDR, gvs_control, seed, verbose),
+                                      true, R_NilValue, Rcpp::List::create(X, y));
+    });
 }
 
 //' @title Create TRexGVSSelector from MemoryMappedMatrix
@@ -180,21 +173,23 @@ XPtr<RTRexGVSSelector> trex_gvs_mmap_create(
     int seed,
     bool verbose
 ) {
-    Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
-    // The R6 class warns on lambda2 = 0 in R, so the line of the library stays off here
-    trex::utils::logging::ScopedWarningsOff quiet(gvs_control.lambda2 == 0.0);
-    // Pin the mmap holder and y until the finalizer has run (see above).
-    return XPtr<RTRexGVSSelector>(
-        new RTRexGVSSelector(mapped_design_for(*X_ptr, gvs_control), y_map, tFDR, gvs_control, seed, verbose),
-        true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+    return trex_r::with_library_warnings([&]() {
+        Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
+        const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
+        // Pin the mmap holder and y until the finalizer has run (see above).
+        return XPtr<RTRexGVSSelector>(
+            new RTRexGVSSelector(mapped_design_for(*X_ptr, gvs_control), y_map, tFDR, gvs_control, seed, verbose),
+            true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+    });
 }
 
 //' @title Run TRexGVSSelector
 //' @noRd
 // [[Rcpp::export]]
 void trex_gvs_select(XPtr<RTRexGVSSelector> r_ptr) {
-    r_ptr->select();
+    trex_r::with_library_warnings([&]() {
+        r_ptr->select();
+    });
 }
 
 //' @title Get lambda2_used

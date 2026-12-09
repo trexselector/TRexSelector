@@ -83,34 +83,16 @@ namespace rerr = trex::trex_selector_methods::ad::utils::region_error;
 //      GVS re-allocates the manager in `on_select_begin()` with the
 //      per-experiment (shared = false) files its parallel-K loop and its
 //      no-rewrite T-steps require.
-//   2. For `gvs_type == EN`, `solver_type` is DERIVED from `en_solver_type`
-//      (the single EN-solver knob). The pre-derivation value may only be
-//      the neutral default (TENET) or already consistent; an explicitly
-//      conflicting EN-family value throws so a `solver_type = TENET_AUG`
-//      request is never silently downgraded. Non-EN-family
-//      values are left for the constructor's IEN/EN family check to reject
-//      with the appropriate message.
+//   2. `solver_type` names the solver on both tracks. Its default TENET
+//      stands for TIENET on the IEN track, as the default of lambda2_method
+//      stands for the IEN rule there. The constructor refuses every other
+//      solver that does not fit the track.
 static tc::TRexControl prepare_base_control(const TRexGVSControl& g)
 {
     tc::TRexControl q = g;   // the base part of the control
     q.use_memory_mapping = false;
-
-    if (g.gvs_type == GVSType::EN) {
-        const disp::TSolverType derived = to_solver_type(g.en_solver_type);
-        const bool en_family =
-            q.solver_type == disp::TSolverType::TENET ||
-            q.solver_type == disp::TSolverType::TENET_AUG;
-        if (en_family &&
-            q.solver_type != disp::TSolverType::TENET &&  // neutral default
-            q.solver_type != derived) {
-            throw std::invalid_argument(
-                "TRexGVSSelector: gvs_type = EN selects its solver via "
-                "en_solver_type (TENET / TENET_AUG); solver_type "
-                "is derived from it. Set en_solver_type instead of solver_type."
-            );
-        }
-        if (en_family) q.solver_type = derived;
-        // Non-EN-family values fall through to the constructor's check.
+    if (g.gvs_type == GVSType::IEN && q.solver_type == disp::TSolverType::TENET) {
+        q.solver_type = disp::TSolverType::TIENET;
     }
     return q;
 }
@@ -134,6 +116,8 @@ TRexGVSSelector::TRexGVSSelector(
     gvs_control_(std::move(gvs_control)),
     gvs_use_memory_mapping_(gvs_control_.use_memory_mapping)
 {
+    // The stored control names the solver that runs (TIENET for the default on the IEN track)
+    gvs_control_.solver_type = trex_control_.solver_type;
     // Resolve CV fold-permutation seed (analogous to permutation_base_seed_ in base).
     if (gvs_control_.cv_seed >= 0) {
         resolved_cv_seed_ = static_cast<unsigned int>(gvs_control_.cv_seed);
@@ -145,17 +129,12 @@ TRexGVSSelector::TRexGVSSelector(
     }
     // ---- Solver-type compatibility checks ---------------------------------
     if (gvs_control_.gvs_type == GVSType::EN) {
-        // EN: prepare_base_control() already derived the frozen trex_control_
-        // .solver_type from en_solver_type (throwing on an explicit conflict).
-        // What remains to reject here is a non-EN-family solver_type that
-        // the derivation deliberately left untouched (e.g. TLARS, TOMP).
+        // EN: the elastic net, on the Gram matrix or as a LASSO on augmented rows
         if (trex_control_.solver_type != disp::TSolverType::TENET &&
             trex_control_.solver_type != disp::TSolverType::TENET_AUG) {
             throw std::invalid_argument(
-                "TRexGVSSelector: gvs_type = EN drives the ENET solver "
-                "family only; select the variant via en_solver_type "
-                "(TENET / TENET_AUG) and leave solver_type at its "
-                "default."
+                "TRexGVSSelector: gvs_type = EN requires solver_type = "
+                "TENET (the default) or TENET_AUG."
             );
         }
     } else { // IEN
@@ -167,7 +146,8 @@ TRexGVSSelector::TRexGVSSelector(
             trex_control_.solver_type != disp::TSolverType::TIENET_AUG) {
             throw std::invalid_argument(
                 "TRexGVSSelector: gvs_type = IEN requires solver_type = "
-                "TIENET (native pathwise) or TIENET_AUG (row-augmented)."
+                "TIENET (native pathwise, which the default TENET stands for) "
+                "or TIENET_AUG (row-augmented)."
             );
         }
     }
@@ -833,10 +813,8 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
     const bool ien                           = (gvs_control_.gvs_type == GVSType::IEN);
     const bool ien_native = ien &&
         (trex_control_.solver_type == disp::TSolverType::TIENET);
-    // EN variants branch on en_solver_type, the single EN axis (the frozen
-    // trex_control_.solver_type was derived from it in prepare_base_control()).
     const bool en_aug   = (gvs_control_.gvs_type == GVSType::EN &&
-                            gvs_control_.en_solver_type == ENSolverType::TENET_AUG);
+                            trex_control_.solver_type == disp::TSolverType::TENET_AUG);
 
     // Single scaling convention for the whole pipeline: X (base class),
     // dummies D_k (prepare_dummies_for_L_step), and the solvers below all follow

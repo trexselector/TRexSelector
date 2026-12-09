@@ -17,14 +17,14 @@
  *  response y_.
  *
  *    - GVSType::EN    Elastic-Net penalty for grouped variable selection.
- *                     The concrete solver is chosen by ENSolverType:
+ *                     The concrete solver is solver_type of the control:
  *
- *                     - ENSolverType::TENET (default) — Gram-based EN
+ *                     - TSolverType::TENET (default) — Gram-based EN
  *                       (TSolverENET): a pathwise LARS-EN solver that absorbs
  *                       the ridge penalty via a Cholesky update on
  *                       X_A^T X_A + lambda2*I (Zou & Hastie, 2005).
  *
- *                     - ENSolverType::TENET_AUG — augmented-LASSO formulation
+ *                     - TSolverType::TENET_AUG — augmented-LASSO formulation
  *                       (TSolverENETAug; Machkour et al. 2022, 2023). The
  *                       solver internally builds the Zou-Hastie system
  *                         X_aug = d2 * [ X ; d1*I_p ; 0_L ],
@@ -42,7 +42,8 @@
  *
  *    - GVSType::IEN   Informed Elastic Net (Machkour et al., CAMSAP 2023).
  *                     Two mathematically equivalent solver variants,
- *                     chosen via solver_type:
+ *                     chosen via solver_type (the default TENET stands
+ *                     for TIENET):
  *                       * TIENET (native pathwise): LARS-IEN absorbs the
  *                         group penalty into the Gram / correlation updates
  *                         (no augmented copies). GVS passes the center-only
@@ -160,7 +161,7 @@ namespace ms  = trex::ml_methods::model_selection;
  * @brief Penalty of the grouped selection of T-Rex+GVS.
  */
 enum class GVSType {
-    /** @brief Ordinary Elastic Net; solver variant controlled by ENSolverType. */
+    /** @brief Ordinary Elastic Net; solver_type of the control names TENET or TENET_AUG. */
     EN,
     /** @brief Informed Elastic Net. Solver variant chosen via
      *  solver_type of the control: TIENET (native pathwise LARS-IEN) or
@@ -171,45 +172,12 @@ enum class GVSType {
 
 
 /**
- * @brief EN solver variant for GVSType::EN.
- *
- * @details The single EN-solver axis: when `gvs_type == EN`, `solver_type` of the
- *  control is DERIVED from this enum (see `to_solver_type()`),
- *  so `en_solver_type` is the only knob a caller sets. Both variants solve
- *  the same elastic-net problem and must produce the same active sets for
- *  lambda2 > 0.
+ * @brief Old name of the solver enumeration of the EN track, kept for one release.
+ * @details `solver_type` of TRexGVSControl names the solver on both tracks, so the values TENET and
+ *  TENET_AUG are those of TSolverType.
+ * @deprecated Use TSolverType and `solver_type` of the control.
  */
-enum class ENSolverType {
-    /** @brief Gram-based EN (TSolverENET): X, D, y are passed unaugmented;
-     *  the ridge penalty is absorbed via a Cholesky update on X_A^T X_A + lambda2*I.
-     */
-    TENET,
-
-    /** @brief Augmented-LASSO EN (TSolverENETAug): builds augmented matrices internally.
-     *  d1 = sqrt(lambda2),  d2 = 1/sqrt(1+lambda2)
-     *  X_aug = d2*[X; d1*I_p; 0_L]    (n+p+L rows)
-     *  D_aug = d2*[D; 0_p;   d1*I_L]  (n+p+L rows)
-     *  y_aug = [y; 0_{p+L}]
-     *  Proved equivalent to TENET for lambda2 >= 0.
-     */
-    TENET_AUG
-};
-
-
-/**
- * @brief Map an ENSolverType to the corresponding TSolverType enumerator.
- *
- * @details Used by `TRexGVSSelector` to derive `solver_type` of its control
- *  when `gvs_type == EN`, and by `TRexSPCASelector` for the GVS run of each
- *  component.
- */
-inline constexpr disp::TSolverType to_solver_type(ENSolverType en_solver_type) {
-    switch (en_solver_type) {
-        case ENSolverType::TENET_AUG: return disp::TSolverType::TENET_AUG;
-        case ENSolverType::TENET:
-        default:                      return disp::TSolverType::TENET;
-    }
-}
+using ENSolverType [[deprecated("Use TSolverType and solver_type of the control")]] = disp::TSolverType;
 
 
 /**
@@ -272,27 +240,20 @@ using LambdaSelectionMethod [[deprecated("Use GVSLambda2Method")]] = GVSLambda2M
 /**
  * @brief Control of the T-Rex+GVS selector: the settings of the base control and the
  *        GVS-specific ones on one level.
- * @details With `GVSType::EN` `solver_type` is DERIVED from `en_solver_type`: leave it at
- *  TENET, the default here, because a conflicting value throws. With `GVSType::IEN`
- *  `solver_type` IS the knob, TIENET or TIENET_AUG.
+ * @details `solver_type` names the solver on both tracks: TENET or TENET_AUG with `GVSType::EN`,
+ *  TIENET or TIENET_AUG with `GVSType::IEN`. Its default TENET stands for TIENET on the IEN track,
+ *  as the default of `lambda2_method` stands for the IEN rule there. Any other solver is refused.
  */
 struct TRexGVSControl : tc::TRexControl {
 
-    /** @brief A fresh control names the solver TENET, where the base control names TLARS. */
+    /** @brief A fresh control names the solver TENET, where the base control names TLARS; on the IEN
+     *  track the selector reads this default as TIENET. */
     TRexGVSControl() { solver_type = disp::TSolverType::TENET; }
 
     /** @brief Penalty of the grouped selection: EN (elastic net) or IEN
      *  (informed elastic net). Default: EN.
      */
     GVSType gvs_type = GVSType::EN;
-
-    /** @brief EN solver variant when gvs_type == GVSType::EN.
-     *  TENET (Gram-based) or TENET_AUG (augmented LASSO).
-     *  This is the SINGLE EN-solver knob: `solver_type` is derived
-     *  from it via `to_solver_type()` (an explicitly conflicting EN-family
-     *  `solver_type` throws). Ignored when gvs_type == IEN. Default: TENET.
-     */
-    ENSolverType en_solver_type = ENSolverType::TENET;
 
     /** @brief Correlation threshold of the automatic clustering (only when
      *  groups are not provided). The dendrogram is cut at the height
@@ -416,8 +377,7 @@ struct TRexGVSControl : tc::TRexControl {
     std::vector<std::string> group_labels;
 
     /** @brief Diagnostic option for the augmented solvers
-     *  (`en_solver_type == TENET_AUG`, or `gvs_type == IEN` with
-     *  `solver_type == TIENET_AUG`). When true, the augmented system is
+     *  (`solver_type` TENET_AUG, or TIENET_AUG with `gvs_type == IEN`). When true, the augmented system is
      *  solved with a pure-LARS inner solver (never drops variables, matching
      *  `trex(type = "lar")` of the 1.x versions of the R package) instead of
      *  the default LARS-LASSO inner solver. Ignored for plain TENET and the

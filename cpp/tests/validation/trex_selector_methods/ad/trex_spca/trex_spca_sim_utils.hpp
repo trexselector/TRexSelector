@@ -91,7 +91,7 @@ namespace spca_sim {
 // Namespace aliases
 namespace pca_ns = trex::ml_methods::pca;
 using trex::trex_selector_methods::ad::trex_gvs::GVSLambda2Method;
-using trex::trex_selector_methods::ad::trex_gvs::ENSolverType;
+using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
 using trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode;
 using trex::trex_selector_methods::ad::trex_spca::TRexSPCASelector;
 using trex::trex_selector_methods::ad::trex_spca::TRexSPCAControl;
@@ -478,7 +478,7 @@ inline SPCAGridPointResult run_mc_trials_trex_spca(
     SPCAMode              mode,
     unsigned              base_seed_offset,
     double                lambda2    = -1.0,
-    ENSolverType          en_solver_type   = ENSolverType::TENET,
+    TSolverType          en_solver_type   = TSolverType::TENET,
     ScalingMode           scaling_mode = ScalingMode::L2
 ) {
 
@@ -505,7 +505,7 @@ inline SPCAGridPointResult run_mc_trials_trex_spca(
         TRexSPCAControl ctrl;
         ctrl.spca_mode                    = mode;
         // The settings of the T-Rex+GVS runs and the base settings are fields of the SPCA control.
-        ctrl.en_solver_type = en_solver_type;
+        ctrl.solver_type = en_solver_type;
         ctrl.scaling_mode   = scaling_mode;
         ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
         ctrl.lambda2        = lambda2;   // < 0: auto-compute via CV; 0: no ridge; > 0: fixed

@@ -22,6 +22,7 @@
 
 // Cereal serialization includes
 #include <cereal/archives/portable_binary.hpp>
+#include <utils/serialization/utils_cereal_checked_archive.hpp>
 #include <cereal/types/vector.hpp>
 #include <cereal/types/string.hpp>
 #include <cereal/types/polymorphic.hpp>
@@ -324,17 +325,17 @@ public:
             throw std::runtime_error(
                 get_name() + ": load(): Cannot open '" + filename + "' for reading");
         }
-        cereal::PortableBinaryInputArchive archive(ifs);
-        std::string type_name;
-        archive(CEREAL_NVP(type_name));
-
-        if (type_name != get_name()) {
-            throw std::runtime_error(
-                get_name() + ": load(): Type mismatch. Expected '" + get_name() +
-                "', got '" + type_name + "'");
-        }
-
-        serialize_from(archive);
+        trex::utils::serialization::load_checked(
+            ifs, get_name() + ": load() of '" + filename + "'", [this](auto& archive) {
+                std::string type_name;
+                archive(CEREAL_NVP(type_name));
+                if (type_name != get_name()) {
+                    throw std::runtime_error(
+                        get_name() + ": load(): Type mismatch. Expected '" + get_name() +
+                        "', got '" + type_name + "'");
+                }
+                serialize_from(archive);
+            });
         if (!is_fitted()) {
             throw std::runtime_error(get_name() + ": load(): Loaded state is not fitted");
         }
@@ -350,7 +351,7 @@ protected:
     virtual void serialize_to(cereal::PortableBinaryOutputArchive& archive) const = 0;
 
     /** @brief Read the full (base + derived) state from an input archive. */
-    virtual void serialize_from(cereal::PortableBinaryInputArchive& archive) = 0;
+    virtual void serialize_from(trex::utils::serialization::CheckedInputArchive& archive) = 0;
 
     /**
      * @brief Serialize the base-class state.

@@ -169,7 +169,7 @@ Every selector exposes the calibration it arrived at.
 sel$num_selected         # number of selected variables
 sel$T_stop               # stopping time of the T-loop
 sel$T_star               # stopping time of the selection
-sel$dummy_multiplier_L   # dummy multiplier (L * p dummies)
+sel$dummy_multiplier_L   # dummy multiplier (L/p, for L dummies)
 sel$v_thresh             # voting level of the selection
 sel$K                    # number of random experiments
 ```

@@ -75,9 +75,14 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnSolverMismatch) {
     EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
                  std::invalid_argument);
 
-    // IEN requires TIENET or TIENET_AUG. Giving it TENET should throw.
+    // EN refuses the solvers of the IEN track.
+    gvs_params.solver_type = TSolverType::TIENET;
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+                 std::invalid_argument);
+
+    // IEN requires TIENET or TIENET_AUG. An explicit TENET_AUG throws.
     gvs_params.gvs_type = GVSType::IEN;
-    gvs_params.solver_type = TSolverType::TENET;
+    gvs_params.solver_type = TSolverType::TENET_AUG;
     EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
                  std::invalid_argument);
 
@@ -96,37 +101,33 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnSolverMismatch) {
 }
 
 
-/** @brief EN selects its solver via en_solver_type alone; solver_type is derived.
- *  An EN-family solver_type that conflicts with en_solver_type must throw
- *  instead of being silently downgraded. */
-TEST_F(TRexGVSTest, Validation_EnSolverIsTheSingleENAxis) {
-
-    // en_solver_type alone selects each variant (solver_type left at default).
-    for (auto en : {ENSolverType::TENET, ENSolverType::TENET_AUG}) {
+/** @brief solver_type names the solver on both tracks: TENET and TENET_AUG on the EN track, TIENET and
+ *  TIENET_AUG on the IEN track, where the default TENET stands for TIENET and selects as TIENET does. */
+TEST_F(TRexGVSTest, Validation_SolverTypeIsTheOneKnobOfBothTracks) {
+    for (auto st : {TSolverType::TENET, TSolverType::TENET_AUG}) {
         TRexGVSControl ctrl;
-        ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver_type = en;
+        ctrl.gvs_type = GVSType::EN;
+        ctrl.solver_type = st;
         EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, 0.1, ctrl));
     }
 
-    // Consistent explicit solver_type is tolerated.
-    {
+    // The default TENET on the IEN track runs TIENET: the same selection as an explicit TIENET
+    const Eigen::MatrixXd X0 = X;
+    const Eigen::VectorXd y0 = y;
+    auto ien_selection = [&](TSolverType st) {
+        Eigen::MatrixXd Xc = X0;
+        Eigen::VectorXd yc = y0;
+        Eigen::Map<Eigen::MatrixXd> Xm(Xc.data(), Xc.rows(), Xc.cols());
+        Eigen::Map<Eigen::VectorXd> ym(yc.data(), yc.size());
         TRexGVSControl ctrl;
-        ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver_type = ENSolverType::TENET_AUG;
-        ctrl.solver_type = TSolverType::TENET_AUG;
-        EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, 0.1, ctrl));
-    }
-
-    // Conflict: solver_type = TENET_AUG with en_solver_type = TENET throws.
-    {
-        TRexGVSControl ctrl;
-        ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver_type = ENSolverType::TENET;
-        ctrl.solver_type = TSolverType::TENET_AUG;
-        EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, ctrl),
-                     std::invalid_argument);
-    }
+        ctrl.gvs_type = GVSType::IEN;
+        ctrl.solver_type = st;
+        ctrl.lambda2 = 1.0;
+        ctrl.K = 3;
+        TRexGVSSelector selector(Xm, ym, 0.3, ctrl, 7, false);
+        return Eigen::VectorXi(selector.select().selected_var);
+    };
+    EXPECT_TRUE((ien_selection(TSolverType::TENET).array() == ien_selection(TSolverType::TIENET).array()).all());
 }
 
 
@@ -195,9 +196,8 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnUnsupportedSolver_TLARS) {
 
 
 /** @brief A fully-defaulted TRexGVSControl (no field overrides) must
- *  construct without throwing: its default solver_type TENET matches the
- *  default gvs_type = EN / en_solver_type = TENET, unlike the default of
- *  the base control (TLARS). */
+ *  construct without throwing: its default solver_type TENET fits the
+ *  default gvs_type = EN, unlike the default of the base control (TLARS). */
 TEST_F(TRexGVSTest, Construction_DefaultParametersDoNotThrow) {
     EXPECT_NO_THROW({
         TRexGVSSelector selector(X_map, y_map, 0.1, TRexGVSControl(), 42, false);
@@ -309,7 +309,6 @@ struct GroupedData {
 /** @brief Run select() end-to-end for one GVS variant and check that the
  *  planted active groups are recovered with few false selections. */
 void run_gvs_select_e2e(GVSType gvs_type,
-                        ENSolverType en_solver_type,
                         TSolverType solver_type,
                         bool use_lars_inner = false,
                         double fixed_lambda2 = -1.0,
@@ -322,7 +321,6 @@ void run_gvs_select_e2e(GVSType gvs_type,
 
     TRexGVSControl ctrl;
     ctrl.gvs_type  = gvs_type;
-    ctrl.en_solver_type = en_solver_type;
     ctrl.tenet_aug_use_lars = use_lars_inner;
     ctrl.lambda2 = fixed_lambda2;   // < 0 -> auto (CV via lambda2_method)
     ctrl.lambda2_method = lambda2_method;
@@ -373,22 +371,19 @@ void run_gvs_select_e2e(GVSType gvs_type,
 
 /** @brief EN with the Gram-based TENET solver recovers the planted groups. */
 TEST_F(TRexGVSTest, EndToEnd_EN_TENET) {
-    run_gvs_select_e2e(GVSType::EN, ENSolverType::TENET,
-                       TSolverType::TENET);
+    run_gvs_select_e2e(GVSType::EN, TSolverType::TENET);
 }
 
 /** @brief EN with the augmented-LASSO TENETAug solver recovers the planted
  *  groups. */
 TEST_F(TRexGVSTest, EndToEnd_EN_TENETAug) {
-    run_gvs_select_e2e(GVSType::EN, ENSolverType::TENET_AUG,
-                       TSolverType::TENET_AUG);
+    run_gvs_select_e2e(GVSType::EN, TSolverType::TENET_AUG);
 }
 
 /** @brief EN-aug with the pure-LARS inner solver (R type="lar" parity flag)
  *  recovers the planted groups — also exercises tenet_aug_use_lars. */
 TEST_F(TRexGVSTest, EndToEnd_EN_TENETAug_LarsInner) {
-    run_gvs_select_e2e(GVSType::EN, ENSolverType::TENET_AUG,
-                       TSolverType::TENET_AUG, /*use_lars_inner=*/true);
+    run_gvs_select_e2e(GVSType::EN, TSolverType::TENET_AUG, /*use_lars_inner=*/true);
 }
 
 /** @brief IEN (TIENETAug solver) recovers the planted groups.
@@ -402,16 +397,14 @@ TEST_F(TRexGVSTest, EndToEnd_EN_TENETAug_LarsInner) {
  *  is perfect for lambda2 <~ 2 on this design. Known lambda2 sensitivity
  *  of the IEN track, inherited from the reference (see compute_lambda2()). */
 TEST_F(TRexGVSTest, EndToEnd_IEN_TIENETAug) {
-    run_gvs_select_e2e(GVSType::IEN, ENSolverType::TENET,
-                       TSolverType::TIENET_AUG,
+    run_gvs_select_e2e(GVSType::IEN, TSolverType::TIENET_AUG,
                        /*use_lars_inner=*/false, /*fixed_lambda2=*/1.0);
 }
 
 /** @brief IEN with the native pathwise TIENET solver recovers the planted
  *  groups (same lambda2 pinning rationale as the TIENETAug test above). */
 TEST_F(TRexGVSTest, EndToEnd_IEN_TIENET) {
-    run_gvs_select_e2e(GVSType::IEN, ENSolverType::TENET,
-                       TSolverType::TIENET,
+    run_gvs_select_e2e(GVSType::IEN, TSolverType::TIENET,
                        /*use_lars_inner=*/false, /*fixed_lambda2=*/1.0);
 }
 
@@ -468,8 +461,7 @@ TEST_F(TRexGVSTest, MemmapMatchesInMemory) {
  *  hand-pinned lambda2 — the EN-shaped ridge CV chose ~26 on this design
  *  and collapsed the selection (see EndToEnd_IEN_TIENETAug's rationale). */
 TEST_F(TRexGVSTest, EndToEnd_IEN_AutoLambda2_IenCcd) {
-    run_gvs_select_e2e(GVSType::IEN, ENSolverType::TENET,
-                       TSolverType::TIENET,
+    run_gvs_select_e2e(GVSType::IEN, TSolverType::TIENET,
                        /*use_lars_inner=*/false, /*fixed_lambda2=*/-1.0,
                        GVSLambda2Method::CV_1SE_IEN_CCD);
 }
@@ -477,8 +469,7 @@ TEST_F(TRexGVSTest, EndToEnd_IEN_AutoLambda2_IenCcd) {
 /** @brief Auto-lambda2 via the analytic Tikhonov backbone (n > p here, so
  *  the contrast block cannot interpolate and the curve is informative). */
 TEST_F(TRexGVSTest, EndToEnd_IEN_AutoLambda2_TikSvd) {
-    run_gvs_select_e2e(GVSType::IEN, ENSolverType::TENET,
-                       TSolverType::TIENET,
+    run_gvs_select_e2e(GVSType::IEN, TSolverType::TIENET,
                        /*use_lars_inner=*/false, /*fixed_lambda2=*/-1.0,
                        GVSLambda2Method::CV_1SE_TIK_SVD);
 }
@@ -539,13 +530,12 @@ TEST_F(TRexGVSTest, EndToEnd_TIENETMatchesTIENETAug) {
 TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET) {
     const Eigen::Index n = 150, p = 40;
 
-    auto run_variant = [&](ENSolverType en_solver_type, TSolverType st) {
+    auto run_variant = [&](TSolverType st) {
         GroupedData d(n, p, 0.75, 1.0, 7);
         Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         TRexGVSControl ctrl;
         ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver_type = en_solver_type;
         ctrl.solver_type = st;
         ctrl.K = 5;
         ctrl.max_dummy_multiplier = 2;
@@ -554,9 +544,9 @@ TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET) {
     };
 
     const Eigen::VectorXi sel_tenet =
-        run_variant(ENSolverType::TENET, TSolverType::TENET);
+        run_variant(TSolverType::TENET);
     const Eigen::VectorXi sel_aug =
-        run_variant(ENSolverType::TENET_AUG, TSolverType::TENET_AUG);
+        run_variant(TSolverType::TENET_AUG);
 
     EXPECT_TRUE((sel_tenet.array() == sel_aug.array()).all())
         << "TENET and TENETAug selected different variable sets.";
@@ -583,12 +573,11 @@ TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET_FixedLambda2) {
             yd(i) = 3.0 * Xd(i, 0) - 2.0 * Xd(i, 1) + 2.0 * Xd(i, 4) + N01(rng);
     }
 
-    auto run_variant = [&](ENSolverType en_solver_type, TSolverType st) {
+    auto run_variant = [&](TSolverType st) {
         Eigen::Map<Eigen::MatrixXd> Xm(Xd.data(), Xd.rows(), Xd.cols());
         Eigen::Map<Eigen::VectorXd> ym(yd.data(), yd.size());
         TRexGVSControl ctrl;
         ctrl.gvs_type  = GVSType::EN;
-        ctrl.en_solver_type = en_solver_type;
         ctrl.lambda2  = 0.1;                    // FIXED, > 0
         ctrl.solver_type = st;
         ctrl.K = 20;
@@ -598,9 +587,9 @@ TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET_FixedLambda2) {
     };
 
     const Eigen::VectorXi sel_tenet =
-        run_variant(ENSolverType::TENET, TSolverType::TENET);
+        run_variant(TSolverType::TENET);
     const Eigen::VectorXi sel_aug =
-        run_variant(ENSolverType::TENET_AUG, TSolverType::TENET_AUG);
+        run_variant(TSolverType::TENET_AUG);
 
     EXPECT_TRUE((sel_tenet.array() == sel_aug.array()).all())
         << "TENET and TENETAug diverged at fixed lambda2 = 0.1.\n"
@@ -621,7 +610,6 @@ namespace {
 Eigen::VectorXi run_gvs_with_mode(
     const GroupedData& d,
     trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode mode,
-    ENSolverType en_solver_type,
     TSolverType st,
     int seed) {
 
@@ -632,7 +620,6 @@ Eigen::VectorXi run_gvs_with_mode(
 
     TRexGVSControl ctrl;
     ctrl.gvs_type  = GVSType::EN;
-    ctrl.en_solver_type = en_solver_type;
     ctrl.lambda2  = -1.0;  // auto (ridge CV)
     ctrl.solver_type  = st;
     ctrl.K = 5;
@@ -655,7 +642,7 @@ TEST_F(TRexGVSTest, EndToEnd_EN_TENET_ZScore) {
 
     const Eigen::VectorXi sel = run_gvs_with_mode(
         d, dnm::ScalingMode::ZSCORE,
-        ENSolverType::TENET, TSolverType::TENET, 42);
+        TSolverType::TENET, 42);
 
     int hits = 0, false_sel = 0;
     for (Eigen::Index j = 0; j < sel.size(); ++j) {
@@ -676,15 +663,12 @@ TEST_F(TRexGVSTest, ScalingModeParity_EN_AutoLambda2) {
     namespace dnm = trex::trex_selector_methods::ad::utils::data_normalizer;
     GroupedData d(150, 40, 0.75, 1.0, 7);
 
-    const std::pair<ENSolverType, TSolverType> variants[] = {
-        {ENSolverType::TENET,     TSolverType::TENET},
-        {ENSolverType::TENET_AUG, TSolverType::TENET_AUG},
-    };
-    for (const auto& [en_solver_type, st] : variants) {
+    const TSolverType variants[] = {TSolverType::TENET, TSolverType::TENET_AUG};
+    for (const TSolverType st : variants) {
         const Eigen::VectorXi sel_l2 =
-            run_gvs_with_mode(d, dnm::ScalingMode::L2, en_solver_type, st, 42);
+            run_gvs_with_mode(d, dnm::ScalingMode::L2, st, 42);
         const Eigen::VectorXi sel_z =
-            run_gvs_with_mode(d, dnm::ScalingMode::ZSCORE, en_solver_type, st, 42);
+            run_gvs_with_mode(d, dnm::ScalingMode::ZSCORE, st, 42);
 
         EXPECT_TRUE((sel_l2.array() == sel_z.array()).all())
             << "L2 vs ZSCORE selections diverged (solver "

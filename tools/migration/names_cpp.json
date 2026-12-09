@@ -181,7 +181,8 @@
   "Distribution": "a common word"
  },
  "table_only_types": {
-  "ScalingMode": "the mode of the T-solvers alone, the one of the selectors keeps this name"
+  "ScalingMode": "the mode of the T-solvers alone, the one of the selectors keeps this name",
+  "ENSolverType": "the type of `solver_type`. The script leaves it, and it compiles with a warning for one release"
  },
  "enum_types": [
   {
@@ -203,6 +204,10 @@
   {
    "old": "ScreenTRexMethod",
    "new": "ScreeningMethod"
+  },
+  {
+   "old": "ENSolverType",
+   "new": "TSolverType"
   }
  ],
  "enumerators": [
@@ -377,10 +382,6 @@
   {
    "old": "isGreedySolver",
    "new": "is_greedy_solver"
-  },
-  {
-   "old": "toSolverType",
-   "new": "to_solver_type"
   },
   {
    "old": "buildClusterCholeskys",
@@ -571,6 +572,12 @@
   "compute_fdp": "`fdp_dense()` for coefficient vectors",
   "compute_tpp": "`tpp_dense()` for coefficient vectors"
  },
+ "removed_functions": [
+  {
+   "old": "toSolverType",
+   "now": "`solver_type` of the control takes the `TSolverType` value itself"
+  }
+ ],
  "common_field_words": [
   "selected"
  ],
@@ -2181,7 +2188,7 @@
   {
    "struct": "TRexGVSControl",
    "old": "en_solver",
-   "new": "en_solver_type"
+   "new": "solver_type"
   },
   {
    "struct": "TRexGVSControl",
@@ -2246,7 +2253,7 @@
   {
    "struct": "TRexSPCAControl",
    "old": "en_solver",
-   "new": "en_solver_type"
+   "new": "solver_type"
   },
   {
    "struct": "TRexSPCAControl",

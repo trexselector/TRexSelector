@@ -74,6 +74,7 @@ class Names:
             qualifiers = {r["enum"]} | ({old_of[r["enum"]]} if r["enum"] in old_of else set())
             self.enumerators.setdefault(r["old"], []).append((qualifiers, scopes.get(r["enum"]), r["new"]))
         self.functions = {r["old"]: r["new"] for r in data["functions"]}
+        self.removed_functions = {r["old"]: r["now"] for r in data.get("removed_functions", [])}
         self.members = {r["old"]: r["new"] for r in data["members"] + data["family_members"]}
         self.ambiguous_members = {r["old"]: (r["new"], r["classes"]) for r in data["ambiguous_members"]}
         self.factory_classes = set(data["factories"]["classes"])
@@ -202,6 +203,9 @@ def migrate(text, names, report, calls):
                 return count(tok, names.virtuals[tok])
             if op not in (".", "->") and tok in names.functions:
                 return count(tok, names.functions[tok])
+            if op not in (".", "->") and tok in names.removed_functions:
+                notes.append((line(start), f"`{tok}()` is gone: {names.removed_functions[tok]}"))
+                return tok
         if op in (".", "->") and tok in names.nested:            # a nested control of 1.0
             member = NEXT_MEMBER.match(view, end)
             if not member:

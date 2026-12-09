@@ -96,7 +96,7 @@ protected:
         const_cast<ZScoreScaler*>(this)->serialize(archive);
     }
 
-    void serialize_from(cereal::PortableBinaryInputArchive& archive) override {
+    void serialize_from(trex::utils::serialization::CheckedInputArchive& archive) override {
         serialize(archive);
     }
 

@@ -93,6 +93,12 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
     // The checks below repeat refusals of the T-Rex+GVS runs. Without them the
     // error comes at the first component inside select(), after the ordinary
     // PCA is computed, and its message names TRexGVSSelector.
+    if (spca_control_.solver_type != disp::TSolverType::TENET_AUG &&
+        spca_control_.solver_type != disp::TSolverType::TENET) {
+        throw std::invalid_argument(
+            "TRexSPCASelector: solver_type must be TENET_AUG (the default) or TENET, the two forms of "
+            "the elastic net of the T-Rex+GVS runs.");
+    }
     const auto rule = spca_control_.lambda2_method;
     if (rule == tg::GVSLambda2Method::CV_1SE_IEN_CCD ||
         rule == tg::GVSLambda2Method::CV_MIN_IEN_CCD ||
@@ -188,12 +194,8 @@ const TRexSPCAResult& TRexSPCASelector::select() {
                 static_cast<std::uint32_t>(seed_), m) & 0x7FFFFFFFu)
             : -1;
 
-        // gvs_type is EN (checked in the constructor). The solver variant is
-        // en_solver_type (TENET / TENET_AUG, equivalent for lambda2 > 0).
-        // solver_type is set to the matching enumerator, so a conflicting
-        // value can never reach the derivation check of the T-Rex+GVS selector.
+        // gvs_type is EN and solver_type TENET_AUG or TENET, both checked in the constructor
         tg::TRexGVSControl gvs_control = spca_control_;   // the GVS part of the control
-        gvs_control.solver_type = tg::to_solver_type(gvs_control.en_solver_type);
         // X is centered above and z_m holds its scores, so the data are centered in every mode
         gvs_control.precentered = true;
 

@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 import trexselector
 from trexselector import (
-    ENSolverType,
     GVSType,
     LLoopStrategy,
     SPCAMode,
@@ -72,8 +71,8 @@ def test_spca_control_holds_the_gvs_and_the_base_settings():
     ctrl = TRexSPCAControl()
     assert isinstance(ctrl, trexselector.TRexGVSControl)
     assert isinstance(ctrl, trexselector.TRexControl)
-    assert ctrl.en_solver_type == ENSolverType.TENET_AUG
-    assert trexselector.TRexGVSControl().en_solver_type == ENSolverType.TENET
+    assert ctrl.solver_type == TSolverType.TENET_AUG
+    assert trexselector.TRexGVSControl().solver_type == TSolverType.TENET
     assert ctrl.K == trexselector.TRexControl().K
 
 
@@ -115,13 +114,14 @@ def test_spca_rejects_ien(spca_fixture):
         TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
 
 
-def test_spca_warns_once_on_lambda2_zero(spca_fixture, capfd):
-    # lambda2 = 0 is the T-LASSO without the ridge part: one Python warning, no line of the library
+def test_spca_warns_once_on_lambda2_zero(spca_fixture, capfd, warning_texts):
+    # lambda2 = 0 is the T-LASSO without the ridge part: one UserWarning of the library, nothing on stderr
     X, _, _ = spca_fixture
     ctrl = make_ctrl(lambda2=0.0)
-    with pytest.warns(UserWarning, match="degenerate no-ridge"):
-        sel = TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
-    sel.select()
+    sel, texts = warning_texts(lambda: TRexSPCASelector(X, M, TFDR, ctrl, seed=1))
+    _, more = warning_texts(sel.select)
+    texts = [t for t in texts + more if "lambda2 = 0" in t]
+    assert len(texts) == 1 and "TRexSPCASelector: lambda2 = 0 is the degenerate no-ridge case" in texts[0], texts
     assert "lambda2 = 0 is the degenerate" not in capfd.readouterr().err
 
 
@@ -284,20 +284,23 @@ def test_spca_verbose_prints_one_line_per_component(spca_fixture, capfd):
     assert c_stdout().count("Processing PC") == M
 
 
-def test_spca_solver_type_has_no_effect(spca_fixture):
-    """The selector sets solver_type from en_solver_type, so a value on the control has no effect."""
+def test_spca_solver_type_is_the_elastic_net_of_the_runs(spca_fixture):
+    """solver_type names the elastic net of the T-Rex+GVS runs: TENET_AUG and TENET, the twins, select alike,
+    and a solver outside the elastic net raises ValueError."""
     X, _, _ = spca_fixture
     plain = make_ctrl(lambda2=1.0)
-    other = make_ctrl(lambda2=1.0)
-    # A solver type outside the elastic-net family would end a T-Rex+GVS run with an error.
-    other.solver_type = TSolverType.TLASSO
-
+    gram = make_ctrl(lambda2=1.0)
+    gram.solver_type = TSolverType.TENET
     a = TRexSPCASelector(X, M, TFDR, plain, seed=1).select()
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        b = TRexSPCASelector(X, M, TFDR, other, seed=1).select()
+        b = TRexSPCASelector(X, M, TFDR, gram, seed=1).select()
     assert a.active_sets == b.active_sets
-    assert np.array_equal(a.V, b.V)
+
+    other = make_ctrl(lambda2=1.0)
+    other.solver_type = TSolverType.TLASSO
+    with pytest.raises(ValueError, match="solver_type must be TENET_AUG"):
+        TRexSPCASelector(X, M, TFDR, other, seed=1)
 
 
 @pytest.mark.parametrize("rule", ["CV_1SE_IEN_CCD", "CV_MIN_IEN_CCD", "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD"])

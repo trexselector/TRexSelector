@@ -21,6 +21,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "library_warnings.hpp"
 
 // std includes
 #include <optional>
@@ -71,9 +72,10 @@ public:
                                                                   X.cols());
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                   y.size());
-        this->selector_ = std::make_unique<tik::TRexTikhonovSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, tikhonov_control, seed, verbose
-        );
+        this->selector_ = trex_py::with_library_warnings([&]() {
+            return std::make_unique<tik::TRexTikhonovSelector>(*(this->X_map_), *(this->y_map_), tFDR,
+                                                               tikhonov_control, seed, verbose);
+        });
     }
 
     /**
@@ -115,8 +117,9 @@ public:
 
     /** @brief Run only the lambda2 pilot and give X back. */
     tik::Lambda2PilotResult run_pilot_only() {
-        return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())
-            ->run_pilot_only();
+        return trex_py::with_library_warnings([&]() {
+            return static_cast<tik::TRexTikhonovSelector*>(this->selector_.get())->run_pilot_only();
+        });
     }
 
     /** @brief The clusters the dummies of the last run were drawn for. */
@@ -412,7 +415,9 @@ inline void bind_trex_tikhonov(py::module& m) {
               tik::Lambda2PowerRuleConfig cfg;
               cfg.grid           = grid;
               cfg.knee_tolerance = knee_tolerance;
-              return tik::gvs_lambda2_power_rule(X_map, y_map, tFDR, gvs_control, seed, cfg, verbose);
+              return trex_py::with_library_warnings([&]() {
+                  return tik::gvs_lambda2_power_rule(X_map, y_map, tFDR, gvs_control, seed, cfg, verbose);
+              });
           },
           py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
           py::arg("gvs_control") = TRexGVSControl(),
@@ -439,7 +444,10 @@ inline void bind_trex_tikhonov(py::module& m) {
               tik::Lambda2PowerRuleConfig cfg;
               cfg.grid           = grid;
               cfg.knee_tolerance = knee_tolerance;
-              return tik::tikhonov_lambda2_power_rule(X_map, y_map, tFDR, tikhonov_control, seed, cfg, verbose);
+              return trex_py::with_library_warnings([&]() {
+                  return tik::tikhonov_lambda2_power_rule(X_map, y_map, tFDR, tikhonov_control, seed, cfg,
+                                                          verbose);
+              });
           },
           py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
           py::arg("tikhonov_control") = tik::TRexTikhonovControl(),

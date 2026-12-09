@@ -1,6 +1,7 @@
 """
 Tests for TRexGVSSelector.
 """
+import gc
 import warnings
 
 import numpy as np
@@ -72,12 +73,13 @@ def test_gvs_control_new_fields():
     assert gvs_ctrl.lambda2 == pytest.approx(0.01)
 
 
-def test_gvs_control_en_solver_and_cv_fields():
+def test_gvs_control_solver_and_cv_fields():
     gvs_ctrl = trexselector.TRexGVSControl()
 
-    # en_solver_type
-    gvs_ctrl.en_solver_type = trexselector.ENSolverType.TENET_AUG
-    assert gvs_ctrl.en_solver_type == trexselector.ENSolverType.TENET_AUG
+    # solver_type
+    assert gvs_ctrl.solver_type == trexselector.TSolverType.TENET
+    gvs_ctrl.solver_type = trexselector.TSolverType.TENET_AUG
+    assert gvs_ctrl.solver_type == trexselector.TSolverType.TENET_AUG
 
     # lambda2_method
     gvs_ctrl.lambda2_method = trexselector.GVSLambda2Method.CV_MIN_CCD
@@ -100,8 +102,8 @@ def test_gvs_en_tenet_aug_runs(signal_data):
     X, y, n, p = signal_data
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.gvs_type = trexselector.GVSType.EN
-    gvs_ctrl.en_solver_type = trexselector.ENSolverType.TENET_AUG
-    sel = trexselector.TRexGVSSelector(X, y, gvs_control=_fast(gvs_ctrl), verbose=False)
+    sel = trexselector.TRexGVSSelector(X, y, gvs_control=_fast(gvs_ctrl, trexselector.TSolverType.TENET_AUG),
+                                       verbose=False)
     res = sel.select()
     assert res is not None
     assert res.gvs_type == trexselector.GVSType.EN
@@ -171,12 +173,10 @@ def test_gvs_lambda2_used(signal_data):
 # The solver of the control
 # ---------------------------------------------------------------------------
 
-def _gvs(gvs_type, en_solver_type=None):
+def _gvs(gvs_type):
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.gvs_type = gvs_type
     gvs_ctrl.lambda2 = 1.0
-    if en_solver_type is not None:
-        gvs_ctrl.en_solver_type = en_solver_type
     return gvs_ctrl
 
 
@@ -186,35 +186,28 @@ def test_gvs_en_refuses_a_solver_outside_the_elastic_net(signal_data, solver):
     X, y, n, p = signal_data
     X0 = X.copy(order="F")
     ctrl = _fast(_gvs(trexselector.GVSType.EN), getattr(trexselector.TSolverType, solver))
-    with pytest.raises(ValueError, match="gvs_type = EN drives the ENET solver family only"):
+    with pytest.raises(ValueError, match="gvs_type = EN requires solver_type"):
         trexselector.TRexGVSSelector(X, y, gvs_control=ctrl, verbose=False)
-    with pytest.raises(ValueError, match="gvs_type = EN drives the ENET solver family only"):
+    with pytest.raises(ValueError, match="gvs_type = EN requires solver_type"):
         trexselector.gvs_lambda2_power_rule(X, y, gvs_control=ctrl, seed=1, grid=[0.0, 1.0])
     assert ctrl.solver_type == getattr(trexselector.TSolverType, solver)   # the control is not changed
     np.testing.assert_allclose(X, X0, atol=1e-12)                                # a refused control leaves X alone
 
 
-def test_gvs_en_takes_its_solver_from_en_solver(signal_data):
-    """EN: en_solver_type chooses the solver. solver_type keeps TENET or names the same solver."""
+def test_gvs_solver_type_names_the_solver_of_the_en_track(signal_data):
+    """EN: solver_type names TENET or TENET_AUG, and both run without a warning."""
     X, y, n, p = signal_data
     en = trexselector.GVSType.EN
-    aug = trexselector.ENSolverType.TENET_AUG
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        trexselector.TRexGVSSelector(X.copy(order="F"), y, gvs_control=_fast(_gvs(en, aug)),
-                                     verbose=False)
-        trexselector.TRexGVSSelector(X.copy(order="F"), y,
-                                     gvs_control=_fast(_gvs(en, aug), trexselector.TSolverType.TENET_AUG),
-                                     verbose=False)
-    # A solver_type that names another elastic-net solver than en_solver_type is refused
-    with pytest.raises(ValueError, match="selects its solver via en_solver_type"):
-        trexselector.TRexGVSSelector(X, y, gvs_control=_fast(_gvs(en), trexselector.TSolverType.TENET_AUG),
-                                     verbose=False)
+        for solver in (trexselector.TSolverType.TENET, trexselector.TSolverType.TENET_AUG):
+            trexselector.TRexGVSSelector(X.copy(order="F"), y, gvs_control=_fast(_gvs(en), solver),
+                                         verbose=False)
 
 
-@pytest.mark.parametrize("solver", ["TLARS", "TOMP", "TENET", "TENET_AUG", "TIKNET"])
+@pytest.mark.parametrize("solver", ["TLARS", "TOMP", "TENET_AUG", "TIKNET"])
 def test_gvs_ien_refuses_a_solver_outside_its_family(signal_data, solver):
-    """IEN: solver_type has to name TIENET or TIENET_AUG, as in C++."""
+    """IEN: solver_type has to name TIENET or TIENET_AUG, or be the default TENET, as in C++."""
     X, y, n, p = signal_data
     ctrl = _fast(_gvs(trexselector.GVSType.IEN), getattr(trexselector.TSolverType, solver))
     with pytest.raises(ValueError, match="gvs_type = IEN requires solver_type"):
@@ -224,12 +217,16 @@ def test_gvs_ien_refuses_a_solver_outside_its_family(signal_data, solver):
     assert ctrl.solver_type == getattr(trexselector.TSolverType, solver)
 
 
-def test_gvs_ien_needs_its_solver_named(signal_data):
-    """IEN: a fresh control names TENET, so IEN alone is refused, and a named solver runs."""
+def test_gvs_ien_runs_tienet_for_the_default(signal_data):
+    """IEN: the default TENET of a fresh control stands for TIENET and selects as TIENET does, and a named
+    solver runs."""
     X, y, n, p = signal_data
     ien = trexselector.GVSType.IEN
-    with pytest.raises(ValueError, match="gvs_type = IEN requires solver_type"):
-        trexselector.TRexGVSSelector(X, y, gvs_control=_gvs(ien), verbose=False)
+    by_default = trexselector.TRexGVSSelector(X.copy(order="F"), y, gvs_control=_fast(_gvs(ien)), seed=3,
+                                              verbose=False).select()
+    named = trexselector.TRexGVSSelector(X.copy(order="F"), y, gvs_control=_fast(_gvs(ien), TIENET), seed=3,
+                                         verbose=False).select()
+    assert np.array_equal(by_default.selected_var, named.selected_var)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         for solver in (TIENET, trexselector.TSolverType.TIENET_AUG):
@@ -254,15 +251,31 @@ def test_gvs_base_settings_are_fields_of_the_control(signal_data):
     assert gvs_ctrl.K == 7                              # the control is not changed by the selector
 
 
+def test_library_warning_obeys_the_error_filter_and_gives_X_back(signal_data):
+    """A filter that turns warnings into errors raises the warning of the library as an exception, and the
+    selector that the error leaves behind gives the design back."""
+    X, y, n, p = signal_data
+    X1 = np.asfortranarray(X.copy())
+    X0 = X1.copy()
+    gvs_ctrl = trexselector.TRexGVSControl()
+    gvs_ctrl.lambda2 = 0.0
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(UserWarning, match="lambda2 = 0 is the degenerate no-ridge case"):
+            trexselector.TRexGVSSelector(X1, y.copy(), gvs_control=gvs_ctrl, verbose=False)
+    gc.collect()
+    np.testing.assert_allclose(X1, X0, rtol=0, atol=1e-12)
+
+
 def test_gvs_warns_on_lambda2_zero(signal_data, capfd):
     """lambda2 == 0 is the degenerate no-ridge case, not automatic CV; the
     wrapper must warn so users don't silently get pure T-LASSO."""
     X, y, n, p = signal_data
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.lambda2 = 0.0
-    with pytest.warns(UserWarning, match="degenerate no-ridge"):
+    with pytest.warns(UserWarning, match="TRexGVSSelector: lambda2 = 0 is the degenerate no-ridge case"):
         trexselector.TRexGVSSelector(X, y, gvs_control=gvs_ctrl, verbose=False)
-    # the warning of the library stays off, so the message does not appear a second time
+    # the warning comes once, as a UserWarning, and not on stderr
     assert "TRexGVSSelector: lambda2 = 0" not in capfd.readouterr().err
 
 

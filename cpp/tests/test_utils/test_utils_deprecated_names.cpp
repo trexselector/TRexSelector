@@ -112,6 +112,11 @@ static_assert(std::is_same_v<trex::ml_methods::ridge::RidgeSolver,
                              trex::ml_methods::ridge::Ridge>);
 static_assert(std::is_same_v<trex::ml_methods::svd::SVDSolver,
                              trex::ml_methods::svd::SVD>);
+// The solver enumeration of the EN track is TSolverType now, and its values keep their names
+static_assert(std::is_same_v<trex::trex_selector_methods::ad::trex_gvs::ENSolverType,
+                             trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType>);
+static_assert(trex::trex_selector_methods::ad::trex_gvs::ENSolverType::TENET_AUG ==
+              trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType::TENET_AUG);
 static_assert(std::is_same_v<trex::trex_selector_methods::ad::trex_biobank_screening::BiobankScreenTRex,
                              trex::trex_selector_methods::ad::trex_biobank_screening::TRexBiobankScreeningSelector>);
 static_assert(std::is_same_v<trex::trex_selector_methods::ad::trex_biobank_screening::BiobankScreenTRexControl,

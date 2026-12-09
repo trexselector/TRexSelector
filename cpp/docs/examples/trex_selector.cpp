@@ -81,7 +81,7 @@ int main() {
     //! [result-fields]
     std::cout << "T_stop:   " << sel.get_T_stop() << '\n';
     std::cout << "T_star:   " << sel.get_T_star() << '\n';
-    std::cout << "L:        " << sel.get_dummy_multiplier_L() << '\n';
+    std::cout << "L/p:      " << sel.get_dummy_multiplier_L() << '\n';
     std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';
     std::cout << std::setprecision(2) << "voting grid: " << sel.get_voting_grid().transpose() << '\n';
     //! [result-fields]
@@ -128,7 +128,7 @@ int main() {
         TRexSelector s_sel(X_map, y_map, 0.1, control, 42, false);
         s_sel.select();
         std::cout << std::left << std::setw(10) << s.name
-                  << " L = " << s_sel.get_dummy_multiplier_L()
+                  << " L/p = " << s_sel.get_dummy_multiplier_L()
                   << "  T_stop = " << s_sel.get_T_stop() << "  selected:";
         for (std::size_t j : s_sel.get_selected_indices()) std::cout << ' ' << j;
         std::cout << '\n';

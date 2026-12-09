@@ -5,6 +5,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_trex_warnings.h"
 #include "rcpp_trex_screening.h"
 
 using namespace Rcpp;
@@ -108,14 +109,16 @@ XPtr<RTRexScreeningSelector> trex_screening_create(
     int seed,
     bool verbose
 ) {
-    Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
-    Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
-    validate_core_solver_type(screen_control);
-    // Pin X and y until the finalizer has run: the base destructor writes the
-    // de-normalized X back through the stored map (GC order is unspecified).
-    return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(X_map, y_map, screen_control, seed, verbose),
-                                        true, R_NilValue, Rcpp::List::create(X, y));
+    return trex_r::with_library_warnings([&]() {
+        Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
+        Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
+        TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
+        validate_core_solver_type(screen_control);
+        // Pin X and y until the finalizer has run: the base destructor writes the
+        // de-normalized X back through the stored map (GC order is unspecified).
+        return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(X_map, y_map, screen_control, seed, verbose),
+                                            true, R_NilValue, Rcpp::List::create(X, y));
+    });
 }
 
 
@@ -140,13 +143,15 @@ XPtr<RTRexScreeningSelector> trex_screening_mmap_create(
     int seed,
     bool verbose
 ) {
-    Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
-    validate_core_solver_type(screen_control);
-    // Pin the mmap holder and y until the finalizer has run (see above).
-    return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(mapped_design_for(*X_ptr, screen_control),
-                                        y_map, screen_control, seed, verbose),
-                                        true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+    return trex_r::with_library_warnings([&]() {
+        Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
+        TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
+        validate_core_solver_type(screen_control);
+        // Pin the mmap holder and y until the finalizer has run (see above).
+        return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(mapped_design_for(*X_ptr, screen_control),
+                                            y_map, screen_control, seed, verbose),
+                                            true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+    });
 }
 
 
@@ -161,7 +166,9 @@ XPtr<RTRexScreeningSelector> trex_screening_mmap_create(
 //'
 // [[Rcpp::export]]
 void trex_screening_select(XPtr<RTRexScreeningSelector> r_ptr) {
-    r_ptr->select();
+    trex_r::with_library_warnings([&]() {
+        r_ptr->select();
+    });
 }
 
 

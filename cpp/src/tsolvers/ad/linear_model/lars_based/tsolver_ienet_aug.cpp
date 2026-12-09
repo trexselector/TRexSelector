@@ -422,8 +422,9 @@ TSolverIENETAug TSolverIENETAug::load(
                              ": load(): Cannot open '", filename, "'")
         );
     }
-    cereal::PortableBinaryInputArchive iarchive(is);
-    iarchive(solver);
+    trex::utils::serialization::load_checked(
+        is, solver.concat_msg(solver.solver_type_to_string(), ": load() of '", filename, "'"),
+        [&solver](auto& archive) { archive(solver); });
 
     // The wrapper owns its augmented buffers; the passed maps are only
     // validated against the serialized dimensions (API parity with siblings).

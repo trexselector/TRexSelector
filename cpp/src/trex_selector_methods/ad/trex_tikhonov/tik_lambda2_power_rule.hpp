@@ -71,6 +71,7 @@
 #include <trex_selector_methods/ad/trex_gvs/trex_gvs.hpp>
 #include <trex_selector_methods/ad/trex_tikhonov/tik_lambda2_pick.hpp>
 #include <trex_selector_methods/ad/trex_tikhonov/trex_tikhonov.hpp>
+#include <utils/logging/logger.hpp>
 
 // ===================================================================================
 
@@ -306,7 +307,7 @@ inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(const Eigen::MatrixXd&
  * @brief The rule on a TRexGVSSelector (the elastic-net / informed-elastic-net
  *        ridge weight), on the caller's buffers. Same contract as the
  *        Tikhonov overload; `lambda2 = 0` on the grid is the plain lasso
- *        T-Rex.
+ *        T-Rex, and the selector's warning on lambda2 = 0 stays off there.
  *
  * @throws std::invalid_argument when seed < 0.
  */
@@ -325,7 +326,11 @@ inline Lambda2PowerRuleResult gvs_lambda2_power_rule(Eigen::Map<Eigen::MatrixXd>
         static_cast<std::size_t>(X.rows()));
     return run_lambda2_power_rule(cfg, [&](double l2) {
         gvs_control.lambda2 = l2;
+        // lambda2 = 0 is a grid point of the rule (the plain lasso T-Rex), not a request for
+        // cross-validation, so the constructor's warning on it stays off
+        trex::utils::logging::ScopedWarningsOff quiet(l2 == 0.0);
         trex_gvs::TRexGVSSelector selector(X, y, tFDR, gvs_control, seed, verbose);
+        quiet.restore();
         selector.select();
         Lambda2Probe pr;
         pr.selected_indices = selector.get_selected_indices();

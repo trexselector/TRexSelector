@@ -229,8 +229,8 @@ def test_da_ar1_penalty_of_the_last_step_keeps_the_history_monotone():
 
 
 @pytest.mark.parametrize("method", [trexselector.DAMethod.AR1, trexselector.DAMethod.EQUI])
-def test_da_unusable_coefficient_is_estimated(signal_data, fast, method, capfd):
-    """A corr_coef outside [-1, 1] is replaced by the estimate, with a warning on stderr."""
+def test_da_unusable_coefficient_is_estimated(signal_data, fast, method, warning_texts):
+    """A corr_coef outside [-1, 1] is replaced by the estimate, with a UserWarning."""
     X, y, n, p = signal_data
 
     def run(corr_coef):
@@ -238,9 +238,8 @@ def test_da_unusable_coefficient_is_estimated(signal_data, fast, method, capfd):
         da_ctrl.da_method = method
         da_ctrl.corr_coef = corr_coef
         sel = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), da_control=fast(da_ctrl), seed=7, verbose=False)
-        capfd.readouterr()
-        coefficient = sel.select().corr_coef_used
-        return coefficient, capfd.readouterr().err
+        result, texts = warning_texts(sel.select)
+        return result.corr_coef_used, " ".join(texts)
 
     estimated, warning = run(-2.0)
     assert "corr_coef" not in warning

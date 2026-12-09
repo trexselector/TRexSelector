@@ -6,6 +6,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_trex_spca.h"
+#include "rcpp_trex_warnings.h"
 #include <utils/memmap/memory_mapped_matrix.hpp>
 #include <utils/logging/logger.hpp>
 
@@ -33,7 +34,7 @@ extern void fill_gvs_fields(const Rcpp::List& control, tg::TRexGVSControl& param
 TRexSPCAControl parse_spca_control(const Rcpp::List& control) {
     TRexSPCAControl params;
     check_control_fields(control, {"spca_mode", "lambda2_ridge_loadings", "gvs_type", "corr_max", "hc_linkage",
-        "lambda2", "lambda2_method", "en_solver_type", "tenet_aug_use_lars", "prior_groups", "group_labels",
+        "lambda2", "lambda2_method", "tenet_aug_use_lars", "prior_groups", "group_labels",
         "cv_n_folds", "cv_n_lambda", "cv_n_lambda1", "cv_n_lambda2", "cv_dfmax_ratio", "cv_seed"},
         "trex_spca_control", true);
     fill_base_fields(control, params, {"lambda2", "tenet_aug_use_lars"});
@@ -70,32 +71,31 @@ static Rcpp::List spca_select_on_map(
     int seed,
     bool verbose
 ) {
-    const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
-    // The R6 class warns on lambda2 = 0 in R, so the line of the library stays off here
-    trex::utils::logging::ScopedWarningsOff quiet(spca_control.lambda2 == 0.0);
-    TRexSPCASelector spca(X_map, static_cast<Eigen::Index>(M), tFDR, spca_control, seed, verbose);
-    quiet.restore();
-    const TRexSPCAResult& res = spca.select();   // wrapped once below, not copied here
+    return trex_r::with_library_warnings([&]() {
+        const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
+        TRexSPCASelector spca(X_map, static_cast<Eigen::Index>(M), tFDR, spca_control, seed, verbose);
+        const TRexSPCAResult& res = spca.select();   // wrapped once below, not copied here
 
-    // Convert active sets to R-friendly 1-based integer vectors
-    Rcpp::List active_sets_r(static_cast<R_xlen_t>(M));
-    for (int m = 0; m < M; ++m) {
-        const auto& as_cpp = res.active_sets[static_cast<std::size_t>(m)];
-        Rcpp::IntegerVector as_r(static_cast<R_xlen_t>(as_cpp.size()));
-        for (std::size_t i = 0; i < as_cpp.size(); ++i) {
-            as_r[static_cast<R_xlen_t>(i)] =
-                static_cast<int>(as_cpp[i]) + 1; // 0-based → 1-based
+        // Convert active sets to R-friendly 1-based integer vectors
+        Rcpp::List active_sets_r(static_cast<R_xlen_t>(M));
+        for (int m = 0; m < M; ++m) {
+            const auto& as_cpp = res.active_sets[static_cast<std::size_t>(m)];
+            Rcpp::IntegerVector as_r(static_cast<R_xlen_t>(as_cpp.size()));
+            for (std::size_t i = 0; i < as_cpp.size(); ++i) {
+                as_r[static_cast<R_xlen_t>(i)] =
+                    static_cast<int>(as_cpp[i]) + 1; // 0-based → 1-based
+            }
+            active_sets_r[m] = as_r;
         }
-        active_sets_r[m] = as_r;
-    }
 
-    return Rcpp::List::create(
-        Rcpp::Named("Z")            = res.Z,
-        Rcpp::Named("V")            = res.V,
-        Rcpp::Named("active_sets")  = active_sets_r,
-        Rcpp::Named("adjusted_explained_variance")   = res.adjusted_explained_variance,
-        Rcpp::Named("cumulative_explained_variance") = res.cumulative_explained_variance
-    );
+        return Rcpp::List::create(
+            Rcpp::Named("Z")            = res.Z,
+            Rcpp::Named("V")            = res.V,
+            Rcpp::Named("active_sets")  = active_sets_r,
+            Rcpp::Named("adjusted_explained_variance")   = res.adjusted_explained_variance,
+            Rcpp::Named("cumulative_explained_variance") = res.cumulative_explained_variance
+        );
+    });
 }
 
 //' @title Run the T-Rex sparse PCA selection

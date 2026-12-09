@@ -1,6 +1,8 @@
 """
 Tests for all T-Solver classes: common API + solver-specific getters.
 """
+import re
+
 import numpy as np
 import pytest
 from trexselector.tsolvers.ad.lars_based import (
@@ -23,6 +25,12 @@ from trexselector.tsolvers.ad.omp_based import (
 from trexselector.tsolvers.ad.afs_based import TSolverAFS
 from trexselector.tsolvers.ad import TSolverOptions
 from trexselector.tsolvers.ad.lars_based import TSolverIENET, TSolverIENETAug, TSolverTIKNET
+
+# On the data of solver_data (n = 50 rows, 10 columns) the full path of the gradient pursuits reaches the
+# least-squares fit, where the step direction vanishes and they say so. The common tests run that path, and
+# test_gp_solvers_end_the_full_path_at_the_least_squares_fit pins the warning.
+_GP_END_OF_PATH = r"\[T(AC)?GP\] \[WARNING\] \|\|p\^\{n\}\|\|\^2 ~0"
+pytestmark = pytest.mark.filterwarnings(f"ignore:{_GP_END_OF_PATH}:UserWarning")
 
 
 def _groups_for(p):
@@ -169,6 +177,21 @@ def test_execute_step_runs(solver_data, factory):
     X, D, y, n, p = solver_data
     solver = factory(X, D, y)
     solver.execute_step(T_stop=0, early_stop=True)
+
+
+@pytest.mark.parametrize("factory", [make_tgp, make_tacgp], ids=["make_tgp", "make_tacgp"])
+def test_gp_solvers_end_the_full_path_at_the_least_squares_fit(solver_data, factory, warning_texts):
+    """With 50 rows and 10 columns the full path of a gradient pursuit ends at the least-squares fit: every column
+    is active, the residual is orthogonal to each, so the step direction vanishes, and the solver says so once."""
+    X, D, y, n, p = solver_data
+    solver = factory(X, D, y)
+    _, texts = warning_texts(lambda: solver.execute_step(early_stop=False))
+    assert len(texts) == 1 and re.match(_GP_END_OF_PATH, texts[0]), texts
+    assert solver.get_num_actives() == 2 * p
+    columns = np.hstack([X, D])                       # preprocessed in place by the solver
+    r = np.asarray(solver.get_residuals())
+    cosines = columns.T @ r / (np.linalg.norm(columns, axis=0) * np.linalg.norm(r))
+    assert np.max(np.abs(cosines)) < 1e-6
 
 
 @pytest.mark.parametrize("factory", STANDARD_SOLVER_FACTORIES,

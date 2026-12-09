@@ -18,6 +18,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "library_warnings.hpp"
 
 // trex includes
 #include <ml_methods/model_selection/lambda2_cv_diagnostics.hpp>
@@ -63,11 +64,10 @@ public:
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                   y.size());
 
-        // The Python class warns on lambda2 = 0 in Python, so the line of the library stays off here
-        trex::utils::logging::ScopedWarningsOff quiet(gvs_control.lambda2 == 0.0);
-        this->selector_ = std::make_unique<TRexGVSSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, gvs_control, seed, verbose
-        );
+        this->selector_ = trex_py::with_library_warnings([&]() {
+            return std::make_unique<TRexGVSSelector>(*(this->X_map_), *(this->y_map_), tFDR, gvs_control, seed,
+                                                     verbose);
+        });
     }
 
     /**
@@ -117,14 +117,9 @@ public:
  */
 inline void bind_trex_gvs(py::module& m) {
     py::enum_<GVSType>(m, "GVSType", "Penalty of the grouped selection of T-Rex+GVS.")
-        .value("EN", GVSType::EN, "Elastic net. en_solver_type chooses the solver.")
-        .value("IEN", GVSType::IEN, "Informed elastic net, with the groups in the penalty (solver via "
-            "solver_type of the control: TIENET or TIENET_AUG).")
-        .export_values();
-
-    py::enum_<ENSolverType>(m, "ENSolverType", "Elastic-Net solver variant used when gvs_type == EN.")
-        .value("TENET",     ENSolverType::TENET,     "Gram-based Elastic Net (ridge absorbed via Cholesky update).")
-        .value("TENET_AUG", ENSolverType::TENET_AUG, "Augmented-LASSO Elastic Net (row-augmented system).")
+        .value("EN", GVSType::EN, "Elastic net (solver_type of the control: TENET or TENET_AUG).")
+        .value("IEN", GVSType::IEN, "Informed elastic net, with the groups in the penalty (solver_type of the "
+            "control: TIENET or TIENET_AUG, and the default TENET stands for TIENET).")
         .export_values();
 
     py::class_<trex::ml_methods::model_selection::Lambda2CVDiagnostics>(m, "Lambda2CVDiagnostics",
@@ -192,14 +187,12 @@ inline void bind_trex_gvs(py::module& m) {
 
     py::class_<TRexGVSControl, TRexControl>(m, "TRexGVSControl", "Control parameters for TRexGVSSelector: the "
         "settings of TRexControl and the group settings on one level. A fresh control names the solver TENET, "
-        "where TRexControl names TLARS. Two base settings follow a rule of the selector: with gvs_type EN "
-        "solver_type is derived from en_solver_type and with IEN it names the solver, TIENET or TIENET_AUG, and "
-        "the L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.")
+        "where TRexControl names TLARS. Two base settings follow a rule of the selector: solver_type names "
+        "TENET or TENET_AUG with gvs_type EN and TIENET or TIENET_AUG with IEN, where the default TENET stands "
+        "for TIENET, and the L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.")
         .def(py::init<>())
         .def_readwrite("gvs_type",    &TRexGVSControl::gvs_type,    "Penalty of the grouped selection: EN "
             "(elastic net, default) or IEN (informed elastic net).")
-        .def_readwrite("en_solver_type",   &TRexGVSControl::en_solver_type,   "EN solver variant when gvs_type == EN: "
-            "TENET (default) or TENET_AUG.")
         .def_readwrite("corr_max",    &TRexGVSControl::corr_max,    "Correlation threshold of the automatic "
             "clustering (default 0.5). The dendrogram is cut at the height 1 - corr_max. With Single linkage "
             "(default) no two variables of different clusters correlate above corr_max. With Complete linkage every "
@@ -235,7 +228,7 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readwrite("group_labels", &TRexGVSControl::group_labels, "Optional human-readable cluster names "
             "(size must equal number of clusters).")
         .def_readwrite("tenet_aug_use_lars", &TRexGVSControl::tenet_aug_use_lars, "For the augmented "
-            "solvers, en_solver_type = TENET_AUG or gvs_type = IEN with the solver TIENET_AUG: use a pure-LARS inner "
+            "solvers, solver_type TENET_AUG or TIENET_AUG: use a pure-LARS inner "
             "solver that never drops variables, as trex(type = \"lar\") of the 1.x versions of the R package does "
             "(default False). Ignored for TENET and TIENET.");
 
@@ -266,10 +259,9 @@ inline void bind_trex_gvs(py::module& m) {
         "\n"
         "Notes\n"
         "-----\n"
-        "The solver. On the EN track en_solver_type of the control chooses it, TENET by default, and\n"
-        "solver_type stays TENET or names the same solver. On the IEN track solver_type names it,\n"
-        "TIENET or TIENET_AUG. Every other solver is refused at construction, also TLARS, the\n"
-        "default of TRexControl, and TENET, the default of TRexGVSControl, on the IEN track.\n"
+        "The solver. solver_type of the control names it on both tracks: TENET (default) or TENET_AUG\n"
+        "on the EN track, TIENET or TIENET_AUG on the IEN track, where the default TENET stands for\n"
+        "TIENET. Every other solver is refused at construction, also TLARS, the default of TRexControl.\n"
         "\n"
         "L-loop strategies. The selector supports STANDARD, HCONCAT, SKIPL and SEEDED, and SEEDED\n"
         "equals STANDARD here. PERMUTATION and PERMUTATION_SEEDED are refused, because a row\n"

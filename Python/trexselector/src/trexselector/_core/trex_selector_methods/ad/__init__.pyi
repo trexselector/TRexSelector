@@ -7,7 +7,7 @@ import numpy
 import numpy.typing
 import scipy.sparse
 import typing
-__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'ENSolverType', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'NormalizationParams', 'NormalizedDesign', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexBiobankScreeningStatistics', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovResult', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_K', 'default_lambda2_grid', 'gamma_to_K', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
+__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'NormalizationParams', 'NormalizedDesign', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexBiobankScreeningStatistics', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovResult', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_K', 'default_lambda2_grid', 'gamma_to_K', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
 class BTSelectionMode:
     """
     Deprecated. Which cells of the calibration grid may win the selection of the methods BT, NN and PRIOR_GROUPS. Ignored by AR1 and EQUI.
@@ -412,53 +412,6 @@ class DummyDistribution:
     @uniform_a.setter
     def uniform_a(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
-class ENSolverType:
-    """
-    Elastic-Net solver variant used when gvs_type == EN.
-
-    Members:
-
-      TENET : Gram-based Elastic Net (ridge absorbed via Cholesky update).
-
-      TENET_AUG : Augmented-LASSO Elastic Net (row-augmented system).
-    """
-    TENET: typing.ClassVar[ENSolverType]  # value = <ENSolverType.TENET: 0>
-    TENET_AUG: typing.ClassVar[ENSolverType]  # value = <ENSolverType.TENET_AUG: 1>
-    __members__: typing.ClassVar[dict[str, ENSolverType]]  # value = {'TENET': <ENSolverType.TENET: 0>, 'TENET_AUG': <ENSolverType.TENET_AUG: 1>}
-    @typing.overload
-    def __eq__(self, other: ENSolverType) -> bool:
-        ...
-    @typing.overload
-    def __eq__(self, other: typing.Any) -> bool:
-        ...
-    def __getstate__(self) -> int:
-        ...
-    def __hash__(self) -> int:
-        ...
-    def __index__(self) -> int:
-        ...
-    def __init__(self, value: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    def __int__(self) -> int:
-        ...
-    @typing.overload
-    def __ne__(self, other: ENSolverType) -> bool:
-        ...
-    @typing.overload
-    def __ne__(self, other: typing.Any) -> bool:
-        ...
-    def __repr__(self) -> str:
-        ...
-    def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
-        ...
-    def __str__(self) -> str:
-        ...
-    @property
-    def name(self) -> str:
-        ...
-    @property
-    def value(self) -> int:
-        ...
 class GVSLambda2Method:
     """
     Rule for auto-selecting the ridge parameter lambda2 when lambda2 < 0.
@@ -530,9 +483,9 @@ class GVSType:
 
     Members:
 
-      EN : Elastic net. en_solver_type chooses the solver.
+      EN : Elastic net (solver_type of the control: TENET or TENET_AUG).
 
-      IEN : Informed elastic net, with the groups in the penalty (solver via solver_type of the control: TIENET or TIENET_AUG).
+      IEN : Informed elastic net, with the groups in the penalty (solver_type of the control: TIENET or TIENET_AUG, and the default TENET stands for TIENET).
     """
     EN: typing.ClassVar[GVSType]  # value = <GVSType.EN: 0>
     IEN: typing.ClassVar[GVSType]  # value = <GVSType.IEN: 1>
@@ -1705,7 +1658,7 @@ class TRexDASelector(TRexSelector):
         """
 class TRexGVSControl(TRexControl):
     """
-    Control parameters for TRexGVSSelector: the settings of TRexControl and the group settings on one level. A fresh control names the solver TENET, where TRexControl names TLARS. Two base settings follow a rule of the selector: with gvs_type EN solver_type is derived from en_solver_type and with IEN it names the solver, TIENET or TIENET_AUG, and the L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.
+    Control parameters for TRexGVSSelector: the settings of TRexControl and the group settings on one level. A fresh control names the solver TENET, where TRexControl names TLARS. Two base settings follow a rule of the selector: solver_type names TENET or TENET_AUG with gvs_type EN and TIENET or TIENET_AUG with IEN, where the default TENET stands for TIENET, and the L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.
     """
     def __init__(self) -> None:
         ...
@@ -1766,14 +1719,6 @@ class TRexGVSControl(TRexControl):
     def cv_seed(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
     @property
-    def en_solver_type(self) -> ENSolverType:
-        """
-        EN solver variant when gvs_type == EN: TENET (default) or TENET_AUG.
-        """
-    @en_solver_type.setter
-    def en_solver_type(self, arg0: ENSolverType) -> None:
-        ...
-    @property
     def group_labels(self) -> list[str]:
         """
         Optional human-readable cluster names (size must equal number of clusters).
@@ -1825,7 +1770,7 @@ class TRexGVSControl(TRexControl):
     @property
     def tenet_aug_use_lars(self) -> bool:
         """
-        For the augmented solvers, en_solver_type = TENET_AUG or gvs_type = IEN with the solver TIENET_AUG: use a pure-LARS inner solver that never drops variables, as trex(type = "lar") of the 1.x versions of the R package does (default False). Ignored for TENET and TIENET.
+        For the augmented solvers, solver_type TENET_AUG or TIENET_AUG: use a pure-LARS inner solver that never drops variables, as trex(type = "lar") of the 1.x versions of the R package does (default False). Ignored for TENET and TIENET.
         """
     @tenet_aug_use_lars.setter
     def tenet_aug_use_lars(self, arg0: bool) -> None:
@@ -1876,10 +1821,9 @@ class TRexGVSSelector(TRexSelector):
 
     Notes
     -----
-    The solver. On the EN track en_solver_type of the control chooses it, TENET by default, and
-    solver_type stays TENET or names the same solver. On the IEN track solver_type names it,
-    TIENET or TIENET_AUG. Every other solver is refused at construction, also TLARS, the
-    default of TRexControl, and TENET, the default of TRexGVSControl, on the IEN track.
+    The solver. solver_type of the control names it on both tracks: TENET (default) or TENET_AUG
+    on the EN track, TIENET or TIENET_AUG on the IEN track, where the default TENET stands for
+    TIENET. Every other solver is refused at construction, also TLARS, the default of TRexControl.
 
     L-loop strategies. The selector supports STANDARD, HCONCAT, SKIPL and SEEDED, and SEEDED
     equals STANDARD here. PERMUTATION and PERMUTATION_SEEDED are refused, because a row
@@ -2009,9 +1953,9 @@ class TRexSPCAControl(TRexGVSControl):
     """
     Control parameters of the T-Rex sparse PCA selector: the settings of TRexControl, those of TRexGVSControl for the T-Rex+GVS run of each component, and the loading assembly, on one level.
 
-    A fresh control names en_solver_type TENET_AUG, the elastic net as a LASSO on row-augmented data, which is the form of the paper. TENET is the elastic net on the Gram matrix. The two solve the same elastic net problem.
+    A fresh control names solver_type TENET_AUG, the elastic net as a LASSO on row-augmented data, which is the form of the paper. TENET is the elastic net on the Gram matrix. The two solve the same elastic net problem and select the same variables, and any other solver raises ValueError.
 
-    Four inherited settings follow a rule of the selector. gvs_type must be GVSType.EN (the default), and IEN raises ValueError, because the method is defined on the elastic net. lambda2_method is CV_1SE_CCD (default), CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD, and the rules of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD) raise ValueError. solver_type has no effect, because the selector sets it from en_solver_type. The L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.
+    Three inherited settings follow a rule of the selector. gvs_type must be GVSType.EN (the default), and IEN raises ValueError, because the method is defined on the elastic net. lambda2_method is CV_1SE_CCD (default), CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD, and the rules of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD) raise ValueError. The L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.
 
     lambda2: a negative value (default: -1) lets the rule lambda2_method choose it, 0 is the T-LASSO without the ridge part, and a positive value is used as it is. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
     """
@@ -3046,8 +2990,8 @@ SPARSE_GENERAL: TikhonovPenaltyStructure  # value = <TikhonovPenaltyStructure.SP
 STANDARD: LLoopStrategy  # value = <LLoopStrategy.STANDARD: 1>
 TACGP: TSolverType  # value = <TSolverType.TACGP: 11>
 TAFS: TSolverType  # value = <TSolverType.TAFS: 15>
-TENET: ENSolverType  # value = <ENSolverType.TENET: 0>
-TENET_AUG: ENSolverType  # value = <ENSolverType.TENET_AUG: 1>
+TENET: TSolverType  # value = <TSolverType.TENET: 2>
+TENET_AUG: TSolverType  # value = <TSolverType.TENET_AUG: 3>
 TGP: TSolverType  # value = <TSolverType.TGP: 10>
 THRESHOLDED: SPCAMode  # value = <SPCAMode.THRESHOLDED: 1>
 TIENET: TSolverType  # value = <TSolverType.TIENET: 4>

@@ -15,6 +15,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "library_warnings.hpp"
 
 // T-Solvers includes
 // LARS-based solvers
@@ -109,7 +110,9 @@ public:
                                                                D.cols());
         y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(), y.size());
 
-        solver_ = std::make_unique<Solver>(*X_map_, *D_map_, *y_map_, std::forward<Args>(args)...);
+        solver_ = trex_py::with_library_warnings([&]() {
+            return std::make_unique<Solver>(*X_map_, *D_map_, *y_map_, std::forward<Args>(args)...);
+        });
     }
 
     /**
@@ -126,7 +129,7 @@ public:
      *                   dummy variables. Default is true.
      */
     void execute_step(std::size_t T_stop = 0, bool early_stop = true) {
-        solver_->execute_step(T_stop, early_stop);
+        trex_py::with_library_warnings([&]() { solver_->execute_step(T_stop, early_stop); });
     }
 
     /**
@@ -345,11 +348,11 @@ public:
                 solver_->solver_type_to_string() + ": load(): Cannot open '" + filename + "'");
         }
         const std::string bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+        const std::string context = solver_->solver_type_to_string() + ": load() of '" + filename + "'";
         {
             Solver saved;
             std::istringstream is(bytes);
-            cereal::PortableBinaryInputArchive archive(is);
-            archive(saved);
+            trex::utils::serialization::load_checked(is, context, [&saved](auto& archive) { archive(saved); });
             saved.reconnect(*X_map_, *D_map_);
             if (solver_->holds_preprocessed() && !solver_->is_preprocessed_like(saved)) {
                 throw std::runtime_error(
@@ -360,8 +363,8 @@ public:
             }
         }
         std::istringstream is(bytes);
-        cereal::PortableBinaryInputArchive archive(is);
-        archive(*solver_);
+        Solver* const target = solver_.get();
+        trex::utils::serialization::load_checked(is, context, [target](auto& archive) { archive(*target); });
         solver_->reconnect(*X_map_, *D_map_);
     }
 };
@@ -539,8 +542,9 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "The resolved thread budget of the solver's own passes (at least 1).")
         .def("set_exchangeable_tie", &PySolverWrapper<Solver>::set_exchangeable_tie,
              py::arg("alpha"), py::arg("floor") = 0.5,
-             "Configure exchangeability-calibrated stochastic tie-breaking for greedy "
-             "candidate selection (TOMP/TAFS); alpha <= 0 turns it off.")
+             "Exchangeable-tie band of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP "
+             "and TAFS); alpha <= 0 turns it off. The path solvers, the elastic nets and their "
+             "augmented twins among them, and the stepwise and stagewise solvers ignore it.")
         .def("get_warnings", &PySolverWrapper<Solver>::get_warnings,
              "Get all recorded warnings (dropped columns, collinear rejections, ...).")
         .def("clear_warnings", &PySolverWrapper<Solver>::clear_warnings,
@@ -577,8 +581,9 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, "
              "while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 "
              "words alone. A file of the other form is refused on load with RuntimeError, so R and Python on "
-             "Windows cannot exchange a file. A refused or failed load changes nothing, and the solver keeps "
-             "its thread budget and tie band.");
+             "Windows cannot exchange a file. A damaged file is refused with RuntimeError before its stored "
+             "sizes are allocated, and the error names the solver and the file. A refused or failed load "
+             "changes nothing, and the solver keeps its thread budget and tie band.");
     return cls;
 }
 

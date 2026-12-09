@@ -156,7 +156,7 @@ Every selector exposes the calibration it arrived at.
 print("selected:", sel.num_selected)         # number of selected variables
 print("T_stop:  ", sel.T_stop)               # stopping time of the T-loop
 print("T_star:  ", sel.T_star)               # stopping time of the selection
-print("L:       ", sel.dummy_multiplier_L)   # dummy multiplier (L * p dummies)
+print("L/p:     ", sel.dummy_multiplier_L)   # dummy multiplier (L/p, for L dummies)
 print("v_thresh:", sel.v_thresh)             # voting level of the selection
 print("K:       ", sel.K)                    # number of random experiments
 ```

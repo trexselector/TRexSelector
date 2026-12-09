@@ -1,0 +1,78 @@
+// ==============================================================================
+// rcpp_trex_warnings.h - The warnings of the library as R warnings
+// ==============================================================================
+#ifndef RCPP_TREX_WARNINGS_H
+#define RCPP_TREX_WARNINGS_H
+// ==============================================================================
+/**
+ * @file rcpp_trex_warnings.h
+ *
+ * @brief Runs a call into the library with its warnings collected and raises them as R warnings afterwards.
+ *
+ * @details TREX_WARN may run in a worker thread of a parallel region, where R must not be called. While a
+ *  ScopedWarningCollector exists, the library collects instead, and the warnings reach R through warning() on
+ *  the main thread after the call, so R code can catch them with tryCatch() or withCallingHandlers(). A text
+ *  that occurred n > 1 times in one call is raised once, with " (n times)".
+ */
+// ==============================================================================
+
+// std includes
+#include <string>
+#include <type_traits>
+#include <vector>
+
+// Rcpp includes
+#include <Rcpp.h>
+
+// TRex includes
+#include <utils/logging/logger.hpp>
+
+// ==============================================================================
+
+namespace trex_r {
+
+/**
+ * @brief Raise each text as an R warning without the call.
+ * @details warning() runs through Rcpp's protected evaluation, so options(warn = 2), which turns a warning into
+ *  an error, arrives as a C++ exception and not as a jump over C++ frames.
+ */
+inline void raise_r_warnings(const std::vector<std::string>& texts) {
+    if (texts.empty()) return;
+    Rcpp::Function warning = Rcpp::Environment::base_env()["warning"];
+    for (const std::string& text : texts) {
+        warning(text, Rcpp::Named("call.") = false);
+    }
+}
+
+/**
+ * @brief Run f with the warnings of the library collected, then raise them as R warnings.
+ * @details If f throws, the warnings it gave before are raised first and its error follows; an error of
+ *  warning() itself then gives way to the error of f.
+ * @param f Callable without arguments.
+ * @return What f returns.
+ */
+template <class F>
+auto with_library_warnings(F&& f) -> decltype(f()) {
+    trex::utils::logging::ScopedWarningCollector collector;
+    try {
+        if constexpr (std::is_void_v<decltype(f())>) {
+            f();
+            raise_r_warnings(collector.take());
+        } else {
+            auto result = f();
+            raise_r_warnings(collector.take());
+            return result;
+        }
+    } catch (...) {
+        try {
+            raise_r_warnings(collector.take());
+        } catch (...) {
+            // The error of f wins
+        }
+        throw;
+    }
+}
+
+} // namespace trex_r
+
+#endif /* RCPP_TREX_WARNINGS_H */

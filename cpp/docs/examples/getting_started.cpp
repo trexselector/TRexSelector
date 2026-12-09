@@ -75,7 +75,7 @@ int main() {
     std::cout << "selected: " << sel.get_num_selected() << '\n';         // number of selected variables
     std::cout << "T_stop:   " << sel.get_T_stop() << '\n';               // stopping time of the T-loop
     std::cout << "T_star:   " << sel.get_T_star() << '\n';               // stopping time of the selection
-    std::cout << "L:        " << sel.get_dummy_multiplier_L() << '\n';   // dummy multiplier (L * p dummies)
+    std::cout << "L/p:      " << sel.get_dummy_multiplier_L() << '\n';   // dummy multiplier (L/p, for L dummies)
     std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';             // voting level of the selection
     std::cout << "K:        " << sel.get_K() << '\n';                    // number of random experiments
     //! [result-fields]

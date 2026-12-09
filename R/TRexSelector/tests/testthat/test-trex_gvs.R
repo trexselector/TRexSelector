@@ -89,7 +89,7 @@ test_that("TRexGVSSelector handles concurrent execution properly (OpenMP)", {
   )
 
   # Run the algorithm targeting out threaded branches; fall back if openMP is disabled
-  selector_openmp$select()
+  select_with_pick_check(selector_openmp)
 
   res_openmp_indices <- selector_openmp$selected_indices
   res_openmp_T_stop <- selector_openmp$T_stop
@@ -150,41 +150,60 @@ test_that("TRexGVSSelector refuses a solver that does not fit the track", {
   new_gvs <- function(...) {
     trex_gvs_selector(X, y, gvs_control = trex_gvs_control(...), verbose = FALSE)
   }
+  # solver_type names the solver of both tracks, and its default follows the track
   expect_identical(trex_gvs_control()$solver_type, "TENET")
+  expect_identical(trex_gvs_control(gvs_type = "IEN")$solver_type, "TIENET")
+  expect_identical(trex_gvs_control(gvs_type = "IEN", solver_type = "TENET")$solver_type, "TIENET")
 
-  # EN: solver_type keeps "TENET" or names the solver of en_solver_type. Every other solver is an error
-  for (solver in c("TLARS", "TLASSO", "TOMP", "TIENET", "TENET_AUG")) {
+  # EN: TENET or TENET_AUG. Every other solver is an error
+  for (solver in c("TLARS", "TLASSO", "TOMP", "TIENET", "TIENET_AUG")) {
     expect_error(new_gvs(gvs_type = "EN", solver_type = solver),
-                 "gvs_control\\$solver_type must be \"TENET\" for gvs_type = \"EN\". Got: \"", info = solver)
+                 "gvs_type = \"EN\" takes solver_type \"TENET\" or \"TENET_AUG\" in trex_gvs_control(). Got: \"",
+                 fixed = TRUE, info = solver)
     expect_error(new_gvs(gvs_type = "EN", solver_type = solver), solver, fixed = TRUE, info = solver)
   }
-  expect_error(new_gvs(gvs_type = "EN", en_solver_type = "TENET_AUG", solver_type = "TLARS"),
-               "gvs_control\\$solver_type must be \"TENET\" or \"TENET_AUG\" for gvs_type = \"EN\"")
 
-  # IEN: solver_type names TIENET or TIENET_AUG, so the default "TENET" does not fit
-  for (solver in c("TLARS", "TOMP", "TENET", "TENET_AUG")) {
+  # IEN: TIENET or TIENET_AUG. An explicit EN solver other than the default is an error
+  for (solver in c("TLARS", "TOMP", "TENET_AUG")) {
     expect_error(new_gvs(gvs_type = "IEN", solver_type = solver),
-                 "gvs_type = \"IEN\" needs the solver \"TIENET\" or \"TIENET_AUG\"", info = solver)
+                 "gvs_type = \"IEN\" takes solver_type \"TIENET\" or \"TIENET_AUG\"", fixed = TRUE, info = solver)
   }
 
   # The power rule checks its control the same way
   expect_error(trex_gvs_lambda2_power_rule(X, y, gvs_control = trex_gvs_control(solver_type = "TLARS"),
                                            grid = c(0, 1)),
-               "gvs_control\\$solver_type must be \"TENET\"")
-  expect_error(trex_gvs_lambda2_power_rule(X, y, gvs_control = trex_gvs_control(gvs_type = "IEN"), grid = c(0, 1)),
-               "needs the solver \"TIENET\" or \"TIENET_AUG\"")
+               "gvs_type = \"EN\" takes solver_type", fixed = TRUE)
+  expect_error(trex_gvs_lambda2_power_rule(X, y, gvs_control = trex_gvs_control(gvs_type = "IEN",
+                                                                                solver_type = "TENET_AUG"),
+                                           grid = c(0, 1)),
+               "gvs_type = \"IEN\" takes solver_type", fixed = TRUE)
 
   # No selector was built, so the design is untouched
   expect_identical(X, X0)
 
   # What fits the track is taken without a warning
   fits <- list(list(gvs_type = "EN"), list(gvs_type = "EN", solver_type = "TENET"),
-               list(gvs_type = "EN", en_solver_type = "TENET_AUG"),
-               list(gvs_type = "EN", en_solver_type = "TENET_AUG", solver_type = "TENET_AUG"),
+               list(gvs_type = "EN", solver_type = "TENET_AUG"), list(gvs_type = "IEN"),
                list(gvs_type = "IEN", solver_type = "TIENET"), list(gvs_type = "IEN", solver_type = "TIENET_AUG"))
   for (case in fits) {
     expect_no_warning(do.call(new_gvs, case)$restore())
   }
+  expect_equal(X, X0, tolerance = 1e-12)
+})
+
+
+test_that("a warning of the library obeys options(warn = 2), and the design comes back intact", {
+  set.seed(43)
+  X <- matrix(rnorm(50 * 10), 50, 10)
+  X0 <- X + 0
+  y <- rnorm(50)
+  old <- options(warn = 2)
+  on.exit(options(old), add = TRUE)
+  expect_error(trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0),
+                                 verbose = FALSE),
+               "lambda2 = 0 is the degenerate no-ridge case", fixed = TRUE)
+  options(old)
+  invisible(gc())   # the finalizer of the selector that the error left writes X back
   expect_equal(X, X0, tolerance = 1e-12)
 })
 
@@ -197,16 +216,15 @@ test_that("TRexGVSSelector warns when lambda2 == 0 (degenerate no-ridge)", {
   # Each live selector needs its own X buffer (shared-buffer claim guard).
   fresh <- function() matrix(rnorm(n * p), n, p)
 
-  msgs <- capture.output(
-    expect_warning(
-      trex_gvs_selector(fresh(), y,
-                        gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0),
-                        verbose = FALSE),
-      "degenerate no-ridge"
-    ),
+  printed <- capture.output(
+    texts <- warning_texts(trex_gvs_selector(fresh(), y,
+                                             gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0),
+                                             verbose = FALSE)),
     type = "message")
-  # the warning of the library stays off, so the message does not appear a second time
-  expect_false(any(grepl("TRexGVSSelector: lambda2 = 0", msgs, fixed = TRUE)))
+  # one R warning, the text of the library, and no line on stderr
+  expect_length(texts, 1L)
+  expect_match(texts, "TRexGVSSelector: lambda2 = 0 is the degenerate no-ridge case", fixed = TRUE)
+  expect_length(printed, 0L)
   # Auto (-1) and fixed positive must not warn
   expect_no_warning(
     trex_gvs_selector(fresh(), y,
@@ -262,7 +280,7 @@ test_that("TRexGVSSelector behaves memory safe with memory mapping enabled", {
   selector <- trex_gvs_selector(X, y, verbose = FALSE,
                                 gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TIENET", K = 3,
                                                                use_memory_mapping = TRUE))
-  selector$select()
+  select_with_pick_check(selector)
 
   res_indices <- selector$selected_indices
   res_T_stop <- selector$T_stop
@@ -385,10 +403,10 @@ test_that("TRexGVSSelector honors tenet_aug_use_lars (LARS vs LASSO inner path)"
   y <- as.numeric(X[, 1] * 3 + X[, 2] * -2 + X[, 5] * 2 + rnorm(n))
 
   # tenet_aug_use_lars is the LARS-vs-LASSO inner-path switch for TENET_AUG.
-  # (en_solver_type TENET vs TENET_AUG is an equivalence knob, NOT this distinction.)
-  ctrl_lasso <- trex_gvs_control(gvs_type = "EN", en_solver_type = "TENET_AUG",
+  # (solver_type TENET vs TENET_AUG is an equivalence knob, NOT this distinction.)
+  ctrl_lasso <- trex_gvs_control(gvs_type = "EN", solver_type = "TENET_AUG",
                                  tenet_aug_use_lars = FALSE)
-  ctrl_lars  <- trex_gvs_control(gvs_type = "EN", en_solver_type = "TENET_AUG",
+  ctrl_lars  <- trex_gvs_control(gvs_type = "EN", solver_type = "TENET_AUG",
                                  tenet_aug_use_lars = TRUE)
   expect_false(ctrl_lasso$tenet_aug_use_lars)
   expect_true(ctrl_lars$tenet_aug_use_lars)
@@ -661,7 +679,7 @@ test_that("GVS-IEN auto-calibrates lambda2 with the IEN-geometry default", {
     X, y, tFDR = 0.2, seed = 42, verbose = FALSE,
     gvs_control = trex_gvs_control(gvs_type = "IEN", lambda2 = -1, solver_type = "TIENET", K = 5)
   )
-  sel$select()
+  select_with_pick_check(sel)
   expect_length(sel$selected_var, p)
   expect_gt(sel$lambda2_used, 0)
 })
@@ -704,7 +722,7 @@ test_that("the IEN tuner grids pass through and the tuner diagnostics are expose
   sel_cv <- trex_gvs_selector(
     X + 0, y, tFDR = 0.2, seed = 42, verbose = FALSE,
     gvs_control = ctrl)
-  sel_cv$select()
+  select_with_pick_check(sel_cv)
   diag <- sel_cv$lambda2_cv_diagnostics
   expect_true(diag$ran)
   expect_gte(diag$seconds, 0)
@@ -750,7 +768,8 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
     trex_gvs_lambda2_power_rule(X, y, tFDR = 0.2, gvs_control = gvs, seed = seed, grid = grid, ...)
   }
 
-  a <- rule()
+  # lambda2 = 0 is a grid point of the rule, not a request for cross-validation: no warning on it
+  expect_length(warning_texts(a <- rule()), 0L)
   expect_identical(vapply(a$probes, function(probe) probe$lambda2, 1), c(0, 1, 10))  # sorted, de-duplicated
   expect_identical(a$grid_scale, 1)
   expect_length(a$probes, 3)

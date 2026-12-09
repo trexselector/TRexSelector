@@ -606,9 +606,14 @@ test_that("trex_set_temp_dir() moves the memory-mapped dummies of a selector", {
     unlink(base, recursive = TRUE)
   }, add = TRUE)
   control <- trex_control(K = 4, use_memory_mapping = TRUE)
-  trex_set_temp_dir(file.path(base, "missing"))           # a folder that does not exist
+  missing <- file.path(base, "missing")
+  expect_error(trex_set_temp_dir(missing), paste0("'", missing, "' does not exist"), fixed = TRUE)
+  gone <- file.path(base, "gone")
+  dir.create(gone)
+  trex_set_temp_dir(gone)
+  unlink(gone, recursive = TRUE)                          # the folder vanishes after the setter
   expect_error(trex_selector(X, y, tFDR = 0.2, trex_control = control, seed = 1, verbose = FALSE)$select(),
-               "Failed to create temp directory")
+               paste0("temporary directory '", gone, "', which does not exist"), fixed = TRUE)
   trex_set_temp_dir(base)
   sel <- trex_selector(X, y, tFDR = 0.2, trex_control = control, seed = 1, verbose = FALSE)
   sel$select()

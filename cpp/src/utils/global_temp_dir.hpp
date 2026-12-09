@@ -54,6 +54,11 @@ inline std::filesystem::path get_global_temp_dir() {
                      : std::filesystem::path(s);
 }
 
+/** @brief Where the temporary directory is set, on the three surfaces, for error messages. */
+inline constexpr const char* temp_dir_setter_names =
+    "trex_set_temp_dir() in R, trexselector.utils.set_temp_dir() in Python, "
+    "TempDirManager::set_custom_temp_dir() in C++";
+
 // =========================================================================
 } /* End of namespace trex::utils */
 

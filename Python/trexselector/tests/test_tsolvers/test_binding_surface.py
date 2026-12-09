@@ -7,6 +7,7 @@ active-predictor/dummy index getters.
 """
 import gc
 import os
+import re
 
 import numpy as np
 import pytest
@@ -240,7 +241,7 @@ def _exactly_centered_integers(rng, n, p):
     return np.asfortranarray(np.vstack([M, -M.sum(axis=0)]))
 
 
-def test_precentered_counts_intercept_like_intercept():
+def test_precentered_counts_intercept_like_intercept(warning_texts):
     """precentered: a reader on caller-centered data counts the intercept like
     intercept=True (same path, DoF and Cp) and caps the active set at n - 1."""
     rng = np.random.default_rng(7)
@@ -249,8 +250,11 @@ def test_precentered_counts_intercept_like_intercept():
     D = _exactly_centered_integers(rng, n, 30)
     y = np.asfortranarray(X[:, 1] * 3.0 - X[:, 4] * 2.0 + _exactly_centered_integers(rng, n, 1)[:, 0])
 
-    fitted = TSolverOMP(X.copy(order="F"), D.copy(order="F"), y.copy(),
-                         TSolverOptions(normalize=False, intercept=True, tie_seed=7))
+    fitted, texts = warning_texts(lambda: TSolverOMP(X.copy(order="F"), D.copy(order="F"), y.copy(),
+                                                     TSolverOptions(normalize=False, intercept=True, tie_seed=7)))
+    # The writer centers columns that are centered already, and says so for X and D
+    assert len(texts) == 2
+    assert all(re.match(r"\[TOMP\] \[WARNING\] the input matrix [XD] was already centered", t) for t in texts)
     reader = TSolverOMP(X, D, y,
                          TSolverOptions(normalize=False, intercept=False, precentered=True, tie_seed=7))
     fitted.execute_step(30, True)
@@ -397,6 +401,28 @@ def test_writer_load_continues_as_the_saver(tmp_path, make):
     gc.collect()
     np.testing.assert_allclose(X2, X0, rtol=0, atol=1e-12)
     np.testing.assert_allclose(D2, D0, rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("make", [w[1] for w in _WRITERS], ids=[w[0] for w in _WRITERS])
+def test_damaged_file_is_refused_with_the_solver_and_the_file(tmp_path, make):
+    """A cut file is refused before anything is allocated or changed, and the error names the
+    solver and the file."""
+    X0, D0, y = _raw_data(7)
+    filename = os.path.join(tmp_path, "saved.bin")
+    saver = make(X0.copy(order="F"), D0.copy(order="F"), y)
+    saver.execute_step(2)
+    saver.save(filename)
+    with open(filename, "rb") as f:
+        data = f.read()
+    cut = os.path.join(tmp_path, "cut.bin")
+    with open(cut, "wb") as f:
+        f.write(data[: len(data) // 2])
+    loader = make(X0.copy(order="F"), D0.copy(order="F"), y)
+    loader.execute_step(1)
+    path = loader.get_beta_path()
+    with pytest.raises(RuntimeError, match=re.escape(f"load() of '{cut}': the file is damaged")):
+        loader.load(cut)
+    assert np.array_equal(loader.get_beta_path(), path)
 
 
 @pytest.mark.parametrize("make", [w[1] for w in _WRITERS], ids=[w[0] for w in _WRITERS])
@@ -600,7 +626,7 @@ def test_augmented_statistics_count_the_data_rows(tmp_path, pair, lambda2):
 
 @pytest.mark.parametrize("lambda2", [0.0, 0.5])
 @pytest.mark.parametrize("pair", _PAIRS, ids=[p[0] for p in _PAIRS])
-def test_augmented_solvers_skip_the_already_preprocessed_warning(pair, lambda2):
+def test_augmented_solvers_skip_the_already_preprocessed_warning(pair, lambda2, warning_texts):
     """On centered X and D with intercept=True (the inputs of T-Rex+GVS) the pathwise twin preprocesses the arrays
     in place and warns once for X and once for D, while the augmented solver works on its own copies and logs no
     such warning."""
@@ -609,11 +635,16 @@ def test_augmented_solvers_skip_the_already_preprocessed_warning(pair, lambda2):
     X0, D0, y = _raw_data(7)
     Xc = np.asfortranarray(X0 - X0.mean(axis=0))
     Dc = np.asfortranarray(D0 - D0.mean(axis=0))
-    path = make_path(Xc.copy(order="F"), Dc.copy(order="F"), y, options)
+    path, texts = warning_texts(lambda: make_path(Xc.copy(order="F"), Dc.copy(order="F"), y, options))
     assert sum("was already centered" in w for w in path.get_warnings()) == 2
-    aug = make_aug(Xc.copy(order="F"), Dc.copy(order="F"), y, options)
-    aug.execute_step(3)
+    # The same two warnings come as Python warnings, with the tag of the solver in front
+    prefix = r"\[TI?ENET\] \[WARNING\] "
+    assert all(re.match(prefix, t) for t in texts)
+    assert [re.sub(prefix, "", t) for t in texts] == list(path.get_warnings())
+    aug, aug_texts = warning_texts(lambda: make_aug(Xc.copy(order="F"), Dc.copy(order="F"), y, options))
+    _, step_texts = warning_texts(lambda: aug.execute_step(3))
     assert not any("already" in w for w in aug.get_warnings())
+    assert aug_texts == [] and step_texts == []
 
 
 # ---------------------------------------------------------------------------

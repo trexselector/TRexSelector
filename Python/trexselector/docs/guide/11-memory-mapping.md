@@ -177,7 +177,7 @@ The same holds for `TRexDASelector`, `TRexGVSSelector`, `TRexScreeningSelector`,
 `TRexBiobankScreeningSelector`, `TRexSPCASelector` and `TRexTikhonovSelector`.
 `TRexControl.use_memory_mapping = True` additionally keeps the dummy matrices of the random
 experiments in mapped files under the temporary directory, which `trexselector.utils.set_temp_dir()`
-moves (otherwise the folder of `TMPDIR`), for the case where $K \cdot L \cdot p$ dummy columns do not
+moves (otherwise the folder of `TMPDIR`), for the case where $K \cdot L$ dummy columns do not
 fit either.
 
 One file serves one selector at a time. Do not run several selectors on the same file at the same

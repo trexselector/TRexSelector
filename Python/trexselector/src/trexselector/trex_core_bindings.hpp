@@ -15,6 +15,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "library_warnings.hpp"
 
 // Core TRexSelector includes
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
@@ -104,9 +105,9 @@ public:
         y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                   y.size());
 
-        selector_ = std::make_unique<TRexSelector>(
-            *X_map_, *y_map_, tFDR, trex_control, seed, verbose
-        );
+        selector_ = trex_py::with_library_warnings([&]() {
+            return std::make_unique<TRexSelector>(*X_map_, *y_map_, tFDR, trex_control, seed, verbose);
+        });
     }
 
     /**
@@ -133,7 +134,7 @@ public:
      *         and thresholds.
      */
     virtual TRexResult select() {
-        return selector_->select();
+        return trex_py::with_library_warnings([&]() { return selector_->select(); });
     }
 
     /** @brief Give X back before select() (idempotent; no-op after select()). */
@@ -263,8 +264,10 @@ inline void bind_trex_core(py::module& m_tsm) {
     m_tsm.def("normalize_design",
         [](const Eigen::Ref<const Eigen::MatrixXd>& X, const Eigen::Ref<const Eigen::VectorXd>& y,
            dn::ScalingMode scaling_mode, double eps, std::optional<int> n_threads) {
-            return dn::normalize_design(X, y, scaling_mode, eps,
-                                        n_threads.value_or(trex::utils::openmp::get_num_threads()));
+            return trex_py::with_library_warnings([&]() {
+                return dn::normalize_design(X, y, scaling_mode, eps,
+                                            n_threads.value_or(trex::utils::openmp::get_num_threads()));
+            });
         },
         py::arg("X"), py::arg("y"),
         py::arg("scaling_mode") = dn::ScalingMode::L2,

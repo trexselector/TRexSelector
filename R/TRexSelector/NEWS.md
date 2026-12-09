@@ -127,6 +127,17 @@
 * `tsolver_enet_aug()` and `tsolver_ienet_aug()` give no warning on data that look preprocessed, because they
   standardize copies of their own. Inside `trex_gvs_selector()` with `"TIENET_AUG"` the warning came from every
   experiment before.
+* `trex_gvs_control()` names the solver of both tracks with `solver_type`: `"TENET"` (default) or
+  `"TENET_AUG"` for `gvs_type = "EN"`, and `"TIENET"` (default) or `"TIENET_AUG"` for `gvs_type = "IEN"`.
+  Up to 2.0.3 `en_solver` chose the solver of the EN track, and the IEN track needed its solver named in the
+  base control. `trex_spca_control()` takes `solver_type = "TENET_AUG"` by default and refuses a solver
+  outside the elastic net, where up to 2.0.3 `en_solver` chose it and `solver` of the base control had no
+  effect. The old argument `en_solver` stays for one release and warns.
+* The warnings of the C++ library reach R as R warnings, so `tryCatch()`, `withCallingHandlers()`,
+  `suppressWarnings()` and `options(warn = 2)` act on them. A text that occurs several times in one call is
+  given once, with the number of times. Up to 2.0.3 they were printed on the console and could not be caught.
+  The warning of `lambda2 = 0` of `trex_gvs_selector()` and `trex_spca_selector()` is the one of the library
+  now, and the one of T-Rex+SPCA comes from `select()`, where the C++ selector is built.
 
 ## Fixed
 
@@ -188,6 +199,18 @@
 * `$load()` refuses a file that another C++ standard library wrote, with an error that names the solver. The
   file holds the state of the tie breaker as text, and libstdc++ (Linux, Windows) and libc++ (macOS) write it in
   different forms. Up to 2.0.3 such a file loaded with a partial state of the tie breaker, without a message.
+* An error about the temporary directory names the directory and the reason of the system. Up to 2.0.3 a
+  directory that did not exist or could not be written gave "Failed to create temp directory after 10
+  attempts", and the memory-mapped distance matrix of the clustering gave "Failed to create mmap file."
+  without the file.
+* `$load()` of every T-solver and of `ml_zscore_scaler()` and `ml_lp_norm_scaler()` refuses a damaged file
+  before it allocates a size stored in it, with an error that names the solver or scaler and the file. Up to
+  2.0.3 a damaged length asked for an allocation of its own size. In a probe a length of 2^28 allocated 2 GiB
+  before the read failed, and a length of 2^40 ended the process.
+* No warning of the C++ library calls R from a worker thread anymore. Up to 2.0.3 a warning of a random
+  experiment, such as a dummy column of near-zero scale under `verbose = TRUE` or a warning of a solver, was
+  printed from a worker thread of the parallel region, where R must not be called. No crash was seen, and the
+  evidence is the code path. Now the worker threads collect such a warning, and it reaches R after the call.
 
 ## New
 
@@ -206,7 +229,7 @@
   `trex_control(use_memory_mapping = TRUE)` and the memory-mapped distance matrices of the clustering,
   from `tempdir()` to another directory, for example to a volume with more free space. The C++ library
   (`TempDirManager::set_custom_temp_dir()`) and the Python package (`trexselector.utils.set_temp_dir()`)
-  have the same setter.
+  have the same setter. A directory that does not exist is refused at once, with an error that names it.
 * `options(TRexSelector.old_names = "error")` makes a call under a deprecated name stop instead of warn,
   which finds the old names of a script. The default is `"warn"`.
 * The memory-mapped matrix has six more functions, which the C++ library and the Python package have as
@@ -321,10 +344,10 @@
   `trex_biobank_screening_control()`, the names of the C++ library and the Python package. Sixteen arguments
   of the control functions have the names of the C++ library and the Python package as well. These are
   `solver_type` and `opt_thresh` of `trex_control()`, `corr_coef` and `rho_thresh_da` of the DA and the
-  screening control, `lambda2` of the GVS, SPCA and Tikhonov controls, `en_solver_type` of the GVS and the
-  SPCA control, `prior_groups` of the GVS control, `screening_method` and `use_bootstrap_ci` of the
-  screening control, `spca_mode` of the SPCA control and `pilot_dummy_multiplier` of the Tikhonov control.
-  Each old name stays for one release and raises a deprecation warning.
+  screening control, `lambda2` of the GVS, SPCA and Tikhonov controls, `solver_type` of the GVS and the
+  SPCA control in place of `en_solver`, `prior_groups` of the GVS control, `screening_method` and
+  `use_bootstrap_ci` of the screening control, `spca_mode` of the SPCA control and `pilot_dummy_multiplier` of
+  the Tikhonov control. Each old name stays for one release and raises a deprecation warning.
 * The dummy types `"StudentT"`, `"UniformSphere"` and `"ConstrainedSparseRademacher"` and the SPCA mode
   `"ActiveSet"` are deprecated. Each warns and is read as `"STUDENT_T"`, `"UNIFORM_SPHERE"`,
   `"CONSTRAINED_SPARSE_RADEMACHER"` or `"ACTIVE_SET"`.

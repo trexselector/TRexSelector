@@ -643,7 +643,7 @@ def test_dummy_clusters_are_reported():
     assert len(none.assigned_groups) == 0 and none.num_groups == 0 and none.hc_linkage_used == ""
 
 
-def test_the_gvs_power_rule_runs_the_grid():
+def test_the_gvs_power_rule_runs_the_grid(warning_texts):
     X, y, groups = _grouped_data()
     gvs = tsn.TRexGVSControl()
     gvs.prior_groups = list(groups)
@@ -656,7 +656,8 @@ def test_the_gvs_power_rule_runs_the_grid():
         return tsn.gvs_lambda2_power_rule(np.asfortranarray(X.copy()), y, tFDR=0.2, gvs_control=gvs,
                                           seed=seed, grid=grid, **kw)
 
-    a = rule()
+    a, texts = warning_texts(rule)
+    assert texts == []          # lambda2 = 0 is a grid point of the rule, not a request for cross-validation
     assert [pr.lambda2 for pr in a.probes] == grid
     counts = list(a.counts())
     assert a.pick.max_num_selected == max(counts)

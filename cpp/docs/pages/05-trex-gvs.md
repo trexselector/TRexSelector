@@ -38,18 +38,18 @@ elastic net `IEN`. Each penalty comes with two solvers that select the same vari
 algorithm works on the data as they are, and the row-augmented form runs T-LASSO on data with extra rows
 that encode the penalty.
 
-| `gvs_type`     | Penalty              | Homotopy algorithm | Row-augmented form | Chosen in                         |
-| -------------- | -------------------- | ------------------ | ------------------ | --------------------------------- |
-| `EN` (default) | elastic net          | `TENET` (default)  | `TENET_AUG`        | `en_solver_type` (`ENSolverType`) |
-| `IEN`          | informed elastic net | `TIENET`           | `TIENET_AUG`       | `solver_type` (`TSolverType`)     |
+| `gvs_type`     | Penalty              | Homotopy algorithm | Row-augmented form |
+| -------------- | -------------------- | ------------------ | ------------------ |
+| `EN` (default) | elastic net          | `TENET` (default)  | `TENET_AUG`        |
+| `IEN`          | informed elastic net | `TIENET` (default) | `TIENET_AUG`       |
 
-Under `IEN` the solver has no default and must be named. Under `EN` the selector clusters the variables
-by correlation (single linkage, cut at `corr_max`) and draws its dummies per cluster. The penalty
-\f$\lambda_2\f$ is fixed in the example below. The control of TRexGVSSelector is TRexGVSControl, which
-sets the options of T-Rex+GVS and also holds the settings of TRexControl, such as `K`. The selector
-refuses the values `PERMUTATION` and `PERMUTATION_SEEDED` of `lloop_strategy`. `get_result()` returns
-the `TRexGVSResult` after `select()`. Each group field of that result is a getter of the selector as
-well, such as `get_num_groups()`.
+`solver_type` (`TSolverType`) names the solver, and its default is the homotopy algorithm of the penalty.
+Under `EN` the selector clusters the variables by correlation (single linkage, cut at `corr_max`) and draws
+its dummies per cluster. The penalty \f$\lambda_2\f$ is fixed in the example below. The control of
+TRexGVSSelector is TRexGVSControl, which sets the options of T-Rex+GVS and also holds the settings of
+TRexControl, such as `K`. The selector refuses the values `PERMUTATION` and `PERMUTATION_SEEDED` of
+`lloop_strategy`. `get_result()` returns the `TRexGVSResult` after `select()`. Each group field of that
+result is a getter of the selector as well, such as `get_num_groups()`.
 
 \snippet{trimleft} trex_gvs.cpp en
 \output{trex_gvs.en.txt}

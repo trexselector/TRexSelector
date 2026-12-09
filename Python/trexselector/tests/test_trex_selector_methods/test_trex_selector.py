@@ -179,12 +179,15 @@ def test_selection_result_fields(signal_data, fast_control):
     trexselector.LLoopStrategy.PERMUTATION_SEEDED,
     trexselector.LLoopStrategy.SEEDED,
 ])
-def test_lloop_strategy_variants(signal_data, strategy):
+def test_lloop_strategy_variants(signal_data, warning_texts, strategy):
     X, y, n, p = signal_data
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.lloop_strategy = strategy
-    sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
+    sel, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False))
+    # SKIPL with the default budget and no stagnation stop says so (test_skipl_large_budget_without_stop_warns)
+    skipl = strategy == trexselector.LLoopStrategy.SKIPL
+    assert ["lloop_strategy SKIPL" in t for t in texts] == ([True] if skipl else [])
     res = sel.select()
     assert res is not None
 
@@ -195,7 +198,7 @@ def test_lloop_strategy_variants(signal_data, strategy):
     (trexselector.LLoopStrategy.SKIPL, 20, True, False),
     (trexselector.LLoopStrategy.STANDARD, 20, None, False),
 ])
-def test_skipl_large_budget_without_stop_warns(signal_data, capfd, strategy, multiplier, stop, expected):
+def test_skipl_large_budget_without_stop_warns(signal_data, warning_texts, strategy, multiplier, stop, expected):
     X, y, n, p = signal_data
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
@@ -203,8 +206,8 @@ def test_skipl_large_budget_without_stop_warns(signal_data, capfd, strategy, mul
     ctrl.lloop_strategy = strategy
     ctrl.max_dummy_multiplier = multiplier
     ctrl.tloop_stagnation_stop = stop
-    trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
-    assert ("lloop_strategy SKIPL" in capfd.readouterr().err) == expected
+    _, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False))
+    assert any("lloop_strategy SKIPL" in t for t in texts) == expected
 
 
 # ---------------------------------------------------------------------------
@@ -470,7 +473,9 @@ def test_normalize_design_reproduces_the_selector_preprocessing():
     np.testing.assert_allclose(np.linalg.norm(z.X, axis=0), np.sqrt(39.0), rtol=1e-12)
     np.testing.assert_allclose(z.params.X_scales, X.std(axis=0, ddof=1))
 
-    none = trexselector.normalize_design(X, y, trexselector.ScalingMode.NONE)
+    # The columns of X have an L2 norm near sqrt(39), outside the band of the unit-L2 dummies
+    with pytest.warns(UserWarning, match=r"ScalingMode::NONE: 6 of 6 design columns have L2 norm outside \[0\.25, 4\]"):
+        none = trexselector.normalize_design(X, y, trexselector.ScalingMode.NONE)
     np.testing.assert_array_equal(none.X, X0)
     np.testing.assert_array_equal(none.y, y0)
     assert np.all(none.params.X_means == 0.0)
@@ -820,9 +825,10 @@ def test_every_control_carries_precentered(name):
     assert ctrl.precentered is True
 
 
-def test_precentered_reaches_every_selector(capfd):
-    """Under NONE on data that are not centered every selector warns once with precentered=True and stays
-    silent without it. TRexSPCASelector centers X itself, so its runs never warn."""
+def test_precentered_reaches_every_selector(capfd, warning_texts):
+    """Under NONE on data that are not centered every selector warns once with precentered=True, as a
+    UserWarning and not on stderr, and stays silent without it. TRexSPCASelector centers X itself, so its
+    runs never warn."""
     X, y = _planted_design(n=60, p=12)
     NONE = trexselector.ScalingMode.NONE
 
@@ -859,14 +865,18 @@ def test_precentered_reaches_every_selector(capfd):
             Xc, yc, tFDR=0.2, seed=11, verbose=False,
             biobank_screening_control=control("TRexBiobankScreeningControl", pc))
 
+    def texts_of(name, pc):
+        _, texts = warning_texts(lambda: make(name, pc).select())
+        return [t for t in texts if "with precentered" in t]
+
     for name in ["base", "da", "gvs", "tikhonov", "screening", "biobank"]:
         capfd.readouterr()
-        make(name, True).select()
-        assert "ScalingMode::NONE with precentered" in capfd.readouterr().err, name
-        make(name, False).select()
+        texts = texts_of(name, True)
+        assert len(texts) == 1 and "ScalingMode::NONE with precentered" in texts[0], (name, texts)
         assert "with precentered" not in capfd.readouterr().err, name
+        assert texts_of(name, False) == [], name
 
-    capfd.readouterr()
-    trexselector.TRexSPCASelector(np.asfortranarray(X.copy()), 1, 0.2, seed=11, verbose=False,
-                                  spca_control=control("TRexSPCAControl", True, lambda2=0.5)).select()
-    assert "with precentered" not in capfd.readouterr().err
+    _, texts = warning_texts(lambda: trexselector.TRexSPCASelector(
+        np.asfortranarray(X.copy()), 1, 0.2, seed=11, verbose=False,
+        spca_control=control("TRexSPCAControl", True, lambda2=0.5)).select())
+    assert not any("with precentered" in t for t in texts)

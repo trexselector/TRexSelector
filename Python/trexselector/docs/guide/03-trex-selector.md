@@ -197,7 +197,7 @@ dummies from the hardware entropy source, and the study is not reproducible bit 
 ```{code-cell} python
 print("T_stop:  ", sel.T_stop)
 print("T_star:  ", sel.T_star)
-print("L:       ", sel.dummy_multiplier_L)
+print("L/p:     ", sel.dummy_multiplier_L)
 print("v_thresh:", sel.v_thresh)
 print("voting grid:", np.round(sel.voting_grid, 2))
 ```
@@ -304,7 +304,7 @@ for strategy in (tsn.LLoopStrategy.HCONCAT, tsn.LLoopStrategy.STANDARD, tsn.LLoo
     control.K = 10
     s_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
     s_sel.select()
-    print(f"{strategy.name:<10} L = {s_sel.dummy_multiplier_L}  T_stop = {s_sel.T_stop}  "
+    print(f"{strategy.name:<10} L/p = {s_sel.dummy_multiplier_L}  T_stop = {s_sel.T_stop}  "
           f"selected: {' '.join(str(j) for j in s_sel.selected_indices)}")
 ```
 

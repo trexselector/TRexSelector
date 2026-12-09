@@ -26,6 +26,14 @@
 // overflow-checked byte counts
 #include <utils/checked_arith.hpp>
 
+// the input archive that checks every stored size
+#include <utils/serialization/utils_cereal_checked_archive.hpp>
+
+// std includes
+#include <limits>
+#include <string>
+#include <type_traits>
+
 // ===================================================================================
 // Augment Eigen namespace for CEREAL serialization support
 // ===================================================================================
@@ -74,8 +82,11 @@ void load(Archive &ar, Eigen::PlainObjectBase<Derived>& m) {
                  "Scalar must be an arithmetic type");
     std::size_t rows, cols;
     ar(rows, cols);
-    // Checked before resize(): a corrupted header with a wrapping product
-    // must not turn into a short read over a live buffer.
+    // A damaged size must not reach resize(): the checked archive refuses a
+    // matrix the file cannot hold, and a wrapping product never passes.
+    if constexpr (std::is_same_v<Archive, trex::utils::serialization::CheckedInputArchive>) {
+        ar.require_matrix(rows, cols, sizeof(Scalar));
+    }
     const std::size_t bytes = trex::utils::checked_arith::checked_bytes(
         rows, cols, sizeof(Scalar), "cereal load");
     m.resize(rows, cols);
@@ -126,6 +137,16 @@ void load(Archive &ar, Eigen::SparseMatrix<Scalar> &sm) {
                   "Scalar must be an arithmetic type");
     std::size_t rows, cols, nonZeros;
     ar(rows, cols, nonZeros);
+    // Each entry takes two indices and a value in the file; the sizes must fit the storage index.
+    if constexpr (std::is_same_v<Archive, trex::utils::serialization::CheckedInputArchive>) {
+        ar.require_elements(nonZeros, 2 * sizeof(Eigen::Index) + sizeof(Scalar), "entries of a sparse matrix");
+        using StorageIndex = typename Eigen::SparseMatrix<Scalar>::StorageIndex;
+        const auto max_index = static_cast<std::size_t>(std::numeric_limits<StorageIndex>::max());
+        if (rows > max_index || cols > max_index) {
+            ar.require_bytes(std::numeric_limits<std::uint64_t>::max(), "a sparse matrix of " +
+                             std::to_string(rows) + " x " + std::to_string(cols));
+        }
+    }
     sm.resize(rows, cols);
     std::vector<Eigen::Triplet<Scalar>> triplets;
     triplets.reserve(nonZeros);

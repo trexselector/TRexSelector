@@ -29,6 +29,7 @@
 #include <map>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // project trex includes
@@ -36,6 +37,7 @@
 #include <trex_selector_methods/ad/trex_gvs/trex_gvs.hpp>
 #include <trex_selector_methods/ad/trex_tikhonov/tik_lambda2_power_rule.hpp>
 #include <trex_selector_methods/ad/trex_tikhonov/trex_tikhonov.hpp>
+#include <utils/logging/logger.hpp>
 
 // ========================================================================================
 
@@ -392,7 +394,6 @@ TEST(TikLambda2PowerRule, Gvs_ElasticNetRuleRuns) {
     const BlockData d = testDesign();
     gvs::TRexGVSControl ctrl;
     ctrl.gvs_type     = gvs::GVSType::EN;
-    ctrl.en_solver_type    = gvs::ENSolverType::TENET;
     ctrl.prior_groups = d.groups;
     setTestBudget(ctrl);
     ctrl.solver_type = TSolverType::TENET;
@@ -406,6 +407,42 @@ TEST(TikLambda2PowerRule, Gvs_ElasticNetRuleRuns) {
     EXPECT_EQ(res.pick.max_num_selected, *std::max_element(counts.begin(), counts.end()));
     EXPECT_EQ(res.selection().size(), res.pick.max_num_selected);
     EXPECT_DOUBLE_EQ(res.probes[res.index].lambda2, res.lambda2);
+}
+
+/** @brief lambda2 = 0 is a grid point of the GVS rule (the plain lasso T-Rex), so the
+ *  selector's warning on it stays off there, and only there: afterwards the warning
+ *  stream is on again, and a selector built with lambda2 = 0 still warns. */
+TEST(TikLambda2PowerRule, Gvs_GridPointZeroGivesNoLambda2Warning) {
+    namespace lg = trex::utils::logging;
+    const BlockData d = testDesign();
+    gvs::TRexGVSControl ctrl;
+    ctrl.gvs_type     = gvs::GVSType::EN;
+    ctrl.prior_groups = d.groups;
+    setTestBudget(ctrl);
+
+    Lambda2PowerRuleConfig cfg;
+    cfg.grid = {0.0, 1.0, 10.0};
+    std::vector<std::string> taken;
+    {
+        lg::ScopedWarningCollector collector;
+        (void)gvs_lambda2_power_rule(d.X, d.y, 0.1, ctrl, 2026, cfg);
+        taken = collector.take();
+    }
+    for (const std::string& text : taken) {
+        EXPECT_EQ(text.find("lambda2 = 0"), std::string::npos) << text;
+    }
+    EXPECT_TRUE(lg::warnings_enabled());
+
+    ctrl.lambda2 = 0.0;
+    Eigen::MatrixXd X = d.X;
+    Eigen::VectorXd y = d.y;
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+    lg::ScopedWarningCollector collector;
+    const gvs::TRexGVSSelector direct(X_map, y_map, 0.1, ctrl, 2026, false);
+    taken = collector.take();
+    ASSERT_EQ(taken.size(), 1U);
+    EXPECT_NE(taken[0].find("lambda2 = 0 is the degenerate no-ridge case"), std::string::npos) << taken[0];
 }
 
 

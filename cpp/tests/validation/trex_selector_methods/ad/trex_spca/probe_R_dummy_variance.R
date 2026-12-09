@@ -54,7 +54,7 @@ for (s in seeds) {
     res <- trex_gvs_selector(
       X, y1, tFDR,
       gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = lam,
-                                     en_solver_type = "TENET"),
+                                     solver_type = "TENET"),
       seed = as.integer(s * 100000L + mc), verbose = FALSE)
     res$select()
     sel_idx <- res$selected_indices

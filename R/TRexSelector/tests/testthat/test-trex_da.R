@@ -351,7 +351,7 @@ test_that("TRexDASelector replaces a cor_coef outside [-1, 1] by the estimate wi
   run <- function(da_method, cor_coef) {
     selector <- trex_da_selector(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE,
                                  da_control = trex_da_control(da_method = da_method, corr_coef = cor_coef, K = 5))
-    warning_text <- capture.output(selector$select(), type = "message")
+    warning_text <- warning_texts(selector$select())
     list(cor_coef = selector$corr_coef_used, warning_text = paste(warning_text, collapse = " "))
   }
 

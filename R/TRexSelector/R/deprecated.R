@@ -204,10 +204,10 @@
   ml_cut_tree = c(num_orig_objs = "n_objects", num_clusters = "n_clusters"),
   trex_control = c(solver = "solver_type", opt_threshold = "opt_thresh"),
   trex_da_control = c(cor_coef = "corr_coef", rho_thr_DA = "rho_thresh_da"),
-  trex_gvs_control = c(lambda_2 = "lambda2", en_solver = "en_solver_type", groups = "prior_groups"),
+  trex_gvs_control = c(lambda_2 = "lambda2", en_solver = "solver_type", groups = "prior_groups"),
   trex_screening_control = c(cor_coef = "corr_coef", rho_thr_DA = "rho_thresh_da",
                              trex_method = "screening_method", use_bootstrap_CI = "use_bootstrap_ci"),
-  trex_spca_control = c(lambda_2 = "lambda2", en_solver = "en_solver_type", mode = "spca_mode"),
+  trex_spca_control = c(lambda_2 = "lambda2", en_solver = "solver_type", mode = "spca_mode"),
   trex_tikhonov_control = c(lambda_2 = "lambda2", pilot_L_multiplier = "pilot_dummy_multiplier"),
   trex_tikhonov_lambda2_power_rule = c(tik_control = "tikhonov_control"),
   trex_set_num_threads = c(n = "n_threads")

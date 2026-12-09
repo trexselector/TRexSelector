@@ -1,21 +1,11 @@
-# The solver of a GVS run, checked in the words of R. Nothing is changed: EN takes
-# its solver from en_solver_type, IEN needs it named in the control.
+# The solver of a GVS run, checked in the words of R: solver_type names it on both tracks.
 .check_gvs_solver <- function(gvs_control) {
   solver <- gvs_control$solver_type
-  got <- paste0("Got: \"", paste(format(solver), collapse = ", "), "\".")
-  named <- is.character(solver) && length(solver) == 1L
-  if (gvs_control$gvs_type == "IEN") {
-    if (!named || !(solver %in% c("TIENET", "TIENET_AUG"))) {
-      stop("gvs_type = \"IEN\" needs the solver \"TIENET\" or \"TIENET_AUG\", ",
-           "trex_gvs_control(gvs_type = \"IEN\", solver_type = \"TIENET\", ...). ", got)
-    }
-  } else {
-    fits <- unique(c("TENET", gvs_control$en_solver_type))
-    if (!named || !(solver %in% fits)) {
-      stop("gvs_control$solver_type must be ", paste0("\"", fits, "\"", collapse = " or "),
-           " for gvs_type = \"EN\". ", got, " The elastic-net solver is chosen ",
-           "with en_solver_type of trex_gvs_control().")
-    }
+  fits <- if (gvs_control$gvs_type == "IEN") c("TIENET", "TIENET_AUG") else c("TENET", "TENET_AUG")
+  if (!(is.character(solver) && length(solver) == 1L && solver %in% fits)) {
+    stop("gvs_type = \"", gvs_control$gvs_type, "\" takes solver_type ",
+         paste0("\"", fits, "\"", collapse = " or "), " in trex_gvs_control(). Got: \"",
+         paste(format(solver), collapse = ", "), "\".")
   }
   invisible(NULL)
 }
@@ -92,9 +82,9 @@
     #'   reproducible.
     #' @param verbose Whether to print progress (default: TRUE).
     #' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()} (default:
-    #'   \code{trex_gvs_control()}). For \code{gvs_type = "EN"} its \code{en_solver_type}
-    #'   chooses the solver, "TENET" by default. For \code{gvs_type = "IEN"} its
-    #'   \code{solver_type} names it, "TIENET" or "TIENET_AUG".
+    #'   \code{trex_gvs_control()}). Its \code{solver_type} names the solver: "TENET" (default)
+    #'   or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
+    #'   \code{gvs_type = "IEN"}.
     #' @param ... Arguments that the constructor no longer takes. The base control \code{control}
     #'   is gone: the base settings are arguments of \code{trex_gvs_control()}, such as
     #'   \code{trex_gvs_control(K = 50)}. A call that passes it stops with an error that says so.
@@ -106,15 +96,6 @@
                           ...) {
       .constructor_arguments("TRexGVSSelector", list(...), names(match.call()))
       .check_gvs_solver(gvs_control)
-
-      # lambda2 == 0 is the degenerate no-ridge case, NOT automatic CV
-      # (the sentinel for that is lambda2 < 0). A user passing exactly 0
-      # in the belief it triggers CV silently gets pure T-LASSO.
-      if (isTRUE(gvs_control$lambda2 == 0)) {
-        warning("gvs_control$lambda2 = 0 is the degenerate no-ridge case ",
-                "(pure T-LASSO), not automatic cross-validation. ",
-                "Use lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.")
-      }
 
       .check_gvs_groups_length(gvs_control, X)
 
@@ -251,9 +232,9 @@
 #' @param y Response vector.
 #' @param tFDR Target FDR level (default: 0.1).
 #' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()}. \code{NULL}
-#'   (default) takes \code{trex_gvs_control()}. For \code{gvs_type = "EN"} its \code{en_solver_type}
-#'   chooses the solver, "TENET" by default. For \code{gvs_type = "IEN"} its \code{solver_type}
-#'   names it, "TIENET" or "TIENET_AUG".
+#'   (default) takes \code{trex_gvs_control()}. Its \code{solver_type} names the solver: "TENET"
+#'   (default) or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
+#'   \code{gvs_type = "IEN"}.
 #' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
 #' @param verbose Whether to print progress (default: TRUE).
 #'

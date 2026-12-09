@@ -206,7 +206,7 @@ def set_num_threads(n_threads: typing.SupportsInt | typing.SupportsIndex) -> int
     """
 def set_temp_dir(temp_dir: str) -> None:
     """
-    Set the directory of the library's temporary files for the process: the memory-mapped dummy matrices of TRexControl.use_memory_mapping and the memory-mapped distance matrices of the clustering. The directory must exist when the files are created. An empty string returns to the system default, the folder that the environment variable TMPDIR names.
+    Set the directory of the library's temporary files for the process: the memory-mapped dummy matrices of TRexControl.use_memory_mapping and the memory-mapped distance matrices of the clustering. A directory that does not exist raises ValueError. An empty string returns to the system default, the folder that the environment variable TMPDIR names.
     """
 READ_ONLY: AccessMode  # value = <AccessMode.READ_ONLY: 0>
 READ_WRITE: AccessMode  # value = <AccessMode.READ_WRITE: 1>

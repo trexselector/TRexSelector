@@ -40,6 +40,7 @@ namespace trex::trex_selector_methods::ad::trex_spca {
 // Namespace aliases
 namespace tc         = trex::trex_selector_methods::ad::trex_core;
 namespace tg         = trex::trex_selector_methods::ad::trex_gvs;
+namespace disp       = trex::trex_selector_methods::ad::utils::solver_dispatch;
 namespace std_scaler = trex::ml_methods::scaler_methods;
 
 // ==============================================================================
@@ -118,10 +119,10 @@ struct TRexSPCAResult {
  */
 struct TRexSPCAControl : tg::TRexGVSControl {
 
-    /** @brief A fresh control names `en_solver_type` TENET_AUG, the elastic net as a LASSO
+    /** @brief A fresh control names `solver_type` TENET_AUG, the elastic net as a LASSO
      *  on row-augmented data, which is the form of the paper. The GVS control names TENET,
      *  which solves the same elastic net problem on the Gram matrix. */
-    TRexSPCAControl() { en_solver_type = tg::ENSolverType::TENET_AUG; }
+    TRexSPCAControl() { solver_type = disp::TSolverType::TENET_AUG; }
 
     // ====================================
     // Loading Assembly
@@ -209,7 +210,8 @@ public:
      *                   assembly.
      *                   - gvs_type must be EN (the default). The constructor refuses
      *                     IEN, because the method is defined on the elastic net.
-     *                   - en_solver_type: the elastic net solver of the runs.
+     *                   - solver_type: the elastic net solver of the runs, TENET_AUG
+     *                     (the default) or TENET. Any other solver is refused.
      *                   - lambda2: a negative value (default: -1) lets the rule
      *                     lambda2_method choose it, 0 is the T-LASSO without the
      *                     ridge part (the constructor warns once), and a positive
@@ -221,8 +223,6 @@ public:
      *                   - lambda2_method: CV_1SE_CCD (default), CV_MIN_CCD,
      *                     CV_1SE_SVD or CV_MIN_SVD. The constructor refuses the rules
      *                     of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).
-     *                   - solver_type has no effect, because the selector sets it
-     *                     from en_solver_type.
      *                   - For lloop_strategy see the class documentation.
      * @param seed       Random seed. A negative value (default: -1) gives a run
      *                   that is not reproducible. Each component runs with its

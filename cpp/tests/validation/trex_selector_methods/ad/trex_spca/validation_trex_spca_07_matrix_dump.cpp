@@ -120,8 +120,6 @@ int main(int argc, char** argv) {
         tg::TRexGVSControl ctrl;
         ctrl.gvs_type              = tg::GVSType::EN;
         const bool use_aug = std::getenv("USE_AUG") != nullptr;
-        ctrl.en_solver_type             = use_aug ? tg::ENSolverType::TENET_AUG
-                                             : tg::ENSolverType::TENET;
         ctrl.lambda2              = lam[static_cast<std::size_t>(mc)];
         ctrl.solver_type = use_aug ? disp::TSolverType::TENET_AUG
                                              : disp::TSolverType::TENET;

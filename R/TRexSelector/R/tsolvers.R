@@ -377,8 +377,10 @@ tsolver_options <- function(normalize = TRUE,
     #'   position, while libc++ (Clang: macOS) and the Microsoft library
     #'   (MSVC: Python on Windows) write the 624 words alone. A file of the
     #'   other form is refused on load, so R and Python on Windows cannot
-    #'   exchange a file. A refused or failed load changes nothing, and the
-    #'   solver keeps its thread budget and tie band.
+    #'   exchange a file. A damaged file is refused before its stored sizes
+    #'   are allocated, with an error that names the solver and the file. A
+    #'   refused or failed load changes nothing, and the solver keeps its
+    #'   thread budget and tie band.
     #' @param filename Character; path to the input file.
     #' @return Invisibly returns \code{self}.
     load = function(filename) {
@@ -509,7 +511,8 @@ tsolver_options <- function(normalize = TRUE,
 
     #' @description Exchangeable-tie band of the greedy solvers (TOMP, TOOLS,
     #'   TGP, TACGP, TMP, TNCGMP and TAFS); \code{alpha <= 0} turns it off.
-    #'   The path solvers and the stepwise and stagewise solvers ignore it.
+    #'   The path solvers, the elastic nets and their augmented twins among
+    #'   them, and the stepwise and stagewise solvers ignore it.
     #' @param alpha Band width in units of the ranking-noise sd.
     #' @param floor Minimum |correlation| of a tie candidate (default 0.5).
     #' @return Invisibly returns \code{self}.

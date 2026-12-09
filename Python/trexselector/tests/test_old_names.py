@@ -56,7 +56,7 @@ def test_the_migration_data_of_the_repository_agrees_with_the_package():
     assert json.loads(path.read_text(encoding="utf-8")) == data, \
         "run tools/migration/export_names_python.py and then tools/migration/make_migration.py"
     # the data holds every kind of old name, and the selectors with a control of their own lost trex_control
-    assert len(data["classes"]) == 38 and len(data["moved_functions"]) == 10 and len(data["getters"]) == 25
+    assert len(data["classes"]) == 39 and len(data["moved_functions"]) == 10 and len(data["getters"]) == 25
     assert {entry["owner"] for entry in data["gone_keywords"]} == {
         "TRexDASelector", "TRexGVSSelector", "TRexScreeningSelector", "TRexTikhonovSelector",
         "tikhonov_lambda2_power_rule", "gvs_lambda2_power_rule"}
@@ -1004,9 +1004,16 @@ def test_a_renamed_control_keyword_warns_and_gives_the_same_run(signal_data, fas
 
 
 def test_the_old_solver_field_of_the_spca_control_warns_and_sets_the_new_one():
-    """en_solver was a field of the SPCA control. It is en_solver_type of the GVS control it derives from."""
+    """en_solver was a field of the SPCA control. It is solver_type of the GVS control it derives from."""
     control = trexselector.TRexSPCAControl()
-    tenet = trexselector.ENSolverType.TENET
+    tenet = trexselector.TSolverType.TENET
     _one_warning(lambda: setattr(control, "en_solver", tenet),
-                 "TRexGVSControl.en_solver is deprecated. Use en_solver_type.")
-    assert control.en_solver_type == tenet
+                 "TRexGVSControl.en_solver is deprecated. Use solver_type.")
+    assert control.solver_type == tenet
+
+
+def test_the_old_solver_enumeration_of_the_en_track_is_tsolvertype():
+    """ENSolverType was the solver enumeration of the EN track. It is TSolverType now, with the same values."""
+    old = _one_warning(lambda: trexselector.ENSolverType, "ENSolverType is deprecated. Use TSolverType.")
+    assert old is trexselector.TSolverType
+    assert old.TENET_AUG == trexselector.TSolverType.TENET_AUG

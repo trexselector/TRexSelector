@@ -305,9 +305,6 @@ GVSRun run_gvs(const Design& d, gvs::GVSType type, TSolverType st, dn::ScalingMo
     gvs::TRexGVSControl c;
     c.K = kK;
     c.gvs_type = type;
-    if (type == gvs::GVSType::EN) {
-        c.en_solver_type = st == TSolverType::TENET ? gvs::ENSolverType::TENET : gvs::ENSolverType::TENET_AUG;
-    }
     c.solver_type = st;
     c.prior_groups = d.groups;
     c.lambda2 = lambda2;

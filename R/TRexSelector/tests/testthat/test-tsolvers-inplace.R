@@ -115,6 +115,23 @@ test_that("a writer that resumed from a checkpoint restores with the archived st
 })
 
 
+test_that("a damaged file is refused with the solver and the file named, and the solver keeps its state", {
+  ck <- tempfile(fileext = ".bin")
+  cut <- tempfile(fileext = ".bin")
+  on.exit(unlink(c(ck, cut)), add = TRUE)
+  s1 <- tsolver_stagewise(X, D, y, options = reader)
+  s1$execute_step(T_stop = 3)
+  s1$save(ck)
+  bytes <- readBin(ck, "raw", file.size(ck))
+  writeBin(bytes[seq_len(length(bytes) %/% 2)], cut)
+  s2 <- tsolver_stagewise(X, D, y, options = reader)
+  s2$execute_step(T_stop = 1)
+  path <- s2$get_beta_path()
+  expect_error(s2$load(cut), paste0("load() of '", cut, "': the file is damaged"), fixed = TRUE)
+  expect_identical(s2$get_beta_path(), path)
+})
+
+
 test_that("pre-scaled readers: reference, checkpoint and resumed paths are bit-identical", {
   ck <- tempfile(fileext = ".bin")
   on.exit(unlink(ck), add = TRUE)
@@ -139,8 +156,10 @@ test_that("pre-scaled readers: reference, checkpoint and resumed paths are bit-i
   expect_identical(ref$get_actions(), res$get_actions())
   expect_identical(ref$get_beta(), res$get_beta())
 
-  # Readers never claimed: a writer may take the matrices right away
-  w <- tsolver_lars(X, D, y, options = writer)   # warns: already preprocessed
+  # Readers never claimed: a writer may take the matrices right away, and it warns for X and D
+  texts <- warning_texts(w <- tsolver_lars(X, D, y, options = writer))
+  expect_length(texts, 2L)
+  expect_match(texts, "^\\[TLARS\\] \\[WARNING\\] the input matrix [XD] was already centered and unit-norm")
   w$restore()
 
   sx$inverse_transform_inplace(X); sd$inverse_transform_inplace(D)

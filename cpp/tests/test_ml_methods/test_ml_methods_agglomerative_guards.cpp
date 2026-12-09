@@ -19,7 +19,9 @@
 
 // std includes
 #include <cstddef>
+#include <filesystem>
 #include <limits>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -28,6 +30,7 @@
 #include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_dispatcher.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/block_tiled_matrix_policy.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/distance_policy.hpp"
+#include "utils/global_temp_dir.hpp"
 #include "utils/physical_memory.hpp"
 
 // ===================================================================================
@@ -180,6 +183,35 @@ TEST(AgglomerativeGuardsTest, RamBufferBeyondPhysicalMemoryIsRefused) {
         LinkageMethod::AVERAGE>;
     EXPECT_THROW([&] { Policy policy(data, /*use_memory_mapping=*/false, /*verbose=*/false); }(),
                  std::runtime_error);
+}
+
+/** @brief The memory-mapped distance matrix names its file and the missing temporary directory. */
+TEST(AgglomerativeGuardsTest, MemoryMappedMatrixNamesAMissingTempDirectory) {
+    namespace fs = std::filesystem;
+    struct RestoreTempDir {
+        ~RestoreTempDir() { trex::utils::set_global_temp_dir(""); }
+    } restore;
+    std::random_device rd;
+    const fs::path gone = fs::temp_directory_path() /
+                          ("trex_agglomerative_guard_" + std::to_string(rd()) + "_" + std::to_string(rd()));
+    ASSERT_TRUE(fs::create_directory(gone));
+    trex::utils::set_global_temp_dir(gone.string());   // the folder vanishes after it was set
+    fs::remove(gone);
+
+    using Policy = BlockTiledMatrixPolicy<
+        Eigen::MatrixXd, DistancePolicy<Eigen::MatrixXd, DistanceMetric::EUCLIDEAN>,
+        LinkageMethod::AVERAGE>;
+    const Eigen::MatrixXd data = fivePoints();
+    try {
+        Policy policy(data, /*use_memory_mapping=*/true, /*verbose=*/false);
+        FAIL() << "expected std::runtime_error";
+    } catch (const std::runtime_error& e) {
+        const std::string msg = e.what();
+        EXPECT_NE(msg.find("'" + gone.string()), std::string::npos) << msg;
+        EXPECT_NE(msg.find("the temporary directory does not exist"), std::string::npos) << msg;
+        EXPECT_NE(msg.find("trex_set_temp_dir() in R"), std::string::npos) << msg;
+    }
+    EXPECT_FALSE(fs::exists(gone));
 }
 
 // ===================================================================================

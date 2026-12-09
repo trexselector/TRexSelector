@@ -3,6 +3,7 @@
 #include "doc_output.hpp"
 
 //! [includes]
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -40,14 +41,18 @@ int main() {
     std::mt19937_64 gen(2718);
     std::normal_distribution<double> normal(0.0, 1.0);
     const Eigen::Index n = 120, p = 60;
+    const double rho = 0.5;   // correlation of neighboring variables
 
     std::vector<std::size_t> true_support;
     for (std::size_t j = 20; j < 30; ++j) true_support.push_back(j);
     Eigen::VectorXd beta = Eigen::VectorXd::Zero(p);
-    beta.segment(20, 10).setOnes();
+    beta.segment(20, 10).setConstant(0.4);
 
     Eigen::MatrixXd X = Eigen::MatrixXd::NullaryExpr(n, p, [&] { return normal(gen); });
     Eigen::VectorXd noise = Eigen::VectorXd::NullaryExpr(n, [&] { return normal(gen); });
+    for (Eigen::Index j = 1; j < p; ++j) {   // neighbors correlate with rho
+        X.col(j) = rho * X.col(j - 1) + std::sqrt(1.0 - rho * rho) * X.col(j);
+    }
     Eigen::VectorXd y = X * beta + noise;
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
@@ -100,7 +105,7 @@ int main() {
     //! [pilot]
     TRexTikhonovControl pilot_control;
     pilot_control.tikhonov_K = K_chain;
-    pilot_control.pilot_grid = {0.0, 1.0, 10.0};
+    pilot_control.pilot_grid = {0.0, 0.3, 1.0, 3.0, 10.0, 30.0};
     pilot_control.pilot_K = 4;
     pilot_control.pilot_T = 2;
     pilot_control.K = 10;
@@ -122,7 +127,7 @@ int main() {
     rule_control.tikhonov_K = K_chain;
     rule_control.K = 10;
     Lambda2PowerRuleConfig cfg;
-    cfg.grid = {0.0, 1.0, 10.0};
+    cfg.grid = {0.0, 0.3, 1.0, 3.0, 10.0, 30.0};
 
     const auto profile = tikhonov_lambda2_power_rule(X_map, y_map, 0.1, rule_control, 4, cfg);
     std::cout << "lambda2: " << profile.lambda2 << '\n';

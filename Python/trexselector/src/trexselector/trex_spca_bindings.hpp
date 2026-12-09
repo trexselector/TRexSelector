@@ -18,6 +18,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "library_warnings.hpp"
 
 // trex_spca include
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
@@ -63,9 +64,9 @@ public:
         bool verbose
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(), X.rows(), X.cols());
-        // The Python class warns on lambda2 = 0 in Python, so the line of the library stays off here
-        trex::utils::logging::ScopedWarningsOff quiet(ctrl.lambda2 == 0.0);
-        selector_ = std::make_unique<TRexSPCASelector>(*X_map_, M, tFDR, ctrl, seed, verbose);
+        selector_ = trex_py::with_library_warnings([&]() {
+            return std::make_unique<TRexSPCASelector>(*X_map_, M, tFDR, ctrl, seed, verbose);
+        });
     }
 
     /**
@@ -89,7 +90,7 @@ public:
             M, tFDR, ctrl, seed, verbose) {}
 
     /** @brief Run the T-Rex sparse PCA selection. */
-    void select() { selector_->select(); }
+    void select() { trex_py::with_library_warnings([&]() { selector_->select(); }); }
 
     /** @brief The result of the last select() call. Its fields are empty before select(). */
     const TRexSPCAResult& get_result() const { return selector_->get_result(); }
@@ -131,15 +132,15 @@ inline void bind_trex_spca(py::module& m) {
         "Control parameters of the T-Rex sparse PCA selector: the settings of TRexControl, those of "
         "TRexGVSControl for the T-Rex+GVS run of each component, and the loading assembly, on one level.\n"
         "\n"
-        "A fresh control names en_solver_type TENET_AUG, the elastic net as a LASSO on row-augmented data, "
+        "A fresh control names solver_type TENET_AUG, the elastic net as a LASSO on row-augmented data, "
         "which is the form of the paper. TENET is the elastic net on the Gram matrix. The two solve the same "
-        "elastic net problem.\n"
+        "elastic net problem and select the same variables, and any other solver raises ValueError.\n"
         "\n"
-        "Four inherited settings follow a rule of the selector. gvs_type must be GVSType.EN (the default), and "
+        "Three inherited settings follow a rule of the selector. gvs_type must be GVSType.EN (the default), and "
         "IEN raises ValueError, because the method is defined on the elastic net. lambda2_method is CV_1SE_CCD "
         "(default), CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD, and the rules of the informed elastic net "
-        "(CV_*_IEN_CCD and CV_*_TIK_SVD) raise ValueError. solver_type has no effect, because the selector "
-        "sets it from en_solver_type. The L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.\n"
+        "(CV_*_IEN_CCD and CV_*_TIK_SVD) raise ValueError. The L-loop strategies PERMUTATION and "
+        "PERMUTATION_SEEDED are refused.\n"
         "\n"
         "lambda2: a negative value (default: -1) lets the rule lambda2_method choose it, 0 is the T-LASSO "
         "without the ridge part, and a positive value is used as it is. A supplied value refers to the scale "

@@ -176,8 +176,8 @@ def test_screen_ar1_window_edges(signal_data):
     trexselector.ScreeningMethod.TREX_DA_BLOCK_EQUI,
     trexselector.ScreeningMethod.TREX_DA_NN,
 ])
-def test_screen_unusable_coefficient_is_estimated(signal_data, method, capfd):
-    """A corr_coef outside [-1, 1] is replaced by the estimate, with a warning on stderr."""
+def test_screen_unusable_coefficient_is_estimated(signal_data, method, warning_texts):
+    """A corr_coef outside [-1, 1] is replaced by the estimate, with a UserWarning."""
     X, y, n, p = signal_data
     screen_ctrl = trexselector.TRexScreeningControl()
     screen_ctrl.K = 5
@@ -187,9 +187,8 @@ def test_screen_unusable_coefficient_is_estimated(signal_data, method, capfd):
         screen_ctrl.corr_coef = corr_coef
         sel = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), screening_control=screen_ctrl, seed=7,
                                                  verbose=False)
-        capfd.readouterr()
-        coefficient = sel.select().corr_coef_used
-        return coefficient, capfd.readouterr().err
+        result, texts = warning_texts(sel.select)
+        return result.corr_coef_used, " ".join(texts)
 
     estimated, warning = run(-2.0)
     assert "corr_coef" not in warning

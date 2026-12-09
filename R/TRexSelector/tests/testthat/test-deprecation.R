@@ -979,7 +979,7 @@ test_that("every method control carries the base settings of trex_control()", {
   }
   expect_identical(vapply(controls, `[[`, "", "solver_type"),
                    c(da = "TLARS", gvs = "TENET", screening = "TLARS", tikhonov = "TIKNET", biobank = "TLARS",
-                     spca = "TENET"))
+                     spca = "TENET_AUG"))
   for (fn in list(trex_da_control, trex_gvs_control, trex_screening_control, trex_biobank_screening_control,
                   trex_spca_control)) {
     expect_identical(fn(K = 7, scaling_mode = "zscore")[c("K", "scaling_mode")],

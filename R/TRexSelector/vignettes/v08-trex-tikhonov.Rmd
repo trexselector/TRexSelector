@@ -43,16 +43,19 @@ pathwise homotopy algorithm, with such a matrix inside the random experiments.
 # A smooth coefficient profile
 
 The active variables are a contiguous block with equal coefficients, the case a chain Laplacian is made
-for. The data are drawn with a fixed seed, and the indices are 1-based.
+for. Neighboring variables correlate with $\rho = 0.5$, an autoregressive design of order one, and the
+coefficients are small, 0.4. The data are drawn with a fixed seed, and the indices are 1-based.
 
 ```{r data}
 set.seed(2718)
 n <- 120
 p <- 60
+rho <- 0.5
 true_support <- 21:30
 beta <- numeric(p)
-beta[true_support] <- 1
+beta[true_support] <- 0.4
 X <- matrix(rnorm(n * p), n, p)
+for (j in 2:p) X[, j] <- rho * X[, j - 1] + sqrt(1 - rho^2) * X[, j]   # neighbors correlate with rho
 y <- as.numeric(X %*% beta + rnorm(n))
 ```
 
@@ -144,7 +147,7 @@ can be passed as `lambda2`.
 pilot <- trex_tikhonov_selector(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
                                 tikhonov_control = trex_tikhonov_control(
                                   tikhonov_K = K_chain, K = 10,
-                                  pilot_grid = c(0, 1, 10), pilot_K = 4, pilot_T = 2))
+                                  pilot_grid = c(0, 0.3, 1, 3, 10, 30), pilot_K = 4, pilot_T = 2))
 pilot$select()
 pilot$lambda2_used
 pilot$lambda2_pilot$grid
@@ -154,13 +157,13 @@ pilot$lambda2_pilot$counts
 ```{r power-rule}
 profile <- trex_tikhonov_lambda2_power_rule(X, y, tFDR = 0.1, seed = 4,
                                             tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, K = 10),
-                                            grid = c(0, 1, 10))
+                                            grid = c(0, 0.3, 1, 3, 10, 30))
 profile$lambda2
 profile$counts
 ```
 
-On these data both rules pick $\lambda_2$ = 0, the smallest value of the grid, so the penalty matrix plays
-no part in the selection.
+On these data both rules pick a positive $\lambda_2$ inside the grid, so the penalty matrix takes part in
+the selection.
 
 # Dummies for a structured penalty
 

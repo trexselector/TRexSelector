@@ -2,6 +2,7 @@
 Tests for utility functions: MemoryMappedMatrix and the OpenMP helpers.
 """
 import os
+import re
 
 import numpy as np
 import pytest
@@ -497,8 +498,14 @@ def test_set_temp_dir_moves_the_memory_mapped_dummies(tmp_path):
     control.K = 4
     control.use_memory_mapping = True
     try:
-        set_temp_dir(str(tmp_path / "missing"))           # a folder that does not exist
-        with pytest.raises(RuntimeError, match="Failed to create temp directory"):
+        missing = tmp_path / "missing"
+        with pytest.raises(ValueError, match=re.escape(f"'{missing}' does not exist")):
+            set_temp_dir(str(missing))                      # refused at once
+        gone = tmp_path / "gone"
+        gone.mkdir()
+        set_temp_dir(str(gone))
+        gone.rmdir()                                        # the folder vanishes after the setter
+        with pytest.raises(RuntimeError, match=re.escape(f"temporary directory '{gone}', which does not exist")):
             tsn.TRexSelector(X, y, tFDR=0.2, trex_control=control, seed=1, verbose=False).select()
         set_temp_dir(str(tmp_path))
         sel = tsn.TRexSelector(X, y, tFDR=0.2, trex_control=control, seed=1, verbose=False)

@@ -180,7 +180,7 @@ The same holds for `TRexDASelector`, `TRexGVSSelector`, `TRexScreeningSelector`,
 `TRexBiobankScreeningSelector`, `TRexSPCASelector` and `TRexTikhonovSelector`.
 `trex_control(use_memory_mapping = TRUE)` additionally keeps the dummy matrices of the random
 experiments in mapped files under the temporary directory of the R session (`tempdir()`), which
-`trex_set_temp_dir()` moves, for the case where $K \cdot L \cdot p$ dummy columns do not fit either.
+`trex_set_temp_dir()` moves, for the case where $K \cdot L$ dummy columns do not fit either.
 
 One file serves one selector at a time. Do not run several selectors on the same file at the same
 time under `"L2"` or `"ZSCORE"`, neither through a second handle in one session nor in several

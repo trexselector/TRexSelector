@@ -30,7 +30,8 @@ A small helper prints index vectors:
 ## A smooth coefficient profile
 
 The active variables are a contiguous block with equal coefficients, the case a chain Laplacian is
-made for. The data are drawn with a fixed seed, and the indices are 0-based.
+made for. Neighboring variables correlate with \f$\rho = 0.5\f$, an autoregressive design of order one, and
+the coefficients are small, 0.4. The data are drawn with a fixed seed, and the indices are 0-based.
 
 \snippet{trimleft} trex_tikhonov.cpp data
 
@@ -92,8 +93,8 @@ shrinkage under every scaling mode. Every rule reports its pick on the scale of 
 \snippet{trimleft} trex_tikhonov.cpp power-rule
 \output{trex_tikhonov.power-rule.txt}
 
-On these data both rules pick \f$\lambda_2\f$ = 0, the smallest value of the grid, so the penalty matrix
-plays no part in the selection.
+On these data both rules pick a positive \f$\lambda_2\f$ inside the grid, so the penalty matrix takes part in
+the selection.
 
 ## Dummies for a structured penalty
 

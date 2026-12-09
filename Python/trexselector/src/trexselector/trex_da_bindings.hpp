@@ -15,6 +15,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "library_warnings.hpp"
 
 // trex includes
 #include <trex_selector_methods/ad/trex_da/trex_da.hpp>
@@ -63,9 +64,9 @@ public:
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                   y.size());
 
-        this->selector_ = std::make_unique<TRexDASelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, da_control, seed, verbose
-        );
+        this->selector_ = trex_py::with_library_warnings([&]() {
+            return std::make_unique<TRexDASelector>(*(this->X_map_), *(this->y_map_), tFDR, da_control, seed, verbose);
+        });
     }
 
     /**

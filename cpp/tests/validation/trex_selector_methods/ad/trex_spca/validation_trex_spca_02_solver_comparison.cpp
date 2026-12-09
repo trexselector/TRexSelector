@@ -9,11 +9,11 @@
  * @details
  *  The per-PC GVS(EN) sub-selector can use either of two mathematically
  *  equivalent solvers (for lambda2 > 0), now selectable via
- *  TRexSPCAControl::en_solver_type:
+ *  TRexSPCAControl::solver_type:
  *
- *    - ENSolverType::TENET     — Gram-based EN (Cholesky update on
+ *    - TSolverType::TENET     — Gram-based EN (Cholesky update on
  *                                X_A^T X_A + lambda2*I).
- *    - ENSolverType::TENET_AUG — augmented-LASSO EN (default).
+ *    - TSolverType::TENET_AUG — augmented-LASSO EN (default).
  *
  *  Two checks are performed on identical data / identical seeds:
  *
@@ -74,11 +74,11 @@ run_single_spca(Eigen::MatrixXd X_centered,
                 Eigen::Index    M,
                 double          tFDR,
                 unsigned        seed,
-                ENSolverType    en_solver_type)
+                TSolverType    en_solver_type)
 {
     TRexSPCAControl ctrl;
     ctrl.spca_mode                    = SPCAMode::ACTIVE_SET;
-    ctrl.en_solver_type = en_solver_type;
+    ctrl.solver_type = en_solver_type;
     ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
     ctrl.lambda2        = -1.0;  // < 0: auto-compute via CV (0 would mean no ridge)
 
@@ -157,9 +157,9 @@ void run_equivalence_check(const SimConfig&           cfg,
             dat.X.rowwise() -= dat.X.colwise().mean();   // center once (shared input)
 
             const auto as_aug   = run_single_spca(dat.X, dat.V.cols(), cfg.tFDR,
-                                                  seed, ENSolverType::TENET_AUG);
+                                                  seed, TSolverType::TENET_AUG);
             const auto as_tenet = run_single_spca(dat.X, dat.V.cols(), cfg.tFDR,
-                                                  seed, ENSolverType::TENET);
+                                                  seed, TSolverType::TENET);
 
             ++total;
             if (active_sets_equal(as_aug, as_tenet)) {
@@ -216,11 +216,11 @@ void run_mc_comparison(const SimConfig&           cfg,
 
         auto r_aug = run_mc_trials_trex_spca(
             cfg.num_MC, lbl + " [TENET_AUG]", make_data, cfg.tFDR,
-            SPCAMode::ACTIVE_SET, offset, cfg.lambda2, ENSolverType::TENET_AUG);
+            SPCAMode::ACTIVE_SET, offset, cfg.lambda2, TSolverType::TENET_AUG);
 
         auto r_tenet = run_mc_trials_trex_spca(
             cfg.num_MC, lbl + " [TENET]", make_data, cfg.tFDR,
-            SPCAMode::ACTIVE_SET, offset, cfg.lambda2, ENSolverType::TENET);
+            SPCAMode::ACTIVE_SET, offset, cfg.lambda2, TSolverType::TENET);
 
         std::cout << "  " << std::setw(6) << lbl_ss.str() << "   "
                   << std::setw(7) << r_aug.avg_fdr   << "  "

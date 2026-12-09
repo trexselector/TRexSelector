@@ -879,8 +879,9 @@ trex_set_num_threads <- function(n_threads) {
 #'   At load time the package puts them under the temporary directory of the
 #'   R session, \code{tempdir()}. \code{trex_set_temp_dir()} moves them to
 #'   another directory for this session, for example to a volume with more
-#'   free space. The directory must exist when the files are created, and
-#'   \code{trex_set_temp_dir(tempdir())} returns to the default of the package.
+#'   free space. A directory that does not exist is refused with an error,
+#'   and \code{trex_set_temp_dir(tempdir())} returns to the default of the
+#'   package.
 #'
 #' @param temp_dir A single character string, the path of the directory.
 #' @return Invisibly, \code{NULL}.

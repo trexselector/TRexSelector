@@ -301,7 +301,7 @@ for (s in c("HCONCAT", "STANDARD", "SEEDED")) {
   control <- trex_control(lloop_strategy = s, K = 10)
   s_sel <- trex_selector(X, y, tFDR = 0.1, seed = 4, verbose = FALSE, trex_control = control)
   s_sel$select()
-  cat(sprintf("%-10s L = %d  T_stop = %d  selected: %s\n", s, s_sel$dummy_multiplier_L, s_sel$T_stop,
+  cat(sprintf("%-10s L/p = %d  T_stop = %d  selected: %s\n", s, s_sel$dummy_multiplier_L, s_sel$T_stop,
               paste(s_sel$selected_indices, collapse = " ")))
 }
 ```

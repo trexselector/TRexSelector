@@ -1,6 +1,8 @@
 """
 Shared pytest fixtures for all TRexSelector test modules.
 """
+import warnings
+
 import numpy as np
 import pytest
 import trexselector
@@ -51,3 +53,14 @@ def cluster_data():
     n, p = 20, 6
     X = rng.standard_normal((n, p)).astype(np.float64)
     return X, n, p
+
+
+@pytest.fixture
+def warning_texts():
+    """Call a function and return its result and the texts of the warnings it gave, every one recorded."""
+    def call(function):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = function()
+        return result, [str(w.message) for w in caught]
+    return call

@@ -13,6 +13,7 @@
 
 // project includes
 #include <utils/disk_space.hpp>
+#include <utils/global_temp_dir.hpp>
 #include <utils/memmap/memory_mapped_matrix.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_memmap_manager.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_temp_dir_manager.hpp>
@@ -164,6 +165,41 @@ TEST(DiskSpace, PrivateTempDirRestoresTheBaseDirectory) {
     }
     EXPECT_EQ(txfs::TempDirManager::base_dir(), before);
     EXPECT_FALSE(fs::exists(used));
+}
+
+/** @brief The setter refuses a directory that does not exist, names it, and keeps the base directory. */
+TEST(DiskSpace, TempDirSetterRefusesAMissingDirectory) {
+    const PrivateTempDir base(true);
+    const fs::path missing = base.path() / "missing";
+    try {
+        txfs::TempDirManager::set_custom_temp_dir(missing.string());
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_NE(std::string(e.what()).find(missing.string()), std::string::npos) << e.what();
+    }
+    EXPECT_EQ(fs::canonical(txfs::TempDirManager::base_dir()), fs::canonical(base.path()));
+    EXPECT_EQ(fs::canonical(trex::utils::get_global_temp_dir()), fs::canonical(base.path()));
+    EXPECT_FALSE(fs::exists(missing));
+}
+
+/** @brief A base directory that vanished after the setter checked it is named in the error of create(). */
+TEST(DiskSpace, TempDirManagerNamesAVanishedBaseDirectory) {
+    const PrivateTempDir base(true);
+    const fs::path gone = base.path() / "gone";
+    ASSERT_TRUE(fs::create_directory(gone));
+    txfs::TempDirManager::set_custom_temp_dir(gone.string());
+    fs::remove(gone);
+    try {
+        txfs::TempDirManager::create("trex_disk_space_test_", 0, "The test files");
+        FAIL() << "expected std::runtime_error";
+    } catch (const std::runtime_error& e) {
+        const std::string msg = e.what();
+        EXPECT_NE(msg.find("The test files go into the temporary directory '" + gone.string() + "'"),
+                  std::string::npos) << msg;
+        EXPECT_NE(msg.find("does not exist"), std::string::npos) << msg;
+        EXPECT_NE(msg.find("trex_set_temp_dir() in R"), std::string::npos) << msg;
+    }
+    EXPECT_FALSE(fs::exists(gone));
 }
 
 /** @brief The dummy-matrix manager checks the worst case at the dummy cap. */

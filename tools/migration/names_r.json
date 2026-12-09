@@ -524,7 +524,7 @@
   {
    "owner": "trex_gvs_control",
    "old": "en_solver",
-   "new": "en_solver_type"
+   "new": "solver_type"
   },
   {
    "owner": "trex_gvs_control",
@@ -559,7 +559,7 @@
   {
    "owner": "trex_spca_control",
    "old": "en_solver",
-   "new": "en_solver_type"
+   "new": "solver_type"
   },
   {
    "owner": "trex_spca_control",

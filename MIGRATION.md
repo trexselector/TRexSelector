@@ -45,6 +45,7 @@ It reports the following places and leaves them to the reader.
 * A type name that is also a common word or a field.
 * A field whose new name depends on its struct, such as `method` or `mode`.
 * A field that left its struct, with the argument that replaces it.
+* A free function that left without a successor, with what replaces it.
 * A nested control that is assigned or passed as a whole, and every access through a nested control that the
   script rewrote, to check that the object is a control of the library.
 * Every call of a constructor with a new argument list.
@@ -104,13 +105,14 @@ The script reports a type with a note and rewrites the others.
 
 ### Enumeration types
 
-| Old name                | New name                   |
-| ----------------------- | -------------------------- |
-| `SolverTypeForTRex`     | `TSolverType`              |
-| `LambdaSelectionMethod` | `GVSLambda2Method`         |
-| `TikLambda2Method`      | `TikhonovLambda2Method`    |
-| `TikPenaltyStructure`   | `TikhonovPenaltyStructure` |
-| `ScreenTRexMethod`      | `ScreeningMethod`          |
+| Old name                | New name                   | Note                                                                                            |
+| ----------------------- | -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `SolverTypeForTRex`     | `TSolverType`              |                                                                                                 |
+| `LambdaSelectionMethod` | `GVSLambda2Method`         |                                                                                                 |
+| `TikLambda2Method`      | `TikhonovLambda2Method`    |                                                                                                 |
+| `TikPenaltyStructure`   | `TikhonovPenaltyStructure` |                                                                                                 |
+| `ScreenTRexMethod`      | `ScreeningMethod`          |                                                                                                 |
+| `ENSolverType`          | `TSolverType`              | the type of `solver_type`. The script leaves it, and it compiles with a warning for one release |
 
 ### Enumerators
 
@@ -195,7 +197,6 @@ Every enumerator is written in capitals with underscores.
 | `runCorrelationHAC()`          | `run_corr_hac()`                   |                                       |
 | `setWarningsEnabled()`         | `set_warnings_enabled()`           |                                       |
 | `toSolverOptions()`            | `to_solver_options()`              |                                       |
-| `toSolverType()`               | `to_solver_type()`                 |                                       |
 | `compute_tpp()`                | `tpp()`                            | `tpp_dense()` for coefficient vectors |
 | `true_positives_count()`       | `true_positives()`                 |                                       |
 | `validatePriorGroups()`        | `validate_prior_groups()`          |                                       |
@@ -203,6 +204,12 @@ Every enumerator is written in capitals with underscores.
 | `warningsEnabled()`            | `warnings_enabled()`               |                                       |
 | `warningsEnabledFlag()`        | `warnings_enabled_flag()`          |                                       |
 | `writesDesign()`               | `writes_design()`                  |                                       |
+
+### Free functions without a successor
+
+| Old name         | Now                                                               |
+| ---------------- | ----------------------------------------------------------------- |
+| `toSolverType()` | `solver_type` of the control takes the `TSolverType` value itself |
 
 The metrics moved from the namespaces `trex::utils::eval::rates`, `trex::utils::eval::counts` and
 `trex::utils::eval::composites` into `trex::metrics`.
@@ -478,8 +485,8 @@ An override of an old name is a compile error. Rename the override, and the erro
 | `TRexDAResult`                   | `FDP_hat_array_BT`                  | `FDP_hat_array_bt`              |
 | `TRexDAResult`                   | `Phi_array_BT`                      | `Phi_array_bt`                  |
 | `TRexDAResult`                   | `R_array_BT`                        | `R_array_bt`                    |
-| `TRexGVSControl`                 | `en_solver`                         | `en_solver_type`                |
 | `TRexGVSControl`                 | `lambda_2`                          | `lambda2`                       |
+| `TRexGVSControl`                 | `en_solver`                         | `solver_type`                   |
 | `TRexGVSResult`                  | `groups_vec`                        | `assigned_groups`               |
 | `TRexGVSResult`                  | `hc_method_used`                    | `hc_linkage_used`               |
 | `TRexGVSResult`                  | `lambda2_cv`                        | `lambda2_cv_diagnostics`        |
@@ -492,7 +499,7 @@ An override of an old name is a compile error. Rename the override, and the erro
 | `TRexScreeningResult`            | `beta_mat`                          | `avg_beta`                      |
 | `TRexScreeningResult`            | `used_bootstrap`                    | `bootstrap_used`                |
 | `TRexScreeningResult`            | `estimated_correlation`             | `corr_coef_used`                |
-| `TRexSPCAControl`                | `en_solver`                         | `en_solver_type`                |
+| `TRexSPCAControl`                | `en_solver`                         | `solver_type`                   |
 | `TRexSPCAControl`                | `mode`                              | `spca_mode`                     |
 | `TRexSPCAResult`                 | `adjusted_ev`                       | `adjusted_explained_variance`   |
 | `TRexSPCAResult`                 | `cumulative_ev`                     | `cumulative_explained_variance` |
@@ -602,6 +609,7 @@ script leaves these calls alone.
 | `TRexTikhonovControlParameter` | `TRexTikhonovControl`         | `trexselector`                        |
 | `SolverHyperparameters`        | `TSolverParams`               | `trexselector`                        |
 | `SolverTypeForTRex`            | `TSolverType`                 | `trexselector`                        |
+| `ENSolverType`                 | `TSolverType`                 | `trexselector`                        |
 | `TikLambda2Method`             | `TikhonovLambda2Method`       | `trexselector`                        |
 | `TikPenaltyStructure`          | `TikhonovPenaltyStructure`    | `trexselector`                        |
 | `RidgeSolver`                  | `Ridge`                       | `trexselector.ml_methods`             |
@@ -816,8 +824,8 @@ A control or a result that derives from another one takes the old names of its b
 | `TRexDAResult`               | `fdp_hat_array_bt`                  | `FDP_hat_array_bt`              |
 | `TRexDAResult`               | `phi_array_bt`                      | `Phi_array_bt`                  |
 | `TRexDAResult`               | `r_array_bt`                        | `R_array_bt`                    |
-| `TRexGVSControl`             | `en_solver`                         | `en_solver_type`                |
 | `TRexGVSControl`             | `lambda_2`                          | `lambda2`                       |
+| `TRexGVSControl`             | `en_solver`                         | `solver_type`                   |
 | `TRexGVSResult`              | `groups_vec`                        | `assigned_groups`               |
 | `TRexGVSResult`              | `hc_method_used`                    | `hc_linkage_used`               |
 | `TRexGVSResult`              | `lambda2_cv`                        | `lambda2_cv_diagnostics`        |
@@ -1079,7 +1087,7 @@ A selector that derives from `TRexSelector` takes the old fields of its base wit
 | `cor_coef`           | `corr_coef`                 | `trex_da_control()` and `trex_screening_control()`                                                   |
 | `rho_thr_DA`         | `rho_thresh_da`             | `trex_da_control()` and `trex_screening_control()`                                                   |
 | `lambda_2`           | `lambda2`                   | `trex_gvs_control()`, `trex_spca_control()` and `trex_tikhonov_control()`                            |
-| `en_solver`          | `en_solver_type`            | `trex_gvs_control()` and `trex_spca_control()`                                                       |
+| `en_solver`          | `solver_type`               | `trex_gvs_control()` and `trex_spca_control()`                                                       |
 | `groups`             | `prior_groups`              | `trex_gvs_control()`                                                                                 |
 | `trex_method`        | `screening_method`          | `trex_screening_control()`                                                                           |
 | `use_bootstrap_CI`   | `use_bootstrap_ci`          | `trex_screening_control()`                                                                           |

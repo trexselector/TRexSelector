@@ -82,7 +82,7 @@ The same holds for TRexDASelector, TRexGVSSelector, TRexScreeningSelector, TRexB
 TRexSPCASelector and TRexTikhonovSelector. `TRexControl::use_memory_mapping = true` additionally keeps the
 dummy matrices of the random experiments in mapped files under the temporary directory, which
 `TempDirManager::set_custom_temp_dir()` moves (otherwise the folder of `TMPDIR`), for the case where
-\f$K \cdot L \cdot p\f$ dummy columns do not fit either.
+\f$K \cdot L\f$ dummy columns do not fit either.
 
 One file serves one selector at a time. Do not run several selectors on the same file at the same
 time under `ScalingMode::L2` or `ScalingMode::ZSCORE`, neither through a second handle in one

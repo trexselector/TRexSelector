@@ -28,6 +28,8 @@
 #include <cereal/types/vector.hpp>
 #include <cereal/types/string.hpp>
 #include <cereal/archives/portable_binary.hpp>
+// The checked input archive is registered before polymorphic.hpp, so every registered solver binds it
+#include <utils/serialization/utils_cereal_checked_archive.hpp>
 #include <cereal/types/polymorphic.hpp>
 
 
@@ -423,7 +425,9 @@ public:
      * (LARS-type solvers produce this spread via their path geometry).
      * The T-Rex+DA selector runs these solvers with alpha = 0.25 unless its
      * control sets the band. Default 0 = off (exact legacy behavior). The
-     * path solvers never call the band. A top candidate that is already
+     * path solvers never call the band: T-LARS, T-LASSO, the elastic nets
+     * T-ENET and T-IENET and their augmented twins, which keep the value
+     * without passing it to their inner T-LASSO. A top candidate that is already
      * active (TGP, TACGP, TMP and the line-search TNCGMP re-select
      * variables) is never replaced.
      *
@@ -1128,8 +1132,9 @@ protected:
                 solver.concat_msg(solver.solver_type_to_string(),
                                  ": load(): Cannot open '", filename, "'"));
         }
-        cereal::PortableBinaryInputArchive iarchive(is);
-        iarchive(solver);
+        trex::utils::serialization::load_checked(
+            is, solver.concat_msg(solver.solver_type_to_string(), ": load() of '", filename, "'"),
+            [&solver](auto& archive) { archive(solver); });
         solver.reconnect(X, D);
         return solver;
     }

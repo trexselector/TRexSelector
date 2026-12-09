@@ -92,7 +92,6 @@ namespace hac         = trex::ml_methods::clustering::hierarchical::agglomerativ
 using trex::trex_selector_methods::ad::trex_gvs::TRexGVSSelector;
 using trex::trex_selector_methods::ad::trex_gvs::TRexGVSControl;
 using trex::trex_selector_methods::ad::trex_gvs::GVSType;
-using trex::trex_selector_methods::ad::trex_gvs::ENSolverType;
 using trex::trex_selector_methods::ad::trex_gvs::GVSLambda2Method;
 using trex::trex_selector_methods::ad::trex_core::TRexSelector;
 using trex::trex_selector_methods::ad::trex_core::TRexControl;
@@ -147,7 +146,7 @@ struct GVSSimConfig {
     /** @brief Fixed SNR for rho-sweep simulations. */
     double snr = 1.0;
     /** @brief EN solver variant (only applies to GVSType::EN). */
-    ENSolverType en_solver_type = ENSolverType::TENET;
+    TSolverType en_solver_type = TSolverType::TENET;
 };
 
 
@@ -240,12 +239,14 @@ inline GVSSingleRunResult run_gvs_single(
     const auto t0 = std::chrono::steady_clock::now();
 
     // IEN requires TLASSO (augmented system absorbs the L2 penalty).
-    // EN solver variant is controlled by gvs_ctrl.en_solver_type (default: TENET_AUG).
+    // The EN solver is solver_type of gvs_ctrl, taken before the base control overwrites it.
     // The base part of the control takes the base control of the run.
     TRexGVSControl trex_gvs_ctrl = gvs_ctrl;
     static_cast<TRexControl&>(trex_gvs_ctrl) = trex_ctrl;
     if (trex_gvs_ctrl.gvs_type != GVSType::EN)
         trex_gvs_ctrl.solver_type = TSolverType::TLASSO;
+    else
+        trex_gvs_ctrl.solver_type = gvs_ctrl.solver_type;
 
     TRexGVSSelector selector(X_map, y_map, tFDR,
                              trex_gvs_ctrl,
@@ -392,9 +393,7 @@ inline GVSGridPointResult run_gvs_mc_trials(
         trex_gvs_ctrl.cv_seed = trial_seed;
         if (trex_gvs_ctrl.gvs_type == GVSType::EN)
             trex_gvs_ctrl.solver_type =
-                (trex_gvs_ctrl.en_solver_type == ENSolverType::TENET_AUG)
-                    ? TSolverType::TENET_AUG
-                    : TSolverType::TENET;
+                gvs_ctrl.solver_type;
         else
             trex_gvs_ctrl.solver_type = TSolverType::TLASSO;
 
@@ -839,9 +838,7 @@ inline std::vector<std::vector<GVSGridPointResult>> run_gvs_2d_sweep(
                 trex_gvs_ctrl.cv_seed = trial_seed;
                 if (trex_gvs_ctrl.gvs_type == GVSType::EN)
                     trex_gvs_ctrl.solver_type =
-                        (trex_gvs_ctrl.en_solver_type == ENSolverType::TENET_AUG)
-                            ? TSolverType::TENET_AUG
-                            : TSolverType::TENET;
+                        gvs_ctrl.solver_type;
                 else
                     trex_gvs_ctrl.solver_type = TSolverType::TLASSO;
 
@@ -1167,7 +1164,7 @@ struct BlockBenchConfig {
     int    base_seed       = 2026; ///< Seed for trial 0; trial i uses base_seed + i.
     double corr_max        = 0.5;  ///< corr_max for HAC auto-clustering.
     double b               = 3.0;  ///< Nonzero coefficient magnitude.
-    ENSolverType en_solver_type = ENSolverType::TENET_AUG; ///< EN solver variant (only applies to GVSType::EN).
+    TSolverType en_solver_type = TSolverType::TENET_AUG; ///< EN solver variant (only applies to GVSType::EN).
 };
 
 
@@ -1493,9 +1490,7 @@ inline BlockMethodResult run_block_method(
     static_cast<TRexControl&>(trex_gvs_ctrl) = trex_ctrl;
     if (trex_gvs_ctrl.gvs_type == GVSType::EN)
         trex_gvs_ctrl.solver_type =
-            (trex_gvs_ctrl.en_solver_type == ENSolverType::TENET_AUG)
-                ? TSolverType::TENET_AUG
-                : TSolverType::TENET;
+            gvs_ctrl.solver_type;
     else
         trex_gvs_ctrl.solver_type = TSolverType::TLASSO;
 
@@ -1562,7 +1557,7 @@ inline BlockTrialResult run_block_single(
     const TRexControl& trex_ctrl,
     double                      corr_max,
     int                         seed,
-    ENSolverType                en_solver_type = ENSolverType::TENET_AUG)
+    TSolverType                 en_solver_type = TSolverType::TENET_AUG)
 {
     Eigen::Map<Eigen::MatrixXd> X_map(
         const_cast<double*>(dat.X.data()), dat.X.rows(), dat.X.cols());
@@ -1575,7 +1570,7 @@ inline BlockTrialResult run_block_single(
     gvs_en.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
     gvs_en.corr_max       = corr_max;
     gvs_en.hc_linkage     = hac::LinkageMethod::SINGLE;
-    gvs_en.en_solver_type      = en_solver_type;
+    gvs_en.solver_type    = en_solver_type;
 
     TRexGVSControl gvs_ien;
     gvs_ien.gvs_type       = GVSType::IEN;

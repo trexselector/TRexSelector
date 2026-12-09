@@ -13,6 +13,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_trex_warnings.h"
 #include <utils/openmp/utils_openmp.hpp>
 #include <string>
 
@@ -402,30 +403,32 @@ Rcpp::List rcpp_normalize_design(
     double eps,
     int n_threads
 ) {
-    namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
-    dn::ScalingMode mode;
-    if (scaling_mode == "L2") {
-        mode = dn::ScalingMode::L2;
-    } else if (scaling_mode == "ZSCORE") {
-        mode = dn::ScalingMode::ZSCORE;
-    } else if (scaling_mode == "NONE") {
-        mode = dn::ScalingMode::NONE;
-    } else {
-        Rcpp::stop("Unknown scaling_mode: " + scaling_mode +
-                   " (expected \"L2\", \"ZSCORE\" or \"NONE\")");
-    }
+    return trex_r::with_library_warnings([&]() {
+        namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
+        dn::ScalingMode mode;
+        if (scaling_mode == "L2") {
+            mode = dn::ScalingMode::L2;
+        } else if (scaling_mode == "ZSCORE") {
+            mode = dn::ScalingMode::ZSCORE;
+        } else if (scaling_mode == "NONE") {
+            mode = dn::ScalingMode::NONE;
+        } else {
+            Rcpp::stop("Unknown scaling_mode: " + scaling_mode +
+                       " (expected \"L2\", \"ZSCORE\" or \"NONE\")");
+        }
 
-    const dn::NormalizedDesign d = dn::normalize_design(X, y, mode, eps, n_threads);
+        const dn::NormalizedDesign d = dn::normalize_design(X, y, mode, eps, n_threads);
 
-    return Rcpp::List::create(
-        Rcpp::Named("X")      = d.X,
-        Rcpp::Named("y")      = d.y,
-        Rcpp::Named("params") = Rcpp::List::create(
-            Rcpp::Named("scaling_mode") = scaling_mode,
-            Rcpp::Named("X_means")      = d.params.X_means,
-            Rcpp::Named("X_scales")     = d.params.X_scales,
-            Rcpp::Named("y_mean")       = d.params.y_mean)
-    );
+        return Rcpp::List::create(
+            Rcpp::Named("X")      = d.X,
+            Rcpp::Named("y")      = d.y,
+            Rcpp::Named("params") = Rcpp::List::create(
+                Rcpp::Named("scaling_mode") = scaling_mode,
+                Rcpp::Named("X_means")      = d.params.X_means,
+                Rcpp::Named("X_scales")     = d.params.X_scales,
+                Rcpp::Named("y_mean")       = d.params.y_mean)
+        );
+    });
 }
 
 // ==============================================================================

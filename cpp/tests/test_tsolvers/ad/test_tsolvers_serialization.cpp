@@ -7,8 +7,8 @@
  * @brief Unit tests verifying serialization and warm-start capabilities
  *        for TSolverBase via the concrete proxy TSolverLARS, the load of the
  *        two augmented solvers and of TSolverOMP into a built object, the
- *        save format of the augmented solvers, and the size checks of
- *        reconnect().
+ *        save format of the augmented solvers, the size checks of
+ *        reconnect(), and the refusal of damaged files.
  */
 // ========================================================================================
 
@@ -29,6 +29,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <memory>
 #include <random>
@@ -1261,6 +1262,128 @@ TYPED_TEST(AugmentedLoadTest, EngineTextOfAnotherStandardLibraryIsRefused) {
 
         load_in_place(built, good);
         expect_same(state_of(built), state_of(saver));
+    }
+}
+
+// ========================================================================================
+// Damaged files: every stored length is checked against the bytes left in the file
+// ========================================================================================
+
+namespace {
+
+/** @brief Offset of the stored length of a vector of indices: the last place where the length and the values follow
+ *         each other as 64-bit words in the byte order of this machine, or npos. */
+std::size_t offset_of_length(const std::string& bytes, const std::vector<std::size_t>& values) {
+    std::vector<std::uint64_t> pattern{values.size()};
+    for (std::size_t v : values) { pattern.push_back(v); }
+    const std::size_t width = sizeof(std::uint64_t) * pattern.size();
+    std::size_t at = std::string::npos;
+    for (std::size_t i = 0; i + width <= bytes.size(); ++i) {
+        if (std::memcmp(bytes.data() + i, pattern.data(), width) == 0) { at = i; }
+    }
+    return at;
+}
+
+/** @brief The error of a static load of T-LARS from a file, or an empty string if it loads. */
+std::string lars_load_error(const fs::path& file, Owned& d) {
+    try {
+        (void)TSolverLARS::load(file.string(), d.Xm, d.Dm);
+    } catch (const std::runtime_error& e) {
+        return e.what();
+    }
+    return {};
+}
+
+}  // namespace
+
+/**
+ * @brief A stored length that the rest of the file cannot hold is refused before the allocation, and the error
+ *        names the solver and the file. Before the checked archive, a length of 2^28 allocated 2 GiB before the
+ *        read failed and a length of 2^40 ended the process with SIGKILL during the zero fill.
+ */
+TEST(TSolverDamagedFileTest, LengthBeyondTheFileIsRefusedBeforeTheAllocation) {
+    const trex::utils::logging::ScopedWarningsOff quiet(true);
+    const RawData raw = make_raw(40, 8, 8, 91);
+    const TempDir tmp;
+    Owned d(raw);
+    TSolverLARS saver(d.Xm, d.Dm, d.ym);
+    saver.execute_step(3, true);
+    const std::string bytes = saved_bytes(saver, tmp.file("saved.bin"));
+    const std::size_t at = offset_of_length(bytes, saver.get_actives());
+    ASSERT_NE(at, std::string::npos);
+    const fs::path file = tmp.file("damaged.bin");
+    for (std::uint64_t length : {std::uint64_t{1} << 26, std::numeric_limits<std::uint64_t>::max()}) {
+        SCOPED_TRACE(length);
+        std::string damaged = bytes;
+        std::memcpy(damaged.data() + at, &length, sizeof(length));
+        write_bytes(file, damaged);
+        const std::string msg = lars_load_error(file, d);
+        EXPECT_NE(msg.find("TLARS: load() of '" + file.string() + "'"), std::string::npos) << msg;
+        EXPECT_NE(msg.find("a length of " + std::to_string(length) + " elements exceeds"), std::string::npos)
+            << msg;
+    }
+}
+
+/** @brief A file cut anywhere, the empty file included, is refused with the solver and the file named. */
+TEST(TSolverDamagedFileTest, TruncatedFileNamesTheSolverAndTheFile) {
+    const trex::utils::logging::ScopedWarningsOff quiet(true);
+    const RawData raw = make_raw(40, 8, 8, 92);
+    const TempDir tmp;
+    Owned d(raw);
+    TSolverLARS saver(d.Xm, d.Dm, d.ym);
+    saver.execute_step(3, true);
+    const std::string bytes = saved_bytes(saver, tmp.file("saved.bin"));
+    const fs::path file = tmp.file("cut.bin");
+    for (std::size_t keep : {std::size_t{0}, std::size_t{1}, bytes.size() / 3, bytes.size() / 2, bytes.size() - 1}) {
+        SCOPED_TRACE(keep);
+        write_bytes(file, bytes.substr(0, keep));
+        const std::string msg = lars_load_error(file, d);
+        EXPECT_NE(msg.find("TLARS: load() of '" + file.string() + "': the file is damaged or is no file of this kind"),
+                  std::string::npos) << msg;
+    }
+}
+
+/** @brief A first byte that is no byte-order mark of the portable binary format (0 or 1) is refused. */
+TEST(TSolverDamagedFileTest, FirstByteOtherThanTheByteOrderMarkIsRefused) {
+    const trex::utils::logging::ScopedWarningsOff quiet(true);
+    const RawData raw = make_raw(40, 8, 8, 93);
+    const TempDir tmp;
+    Owned d(raw);
+    TSolverLARS saver(d.Xm, d.Dm, d.ym);
+    saver.execute_step(2, true);
+    std::string damaged = saved_bytes(saver, tmp.file("saved.bin"));
+    ASSERT_LE(static_cast<unsigned char>(damaged[0]), 1u);
+    damaged[0] = static_cast<char>(7);
+    const fs::path file = tmp.file("mark.bin");
+    write_bytes(file, damaged);
+    const std::string msg = lars_load_error(file, d);
+    EXPECT_NE(msg.find("TLARS: load() of '" + file.string() + "'"), std::string::npos) << msg;
+    EXPECT_NE(msg.find("byte-order mark"), std::string::npos) << msg;
+}
+
+/** @brief The two augmented solvers refuse a cut file with their name and the file, at their own static load. */
+TYPED_TEST(AugmentedLoadTest, TruncatedFileNamesTheSolverAndTheFile) {
+    using S = TypeParam;
+    const trex::utils::logging::ScopedWarningsOff quiet(true);
+    const RawData raw = make_raw(40, 8, 8, 94);
+    const TempDir tmp;
+    Owned d(raw);
+    S saver = Aug<S>::make(d, raw, writer_options(false));
+    saver.execute_step(2, true);
+    const std::string bytes = saved_bytes(saver, tmp.file("saved.bin"));
+    const fs::path file = tmp.file("cut.bin");
+    for (std::size_t keep : {std::size_t{0}, bytes.size() / 2, bytes.size() - 1}) {
+        SCOPED_TRACE(keep);
+        write_bytes(file, bytes.substr(0, keep));
+        try {
+            (void)S::load(file.string(), d.Xm, d.Dm);
+            ADD_FAILURE() << "a cut file loaded";
+        } catch (const std::runtime_error& e) {
+            const std::string msg = e.what();
+            EXPECT_NE(msg.find(saver.solver_type_to_string() + ": load() of '" + file.string() + "'"),
+                      std::string::npos) << msg;
+            EXPECT_NE(msg.find("the file is damaged"), std::string::npos) << msg;
+        }
     }
 }
 

@@ -124,8 +124,8 @@ public:
             "T-Rex selector (memory-mapped dummies): the memory-mapped dummy matrices (" + std::to_string(num_files) +
                 " file(s) of " + std::to_string(n_) + " x " + std::to_string(max_dummies_) +
                 " doubles at the dummy cap)",
-            "Free disk space, point the temporary directory to a larger volume (TMPDIR; "
-            "TempDirManager::set_custom_temp_dir in C++), or lower max_dummy_multiplier or K.");
+            std::string("Free disk space, point the temporary directory to a larger volume (") +
+                trex::utils::temp_dir_setter_names + "), or lower max_dummy_multiplier or K.");
 
         // 2. Initialize memory-mapped files on disk
         namespace fs = std::filesystem;

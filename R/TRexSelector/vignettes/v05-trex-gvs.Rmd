@@ -79,18 +79,18 @@ ggplot(heat, aes(col, row, fill = value)) +
 Each penalty comes with two solvers that select the same variables. The homotopy algorithm works on the data
 as they are, and the row-augmented form runs T-LASSO on data with extra rows that encode the penalty.
 
-| `gvs_type`       | Penalty              | Homotopy algorithm  | Row-augmented form | Chosen in        |
-| ---------------- | -------------------- | ------------------- | ------------------ | ---------------- |
-| `"EN"` (default) | elastic net          | `"TENET"` (default) | `"TENET_AUG"`      | `en_solver_type` |
-| `"IEN"`          | informed elastic net | `"TIENET"`          | `"TIENET_AUG"`     | `solver_type`    |
+| `gvs_type`       | Penalty              | Homotopy algorithm   | Row-augmented form |
+| ---------------- | -------------------- | -------------------- | ------------------ |
+| `"EN"` (default) | elastic net          | `"TENET"` (default)  | `"TENET_AUG"`      |
+| `"IEN"`          | informed elastic net | `"TIENET"` (default) | `"TIENET_AUG"`     |
 
-Under `"IEN"` the solver has no default and must be named. Under `"EN"` the selector clusters the variables
-by correlation (single linkage, cut at `corr_max`) and draws its dummies per cluster. The penalty
-$\lambda_2$ is fixed in the example below. The control of `trex_gvs_selector()` is `trex_gvs_control()`,
-which sets the options of T-Rex+GVS and also holds the settings of `trex_control()`, such as `K`. The
-selector refuses the values `"PERMUTATION"` and `"PERMUTATION_SEEDED"` of `lloop_strategy`. `get_result()`
-returns the result of class `TRexGVSResult` after `select()`. Each group field of that result is a field
-of the selector as well, such as `num_groups`.
+`solver_type` names the solver, and its default is the homotopy algorithm of the penalty. Under `"EN"` the
+selector clusters the variables by correlation (single linkage, cut at `corr_max`) and draws its dummies per
+cluster. The penalty $\lambda_2$ is fixed in the example below. The control of `trex_gvs_selector()` is
+`trex_gvs_control()`, which sets the options of T-Rex+GVS and also holds the settings of `trex_control()`,
+such as `K`. The selector refuses the values `"PERMUTATION"` and `"PERMUTATION_SEEDED"` of `lloop_strategy`.
+`get_result()` returns the result of class `TRexGVSResult` after `select()`. Each group field of that result
+is a field of the selector as well, such as `num_groups`.
 
 ```{r en}
 gvs <- trex_gvs_selector(X, y, tFDR = 0.1, seed = 5, verbose = FALSE,

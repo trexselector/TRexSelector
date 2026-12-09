@@ -4,7 +4,6 @@ import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 import inspect
-import warnings
 
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 
@@ -27,7 +26,7 @@ from . import trex_selector_methods
 from .trex_selector_methods.ad import (
     LLoopStrategy, ScalingMode, TRexControl, TRexResult,
     TRexDAControl, DAMethod, BTSelectionMode, TRexDAResult,
-    TRexGVSControl, GVSType, ENSolverType, GVSLambda2Method, TRexGVSResult,
+    TRexGVSControl, GVSType, GVSLambda2Method, TRexGVSResult,
     TRexScreeningControl, ScreeningMethod, TRexScreeningResult,
     TRexBiobankScreeningControl, TRexBiobankScreeningResult, TRexBiobankScreeningStatistics,
     TSolverType, TSolverParams, DummyDistribution,
@@ -447,10 +446,10 @@ class TRexGVSSelector(TRexSelector):
     selection for groups of highly correlated variables that aims to control
     the FDR.
 
-    The solver follows the penalty. On the EN track ``gvs_control.en_solver_type``
-    chooses it, ``TENET`` by default. On the IEN track ``gvs_control.solver_type``
-    names it, ``TSolverType.TIENET`` or ``TIENET_AUG``, so ``gvs_type = IEN``
-    needs one of them. Every other solver raises ``ValueError``, also
+    ``gvs_control.solver_type`` names the solver of both tracks:
+    ``TSolverType.TENET`` (default) or ``TENET_AUG`` on the EN track,
+    ``TIENET`` or ``TIENET_AUG`` on the IEN track, where the default ``TENET``
+    stands for ``TIENET``. Every other solver raises ``ValueError``, also
     ``TLARS``, the default of ``TRexControl``.
 
     Parameters
@@ -465,8 +464,8 @@ class TRexGVSSelector(TRexSelector):
         Control parameters: the settings of ``TRexControl`` and those of the
         grouped variable selection, on one level. The defaults apply when it
         is omitted, and a fresh control names the solver ``TENET``. On the EN
-        track ``solver_type`` must be ``TENET`` or the solver of
-        ``en_solver_type``, on the IEN track ``TIENET`` or ``TIENET_AUG``.
+        track ``solver_type`` must be ``TENET`` or ``TENET_AUG``, on the IEN
+        track ``TIENET`` or ``TIENET_AUG`` (or the default ``TENET``).
     seed : int, default -1
         Random seed. A negative value gives a run that is not reproducible.
     verbose : bool, default True
@@ -490,17 +489,6 @@ class TRexGVSSelector(TRexSelector):
         # default CV_1SE_CCD becomes CV_1SE_IEN_CCD on the IEN track, and the
         # IEN-geometry tuners are refused on the EN track (ValueError).
 
-        # lambda2 == 0 is the degenerate no-ridge case (pure T-LASSO), NOT
-        # automatic CV (the sentinel for that is lambda2 < 0). Warn so a user
-        # who passed exactly 0 expecting CV is not silently given no ridge.
-        if gvs_control.lambda2 == 0.0:
-            warnings.warn(
-                "gvs_control.lambda2 = 0 is the degenerate no-ridge case "
-                "(pure T-LASSO), not automatic cross-validation. Use "
-                "lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.",
-                UserWarning,
-                stacklevel=2,
-            )
         self._selector: PyTRexGVSSelector = PyTRexGVSSelector(self.X, self.y, tFDR,
                                                               gvs_control,
                                                               seed, verbose)
@@ -1051,18 +1039,6 @@ class TRexSPCASelector:
         if spca_control is None:
             spca_control = TRexSPCAControl()
 
-        # lambda2 == 0 is the T-LASSO without the ridge part, not the
-        # automatic choice (a negative lambda2). The warning is for a user who
-        # set 0 and expected the cross-validation.
-        if spca_control.lambda2 == 0.0:
-            warnings.warn(
-                "spca_control.lambda2 = 0 is the degenerate no-ridge "
-                "case (pure T-LASSO), not automatic cross-validation. Use "
-                "lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.",
-                UserWarning,
-                stacklevel=2,
-            )
-
         # The core validates M, tFDR and the control.
         self._selector = PyTRexSPCASelector(self.X, M, tFDR, spca_control, seed, verbose)
         # The result of the selector, kept so that a property copies nothing. It is empty before select().
@@ -1151,7 +1127,6 @@ __all__ = [
     "TRexGVSSelector",
     "TRexGVSControl",
     "GVSType",
-    "ENSolverType",
     "GVSLambda2Method",
     "TRexGVSResult",
     "TRexScreeningSelector",

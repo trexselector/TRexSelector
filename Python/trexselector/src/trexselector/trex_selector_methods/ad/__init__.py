@@ -24,7 +24,6 @@ from ..._core.trex_selector_methods.ad import (
     TRexDAResult,
     # T-Rex+GVS
     GVSType,
-    ENSolverType,
     GVSLambda2Method,
     TRexGVSControl,
     TRexGVSResult,
@@ -94,7 +93,6 @@ __all__ = [
     "TRexDAResult",
     "TRexDASelector",
     "GVSType",
-    "ENSolverType",
     "GVSLambda2Method",
     "TRexGVSControl",
     "TRexGVSResult",

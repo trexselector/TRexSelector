@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_trex_warnings.h"
 #include <algorithm>
 #include "rcpp_trex_da.h"
 
@@ -89,14 +90,16 @@ XPtr<RTRexDASelector> trex_da_create(
     int seed,
     bool verbose
 ) {
-    Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
-    Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexDAControl da_control = parse_da_parameter(da_control_list);
-    validate_core_solver_type(da_control);
-    // Pin X and y until the finalizer has run: the base destructor writes the
-    // de-normalized X back through the stored map (GC order is unspecified).
-    return XPtr<RTRexDASelector>(new RTRexDASelector(X_map, y_map, tFDR, da_control, seed, verbose),
-                                 true, R_NilValue, Rcpp::List::create(X, y));
+    return trex_r::with_library_warnings([&]() {
+        Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
+        Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
+        TRexDAControl da_control = parse_da_parameter(da_control_list);
+        validate_core_solver_type(da_control);
+        // Pin X and y until the finalizer has run: the base destructor writes the
+        // de-normalized X back through the stored map (GC order is unspecified).
+        return XPtr<RTRexDASelector>(new RTRexDASelector(X_map, y_map, tFDR, da_control, seed, verbose),
+                                     true, R_NilValue, Rcpp::List::create(X, y));
+    });
 }
 
 //' @title Create TRexDASelector from mmap
@@ -110,20 +113,24 @@ XPtr<RTRexDASelector> trex_da_mmap_create(
     int seed,
     bool verbose
 ) {
-    Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexDAControl da_control = parse_da_parameter(da_control_list);
-    validate_core_solver_type(da_control);
-    // Pin the mmap holder and y until the finalizer has run (see above).
-    return XPtr<RTRexDASelector>(new RTRexDASelector(mapped_design_for(*X_ptr, da_control), y_map, tFDR,
-        da_control, seed, verbose),
-                                 true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+    return trex_r::with_library_warnings([&]() {
+        Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
+        TRexDAControl da_control = parse_da_parameter(da_control_list);
+        validate_core_solver_type(da_control);
+        // Pin the mmap holder and y until the finalizer has run (see above).
+        return XPtr<RTRexDASelector>(new RTRexDASelector(mapped_design_for(*X_ptr, da_control), y_map, tFDR,
+            da_control, seed, verbose),
+                                     true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+    });
 }
 
 //' @title Run TRexDASelector
 //' @noRd
 // [[Rcpp::export]]
 void trex_da_select(XPtr<RTRexDASelector> r_ptr) {
-    r_ptr->select();
+    trex_r::with_library_warnings([&]() {
+        r_ptr->select();
+    });
 }
 
 // =========================================================================================

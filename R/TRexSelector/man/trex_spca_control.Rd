@@ -12,7 +12,6 @@ trex_spca_control(
   hc_linkage = "SINGLE",
   lambda2 = -1,
   lambda2_method = "CV_1SE_CCD",
-  en_solver_type = "TENET_AUG",
   tenet_aug_use_lars = FALSE,
   prior_groups = NULL,
   cv_n_folds = 10,
@@ -22,7 +21,7 @@ trex_spca_control(
   cv_dfmax_ratio = 0.8,
   cv_seed = -1,
   group_labels = NULL,
-  solver_type = "TENET",
+  solver_type = "TENET_AUG",
   K = 20,
   tloop_stagnation_stop = NULL,
   tloop_max_stagnant_steps = 5,
@@ -78,12 +77,7 @@ value refers to the scale of the standardized columns.}
 \code{"CV_1SE_CCD"} (default), \code{"CV_MIN_CCD"}, \code{"CV_1SE_SVD"} or
 \code{"CV_MIN_SVD"}. The rules of the informed elastic net are refused.}
 
-\item{en_solver_type}{Elastic net solver of the T-Rex+GVS runs. \code{"TENET_AUG"} (default) is
-the elastic net as a LASSO on row-augmented data, the form of the paper.
-\code{"TENET"} is the elastic net on the Gram matrix. Both solve the same elastic net
-problem.}
-
-\item{tenet_aug_use_lars}{Logical. For \code{en_solver_type = "TENET_AUG"}: run the augmented
+\item{tenet_aug_use_lars}{Logical. For \code{solver_type = "TENET_AUG"}: run the augmented
 system with a pure-LARS inner path that never drops variables (\code{TRUE}) instead of
 the LASSO inner path that can (\code{FALSE}, default). Ignored for \code{"TENET"}.}
 
@@ -129,8 +123,10 @@ only, giving per-trial fold reproducibility.}
 the order of the group numbers. Its length must equal the number of groups. The names
 are returned in the field \code{group_labels} of the selector (default: NULL).}
 
-\item{solver_type}{Solver of the random experiments (default: "TENET"). The T-Rex+GVS runs
-take their elastic net solver from \code{en_solver_type}.}
+\item{solver_type}{Elastic net solver of the T-Rex+GVS runs. \code{"TENET_AUG"} (default) is
+the elastic net as a LASSO on row-augmented data, the form of the paper.
+\code{"TENET"} is the elastic net on the Gram matrix. Both solve the same elastic net
+problem and select the same variables. Any other solver is refused.}
 
 \item{K}{Number of random experiments of each T-Rex+GVS run (default: 20).}
 
@@ -239,7 +235,7 @@ memory-mapped design must be open in \code{"READ_WRITE"} mode; under
 always take centered data.}
 
 \item{...}{Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
-\code{en_solver_type} and \code{spca_mode} for one release. The old names are deprecated
+\code{solver_type} and \code{spca_mode} for one release. The old names are deprecated
 and warn.}
 }
 \value{

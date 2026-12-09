@@ -279,14 +279,26 @@ public:
 
             {
                 std::ofstream ofs(temp_filename_, std::ios::out | std::ios::binary);
-                if (!ofs.is_open()) throw std::runtime_error("Failed to create mmap file.");
+                if (!ofs.is_open()) {
+                    std::error_code dir_ec;
+                    const fs::path dir = temp_filename_.parent_path();
+                    throw std::runtime_error(
+                        "BlockTiledMatrix: the memory-mapped distance matrix cannot be created as '" +
+                        temp_filename_.string() + "'" +
+                        (fs::is_directory(dir, dir_ec) ? std::string(", the temporary directory is not writable")
+                                                       : std::string(", the temporary directory does not exist")) +
+                        ". Set another one (" + trex::utils::temp_dir_setter_names + ").");
+                }
             }
 
             std::error_code ec;
             fs::resize_file(temp_filename_, file_size_bytes, ec);
             if (ec) {
+                const std::string reason = ec.message();
                 fs::remove(temp_filename_, ec);
-                throw std::runtime_error("Failed to allocate disk space.");
+                throw std::runtime_error("BlockTiledMatrix: the memory-mapped distance matrix '" +
+                                         temp_filename_.string() + "' cannot take its " +
+                                         std::to_string(file_size_bytes) + " bytes (" + reason + ").");
             }
 
             try {

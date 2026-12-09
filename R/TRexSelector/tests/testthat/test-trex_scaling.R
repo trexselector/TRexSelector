@@ -41,7 +41,9 @@ test_that("trex_normalize_design reproduces the selector preprocessing", {
   expect_equal(sqrt(colSums(z$X^2)), rep(sqrt(39), 6), tolerance = 1e-12)
   expect_equal(z$params$X_scales, apply(d$X, 2, sd))
 
-  none <- trex_normalize_design(d$X, d$y, scaling_mode = "NONE")
+  # The columns of d$X have an L2 norm near sqrt(39), outside the band of the unit-L2 dummies
+  expect_warning(none <- trex_normalize_design(d$X, d$y, scaling_mode = "NONE"),
+                 "ScalingMode::NONE: 6 of 6 design columns have L2 norm outside [0.25, 4]", fixed = TRUE)
   expect_identical(none$X, X0)
   expect_identical(none$y, y0)
   expect_true(all(none$params$X_means == 0))
@@ -260,7 +262,11 @@ test_that("every control builder carries precentered to the selector", {
 
 test_that("precentered reaches every selector: under NONE on data that are not centered it warns", {
   d <- planted_design(n = 60, p = 12)
-  messages <- function(expr) paste(capture.output(expr, type = "message"), collapse = "\n")
+  messages <- function(expr) {
+    printed <- capture.output(texts <- warning_texts(expr), type = "message")
+    expect_length(printed, 0L)   # the warning comes as an R warning, not as a line on stderr
+    paste(texts, collapse = "\n")
+  }
   runs <- list(
     base = function(pc) trex_selector(d$X + 0, d$y, tFDR = 0.2, seed = 11, verbose = FALSE,
                                       trex_control = trex_control(K = 5, scaling_mode = "NONE",

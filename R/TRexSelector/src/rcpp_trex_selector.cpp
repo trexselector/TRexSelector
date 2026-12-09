@@ -5,6 +5,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_trex_warnings.h"
 #include "rcpp_trex_selector.h"
 
 // std includes
@@ -303,16 +304,18 @@ XPtr<RTRexSelector> trex_selector_create(
     int seed,
     bool verbose
 ) {
-    Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
-    Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexControl control = parse_control_parameter(control_list);
-    validate_core_solver_type(control);
-    // The prot slot pins X and y until the finalizer has run: the selector's
-    // destructor writes the de-normalized X back through the stored map, so
-    // the R buffers must survive it (GC finalizer order is unspecified).
-    return XPtr<RTRexSelector>(new RTRexSelector(X_map, y_map, tFDR,
-                               control, seed, verbose),
-                               true, R_NilValue, Rcpp::List::create(X, y));
+    return trex_r::with_library_warnings([&]() {
+        Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
+        Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
+        TRexControl control = parse_control_parameter(control_list);
+        validate_core_solver_type(control);
+        // The prot slot pins X and y until the finalizer has run: the selector's
+        // destructor writes the de-normalized X back through the stored map, so
+        // the R buffers must survive it (GC finalizer order is unspecified).
+        return XPtr<RTRexSelector>(new RTRexSelector(X_map, y_map, tFDR,
+                                   control, seed, verbose),
+                                   true, R_NilValue, Rcpp::List::create(X, y));
+    });
 }
 
 
@@ -335,13 +338,15 @@ XPtr<RTRexSelector> trex_selector_mmap_create(
     int seed,
     bool verbose
 ) {
-    Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
-    TRexControl control = parse_control_parameter(control_list);
-    validate_core_solver_type(control);
-    // Pin the mmap holder and y until the finalizer has run (see above).
-    return XPtr<RTRexSelector>(new RTRexSelector(mapped_design_for(*X_ptr, control), y_map, tFDR,
-                               control, seed, verbose),
-                               true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+    return trex_r::with_library_warnings([&]() {
+        Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
+        TRexControl control = parse_control_parameter(control_list);
+        validate_core_solver_type(control);
+        // Pin the mmap holder and y until the finalizer has run (see above).
+        return XPtr<RTRexSelector>(new RTRexSelector(mapped_design_for(*X_ptr, control), y_map, tFDR,
+                                   control, seed, verbose),
+                                   true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+    });
 }
 
 
@@ -354,7 +359,9 @@ XPtr<RTRexSelector> trex_selector_mmap_create(
 void trex_selector_select(
     XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
 ) {
-    r_ptr->select();
+    trex_r::with_library_warnings([&]() {
+        r_ptr->select();
+    });
 }
 
 //' @title Give X back before select()

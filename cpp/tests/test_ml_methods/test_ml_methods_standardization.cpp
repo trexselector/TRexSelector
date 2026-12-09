@@ -9,8 +9,11 @@
 #include <Eigen/Dense>
 #include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 #include <cereal/archives/portable_binary.hpp>
 
 #include <ml_methods/scaler_methods/z_score_scaler.hpp>
@@ -456,6 +459,24 @@ TEST(StandardizationTest, SaveLoadFileRoundTripAndTypeMismatch) {
     // Missing file throws.
     ZScoreScaler no_file;
     EXPECT_THROW(no_file.load(path + ".does_not_exist"), std::runtime_error);
+
+    // A cut file is refused with the scaler and the file named.
+    {
+        std::ifstream is(path, std::ios::binary);
+        const std::string bytes{std::istreambuf_iterator<char>(is), std::istreambuf_iterator<char>()};
+        const std::string cut_path = path + ".cut";
+        std::ofstream(cut_path, std::ios::binary | std::ios::trunc)
+            .write(bytes.data(), static_cast<std::streamsize>(bytes.size() / 2));
+        ZScoreScaler cut;
+        try {
+            cut.load(cut_path);
+            ADD_FAILURE() << "a cut file loaded";
+        } catch (const std::runtime_error& e) {
+            EXPECT_NE(std::string(e.what()).find("ZScoreScaler: load() of '" + cut_path + "'"), std::string::npos)
+                << e.what();
+        }
+        std::remove(cut_path.c_str());
+    }
 
     std::remove(path.c_str());
 }

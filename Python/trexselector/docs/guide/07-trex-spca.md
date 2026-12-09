@@ -144,19 +144,18 @@ experiments (`TRexControl`) on one level.
 - `lambda2` and `lambda2_method`: the elastic-net penalty of the inner group
   selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda2 < 0`).
   A value of 0 is the lasso case without the ridge part and gives a warning.
-- `en_solver_type`: `ENSolverType.TENET_AUG` or `TENET`, two forms of the same elastic net.
+- `solver_type`: `TSolverType.TENET_AUG` or `TENET`, two forms of the same elastic net.
   `TRexSPCAControl()` starts with `TENET_AUG`, the form of the paper, while `TRexGVSControl()` starts
-  with `TENET`.
+  with `TENET`. Any other solver raises `ValueError`.
 - `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of the inner selector.
 
-T-Rex+SPCA is defined on the elastic net and not on the informed elastic net (IEN), so four inherited
+T-Rex+SPCA is defined on the elastic net and not on the informed elastic net (IEN), so three inherited
 settings follow a rule of this selector.
 
 | Field            | Rule under T-Rex+SPCA                                                |
 | ---------------- | -------------------------------------------------------------------- |
 | `gvs_type`       | `EN`. `IEN` is refused.                                              |
 | `lambda2_method` | The four rules of the elastic net. The rules of the IEN are refused. |
-| `solver_type`    | No effect, because the selector sets it from `en_solver_type`.       |
 | `lloop_strategy` | `PERMUTATION` and `PERMUTATION_SEEDED` are refused.                  |
 
 The thresholded mode keeps the top $|A|$ entries of the ordinary loading, which can lie outside the selected set.

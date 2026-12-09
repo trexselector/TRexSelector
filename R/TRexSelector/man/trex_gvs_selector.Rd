@@ -24,9 +24,9 @@ nothing and \code{"READ_ONLY"} mode suffices.}
 \item{tFDR}{Target FDR level (default: 0.1).}
 
 \item{gvs_control}{A GVS control list from \code{\link{trex_gvs_control}()}. \code{NULL}
-(default) takes \code{trex_gvs_control()}. For \code{gvs_type = "EN"} its \code{en_solver_type}
-chooses the solver, "TENET" by default. For \code{gvs_type = "IEN"} its \code{solver_type}
-names it, "TIENET" or "TIENET_AUG".}
+(default) takes \code{trex_gvs_control()}. Its \code{solver_type} names the solver: "TENET"
+(default) or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
+\code{gvs_type = "IEN"}.}
 
 \item{seed}{Random seed. A negative value (default: -1) gives a run that is not reproducible.}
 

@@ -304,10 +304,7 @@ test_that("SKIPL with a large budget warns only without the stagnation stop", {
   warns <- function(strategy, multiplier, stop = NULL) {
     ctrl <- trex_control(solver_type = "TLARS", K = 3, lloop_strategy = strategy,
                          max_dummy_multiplier = multiplier, tloop_stagnation_stop = stop)
-    out <- utils::capture.output(
-      trex_selector(X, y, verbose = FALSE, trex_control = ctrl)$select(),
-      type = "message"
-    )
+    out <- warning_texts(trex_selector(X, y, verbose = FALSE, trex_control = ctrl)$select())
     any(grepl("lloop_strategy SKIPL", out, fixed = TRUE))
   }
   expect_true(warns("SKIPL", 10))

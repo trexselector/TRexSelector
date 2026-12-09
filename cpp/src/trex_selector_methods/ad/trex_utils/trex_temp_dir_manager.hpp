@@ -39,12 +39,23 @@ private:
 public:
     /**
      * @brief Set a custom base directory for temporary files (e.g. for R compatibility).
-     * @param temp_dir The absolute path to use instead of the OS default temp directory.
+     * @param temp_dir Path of an existing directory to use instead of the OS default temp directory, or an
+     *        empty string for the OS default.
+     * @throws std::invalid_argument if temp_dir is not empty and names no existing directory; the base
+     *         directory stays as it was.
      */
     static void set_custom_temp_dir(const std::string& temp_dir) {
+        if (!temp_dir.empty()) {
+            std::error_code ec;
+            if (!std::filesystem::is_directory(temp_dir, ec)) {
+                throw std::invalid_argument("Temporary directory: '" + temp_dir + "' does not exist or is no "
+                                            "directory. Create it first, or pass an existing directory.");
+            }
+        }
         custom_temp_dir = temp_dir;
         trex::utils::set_global_temp_dir(temp_dir);
     }
+
 
     /**
      * @brief Base directory new temporary directories are created in (the
@@ -63,7 +74,8 @@ public:
      * @param what Description of the data for the disk-space error message.
      * @param hint Remedy appended to the disk-space error message.
      * @return The absolute path to the created temporary directory.
-     * @throws std::runtime_error if creation fails or disk space is insufficient.
+     * @throws std::runtime_error if the base directory does not exist, creation fails or disk space is
+     *         insufficient; the message names the base directory.
      */
     static std::string create(const std::string& prefix, std::uintmax_t min_space_required = 0,
                               const std::string& what = "T-Rex selector (memory-mapped dummies): the temporary files",
@@ -71,6 +83,14 @@ public:
         namespace fs = std::filesystem;
 
         const fs::path temp_base = base_dir();
+
+        // 0. The base directory exists (it can vanish after the setter checked it)
+        std::error_code base_ec;
+        if (!fs::is_directory(temp_base, base_ec)) {
+            throw std::runtime_error(what + " go into the temporary directory '" + temp_base.string() +
+                                     "', which does not exist. Create it, or set another one (" +
+                                     trex::utils::temp_dir_setter_names + ").");
+        }
 
         // 1. Disk space check (before anything is created)
         trex::utils::disk_space::require_free_space(temp_base, min_space_required, what, hint);
@@ -82,19 +102,22 @@ public:
 
         // 3. Retry loop for directory creation
         const int max_retries = 10;
+        std::error_code ec;
         for (int i = 0; i < max_retries; ++i) {
             std::stringstream hex_str;
             hex_str << std::hex << dis(gen);
             fs::path candidate = temp_base / (prefix + hex_str.str());
 
-            std::error_code ec;
+            ec.clear();
             if (fs::create_directory(candidate, ec)) {
                 return candidate.string();
             }
         }
 
-        throw std::runtime_error("T-Rex selector (memory-mapped dummies): Failed to create temp directory after " +
-                                    std::to_string(max_retries) + " attempts.");
+        throw std::runtime_error(what + ": no directory could be created in the temporary directory '" +
+                                 temp_base.string() + "' after " + std::to_string(max_retries) + " attempts" +
+                                 (ec ? " (" + ec.message() + ")" : std::string()) + ". Make it writable, or set "
+                                 "another one (" + trex::utils::temp_dir_setter_names + ").");
     }
 
 

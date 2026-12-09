@@ -114,6 +114,7 @@ def cpp_section(d):
     add(bullet("A type name that is also a common word or a field."))
     add(bullet("A field whose new name depends on its struct, such as `method` or `mode`."))
     add(bullet("A field that left its struct, with the argument that replaces it."))
+    add(bullet("A free function that left without a successor, with what replaces it."))
     add(bullet("A nested control that is assigned or passed as a whole, and every access through a nested "
                "control that the script rewrote, to check that the object is a control of the library."))
     add(bullet("Every call of a constructor with a new argument list."))
@@ -133,7 +134,8 @@ def cpp_section(d):
 
     add("### Enumeration types")
     add("")
-    add(table(["Old name", "New name"], [[code(r["old"]), code(r["new"])] for r in d["enum_types"]]))
+    add(table(["Old name", "New name", "Note"],
+              [[code(r["old"]), code(r["new"]), notes.get(r["old"], "")] for r in d["enum_types"]]))
     add("")
 
     add("### Enumerators")
@@ -154,6 +156,11 @@ def cpp_section(d):
               [[code(r["old"] + "()"), code(r["new"] + "()"), function_notes.get(r["old"], "")]
                for r in sorted(d["functions"], key=lambda r: r["new"].lower())]))
     add("")
+    if d.get("removed_functions"):
+        add("### Free functions without a successor")
+        add("")
+        add(table(["Old name", "Now"], [[code(r["old"] + "()"), r["now"]] for r in d["removed_functions"]]))
+        add("")
     spaces = listed(code(r["old"]) for r in d["namespaces"])
     add(para(f"The metrics moved from the namespaces {spaces} into `{d['namespaces'][0]['new']}`."))
     add("")

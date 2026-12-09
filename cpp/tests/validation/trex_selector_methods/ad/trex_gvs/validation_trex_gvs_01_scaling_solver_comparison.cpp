@@ -76,7 +76,7 @@ struct ScalingBugPreset {
 
 struct ScalingSolverCell {
     ScalingMode scaling;
-    ENSolverType solver;
+    TSolverType solver;
 };
 
 struct ScalingSolverAgg {
@@ -109,12 +109,12 @@ static std::string scaling_to_string(ScalingMode scaling)
     }
 }
 
-static std::string solver_to_string(ENSolverType solver)
+static std::string solver_to_string(TSolverType solver)
 {
     switch (solver) {
-    case ENSolverType::TENET:
+    case TSolverType::TENET:
         return "TENET";
-    case ENSolverType::TENET_AUG:
+    case TSolverType::TENET_AUG:
         return "TENET_AUG";
     default:
         return "UNKNOWN";
@@ -138,11 +138,11 @@ static int make_selector_seed(unsigned data_seed)
 
 static TRexGVSControl make_en_gvs_ctrl(
     const ScalingBugPreset& preset,
-    ENSolverType solver)
+    TSolverType solver)
 {
     TRexGVSControl gvs_ctrl;
     gvs_ctrl.gvs_type = GVSType::EN;
-    gvs_ctrl.en_solver_type = solver;
+    gvs_ctrl.solver_type = solver;
     gvs_ctrl.lambda2_method = GVSLambda2Method::CV_1SE_CCD;
     gvs_ctrl.corr_max = preset.corr_max;
     gvs_ctrl.hc_linkage = hac::LinkageMethod::SINGLE;
@@ -221,7 +221,7 @@ static void run_part1_clustering_integrity(const ScalingBugPreset& preset)
     const GVSDGPResult dat =
         make_hastie_data(preset, static_cast<unsigned>(preset.base_seed));
 
-    const auto gvs_ctrl = make_en_gvs_ctrl(preset, ENSolverType::TENET_AUG);
+    const auto gvs_ctrl = make_en_gvs_ctrl(preset, TSolverType::TENET_AUG);
     const auto trex_ctrl = make_gvs_trex_control(preset.K);
     const int seed = preset.base_seed;
 
@@ -328,10 +328,10 @@ static void run_part2_scaling_solver_grid(const ScalingBugPreset& preset)
         "\nExpect: L2 controlled for both solvers; z-score over-selects.");
 
     const std::vector<ScalingSolverCell> cells = {
-        {ScalingMode::L2,     ENSolverType::TENET},
-        {ScalingMode::L2,     ENSolverType::TENET_AUG},
-        {ScalingMode::ZSCORE, ENSolverType::TENET},
-        {ScalingMode::ZSCORE, ENSolverType::TENET_AUG}
+        {ScalingMode::L2,     TSolverType::TENET},
+        {ScalingMode::L2,     TSolverType::TENET_AUG},
+        {ScalingMode::ZSCORE, TSolverType::TENET},
+        {ScalingMode::ZSCORE, TSolverType::TENET_AUG}
     };
 
     std::cout << std::left << std::setw(20) << " scaling | solver"

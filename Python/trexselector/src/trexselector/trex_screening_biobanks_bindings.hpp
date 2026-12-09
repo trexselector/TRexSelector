@@ -15,6 +15,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "library_warnings.hpp"
 
 // trex includes
 #include <trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp>
@@ -91,9 +92,10 @@ public:
         y_map_1d_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                      y.size());
 
-        selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *X_map_, *y_map_1d_, tFDR, biobank_screening_control, seed, verbose
-        );
+        selector_ = trex_py::with_library_warnings([&]() {
+            return std::make_unique<TRexBiobankScreeningSelector>(*X_map_, *y_map_1d_, tFDR, biobank_screening_control,
+                                                                  seed, verbose);
+        });
     }
 
 
@@ -116,9 +118,10 @@ public:
                                                                      Y.rows(),
                                                                      Y.cols());
 
-        selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *X_map_, *Y_map_2d_, tFDR, biobank_screening_control, seed, verbose
-        );
+        selector_ = trex_py::with_library_warnings([&]() {
+            return std::make_unique<TRexBiobankScreeningSelector>(*X_map_, *Y_map_2d_, tFDR, biobank_screening_control,
+                                                                  seed, verbose);
+        });
     }
 
     /**
@@ -179,7 +182,7 @@ public:
      * @brief Execute the Biobank Screening mapping for the loaded phenotype.
      */
     TRexBiobankScreeningResult screen_phenotype() {
-        return selector_->screen_phenotype();
+        return trex_py::with_library_warnings([&]() { return selector_->screen_phenotype(); });
     }
 
 
@@ -187,7 +190,7 @@ public:
      * @brief Execute multi-phenotype bounds sequence mapping.
      */
     std::vector<TRexBiobankScreeningResult> screen_phenotypes() {
-        return selector_->screen_phenotypes();
+        return trex_py::with_library_warnings([&]() { return selector_->screen_phenotypes(); });
     }
 
 

@@ -27,23 +27,21 @@
 #' @param lambda2_method Rule that chooses \code{lambda2} when \code{lambda2 < 0}:
 #'   \code{"CV_1SE_CCD"} (default), \code{"CV_MIN_CCD"}, \code{"CV_1SE_SVD"} or
 #'   \code{"CV_MIN_SVD"}. The rules of the informed elastic net are refused.
-#' @param en_solver_type Elastic net solver of the T-Rex+GVS runs. \code{"TENET_AUG"} (default) is
-#'   the elastic net as a LASSO on row-augmented data, the form of the paper.
-#'   \code{"TENET"} is the elastic net on the Gram matrix. Both solve the same elastic net
-#'   problem.
-#' @param tenet_aug_use_lars Logical. For \code{en_solver_type = "TENET_AUG"}: run the augmented
+#' @param tenet_aug_use_lars Logical. For \code{solver_type = "TENET_AUG"}: run the augmented
 #'   system with a pure-LARS inner path that never drops variables (\code{TRUE}) instead of
 #'   the LASSO inner path that can (\code{FALSE}, default). Ignored for \code{"TENET"}.
 #' @param K Number of random experiments of each T-Rex+GVS run (default: 20).
 #' @param max_dummy_multiplier Cap of the dummy multiplier of each T-Rex+GVS run: the L-loop
 #'   adds dummies up to this many times the number of variables (default: 10).
-#' @param solver_type Solver of the random experiments (default: "TENET"). The T-Rex+GVS runs
-#'   take their elastic net solver from \code{en_solver_type}.
+#' @param solver_type Elastic net solver of the T-Rex+GVS runs. \code{"TENET_AUG"} (default) is
+#'   the elastic net as a LASSO on row-augmented data, the form of the paper.
+#'   \code{"TENET"} is the elastic net on the Gram matrix. Both solve the same elastic net
+#'   problem and select the same variables. Any other solver is refused.
 #' @param precentered No effect here: T-Rex+SPCA centers \code{X} in every run, so its T-Rex+GVS runs
 #'   always take centered data.
 #'
 #' @param ... Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
-#'   \code{en_solver_type} and \code{spca_mode} for one release. The old names are deprecated
+#'   \code{solver_type} and \code{spca_mode} for one release. The old names are deprecated
 #'   and warn.
 #'
 #' @inheritParams trex_gvs_control
@@ -65,7 +63,6 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
                               hc_linkage = "SINGLE",
                               lambda2 = -1.0,
                               lambda2_method = "CV_1SE_CCD",
-                              en_solver_type = "TENET_AUG",
                               tenet_aug_use_lars = FALSE,
                               prior_groups = NULL,
                               cv_n_folds = 10,
@@ -75,7 +72,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
                               cv_dfmax_ratio = 0.8,
                               cv_seed = -1,
                               group_labels = NULL,
-                              solver_type = "TENET",
+                              solver_type = "TENET_AUG",
                               K = 20,
                               tloop_stagnation_stop = NULL,
                               tloop_max_stagnant_steps = 5,
@@ -105,6 +102,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
   lambda2_method <- .match_enum(lambda2_method,
                                 c("CV_1SE_CCD", "CV_MIN_CCD", "CV_1SE_SVD", "CV_MIN_SVD"),
                                 "lambda2_method")
+  solver_type <- .match_enum(solver_type, c("TENET_AUG", "TENET"), "solver_type")
   stopifnot(
     is.numeric(lambda2_ridge_loadings), lambda2_ridge_loadings >= 0,
     is.numeric(lambda2),
@@ -113,7 +111,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
   )
   # The settings of the T-Rex+GVS run of each component and the base settings
   gvs <- trex_gvs_control(gvs_type = gvs_type, corr_max = corr_max, hc_linkage = hc_linkage, lambda2 = lambda2,
-                          lambda2_method = lambda2_method, en_solver_type = en_solver_type,
+                          lambda2_method = lambda2_method,
                           tenet_aug_use_lars = tenet_aug_use_lars, prior_groups = prior_groups, cv_n_folds = cv_n_folds,
                           cv_n_lambda = cv_n_lambda, cv_n_lambda1 = cv_n_lambda1, cv_n_lambda2 = cv_n_lambda2,
                           cv_dfmax_ratio = cv_dfmax_ratio, cv_seed = cv_seed, group_labels = group_labels,
@@ -236,14 +234,6 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
       }
       if (is.na(tFDR) || tFDR < 0 || tFDR > 1) {
         stop("tFDR must be in [0, 1]. Got: ", tFDR)
-      }
-      # lambda2 == 0 is the degenerate no-ridge case, NOT automatic CV
-      # (the sentinel for that is lambda2 < 0). Warn so a user who passed 0
-      # expecting CV is not silently handed pure T-LASSO.
-      if (isTRUE(spca_control$lambda2 == 0)) {
-        warning("spca_control$lambda2 = 0 is the degenerate no-ridge case ",
-                "(pure T-LASSO), not automatic cross-validation. ",
-                "Use lambda2 < 0 (e.g. -1) to auto-determine lambda2 via CV.")
       }
       # Double storage so the zero-copy select() view aliases this buffer
       # instead of a silent integer->double copy (see .as_double_matrix).

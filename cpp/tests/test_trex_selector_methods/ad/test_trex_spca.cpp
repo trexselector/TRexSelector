@@ -398,9 +398,9 @@ TEST_F(TRexSPCATest, LLoopStrategies_FourRunAndPermutationsAreRefused) {
 // Documented behaviour of the control and the result
 // ========================================================================================
 
-/** @brief solver_type of the control has no effect: the selector sets it from
- *         en_solver_type. */
-TEST_F(TRexSPCATest, Control_SolverTypeHasNoEffect) {
+/** @brief solver_type is the elastic net of the T-Rex+GVS runs: TENET_AUG and TENET, the twins, give the
+ *         same selections, and a solver outside the elastic net is refused by the constructor. */
+TEST_F(TRexSPCATest, Control_SolverTypeIsTheElasticNetOfTheRuns) {
     using SolverType = decltype(tc::TRexControl::solver_type);
 
     auto run = [](TRexSPCAControl ctrl) {
@@ -411,23 +411,26 @@ TEST_F(TRexSPCATest, Control_SolverTypeHasNoEffect) {
         return spca.select();
     };
 
-    // A solver type outside the elastic-net family would end a T-Rex+GVS run
-    // with an error.
+    TRexSPCAControl gram = fast_ctrl();
+    gram.solver_type = SolverType::TENET;
+    const TRexSPCAResult a = run(fast_ctrl());
+    const TRexSPCAResult b = run(gram);
+    EXPECT_EQ(a.active_sets, b.active_sets);
+
     TRexSPCAControl other = fast_ctrl();
     other.solver_type = SolverType::TLASSO;
-
-    const TRexSPCAResult a = run(fast_ctrl());
-    const TRexSPCAResult b = run(other);
-    EXPECT_EQ(a.active_sets, b.active_sets);
-    EXPECT_EQ(a.V, b.V);
+    Eigen::MatrixXd Xf = plantedFactorX();
+    Eigen::Map<Eigen::MatrixXd> Xf_map(Xf.data(), n_f, p_f);
+    EXPECT_THROW(TRexSPCASelector(Xf_map, M, 0.1, other, seed), std::invalid_argument);
 }
 
 /** @brief A fresh control of the selector names TENET_AUG, the form of the paper, where the
  *         GVS control names TENET, and its base settings are those of the GVS control. */
 TEST_F(TRexSPCATest, Control_DefaultsOfTheSelector) {
-    EXPECT_EQ(TRexSPCAControl().en_solver_type, tg::ENSolverType::TENET_AUG);
-    EXPECT_EQ(tg::TRexGVSControl().en_solver_type, tg::ENSolverType::TENET);
-    EXPECT_EQ(TRexSPCAControl().solver_type, tg::TRexGVSControl().solver_type);
+    using SolverType = decltype(tc::TRexControl::solver_type);
+    EXPECT_EQ(TRexSPCAControl().solver_type, SolverType::TENET_AUG);
+    EXPECT_EQ(tg::TRexGVSControl().solver_type, SolverType::TENET);
+    EXPECT_EQ(TRexSPCAControl().K, tg::TRexGVSControl().K);
 }
 
 /** @brief cumulative_explained_variance is the running sum of adjusted_explained_variance over the total

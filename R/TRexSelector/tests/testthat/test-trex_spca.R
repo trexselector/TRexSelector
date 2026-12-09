@@ -41,7 +41,7 @@ test_that("trex_spca_control returns a named list with correct defaults", {
   expect_equal(ctrl_def$gvs_type,               "EN")
   expect_equal(ctrl_def$lambda2,            -1.0)
   expect_equal(ctrl_def$lambda2_method,          "CV_1SE_CCD")
-  expect_equal(ctrl_def$en_solver_type,              "TENET_AUG")
+  expect_equal(ctrl_def$solver_type,                 "TENET_AUG")
   expect_false(ctrl_def$tenet_aug_use_lars)
   expect_equal(ctrl_def$K,                       20L)
   expect_equal(ctrl_def$max_dummy_multiplier,    10L)
@@ -302,13 +302,12 @@ test_that("TRexSPCASelector takes tFDR in [0, 1] and rejects values outside", {
 test_that("TRexSPCASelector warns when lambda2 == 0 (degenerate no-ridge)", {
   d <- local_fixture()
   ctrl0 <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0)
-  expect_warning(
-    sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl0, seed = 1L),
-    "degenerate no-ridge"
-  )
-  # the run gives no second line from the library
-  msgs <- capture.output(sel$select(), type = "message")
-  expect_false(any(grepl("lambda2 = 0 is the degenerate", msgs, fixed = TRUE)))
+  # The C++ selector is built in select(), so the warning comes there, once, and not on stderr
+  sel <- trex_spca_selector(d$X, M, tFDR, spca_control = ctrl0, seed = 1L)
+  printed <- capture.output(texts <- warning_texts(sel$select()), type = "message")
+  expect_length(texts, 1L)
+  expect_match(texts, "TRexSPCASelector: lambda2 = 0 is the degenerate no-ridge case", fixed = TRUE)
+  expect_length(printed, 0L)
   # Auto (-1) and fixed positive must not warn
   ctrl_auto <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = -1)
   ctrl_pos  <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0.05)

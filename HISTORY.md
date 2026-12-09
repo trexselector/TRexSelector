@@ -8,6 +8,63 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-09
+
+#### Fix: Catchable library warnings, checked loads, one solver of T-Rex+GVS, guide pages 1, 3, 5, 7, 8, 11
+
+- His word after the quartet commit: the points 5 to 15 of the plan are resolved before he pushes. His decisions
+  (notes/plan/before_push.md): 5 b, 6 yes, 7 yes, 8 yes, the rest as proposed, then 1 to 3 of point 5 as
+  recommended, 10 a, page 1 yes and a "Fixed" entry for the printing from worker threads. 13 is the points 5 to 8,
+  and 14 (the removal of the BT selection mode) and 15 (the Examples repository) stay after this push.
+- Warnings (6): `ScopedWarningCollector` and `WarningBuffer` in logger.hpp collect the TREX_WARN messages while a
+  binding holds a scope, the outermost scope takes them, and an identical text is counted. 46 R and 21 Python entry
+  points run through `with_library_warnings()`, which raises R `warning()` or a Python `UserWarning` on the main
+  thread, also under `options(warn = 2)` and `simplefilter("error")`, where the error of the call wins and the
+  design comes back. Without a scope C++ prints as before, and the R build collects a warning of a parallel region
+  in any case. The lambda2 = 0 warnings of R and Python and their `ScopedWarningsOff` left. Tests: four logger
+  tests in C++, the warn = 2 test in R and the error filter test in Python, seven R and five Python tests read
+  warnings instead of stderr.
+- Loads (8): a probe showed a damaged length of 2^28 in a T-LARS file allocating 2 GiB and one of 2^40 ending
+  the process with SIGKILL. `CheckedInputArchive` (utils_cereal_checked_archive.hpp) reads the portable binary
+  format and refuses every length tag and matrix that the bytes left cannot hold, and `load_checked()` gives every
+  other error of a load the solver and the file. Seven load sites use it: the static loads of the solvers and of
+  the two wrappers, the scalers, and the in-place loads of R and Python. The direct cereal route into a built
+  solver stays documented as not atomic. Tests: eleven in C++, one in R, three in Python.
+- The solver of T-Rex+GVS (5): `solver_type` names it on both tracks, its default TENET stands for TIENET under
+  IEN, as the default of `lambda2_method` does, and an explicit TENET_AUG under IEN is refused. T-Rex+SPCA checks
+  `solver_type` (TENET_AUG by default) in its constructor. `en_solver_type` left, `ENSolverType` is a deprecated
+  alias of `TSolverType`, and `to_solver_type()` left. R resolves `solver_type = NULL` by track, and the old
+  `en_solver` of R and Python maps to `solver_type`. names_cpp.json gains the kind `removed_functions`,
+  make_migration.py a note column for enumeration types and the table of free functions without a successor, and
+  migrate_cpp_names.py reports such a call. The GVS and SPCA validation programs compile with the new knob (their
+  IEN paths still give TLASSO, as before this commit).
+- The temporary directory (7): `TempDirManager::set_custom_temp_dir()` and its R and Python setters refuse a folder
+  that does not exist, `create()` names the folder and the reason of the system, and the memory-mapped distance
+  matrix of the clustering names its file. Tests in C++, R and Python.
+- The tie band (9): the help of `set_exchangeable_tie()` on three surfaces names the elastic nets and their
+  augmented twins among the solvers that ignore it.
+- Guides (10, 11): page 8 takes AR(1) columns with rho = 0.5, the coefficients 0.4 and the grid {0, 0.3, 1, 3,
+  10, 30}. The pilot rule picks 1, 3 and 3 and the power rule 3, 3 and 1 in C++, R and Python, and the C++ figure
+  is drawn again. Page 11 counts K * L dummy columns, pages 1 and 3 label the multiplier L/p, and pages 5 and 7
+  name `solver_type`. The examples of the pages 1, 3, 5, 7, 8 and 11 ran on three surfaces against the tree.
+- Round f (2026-12-08) failed in three steps with one cause: utils_cereal_checked_archive.hpp was missing from the
+  install FILE_SET (cpp/src/utils/CMakeLists.txt and serialization/CMakeLists.txt), so the install smoke on both
+  Ubuntu containers and the C++ guide on macOS did not find it in the installed tree. The header is in both lists
+  now, and every header under cpp/src is in a list.
+- Round g (2026-12-09, build_2026-12-09d) was green and showed two effects of the warnings, his word "as
+  recommended" for both. The GVS power rule warned at its own grid point 0 ("lambda2 = 0 is the degenerate
+  no-ridge case ... use lambda2 < 0"): its probe keeps the warning of the constructor off there, as T-Rex+SPCA does
+  for its inner selector, with a test in C++ (it fails without the change), R and Python. The suites reported the
+  warnings their tests cause (R WARN 25, pytest 33): the tests catch them with their text now. A CV boundary pick
+  comes exactly when the diagnostics record one (`select_with_pick_check()` in helper.R), and the GP and ACGP end
+  of the full path at the least-squares fit is pinned in one test and filtered by its text in the common tests.
+- Round h on the working tree (2026-12-09, build_2026-12-09e, logs in
+  notes/tools/platform/logs_round_h_worktree_00291757_2026-12-09) was green on all eight steps. C++ 824 of 824 on
+  macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, with the install smoke on both. R 3,999 on macOS
+  and 3,990 on Ubuntu with WARN 0, also in the three builds of the CRAN stand-in. pytest 1,161 without a warning
+  on macOS, Ubuntu and the five manylinux wheels. R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container.
+
 ### 2026-12-08
 
 #### Fix: The elastic-net quartet gives the same results, the LARS step at the bound, precentered under NONE

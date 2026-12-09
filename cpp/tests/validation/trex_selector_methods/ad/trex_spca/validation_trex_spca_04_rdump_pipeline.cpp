@@ -294,7 +294,6 @@ int main(int argc, char** argv)
         // step 3: lambda2 (LARS units)
         tg::TRexGVSControl gvs_ctrl;
         gvs_ctrl.gvs_type   = tg::GVSType::EN;
-        gvs_ctrl.en_solver_type  = tg::ENSolverType::TENET_AUG;
         gvs_ctrl.corr_max   = corr_max;
         gvs_ctrl.tenet_aug_use_lars = tenet_aug_lars;
         if (use_r_lambda2) {

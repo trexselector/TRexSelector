@@ -175,9 +175,9 @@ writes nothing and \code{"READ_ONLY"} mode suffices.}
 reproducible.}
       \item{\code{verbose}}{Whether to print progress (default: TRUE).}
       \item{\code{gvs_control}}{A GVS control list from \code{\link{trex_gvs_control}()} (default:
-\code{trex_gvs_control()}). For \code{gvs_type = "EN"} its \code{en_solver_type}
-chooses the solver, "TENET" by default. For \code{gvs_type = "IEN"} its
-\code{solver_type} names it, "TIENET" or "TIENET_AUG".}
+\code{trex_gvs_control()}). Its \code{solver_type} names the solver: "TENET" (default)
+or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
+\code{gvs_type = "IEN"}.}
       \item{\code{...}}{Arguments that the constructor no longer takes. The base control \code{control}
 is gone: the base settings are arguments of \code{trex_gvs_control()}, such as
 \code{trex_gvs_control(K = 50)}. A call that passes it stops with an error that says so.}
