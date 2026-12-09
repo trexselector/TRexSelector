@@ -210,8 +210,8 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readwrite("cv_n_folds", &TRexGVSControl::cv_n_folds, "Number of folds for cross-validated "
             "lambda2 selection.")
         .def_readwrite("cv_n_lambda", &TRexGVSControl::cv_n_lambda, "Number of points on the lambda2 grid "
-            "of the rules CV_*_SVD, CV_*_CCD and CV_*_TIK_SVD (default 1000). The rules CV_*_IEN_CCD use "
-            "cv_n_lambda2.")
+            "of the rules CV_*_SVD, CV_*_CCD and CV_*_TIK_SVD (default 100, as in cv.glmnet, and 1000 in "
+            "TRexSPCAControl). The rules CV_*_IEN_CCD use cv_n_lambda2.")
         .def_readwrite("cv_n_lambda1", &TRexGVSControl::cv_n_lambda1, "IEN-geometry CD tuners (CV_*_IEN_CCD): "
             "points on the profiled lambda_1 path per lambda2 value (default 40).")
         .def_readwrite("cv_dfmax_ratio", &TRexGVSControl::cv_dfmax_ratio, "IEN-geometry CD tuners "

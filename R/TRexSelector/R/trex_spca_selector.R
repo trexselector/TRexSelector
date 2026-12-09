@@ -39,6 +39,11 @@
 #'   problem and select the same variables. Any other solver is refused.
 #' @param precentered No effect here: T-Rex+SPCA centers \code{X} in every run, so its T-Rex+GVS runs
 #'   always take centered data.
+#' @param cv_n_lambda Number of points on the \code{lambda2} grid of the rules \code{"CV_1SE_CCD"},
+#'   \code{"CV_MIN_CCD"}, \code{"CV_1SE_SVD"} and \code{"CV_MIN_SVD"} (default: 1000, where
+#'   \code{trex_gvs_control()} has 100). A component regresses its PCA score, a response without noise,
+#'   so the CV error falls toward the floor of the grid, and the finer grid keeps the 1SE pick off its
+#'   last point. Ignored when \code{lambda2 >= 0}.
 #'
 #' @param ... Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
 #'   \code{solver_type} and \code{spca_mode} for one release. The old names are deprecated

@@ -425,12 +425,15 @@ TEST_F(TRexSPCATest, Control_SolverTypeIsTheElasticNetOfTheRuns) {
 }
 
 /** @brief A fresh control of the selector names TENET_AUG, the form of the paper, where the
- *         GVS control names TENET, and its base settings are those of the GVS control. */
+ *         GVS control names TENET, and its base settings are those of the GVS control. The CV
+ *         grid has 1000 points against 100, because a component's response has no noise. */
 TEST_F(TRexSPCATest, Control_DefaultsOfTheSelector) {
     using SolverType = decltype(tc::TRexControl::solver_type);
     EXPECT_EQ(TRexSPCAControl().solver_type, SolverType::TENET_AUG);
     EXPECT_EQ(tg::TRexGVSControl().solver_type, SolverType::TENET);
     EXPECT_EQ(TRexSPCAControl().K, tg::TRexGVSControl().K);
+    EXPECT_EQ(TRexSPCAControl().cv_n_lambda, 1000);
+    EXPECT_EQ(tg::TRexGVSControl().cv_n_lambda, 100);
 }
 
 /** @brief cumulative_explained_variance is the running sum of adjusted_explained_variance over the total

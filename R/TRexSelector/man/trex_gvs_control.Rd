@@ -13,7 +13,7 @@ trex_gvs_control(
   tenet_aug_use_lars = FALSE,
   prior_groups = NULL,
   cv_n_folds = 10,
-  cv_n_lambda = 1000,
+  cv_n_lambda = 100,
   cv_n_lambda1 = 40,
   cv_n_lambda2 = 100,
   cv_dfmax_ratio = 0.8,
@@ -95,8 +95,9 @@ Ignored when \code{lambda2 >= 0}.}
 
 \item{cv_n_lambda}{Number of points on the \code{lambda2} grid of the rules
 \code{"CV_1SE_SVD"}, \code{"CV_MIN_SVD"}, \code{"CV_1SE_CCD"}, \code{"CV_MIN_CCD"},
-\code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"} (default: 1000). The rules
-\code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"} use \code{cv_n_lambda2}.
+\code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"} (default: 100, as in \code{cv.glmnet}, and 1000 in
+\code{trex_spca_control()}). The rules \code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"} use
+\code{cv_n_lambda2}.
 Ignored when \code{lambda2 >= 0}.}
 
 \item{cv_n_lambda1}{IEN-geometry coordinate-descent tuners

@@ -433,11 +433,12 @@ test_that("trex_gvs_control exposes and coerces the CV fold controls", {
   expect_identical(ctrl$cv_n_lambda, 200L)
   expect_identical(ctrl$cv_seed, 123L)
 
-  # Defaults mirror the C++ core (cv.glmnet-style 10 folds, 1000-point grid,
+  # Defaults mirror the C++ core (cv.glmnet-style 10 folds, 100-point grid,
   # -1 = derive fold seed from the T-Rex seed).
   d <- trex_gvs_control()
   expect_identical(d$cv_n_folds, 10L)
-  expect_identical(d$cv_n_lambda, 1000L)
+  expect_identical(d$cv_n_lambda, 100L)
+  expect_identical(trex_spca_control()$cv_n_lambda, 1000L)   # a response without noise, see its help
   expect_identical(d$cv_seed, -1L)
 })
 

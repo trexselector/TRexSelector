@@ -210,28 +210,35 @@ local({
     expect_length(s$get_lambda(), nsteps)
   })
 
-  test_that("get_actives(r_index=TRUE) returns 1-based indices within [1, p]", {
+  test_that("get_actives(r_index=TRUE) returns 1-based indices of the merged space [1, p + d]", {
     a <- s$get_actives(r_index = TRUE)
-    expect_type(a, "double")
-    expect_true(all(a >= 1L & a <= p), label = "actives 1-based in [1,p]")
+    expect_type(a, "integer")
+    expect_true(all(a >= 1L & a <= p + d), label = "actives 1-based in [1, p + d]")
   })
 
-  test_that("get_actives(r_index=FALSE) returns 0-based indices within [0, p-1]", {
+  test_that("get_actives(r_index=FALSE) returns the C++ indices [0, p + d - 1]", {
     a <- s$get_actives(r_index = FALSE)
-    expect_type(a, "double")
-    expect_true(all(a >= 0L & a <= p - 1L), label = "actives 0-based in [0,p-1]")
+    expect_type(a, "integer")
+    expect_identical(a + 1L, s$get_actives(r_index = TRUE))
+    expect_true(all(a >= 0L & a <= p + d - 1L), label = "actives 0-based in [0, p + d - 1]")
   })
 
-  test_that("get_inactives(r_index=TRUE) returns 1-based indices within [1, p]", {
+  test_that("get_inactives(r_index=TRUE) returns 1-based indices of the merged space [1, p + d]", {
     i <- s$get_inactives(r_index = TRUE)
-    expect_type(i, "double")
-    expect_true(all(i >= 1L & i <= p), label = "inactives 1-based in [1,p]")
+    expect_type(i, "integer")
+    expect_true(all(i >= 1L & i <= p + d), label = "inactives 1-based in [1, p + d]")
   })
 
-  test_that("get_actives and get_inactives partition [1, p]", {
+  test_that("get_actives and get_inactives partition [1, p + d]", {
     a <- s$get_actives(r_index = TRUE)
     i <- s$get_inactives(r_index = TRUE)
-    expect_setequal(c(a, i), seq_len(p))
+    expect_setequal(c(a, i), seq_len(p + d))
+  })
+
+  test_that("the actives are the active predictors and the active dummies", {
+    a <- s$get_actives(r_index = TRUE)
+    expect_setequal(a, c(s$get_active_predictor_indices(), s$get_active_dummy_indices()))
+    expect_identical(length(a), s$get_num_actives())
   })
 
   test_that("get_intercept returns a single numeric scalar", {
@@ -548,8 +555,11 @@ test_that("the T-solver base methods added in the surface catch-up work", {
   expect_length(s$get_cp(1.0), nsteps + 1L)
   expect_identical(s$get_num_actives(),
                    length(s$get_active_predictor_indices()) + length(s$get_active_dummy_indices()))
-  expect_setequal(s$get_active_predictor_indices(), s$get_actives())
-  expect_true(all(s$get_active_dummy_indices() >= 1L & s$get_active_dummy_indices() <= d))
+  expect_setequal(c(s$get_active_predictor_indices(), s$get_active_dummy_indices()), s$get_actives())
+  expect_true(all(s$get_active_predictor_indices() <= p))
+  # the merged space: a dummy index is a row of the coefficient path
+  dummies <- s$get_active_dummy_indices()
+  expect_true(all(dummies >= s$get_dummy_start_index() & dummies <= nrow(bp)))
   expect_type(s$get_dropped_indices(), "integer")
   expect_type(s$get_warnings(), "character")
   s$clear_warnings()
@@ -676,8 +686,8 @@ test_that("the augmented wrappers pass the tie seed to the inner solver", {
     expect_identical(survivor(g2), kg)
     seen_ienet <- union(seen_ienet, kg)
   }
-  expect_identical(sort(seen_enet), 1:2)
-  expect_identical(sort(seen_ienet), 1:2)
+  expect_identical(sort(seen_enet), pp + 1:2)   # the two tied dummies in the merged space
+  expect_identical(sort(seen_ienet), pp + 1:2)
 })
 
 

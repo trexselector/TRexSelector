@@ -313,26 +313,24 @@ tsolver_options <- function(normalize = TRUE,
       tsolver_get_dof(self$ptr)
     },
 
-    #' @description Get currently active variable indices.
+    #' @description Indices of the variables that are active at the current step, predictors and
+    #'   dummies, in the merged index space. The dummies start at \code{get_dummy_start_index()}.
     #' @param r_index Logical; if \code{TRUE} (default) indices are 1-based
-    #'   (R convention); if \code{FALSE} they are 0-based (Cpp convention).
+    #'   (R convention); if \code{FALSE} they are 0-based (C++ convention).
     #' @return Integer vector of active variable indices.
     get_actives = function(r_index = TRUE) {
-      p <- ncol(self$X)
-      res <- tsolver_get_actives(self$ptr)
-      res <- res[res < p]
+      res <- as.integer(tsolver_get_actives(self$ptr))
       if (r_index) res <- res + 1L
       res
     },
 
-    #' @description Get currently inactive variable indices.
+    #' @description Indices of the variables that are inactive at the current step, predictors and
+    #'   dummies, in the merged index space. The dummies start at \code{get_dummy_start_index()}.
     #' @param r_index Logical; if \code{TRUE} (default) indices are 1-based
-    #'   (R convention); if \code{FALSE} they are 0-based (Cpp convention).
+    #'   (R convention); if \code{FALSE} they are 0-based (C++ convention).
     #' @return Integer vector of inactive variable indices.
     get_inactives = function(r_index = TRUE) {
-      p <- ncol(self$X)
-      res <- tsolver_get_inactives(self$ptr)
-      res <- res[res < p]
+      res <- as.integer(tsolver_get_inactives(self$ptr))
       if (r_index) res <- res + 1L
       res
     },
@@ -438,16 +436,18 @@ tsolver_options <- function(normalize = TRUE,
       as.integer(tsolver_get_dropped_indices(self$ptr)) + 1L
     },
 
-    #' @description Active predictor indices (1-based, dummies excluded).
+    #' @description Indices of the active predictors at the current step (1-based, dummies excluded).
     #' @return Integer vector.
     get_active_predictor_indices = function() {
       as.integer(tsolver_get_active_predictor_indices(self$ptr)) + 1L
     },
 
-    #' @description Active dummy indices (1-based within the dummy block).
+    #' @description Indices of the active dummies at the current step, 1-based in the merged index
+    #'   space, so they start at \code{get_dummy_start_index()} and point at rows of
+    #'   \code{get_beta_path()}.
     #' @return Integer vector.
     get_active_dummy_indices = function() {
-      as.integer(tsolver_get_active_dummy_indices(self$ptr)) - self$get_dummy_start_index() + 2L
+      as.integer(tsolver_get_active_dummy_indices(self$ptr)) + 1L
     },
 
     #' @description Number of active variables (predictors and dummies).

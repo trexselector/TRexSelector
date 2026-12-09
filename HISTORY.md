@@ -10,6 +10,37 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-09
 
+#### Fix: The R T-solver getters count in the merged index space, the GVS lambda2 grid has 100 points
+
+- His word on step 0 of the harmony fixes (notes/plan/harmony_fixes.md, the answers in
+  notes/research/harmony_audit/STEP0_ANSWERS.md): "For the T-solvers we can unify the functions now for all three
+  languages" (Q4), and `cv_n_lambda = 100` for GVS and Tikhonov, "yes do it" (Q11a).
+- The getters (Q4, harmony audit solvers#1). R's `get_actives()` and `get_inactives()` left the dummies out, and
+  `get_active_dummy_indices()` counted inside the block of the dummies, while C++ and Python count in the merged
+  index space and the R guide page 9 said so already. An index of R is the index of C++ plus 1 now, for the four
+  getters. A dummy index is a row of `get_beta_path()`, and `get_actives()` and `get_inactives()` return integer
+  vectors, as the other index methods do. The four getters carry one help text on the three surfaces, and the C++
+  text of `get_actives()` and `get_inactives()` said "at each step" for the current step. Tests in R: the merged
+  space, the partition of [1, p + d], the actives as the active predictors and dummies, and the two tied dummies
+  at pp + 1 and pp + 2.
+- The grid (Q11a, harmony audit help_controls U2). `cv_n_lambda` of `TRexGVSControl` is 100 instead of 1000,
+  the value of `TRexTikhonovControl` and of `cv.glmnet()`, which the 1.x versions called. The default rule
+  CV_1SE_CCD reads it, so a default run can choose another lambda2. The example of the guide pages 5 set 100 to
+  build fast, so it runs on the default now and its output stays.
+- T-Rex+SPCA keeps 1000 (his word, option 2). Round k with 100 for both gave 23 warnings in the Python SPCA tests
+  on Ubuntu and in the manylinux wheels: a component regresses its PCA score, a response without noise, so the CV
+  error falls toward the floor of the grid, and on 100 points the 1SE pick of the second component landed on the
+  last point in 16 of 100 fold seeds, on 1000 points in none (probe notes/research/harmony_audit/probes/, logs in
+  notes/tools/platform/logs_round_k_worktree_a1b82f24_2026-12-09). `TRexSPCAControl()` sets 1000, and the help
+  says why on the three surfaces. Tests: the defaults of both controls in C++, R and Python.
+- Round m on the working tree (2026-12-09, build_2026-12-09i, logs in
+  notes/tools/platform/logs_round_m_worktree_a1b82f24_2026-12-09) was green on all eight steps. C++ 824 of 824 on
+  macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64. R 4,004 on macOS and 3,995 on Ubuntu with WARN 0,
+  also in the three builds of the CRAN stand-in. pytest 1,162 without a warning on macOS, Ubuntu and the five
+  manylinux wheels. R CMD check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container. Round l
+  between them flagged the help page of `trex_spca_control()`, which the containers had copied before roxygen
+  wrote the default 1000. The stubs of the 16 T-solvers and of the two controls carry the new texts.
+
 #### Fix: Catchable library warnings, checked loads, one solver of T-Rex+GVS, guide pages 1, 3, 5, 7, 8, 11
 
 - His word after the quartet commit: the points 5 to 15 of the plan are resolved before he pushes. His decisions

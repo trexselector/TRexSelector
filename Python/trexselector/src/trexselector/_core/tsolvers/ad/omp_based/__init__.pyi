@@ -94,15 +94,15 @@ class TSolverACGP:
         """
     def get_active_dummy_indices(self) -> list[int]:
         """
-        Get indices of active dummy variables at the current step.
+        Get the indices of the active dummies at the current step, in the merged index space, so they start at get_dummy_start_index() and point at rows of get_beta_path().
         """
     def get_active_predictor_indices(self) -> list[int]:
         """
-        Get indices of active predictor (non-dummy) variables at the current step.
+        Get the indices of the active predictors at the current step (dummies excluded).
         """
     def get_actives(self) -> list[int]:
         """
-        Get indices of variables that are active at the current step.
+        Get the indices of the variables that are active at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_beta(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -142,7 +142,7 @@ class TSolverACGP:
         """
     def get_inactives(self) -> list[int]:
         """
-        Get indices of variables that are inactive at the current step.
+        Get the indices of the variables that are inactive at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_intercept(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> float:
         """
@@ -270,15 +270,15 @@ class TSolverGP:
         """
     def get_active_dummy_indices(self) -> list[int]:
         """
-        Get indices of active dummy variables at the current step.
+        Get the indices of the active dummies at the current step, in the merged index space, so they start at get_dummy_start_index() and point at rows of get_beta_path().
         """
     def get_active_predictor_indices(self) -> list[int]:
         """
-        Get indices of active predictor (non-dummy) variables at the current step.
+        Get the indices of the active predictors at the current step (dummies excluded).
         """
     def get_actives(self) -> list[int]:
         """
-        Get indices of variables that are active at the current step.
+        Get the indices of the variables that are active at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_beta(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -318,7 +318,7 @@ class TSolverGP:
         """
     def get_inactives(self) -> list[int]:
         """
-        Get indices of variables that are inactive at the current step.
+        Get the indices of the variables that are inactive at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_intercept(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> float:
         """
@@ -446,15 +446,15 @@ class TSolverMP:
         """
     def get_active_dummy_indices(self) -> list[int]:
         """
-        Get indices of active dummy variables at the current step.
+        Get the indices of the active dummies at the current step, in the merged index space, so they start at get_dummy_start_index() and point at rows of get_beta_path().
         """
     def get_active_predictor_indices(self) -> list[int]:
         """
-        Get indices of active predictor (non-dummy) variables at the current step.
+        Get the indices of the active predictors at the current step (dummies excluded).
         """
     def get_actives(self) -> list[int]:
         """
-        Get indices of variables that are active at the current step.
+        Get the indices of the variables that are active at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_beta(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -494,7 +494,7 @@ class TSolverMP:
         """
     def get_inactives(self) -> list[int]:
         """
-        Get indices of variables that are inactive at the current step.
+        Get the indices of the variables that are inactive at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_intercept(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> float:
         """
@@ -624,15 +624,15 @@ class TSolverNCGMP:
         """
     def get_active_dummy_indices(self) -> list[int]:
         """
-        Get indices of active dummy variables at the current step.
+        Get the indices of the active dummies at the current step, in the merged index space, so they start at get_dummy_start_index() and point at rows of get_beta_path().
         """
     def get_active_predictor_indices(self) -> list[int]:
         """
-        Get indices of active predictor (non-dummy) variables at the current step.
+        Get the indices of the active predictors at the current step (dummies excluded).
         """
     def get_actives(self) -> list[int]:
         """
-        Get indices of variables that are active at the current step.
+        Get the indices of the variables that are active at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_beta(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -672,7 +672,7 @@ class TSolverNCGMP:
         """
     def get_inactives(self) -> list[int]:
         """
-        Get indices of variables that are inactive at the current step.
+        Get the indices of the variables that are inactive at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_intercept(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> float:
         """
@@ -805,15 +805,15 @@ class TSolverOMP:
         """
     def get_active_dummy_indices(self) -> list[int]:
         """
-        Get indices of active dummy variables at the current step.
+        Get the indices of the active dummies at the current step, in the merged index space, so they start at get_dummy_start_index() and point at rows of get_beta_path().
         """
     def get_active_predictor_indices(self) -> list[int]:
         """
-        Get indices of active predictor (non-dummy) variables at the current step.
+        Get the indices of the active predictors at the current step (dummies excluded).
         """
     def get_actives(self) -> list[int]:
         """
-        Get indices of variables that are active at the current step.
+        Get the indices of the variables that are active at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_beta(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -853,7 +853,7 @@ class TSolverOMP:
         """
     def get_inactives(self) -> list[int]:
         """
-        Get indices of variables that are inactive at the current step.
+        Get the indices of the variables that are inactive at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_intercept(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> float:
         """
@@ -984,15 +984,15 @@ class TSolverOOLS:
         """
     def get_active_dummy_indices(self) -> list[int]:
         """
-        Get indices of active dummy variables at the current step.
+        Get the indices of the active dummies at the current step, in the merged index space, so they start at get_dummy_start_index() and point at rows of get_beta_path().
         """
     def get_active_predictor_indices(self) -> list[int]:
         """
-        Get indices of active predictor (non-dummy) variables at the current step.
+        Get the indices of the active predictors at the current step (dummies excluded).
         """
     def get_actives(self) -> list[int]:
         """
-        Get indices of variables that are active at the current step.
+        Get the indices of the variables that are active at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_beta(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -1032,7 +1032,7 @@ class TSolverOOLS:
         """
     def get_inactives(self) -> list[int]:
         """
-        Get indices of variables that are inactive at the current step.
+        Get the indices of the variables that are inactive at the current step, predictors and dummies, in the merged index space. The dummies start at get_dummy_start_index().
         """
     def get_intercept(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> float:
         """

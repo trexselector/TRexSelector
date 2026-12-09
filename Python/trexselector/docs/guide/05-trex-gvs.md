@@ -135,7 +135,6 @@ the number of $\lambda_2$ values whose profiled $\lambda_1$ optimum sat on a tru
 ```{code-cell} python
 cv_control = tsn.TRexGVSControl()
 cv_control.gvs_type = tsn.GVSType.EN
-cv_control.cv_n_lambda = 100
 cv_control.K = 10
 
 cv = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=cv_control, seed=5, verbose=False)
@@ -151,8 +150,7 @@ print("boundary_pick:      ", diag.boundary_pick)
 
 `grid_index` is the position of the chosen penalty on the tuner's grid of `grid_size` points, counted
 from 0, and `boundary_pick` says whether the pick sits on an edge of its grid, which the selector
-reports with a warning. The example lowers `cv_n_lambda` from its default of 1,000 to 100, so the page
-builds fast.
+reports with a warning.
 
 `gvs_lambda2_power_rule()` chooses the penalty by the selector's own principle instead. It runs one
 selection per value of a grid with common dummies and returns the smallest $\lambda_2$ whose selection

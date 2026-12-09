@@ -88,11 +88,11 @@ variable, numbered 1 to M without gaps (default: NULL).}
 CV \code{lambda2_method} paths (default: 10, matching \code{cv.glmnet}).
 Ignored when \code{lambda2 >= 0}.}
 
-\item{cv_n_lambda}{Number of points on the \code{lambda2} grid of the rules
-\code{"CV_1SE_SVD"}, \code{"CV_MIN_SVD"}, \code{"CV_1SE_CCD"}, \code{"CV_MIN_CCD"},
-\code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"} (default: 1000). The rules
-\code{"CV_1SE_IEN_CCD"} and \code{"CV_MIN_IEN_CCD"} use \code{cv_n_lambda2}.
-Ignored when \code{lambda2 >= 0}.}
+\item{cv_n_lambda}{Number of points on the \code{lambda2} grid of the rules \code{"CV_1SE_CCD"},
+\code{"CV_MIN_CCD"}, \code{"CV_1SE_SVD"} and \code{"CV_MIN_SVD"} (default: 1000, where
+\code{trex_gvs_control()} has 100). A component regresses its PCA score, a response without noise,
+so the CV error falls toward the floor of the grid, and the finer grid keeps the 1SE pick off its
+last point. Ignored when \code{lambda2 >= 0}.}
 
 \item{cv_n_lambda1}{IEN-geometry coordinate-descent tuners
 (\code{"CV_1SE_IEN_CCD"}, \code{"CV_MIN_IEN_CCD"}) only: points on the

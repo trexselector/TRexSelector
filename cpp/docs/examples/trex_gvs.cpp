@@ -117,7 +117,6 @@ int main() {
     //! [cv]
     TRexGVSControl cv_control;
     cv_control.gvs_type = GVSType::EN;
-    cv_control.cv_n_lambda = 100;
     cv_control.K = 10;
 
     TRexGVSSelector cv(X_map, y_map, 0.1, cv_control, 5, false);

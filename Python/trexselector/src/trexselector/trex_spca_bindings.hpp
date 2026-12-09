@@ -145,7 +145,11 @@ inline void bind_trex_spca(py::module& m) {
         "lambda2: a negative value (default: -1) lets the rule lambda2_method choose it, 0 is the T-LASSO "
         "without the ridge part, and a positive value is used as it is. A supplied value refers to the scale "
         "of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the "
-        "same shrinkage needs the value times n - 1.")
+        "same shrinkage needs the value times n - 1.\n"
+        "\n"
+        "cv_n_lambda is 1000 here and 100 in TRexGVSControl: a component regresses its PCA score, a response "
+        "without noise, so the CV error falls toward the floor of the grid, and the finer grid keeps the 1SE "
+        "pick off its last point.")
         .def(py::init<>())
         .def_readwrite("spca_mode",                  &TRexSPCAControl::spca_mode,
                        "Assembly of the sparse loading vectors (default: ACTIVE_SET).")

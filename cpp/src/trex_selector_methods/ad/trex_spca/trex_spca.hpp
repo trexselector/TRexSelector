@@ -121,8 +121,14 @@ struct TRexSPCAControl : tg::TRexGVSControl {
 
     /** @brief A fresh control names `solver_type` TENET_AUG, the elastic net as a LASSO
      *  on row-augmented data, which is the form of the paper. The GVS control names TENET,
-     *  which solves the same elastic net problem on the Gram matrix. */
-    TRexSPCAControl() { solver_type = disp::TSolverType::TENET_AUG; }
+     *  which solves the same elastic net problem on the Gram matrix.
+     *  `cv_n_lambda` is 1000 here and 100 in the GVS control: a component regresses its
+     *  PCA score, a response without noise, so the CV error falls toward the floor of the
+     *  grid, and the finer grid keeps the 1SE pick off its last point. */
+    TRexSPCAControl() {
+        solver_type = disp::TSolverType::TENET_AUG;
+        cv_n_lambda = 1000;
+    }
 
     // ====================================
     // Loading Assembly

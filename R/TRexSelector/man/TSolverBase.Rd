@@ -343,7 +343,8 @@ then one per step (\code{get_num_steps() + 1} values).
 \if{html}{\out{<a id="method-TSolverBase-get_actives"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverBase-get_actives}{}}}
 \subsection{\code{TSolverBase$get_actives()}}{
-  Get currently active variable indices.
+  Indices of the variables that are active at the current step, predictors and
+dummies, in the merged index space. The dummies start at \code{get_dummy_start_index()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$get_actives(r_index = TRUE)}
@@ -353,7 +354,7 @@ then one per step (\code{get_num_steps() + 1} values).
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r_index}}{Logical; if \code{TRUE} (default) indices are 1-based
-(R convention); if \code{FALSE} they are 0-based (Cpp convention).}
+(R convention); if \code{FALSE} they are 0-based (C++ convention).}
     }
     \if{html}{\out{</div>}}
   }
@@ -366,7 +367,8 @@ then one per step (\code{get_num_steps() + 1} values).
 \if{html}{\out{<a id="method-TSolverBase-get_inactives"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverBase-get_inactives}{}}}
 \subsection{\code{TSolverBase$get_inactives()}}{
-  Get currently inactive variable indices.
+  Indices of the variables that are inactive at the current step, predictors and
+dummies, in the merged index space. The dummies start at \code{get_dummy_start_index()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$get_inactives(r_index = TRUE)}
@@ -376,7 +378,7 @@ then one per step (\code{get_num_steps() + 1} values).
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r_index}}{Logical; if \code{TRUE} (default) indices are 1-based
-(R convention); if \code{FALSE} they are 0-based (Cpp convention).}
+(R convention); if \code{FALSE} they are 0-based (C++ convention).}
     }
     \if{html}{\out{</div>}}
   }
@@ -579,7 +581,7 @@ dummies alike).
 \if{html}{\out{<a id="method-TSolverBase-get_active_predictor_indices"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverBase-get_active_predictor_indices}{}}}
 \subsection{\code{TSolverBase$get_active_predictor_indices()}}{
-  Active predictor indices (1-based, dummies excluded).
+  Indices of the active predictors at the current step (1-based, dummies excluded).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$get_active_predictor_indices()}
@@ -594,7 +596,9 @@ dummies alike).
 \if{html}{\out{<a id="method-TSolverBase-get_active_dummy_indices"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverBase-get_active_dummy_indices}{}}}
 \subsection{\code{TSolverBase$get_active_dummy_indices()}}{
-  Active dummy indices (1-based within the dummy block).
+  Indices of the active dummies at the current step, 1-based in the merged index
+space, so they start at \code{get_dummy_start_index()} and point at rows of
+\code{get_beta_path()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$get_active_dummy_indices()}

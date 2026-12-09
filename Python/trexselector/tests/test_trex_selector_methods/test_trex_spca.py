@@ -66,6 +66,12 @@ def test_spca_control_default_gvs_type():
     assert ctrl.gvs_type == GVSType.EN
 
 
+def test_spca_control_default_cv_n_lambda():
+    """1000 grid points against 100 of the GVS control: a component's response has no noise."""
+    assert TRexSPCAControl().cv_n_lambda == 1000
+    assert trexselector.TRexGVSControl().cv_n_lambda == 100
+
+
 def test_spca_control_holds_the_gvs_and_the_base_settings():
     """The control derives from the GVS control, and a fresh one names the elastic net of the paper."""
     ctrl = TRexSPCAControl()

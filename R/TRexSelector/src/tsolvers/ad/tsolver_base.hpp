@@ -607,10 +607,12 @@ public:
      */
     const std::vector<std::vector<int>>& get_actions() const noexcept { return actions_; }
 
-    /** @brief Return the indices of active variables at each step. */
+    /** @brief Return the indices of the variables that are active at the current step, predictors
+     *  and dummies, in the merged index space. The dummies start at get_dummy_start_index(). */
     const std::vector<std::size_t>& get_actives() const noexcept { return actives_; }
 
-    /** @brief Return the indices of inactive variables at each step. */
+    /** @brief Return the indices of the variables that are inactive at the current step, predictors
+     *  and dummies, in the merged index space. The dummies start at get_dummy_start_index(). */
     const std::vector<std::size_t>& get_inactives() const noexcept { return inactives_; }
 
     /** @brief Return the indices of dropped variables at each step. */
@@ -639,10 +641,11 @@ public:
      *  keeps the duty to write back with the loaded statistics, which needs this. */
     bool is_preprocessed_like(const TSolverBase& other) const noexcept;
 
-    /** @brief Return the indices of active predictor variables at the current step. */
+    /** @brief Return the indices of the active predictors at the current step (dummies excluded). */
     std::vector<std::size_t> get_active_predictor_indices() const;
 
-    /** @brief Return the indices of active dummy variables at the current step. */
+    /** @brief Return the indices of the active dummies at the current step, in the merged index
+     *  space, so they start at get_dummy_start_index() and point at rows of get_beta_path(). */
     std::vector<std::size_t> get_active_dummy_indices() const;
 
     /**

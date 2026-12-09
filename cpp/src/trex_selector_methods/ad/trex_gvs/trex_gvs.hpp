@@ -321,10 +321,11 @@ struct TRexGVSControl : tc::TRexControl {
     int cv_n_folds = 10;
 
     /** @brief Number of points on the lambda2 grid of the rules CV_*_SVD,
-     *  CV_*_CCD and CV_*_TIK_SVD. Default: 1000. The rules CV_*_IEN_CCD use
-     *  cv_n_lambda2.
+     *  CV_*_CCD and CV_*_TIK_SVD. Default: 100, the grid length of cv.glmnet
+     *  and of TRexTikhonovControl. TRexSPCAControl sets 1000. The rules
+     *  CV_*_IEN_CCD use cv_n_lambda2.
      */
-    Eigen::Index cv_n_lambda = 1000;
+    Eigen::Index cv_n_lambda = 100;
 
     /** @brief Number of points on the geometric lambda2 grid searched by
      *  the IEN-geometry 2D tuner (CV_*_IEN_CCD). The scan is warm-started

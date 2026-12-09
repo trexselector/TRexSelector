@@ -138,6 +138,18 @@
   given once, with the number of times. Up to 2.0.3 they were printed on the console and could not be caught.
   The warning of `lambda2 = 0` of `trex_gvs_selector()` and `trex_spca_selector()` is the one of the library
   now, and the one of T-Rex+SPCA comes from `select()`, where the C++ selector is built.
+* `$get_actives()`, `$get_inactives()` and `$get_active_dummy_indices()` of the T-solvers count in the merged
+  index space of the predictors and the dummies, as the C++ library and the Python package do, so an index of
+  R is the index of C++ plus 1. Up to 2.0.3 the first two left the dummies out, and the third counted inside
+  the block of the dummies. A dummy index is now a row of `$get_beta_path()`, and
+  `$get_active_predictor_indices()` gives the predictors alone. `$get_actives()` and `$get_inactives()`
+  return integer vectors, as the other index methods do.
+* `cv_n_lambda` of `trex_gvs_control()` defaults to 100 points, as in `trex_tikhonov_control()` and in
+  `cv.glmnet()`, which the 1.x versions called. It was 1000. The default rule `"CV_1SE_CCD"` reads it, so a
+  selection that leaves `lambda2` to this rule chooses it on a coarser grid and can arrive at another `lambda2`,
+  and its cross-validation runs faster. `trex_spca_control()` keeps 1000, because a component regresses its PCA
+  score, a response without noise, whose CV error falls toward the floor of the grid, and the finer grid keeps
+  the pick of the one-standard-error rule off its last point.
 
 ## Fixed
 

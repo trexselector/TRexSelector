@@ -84,8 +84,7 @@ profiled \f$\lambda_1\f$ optimum sat on a truncation edge of the path (0 is heal
 
 `grid_index` is the position of the chosen penalty on the tuner's grid of `grid_size` points, counted
 from 0, and `boundary_pick` says whether the pick sits on an edge of its grid, which the selector
-reports with a warning. The example lowers `cv_n_lambda` from its default of 1,000 to 100, so the page
-builds fast.
+reports with a warning.
 
 `gvs_lambda2_power_rule()` chooses the penalty by the selector's own principle instead. It runs one
 selection per value of a grid with common dummies and returns the smallest \f$\lambda_2\f$ whose

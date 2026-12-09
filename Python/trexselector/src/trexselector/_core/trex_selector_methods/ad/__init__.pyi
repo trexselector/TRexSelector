@@ -1689,7 +1689,7 @@ class TRexGVSControl(TRexControl):
     @property
     def cv_n_lambda(self) -> int:
         """
-        Number of points on the lambda2 grid of the rules CV_*_SVD, CV_*_CCD and CV_*_TIK_SVD (default 1000). The rules CV_*_IEN_CCD use cv_n_lambda2.
+        Number of points on the lambda2 grid of the rules CV_*_SVD, CV_*_CCD and CV_*_TIK_SVD (default 100, as in cv.glmnet, and 1000 in TRexSPCAControl). The rules CV_*_IEN_CCD use cv_n_lambda2.
         """
     @cv_n_lambda.setter
     def cv_n_lambda(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1958,6 +1958,8 @@ class TRexSPCAControl(TRexGVSControl):
     Three inherited settings follow a rule of the selector. gvs_type must be GVSType.EN (the default), and IEN raises ValueError, because the method is defined on the elastic net. lambda2_method is CV_1SE_CCD (default), CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD, and the rules of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD) raise ValueError. The L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.
 
     lambda2: a negative value (default: -1) lets the rule lambda2_method choose it, 0 is the T-LASSO without the ridge part, and a positive value is used as it is. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
+
+    cv_n_lambda is 1000 here and 100 in TRexGVSControl: a component regresses its PCA score, a response without noise, so the CV error falls toward the floor of the grid, and the finer grid keeps the 1SE pick off its last point.
     """
     def __init__(self) -> None:
         ...

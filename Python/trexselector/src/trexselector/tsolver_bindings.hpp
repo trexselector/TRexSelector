@@ -504,15 +504,18 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "for the addition and -(j+1) for the removal of 0-based "
              "variable j (decode with abs(a) - 1).")
         .def("get_actives", &PySolverWrapper<Solver>::get_actives,
-             "Get indices of variables that are active at the current step.")
+             "Get the indices of the variables that are active at the current step, predictors and "
+             "dummies, in the merged index space. The dummies start at get_dummy_start_index().")
         .def("get_inactives", &PySolverWrapper<Solver>::get_inactives,
-             "Get indices of variables that are inactive at the current step.")
+             "Get the indices of the variables that are inactive at the current step, predictors and "
+             "dummies, in the merged index space. The dummies start at get_dummy_start_index().")
         .def("get_dropped_indices", &PySolverWrapper<Solver>::get_dropped_indices,
              "Get indices of variables that were dropped during the execution.")
         .def("get_active_predictor_indices", &PySolverWrapper<Solver>::get_active_predictor_indices,
-             "Get indices of active predictor (non-dummy) variables at the current step.")
+             "Get the indices of the active predictors at the current step (dummies excluded).")
         .def("get_active_dummy_indices", &PySolverWrapper<Solver>::get_active_dummy_indices,
-             "Get indices of active dummy variables at the current step.")
+             "Get the indices of the active dummies at the current step, in the merged index space, so "
+             "they start at get_dummy_start_index() and point at rows of get_beta_path().")
         .def("get_num_actives", &PySolverWrapper<Solver>::get_num_actives,
              "Calculate how many variables are currently active.")
         .def("get_dummy_start_index", &PySolverWrapper<Solver>::get_dummy_start_index,
