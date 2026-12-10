@@ -212,10 +212,50 @@ def test_a_control_of_another_class_is_refused_with_the_text_of_the_package():
         tsn.TRexSelector(X.copy(order="F"), y.copy(), M=2)
 
 
-def test_the_keyword_constructor_lists_the_fields_and_refuses_a_field_given_twice():
+@pytest.mark.parametrize("name", CONTROLS + ["Lambda2PowerRuleControl"])
+def test_the_keyword_constructor_lists_the_fields(name):
+    cls = getattr(tsn, name)
+    listed = cls.__init__.__doc__.split("Fields: ")[1].split(".")[0].split(", ")
+    assert listed and all(listed), name
+    control = cls()
+    for field in listed:                         # each listed name is a field of the control
+        setattr(control, field, getattr(control, field))
+    if name == "Lambda2PowerRuleControl":
+        assert listed == ["grid", "knee_tolerance"]
+
+
+def test_the_keyword_constructor_refuses_a_field_given_twice():
     doc = tsn.TRexDAControl.__init__.__doc__
-    assert "Fields: " in doc and "da_method" in doc and "tFDR" in doc and "seed" in doc
+    assert "da_method" in doc and "tFDR" in doc and "seed" in doc
     assert "cor_coef" not in doc                 # an old name is no field
     with pytest.warns(FutureWarning), pytest.raises(TypeError) as error:
         tsn.TRexBiobankScreeningControl(target_FDR_trex=0.2, tFDR=0.3)
     assert str(error.value) == "TRexBiobankScreeningControl() got the field 'tFDR' and its old name 'target_FDR_trex'"
+
+
+def test_tik_control_marks_a_call_of_1_0_3_of_the_tikhonov_rule():
+    X, y = _data()
+    groups = [j // 3 for j in range(12)]
+    control = tsn.TRexTikhonovControl(K=5, penalty_structure=tsn.TikhonovPenaltyStructure.GROUP_CENTERING,
+                                      prior_groups=groups)
+    rule_control = tsn.Lambda2PowerRuleControl(grid=[0.0, 1.0])
+    old, texts = _future_warnings(lambda: tsn.tikhonov_lambda2_power_rule(X.copy(order="F"), y, tik_control=control,
+                                                                           rule_control=rule_control))
+    assert texts == ["The argument tik_control is deprecated. Use tikhonov_control."]
+    assert old.seed == 0                         # the seed 0 of 1.0.3, and quiet, as in R
+    assert control.seed == -1 and control.verbose  # the caller's control
+    with pytest.raises(TypeError, match="got the argument 'tikhonov_control' and its old name 'tik_control'"):
+        tsn.tikhonov_lambda2_power_rule(X.copy(order="F"), y, tikhonov_control=control, tik_control=control)
+
+
+def test_texts_of_a_rule_control_and_of_a_value_in_the_place_of_the_base_control():
+    X, y = _data()
+    with pytest.raises(TypeError) as error:
+        tsn.gvs_lambda2_power_rule(X.copy(order="F"), y, tsn.Lambda2PowerRuleControl())
+    assert str(error.value) == ("gvs_lambda2_power_rule() got a Lambda2PowerRuleControl in the place of gvs_control. "
+                                "Use gvs_lambda2_power_rule(<data>, gvs_control) with the fields of the control.")
+    with pytest.raises(TypeError) as error:
+        _future_warnings(lambda: tsn.TRexDASelector(X.copy(order="F"), y.copy(), 0.3, tsn.TRexDAControl(K=5), 11))
+    assert str(error.value) == ("TRexDASelector() got an int in the place of trex_control, the base control of 1.0.3, "
+                                "in the order TRexDASelector(X, y, tFDR, da_control, trex_control, seed, verbose). "
+                                "Pass None there, or pass the arguments by keyword.")

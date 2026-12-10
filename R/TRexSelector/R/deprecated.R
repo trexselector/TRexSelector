@@ -620,12 +620,24 @@ print.trex_old_constants <- function(x, ...) {
 }
 
 # A base control of 2.0.3, which is gone. NULL, its default in some calls of 2.0.3, passes in silence,
-# and a control stops with what to use. owner names the call, such as "TRexDASelector$new()".
-.gone_unless_null <- function(owner, name, value, use) {
-  if (!is.null(value)) {
-    stop(.gone_text(paste0("The argument ", name, " of ", owner), use), call. = FALSE)
+# a control stops with what to use, and any other value stops with the order of 2.0.3. owner names the
+# call, such as "TRexDASelector$new()", and order is the call of 2.0.3 with its arguments in their order.
+.gone_unless_null <- function(owner, name, value, use, order) {
+  if (is.null(value)) {
+    return(invisible(NULL))
   }
-  invisible(NULL)
+  if (!is.list(value)) {
+    got <- if (is.atomic(value) && length(value) == 1L) format(value) else paste("an object of class", class(value)[1L])
+    stop(owner, " got ", got, " in the place of ", name, ", the base control of 2.0.3, in the order ", order,
+         ". Pass NULL there, or pass the arguments by name.", call. = FALSE)
+  }
+  stop(.gone_text(paste0("The argument ", name, " of ", owner), use), call. = FALSE)
+}
+
+# The call of $new() of 2.0.3 with the arguments of its function in .RELEASED_CONSTRUCTORS.
+.released_order <- function(owner) {
+  arguments <- setdiff(names(formals(.RELEASED_CONSTRUCTORS[[owner]])), c("...", ".named"))
+  paste0(owner, "$new(", paste(arguments, collapse = ", "), ")")
 }
 
 # $new() of the old class names takes the arguments of 2.0.3 for one release, list(<old class> =
@@ -660,7 +672,8 @@ print.trex_old_constants <- function(x, ...) {
   },
   TRexBiobankScreeningSelector = function(X, Y, tFDR = NULL, seed = NULL, verbose = NULL, biobank_control = NULL,
                                           screen_control = NULL, control = NULL, ..., .named = NULL) {
-    .gone_unless_null("TRexBiobankScreeningSelector$new()", "screen_control", screen_control, .BIOBANK_SETTINGS)
+    .gone_unless_null("TRexBiobankScreeningSelector$new()", "screen_control", screen_control, .BIOBANK_SETTINGS,
+                      .released_order("TRexBiobankScreeningSelector"))
     .gone_base_control("TRexBiobankScreeningSelector", control)
     biobank_control <- .released_control("TRexBiobankScreeningSelector", "biobank_control", biobank_control,
                                          list(...), "biobank_screening_control", trex_biobank_screening_control,
@@ -688,7 +701,8 @@ print.trex_old_constants <- function(x, ...) {
 
 # The base control of $new() of 2.0.3 for a derived selector, with the text of .CONSTRUCTOR_ARGUMENTS.
 .gone_base_control <- function(owner, control) {
-  .gone_unless_null(paste0(owner, "$new()"), "control", control, .CONSTRUCTOR_ARGUMENTS[[owner]]$gone[["control"]])
+  .gone_unless_null(paste0(owner, "$new()"), "control", control, .CONSTRUCTOR_ARGUMENTS[[owner]]$gone[["control"]],
+                    .released_order(owner))
 }
 
 # Old function names whose arguments of 2.0.3 differ from those of the new name, list(<old> = function):

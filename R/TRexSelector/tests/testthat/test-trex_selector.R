@@ -552,3 +552,29 @@ test_that("T-Rex+Screening does not use the target", {
   expect_gt(length(low[[1]]), 0L)
   expect_identical(low, run(0.5))
 })
+
+
+test_that("a control of another kind and a value in the place of the base control get a text of the package", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X[, 1:15] + 0
+  y <- Gauss_data$y
+  expect_error(trex_gvs_selector(X, y, trex_control(K = 5)),
+               paste("trex_gvs_selector(): gvs_control must be a list from trex_gvs_control() or NULL. Got: a list",
+                     "without the field gvs_type."), fixed = TRUE)
+  expect_error(trex_gvs_lambda2_power_rule(X, y, trex_lambda2_power_rule_control()),
+               "gvs_control must be a list from trex_gvs_control() or NULL. Got: a list without the field gvs_type.",
+               fixed = TRUE)
+  expect_error(trex_spca_selector(X, 2),
+               paste("The number of components M, the target tFDR, the seed and the output verbose are arguments",
+                     "of trex_spca_control(), such as trex_spca_control(M = 2, tFDR = 0.05)."), fixed = TRUE)
+  control <- trex_gvs_control(K = 3, verbose = FALSE)
+  expect_error(with_old_names(suppressWarnings(trex_gvs_lambda2_power_rule(X, y, 0.2, control, 5, c(0, 1)),
+                                               classes = "deprecatedWarning")),
+               paste("trex_gvs_lambda2_power_rule() got 5 in the place of control, the base control of 2.0.3, in the",
+                     "order trex_gvs_lambda2_power_rule(X, y, tFDR, gvs_control, control, seed, grid, knee_tolerance,",
+                     "verbose). Pass NULL there, or pass the arguments by name."), fixed = TRUE)
+  expect_error(with_old_names(suppressWarnings(TRexDASelector$new(X, y, 0.1, 1, FALSE, trex_da_control(K = 3), 7),
+                                               classes = "deprecatedWarning")),
+               paste("TRexDASelector$new() got 7 in the place of control, the base control of 2.0.3, in the order",
+                     "TRexDASelector$new(X, y, tFDR, seed, verbose, da_control, control)."), fixed = TRUE)
+})

@@ -21,7 +21,9 @@ destroys the covariance of the dummies within a cluster.
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", verbose = FALSE))
+# lambda2 = 1 fixes the ridge weight, and without it the cross-validation chooses it
+sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", lambda2 = 1,
+                                                verbose = FALSE))
 sel$select()
 sel$selected_indices
 }

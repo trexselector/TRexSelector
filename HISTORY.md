@@ -10,6 +10,42 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-10
 
+#### Fix: tik_control marks a call of 1.0.3 in Python as in R, a control of another kind gets a clear text
+
+- The re-check of ddc64e7b (notes/research/selector_shape/recheck.md) confirmed the five major fixes, 34 of 39
+  findings and every point that held before. It found one gap between the surfaces and a few small points, and
+  his word on the proposals: "I agree with the proposals".
+- The gap. `tikhonov_lambda2_power_rule(X, y, tik_control=c)` of Python drew a seed and printed nine lines, where R
+  keeps the seed 0 of 2.0.3 and runs quiet. Python follows R: the old keyword `tik_control` of the rule marks a
+  call of 1.0.3, warns once and keeps the seed 0 for a control at its default seed and the quiet run. The rule
+  leaves the rename row of `tik_control` in MIGRATION.md.
+- The help example of `trex_gvs_selector()` warned about a boundary pick of `CV_1SE_CCD` in 7 of 10 runs. It comes
+  from the data, Gauss_data with independent columns, and not from the grid of 100 points (8 of 10 seeds warned
+  with 100 and with 1000 points). The example fixes `lambda2 = 1` and says that without it the cross-validation
+  chooses it, and it runs without a warning in 10 of 10 runs.
+- `Lambda2PowerRuleControl` lists its fields in the docstring of its keyword constructor, because its fields are
+  bound before it. The test of the list runs over the eight controls.
+- Texts. A rule control in the place of the control of a power rule gets the text of the package in Python. R knows the
+  kind of a control list of a method by a field of its control function, so a list of another kind stops with "must be a
+  list from trex_gvs_control() or NULL. Got: a list without the field gvs_type." instead of "argument is of length
+  zero". The base control has no such field, so a list built by hand with a few of its fields reaches the checks of the
+  library, as a test of test-trex_core.R pins. The texts of T-Rex+SPCA name `M`, such as `trex_spca_control(M = 2, tFDR
+  = 0.05)`. A value in the place of the base control that is no control names the order of the released call. R NEWS,
+  MIGRATION.md and the two Python rule docstrings say that the seed 0 holds for a control at its default seed and that
+  the call runs quiet unless it passes `verbose`.
+- Left as it is (his word): clang names the released overload by its template arguments, `TRexSelector<double,
+  0>`, in its warning, whose text names the new call.
+- Tests. Python 1,199 (ten new), R 4,085 (in test-trex_selector.R).
+- Round r failed in the R parts alone, at one test and one NOTE. The check of the kind of a control list asked
+  the base control for a field too, so a list built by hand with a few fields, which test-trex_core.R pins,
+  stopped before the checks of the library. And the new line of the GVS example had 108 characters, where R CMD
+  check takes 100 in an example ("Rd line widths"). Both are fixed. Round s on the working tree (build_2026-12-10f,
+  logs in notes/tools/platform/logs_round_s_worktree_ddc64e7b_2026-12-10) was green on all eight steps: C++ 834 of
+  834 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,085 on macOS and 4,076 on Ubuntu with
+  WARN 0, also in the three builds of the CRAN stand-in, pytest 1,199 without a warning on macOS, Ubuntu and the
+  five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container,
+  Sphinx without a warning.
+
 #### Fix: The released forms keep what the control sets, the base control has its place, {} takes the control
 
 - The double check of 2fb442c1 by four agents (notes/research/selector_shape/, one list in FINDINGS.md) found five

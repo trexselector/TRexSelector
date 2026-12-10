@@ -889,7 +889,7 @@ of the attribute.
 | `bio_ctrl`       | `biobank_screening_control` | `TRexBiobankScreeningSelector()`                                                              |
 | `spca_ctrl`      | `spca_control`              | `TRexSPCASelector()`                                                                          |
 | `ctrl`           | `spca_control`              | `TRexSPCASelector()`                                                                          |
-| `tik_control`    | `tikhonov_control`          | `TRexTikhonovSelector()` and `tikhonov_lambda2_power_rule()`                                  |
+| `tik_control`    | `tikhonov_control`          | `TRexTikhonovSelector()`                                                                      |
 
 ### Names without an alias
 
@@ -915,9 +915,10 @@ The use of such a name raises an error that names what to use.
 The old shape runs for one release, by position and by keyword. Each argument that is a field now, `tFDR`,
 `M`, `seed`, `verbose`, `grid` and `knee_tolerance`, raises a `FutureWarning` that names the field and goes
 into a copy of the control, so the control of the caller stays unchanged. A field that the call leaves out
-keeps the value of the control, and the power rules keep the seed 0 and the quiet run of 1.0.3 where the
-control has its defaults. The base control `trex_control` of a derived selector is gone: `None` in its place
-passes, and a control raises a `TypeError` that names what to use.
+keeps the value of the control. The power rules keep the seed 0 of 1.0.3 for a control at its default seed and
+run quiet unless the call passes `verbose`, and the old keyword `tik_control` of the Tikhonov rule marks such
+a call too. The base control `trex_control` of a derived selector is gone: `None` in its place passes, and a
+control raises a `TypeError` that names what to use.
 
 | Old call                                                                                                  | New call                                                            | Note                                                                                               |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -1190,10 +1191,10 @@ The use of such a name raises an error that names what to use.
 ### Calls with a new shape
 
 The old shape stays for one release. Its use raises a `deprecatedWarning` that names the new call, and then it
-does what it did. A field that the call leaves out keeps the value of the control, and the power rules keep
-the seed 0 and the quiet run of 2.0.3 where the control has its defaults. By name, an argument of 2.0.3 beside
-a call of today warns on its own and goes into a copy of its control. The base control `control` of 2.0.3 is
-gone: `NULL` passes, and a control stops with an error that names what to use.
+does what it did. A field that the call leaves out keeps the value of the control. The power rules keep the
+seed 0 of 2.0.3 for a control at its default seed and run quiet unless the call passes `verbose`. By name, an
+argument of 2.0.3 beside a call of today warns on its own and goes into a copy of its control. The base
+control `control` of 2.0.3 is gone: `NULL` passes, and a control stops with an error that names what to use.
 
 | Old call                                                                                                  | New call                                                                 | Note                                                                                      |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |

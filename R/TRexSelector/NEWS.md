@@ -399,9 +399,9 @@
 * The calls of `trex_gvs_lambda2_power_rule()` and `trex_tikhonov_lambda2_power_rule()` in the order of 2.0.3,
   `(X, y, tFDR, <control>, control, seed, grid, knee_tolerance, verbose)`, and the calls with `tik_control` are
   deprecated. They run for one release and warn once. By name, each of `tFDR`, `seed`, `verbose`, `grid` and
-  `knee_tolerance` beside a call of today warns and goes into a copy of its control. Where a call leaves them
-  out, the seed 0 and the quiet run of 2.0.3 hold for a control at its default seed, and a seed that the
-  control sets stays.
+  `knee_tolerance` beside a call of today warns and goes into a copy of its control. Such a call keeps the
+  seed 0 of 2.0.3 for a control at its default seed, so a seed that the control sets stays, and it runs quiet
+  unless it passes `verbose`.
 * `target_FDR_trex` of `trex_biobank_screening_control()` has the name `tFDR`, and the old name warns for one
   release. The old function name `trex_biobank_control()` keeps the argument order of 2.0.3,
   `(lower_bound_FDR, upper_bound_FDR, target_FDR_trex)`.

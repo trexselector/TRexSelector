@@ -686,12 +686,12 @@ class TRexTikhonovSelector(TRexSelector):
 _RULE_RELEASED = {"seed": 0, "verbose": False}
 
 
-@alias_keywords(tik_control="tikhonov_control")
 @removed_keywords(trex_control="the fields of tikhonov_control, such as tikhonov_control.K")
 @run_arguments("tikhonov_control",
                ("tFDR", "tikhonov_control", "trex_control", "seed", "grid", "knee_tolerance", "verbose"),
                _required_tikhonov_control, TRexTikhonovControl, rule=("rule_control", Lambda2PowerRuleControl),
-               released_missing=_RULE_RELEASED, base_slot="trex_control", base_use=_base_use("tikhonov_control"))
+               released_missing=_RULE_RELEASED, base_slot="trex_control", base_use=_base_use("tikhonov_control"),
+               released_keyword="tik_control")
 def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
                                 tikhonov_control: TRexTikhonovControl | None = None,
                                 rule_control: Lambda2PowerRuleControl | None = None) -> Lambda2PowerRuleResult:
@@ -731,8 +731,10 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
 
     The call of 1.0.3, with ``tFDR``, ``seed``, ``grid``, ``knee_tolerance``
     and ``verbose`` as arguments, runs for one release: each of them gives a
-    ``FutureWarning`` and goes into a copy of a control. Such a call keeps the
-    seed 0 and the quiet run of 1.0.3 when it does not name them.
+    ``FutureWarning`` and goes into a copy of a control. The old keyword
+    ``tik_control`` marks such a call as well. Such a call keeps the seed 0 of
+    1.0.3 for a control at its default seed, so a seed that the control sets
+    stays, and it runs quiet unless it passes ``verbose``.
     """
     if tikhonov_control is None:
         _required_tikhonov_control()
@@ -781,7 +783,8 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
     The call of 1.0.3, with ``tFDR``, ``seed``, ``grid``, ``knee_tolerance``
     and ``verbose`` as arguments, runs for one release: each of them gives a
     ``FutureWarning`` and goes into a copy of a control. Such a call keeps the
-    seed 0 and the quiet run of 1.0.3 when it does not name them.
+    seed 0 of 1.0.3 for a control at its default seed, so a seed that the
+    control sets stays, and it runs quiet unless it passes ``verbose``.
     """
     if gvs_control is None:
         gvs_control = TRexGVSControl()

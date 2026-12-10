@@ -199,8 +199,6 @@ inline void bind_trex_tikhonov(py::module& m) {
         "input of a rule, holds everything the probes share. Construct it with keywords, "
         "Lambda2PowerRuleControl(grid=[0, 1, 10], knee_tolerance=0), or set the fields.");
     rule_control.def(py::init<>(), "The defaults: the grid of the pilot rule and the knee tolerance 1.");
-    trex_py::def_keyword_init<tik::Lambda2PowerRuleControl>(rule_control, "Lambda2PowerRuleControl");
-    trex_py::def_copy<tik::Lambda2PowerRuleControl>(rule_control);
     rule_control
         .def_readwrite("grid", &tik::Lambda2PowerRuleControl::grid, "lambda2 candidates (>= 0, finite), stated "
             "for columns of unit L2 norm. The rule sorts them and drops duplicates. Under ScalingMode.ZSCORE the "
@@ -209,6 +207,9 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readwrite("knee_tolerance", &tik::Lambda2PowerRuleControl::knee_tolerance, "How many selections "
             "below the largest count still count as on the plateau. Default 1, and 0 reads the largest "
             "selection, ties toward the smallest lambda2.");
+    // After the fields, so the keyword constructor lists them
+    trex_py::def_keyword_init<tik::Lambda2PowerRuleControl>(rule_control, "Lambda2PowerRuleControl");
+    trex_py::def_copy<tik::Lambda2PowerRuleControl>(rule_control);
 
     py::class_<tik::Lambda2PowerRuleResult>(m, "Lambda2PowerRuleResult",
         "The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags.")

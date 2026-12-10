@@ -798,7 +798,7 @@ class Lambda2PowerRuleControl:
         """
         Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
 
-        Fields: .
+        Fields: grid, knee_tolerance.
         """
     @property
     def grid(self) -> list[float]:

@@ -487,7 +487,8 @@ trex_tikhonov_lambda2_power_rule <- function(X, y, tikhonov_control, rule_contro
 .released_tikhonov_power_rule <- function(X, y, tFDR = NULL, tik_control = NULL, control = NULL, seed = NULL,
                                           grid = NULL, knee_tolerance = NULL, verbose = NULL) {
   .gone_unless_null("trex_tikhonov_lambda2_power_rule()", "control", control,
-                    .GONE_ARGUMENTS$trex_tikhonov_lambda2_power_rule[["control"]])
+                    .GONE_ARGUMENTS$trex_tikhonov_lambda2_power_rule[["control"]],
+                    .OLD_CALL_SHAPES$trex_tikhonov_lambda2_power_rule[["old"]])
   if (is.null(tik_control)) {
     stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
          "it carries the penalty matrix K or the penalty structure).")

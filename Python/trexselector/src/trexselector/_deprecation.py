@@ -389,7 +389,7 @@ RULE_FIELDS = ("grid", "knee_tolerance")
 
 def run_arguments(control: str, released: tuple, make_control, control_kinds, *, n_data: int = 2,
                   rule: tuple | None = None, released_missing: dict | None = None, base_slot: str | None = None,
-                  base_use: str = ""):
+                  base_use: str = "", released_keyword: str | None = None):
     """Decorator for a selector or a power rule of today, which takes the data and one control (and a
     power rule its rule control): the call of 1.0.3 runs for one release.
 
@@ -403,17 +403,20 @@ def run_arguments(control: str, released: tuple, make_control, control_kinds, *,
     ``base_use``. ``released_missing`` holds the values a call of 1.0.3 had without the argument, where
     they differ from the control (the power rules ran with seed 0 and quiet). Such a value goes only
     into a field that the control has at its default, so a seed that the control sets stays. ``rule``
-    is ``(name, rule_kind)`` of the rule control.
+    is ``(name, rule_kind)`` of the rule control. ``released_keyword`` is the old keyword of the control,
+    which marks a call of 1.0.3: it warns, gives the control, and the call keeps ``released_missing``.
     """
     import copy
 
     kinds = control_kinds if isinstance(control_kinds, tuple) else (control_kinds,)
     run_fields = tuple(name for name in RUN_FIELDS if name != "M" or hasattr(kinds[0], "M"))
     fields = run_fields + (RULE_FIELDS if rule else ())
+    data = ("X", "y")[:n_data]
 
     def decorate(function):
         owner = function.__qualname__.removesuffix(".__init__")
         is_method = function.__qualname__.endswith(".__init__")
+        order = f"{owner}({', '.join(data + tuple(released))})"
 
         @functools.wraps(function)
         def wrapper(*args, **kwargs):
@@ -423,9 +426,17 @@ def run_arguments(control: str, released: tuple, make_control, control_kinds, *,
             values = {}
             given_control = kwargs.pop(control, None)
             given_rule = kwargs.pop(rule[0], None) if rule else None
+            released_call = False
+            if released_keyword is not None and released_keyword in kwargs:
+                if given_control is not None:
+                    raise TypeError(f"{owner}() got the argument {control!r} and its old name {released_keyword!r}")
+                warn_deprecated(f"The argument {released_keyword}", control)
+                given_control = kwargs.pop(released_keyword)
+                released_call = True
             # Every control has the field tFDR, so a control of a wrong class is a call of today and
-            # gets the text of the class below
-            today = not rest or ((rest[0] is None or hasattr(type(rest[0]), "tFDR"))
+            # gets the text of the class below, and so does a rule control in the place of the control
+            today = not rest or ((rest[0] is None or hasattr(type(rest[0]), "tFDR")
+                                  or (rule is not None and isinstance(rest[0], rule[1])))
                                  and len(rest) <= (2 if rule else 1)
                                  and (len(rest) < 2 or rest[1] is None or isinstance(rest[1], rule[1])))
             if today:
@@ -445,8 +456,13 @@ def run_arguments(control: str, released: tuple, make_control, control_kinds, *,
                             raise TypeError(f"{owner}() got multiple values for argument '{control}'")
                         given_control = value
                     elif name == base_slot:
-                        if value is not None:
+                        if value is not None and hasattr(type(value), "tFDR"):
                             raise TypeError(gone_text(f"The argument {base_slot} of {owner}()", base_use))
+                        if value is not None:
+                            kind = type(value).__name__
+                            raise TypeError(f"{owner}() got {_article(kind)} {kind} in the place of {base_slot}, the "
+                                            f"base control of 1.0.3, in the order {order}. Pass None there, or "
+                                            f"pass the arguments by keyword.")
                     else:
                         values[name] = value
             for name in list(kwargs):
@@ -461,7 +477,7 @@ def run_arguments(control: str, released: tuple, make_control, control_kinds, *,
                 kind = type(given_control).__name__
                 raise TypeError(f"{owner}() got {_article(kind)} {kind} in the place of {control}. "
                                 f"Use {owner}(<data>, {control}) with the fields of the control.")
-            if not values:
+            if not values and not released_call:
                 if rule:
                     kwargs[rule[0]] = given_rule
                 return function(*head, **{control: given_control}, **kwargs)

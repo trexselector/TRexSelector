@@ -2014,8 +2014,7 @@
    "old": "tik_control",
    "new": "tikhonov_control",
    "owners": [
-    "TRexTikhonovSelector",
-    "tikhonov_lambda2_power_rule"
+    "TRexTikhonovSelector"
    ]
   }
  ],

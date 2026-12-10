@@ -259,16 +259,40 @@ trex_control <- function(tFDR = 0.1,
 }
 
 
+# A field that only the lists of one control function of a method hold, so that .check_control_argument()
+# knows the kind of a list. The base control has none: a list built by hand with a few of its fields reaches
+# the checks of the library.
+.CONTROL_MARKERS <- c(
+  trex_da_control = "da_method", trex_gvs_control = "gvs_type", trex_screening_control = "screening_method",
+  trex_biobank_screening_control = "lower_bound_FDR", trex_spca_control = "spca_mode",
+  trex_tikhonov_control = "penalty_structure"
+)
+
 # The control argument of a selector function or a power rule: a control list of maker() or NULL. A
-# number in its place, the target of a call of a release before 2.1.0, stops with the way of today.
+# number in its place, the target of a call of a release before 2.1.0, stops with the way of today, and
+# so does a list of another kind.
 .check_control_argument <- function(owner, name, value, maker) {
-  if (is.null(value) || (is.list(value) && !is.null(names(value)) && all(names(value) != ""))) {
+  if (is.null(value)) {
     return(invisible(NULL))
   }
-  got <- if (is.atomic(value) && length(value) == 1L) format(value) else paste("an object of class", class(value)[1L])
-  stop(owner, "(): ", name, " must be a list from ", maker, "() or NULL. Got: ", got, ". The target tFDR, ",
-       "the seed and the output verbose are arguments of ", maker, "(), such as ", maker, "(tFDR = 0.05).",
-       call. = FALSE)
+  fields <- if (maker == "trex_spca_control") {
+    c("The number of components M, the target tFDR, the seed and the output verbose", "M = 2, tFDR = 0.05")
+  } else {
+    c("The target tFDR, the seed and the output verbose", "tFDR = 0.05")
+  }
+  if (is.list(value) && !is.null(names(value)) && all(names(value) != "")) {
+    marker <- .CONTROL_MARKERS[maker]
+    if (is.na(marker) || marker %in% names(value)) {
+      return(invisible(NULL))
+    }
+    got <- paste("a list without the field", marker)
+  } else if (is.atomic(value) && length(value) == 1L) {
+    got <- format(value)
+  } else {
+    got <- paste("an object of class", class(value)[1L])
+  }
+  stop(owner, "(): ", name, " must be a list from ", maker, "() or NULL. Got: ", got, ". ", fields[1L],
+       " are arguments of ", maker, "(), such as ", maker, "(", fields[2L], ").", call. = FALSE)
 }
 
 

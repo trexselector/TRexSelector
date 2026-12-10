@@ -56,7 +56,9 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", verbose = FALSE))
+#' # lambda2 = 1 fixes the ridge weight, and without it the cross-validation chooses it
+#' sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", lambda2 = 1,
+#'                                                 verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
@@ -231,7 +233,9 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", verbose = FALSE))
+#' # lambda2 = 1 fixes the ridge weight, and without it the cross-validation chooses it
+#' sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", lambda2 = 1,
+#'                                                 verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
@@ -341,7 +345,8 @@ trex_gvs_lambda2_power_rule <- function(X, y, gvs_control = NULL, rule_control =
 .released_gvs_power_rule <- function(X, y, tFDR = NULL, gvs_control = NULL, control = NULL, seed = NULL,
                                      grid = NULL, knee_tolerance = NULL, verbose = NULL) {
   .gone_unless_null("trex_gvs_lambda2_power_rule()", "control", control,
-                    .GONE_ARGUMENTS$trex_gvs_lambda2_power_rule[["control"]])
+                    .GONE_ARGUMENTS$trex_gvs_lambda2_power_rule[["control"]],
+                    .OLD_CALL_SHAPES$trex_gvs_lambda2_power_rule[["old"]])
   if (is.null(gvs_control)) gvs_control <- trex_gvs_control()
   trex_gvs_lambda2_power_rule(X, y, .with_released_rule_fields(gvs_control, tFDR, seed, verbose),
                               trex_lambda2_power_rule_control(.first_given(grid, trex_default_lambda2_grid()),
