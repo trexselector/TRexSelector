@@ -364,8 +364,8 @@ class TRexDASelector(TRexSelector):
         is omitted.
     """
     @removed_keywords(trex_control="the fields of da_control, such as da_control.K")
-    @run_arguments("da_control", ("tFDR", "da_control", "seed", "verbose"), TRexDAControl, TRexControl,
-                   base_control=TRexControl, base_use=_base_use("da_control"))
+    @run_arguments("da_control", ("tFDR", "da_control", "trex_control", "seed", "verbose"), TRexDAControl,
+                   TRexDAControl, base_slot="trex_control", base_use=_base_use("da_control"))
     def __init__(self, X: np.ndarray, y: np.ndarray, da_control: TRexDAControl | None = None):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
@@ -450,6 +450,11 @@ class TRexGVSSelector(TRexSelector):
     stands for ``TIENET``. Every other solver raises ``ValueError``, also
     ``TLARS``, the default of ``TRexControl``.
 
+    The control holds the target FDR level ``tFDR``, the ``seed`` and the
+    output ``verbose`` with the other settings. The call of 1.0.3, with them
+    as arguments, runs for one release: each of them gives a
+    ``FutureWarning`` and goes into a copy of the control.
+
     Parameters
     ----------
     X : numpy.ndarray of shape (n, p)
@@ -464,8 +469,8 @@ class TRexGVSSelector(TRexSelector):
         track ``TIENET`` or ``TIENET_AUG`` (or the default ``TENET``).
     """
     @removed_keywords(trex_control="the fields of gvs_control, such as gvs_control.K")
-    @run_arguments("gvs_control", ("tFDR", "gvs_control", "seed", "verbose"), TRexGVSControl, TRexControl,
-                   base_control=TRexControl, base_use=_base_use("gvs_control"))
+    @run_arguments("gvs_control", ("tFDR", "gvs_control", "trex_control", "seed", "verbose"), TRexGVSControl,
+                   TRexGVSControl, base_slot="trex_control", base_use=_base_use("gvs_control"))
     def __init__(self, X: np.ndarray, y: np.ndarray, gvs_control: TRexGVSControl | None = None):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
@@ -575,6 +580,11 @@ class TRexTikhonovSelector(TRexSelector):
     ``TRexTikhonovControl`` names it. Any other solver raises ``ValueError``,
     also ``TLARS``, the default of ``TRexControl``.
 
+    The control holds the target FDR level ``tFDR``, the ``seed`` and the
+    output ``verbose`` with the other settings. The call of 1.0.3, with them
+    as arguments, runs for one release: each of them gives a
+    ``FutureWarning`` and goes into a copy of the control.
+
     Parameters
     ----------
     X : numpy.ndarray of shape (n, p)
@@ -589,8 +599,9 @@ class TRexTikhonovSelector(TRexSelector):
     """
     @alias_keywords(tik_control="tikhonov_control")
     @removed_keywords(trex_control="the fields of tikhonov_control, such as tikhonov_control.K")
-    @run_arguments("tikhonov_control", ("tFDR", "tikhonov_control", "seed", "verbose"), _required_tikhonov_control,
-                   TRexControl, base_control=TRexControl, base_use=_base_use("tikhonov_control"))
+    @run_arguments("tikhonov_control", ("tFDR", "tikhonov_control", "trex_control", "seed", "verbose"),
+                   _required_tikhonov_control, TRexTikhonovControl, base_slot="trex_control",
+                   base_use=_base_use("tikhonov_control"))
     def __init__(self, X: np.ndarray, y: np.ndarray, tikhonov_control: TRexTikhonovControl | None = None):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
@@ -677,10 +688,10 @@ _RULE_RELEASED = {"seed": 0, "verbose": False}
 
 @alias_keywords(tik_control="tikhonov_control")
 @removed_keywords(trex_control="the fields of tikhonov_control, such as tikhonov_control.K")
-@run_arguments("tikhonov_control", ("tFDR", "tikhonov_control", "seed", "grid", "knee_tolerance", "verbose"),
-               _required_tikhonov_control, TRexControl, rule=("rule_control", Lambda2PowerRuleControl),
-               released_missing=_RULE_RELEASED, base_control=TRexControl,
-               base_use=_base_use("tikhonov_control"))
+@run_arguments("tikhonov_control",
+               ("tFDR", "tikhonov_control", "trex_control", "seed", "grid", "knee_tolerance", "verbose"),
+               _required_tikhonov_control, TRexTikhonovControl, rule=("rule_control", Lambda2PowerRuleControl),
+               released_missing=_RULE_RELEASED, base_slot="trex_control", base_use=_base_use("tikhonov_control"))
 def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
                                 tikhonov_control: TRexTikhonovControl | None = None,
                                 rule_control: Lambda2PowerRuleControl | None = None) -> Lambda2PowerRuleResult:
@@ -733,9 +744,9 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
 
 
 @removed_keywords(trex_control="the fields of gvs_control, such as gvs_control.K")
-@run_arguments("gvs_control", ("tFDR", "gvs_control", "seed", "grid", "knee_tolerance", "verbose"), TRexGVSControl,
-               TRexControl, rule=("rule_control", Lambda2PowerRuleControl), released_missing=_RULE_RELEASED,
-               base_control=TRexControl, base_use=_base_use("gvs_control"))
+@run_arguments("gvs_control", ("tFDR", "gvs_control", "trex_control", "seed", "grid", "knee_tolerance", "verbose"),
+               TRexGVSControl, TRexGVSControl, rule=("rule_control", Lambda2PowerRuleControl),
+               released_missing=_RULE_RELEASED, base_slot="trex_control", base_use=_base_use("gvs_control"))
 def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
                            gvs_control: TRexGVSControl | None = None,
                            rule_control: Lambda2PowerRuleControl | None = None) -> Lambda2PowerRuleResult:
@@ -788,6 +799,11 @@ class TRexScreeningSelector(TRexSelector):
     with an FDR estimate, in one pass of the random experiments, until one dummy is
     included (T = 1), with as many dummies as variables (L = p).
 
+    The control holds the ``seed`` and the output ``verbose`` with the other
+    settings. The call of 1.0.3, with them as arguments, runs for one
+    release: each of them gives a ``FutureWarning`` and goes into a copy of
+    the control.
+
     Parameters
     ----------
     X : numpy.ndarray of shape (n, p)
@@ -800,8 +816,9 @@ class TRexScreeningSelector(TRexSelector):
     """
     @alias_keywords(screen_control="screening_control")
     @removed_keywords(trex_control="the fields of screening_control, such as screening_control.K")
-    @run_arguments("screening_control", ("screening_control", "seed", "verbose"), TRexScreeningControl,
-                   TRexControl, base_control=TRexControl, base_use=_base_use("screening_control"))
+    @run_arguments("screening_control", ("screening_control", "trex_control", "seed", "verbose"),
+                   TRexScreeningControl, TRexScreeningControl, base_slot="trex_control",
+                   base_use=_base_use("screening_control"))
     def __init__(self, X: np.ndarray, y: np.ndarray, screening_control: TRexScreeningControl | None = None):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
@@ -908,7 +925,7 @@ class TRexBiobankScreeningSelector:
 
     @alias_keywords(bio_ctrl="biobank_screening_control")
     @run_arguments("biobank_screening_control", ("biobank_screening_control", "seed", "verbose"),
-                   TRexBiobankScreeningControl, TRexControl)
+                   TRexBiobankScreeningControl, TRexBiobankScreeningControl)
     def __init__(self, X: np.ndarray, Y, biobank_screening_control: TRexBiobankScreeningControl | None = None):
 
         self.X = np.asfortranarray(X, dtype=np.float64)
@@ -1004,7 +1021,7 @@ class TRexSPCASelector:
     """
 
     @alias_keywords(spca_ctrl="spca_control", ctrl="spca_control")
-    @run_arguments("spca_control", ("spca_control", "seed", "verbose"), TRexSPCAControl, TRexControl, n_data=1)
+    @run_arguments("spca_control", ("spca_control", "seed", "verbose"), TRexSPCAControl, TRexSPCAControl, n_data=1)
     def __init__(self, X: np.ndarray, spca_control: TRexSPCAControl | None = None):
         self.X = np.asfortranarray(X, dtype=np.float64)
         if spca_control is None:
@@ -1017,7 +1034,7 @@ class TRexSPCASelector:
         # The result of the selector, kept so that a property copies nothing. It is empty before select().
         self._result: TRexSPCAResult = self._selector.get_result()
 
-    def select(self, *args, **kwargs) -> TRexSPCAResult:
+    def select(self, M: int | None = None, tFDR: float | None = None) -> TRexSPCAResult:
         """
         Run the T-Rex sparse PCA selection.
 
@@ -1032,18 +1049,8 @@ class TRexSPCASelector:
             the two explained variances. The properties of the selector hold
             the same values.
         """
-        if args or kwargs:
-            names = ("M", "tFDR")
-            if len(args) > len(names):
-                raise TypeError(f"TRexSPCASelector.select() takes at most {len(names)} arguments of 1.0.3, "
-                                f"M and tFDR, but {len(args)} were given")
-            values = dict(zip(names, args))
-            for name, value in kwargs.items():
-                if name not in names:
-                    raise TypeError(f"TRexSPCASelector.select() got an unexpected keyword argument '{name}'")
-                if name in values:
-                    raise TypeError(f"TRexSPCASelector.select() got multiple values for argument '{name}'")
-                values[name] = value
+        values = {name: value for name, value in (("M", M), ("tFDR", tFDR)) if value is not None}
+        if values:
             for name in values:
                 warn_deprecated(f"The argument {name} of select()", f"spca_control.{name}")
             control = copy.copy(self._control)

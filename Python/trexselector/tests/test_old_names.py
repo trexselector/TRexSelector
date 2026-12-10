@@ -915,8 +915,9 @@ def test_the_argument_trex_control_is_gone(signal_data):
 
 
 def test_a_call_in_the_old_argument_order_is_refused(signal_data):
-    """1.0 passed the base control behind the control of the method. The biobank call of 1.0.3, with its
-    control third, runs with a warning on its seed."""
+    """1.0 passed the base control behind the control of the method, which is gone: a control in its place
+    stops with what to use. The biobank call of 1.0.3, with its control third, runs with a warning on its
+    seed."""
     X, y, n, p = signal_data
     base = trexselector.TRexControl()
     tikhonov = _tikhonov_control(p)
@@ -934,8 +935,7 @@ def test_a_call_in_the_old_argument_order_is_refused(signal_data):
         ("gvs_lambda2_power_rule", "gvs_control"):
             lambda: trexselector.gvs_lambda2_power_rule(X, y, 0.1, trexselector.TRexGVSControl(), base, 3),
     }
-    # The same calls with every argument of 1.0 have one argument more than the callable takes today.
-    # They get the same error, and not the count of Python.
+    # The same calls with every argument of 1.0 get the same error.
     grid = [0.0, 1.0]
     in_full = {
         ("TRexDASelector", "da_control"):
@@ -955,8 +955,8 @@ def test_a_call_in_the_old_argument_order_is_refused(signal_data):
     assert set(in_full) == set(behind)
     for calls in (behind, in_full):
         for (owner, keyword), call in calls.items():
-            message = (f"{owner}() got a TRexControl in the place of seed, the argument order of an earlier "
-                       f"version. Use the fields of {keyword}, such as {keyword}.K and {keyword}.seed.")
+            message = (f"The argument trex_control of {owner}() is gone. Use the fields of {keyword}, such as "
+                       f"{keyword}.K and {keyword}.seed.")
             with pytest.raises(TypeError, match=re.escape(message)):
                 call()
     # a seed passed by its keyword is checked as well, and a call of today runs

@@ -209,7 +209,6 @@
                              trex_method = "screening_method", use_bootstrap_CI = "use_bootstrap_ci"),
   trex_spca_control = c(lambda_2 = "lambda2", en_solver = "solver_type", mode = "spca_mode"),
   trex_tikhonov_control = c(lambda_2 = "lambda2", pilot_L_multiplier = "pilot_dummy_multiplier"),
-  trex_tikhonov_lambda2_power_rule = c(tik_control = "tikhonov_control"),
   trex_biobank_screening_control = c(target_FDR_trex = "tFDR"),
   trex_set_num_threads = c(n = "n_threads")
 )
@@ -267,14 +266,14 @@
     note = "`$fit(X, M)` returns a `PCAResult`. `$fit()` of the old shape returns the object."
   ),
   trex_gvs_lambda2_power_rule = c(
-    old = "trex_gvs_lambda2_power_rule(X, y, tFDR, gvs_control, seed, grid, knee_tolerance, verbose)",
+    old = "trex_gvs_lambda2_power_rule(X, y, tFDR, gvs_control, control, seed, grid, knee_tolerance, verbose)",
     new = "trex_gvs_lambda2_power_rule(X, y, gvs_control, rule_control)",
-    note = "The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default."
+    note = "The arguments go to the two controls, and the old shape keeps the seed 0 and stays quiet."
   ),
   trex_tikhonov_lambda2_power_rule = c(
-    old = "trex_tikhonov_lambda2_power_rule(X, y, tFDR, tikhonov_control, seed, grid, knee_tolerance, verbose)",
+    old = "trex_tikhonov_lambda2_power_rule(X, y, tFDR, tik_control, control, seed, grid, knee_tolerance, verbose)",
     new = "trex_tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control)",
-    note = "The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default."
+    note = "The arguments go to the two controls, and the old shape keeps the seed 0 and stays quiet."
   )
 )
 
@@ -381,7 +380,8 @@
 # internal generator, and $new() warns and names the function to use. A class
 # of a user that inherits from the old name keeps working. With released, a
 # function with the arguments of $new() of 2.0.3, $new() takes those arguments
-# and hands the arguments of today to the internal generator.
+# and hands the arguments of today to the internal generator. The function gets
+# the names that the caller wrote in .named, so an old name warns only if written.
 .deprecated_class <- function(old, generator, use, released = NULL) {
   # R6 reads the generator when the first object is built, so it is fixed here
   force(generator)
@@ -403,7 +403,7 @@
   } else {
     body(initialize) <- bquote({
       .warn_deprecated(paste0(.(old), "$new()"), paste0(.(use), "()"))
-      arguments <- .(released)(...)
+      arguments <- .(released)(..., .named = ...names())
       if (length(arguments) == 3L) {
         super$initialize(arguments[[1L]], arguments[[2L]], arguments[[3L]])
       } else {
@@ -545,6 +545,10 @@ print.trex_old_constants <- function(x, ...) {
       call <- match.call(expand.dots = TRUE)
     }
     arguments <- as.list(call)[-1L]
+    # A gone argument of NULL, the default of 2.0.3 for the base control of the power rules, means nothing
+    for (old in intersect(names(arguments), names(gone))) {
+      if (is.null(eval(arguments[[old]], parent.frame()))) arguments[[old]] <- NULL
+    }
     .refuse_arguments(owner, arguments, gone)
     arguments <- .rename_arguments(owner, arguments, renamed)
     eval(as.call(c(list(as.name(owner)), arguments)), .named_scope(owner, fn, parent.frame()))
@@ -589,8 +593,7 @@ print.trex_old_constants <- function(x, ...) {
   gone <- .CONSTRUCTOR_ARGUMENTS[[owner]]$gone
   given <- names(dots)
   if (is.null(given) || any(given == "")) {
-    hint <- if (length(gone)) paste0(" The control that stood there is gone. Use ", gone[[1L]], ".") else ""
-    stop(owner, "$new() got an argument without a name after its last argument.", hint, call. = FALSE)
+    stop(owner, "$new() got an argument without a name after its last argument.", call. = FALSE)
   }
   for (old in intersect(given, names(gone))) {
     stop(.gone_text(paste0("The argument ", old, " of ", owner, "$new()"), gone[[old]]), call. = FALSE)
@@ -603,62 +606,90 @@ print.trex_old_constants <- function(x, ...) {
 }
 
 # The control of a call of $new() of 2.0.3: the argument of 2.0.3 named old, which warns when the
-# name of today differs, the argument of today in dots, or else the default control.
-.released_control <- function(owner, old, value, dots, new, default) {
+# caller wrote its name and the name of today differs, the argument of today in dots, or else the
+# default control. named are the names that the caller wrote.
+.released_control <- function(owner, old, value, dots, new, default, named = NULL) {
   from_dots <- .released_dots(owner, dots, new)
   if (!is.null(value) && !is.null(from_dots)) {
     stop(owner, "$new() got the argument '", new, "' and its old name '", old, "'.", call. = FALSE)
   }
-  if (!is.null(value) && old != new) {
+  if (!is.null(value) && old != new && old %in% named) {
     .warn_deprecated(paste0("The argument ", old), new)
   }
   .first_given(value, from_dots, default())
+}
+
+# A base control of 2.0.3, which is gone. NULL, its default in some calls of 2.0.3, passes in silence,
+# and a control stops with what to use. owner names the call, such as "TRexDASelector$new()".
+.gone_unless_null <- function(owner, name, value, use) {
+  if (!is.null(value)) {
+    stop(.gone_text(paste0("The argument ", name, " of ", owner), use), call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 # $new() of the old class names takes the arguments of 2.0.3 for one release, list(<old class> =
 # function(<arguments of 2.0.3>)). Each function gives the data and a copy of the control with the
 # target, the seed and the output of the call. The deprecated generator warns once for the call.
 .RELEASED_CONSTRUCTORS <- list(
-  TRexSelector = function(X, y, tFDR = 0.1, seed = -1, verbose = TRUE, control = NULL, ...) {
-    control <- .released_control("TRexSelector", "control", control, list(...), "trex_control", trex_control)
+  TRexSelector = function(X, y, tFDR = NULL, seed = NULL, verbose = NULL, control = NULL, ..., .named = NULL) {
+    control <- .released_control("TRexSelector", "control", control, list(...), "trex_control", trex_control,
+                                 .named)
     list(X, y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
   },
-  TRexDASelector = function(X, y, tFDR = 0.1, seed = -1, verbose = TRUE, da_control = NULL, ...) {
-    control <- .released_control("TRexDASelector", "da_control", da_control, list(...), "da_control",
-                                 trex_da_control)
-    list(X, y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+  TRexDASelector = function(X, y, tFDR = NULL, seed = NULL, verbose = NULL, da_control = NULL, control = NULL, ...,
+                            .named = NULL) {
+    .gone_base_control("TRexDASelector", control)
+    da_control <- .released_control("TRexDASelector", "da_control", da_control, list(...), "da_control",
+                                    trex_da_control, .named)
+    list(X, y, .with_run_fields(da_control, tFDR = tFDR, seed = seed, verbose = verbose))
   },
-  TRexGVSSelector = function(X, y, tFDR = 0.1, seed = -1, verbose = TRUE, gvs_control = NULL, ...) {
-    control <- .released_control("TRexGVSSelector", "gvs_control", gvs_control, list(...), "gvs_control",
-                                 trex_gvs_control)
-    list(X, y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+  TRexGVSSelector = function(X, y, tFDR = NULL, seed = NULL, verbose = NULL, gvs_control = NULL, control = NULL,
+                             ..., .named = NULL) {
+    .gone_base_control("TRexGVSSelector", control)
+    gvs_control <- .released_control("TRexGVSSelector", "gvs_control", gvs_control, list(...), "gvs_control",
+                                     trex_gvs_control, .named)
+    list(X, y, .with_run_fields(gvs_control, tFDR = tFDR, seed = seed, verbose = verbose))
   },
-  TRexScreeningSelector = function(X, y, seed = -1, verbose = TRUE, screen_control = NULL, ...) {
-    control <- .released_control("TRexScreeningSelector", "screen_control", screen_control, list(...),
-                                 "screening_control", trex_screening_control)
-    list(X, y, .with_run_fields(control, seed = seed, verbose = verbose))
+  TRexScreeningSelector = function(X, y, seed = NULL, verbose = NULL, screen_control = NULL, control = NULL, ...,
+                                   .named = NULL) {
+    .gone_base_control("TRexScreeningSelector", control)
+    screening_control <- .released_control("TRexScreeningSelector", "screen_control", screen_control, list(...),
+                                           "screening_control", trex_screening_control, .named)
+    list(X, y, .with_run_fields(screening_control, seed = seed, verbose = verbose))
   },
-  TRexBiobankScreeningSelector = function(X, Y, tFDR = NULL, seed = -1, verbose = FALSE, biobank_control = NULL,
-                                          ...) {
-    control <- .released_control("TRexBiobankScreeningSelector", "biobank_control", biobank_control, list(...),
-                                 "biobank_screening_control", trex_biobank_screening_control)
-    # A tFDR of NULL, the default of 2.0.3, keeps the target of the control
-    list(X, Y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+  TRexBiobankScreeningSelector = function(X, Y, tFDR = NULL, seed = NULL, verbose = NULL, biobank_control = NULL,
+                                          screen_control = NULL, control = NULL, ..., .named = NULL) {
+    .gone_unless_null("TRexBiobankScreeningSelector$new()", "screen_control", screen_control, .BIOBANK_SETTINGS)
+    .gone_base_control("TRexBiobankScreeningSelector", control)
+    biobank_control <- .released_control("TRexBiobankScreeningSelector", "biobank_control", biobank_control,
+                                         list(...), "biobank_screening_control", trex_biobank_screening_control,
+                                         .named)
+    list(X, Y, .with_run_fields(biobank_control, tFDR = tFDR, seed = seed, verbose = verbose))
   },
-  TRexSPCASelector = function(X, M, tFDR, control = NULL, seed = -1L, verbose = FALSE, ...) {
+  TRexSPCASelector = function(X, M = NULL, tFDR = NULL, control = NULL, seed = NULL, verbose = NULL, ...,
+                              .named = NULL) {
     control <- .released_control("TRexSPCASelector", "control", control, list(...), "spca_control",
-                                 trex_spca_control)
+                                 trex_spca_control, .named)
     list(X, .with_run_fields(control, M = M, tFDR = tFDR, seed = seed, verbose = verbose))
   },
-  TRexTikhonovSelector = function(X, y, tFDR = 0.1, seed = -1, verbose = TRUE, tik_control = NULL, ...) {
-    control <- .released_control("TRexTikhonovSelector", "tik_control", tik_control, list(...), "tikhonov_control",
-                                 function() {
-                                   stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
-                                        "it carries the penalty matrix K or the penalty structure).", call. = FALSE)
-                                 })
-    list(X, y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+  TRexTikhonovSelector = function(X, y, tFDR = NULL, seed = NULL, verbose = NULL, tik_control = NULL, control = NULL,
+                                  ..., .named = NULL) {
+    .gone_base_control("TRexTikhonovSelector", control)
+    tikhonov_control <- .released_control("TRexTikhonovSelector", "tik_control", tik_control, list(...),
+                                          "tikhonov_control", function() {
+                                            stop("tikhonov_control is required (build it with ",
+                                                 "trex_tikhonov_control(); it carries the penalty matrix K ",
+                                                 "or the penalty structure).", call. = FALSE)
+                                          }, .named)
+    list(X, y, .with_run_fields(tikhonov_control, tFDR = tFDR, seed = seed, verbose = verbose))
   }
 )
+
+# The base control of $new() of 2.0.3 for a derived selector, with the text of .CONSTRUCTOR_ARGUMENTS.
+.gone_base_control <- function(owner, control) {
+  .gone_unless_null(paste0(owner, "$new()"), "control", control, .CONSTRUCTOR_ARGUMENTS[[owner]]$gone[["control"]])
+}
 
 # Old function names whose arguments of 2.0.3 differ from those of the new name, list(<old> = function):
 # the function takes the arguments of 2.0.3 in their order, warns and calls the new name.
@@ -670,11 +701,58 @@ print.trex_old_constants <- function(x, ...) {
   }
 )
 
-# A call of a power rule in the shape of 2.0.3: an argument the shape of today does not have, a number
-# in the place of the control (tFDR), or a list in the place of the rule control that is not one.
-.released_power_rule_call <- function(control, rule_control, dots) {
-  length(dots) > 0L || is.numeric(control) ||
-    (!is.null(rule_control) && !setequal(names(rule_control), c("grid", "knee_tolerance")))
+# A call of a power rule in the order of 2.0.3: a number behind the data, the target of 2.0.3, or the
+# old name tik_control. Such a call runs through the function of that shape (.run_released_call).
+.released_power_rule_call <- function(control, dots) {
+  is.numeric(control) || "tik_control" %in% names(dots)
+}
+
+# The two controls of a power rule of today. An argument of 2.0.3 by name beside them (tFDR, seed,
+# verbose, grid, knee_tolerance) warns once and goes into a copy of its control, with the run fields
+# of 2.0.3 that .with_released_rule_fields() keeps. maker names the control function of the rule.
+.power_rule_controls <- function(owner, name, maker, control, rule_control, dots) {
+  .check_control_argument(owner, name, control, maker)
+  if (is.null(control)) control <- match.fun(maker)()
+  if (is.null(rule_control)) rule_control <- trex_lambda2_power_rule_control()
+  if (!is.list(rule_control) || !all(c("grid", "knee_tolerance") %in% names(rule_control))) {
+    stop(owner, "(): rule_control must be a list from trex_lambda2_power_rule_control() or NULL.", call. = FALSE)
+  }
+  if (length(dots) == 0L) {
+    return(list(control = control, rule_control = rule_control))
+  }
+  given <- names(dots)
+  if (is.null(given) || any(given == "")) {
+    stop(owner, "() got an argument without a name after its last argument.", call. = FALSE)
+  }
+  rule_fields <- c("grid", "knee_tolerance")
+  unknown <- setdiff(given, c("tFDR", "seed", "verbose", rule_fields))
+  if (length(unknown)) {
+    stop(owner, "() got an unused argument: ", unknown[1L], call. = FALSE)
+  }
+  for (field in given) {
+    .warn_deprecated(paste0("The argument ", field),
+                     paste0(if (field %in% rule_fields) "rule_control" else name, "$", field))
+  }
+  list(control = .with_released_rule_fields(control, dots[["tFDR"]], dots[["seed"]], dots[["verbose"]]),
+       rule_control = trex_lambda2_power_rule_control(
+         grid = .first_given(dots[["grid"]], rule_control$grid),
+         knee_tolerance = .first_given(dots[["knee_tolerance"]], rule_control$knee_tolerance)
+       ))
+}
+
+# The run fields of a power rule called with arguments of 2.0.3: what the call gives, else the seed 0 of
+# 2.0.3 for a control at its default seed -1, and the quiet run of 2.0.3. A seed that the control sets
+# stays.
+.with_released_rule_fields <- function(control, tFDR, seed, verbose) {
+  if (!is.null(tFDR)) control$tFDR <- tFDR
+  if (!is.null(seed)) {
+    control$seed <- seed
+  } else if (isTRUE(control$seed == -1)) {
+    control$seed <- 0
+  }
+  control$verbose <- if (is.null(verbose)) FALSE else verbose
+  .check_run_fields(control$tFDR, control$seed, control$verbose)
+  control
 }
 
 # Runs a call in the shape of 2.0.3 through the function of that shape, which warns once with the

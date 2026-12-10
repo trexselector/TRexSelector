@@ -98,7 +98,9 @@ The names of the library changed in this release, so that C++, R and Python shar
 The file [MIGRATION.md](https://github.com/trexselector/TRexSelector/blob/main/MIGRATION.md) of the
 repository lists every old and new name, and `tools/migration/migrate_cpp_names.py` rewrites the old
 names in user code. Types, enumeration types and enumerators keep their old names for one release
-with a deprecation warning, while functions and struct fields change at once.
+with a deprecation warning, while functions and struct fields change at once. Every selector takes its
+data and one control, which holds the target `tFDR`, the `seed` and the output `verbose`, and the
+constructors and the power rules of 1.0.3 keep working for one release with a deprecation warning.
 
 ## A first run of the T-Rex selector
 

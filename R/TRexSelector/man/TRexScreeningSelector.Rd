@@ -146,7 +146,9 @@ experiments. They are the sample of the bootstrap.}
 \if{html}{\out{<a id="method-TRexScreeningSelector-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-TRexScreeningSelector-initialize}{}}}
 \subsection{\code{TRexScreeningSelector$new()}}{
-  Create a new TRexScreeningSelector object.
+  Create a new TRexScreeningSelector object. Use \code{\link{trex_screening_selector}()}, which calls
+this constructor. \code{TRexScreeningSelector$new()} is deprecated. For one release it takes the
+arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexScreeningSelector$new(X, y, screening_control = NULL)}

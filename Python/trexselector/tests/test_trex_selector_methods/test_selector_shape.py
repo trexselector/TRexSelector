@@ -2,6 +2,7 @@
 control. The defaults per class, the keyword constructor and the copy of the controls, the calls of 1.0.3
 that run for one release, and the seed and the output of the power rules."""
 import copy
+import re
 import warnings
 
 import numpy as np
@@ -71,25 +72,29 @@ def test_the_calls_of_1_0_3_warn_per_argument_and_select_as_the_calls_of_today()
     def run(cls, *args, **kwargs):
         return cls(X.copy(order="F"), y.copy(), *args, **kwargs).select()
 
+    # The order of 1.0.3: the derived selectors had the base control trex_control in front of the seed
     cases = [
-        (tsn.TRexSelector, tsn.TRexControl, "trex_control"),
-        (tsn.TRexDASelector, tsn.TRexDAControl, "da_control"),
-        (tsn.TRexGVSSelector, lambda **kw: tsn.TRexGVSControl(lambda2=1.0, **kw), "gvs_control"),
+        (tsn.TRexSelector, tsn.TRexControl, "trex_control", ()),
+        (tsn.TRexDASelector, tsn.TRexDAControl, "da_control", (None,)),
+        (tsn.TRexGVSSelector, lambda **kw: tsn.TRexGVSControl(lambda2=1.0, **kw), "gvs_control", (None,)),
     ]
-    for cls, make, keyword in cases:
+    expected = [f"The argument {f} is deprecated. Use {{}}.{f}." for f in ("tFDR", "seed", "verbose")]
+    for cls, make, keyword, base in cases:
         today = run(cls, make(K=5, tFDR=0.2, seed=3, verbose=False))
         assert np.asarray(today.selected_var).sum() > 0, keyword
         control = make(K=5)
-        old, texts = _future_warnings(lambda: run(cls, 0.2, control, 3, False))
-        assert texts == [f"The argument {f} is deprecated. Use {keyword}.{f}." for f in ("tFDR", "seed", "verbose")]
+        old, texts = _future_warnings(lambda: run(cls, 0.2, control, *base, 3, False))
+        assert texts == [text.format(keyword) for text in expected]
         assert np.array_equal(old.selected_var, today.selected_var), keyword
         assert (control.tFDR, control.seed, control.verbose) == (0.1, -1, True)   # the caller's control
-        by_keyword, _ = _future_warnings(lambda: run(cls, tFDR=0.2, seed=3, verbose=False, **{keyword: make(K=5)}))
+        by_keyword, texts = _future_warnings(lambda: run(cls, tFDR=0.2, seed=3, verbose=False,
+                                                         **{keyword: make(K=5)}))
+        assert texts == [text.format(keyword) for text in expected]
         assert np.array_equal(by_keyword.selected_var, today.selected_var), keyword
 
     screening_today = run(tsn.TRexScreeningSelector, tsn.TRexScreeningControl(K=5, seed=3, verbose=False))
-    screening, texts = _future_warnings(lambda: run(tsn.TRexScreeningSelector, tsn.TRexScreeningControl(K=5), 3,
-                                                    False))
+    screening, texts = _future_warnings(lambda: run(tsn.TRexScreeningSelector, tsn.TRexScreeningControl(K=5), None,
+                                                    3, False))
     assert texts == ["The argument seed is deprecated. Use screening_control.seed.",
                      "The argument verbose is deprecated. Use screening_control.verbose."]
     assert np.array_equal(screening.selected_var, screening_today.selected_var)
@@ -135,5 +140,82 @@ def test_screening_does_not_use_the_target():
 
 def test_an_object_in_the_place_of_the_control_that_is_none_is_refused():
     X, y = _data()
-    with pytest.raises(TypeError, match="TRexSPCASelector\\(\\) got a int in the place of spca_control"):
+    with pytest.raises(TypeError, match="TRexSPCASelector\\(\\) got an int in the place of spca_control"):
         tsn.TRexSPCASelector(X.copy(order="F"), 2, 0.2)
+
+
+
+def test_the_base_control_of_1_0_3_has_its_place():
+    X, y = _data()
+
+    def run(*args, **kwargs):
+        return tsn.TRexDASelector(X.copy(order="F"), y.copy(), *args, **kwargs)
+
+    gone = re.escape("The argument trex_control of TRexDASelector() is gone. Use the fields of da_control")
+    with pytest.raises(TypeError, match=gone):
+        _future_warnings(lambda: run(0.2, tsn.TRexDAControl(K=5), tsn.TRexControl(), 3, False))
+    with pytest.raises(TypeError, match=gone):
+        run(tsn.TRexDAControl(K=5), trex_control=tsn.TRexControl())
+    # None, the default of 1.0.3, passes in silence, by position and by keyword
+    _, texts = _future_warnings(lambda: run(tsn.TRexDAControl(K=5), trex_control=None))
+    assert texts == []
+    with pytest.raises(TypeError, match="takes 8 positional arguments in the order of 1.0.3, but 9 were given"):
+        _future_warnings(lambda: run(0.2, tsn.TRexDAControl(K=5), None, 3, False, 1))
+
+
+def test_the_tikhonov_calls_of_1_0_3_select_as_the_calls_of_today():
+    X, y = _data()
+    groups = [j // 3 for j in range(12)]
+
+    def control(**kw):
+        return tsn.TRexTikhonovControl(K=5, penalty_structure=tsn.TikhonovPenaltyStructure.GROUP_CENTERING,
+                                       prior_groups=groups, lambda2=1.0, **kw)
+
+    today = tsn.TRexTikhonovSelector(X.copy(order="F"), y.copy(), control(tFDR=0.2, seed=3, verbose=False)).select()
+    assert np.asarray(today.selected_var).sum() > 0
+    old, texts = _future_warnings(lambda: tsn.TRexTikhonovSelector(X.copy(order="F"), y.copy(), 0.2, control(), None,
+                                                                   3, False).select())
+    assert len(texts) == 3
+    assert np.array_equal(old.selected_var, today.selected_var)
+
+    rule_control = tsn.Lambda2PowerRuleControl(grid=[0.0, 1.0])
+    rule_today = tsn.tikhonov_lambda2_power_rule(X.copy(order="F"), y, control(tFDR=0.2, seed=0, verbose=False),
+                                                 rule_control)
+    rule_old, texts = _future_warnings(lambda: tsn.tikhonov_lambda2_power_rule(X.copy(order="F"), y, 0.2, control(),
+                                                                               None, 0, [0.0, 1.0]))
+    assert texts == ["The argument tFDR is deprecated. Use tikhonov_control.tFDR.",
+                     "The argument seed is deprecated. Use tikhonov_control.seed.",
+                     "The argument grid is deprecated. Use rule_control.grid."]
+    assert rule_old.seed == rule_today.seed == 0
+    assert list(rule_old.counts()) == list(rule_today.counts())
+
+
+def test_a_power_rule_with_an_argument_of_1_0_3_keeps_the_seed_of_its_control():
+    X, y = _data()
+    control, texts = _future_warnings(lambda: tsn.gvs_lambda2_power_rule(
+        X.copy(order="F"), y, tsn.TRexGVSControl(K=5, seed=42, verbose=False), grid=[0.0, 1.0]))
+    assert control.seed == 42
+    assert texts == ["The argument grid is deprecated. Use rule_control.grid."]
+    rule_control = tsn.Lambda2PowerRuleControl(grid=[0.0, 1.0])
+    with pytest.raises(TypeError, match="got multiple values for argument 'rule_control'"):
+        tsn.gvs_lambda2_power_rule(X.copy(order="F"), y, tsn.TRexGVSControl(K=5), rule_control,
+                                   rule_control=rule_control)
+
+
+def test_a_control_of_another_class_is_refused_with_the_text_of_the_package():
+    X, y = _data()
+    with pytest.raises(TypeError) as error:
+        tsn.TRexDASelector(X.copy(order="F"), y.copy(), tsn.TRexGVSControl())
+    assert str(error.value) == ("TRexDASelector() got a TRexGVSControl in the place of da_control. "
+                                "Use TRexDASelector(<data>, da_control) with the fields of the control.")
+    with pytest.raises(TypeError, match="unexpected keyword argument 'M'"):
+        tsn.TRexSelector(X.copy(order="F"), y.copy(), M=2)
+
+
+def test_the_keyword_constructor_lists_the_fields_and_refuses_a_field_given_twice():
+    doc = tsn.TRexDAControl.__init__.__doc__
+    assert "Fields: " in doc and "da_method" in doc and "tFDR" in doc and "seed" in doc
+    assert "cor_coef" not in doc                 # an old name is no field
+    with pytest.warns(FutureWarning), pytest.raises(TypeError) as error:
+        tsn.TRexBiobankScreeningControl(target_FDR_trex=0.2, tFDR=0.3)
+    assert str(error.value) == "TRexBiobankScreeningControl() got the field 'tFDR' and its old name 'target_FDR_trex'"

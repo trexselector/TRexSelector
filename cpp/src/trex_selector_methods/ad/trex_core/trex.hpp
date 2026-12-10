@@ -18,6 +18,8 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include <type_traits>
+#include <utility>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -304,15 +306,18 @@ struct TRexControl {
 
 };
 
-/** @brief A copy of a control with the target, the seed and the output of a
- *  call of the released form written into it. The deprecated constructors
- *  take this way to the constructor of the control. */
+/** @brief A copy of a control with the target of a call of the released form
+ *  written into it, and the seed and the output where the call gives them. A
+ *  seed or an output that the call leaves out keeps the value of the control.
+ *  The deprecated constructors take this way to the constructor of the
+ *  control. */
 template <class Control>
-Control control_with_arguments(Control control, double tFDR, int seed, bool verbose)
+Control control_with_arguments(Control control, double tFDR, std::optional<int> seed,
+                               std::optional<bool> verbose)
 {
-    control.tFDR    = tFDR;
-    control.seed    = seed;
-    control.verbose = verbose;
+    control.tFDR = tFDR;
+    if (seed) control.seed = *seed;
+    if (verbose) control.verbose = *verbose;
     return control;
 }
 
@@ -616,17 +621,25 @@ public:
     /**
      * @brief The released form, which takes the target, the seed and the
      *        output as arguments.
-     * @deprecated Use TRexSelector(X, y, trex_control) with the fields tFDR,
-     *             seed and verbose of the control. The arguments overwrite
-     *             these fields of a copy of trex_control.
+     * @deprecated Use TRexSelector(X, y, trex_control) with the fields tFDR, seed and
+     *             verbose of the control. The arguments of the call overwrite
+     *             these fields of a copy of trex_control, and a seed or an output
+     *             that the call leaves out keeps the value of the control.
+     * @tparam Target An arithmetic type, so that TRexSelector(X, y, {}) takes the
+     *         form with the control.
      */
+    template <class Target, std::enable_if_t<std::is_arithmetic_v<Target>, int> = 0>
     [[deprecated("Use TRexSelector(X, y, trex_control) with trex_control.tFDR, .seed and .verbose")]]
     TRexSelector(Eigen::Map<Eigen::MatrixXd>& X,
                  Eigen::Map<Eigen::VectorXd>& y,
-                 double tFDR,
+                 Target tFDR,
                  TRexControl trex_control = TRexControl(),
-                 int seed = -1,
-                 bool verbose = true);
+                 std::optional<int> seed = std::nullopt,
+                 std::optional<bool> verbose = std::nullopt)
+        : TRexSelector(X, y, control_with_arguments(std::move(trex_control), static_cast<double>(tFDR),
+                                                    seed, verbose))
+    {
+    }
 
     /** @brief Virtual destructor. */
     virtual ~TRexSelector();

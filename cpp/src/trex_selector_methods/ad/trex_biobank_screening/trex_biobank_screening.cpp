@@ -33,11 +33,12 @@ namespace ts = trex::trex_selector_methods::ad::trex_screening;
 
 namespace {
 
-// The control of a call of the released form: the seed and the output of the call
-TRexBiobankScreeningControl with_seed_and_output(TRexBiobankScreeningControl control, int seed, bool verbose)
+// The control of a call of the released form: the seed of the call, and its output where the call gives it
+TRexBiobankScreeningControl with_seed_and_output(TRexBiobankScreeningControl control, int seed,
+                                                 std::optional<bool> verbose)
 {
-    control.seed    = seed;
-    control.verbose = verbose;
+    control.seed = seed;
+    if (verbose) control.verbose = *verbose;
     return control;
 }
 
@@ -49,7 +50,7 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Eigen::Map<Eigen::VectorXd>& y,
     TRexBiobankScreeningControl biobank_screening_control,
     int seed,
-    bool verbose
+    std::optional<bool> verbose
 ) : TRexBiobankScreeningSelector(X, y, with_seed_and_output(std::move(biobank_screening_control), seed, verbose))
 {
 }
@@ -60,7 +61,7 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& Y,
     TRexBiobankScreeningControl biobank_screening_control,
     int seed,
-    bool verbose
+    std::optional<bool> verbose
 ) : TRexBiobankScreeningSelector(X, Y, with_seed_and_output(std::move(biobank_screening_control), seed, verbose))
 {
 }

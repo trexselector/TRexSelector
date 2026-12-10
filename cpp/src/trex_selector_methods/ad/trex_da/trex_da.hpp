@@ -38,6 +38,9 @@
 // std includes
 #include <cstddef>
 #include <vector>
+#include <optional>
+#include <type_traits>
+#include <utility>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -466,19 +469,25 @@ public:
     /**
      * @brief The released form, which takes the target, the seed and the
      *        output as arguments.
-     * @deprecated Use TRexDASelector(X, y, da_control) with the fields tFDR,
-     *             seed and verbose of the control. The arguments overwrite
-     *             these fields of a copy of da_control.
+     * @deprecated Use TRexDASelector(X, y, da_control) with the fields tFDR, seed and
+     *             verbose of the control. The arguments of the call overwrite
+     *             these fields of a copy of da_control, and a seed or an output
+     *             that the call leaves out keeps the value of the control.
+     * @tparam Target An arithmetic type, so that TRexDASelector(X, y, {}) takes the
+     *         form with the control.
      */
+    template <class Target, std::enable_if_t<std::is_arithmetic_v<Target>, int> = 0>
     [[deprecated("Use TRexDASelector(X, y, da_control) with da_control.tFDR, .seed and .verbose")]]
-    TRexDASelector(
-        Eigen::Map<Eigen::MatrixXd>& X,
-        Eigen::Map<Eigen::VectorXd>& y,
-        double tFDR,
-        TRexDAControl da_control = TRexDAControl(),
-        int  seed    = -1,
-        bool verbose = true
-    );
+    TRexDASelector(Eigen::Map<Eigen::MatrixXd>& X,
+                   Eigen::Map<Eigen::VectorXd>& y,
+                   Target tFDR,
+                   TRexDAControl da_control = TRexDAControl(),
+                   std::optional<int> seed = std::nullopt,
+                   std::optional<bool> verbose = std::nullopt)
+        : TRexDASelector(X, y, tc::control_with_arguments(std::move(da_control), static_cast<double>(tFDR),
+                                                          seed, verbose))
+    {
+    }
 
     /** @brief Virtual destructor. */
     ~TRexDASelector() override = default;

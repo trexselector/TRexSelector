@@ -55,17 +55,6 @@ tc::TRexControl with_dependency_aware_band(tc::TRexControl ctrl) {
 
 } // namespace
 
-TRexDASelector::TRexDASelector(
-    Eigen::Map<Eigen::MatrixXd>& X,
-    Eigen::Map<Eigen::VectorXd>& y,
-    double tFDR,
-    TRexDAControl da_control,
-    int seed,
-    bool verbose
-) :
-    TRexDASelector(X, y, tc::control_with_arguments(std::move(da_control), tFDR, seed, verbose))
-{
-}
 
 
 TRexDASelector::TRexDASelector(

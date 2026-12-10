@@ -423,7 +423,12 @@ test_that("tFDR, seed and verbose are fields of every control, with the defaults
   expect_error(trex_screening_control(TRUE), "tFDR must be in [0, 1]. Got: TRUE", fixed = TRUE)
   expect_error(trex_spca_control("ACTIVE_SET"), "tFDR must be in [0, 1]. Got: ACTIVE_SET", fixed = TRUE)
   expect_error(trex_tikhonov_control(diag(2)), "tFDR must be in [0, 1]. Got: 1, 0, 0, 1", fixed = TRUE)
-  expect_error(trex_control(seed = 1.5), "seed must be a whole number. Got: 1.5", fixed = TRUE)
+  expect_error(trex_control(seed = 1.5), "seed must be a whole number between -2147483647 and 2147483647. Got: 1.5",
+               fixed = TRUE)
+  # A seed is an int of C++
+  for (seed in list(2^31, Inf, NA_real_)) {
+    expect_error(trex_control(seed = seed), "seed must be a whole number between", fixed = TRUE)
+  }
   expect_error(trex_control(verbose = NA), "verbose must be TRUE or FALSE.", fixed = TRUE)
 })
 
@@ -440,4 +445,110 @@ test_that("a power rule prints one line per grid value, and its probes stay quie
   expect_length(capture.output(rule <- trex_gvs_lambda2_power_rule(X, y, quiet,
                                                                    trex_lambda2_power_rule_control(grid = c(0, 1)))),
                 0L)
+})
+
+
+test_that("a number in the place of the control is refused with the way of today", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X + 0
+  y <- Gauss_data$y
+  expect_error(trex_selector(X, y, 0.05),
+               paste("trex_selector(): trex_control must be a list from trex_control() or NULL. Got: 0.05.",
+                     "The target tFDR, the seed and the output verbose are arguments of trex_control(), such as",
+                     "trex_control(tFDR = 0.05)."), fixed = TRUE)
+  expect_error(trex_da_selector(X, y, 0.05), "trex_da_selector(): da_control must be a list", fixed = TRUE)
+  expect_error(trex_gvs_selector(X, y, 0.05), "trex_gvs_selector(): gvs_control must be a list", fixed = TRUE)
+  expect_error(trex_screening_selector(X, y, 0.05), "trex_screening_selector(): screening_control must be a list",
+               fixed = TRUE)
+  expect_error(trex_biobank_screening_selector(X, y, 0.05),
+               "trex_biobank_screening_selector(): biobank_screening_control must be a list", fixed = TRUE)
+  expect_error(trex_spca_selector(X, 2), "trex_spca_selector(): spca_control must be a list", fixed = TRUE)
+  expect_error(trex_tikhonov_selector(X, y, 0.05), "trex_tikhonov_selector(): tikhonov_control must be a list",
+               fixed = TRUE)
+  expect_error(trex_tikhonov_selector(X, y, NULL), "tikhonov_control is required", fixed = TRUE)
+  expect_error(trex_gvs_lambda2_power_rule(X, y, "a"), "gvs_control must be a list", fixed = TRUE)
+  expect_error(trex_gvs_lambda2_power_rule(X, y, trex_gvs_control(), list(grid = 1)),
+               "rule_control must be a list from trex_lambda2_power_rule_control() or NULL.", fixed = TRUE)
+  expect_error(trex_lambda2_power_rule_control(knee_tolerance = c(1, 2)),
+               "knee_tolerance must be a single number >= 0. Got: 1, 2", fixed = TRUE)
+})
+
+
+test_that("$new() of 2.0.3 with a control of today keeps what the control sets", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  control <- trex_control(tFDR = 0.2, seed = 3, verbose = FALSE)
+  texts <- with_old_names(warning_texts(old <- TRexSelector$new(Gauss_data$X + 0, Gauss_data$y,
+                                                                 trex_control = control)))
+  expect_identical(texts, "TRexSelector$new() is deprecated. Use trex_selector().")
+  expect_identical(old$tFDR, 0.2)
+  new <- trex_selector(Gauss_data$X + 0, Gauss_data$y, control)
+  expect_identical(old$select()$selected_indices, new$select()$selected_indices)
+  # The call shown on the help page of the class runs, also for T-Rex+SPCA without M
+  texts <- with_old_names(warning_texts(spca <- TRexSPCASelector$new(Gauss_data$X + 0, spca_control = NULL)))
+  expect_identical(texts, "TRexSPCASelector$new() is deprecated. Use trex_spca_selector().")
+  expect_match(capture.output(print(spca))[1L], "M = 2, tFDR = 0.1", fixed = TRUE)
+})
+
+
+test_that("the power rules of 2.0.3 run by position and by name, and a mixed call keeps the seed of its control", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X[, 1:15] + 0
+  y <- Gauss_data$y
+  control <- trex_gvs_control(K = 3, verbose = FALSE)
+  rule <- trex_lambda2_power_rule_control(grid = c(0, 1))
+  shape <- TRexSelector:::.old_names()$call_shapes$trex_gvs_lambda2_power_rule
+  old_shape <- paste0(shape[["old"]], " is deprecated. Use ", shape[["new"]], ".")
+  new <- trex_gvs_lambda2_power_rule(X, y, modifyList(control, list(tFDR = 0.2, seed = 5)), rule)
+  # By position, with the base control NULL in its place, as in 2.0.3
+  texts <- with_old_names(warning_texts(by_position <- trex_gvs_lambda2_power_rule(X, y, 0.2, control, NULL, 5,
+                                                                                    c(0, 1))))
+  expect_identical(texts, old_shape)
+  expect_identical(by_position$selection, new$selection)
+  expect_identical(by_position$seed, 5L)
+  # By name the call of 2.0.3 is a call of today with old arguments: each warns, and the seed 0 of 2.0.3
+  # holds for a control at its default seed
+  texts <- with_old_names(warning_texts(by_name <- trex_gvs_lambda2_power_rule(X, y, tFDR = 0.2,
+                                                                               gvs_control = control,
+                                                                               grid = c(0, 1))))
+  expect_identical(texts, c("The argument tFDR is deprecated. Use gvs_control$tFDR.",
+                            "The argument grid is deprecated. Use rule_control$grid."))
+  expect_identical(by_name$seed, 0L)
+  expect_identical(by_name$selection, trex_gvs_lambda2_power_rule(X, y, modifyList(control, list(tFDR = 0.2,
+                                                                                                 seed = 0)),
+                                                                  rule)$selection)
+  # A base control in its place stops, NULL by name passes
+  expect_error(with_old_names(suppressWarnings(trex_gvs_lambda2_power_rule(X, y, 0.2, control, trex_control(), 5),
+                                               classes = "deprecatedWarning")),
+               "The argument control of trex_gvs_lambda2_power_rule() is gone.", fixed = TRUE)
+  texts <- warning_texts(quiet <- trex_gvs_lambda2_power_rule(X, y, gvs_control = control, control = NULL,
+                                                              rule_control = rule))
+  expect_identical(texts, character())
+  # A control of today with an argument of 2.0.3 by name keeps the seed of the control
+  texts <- with_old_names(warning_texts(mixed <- trex_gvs_lambda2_power_rule(X, y, modifyList(control,
+                                                                                              list(seed = 42)),
+                                                                             grid = c(0, 1))))
+  expect_identical(texts, "The argument grid is deprecated. Use rule_control$grid.")
+  expect_identical(mixed$seed, 42L)
+  # tik_control is the name of 2.0.3, so its call keeps the seed 0 and warns once
+  tik <- trex_tikhonov_control(penalty_structure = "GROUP_CENTERING", prior_groups = rep(1:5, each = 3), K = 3,
+                               verbose = FALSE)
+  shape <- TRexSelector:::.old_names()$call_shapes$trex_tikhonov_lambda2_power_rule
+  texts <- with_old_names(warning_texts(tik_old <- trex_tikhonov_lambda2_power_rule(X, y, tik_control = tik,
+                                                                                    grid = c(0, 1))))
+  expect_identical(texts, paste0(shape[["old"]], " is deprecated. Use ", shape[["new"]], "."))
+  expect_identical(tik_old$seed, 0L)
+})
+
+
+test_that("T-Rex+Screening does not use the target", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  run <- function(tFDR) {
+    selector <- trex_screening_selector(Gauss_data$X + 0, Gauss_data$y,
+                                        trex_screening_control(tFDR = tFDR, K = 5, seed = 7, verbose = FALSE))
+    selector$select()
+    list(selector$selected_indices, selector$estimated_FDR)
+  }
+  low <- run(0.1)
+  expect_gt(length(low[[1]]), 0L)
+  expect_identical(low, run(0.5))
 })

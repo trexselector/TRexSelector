@@ -92,17 +92,6 @@ void release_buffer(const void* ptr) { bufreg::release(ptr); }
 // Constructor
 // ===================================================================================
 
-TRexSelector::TRexSelector(
-    Eigen::Map<Eigen::MatrixXd>& X,
-    Eigen::Map<Eigen::VectorXd>& y,
-    double tFDR,
-    TRexControl trex_control,
-    int seed,
-    bool verbose
-) :
-    TRexSelector(X, y, control_with_arguments(trex_control, tFDR, seed, verbose))
-{
-}
 
 
 TRexSelector::TRexSelector(

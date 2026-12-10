@@ -108,6 +108,7 @@ trex_spca_control <- function(tFDR = 0.1,
                               precentered = FALSE,
                               seed = -1,
                               verbose = FALSE) {
+  .check_run_fields(tFDR, seed, verbose)
   spca_mode <- .match_enum(spca_mode, c("ACTIVE_SET", "THRESHOLDED"), "spca_mode",
                            .OLD_VALUES$trex_spca_control$spca_mode)
   # T-Rex+SPCA is defined on the elastic net, so an IEN request is an error
@@ -208,7 +209,9 @@ trex_spca_control <- function(tFDR = 0.1,
   ),
   public = list(
 
-    #' @description Create a new TRexSPCASelector.
+    #' @description Create a new TRexSPCASelector object. Use \code{\link{trex_spca_selector}()}, which calls
+    #'   this constructor. \code{TRexSPCASelector$new()} is deprecated. For one release it takes the
+    #'   arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
     #'
     #' @param X Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in
     #'   \code{"READ_WRITE"} mode. Both are bound without a copy. \code{X} is centered in place
@@ -349,5 +352,6 @@ trex_spca_control <- function(tFDR = 0.1,
 #' @family T-Rex selectors and controls
 #' @export
 trex_spca_selector <- function(X, spca_control = NULL) {
+  .check_control_argument("trex_spca_selector", "spca_control", spca_control, "trex_spca_control")
   .TRexSPCASelector$new(X, spca_control = spca_control)
 }

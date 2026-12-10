@@ -216,7 +216,9 @@ use it and return the value of the control.}
 \if{html}{\out{<a id="method-TRexDASelector-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-TRexDASelector-initialize}{}}}
 \subsection{\code{TRexDASelector$new()}}{
-  Create a new TRexDASelector object.
+  Create a new TRexDASelector object. Use \code{\link{trex_da_selector}()}, which calls
+this constructor. \code{TRexDASelector$new()} is deprecated. For one release it takes the
+arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexDASelector$new(X, y, da_control = NULL)}

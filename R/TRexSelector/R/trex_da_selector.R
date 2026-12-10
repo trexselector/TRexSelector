@@ -116,7 +116,9 @@
 .TRexDASelector <- R6::R6Class("TRexDASelector",
   inherit = .TRexSelector,
   public = list(
-    #' @description Create a new TRexDASelector object.
+    #' @description Create a new TRexDASelector object. Use \code{\link{trex_da_selector}()}, which calls
+    #'   this constructor. \code{TRexDASelector$new()} is deprecated. For one release it takes the
+    #'   arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
     #'
     #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle
     #'   of a memory-mapped file. Both are bound without a copy. The selector
@@ -298,5 +300,6 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_da_selector <- function(X, y, da_control = NULL) {
+  .check_control_argument("trex_da_selector", "da_control", da_control, "trex_da_control")
   .TRexDASelector$new(X, y, da_control = da_control)
 }

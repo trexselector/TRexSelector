@@ -796,7 +796,9 @@ class Lambda2PowerRuleControl:
     @typing.overload
     def __init__(self, **kwargs) -> None:
         """
-        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
+
+        Fields: .
         """
     @property
     def grid(self) -> list[float]:
@@ -1169,7 +1171,9 @@ class TRexBiobankScreeningControl(TRexScreeningControl):
     @typing.overload
     def __init__(self, **kwargs) -> None:
         """
-        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
+
+        Fields: K, R_boot, ci_grid_step, corr_coef, dummy_distribution, lloop_strategy, lower_bound_FDR, max_dummy_multiplier, max_inner_threads, max_outer_threads, n_blocks, opt_thresh, parallel_rnd_experiments, precentered, rho_thresh_da, scaling_mode, screening_method, seed, solver_params, solver_type, tFDR, tloop_max_stagnant_steps, tloop_stagnation_stop, upper_bound_FDR, use_bootstrap_ci, use_max_T_stop, use_memory_mapping, verbose.
         """
     @property
     def lower_bound_FDR(self) -> float:
@@ -1248,7 +1252,7 @@ class TRexBiobankScreeningSelector:
     ordinary variant and the one of its bootstrap variant. A variant is accepted when its
     estimate lies in [lower_bound_FDR, upper_bound_FDR]. Of two accepted variants the one
     with the larger estimate is taken, and the bootstrap variant on a tie. With no accepted
-    variant the T-Rex selector runs at the target tFDR of the constructor.
+    variant the T-Rex selector runs at the target tFDR of the control.
 
     Both estimates come from one set of K experiments. The screening runs once, and the
     bootstrap variant is derived from its coefficients.
@@ -1363,7 +1367,9 @@ class TRexControl:
     @typing.overload
     def __init__(self, **kwargs) -> None:
         """
-        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
+
+        Fields: K, dummy_distribution, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, precentered, scaling_mode, seed, solver_params, solver_type, tFDR, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
         """
     @property
     def K(self) -> int:
@@ -1535,7 +1541,9 @@ class TRexDAControl(TRexControl):
     @typing.overload
     def __init__(self, **kwargs) -> None:
         """
-        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
+
+        Fields: K, bt_selection_mode, corr_coef, da_method, dummy_distribution, hc_grid_length, hc_linkage, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, precentered, prior_groups, rho_thresh_da, scaling_mode, seed, solver_params, solver_type, tFDR, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
         """
     @property
     def bt_selection_mode(self) -> BTSelectionMode:
@@ -1783,7 +1791,9 @@ class TRexGVSControl(TRexControl):
     @typing.overload
     def __init__(self, **kwargs) -> None:
         """
-        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
+
+        Fields: K, corr_max, cv_dfmax_ratio, cv_n_folds, cv_n_lambda, cv_n_lambda1, cv_n_lambda2, cv_seed, dummy_distribution, group_labels, gvs_type, hc_linkage, lambda2, lambda2_method, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, precentered, prior_groups, scaling_mode, seed, solver_params, solver_type, tFDR, tenet_aug_use_lars, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
         """
     @property
     def corr_max(self) -> float:
@@ -2098,7 +2108,9 @@ class TRexSPCAControl(TRexGVSControl):
     @typing.overload
     def __init__(self, **kwargs) -> None:
         """
-        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
+
+        Fields: K, M, corr_max, cv_dfmax_ratio, cv_n_folds, cv_n_lambda, cv_n_lambda1, cv_n_lambda2, cv_seed, dummy_distribution, group_labels, gvs_type, hc_linkage, lambda2, lambda2_method, lambda2_ridge_loadings, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, precentered, prior_groups, scaling_mode, seed, solver_params, solver_type, spca_mode, tFDR, tenet_aug_use_lars, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
         """
     @property
     def M(self) -> int:
@@ -2239,7 +2251,9 @@ class TRexScreeningControl(TRexControl):
     @typing.overload
     def __init__(self, **kwargs) -> None:
         """
-        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
+
+        Fields: K, R_boot, ci_grid_step, corr_coef, dummy_distribution, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, n_blocks, opt_thresh, parallel_rnd_experiments, precentered, rho_thresh_da, scaling_mode, screening_method, seed, solver_params, solver_type, tFDR, tloop_max_stagnant_steps, tloop_stagnation_stop, use_bootstrap_ci, use_max_T_stop, use_memory_mapping, verbose.
         """
     @property
     def R_boot(self) -> int:
@@ -2548,7 +2562,9 @@ class TRexTikhonovControl(TRexControl):
     @typing.overload
     def __init__(self, **kwargs) -> None:
         """
-        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
+
+        Fields: K, cluster_dummies, corr_max, cv_dfmax_ratio, cv_n_folds, cv_n_lambda, cv_n_lambda1, cv_n_lambda2, cv_seed, dummy_distribution, hc_linkage, lambda2, lambda2_method, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, penalty_structure, pilot_K, pilot_T, pilot_dummy_multiplier, pilot_grid, pilot_group_fraction, pilot_knee_tolerance, pilot_shared_dummies, pilot_statistic, precentered, prior_groups, scaling_mode, seed, solver_params, solver_type, tFDR, tikhonov_K, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
         """
     @property
     def cluster_dummies(self) -> bool:

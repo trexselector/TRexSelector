@@ -46,8 +46,8 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
                                    Eigen::Index M,
                                    double tFDR,
                                    TRexSPCAControl spca_control,
-                                   int seed,
-                                   bool verbose)
+                                   std::optional<int> seed,
+                                   std::optional<bool> verbose)
     : TRexSPCASelector(X, [&] {
           spca_control.M = M;
           return tc::control_with_arguments(std::move(spca_control), tFDR, seed, verbose);
@@ -75,7 +75,8 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
     }
     if (M_ > std::min(X_->rows(), X_->cols())) {
         throw std::invalid_argument(
-            "TRexSPCASelector: M must not exceed min(n, p).");
+            "TRexSPCASelector: M must not exceed min(n, p) = " + std::to_string(std::min(X_->rows(), X_->cols()))
+            + ". Got: " + std::to_string(M_));
     }
 
     // The negated form refuses NaN as well.

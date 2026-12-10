@@ -10,6 +10,63 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-10
 
+#### Fix: The released forms keep what the control sets, the base control has its place, {} takes the control
+
+- The double check of 2fb442c1 by four agents (notes/research/selector_shape/, one list in FINDINGS.md) found five
+  major flaws in the shims of the released forms, each one reproduced by a probe of my own. His word on the two
+  questions of the list: yes to both (D1, D2).
+- M1. A released form with a control of today overwrote the fields that the control sets. R ran
+  `TRexSelector$new(X, y, trex_control = trex_control(tFDR = 0.2))` at 0.1, Python ran a power rule with a control
+  of seed 42 and the old argument `grid` at the seed 0, and C++ wrote the default seed -1 of
+  `TRexSelector(X, y, 0.1, ctrl)` over `ctrl.seed`. One rule on the three surfaces now: a released form writes the
+  arguments that the call gives (C++ `std::optional` for `seed` and `verbose`, R `NULL` as the default of the
+  shims). The power rules keep the seed 0 and the quiet run of 1.0.3 and 2.0.3 only where the control has its
+  default, so a seed that the control sets stays.
+- M2. The place of the base control was missing in the order of the released forms: Python 1.0.3 had
+  `trex_control` in front of `seed` in DA, GVS, Tikhonov, the screening and both power rules, and R 2.0.3 had
+  `control` there in both power rules and in `$new()` of the derived selectors. A call by position failed with a
+  text of pybind11 or Rcpp. The place is back. `None` or `NULL` there passes, also by name (D1), and a control
+  stops with the text that the base control is gone. The count in the Python error is right again, and the call
+  shapes of R, the help of `...` and MIGRATION.md name the place. `tik_control` of the Tikhonov rule belongs to
+  the shape of 2.0.3, so such a call keeps the seed 0 and warns once. By name an argument of 2.0.3 beside a call
+  of today warns on its own in R as in Python.
+- M3. `trex_selector(X, y, 0.05)` ran at 0.1 without a word, because the glue read the number as an empty list.
+  The seven R selector functions and the two power rules refuse what is no control list, with a text that names
+  `trex_control(tFDR = 0.05)`.
+- M4. The class pages of R showed `$new(X, y, <control> = NULL)` of the internal generator. These calls run now,
+  T-Rex+SPCA without `M` as well, and the pages say that `$new()` is deprecated and name the function.
+- M5. `TRexSelector(X, y, {})` took the released overload with `tFDR = 0`, because `{}` converts to `double`
+  better than to the control, with a warning that named the call the user meant to write. The released
+  overloads of the four selectors with `tFDR` take it as a template parameter of an arithmetic type, which `{}`
+  cannot deduce.
+- The minor points of the list in the same commit (D2): every control function checks `tFDR`, `seed` and `verbose`
+  first, and `seed` is a whole number in the range of the integers of R. The texts: "got an int", the value and the
+  bound in the refusal of `M` of T-Rex+SPCA, "Got: 1, 2" for a vector `knee_tolerance`, `trex_tikhonov_selector(X, y,
+  NULL)` says that the control is required, a control of another class gets the text of the package and not the one of
+  pybind11 with the whole matrix, `M` counts only for T-Rex+SPCA, a rule control by position and by keyword is refused.
+  The Python keyword constructors refuse a field under its name and its old name, and their docstring lists the fields.
+  `select()` of T-Rex+SPCA shows its two arguments of 1.0.3. Three docstrings gained the paragraph on 1.0.3, the biobank
+  binding text says "of the control", the sections "Coming from 1.0.3" of the C++ and the Python guide and README name
+  the calls that run with a warning, R has the section "Coming from 2.0.3" in vignette 1 and the README (his word and
+  text), the two C++ texts of `cv_seed` say "the field `seed` of this control", and the help of `...` of
+  `trex_biobank_screening_control()` names `target_FDR_trex`. R warns once for a positional `$new()` of 2.0.3.
+- Tests. C++ (834): `{}` takes the control form, a released form keeps the seed and the output of its control
+  (with the proof that the relative occurrences depend on the seed), the biobank form with a response matrix,
+  the power rule shims on an Eigen::Map and their quiet default. R: the refusal of a number, `$new()` with a
+  control of today, the rules of 2.0.3 by position, by name and mixed, `tik_control`, the screening ignores its
+  target (the test the HISTORY entry below named). Python (1,189): the place of the base control, the Tikhonov
+  shims, a mixed rule call, a control of another class, the keyword constructor. The Python test of the calls of
+  1.0.3 by position used the order of dev_beyond and pinned the flaw M2, and it takes the order of 1.0.3 now.
+- Left to their steps: B7 (the late check of the biobank target, step 3), E1 (the R texts of `tFDR` and `M` of
+  T-Rex+SPCA, step 6), Q6 (the run-once guard must cover `select(M, tFDR)` of the SPCA shim, step 3), and nine
+  released calls in the helper headers of the opt-in validation programs, which go before the shims leave.
+- Rounds p and q on the working tree (2026-12-10, build_2026-12-10c and build_2026-12-10d, logs in
+  notes/tools/platform/logs_round_p_worktree_2fb442c1_2026-12-10 and logs_round_q_worktree_2fb442c1_2026-12-10)
+  were green on all eight steps, round q after the section of R. C++ 834 of 834 on macOS (also under ASan and
+  UBSan), Ubuntu arm64 and x86-64. R 4,080 on macOS and 4,071 on Ubuntu with WARN 0, also in the three builds of
+  the CRAN stand-in. pytest 1,189 without a warning on macOS, Ubuntu and the five manylinux wheels. R CMD check
+  Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Sphinx without a warning.
+
 #### The selectors take their data and one control, which holds tFDR, seed and verbose
 
 - His decision on Q11c of step 0 of the harmony fixes, option 2 with the points (a) to (d) of 2026-12-09

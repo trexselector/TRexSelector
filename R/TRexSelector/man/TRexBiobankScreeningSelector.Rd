@@ -93,7 +93,10 @@ Other T-Rex selectors and controls:
 \if{html}{\out{<a id="method-TRexBiobankScreeningSelector-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-TRexBiobankScreeningSelector-initialize}{}}}
 \subsection{\code{TRexBiobankScreeningSelector$new()}}{
-  Create a new TRexBiobankScreeningSelector object.
+  Create a new TRexBiobankScreeningSelector object. Use
+\code{\link{trex_biobank_screening_selector}()}, which calls this constructor.
+\code{TRexBiobankScreeningSelector$new()} is deprecated. For one release it takes the arguments
+of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexBiobankScreeningSelector$new(X, Y, biobank_screening_control = NULL)}

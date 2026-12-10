@@ -72,6 +72,12 @@ std::vector<Eigen::Index> pairs()
     return groups;
 }
 
+/** @brief Equal size and equal entries, without reading past a matrix of another size. */
+bool same(const Eigen::MatrixXd& a, const Eigen::MatrixXd& b)
+{
+    return a.rows() == b.rows() && a.cols() == b.cols() && a == b;
+}
+
 /** @brief A small number of random experiments for every control of the tests. */
 void small(tc::TRexControl& control)
 {
@@ -133,6 +139,26 @@ TEST(SelectorShape, TheSelectorReadsTheTargetFromItsControl) {
     EXPECT_EQ(selector.get_tFDR(), 0.25);
 }
 
+
+/** @brief {} names the form with the control: the default target, and no warning of the released form. */
+TEST(SelectorShape, BracesNameTheFormWithTheControl) {
+    const Data d;
+    {
+        Copy c(d);
+        tc::TRexSelector selector(c.X_map, c.y_map, {});
+        EXPECT_EQ(selector.get_tFDR(), 0.1) << "TRexSelector";
+    }
+    {
+        Copy c(d);
+        tda::TRexDASelector selector(c.X_map, c.y_map, {});
+        EXPECT_EQ(selector.get_tFDR(), 0.1) << "TRexDASelector";
+    }
+    {
+        Copy c(d);
+        tg::TRexGVSSelector selector(c.X_map, c.y_map, {});
+        EXPECT_EQ(selector.get_tFDR(), 0.1) << "TRexGVSSelector";
+    }
+}
 
 // ========================================================================================
 // T-Rex+Screening and the target
@@ -377,6 +403,148 @@ TEST(SelectorShape, ReleasedPowerRulesGiveTheProfileOfTheNewForm) {
     gvs_control.seed = 1;
     const auto gvs_released = tt::gvs_lambda2_power_rule(d.X, d.y, 0.2, gvs_control, 5, rule_control);
     same_profile(gvs_new, gvs_released);
+}
+
+/** @brief A released form keeps the seed and the output of its control where the call leaves them out. */
+TEST(SelectorShape, ReleasedFormsKeepWhatTheCallLeavesOut) {
+    const Data d;
+
+    // The seed: the relative occurrences depend on it, so they show which seed ran
+    tc::TRexControl control;
+    small(control);
+    control.tFDR = 0.2;
+    control.seed = 11;
+    control.verbose = false;
+    const auto phi_at = [&](int seed) {
+        Copy c(d);
+        tc::TRexControl run = control;
+        run.seed = seed;
+        tc::TRexSelector selector(c.X_map, c.y_map, run);
+        return Eigen::MatrixXd(selector.select().Phi_mat);
+    };
+    const Eigen::MatrixXd at_11 = phi_at(11);
+    ASSERT_FALSE(same(at_11, phi_at(12))) << "the relative occurrences must depend on the seed";
+    {
+        Copy c(d);
+        testing::internal::CaptureStdout();
+        tc::TRexSelector released(c.X_map, c.y_map, 0.2, control);
+        const Eigen::MatrixXd phi = released.select().Phi_mat;
+        EXPECT_TRUE(testing::internal::GetCapturedStdout().empty()) << "verbose = false of the control";
+        EXPECT_TRUE(same(at_11, phi)) << "seed = 11 of the control";
+    }
+
+    // The output of T-Rex+Screening, true by default, stays off
+    {
+        ts::TRexScreeningControl screening_control;
+        small(screening_control);
+        screening_control.verbose = false;
+        Copy c(d);
+        testing::internal::CaptureStdout();
+        ts::TRexScreeningSelector released(c.X_map, c.y_map, screening_control, 11);
+        released.select();
+        EXPECT_TRUE(testing::internal::GetCapturedStdout().empty()) << "TRexScreeningSelector";
+    }
+
+    // The output of the biobank screening and of T-Rex+SPCA, false by default, stays on
+    {
+        tb::TRexBiobankScreeningControl biobank_control;
+        small(biobank_control);
+        biobank_control.R_boot = 100;
+        biobank_control.verbose = true;
+        Copy c(d);
+        testing::internal::CaptureStdout();
+        tb::TRexBiobankScreeningSelector released(c.X_map, c.y_map, biobank_control, 11);
+        released.screen_phenotype();
+        EXPECT_FALSE(testing::internal::GetCapturedStdout().empty()) << "TRexBiobankScreeningSelector";
+    }
+    {
+        tsp::TRexSPCAControl spca_control;
+        small(spca_control);
+        spca_control.verbose = true;
+        Copy c(d);
+        testing::internal::CaptureStdout();
+        tsp::TRexSPCASelector released(c.X_map, 1, 0.2, spca_control, 11);
+        released.select();
+        EXPECT_NE(testing::internal::GetCapturedStdout().find("[TRexSPCASelector] Processing PC 1 / 1"),
+                  std::string::npos);
+    }
+}
+
+/** @brief The released form of the biobank screening with a response matrix screens as the new form. */
+TEST(SelectorShape, ReleasedBiobankFormWithAResponseMatrix) {
+    const Data d;
+    Eigen::MatrixXd Y(d.y.size(), 2);
+    Y.col(0) = d.y;
+    Y.col(1) = -d.y;
+    tb::TRexBiobankScreeningControl control;
+    small(control);
+    control.R_boot = 100;
+    control.seed = 11;
+    const auto run = [&](bool released) {
+        Copy c(d);
+        Eigen::MatrixXd Y_copy = Y;
+        Eigen::Map<Eigen::MatrixXd> Y_map(Y_copy.data(), Y_copy.rows(), Y_copy.cols());
+        if (released) {
+            tb::TRexBiobankScreeningControl other = control;
+            other.seed = 1;
+            tb::TRexBiobankScreeningSelector selector(c.X_map, Y_map, other, 11, false);
+            return selector.screen_phenotypes();
+        }
+        tb::TRexBiobankScreeningSelector selector(c.X_map, Y_map, control);
+        return selector.screen_phenotypes();
+    };
+    const auto x = run(false);
+    const auto y = run(true);
+    ASSERT_EQ(x.size(), 2u);
+    ASSERT_EQ(y.size(), 2u);
+    for (std::size_t i = 0; i < 2; ++i) {
+        EXPECT_FALSE(x[i].selected_indices.empty()) << "phenotype " << i;
+        EXPECT_EQ(x[i].selected_indices, y[i].selected_indices) << "phenotype " << i;
+        EXPECT_EQ(x[i].estimated_FDR, y[i].estimated_FDR) << "phenotype " << i;
+    }
+}
+
+/** @brief The released power rules on an Eigen::Map give the profile of the new form, and they are quiet
+ *  by default, also with a control whose output is on. */
+TEST(SelectorShape, ReleasedPowerRulesOnAMapAndQuietByDefault) {
+    const Data d;
+    tt::Lambda2PowerRuleControl rule_control;
+    rule_control.grid = {0.0, 1.0, 10.0};
+    auto gvs_control = gvsControl();
+    gvs_control.tFDR = 0.2;
+    gvs_control.seed = 5;
+    gvs_control.verbose = false;
+    Copy a(d);
+    const auto by_control = tt::gvs_lambda2_power_rule(a.X_map, a.y_map, gvs_control, rule_control);
+    gvs_control.verbose = true;
+    Copy b(d);
+    testing::internal::CaptureStdout();
+    const auto released = tt::gvs_lambda2_power_rule(b.X_map, b.y_map, 0.2, gvs_control, 5, rule_control);
+    EXPECT_TRUE(testing::internal::GetCapturedStdout().empty()) << "the released rule is quiet by default";
+    ASSERT_EQ(by_control.probes.size(), released.probes.size());
+    for (std::size_t k = 0; k < released.probes.size(); ++k) {
+        EXPECT_EQ(by_control.probes[k].selected_indices, released.probes[k].selected_indices) << "grid point " << k;
+    }
+    EXPECT_EQ(by_control.index, released.index);
+
+    auto tikhonov_control = tikhonovControl();
+    tikhonov_control.tFDR = 0.2;
+    tikhonov_control.seed = 5;
+    tikhonov_control.verbose = false;
+    Copy e(d);
+    const auto tik_by_control = tt::tikhonov_lambda2_power_rule(e.X_map, e.y_map, tikhonov_control, rule_control);
+    tikhonov_control.verbose = true;
+    Copy f(d);
+    testing::internal::CaptureStdout();
+    const auto tik_released = tt::tikhonov_lambda2_power_rule(f.X_map, f.y_map, 0.2, tikhonov_control, 5,
+                                                              rule_control);
+    EXPECT_TRUE(testing::internal::GetCapturedStdout().empty()) << "the released rule is quiet by default";
+    ASSERT_EQ(tik_by_control.probes.size(), tik_released.probes.size());
+    for (std::size_t k = 0; k < tik_released.probes.size(); ++k) {
+        EXPECT_EQ(tik_by_control.probes[k].selected_indices, tik_released.probes[k].selected_indices)
+            << "grid point " << k;
+    }
+    EXPECT_EQ(tik_by_control.index, tik_released.index);
 }
 
 #if defined(__clang__)

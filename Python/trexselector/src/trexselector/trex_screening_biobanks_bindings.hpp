@@ -262,7 +262,7 @@ inline void bind_trex_screening_biobanks(py::module& m) {
         "ordinary variant and the one of its bootstrap variant. A variant is accepted when its\n"
         "estimate lies in [lower_bound_FDR, upper_bound_FDR]. Of two accepted variants the one\n"
         "with the larger estimate is taken, and the bootstrap variant on a tie. With no accepted\n"
-        "variant the T-Rex selector runs at the target tFDR of the constructor.\n"
+        "variant the T-Rex selector runs at the target tFDR of the control.\n"
         "\n"
         "Both estimates come from one set of K experiments. The screening runs once, and the\n"
         "bootstrap variant is derived from its coefficients.\n"

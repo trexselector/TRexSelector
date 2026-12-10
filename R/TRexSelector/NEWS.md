@@ -19,7 +19,7 @@
   `TRexTikhonovSelector$new()`, `TRexBiobankScreeningSelector$new()`, `trex_gvs_lambda2_power_rule()` and
   `trex_tikhonov_lambda2_power_rule()` is gone, and so is `screen_control` of
   `TRexBiobankScreeningSelector$new()`. Each selector takes one control now. A call that passes one of them
-  stops with an error that names the new way.
+  stops with an error that names the new way, and `NULL` in their place passes.
 
 ## Changed
 
@@ -94,9 +94,11 @@
   the C++ library and the Python package hold them as fields. The defaults are those of 2.0.3, `tFDR = 0.1`
   and `seed = -1`, and `verbose = TRUE` except in `trex_biobank_screening_control()` and
   `trex_spca_control()`. A control function that took its first argument by position in 2.0.3 stops now,
-  because a string, a flag or a matrix is no target. `trex_biobank_screening_control()` takes the target of
-  the fallback selector as `tFDR`, and `tFDR` of `trex_screening_control()` has no effect, because the
-  screening estimates the FDR and aims at no target.
+  because a string, a flag or a matrix is no target. `seed` is a whole number in the range of the integers of
+  R. A selector function stops with an error that names the control function when a number stands in the
+  place of its control, as in `trex_selector(X, y, 0.05)`. `trex_biobank_screening_control()` takes the
+  target of the fallback selector as `tFDR`, and `tFDR` of `trex_screening_control()` has no effect, because
+  the screening estimates the FDR and aims at no target.
 * `trex_spca_control()` takes the number of components `M` and the target `tFDR`, with the defaults
   `M = 2` and `tFDR = 0.1`, so `trex_spca_selector(X)` runs. Up to 2.0.3 both were required arguments of
   `TRexSPCASelector$new()`.
@@ -382,20 +384,24 @@
   `"ActiveSet"` are deprecated. Each warns and is read as `"STUDENT_T"`, `"UNIFORM_SPHERE"`,
   `"CONSTRAINED_SPARSE_RADEMACHER"` or `"ACTIVE_SET"`.
 * The arguments of the constructors are named by the type of their control: `trex_control` of
-  `TRexSelector$new()`, `screening_control`, `tikhonov_control` (also of
-  `trex_tikhonov_lambda2_power_rule()`), `biobank_screening_control` and `spca_control`. The old names
-  `control`, `screen_control`, `tik_control` and `biobank_control` stay for one release and warn.
+  `TRexSelector$new()`, `screening_control`, `tikhonov_control`, `biobank_screening_control` and
+  `spca_control`. The old names `control`, `screen_control`, `tik_control` and `biobank_control` stay for one
+  release and warn when a call writes them.
 * `$new()` of the seven selector classes, such as `TRexSelector$new()`, is deprecated and warns. A
   function constructs each selector, `trex_selector()`, `trex_da_selector()`, `trex_gvs_selector()`,
   `trex_screening_selector()`, `trex_biobank_screening_selector()`, `trex_spca_selector()` and
   `trex_tikhonov_selector()`. The functions take the data and one control, `(X, y, <method>_control)` and
   `trex_spca_selector(X, spca_control)`, as the C++ library and the Python package do, and a control of
-  `NULL` takes the default control. For one release `$new()` takes the arguments of 2.0.3 and writes `tFDR`,
-  `seed` and `verbose`, and `M` for T-Rex+SPCA, into a copy of the control. The class names do not change,
-  so `inherits(sel, "TRexDASelector")` and a class of a user that inherits from a selector keep working.
-* The calls of `trex_gvs_lambda2_power_rule()` and `trex_tikhonov_lambda2_power_rule()` in the shape of 2.0.3,
-  with `tFDR`, `seed`, `grid`, `knee_tolerance` and `verbose` as arguments, are deprecated. They run for one
-  release, warn once and keep the seed 0 of 2.0.3 by default.
+  `NULL` takes the default control. For one release `$new()` takes the arguments of 2.0.3 in their order and
+  writes `tFDR`, `seed` and `verbose`, and `M` for T-Rex+SPCA, into a copy of the control. A field that the
+  call leaves out keeps the value of the control. The class names do not change, so
+  `inherits(sel, "TRexDASelector")` and a class of a user that inherits from a selector keep working.
+* The calls of `trex_gvs_lambda2_power_rule()` and `trex_tikhonov_lambda2_power_rule()` in the order of 2.0.3,
+  `(X, y, tFDR, <control>, control, seed, grid, knee_tolerance, verbose)`, and the calls with `tik_control` are
+  deprecated. They run for one release and warn once. By name, each of `tFDR`, `seed`, `verbose`, `grid` and
+  `knee_tolerance` beside a call of today warns and goes into a copy of its control. Where a call leaves them
+  out, the seed 0 and the quiet run of 2.0.3 hold for a control at its default seed, and a seed that the
+  control sets stays.
 * `target_FDR_trex` of `trex_biobank_screening_control()` has the name `tFDR`, and the old name warns for one
   release. The old function name `trex_biobank_control()` keeps the argument order of 2.0.3,
   `(lower_bound_FDR, upper_bound_FDR, target_FDR_trex)`.

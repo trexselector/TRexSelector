@@ -38,7 +38,9 @@
 #' @export TRexSelector
 .TRexSelector <- R6::R6Class("TRexSelector",
   public = list(
-    #' @description Create a new TRexSelector object.
+    #' @description Create a new TRexSelector object. Use \code{\link{trex_selector}()}, which calls
+    #'   this constructor. \code{TRexSelector$new()} is deprecated. For one release it takes the
+    #'   arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
     #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle
     #'   of a memory-mapped file. A numeric matrix of type double and a
     #'   memory-mapped file are bound without a copy. Any other matrix or a
@@ -327,5 +329,6 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_selector <- function(X, y, trex_control = NULL) {
+  .check_control_argument("trex_selector", "trex_control", trex_control, "trex_control")
   .TRexSelector$new(X, y, trex_control = trex_control)
 }

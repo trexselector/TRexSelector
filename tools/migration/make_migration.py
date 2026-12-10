@@ -242,7 +242,9 @@ def cpp_section(d):
     add("### Calls with a new shape")
     add("")
     add(para("The old shape stays for one release. It compiles and gives a deprecation warning that names the "
-             "new call. The script leaves these calls alone."))
+             "new call. Its arguments overwrite the fields of a copy of the control, and a seed or an output "
+             "that the call leaves out keeps the value of the control. `Selector(X, y, {})` takes the form with "
+             "the control. The script leaves these calls alone."))
     add("")
     add(table(["Old call", "New call", "Note"],
               [[calls(r["old"]), calls(r["new"]), r["note"]] for r in d["call_shapes"]]))
@@ -388,10 +390,13 @@ def python_section(d):
 
     add("### Calls with a new shape")
     add("")
-    add(para("The old shape runs for one release. Each argument that is a field now, `tFDR`, `M`, `seed`, "
-             "`verbose`, `grid` and `knee_tolerance`, raises a `FutureWarning` that names the field and goes into "
-             "a copy of the control, so the control of the caller stays unchanged. The base control "
-             "`trex_control` of a derived selector has no alias and raises a `TypeError` that names what to use."))
+    add(para("The old shape runs for one release, by position and by keyword. Each argument that is a field now, "
+             "`tFDR`, `M`, `seed`, `verbose`, `grid` and `knee_tolerance`, raises a `FutureWarning` that names "
+             "the field and goes into a copy of the control, so the control of the caller stays unchanged. A "
+             "field that the call leaves out keeps the value of the control, and the power rules keep the seed 0 "
+             "and the quiet run of 1.0.3 where the control has its defaults. The base control `trex_control` of "
+             "a derived selector is gone: `None` in its place passes, and a control raises a `TypeError` that "
+             "names what to use."))
     add("")
     add(table(["Old call", "New call", "Note"],
               [[code(r["old"]), code(r["new"]), r["note"]] for r in d["call_shapes"]]))
@@ -521,7 +526,11 @@ def r_section(d):
     add("### Calls with a new shape")
     add("")
     add(para("The old shape stays for one release. Its use raises a `deprecatedWarning` that names the new "
-             "call, and then it does what it did."))
+             "call, and then it does what it did. A field that the call leaves out keeps the value of the "
+             "control, and the power rules keep the seed 0 and the quiet run of 2.0.3 where the control has its "
+             "defaults. By name, an argument of 2.0.3 beside a call of today warns on its own and goes into a "
+             "copy of its control. The base control `control` of 2.0.3 is gone: `NULL` passes, and a control "
+             "stops with an error that names what to use."))
     add("")
     add(table(["Old call", "New call", "Note"],
               [[calls(r["old"]), calls(r["new"]), r["note"]] for r in d["call_shapes"]]))

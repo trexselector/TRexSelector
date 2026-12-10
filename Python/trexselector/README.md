@@ -180,8 +180,10 @@ raise `ValueError`. A seeded run selects the same variables whatever the thread 
 The names of the package changed in this release, so that C++, R and Python share one set of names.
 [MIGRATION.md](https://github.com/trexselector/TRexSelector/blob/main/MIGRATION.md) lists every old and new name.
 Every old name stays for one release. Its use raises a `FutureWarning` that names the new name, and then it does
-what the new name does. The nested controls and the argument lists of a few constructors changed at once, and
-their old use raises an error that names what to use.
+what the new name does. The nested controls changed at once, and their old use raises an error that names what
+to use. The selectors take their data and one control, which holds the target `tFDR`, the `seed` and the output
+`verbose`. The calls of 1.0.3, with these as arguments, run for one release with a `FutureWarning` for each of
+them.
 
 ## Documentation
 

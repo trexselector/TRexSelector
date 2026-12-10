@@ -64,11 +64,11 @@ TRexScreeningSelector::TRexScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::VectorXd>& y,
     TRexScreeningControl screening_control,
-    int  seed,
-    bool verbose
+    int seed,
+    std::optional<bool> verbose
 ) : TRexScreeningSelector(X, y, [&] {
-        screening_control.seed    = seed;
-        screening_control.verbose = verbose;
+        screening_control.seed = seed;
+        if (verbose) screening_control.verbose = *verbose;
         return std::move(screening_control);
     }())
 {

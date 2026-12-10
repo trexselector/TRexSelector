@@ -68,7 +68,9 @@
 .TRexGVSSelector <- R6::R6Class("TRexGVSSelector",
   inherit = .TRexSelector,
   public = list(
-    #' @description Create a new TRexGVSSelector object.
+    #' @description Create a new TRexGVSSelector object. Use \code{\link{trex_gvs_selector}()}, which calls
+    #'   this constructor. \code{TRexGVSSelector$new()} is deprecated. For one release it takes the
+    #'   arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
     #'
     #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle
     #'   of a memory-mapped file. Both are bound without a copy. The selector
@@ -237,6 +239,7 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_gvs_selector <- function(X, y, gvs_control = NULL) {
+  .check_control_argument("trex_gvs_selector", "gvs_control", gvs_control, "trex_gvs_control")
   .TRexGVSSelector$new(X, y, gvs_control = gvs_control)
 }
 
@@ -269,11 +272,14 @@ trex_gvs_selector <- function(X, y, gvs_control = NULL) {
 #'   one line per grid value, and the probes run quiet.
 #' @param rule_control The grid and the knee from \code{\link{trex_lambda2_power_rule_control}()}.
 #'   \code{NULL} (default) takes \code{trex_lambda2_power_rule_control()}.
-#' @param ... Takes the call of 2.0.3, \code{(X, y, tFDR, gvs_control, seed, grid, knee_tolerance,
-#'   verbose)}, for one release. It warns and runs with \code{tFDR}, \code{seed} (default 0 there) and
-#'   \code{verbose} in a copy of the control. The base control \code{control} of 2.0.3 is gone: the
-#'   base settings are arguments of \code{trex_gvs_control()}. A call that passes it stops with an
-#'   error that says so.
+#' @param ... Takes the call of 2.0.3, \code{(X, y, tFDR, gvs_control, control, seed, grid,
+#'   knee_tolerance, verbose)}, for one release. It warns and runs with \code{tFDR}, \code{seed} and
+#'   \code{verbose} in a copy of the control and \code{grid} and \code{knee_tolerance} in a copy of
+#'   the rule control. Where the call leaves them out, it keeps the seed 0 of 2.0.3 for a control at
+#'   its default seed and runs quiet. Beside a call of today, each of these arguments by name warns
+#'   and goes into a copy of its control in the same way. The base control \code{control} of 2.0.3 is
+#'   gone, so its base settings are arguments of \code{trex_gvs_control()}. \code{NULL}, its default,
+#'   passes, and a control stops with an error that says so.
 #'
 #' @return A list of class \code{Lambda2PowerRuleResult}, as
 #'   \code{\link{trex_tikhonov_lambda2_power_rule}} returns it: \code{lambda2} (the
@@ -306,12 +312,15 @@ trex_gvs_selector <- function(X, y, gvs_control = NULL) {
 #' @family T-Rex selectors and controls
 #' @export
 trex_gvs_lambda2_power_rule <- function(X, y, gvs_control = NULL, rule_control = NULL, ...) {
-  if (.released_power_rule_call(gvs_control, rule_control, list(...))) {
+  dots <- list(...)
+  if (.released_power_rule_call(gvs_control, dots)) {
     return(.run_released_call("trex_gvs_lambda2_power_rule", .released_gvs_power_rule, sys.call(),
                               parent.frame()))
   }
-  if (is.null(gvs_control)) gvs_control <- trex_gvs_control()
-  if (is.null(rule_control)) rule_control <- trex_lambda2_power_rule_control()
+  controls <- .power_rule_controls("trex_gvs_lambda2_power_rule", "gvs_control", "trex_gvs_control",
+                                   gvs_control, rule_control, dots)
+  gvs_control <- controls$control
+  rule_control <- controls$rule_control
   .check_gvs_solver(gvs_control)
   .check_gvs_groups_length(gvs_control, X)
   y <- .as_double_vector(y)
@@ -326,10 +335,15 @@ trex_gvs_lambda2_power_rule <- function(X, y, gvs_control = NULL, rule_control =
 }
 
 
-# The call of 2.0.3 for one release: tFDR, seed and verbose go into a copy of the control, grid and
-# knee_tolerance into the rule control. The seed of 2.0.3 had the default 0.
-.released_gvs_power_rule <- function(X, y, tFDR = 0.1, gvs_control = trex_gvs_control(), seed = 0,
-                                     grid = trex_default_lambda2_grid(), knee_tolerance = 1, verbose = FALSE) {
-  gvs_control[c("tFDR", "seed", "verbose")] <- list(tFDR, seed, verbose)
-  trex_gvs_lambda2_power_rule(X, y, gvs_control, trex_lambda2_power_rule_control(grid, knee_tolerance))
+# The call of 2.0.3 for one release, in its order: tFDR, seed and verbose go into a copy of the control,
+# grid and knee_tolerance into the rule control. The base control of 2.0.3 is gone, and NULL, its
+# default, passes. The seed 0 and the quiet run of 2.0.3 hold where the call and the control leave them.
+.released_gvs_power_rule <- function(X, y, tFDR = NULL, gvs_control = NULL, control = NULL, seed = NULL,
+                                     grid = NULL, knee_tolerance = NULL, verbose = NULL) {
+  .gone_unless_null("trex_gvs_lambda2_power_rule()", "control", control,
+                    .GONE_ARGUMENTS$trex_gvs_lambda2_power_rule[["control"]])
+  if (is.null(gvs_control)) gvs_control <- trex_gvs_control()
+  trex_gvs_lambda2_power_rule(X, y, .with_released_rule_fields(gvs_control, tFDR, seed, verbose),
+                              trex_lambda2_power_rule_control(.first_given(grid, trex_default_lambda2_grid()),
+                                                              .first_given(knee_tolerance, 1)))
 }

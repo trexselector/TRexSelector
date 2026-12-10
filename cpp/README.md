@@ -204,6 +204,10 @@ The names of the library changed in this release, so that C++, R and Python shar
 reader. Types, enumeration types and enumerators keep their old names for one release with a deprecation
 warning, while functions and struct fields change at once.
 
+Every selector takes its data and one control, which holds the target `tFDR`, the `seed` and the output
+`verbose`, and the two power rules take a `Lambda2PowerRuleControl` beside it. The constructors and the power
+rules of 1.0.3 keep working for one release with a deprecation warning that names the new call.
+
 ## What the Library Provides
 
 The sources under `src/` follow the four exported targets. The R and Python packages bind the

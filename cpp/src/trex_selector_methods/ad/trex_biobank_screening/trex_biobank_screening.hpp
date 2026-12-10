@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <string>
 #include <vector>
+#include <optional>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -244,7 +245,9 @@ public:
      *        arguments.
      * @deprecated Use TRexBiobankScreeningSelector(X, y, biobank_screening_control)
      *             with the fields seed and verbose of the control. The arguments
-     *             overwrite these fields of a copy of biobank_screening_control.
+     *             of the call overwrite these fields of a copy of
+     *             biobank_screening_control, and an output that the call leaves
+     *             out keeps the value of the control.
      */
     [[deprecated("Use TRexBiobankScreeningSelector(X, y, biobank_screening_control) with "
                  "biobank_screening_control.seed and .verbose")]]
@@ -253,7 +256,7 @@ public:
         Eigen::Map<Eigen::VectorXd>& y,
         TRexBiobankScreeningControl biobank_screening_control,
         int seed,
-        bool verbose = false
+        std::optional<bool> verbose = std::nullopt
     );
 
 
@@ -284,7 +287,9 @@ public:
      *        arguments.
      * @deprecated Use TRexBiobankScreeningSelector(X, Y, biobank_screening_control)
      *             with the fields seed and verbose of the control. The arguments
-     *             overwrite these fields of a copy of biobank_screening_control.
+     *             of the call overwrite these fields of a copy of
+     *             biobank_screening_control, and an output that the call leaves
+     *             out keeps the value of the control.
      */
     [[deprecated("Use TRexBiobankScreeningSelector(X, Y, biobank_screening_control) with "
                  "biobank_screening_control.seed and .verbose")]]
@@ -293,7 +298,7 @@ public:
         Eigen::Map<Eigen::MatrixXd>& Y,
         TRexBiobankScreeningControl biobank_screening_control,
         int seed,
-        bool verbose = false
+        std::optional<bool> verbose = std::nullopt
     );
 
 

@@ -276,7 +276,9 @@ supplied, else the linkage of the clustering). Before a run and with
 \if{html}{\out{<a id="method-TRexTikhonovSelector-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-TRexTikhonovSelector-initialize}{}}}
 \subsection{\code{TRexTikhonovSelector$new()}}{
-  Create a new TRexTikhonovSelector object.
+  Create a new TRexTikhonovSelector object. Use \code{\link{trex_tikhonov_selector}()}, which calls
+this constructor. \code{TRexTikhonovSelector$new()} is deprecated. For one release it takes the
+arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexTikhonovSelector$new(X, y, tikhonov_control)}

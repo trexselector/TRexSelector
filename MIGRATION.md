@@ -524,8 +524,10 @@ of its selector.
 
 ### Calls with a new shape
 
-The old shape stays for one release. It compiles and gives a deprecation warning that names the new call. The
-script leaves these calls alone.
+The old shape stays for one release. It compiles and gives a deprecation warning that names the new call. Its
+arguments overwrite the fields of a copy of the control, and a seed or an output that the call leaves out
+keeps the value of the control. `Selector(X, y, {})` takes the form with the control. The script leaves these
+calls alone.
 
 | Old call                                                                        | New call                                                            | Note                                                                                                     |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -910,10 +912,12 @@ The use of such a name raises an error that names what to use.
 
 ### Calls with a new shape
 
-The old shape runs for one release. Each argument that is a field now, `tFDR`, `M`, `seed`, `verbose`, `grid`
-and `knee_tolerance`, raises a `FutureWarning` that names the field and goes into a copy of the control, so
-the control of the caller stays unchanged. The base control `trex_control` of a derived selector has no alias
-and raises a `TypeError` that names what to use.
+The old shape runs for one release, by position and by keyword. Each argument that is a field now, `tFDR`,
+`M`, `seed`, `verbose`, `grid` and `knee_tolerance`, raises a `FutureWarning` that names the field and goes
+into a copy of the control, so the control of the caller stays unchanged. A field that the call leaves out
+keeps the value of the control, and the power rules keep the seed 0 and the quiet run of 1.0.3 where the
+control has its defaults. The base control `trex_control` of a derived selector is gone: `None` in its place
+passes, and a control raises a `TypeError` that names what to use.
 
 | Old call                                                                                                  | New call                                                            | Note                                                                                               |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -1097,13 +1101,13 @@ A selector that derives from `TRexSelector` takes the old fields of its base wit
 | `use_bootstrap_CI`   | `use_bootstrap_ci`          | `trex_screening_control()`                                                                           |
 | `mode`               | `spca_mode`                 | `trex_spca_control()`                                                                                |
 | `pilot_L_multiplier` | `pilot_dummy_multiplier`    | `trex_tikhonov_control()`                                                                            |
-| `tik_control`        | `tikhonov_control`          | `trex_tikhonov_lambda2_power_rule()` and `TRexTikhonovSelector$new()`                                |
 | `target_FDR_trex`    | `tFDR`                      | `trex_biobank_screening_control()`                                                                   |
 | `n`                  | `n_threads`                 | `trex_set_num_threads()`                                                                             |
 | `threshold`          | `thresh`                    | `$fit()`, `$fit_transform()` and `$fit_transform_inplace()` of `MLZScoreScaler` and `MLLpNormScaler` |
 | `X`                  | `X_scaled`                  | `$inverse_transform_inplace()` of `MLZScoreScaler` and `MLLpNormScaler`                              |
 | `control`            | `trex_control`              | `TRexSelector$new()`                                                                                 |
 | `screen_control`     | `screening_control`         | `TRexScreeningSelector$new()`                                                                        |
+| `tik_control`        | `tikhonov_control`          | `TRexTikhonovSelector$new()`                                                                         |
 | `biobank_control`    | `biobank_screening_control` | `TRexBiobankScreeningSelector$new()`                                                                 |
 | `control`            | `spca_control`              | `TRexSPCASelector$new()`                                                                             |
 
@@ -1186,10 +1190,13 @@ The use of such a name raises an error that names what to use.
 ### Calls with a new shape
 
 The old shape stays for one release. Its use raises a `deprecatedWarning` that names the new call, and then it
-does what it did.
+does what it did. A field that the call leaves out keeps the value of the control, and the power rules keep
+the seed 0 and the quiet run of 2.0.3 where the control has its defaults. By name, an argument of 2.0.3 beside
+a call of today warns on its own and goes into a copy of its control. The base control `control` of 2.0.3 is
+gone: `NULL` passes, and a control stops with an error that names what to use.
 
-| Old call                                                                                              | New call                                                                 | Note                                                                                          |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `ml_pca(X, M)`                                                                                        | `ml_pca()` and `$fit(X, M)`                                              | `$fit(X, M)` returns a `PCAResult`. `$fit()` of the old shape returns the object.             |
-| `trex_gvs_lambda2_power_rule(X, y, tFDR, gvs_control, seed, grid, knee_tolerance, verbose)`           | `trex_gvs_lambda2_power_rule(X, y, gvs_control, rule_control)`           | The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default. |
-| `trex_tikhonov_lambda2_power_rule(X, y, tFDR, tikhonov_control, seed, grid, knee_tolerance, verbose)` | `trex_tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control)` | The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default. |
+| Old call                                                                                                  | New call                                                                 | Note                                                                                      |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `ml_pca(X, M)`                                                                                            | `ml_pca()` and `$fit(X, M)`                                              | `$fit(X, M)` returns a `PCAResult`. `$fit()` of the old shape returns the object.         |
+| `trex_gvs_lambda2_power_rule(X, y, tFDR, gvs_control, control, seed, grid, knee_tolerance, verbose)`      | `trex_gvs_lambda2_power_rule(X, y, gvs_control, rule_control)`           | The arguments go to the two controls, and the old shape keeps the seed 0 and stays quiet. |
+| `trex_tikhonov_lambda2_power_rule(X, y, tFDR, tik_control, control, seed, grid, knee_tolerance, verbose)` | `trex_tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control)` | The arguments go to the two controls, and the old shape keeps the seed 0 and stays quiet. |

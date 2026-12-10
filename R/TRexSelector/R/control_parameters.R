@@ -246,13 +246,29 @@ trex_control <- function(tFDR = 0.1,
   if (!is.numeric(tFDR) || length(tFDR) != 1L) {
     stop("tFDR must be in [0, 1]. Got: ", paste(format(tFDR), collapse = ", "))
   }
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) || seed != round(seed)) {
-    stop("seed must be a whole number. Got: ", paste(format(seed), collapse = ", "))
+  # A seed of the library is an int of C++, so R's integer range bounds it
+  if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) || seed != round(seed) ||
+      abs(seed) > .Machine$integer.max) {
+    stop("seed must be a whole number between -", .Machine$integer.max, " and ", .Machine$integer.max,
+         ". Got: ", paste(format(seed), collapse = ", "))
   }
   if (!is.logical(verbose) || length(verbose) != 1L || is.na(verbose)) {
     stop("verbose must be TRUE or FALSE.")
   }
   invisible(NULL)
+}
+
+
+# The control argument of a selector function or a power rule: a control list of maker() or NULL. A
+# number in its place, the target of a call of a release before 2.1.0, stops with the way of today.
+.check_control_argument <- function(owner, name, value, maker) {
+  if (is.null(value) || (is.list(value) && !is.null(names(value)) && all(names(value) != ""))) {
+    return(invisible(NULL))
+  }
+  got <- if (is.atomic(value) && length(value) == 1L) format(value) else paste("an object of class", class(value)[1L])
+  stop(owner, "(): ", name, " must be a list from ", maker, "() or NULL. Got: ", got, ". The target tFDR, ",
+       "the seed and the output verbose are arguments of ", maker, "(), such as ", maker, "(tFDR = 0.05).",
+       call. = FALSE)
 }
 
 
@@ -387,6 +403,7 @@ trex_da_control <- function(tFDR = 0.1,
                             precentered = FALSE,
                             seed = -1,
                             verbose = TRUE) {
+  .check_run_fields(tFDR, seed, verbose)
   bt_selection_mode <- match.arg(bt_selection_mode, c("FeasibleOnly", "RFaithful"))
   da_method <- .match_enum(da_method, c("BT", "AR1", "EQUI", "NN", "PRIOR_GROUPS"), "da_method")
   hc_linkage <- .match_linkage(hc_linkage)
@@ -555,6 +572,7 @@ trex_gvs_control <- function(tFDR = 0.1,
                              precentered = FALSE,
                              seed = -1,
                              verbose = TRUE) {
+  .check_run_fields(tFDR, seed, verbose)
   # NULL resolves by track: the EN-shaped ridge CV for EN, the IEN-geometry
   # tuner (group-consuming, no p/2 conversion) for IEN. 1SE in both cases —
   # the MIN rule tends to pin to the grid floor.
@@ -713,6 +731,7 @@ trex_screening_control <- function(tFDR = 0.1,
                                    precentered = FALSE,
                                    seed = -1,
                                    verbose = TRUE) {
+  .check_run_fields(tFDR, seed, verbose)
   screening_method <- .match_enum(screening_method,
                                   c("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN"),
                                   "screening_method")
@@ -758,6 +777,8 @@ trex_screening_control <- function(tFDR = 0.1,
 #' @param upper_bound_FDR Upper bound of the accepted range of the FDR estimate of the
 #'   screening (default: 0.15). An estimate above it suggests too many false discoveries.
 #'
+#' @param ... Takes the old name \code{target_FDR_trex} of the argument \code{tFDR} for one release.
+#'   The old name is deprecated and warns.
 #' @inheritParams trex_screening_control
 #' @inheritParams trex_control
 #'
@@ -804,6 +825,7 @@ trex_biobank_screening_control <- function(tFDR = 0.1,
                                            precentered = FALSE,
                                            seed = -1,
                                            verbose = FALSE) {
+  .check_run_fields(tFDR, seed, verbose)
   c(list(lower_bound_FDR = lower_bound_FDR, upper_bound_FDR = upper_bound_FDR),
     trex_screening_control(use_bootstrap_ci = use_bootstrap_ci, R_boot = R_boot, ci_grid_step = ci_grid_step,
                            screening_method = screening_method, corr_coef = corr_coef, rho_thresh_da = rho_thresh_da,

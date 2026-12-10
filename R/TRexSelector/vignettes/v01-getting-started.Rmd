@@ -125,6 +125,17 @@ compiles single-threaded, and `trex_get_max_threads()` returns 1. An R that was 
 OpenMP flags passes them on to the package, also on macOS. The [parallelism page](v13-parallelism.html)
 shows how to set more threads.
 
+# Coming from 2.0.3
+
+The names of the package changed in this release, so that C++, R and Python share one set of names.
+The file [MIGRATION.md](https://github.com/trexselector/TRexSelector/blob/main/MIGRATION.md) of the repository
+lists every old and new name. Every old name stays for one release. Its use raises a warning of class
+`deprecatedWarning` that names the new name, and then it does what the new name does. The base control of the
+derived selectors changed at once, and a call that passes one stops with an error that names what to use. A
+function builds each selector, such as `trex_selector()`, and takes the data and one control, which holds the
+target `tFDR`, the `seed` and the output `verbose`. `$new()` of the classes and the calls of 2.0.3 with these
+arguments run for one release with a warning.
+
 # A first run of the T-Rex selector
 
 The package ships a small Gaussian data set with $n = 50$ observations, $p = 100$ variables and three

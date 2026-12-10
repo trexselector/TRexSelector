@@ -52,17 +52,6 @@ namespace ms   = trex::ml_methods::model_selection;
 // Constructor
 // ===================================================================================
 
-TRexTikhonovSelector::TRexTikhonovSelector(
-    Eigen::Map<Eigen::MatrixXd>& X,
-    Eigen::Map<Eigen::VectorXd>& y,
-    double                        tFDR,
-    TRexTikhonovControl           tikhonov_control,
-    int                           seed,
-    bool                          verbose
-) :
-    TRexTikhonovSelector(X, y, tc::control_with_arguments(std::move(tikhonov_control), tFDR, seed, verbose))
-{
-}
 
 
 TRexTikhonovSelector::TRexTikhonovSelector(

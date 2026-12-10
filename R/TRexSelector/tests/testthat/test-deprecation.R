@@ -1036,8 +1036,8 @@ test_that("the old keywords of the controls warn and give what the new ones give
   result <- .with_deprecations(trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, tik_control = tik, seed = 2,
                                                                 grid = c(0, 1))[fields])
   shape <- .old_names()$call_shapes$trex_tikhonov_lambda2_power_rule
-  expect_identical(result$messages, c("The argument tik_control is deprecated. Use tikhonov_control.",
-                                      paste0(shape[["old"]], " is deprecated. Use ", shape[["new"]], ".")))
+  # tik_control is the name of 2.0.3 in the rule, so the call warns once, for its shape
+  expect_identical(result$messages, paste0(shape[["old"]], " is deprecated. Use ", shape[["new"]], "."))
   expect_identical(result$value,
                    trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, modifyList(tik, list(seed = 2, verbose = FALSE)),
                                                     trex_lambda2_power_rule_control(grid = c(0, 1)))[fields])
@@ -1072,10 +1072,14 @@ test_that("a control that is gone stops with an error that names the new way", {
   expect_error(trex_tikhonov_lambda2_power_rule(d$X, d$y, tikhonov_control = tik, control = base, grid = c(0, 1)),
                gone("trex_tikhonov_lambda2_power_rule()", "control", settings("tikhonov_control")), fixed = TRUE)
 
-  # A call by position of the versions before puts the control behind the last argument
+  # A call by position of 2.0.3 puts the base control in its place, and NULL, the default of GVS and
+  # Tikhonov in 2.0.3, passes
   expect_error(.quiet(TRexDASelector$new(d$X, d$y, 0.1, 1, FALSE, trex_da_control(), base)),
-               paste("TRexDASelector$new() got an argument without a name after its last argument.",
-                     "The control that stood there is gone. Use", settings("da_control")), fixed = TRUE)
+               gone("TRexDASelector$new()", "control", settings("da_control")), fixed = TRUE)
+  expect_s3_class(.quiet(TRexGVSSelector$new(d$X + 0, d$y, 0.1, 1, FALSE, trex_gvs_control(K = 3), NULL)),
+                  "TRexGVSSelector")
+  expect_error(.quiet(TRexDASelector$new(d$X, d$y, 0.1, 1, FALSE, trex_da_control(), NULL, 7)),
+               "TRexDASelector$new() got an argument without a name after its last argument.", fixed = TRUE)
   # An old name beside its new name, and a name that the constructor does not know
   expect_error(.quiet(TRexScreeningSelector$new(d$X, d$y, screening_control = trex_screening_control(),
                                                 screen_control = trex_screening_control())),

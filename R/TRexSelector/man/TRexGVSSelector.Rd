@@ -147,7 +147,9 @@ supplied, else the linkage of the clustering, \code{"single"},
 \if{html}{\out{<a id="method-TRexGVSSelector-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-TRexGVSSelector-initialize}{}}}
 \subsection{\code{TRexGVSSelector$new()}}{
-  Create a new TRexGVSSelector object.
+  Create a new TRexGVSSelector object. Use \code{\link{trex_gvs_selector}()}, which calls
+this constructor. \code{TRexGVSSelector$new()} is deprecated. For one release it takes the
+arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexGVSSelector$new(X, y, gvs_control = NULL)}

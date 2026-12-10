@@ -233,10 +233,8 @@ entropy source, and the run is not reproducible bit by bit.}
 
 \item{verbose}{Whether to print progress (default: FALSE).}
 
-\item{...}{Takes the old names \code{cor_coef}, \code{rho_thr_DA}, \code{trex_method} and \code{use_bootstrap_CI}
-of the arguments \code{corr_coef}, \code{rho_thresh_da}, \code{screening_method} and
-\code{use_bootstrap_ci} for one release. The old names are deprecated
-and warn.}
+\item{...}{Takes the old name \code{target_FDR_trex} of the argument \code{tFDR} for one release.
+The old name is deprecated and warns.}
 }
 \value{
 A named list for use in TRexBiobankScreeningSelector.

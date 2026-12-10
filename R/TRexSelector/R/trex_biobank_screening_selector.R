@@ -50,7 +50,10 @@
 #' @export TRexBiobankScreeningSelector
 .TRexBiobankScreeningSelector <- R6::R6Class("TRexBiobankScreeningSelector",
   public = list(
-    #' @description Create a new TRexBiobankScreeningSelector object.
+    #' @description Create a new TRexBiobankScreeningSelector object. Use
+    #'   \code{\link{trex_biobank_screening_selector}()}, which calls this constructor.
+    #'   \code{TRexBiobankScreeningSelector$new()} is deprecated. For one release it takes the arguments
+    #'   of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
     #' @param X Feature matrix (n x p) in memory, or an \code{mmap_matrix},
     #'   the handle of a memory-mapped file. Both are bound without a copy.
     #'   The inner selectors standardize a memory-mapped design in place per
@@ -220,5 +223,7 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_biobank_screening_selector <- function(X, Y, biobank_screening_control = NULL) {
+  .check_control_argument("trex_biobank_screening_selector", "biobank_screening_control", biobank_screening_control,
+                          "trex_biobank_screening_control")
   .TRexBiobankScreeningSelector$new(X, Y, biobank_screening_control = biobank_screening_control)
 }

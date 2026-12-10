@@ -123,6 +123,9 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <optional>
+#include <type_traits>
+#include <utility>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -360,7 +363,7 @@ struct TRexGVSControl : tc::TRexControl {
     /** @brief Seed for the deterministic fold-permutation RNG used by the
      *  `lambda2_method` CV paths.
      *
-     *  -  `-1` (default): derived from the T-Rex `seed` parameter —
+     *  -  `-1` (default): derived from the field `seed` of this control —
      *      deterministic when `seed >= 0`, hardware-entropy when `seed < 0`.
      *  - `>= 0`: explicit fold seed; overrides `seed` for CV only.
      */
@@ -545,19 +548,25 @@ public:
     /**
      * @brief The released form, which takes the target, the seed and the
      *        output as arguments.
-     * @deprecated Use TRexGVSSelector(X, y, gvs_control) with the fields tFDR,
-     *             seed and verbose of the control. The arguments overwrite
-     *             these fields of a copy of gvs_control.
+     * @deprecated Use TRexGVSSelector(X, y, gvs_control) with the fields tFDR, seed and
+     *             verbose of the control. The arguments of the call overwrite
+     *             these fields of a copy of gvs_control, and a seed or an output
+     *             that the call leaves out keeps the value of the control.
+     * @tparam Target An arithmetic type, so that TRexGVSSelector(X, y, {}) takes the
+     *         form with the control.
      */
+    template <class Target, std::enable_if_t<std::is_arithmetic_v<Target>, int> = 0>
     [[deprecated("Use TRexGVSSelector(X, y, gvs_control) with gvs_control.tFDR, .seed and .verbose")]]
-    TRexGVSSelector(
-        Eigen::Map<Eigen::MatrixXd>& X,
-        Eigen::Map<Eigen::VectorXd>& y,
-        double                       tFDR,
-        TRexGVSControl               gvs_control  = TRexGVSControl(),
-        int                          seed         = -1,
-        bool                         verbose      = true
-    );
+    TRexGVSSelector(Eigen::Map<Eigen::MatrixXd>& X,
+                    Eigen::Map<Eigen::VectorXd>& y,
+                    Target tFDR,
+                    TRexGVSControl gvs_control = TRexGVSControl(),
+                    std::optional<int> seed = std::nullopt,
+                    std::optional<bool> verbose = std::nullopt)
+        : TRexGVSSelector(X, y, tc::control_with_arguments(std::move(gvs_control), static_cast<double>(tFDR),
+                                                           seed, verbose))
+    {
+    }
 
     /** @brief Virtual destructor. */
     ~TRexGVSSelector() override = default;

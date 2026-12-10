@@ -167,7 +167,9 @@ same name of the control after the default by the solver family is resolved.}
 \if{html}{\out{<a id="method-TRexSelector-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-TRexSelector-initialize}{}}}
 \subsection{\code{TRexSelector$new()}}{
-  Create a new TRexSelector object.
+  Create a new TRexSelector object. Use \code{\link{trex_selector}()}, which calls
+this constructor. \code{TRexSelector$new()} is deprecated. For one release it takes the
+arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexSelector$new(X, y, trex_control = NULL)}

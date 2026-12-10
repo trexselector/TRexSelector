@@ -577,11 +577,6 @@
    "new": "pilot_dummy_multiplier"
   },
   {
-   "owner": "trex_tikhonov_lambda2_power_rule",
-   "old": "tik_control",
-   "new": "tikhonov_control"
-  },
-  {
    "owner": "trex_biobank_screening_control",
    "old": "target_FDR_trex",
    "new": "tFDR"
@@ -937,15 +932,15 @@
   },
   {
    "owner": "trex_gvs_lambda2_power_rule",
-   "old": "trex_gvs_lambda2_power_rule(X, y, tFDR, gvs_control, seed, grid, knee_tolerance, verbose)",
+   "old": "trex_gvs_lambda2_power_rule(X, y, tFDR, gvs_control, control, seed, grid, knee_tolerance, verbose)",
    "new": "trex_gvs_lambda2_power_rule(X, y, gvs_control, rule_control)",
-   "note": "The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default."
+   "note": "The arguments go to the two controls, and the old shape keeps the seed 0 and stays quiet."
   },
   {
    "owner": "trex_tikhonov_lambda2_power_rule",
-   "old": "trex_tikhonov_lambda2_power_rule(X, y, tFDR, tikhonov_control, seed, grid, knee_tolerance, verbose)",
+   "old": "trex_tikhonov_lambda2_power_rule(X, y, tFDR, tik_control, control, seed, grid, knee_tolerance, verbose)",
    "new": "trex_tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control)",
-   "note": "The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default."
+   "note": "The arguments go to the two controls, and the old shape keeps the seed 0 and stays quiet."
   }
  ]
 }

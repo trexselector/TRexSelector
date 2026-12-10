@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <utility>
 #include <vector>
+#include <optional>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -290,16 +291,18 @@ public:
      * @brief The released form, which takes the seed and the output as
      *        arguments.
      * @deprecated Use TRexScreeningSelector(X, y, screening_control) with the
-     *             fields seed and verbose of the control. The arguments
-     *             overwrite these fields of a copy of screening_control.
+     *             fields seed and verbose of the control. The arguments of the
+     *             call overwrite these fields of a copy of screening_control,
+     *             and an output that the call leaves out keeps the value of the
+     *             control.
      */
     [[deprecated("Use TRexScreeningSelector(X, y, screening_control) with screening_control.seed and .verbose")]]
     TRexScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::VectorXd>& y,
         TRexScreeningControl screening_control,
-        int  seed,
-        bool verbose = true
+        int seed,
+        std::optional<bool> verbose = std::nullopt
     );
 
     /** @brief Virtual destructor. */

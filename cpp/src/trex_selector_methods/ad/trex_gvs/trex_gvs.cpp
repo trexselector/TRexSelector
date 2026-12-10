@@ -102,17 +102,6 @@ static tc::TRexControl prepare_base_control(const TRexGVSControl& g)
 // Constructor
 // ===================================================================================
 
-TRexGVSSelector::TRexGVSSelector(
-    Eigen::Map<Eigen::MatrixXd>& X,
-    Eigen::Map<Eigen::VectorXd>& y,
-    double                       tFDR,
-    TRexGVSControl               gvs_control,
-    int                          seed,
-    bool                         verbose
-) :
-    TRexGVSSelector(X, y, tc::control_with_arguments(std::move(gvs_control), tFDR, seed, verbose))
-{
-}
 
 
 TRexGVSSelector::TRexGVSSelector(

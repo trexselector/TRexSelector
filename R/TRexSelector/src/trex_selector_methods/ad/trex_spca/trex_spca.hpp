@@ -20,6 +20,7 @@
 
 // std includes
 #include <vector>
+#include <optional>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -257,16 +258,18 @@ public:
      * @brief The released form, which takes the number of components, the
      *        target, the seed and the output as arguments.
      * @deprecated Use TRexSPCASelector(X, spca_control) with the fields M, tFDR,
-     *             seed and verbose of the control. The arguments overwrite these
-     *             fields of a copy of spca_control.
+     *             seed and verbose of the control. The arguments of the call
+     *             overwrite these fields of a copy of spca_control, and a seed or
+     *             an output that the call leaves out keeps the value of the
+     *             control.
      */
     [[deprecated("Use TRexSPCASelector(X, spca_control) with spca_control.M, .tFDR, .seed and .verbose")]]
     TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
                      Eigen::Index M,
                      double tFDR,
                      TRexSPCAControl spca_control = TRexSPCAControl(),
-                     int seed = -1,
-                     bool verbose = false);
+                     std::optional<int> seed = std::nullopt,
+                     std::optional<bool> verbose = std::nullopt);
 
     /** @brief Destructor. Restores X if select() was interrupted by an exception. */
     ~TRexSPCASelector();

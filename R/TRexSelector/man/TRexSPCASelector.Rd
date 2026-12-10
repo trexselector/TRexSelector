@@ -127,7 +127,9 @@ support.}
 \if{html}{\out{<a id="method-TRexSPCASelector-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-TRexSPCASelector-initialize}{}}}
 \subsection{\code{TRexSPCASelector$new()}}{
-  Create a new TRexSPCASelector.
+  Create a new TRexSPCASelector object. Use \code{\link{trex_spca_selector}()}, which calls
+this constructor. \code{TRexSPCASelector$new()} is deprecated. For one release it takes the
+arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexSPCASelector$new(X, spca_control = NULL)}

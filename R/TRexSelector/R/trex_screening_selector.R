@@ -65,7 +65,9 @@
 .TRexScreeningSelector <- R6::R6Class("TRexScreeningSelector",
   inherit = .TRexSelector,
   public = list(
-    #' @description Create a new TRexScreeningSelector object.
+    #' @description Create a new TRexScreeningSelector object. Use \code{\link{trex_screening_selector}()}, which calls
+    #'   this constructor. \code{TRexScreeningSelector$new()} is deprecated. For one release it takes the
+    #'   arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
     #'
     #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle
     #'   of a memory-mapped file. Both are bound without a copy. The selector
@@ -206,5 +208,6 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_screening_selector <- function(X, y, screening_control = NULL) {
+  .check_control_argument("trex_screening_selector", "screening_control", screening_control, "trex_screening_control")
   .TRexScreeningSelector$new(X, y, screening_control = screening_control)
 }

@@ -18,6 +18,9 @@
 #include <cstddef>
 #include <string>
 #include <vector>
+#include <optional>
+#include <type_traits>
+#include <utility>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -304,7 +307,7 @@ struct TRexTikhonovControl : tc::TRexControl {
     double cv_dfmax_ratio = 0.8;
 
     /** @brief Seed for the deterministic CV fold-permutation RNG.
-     *  - `-1` (default): derived from the T-Rex `seed` parameter.
+     *  - `-1` (default): derived from the field `seed` of this control.
      *  - `>= 0`: explicit fold seed; overrides `seed` for CV only. */
     int cv_seed = -1;
 
@@ -562,17 +565,25 @@ public:
     /**
      * @brief The released form, which takes the target, the seed and the
      *        output as arguments.
-     * @deprecated Use TRexTikhonovSelector(X, y, tikhonov_control) with the
-     *             fields tFDR, seed and verbose of the control. The arguments
-     *             overwrite these fields of a copy of tikhonov_control.
+     * @deprecated Use TRexTikhonovSelector(X, y, tikhonov_control) with the fields tFDR, seed and
+     *             verbose of the control. The arguments of the call overwrite
+     *             these fields of a copy of tikhonov_control, and a seed or an output
+     *             that the call leaves out keeps the value of the control.
+     * @tparam Target An arithmetic type, so that TRexTikhonovSelector(X, y, {}) takes the
+     *         form with the control.
      */
+    template <class Target, std::enable_if_t<std::is_arithmetic_v<Target>, int> = 0>
     [[deprecated("Use TRexTikhonovSelector(X, y, tikhonov_control) with tikhonov_control.tFDR, .seed and .verbose")]]
     TRexTikhonovSelector(Eigen::Map<Eigen::MatrixXd>& X,
                          Eigen::Map<Eigen::VectorXd>& y,
-                         double tFDR,
+                         Target tFDR,
                          TRexTikhonovControl tikhonov_control = TRexTikhonovControl(),
-                         int seed = -1,
-                         bool verbose = true);
+                         std::optional<int> seed = std::nullopt,
+                         std::optional<bool> verbose = std::nullopt)
+        : TRexTikhonovSelector(X, y, tc::control_with_arguments(std::move(tikhonov_control), static_cast<double>(tFDR),
+                                                                seed, verbose))
+    {
+    }
 
     /** @brief Build K = Gamma^T Gamma from a regularization operator
      *  Gamma (m x p), pruned and compressed. */

@@ -149,7 +149,9 @@
 .TRexTikhonovSelector <- R6::R6Class("TRexTikhonovSelector",
   inherit = .TRexSelector,
   public = list(
-    #' @description Create a new TRexTikhonovSelector object.
+    #' @description Create a new TRexTikhonovSelector object. Use \code{\link{trex_tikhonov_selector}()}, which calls
+    #'   this constructor. \code{TRexTikhonovSelector$new()} is deprecated. For one release it takes the
+    #'   arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
     #'
     #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle
     #'   of a memory-mapped file. Both are bound without a copy. The selector
@@ -357,10 +359,11 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_tikhonov_selector <- function(X, y, tikhonov_control) {
-  if (missing(tikhonov_control)) {
+  if (missing(tikhonov_control) || is.null(tikhonov_control)) {
     stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
          "it carries the penalty matrix K or the penalty structure).")
   }
+  .check_control_argument("trex_tikhonov_selector", "tikhonov_control", tikhonov_control, "trex_tikhonov_control")
   .TRexTikhonovSelector$new(X, y, tikhonov_control = tikhonov_control)
 }
 
@@ -397,12 +400,14 @@ trex_tikhonov_selector <- function(X, y, tikhonov_control) {
 #'   value, and the probes run quiet.
 #' @param rule_control The grid and the knee from \code{\link{trex_lambda2_power_rule_control}()}.
 #'   \code{NULL} (default) takes \code{trex_lambda2_power_rule_control()}.
-#' @param ... Takes the call of 2.0.3, \code{(X, y, tFDR, tikhonov_control, seed, grid,
-#'   knee_tolerance, verbose)}, for one release. It warns and runs with \code{tFDR}, \code{seed}
-#'   (default 0 there) and \code{verbose} in a copy of the control. The old name \code{tik_control} of
-#'   the argument \code{tikhonov_control} warns. The base control \code{control} of 2.0.3 is gone:
-#'   the base settings are arguments of \code{trex_tikhonov_control()}. A call that passes it stops
-#'   with an error that says so.
+#' @param ... Takes the call of 2.0.3, \code{(X, y, tFDR, tik_control, control, seed, grid,
+#'   knee_tolerance, verbose)}, for one release. It warns and runs with \code{tFDR}, \code{seed} and
+#'   \code{verbose} in a copy of the control and \code{grid} and \code{knee_tolerance} in a copy of
+#'   the rule control. Where the call leaves them out, it keeps the seed 0 of 2.0.3 for a control at
+#'   its default seed and runs quiet. Beside a call of today, each of these arguments by name warns
+#'   and goes into a copy of its control in the same way. The base control \code{control} of 2.0.3 is
+#'   gone, so its base settings are arguments of \code{trex_tikhonov_control()}. \code{NULL}, its
+#'   default, passes, and a control stops with an error that says so.
 #'
 #' @return A list of class \code{Lambda2PowerRuleResult}, with the names of the C++
 #'   library and the Python package:
@@ -448,16 +453,19 @@ trex_tikhonov_selector <- function(X, y, tikhonov_control) {
 #' @family T-Rex selectors and controls
 #' @export
 trex_tikhonov_lambda2_power_rule <- function(X, y, tikhonov_control, rule_control = NULL, ...) {
-  if (.released_power_rule_call(if (missing(tikhonov_control)) NULL else tikhonov_control, rule_control,
-                                list(...))) {
+  dots <- list(...)
+  if (.released_power_rule_call(if (missing(tikhonov_control)) NULL else tikhonov_control, dots)) {
     return(.run_released_call("trex_tikhonov_lambda2_power_rule", .released_tikhonov_power_rule, sys.call(),
                               parent.frame()))
   }
-  if (missing(tikhonov_control)) {
+  if (missing(tikhonov_control) || is.null(tikhonov_control)) {
     stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
          "it carries the penalty matrix K or the penalty structure).")
   }
-  if (is.null(rule_control)) rule_control <- trex_lambda2_power_rule_control()
+  controls <- .power_rule_controls("trex_tikhonov_lambda2_power_rule", "tikhonov_control", "trex_tikhonov_control",
+                                   tikhonov_control, rule_control, dots)
+  tikhonov_control <- controls$control
+  rule_control <- controls$rule_control
   .check_tikhonov_solver(tikhonov_control)
   .check_tikhonov_groups_length(tikhonov_control, X)
   y <- .as_double_vector(y)
@@ -472,17 +480,21 @@ trex_tikhonov_lambda2_power_rule <- function(X, y, tikhonov_control, rule_contro
 }
 
 
-# The call of 2.0.3 for one release: tFDR, seed and verbose go into a copy of the control, grid and
-# knee_tolerance into the rule control. The seed of 2.0.3 had the default 0.
-.released_tikhonov_power_rule <- function(X, y, tFDR = 0.1, tikhonov_control, seed = 0,
-                                          grid = trex_default_lambda2_grid(), knee_tolerance = 1,
-                                          verbose = FALSE) {
-  if (missing(tikhonov_control)) {
+# The call of 2.0.3 for one release, in its order with its name tik_control: tFDR, seed and verbose go
+# into a copy of the control, grid and knee_tolerance into the rule control. The base control of 2.0.3
+# is gone, and NULL, its default, passes. The seed 0 and the quiet run of 2.0.3 hold where the call
+# and the control leave them.
+.released_tikhonov_power_rule <- function(X, y, tFDR = NULL, tik_control = NULL, control = NULL, seed = NULL,
+                                          grid = NULL, knee_tolerance = NULL, verbose = NULL) {
+  .gone_unless_null("trex_tikhonov_lambda2_power_rule()", "control", control,
+                    .GONE_ARGUMENTS$trex_tikhonov_lambda2_power_rule[["control"]])
+  if (is.null(tik_control)) {
     stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
          "it carries the penalty matrix K or the penalty structure).")
   }
-  tikhonov_control[c("tFDR", "seed", "verbose")] <- list(tFDR, seed, verbose)
-  trex_tikhonov_lambda2_power_rule(X, y, tikhonov_control, trex_lambda2_power_rule_control(grid, knee_tolerance))
+  trex_tikhonov_lambda2_power_rule(X, y, .with_released_rule_fields(tik_control, tFDR, seed, verbose),
+                                   trex_lambda2_power_rule_control(.first_given(grid, trex_default_lambda2_grid()),
+                                                                   .first_given(knee_tolerance, 1)))
 }
 
 
@@ -516,7 +528,7 @@ trex_lambda2_power_rule_control <- function(grid = trex_default_lambda2_grid(), 
   }
   if (!is.numeric(knee_tolerance) || length(knee_tolerance) != 1 || !is.finite(knee_tolerance) ||
       knee_tolerance < 0) {
-    stop("knee_tolerance must be a single number >= 0. Got: ", format(knee_tolerance))
+    stop("knee_tolerance must be a single number >= 0. Got: ", paste(trimws(format(knee_tolerance)), collapse = ", "))
   }
   list(grid = as.numeric(grid), knee_tolerance = as.numeric(knee_tolerance))
 }
