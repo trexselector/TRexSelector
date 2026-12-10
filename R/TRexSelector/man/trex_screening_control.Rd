@@ -6,6 +6,7 @@
 \title{T-Rex+Screening Control Parameters}
 \usage{
 trex_screening_control(
+  tFDR = 0.1,
   use_bootstrap_ci = FALSE,
   R_boot = 1000,
   ci_grid_step = 0.001,
@@ -35,10 +36,15 @@ trex_screening_control(
   dummy_distribution = trex_dummy_distribution(),
   scaling_mode = "L2",
   precentered = FALSE,
+  seed = -1,
+  verbose = TRUE,
   ...
 )
 }
 \arguments{
+\item{tFDR}{No effect here (default: 0.1): T-Rex+Screening estimates the FDR and does not aim at a
+target. The biobank screening takes it as the target of its fallback T-Rex selector.}
+
 \item{use_bootstrap_ci}{Whether the confidence-based screening (bootstrap) makes the
 selection (default: FALSE). The FDR estimate stays one over the number of selected
 variables. With a dependency-aware variant it mostly selects nothing: the filter lowers
@@ -213,6 +219,12 @@ selector warns once if a column of \code{X} or \code{y} is not centered. \code{F
 and \code{y} as supplied, for example a dictionary whose columns must not be centered. Under
 \code{"L2"} and \code{"ZSCORE"} the selector centers itself and the field has no effect.}
 
+\item{seed}{Random seed (default: -1). A seed of 0 or more makes the run deterministic and
+reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
+entropy source, and the run is not reproducible bit by bit.}
+
+\item{verbose}{Whether to print progress (default: TRUE).}
+
 \item{...}{Takes the old names \code{cor_coef}, \code{rho_thr_DA}, \code{trex_method} and \code{use_bootstrap_CI}
 of the arguments \code{corr_coef}, \code{rho_thresh_da}, \code{screening_method} and
 \code{use_bootstrap_ci} for one release. The old names are deprecated
@@ -254,6 +266,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},
 \code{\link[=trex_selector]{trex_selector()}},

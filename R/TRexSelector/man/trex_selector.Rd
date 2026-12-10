@@ -4,7 +4,7 @@
 \alias{trex_selector}
 \title{Construct a T-Rex selector}
 \usage{
-trex_selector(X, y, tFDR = 0.1, trex_control = NULL, seed = -1, verbose = TRUE)
+trex_selector(X, y, trex_control = NULL)
 }
 \arguments{
 \item{X}{Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
@@ -15,17 +15,9 @@ memory-mapped design in place and restores it, which needs \code{"READ_WRITE"} m
 
 \item{y}{Response vector. The selector works on a copy of it.}
 
-\item{tFDR}{Target FDR level in \code{[0, 1]} (default: 0.1).}
-
-\item{trex_control}{A control list from \code{\link{trex_control}()}. \code{NULL} (default) takes
-\code{trex_control()}.}
-
-\item{seed}{Random seed (default: -1). A seed of 0 or more makes the run deterministic and
-reproducible: the same seed draws the same dummies. A negative seed draws them from the
-hardware entropy source, and the run is not reproducible bit by bit. A Monte Carlo study gives
-every trial a seed of its own, or uses -1.}
-
-\item{verbose}{Whether to print progress (default: TRUE).}
+\item{trex_control}{A control list from \code{\link{trex_control}()}: the target \code{tFDR},
+the settings of the algorithm, the \code{seed} and the output \code{verbose}. \code{NULL}
+(default) takes \code{trex_control()}.}
 }
 \value{
 An object of the class \link{TRexSelector}.
@@ -33,14 +25,16 @@ An object of the class \link{TRexSelector}.
 \description{
 Constructs an object of the class \link{TRexSelector}, whose page lists its methods and
 fields. The class name stays as the old way to construct it for one release:
-\code{TRexSelector$new()} is deprecated and warns.
+\code{TRexSelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+\code{(X, y, tFDR, seed, verbose, control)}, and writes \code{tFDR}, \code{seed} and
+\code{verbose} into a copy of the control.
 }
 \examples{
 \donttest{
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-sel <- trex_selector(X, y, tFDR = 0.1, verbose = FALSE)
+sel <- trex_selector(X, y, trex_control(tFDR = 0.1, verbose = FALSE))
 sel$select()
 sel$selected_indices
 }
@@ -69,6 +63,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

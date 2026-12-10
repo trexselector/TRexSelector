@@ -112,7 +112,7 @@ The two tables map the symbols onto the settings of `TRexControl` and onto the a
 
 | Symbol     | Meaning                                         | Setting                                             | Default         |
 | ---------- | ----------------------------------------------- | --------------------------------------------------- | --------------- |
-| $\alpha$   | target FDR                                      | `tFDR` of `TRexSelector`                            | 0.1             |
+| $\alpha$   | target FDR                                      | `tFDR`                                              | 0.1             |
 | $K$        | number of random experiments                    | `K`                                                 | 20              |
 | $L$        | dummies per experiment, grown in steps of $p$   | `max_dummy_multiplier`, the cap of $L / p$          | 10              |
 | $T$        | stopping time, bounded by $\lceil n / 2 \rceil$ | `use_max_T_stop`                                    | `True`          |
@@ -176,20 +176,21 @@ Figure 3: Absolute correlations of the first 60 variables. They are independent,
 stands out, and green ticks mark the active variables.
 
 ```{code-cell} python
-sel = tsn.TRexSelector(X, y, tFDR=0.1, seed=42, verbose=False)
+sel = tsn.TRexSelector(X, y, tsn.TRexControl(seed=42, verbose=False))
 sel.select()
 sel.selected_indices
 ```
 
 ### Seeding the selector
 
-`seed` initializes the dummy draws. With a fixed seed a run is reproducible on one platform. The dummies
+`seed`, a field of the control, initializes the dummy draws. With a fixed seed a run is reproducible on
+one platform. The dummies
 come from the C++ standard library's random engines, whose Normal distribution differs between standard
 library implementations, so a seeded run on macOS, Linux and Windows draws different dummies and can
 select differently in the borderline cases.
 
 A seed of 0 or more makes a run deterministic. A Monte Carlo study gives every trial a seed of its own,
-which keeps the study reproducible, or passes `seed=-1` (the default). With -1 every trial draws its
+which keeps the study reproducible, or sets `seed=-1` (the default). With -1 every trial draws its
 dummies from the hardware entropy source, and the study is not reproducible bit by bit.
 
 ### The result fields
@@ -264,7 +265,9 @@ constrained sparse Rademacher and logistic distributions through its named const
 control = tsn.TRexControl()
 control.dummy_distribution = tsn.DummyDistribution.student_t(3.0)
 control.K = 10
-t_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
+control.seed = 42
+control.verbose = False
+t_sel = tsn.TRexSelector(X, y, control)
 t_sel.select()
 t_sel.selected_indices
 ```
@@ -302,7 +305,9 @@ for strategy in (tsn.LLoopStrategy.HCONCAT, tsn.LLoopStrategy.STANDARD, tsn.LLoo
     control = tsn.TRexControl()
     control.lloop_strategy = strategy
     control.K = 10
-    s_sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
+    control.seed = 42
+    control.verbose = False
+    s_sel = tsn.TRexSelector(X, y, control)
     s_sel.select()
     print(f"{strategy.name:<10} L/p = {s_sel.dummy_multiplier_L}  T_stop = {s_sel.T_stop}  "
           f"selected: {' '.join(str(j) for j in s_sel.selected_indices)}")
@@ -330,7 +335,9 @@ print(np.round(d.params.X_scales[:3], 4))
 control = tsn.TRexControl()
 control.scaling_mode = tsn.ScalingMode.NONE
 control.precentered = True
-n_sel = tsn.TRexSelector(d.X, d.y, tFDR=0.1, trex_control=control, seed=42, verbose=False)
+control.seed = 42
+control.verbose = False
+n_sel = tsn.TRexSelector(d.X, d.y, control)
 n_sel.select()
 np.array_equal(n_sel.selected_indices, sel.selected_indices)
 ```
@@ -350,7 +357,7 @@ untouched. The page on working without data copies has the full contract.
 
 ```{code-cell} python
 X_before = X.copy()
-r_sel = tsn.TRexSelector(X, y, tFDR=0.1, seed=42, verbose=False)
+r_sel = tsn.TRexSelector(X, y, tsn.TRexControl(seed=42, verbose=False))
 print(np.abs(X - X_before).max())      # the working design
 r_sel.restore()
 print(np.abs(X - X_before).max())      # restored up to rounding
@@ -378,7 +385,10 @@ for t, target in enumerate(tFDR_vec):
         y_mc = X_mc @ beta + rng_mc.standard_normal(n)
         control = tsn.TRexControl()
         control.K = 10
-        s = tsn.TRexSelector(X_mc, y_mc, tFDR=target, trex_control=control, seed=seed, verbose=False)
+        control.tFDR = target
+        control.seed = seed
+        control.verbose = False
+        s = tsn.TRexSelector(X_mc, y_mc, control)
         s.select()
         m = metrics.summary(s.selected_indices, true_support)
         fdp[mc, t] = m.fdp

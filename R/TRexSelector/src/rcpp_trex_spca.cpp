@@ -27,13 +27,14 @@ namespace tg = trex::trex_selector_methods::ad::trex_gvs;
 extern void fill_gvs_fields(const Rcpp::List& control, tg::TRexGVSControl& params);
 
 /**
- * @brief Parses the list of trex_spca_control() into a TRexSPCAControl: the assembly of the loadings,
- *        the fields of trex_gvs_control() and those of trex_control(). lambda2 and tenet_aug_use_lars
- *        of the list are those of the T-Rex+GVS runs, so the base part keeps its own.
+ * @brief Parses the list of trex_spca_control() into a TRexSPCAControl: the number of components, the
+ *        assembly of the loadings, the fields of trex_gvs_control() and those of trex_control().
+ *        lambda2 and tenet_aug_use_lars of the list are those of the T-Rex+GVS runs, so the base part
+ *        keeps its own.
  */
 TRexSPCAControl parse_spca_control(const Rcpp::List& control) {
     TRexSPCAControl params;
-    check_control_fields(control, {"spca_mode", "lambda2_ridge_loadings", "gvs_type", "corr_max", "hc_linkage",
+    check_control_fields(control, {"M", "spca_mode", "lambda2_ridge_loadings", "gvs_type", "corr_max", "hc_linkage",
         "lambda2", "lambda2_method", "tenet_aug_use_lars", "prior_groups", "group_labels",
         "cv_n_folds", "cv_n_lambda", "cv_n_lambda1", "cv_n_lambda2", "cv_dfmax_ratio", "cv_seed"},
         "trex_spca_control", true);
@@ -54,6 +55,9 @@ TRexSPCAControl parse_spca_control(const Rcpp::List& control) {
     if (control.containsElementNamed("lambda2_ridge_loadings")) {
         params.lambda2_ridge_loadings = control["lambda2_ridge_loadings"];
     }
+    if (control.containsElementNamed("M")) {
+        params.M = static_cast<Eigen::Index>(Rcpp::as<double>(control["M"]));
+    }
     return params;
 }
 
@@ -65,20 +69,17 @@ TRexSPCAControl parse_spca_control(const Rcpp::List& control) {
 // ==============================================================================
 static Rcpp::List spca_select_on_map(
     Eigen::Map<Eigen::MatrixXd>& X_map,
-    int M,
-    double tFDR,
-    const Rcpp::List& spca_ctrl_list,
-    int seed,
-    bool verbose
+    const Rcpp::List& spca_ctrl_list
 ) {
     return trex_r::with_library_warnings([&]() {
         const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
-        TRexSPCASelector spca(X_map, static_cast<Eigen::Index>(M), tFDR, spca_control, seed, verbose);
+        TRexSPCASelector spca(X_map, spca_control);
         const TRexSPCAResult& res = spca.select();   // wrapped once below, not copied here
 
         // Convert active sets to R-friendly 1-based integer vectors
-        Rcpp::List active_sets_r(static_cast<R_xlen_t>(M));
-        for (int m = 0; m < M; ++m) {
+        const auto M = static_cast<R_xlen_t>(res.active_sets.size());
+        Rcpp::List active_sets_r(M);
+        for (R_xlen_t m = 0; m < M; ++m) {
             const auto& as_cpp = res.active_sets[static_cast<std::size_t>(m)];
             Rcpp::IntegerVector as_r(static_cast<R_xlen_t>(as_cpp.size()));
             for (std::size_t i = 0; i < as_cpp.size(); ++i) {
@@ -104,11 +105,7 @@ static Rcpp::List spca_select_on_map(
 //'   elastic net per component, and the assembly of the sparse loadings.
 //'
 //' @param X Design matrix (n x p). Centered in place and restored on return.
-//' @param M Number of sparse principal components, 1 to min(n, p).
-//' @param tFDR Target FDR level of each component, between 0 and 1.
 //' @param spca_ctrl_list The list of trex_spca_control().
-//' @param seed Random seed. A negative value gives a run that is not reproducible.
-//' @param verbose Whether to print one line per component.
 //'
 //' @return Named list:
 //'   \itemize{
@@ -123,18 +120,14 @@ static Rcpp::List spca_select_on_map(
 // [[Rcpp::export]]
 Rcpp::List trex_spca_select(
     Rcpp::NumericMatrix X,
-    int M,
-    double tFDR,
-    Rcpp::List spca_ctrl_list,
-    int seed,
-    bool verbose
+    Rcpp::List spca_ctrl_list
 ) {
     // Zero-copy view over the R buffer (X is REALSXP by contract — the R6 layer
     // enforces double storage, so no silent integer→double copy happens here).
     // No prot slot needed: the TRexSPCASelector object lives and dies within this call,
     // so its map never outlives X.
     Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
-    return spca_select_on_map(X_map, M, tFDR, spca_ctrl_list, seed, verbose);
+    return spca_select_on_map(X_map, spca_ctrl_list);
 }
 
 //' @title Sparse PCA selection on a MemoryMappedMatrix (zero-copy)
@@ -146,11 +139,7 @@ Rcpp::List trex_spca_select(
 // [[Rcpp::export]]
 Rcpp::List trex_spca_select_mmap(
     Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, // NOLINT(performance-unnecessary-value-param)
-    int M,
-    double tFDR,
-    Rcpp::List spca_ctrl_list,
-    int seed,
-    bool verbose
+    Rcpp::List spca_ctrl_list
 ) {
     // The selector centers the design in every run, whatever the scaling mode.
     if (X_ptr->mode() == trex::utils::memmap::AccessMode::READ_ONLY) {
@@ -158,5 +147,5 @@ Rcpp::List trex_spca_select_mmap(
                    "so an mmap_matrix must be open in \"READ_WRITE\" mode.");
     }
     auto X_map = X_ptr->get_map();
-    return spca_select_on_map(X_map, M, tFDR, spca_ctrl_list, seed, verbose);
+    return spca_select_on_map(X_map, spca_ctrl_list);
 }

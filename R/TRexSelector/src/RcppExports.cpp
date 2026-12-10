@@ -1450,66 +1450,54 @@ BEGIN_RCPP
 END_RCPP
 }
 // trex_biobank_screening_1d_create
-XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, double tFDR, Rcpp::List biobank_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_biobank_screening_1d_create(SEXP XSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP biobank_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::List biobank_control_list);
+RcppExport SEXP _TRexSelector_trex_biobank_screening_1d_create(SEXP XSEXP, SEXP ySEXP, SEXP biobank_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type biobank_control_list(biobank_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_1d_create(X, y, tFDR, biobank_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_1d_create(X, y, biobank_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_biobank_screening_2d_create
-XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_create(Rcpp::NumericMatrix X, SEXP Y, double tFDR, Rcpp::List biobank_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_biobank_screening_2d_create(SEXP XSEXP, SEXP YSEXP, SEXP tFDRSEXP, SEXP biobank_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_create(Rcpp::NumericMatrix X, SEXP Y, Rcpp::List biobank_control_list);
+RcppExport SEXP _TRexSelector_trex_biobank_screening_2d_create(SEXP XSEXP, SEXP YSEXP, SEXP biobank_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< SEXP >::type Y(YSEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type biobank_control_list(biobank_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_2d_create(X, Y, tFDR, biobank_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_2d_create(X, Y, biobank_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_biobank_screening_1d_mmap_create
-XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, double tFDR, Rcpp::List biobank_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_biobank_screening_1d_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP biobank_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, Rcpp::List biobank_control_list);
+RcppExport SEXP _TRexSelector_trex_biobank_screening_1d_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP biobank_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type biobank_control_list(biobank_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_1d_mmap_create(X_ptr, y, tFDR, biobank_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_1d_mmap_create(X_ptr, y, biobank_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_biobank_screening_2d_mmap_create
-XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, SEXP Y, double tFDR, Rcpp::List biobank_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_biobank_screening_2d_mmap_create(SEXP X_ptrSEXP, SEXP YSEXP, SEXP tFDRSEXP, SEXP biobank_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, SEXP Y, Rcpp::List biobank_control_list);
+RcppExport SEXP _TRexSelector_trex_biobank_screening_2d_mmap_create(SEXP X_ptrSEXP, SEXP YSEXP, SEXP biobank_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< SEXP >::type Y(YSEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type biobank_control_list(biobank_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_2d_mmap_create(X_ptr, Y, tFDR, biobank_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_2d_mmap_create(X_ptr, Y, biobank_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1548,34 +1536,28 @@ BEGIN_RCPP
 END_RCPP
 }
 // trex_da_create
-XPtr<RTRexDASelector> trex_da_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, double tFDR, Rcpp::List da_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_da_create(SEXP XSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP da_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexDASelector> trex_da_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::List da_control_list);
+RcppExport SEXP _TRexSelector_trex_da_create(SEXP XSEXP, SEXP ySEXP, SEXP da_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type da_control_list(da_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_da_create(X, y, tFDR, da_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_da_create(X, y, da_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_da_mmap_create
-XPtr<RTRexDASelector> trex_da_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, double tFDR, Rcpp::List da_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_da_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP da_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexDASelector> trex_da_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, Rcpp::List da_control_list);
+RcppExport SEXP _TRexSelector_trex_da_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP da_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type da_control_list(da_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_da_mmap_create(X_ptr, y, tFDR, da_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_da_mmap_create(X_ptr, y, da_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1678,34 +1660,28 @@ BEGIN_RCPP
 END_RCPP
 }
 // trex_gvs_create
-XPtr<RTRexGVSSelector> trex_gvs_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, double tFDR, Rcpp::List gvs_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_gvs_create(SEXP XSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP gvs_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexGVSSelector> trex_gvs_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::List gvs_control_list);
+RcppExport SEXP _TRexSelector_trex_gvs_create(SEXP XSEXP, SEXP ySEXP, SEXP gvs_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type gvs_control_list(gvs_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_gvs_create(X, y, tFDR, gvs_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_gvs_create(X, y, gvs_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_gvs_mmap_create
-XPtr<RTRexGVSSelector> trex_gvs_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, double tFDR, Rcpp::List gvs_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_gvs_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP gvs_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexGVSSelector> trex_gvs_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, Rcpp::List gvs_control_list);
+RcppExport SEXP _TRexSelector_trex_gvs_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP gvs_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type gvs_control_list(gvs_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_gvs_mmap_create(X_ptr, y, tFDR, gvs_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_gvs_mmap_create(X_ptr, y, gvs_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1808,32 +1784,28 @@ BEGIN_RCPP
 END_RCPP
 }
 // trex_screening_create
-XPtr<RTRexScreeningSelector> trex_screening_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::List screening_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_screening_create(SEXP XSEXP, SEXP ySEXP, SEXP screening_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexScreeningSelector> trex_screening_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::List screening_control_list);
+RcppExport SEXP _TRexSelector_trex_screening_create(SEXP XSEXP, SEXP ySEXP, SEXP screening_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type screening_control_list(screening_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_screening_create(X, y, screening_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_screening_create(X, y, screening_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_screening_mmap_create
-XPtr<RTRexScreeningSelector> trex_screening_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, Rcpp::List screening_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_screening_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP screening_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexScreeningSelector> trex_screening_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, Rcpp::List screening_control_list);
+RcppExport SEXP _TRexSelector_trex_screening_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP screening_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type screening_control_list(screening_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_screening_mmap_create(X_ptr, y, screening_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_screening_mmap_create(X_ptr, y, screening_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1925,34 +1897,28 @@ BEGIN_RCPP
 END_RCPP
 }
 // trex_selector_create
-XPtr<RTRexSelector> trex_selector_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, double tFDR, const Rcpp::List& control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_selector_create(SEXP XSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexSelector> trex_selector_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, const Rcpp::List& control_list);
+RcppExport SEXP _TRexSelector_trex_selector_create(SEXP XSEXP, SEXP ySEXP, SEXP control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type control_list(control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_selector_create(X, y, tFDR, control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_selector_create(X, y, control_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_selector_mmap_create
-XPtr<RTRexSelector> trex_selector_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, double tFDR, const Rcpp::List& control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_selector_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexSelector> trex_selector_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, const Rcpp::List& control_list);
+RcppExport SEXP _TRexSelector_trex_selector_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type control_list(control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_selector_mmap_create(X_ptr, y, tFDR, control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_selector_mmap_create(X_ptr, y, control_list));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2208,66 +2174,52 @@ BEGIN_RCPP
 END_RCPP
 }
 // trex_spca_select
-Rcpp::List trex_spca_select(Rcpp::NumericMatrix X, int M, double tFDR, Rcpp::List spca_ctrl_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_spca_select(SEXP XSEXP, SEXP MSEXP, SEXP tFDRSEXP, SEXP spca_ctrl_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+Rcpp::List trex_spca_select(Rcpp::NumericMatrix X, Rcpp::List spca_ctrl_list);
+RcppExport SEXP _TRexSelector_trex_spca_select(SEXP XSEXP, SEXP spca_ctrl_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
-    Rcpp::traits::input_parameter< int >::type M(MSEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type spca_ctrl_list(spca_ctrl_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_spca_select(X, M, tFDR, spca_ctrl_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_spca_select(X, spca_ctrl_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_spca_select_mmap
-Rcpp::List trex_spca_select_mmap(Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, int M, double tFDR, Rcpp::List spca_ctrl_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_spca_select_mmap(SEXP X_ptrSEXP, SEXP MSEXP, SEXP tFDRSEXP, SEXP spca_ctrl_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+Rcpp::List trex_spca_select_mmap(Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::List spca_ctrl_list);
+RcppExport SEXP _TRexSelector_trex_spca_select_mmap(SEXP X_ptrSEXP, SEXP spca_ctrl_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
-    Rcpp::traits::input_parameter< int >::type M(MSEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type spca_ctrl_list(spca_ctrl_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_spca_select_mmap(X_ptr, M, tFDR, spca_ctrl_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_spca_select_mmap(X_ptr, spca_ctrl_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_tikhonov_create
-XPtr<RTRexTikhonovSelector> trex_tikhonov_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, double tFDR, Rcpp::List tikhonov_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_tikhonov_create(SEXP XSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP tikhonov_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexTikhonovSelector> trex_tikhonov_create(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::List tikhonov_control_list);
+RcppExport SEXP _TRexSelector_trex_tikhonov_create(SEXP XSEXP, SEXP ySEXP, SEXP tikhonov_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type tikhonov_control_list(tikhonov_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_tikhonov_create(X, y, tFDR, tikhonov_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_tikhonov_create(X, y, tikhonov_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_tikhonov_mmap_create
-XPtr<RTRexTikhonovSelector> trex_tikhonov_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, double tFDR, Rcpp::List tikhonov_control_list, int seed, bool verbose);
-RcppExport SEXP _TRexSelector_trex_tikhonov_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP tikhonov_control_listSEXP, SEXP seedSEXP, SEXP verboseSEXP) {
+XPtr<RTRexTikhonovSelector> trex_tikhonov_mmap_create(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, Rcpp::List tikhonov_control_list);
+RcppExport SEXP _TRexSelector_trex_tikhonov_mmap_create(SEXP X_ptrSEXP, SEXP ySEXP, SEXP tikhonov_control_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type tikhonov_control_list(tikhonov_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_tikhonov_mmap_create(X_ptr, y, tFDR, tikhonov_control_list, seed, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_tikhonov_mmap_create(X_ptr, y, tikhonov_control_list));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2337,74 +2289,62 @@ BEGIN_RCPP
 END_RCPP
 }
 // trex_tikhonov_lambda2_power_rule_impl
-Rcpp::List trex_tikhonov_lambda2_power_rule_impl(Rcpp::NumericMatrix X, Rcpp::NumericVector y, double tFDR, Rcpp::List tikhonov_control_list, int seed, std::vector<double> grid, double knee_tolerance, bool verbose);
-RcppExport SEXP _TRexSelector_trex_tikhonov_lambda2_power_rule_impl(SEXP XSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP tikhonov_control_listSEXP, SEXP seedSEXP, SEXP gridSEXP, SEXP knee_toleranceSEXP, SEXP verboseSEXP) {
+Rcpp::List trex_tikhonov_lambda2_power_rule_impl(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::List tikhonov_control_list, std::vector<double> grid, double knee_tolerance);
+RcppExport SEXP _TRexSelector_trex_tikhonov_lambda2_power_rule_impl(SEXP XSEXP, SEXP ySEXP, SEXP tikhonov_control_listSEXP, SEXP gridSEXP, SEXP knee_toleranceSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type tikhonov_control_list(tikhonov_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< std::vector<double> >::type grid(gridSEXP);
     Rcpp::traits::input_parameter< double >::type knee_tolerance(knee_toleranceSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_tikhonov_lambda2_power_rule_impl(X, y, tFDR, tikhonov_control_list, seed, grid, knee_tolerance, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_tikhonov_lambda2_power_rule_impl(X, y, tikhonov_control_list, grid, knee_tolerance));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_tikhonov_lambda2_power_rule_mmap_impl
-Rcpp::List trex_tikhonov_lambda2_power_rule_mmap_impl(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, double tFDR, Rcpp::List tikhonov_control_list, int seed, std::vector<double> grid, double knee_tolerance, bool verbose);
-RcppExport SEXP _TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl(SEXP X_ptrSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP tikhonov_control_listSEXP, SEXP seedSEXP, SEXP gridSEXP, SEXP knee_toleranceSEXP, SEXP verboseSEXP) {
+Rcpp::List trex_tikhonov_lambda2_power_rule_mmap_impl(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, Rcpp::List tikhonov_control_list, std::vector<double> grid, double knee_tolerance);
+RcppExport SEXP _TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl(SEXP X_ptrSEXP, SEXP ySEXP, SEXP tikhonov_control_listSEXP, SEXP gridSEXP, SEXP knee_toleranceSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type tikhonov_control_list(tikhonov_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< std::vector<double> >::type grid(gridSEXP);
     Rcpp::traits::input_parameter< double >::type knee_tolerance(knee_toleranceSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_tikhonov_lambda2_power_rule_mmap_impl(X_ptr, y, tFDR, tikhonov_control_list, seed, grid, knee_tolerance, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_tikhonov_lambda2_power_rule_mmap_impl(X_ptr, y, tikhonov_control_list, grid, knee_tolerance));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_gvs_lambda2_power_rule_impl
-Rcpp::List trex_gvs_lambda2_power_rule_impl(Rcpp::NumericMatrix X, Rcpp::NumericVector y, double tFDR, Rcpp::List gvs_control_list, int seed, std::vector<double> grid, double knee_tolerance, bool verbose);
-RcppExport SEXP _TRexSelector_trex_gvs_lambda2_power_rule_impl(SEXP XSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP gvs_control_listSEXP, SEXP seedSEXP, SEXP gridSEXP, SEXP knee_toleranceSEXP, SEXP verboseSEXP) {
+Rcpp::List trex_gvs_lambda2_power_rule_impl(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::List gvs_control_list, std::vector<double> grid, double knee_tolerance);
+RcppExport SEXP _TRexSelector_trex_gvs_lambda2_power_rule_impl(SEXP XSEXP, SEXP ySEXP, SEXP gvs_control_listSEXP, SEXP gridSEXP, SEXP knee_toleranceSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type gvs_control_list(gvs_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< std::vector<double> >::type grid(gridSEXP);
     Rcpp::traits::input_parameter< double >::type knee_tolerance(knee_toleranceSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_gvs_lambda2_power_rule_impl(X, y, tFDR, gvs_control_list, seed, grid, knee_tolerance, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_gvs_lambda2_power_rule_impl(X, y, gvs_control_list, grid, knee_tolerance));
     return rcpp_result_gen;
 END_RCPP
 }
 // trex_gvs_lambda2_power_rule_mmap_impl
-Rcpp::List trex_gvs_lambda2_power_rule_mmap_impl(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, double tFDR, Rcpp::List gvs_control_list, int seed, std::vector<double> grid, double knee_tolerance, bool verbose);
-RcppExport SEXP _TRexSelector_trex_gvs_lambda2_power_rule_mmap_impl(SEXP X_ptrSEXP, SEXP ySEXP, SEXP tFDRSEXP, SEXP gvs_control_listSEXP, SEXP seedSEXP, SEXP gridSEXP, SEXP knee_toleranceSEXP, SEXP verboseSEXP) {
+Rcpp::List trex_gvs_lambda2_power_rule_mmap_impl(XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::NumericVector y, Rcpp::List gvs_control_list, std::vector<double> grid, double knee_tolerance);
+RcppExport SEXP _TRexSelector_trex_gvs_lambda2_power_rule_mmap_impl(SEXP X_ptrSEXP, SEXP ySEXP, SEXP gvs_control_listSEXP, SEXP gridSEXP, SEXP knee_toleranceSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type tFDR(tFDRSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type gvs_control_list(gvs_control_listSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< std::vector<double> >::type grid(gridSEXP);
     Rcpp::traits::input_parameter< double >::type knee_tolerance(knee_toleranceSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_gvs_lambda2_power_rule_mmap_impl(X_ptr, y, tFDR, gvs_control_list, seed, grid, knee_tolerance, verbose));
+    rcpp_result_gen = Rcpp::wrap(trex_gvs_lambda2_power_rule_mmap_impl(X_ptr, y, gvs_control_list, grid, knee_tolerance));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -3568,15 +3508,15 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_enet_cv_set_low_memory", (DL_FUNC) &_TRexSelector_enet_cv_set_low_memory, 2},
     {"_TRexSelector_enet_cv_is_grid_truncated", (DL_FUNC) &_TRexSelector_enet_cv_is_grid_truncated, 1},
     {"_TRexSelector_enet_cv_is_selection_at_grid_edge", (DL_FUNC) &_TRexSelector_enet_cv_is_selection_at_grid_edge, 1},
-    {"_TRexSelector_trex_biobank_screening_1d_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_1d_create, 6},
-    {"_TRexSelector_trex_biobank_screening_2d_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_2d_create, 6},
-    {"_TRexSelector_trex_biobank_screening_1d_mmap_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_1d_mmap_create, 6},
-    {"_TRexSelector_trex_biobank_screening_2d_mmap_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_2d_mmap_create, 6},
+    {"_TRexSelector_trex_biobank_screening_1d_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_1d_create, 3},
+    {"_TRexSelector_trex_biobank_screening_2d_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_2d_create, 3},
+    {"_TRexSelector_trex_biobank_screening_1d_mmap_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_1d_mmap_create, 3},
+    {"_TRexSelector_trex_biobank_screening_2d_mmap_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_2d_mmap_create, 3},
     {"_TRexSelector_trex_biobank_screening_get_statistics", (DL_FUNC) &_TRexSelector_trex_biobank_screening_get_statistics, 2},
     {"_TRexSelector_trex_biobank_screening_screen_phenotype", (DL_FUNC) &_TRexSelector_trex_biobank_screening_screen_phenotype, 1},
     {"_TRexSelector_trex_biobank_screening_screen_phenotypes", (DL_FUNC) &_TRexSelector_trex_biobank_screening_screen_phenotypes, 1},
-    {"_TRexSelector_trex_da_create", (DL_FUNC) &_TRexSelector_trex_da_create, 6},
-    {"_TRexSelector_trex_da_mmap_create", (DL_FUNC) &_TRexSelector_trex_da_mmap_create, 6},
+    {"_TRexSelector_trex_da_create", (DL_FUNC) &_TRexSelector_trex_da_create, 3},
+    {"_TRexSelector_trex_da_mmap_create", (DL_FUNC) &_TRexSelector_trex_da_mmap_create, 3},
     {"_TRexSelector_trex_da_select", (DL_FUNC) &_TRexSelector_trex_da_select, 1},
     {"_TRexSelector_trex_da_to_base_ptr", (DL_FUNC) &_TRexSelector_trex_da_to_base_ptr, 1},
     {"_TRexSelector_trex_da_get_rho_thresh", (DL_FUNC) &_TRexSelector_trex_da_get_rho_thresh, 1},
@@ -3586,8 +3526,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_da_get_fdp_hat_array_bt", (DL_FUNC) &_TRexSelector_trex_da_get_fdp_hat_array_bt, 1},
     {"_TRexSelector_trex_da_get_phi_array_bt", (DL_FUNC) &_TRexSelector_trex_da_get_phi_array_bt, 1},
     {"_TRexSelector_trex_da_get_r_array_bt", (DL_FUNC) &_TRexSelector_trex_da_get_r_array_bt, 1},
-    {"_TRexSelector_trex_gvs_create", (DL_FUNC) &_TRexSelector_trex_gvs_create, 6},
-    {"_TRexSelector_trex_gvs_mmap_create", (DL_FUNC) &_TRexSelector_trex_gvs_mmap_create, 6},
+    {"_TRexSelector_trex_gvs_create", (DL_FUNC) &_TRexSelector_trex_gvs_create, 3},
+    {"_TRexSelector_trex_gvs_mmap_create", (DL_FUNC) &_TRexSelector_trex_gvs_mmap_create, 3},
     {"_TRexSelector_trex_gvs_select", (DL_FUNC) &_TRexSelector_trex_gvs_select, 1},
     {"_TRexSelector_trex_gvs_get_lambda2_used", (DL_FUNC) &_TRexSelector_trex_gvs_get_lambda2_used, 1},
     {"_TRexSelector_trex_gvs_get_lambda2_cv_diagnostics", (DL_FUNC) &_TRexSelector_trex_gvs_get_lambda2_cv_diagnostics, 1},
@@ -3597,8 +3537,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_gvs_get_groups", (DL_FUNC) &_TRexSelector_trex_gvs_get_groups, 1},
     {"_TRexSelector_trex_gvs_get_group_labels", (DL_FUNC) &_TRexSelector_trex_gvs_get_group_labels, 1},
     {"_TRexSelector_trex_gvs_get_hc_method_used", (DL_FUNC) &_TRexSelector_trex_gvs_get_hc_method_used, 1},
-    {"_TRexSelector_trex_screening_create", (DL_FUNC) &_TRexSelector_trex_screening_create, 5},
-    {"_TRexSelector_trex_screening_mmap_create", (DL_FUNC) &_TRexSelector_trex_screening_mmap_create, 5},
+    {"_TRexSelector_trex_screening_create", (DL_FUNC) &_TRexSelector_trex_screening_create, 3},
+    {"_TRexSelector_trex_screening_mmap_create", (DL_FUNC) &_TRexSelector_trex_screening_mmap_create, 3},
     {"_TRexSelector_trex_screening_select", (DL_FUNC) &_TRexSelector_trex_screening_select, 1},
     {"_TRexSelector_trex_screening_get_estimated_fdr", (DL_FUNC) &_TRexSelector_trex_screening_get_estimated_fdr, 1},
     {"_TRexSelector_trex_screening_get_used_bootstrap", (DL_FUNC) &_TRexSelector_trex_screening_get_used_bootstrap, 1},
@@ -3607,8 +3547,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_screening_get_beta_mat", (DL_FUNC) &_TRexSelector_trex_screening_get_beta_mat, 1},
     {"_TRexSelector_trex_screening_get_dummy_betas", (DL_FUNC) &_TRexSelector_trex_screening_get_dummy_betas, 1},
     {"_TRexSelector_trex_screening_get_selected_indices", (DL_FUNC) &_TRexSelector_trex_screening_get_selected_indices, 1},
-    {"_TRexSelector_trex_selector_create", (DL_FUNC) &_TRexSelector_trex_selector_create, 6},
-    {"_TRexSelector_trex_selector_mmap_create", (DL_FUNC) &_TRexSelector_trex_selector_mmap_create, 6},
+    {"_TRexSelector_trex_selector_create", (DL_FUNC) &_TRexSelector_trex_selector_create, 3},
+    {"_TRexSelector_trex_selector_mmap_create", (DL_FUNC) &_TRexSelector_trex_selector_mmap_create, 3},
     {"_TRexSelector_trex_selector_select", (DL_FUNC) &_TRexSelector_trex_selector_select, 1},
     {"_TRexSelector_trex_selector_restore", (DL_FUNC) &_TRexSelector_trex_selector_restore, 1},
     {"_TRexSelector_trex_selector_get_selected_var", (DL_FUNC) &_TRexSelector_trex_selector_get_selected_var, 1},
@@ -3632,20 +3572,20 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_selector_get_stagnation_check", (DL_FUNC) &_TRexSelector_trex_selector_get_stagnation_check, 1},
     {"_TRexSelector_trex_selector_get_num_selected", (DL_FUNC) &_TRexSelector_trex_selector_get_num_selected, 1},
     {"_TRexSelector_trex_selector_get_num_dummies", (DL_FUNC) &_TRexSelector_trex_selector_get_num_dummies, 1},
-    {"_TRexSelector_trex_spca_select", (DL_FUNC) &_TRexSelector_trex_spca_select, 6},
-    {"_TRexSelector_trex_spca_select_mmap", (DL_FUNC) &_TRexSelector_trex_spca_select_mmap, 6},
-    {"_TRexSelector_trex_tikhonov_create", (DL_FUNC) &_TRexSelector_trex_tikhonov_create, 6},
-    {"_TRexSelector_trex_tikhonov_mmap_create", (DL_FUNC) &_TRexSelector_trex_tikhonov_mmap_create, 6},
+    {"_TRexSelector_trex_spca_select", (DL_FUNC) &_TRexSelector_trex_spca_select, 2},
+    {"_TRexSelector_trex_spca_select_mmap", (DL_FUNC) &_TRexSelector_trex_spca_select_mmap, 2},
+    {"_TRexSelector_trex_tikhonov_create", (DL_FUNC) &_TRexSelector_trex_tikhonov_create, 3},
+    {"_TRexSelector_trex_tikhonov_mmap_create", (DL_FUNC) &_TRexSelector_trex_tikhonov_mmap_create, 3},
     {"_TRexSelector_trex_tikhonov_select", (DL_FUNC) &_TRexSelector_trex_tikhonov_select, 1},
     {"_TRexSelector_trex_tikhonov_get_lambda2_used", (DL_FUNC) &_TRexSelector_trex_tikhonov_get_lambda2_used, 1},
     {"_TRexSelector_trex_tikhonov_get_lambda2_cv_diagnostics", (DL_FUNC) &_TRexSelector_trex_tikhonov_get_lambda2_cv_diagnostics, 1},
     {"_TRexSelector_trex_tikhonov_get_lambda2_pilot_result", (DL_FUNC) &_TRexSelector_trex_tikhonov_get_lambda2_pilot_result, 1},
     {"_TRexSelector_trex_tikhonov_run_pilot_only", (DL_FUNC) &_TRexSelector_trex_tikhonov_run_pilot_only, 1},
     {"_TRexSelector_trex_tikhonov_get_dummy_clusters", (DL_FUNC) &_TRexSelector_trex_tikhonov_get_dummy_clusters, 1},
-    {"_TRexSelector_trex_tikhonov_lambda2_power_rule_impl", (DL_FUNC) &_TRexSelector_trex_tikhonov_lambda2_power_rule_impl, 8},
-    {"_TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl", (DL_FUNC) &_TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl, 8},
-    {"_TRexSelector_trex_gvs_lambda2_power_rule_impl", (DL_FUNC) &_TRexSelector_trex_gvs_lambda2_power_rule_impl, 8},
-    {"_TRexSelector_trex_gvs_lambda2_power_rule_mmap_impl", (DL_FUNC) &_TRexSelector_trex_gvs_lambda2_power_rule_mmap_impl, 8},
+    {"_TRexSelector_trex_tikhonov_lambda2_power_rule_impl", (DL_FUNC) &_TRexSelector_trex_tikhonov_lambda2_power_rule_impl, 5},
+    {"_TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl", (DL_FUNC) &_TRexSelector_trex_tikhonov_lambda2_power_rule_mmap_impl, 5},
+    {"_TRexSelector_trex_gvs_lambda2_power_rule_impl", (DL_FUNC) &_TRexSelector_trex_gvs_lambda2_power_rule_impl, 5},
+    {"_TRexSelector_trex_gvs_lambda2_power_rule_mmap_impl", (DL_FUNC) &_TRexSelector_trex_gvs_lambda2_power_rule_mmap_impl, 5},
     {"_TRexSelector_trex_default_lambda2_grid_impl", (DL_FUNC) &_TRexSelector_trex_default_lambda2_grid_impl, 0},
     {"_TRexSelector_trex_tikhonov_gamma_to_k", (DL_FUNC) &_TRexSelector_trex_tikhonov_gamma_to_k, 1},
     {"_TRexSelector_trex_tikhonov_group_centering_k", (DL_FUNC) &_TRexSelector_trex_tikhonov_group_centering_k, 1},

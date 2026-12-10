@@ -221,7 +221,10 @@ tc::TRexResult run_base(const Design& d, TSolverType st, dn::ScalingMode sm, dou
     c.solver_params.lambda2 = lambda2;
     c.scaling_mode = sm;
     c.use_memory_mapping = mm;
-    tc::TRexSelector s(Xm, ym, 0.2, c, kSeed, false);
+    c.tFDR = 0.2;
+    c.seed = kSeed;
+    c.verbose = false;
+    tc::TRexSelector s(Xm, ym, c);
     return s.select();
 }
 
@@ -236,7 +239,10 @@ tc::TRexResult run_da(const Design& d, TSolverType st, da::DAMethod method) {
     c.solver_type = st;
     c.solver_params.lambda2 = 0.1;
     c.da_method = method;
-    da::TRexDASelector s(Xm, ym, 0.2, c, kSeed, false);
+    c.tFDR = 0.2;
+    c.seed = kSeed;
+    c.verbose = false;
+    da::TRexDASelector s(Xm, ym, c);
     return s.select();
 }
 
@@ -251,7 +257,9 @@ scr::TRexScreeningResult run_screening(const Design& d, TSolverType st, dn::Scal
     c.solver_type = st;
     c.solver_params.lambda2 = lambda2;
     c.scaling_mode = sm;
-    scr::TRexScreeningSelector s(Xm, ym, c, kSeed, false);
+    c.seed = kSeed;
+    c.verbose = false;
+    scr::TRexScreeningSelector s(Xm, ym, c);
     s.select();
     return s.get_result();
 }
@@ -310,7 +318,10 @@ GVSRun run_gvs(const Design& d, gvs::GVSType type, TSolverType st, dn::ScalingMo
     c.lambda2 = lambda2;
     c.scaling_mode = sm;
     c.precentered = precentered;
-    GVSCertificateProbe s(Xm, ym, tFDR, c, kSeed, false);
+    c.tFDR = tFDR;
+    c.seed = kSeed;
+    c.verbose = false;
+    GVSCertificateProbe s(Xm, ym, c);
     s.select();
     return GVSRun{s.get_result(), s.largest_active, s.most_steps};
 }

@@ -80,11 +80,9 @@ The control of `trex_da_selector()` is `trex_da_control()`, which also holds the
 `trex_control()`, such as `K`.
 
 ```{r compare}
-plain <- trex_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                       trex_control = trex_control(K = 10))
+plain <- trex_selector(X, y, trex_control = trex_control(K = 10, seed = 7, verbose = FALSE))
 plain$select()
-da <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                       da_control = trex_da_control(da_method = "BT", K = 10))
+da <- trex_da_selector(X, y, da_control = trex_da_control(da_method = "BT", K = 10, seed = 7, verbose = FALSE))
 da$select()
 data.frame(selector = c("T-Rex", "T-Rex+DA"),
            selected = c(length(plain$selected_indices), length(da$selected_indices)),
@@ -158,8 +156,7 @@ estimates the coefficient from the data, and any other value outside $[-1, 1]$ g
 replaced by the estimate.
 
 ```{r ar1}
-ar1 <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                        da_control = trex_da_control(da_method = "AR1", K = 10))
+ar1 <- trex_da_selector(X, y, da_control = trex_da_control(da_method = "AR1", K = 10, seed = 7, verbose = FALSE))
 ar1$select()
 ar1$selected_indices
 round(ar1$corr_coef_used, 3)
@@ -206,8 +203,8 @@ the constraint. The selector then reports `"PRIOR_GROUPS"` as the method applied
 
 ```{r prior}
 blocks <- rep(1:10, each = 10)
-pg <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                       da_control = trex_da_control(prior_groups = list(blocks), K = 10))
+pg <- trex_da_selector(X, y,
+                       da_control = trex_da_control(prior_groups = list(blocks), K = 10, seed = 7, verbose = FALSE))
 pg$select()
 pg$selected_indices
 pg$da_method_used
@@ -234,8 +231,9 @@ per setting), with an FDR of up to 0.23 for the path solver `"TLARS"` and of up 
 with the band.
 
 ```{r greedy}
-greedy <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                           da_control = trex_da_control(da_method = "BT", solver_type = "TOMP", K = 10))
+greedy <- trex_da_selector(X, y,
+                           da_control = trex_da_control(da_method = "BT", solver_type = "TOMP", K = 10, seed = 7,
+                                                        verbose = FALSE))
 greedy$select()
 greedy$selected_indices
 ```
@@ -257,10 +255,10 @@ for (mc in seq_len(MC)) {
   y_mc <- as.numeric(X_mc %*% beta + rnorm(n))
   for (k in seq_along(runs)) {        # one selector after the other, each standardizes the design in place
     s <- if (is.null(runs[[k]])) {
-      trex_selector(X_mc, y_mc, tFDR = 0.1, seed = mc, verbose = FALSE, trex_control = trex_control(K = 10))
+      trex_selector(X_mc, y_mc, trex_control = trex_control(K = 10, seed = mc, verbose = FALSE))
     } else {
-      trex_da_selector(X_mc, y_mc, tFDR = 0.1, seed = mc, verbose = FALSE,
-                       da_control = trex_da_control(da_method = runs[[k]], K = 10))
+      trex_da_selector(X_mc, y_mc,
+                       da_control = trex_da_control(da_method = runs[[k]], K = 10, seed = mc, verbose = FALSE))
     }
     s$select()
     m <- metric_summary(s$selected_indices, true_support)

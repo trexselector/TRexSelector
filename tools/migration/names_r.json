@@ -582,6 +582,11 @@
    "new": "tikhonov_control"
   },
   {
+   "owner": "trex_biobank_screening_control",
+   "old": "target_FDR_trex",
+   "new": "tFDR"
+  },
+  {
    "owner": "trex_set_num_threads",
    "old": "n",
    "new": "n_threads"
@@ -653,11 +658,6 @@
   }
  ],
  "gone_arguments": [
-  {
-   "owner": "trex_biobank_screening_control",
-   "old": "target_FDR_trex",
-   "use": "the argument tFDR of trex_biobank_screening_selector()"
-  },
   {
    "owner": "trex_gvs_lambda2_power_rule",
    "old": "control",
@@ -934,6 +934,18 @@
    "old": "ml_pca(X, M)",
    "new": "ml_pca() and $fit(X, M)",
    "note": "`$fit(X, M)` returns a `PCAResult`. `$fit()` of the old shape returns the object."
+  },
+  {
+   "owner": "trex_gvs_lambda2_power_rule",
+   "old": "trex_gvs_lambda2_power_rule(X, y, tFDR, gvs_control, seed, grid, knee_tolerance, verbose)",
+   "new": "trex_gvs_lambda2_power_rule(X, y, gvs_control, rule_control)",
+   "note": "The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default."
+  },
+  {
+   "owner": "trex_tikhonov_lambda2_power_rule",
+   "old": "trex_tikhonov_lambda2_power_rule(X, y, tFDR, tikhonov_control, seed, grid, knee_tolerance, verbose)",
+   "new": "trex_tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control)",
+   "note": "The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default."
   }
  ]
 }

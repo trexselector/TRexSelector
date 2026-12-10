@@ -48,7 +48,8 @@ def test_biobank_control_keyword(signal_data):
     X, y, n, p = signal_data
     ctrl = TRexBiobankScreeningControl()
     ctrl.K = 5
-    sel = TRexBiobankScreeningSelector(X, y, tFDR=0.2, biobank_screening_control=ctrl, verbose=False)
+    ctrl.tFDR = 0.2
+    sel = TRexBiobankScreeningSelector(X, y, ctrl)
     assert sel is not None
 
 
@@ -58,13 +59,13 @@ def test_biobank_control_keyword(signal_data):
 
 def test_instantiation_1d(signal_data):
     X, y, n, p = signal_data
-    sel = TRexBiobankScreeningSelector(X, y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, y)
     assert sel is not None
 
 
 def test_select_returns_result(signal_data):
     X, y, n, p = signal_data
-    sel = TRexBiobankScreeningSelector(X, y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, y)
     res = sel.select()
     assert res is not None
     assert isinstance(res, TRexBiobankScreeningResult)
@@ -72,7 +73,7 @@ def test_select_returns_result(signal_data):
 
 def test_result_phenotype_index(signal_data):
     X, y, n, p = signal_data
-    sel = TRexBiobankScreeningSelector(X, y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, y)
     res = sel.select()
     assert isinstance(res, TRexBiobankScreeningResult)
     assert res.phenotype_index == 0
@@ -80,7 +81,7 @@ def test_result_phenotype_index(signal_data):
 
 def test_result_selected_indices(signal_data):
     X, y, n, p = signal_data
-    sel = TRexBiobankScreeningSelector(X, y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, y)
     res = sel.select()
     assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.selected_indices, list)
@@ -90,7 +91,7 @@ def test_result_selected_indices(signal_data):
 
 def test_result_estimated_fdr(signal_data):
     X, y, n, p = signal_data
-    sel = TRexBiobankScreeningSelector(X, y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, y)
     res = sel.select()
     assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.estimated_FDR, float)
@@ -99,7 +100,7 @@ def test_result_estimated_fdr(signal_data):
 
 def test_result_method_used(signal_data):
     X, y, n, p = signal_data
-    sel = TRexBiobankScreeningSelector(X, y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, y)
     res = sel.select()
     assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.method_used, str)
@@ -108,7 +109,7 @@ def test_result_method_used(signal_data):
 
 def test_result_used_fallback_trex(signal_data):
     X, y, n, p = signal_data
-    sel = TRexBiobankScreeningSelector(X, y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, y)
     res = sel.select()
     assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.fallback_used, bool)
@@ -116,7 +117,7 @@ def test_result_used_fallback_trex(signal_data):
 
 def test_result_auxiliary_index_lists(signal_data):
     X, y, n, p = signal_data
-    sel = TRexBiobankScreeningSelector(X, y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, y)
     res = sel.select()
     assert isinstance(res, TRexBiobankScreeningResult)
     assert isinstance(res.selected_indices_ordinary, list)
@@ -130,14 +131,14 @@ def test_result_auxiliary_index_lists(signal_data):
 def test_instantiation_2d(signal_data):
     X, y, n, p = signal_data
     Y = np.column_stack([y, y])
-    sel = TRexBiobankScreeningSelector(X, Y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, Y)
     assert sel is not None
 
 
 def test_select_2d_returns_list(signal_data):
     X, y, n, p = signal_data
     Y = np.column_stack([y, y])
-    sel = TRexBiobankScreeningSelector(X, Y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, Y)
     results = sel.select()
     assert isinstance(results, list)
     assert len(results) == 2
@@ -146,7 +147,7 @@ def test_select_2d_returns_list(signal_data):
 def test_select_2d_phenotype_indices(signal_data):
     X, y, n, p = signal_data
     Y = np.column_stack([y, y])
-    sel = TRexBiobankScreeningSelector(X, Y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, Y)
     results = sel.select()
     assert isinstance(results, list)
     indices = [r.phenotype_index for r in results]
@@ -156,7 +157,7 @@ def test_select_2d_phenotype_indices(signal_data):
 def test_select_2d_result_types(signal_data):
     X, y, n, p = signal_data
     Y = np.column_stack([y, y])
-    sel = TRexBiobankScreeningSelector(X, Y, verbose=False)
+    sel = TRexBiobankScreeningSelector(X, Y)
     results = sel.select()
     assert isinstance(results, list)
     for res in results:
@@ -173,8 +174,9 @@ def test_fallback_result_reports_the_target(signal_data):
     ctrl = TRexBiobankScreeningControl()
     ctrl.lower_bound_FDR = 0.0001   # an acceptance window no estimate 1 / R can meet
     ctrl.upper_bound_FDR = 0.0002
-    res = TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), tFDR=0.2, biobank_screening_control=ctrl, seed=3,
-                                       verbose=False).select()
+    ctrl.tFDR = 0.2
+    ctrl.seed = 3
+    res = TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), ctrl).select()
 
     assert res.fallback_used is True
     assert res.method_used == "T-Rex (fallback)"
@@ -196,9 +198,8 @@ def test_phenotypes_use_independent_seeds():
               "estimated_FDR_ordinary", "estimated_FDR_bootstrap", "method_used")
 
     def single(run_seed):
-        res = TRexBiobankScreeningSelector(X.copy(order="F"), y_noise.copy(), biobank_screening_control=ctrl,
-                                           seed=run_seed,
-                                           verbose=False).select()
+        ctrl.seed = run_seed
+        res = TRexBiobankScreeningSelector(X.copy(order="F"), y_noise.copy(), ctrl).select()
         return tuple(getattr(res, field) for field in fields)
 
     # The dummy draw has to show in the result. The screening of this noise response has few
@@ -214,8 +215,8 @@ def test_phenotypes_use_independent_seeds():
     # Copies of the response: phenotype i runs with seed + i, and the single-phenotype run with
     # that seed reproduces it. With one shared dummy draw the last copy would equal the first.
     Y = np.asfortranarray(np.tile(y_noise[:, None], (1, copies)))
-    multi = TRexBiobankScreeningSelector(X.copy(order="F"), Y, biobank_screening_control=ctrl, seed=seed,
-                                         verbose=False).select()
+    ctrl.seed = seed
+    multi = TRexBiobankScreeningSelector(X.copy(order="F"), Y, ctrl).select()
     assert len(multi) == copies
     for i, res in enumerate(multi):
         for field, expected in zip(fields, singles[i]):
@@ -236,7 +237,8 @@ def _biobank_run(X, y, lower, upper, use_bootstrap_ci=False):
     ctrl.upper_bound_FDR = upper
     ctrl.use_bootstrap_ci = use_bootstrap_ci
     ctrl.K = 10
-    return TRexBiobankScreeningSelector(X, y, biobank_screening_control=ctrl, seed=3).select()
+    ctrl.seed = 3
+    return TRexBiobankScreeningSelector(X, y, ctrl).select()
 
 
 @pytest.mark.parametrize("lower, upper", [(0.01, 0.05), (0.05, 0.15), (0.1, 0.25), (0.15, 0.3), (0.2, 1.0),
@@ -276,7 +278,9 @@ def test_get_statistics_sums_up_the_results(signal_data):
     Y = np.column_stack([y, -y, rng.standard_normal(n)])
     ctrl = TRexBiobankScreeningControl()
     ctrl.K = 3
-    sel = TRexBiobankScreeningSelector(X, Y, tFDR=0.2, biobank_screening_control=ctrl, seed=2, verbose=False)
+    ctrl.tFDR = 0.2
+    ctrl.seed = 2
+    sel = TRexBiobankScreeningSelector(X, Y, ctrl)
     results = sel.select()
     stats = sel.get_statistics(results)
     assert isinstance(stats, TRexBiobankScreeningStatistics)

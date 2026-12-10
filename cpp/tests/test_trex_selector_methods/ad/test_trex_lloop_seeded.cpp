@@ -65,7 +65,9 @@ std::vector<std::size_t> runSelection(LLoopStrategy strategy, int seed) {
     ctrl.solver_type = TSolverType::TLARS;
     ctrl.lloop_strategy = strategy;
 
-    TRexSelector sel(X_map, y_map, /*tFDR=*/0.1, ctrl, seed, /*verbose=*/false);
+    ctrl.seed = seed;
+    ctrl.verbose = false;
+    TRexSelector sel(X_map, y_map, ctrl);
     sel.select();
     return sel.get_selected_indices();
 }
@@ -157,7 +159,9 @@ TRexResult runResult(LLoopStrategy strategy, int seed, bool mmap = false) {
     ctrl.lloop_strategy = strategy;
     ctrl.use_memory_mapping = mmap;
 
-    TRexSelector sel(X_map, y_map, /*tFDR=*/0.1, ctrl, seed, /*verbose=*/false);
+    ctrl.seed = seed;
+    ctrl.verbose = false;
+    TRexSelector sel(X_map, y_map, ctrl);
     return sel.select();
 }
 
@@ -239,7 +243,9 @@ TEST(LLoopSeeded, SeededMatchesStandardInDA) {
         ctrl.K = 10;
         ctrl.max_dummy_multiplier = 3;
         ctrl.lloop_strategy = strategy;
-        da::TRexDASelector sel(X_map, y_map, 0.1, ctrl, 42, false);
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        da::TRexDASelector sel(X_map, y_map, ctrl);
         return sel.select();
     };
     expectSameResult(run(LLoopStrategy::STANDARD), run(LLoopStrategy::SEEDED),
@@ -267,7 +273,9 @@ TEST(LLoopSeeded, SeededMatchesStandardInGVS) {
         ctrl.K = 10;
         ctrl.max_dummy_multiplier = 3;
         ctrl.lloop_strategy = strategy;
-        gvs::TRexGVSSelector sel(X_map, y_map, 0.1, ctrl, 42, false);
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        gvs::TRexGVSSelector sel(X_map, y_map, ctrl);
         return sel.select();
     };
     expectSameResult(run(LLoopStrategy::STANDARD), run(LLoopStrategy::SEEDED),

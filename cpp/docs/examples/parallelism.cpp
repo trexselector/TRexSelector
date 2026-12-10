@@ -52,18 +52,24 @@ int main() {
     //! [parallel]
     TRexControl serial_control;
     serial_control.K = 10;
-    TRexSelector serial(X_map, y_map, 0.1, serial_control, /*seed=*/42, /*verbose=*/false);
+    serial_control.seed = 42;
+    serial_control.verbose = false;
+    TRexSelector serial(X_map, y_map, serial_control);
     serial.select();
 
     TRexControl outer_control = serial_control;
     outer_control.parallel_rnd_experiments = true;
     outer_control.max_outer_threads = 2;
-    TRexSelector parallel(X_map, y_map, 0.1, outer_control, 42, false);
+    outer_control.seed = 42;
+    outer_control.verbose = false;
+    TRexSelector parallel(X_map, y_map, outer_control);
     parallel.select();
 
     TRexControl inner_control = serial_control;
     inner_control.max_inner_threads = 2;
-    TRexSelector budget(X_map, y_map, 0.1, inner_control, 42, false);
+    inner_control.seed = 42;
+    inner_control.verbose = false;
+    TRexSelector budget(X_map, y_map, inner_control);
     budget.select();
 
     for (std::size_t j : serial.get_selected_indices()) std::cout << j << ' ';
@@ -91,7 +97,9 @@ int main() {
         TRexControl control;   // serial inside the worker, the default
         control.K = 10;
         // one seed per trial: its own dummies, and the same result in every run
-        TRexSelector sel(X_mc_map, y_mc_map, 0.1, control, /*seed=*/mc + 1, false);
+        control.seed = mc + 1;
+        control.verbose = false;
+        TRexSelector sel(X_mc_map, y_mc_map, control);
         sel.select();
         fdp[static_cast<std::size_t>(mc)] =
             metrics::fdp(sel.get_selected_indices(), true_support);

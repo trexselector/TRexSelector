@@ -529,12 +529,9 @@ public:
      *
      * @param X            Feature matrix (n x p), Eigen::Map, not copied.
      * @param y            Response vector (n x 1), Eigen::Map, copied internally.
-     * @param tFDR         Target FDR level (default: 0.1).
-     * @param gvs_control  Control parameters: the base settings and the GVS-specific
-     *                     ones. For the solver see TRexGVSControl.
-     * @param seed         Random seed. A negative value (default: -1) gives a run
-     *                     that is not reproducible.
-     * @param verbose      Enable verbose output (default: true).
+     * @param gvs_control  Control parameters: the target FDR level `tFDR`, the base
+     *                     settings, the GVS-specific ones, the `seed` and the output
+     *                     `verbose`. For the solver see TRexGVSControl.
      *
      * @throws std::invalid_argument on incompatible solver / strategy choice
      *         or malformed prior_groups.
@@ -542,7 +539,21 @@ public:
     TRexGVSSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::VectorXd>& y,
-        double                       tFDR         = 0.1,
+        TRexGVSControl               gvs_control  = TRexGVSControl()
+    );
+
+    /**
+     * @brief The released form, which takes the target, the seed and the
+     *        output as arguments.
+     * @deprecated Use TRexGVSSelector(X, y, gvs_control) with the fields tFDR,
+     *             seed and verbose of the control. The arguments overwrite
+     *             these fields of a copy of gvs_control.
+     */
+    [[deprecated("Use TRexGVSSelector(X, y, gvs_control) with gvs_control.tFDR, .seed and .verbose")]]
+    TRexGVSSelector(
+        Eigen::Map<Eigen::MatrixXd>& X,
+        Eigen::Map<Eigen::VectorXd>& y,
+        double                       tFDR,
         TRexGVSControl               gvs_control  = TRexGVSControl(),
         int                          seed         = -1,
         bool                         verbose      = true

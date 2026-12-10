@@ -101,8 +101,8 @@
 #' beta[true_support] <- 2
 #' y <- as.numeric(X %*% beta + rnorm(n))
 #'
-#' sel <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-#'                         da_control = trex_da_control(da_method = "BT"))
+#' sel <- trex_da_selector(X, y, trex_da_control(tFDR = 0.1, da_method = "BT", seed = 7,
+#'                                               verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
@@ -124,22 +124,11 @@
     #'   needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
     #'   writes nothing and \code{"READ_ONLY"} mode suffices.
     #' @param y Response vector.
-    #' @param tFDR Target FDR level (default: 0.1).
-    #' @param seed Random seed. A negative value (default: -1) gives a run that is not
-    #'   reproducible.
-    #' @param verbose Whether to print progress (default: TRUE).
-    #' @param da_control A DA control list from \code{\link{trex_da_control}()} (default:
-    #'   \code{trex_da_control()}).
-    #' @param ... Arguments that the constructor no longer takes. The base control \code{control}
-    #'   is gone: the base settings are arguments of \code{trex_da_control()}, such as
-    #'   \code{trex_da_control(K = 50)}. A call that passes it stops with an error that says so.
-    initialize = function(X, y,
-                          tFDR = 0.1,
-                          seed = -1,
-                          verbose = TRUE,
-                          da_control = trex_da_control(),
-                          ...) {
-      .constructor_arguments("TRexDASelector", list(...), names(match.call()))
+    #' @param da_control A DA control list from \code{\link{trex_da_control}()}, with the target
+    #'   \code{tFDR}, the \code{seed} and the output \code{verbose}. \code{NULL} (default) takes
+    #'   \code{trex_da_control()}.
+    initialize = function(X, y, da_control = NULL) {
+      if (is.null(da_control)) da_control <- trex_da_control()
 
       .warn_bt_selection_mode(da_control)
 
@@ -147,16 +136,12 @@
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_da_mmap_create(
-          get_ptr(X), y, tFDR, da_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_da_mmap_create(get_ptr(X), y, da_control))
       } else {
         X <- .as_double_matrix(X)
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_da_create(
-          X, y, tFDR, da_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_da_create(X, y, da_control))
       }
     },
 
@@ -274,18 +259,18 @@
 #'
 #' @description Constructs an object of the class [TRexDASelector], whose page lists its methods and
 #'   fields. The class name stays as the old way to construct it for one release:
-#'   \code{TRexDASelector$new()} is deprecated and warns.
+#'   \code{TRexDASelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+#'   \code{(X, y, tFDR, seed, verbose, da_control)}, and writes \code{tFDR}, \code{seed} and \code{verbose} into a
+#'   copy of the control.
 #'
 #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
 #'   Both are bound without a copy. The selector standardizes a memory-mapped design in place and
 #'   restores it, which needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it writes
 #'   nothing and \code{"READ_ONLY"} mode suffices.
 #' @param y Response vector.
-#' @param tFDR Target FDR level (default: 0.1).
-#' @param da_control A DA control list from \code{\link{trex_da_control}()}. \code{NULL} (default)
-#'   takes \code{trex_da_control()}.
-#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
-#' @param verbose Whether to print progress (default: TRUE).
+#' @param da_control A DA control list from \code{\link{trex_da_control}()}: the target \code{tFDR},
+#'   the settings of the algorithm and of the correction, the \code{seed} and the output
+#'   \code{verbose}. \code{NULL} (default) takes \code{trex_da_control()}.
 #'
 #' @return An object of the class [TRexDASelector].
 #'
@@ -304,15 +289,14 @@
 #' beta[true_support] <- 2
 #' y <- as.numeric(X %*% beta + rnorm(n))
 #'
-#' sel <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-#'                         da_control = trex_da_control(da_method = "BT"))
+#' sel <- trex_da_selector(X, y, trex_da_control(tFDR = 0.1, da_method = "BT", seed = 7,
+#'                                               verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_da_selector <- function(X, y, tFDR = 0.1, da_control = NULL, seed = -1, verbose = TRUE) {
-  if (is.null(da_control)) da_control <- trex_da_control()
-  .TRexDASelector$new(X, y, tFDR = tFDR, da_control = da_control, seed = seed, verbose = verbose)
+trex_da_selector <- function(X, y, da_control = NULL) {
+  .TRexDASelector$new(X, y, da_control = da_control)
 }

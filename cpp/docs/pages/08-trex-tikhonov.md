@@ -78,7 +78,9 @@ of rules are values of the field, and the power rule is a function beside it.
 - `tikhonov_lambda2_power_rule()` runs one full selection per grid value with common dummies and takes
   the knee of that profile. It is the reference rule behind the pilot, at the cost of one selection per
   grid value, and it returns every probe's selection. Its grid and tolerance come in a
-  `Lambda2PowerRuleConfig`, whose grid defaults to `default_lambda2_grid()`, the grid of the pilot rule.
+  `Lambda2PowerRuleControl`, whose grid defaults to `default_lambda2_grid()`, the grid of the pilot rule.
+  The probes share the seed of the selector control, and a negative seed draws one, which the result
+  reports.
   `gvs_lambda2_power_rule()` applies it to the T-Rex+GVS selector.
 
 A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid` or

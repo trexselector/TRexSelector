@@ -504,7 +504,10 @@ TEST_F(TSolverBufferGuardTest, SelectorAndWriterSolverShareTheRegistry) {
     ctrl.solver_type = TSolverType::TLARS;
 
     {
-        TRexSelector sel(Xm, ym, /*tFDR=*/0.2, ctrl, /*seed=*/7, /*verbose=*/false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 7;
+        ctrl.verbose = false;
+        TRexSelector sel(Xm, ym, ctrl);
         EXPECT_TRUE(bufreg::is_claimed(X.data()));
         // A writer solver on the selector's X must throw
         EXPECT_THROW(TSolverLARS w(Xm, Dm, ym, writer()), std::runtime_error);
@@ -516,10 +519,16 @@ TEST_F(TSolverBufferGuardTest, SelectorAndWriterSolverShareTheRegistry) {
     {
         TSolverLARS w(Xm, Dm, ym, writer());
         // A selector on the writer's X must throw
-        EXPECT_THROW(TRexSelector sel(Xm, ym, 0.2, ctrl, 7, false), std::runtime_error);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 7;
+        ctrl.verbose = false;
+        EXPECT_THROW(TRexSelector sel(Xm, ym, ctrl), std::runtime_error);
         w.restore(Xm, Dm, ym);
         EXPECT_NO_THROW({
-            TRexSelector sel(Xm, ym, 0.2, ctrl, 7, false);
+            ctrl.tFDR = 0.2;
+            ctrl.seed = 7;
+            ctrl.verbose = false;
+            TRexSelector sel(Xm, ym, ctrl);
         });
     }
     EXPECT_FALSE(bufreg::is_claimed(X.data()));

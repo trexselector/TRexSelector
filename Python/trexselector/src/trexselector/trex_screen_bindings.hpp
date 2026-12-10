@@ -16,6 +16,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "control_init.hpp"
 #include "library_warnings.hpp"
 
 // trex includes
@@ -40,15 +41,11 @@ public:
      * @param X Reference to the design matrix (n × p).
      * @param y Reference to the response vector (n × 1).
      * @param screening_control Control: the base settings and those of the screening.
-     * @param seed Random seed for reproducible computations.
-     * @param verbose If true, prompts standard out messaging during select().
      */
     PyScreenTRexSelector(
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Ref<Eigen::VectorXd> y,
-        const TRexScreeningControl& screening_control,
-        int seed,
-        bool verbose
+        const TRexScreeningControl& screening_control
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
@@ -57,8 +54,7 @@ public:
                                                                   y.size());
 
         this->selector_ = trex_py::with_library_warnings([&]() {
-            return std::make_unique<TRexScreeningSelector>(*(this->X_map_), *(this->y_map_), screening_control, seed,
-                                                           verbose);
+            return std::make_unique<TRexScreeningSelector>(*(this->X_map_), *(this->y_map_), screening_control);
         });
     }
 
@@ -73,10 +69,8 @@ public:
     PyScreenTRexSelector(
         const DesignArray& X,
         Eigen::Ref<Eigen::VectorXd> y,
-        const TRexScreeningControl& screening_control,
-        int seed,
-        bool verbose
-    ) : PyScreenTRexSelector(selector_design_ref(X, screening_control), y, screening_control, seed, verbose) {}
+        const TRexScreeningControl& screening_control
+    ) : PyScreenTRexSelector(selector_design_ref(X, screening_control), y, screening_control) {}
 
     /**
      * @brief Get the complete Screening selection result.
@@ -115,10 +109,13 @@ inline void bind_trex_screen(py::module& m) {
             "variant selects as TREX.")
         .export_values();
 
-    py::class_<TRexScreeningControl, TRexControl>(m, "TRexScreeningControl", "Control parameters for "
+    py::class_<TRexScreeningControl, TRexControl> screening_control_class(
+        m, "TRexScreeningControl",
+        "Control parameters for "
         "TRexScreeningSelector: the settings of TRexControl and the screening settings on one level. Two base "
         "settings follow a rule of the selector: max_dummy_multiplier is pinned to 1, because the screening runs "
-        "with exactly L = p dummies, and the L-loop strategies HCONCAT and SKIPL are refused.")
+        "with exactly L = p dummies, and the L-loop strategies HCONCAT and SKIPL are refused.");
+    screening_control_class
         .def(py::init<>())
         .def_readwrite("use_bootstrap_ci", &TRexScreeningControl::use_bootstrap_ci, "Whether the "
             "confidence-based screening (bootstrap) makes the selection (default False). The FDR estimate stays one "
@@ -148,6 +145,8 @@ inline void bind_trex_screen(py::module& m) {
             "by the estimate.")
         .def_readwrite("n_blocks",   &TRexScreeningControl::n_blocks,   "Number of blocks of "
             "TREX_DA_BLOCK_EQUI, between 1 and the number of variables (default 5).");
+    trex_py::def_keyword_init<TRexScreeningControl>(screening_control_class, "TRexScreeningControl");
+    trex_py::def_copy<TRexScreeningControl>(screening_control_class);
 
     py::class_<TRexScreeningResult, TRexResult>(m, "TRexScreeningResult",
         "TRexResult "
@@ -208,19 +207,16 @@ inline void bind_trex_screen(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexScreeningControl&,
-            int, bool>(),
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexScreeningControl&>(),
              py::arg("X"), py::arg("y"),
              py::arg("screening_control") = TRexScreeningControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct the screening selector. X and y are accessed zero-copy via Eigen::Map. A negative\n"
-             "seed (default: -1) gives a run that is not reproducible.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexScreeningControl&,
-            int, bool>(),
+             "seed of the control (default: -1) gives a run that is not reproducible. tFDR of the control has\n"
+             "no effect, because the screening estimates the FDR.")
+        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexScreeningControl&>(),
              py::arg("X").noconvert(), py::arg("y"),
              py::arg("screening_control") = TRexScreeningControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyScreenTRexSelector::get_result,

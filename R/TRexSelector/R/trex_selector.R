@@ -20,7 +20,7 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' sel <- trex_selector(X, y, tFDR = 0.1, verbose = FALSE)
+#' sel <- trex_selector(X, y, trex_control(tFDR = 0.1, verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
@@ -47,41 +47,22 @@
     #'   needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
     #'   writes nothing and \code{"READ_ONLY"} mode suffices.
     #' @param y Response vector. The selector works on a copy of it.
-    #' @param tFDR Target FDR level in \code{[0, 1]} (default: 0.1).
-    #' @param seed Random seed (default: -1). A seed of 0 or more makes the run
-    #'   deterministic and reproducible: the same seed draws the same dummies.
-    #'   A negative seed draws them from the hardware entropy source, and the
-    #'   run is not reproducible bit by bit. A Monte Carlo study gives every
-    #'   trial a seed of its own, or uses -1.
-    #' @param verbose Whether to print progress (default: TRUE).
-    #' @param trex_control A control list from \code{\link{trex_control}()}. \code{NULL} (default) takes
+    #' @param trex_control A control list from \code{\link{trex_control}()}, with the target
+    #'   \code{tFDR}, the \code{seed} and the output \code{verbose}. \code{NULL} (default) takes
     #'   \code{trex_control()}.
-    #' @param ... Takes the old name \code{control} of the argument \code{trex_control} for one release.
-    #'   The old name is deprecated and warns.
-    initialize = function(X, y,
-                          tFDR = 0.1,
-                          seed = -1,
-                          verbose = TRUE,
-                          trex_control = NULL,
-                          ...) {
-      old <- .constructor_arguments("TRexSelector", list(...), names(match.call()))
-      if (!is.null(old$trex_control)) trex_control <- old$trex_control
+    initialize = function(X, y, trex_control = NULL) {
       # The argument is NULL here, so the call finds the function trex_control()
       if (is.null(trex_control)) trex_control <- trex_control()
 
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_selector_mmap_create(
-          get_ptr(X), y, tFDR, trex_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_selector_mmap_create(get_ptr(X), y, trex_control))
       } else {
         X <- .as_double_matrix(X)
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_selector_create(
-          X, y, tFDR, trex_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_selector_create(X, y, trex_control))
       }
     },
 
@@ -317,7 +298,9 @@
 #'
 #' @description Constructs an object of the class [TRexSelector], whose page lists its methods and
 #'   fields. The class name stays as the old way to construct it for one release:
-#'   \code{TRexSelector$new()} is deprecated and warns.
+#'   \code{TRexSelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+#'   \code{(X, y, tFDR, seed, verbose, control)}, and writes \code{tFDR}, \code{seed} and
+#'   \code{verbose} into a copy of the control.
 #'
 #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
 #'   A numeric matrix of type double and a memory-mapped file are bound without a copy. Any other
@@ -325,14 +308,9 @@
 #'   memory-mapped design in place and restores it, which needs \code{"READ_WRITE"} mode. Under
 #'   \code{scaling_mode = "NONE"} it writes nothing and \code{"READ_ONLY"} mode suffices.
 #' @param y Response vector. The selector works on a copy of it.
-#' @param tFDR Target FDR level in \code{[0, 1]} (default: 0.1).
-#' @param trex_control A control list from \code{\link{trex_control}()}. \code{NULL} (default) takes
-#'   \code{trex_control()}.
-#' @param seed Random seed (default: -1). A seed of 0 or more makes the run deterministic and
-#'   reproducible: the same seed draws the same dummies. A negative seed draws them from the
-#'   hardware entropy source, and the run is not reproducible bit by bit. A Monte Carlo study gives
-#'   every trial a seed of its own, or uses -1.
-#' @param verbose Whether to print progress (default: TRUE).
+#' @param trex_control A control list from \code{\link{trex_control}()}: the target \code{tFDR},
+#'   the settings of the algorithm, the \code{seed} and the output \code{verbose}. \code{NULL}
+#'   (default) takes \code{trex_control()}.
 #'
 #' @return An object of the class [TRexSelector].
 #'
@@ -341,13 +319,13 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' sel <- trex_selector(X, y, tFDR = 0.1, verbose = FALSE)
+#' sel <- trex_selector(X, y, trex_control(tFDR = 0.1, verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_selector <- function(X, y, tFDR = 0.1, trex_control = NULL, seed = -1, verbose = TRUE) {
-  .TRexSelector$new(X, y, tFDR = tFDR, trex_control = trex_control, seed = seed, verbose = verbose)
+trex_selector <- function(X, y, trex_control = NULL) {
+  .TRexSelector$new(X, y, trex_control = trex_control)
 }

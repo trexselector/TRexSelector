@@ -11,11 +11,11 @@ test_that("TRexScreeningSelector instantiation and dimensional validation work",
   y <- rnorm(n)
 
   # Valid instantiation
-  expect_silent(trex_screening_selector(X, y, verbose = FALSE))
+  expect_silent(trex_screening_selector(X, y, trex_screening_control(verbose = FALSE)))
 
   # Dimension mismatch
   y_bad <- rnorm(n + 10)
-  expect_error(trex_screening_selector(X, y_bad, verbose = FALSE))
+  expect_error(trex_screening_selector(X, y_bad, trex_screening_control(verbose = FALSE)))
 })
 
 
@@ -32,7 +32,7 @@ test_that("TRexScreeningSelector executes correctly with valid data", {
   y <- X[, 1] * 5 + X[, 2] * -4 + X[, 3] * 3 + rnorm(n)
 
   # Instantiate TRex selector
-  selector <- trex_screening_selector(X, y, verbose = FALSE)
+  selector <- trex_screening_selector(X, y, trex_screening_control(verbose = FALSE))
 
   # Execute variable selection
   selector$select()
@@ -60,8 +60,9 @@ test_that("TRexScreeningSelector behaves memory safe with memory mapping enabled
   y <- rnorm(n)
 
   # use_memory_mapping = TRUE to confirm tempdir() doesn't crash
-  selector <- trex_screening_selector(X, y, verbose = FALSE,
-                                      screening_control = trex_screening_control(use_memory_mapping = TRUE))
+  selector <- trex_screening_selector(X, y,
+                                      screening_control = trex_screening_control(use_memory_mapping = TRUE,
+                                                                                 verbose = FALSE))
   selector$select()
 
   res_indices <- selector$selected_indices
@@ -83,14 +84,15 @@ test_that("TRexScreeningSelector correctly guards against invalid parameters", {
 
   # Invalid Screening Variants that are caught by Rcpp string mapping
   expect_error(
-    trex_screening_selector(X, y, screening_control = trex_screening_control(screening_method = "UNKNOWN_VARIANT"),
-        verbose = FALSE),
+    trex_screening_selector(X, y,
+                            screening_control = trex_screening_control(screening_method = "UNKNOWN_VARIANT",
+                                                                       verbose = FALSE)),
     "screening_method must be one of"
   )
 
   # rho_thresh_da is checked at construction: [0, 1], and [0, 1) for TREX_DA_AR1
   guard <- function(...) {
-    trex_screening_selector(X, y, screening_control = trex_screening_control(...), verbose = FALSE)
+    trex_screening_selector(X, y, screening_control = trex_screening_control(..., verbose = FALSE))
   }
   expect_error(guard(screening_method = "TREX_DA_EQUI", rho_thresh_da = -0.5), "rho_thresh_da")
   expect_error(guard(screening_method = "TREX_DA_EQUI", rho_thresh_da = 1.5), "rho_thresh_da")
@@ -125,7 +127,8 @@ test_that("TRexScreeningSelector replaces a cor_coef outside [-1, 1] by the esti
   # X + 0 hands every run its own copy of the design
   run <- function(screening_method, cor_coef) {
     control <- trex_screening_control(screening_method = screening_method, corr_coef = cor_coef, K = 5)
-    selector <- trex_screening_selector(X + 0, y, seed = 7, verbose = FALSE, screening_control = control)
+    selector <- trex_screening_selector(X + 0, y,
+                                        screening_control = modifyList(control, list(seed = 7, verbose = FALSE)))
     warning_text <- warning_texts(selector$select())
     list(cor_coef = selector$corr_coef_used, warning_text = paste(warning_text, collapse = " "))
   }
@@ -160,9 +163,10 @@ test_that("TRexScreeningSelector reports an estimated FDR of 1 for an empty sele
   # the first dummy, so nothing is selected, with and without the bootstrap
   y_orth <- as.numeric(resid(lm(y_noise ~ X)))
   for (use_bootstrap in c(FALSE, TRUE)) {
-    selector <- trex_screening_selector(X + 0, y_orth, seed = 5, verbose = FALSE,
+    selector <- trex_screening_selector(X + 0, y_orth,
                                         screening_control = trex_screening_control(use_bootstrap_ci = use_bootstrap,
-                                                                                R_boot = 100))
+                                                                                   R_boot = 100, seed = 5,
+                                                                                   verbose = FALSE))
     selector$select()
     expect_equal(sum(selector$selected_var), 0)
     expect_equal(selector$estimated_FDR, 1)
@@ -170,7 +174,7 @@ test_that("TRexScreeningSelector reports an estimated FDR of 1 for an empty sele
 
   # With selections the estimate is one over their number
   y_signal <- X[, 2] * 5 + X[, 10] * -5 + X[, 21] * 5 + 0.1 * y_noise
-  selector <- trex_screening_selector(X + 0, y_signal, seed = 5, verbose = FALSE)
+  selector <- trex_screening_selector(X + 0, y_signal, trex_screening_control(seed = 5, verbose = FALSE))
   selector$select()
   expect_gt(sum(selector$selected_var), 0)
   expect_equal(selector$estimated_FDR, 1 / sum(selector$selected_var))
@@ -188,7 +192,8 @@ test_that("TRexScreeningSelector TREX_DA_NN groups the neighbors inside the wind
   run <- function(X, y, screening_method, rho_thresh_da) {
     control <- trex_screening_control(screening_method = screening_method, corr_coef = 0.5,
                                       rho_thresh_da = rho_thresh_da, K = 10)
-    selector <- trex_screening_selector(X + 0, y, seed = 7, verbose = FALSE, screening_control = control)
+    selector <- trex_screening_selector(X + 0, y,
+                                        screening_control = modifyList(control, list(seed = 7, verbose = FALSE)))
     selector$select()
     selector
   }
@@ -226,7 +231,8 @@ test_that("TRexScreeningSelector TREX_DA_AR1 handles the edges of its window", {
   run <- function(cor_coef, rho_thresh_da) {
     control <- trex_screening_control(screening_method = "TREX_DA_AR1", corr_coef = cor_coef,
                                       rho_thresh_da = rho_thresh_da, K = 10)
-    selector <- trex_screening_selector(X + 0, y, seed = 7, verbose = FALSE, screening_control = control)
+    selector <- trex_screening_selector(X + 0, y,
+                                        screening_control = modifyList(control, list(seed = 7, verbose = FALSE)))
     selector$select()
     selector
   }
@@ -255,11 +261,9 @@ test_that("TrexScreeningSelector correctly executes confidence-interval based bo
 
   # Instantiate with CI Bootstrapping active
   selector_boot <- expect_no_error(
-    trex_screening_selector(
-      X, y,
-      screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 100, ci_grid_step = 0.01),
-      verbose = FALSE
-    )
+    trex_screening_selector(X, y,
+                            screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 100,
+                                                                       ci_grid_step = 0.01, verbose = FALSE))
   )
   selector_boot$select()
 
@@ -286,8 +290,8 @@ test_that("TRexScreeningSelector handles concurrent execution properly (OpenMP)"
   selector_openmp <- expect_no_error(
     trex_screening_selector(X, y,
                             screening_control = trex_screening_control(parallel_rnd_experiments = TRUE,
-                                                                       max_inner_threads = 2, max_outer_threads = 2),
-                            verbose = FALSE)
+                                                                       max_inner_threads = 2, max_outer_threads = 2,
+                                                                       verbose = FALSE))
   )
 
   selector_openmp$select()
@@ -307,7 +311,7 @@ test_that("TRexScreeningSelector selected_var and selected_indices are consisten
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 5 + X[, 2] * -4 + X[, 3] * 3 + rnorm(n)
 
-  selector <- trex_screening_selector(X, y, verbose = FALSE)
+  selector <- trex_screening_selector(X, y, trex_screening_control(verbose = FALSE))
   selector$select()
 
   idx <- selector$selected_indices
@@ -328,7 +332,7 @@ test_that("TRexScreeningSelector phi_prime has length p and phi_mat has correct 
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 5 + X[, 2] * -4 + rnorm(n)
 
-  selector <- trex_screening_selector(X, y, verbose = FALSE)
+  selector <- trex_screening_selector(X, y, trex_screening_control(verbose = FALSE))
   selector$select()
 
   phi_p <- selector$Phi_prime
@@ -351,7 +355,7 @@ test_that("TRexScreeningSelector screening-specific fields have valid values", {
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 5 + X[, 2] * -4 + rnorm(n)
 
-  selector <- trex_screening_selector(X, y, verbose = FALSE)
+  selector <- trex_screening_selector(X, y, trex_screening_control(verbose = FALSE))
   selector$select()
 
   # estimated_correlation is a non-negative double
@@ -377,8 +381,7 @@ test_that("TRexScreeningSelector DA-method variants run without error and return
 
   for (tm in c("TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN")) {
     sel <- trex_screening_selector(X, y,
-                                   screening_control = trex_screening_control(screening_method = tm),
-                                   verbose = FALSE)
+                                   screening_control = trex_screening_control(screening_method = tm, verbose = FALSE))
     sel$select()
 
     idx <- sel$selected_indices
@@ -399,8 +402,9 @@ test_that("TRexScreeningSelector takes the four strategies of the core and refus
   X <- matrix(rnorm(n * p), n, p)
   y <- as.numeric(X[, 1:5] %*% rep(3, 5) + rnorm(n))
   run <- function(strategy, seed) {
-    sel <- trex_screening_selector(X, y, seed = seed, verbose = FALSE,
-                                   screening_control = trex_screening_control(K = 10, lloop_strategy = strategy))
+    sel <- trex_screening_selector(X, y,
+                                   screening_control = trex_screening_control(K = 10, lloop_strategy = strategy,
+                                                                              seed = seed, verbose = FALSE))
     sel$select()
     sel$Phi_mat
   }
@@ -432,7 +436,7 @@ test_that("TRexScreeningSelector holds the fixed values of a screening run in th
   p <- 60
   X <- matrix(rnorm(n * p), n, p)
   y <- as.numeric(X[, 1:5] %*% rep(3, 5) + rnorm(n))
-  sel <- trex_screening_selector(X, y, seed = 3, verbose = FALSE, screening_control = trex_screening_control(K = 10))
+  sel <- trex_screening_selector(X, y, screening_control = trex_screening_control(K = 10, seed = 3, verbose = FALSE))
   sel$select()
   n_selected <- length(sel$selected_indices)
 
@@ -458,16 +462,17 @@ test_that("TRexScreeningSelector holds the fixed values of a screening run in th
   expect_true(all(sel$dummy_betas != 0))
 
   # The bootstrap reports its confidence level, and a supplied coefficient is reported as it is
-  boot <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
+  boot <- trex_screening_selector(X, y,
                                   screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 200,
-                                                                             K = 10))
+                                                                             K = 10, seed = 3, verbose = FALSE))
   boot$select()
   expect_true(boot$bootstrap_used)
   expect_gt(boot$confidence_level, 0)
   expect_lt(boot$confidence_level, 1)
-  ar1 <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
+  ar1 <- trex_screening_selector(X, y,
                                  screening_control = trex_screening_control(screening_method = "TREX_DA_AR1",
-                                                                            corr_coef = 0.5, K = 10))
+                                                                            corr_coef = 0.5, K = 10, seed = 3,
+                                                                            verbose = FALSE))
   ar1$select()
   expect_identical(ar1$corr_coef_used, 0.5)
 })

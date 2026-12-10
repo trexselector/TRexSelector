@@ -43,17 +43,27 @@ namespace disp = trex::trex_selector_methods::ad::utils::solver_dispatch;
 // ==============================================================================
 
 TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
-                   Eigen::Index M,
-                   double tFDR,
-                   TRexSPCAControl spca_control,
-                   int seed,
-                   bool verbose)
+                                   Eigen::Index M,
+                                   double tFDR,
+                                   TRexSPCAControl spca_control,
+                                   int seed,
+                                   bool verbose)
+    : TRexSPCASelector(X, [&] {
+          spca_control.M = M;
+          return tc::control_with_arguments(std::move(spca_control), tFDR, seed, verbose);
+      }())
+{
+}
+
+
+TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
+                                   TRexSPCAControl spca_control)
     : X_(&X)
-    , M_(M)
-    , tFDR_(tFDR)
+    , M_(spca_control.M)
+    , tFDR_(spca_control.tFDR)
     , spca_control_(std::move(spca_control))
-    , seed_(seed)
-    , verbose_(verbose)
+    , seed_(spca_control_.seed)
+    , verbose_(spca_control_.verbose)
     , scaler_(std_scaler::LpNormScaler::NormType::L2,
               /*center=*/true,
               /*scale=*/false,   // center-only: ordinary PCA must be a covariance PCA
@@ -198,15 +208,15 @@ const TRexSPCAResult& TRexSPCASelector::select() {
         tg::TRexGVSControl gvs_control = spca_control_;   // the GVS part of the control
         // X is centered above and z_m holds its scores, so the data are centered in every mode
         gvs_control.precentered = true;
+        gvs_control.seed        = seed_pc;
+        gvs_control.verbose     = false;
 
         std::vector<Eigen::Index> active_set;
         {
             Eigen::Map<Eigen::VectorXd> z_map(z_m.data(), n);
             // The constructor of this selector gave the warning on lambda2 = 0 already
             trex::utils::logging::ScopedWarningsOff quiet(gvs_control.lambda2 == 0.0);
-            tg::TRexGVSSelector gvs(*X_, z_map, tFDR_,
-                                    gvs_control,
-                                    seed_pc, /*verbose=*/false);
+            tg::TRexGVSSelector gvs(*X_, z_map, gvs_control);
             quiet.restore();
             gvs.select();
 

@@ -11,6 +11,13 @@
 #'   \code{\link{trex_control}()} behind its own, so every setting of the T-Rex+GVS run of each
 #'   component sits in this one list.
 #'
+#' @param tFDR Target FDR level of each component in \code{[0, 1]} (default: 0.1).
+#' @param M Number of sparse principal components, 1 to \code{min(n, p)} (default: 2).
+#' @param seed Random seed (default: -1). A seed of 0 or more makes the run reproducible, and each
+#'   component runs with its own seed derived from it. A negative seed gives a run that is not
+#'   reproducible.
+#' @param verbose Whether to print one line per component (default: FALSE). The T-Rex+GVS runs stay
+#'   quiet.
 #' @param spca_mode Assembly of the sparse loading vectors. \code{"ACTIVE_SET"} (default) is the
 #'   ridge regression of the component on the selected variables, normalized to unit length
 #'   (the T-Rex PCA of the paper). \code{"THRESHOLDED"} keeps the largest ordinary PCA
@@ -61,7 +68,9 @@
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_spca_control <- function(spca_mode = "ACTIVE_SET",
+trex_spca_control <- function(tFDR = 0.1,
+                              M = 2,
+                              spca_mode = "ACTIVE_SET",
                               lambda2_ridge_loadings = 1e-6,
                               gvs_type = "EN",
                               corr_max = 0.5,
@@ -96,7 +105,9 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
                               exch_tie_floor = 0.5,
                               dummy_distribution = trex_dummy_distribution(),
                               scaling_mode = "L2",
-                              precentered = FALSE) {
+                              precentered = FALSE,
+                              seed = -1,
+                              verbose = FALSE) {
   spca_mode <- .match_enum(spca_mode, c("ACTIVE_SET", "THRESHOLDED"), "spca_mode",
                            .OLD_VALUES$trex_spca_control$spca_mode)
   # T-Rex+SPCA is defined on the elastic net, so an IEN request is an error
@@ -129,8 +140,11 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
                           ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
                           exch_tie_floor = exch_tie_floor, dummy_distribution = dummy_distribution,
                           scaling_mode = scaling_mode,
-                          precentered = precentered)
-  c(list(spca_mode = spca_mode, lambda2_ridge_loadings = as.numeric(lambda2_ridge_loadings)), gvs)
+                          precentered = precentered, tFDR = tFDR, seed = seed, verbose = verbose)
+  if (!is.numeric(M) || length(M) != 1L || is.na(M) || M != round(M)) {
+    stop("M must be a whole number. Got: ", paste(format(M), collapse = ", "))
+  }
+  c(list(M = M, spca_mode = spca_mode, lambda2_ridge_loadings = as.numeric(lambda2_ridge_loadings)), gvs)
 }
 
 
@@ -175,8 +189,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
 #' set.seed(1)
 #' n <- 100; p <- 30
 #' X <- matrix(rnorm(n * p), n, p)
-#' sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
-#'                           spca_control = trex_spca_control(K = 5))
+#' sel <- trex_spca_selector(X, trex_spca_control(tFDR = 0.2, M = 2, K = 5))
 #' sel$select()
 #' sel$adjusted_explained_variance
 #' sel$active_sets
@@ -190,10 +203,6 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
 .TRexSPCASelector <- R6::R6Class("TRexSPCASelector",
   private = list(
     X_ref   = NULL,
-    M_      = NULL,
-    tFDR_   = NULL,
-    seed_   = NULL,
-    verbose_ = NULL,
     ctrl    = NULL,
     result_ = NULL
   ),
@@ -204,33 +213,20 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
     #' @param X Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in
     #'   \code{"READ_WRITE"} mode. Both are bound without a copy. \code{X} is centered in place
     #'   during \code{select()} and restored on return.
-    #' @param M Number of sparse principal components, 1 to \code{min(n, p)}.
-    #' @param tFDR Target FDR level of each component, in \code{[0, 1]}.
-    #' @param spca_control A control list from \code{\link{trex_spca_control}()}
-    #'   (default: \code{trex_spca_control()}).
-    #' @param seed Random seed. A negative value (default: -1) gives a run that is not
-    #'   reproducible. Each component runs with its own seed derived from it.
-    #' @param verbose Whether to print one line per component (default: \code{FALSE}). The
-    #'   T-Rex+GVS runs stay quiet.
-    #' @param ... Takes the old name \code{control} of the argument \code{spca_control} for one release.
-    #'   The old name is deprecated and warns.
-    initialize = function(X, M, tFDR,
-                          spca_control = trex_spca_control(),
-                          seed    = -1L,
-                          verbose = FALSE,
-                          ...) {
-      old <- .constructor_arguments("TRexSPCASelector", list(...), names(match.call()))
-      if (!is.null(old$spca_control)) spca_control <- old$spca_control
+    #' @param spca_control A control list from \code{\link{trex_spca_control}()}, with the target
+    #'   \code{tFDR} of each component, the number of components \code{M}, the \code{seed} and the
+    #'   output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}.
+    initialize = function(X, spca_control = NULL) {
+      if (is.null(spca_control)) spca_control <- trex_spca_control()
       # A memory-mapped X is centered in the file during select() and
       # restored ("READ_WRITE"); an R matrix is bound zero-copy.
       is_mmap <- inherits(X, "mmap_matrix")
       if (!is_mmap && !is.matrix(X)) X <- as.matrix(X)
+      M <- spca_control$M
+      tFDR <- spca_control$tFDR
       stopifnot(
         is_mmap || is.numeric(X),
-        is.numeric(M),    length(M) == 1L,
-        is.numeric(tFDR), length(tFDR) == 1L,
-        is.numeric(spca_control$lambda2_ridge_loadings),
-        is.logical(verbose)
+        is.numeric(spca_control$lambda2_ridge_loadings)
       )
       # The bounds of the C++ constructor, checked here so that the error comes
       # at construction: the C++ object is built in select().
@@ -242,12 +238,8 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
       }
       # Double storage so the zero-copy select() view aliases this buffer
       # instead of a silent integer->double copy (see .as_double_matrix).
-      private$X_ref    <- if (is_mmap) X else .as_double_matrix(X)
-      private$M_       <- as.integer(M)
-      private$tFDR_    <- as.numeric(tFDR)
-      private$seed_    <- as.integer(seed)
-      private$verbose_ <- as.logical(verbose)
-      private$ctrl     <- spca_control
+      private$X_ref <- if (is_mmap) X else .as_double_matrix(X)
+      private$ctrl  <- spca_control
     },
 
     #' @description The result of the run as a plain list of class \code{TRexSPCAResult}, with
@@ -273,14 +265,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
     select = function() {
       selector <- if (inherits(private$X_ref, "mmap_matrix")) trex_spca_select_mmap
                   else trex_spca_select
-      private$result_ <- .r_positions(selector(
-        private$X_ref,
-        private$M_,
-        private$tFDR_,
-        private$ctrl,
-        private$seed_,
-        private$verbose_
-      ))
+      private$result_ <- .r_positions(selector(private$X_ref, private$ctrl))
       invisible(self)
     }
   ),
@@ -336,19 +321,17 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
 #'
 #' @description Constructs an object of the class [TRexSPCASelector], whose page lists its methods
 #'   and fields. The class name stays as the old way to construct it for one release:
-#'   \code{TRexSPCASelector$new()} is deprecated and warns.
+#'   \code{TRexSPCASelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+#'   \code{(X, M, tFDR, control, seed, verbose)}, and writes \code{M}, \code{tFDR}, \code{seed} and
+#'   \code{verbose} into a copy of the control.
 #'
 #' @param X Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in \code{"READ_WRITE"}
 #'   mode. Both are bound without a copy. \code{X} is centered in place during \code{select()} and
 #'   restored on return.
-#' @param M Number of sparse principal components, 1 to \code{min(n, p)}.
-#' @param tFDR Target FDR level of each component, in \code{[0, 1]}.
-#' @param spca_control A control list from \code{\link{trex_spca_control}()}. \code{NULL} (default)
-#'   takes \code{trex_spca_control()}.
-#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
-#'   Each component runs with its own seed derived from it.
-#' @param verbose Whether to print one line per component (default: \code{FALSE}). The T-Rex+GVS
-#'   runs stay quiet.
+#' @param spca_control A control list from \code{\link{trex_spca_control}()}: the target \code{tFDR}
+#'   of each component, the number of components \code{M}, the settings of the T-Rex+GVS runs and of
+#'   the loading assembly, the \code{seed} (each component runs with its own seed derived from it)
+#'   and the output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}.
 #'
 #' @return An object of the class [TRexSPCASelector].
 #'
@@ -357,8 +340,7 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
 #' set.seed(1)
 #' n <- 100; p <- 30
 #' X <- matrix(rnorm(n * p), n, p)
-#' sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
-#'                           spca_control = trex_spca_control(K = 5))
+#' sel <- trex_spca_selector(X, trex_spca_control(tFDR = 0.2, M = 2, K = 5))
 #' sel$select()
 #' sel$adjusted_explained_variance
 #' sel$active_sets
@@ -366,7 +348,6 @@ trex_spca_control <- function(spca_mode = "ACTIVE_SET",
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_spca_selector <- function(X, M, tFDR, spca_control = NULL, seed = -1, verbose = FALSE) {
-  if (is.null(spca_control)) spca_control <- trex_spca_control()
-  .TRexSPCASelector$new(X, M, tFDR, spca_control = spca_control, seed = seed, verbose = verbose)
+trex_spca_selector <- function(X, spca_control = NULL) {
+  .TRexSPCASelector$new(X, spca_control = spca_control)
 }

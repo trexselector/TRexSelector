@@ -31,16 +31,12 @@ public:
     RTRexTikhonovSelector(
         Eigen::Map<Eigen::MatrixXd> X,
         Eigen::Map<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexTikhonovControl& tik_control,
-        int seed,
-        bool verbose
+        const TRexTikhonovControl& tik_control
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
         this->selector_ = std::make_unique<TRexTikhonovSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR,
-            tik_control, seed, verbose
+            *(this->X_map_), *(this->y_map_), tik_control
         );
     }
 

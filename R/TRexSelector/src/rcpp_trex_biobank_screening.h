@@ -35,16 +35,13 @@ public:
     RTRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd> X,
         Eigen::Map<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexBiobankScreeningControl& bio_ctrl,
-        int seed,
-        bool verbose
+        const TRexBiobankScreeningControl& bio_ctrl
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->y_map_1d_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
 
         this->selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *(this->X_map_), *(this->y_map_1d_), tFDR, bio_ctrl, seed, verbose
+            *(this->X_map_), *(this->y_map_1d_), bio_ctrl
         );
     }
 
@@ -52,16 +49,13 @@ public:
     RTRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd> X,
         Eigen::Map<Eigen::MatrixXd> Y,
-        double tFDR,
-        const TRexBiobankScreeningControl& bio_ctrl,
-        int seed,
-        bool verbose
+        const TRexBiobankScreeningControl& bio_ctrl
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->Y_map_2d_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(Y);
 
         this->selector_ = std::make_unique<TRexBiobankScreeningSelector>(
-            *(this->X_map_), *(this->Y_map_2d_), tFDR, bio_ctrl, seed, verbose
+            *(this->X_map_), *(this->Y_map_2d_), bio_ctrl
         );
     }
 

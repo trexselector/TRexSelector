@@ -14,7 +14,7 @@ The screening gives two FDR estimates, the one of its ordinary variant and the o
 bootstrap variant. A variant is accepted when its estimate lies in
 \code{[lower_bound_FDR, upper_bound_FDR]} of \code{\link{trex_biobank_screening_control}()}. Of two
 accepted variants the one with the larger estimate is taken, and the bootstrap variant on a tie.
-With no accepted variant the T-Rex selector runs at the target \code{tFDR}.
+With no accepted variant the T-Rex selector runs at the target \code{tFDR} of the control.
 
 Both estimates come from one set of K experiments. The screening runs once, and the bootstrap
 variant is derived from its coefficients.
@@ -26,8 +26,8 @@ data(Gauss_data)
 X <- Gauss_data$X
 # A vector is one phenotype and gives one record, a matrix gives a list of records
 y <- drop(Gauss_data$y)
-ctrl <- trex_biobank_screening_control(K = 10)
-sel <- trex_biobank_screening_selector(X, y, tFDR = 0.1, biobank_screening_control = ctrl)
+ctrl <- trex_biobank_screening_control(tFDR = 0.1, K = 10)
+sel <- trex_biobank_screening_selector(X, y, ctrl)
 res <- sel$select()
 res$selected_indices
 }
@@ -68,6 +68,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},
@@ -95,15 +96,7 @@ Other T-Rex selectors and controls:
   Create a new TRexBiobankScreeningSelector object.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{TRexBiobankScreeningSelector$new(
-  X,
-  Y,
-  tFDR = 0.1,
-  seed = -1,
-  verbose = FALSE,
-  biobank_screening_control = trex_biobank_screening_control(),
-  ...
-)}
+    \preformatted{TRexBiobankScreeningSelector$new(X, Y, biobank_screening_control = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -119,25 +112,17 @@ call and restore it, which needs \code{"READ_WRITE"} mode. Under
 or an \code{mmap_matrix}, the handle of a memory-mapped file, and is
 bound without a copy. It is only read, so \code{"READ_ONLY"} mode
 suffices for it.}
-      \item{\code{tFDR}}{Target FDR level of the fallback T-Rex selector (default: 0.1).}
-      \item{\code{seed}}{Random seed. A negative value (default: -1) gives a run that is not
-reproducible. Phenotype \code{k} (the \code{k}-th column of
-\code{Y}) runs with \code{seed + k - 1}, so the phenotypes draw independent dummies and
-a single phenotype is reproduced by a single-phenotype run with that seed.}
-      \item{\code{verbose}}{Whether to print progress (default: FALSE).}
       \item{\code{biobank_screening_control}}{A control list from
-\code{\link{trex_biobank_screening_control}()} (default:
-\code{trex_biobank_screening_control()}): the accepted range of the FDR estimate, the settings
-of the screening and the base settings. Its \code{use_bootstrap_ci} has no effect here: the
+\code{\link{trex_biobank_screening_control}()}: the accepted range of the FDR estimate, the
+settings of the screening and the base settings. \code{NULL} (default) takes
+\code{trex_biobank_screening_control()}. Its \code{use_bootstrap_ci} has no effect here: the
 biobank screening computes the ordinary and the bootstrap variant for every phenotype. The
 screening takes the values \code{"STANDARD"} (default), \code{"SEEDED"},
 \code{"PERMUTATION"} and \code{"PERMUTATION_SEEDED"} of \code{lloop_strategy} and refuses
-\code{"HCONCAT"} and \code{"SKIPL"}, as \code{\link{TRexScreeningSelector}} does.}
-      \item{\code{...}}{Takes the old name \code{biobank_control} of the argument
-\code{biobank_screening_control} for one release, which warns. The controls
-\code{screen_control} and \code{control} are gone: their settings are arguments of
-\code{trex_biobank_screening_control()}. A call that passes one of them stops with an error
-that says so.}
+\code{"HCONCAT"} and \code{"SKIPL"}, as \code{\link{TRexScreeningSelector}} does. The control
+holds the target \code{tFDR} of the fallback T-Rex selector, the \code{seed} (phenotype
+\code{k}, the \code{k}-th column of \code{Y}, runs with \code{seed + k - 1}) and the output
+\code{verbose}.}
     }
     \if{html}{\out{</div>}}
   }

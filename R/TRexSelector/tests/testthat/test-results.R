@@ -10,26 +10,30 @@
 
 # A selector of each class with a short run, and the names of its C++ result
 .results <- list(
-  TRexResult = list(function(d) trex_selector(d$X + 0, d$y, tFDR = 0.2, trex_control = trex_control(K = 3),
-                                              seed = 2, verbose = FALSE),
+  TRexResult = list(function(d) trex_selector(d$X + 0, d$y,
+                                              trex_control = trex_control(tFDR = 0.2, K = 3, seed = 2,
+                                                                          verbose = FALSE)),
                     character()),
-  TRexDAResult = list(function(d) trex_da_selector(d$X + 0, d$y, tFDR = 0.2, da_control = trex_da_control(K = 3),
-                                                   seed = 2, verbose = FALSE),
+  TRexDAResult = list(function(d) trex_da_selector(d$X + 0, d$y,
+                                                   da_control = trex_da_control(tFDR = 0.2, K = 3, seed = 2,
+                                                                                verbose = FALSE)),
                       c("rho_thresh", "rho_grid", "da_method_used", "corr_coef_used", "FDP_hat_array_bt",
                         "Phi_array_bt", "R_array_bt")),
-  TRexGVSResult = list(function(d) trex_gvs_selector(d$X + 0, d$y, tFDR = 0.2,
-                                                     gvs_control = trex_gvs_control(K = 3, lambda2 = 1),
-                                                     seed = 2, verbose = FALSE),
+  TRexGVSResult = list(function(d) trex_gvs_selector(d$X + 0, d$y,
+                                                     gvs_control = trex_gvs_control(tFDR = 0.2, K = 3, lambda2 = 1,
+                                                                                    seed = 2, verbose = FALSE)),
                        c("lambda2_used", "lambda2_cv_diagnostics", "gvs_type", "num_groups", "hc_linkage_used",
                          "assigned_groups", "group_labels")),
-  TRexScreeningResult = list(function(d) trex_screening_selector(d$X + 0, d$y,
-                                                                 screening_control = trex_screening_control(K = 3),
-                                                                 seed = 2, verbose = FALSE),
+  TRexScreeningResult = list(function(d) {
+                               trex_screening_selector(d$X + 0, d$y, trex_screening_control(K = 3, seed = 2,
+                                                                                            verbose = FALSE))
+                             },
                              c("estimated_FDR", "bootstrap_used", "confidence_level", "avg_beta", "dummy_betas",
                                "corr_coef_used")),
   TRexTikhonovResult = list(function(d) {
-    trex_tikhonov_selector(d$X + 0, d$y, tFDR = 0.2, seed = 2, verbose = FALSE,
-                           tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(8), lambda2 = 1, K = 3))
+    trex_tikhonov_selector(d$X + 0, d$y,
+                           tikhonov_control = trex_tikhonov_control(tFDR = 0.2, tikhonov_K = diag(8), lambda2 = 1,
+                                                                    K = 3, seed = 2, verbose = FALSE))
   }, c("lambda2_used", "lambda2_cv_diagnostics", "lambda2_pilot", "dummy_clusters"))
 )
 .base_names <- c("selected_var", "v_thresh", "R_mat", "T_stop", "T_star", "num_dummies", "dummy_multiplier_L",
@@ -68,8 +72,9 @@ test_that("every selector gives its result as a record with the fields of the C+
 
 test_that("the SPCA selector gives its result as a record", {
   d <- .problem()
-  selector <- trex_spca_selector(d$X + 0, M = 1, tFDR = 0.2, seed = 2,
-                                 spca_control = trex_spca_control(K = 3, max_dummy_multiplier = 2))
+  selector <- trex_spca_selector(d$X + 0,
+                                 spca_control = trex_spca_control(tFDR = 0.2, M = 1, K = 3, max_dummy_multiplier = 2,
+                                                                  seed = 2))
   before <- selector$get_result()
   expect_identical(class(before), c("TRexSPCAResult", "trex_record"))
   expect_identical(dim(before$V), c(0L, 0L))
@@ -84,7 +89,7 @@ test_that("the SPCA selector gives its result as a record", {
 
 test_that("a selector prints its class, n, p and the target, then the selection and the stopping times", {
   d <- .problem()
-  selector <- trex_selector(d$X + 0, d$y, tFDR = 0.2, trex_control = trex_control(K = 3), seed = 2, verbose = FALSE)
+  selector <- trex_selector(d$X + 0, d$y, trex_control = trex_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE))
   expect_output(print(selector), "<TRexSelector> T-Rex selector, n = 40, p = 8, tFDR = 0.2", fixed = TRUE)
   expect_output(print(selector), "Not run yet: call $select().", fixed = TRUE)
   selector$select()
@@ -94,22 +99,24 @@ test_that("a selector prints its class, n, p and the target, then the selection 
                                       selector$dummy_multiplier_L, ", v_thresh = ",
                                       format(selector$v_thresh, digits = 4), ", K = 3"))
 
-  da <- trex_da_selector(d$X + 0, d$y, tFDR = 0.2, da_control = trex_da_control(K = 3), seed = 2, verbose = FALSE)
+  da <- trex_da_selector(d$X + 0, d$y, da_control = trex_da_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE))
   expect_output(print(da), "<TRexDASelector> T-Rex+DA selector, n = 40, p = 8, tFDR = 0.2", fixed = TRUE)
-  screening <- trex_screening_selector(d$X + 0, d$y, screening_control = trex_screening_control(K = 3), seed = 2,
-                                       verbose = FALSE)
+  screening <- trex_screening_selector(d$X + 0, d$y,
+                                       screening_control = trex_screening_control(K = 3, seed = 2, verbose = FALSE))
   expect_output(print(screening), "<TRexScreeningSelector> T-Rex+Screening selector, n = 40, p = 8\n", fixed = TRUE)
   screening$select()
   expect_output(print(screening), "Estimated FDR = ", fixed = TRUE)
 
-  spca <- trex_spca_selector(d$X + 0, M = 1, tFDR = 0.2, seed = 2,
-                             spca_control = trex_spca_control(K = 3, max_dummy_multiplier = 2))
+  spca <- trex_spca_selector(d$X + 0,
+                             spca_control = trex_spca_control(tFDR = 0.2, M = 1, K = 3, max_dummy_multiplier = 2,
+                                                              seed = 2))
   expect_output(print(spca), "<TRexSPCASelector> T-Rex+SPCA selector, n = 40, p = 8, M = 1, tFDR = 0.2", fixed = TRUE)
   spca$select()
   expect_output(print(spca), "Active sets of ", fixed = TRUE)
 
-  biobank <- trex_biobank_screening_selector(d$X + 0, cbind(d$y, -d$y), seed = 2,
-                                             biobank_screening_control = trex_biobank_screening_control(K = 3))
+  biobank <- trex_biobank_screening_selector(d$X + 0, cbind(d$y, -d$y),
+                                             biobank_screening_control = trex_biobank_screening_control(K = 3,
+                                                                                                        seed = 2))
   expect_output(print(biobank),
                 "<TRexBiobankScreeningSelector> biobank screening selector, n = 40, p = 8, phenotypes = 2, tFDR = 0.1",
                 fixed = TRUE)
@@ -120,8 +127,10 @@ test_that("a selector prints its class, n, p and the target, then the selection 
 
 test_that("a record prints its class and one line per element", {
   d <- .problem()
-  rule <- trex_gvs_lambda2_power_rule(d$X + 0, d$y, gvs_control = trex_gvs_control(K = 3, max_dummy_multiplier = 2),
-                                      seed = 2, grid = c(0, 1))
+  rule <- trex_gvs_lambda2_power_rule(d$X + 0, d$y,
+                                      gvs_control = trex_gvs_control(K = 3, max_dummy_multiplier = 2, seed = 2,
+                                                                     verbose = FALSE),
+                                      trex_lambda2_power_rule_control(grid = c(0, 1)))
   printed <- capture.output(print(rule))
   expect_identical(printed[1], "<Lambda2PowerRuleResult>")
   expect_length(printed, 1L + length(rule))
@@ -129,7 +138,7 @@ test_that("a record prints its class and one line per element", {
   expect_true(any(grepl("^  probes +list of 2 <Lambda2Probe>$", printed)))
   expect_true(any(grepl("^  counts +num \\[1:2\\]", printed)))
 
-  selector <- trex_selector(d$X + 0, d$y, tFDR = 0.2, trex_control = trex_control(K = 3), seed = 2, verbose = FALSE)
+  selector <- trex_selector(d$X + 0, d$y, trex_control = trex_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE))
   selector$select()
   printed <- capture.output(print(selector$get_result()))
   expect_identical(printed[1], "<TRexResult>")
@@ -137,7 +146,7 @@ test_that("a record prints its class and one line per element", {
   expect_true(any(grepl("^  FDP_hat_mat +num \\[1:", printed)))
 
   # An array prints its size, not its values
-  da <- trex_da_selector(d$X + 0, d$y, tFDR = 0.2, da_control = trex_da_control(K = 3), seed = 2, verbose = FALSE)
+  da <- trex_da_selector(d$X + 0, d$y, da_control = trex_da_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE))
   da$select()
   printed <- capture.output(print(da$get_result()))
   expect_true(any(grepl("^  FDP_hat_array_bt +num \\[1:[0-9]+, 1:[0-9]+, 1:[0-9]+\\]$", printed)))
@@ -148,8 +157,10 @@ test_that("a record prints its class and one line per element", {
 test_that("the statistics of the biobank screening sum up the records", {
   d <- .problem()
   Y <- cbind(d$y, -d$y, rnorm(40))
-  selector <- trex_biobank_screening_selector(d$X + 0, Y, tFDR = 0.2, seed = 2,
-                                              biobank_screening_control = trex_biobank_screening_control(K = 3))
+  selector <- trex_biobank_screening_selector(d$X + 0, Y,
+                                              biobank_screening_control = trex_biobank_screening_control(tFDR = 0.2,
+                                                                                                         K = 3,
+                                                                                                         seed = 2))
   records <- selector$select()
   statistics <- selector$get_statistics(records)
   expect_identical(class(statistics), c("TRexBiobankScreeningStatistics", "trex_record"))

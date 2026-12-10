@@ -30,7 +30,8 @@
  *   **The rule.** For every lambda2 on a user grid one full selection is run
  *   with the SAME seed, so the probes differ by the penalty alone (common
  *   dummies: the base DummyGenerator's HCONCAT streams are prefix-stable in
- *   the seed). With `n_k = |selection at grid point k|` the pick is the knee,
+ *   the seed). A negative seed of the control draws one seed for all probes,
+ *   and the result reports it. With `n_k = |selection at grid point k|` the pick is the knee,
  *   the smallest k with n_k >= max_k n_k - knee_tolerance (the "minimum
  *   sufficient shrinkage" reading of the profile); `knee_tolerance = 0`
  *   reads the largest selection, ties resolved toward the smallest lambda2
@@ -59,6 +60,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -81,11 +83,12 @@ namespace ad {
 namespace trex_tikhonov {
 
 // ===================================================================================
-// Configuration (the rule enum and the pick live in tik_lambda2_pick.hpp)
+// Control (the rule enum and the pick live in tik_lambda2_pick.hpp)
 // ===================================================================================
 
-/** @brief The grid and the rule. */
-struct Lambda2PowerRuleConfig {
+/** @brief The control of the rule: the grid and the knee. The control of the
+ *  selector, the second input of the rule, holds everything the probes share. */
+struct Lambda2PowerRuleControl {
 
     /** @brief lambda2 candidates (>= 0, finite; sorted ascending and
      *  de-duplicated by the driver), stated for columns of unit L2 norm.
@@ -100,6 +103,10 @@ struct Lambda2PowerRuleConfig {
      *  plateau". Default: 1; 0 reads the largest selection. */
     double knee_tolerance = 1.0;
 };
+
+/** @brief Old name of Lambda2PowerRuleControl.
+ *  @deprecated Use Lambda2PowerRuleControl. */
+using Lambda2PowerRuleConfig [[deprecated("Use Lambda2PowerRuleControl")]] = Lambda2PowerRuleControl;
 
 
 // ===================================================================================
@@ -130,9 +137,15 @@ struct Lambda2PowerRuleResult {
      *  as `lambda2`, it reproduces the selection at the pick. */
     double lambda2 = 0.0;
 
-    /** @brief The factor between the grid of the config and the values the
-     *  probes ran at: n - 1 under ScalingMode::ZSCORE, 1 otherwise. */
+    /** @brief The factor between the grid of the rule control and the values
+     *  the probes ran at: n - 1 under ScalingMode::ZSCORE, 1 otherwise. */
     double grid_scale = 1.0;
+
+    /** @brief The seed every probe ran with: the seed of the control, or the
+     *  seed drawn for a negative one. A control with this seed repeats the
+     *  profile. -1 when the probes were run by run_lambda2_power_rule()
+     *  directly. */
+    int seed = -1;
 
     /** @brief Index of the pick into `probes`. */
     std::size_t index = 0;
@@ -167,26 +180,36 @@ struct Lambda2PowerRuleResult {
 
 
 // ===================================================================================
-// The grid
+// The grid and the seed
 // ===================================================================================
 
 /** @brief The validated, ascending, de-duplicated grid (tik_lambda2_pick.hpp). */
-inline std::vector<double> lambda2_power_rule_grid(const Lambda2PowerRuleConfig& cfg)
+inline std::vector<double> lambda2_power_rule_grid(const Lambda2PowerRuleControl& rule_control)
 {
-    return validate_lambda2_grid(cfg.grid);
+    return validate_lambda2_grid(rule_control.grid);
 }
 
-
-// ===================================================================================
-// The driver
-// ===================================================================================
+/**
+ * @brief The seed that every probe of a profile shares, because the probes
+ *        share their dummies through it: a seed >= 0 as it is, and for a
+ *        negative one a seed drawn once from the hardware entropy source.
+ */
+inline int shared_probe_seed(int seed)
+{
+    if (seed >= 0) {
+        return seed;
+    }
+    return static_cast<int>(std::random_device{}() & 0x7FFFFFFFu);
+}
 
 /**
- * @brief The probes of a profile share their dummies through the seed, so a
- *        negative seed, which draws fresh dummies per selector, is refused.
+ * @brief The refusal of a negative seed by the released power rules.
+ * @deprecated The power rules draw one shared seed for a negative seed
+ *             (shared_probe_seed()).
  *
  * @throws std::invalid_argument when seed < 0.
  */
+[[deprecated("The power rules draw one shared seed for a negative seed, see shared_probe_seed()")]]
 inline void require_shared_seed(int seed, const char* who)
 {
     if (seed < 0) {
@@ -197,6 +220,11 @@ inline void require_shared_seed(int seed, const char* who)
     }
 }
 
+
+// ===================================================================================
+// The driver
+// ===================================================================================
+
 /**
  * @brief Profile a selector over the grid and pick.
  *
@@ -204,17 +232,18 @@ inline void require_shared_seed(int seed, const char* who)
  *                selection at the given lambda2 (same data, same seed) and
  *                returning at least `selected` and `T_stop`; `lambda2` and
  *                `seconds` are filled in here.
- * @param cfg    The grid and the tolerance of the knee.
+ * @param rule_control The grid and the tolerance of the knee.
  * @param probe  The callable that runs one selection.
  * @param grid_scale The factor from the grid to the working scale of the
  *                runs (lambda2_scale_factor()). The probe receives the grid
  *                value times this factor. Default 1.
+ * @param verbose Print one line per grid point (default: false).
  */
 template <typename Probe>
-Lambda2PowerRuleResult run_lambda2_power_rule(const Lambda2PowerRuleConfig& cfg, Probe&& probe,
-                                              double grid_scale = 1.0)
+Lambda2PowerRuleResult run_lambda2_power_rule(const Lambda2PowerRuleControl& rule_control, Probe&& probe,
+                                              double grid_scale = 1.0, bool verbose = false)
 {
-    const std::vector<double> grid = lambda2_power_rule_grid(cfg);
+    const std::vector<double> grid = lambda2_power_rule_grid(rule_control);
     const auto t_all = std::chrono::steady_clock::now();
 
     Lambda2PowerRuleResult res;
@@ -227,10 +256,15 @@ Lambda2PowerRuleResult run_lambda2_power_rule(const Lambda2PowerRuleConfig& cfg,
         pr.lambda2 = l2;
         pr.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         std::sort(pr.selected_indices.begin(), pr.selected_indices.end());
+        if (verbose) {
+            TREX_INFO("[lambda2 power rule] grid point " << (res.probes.size() + 1) << " / " << grid.size()
+                      << ": lambda2 = " << l2 << ", " << pr.selected_indices.size() << " selected, "
+                      << pr.seconds << " s");
+        }
         res.probes.push_back(std::move(pr));
     }
 
-    res.pick         = pick_lambda2_index(res.counts(), cfg.knee_tolerance);
+    res.pick         = pick_lambda2_index(res.counts(), rule_control.knee_tolerance);
     res.index        = res.pick.index;
     res.lambda2      = res.probes[res.index].lambda2;
     res.at_lower_end = (res.index == 0);
@@ -241,7 +275,7 @@ Lambda2PowerRuleResult run_lambda2_power_rule(const Lambda2PowerRuleConfig& cfg,
 
 
 // ===================================================================================
-// Convenience overloads for the two selectors
+// The rule on the two selectors
 // ===================================================================================
 
 /**
@@ -251,56 +285,53 @@ Lambda2PowerRuleResult run_lambda2_power_rule(const Lambda2PowerRuleConfig& cfg,
  *              and hands it back on return (the selector's select()
  *              contract), so X is unchanged after the call and never copied.
  * @param y     Response (n), mapped.
- * @param tFDR  Target FDR.
- * @param tikhonov_control Tikhonov control; `lambda2` is overwritten per
- *              probe, the rest (penalty structure, K, groups, dummies and
- *              the base settings) is shared by every probe.
- * @param seed  Selector seed, the SAME for every probe (common dummies).
- *              Must be >= 0.
- * @param cfg   Grid and tolerance.
- * @param verbose Selector verbosity.
- *
- * @throws std::invalid_argument when seed < 0.
+ * @param tikhonov_control The control of every probe. `lambda2` is
+ *              overwritten per probe, and the rest (the target `tFDR`, the
+ *              penalty structure, K, groups, dummies and the base settings) is
+ *              shared. The probes share the `seed` too, and a negative seed
+ *              draws one, which the result reports. `verbose` prints one line
+ *              per grid point while the probes run quiet.
+ * @param rule_control The grid and the tolerance of the knee.
  */
 inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(Eigen::Map<Eigen::MatrixXd> X,
                                                           Eigen::Map<Eigen::VectorXd> y,
-                                                          double tFDR,
                                                           TRexTikhonovControl tikhonov_control,
-                                                          int seed,
-                                                          const Lambda2PowerRuleConfig& cfg,
-                                                          bool verbose = false)
+                                                          const Lambda2PowerRuleControl& rule_control =
+                                                              Lambda2PowerRuleControl())
 {
-    require_shared_seed(seed, "tikhonov_lambda2_power_rule");
+    const bool verbose = tikhonov_control.verbose;
+    tikhonov_control.seed    = shared_probe_seed(tikhonov_control.seed);
+    tikhonov_control.verbose = false;
     const double grid_scale = lambda2_scale_factor(
         tikhonov_control.scaling_mode ==
             trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode::ZSCORE,
         static_cast<std::size_t>(X.rows()));
-    return run_lambda2_power_rule(cfg, [&](double l2) {
+    Lambda2PowerRuleResult res = run_lambda2_power_rule(rule_control, [&](double l2) {
         tikhonov_control.lambda2 = l2;
-        TRexTikhonovSelector selector(X, y, tFDR, tikhonov_control, seed, verbose);
+        TRexTikhonovSelector selector(X, y, tikhonov_control);
         selector.select();
         Lambda2Probe pr;
         pr.selected_indices = selector.get_selected_indices();
         pr.T_stop   = selector.get_T_stop();
         return pr;
-    }, grid_scale);
+    }, grid_scale, verbose);
+    res.seed = tikhonov_control.seed;
+    return res;
 }
 
 /** @brief The rule on owned matrices: X and y are copied once, the copies
  *  carry the probes. */
 inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(const Eigen::MatrixXd& X,
                                                           const Eigen::VectorXd& y,
-                                                          double tFDR,
                                                           TRexTikhonovControl tikhonov_control,
-                                                          int seed,
-                                                          const Lambda2PowerRuleConfig& cfg,
-                                                          bool verbose = false)
+                                                          const Lambda2PowerRuleControl& rule_control =
+                                                              Lambda2PowerRuleControl())
 {
     Eigen::MatrixXd Xc = X;
     Eigen::VectorXd yc = y;
     Eigen::Map<Eigen::MatrixXd> X_map(Xc.data(), Xc.rows(), Xc.cols());
     Eigen::Map<Eigen::VectorXd> y_map(yc.data(), yc.size());
-    return tikhonov_lambda2_power_rule(X_map, y_map, tFDR, std::move(tikhonov_control), seed, cfg, verbose);
+    return tikhonov_lambda2_power_rule(X_map, y_map, std::move(tikhonov_control), rule_control);
 }
 
 /**
@@ -308,51 +339,124 @@ inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(const Eigen::MatrixXd&
  *        ridge weight), on the caller's buffers. Same contract as the
  *        Tikhonov overload; `lambda2 = 0` on the grid is the plain lasso
  *        T-Rex, and the selector's warning on lambda2 = 0 stays off there.
- *
- * @throws std::invalid_argument when seed < 0.
  */
 inline Lambda2PowerRuleResult gvs_lambda2_power_rule(Eigen::Map<Eigen::MatrixXd> X,
                                                      Eigen::Map<Eigen::VectorXd> y,
-                                                     double tFDR,
                                                      trex_gvs::TRexGVSControl gvs_control,
-                                                     int seed,
-                                                     const Lambda2PowerRuleConfig& cfg,
-                                                     bool verbose = false)
+                                                     const Lambda2PowerRuleControl& rule_control =
+                                                         Lambda2PowerRuleControl())
 {
-    require_shared_seed(seed, "gvs_lambda2_power_rule");
+    const bool verbose = gvs_control.verbose;
+    gvs_control.seed    = shared_probe_seed(gvs_control.seed);
+    gvs_control.verbose = false;
     const double grid_scale = lambda2_scale_factor(
         gvs_control.scaling_mode ==
             trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode::ZSCORE,
         static_cast<std::size_t>(X.rows()));
-    return run_lambda2_power_rule(cfg, [&](double l2) {
+    Lambda2PowerRuleResult res = run_lambda2_power_rule(rule_control, [&](double l2) {
         gvs_control.lambda2 = l2;
         // lambda2 = 0 is a grid point of the rule (the plain lasso T-Rex), not a request for
         // cross-validation, so the constructor's warning on it stays off
         trex::utils::logging::ScopedWarningsOff quiet(l2 == 0.0);
-        trex_gvs::TRexGVSSelector selector(X, y, tFDR, gvs_control, seed, verbose);
+        trex_gvs::TRexGVSSelector selector(X, y, gvs_control);
         quiet.restore();
         selector.select();
         Lambda2Probe pr;
         pr.selected_indices = selector.get_selected_indices();
         pr.T_stop   = selector.get_result().T_stop;
         return pr;
-    }, grid_scale);
+    }, grid_scale, verbose);
+    res.seed = gvs_control.seed;
+    return res;
 }
 
 /** @brief The GVS rule on owned matrices: X and y are copied once. */
 inline Lambda2PowerRuleResult gvs_lambda2_power_rule(const Eigen::MatrixXd& X,
                                                      const Eigen::VectorXd& y,
-                                                     double tFDR,
                                                      trex_gvs::TRexGVSControl gvs_control,
-                                                     int seed,
-                                                     const Lambda2PowerRuleConfig& cfg,
-                                                     bool verbose = false)
+                                                     const Lambda2PowerRuleControl& rule_control =
+                                                         Lambda2PowerRuleControl())
 {
     Eigen::MatrixXd Xc = X;
     Eigen::VectorXd yc = y;
     Eigen::Map<Eigen::MatrixXd> X_map(Xc.data(), Xc.rows(), Xc.cols());
     Eigen::Map<Eigen::VectorXd> y_map(yc.data(), yc.size());
-    return gvs_lambda2_power_rule(X_map, y_map, tFDR, std::move(gvs_control), seed, cfg, verbose);
+    return gvs_lambda2_power_rule(X_map, y_map, std::move(gvs_control), rule_control);
+}
+
+
+// ===================================================================================
+// The released forms
+// ===================================================================================
+
+/** @brief The released form of the Tikhonov rule on the caller's buffers.
+ *  @deprecated Use tikhonov_lambda2_power_rule(X, y, tikhonov_control,
+ *  rule_control) with the fields tFDR, seed and verbose of the control. The
+ *  arguments overwrite these fields of a copy of tikhonov_control. */
+[[deprecated("Use tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control) with "
+             "tikhonov_control.tFDR, .seed and .verbose")]]
+inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(Eigen::Map<Eigen::MatrixXd> X,
+                                                          Eigen::Map<Eigen::VectorXd> y,
+                                                          double tFDR,
+                                                          TRexTikhonovControl tikhonov_control,
+                                                          int seed,
+                                                          const Lambda2PowerRuleControl& rule_control,
+                                                          bool verbose = false)
+{
+    return tikhonov_lambda2_power_rule(
+        X, y, tc::control_with_arguments(std::move(tikhonov_control), tFDR, seed, verbose), rule_control);
+}
+
+/** @brief The released form of the Tikhonov rule on owned matrices.
+ *  @deprecated Use tikhonov_lambda2_power_rule(X, y, tikhonov_control,
+ *  rule_control) with the fields tFDR, seed and verbose of the control. */
+[[deprecated("Use tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control) with "
+             "tikhonov_control.tFDR, .seed and .verbose")]]
+inline Lambda2PowerRuleResult tikhonov_lambda2_power_rule(const Eigen::MatrixXd& X,
+                                                          const Eigen::VectorXd& y,
+                                                          double tFDR,
+                                                          TRexTikhonovControl tikhonov_control,
+                                                          int seed,
+                                                          const Lambda2PowerRuleControl& rule_control,
+                                                          bool verbose = false)
+{
+    return tikhonov_lambda2_power_rule(
+        X, y, tc::control_with_arguments(std::move(tikhonov_control), tFDR, seed, verbose), rule_control);
+}
+
+/** @brief The released form of the GVS rule on the caller's buffers.
+ *  @deprecated Use gvs_lambda2_power_rule(X, y, gvs_control, rule_control)
+ *  with the fields tFDR, seed and verbose of the control. The arguments
+ *  overwrite these fields of a copy of gvs_control. */
+[[deprecated("Use gvs_lambda2_power_rule(X, y, gvs_control, rule_control) with "
+             "gvs_control.tFDR, .seed and .verbose")]]
+inline Lambda2PowerRuleResult gvs_lambda2_power_rule(Eigen::Map<Eigen::MatrixXd> X,
+                                                     Eigen::Map<Eigen::VectorXd> y,
+                                                     double tFDR,
+                                                     trex_gvs::TRexGVSControl gvs_control,
+                                                     int seed,
+                                                     const Lambda2PowerRuleControl& rule_control,
+                                                     bool verbose = false)
+{
+    return gvs_lambda2_power_rule(
+        X, y, tc::control_with_arguments(std::move(gvs_control), tFDR, seed, verbose), rule_control);
+}
+
+/** @brief The released form of the GVS rule on owned matrices.
+ *  @deprecated Use gvs_lambda2_power_rule(X, y, gvs_control, rule_control)
+ *  with the fields tFDR, seed and verbose of the control. */
+[[deprecated("Use gvs_lambda2_power_rule(X, y, gvs_control, rule_control) with "
+             "gvs_control.tFDR, .seed and .verbose")]]
+inline Lambda2PowerRuleResult gvs_lambda2_power_rule(const Eigen::MatrixXd& X,
+                                                     const Eigen::VectorXd& y,
+                                                     double tFDR,
+                                                     trex_gvs::TRexGVSControl gvs_control,
+                                                     int seed,
+                                                     const Lambda2PowerRuleControl& rule_control,
+                                                     bool verbose = false)
+{
+    return gvs_lambda2_power_rule(
+        X, y, tc::control_with_arguments(std::move(gvs_control), tFDR, seed, verbose), rule_control);
 }
 
 }  // namespace trex_tikhonov

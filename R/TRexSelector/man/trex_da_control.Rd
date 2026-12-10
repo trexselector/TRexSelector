@@ -5,6 +5,7 @@
 \title{T-Rex+DA Control Parameters}
 \usage{
 trex_da_control(
+  tFDR = 0.1,
   da_method = "BT",
   corr_coef = -2,
   rho_thresh_da = 0.02,
@@ -34,10 +35,14 @@ trex_da_control(
   dummy_distribution = trex_dummy_distribution(),
   scaling_mode = "L2",
   precentered = FALSE,
+  seed = -1,
+  verbose = TRUE,
   ...
 )
 }
 \arguments{
+\item{tFDR}{Target FDR level in \code{[0, 1]} (default: 0.1). The selector checks the range.}
+
 \item{da_method}{Dependency model (default: "BT"). "BT", the binary tree, is made
 for disjoint groups of highly correlated variables. "NN", nearest neighbors, is
 made for overlapping groups of highly correlated variables and sweeps the
@@ -224,6 +229,12 @@ selector warns once if a column of \code{X} or \code{y} is not centered. \code{F
 and \code{y} as supplied, for example a dictionary whose columns must not be centered. Under
 \code{"L2"} and \code{"ZSCORE"} the selector centers itself and the field has no effect.}
 
+\item{seed}{Random seed (default: -1). A seed of 0 or more makes the run deterministic and
+reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
+entropy source, and the run is not reproducible bit by bit.}
+
+\item{verbose}{Whether to print progress (default: TRUE).}
+
 \item{...}{Takes the old names \code{cor_coef} and \code{rho_thr_DA} of the arguments \code{corr_coef} and
 \code{rho_thresh_da} for one release. The old names are deprecated
 and warn.}
@@ -263,6 +274,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

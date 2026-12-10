@@ -87,8 +87,11 @@ def cpp_section(d):
     add(bullet(f"Every selector takes one control. The control of a method derives from the control it builds "
                f"on, so the fields of the {len(d['nested_controls'])} nested controls are fields of the control "
                "itself."))
-    add(bullet(f"The shape of {len(d['call_shapes'])} calls of the class `PCA` changed. The old shape stays for "
-               "one release. It compiles and gives a deprecation warning that names the new call."))
+    of_pca = [r for r in d["call_shapes"] if r["old"].startswith(("PCA", "restore"))]
+    add(bullet(f"The selectors and the two power rules take their data and one control, so `tFDR`, `seed` and "
+               f"`verbose` are fields of the control. The shape of {len(d['call_shapes'])} calls changed, "
+               f"{len(of_pca)} of them in the class `PCA`. The old shape stays for one release. It compiles and "
+               "gives a deprecation warning that names the new call."))
     add("")
     add("### The script")
     add("")
@@ -113,11 +116,13 @@ def cpp_section(d):
     add("")
     add(bullet("A type name that is also a common word or a field."))
     add(bullet("A field whose new name depends on its struct, such as `method` or `mode`."))
-    add(bullet("A field that left its struct, with the argument that replaces it."))
+    if d["removed_fields"]:
+        add(bullet("A field that left its struct, with the argument that replaces it."))
     add(bullet("A free function that left without a successor, with what replaces it."))
     add(bullet("A nested control that is assigned or passed as a whole, and every access through a nested "
                "control that the script rewrote, to check that the object is a control of the library."))
-    add(bullet("Every call of a constructor with a new argument list."))
+    if d["constructors"]:
+        add(bullet("Every call of a constructor with a new argument list."))
     add("")
     add(para("String literals are left alone, and comments are rewritten like code. The compiler reports what the "
              "script does not reach."))
@@ -220,17 +225,19 @@ def cpp_section(d):
                for r in d["nested_controls"]]))
     add("")
 
-    add("### Fields that left their struct")
-    add("")
-    add(table(["Struct", "Field", "Now"],
-              [[code(r["struct"]), code(r["old"]), r["now"]] for r in d["removed_fields"]]))
-    add("")
+    if d["removed_fields"]:
+        add("### Fields that left their struct")
+        add("")
+        add(table(["Struct", "Field", "Now"],
+                  [[code(r["struct"]), code(r["old"]), r["now"]] for r in d["removed_fields"]]))
+        add("")
 
-    add("### Constructors with a new argument list")
-    add("")
-    add(table(["Name", "Before", "Now"],
-              [[code(r["name"]), code(r["old"]), code(r["new"])] for r in d["constructors"]]))
-    add("")
+    if d["constructors"]:
+        add("### Constructors with a new argument list")
+        add("")
+        add(table(["Name", "Before", "Now"],
+                  [[code(r["name"]), code(r["old"]), code(r["new"])] for r in d["constructors"]]))
+        add("")
 
     add("### Calls with a new shape")
     add("")
@@ -270,8 +277,9 @@ def python_section(d):
                f"on, so the fields of the {len(nested)} nested controls are fields of the control itself. The "
                "nested controls and the keyword `trex_control` of a selector with a control of its own have no "
                "alias. Their use raises an error that names what to use."))
-    add(bullet(f"The shape of {len(d['call_shapes'])} calls changed. The old shape raises a `TypeError` that "
-               "names what to use."))
+    add(bullet(f"The shape of {len(d['call_shapes'])} calls changed. The selectors and the two power rules take "
+               "their data and one control, so `tFDR`, `seed` and `verbose` are fields of the control. The old "
+               "shape runs for one release with a `FutureWarning`."))
     add(bullet("`trexselector.trex_selector_methods.ad` exports the selector classes of the package root. The "
                "compiled selector classes are private, and the classes of the root carry their old method "
                "names."))
@@ -380,8 +388,10 @@ def python_section(d):
 
     add("### Calls with a new shape")
     add("")
-    add(para("The old shape raises a `TypeError` that names what to use, also when the call passes every "
-             "argument of the old shape."))
+    add(para("The old shape runs for one release. Each argument that is a field now, `tFDR`, `M`, `seed`, "
+             "`verbose`, `grid` and `knee_tolerance`, raises a `FutureWarning` that names the field and goes into "
+             "a copy of the control, so the control of the caller stays unchanged. The base control "
+             "`trex_control` of a derived selector has no alias and raises a `TypeError` that names what to use."))
     add("")
     add(table(["Old call", "New call", "Note"],
               [[code(r["old"]), code(r["new"]), r["note"]] for r in d["call_shapes"]]))
@@ -407,9 +417,10 @@ def r_section(d):
                "`suppressWarnings(expr, classes = \"deprecatedWarning\")` silences the warnings."))
     add(bullet("There is no script for R, because every old name runs and its warning names the new one."))
     add(bullet(f"A function constructs each object: the {len(selectors)} selectors, the T-solvers and the ML "
-               "classes. `$new()` of an old class name warns. The selector functions take the arguments in the "
-               "order of C++ and Python, `(X, y, tFDR, <method>_control, seed, verbose)`, and a control of `NULL` "
-               "takes the default control."))
+               "classes. `$new()` of an old class name warns and takes the arguments of 2.0.3. The selector "
+               "functions take the data and one control, `(X, y, <method>_control)`, as C++ and Python do, and a "
+               "control of `NULL` takes the default control. `tFDR`, `seed` and `verbose` are arguments of the "
+               "control functions."))
     add(bullet("Every selector takes one control. The control functions of the methods take the arguments of "
                "`trex_control()` behind their own, and the base control `control` of the derived selectors has "
                "no alias."))

@@ -5,6 +5,7 @@
 \title{T-Rex Control Parameters}
 \usage{
 trex_control(
+  tFDR = 0.1,
   solver_type = "TLARS",
   K = 20,
   tloop_stagnation_stop = NULL,
@@ -27,10 +28,14 @@ trex_control(
   dummy_distribution = trex_dummy_distribution(),
   scaling_mode = "L2",
   precentered = FALSE,
+  seed = -1,
+  verbose = TRUE,
   ...
 )
 }
 \arguments{
+\item{tFDR}{Target FDR level in \code{[0, 1]} (default: 0.1). The selector checks the range.}
+
 \item{solver_type}{Solver algorithm: "TLARS", "TLASSO", "TENET", "TENET_AUG",
 "TSTAGEWISE", "TSTEPWISE", "TOMP", "TGP", "TACGP", "TMP", "TNCGMP",
 "TOOLS", "TAFS" (default: "TLARS"). "TENET_AUG"
@@ -164,6 +169,12 @@ selector warns once if a column of \code{X} or \code{y} is not centered. \code{F
 and \code{y} as supplied, for example a dictionary whose columns must not be centered. Under
 \code{"L2"} and \code{"ZSCORE"} the selector centers itself and the field has no effect.}
 
+\item{seed}{Random seed (default: -1). A seed of 0 or more makes the run deterministic and
+reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
+entropy source, and the run is not reproducible bit by bit.}
+
+\item{verbose}{Whether to print progress (default: TRUE).}
+
 \item{...}{Takes the old names \code{solver} and \code{opt_threshold} of the arguments \code{solver_type} and
 \code{opt_thresh} for one release. The old names are deprecated
 and warn.}
@@ -176,12 +187,11 @@ Build a control list for the T-Rex selectors. The strings of the enumerated argu
 are the enumerators of the C++ library and the Python package, matched in any case.
 }
 \note{
-\strong{Seeds.} The seed is an argument of the selector constructors, for
-example \code{trex_selector()}. A seed of 0 or more makes a run
-deterministic and reproducible: the same seed draws the same dummies. A
-negative seed (the default -1) draws them from the hardware entropy
-source, and the run is not reproducible bit by bit. A Monte Carlo study
-gives every trial a seed of its own, or uses -1.
+\strong{Seeds.} The seed is a field of the control, so a selector takes it with the other settings,
+for example \code{trex_selector(X, y, trex_control(seed = 42))}. A seed of 0 or more makes a run
+deterministic and reproducible: the same seed draws the same dummies. A negative seed (the default
+-1) draws them from the hardware entropy source, and the run is not reproducible bit by bit. A Monte
+Carlo study gives every trial a seed of its own, or uses -1.
 }
 \examples{
 trex_control()
@@ -211,6 +221,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

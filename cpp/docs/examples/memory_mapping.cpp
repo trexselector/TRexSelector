@@ -150,9 +150,11 @@ void run(DocSections& doc, const fs::path& workdir) {
     TRexControl control;
     control.K = 10;
 
-    TRexSelector sel_mem(X_map, y_map, 0.1, control, /*seed=*/3, /*verbose=*/false);
+    control.seed = 3;
+    control.verbose = false;
+    TRexSelector sel_mem(X_map, y_map, control);
     sel_mem.select();
-    TRexSelector sel_map(view, y_map, 0.1, control, 3, false);   // the map of the file
+    TRexSelector sel_map(view, y_map, control);   // the map of the file
     sel_map.select();
     std::cout << (sel_mem.get_selected_indices() == sel_map.get_selected_indices()) << '\n';
     std::cout << (view - X).cwiseAbs().maxCoeff() << '\n';   // restored up to rounding
@@ -174,7 +176,9 @@ void run(DocSections& doc, const fs::path& workdir) {
     none.scaling_mode = dn::ScalingMode::NONE;
 
     auto reader_view = pre_ro.get_map_for(dn::writes_design(none.scaling_mode));   // reads only
-    TRexSelector sel_ro(reader_view, y_pre_map, 0.1, none, 3, false);
+    none.seed = 3;
+    none.verbose = false;
+    TRexSelector sel_ro(reader_view, y_pre_map, none);
     sel_ro.select();
     std::cout << (sel_ro.get_selected_indices() == sel_mem.get_selected_indices()) << '\n';
     try {

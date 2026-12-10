@@ -110,9 +110,17 @@ TRexGVSSelector::TRexGVSSelector(
     int                          seed,
     bool                         verbose
 ) :
-    tc::TRexSelector(X, y, tFDR,
-                     prepare_base_control(gvs_control),
-                     seed, verbose),
+    TRexGVSSelector(X, y, tc::control_with_arguments(std::move(gvs_control), tFDR, seed, verbose))
+{
+}
+
+
+TRexGVSSelector::TRexGVSSelector(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::VectorXd>& y,
+    TRexGVSControl               gvs_control
+) :
+    tc::TRexSelector(X, y, prepare_base_control(gvs_control)),
     gvs_control_(std::move(gvs_control)),
     gvs_use_memory_mapping_(gvs_control_.use_memory_mapping)
 {

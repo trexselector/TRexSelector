@@ -75,14 +75,14 @@ ggplot(heat, aes(col, row, fill = value)) +
 
 # Running the selector
 
-`trex_spca_selector(X, M, tFDR, spca_control, seed, verbose)` takes the design, the number of components `M`,
-the target FDR and one control, and `select()` extracts the components. The elastic-net penalty of the inner
+`trex_spca_selector(X, spca_control)` takes the design and one control, which holds the number of components
+`M` (2 by default), the target FDR `tFDR` of each component and the `seed`, and `select()` extracts the
+components. The elastic-net penalty of the inner
 selector is chosen by cross-validation by default. `X` is centered in place during `select()` and restored on
 return. The number of random experiments `K` of the inner selector is an argument of the control.
 
 ```{r run}
-spca <- trex_spca_selector(X, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
-                           spca_control = trex_spca_control(K = 10))
+spca <- trex_spca_selector(X, spca_control = trex_spca_control(K = 10, seed = 9))
 spca$select()
 spca$active_sets
 ```
@@ -164,8 +164,7 @@ settings follow a rule of this selector.
 The thresholded mode keeps the top $|A|$ entries of the ordinary loading, which can lie outside the selected set.
 
 ```{r thresholded}
-thr <- trex_spca_selector(X, M = 2, tFDR = 0.1, seed = 9, verbose = FALSE,
-                          spca_control = trex_spca_control(spca_mode = "THRESHOLDED", K = 10))
+thr <- trex_spca_selector(X, spca_control = trex_spca_control(spca_mode = "THRESHOLDED", K = 10, seed = 9))
 thr$select()
 for (m in 1:2) cat(sprintf("loading %d, non-zero at:", m), which(thr$V[, m] != 0), "\n")
 round(thr$cumulative_explained_variance, 3)

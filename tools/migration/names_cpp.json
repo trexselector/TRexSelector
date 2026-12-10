@@ -174,6 +174,10 @@
   {
    "old": "TIKNET_Solver",
    "new": "TSolverTIKNET"
+  },
+  {
+   "old": "Lambda2PowerRuleConfig",
+   "new": "Lambda2PowerRuleControl"
   }
  ],
  "ambiguous_types": {
@@ -2324,6 +2328,11 @@
    "struct": "ExperimentRunnerConfig",
    "old": "collect_screen_betas",
    "new": "collect_screening_betas"
+  },
+  {
+   "struct": "TRexBiobankScreeningControl",
+   "old": "target_FDR_trex",
+   "new": "tFDR"
   }
  ],
  "nested_controls": [
@@ -2365,21 +2374,54 @@
    "note": "it had no effect in 1.0.3, where the selector read `en_solver` of the SPCA control. Delete the statement"
   }
  ],
- "removed_fields": [
-  {
-   "struct": "TRexBiobankScreeningControl",
-   "old": "target_FDR_trex",
-   "now": "the argument `tFDR` of the constructor"
-  }
- ],
- "constructors": [
-  {
-   "name": "TRexBiobankScreeningSelector",
-   "old": "(X, Y, bio_ctrl, seed, verbose)",
-   "new": "(X, Y, tFDR, biobank_screening_control, seed, verbose)"
-  }
- ],
+ "removed_fields": [],
+ "constructors": [],
  "call_shapes": [
+  {
+   "old": "TRexSelector(X, y, tFDR, trex_control, seed, verbose)",
+   "new": "TRexSelector(X, y, trex_control)",
+   "note": "`tFDR`, `seed` and `verbose` are fields of the control."
+  },
+  {
+   "old": "TRexDASelector(X, y, tFDR, da_control, seed, verbose)",
+   "new": "TRexDASelector(X, y, da_control)",
+   "note": "`tFDR`, `seed` and `verbose` are fields of the control."
+  },
+  {
+   "old": "TRexGVSSelector(X, y, tFDR, gvs_control, seed, verbose)",
+   "new": "TRexGVSSelector(X, y, gvs_control)",
+   "note": "`tFDR`, `seed` and `verbose` are fields of the control."
+  },
+  {
+   "old": "TRexTikhonovSelector(X, y, tFDR, tikhonov_control, seed, verbose)",
+   "new": "TRexTikhonovSelector(X, y, tikhonov_control)",
+   "note": "`tFDR`, `seed` and `verbose` are fields of the control."
+  },
+  {
+   "old": "TRexScreeningSelector(X, y, screening_control, seed, verbose)",
+   "new": "TRexScreeningSelector(X, y, screening_control)",
+   "note": "`seed` and `verbose` are fields of the control."
+  },
+  {
+   "old": "TRexBiobankScreeningSelector(X, Y, biobank_screening_control, seed, verbose)",
+   "new": "TRexBiobankScreeningSelector(X, Y, biobank_screening_control)",
+   "note": "`seed` and `verbose` are fields of the control, and `tFDR` is the target of the fallback selector."
+  },
+  {
+   "old": "TRexSPCASelector(X, M, tFDR, spca_control, seed, verbose)",
+   "new": "TRexSPCASelector(X, spca_control)",
+   "note": "`M`, `tFDR`, `seed` and `verbose` are fields of the control, with the defaults `M = 2` and `tFDR = 0.1`."
+  },
+  {
+   "old": "gvs_lambda2_power_rule(X, y, tFDR, gvs_control, seed, cfg, verbose)",
+   "new": "gvs_lambda2_power_rule(X, y, gvs_control, rule_control)",
+   "note": "`cfg` is the `rule_control` now, and the old shape stays quiet by default, as in 1.0.3."
+  },
+  {
+   "old": "tikhonov_lambda2_power_rule(X, y, tFDR, tikhonov_control, seed, cfg, verbose)",
+   "new": "tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control)",
+   "note": "`cfg` is the `rule_control` now, and the old shape stays quiet by default, as in 1.0.3."
+  },
   {
    "old": "PCA(X, M, center, normalize, n_threads) and fit()",
    "new": "PCA(center, normalize, n_threads) and fit(X, M)",

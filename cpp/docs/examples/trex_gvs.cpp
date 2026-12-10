@@ -86,7 +86,9 @@ int main() {
     gvs_control.lambda2 = 1.0;
     gvs_control.K = 10;
 
-    TRexGVSSelector gvs(X_map, y_map, 0.1, gvs_control, /*seed=*/5, /*verbose=*/false);
+    gvs_control.seed = 5;
+    gvs_control.verbose = false;
+    TRexGVSSelector gvs(X_map, y_map, gvs_control);
     gvs.select();
     const auto& en_selected = gvs.get_selected_indices();
     print_sorted("selected:", en_selected);
@@ -119,7 +121,9 @@ int main() {
     cv_control.gvs_type = GVSType::EN;
     cv_control.K = 10;
 
-    TRexGVSSelector cv(X_map, y_map, 0.1, cv_control, 5, false);
+    cv_control.seed = 5;
+    cv_control.verbose = false;
+    TRexGVSSelector cv(X_map, y_map, cv_control);
     cv.select();
     const auto& diag = cv.get_lambda2_cv_diagnostics();
     std::cout << std::boolalpha << std::fixed << std::setprecision(3);
@@ -139,7 +143,9 @@ int main() {
     ien_control.solver_type = TSolverType::TIENET;
     ien_control.K = 10;
 
-    TRexGVSSelector ien(X_map, y_map, 0.1, ien_control, 5, false);
+    ien_control.seed = 5;
+    ien_control.verbose = false;
+    TRexGVSSelector ien(X_map, y_map, ien_control);
     ien.select();
     const auto& ien_selected = ien.get_selected_indices();
     print_sorted("selected:", ien_selected);

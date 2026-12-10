@@ -17,13 +17,17 @@
 #' @description Build a control list for the T-Rex selectors. The strings of the enumerated arguments
 #'   are the enumerators of the C++ library and the Python package, matched in any case.
 #'
-#' @note **Seeds.** The seed is an argument of the selector constructors, for
-#'   example \code{trex_selector()}. A seed of 0 or more makes a run
-#'   deterministic and reproducible: the same seed draws the same dummies. A
-#'   negative seed (the default -1) draws them from the hardware entropy
-#'   source, and the run is not reproducible bit by bit. A Monte Carlo study
-#'   gives every trial a seed of its own, or uses -1.
+#' @note **Seeds.** The seed is a field of the control, so a selector takes it with the other settings,
+#'   for example \code{trex_selector(X, y, trex_control(seed = 42))}. A seed of 0 or more makes a run
+#'   deterministic and reproducible: the same seed draws the same dummies. A negative seed (the default
+#'   -1) draws them from the hardware entropy source, and the run is not reproducible bit by bit. A Monte
+#'   Carlo study gives every trial a seed of its own, or uses -1.
 #'
+#' @param tFDR Target FDR level in \code{[0, 1]} (default: 0.1). The selector checks the range.
+#' @param seed Random seed (default: -1). A seed of 0 or more makes the run deterministic and
+#'   reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
+#'   entropy source, and the run is not reproducible bit by bit.
+#' @param verbose Whether to print progress (default: TRUE).
 #' @param solver_type Solver algorithm: "TLARS", "TLASSO", "TENET", "TENET_AUG",
 #'   "TSTAGEWISE", "TSTEPWISE", "TOMP", "TGP", "TACGP", "TMP", "TNCGMP",
 #'   "TOOLS", "TAFS" (default: "TLARS"). "TENET_AUG"
@@ -149,7 +153,8 @@
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_control <- function(solver_type = "TLARS",
+trex_control <- function(tFDR = 0.1,
+                         solver_type = "TLARS",
                          K = 20,
                          tloop_stagnation_stop = NULL,
                          tloop_max_stagnant_steps = 5,
@@ -170,8 +175,11 @@ trex_control <- function(solver_type = "TLARS",
                          tenet_aug_use_lars = FALSE,
                          dummy_distribution = trex_dummy_distribution(),
                          scaling_mode = "L2",
-                         precentered = FALSE) {
+                         precentered = FALSE,
+                         seed = -1,
+                         verbose = TRUE) {
 
+  .check_run_fields(tFDR, seed, verbose)
   if (max_dummy_multiplier < 1) {
     stop("max_dummy_multiplier must be >= 1. Got: ", max_dummy_multiplier)
   }
@@ -202,6 +210,7 @@ trex_control <- function(solver_type = "TLARS",
   }
 
   list(
+    tFDR                    = tFDR,
     solver_type             = solver_type,
     K                       = K,
     max_dummy_multiplier    = max_dummy_multiplier,
@@ -223,8 +232,27 @@ trex_control <- function(solver_type = "TLARS",
     tenet_aug_use_lars      = tenet_aug_use_lars,
     dummy_distribution      = dummy_distribution,
     scaling_mode            = scaling_mode,
-    precentered             = precentered
+    precentered             = precentered,
+    seed                    = seed,
+    verbose                 = verbose
   )
+}
+
+
+# tFDR, seed and verbose of a control: a number, a whole number and a flag. A positional call of a
+# release before 2.1.0 put a string or a flag where tFDR stands now and stops here. The selector of
+# the C++ library checks the range of tFDR, with one text on the three surfaces.
+.check_run_fields <- function(tFDR, seed, verbose) {
+  if (!is.numeric(tFDR) || length(tFDR) != 1L) {
+    stop("tFDR must be in [0, 1]. Got: ", paste(format(tFDR), collapse = ", "))
+  }
+  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) || seed != round(seed)) {
+    stop("seed must be a whole number. Got: ", paste(format(seed), collapse = ", "))
+  }
+  if (!is.logical(verbose) || length(verbose) != 1L || is.na(verbose)) {
+    stop("verbose must be TRUE or FALSE.")
+  }
+  invisible(NULL)
 }
 
 
@@ -327,7 +355,8 @@ trex_control <- function(solver_type = "TLARS",
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_da_control <- function(da_method = "BT",
+trex_da_control <- function(tFDR = 0.1,
+                            da_method = "BT",
                             corr_coef = -2.0,
                             rho_thresh_da = 0.02,
                             hc_linkage = "SINGLE",
@@ -355,7 +384,9 @@ trex_da_control <- function(da_method = "BT",
                             tenet_aug_use_lars = FALSE,
                             dummy_distribution = trex_dummy_distribution(),
                             scaling_mode = "L2",
-                            precentered = FALSE) {
+                            precentered = FALSE,
+                            seed = -1,
+                            verbose = TRUE) {
   bt_selection_mode <- match.arg(bt_selection_mode, c("FeasibleOnly", "RFaithful"))
   da_method <- .match_enum(da_method, c("BT", "AR1", "EQUI", "NN", "PRIOR_GROUPS"), "da_method")
   hc_linkage <- .match_linkage(hc_linkage)
@@ -377,7 +408,8 @@ trex_da_control <- function(da_method = "BT",
                        rho_afs = rho_afs, ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
                        exch_tie_floor = exch_tie_floor, tenet_aug_use_lars = tenet_aug_use_lars,
                        dummy_distribution = dummy_distribution, scaling_mode = scaling_mode,
-                       precentered = precentered)
+                       precentered = precentered, tFDR = tFDR, seed = seed,
+                       verbose = verbose)
   c(own, base)
 }
 
@@ -486,7 +518,8 @@ trex_da_control <- function(da_method = "BT",
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_gvs_control <- function(gvs_type = "EN",
+trex_gvs_control <- function(tFDR = 0.1,
+                             gvs_type = "EN",
                              corr_max = 0.5,
                              hc_linkage = "SINGLE",
                              lambda2 = -1.0,
@@ -519,7 +552,9 @@ trex_gvs_control <- function(gvs_type = "EN",
                              exch_tie_floor = 0.5,
                              dummy_distribution = trex_dummy_distribution(),
                              scaling_mode = "L2",
-                             precentered = FALSE) {
+                             precentered = FALSE,
+                             seed = -1,
+                             verbose = TRUE) {
   # NULL resolves by track: the EN-shaped ridge CV for EN, the IEN-geometry
   # tuner (group-consuming, no p/2 conversion) for IEN. 1SE in both cases —
   # the MIN rule tends to pin to the grid floor.
@@ -577,7 +612,8 @@ trex_gvs_control <- function(gvs_type = "EN",
                        opt_thresh = opt_thresh, lloop_strategy = lloop_strategy, tol = tol, rho_afs = rho_afs,
                        ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha, exch_tie_floor = exch_tie_floor,
                        dummy_distribution = dummy_distribution, scaling_mode = scaling_mode,
-                       precentered = precentered)
+                       precentered = precentered, tFDR = tFDR, seed = seed,
+                       verbose = verbose)
   c(own, .base_part(base, c("lambda2", "tenet_aug_use_lars")))
 }
 
@@ -590,6 +626,8 @@ trex_gvs_control <- function(gvs_type = "EN",
 #'   TRexBiobankScreeningSelector. \code{trex_screen_control()} is the old name of this function. It
 #'   is deprecated, warns and calls \code{trex_screening_control()}.
 #'
+#' @param tFDR No effect here (default: 0.1): T-Rex+Screening estimates the FDR and does not aim at a
+#'   target. The biobank screening takes it as the target of its fallback T-Rex selector.
 #' @param use_bootstrap_ci Whether the confidence-based screening (bootstrap) makes the
 #'   selection (default: FALSE). The FDR estimate stays one over the number of selected
 #'   variables. With a dependency-aware variant it mostly selects nothing: the filter lowers
@@ -643,7 +681,8 @@ trex_gvs_control <- function(gvs_type = "EN",
 #' @family T-Rex selectors and controls
 #' @aliases trex_screen_control
 #' @export trex_screening_control trex_screen_control
-trex_screening_control <- function(use_bootstrap_ci = FALSE,
+trex_screening_control <- function(tFDR = 0.1,
+                                   use_bootstrap_ci = FALSE,
                                    R_boot = 1000,
                                    ci_grid_step = 0.001,
                                    screening_method = "TREX",
@@ -671,7 +710,9 @@ trex_screening_control <- function(use_bootstrap_ci = FALSE,
                                    tenet_aug_use_lars = FALSE,
                                    dummy_distribution = trex_dummy_distribution(),
                                    scaling_mode = "L2",
-                                   precentered = FALSE) {
+                                   precentered = FALSE,
+                                   seed = -1,
+                                   verbose = TRUE) {
   screening_method <- .match_enum(screening_method,
                                   c("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN"),
                                   "screening_method")
@@ -693,7 +734,8 @@ trex_screening_control <- function(use_bootstrap_ci = FALSE,
                        rho_afs = rho_afs, ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
                        exch_tie_floor = exch_tie_floor, tenet_aug_use_lars = tenet_aug_use_lars,
                        dummy_distribution = dummy_distribution, scaling_mode = scaling_mode,
-                       precentered = precentered)
+                       precentered = precentered, tFDR = tFDR, seed = seed,
+                       verbose = verbose)
   c(own, base)
 }
 
@@ -703,11 +745,14 @@ trex_screening_control <- function(use_bootstrap_ci = FALSE,
 #' @title T-Rex Biobank Screening Control Parameters
 #'
 #' @description Build a control list for TRexBiobankScreeningSelector: the accepted range of the
-#'   FDR estimate of the screening, the settings of the screening and the base settings. The target
-#'   FDR level of the fallback T-Rex selector is the argument \code{tFDR} of the selector.
-#'   \code{trex_biobank_control()} is the old name of this function. It is deprecated, warns and
-#'   calls \code{trex_biobank_screening_control()}.
+#'   FDR estimate of the screening, the settings of the screening and the base settings.
+#'   \code{trex_biobank_control()} is the old name of this function, with its arguments of 2.0.3
+#'   (\code{lower_bound_FDR}, \code{upper_bound_FDR}, \code{target_FDR_trex}) in their order. It is
+#'   deprecated, warns and calls \code{trex_biobank_screening_control()}.
 #'
+#' @param tFDR Target FDR level of the fallback T-Rex selector in \code{[0, 1]} (default: 0.1). The
+#'   screening runs estimate the FDR and do not use it.
+#' @param verbose Whether to print progress (default: FALSE).
 #' @param lower_bound_FDR Lower bound of the accepted range of the FDR estimate of the
 #'   screening (default: 0.05). An estimate below it suggests too little power.
 #' @param upper_bound_FDR Upper bound of the accepted range of the FDR estimate of the
@@ -725,7 +770,8 @@ trex_screening_control <- function(use_bootstrap_ci = FALSE,
 #' @family T-Rex selectors and controls
 #' @aliases trex_biobank_control
 #' @export trex_biobank_screening_control trex_biobank_control
-trex_biobank_screening_control <- function(lower_bound_FDR = 0.05,
+trex_biobank_screening_control <- function(tFDR = 0.1,
+                                           lower_bound_FDR = 0.05,
                                            upper_bound_FDR = 0.15,
                                            use_bootstrap_ci = FALSE,
                                            R_boot = 1000,
@@ -755,7 +801,9 @@ trex_biobank_screening_control <- function(lower_bound_FDR = 0.05,
                                            tenet_aug_use_lars = FALSE,
                                            dummy_distribution = trex_dummy_distribution(),
                                            scaling_mode = "L2",
-                                           precentered = FALSE) {
+                                           precentered = FALSE,
+                                           seed = -1,
+                                           verbose = FALSE) {
   c(list(lower_bound_FDR = lower_bound_FDR, upper_bound_FDR = upper_bound_FDR),
     trex_screening_control(use_bootstrap_ci = use_bootstrap_ci, R_boot = R_boot, ci_grid_step = ci_grid_step,
                            screening_method = screening_method, corr_coef = corr_coef, rho_thresh_da = rho_thresh_da,
@@ -769,7 +817,8 @@ trex_biobank_screening_control <- function(lower_bound_FDR = 0.05,
                            rho_afs = rho_afs, ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha,
                            exch_tie_floor = exch_tie_floor, tenet_aug_use_lars = tenet_aug_use_lars,
                            dummy_distribution = dummy_distribution, scaling_mode = scaling_mode,
-                           precentered = precentered))
+                           precentered = precentered, tFDR = tFDR, seed = seed,
+                           verbose = verbose))
 }
 
 
@@ -1007,7 +1056,8 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_tikhonov_control <- function(tikhonov_K = NULL,
+trex_tikhonov_control <- function(tFDR = 0.1,
+                                  tikhonov_K = NULL,
                                   penalty_structure = "SPARSE_GENERAL",
                                   lambda2 = -1.0,
                                   lambda2_method = "PILOT_KNEE",
@@ -1049,7 +1099,11 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
                                   tenet_aug_use_lars = FALSE,
                                   dummy_distribution = trex_dummy_distribution(),
                                   scaling_mode = "L2",
-                                  precentered = FALSE) {
+                                  precentered = FALSE,
+                                  seed = -1,
+                                  verbose = TRUE) {
+  # First, so a positional call of 2.0.3 with K in front names tFDR, not tikhonov_K
+  .check_run_fields(tFDR, seed, verbose)
   penalty_structure <- .match_enum(penalty_structure,
                                    c("SPARSE_GENERAL", "GROUP_CENTERING"), "penalty_structure")
   lambda2_method <- .match_enum(lambda2_method,
@@ -1125,6 +1179,7 @@ trex_tikhonov_control <- function(tikhonov_K = NULL,
                        ncgmp_variant = ncgmp_variant, exch_tie_alpha = exch_tie_alpha, exch_tie_floor = exch_tie_floor,
                        tenet_aug_use_lars = tenet_aug_use_lars, dummy_distribution = dummy_distribution,
                        scaling_mode = scaling_mode,
-                       precentered = precentered)
+                       precentered = precentered, tFDR = tFDR, seed = seed,
+                       verbose = verbose)
   c(own, .base_part(base, c("lambda2")))
 }

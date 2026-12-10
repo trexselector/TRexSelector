@@ -20,6 +20,7 @@
 // trex includes
 #include <trex_selector_methods/ad/trex_da/trex_da.hpp>
 #include "trex_core_bindings.hpp"
+#include "control_init.hpp"
 #include "deprecation.hpp"
 
 // =====================================================================================
@@ -40,18 +41,12 @@ public:
      *
      * @param X Reference to the design matrix (n × p).
      * @param y Reference to the response vector (n × 1).
-     * @param tFDR Target False Discovery Rate threshold.
      * @param da_control Control: the base settings and those of the dependency-aware correction.
-     * @param seed Random seed for reproducible computations.
-     * @param verbose If true, prompts standard out messaging during select().
      */
     PyTRexDASelector(
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexDAControl& da_control,
-        int seed,
-        bool verbose
+        const TRexDAControl& da_control
     ) {
         // The deprecated selection mode warns when it reaches the selector.
         if (da_control.bt_selection_mode == BTSelectionMode::RFaithful) {
@@ -65,7 +60,7 @@ public:
                                                                   y.size());
 
         this->selector_ = trex_py::with_library_warnings([&]() {
-            return std::make_unique<TRexDASelector>(*(this->X_map_), *(this->y_map_), tFDR, da_control, seed, verbose);
+            return std::make_unique<TRexDASelector>(*(this->X_map_), *(this->y_map_), da_control);
         });
     }
 
@@ -80,11 +75,8 @@ public:
     PyTRexDASelector(
         const DesignArray& X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexDAControl& da_control,
-        int seed,
-        bool verbose
-    ) : PyTRexDASelector(selector_design_ref(X, da_control), y, tFDR, da_control, seed, verbose) {}
+        const TRexDAControl& da_control
+    ) : PyTRexDASelector(selector_design_ref(X, da_control), y, da_control) {}
 
     /**
      * @brief Get the complete DA selection result.
@@ -130,9 +122,12 @@ inline void bind_trex_da(py::module& m) {
             "and lowers the power, most with NN at low correlation, where it exceeds the target.")
         .export_values();
 
-    py::class_<TRexDAControl, TRexControl>(m, "TRexDAControl", "Control parameters for TRexDASelector: the "
+    py::class_<TRexDAControl, TRexControl> da_control_class(
+        m, "TRexDAControl",
+        "Control parameters for TRexDASelector: the "
         "settings of TRexControl and the dependency-aware settings on one level. T-Rex+DA puts no restriction "
-        "on a base setting.")
+        "on a base setting.");
+    da_control_class
         .def(py::init<>())
         .def_readwrite("da_method", &TRexDAControl::da_method, "Dependency-aware method (default: BT). Ignored\n"
             "when prior_groups is set.")
@@ -157,6 +152,8 @@ inline void bind_trex_da(py::module& m) {
             "AR1 and EQUI.")
         .def_readwrite("prior_groups", &TRexDAControl::prior_groups, "Prior grouping constraints (label "
             "vectors of length p); sub-clustering runs within their finest common refinement.");
+    trex_py::def_keyword_init<TRexDAControl>(da_control_class, "TRexDAControl");
+    trex_py::def_copy<TRexDAControl>(da_control_class);
 
     py::class_<TRexDAResult, TRexResult>(m, "TRexDAResult", "Result of "
         "T-Rex+DA: the TRexResult with the record of the dependency estimation.")
@@ -269,19 +266,13 @@ inline void bind_trex_da(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double, const TRexDAControl&,
-            int, bool>(),
-             py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("da_control") = TRexDAControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexDAControl&>(),
+             py::arg("X"), py::arg("y"), py::arg("da_control") = TRexDAControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
-             "Construct the DA selector. X and y are accessed zero-copy via Eigen::Map. A negative seed\n"
-             "(default: -1) gives a run that is not reproducible.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, double, const TRexDAControl&,
-            int, bool>(),
-             py::arg("X").noconvert(), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("da_control") = TRexDAControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
+             "Construct the DA selector. X and y are accessed zero-copy via Eigen::Map. A negative seed of\n"
+             "the control (default: -1) gives a run that is not reproducible.")
+        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexDAControl&>(),
+             py::arg("X").noconvert(), py::arg("y"), py::arg("da_control") = TRexDAControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyTRexDASelector::get_result,

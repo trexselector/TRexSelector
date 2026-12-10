@@ -100,11 +100,21 @@ TRexSelector::TRexSelector(
     int seed,
     bool verbose
 ) :
+    TRexSelector(X, y, control_with_arguments(trex_control, tFDR, seed, verbose))
+{
+}
+
+
+TRexSelector::TRexSelector(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::VectorXd>& y,
+    TRexControl trex_control
+) :
     X_(&X),
     y_(y),
     n_(static_cast<std::size_t>(X_->rows())),
     p_(static_cast<std::size_t>(X_->cols())),
-    tFDR_(tFDR),
+    tFDR_(trex_control.tFDR),
     trex_control_([&]() {
         auto ctrl = trex_control;
         // values below 1 throw, the outer count is capped at K
@@ -117,8 +127,8 @@ TRexSelector::TRexSelector(
         }
         return ctrl;
     }()),
-    seed_(seed),
-    verbose_(verbose),
+    seed_(trex_control.seed),
+    verbose_(trex_control.verbose),
 
     // --- Helper modules ---
     dummy_gen_(n_,

@@ -80,7 +80,7 @@ true_actives = np.nonzero(beta)[0].tolist()  # 0-based indices
 X = rng.standard_normal((n, p))
 y = X @ beta + rng.standard_normal(n)
 
-sel = trexselector.TRexSelector(X, y, tFDR=0.05, verbose=False)
+sel = trexselector.TRexSelector(X, y, trexselector.TRexControl(tFDR=0.05, verbose=False))
 sel.select()
 
 print(f"True active variables: {true_actives}")

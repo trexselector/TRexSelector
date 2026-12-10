@@ -21,8 +21,7 @@ destroys the covariance of the dummies within a cluster.
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-sel <- trex_gvs_selector(X, y, tFDR = 0.1, verbose = FALSE,
-                         gvs_control = trex_gvs_control(gvs_type = "EN"))
+sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", verbose = FALSE))
 sel$select()
 sel$selected_indices
 }
@@ -65,6 +64,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},
@@ -150,15 +150,7 @@ supplied, else the linkage of the clustering, \code{"single"},
   Create a new TRexGVSSelector object.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{TRexGVSSelector$new(
-  X,
-  y,
-  tFDR = 0.1,
-  seed = -1,
-  verbose = TRUE,
-  gvs_control = trex_gvs_control(),
-  ...
-)}
+    \preformatted{TRexGVSSelector$new(X, y, gvs_control = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -170,17 +162,11 @@ standardizes a memory-mapped design in place and restores it, which
 needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
 writes nothing and \code{"READ_ONLY"} mode suffices.}
       \item{\code{y}}{Response vector.}
-      \item{\code{tFDR}}{Target FDR level (default: 0.1).}
-      \item{\code{seed}}{Random seed. A negative value (default: -1) gives a run that is not
-reproducible.}
-      \item{\code{verbose}}{Whether to print progress (default: TRUE).}
-      \item{\code{gvs_control}}{A GVS control list from \code{\link{trex_gvs_control}()} (default:
-\code{trex_gvs_control()}). Its \code{solver_type} names the solver: "TENET" (default)
-or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
+      \item{\code{gvs_control}}{A GVS control list from \code{\link{trex_gvs_control}()}, with the target
+\code{tFDR}, the \code{seed} and the output \code{verbose}. \code{NULL} (default) takes
+\code{trex_gvs_control()}. Its \code{solver_type} names the solver: "TENET" (default) or
+"TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
 \code{gvs_type = "IEN"}.}
-      \item{\code{...}}{Arguments that the constructor no longer takes. The base control \code{control}
-is gone: the base settings are arguments of \code{trex_gvs_control()}, such as
-\code{trex_gvs_control(K = 50)}. A call that passes it stops with an error that says so.}
     }
     \if{html}{\out{</div>}}
   }

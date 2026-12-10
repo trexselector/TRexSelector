@@ -14,7 +14,7 @@ extern void fill_screening_fields(const Rcpp::List& control, TRexScreeningContro
 /**
  * @brief Parses the list of trex_biobank_screening_control() into a TRexBiobankScreeningControl: the
  *        accepted range of the FDR estimate, the fields of the screening and those of trex_control().
- *        The target of the fallback selector is the argument tFDR of the selector.
+ *        The target of the fallback selector is the field tFDR of the control.
  */
 TRexBiobankScreeningControl parse_biobank_screen_parameter(const Rcpp::List& control) {
     TRexBiobankScreeningControl params;
@@ -42,10 +42,7 @@ TRexBiobankScreeningControl parse_biobank_screen_parameter(const Rcpp::List& con
 XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_create(
     Rcpp::NumericMatrix X,
     Rcpp::NumericVector y,
-    double tFDR,
-    Rcpp::List biobank_control_list,
-    int seed,
-    bool verbose
+    Rcpp::List biobank_control_list
 ) {
     return trex_r::with_library_warnings([&]() {
         Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
@@ -54,7 +51,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_create(
         // Pin X and y until the finalizer has run: the base destructor writes the
         // de-normalized X back through the stored map (GC order is unspecified).
         return XPtr<RTRexBiobankScreeningSelector>(new RTRexBiobankScreeningSelector(
-            X_map, y_map, tFDR, control, seed, verbose),
+            X_map, y_map, control),
                                                    true, R_NilValue, Rcpp::List::create(X, y));
     });
 }
@@ -87,10 +84,7 @@ static Eigen::Map<Eigen::MatrixXd> response_map_of(SEXP Y) {
 XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_create(
     Rcpp::NumericMatrix X,
     SEXP Y,
-    double tFDR,
-    Rcpp::List biobank_control_list,
-    int seed,
-    bool verbose
+    Rcpp::List biobank_control_list
 ) {
     return trex_r::with_library_warnings([&]() {
         Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
@@ -98,7 +92,7 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_create(
         const TRexBiobankScreeningControl control = parse_biobank_screen_parameter(biobank_control_list);
         // Pin X and Y until the finalizer has run (see above).
         return XPtr<RTRexBiobankScreeningSelector>(new RTRexBiobankScreeningSelector(
-            X_map, Y_map, tFDR, control, seed, verbose),
+            X_map, Y_map, control),
                                                    true, R_NilValue, Rcpp::List::create(X, hold_if_mmap(Y)));
     });
 }
@@ -114,17 +108,14 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_create(
 XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_mmap_create(
     XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, // NOLINT(performance-unnecessary-value-param)
     Rcpp::NumericVector y,
-    double tFDR,
-    Rcpp::List biobank_control_list,
-    int seed,
-    bool verbose
+    Rcpp::List biobank_control_list
 ) {
     return trex_r::with_library_warnings([&]() {
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         const TRexBiobankScreeningControl control = parse_biobank_screen_parameter(biobank_control_list);
         // Pin the mmap holder and y until the finalizer has run.
         return XPtr<RTRexBiobankScreeningSelector>(new RTRexBiobankScreeningSelector(
-            mapped_design_for(*X_ptr, control), y_map, tFDR, control, seed, verbose),
+            mapped_design_for(*X_ptr, control), y_map, control),
                                                    true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
     });
 }
@@ -134,17 +125,14 @@ XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_1d_mmap_create(
 XPtr<RTRexBiobankScreeningSelector> trex_biobank_screening_2d_mmap_create(
     XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, // NOLINT(performance-unnecessary-value-param)
     SEXP Y,
-    double tFDR,
-    Rcpp::List biobank_control_list,
-    int seed,
-    bool verbose
+    Rcpp::List biobank_control_list
 ) {
     return trex_r::with_library_warnings([&]() {
         Eigen::Map<Eigen::MatrixXd> Y_map = response_map_of(Y);
         const TRexBiobankScreeningControl control = parse_biobank_screen_parameter(biobank_control_list);
         // Pin the mmap holder and Y until the finalizer has run.
         return XPtr<RTRexBiobankScreeningSelector>(
-            new RTRexBiobankScreeningSelector(mapped_design_for(*X_ptr, control), Y_map, tFDR, control, seed, verbose),
+            new RTRexBiobankScreeningSelector(mapped_design_for(*X_ptr, control), Y_map, control),
             true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), hold_if_mmap(Y)));
     });
 }

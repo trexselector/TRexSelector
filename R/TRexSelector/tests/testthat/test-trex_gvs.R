@@ -11,12 +11,12 @@ test_that("TRexGVSSelector instantiation and dimensional validation work", {
   y <- rnorm(n)
 
   # 1. Valid instantiation
-  expect_silent(trex_gvs_selector(X, y, verbose = FALSE, gvs_control = trex_gvs_control(gvs_type = "EN")))
+  expect_silent(trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", verbose = FALSE)))
 
   # 2. Dimension mismatch (y length != X rows)
   y_bad <- rnorm(n + 10)
   expect_error(
-    trex_gvs_selector(X, y_bad, verbose = FALSE, gvs_control = trex_gvs_control(gvs_type = "EN")),
+    trex_gvs_selector(X, y_bad, gvs_control = trex_gvs_control(gvs_type = "EN", verbose = FALSE)),
     "length equal to the number of rows"
   )
 
@@ -24,7 +24,7 @@ test_that("TRexGVSSelector instantiation and dimensional validation work", {
   X_empty <- matrix(numeric(0), nrow = 0, ncol = p)
   y_empty <- numeric(0)
   expect_error(
-    trex_gvs_selector(X_empty, y_empty, verbose = FALSE, gvs_control = trex_gvs_control(gvs_type = "EN")),
+    trex_gvs_selector(X_empty, y_empty, gvs_control = trex_gvs_control(gvs_type = "EN", verbose = FALSE)),
     "non-zero dimensions"
   )
 
@@ -32,7 +32,7 @@ test_that("TRexGVSSelector instantiation and dimensional validation work", {
   y_na <- y
   y_na[1] <- NA
   expect_error(
-    trex_gvs_selector(X, y_na, verbose = FALSE, gvs_control = trex_gvs_control(gvs_type = "EN")),
+    trex_gvs_selector(X, y_na, gvs_control = trex_gvs_control(gvs_type = "EN", verbose = FALSE)),
     "NaN or Inf values"
   )
 
@@ -51,8 +51,9 @@ test_that("TRexGVSSelector executes correctly with valid data", {
   y <- X[, 1] * 5 + X[, 2] * -4 + X[, 3] * 3 + rnorm(n)
 
   # Instantiate TRex selector
-  selector <- trex_gvs_selector(X, y, tFDR = 0.1, verbose = FALSE,
-                                gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TIENET", K = 5))
+  selector <- trex_gvs_selector(X, y,
+                                gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TIENET", K = 5,
+                                                               verbose = FALSE))
 
   # Execute variable selection
   selector$select()
@@ -84,8 +85,7 @@ test_that("TRexGVSSelector handles concurrent execution properly (OpenMP)", {
     trex_gvs_selector(X, y,
                       gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TIENET", K = 5,
                                                      parallel_rnd_experiments = TRUE, max_inner_threads = 2,
-                                                     max_outer_threads = 2),
-                      verbose = FALSE)
+                                                     max_outer_threads = 2, verbose = FALSE))
   )
 
   # Run the algorithm targeting out threaded branches; fall back if openMP is disabled
@@ -112,30 +112,30 @@ test_that("TRexGVSSelector correctly guards against invalid parameters", {
   # Unsupported L-Loop Strategy
   expect_error(
     trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN",
-                                                           lloop_strategy = "PERMUTATION"), verbose = FALSE),
+                                                           lloop_strategy = "PERMUTATION", verbose = FALSE)),
     "are not supported"
   )
 
   # Invalid Hierarchical Control Parameters
   expect_error(
-    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", corr_max = -0.1), verbose = FALSE),
+    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", corr_max = -0.1, verbose = FALSE)),
     "corr_max"
   )
   expect_error(
-    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", corr_max = 1.1), verbose = FALSE),
+    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", corr_max = 1.1, verbose = FALSE)),
     "corr_max"
   )
 
   # An unknown linkage
   expect_error(
-    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", hc_linkage = "UNKNOWN_LINKAGE"),
-        verbose = FALSE),
+    trex_gvs_selector(X, y,
+                      gvs_control = trex_gvs_control(gvs_type = "EN", hc_linkage = "UNKNOWN_LINKAGE", verbose = FALSE)),
     "hc_linkage must be one of"
   )
 
   # Negative lambda2 is the auto-determination sentinel (not an error)
   expect_no_error(
-    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = -1.0), verbose = FALSE)
+    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = -1.0, verbose = FALSE))
   )
 })
 
@@ -148,7 +148,7 @@ test_that("TRexGVSSelector refuses a solver that does not fit the track", {
   y <- rnorm(n)
   X0 <- X + 0
   new_gvs <- function(...) {
-    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(...), verbose = FALSE)
+    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(..., verbose = FALSE))
   }
   # solver_type names the solver of both tracks, and its default follows the track
   expect_identical(trex_gvs_control()$solver_type, "TENET")
@@ -170,12 +170,15 @@ test_that("TRexGVSSelector refuses a solver that does not fit the track", {
   }
 
   # The power rule checks its control the same way
-  expect_error(trex_gvs_lambda2_power_rule(X, y, gvs_control = trex_gvs_control(solver_type = "TLARS"),
-                                           grid = c(0, 1)),
+  expect_error(trex_gvs_lambda2_power_rule(X, y,
+                                           gvs_control = trex_gvs_control(solver_type = "TLARS", seed = 0,
+                                                                          verbose = FALSE),
+                                           trex_lambda2_power_rule_control(grid = c(0, 1))),
                "gvs_type = \"EN\" takes solver_type", fixed = TRUE)
-  expect_error(trex_gvs_lambda2_power_rule(X, y, gvs_control = trex_gvs_control(gvs_type = "IEN",
-                                                                                solver_type = "TENET_AUG"),
-                                           grid = c(0, 1)),
+  expect_error(trex_gvs_lambda2_power_rule(X, y,
+                                           gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TENET_AUG",
+                                                                          seed = 0, verbose = FALSE),
+                                           trex_lambda2_power_rule_control(grid = c(0, 1))),
                "gvs_type = \"IEN\" takes solver_type", fixed = TRUE)
 
   # No selector was built, so the design is untouched
@@ -199,8 +202,7 @@ test_that("a warning of the library obeys options(warn = 2), and the design come
   y <- rnorm(50)
   old <- options(warn = 2)
   on.exit(options(old), add = TRUE)
-  expect_error(trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0),
-                                 verbose = FALSE),
+  expect_error(trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0, verbose = FALSE)),
                "lambda2 = 0 is the degenerate no-ridge case", fixed = TRUE)
   options(old)
   invisible(gc())   # the finalizer of the selector that the error left writes X back
@@ -218,8 +220,8 @@ test_that("TRexGVSSelector warns when lambda2 == 0 (degenerate no-ridge)", {
 
   printed <- capture.output(
     texts <- warning_texts(trex_gvs_selector(fresh(), y,
-                                             gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0),
-                                             verbose = FALSE)),
+                                             gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0,
+                                                                            verbose = FALSE))),
     type = "message")
   # one R warning, the text of the library, and no line on stderr
   expect_length(texts, 1L)
@@ -228,13 +230,11 @@ test_that("TRexGVSSelector warns when lambda2 == 0 (degenerate no-ridge)", {
   # Auto (-1) and fixed positive must not warn
   expect_no_warning(
     trex_gvs_selector(fresh(), y,
-                      gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = -1),
-                      verbose = FALSE)
+                      gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = -1, verbose = FALSE))
   )
   expect_no_warning(
     trex_gvs_selector(fresh(), y,
-                      gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0.05),
-                      verbose = FALSE)
+                      gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0.05, verbose = FALSE))
   )
 })
 
@@ -249,7 +249,7 @@ test_that("TRexGVSSelector handles manual grouping vectors correctly", {
 
   # Wrong length for groups
   expect_error(
-    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", prior_groups = c(1, 2)), verbose = FALSE),
+    trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", prior_groups = c(1, 2), verbose = FALSE)),
     "groups must have one entry per variable (p = 10). Got: 2.", fixed = TRUE
   )
 
@@ -277,9 +277,9 @@ test_that("TRexGVSSelector behaves memory safe with memory mapping enabled", {
   y <- rnorm(n)
 
   # Use use_memory_mapping = TRUE to confirm tempdir() doesn't crash
-  selector <- trex_gvs_selector(X, y, verbose = FALSE,
+  selector <- trex_gvs_selector(X, y,
                                 gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TIENET", K = 3,
-                                                               use_memory_mapping = TRUE))
+                                                               use_memory_mapping = TRUE, verbose = FALSE))
   select_with_pick_check(selector)
 
   res_indices <- selector$selected_indices
@@ -298,10 +298,10 @@ test_that("TRexGVSSelector selected_var and selected_indices are consistent (1-b
   y <- X[, 1] * 5 + X[, 2] * -4 + X[, 3] * 3 + rnorm(n)
 
   for (gvs in c("EN", "IEN")) {
-    sel <- trex_gvs_selector(X, y, tFDR = 0.1, verbose = FALSE,
+    sel <- trex_gvs_selector(X, y,
                              gvs_control = trex_gvs_control(gvs_type = gvs,
                                                             solver_type = if (gvs == "IEN") "TIENET" else "TENET",
-                                                            K = 3))
+                                                            K = 3, verbose = FALSE))
     sel$select()
 
     idx <- sel$selected_indices
@@ -323,8 +323,9 @@ test_that("TRexGVSSelector phi_prime is at most 1 and phi_mat has correct dimens
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 5 + X[, 2] * -4 + rnorm(n)
 
-  selector <- trex_gvs_selector(X, y, tFDR = 0.1, verbose = FALSE,
-                                gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TIENET", K = 3))
+  selector <- trex_gvs_selector(X, y,
+                                gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TIENET", K = 3,
+                                                               verbose = FALSE))
   selector$select()
 
   phi_p <- selector$Phi_prime
@@ -348,10 +349,10 @@ test_that("TRexGVSSelector GVS-specific fields have valid values", {
   y <- X[, 1] * 5 + X[, 2] * -4 + rnorm(n)
 
   for (gvs in c("EN", "IEN")) {
-    sel <- trex_gvs_selector(X, y, verbose = FALSE,
+    sel <- trex_gvs_selector(X, y,
                              gvs_control = trex_gvs_control(gvs_type = gvs,
                                                             solver_type = if (gvs == "IEN") "TIENET" else "TENET",
-                                                            K = 3))
+                                                            K = 3, verbose = FALSE))
     sel$select()
 
     expect_equal(sel$gvs_type, gvs, label = paste(gvs, "gvs_type roundtrip"))
@@ -375,11 +376,9 @@ test_that("TRexScreeningSelector correctly executes confidence-based bootstrappi
 
   # Instantiate with CI Bootstrapping active
   selector_boot <- expect_no_error(
-    trex_screening_selector(
-      X, y,
-      screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 100, ci_grid_step = 0.01),
-      verbose = FALSE
-    )
+    trex_screening_selector(X, y,
+                            screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 100,
+                                                                       ci_grid_step = 0.01, verbose = FALSE))
   )
 
   selector_boot$select()
@@ -415,8 +414,8 @@ test_that("TRexGVSSelector honors tenet_aug_use_lars (LARS vs LASSO inner path)"
   # (a helper that constructs, selects, and returns the result) rather than
   # holding two live selectors on the same matrix (shared-buffer claim guard).
   run <- function(ctrl) {
-    s <- trex_gvs_selector(X, y, tFDR = 0.2, seed = 1, verbose = FALSE,
-                           gvs_control = ctrl)
+    s <- trex_gvs_selector(X, y,
+                           gvs_control = modifyList(ctrl, list(tFDR = 0.2, seed = 1, verbose = FALSE)))
     s$select()
     sort(s$selected_indices)
   }
@@ -454,9 +453,9 @@ test_that("cv_seed makes EN-CV lambda2 selection reproducible per trial", {
   # its own X copy (shared-buffer claim guard).
   run <- function(cv_seed) {
     s <- trex_gvs_selector(
-      matrix(X, n, p), y, tFDR = 0.2, seed = 1, verbose = FALSE,
-      gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = -1.0,
-                                   cv_seed = cv_seed)
+      matrix(X, n, p), y,
+      gvs_control = trex_gvs_control(tFDR = 0.2, gvs_type = "EN", lambda2 = -1.0,
+                                   cv_seed = cv_seed, seed = 1, verbose = FALSE)
     )
     s$select()
     sort(s$selected_indices)
@@ -474,9 +473,9 @@ test_that("TRexGVSSelector exposes per-variable cluster labels (groups)", {
   # Route 1 (prior groups): the exposed labels must round-trip exactly, so the
   # R side can compute real cluster diagnostics (purity) instead of a stand-in.
   prior <- rep(1:4, each = 3)  # 4 clusters of 3, 1-based
-  s <- trex_gvs_selector(X, y, tFDR = 0.2, seed = 1, verbose = FALSE,
-                         gvs_control = trex_gvs_control(gvs_type = "EN",
-                                                        prior_groups = prior))
+  s <- trex_gvs_selector(X, y,
+                         gvs_control = trex_gvs_control(tFDR = 0.2, gvs_type = "EN",
+                                                        prior_groups = prior, seed = 1, verbose = FALSE))
   s$select()
 
   g <- s$assigned_groups
@@ -499,8 +498,9 @@ test_that("TRexGVSSelector names the origin of its groups and the supplied lambd
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 3 + X[, 5] * -2 + rnorm(n)
 
-  s <- trex_gvs_selector(X, y, seed = 1, verbose = FALSE,
-                         gvs_control = trex_gvs_control(prior_groups = rep(1:4, each = 3), lambda2 = 1, K = 3))
+  s <- trex_gvs_selector(X, y,
+                         gvs_control = trex_gvs_control(prior_groups = rep(1:4, each = 3), lambda2 = 1, K = 3, seed = 1,
+                                                        verbose = FALSE))
   s$select()
   expect_identical(s$hc_linkage_used, "prior")
   expect_equal(s$num_groups, 4)
@@ -509,8 +509,9 @@ test_that("TRexGVSSelector names the origin of its groups and the supplied lambd
 
   # Without groups the field holds the linkage, spelled as the control takes it
   for (linkage in c("single", "complete", "average", "wpgma")) {
-    s <- trex_gvs_selector(X, y, seed = 1, verbose = FALSE,
-                           gvs_control = trex_gvs_control(hc_linkage = linkage, lambda2 = 1, K = 3))
+    s <- trex_gvs_selector(X, y,
+                           gvs_control = trex_gvs_control(hc_linkage = linkage, lambda2 = 1, K = 3, seed = 1,
+                                                          verbose = FALSE))
     s$select()
     expect_identical(s$hc_linkage_used, linkage)
     expect_length(s$group_labels, 0L)
@@ -539,7 +540,7 @@ test_that("the controls take the linkage in any case and store the enumerator", 
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 3 + X[, 5] * -2 + rnorm(n)
   run_gvs <- function(gc) {
-    s <- trex_gvs_selector(X, y, seed = 1, verbose = FALSE, gvs_control = gc)
+    s <- trex_gvs_selector(X, y, gvs_control = modifyList(gc, list(seed = 1, verbose = FALSE)))
     s$select()
     list(s$selected_var, s$assigned_groups, s$hc_linkage_used)
   }
@@ -550,7 +551,7 @@ test_that("the controls take the linkage in any case and store the enumerator", 
   expect_identical(run_gvs(trex_gvs_control(hc_linkage = "complete", lambda2 = 1, K = 3)), run_gvs(by_hand))
 
   run_da <- function(dc) {
-    s <- trex_da_selector(X, y, seed = 1, verbose = FALSE, da_control = dc)
+    s <- trex_da_selector(X, y, da_control = modifyList(dc, list(seed = 1, verbose = FALSE)))
     s$select()
     list(s$selected_var, s$rho_grid)
   }
@@ -558,9 +559,10 @@ test_that("the controls take the linkage in any case and store the enumerator", 
                    run_da(trex_da_control(hc_linkage = "Average", K = 3)))
 
   tik <- function(linkage) {
-    s <- trex_tikhonov_selector(X, y, seed = 1, verbose = FALSE,
+    s <- trex_tikhonov_selector(X, y,
                                 tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(p), lambda2 = 1,
-                                                                         hc_linkage = linkage, K = 3))
+                                                                         hc_linkage = linkage, K = 3, seed = 1,
+                                                                         verbose = FALSE))
     s$select()
     s$selected_var
   }
@@ -575,8 +577,9 @@ test_that("TRexGVSSelector refuses the permutation strategies and reads SEEDED a
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 3 + X[, 5] * -2 + rnorm(n)
   run <- function(strategy) {
-    s <- trex_gvs_selector(X, y, seed = 1, verbose = FALSE,
-                           gvs_control = trex_gvs_control(lambda2 = 1, K = 3, lloop_strategy = strategy))
+    s <- trex_gvs_selector(X, y,
+                           gvs_control = trex_gvs_control(lambda2 = 1, K = 3, lloop_strategy = strategy, seed = 1,
+                                                          verbose = FALSE))
     s$select()
     s$selected_var
   }
@@ -598,17 +601,17 @@ test_that("trex_gvs_control carries the names of the groups (group_labels)", {
 
   expect_null(trex_gvs_control()$group_labels)
 
-  s <- trex_gvs_selector(X, y, tFDR = 0.2, seed = 1, verbose = FALSE,
-                         gvs_control = trex_gvs_control(gvs_type = "EN", prior_groups = prior,
-                                                        group_labels = labels))
+  s <- trex_gvs_selector(X, y,
+                         gvs_control = trex_gvs_control(tFDR = 0.2, gvs_type = "EN", prior_groups = prior,
+                                                        group_labels = labels, seed = 1, verbose = FALSE))
   s$select()
   expect_identical(s$group_labels, labels)
 
   # One name per group
   expect_error(
-    trex_gvs_selector(X, y, verbose = FALSE,
+    trex_gvs_selector(X, y,
                       gvs_control = trex_gvs_control(gvs_type = "EN", prior_groups = prior,
-                                                     group_labels = labels[1:3])),
+                                                     group_labels = labels[1:3], verbose = FALSE)),
     "group_labels"
   )
 })
@@ -622,8 +625,8 @@ test_that("TRexGVSSelector groups reflects HAC assignment for Route 2", {
   y <- as.numeric(X[, 1] * 3 + X[, 2] * -2 + rnorm(n))
 
   # Route 2 (auto-cluster): no prior groups supplied, labels come from HAC.
-  s <- trex_gvs_selector(X, y, tFDR = 0.2, seed = 1, verbose = FALSE,
-                         gvs_control = trex_gvs_control(gvs_type = "EN"))
+  s <- trex_gvs_selector(X, y,
+                         gvs_control = trex_gvs_control(tFDR = 0.2, gvs_type = "EN", seed = 1, verbose = FALSE))
   s$select()
   g <- s$assigned_groups
   expect_length(g, p)
@@ -676,10 +679,9 @@ test_that("GVS-IEN auto-calibrates lambda2 with the IEN-geometry default", {
 
   # lambda2 < 0 triggers the auto path; the IEN default is now the
   # IEN-geometry tuner (CV_1SE_IEN_CCD).
-  sel <- trex_gvs_selector(
-    X, y, tFDR = 0.2, seed = 42, verbose = FALSE,
-    gvs_control = trex_gvs_control(gvs_type = "IEN", lambda2 = -1, solver_type = "TIENET", K = 5)
-  )
+  sel <- trex_gvs_selector(X, y,
+                           gvs_control = trex_gvs_control(tFDR = 0.2, gvs_type = "IEN", lambda2 = -1,
+                                                          solver_type = "TIENET", K = 5, seed = 42, verbose = FALSE))
   select_with_pick_check(sel)
   expect_length(sel$selected_var, p)
   expect_gt(sel$lambda2_used, 0)
@@ -701,10 +703,10 @@ test_that("the IEN tuner grids pass through and the tuner diagnostics are expose
   groups <- rep(1:4, each = 5)
 
   # Fixed lambda2: no tuner ran.
-  sel_fixed <- trex_gvs_selector(
-    X + 0, y, tFDR = 0.2, seed = 42, verbose = FALSE,
-    gvs_control = trex_gvs_control(gvs_type = "IEN", lambda2 = 1.0, prior_groups = groups, solver_type = "TIENET",
-                                 K = 5))
+  sel_fixed <- trex_gvs_selector(X + 0, y,
+                                 gvs_control = trex_gvs_control(tFDR = 0.2, gvs_type = "IEN", lambda2 = 1.0,
+                                                                prior_groups = groups, solver_type = "TIENET", K = 5,
+                                                                seed = 42, verbose = FALSE))
   sel_fixed$select()
   expect_false(sel_fixed$lambda2_cv_diagnostics$ran)
 
@@ -721,8 +723,8 @@ test_that("the IEN tuner grids pass through and the tuner diagnostics are expose
   expect_identical(ctrl$cv_n_lambda2, 10L)
   expect_identical(ctrl$cv_dfmax_ratio, 0.9)
   sel_cv <- trex_gvs_selector(
-    X + 0, y, tFDR = 0.2, seed = 42, verbose = FALSE,
-    gvs_control = ctrl)
+    X + 0, y,
+    gvs_control = modifyList(ctrl, list(tFDR = 0.2, seed = 42, verbose = FALSE)))
   select_with_pick_check(sel_cv)
   diag <- sel_cv$lambda2_cv_diagnostics
   expect_true(diag$ran)
@@ -765,8 +767,9 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
   X0 <- X + 0
   gvs <- trex_gvs_control(prior_groups = rep(1:6, each = 5), K = 5, max_dummy_multiplier = 2)
   grid <- c(10, 0, 1, 10)
-  rule <- function(seed = 3, ...) {
-    trex_gvs_lambda2_power_rule(X, y, tFDR = 0.2, gvs_control = gvs, seed = seed, grid = grid, ...)
+  rule <- function(seed = 3, knee_tolerance = 1) {
+    trex_gvs_lambda2_power_rule(X, y, gvs_control = modifyList(gvs, list(tFDR = 0.2, seed = seed, verbose = FALSE)),
+                                trex_lambda2_power_rule_control(grid = grid, knee_tolerance = knee_tolerance))
   }
 
   # lambda2 = 0 is a grid point of the rule, not a request for cross-validation: no warning on it
@@ -789,24 +792,35 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
   # The contract: a selector at the pick with the same seed selects the same variables
   fixed <- gvs
   fixed$lambda2 <- a$lambda2
-  sel <- suppressWarnings(trex_gvs_selector(X, y, tFDR = 0.2, seed = 3, verbose = FALSE,
-                                            gvs_control = fixed))
+  sel <- suppressWarnings(trex_gvs_selector(X, y,
+                                            gvs_control = modifyList(fixed,
+                                                                     list(tFDR = 0.2, seed = 3, verbose = FALSE))))
   sel$select()
   expect_identical(sort(sel$selected_indices), a$selection)
 
   # Under ZSCORE the probes run at the grid times n - 1 (the equal selections are pinned in C++)
   zscore <- trex_gvs_control(prior_groups = rep(1:6, each = 5), K = 5, max_dummy_multiplier = 2,
                              scaling_mode = "ZSCORE")
-  z_rule <- trex_gvs_lambda2_power_rule(X, y, tFDR = 0.2, gvs_control = zscore, seed = 3, grid = grid)
+  z_rule <- trex_gvs_lambda2_power_rule(X, y,
+                                        gvs_control = modifyList(zscore, list(tFDR = 0.2, seed = 3, verbose = FALSE)),
+                                        trex_lambda2_power_rule_control(grid = grid))
   expect_identical(z_rule$grid_scale, n - 1)
   expect_equal(vapply(z_rule$probes, function(probe) probe$lambda2, 1), c(0, 1, 10) * (n - 1))
   expect_identical(z_rule$lambda2, z_rule$probes[[z_rule$index]]$lambda2)
 
+  # A negative seed draws one seed for every probe, and the result reports it
+  drawn <- rule(seed = -1)
+  expect_gte(drawn$seed, 0)
+  expect_identical(lapply(rule(seed = drawn$seed)$probes, `[[`, "selected_indices"),
+                   lapply(drawn$probes, `[[`, "selected_indices"))
+
   # The gates of the Tikhonov rule
-  expect_error(rule(seed = -1), "seed")
   expect_error(rule(knee_tolerance = -1), "knee_tolerance")
-  expect_error(trex_gvs_lambda2_power_rule(X, y, grid = c(-1, 1)), "grid")
-  expect_error(trex_gvs_lambda2_power_rule(X, y, gvs_control = trex_gvs_control(prior_groups = rep(1, p - 1))),
+  expect_error(trex_gvs_lambda2_power_rule(X, y, gvs_control = trex_gvs_control(seed = 0, verbose = FALSE),
+                                           trex_lambda2_power_rule_control(grid = c(-1, 1))), "grid")
+  expect_error(trex_gvs_lambda2_power_rule(X, y,
+                                           gvs_control = trex_gvs_control(prior_groups = rep(1, p - 1), seed = 0,
+                                                                          verbose = FALSE)),
                "gvs_control\\$prior_groups must have one entry per variable")
 
   # A memory-mapped design gives the run in memory
@@ -814,7 +828,8 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
   on.exit(unlink(f), add = TRUE)
   mem_matrix_from(X, f)
   on_file <- trex_gvs_lambda2_power_rule(mem_matrix(f, rows = n, cols = p, mode = "READ_WRITE"), y,
-                                         tFDR = 0.2, gvs_control = gvs, seed = 3, grid = grid)
+                                         gvs_control = modifyList(gvs, list(tFDR = 0.2, seed = 3, verbose = FALSE)),
+                                         trex_lambda2_power_rule_control(grid = grid))
   expect_identical(on_file$counts, a$counts)
   expect_identical(on_file$selection, a$selection)
   expect_equal(as.matrix(mem_matrix(f, rows = n, cols = p, mode = "READ_ONLY")), X0, tolerance = 1e-12)

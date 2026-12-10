@@ -126,7 +126,10 @@ int main(int argc, char** argv) {
 
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
-        tg::TRexGVSSelector gvs(X_map, y_map, 0.10, ctrl, seed_base + mc, false);
+        ctrl.tFDR = 0.10;
+        ctrl.seed = seed_base + mc;
+        ctrl.verbose = false;
+        tg::TRexGVSSelector gvs(X_map, y_map, ctrl);
         const auto res = gvs.select();
 
         out << mc << ",meta,0," << res.T_stop << "," << res.num_dummies << ","

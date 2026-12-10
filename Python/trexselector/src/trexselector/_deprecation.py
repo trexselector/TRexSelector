@@ -367,3 +367,101 @@ def refuse_old_call(owner: str, value, kinds, place: str, use: str) -> None:
     if isinstance(value, kinds):
         raise TypeError(f"{owner}() got a {type(value).__name__} in the place of {place}, the argument order "
                         f"of an earlier version. Use {use}.")
+
+
+# ---------------------------------------------------------------------------------------------------
+# The calls of 1.0.3 that took the target, the seed and the output as arguments
+# ---------------------------------------------------------------------------------------------------
+
+# The arguments of 1.0.3 that are fields of the control now, and those of the rule control
+RUN_FIELDS = ("tFDR", "M", "seed", "verbose")
+RULE_FIELDS = ("grid", "knee_tolerance")
+
+
+def run_arguments(control: str, released: tuple, make_control, control_kinds, *, n_data: int = 2,
+                  rule: tuple | None = None, released_missing: dict | None = None, base_control=None,
+                  base_use: str = ""):
+    """Decorator for a selector or a power rule of today, which takes the data and one control (and a
+    power rule its rule control): the call of 1.0.3 runs for one release.
+
+    ``released`` is the order of the arguments of 1.0.3 behind the data, the name ``control`` included.
+    A call whose first argument behind the data is a control, or ``None``, or that has none, is a call
+    of today. Every other call is read in the order of 1.0.3. Each argument of ``RUN_FIELDS`` (and of
+    ``RULE_FIELDS`` for a power rule) warns with ``FutureWarning`` and goes into a copy of the control
+    of the call, or of ``make_control()``, so the control of the caller stays unchanged.
+    ``released_missing`` holds the values a call of 1.0.3 had without the argument, where they differ
+    from the control (the power rules ran with seed 0 and quiet). ``rule`` is ``(name, rule_kind)`` of the
+    rule control. A ``base_control`` in the place of ``seed`` is the base control of 1.0.3, which is gone,
+    and raises ``TypeError`` with ``base_use``.
+    """
+    import copy
+
+    fields = RUN_FIELDS + (RULE_FIELDS if rule else ())
+
+    def decorate(function):
+        owner = function.__qualname__.removesuffix(".__init__")
+        is_method = function.__qualname__.endswith(".__init__")
+
+        @functools.wraps(function)
+        def wrapper(*args, **kwargs):
+            lead = 1 if is_method else 0
+            head = args[:lead + n_data]
+            rest = list(args[lead + n_data:])
+            values = {}
+            given_control = kwargs.pop(control, None)
+            given_rule = kwargs.pop(rule[0], None) if rule else None
+            today = not rest or ((rest[0] is None or isinstance(rest[0], control_kinds))
+                                 and len(rest) <= (2 if rule else 1)
+                                 and (len(rest) < 2 or rest[1] is None or isinstance(rest[1], rule[1])))
+            if today:
+                if rest and given_control is not None:
+                    raise TypeError(f"{owner}() got multiple values for argument '{control}'")
+                given_control = rest[0] if rest else given_control
+                given_rule = rest[1] if len(rest) > 1 else given_rule
+            else:
+                # a base control in the place of seed is the call of 1.0.3, also with one argument more
+                if base_control is not None and "seed" in released and len(rest) > released.index("seed"):
+                    refuse_old_call(owner, rest[released.index("seed")], base_control, "seed", base_use)
+                if len(rest) > len(released):
+                    raise TypeError(f"{owner}() takes {lead + n_data + len(released)} positional arguments "
+                                    f"in the order of 1.0.3, but {lead + n_data + len(rest)} were given")
+                for name, value in zip(released, rest):
+                    if name == control:
+                        if given_control is not None:
+                            raise TypeError(f"{owner}() got multiple values for argument '{control}'")
+                        given_control = value
+                    else:
+                        values[name] = value
+            for name in list(kwargs):
+                if name in fields:
+                    values[name] = kwargs.pop(name)
+            if base_control is not None and "seed" in values:
+                refuse_old_call(owner, values["seed"], base_control, "seed", base_use)
+            if not values:
+                if rule:
+                    kwargs[rule[0]] = given_rule
+                return function(*head, **{control: given_control}, **kwargs)
+            if given_control is not None and not isinstance(given_control, control_kinds):
+                raise TypeError(f"{owner}() got a {type(given_control).__name__} in the place of {control}. "
+                                f"Use {owner}(<data>, {control}) with the fields of the control.")
+            for name in values:
+                where = f"{rule[0]}.{name}" if name in RULE_FIELDS else f"{control}.{name}"
+                warn_deprecated(f"The argument {name}", where)
+            run = copy.copy(given_control if given_control is not None else make_control())
+            for name in RUN_FIELDS:
+                if name in values:
+                    setattr(run, name, values[name])
+                elif released_missing and name in released_missing:
+                    setattr(run, name, released_missing[name])
+            if rule:
+                rule_control = copy.copy(given_rule) if given_rule is not None else rule[1]()
+                for name in RULE_FIELDS:
+                    if values.get(name) is not None:
+                        value = values[name]
+                        setattr(rule_control, name, [float(v) for v in value] if name == "grid" else float(value))
+                kwargs[rule[0]] = rule_control
+            return function(*head, **{control: run}, **kwargs)
+
+        return wrapper
+
+    return decorate

@@ -62,16 +62,16 @@ T-Rex+Screening and also holds the settings of `trex_control()`, such as `K`. Af
 `get_result()` returns the result of class `TRexScreeningResult` with the estimated FDR. Every screening
 field of that result is a field of the selector as well, such as `estimated_FDR`.
 
-Two base settings follow special rules under T-Rex+Screening.
+Three base settings follow special rules under T-Rex+Screening.
 
-| Field                  | Rule under T-Rex+Screening                                          |
-| ---------------------- | ------------------------------------------------------------------- |
-| `max_dummy_multiplier` | Pinned to 1, because screening always uses exactly $L = p$ dummies. |
-| `lloop_strategy`       | `"HCONCAT"` and `"SKIPL"` are not allowed.                          |
+| Field                  | Rule under T-Rex+Screening                                                    |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `max_dummy_multiplier` | Pinned to 1, because screening always uses exactly $L = p$ dummies.           |
+| `lloop_strategy`       | `"HCONCAT"` and `"SKIPL"` are not allowed.                                    |
+| `tFDR`                 | Has no effect, because the screening estimates the FDR and aims at no target. |
 
 ```{r screen}
-scr <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
-                               screening_control = trex_screening_control(K = 20))
+scr <- trex_screening_selector(X, y, screening_control = trex_screening_control(K = 20, seed = 3, verbose = FALSE))
 scr$select()
 scr$selected_indices
 scr$estimated_FDR
@@ -105,9 +105,9 @@ variant only with the plain screening. With a dependency-aware variant it mostly
 the dependency filter already lowers the ordinary count that the confidence level has to match.
 
 ```{r boot}
-boot <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
+boot <- trex_screening_selector(X, y,
                                 screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 200,
-                                                                           K = 20))
+                                                                           K = 20, seed = 3, verbose = FALSE))
 boot$select()
 boot$bootstrap_used
 boot$confidence_level
@@ -146,8 +146,9 @@ warning and is replaced by the estimate. The design of this page has independent
 is close to zero.
 
 ```{r da}
-ar <- trex_screening_selector(X, y, seed = 3, verbose = FALSE,
-                              screening_control = trex_screening_control(screening_method = "TREX_DA_AR1", K = 20))
+ar <- trex_screening_selector(X, y,
+                              screening_control = trex_screening_control(screening_method = "TREX_DA_AR1", K = 20,
+                                                                         seed = 3, verbose = FALSE))
 ar$select()
 round(ar$corr_coef_used, 3)
 ```
@@ -172,7 +173,7 @@ noise, the fallback returned no variable in about 99 % of the runs.
 Its control, `trex_biobank_screening_control()`, sets the acceptance window through `lower_bound_FDR` and
 `upper_bound_FDR`. It takes the screening and the base settings on one level, and the base settings serve
 both the screening runs and the fallback selector. The target level of the fallback is the argument `tFDR`
-of the constructor. `use_bootstrap_ci` has no effect here, because both the ordinary and the bootstrap
+of the control. `use_bootstrap_ci` has no effect here, because both the ordinary and the bootstrap
 variant are always computed, and `"HCONCAT"` and `"SKIPL"` stay not allowed.
 
 The phenotypes draw independent dummies, because column `k` runs with the seed `seed + k - 1`. A
@@ -183,9 +184,9 @@ a single record instead of a list when `Y` has one phenotype.
 Y <- cbind(y, as.numeric(X %*% (0.5 * beta) + rnorm(n)), rnorm(n))
 phenotypes <- c("strong", "weak", "null")
 bio <- trex_biobank_screening_selector(
-  X, Y, tFDR = 0.1, seed = 3, verbose = FALSE,
+  X, Y,
   biobank_screening_control = trex_biobank_screening_control(lower_bound_FDR = 0.05, upper_bound_FDR = 0.15,
-                                                             K = 20))
+                                                             K = 20, seed = 3))
 records <- bio$select()
 length(records)
 ```

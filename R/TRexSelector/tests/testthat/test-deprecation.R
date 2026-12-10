@@ -971,12 +971,15 @@ test_that("every method control carries the base settings of trex_control()", {
   controls <- list(da = trex_da_control(), gvs = trex_gvs_control(), screening = trex_screening_control(),
                    tikhonov = trex_tikhonov_control(tikhonov_K = diag(3)), biobank = trex_biobank_screening_control(),
                    spca = trex_spca_control())
-  # solver_type and lambda2 have the defaults of the method where it has its own
-  shared <- setdiff(names(base), c("solver_type", "lambda2"))
+  # solver_type and lambda2 have the defaults of the method where it has its own, and the biobank screening
+  # and T-Rex+SPCA are quiet by default
+  shared <- setdiff(names(base), c("solver_type", "lambda2", "verbose"))
   for (name in names(controls)) {
     expect_true(all(names(base) %in% names(controls[[name]])), info = name)
     expect_identical(controls[[name]][shared], base[shared], info = name)
   }
+  expect_identical(vapply(controls, `[[`, TRUE, "verbose"),
+                   c(da = TRUE, gvs = TRUE, screening = TRUE, tikhonov = TRUE, biobank = FALSE, spca = FALSE))
   expect_identical(vapply(controls, `[[`, "", "solver_type"),
                    c(da = "TLARS", gvs = "TENET", screening = "TLARS", tikhonov = "TIKNET", biobank = "TLARS",
                      spca = "TENET_AUG"))
@@ -1001,16 +1004,22 @@ test_that("the old keywords of the controls warn and give what the new ones give
   for (case in cases) {
     cls <- case[[1]]
     old <- case[[2]]
-    run <- function(build, control) {
-      selector <- do.call(build, c(list(d$X + 0, d$y, seed = 2, verbose = FALSE), control))
+    # $new() takes seed and verbose as arguments, as in 2.0.3, the function of today in the control
+    run <- function(build, control, released) {
+      arguments <- if (released) {
+        c(list(d$X + 0, d$y, seed = 2, verbose = FALSE), control)
+      } else {
+        c(list(d$X + 0, d$y), lapply(control, modifyList, list(seed = 2, verbose = FALSE)))
+      }
+      selector <- do.call(build, arguments)
       selector$select()
       selector$selected_indices
     }
-    result <- .with_deprecations(run(get(cls)$new, stats::setNames(case[[3]], old)))
+    result <- .with_deprecations(run(get(cls)$new, stats::setNames(case[[3]], old), TRUE))
     expect_identical(result$messages,
                      c(paste0(cls, "$new() is deprecated. Use ", .selector_functions[[cls]], "()."),
                        paste0("The argument ", old, " is deprecated. Use ", names(case[[3]]), ".")))
-    expect_identical(result$value, run(.selector_functions[[cls]], case[[3]]), info = old)
+    expect_identical(result$value, run(.selector_functions[[cls]], case[[3]], FALSE), info = old)
   }
 
   spca <- trex_spca_control(K = 3, max_dummy_multiplier = 2)
@@ -1018,15 +1027,20 @@ test_that("the old keywords of the controls warn and give what the new ones give
   result <- .with_deprecations(loadings(TRexSPCASelector$new(d$X + 0, M = 1, tFDR = 0.2, seed = 2, control = spca)))
   expect_identical(result$messages, c("TRexSPCASelector$new() is deprecated. Use trex_spca_selector().",
                                       "The argument control is deprecated. Use spca_control."))
-  expect_identical(result$value, loadings(trex_spca_selector(d$X + 0, M = 1, tFDR = 0.2, seed = 2,
-                                                             spca_control = spca)))
+  expect_identical(result$value, loadings(trex_spca_selector(d$X + 0,
+                                                             spca_control = modifyList(spca,
+                                                                                       list(tFDR = 0.2, M = 1,
+                                                                                            seed = 2)))))
 
   fields <- c("counts", "selection")
   result <- .with_deprecations(trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, tik_control = tik, seed = 2,
                                                                 grid = c(0, 1))[fields])
-  expect_identical(result$messages, "The argument tik_control is deprecated. Use tikhonov_control.")
-  expect_identical(result$value, trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, tikhonov_control = tik, seed = 2,
-                                                                  grid = c(0, 1))[fields])
+  shape <- .old_names()$call_shapes$trex_tikhonov_lambda2_power_rule
+  expect_identical(result$messages, c("The argument tik_control is deprecated. Use tikhonov_control.",
+                                      paste0(shape[["old"]], " is deprecated. Use ", shape[["new"]], ".")))
+  expect_identical(result$value,
+                   trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, modifyList(tik, list(seed = 2, verbose = FALSE)),
+                                                    trex_lambda2_power_rule_control(grid = c(0, 1)))[fields])
 })
 
 
@@ -1079,25 +1093,27 @@ test_that("a control that is gone stops with an error that names the new way", {
 # =======================================================================================
 
 # Fresh data, a short run and the seed for each selector
-.selector_arguments <- function(cls) {
+.selector_arguments <- function(cls, released = FALSE) {
   d <- .small_problem()
-  switch(cls,
-         TRexSelector = list(d$X, d$y, tFDR = 0.2, trex_control = trex_control(K = 3), seed = 2, verbose = FALSE),
-         TRexDASelector = list(d$X, d$y, tFDR = 0.2, da_control = trex_da_control(K = 3), seed = 2,
-                               verbose = FALSE),
-         TRexGVSSelector = list(d$X, d$y, tFDR = 0.2, gvs_control = trex_gvs_control(K = 3), seed = 2,
-                                verbose = FALSE),
-         TRexScreeningSelector = list(d$X, d$y, screening_control = trex_screening_control(K = 3), seed = 2,
-                                      verbose = FALSE),
-         TRexBiobankScreeningSelector = list(d$X, d$y, tFDR = 0.2,
-                                             biobank_screening_control = trex_biobank_screening_control(K = 3),
-                                             seed = 2, verbose = FALSE),
-         TRexSPCASelector = list(d$X, M = 1, tFDR = 0.2,
-                                 spca_control = trex_spca_control(K = 3, max_dummy_multiplier = 2), seed = 2),
-         TRexTikhonovSelector = list(d$X, d$y, tFDR = 0.2,
-                                     tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(8), lambda2 = 1,
-                                                                              K = 3),
-                                     seed = 2, verbose = FALSE))
+  # tFDR, seed and verbose: in the control of today, as arguments of $new() of 2.0.3
+  run <- list(tFDR = 0.2, seed = 2, verbose = FALSE)
+  control <- switch(
+    cls,
+    TRexSelector = list(trex_control = trex_control(K = 3)),
+    TRexDASelector = list(da_control = trex_da_control(K = 3)),
+    TRexGVSSelector = list(gvs_control = trex_gvs_control(K = 3)),
+    TRexScreeningSelector = list(screening_control = trex_screening_control(K = 3)),
+    TRexBiobankScreeningSelector = list(biobank_screening_control = trex_biobank_screening_control(K = 3)),
+    TRexSPCASelector = list(spca_control = trex_spca_control(K = 3, max_dummy_multiplier = 2)),
+    TRexTikhonovSelector = list(tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(8), lambda2 = 1, K = 3))
+  )
+  data <- if (cls == "TRexSPCASelector") list(d$X) else list(d$X, d$y)
+  if (cls == "TRexScreeningSelector") run$tFDR <- NULL
+  if (cls == "TRexSPCASelector") run <- list(M = 1, tFDR = 0.2, seed = 2)
+  if (released) {
+    return(c(data, run, control))
+  }
+  c(data, lapply(control, modifyList, run))
 }
 
 # What a run selects: the biobank selector returns its record, the SPCA selector its loadings
@@ -1122,7 +1138,7 @@ test_that("every selector has its function, and the class name warns at $new()",
     by_function <- do.call(fn, .selector_arguments(cls))
     expect_identical(class(by_function)[1], cls, info = cls)
 
-    result <- .with_deprecations(do.call(get(cls)$new, .selector_arguments(cls)))
+    result <- .with_deprecations(do.call(get(cls)$new, .selector_arguments(cls, released = TRUE)))
     expect_identical(result$messages, paste0(cls, "$new() is deprecated. Use ", fn, "()."), info = cls)
     expect_identical(class(result$value), class(by_function), info = cls)
     expect_identical(.selection(result$value), .selection(by_function), info = cls)
@@ -1130,15 +1146,15 @@ test_that("every selector has its function, and the class name warns at $new()",
 })
 
 
-test_that("the function of a selector takes the arguments of C++ and Python in their order", {
+test_that("the function of a selector takes the data and one control, as in C++ and Python", {
   expected <- list(
-    trex_selector = c("X", "y", "tFDR", "trex_control", "seed", "verbose"),
-    trex_da_selector = c("X", "y", "tFDR", "da_control", "seed", "verbose"),
-    trex_gvs_selector = c("X", "y", "tFDR", "gvs_control", "seed", "verbose"),
-    trex_screening_selector = c("X", "y", "screening_control", "seed", "verbose"),
-    trex_biobank_screening_selector = c("X", "Y", "tFDR", "biobank_screening_control", "seed", "verbose"),
-    trex_spca_selector = c("X", "M", "tFDR", "spca_control", "seed", "verbose"),
-    trex_tikhonov_selector = c("X", "y", "tFDR", "tikhonov_control", "seed", "verbose")
+    trex_selector = c("X", "y", "trex_control"),
+    trex_da_selector = c("X", "y", "da_control"),
+    trex_gvs_selector = c("X", "y", "gvs_control"),
+    trex_screening_selector = c("X", "y", "screening_control"),
+    trex_biobank_screening_selector = c("X", "Y", "biobank_screening_control"),
+    trex_spca_selector = c("X", "spca_control"),
+    trex_tikhonov_selector = c("X", "y", "tikhonov_control")
   )
   for (fn in names(expected)) {
     arguments <- formals(get(fn))
@@ -1161,8 +1177,13 @@ test_that("a NULL control takes the default control", {
     list(trex_gvs_selector, list(gvs_control = trex_gvs_control())),
     list(trex_screening_selector, list(screening_control = trex_screening_control()))
   )
+  # The default control draws its seed, so the settings of the two selectors are compared
+  settings <- function(selector) {
+    list(tFDR = selector$tFDR, K = selector$K, max_dummy_multiplier = selector$max_dummy_multiplier,
+         use_max_T_stop = selector$use_max_T_stop, tloop_stagnation_stop = selector$tloop_stagnation_stop)
+  }
   for (pair in pairs) {
-    run <- function(control) .selection(do.call(pair[[1]], c(list(d$X + 0, d$y, seed = 4, verbose = FALSE), control)))
+    run <- function(control) settings(do.call(pair[[1]], c(list(d$X + 0, d$y), control)))
     expect_identical(run(list()), run(pair[[2]]), info = names(pair[[2]]))
   }
   expect_error(trex_tikhonov_selector(d$X, d$y), "tikhonov_control is required")
@@ -1178,8 +1199,8 @@ test_that("a class of a user that inherits from a selector class keeps working w
   expect_identical(class(result$value), c("MySelector", "TRexSelector", "R6"))
   expect_identical(result$value$mine(), "mine")
   expect_identical(.selection(result$value),
-                   .selection(trex_selector(d$X + 0, d$y, tFDR = 0.2, trex_control = trex_control(K = 3),
-                                            seed = 2, verbose = FALSE)))
+                   .selection(trex_selector(d$X + 0, d$y,
+                                            trex_control = trex_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE))))
 })
 
 
@@ -1235,11 +1256,13 @@ test_that("T_star is the stopping time of the selection", {
 
 test_that("the records have the class, the names and the shape of C++ and Python", {
   d <- .small_problem()
-  rule <- trex_gvs_lambda2_power_rule(d$X + 0, d$y, gvs_control = trex_gvs_control(K = 3, max_dummy_multiplier = 2),
-                                      seed = 2, grid = c(0, 1))
+  rule <- trex_gvs_lambda2_power_rule(d$X + 0, d$y,
+                                      gvs_control = trex_gvs_control(K = 3, max_dummy_multiplier = 2, seed = 2,
+                                                                     verbose = FALSE),
+                                      trex_lambda2_power_rule_control(grid = c(0, 1)))
   expect_identical(class(rule), c("Lambda2PowerRuleResult", "trex_record"))
-  expect_named(rule, c("lambda2", "index", "selection", "grid_scale", "counts", "probes", "pick", "at_lower_end",
-                       "at_upper_end", "seconds"))
+  expect_named(rule, c("lambda2", "index", "selection", "grid_scale", "seed", "counts", "probes", "pick",
+                       "at_lower_end", "at_upper_end", "seconds"))
   expect_identical(class(rule$pick), c("Lambda2PickInfo", "trex_record"))
   expect_named(rule$pick, c("index", "max_num_selected", "num_ties"))
   expect_identical(rule$pick$index, rule$index)
@@ -1247,9 +1270,10 @@ test_that("the records have the class, the names and the shape of C++ and Python
   expect_named(rule$probes[[1]], c("lambda2", "selected_indices", "T_stop", "seconds"))
   expect_identical(rule$selection, rule$probes[[rule$index]]$selected_indices)
 
-  tikhonov <- trex_tikhonov_selector(d$X + 0, d$y, tFDR = 0.2, seed = 2, verbose = FALSE,
-                                     tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(8), K = 3,
-                                                                              pilot_grid = c(0, 1), pilot_K = 2))
+  tikhonov <- trex_tikhonov_selector(d$X + 0, d$y,
+                                     tikhonov_control = trex_tikhonov_control(tFDR = 0.2, tikhonov_K = diag(8), K = 3,
+                                                                              pilot_grid = c(0, 1), pilot_K = 2,
+                                                                              seed = 2, verbose = FALSE))
   tikhonov$select()
   expect_identical(class(tikhonov$lambda2_pilot), c("Lambda2PilotResult", "trex_record"))
   expect_identical(class(tikhonov$lambda2_pilot$pick), c("Lambda2PickInfo", "trex_record"))
@@ -1259,8 +1283,7 @@ test_that("the records have the class, the names and the shape of C++ and Python
   expect_identical(class(tikhonov$dummy_clusters), c("DummyClusters", "trex_record"))
   expect_named(tikhonov$dummy_clusters, c("assigned_groups", "num_groups", "hc_linkage_used"))
 
-  record <- trex_biobank_screening_selector(d$X + 0, d$y, seed = 2,
-                                            biobank_screening_control = trex_biobank_screening_control(K = 3))$select()
+  record <- trex_biobank_screening_selector(d$X + 0, d$y, trex_biobank_screening_control(K = 3, seed = 2))$select()
   expect_identical(class(record), c("TRexBiobankScreeningResult", "trex_record"))
   expect_named(record, c("phenotype_index", "selected_indices", "estimated_FDR", "method_used",
                          "estimated_FDR_ordinary", "estimated_FDR_bootstrap", "selected_indices_ordinary",
@@ -1270,8 +1293,10 @@ test_that("the records have the class, the names and the shape of C++ and Python
 
 test_that("an old element name of a record warns and gives its value at the new place", {
   d <- .small_problem()
-  rule <- trex_gvs_lambda2_power_rule(d$X + 0, d$y, gvs_control = trex_gvs_control(K = 3, max_dummy_multiplier = 2),
-                                      seed = 2, grid = c(0, 1))
+  rule <- trex_gvs_lambda2_power_rule(d$X + 0, d$y,
+                                      gvs_control = trex_gvs_control(K = 3, max_dummy_multiplier = 2, seed = 2,
+                                                                     verbose = FALSE),
+                                      trex_lambda2_power_rule_control(grid = c(0, 1)))
   old <- function(record, name) .with_deprecations(record[[name]])
   checks <- list(
     list(rule, "selected", "selection", rule$selection),
@@ -1280,15 +1305,15 @@ test_that("an old element name of a record warns and gives its value at the new 
     list(rule, "grid", "probes[[k]]$lambda2", vapply(rule$probes, function(probe) probe$lambda2, 1)),
     list(rule$probes[[1]], "selected", "selected_indices", rule$probes[[1]]$selected_indices)
   )
-  tikhonov <- trex_tikhonov_selector(d$X + 0, d$y, tFDR = 0.2, seed = 2, verbose = FALSE,
-                                     tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(8), K = 3,
-                                                                              pilot_grid = c(0, 1), pilot_K = 2))
+  tikhonov <- trex_tikhonov_selector(d$X + 0, d$y,
+                                     tikhonov_control = trex_tikhonov_control(tFDR = 0.2, tikhonov_K = diag(8), K = 3,
+                                                                              pilot_grid = c(0, 1), pilot_K = 2,
+                                                                              seed = 2, verbose = FALSE))
   tikhonov$select()
   pilot <- tikhonov$lambda2_pilot
   clusters <- tikhonov$dummy_clusters
   diagnostics <- tikhonov$lambda2_cv_diagnostics
-  record <- trex_biobank_screening_selector(d$X + 0, d$y, seed = 2,
-                                            biobank_screening_control = trex_biobank_screening_control(K = 3))$select()
+  record <- trex_biobank_screening_selector(d$X + 0, d$y, trex_biobank_screening_control(K = 3, seed = 2))$select()
   checks <- c(checks, list(
     list(pilot, "max_selected", "pick$max_num_selected", pilot$pick$max_num_selected),
     list(pilot, "n_ties", "pick$num_ties", pilot$pick$num_ties),

@@ -185,10 +185,10 @@ static GVSScalingRun run_gvs_scaled(
     TRexGVSControl trex_gvs_ctrl = gvs_ctrl;
     static_cast<TRexControl&>(trex_gvs_ctrl) = trex_ctrl;
 
-    TRexGVSSelector selector(
-        X_map, y_map, tFDR,
-        trex_gvs_ctrl,
-        seed, /*verbose=*/false);
+    trex_gvs_ctrl.tFDR = tFDR;
+    trex_gvs_ctrl.seed = seed;
+    trex_gvs_ctrl.verbose = false;
+    TRexGVSSelector selector(X_map, y_map, trex_gvs_ctrl);
     selector.select();
 
     const auto& gvs_res = selector.get_result();

@@ -101,14 +101,20 @@ def test_spca_control_thresholded_mode():
 def test_spca_select_runs_activeset_en(spca_fixture):
     X, _, _ = spca_fixture
     ctrl = make_ctrl()
-    sel = TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
+    ctrl.tFDR = TFDR
+    ctrl.M = M
+    ctrl.seed = 1
+    sel = TRexSPCASelector(X, ctrl)
     sel.select()  # must not raise
 
 
 def test_spca_select_runs_thresholded_en(spca_fixture):
     X, _, _ = spca_fixture
     ctrl = make_ctrl(mode=SPCAMode.THRESHOLDED)
-    sel = TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
+    ctrl.tFDR = TFDR
+    ctrl.M = M
+    ctrl.seed = 1
+    sel = TRexSPCASelector(X, ctrl)
     sel.select()  # must not raise
 
 
@@ -117,14 +123,20 @@ def test_spca_rejects_ien(spca_fixture):
     X, _, _ = spca_fixture
     ctrl = make_ctrl(gvs_type=GVSType.IEN)
     with pytest.raises(ValueError, match="gvs_type must be EN"):
-        TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
+        ctrl.tFDR = TFDR
+        ctrl.M = M
+        ctrl.seed = 1
+        TRexSPCASelector(X, ctrl)
 
 
 def test_spca_warns_once_on_lambda2_zero(spca_fixture, capfd, warning_texts):
     # lambda2 = 0 is the T-LASSO without the ridge part: one UserWarning of the library, nothing on stderr
     X, _, _ = spca_fixture
     ctrl = make_ctrl(lambda2=0.0)
-    sel, texts = warning_texts(lambda: TRexSPCASelector(X, M, TFDR, ctrl, seed=1))
+    ctrl.M = M
+    ctrl.tFDR = TFDR
+    ctrl.seed = 1
+    sel, texts = warning_texts(lambda: TRexSPCASelector(X, ctrl))
     _, more = warning_texts(sel.select)
     texts = [t for t in texts + more if "lambda2 = 0" in t]
     assert len(texts) == 1 and "TRexSPCASelector: lambda2 = 0 is the degenerate no-ridge case" in texts[0], texts
@@ -134,7 +146,10 @@ def test_spca_warns_once_on_lambda2_zero(spca_fixture, capfd, warning_texts):
 def test_spca_select_runs_with_lambda_2_bypass(spca_fixture):
     X, _, _ = spca_fixture
     ctrl = make_ctrl(lambda2=0.01)
-    sel = TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
+    ctrl.tFDR = TFDR
+    ctrl.M = M
+    ctrl.seed = 1
+    sel = TRexSPCASelector(X, ctrl)
     sel.select()  # must not raise
 
 
@@ -144,28 +159,44 @@ def test_spca_select_runs_with_lambda_2_bypass(spca_fixture):
 
 def test_spca_Z_shape(spca_fixture):
     X, n, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert sel.Z.shape == (n, M)
 
 
 def test_spca_V_shape(spca_fixture):
     X, _, p = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert sel.V.shape == (p, M)
 
 
 def test_spca_active_sets_length(spca_fixture):
     X, _, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert len(sel.active_sets) == M
 
 
 def test_spca_explained_variance_length(spca_fixture):
     X, _, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert sel.adjusted_explained_variance.shape == (M,)
     assert sel.cumulative_explained_variance.shape == (M,)
@@ -173,7 +204,11 @@ def test_spca_explained_variance_length(spca_fixture):
 
 def test_spca_M1_shapes(spca_fixture):
     X, n, p = spca_fixture
-    sel = TRexSPCASelector(X, 1, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = 1
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert sel.Z.shape == (n, 1)
     assert sel.V.shape == (p, 1)
@@ -186,7 +221,11 @@ def test_spca_M1_shapes(spca_fixture):
 
 def test_spca_active_set_indices_in_range(spca_fixture):
     X, _, p = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     for as_m in sel.active_sets:
         for idx in as_m:
@@ -199,21 +238,33 @@ def test_spca_active_set_indices_in_range(spca_fixture):
 
 def test_spca_adjusted_ev_non_negative(spca_fixture):
     X, _, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert np.all(sel.adjusted_explained_variance >= 0)
 
 
 def test_spca_cumulative_ev_non_decreasing(spca_fixture):
     X, _, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert np.all(np.diff(sel.cumulative_explained_variance) >= -1e-10)
 
 
 def test_spca_cumulative_ev_in_unit_interval(spca_fixture):
     X, _, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert np.all(sel.cumulative_explained_variance >= 0)
     assert np.all(sel.cumulative_explained_variance <= 1.0 + 1e-10)
@@ -226,7 +277,11 @@ def test_spca_cumulative_ev_in_unit_interval(spca_fixture):
 def test_spca_X_restored_after_select(spca_fixture):
     X, _, _ = spca_fixture
     X_orig = X.copy()  # genuine deep copy
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert np.allclose(X, X_orig, atol=1e-12)
 
@@ -240,21 +295,31 @@ def test_spca_rejects_M_outside_its_range(spca_fixture, bad_M):
     """The core refuses M below 1 and above min(n, p) = 10."""
     X, _, _ = spca_fixture
     with pytest.raises(ValueError, match="M must"):
-        TRexSPCASelector(X, bad_M, TFDR, make_ctrl())
+        selector_control = make_ctrl()
+        selector_control.tFDR = TFDR
+        selector_control.M = bad_M
+        TRexSPCASelector(X, selector_control)
 
 
 @pytest.mark.parametrize("bad_tFDR", [-0.1, 1.5, float("nan")])
 def test_spca_rejects_tFDR_outside_the_unit_interval(spca_fixture, bad_tFDR):
     X, _, _ = spca_fixture
     with pytest.raises(ValueError, match=r"tFDR must be in \[0, 1\]"):
-        TRexSPCASelector(X, M, bad_tFDR, make_ctrl())
+        selector_control = make_ctrl()
+        selector_control.tFDR = bad_tFDR
+        selector_control.M = M
+        TRexSPCASelector(X, selector_control)
 
 
 @pytest.mark.parametrize("end", [0.0, 1.0])
 def test_spca_takes_the_two_ends_of_tFDR(spca_fixture, end):
     """0 and 1 are valid targets, as for the other selectors."""
     X, _, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, end, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = end
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     sel.select()
     assert len(sel.active_sets) == M
 
@@ -262,7 +327,10 @@ def test_spca_takes_the_two_ends_of_tFDR(spca_fixture, end):
 def test_spca_properties_are_empty_before_select(spca_fixture):
     # As every other selector and as the C++ library: the default of the result, no error
     X, _, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl())
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    sel = TRexSPCASelector(X, selector_control)
     assert sel.Z.size == 0
 
 
@@ -284,9 +352,18 @@ def test_spca_verbose_prints_one_line_per_component(spca_fixture, capfd):
         libc.fflush(None)
         return capfd.readouterr().out
 
-    TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1).select()
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    TRexSPCASelector(X, selector_control).select()
     assert "Processing PC" not in c_stdout()
-    TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1, verbose=True).select()
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    selector_control.verbose = True
+    TRexSPCASelector(X, selector_control).select()
     assert c_stdout().count("Processing PC") == M
 
 
@@ -297,16 +374,25 @@ def test_spca_solver_type_is_the_elastic_net_of_the_runs(spca_fixture):
     plain = make_ctrl(lambda2=1.0)
     gram = make_ctrl(lambda2=1.0)
     gram.solver_type = TSolverType.TENET
-    a = TRexSPCASelector(X, M, TFDR, plain, seed=1).select()
+    plain.tFDR = TFDR
+    plain.M = M
+    plain.seed = 1
+    a = TRexSPCASelector(X, plain).select()
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        b = TRexSPCASelector(X, M, TFDR, gram, seed=1).select()
+        gram.tFDR = TFDR
+        gram.M = M
+        gram.seed = 1
+        b = TRexSPCASelector(X, gram).select()
     assert a.active_sets == b.active_sets
 
     other = make_ctrl(lambda2=1.0)
     other.solver_type = TSolverType.TLASSO
     with pytest.raises(ValueError, match="solver_type must be TENET_AUG"):
-        TRexSPCASelector(X, M, TFDR, other, seed=1)
+        other.tFDR = TFDR
+        other.M = M
+        other.seed = 1
+        TRexSPCASelector(X, other)
 
 
 @pytest.mark.parametrize("rule", ["CV_1SE_IEN_CCD", "CV_MIN_IEN_CCD", "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD"])
@@ -315,7 +401,10 @@ def test_spca_rejects_the_rules_of_the_informed_elastic_net(spca_fixture, rule):
     ctrl = make_ctrl()
     ctrl.lambda2_method = getattr(GVSLambda2Method, rule)
     with pytest.raises(ValueError, match="rule of the informed elastic net"):
-        TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
+        ctrl.tFDR = TFDR
+        ctrl.M = M
+        ctrl.seed = 1
+        TRexSPCASelector(X, ctrl)
 
 
 @pytest.mark.parametrize("strategy", ["PERMUTATION", "PERMUTATION_SEEDED"])
@@ -324,7 +413,10 @@ def test_spca_rejects_the_permutation_strategies(spca_fixture, strategy):
     ctrl = make_ctrl()
     ctrl.lloop_strategy = getattr(LLoopStrategy, strategy)
     with pytest.raises(ValueError, match="PERMUTATION"):
-        TRexSPCASelector(X, M, TFDR, ctrl, seed=1)
+        ctrl.tFDR = TFDR
+        ctrl.M = M
+        ctrl.seed = 1
+        TRexSPCASelector(X, ctrl)
 
 
 @pytest.mark.parametrize("strategy", ["STANDARD", "HCONCAT", "SKIPL", "SEEDED"])
@@ -332,13 +424,20 @@ def test_spca_runs_the_strategies_of_the_gvs_selector(spca_fixture, strategy):
     X, _, _ = spca_fixture
     ctrl = make_ctrl()
     ctrl.lloop_strategy = getattr(LLoopStrategy, strategy)
-    sel = TRexSPCASelector(X, M, TFDR, ctrl, seed=1).select()
+    ctrl.tFDR = TFDR
+    ctrl.M = M
+    ctrl.seed = 1
+    sel = TRexSPCASelector(X, ctrl).select()
     assert len(sel.active_sets) == M
 
 
 def test_spca_cumulative_ev_is_a_fraction_of_the_total_variance(spca_fixture):
     X, n, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1).select()
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control).select()
     Xc = X - X.mean(axis=0)
     total_variance = np.sum(Xc ** 2) / (n - 1)
     assert np.allclose(sel.cumulative_explained_variance,
@@ -350,7 +449,11 @@ def test_spca_component_without_selection_is_zero(spca_fixture):
     """The rule holds for every component, whatever is selected."""
     X, _, _ = spca_fixture
     for target in (0.0, 0.05, 0.2):
-        sel = TRexSPCASelector(X, 3, target, make_ctrl(), seed=1).select()
+        selector_control = make_ctrl()
+        selector_control.tFDR = target
+        selector_control.M = 3
+        selector_control.seed = 1
+        sel = TRexSPCASelector(X, selector_control).select()
         previous = 0.0
         for m in range(3):
             if len(sel.active_sets[m]) == 0:
@@ -365,7 +468,11 @@ def test_spca_component_without_selection_is_zero(spca_fixture):
 
 def test_spca_thresholded_keeps_as_many_loadings_as_selected(spca_fixture):
     X, _, _ = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(mode=SPCAMode.THRESHOLDED), seed=1).select()
+    selector_control = make_ctrl(mode=SPCAMode.THRESHOLDED)
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control).select()
     assert [int(np.count_nonzero(sel.V[:, m])) for m in range(M)] == [len(a) for a in sel.active_sets]
 
 
@@ -374,18 +481,30 @@ def test_spca_copies_an_array_that_is_not_fortran_ordered(spca_fixture):
     X, _, _ = spca_fixture
     X_c = np.ascontiguousarray(X)
     before = X_c.copy()
-    sel = TRexSPCASelector(X_c, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X_c, selector_control)
     assert not np.shares_memory(sel.X, X_c)
     sel.select()
     assert np.array_equal(X_c, before)
 
     X_f = np.asfortranarray(X)
-    assert np.shares_memory(TRexSPCASelector(X_f, M, TFDR, make_ctrl(), seed=1).X, X_f)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    assert np.shares_memory(TRexSPCASelector(X_f, selector_control).X, X_f)
 
 
 def test_spca_get_result_gives_the_result_of_the_last_select(spca_fixture):
     X, _, _ = spca_fixture
-    spca = TRexSPCASelector(X, M, TFDR, make_ctrl(lambda2=1.0), seed=1)
+    selector_control = make_ctrl(lambda2=1.0)
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    spca = TRexSPCASelector(X, selector_control)
     before = spca.get_result()
     assert isinstance(before, trexselector.TRexSPCAResult) and before.V.size == 0
     spca.select()
@@ -403,7 +522,11 @@ def test_spca_fields_are_empty_before_select(spca_fixture):
     """Before select() the result and the five properties are empty, as for every other selector and
     as the C++ library gives them. After it the properties hold the fields of the result."""
     X, n, p = spca_fixture
-    sel = TRexSPCASelector(X, M, TFDR, make_ctrl(), seed=1)
+    selector_control = make_ctrl()
+    selector_control.tFDR = TFDR
+    selector_control.M = M
+    selector_control.seed = 1
+    sel = TRexSPCASelector(X, selector_control)
     before = sel.get_result()
     assert before.Z.size == 0 and before.V.size == 0 and before.active_sets == []
     assert sel.Z.size == 0 and sel.V.size == 0

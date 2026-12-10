@@ -42,7 +42,9 @@ int main() {
 
             TRexControl control;
             control.K = 10;
-            TRexSelector sel(X_map, y_map, 0.1, control, 7 + trial, false);
+            control.seed = 7 + trial;
+            control.verbose = false;
+            TRexSelector sel(X_map, y_map, control);
             sel.select();
             fdr += metrics::fdp(sel.get_selected_indices(), true_support) / trials;
             tpr += metrics::tpp(sel.get_selected_indices(), true_support) / trials;

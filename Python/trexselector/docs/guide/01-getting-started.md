@@ -125,12 +125,13 @@ true_support
 ```
 
 The selectors are classes. Construct one, run it with `select()` and read the results from its
-attributes. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws them from
+attributes. The control object holds the target FDR level `tFDR`, the `seed` and the output `verbose` with
+the other settings. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws them from
 the hardware entropy source, so every run draws new dummies. The section
 [Seeding the selector](03-trex-selector.md#seeding-the-selector) on page 3 covers the seeds of a Monte Carlo study.
 
 ```{code-cell} python
-sel = tsn.TRexSelector(X, y, tFDR=0.1, seed=1234, verbose=False)
+sel = tsn.TRexSelector(X, y, tsn.TRexControl(seed=1234, verbose=False))
 sel.select()
 sel.selected_indices
 ```
@@ -188,7 +189,9 @@ describes all families and the control options of every solver, and every solver
 control = tsn.TRexControl()
 control.solver_type = tsn.TSolverType.TLASSO
 control.K = 10
-sel2 = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=1234, verbose=False)
+control.seed = 1234
+control.verbose = False
+sel2 = tsn.TRexSelector(X, y, control)
 sel2.select()
 sel2.selected_indices
 ```

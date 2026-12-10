@@ -58,7 +58,10 @@ TEST_F(TRexGVSTest, Warning_LambdaTwoZeroIsTheDegenerateCase) {
         control.K = 3;
         control.lambda2 = lambda2;
         testing::internal::CaptureStderr();
-        TRexGVSSelector selector(X_map, y_map, 0.2, control, /*seed=*/1, /*verbose=*/false);
+        control.tFDR = 0.2;
+        control.seed = 1;
+        control.verbose = false;
+        TRexGVSSelector selector(X_map, y_map, control);
         const std::string err = testing::internal::GetCapturedStderr();
         EXPECT_EQ(err.find(marker) != std::string::npos, lambda2 == 0.0) << "lambda2 " << lambda2;
     }
@@ -72,32 +75,32 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnSolverMismatch) {
     // EN requires TENET. Giving it TLASSO should throw.
     gvs_params.gvs_type = GVSType::EN;
     gvs_params.solver_type = TSolverType::TLASSO;
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
 
     // EN refuses the solvers of the IEN track.
     gvs_params.solver_type = TSolverType::TIENET;
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
 
     // IEN requires TIENET or TIENET_AUG. An explicit TENET_AUG throws.
     gvs_params.gvs_type = GVSType::IEN;
     gvs_params.solver_type = TSolverType::TENET_AUG;
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
 
     // ... and so should the pre-rework TLASSO requirement.
     gvs_params.solver_type = TSolverType::TLASSO;
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
 
     // IEN + TIENET_AUG constructs.
     gvs_params.solver_type = TSolverType::TIENET_AUG;
-    EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params));
+    EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, gvs_params));
 
     // IEN + TIENET (native pathwise) constructs.
     gvs_params.solver_type = TSolverType::TIENET;
-    EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params));
+    EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, gvs_params));
 }
 
 
@@ -108,7 +111,7 @@ TEST_F(TRexGVSTest, Validation_SolverTypeIsTheOneKnobOfBothTracks) {
         TRexGVSControl ctrl;
         ctrl.gvs_type = GVSType::EN;
         ctrl.solver_type = st;
-        EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, 0.1, ctrl));
+        EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, ctrl));
     }
 
     // The default TENET on the IEN track runs TIENET: the same selection as an explicit TIENET
@@ -124,7 +127,10 @@ TEST_F(TRexGVSTest, Validation_SolverTypeIsTheOneKnobOfBothTracks) {
         ctrl.solver_type = st;
         ctrl.lambda2 = 1.0;
         ctrl.K = 3;
-        TRexGVSSelector selector(Xm, ym, 0.3, ctrl, 7, false);
+        ctrl.tFDR = 0.3;
+        ctrl.seed = 7;
+        ctrl.verbose = false;
+        TRexGVSSelector selector(Xm, ym, ctrl);
         return Eigen::VectorXi(selector.select().selected_var);
     };
     EXPECT_TRUE((ien_selection(TSolverType::TENET).array() == ien_selection(TSolverType::TIENET).array()).all());
@@ -138,11 +144,11 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnPermutationLLoop) {
 
     // Permutation is mechanically invalid for GVS MVN dummies
     gvs_params.lloop_strategy = LLoopStrategy::PERMUTATION;
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
 
     gvs_params.lloop_strategy = LLoopStrategy::PERMUTATION_SEEDED;
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
 }
 
@@ -154,25 +160,25 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnInvalidGVSParameters) {
 
     // Invalid corr_max
     gvs_params.corr_max = 1.5;
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
     gvs_params.corr_max = 0.5; // Reset
 
     // Bad prior groups length
     gvs_params.prior_groups = {0, 1, 1}; // length must match p = 10
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
 
     // Correct length, but non-contiguous
     gvs_params.prior_groups = {
         0, 0, 0, 0, 0, 2, 2, 2, 2, 2}; // Missing 1
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params),
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
 
     // Right length, contiguous
     gvs_params.prior_groups = {
         0, 0, 0, 0, 0, 1, 1, 1, 1, 1};
-    EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, 0.1, gvs_params));
+    EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, gvs_params));
 }
 
 
@@ -184,13 +190,13 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnUnsupportedSolver_TLARS) {
     // Test rejection for EN
     gvs_params.gvs_type = GVSType::EN;
     EXPECT_THROW({
-        TRexGVSSelector selector(X_map, y_map, 0.1, gvs_params);
+        TRexGVSSelector selector(X_map, y_map, gvs_params);
     }, std::invalid_argument);
 
     // Test rejection for IEN
     gvs_params.gvs_type = GVSType::IEN;
     EXPECT_THROW({
-        TRexGVSSelector selector(X_map, y_map, 0.1, gvs_params);
+        TRexGVSSelector selector(X_map, y_map, gvs_params);
     }, std::invalid_argument);
 }
 
@@ -200,7 +206,10 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnUnsupportedSolver_TLARS) {
  *  default gvs_type = EN, unlike the default of the base control (TLARS). */
 TEST_F(TRexGVSTest, Construction_DefaultParametersDoNotThrow) {
     EXPECT_NO_THROW({
-        TRexGVSSelector selector(X_map, y_map, 0.1, TRexGVSControl(), 42, false);
+        auto selector_control = TRexGVSControl();
+        selector_control.seed = 42;
+        selector_control.verbose = false;
+        TRexGVSSelector selector(X_map, y_map, selector_control);
     });
 }
 
@@ -212,7 +221,9 @@ TEST_F(TRexGVSTest, Control_BaseSettingsAreFieldsOfTheControl) {
     ctrl.K = 7;
     ctrl.max_dummy_multiplier = 3;
     ctrl.use_max_T_stop = false;
-    TRexGVSSelector selector(X_map, y_map, 0.1, ctrl, 42, false);
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexGVSSelector selector(X_map, y_map, ctrl);
     EXPECT_EQ(selector.get_K(), 7U);
     EXPECT_EQ(selector.get_max_dummy_multiplier(), 3U);
     EXPECT_FALSE(selector.get_use_max_T_stop());
@@ -233,7 +244,9 @@ TEST_F(TRexGVSTest, DataIntegrity_XRestoredAfterSelect) {
     gvs_params.max_dummy_multiplier = 2;
     gvs_params.solver_type = TSolverType::TENET;
 
-    TRexGVSSelector selector(X_map, y_map, 0.1, gvs_params, 42, false);
+    gvs_params.seed = 42;
+    gvs_params.verbose = false;
+    TRexGVSSelector selector(X_map, y_map, gvs_params);
     selector.select();
 
     EXPECT_TRUE(X.isApprox(X_copy, 1e-12))
@@ -253,7 +266,9 @@ TEST_F(TRexGVSTest, DataIntegrity_XRestoredOnDestruction) {
     gvs_params.solver_type = TSolverType::TENET;
 
     {
-        TRexGVSSelector selector(X_map, y_map, 0.1, gvs_params, 42, false);
+        gvs_params.seed = 42;
+        gvs_params.verbose = false;
+        TRexGVSSelector selector(X_map, y_map, gvs_params);
         // X is now normalized. Destructor fires here.
     }
 
@@ -328,7 +343,10 @@ void run_gvs_select_e2e(GVSType gvs_type,
     ctrl.K = 5;
     ctrl.max_dummy_multiplier = 2;
 
-    TRexGVSSelector trex(X_map, y_map, 0.2, ctrl, 42, false);
+    ctrl.tFDR = 0.2;
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexGVSSelector trex(X_map, y_map, ctrl);
     auto result = trex.select();
     const auto& g = trex.get_result();
 
@@ -430,7 +448,10 @@ TEST_F(TRexGVSTest, MemmapMatchesInMemory) {
         ctrl.max_dummy_multiplier = 2;
         ctrl.use_memory_mapping = use_memory_mapping;
     
-        TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexGVSSelector trex(Xm, ym, ctrl);
         return trex.select().selected_var;
     };
 
@@ -490,7 +511,10 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnIenLambdaMethodForEN) {
     ctrl.K = 3;
     ctrl.max_dummy_multiplier = 2;
 
-    EXPECT_THROW(TRexGVSSelector(Xm, ym, 0.2, ctrl, 42, false), std::invalid_argument);
+    ctrl.tFDR = 0.2;
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    EXPECT_THROW(TRexGVSSelector(Xm, ym, ctrl), std::invalid_argument);
 }
 
 
@@ -510,7 +534,10 @@ TEST_F(TRexGVSTest, EndToEnd_TIENETMatchesTIENETAug) {
         ctrl.solver_type = st;
         ctrl.K = 5;
         ctrl.max_dummy_multiplier = 2;
-        TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexGVSSelector trex(Xm, ym, ctrl);
         return trex.select().selected_var;
     };
 
@@ -539,7 +566,10 @@ TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET) {
         ctrl.solver_type = st;
         ctrl.K = 5;
         ctrl.max_dummy_multiplier = 2;
-        TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexGVSSelector trex(Xm, ym, ctrl);
         return trex.select().selected_var;
     };
 
@@ -582,7 +612,10 @@ TEST_F(TRexGVSTest, EndToEnd_TENETAugMatchesTENET_FixedLambda2) {
         ctrl.solver_type = st;
         ctrl.K = 20;
         ctrl.max_dummy_multiplier = 10;
-        TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 1, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 1;
+        ctrl.verbose = false;
+        TRexGVSSelector trex(Xm, ym, ctrl);
         return trex.select().selected_var;
     };
 
@@ -626,7 +659,10 @@ Eigen::VectorXi run_gvs_with_mode(
     ctrl.max_dummy_multiplier = 2;
     ctrl.scaling_mode = mode;
 
-    TRexGVSSelector trex(Xm, ym, 0.2, ctrl, seed, false);
+    ctrl.tFDR = 0.2;
+    ctrl.seed = seed;
+    ctrl.verbose = false;
+    TRexGVSSelector trex(Xm, ym, ctrl);
     return trex.select().selected_var;
 }
 
@@ -704,7 +740,10 @@ TEST_F(TRexGVSTest, ScalingModeParity_IEN_FixedLambda2) {
         ctrl.K = 5;
         ctrl.max_dummy_multiplier = 2;
         ctrl.scaling_mode = mode;
-        TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexGVSSelector trex(Xm, ym, ctrl);
         return trex.select().selected_var;
     };
 
@@ -736,7 +775,10 @@ TEST_F(TRexGVSTest, Result_NamesTheOriginOfTheGroups) {
         ctrl.lambda2 = 1.0;
         ctrl.K = 5;
         ctrl.max_dummy_multiplier = 2;
-        TRexGVSSelector trex(Xm, ym, 0.2, ctrl, 42, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexGVSSelector trex(Xm, ym, ctrl);
         trex.select();
         return trex.get_result();
     };
@@ -787,7 +829,10 @@ TEST(TRexGVSLambda2Rule, DefaultResolvesByTrack) {
         ctrl.solver_type = TSolverType::TIENET;
         ctrl.K = 5;
         ctrl.max_dummy_multiplier = 2;
-        TRexGVSSelector trex(X_map, y_map, 0.2, ctrl, 42, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexGVSSelector trex(X_map, y_map, ctrl);
         const auto res = trex.select();
         return std::make_pair(trex.get_result().lambda2_used, Eigen::VectorXi(res.selected_var));
     };
@@ -803,7 +848,10 @@ TEST(TRexGVSLambda2Rule, DefaultResolvesByTrack) {
     TRexGVSControl en;
     en.gvs_type = GVSType::EN;
     en.lambda2_method = GVSLambda2Method::CV_1SE_IEN_CCD;
-    EXPECT_THROW(TRexGVSSelector(X_map, y_map, 0.2, en, 42, false),
+    en.tFDR = 0.2;
+    en.seed = 42;
+    en.verbose = false;
+    EXPECT_THROW(TRexGVSSelector(X_map, y_map, en),
                  std::invalid_argument);
 }
 
@@ -814,7 +862,10 @@ TEST_F(TRexGVSTest, Getters_ReadTheFieldsOfTheResult) {
     control.K = 3;
     control.max_dummy_multiplier = 2;
     control.lambda2 = 0.5;
-    TRexGVSSelector selector(X_map, y_map, 0.2, control, 7, false);
+    control.tFDR = 0.2;
+    control.seed = 7;
+    control.verbose = false;
+    TRexGVSSelector selector(X_map, y_map, control);
 
     // Before select(): the defaults of the result
     const TRexGVSResult fresh{};

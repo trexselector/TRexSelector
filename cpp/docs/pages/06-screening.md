@@ -39,12 +39,13 @@ and also holds the settings of TRexControl, such as `K`. `select()` returns the 
 `get_result()` the screening result with the estimated FDR. Every screening field of that result is a
 getter of the selector as well, such as `get_estimated_FDR()`.
 
-Two base settings follow special rules under T-Rex+Screening.
+Three base settings follow special rules under T-Rex+Screening.
 
-| Field                  | Rule under T-Rex+Screening                                              |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `max_dummy_multiplier` | Pinned to 1, because screening always uses exactly \f$L = p\f$ dummies. |
-| `lloop_strategy`       | `HCONCAT` and `SKIPL` are not allowed.                                  |
+| Field                  | Rule under T-Rex+Screening                                                    |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `max_dummy_multiplier` | Pinned to 1, because screening always uses exactly \f$L = p\f$ dummies.       |
+| `lloop_strategy`       | `HCONCAT` and `SKIPL` are not allowed.                                        |
+| `tFDR`                 | Has no effect, because the screening estimates the FDR and aims at no target. |
 
 \snippet{trimleft} screening.cpp screen
 \output{screening.screen.txt}
@@ -131,7 +132,7 @@ phenotype.
 Its control, TRexBiobankScreeningControl, sets the acceptance window through `lower_bound_FDR` and
 `upper_bound_FDR`. It takes the screening and the base settings on one level, and the base settings
 serve both the screening runs and the fallback selector. The target level of the fallback is the
-argument `tFDR` of the constructor. `use_bootstrap_ci` has no effect here, because both the ordinary and
+field `tFDR` of the control. `use_bootstrap_ci` has no effect here, because both the ordinary and
 the bootstrap variant are always computed, and `HCONCAT` and `SKIPL` stay not allowed.
 
 The phenotypes draw independent dummies, because phenotype `i` (0-based) runs with the seed `seed + i`.

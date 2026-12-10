@@ -79,7 +79,11 @@ TEST(TRexRestore, RestoreBeforeSelectGivesXBack) {
     Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
-    TRexSelector sel(Xm, ym, /*tFDR=*/0.2, smallControl(), /*seed=*/3, /*verbose=*/false);
+    auto sel_control = smallControl();
+    sel_control.tFDR = 0.2;
+    sel_control.seed = 3;
+    sel_control.verbose = false;
+    TRexSelector sel(Xm, ym, sel_control);
     EXPECT_FALSE(d.X.isApprox(X0, 1e-12));           // normalized in place
     EXPECT_TRUE(bufreg::is_claimed(d.X.data()));
 
@@ -94,7 +98,11 @@ TEST(TRexRestore, RestoreBeforeSelectGivesXBack) {
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));             // and left X alone
 
     // The buffer is free for a new selector, which runs normally
-    TRexSelector fresh(Xm, ym, 0.2, smallControl(), 3, false);
+    auto fresh_control = smallControl();
+    fresh_control.tFDR = 0.2;
+    fresh_control.seed = 3;
+    fresh_control.verbose = false;
+    TRexSelector fresh(Xm, ym, fresh_control);
     EXPECT_NO_THROW(fresh.select());
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
 }
@@ -108,7 +116,11 @@ TEST(TRexRestore, RestoreAfterSelectIsNoOp) {
     Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
-    TRexSelector sel(Xm, ym, 0.2, smallControl(), 3, false);
+    auto sel_control = smallControl();
+    sel_control.tFDR = 0.2;
+    sel_control.seed = 3;
+    sel_control.verbose = false;
+    TRexSelector sel(Xm, ym, sel_control);
     sel.select();
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
     const Eigen::MatrixXd X_after = d.X;
@@ -125,7 +137,8 @@ TEST(TRexRestore, ScreeningSelectorHonoursRestore) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
     TRexScreeningControl sctrl;
-    TRexScreeningSelector sel(Xm, ym, sctrl, /*seed=*/7);
+    sctrl.seed = 7;
+    TRexScreeningSelector sel(Xm, ym, sctrl);
     sel.restore();
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
     EXPECT_THROW(sel.select(), std::runtime_error);
@@ -142,7 +155,11 @@ TEST(TRexRestore, SecondSelectThrows) {
     Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
-    TRexSelector sel(Xm, ym, 0.2, smallControl(), 3, false);
+    auto sel_control = smallControl();
+    sel_control.tFDR = 0.2;
+    sel_control.seed = 3;
+    sel_control.verbose = false;
+    TRexSelector sel(Xm, ym, sel_control);
     sel.select();
     const std::vector<std::size_t> first = sel.get_selected_indices();
     const Eigen::MatrixXd X_after = d.X;
@@ -154,7 +171,11 @@ TEST(TRexRestore, SecondSelectThrows) {
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
 
     // A new selector on the same matrix repeats the run.
-    TRexSelector again(Xm, ym, 0.2, smallControl(), 3, false);
+    auto again_control = smallControl();
+    again_control.tFDR = 0.2;
+    again_control.seed = 3;
+    again_control.verbose = false;
+    TRexSelector again(Xm, ym, again_control);
     again.select();
     EXPECT_EQ(again.get_selected_indices(), first);
 }
@@ -172,7 +193,10 @@ TEST(TRexRestore, SecondSelectThrowsUnderScalingNone) {
 
     TRexControl ctrl = smallControl();
     ctrl.scaling_mode = trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode::NONE;
-    TRexSelector sel(Xm, ym, 0.2, ctrl, 3, false);
+    ctrl.tFDR = 0.2;
+    ctrl.seed = 3;
+    ctrl.verbose = false;
+    TRexSelector sel(Xm, ym, ctrl);
     EXPECT_NO_THROW(sel.select());
     EXPECT_THROW(sel.select(), std::runtime_error);
 }
@@ -186,7 +210,8 @@ TEST(TRexRestore, ScreeningSelectorRunsOnce) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
     TRexScreeningControl sctrl;
-    TRexScreeningSelector sel(Xm, ym, sctrl, /*seed=*/7);
+    sctrl.seed = 7;
+    TRexScreeningSelector sel(Xm, ym, sctrl);
     EXPECT_NO_THROW(sel.select());
     EXPECT_THROW(sel.select(), std::runtime_error);
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
@@ -206,7 +231,10 @@ TEST(TRexRestore, SelectEndingWithAnErrorGivesXBack) {
 
     TRexControl ctrl = smallControl();
     ctrl.solver_type = TSolverType::TIENET;
-    TRexSelector sel(Xm, ym, /*tFDR=*/0.2, ctrl, /*seed=*/3, /*verbose=*/false);
+    ctrl.tFDR = 0.2;
+    ctrl.seed = 3;
+    ctrl.verbose = false;
+    TRexSelector sel(Xm, ym, ctrl);
     EXPECT_FALSE(d.X.isApprox(X0, 1e-12));                   // normalized in place
 
     try {

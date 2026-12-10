@@ -84,7 +84,10 @@ run_single_spca(Eigen::MatrixXd X_centered,
 
     Eigen::Map<Eigen::MatrixXd> X_map(
         X_centered.data(), X_centered.rows(), X_centered.cols());
-    TRexSPCASelector spca(X_map, M, tFDR, ctrl, static_cast<int>(seed));
+    ctrl.M = M;
+    ctrl.tFDR = tFDR;
+    ctrl.seed = static_cast<int>(seed);
+    TRexSPCASelector spca(X_map, ctrl);
     return spca.select().active_sets;
 }
 

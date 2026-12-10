@@ -267,16 +267,15 @@ public:
      * @param X             Feature matrix (n × p) — Eigen::Map, not copied.
      * @param y             Response vector (n × 1) — Eigen::Map, copied internally.
      * @param screening_control Control parameters: the base settings (solver, dummy
-     *                      strategy, memory mapping) and the screening-specific ones.
+     *                      strategy, memory mapping), the screening-specific ones,
+     *                      the `seed` and the output `verbose`. The field `tFDR` has
+     *                      no effect, because the screening estimates the FDR.
      *                      Accepted lloop_strategy: STANDARD, SEEDED, PERMUTATION,
      *                      PERMUTATION_SEEDED (HCONCAT and SKIPL describe the growth
      *                      of the L-loop, which screening does not have).
      *                      `max_dummy_multiplier` is pinned to 1 internally, because
      *                      screening always runs at exactly L = p dummies, which
      *                      also sizes memory-mapped D files at the width in use.
-     * @param seed          Random seed. A negative value (default: -1) gives a run
-     *                      that is not reproducible.
-     * @param verbose       Enable verbose output.
      *
      * @throws std::invalid_argument on an unsupported lloop_strategy
      *         (HCONCAT / SKIPL).
@@ -284,8 +283,22 @@ public:
     TRexScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::VectorXd>& y,
-        TRexScreeningControl screening_control = TRexScreeningControl(),
-        int  seed    = -1,
+        TRexScreeningControl screening_control = TRexScreeningControl()
+    );
+
+    /**
+     * @brief The released form, which takes the seed and the output as
+     *        arguments.
+     * @deprecated Use TRexScreeningSelector(X, y, screening_control) with the
+     *             fields seed and verbose of the control. The arguments
+     *             overwrite these fields of a copy of screening_control.
+     */
+    [[deprecated("Use TRexScreeningSelector(X, y, screening_control) with screening_control.seed and .verbose")]]
+    TRexScreeningSelector(
+        Eigen::Map<Eigen::MatrixXd>& X,
+        Eigen::Map<Eigen::VectorXd>& y,
+        TRexScreeningControl screening_control,
+        int  seed,
         bool verbose = true
     );
 

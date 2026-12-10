@@ -8,6 +8,64 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-10
+
+#### The selectors take their data and one control, which holds tFDR, seed and verbose
+
+- His decision on Q11c of step 0 of the harmony fixes, option 2 with the points (a) to (d) of 2026-12-09
+  (notes/research/harmony_audit/STEP0_ANSWERS.md), and his word on the seven questions of the design note
+  notes/plan/selector_shape.md on 2026-12-10.
+- The shape. Every selector of the AD family takes its data and one control, and `select()` runs it, such as
+  `TRexDASelector(X, y, da_control)` and `TRexSPCASelector(X, spca_control)`. R has the shape in its functions,
+  `trex_da_selector(X, y, da_control = NULL)`, and Python in its classes with `None`.
+- The fields. `TRexControl` holds `tFDR` as its first field and `seed` and `verbose` as its last ones (Q1), and
+  the six derived controls inherit them with the defaults of the constructors before: `tFDR = 0.1`, `seed = -1`,
+  and `verbose = true` except in the biobank screening and T-Rex+SPCA. `TRexSPCAControl` holds `M` with the
+  default 2 (Q2, "TRex+SPCA with default M = 1 is nonsense, if we set a default set it to 2"), and its `tFDR`
+  defaults to 0.1, where both were required. The biobank screening reads `tFDR` as the target of the fallback,
+  so `target_FDR_trex` of 1.0.3 returns as an old name of `tFDR` that warns for one release in Python and R, and
+  the C++ script rewrites it. T-Rex+Screening ignores `tFDR`, and the table of the special rules on guide page 6
+  lists it. R takes the three as arguments of the seven control functions, `tFDR` first, so a positional call
+  of 2.0.3 stops with the error of `tFDR`. `trex_tikhonov_control()` checks them first, because its check of
+  `tikhonov_K` named the wrong argument for such a call. The old name `trex_biobank_control()` keeps its
+  argument order of 2.0.3. The Python controls take their fields as keywords and copy (Q3), and the fields stay
+  writable.
+- The power rules take `(X, y, control, rule_control)`. `Lambda2PowerRuleControl`, in R
+  `trex_lambda2_power_rule_control()`, holds `grid` and `knee_tolerance`, and `Lambda2PowerRuleConfig` stays one
+  release as a deprecated alias (Q5). The two controls stay apart (Q7). A negative seed draws one seed that
+  every probe shares, and `Lambda2PowerRuleResult::seed` reports it, so the refusal of a negative seed left. R
+  and Python take the seed -1 of the control by default, where 1.0.3 and 2.0.3 used 0. Under `verbose` a rule
+  prints one line per grid point, and its probes run quiet (Q6).
+- The released forms (point d). The forms of C++ 1.0.3 compile as `[[deprecated]]` overloads, which copy the
+  control, write the arguments into the copy and delegate, and the biobank form of 1.0.3 compiles again. In R
+  `$new()` of the seven class names takes the arguments of 2.0.3, and the power rules of 2.0.3 run with one
+  warning and their seed 0. In Python `run_arguments` of _deprecation.py warns per argument of 1.0.3 and writes
+  it into a copy of the control, and `select(M, tFDR)` of T-Rex+SPCA runs for one release (Q4). The base control
+  `trex_control` stays an error. The forms that only dev_beyond had left without a shim.
+- The call sites. The tools in notes/tools/audit/selector_shape/ rewrote 248 C++ test calls, 321 R test calls
+  and 222 Python test calls, and 116 calls of the guides, the examples and the READMEs (36 C++, 39 R, 41
+  Python). 18 C++ calls of the biobank form of dev_beyond went by a pattern and 9 by hand. New tests:
+  test_trex_selector_shape.cpp pins the defaults per class, every released form against the new one, the old
+  name of the rule control, the output of the rules and the target that T-Rex+Screening ignores. R and Python
+  pin the same in test-trex_selector.R and test_selector_shape.py.
+- The texts. The help on the three surfaces, the prose of the guide pages 1, 3, 6, 7 and 8, the README knit
+  from README.Rmd, the R NEWS and MIGRATION.md, whose C++ part takes the shapes from names_cpp.json and whose
+  Python part takes them from tests/migration_data.py.
+- Two findings outside the step, for his word. T-Rex+SPCA gives `X` back within 4.4e-16 and not bit-exact,
+  while the C++ tests pin 1e-12. The output of C++ under `verbose` reaches Python through `std::cout` without a
+  flush, so it can appear late.
+- Round n on the working tree (2026-12-10, build_2026-12-10a, logs in
+  notes/tools/platform/logs_round_n_worktree_e6c73be2_2026-12-10) was green on all eight steps. C++ 830 of 830 on
+  macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64. R 4,045 on macOS and 4,036 on Ubuntu with WARN 0,
+  also in the three builds of the CRAN stand-in. pytest 1,184 without a warning on macOS, Ubuntu and the five
+  manylinux wheels. R CMD check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container.
+  Sphinx gave six warnings, where round m gave none. The paragraph on the calls of 1.0.3 stood behind the
+  parameters in four docstrings of the package root, so numpydoc read it as parameters. It stands before them
+  now, and Sphinx gives no warning.
+- His wording on guide page 1, "The control object holds ...", on the three surfaces. Round o on that tree
+  (build_2026-12-10b, logs in notes/tools/platform/logs_round_o_worktree_e6c73be2_2026-12-10) was green on all
+  eight steps with the counts of round n and no Sphinx warning.
+
 ### 2026-12-09
 
 #### Fix: The R T-solver getters count in the merged index space, the GVS lambda2 grid has 100 points

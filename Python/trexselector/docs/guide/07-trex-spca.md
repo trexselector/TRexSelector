@@ -70,8 +70,9 @@ at its smaller scale, and green ticks mark the true supports.
 
 ## Running the selector
 
-`TRexSPCASelector(X, M, tFDR, spca_control, seed, verbose)` takes the design, the number of components
-`M`, the target FDR and one control, and `select()` extracts the components and returns the result.
+`TRexSPCASelector(X, spca_control)` takes the design and one control, which holds the number of
+components `M` (2 by default), the target FDR `tFDR` of each component and the `seed`, and `select()`
+extracts the components and returns the result.
 The elastic-net penalty of the inner selector is chosen by cross-validation by default. `X` is
 centered in place during `select()` and restored on return. The number of random experiments `K` of
 the inner selector is a field of the control.
@@ -80,7 +81,8 @@ the inner selector is a field of the control.
 spca_control = tsn.TRexSPCAControl()
 spca_control.K = 10
 
-spca = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=spca_control, seed=9, verbose=False)
+spca_control.seed = 9
+spca = tsn.TRexSPCASelector(X, spca_control)
 res = spca.select()
 res.active_sets
 ```
@@ -165,7 +167,8 @@ thr_control = tsn.TRexSPCAControl()
 thr_control.spca_mode = tsn.SPCAMode.THRESHOLDED
 thr_control.K = 10
 
-thr = tsn.TRexSPCASelector(X, M=2, tFDR=0.1, spca_control=thr_control, seed=9, verbose=False)
+thr_control.seed = 9
+thr = tsn.TRexSPCASelector(X, thr_control)
 thr_res = thr.select()
 for m in range(2):
     print(f"loading {m + 1}, non-zero at:", np.flatnonzero(thr_res.V[:, m]).tolist())

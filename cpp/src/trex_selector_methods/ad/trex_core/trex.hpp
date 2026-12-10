@@ -121,9 +121,19 @@ enum class LLoopStrategy {
 
 
 /**
- * @brief Algorithmic control parameters for T-Rex Selector.
+ * @brief Control of the T-Rex selector: the target FDR level, the algorithmic
+ *        settings, the seed and the output. Every selector takes its data and
+ *        one control, which derives from this one.
  */
 struct TRexControl {
+
+    // ====================================
+    // Target
+    // ====================================
+
+    /** @brief Target FDR level in [0, 1] (default: 0.1). T-Rex+Screening
+     *  estimates the FDR and does not use it. */
+    double tFDR = 0.1;
 
     // ====================================
     // Experiment Configuration
@@ -278,7 +288,33 @@ struct TRexControl {
      *  example a dictionary whose columns must not be centered. */
     bool precentered = false;
 
+    // ===================================
+    // Seed and Output
+    // ===================================
+
+    /** @brief Random seed (default: -1). A seed >= 0 makes the run
+     *  deterministic and reproducible: the same seed draws the same dummies.
+     *  A negative seed draws them from the hardware entropy source, and the
+     *  run is not reproducible bit by bit. A Monte Carlo study gives every
+     *  trial a seed of its own, or uses -1. */
+    int seed = -1;
+
+    /** @brief Print progress (default: true). */
+    bool verbose = true;
+
 };
+
+/** @brief A copy of a control with the target, the seed and the output of a
+ *  call of the released form written into it. The deprecated constructors
+ *  take this way to the constructor of the control. */
+template <class Control>
+Control control_with_arguments(Control control, double tFDR, int seed, bool verbose)
+{
+    control.tFDR    = tFDR;
+    control.seed    = seed;
+    control.verbose = verbose;
+    return control;
+}
 
 /** @brief Old name of TRexControl.
  *  @deprecated Use TRexControl. */
@@ -394,16 +430,16 @@ protected:
     // Data Members — Configuration
     // ============================================================
 
-    /** @brief Target False Discovery Rate. */
+    /** @brief Target FDR level (TRexControl::tFDR). */
     const double tFDR_;
 
-    /** @brief Algorithmic control parameters. */
+    /** @brief The control, with the defaults resolved. */
     const TRexControl trex_control_;
 
-    /** @brief Random seed. */
+    /** @brief Random seed (TRexControl::seed). */
     const int seed_;
 
-    /** @brief Verbose output flag. */
+    /** @brief Verbose output flag (TRexControl::verbose). */
     const bool verbose_;
 
     /** @brief Numerical tolerance.
@@ -564,23 +600,30 @@ public:
      *
      * @param X Design matrix (n x p) — Eigen::Map, not copied.
      * @param y Response vector (n x 1) — Eigen::Map, copied internally.
-     * @param tFDR Target False Discovery Rate in [0, 1] (default: 0.1).
-     * @param trex_control Algorithmic control parameters.
-     * @param seed Random seed (default: -1). A seed >= 0 makes the run
-     *        deterministic and reproducible: the same seed draws the same
-     *        dummies. A negative seed draws them from the hardware entropy
-     *        source, and the run is not reproducible bit by bit. A Monte Carlo
-     *        study gives every trial a seed of its own, or uses -1.
-     * @param verbose Enable verbose output (default: true).
+     * @param trex_control The control: the target FDR level `tFDR`, the
+     *        algorithmic settings, the `seed` and the output `verbose`. The
+     *        selector keeps a copy.
      *
-     * @throws std::invalid_argument for an argument or a control value out of
-     *         range, a response of the wrong length, a non-finite entry of X
-     *         or y, or a dead column of X.
+     * @throws std::invalid_argument for a control value out of range, a
+     *         response of the wrong length, a non-finite entry of X or y, or a
+     *         dead column of X.
      * @throws std::runtime_error if another live selector or solver holds X.
      */
     TRexSelector(Eigen::Map<Eigen::MatrixXd>& X,
                  Eigen::Map<Eigen::VectorXd>& y,
-                 double tFDR = 0.1,
+                 TRexControl trex_control = TRexControl());
+
+    /**
+     * @brief The released form, which takes the target, the seed and the
+     *        output as arguments.
+     * @deprecated Use TRexSelector(X, y, trex_control) with the fields tFDR,
+     *             seed and verbose of the control. The arguments overwrite
+     *             these fields of a copy of trex_control.
+     */
+    [[deprecated("Use TRexSelector(X, y, trex_control) with trex_control.tFDR, .seed and .verbose")]]
+    TRexSelector(Eigen::Map<Eigen::MatrixXd>& X,
+                 Eigen::Map<Eigen::VectorXd>& y,
+                 double tFDR,
                  TRexControl trex_control = TRexControl(),
                  int seed = -1,
                  bool verbose = true);

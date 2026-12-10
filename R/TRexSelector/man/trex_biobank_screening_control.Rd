@@ -6,6 +6,7 @@
 \title{T-Rex Biobank Screening Control Parameters}
 \usage{
 trex_biobank_screening_control(
+  tFDR = 0.1,
   lower_bound_FDR = 0.05,
   upper_bound_FDR = 0.15,
   use_bootstrap_ci = FALSE,
@@ -37,10 +38,15 @@ trex_biobank_screening_control(
   dummy_distribution = trex_dummy_distribution(),
   scaling_mode = "L2",
   precentered = FALSE,
+  seed = -1,
+  verbose = FALSE,
   ...
 )
 }
 \arguments{
+\item{tFDR}{Target FDR level of the fallback T-Rex selector in \code{[0, 1]} (default: 0.1). The
+screening runs estimate the FDR and do not use it.}
+
 \item{lower_bound_FDR}{Lower bound of the accepted range of the FDR estimate of the
 screening (default: 0.05). An estimate below it suggests too little power.}
 
@@ -221,6 +227,12 @@ selector warns once if a column of \code{X} or \code{y} is not centered. \code{F
 and \code{y} as supplied, for example a dictionary whose columns must not be centered. Under
 \code{"L2"} and \code{"ZSCORE"} the selector centers itself and the field has no effect.}
 
+\item{seed}{Random seed (default: -1). A seed of 0 or more makes the run deterministic and
+reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
+entropy source, and the run is not reproducible bit by bit.}
+
+\item{verbose}{Whether to print progress (default: FALSE).}
+
 \item{...}{Takes the old names \code{cor_coef}, \code{rho_thr_DA}, \code{trex_method} and \code{use_bootstrap_CI}
 of the arguments \code{corr_coef}, \code{rho_thresh_da}, \code{screening_method} and
 \code{use_bootstrap_ci} for one release. The old names are deprecated
@@ -231,10 +243,10 @@ A named list for use in TRexBiobankScreeningSelector.
 }
 \description{
 Build a control list for TRexBiobankScreeningSelector: the accepted range of the
-FDR estimate of the screening, the settings of the screening and the base settings. The target
-FDR level of the fallback T-Rex selector is the argument \code{tFDR} of the selector.
-\code{trex_biobank_control()} is the old name of this function. It is deprecated, warns and
-calls \code{trex_biobank_screening_control()}.
+FDR estimate of the screening, the settings of the screening and the base settings.
+\code{trex_biobank_control()} is the old name of this function, with its arguments of 2.0.3
+(\code{lower_bound_FDR}, \code{upper_bound_FDR}, \code{target_FDR_trex}) in their order. It is
+deprecated, warns and calls \code{trex_biobank_screening_control()}.
 }
 \examples{
 trex_biobank_screening_control()
@@ -263,6 +275,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

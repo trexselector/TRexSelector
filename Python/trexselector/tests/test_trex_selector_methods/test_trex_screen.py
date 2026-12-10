@@ -14,8 +14,7 @@ import trexselector
 
 def test_instantiation(signal_data, fast):
     X, y, n, p = signal_data
-    sel = trexselector.TRexScreeningSelector(X, y, screening_control=fast(trexselector.TRexScreeningControl()),
-                                             verbose=False)
+    sel = trexselector.TRexScreeningSelector(X, y, fast(trexselector.TRexScreeningControl(verbose=False)))
     assert sel is not None
 
 
@@ -23,8 +22,7 @@ def test_dimension_mismatch_raises(signal_data, fast):
     X, y, n, p = signal_data
     y_bad = np.random.randn(n + 10)
     with pytest.raises(Exception):
-        trexselector.TRexScreeningSelector(X, y_bad, screening_control=fast(trexselector.TRexScreeningControl()),
-                                           verbose=False)
+        trexselector.TRexScreeningSelector(X, y_bad, fast(trexselector.TRexScreeningControl(verbose=False)))
 
 
 # ---------------------------------------------------------------------------
@@ -33,8 +31,7 @@ def test_dimension_mismatch_raises(signal_data, fast):
 
 def test_execution_and_result(signal_data, fast):
     X, y, n, p = signal_data
-    sel = trexselector.TRexScreeningSelector(X, y, screening_control=fast(trexselector.TRexScreeningControl()),
-                                             verbose=False)
+    sel = trexselector.TRexScreeningSelector(X, y, fast(trexselector.TRexScreeningControl(verbose=False)))
     res = sel.select()
 
     assert res is not None
@@ -47,8 +44,7 @@ def test_execution_and_result(signal_data, fast):
 
 def test_screen_result_fields(signal_data, fast):
     X, y, n, p = signal_data
-    sel = trexselector.TRexScreeningSelector(X, y, screening_control=fast(trexselector.TRexScreeningControl()),
-                                             verbose=False)
+    sel = trexselector.TRexScreeningSelector(X, y, fast(trexselector.TRexScreeningControl(verbose=False)))
     screen_res = sel.select()
     assert screen_res is not None
     assert isinstance(screen_res.estimated_FDR, float)
@@ -85,8 +81,7 @@ def test_screen_control_fields():
 
 def test_base_properties(signal_data, fast):
     X, y, n, p = signal_data
-    sel = trexselector.TRexScreeningSelector(X, y, screening_control=fast(trexselector.TRexScreeningControl()),
-                                             verbose=False)
+    sel = trexselector.TRexScreeningSelector(X, y, fast(trexselector.TRexScreeningControl(verbose=False)))
     sel.select()
 
     assert isinstance(sel.tFDR, float)
@@ -112,7 +107,8 @@ def test_screen_method_variants(signal_data, method):
     screen_ctrl.screening_method = method
     if method == trexselector.ScreeningMethod.TREX_DA_BLOCK_EQUI:
         screen_ctrl.n_blocks = 2
-    sel = trexselector.TRexScreeningSelector(X, y, screening_control=screen_ctrl, verbose=False)
+    screen_ctrl.verbose = False
+    sel = trexselector.TRexScreeningSelector(X, y, screen_ctrl)
     res = sel.select()
     assert res is not None
     assert isinstance(res.estimated_FDR, float)
@@ -133,7 +129,8 @@ def test_screen_rejects_invalid_rho_threshold(signal_data, method, rho_thr):
     screen_ctrl.screening_method = method
     screen_ctrl.rho_thresh_da = rho_thr
     with pytest.raises(ValueError, match="rho_thresh_da"):
-        trexselector.TRexScreeningSelector(X, y, screening_control=screen_ctrl, verbose=False)
+        screen_ctrl.verbose = False
+        trexselector.TRexScreeningSelector(X, y, screen_ctrl)
 
 
 @pytest.mark.parametrize("n_blocks", [0, 21])
@@ -144,7 +141,8 @@ def test_screen_rejects_invalid_block_count(signal_data, n_blocks):
     screen_ctrl.screening_method = trexselector.ScreeningMethod.TREX_DA_BLOCK_EQUI
     screen_ctrl.n_blocks = n_blocks
     with pytest.raises(ValueError, match="n_blocks"):
-        trexselector.TRexScreeningSelector(X, y, screening_control=screen_ctrl, verbose=False)
+        screen_ctrl.verbose = False
+        trexselector.TRexScreeningSelector(X, y, screen_ctrl)
 
 
 def test_screen_ar1_window_edges(signal_data):
@@ -157,8 +155,9 @@ def test_screen_ar1_window_edges(signal_data):
         screen_ctrl.screening_method = trexselector.ScreeningMethod.TREX_DA_AR1
         screen_ctrl.corr_coef = corr_coef
         screen_ctrl.rho_thresh_da = rho_thr
-        sel = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), screening_control=screen_ctrl, seed=7,
-                                                 verbose=False)
+        screen_ctrl.seed = 7
+        screen_ctrl.verbose = False
+        sel = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), screen_ctrl)
         return sel.select()
 
     neg, pos = run(-0.5, 0.02), run(0.5, 0.02)
@@ -185,8 +184,9 @@ def test_screen_unusable_coefficient_is_estimated(signal_data, method, warning_t
     def run(corr_coef):
         screen_ctrl.screening_method = method
         screen_ctrl.corr_coef = corr_coef
-        sel = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), screening_control=screen_ctrl, seed=7,
-                                                 verbose=False)
+        screen_ctrl.seed = 7
+        screen_ctrl.verbose = False
+        sel = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), screen_ctrl)
         result, texts = warning_texts(sel.select)
         return result.corr_coef_used, " ".join(texts)
 
@@ -218,7 +218,8 @@ def test_screen_rejects_invalid_bootstrap_parameters(signal_data, field, value, 
     screen_ctrl.use_bootstrap_ci = use_bootstrap
     setattr(screen_ctrl, field, value)
     with pytest.raises(ValueError, match=field):
-        trexselector.TRexScreeningSelector(X, y, screening_control=screen_ctrl, verbose=False)
+        screen_ctrl.verbose = False
+        trexselector.TRexScreeningSelector(X, y, screen_ctrl)
 
 
 @pytest.mark.parametrize("use_bootstrap", [False, True])
@@ -237,13 +238,15 @@ def test_screen_empty_selection_reports_one(use_bootstrap):
     screen_ctrl = trexselector.TRexScreeningControl()
     screen_ctrl.use_bootstrap_ci = use_bootstrap
     screen_ctrl.R_boot = 100
-    res = trexselector.TRexScreeningSelector(X.copy(order="F"), y_orth, screening_control=screen_ctrl,
-                                             seed=5, verbose=False).select()
+    screen_ctrl.seed = 5
+    screen_ctrl.verbose = False
+    res = trexselector.TRexScreeningSelector(X.copy(order="F"), y_orth, screen_ctrl).select()
     assert np.asarray(res.selected_var).sum() == 0
     assert res.estimated_FDR == pytest.approx(1.0)
 
     y_signal = 5 * X[:, 1] - 5 * X[:, 9] + 5 * X[:, 20] + 0.1 * y_noise
-    res = trexselector.TRexScreeningSelector(X.copy(order="F"), y_signal, seed=5, verbose=False).select()
+    control = trexselector.TRexScreeningControl(seed=5, verbose=False)
+    res = trexselector.TRexScreeningSelector(X.copy(order="F"), y_signal, control).select()
     selected = np.asarray(res.selected_var).sum()
     assert selected > 0
     assert res.estimated_FDR == pytest.approx(1.0 / selected)
@@ -260,8 +263,9 @@ def test_screen_nn_groups_and_empty_group(signal_data):
         screen_ctrl.screening_method = method
         screen_ctrl.corr_coef = 0.5
         screen_ctrl.rho_thresh_da = rho_thr
-        sel = trexselector.TRexScreeningSelector(X_run.copy(order="F"), y_run.copy(), screening_control=screen_ctrl,
-                                                 seed=7, verbose=False)
+        screen_ctrl.seed = 7
+        screen_ctrl.verbose = False
+        sel = trexselector.TRexScreeningSelector(X_run.copy(order="F"), y_run.copy(), screen_ctrl)
         return sel.select()
 
     method = trexselector.ScreeningMethod
@@ -289,7 +293,8 @@ def test_screen_auto_estimate_cor(signal_data):
     screen_ctrl.K = 3
     screen_ctrl.screening_method = trexselector.ScreeningMethod.TREX_DA_AR1
     screen_ctrl.corr_coef = -2.0  # sentinel: auto-estimate
-    sel = trexselector.TRexScreeningSelector(X, y, screening_control=screen_ctrl, verbose=False)
+    screen_ctrl.verbose = False
+    sel = trexselector.TRexScreeningSelector(X, y, screen_ctrl)
     res = sel.select()
     assert res is not None
     # corr_coef_used should have been filled in
@@ -308,7 +313,9 @@ def _screen_phi(X, y, strategy, seed=3):
     ctrl = trexselector.TRexScreeningControl()
     ctrl.K = 10
     ctrl.lloop_strategy = getattr(trexselector.LLoopStrategy, strategy)
-    sel = trexselector.TRexScreeningSelector(X, y, screening_control=ctrl, seed=seed, verbose=False)
+    ctrl.seed = seed
+    ctrl.verbose = False
+    sel = trexselector.TRexScreeningSelector(X, y, ctrl)
     sel.select()
     return np.asarray(sel.Phi_mat).copy(), ctrl
 
@@ -339,7 +346,8 @@ def test_screen_refuses_the_growth_strategies(strategy):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         with pytest.raises(ValueError, match="only the STANDARD, SEEDED, PERMUTATION, and PERMUTATION_SEEDED"):
-            trexselector.TRexScreeningSelector(X, y, screening_control=ctrl, verbose=False)
+            ctrl.verbose = False
+            trexselector.TRexScreeningSelector(X, y, ctrl)
     assert ctrl.lloop_strategy == getattr(trexselector.LLoopStrategy, strategy)
 
 
@@ -348,7 +356,9 @@ def test_screen_base_attributes_hold_the_fixed_values_of_a_screening_run():
     X, y, n, p = _screen_design()
     ctrl = trexselector.TRexScreeningControl()
     ctrl.K = 10
-    sel = trexselector.TRexScreeningSelector(X, y, screening_control=ctrl, seed=3, verbose=False)
+    ctrl.seed = 3
+    ctrl.verbose = False
+    sel = trexselector.TRexScreeningSelector(X, y, ctrl)
     res = sel.select()
     n_selected = len(sel.selected_indices)
 
@@ -376,7 +386,9 @@ def test_screen_base_attributes_hold_the_fixed_values_of_a_screening_run():
     # The control of the first run, with a dependency-aware variant
     ctrl.screening_method = trexselector.ScreeningMethod.TREX_DA_AR1
     ctrl.corr_coef = 0.5
-    filtered = trexselector.TRexScreeningSelector(X, y, screening_control=ctrl, seed=3, verbose=False)
+    ctrl.seed = 3
+    ctrl.verbose = False
+    filtered = trexselector.TRexScreeningSelector(X, y, ctrl)
     assert filtered.select().corr_coef_used == 0.5
 
 
@@ -392,7 +404,9 @@ def test_the_selector_has_the_fields_of_its_result_as_properties(signal_data, fa
     names = ("estimated_FDR", "bootstrap_used", "confidence_level", "corr_coef_used", "avg_beta", "dummy_betas")
     control = fast(trexselector.TRexScreeningControl())
     control.use_bootstrap_ci = bootstrap
-    sel = trexselector.TRexScreeningSelector(X, y, screening_control=control, seed=7, verbose=False)
+    control.seed = 7
+    control.verbose = False
+    sel = trexselector.TRexScreeningSelector(X, y, control)
 
     fresh = sel.get_result()
     for name in names:

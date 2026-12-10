@@ -201,7 +201,7 @@ TEST(TikLambda2PowerRule, PickIndex_Validation) {
  *  de-duplicated; the pick, the ties and the boundary flags follow the
  *  probe's counts. */
 TEST(TikLambda2PowerRule, Driver_SortsDeduplicatesAndFlagsBoundaries) {
-    Lambda2PowerRuleConfig cfg;
+    Lambda2PowerRuleControl cfg;
     cfg.grid = {10.0, 0.0, 1.0, 10.0, 100.0};
     cfg.knee_tolerance = 0.0;   // the largest selection, ties toward the smallest lambda2
     const std::map<double, std::size_t> counts = {{0.0, 2}, {1.0, 6}, {10.0, 7}, {100.0, 7}};
@@ -243,7 +243,7 @@ TEST(TikLambda2PowerRule, Driver_SortsDeduplicatesAndFlagsBoundaries) {
 }
 
 TEST(TikLambda2PowerRule, Driver_Validation) {
-    Lambda2PowerRuleConfig cfg;
+    Lambda2PowerRuleControl cfg;
     const auto probe = [](double) { return Lambda2Probe{}; };
     cfg.grid.clear();
     EXPECT_THROW(run_lambda2_power_rule(cfg, probe), std::invalid_argument);
@@ -258,14 +258,14 @@ TEST(TikLambda2PowerRule, Driver_Validation) {
  *  default config of the power rule runs. */
 TEST(TikLambda2PowerRule, DefaultGridIsTheGridOfThePilotRule) {
     const std::vector<double> grid = default_lambda2_grid();
-    EXPECT_EQ(Lambda2PowerRuleConfig{}.grid, grid);
+    EXPECT_EQ(Lambda2PowerRuleControl{}.grid, grid);
     EXPECT_EQ(TRexTikhonovControl{}.pilot_grid, grid);
     ASSERT_FALSE(grid.empty());
     EXPECT_DOUBLE_EQ(grid.front(), 0.0);
     EXPECT_EQ(validate_lambda2_grid(grid), grid);   // ascending, no duplicates
 
     const auto probe = [](double) { return Lambda2Probe{}; };
-    const auto res = run_lambda2_power_rule(Lambda2PowerRuleConfig{}, probe);
+    const auto res = run_lambda2_power_rule(Lambda2PowerRuleControl{}, probe);
     EXPECT_EQ(res.probes.size(), grid.size());
 }
 
@@ -279,11 +279,13 @@ TEST(TikLambda2PowerRule, DefaultGridIsTheGridOfThePilotRule) {
  *  carries more true positives. */
 TEST(TikLambda2PowerRule, Tikhonov_CenteringPrior_PicksPositiveLambda2WithMorePower) {
     const BlockData d = testDesign();
-    Lambda2PowerRuleConfig cfg;
+    Lambda2PowerRuleControl cfg;
     cfg.grid = {0.0, 1.0, 10.0, 100.0};
 
-    const auto res = tikhonov_lambda2_power_rule(d.X, d.y, 0.1, centeringControl(d.groups),
-                                                 2026, cfg);
+    auto selector_control = centeringControl(d.groups);
+    selector_control.seed = 2026;
+    selector_control.verbose = false;
+    const auto res = tikhonov_lambda2_power_rule(d.X, d.y, selector_control, cfg);
 
     ASSERT_EQ(res.probes.size(), 4U);
     EXPECT_GT(res.lambda2, 0.0);
@@ -296,11 +298,13 @@ TEST(TikLambda2PowerRule, Tikhonov_CenteringPrior_PicksPositiveLambda2WithMorePo
  *  grows (one representative per block); the rule switches it off. */
 TEST(TikLambda2PowerRule, Tikhonov_GroupMeanPrior_SwitchedOff) {
     const BlockData d = testDesign();
-    Lambda2PowerRuleConfig cfg;
+    Lambda2PowerRuleControl cfg;
     cfg.grid = {0.0, 10.0, 100.0};
 
-    const auto res = tikhonov_lambda2_power_rule(d.X, d.y, 0.1, groupMeanControl(d.groups),
-                                                 2026, cfg);
+    auto selector_control = groupMeanControl(d.groups);
+    selector_control.seed = 2026;
+    selector_control.verbose = false;
+    const auto res = tikhonov_lambda2_power_rule(d.X, d.y, selector_control, cfg);
 
     ASSERT_EQ(res.probes.size(), 3U);
     EXPECT_DOUBLE_EQ(res.lambda2, 0.0);
@@ -311,13 +315,17 @@ TEST(TikLambda2PowerRule, Tikhonov_GroupMeanPrior_SwitchedOff) {
 /** @brief The same seed reproduces every probe and the pick. */
 TEST(TikLambda2PowerRule, Tikhonov_SharedSeedReproduces) {
     const BlockData d = testDesign();
-    Lambda2PowerRuleConfig cfg;
+    Lambda2PowerRuleControl cfg;
     cfg.grid = {0.0, 10.0};
 
-    const auto a = tikhonov_lambda2_power_rule(d.X, d.y, 0.1, centeringControl(d.groups), 7,
-                                               cfg);
-    const auto b = tikhonov_lambda2_power_rule(d.X, d.y, 0.1, centeringControl(d.groups), 7,
-                                               cfg);
+    auto selector_control = centeringControl(d.groups);
+    selector_control.seed = 7;
+    selector_control.verbose = false;
+    const auto a = tikhonov_lambda2_power_rule(d.X, d.y, selector_control, cfg);
+    selector_control = centeringControl(d.groups);
+    selector_control.seed = 7;
+    selector_control.verbose = false;
+    const auto b = tikhonov_lambda2_power_rule(d.X, d.y, selector_control, cfg);
 
     EXPECT_DOUBLE_EQ(a.lambda2, b.lambda2);
     ASSERT_EQ(a.probes.size(), b.probes.size());
@@ -334,14 +342,18 @@ TEST(TikLambda2PowerRule, GridMeansTheSameShrinkageUnderZscore) {
     using ScalingMode = trex::trex_selector_methods::ad::utils::data_normalizer::ScalingMode;
     const BlockData d = testDesign();
     const double n_minus_1 = static_cast<double>(d.X.rows() - 1);
-    Lambda2PowerRuleConfig cfg;
+    Lambda2PowerRuleControl cfg;
     cfg.grid = {0.0, 1.0, 10.0};
 
-    const auto tik = centeringControl(d.groups);
+    auto tik = centeringControl(d.groups);
     auto tik_z = tik;
     tik_z.scaling_mode = ScalingMode::ZSCORE;
-    const auto a = tikhonov_lambda2_power_rule(d.X, d.y, 0.1, tik, 2026, cfg);
-    const auto b = tikhonov_lambda2_power_rule(d.X, d.y, 0.1, tik_z, 2026, cfg);
+    tik.seed = 2026;
+    tik.verbose = false;
+    const auto a = tikhonov_lambda2_power_rule(d.X, d.y, tik, cfg);
+    tik_z.seed = 2026;
+    tik_z.verbose = false;
+    const auto b = tikhonov_lambda2_power_rule(d.X, d.y, tik_z, cfg);
     EXPECT_DOUBLE_EQ(a.grid_scale, 1.0);
     EXPECT_DOUBLE_EQ(b.grid_scale, n_minus_1);
     ASSERT_EQ(a.probes.size(), b.probes.size());
@@ -359,8 +371,12 @@ TEST(TikLambda2PowerRule, GridMeansTheSameShrinkageUnderZscore) {
     gvs_ctrl.solver_type = TSolverType::TENET;
     gvs::TRexGVSControl gvs_ctrl_z = gvs_ctrl;
     gvs_ctrl_z.scaling_mode = ScalingMode::ZSCORE;
-    const auto ga = gvs_lambda2_power_rule(d.X, d.y, 0.1, gvs_ctrl, 2026, cfg);
-    const auto gb = gvs_lambda2_power_rule(d.X, d.y, 0.1, gvs_ctrl_z, 2026, cfg);
+    gvs_ctrl.seed = 2026;
+    gvs_ctrl.verbose = false;
+    const auto ga = gvs_lambda2_power_rule(d.X, d.y, gvs_ctrl, cfg);
+    gvs_ctrl_z.seed = 2026;
+    gvs_ctrl_z.verbose = false;
+    const auto gb = gvs_lambda2_power_rule(d.X, d.y, gvs_ctrl_z, cfg);
     EXPECT_DOUBLE_EQ(gb.grid_scale, n_minus_1);
     ASSERT_EQ(ga.probes.size(), gb.probes.size());
     for (std::size_t k = 0; k < ga.probes.size(); ++k) {
@@ -370,22 +386,46 @@ TEST(TikLambda2PowerRule, GridMeansTheSameShrinkageUnderZscore) {
 }
 
 /** @brief The probes share their dummies through the seed. A negative seed
- *  draws fresh dummies per probe and is refused by both rules. */
-TEST(TikLambda2PowerRule, NegativeSeedIsRefused) {
+ *  draws one seed for every probe, the result reports it, and a control with
+ *  the reported seed repeats the profile. A seed >= 0 is reported as it is. */
+TEST(TikLambda2PowerRule, NegativeSeedDrawsOneSharedSeed) {
     const BlockData d = testDesign();
-    Lambda2PowerRuleConfig cfg;
-    cfg.grid = {0.0, 1.0};
-    EXPECT_THROW(tikhonov_lambda2_power_rule(d.X, d.y, 0.1, centeringControl(d.groups), -1, cfg),
-                 std::invalid_argument);
+    Lambda2PowerRuleControl rule_control;
+    rule_control.grid = {0.0, 1.0};
+    const auto same_profile = [](const Lambda2PowerRuleResult& a, const Lambda2PowerRuleResult& b) {
+        ASSERT_EQ(a.probes.size(), b.probes.size());
+        for (std::size_t k = 0; k < a.probes.size(); ++k) {
+            EXPECT_EQ(a.probes[k].selected_indices, b.probes[k].selected_indices) << "grid point " << k;
+            EXPECT_EQ(a.probes[k].T_stop, b.probes[k].T_stop) << "grid point " << k;
+        }
+        EXPECT_EQ(a.index, b.index);
+    };
 
-    gvs::TRexGVSControl gvs_ctrl;
-    gvs_ctrl.prior_groups = d.groups;
-    setTestBudget(gvs_ctrl);
-    gvs_ctrl.solver_type = TSolverType::TENET;
-    EXPECT_THROW(gvs_lambda2_power_rule(d.X, d.y, 0.1, gvs_ctrl, -1, cfg), std::invalid_argument);
+    TRexTikhonovControl tikhonov_control = centeringControl(d.groups);
+    tikhonov_control.verbose = false;
+    tikhonov_control.seed = -1;
+    const auto drawn = tikhonov_lambda2_power_rule(d.X, d.y, tikhonov_control, rule_control);
+    ASSERT_GE(drawn.seed, 0);
+    tikhonov_control.seed = drawn.seed;
+    const auto repeat = tikhonov_lambda2_power_rule(d.X, d.y, tikhonov_control, rule_control);
+    EXPECT_EQ(repeat.seed, drawn.seed);
+    same_profile(drawn, repeat);
 
-    EXPECT_NO_THROW(tikhonov_lambda2_power_rule(d.X, d.y, 0.1, centeringControl(d.groups), 0,
-                                                cfg));
+    gvs::TRexGVSControl gvs_control;
+    gvs_control.prior_groups = d.groups;
+    setTestBudget(gvs_control);
+    gvs_control.solver_type = TSolverType::TENET;
+    gvs_control.verbose = false;
+    gvs_control.seed = -1;
+    const auto gvs_drawn = gvs_lambda2_power_rule(d.X, d.y, gvs_control, rule_control);
+    ASSERT_GE(gvs_drawn.seed, 0);
+    gvs_control.seed = gvs_drawn.seed;
+    const auto gvs_repeat = gvs_lambda2_power_rule(d.X, d.y, gvs_control, rule_control);
+    EXPECT_EQ(gvs_repeat.seed, gvs_drawn.seed);
+    same_profile(gvs_drawn, gvs_repeat);
+
+    tikhonov_control.seed = 7;
+    EXPECT_EQ(tikhonov_lambda2_power_rule(d.X, d.y, tikhonov_control, rule_control).seed, 7);
 }
 
 /** @brief The GVS overload (elastic-net ridge weight) runs the grid and
@@ -398,9 +438,11 @@ TEST(TikLambda2PowerRule, Gvs_ElasticNetRuleRuns) {
     setTestBudget(ctrl);
     ctrl.solver_type = TSolverType::TENET;
 
-    Lambda2PowerRuleConfig cfg;
+    Lambda2PowerRuleControl cfg;
     cfg.grid = {0.0, 1.0, 10.0};
-    const auto res = gvs_lambda2_power_rule(d.X, d.y, 0.1, ctrl, 2026, cfg);
+    ctrl.seed = 2026;
+    ctrl.verbose = false;
+    const auto res = gvs_lambda2_power_rule(d.X, d.y, ctrl, cfg);
 
     ASSERT_EQ(res.probes.size(), 3U);
     const auto counts = res.counts();
@@ -420,12 +462,14 @@ TEST(TikLambda2PowerRule, Gvs_GridPointZeroGivesNoLambda2Warning) {
     ctrl.prior_groups = d.groups;
     setTestBudget(ctrl);
 
-    Lambda2PowerRuleConfig cfg;
+    Lambda2PowerRuleControl cfg;
     cfg.grid = {0.0, 1.0, 10.0};
     std::vector<std::string> taken;
     {
         lg::ScopedWarningCollector collector;
-        (void)gvs_lambda2_power_rule(d.X, d.y, 0.1, ctrl, 2026, cfg);
+        ctrl.seed = 2026;
+        ctrl.verbose = false;
+        (void)gvs_lambda2_power_rule(d.X, d.y, ctrl, cfg);
         taken = collector.take();
     }
     for (const std::string& text : taken) {
@@ -439,7 +483,9 @@ TEST(TikLambda2PowerRule, Gvs_GridPointZeroGivesNoLambda2Warning) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
     lg::ScopedWarningCollector collector;
-    const gvs::TRexGVSSelector direct(X_map, y_map, 0.1, ctrl, 2026, false);
+    ctrl.seed = 2026;
+    ctrl.verbose = false;
+    const gvs::TRexGVSSelector direct(X_map, y_map, ctrl);
     taken = collector.take();
     ASSERT_EQ(taken.size(), 1U);
     EXPECT_NE(taken[0].find("lambda2 = 0 is the degenerate no-ridge case"), std::string::npos) << taken[0];
@@ -528,13 +574,15 @@ struct SelectorRun {
     Eigen::MatrixXd          phi;
 };
 
-SelectorRun runSelector(const BlockData& d, const TRexTikhonovControl& ctrl, int seed)
+SelectorRun runSelector(const BlockData& d, TRexTikhonovControl ctrl, int seed)
 {
     Eigen::MatrixXd X = d.X;
     Eigen::VectorXd y = d.y;
     Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
-    TRexTikhonovSelector selector(Xm, ym, 0.1, ctrl, seed, false);
+    ctrl.seed = seed;
+    ctrl.verbose = false;
+    TRexTikhonovSelector selector(Xm, ym, ctrl);
     selector.select();
     SelectorRun r;
     r.selected = selector.get_selected_indices();
@@ -757,12 +805,14 @@ TEST(TikLambda2Pilot, UserLambda2Bypasses) {
 /** @brief Malformed pilot controls are refused at construction. */
 TEST(TikLambda2Pilot, Validation) {
     const BlockData d = testDesign();
-    const auto expect_throw = [&](const TRexTikhonovControl& ctrl) {
+    const auto expect_throw = [&](TRexTikhonovControl ctrl) {
         Eigen::MatrixXd X = d.X;
         Eigen::VectorXd y = d.y;
         Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
-        EXPECT_THROW(TRexTikhonovSelector(Xm, ym, 0.1, ctrl, 1, false), std::invalid_argument);
+        ctrl.seed = 1;
+        ctrl.verbose = false;
+        EXPECT_THROW(TRexTikhonovSelector(Xm, ym, ctrl), std::invalid_argument);
     };
     expect_throw(pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, {}, 5));
     expect_throw(pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, {-1.0, 1.0}, 5));
@@ -837,12 +887,14 @@ TEST(TikLambda2Pilot, GroupMajorityStatistic) {
     fixed.lambda2 = r.lambda2;
     EXPECT_EQ(r.selected, runSelector(d, fixed, 2026).selected);
 
-    const auto expect_throw = [&](const TRexTikhonovControl& c) {
+    const auto expect_throw = [&](TRexTikhonovControl c) {
         Eigen::MatrixXd X = d.X;
         Eigen::VectorXd y = d.y;
         Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
-        EXPECT_THROW(TRexTikhonovSelector(Xm, ym, 0.1, c, 1, false), std::invalid_argument);
+        c.seed = 1;
+        c.verbose = false;
+        EXPECT_THROW(TRexTikhonovSelector(Xm, ym, c), std::invalid_argument);
     };
     auto no_groups = ctrl;
     no_groups.penalty_structure = TikhonovPenaltyStructure::SPARSE_GENERAL;
@@ -861,14 +913,16 @@ TEST(TikLambda2Pilot, GroupMajorityStatistic) {
  *  seed, without the main selection. */
 TEST(TikLambda2Pilot, RunPilotOnly) {
     const BlockData d = testDesign();
-    const auto ctrl = pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, kPilotGrid, 5);
+    auto ctrl = pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, kPilotGrid, 5);
     const SelectorRun full = runSelector(d, ctrl, 2026);
 
     Eigen::MatrixXd X = d.X;
     Eigen::VectorXd y = d.y;
     Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
-    TRexTikhonovSelector selector(Xm, ym, 0.1, ctrl, 2026, false);
+    ctrl.seed = 2026;
+    ctrl.verbose = false;
+    TRexTikhonovSelector selector(Xm, ym, ctrl);
     const Lambda2PilotResult& only = selector.run_pilot_only();
     EXPECT_TRUE(only.ran);
     EXPECT_EQ(only.counts, full.pilot.counts);
@@ -890,14 +944,16 @@ TEST(TikLambda2Pilot, RunPilotOnly) {
  *  and the record of the run alone. */
 TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
     const BlockData d = testDesign();
-    const auto ctrl = pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, kPilotGrid, 5);
+    auto ctrl = pilotControl(centeringControl(d.groups), TikhonovLambda2Method::PILOT_KNEE, kPilotGrid, 5);
     Eigen::VectorXd y = d.y;
     Eigen::Map<Eigen::VectorXd> ym(y.data(), y.size());
 
     {
         Eigen::MatrixXd X = d.X;
         Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
-        TRexTikhonovSelector selector(Xm, ym, 0.1, ctrl, 2026, false);
+        ctrl.seed = 2026;
+        ctrl.verbose = false;
+        TRexTikhonovSelector selector(Xm, ym, ctrl);
         const double pick = selector.run_pilot_only().lambda2;
         EXPECT_THROW(selector.select(), std::runtime_error);
         EXPECT_THROW(selector.run_pilot_only(), std::runtime_error);
@@ -907,7 +963,9 @@ TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
     {
         Eigen::MatrixXd X = d.X;
         Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
-        TRexTikhonovSelector selector(Xm, ym, 0.1, ctrl, 2026, false);
+        ctrl.seed = 2026;
+        ctrl.verbose = false;
+        TRexTikhonovSelector selector(Xm, ym, ctrl);
         selector.select();
         const std::vector<std::size_t> first = selector.get_selected_indices();
         EXPECT_THROW(selector.run_pilot_only(), std::runtime_error);
@@ -922,7 +980,9 @@ TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
         Eigen::Map<Eigen::MatrixXd> Xm(X.data(), X.rows(), X.cols());
         auto fixed = ctrl;
         fixed.lambda2 = 1.0;
-        TRexTikhonovSelector selector(Xm, ym, 0.1, fixed, 2026, false);
+        fixed.seed = 2026;
+        fixed.verbose = false;
+        TRexTikhonovSelector selector(Xm, ym, fixed);
         EXPECT_THROW(selector.run_pilot_only(), std::invalid_argument);
         EXPECT_NO_THROW(selector.select());
     }

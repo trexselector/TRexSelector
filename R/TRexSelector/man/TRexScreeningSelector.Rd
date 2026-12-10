@@ -46,7 +46,7 @@ the dummy matrix over the L-loop, and the screening is one pass at L = p.
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-sel <- trex_screening_selector(X, y, verbose = FALSE)
+sel <- trex_screening_selector(X, y, trex_screening_control(verbose = FALSE))
 sel$select()
 sel$selected_indices
 }
@@ -83,6 +83,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},
@@ -148,14 +149,7 @@ experiments. They are the sample of the bootstrap.}
   Create a new TRexScreeningSelector object.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{TRexScreeningSelector$new(
-  X,
-  y,
-  seed = -1,
-  verbose = TRUE,
-  screening_control = trex_screening_control(),
-  ...
-)}
+    \preformatted{TRexScreeningSelector$new(X, y, screening_control = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -167,17 +161,10 @@ standardizes a memory-mapped design in place and restores it, which
 needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
 writes nothing and \code{"READ_ONLY"} mode suffices.}
       \item{\code{y}}{Response vector.}
-      \item{\code{seed}}{Random seed. A negative value (default: -1) gives a run that is not
-reproducible.}
-      \item{\code{verbose}}{Whether to print progress (default: TRUE).}
-      \item{\code{screening_control}}{A screen control list from \code{\link{trex_screening_control}()}
-(default: \code{trex_screening_control()}).
-See the section on the L-loop strategies for the values of \code{lloop_strategy} that
-the screening takes.}
-      \item{\code{...}}{Takes the old name \code{screen_control} of the argument \code{screening_control}
-for one release, which warns. The base control \code{control} is gone: the base settings
-are arguments of \code{trex_screening_control()}, such as
-\code{trex_screening_control(K = 50)}. A call that passes it stops with an error that says so.}
+      \item{\code{screening_control}}{A screen control list from \code{\link{trex_screening_control}()},
+with the \code{seed} and the output \code{verbose}. \code{NULL} (default) takes
+\code{trex_screening_control()}. See the section on the L-loop strategies for the values of
+\code{lloop_strategy} that the screening takes.}
     }
     \if{html}{\out{</div>}}
   }

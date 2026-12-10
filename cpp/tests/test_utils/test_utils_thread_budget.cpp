@@ -140,7 +140,11 @@ TEST(ThreadBudget, DefaultSelectionStaysOnOneThread) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
     ProbeScope probe;
-    TRexSelector sel(X_map, y_map, 0.2, smallControl(), 3, /*verbose=*/false);
+    auto sel_control = smallControl();
+    sel_control.tFDR = 0.2;
+    sel_control.seed = 3;
+    sel_control.verbose = false;
+    TRexSelector sel(X_map, y_map, sel_control);
     (void)sel.select();
     EXPECT_LE(omp::team_probe::max_team(), 1);
 }
@@ -162,7 +166,11 @@ TEST(ThreadBudget, ExplicitBudgetFormsATeam) {
     Eigen::VectorXd y = data.get_y();
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
-    TRexSelector sel(X_map, y_map, 0.2, smallControl(4), 3, /*verbose=*/false);
+    auto sel_control = smallControl(4);
+    sel_control.tFDR = 0.2;
+    sel_control.seed = 3;
+    sel_control.verbose = false;
+    TRexSelector sel(X_map, y_map, sel_control);
     (void)sel.select();
     EXPECT_GE(omp::team_probe::max_team(), 2) << "the selector's max_inner_threads";
 }

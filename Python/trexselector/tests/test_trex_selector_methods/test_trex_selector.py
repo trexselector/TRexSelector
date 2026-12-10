@@ -13,7 +13,8 @@ from trexselector import DummyDistribution, TSolverType, TSolverParams
 
 def test_instantiation(signal_data, fast_control):
     X, y, n, p = signal_data
-    sel = trexselector.TRexSelector(X, y, trex_control=fast_control, verbose=False)
+    fast_control.verbose = False
+    sel = trexselector.TRexSelector(X, y, fast_control)
     assert sel is not None
 
 
@@ -21,16 +22,21 @@ def test_a_stagnation_window_of_zero_steps_is_refused(signal_data, fast_control)
     X, y, _, _ = signal_data
     fast_control.tloop_max_stagnant_steps = 0
     with pytest.raises(ValueError, match="tloop_max_stagnant_steps must be >= 1"):
-        trexselector.TRexSelector(X, y, trex_control=fast_control, seed=1, verbose=False)
+        fast_control.seed = 1
+        fast_control.verbose = False
+        trexselector.TRexSelector(X, y, fast_control)
     fast_control.tloop_max_stagnant_steps = 1
-    trexselector.TRexSelector(X, y, trex_control=fast_control, seed=1, verbose=False).restore()
+    fast_control.seed = 1
+    fast_control.verbose = False
+    trexselector.TRexSelector(X, y, fast_control).restore()
 
 
 def test_dimension_mismatch_raises(signal_data, fast_control):
     X, y, n, p = signal_data
     y_bad = np.random.randn(n + 10)
     with pytest.raises(Exception):
-        trexselector.TRexSelector(X, y_bad, trex_control=fast_control, verbose=False)
+        fast_control.verbose = False
+        trexselector.TRexSelector(X, y_bad, fast_control)
 
 
 # ---------------------------------------------------------------------------
@@ -39,7 +45,8 @@ def test_dimension_mismatch_raises(signal_data, fast_control):
 
 def test_properties_after_selection(signal_data, fast_control):
     X, y, n, p = signal_data
-    sel = trexselector.TRexSelector(X, y, trex_control=fast_control, verbose=False)
+    fast_control.verbose = False
+    sel = trexselector.TRexSelector(X, y, fast_control)
     sel.select()
 
     # Scalar properties
@@ -80,7 +87,8 @@ def test_properties_after_selection(signal_data, fast_control):
 
 def test_selected_var_indices_consistent(signal_data, fast_control):
     X, y, n, p = signal_data
-    sel = trexselector.TRexSelector(X, y, trex_control=fast_control, verbose=False)
+    fast_control.verbose = False
+    sel = trexselector.TRexSelector(X, y, fast_control)
     sel.select()
 
     sv = sel.selected_var
@@ -141,7 +149,8 @@ def test_trex_control_with_tlasso_solver(signal_data):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.solver_type = trexselector.TSolverType.TLASSO
-    sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
+    ctrl.verbose = False
+    sel = trexselector.TRexSelector(X, y, ctrl)
     res = sel.select()
     assert res is not None
 
@@ -152,7 +161,8 @@ def test_trex_control_with_tlasso_solver(signal_data):
 
 def test_selection_result_fields(signal_data, fast_control):
     X, y, n, p = signal_data
-    sel = trexselector.TRexSelector(X, y, trex_control=fast_control, verbose=False)
+    fast_control.verbose = False
+    sel = trexselector.TRexSelector(X, y, fast_control)
     res = sel.select()
 
     assert isinstance(res.selected_var, np.ndarray)
@@ -184,7 +194,8 @@ def test_lloop_strategy_variants(signal_data, warning_texts, strategy):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.lloop_strategy = strategy
-    sel, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False))
+    ctrl.verbose = False
+    sel, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, trex_control=ctrl))
     # SKIPL with the default budget and no stagnation stop says so (test_skipl_large_budget_without_stop_warns)
     skipl = strategy == trexselector.LLoopStrategy.SKIPL
     assert ["lloop_strategy SKIPL" in t for t in texts] == ([True] if skipl else [])
@@ -206,7 +217,8 @@ def test_skipl_large_budget_without_stop_warns(signal_data, warning_texts, strat
     ctrl.lloop_strategy = strategy
     ctrl.max_dummy_multiplier = multiplier
     ctrl.tloop_stagnation_stop = stop
-    _, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False))
+    ctrl.verbose = False
+    _, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, trex_control=ctrl))
     assert any("lloop_strategy SKIPL" in t for t in texts) == expected
 
 
@@ -219,7 +231,8 @@ def test_dummy_rademacher_runs(signal_data):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.dummy_distribution = trexselector.DummyDistribution.rademacher()
-    sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
+    ctrl.verbose = False
+    sel = trexselector.TRexSelector(X, y, ctrl)
     res = sel.select()
     assert res is not None
 
@@ -229,7 +242,8 @@ def test_dummy_uniform_runs(signal_data):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.dummy_distribution = trexselector.DummyDistribution.uniform(a=1.5)
-    sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
+    ctrl.verbose = False
+    sel = trexselector.TRexSelector(X, y, ctrl)
     res = sel.select()
     assert res is not None
 
@@ -243,7 +257,8 @@ def test_solver_type_tomp(signal_data):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.solver_type = trexselector.TSolverType.TOMP
-    sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
+    ctrl.verbose = False
+    sel = trexselector.TRexSelector(X, y, ctrl)
     res = sel.select()
     assert res is not None
 
@@ -394,7 +409,9 @@ def test_aug_solver_runs(signal_data):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.solver_type = trexselector.TSolverType.TENET_AUG
-    sel = trexselector.TRexSelector(X, y, trex_control=ctrl, seed=42, verbose=False)
+    ctrl.seed = 42
+    ctrl.verbose = False
+    sel = trexselector.TRexSelector(X, y, ctrl)
     res = sel.select()
     assert res is not None
 
@@ -413,7 +430,8 @@ def test_ien_family_gated_at_construction(signal_data, solver):
     ctrl.K = 3
     ctrl.solver_type = getattr(trexselector.TSolverType, solver)
     with pytest.raises(ValueError, match="GVS|group assignment"):
-        trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
+        ctrl.verbose = False
+        trexselector.TRexSelector(X, y, ctrl)
 
 
 def test_tikhonov_solver_gated_at_construction(signal_data):
@@ -422,7 +440,8 @@ def test_tikhonov_solver_gated_at_construction(signal_data):
     ctrl.K = 3
     ctrl.solver_type = trexselector.TSolverType.TIKNET
     with pytest.raises(ValueError, match="Tikhonov"):
-        trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
+        ctrl.verbose = False
+        trexselector.TRexSelector(X, y, ctrl)
 
 
 # ---------------------------------------------------------------------------
@@ -499,17 +518,20 @@ def test_normalize_design_returns_the_copies_and_their_parameters():
 def test_none_with_precentered_on_prenormalized_design_equals_l2_on_raw_design():
     X, y = _planted_design()
 
-    sel_l2 = trexselector.TRexSelector(
-        X.copy(), y.copy(), tFDR=0.2,
-        trex_control=_control(trexselector.ScalingMode.L2), seed=11, verbose=False)
+    selector_control = _control(trexselector.ScalingMode.L2)
+    selector_control.tFDR = 0.2
+    selector_control.seed = 11
+    selector_control.verbose = False
+    sel_l2 = trexselector.TRexSelector(X.copy(), y.copy(), selector_control)
     r_l2 = sel_l2.select()
 
     d = trexselector.normalize_design(X, y)
     none_control = _control(trexselector.ScalingMode.NONE)
     none_control.precentered = True
-    sel_none = trexselector.TRexSelector(
-        d.X, d.y, tFDR=0.2,
-        trex_control=none_control, seed=11, verbose=False)
+    none_control.tFDR = 0.2
+    none_control.seed = 11
+    none_control.verbose = False
+    sel_none = trexselector.TRexSelector(d.X, d.y, none_control)
     r_none = sel_none.select()
 
     assert r_l2.T_stop == r_none.T_stop
@@ -525,9 +547,11 @@ def test_none_leaves_x_untouched_and_reports_identity_parameters():
     X = np.asfortranarray(_unit_l2_columns(X))
     X0, y0 = X.copy(), y.copy()
 
-    sel = trexselector.TRexSelector(
-        X, y, tFDR=0.2, trex_control=_control(trexselector.ScalingMode.NONE, K=5),
-        seed=3, verbose=False)
+    selector_control = _control(trexselector.ScalingMode.NONE, K=5)
+    selector_control.tFDR = 0.2
+    selector_control.seed = 3
+    selector_control.verbose = False
+    sel = trexselector.TRexSelector(X, y, selector_control)
     np.testing.assert_array_equal(sel.X, X0)  # the wrapper's buffer is the C++ buffer
     sel.select()
     np.testing.assert_array_equal(sel.X, X0)
@@ -547,8 +571,9 @@ def test_non_finite_input_is_rejected_in_every_mode(mode):
     Xn = X.copy()
     Xn[2, 3] = np.nan
     with pytest.raises(ValueError, match=r"X\(2, 3\)"):
-        trexselector.TRexSelector(Xn, y, trex_control=_control(scaling_mode, K=3),
-                                       verbose=False)
+        selector_control = _control(scaling_mode, K=3)
+        selector_control.verbose = False
+        trexselector.TRexSelector(Xn, y, selector_control)
     with pytest.raises(ValueError, match=r"X\(2, 3\)"):
         trexselector.normalize_design(Xn, y, scaling_mode)
 
@@ -557,8 +582,9 @@ def test_non_finite_input_is_rejected_in_every_mode(mode):
     # The selector's parameter validation catches y first (its own message);
     # the normalizer names the entry when called directly.
     with pytest.raises(ValueError, match="NaN or Inf"):
-        trexselector.TRexSelector(X, yi, trex_control=_control(scaling_mode, K=3),
-                                       verbose=False)
+        selector_control = _control(scaling_mode, K=3)
+        selector_control.verbose = False
+        trexselector.TRexSelector(X, yi, selector_control)
     with pytest.raises(ValueError, match=r"y\(1\)"):
         trexselector.normalize_design(X, yi, scaling_mode)
 
@@ -567,8 +593,9 @@ def test_constant_column_is_rejected_under_l2_and_a_constant_atom_passes_under_n
     X, y = _planted_design(n=40, p=8)
     X[:, 4] = 3.5
     with pytest.raises(ValueError, match="column 4.*constant"):
-        trexselector.TRexSelector(X, y, trex_control=_control(trexselector.ScalingMode.L2, K=3),
-                                       verbose=False)
+        selector_control = _control(trexselector.ScalingMode.L2, K=3)
+        selector_control.verbose = False
+        trexselector.TRexSelector(X, y, selector_control)
     with pytest.raises(ValueError, match="column 4"):
         trexselector.normalize_design(X, y, trexselector.ScalingMode.ZSCORE)
 
@@ -576,14 +603,16 @@ def test_constant_column_is_rejected_under_l2_and_a_constant_atom_passes_under_n
     # under NONE, and an all-zero column is not.
     Xd = _unit_l2_columns(_planted_design(n=40, p=8)[0])
     Xd[:, 4] = 1.0 / np.sqrt(40.0)
-    sel = trexselector.TRexSelector(Xd, y, trex_control=_control(trexselector.ScalingMode.NONE, K=3),
-                                         verbose=False)
+    selector_control = _control(trexselector.ScalingMode.NONE, K=3)
+    selector_control.verbose = False
+    sel = trexselector.TRexSelector(Xd, y, selector_control)
     assert sel.select() is not None
     Xz = Xd.copy()
     Xz[:, 4] = 0.0
     with pytest.raises(ValueError, match="column 4"):
-        trexselector.TRexSelector(Xz, y, trex_control=_control(trexselector.ScalingMode.NONE, K=3),
-                                       verbose=False)
+        selector_control = _control(trexselector.ScalingMode.NONE, K=3)
+        selector_control.verbose = False
+        trexselector.TRexSelector(Xz, y, selector_control)
 
 
 # ---------------------------------------------------------------------------
@@ -596,7 +625,8 @@ def test_restore_before_select_gives_x_back(fast_control):
     X = np.asfortranarray(rng.standard_normal((n, p)))   # shared, not copied
     y = X[:, 0] * 2.0 + rng.standard_normal(n)
     X0 = X.copy(order="F")
-    sel = trexselector.TRexSelector(X, y, trex_control=fast_control, verbose=False)
+    fast_control.verbose = False
+    sel = trexselector.TRexSelector(X, y, fast_control)
     assert not np.allclose(X, X0)                        # normalized in place at construction
     sel.restore()
     assert np.allclose(X, X0, atol=1e-12)
@@ -604,7 +634,8 @@ def test_restore_before_select_gives_x_back(fast_control):
     assert np.allclose(X, X0, atol=1e-12)
     with pytest.raises(RuntimeError, match="restore"):
         sel.select()
-    sel2 = trexselector.TRexSelector(X, y, trex_control=fast_control, verbose=False)
+    fast_control.verbose = False
+    sel2 = trexselector.TRexSelector(X, y, fast_control)
     sel2.select()                                        # a fresh selector runs and restores X itself
     assert np.allclose(X, X0, atol=1e-12)
     sel2.restore()                                       # no-op after select()
@@ -618,14 +649,20 @@ def test_a_selector_runs_once(fast_control):
     X = np.asfortranarray(rng.standard_normal((n, p)))
     y = X[:, 0] * 2.0 + rng.standard_normal(n)
     X0 = X.copy(order="F")
-    sel = trexselector.TRexSelector(X, y, tFDR=0.2, trex_control=fast_control, seed=3, verbose=False)
+    fast_control.tFDR = 0.2
+    fast_control.seed = 3
+    fast_control.verbose = False
+    sel = trexselector.TRexSelector(X, y, fast_control)
     first = np.array(sel.select().selected_var)
     for _ in range(2):
         with pytest.raises(RuntimeError, match="has run already"):
             sel.select()
     assert np.allclose(X, X0, atol=1e-12)
     # A new selector on the same array repeats the run.
-    again = trexselector.TRexSelector(X, y, tFDR=0.2, trex_control=fast_control, seed=3, verbose=False)
+    fast_control.tFDR = 0.2
+    fast_control.seed = 3
+    fast_control.verbose = False
+    again = trexselector.TRexSelector(X, y, fast_control)
     assert np.array_equal(np.array(again.select().selected_var), first)
 
 
@@ -639,18 +676,25 @@ def test_the_derived_selectors_run_once(fast):
     def gvs():
         ctrl = fast(trexselector.TRexGVSControl())
         ctrl.lambda2 = 1.0
-        return trexselector.TRexGVSSelector(X, y, tFDR=0.2, gvs_control=ctrl, seed=3, verbose=False)
+        ctrl.tFDR = 0.2
+        ctrl.seed = 3
+        ctrl.verbose = False
+        return trexselector.TRexGVSSelector(X, y, ctrl)
 
     def tikhonov():
         ctrl = fast(trexselector.TRexTikhonovControl())
         ctrl.tikhonov_K = np.eye(p)
         ctrl.lambda2 = 1.0
-        return trexselector.TRexTikhonovSelector(X, y, tFDR=0.2, tikhonov_control=ctrl, seed=3, verbose=False)
+        ctrl.tFDR = 0.2
+        ctrl.seed = 3
+        ctrl.verbose = False
+        return trexselector.TRexTikhonovSelector(X, y, ctrl)
 
     makers = {
-        "screening": lambda: trexselector.TRexScreeningSelector(X, y, seed=3, verbose=False),
-        "da": lambda: trexselector.TRexDASelector(X, y, tFDR=0.2, da_control=fast(trexselector.TRexDAControl()),
-                                                  seed=3, verbose=False),
+        "screening": lambda: trexselector.TRexScreeningSelector(
+            X, y, trexselector.TRexScreeningControl(seed=3, verbose=False)),
+        "da": lambda: trexselector.TRexDASelector(
+            X, y, fast(trexselector.TRexDAControl(tFDR=0.2, seed=3, verbose=False))),
         "gvs": gvs,
         "tikhonov": tikhonov,
     }
@@ -667,7 +711,9 @@ def test_a_target_that_is_not_a_number_is_refused(fast_control):
     X = np.asfortranarray(rng.standard_normal((40, 10)))
     y = X[:, 0] + rng.standard_normal(40)
     with pytest.raises(ValueError, match=r"tFDR must be in \[0, 1\]"):
-        trexselector.TRexSelector(X, y, tFDR=float("nan"), trex_control=fast_control, verbose=False)
+        fast_control.tFDR = float("nan")
+        fast_control.verbose = False
+        trexselector.TRexSelector(X, y, fast_control)
 
 
 def test_num_dummies_is_exposed(fast_control):
@@ -675,7 +721,8 @@ def test_num_dummies_is_exposed(fast_control):
     n, p = 40, 20
     X = np.asfortranarray(rng.standard_normal((n, p)))
     y = X[:, 0] * 2.0 + rng.standard_normal(n)
-    sel = trexselector.TRexSelector(X, y, trex_control=fast_control, verbose=False)
+    fast_control.verbose = False
+    sel = trexselector.TRexSelector(X, y, fast_control)
     sel.select()
     assert sel.num_dummies >= p
 
@@ -697,7 +744,9 @@ def test_an_error_inside_the_experiments_raises_and_gives_the_design_back():
     ctrl.K = 5
     ctrl.solver_type = trexselector.TSolverType.TAFS
     ctrl.solver_params.rho_afs = 0.0
-    sel = trexselector.TRexSelector(X, y, trex_control=ctrl, seed=4, verbose=False)
+    ctrl.seed = 4
+    ctrl.verbose = False
+    sel = trexselector.TRexSelector(X, y, ctrl)
     assert not np.allclose(X, X0)                     # standardized in place
     with pytest.raises(ValueError, match=r"TSolverAFS: rho must be in the range \(0, 1\]"):
         sel.select()
@@ -738,7 +787,10 @@ def test_get_result_is_the_result_of_select_and_T_star_names_its_row():
     X, y = _run_data()
     ctrl = trexselector.TRexControl()
     ctrl.K = 10
-    sel = trexselector.TRexSelector(X, y, tFDR=0.2, trex_control=ctrl, seed=42, verbose=False)
+    ctrl.tFDR = 0.2
+    ctrl.seed = 42
+    ctrl.verbose = False
+    sel = trexselector.TRexSelector(X, y, ctrl)
 
     before = sel.get_result()
     assert before.T_stop == 0 and before.T_star == 0 and sel.T_star == 0
@@ -759,7 +811,8 @@ def test_the_state_properties_report_the_control_of_the_run():
     ctrl.max_dummy_multiplier = 3
     ctrl.use_max_T_stop = False
     ctrl.tloop_stagnation_stop = True
-    sel = trexselector.TRexSelector(X, y, trex_control=ctrl, verbose=False)
+    ctrl.verbose = False
+    sel = trexselector.TRexSelector(X, y, ctrl)
     assert sel.K == 4
     assert sel.max_dummy_multiplier == 3
     assert sel.use_max_T_stop is False
@@ -767,7 +820,8 @@ def test_the_state_properties_report_the_control_of_the_run():
     # A control that leaves the stagnation stop open is resolved at construction
     open_ctrl = trexselector.TRexControl()
     assert open_ctrl.tloop_stagnation_stop is None
-    resolved = trexselector.TRexSelector(X.copy(order="F"), y.copy(), trex_control=open_ctrl, verbose=False)
+    open_ctrl.verbose = False
+    resolved = trexselector.TRexSelector(X.copy(order="F"), y.copy(), open_ctrl)
     assert resolved.tloop_stagnation_stop in (True, False)
     assert resolved.max_dummy_multiplier == open_ctrl.max_dummy_multiplier
     assert resolved.use_max_T_stop == open_ctrl.use_max_T_stop
@@ -776,8 +830,8 @@ def test_the_state_properties_report_the_control_of_the_run():
 def test_the_derived_selectors_return_their_own_result_from_get_result(fast):
     X, y = _run_data(seed=80, n=60, p=20)
 
-    da = trexselector.TRexDASelector(X.copy(order="F"), y.copy(), tFDR=0.2,
-                                     da_control=fast(trexselector.TRexDAControl()), seed=3, verbose=False)
+    da = trexselector.TRexDASelector(X.copy(order="F"), y.copy(),
+                                     fast(trexselector.TRexDAControl(tFDR=0.2, seed=3, verbose=False)))
     da_result = da.select()
     assert isinstance(da_result, trexselector.TRexDAResult)
     assert isinstance(da.get_result(), trexselector.TRexDAResult)
@@ -785,14 +839,17 @@ def test_the_derived_selectors_return_their_own_result_from_get_result(fast):
 
     gvs_ctrl = fast(trexselector.TRexGVSControl())
     gvs_ctrl.lambda2 = 1.0
-    gvs = trexselector.TRexGVSSelector(X.copy(order="F"), y.copy(), tFDR=0.2, gvs_control=gvs_ctrl, seed=3,
-                                       verbose=False)
+    gvs_ctrl.tFDR = 0.2
+    gvs_ctrl.seed = 3
+    gvs_ctrl.verbose = False
+    gvs = trexselector.TRexGVSSelector(X.copy(order="F"), y.copy(), gvs_ctrl)
     gvs_result = gvs.select()
     assert isinstance(gvs.get_result(), trexselector.TRexGVSResult)
     assert gvs.get_result().T_star == gvs_result.T_star == gvs.T_star
     assert gvs.get_result().lambda2_used == gvs_result.lambda2_used == 1.0
 
-    screening = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(), seed=3, verbose=False)
+    screening = trexselector.TRexScreeningSelector(X.copy(order="F"), y.copy(),
+                                                   trexselector.TRexScreeningControl(seed=3, verbose=False))
     screening_result = screening.select()
     assert isinstance(screening.get_result(), trexselector.TRexScreeningResult)
     assert screening.get_result().T_star == screening_result.T_star == screening.T_star == 1
@@ -806,8 +863,10 @@ def test_voting_grid_ends_at_the_last_point_below_one(signal_data):
     for K in (20, 5):
         control = trexselector.TRexControl()
         control.K = K
-        sel = trexselector.TRexSelector(np.asfortranarray(X.copy()), y.copy(), tFDR=0.2, trex_control=control,
-                                        seed=4, verbose=False)
+        control.tFDR = 0.2
+        control.seed = 4
+        control.verbose = False
+        sel = trexselector.TRexSelector(np.asfortranarray(X.copy()), y.copy(), control)
         sel.select()
         grid = np.asarray(sel.voting_grid).ravel()
         expected = np.array([(K + 2 * i) / (2 * K) for i in range((K + 1) // 2)])
@@ -845,25 +904,38 @@ def test_precentered_reaches_every_selector(capfd, warning_texts):
         Xc = np.asfortranarray(X.copy())
         yc = y.copy()
         if name == "base":
-            return trexselector.TRexSelector(Xc, yc, tFDR=0.2, trex_control=control("TRexControl", pc),
-                                             seed=11, verbose=False)
+            selector_control = control("TRexControl", pc)
+            selector_control.tFDR = 0.2
+            selector_control.seed = 11
+            selector_control.verbose = False
+            return trexselector.TRexSelector(Xc, yc, selector_control)
         if name == "da":
-            return trexselector.TRexDASelector(Xc, yc, tFDR=0.2, da_control=control("TRexDAControl", pc),
-                                               seed=11, verbose=False)
+            selector_control = control("TRexDAControl", pc)
+            selector_control.tFDR = 0.2
+            selector_control.seed = 11
+            selector_control.verbose = False
+            return trexselector.TRexDASelector(Xc, yc, selector_control)
         if name == "gvs":
-            return trexselector.TRexGVSSelector(Xc, yc, tFDR=0.2,
-                                                gvs_control=control("TRexGVSControl", pc, lambda2=0.5),
-                                                seed=11, verbose=False)
+            selector_control = control("TRexGVSControl", pc, lambda2=0.5)
+            selector_control.tFDR = 0.2
+            selector_control.seed = 11
+            selector_control.verbose = False
+            return trexselector.TRexGVSSelector(Xc, yc, selector_control)
         if name == "tikhonov":
-            return trexselector.TRexTikhonovSelector(
-                Xc, yc, tFDR=0.2, seed=11, verbose=False,
-                tikhonov_control=control("TRexTikhonovControl", pc, tikhonov_K=np.eye(12), lambda2=0.5))
+            selector_control = control("TRexTikhonovControl", pc, tikhonov_K=np.eye(12), lambda2=0.5)
+            selector_control.tFDR = 0.2
+            selector_control.seed = 11
+            selector_control.verbose = False
+            return trexselector.TRexTikhonovSelector(Xc, yc, selector_control)
         if name == "screening":
-            return trexselector.TRexScreeningSelector(Xc, yc, screening_control=control("TRexScreeningControl", pc),
-                                                      seed=11, verbose=False)
-        return trexselector.TRexBiobankScreeningSelector(
-            Xc, yc, tFDR=0.2, seed=11, verbose=False,
-            biobank_screening_control=control("TRexBiobankScreeningControl", pc))
+            selector_control = control("TRexScreeningControl", pc)
+            selector_control.seed = 11
+            selector_control.verbose = False
+            return trexselector.TRexScreeningSelector(Xc, yc, selector_control)
+        selector_control = control("TRexBiobankScreeningControl", pc)
+        selector_control.tFDR = 0.2
+        selector_control.seed = 11
+        return trexselector.TRexBiobankScreeningSelector(Xc, yc, selector_control)
 
     def texts_of(name, pc):
         _, texts = warning_texts(lambda: make(name, pc).select())
@@ -876,7 +948,6 @@ def test_precentered_reaches_every_selector(capfd, warning_texts):
         assert "with precentered" not in capfd.readouterr().err, name
         assert texts_of(name, False) == [], name
 
-    _, texts = warning_texts(lambda: trexselector.TRexSPCASelector(
-        np.asfortranarray(X.copy()), 1, 0.2, seed=11, verbose=False,
-        spca_control=control("TRexSPCAControl", True, lambda2=0.5)).select())
+    spca_control = control("TRexSPCAControl", True, lambda2=0.5, M=1, tFDR=0.2, seed=11)
+    _, texts = warning_texts(lambda: trexselector.TRexSPCASelector(np.asfortranarray(X.copy()), spca_control).select())
     assert not any("with precentered" in t for t in texts)

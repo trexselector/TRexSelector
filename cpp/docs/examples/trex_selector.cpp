@@ -71,8 +71,10 @@ int main() {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
 
-    TRexSelector sel(X_map, y_map, /*tFDR=*/0.1, TRexControl{},
-                     /*seed=*/42, /*verbose=*/false);
+    TRexControl sel_control;
+    sel_control.seed = 42;
+    sel_control.verbose = false;
+    TRexSelector sel(X_map, y_map, sel_control);
     sel.select();
     print_indices("selected:", sel.get_selected_indices());
     //! [run]
@@ -125,7 +127,9 @@ int main() {
         control.lloop_strategy = s.strategy;
         control.K = 10;
 
-        TRexSelector s_sel(X_map, y_map, 0.1, control, 42, false);
+        control.seed = 42;
+        control.verbose = false;
+        TRexSelector s_sel(X_map, y_map, control);
         s_sel.select();
         std::cout << std::left << std::setw(10) << s.name
                   << " L/p = " << s_sel.get_dummy_multiplier_L()
@@ -141,7 +145,9 @@ int main() {
     t_control.dummy_distribution = dummygen::DummyDistribution::student_t(3.0);
     t_control.K = 10;
 
-    TRexSelector t_sel(X_map, y_map, 0.1, t_control, 42, false);
+    t_control.seed = 42;
+    t_control.verbose = false;
+    TRexSelector t_sel(X_map, y_map, t_control);
     t_sel.select();
     print_indices("selected:", t_sel.get_selected_indices());
     //! [dummies]
@@ -159,7 +165,9 @@ int main() {
     TRexControl n_control;
     n_control.scaling_mode = ScalingMode::NONE;
     n_control.precentered = true;   // the caller centered X and y
-    TRexSelector n_sel(Xn_map, yn_map, 0.1, n_control, 42, false);
+    n_control.seed = 42;
+    n_control.verbose = false;
+    TRexSelector n_sel(Xn_map, yn_map, n_control);
     n_sel.select();
     std::cout << std::boolalpha << "same selection as under L2: "
               << (n_sel.get_selected_indices() == sel.get_selected_indices()) << '\n';
@@ -170,7 +178,10 @@ int main() {
     const Eigen::MatrixXd X_before = X;
     const auto max_diff = [&] { return (X - X_before).cwiseAbs().maxCoeff(); };
 
-    TRexSelector r_sel(X_map, y_map, 0.1, TRexControl{}, 42, false);
+    TRexControl r_sel_control;
+    r_sel_control.seed = 42;
+    r_sel_control.verbose = false;
+    TRexSelector r_sel(X_map, y_map, r_sel_control);
     std::cout << std::scientific << std::setprecision(2);
     std::cout << "max |X - X_before| after construction: " << max_diff() << '\n';
     r_sel.restore();
@@ -196,7 +207,10 @@ int main() {
 
             TRexControl control;
             control.K = 10;
-            TRexSelector s(X_mc_map, y_mc_map, targets[t], control, seed, false);
+            control.tFDR = targets[t];
+            control.seed = seed;
+            control.verbose = false;
+            TRexSelector s(X_mc_map, y_mc_map, control);
             s.select();
             const metrics::MetricsSummary m = metrics::summary(s.get_selected_indices(), true_support);
             fdr += m.fdp / MC;

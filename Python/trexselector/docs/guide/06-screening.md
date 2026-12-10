@@ -55,18 +55,21 @@ T-Rex+Screening and also holds the settings of `TRexControl`, such as `K`. `sele
 `TRexScreeningResult` with the estimated FDR, as `get_result()` does after the run. Every screening
 field of that result is an attribute of the selector as well, such as `estimated_FDR`.
 
-Two base settings follow special rules under T-Rex+Screening.
+Three base settings follow special rules under T-Rex+Screening.
 
-| Field                  | Rule under T-Rex+Screening                                          |
-| ---------------------- | ------------------------------------------------------------------- |
-| `max_dummy_multiplier` | Pinned to 1, because screening always uses exactly $L = p$ dummies. |
-| `lloop_strategy`       | `HCONCAT` and `SKIPL` are not allowed.                              |
+| Field                  | Rule under T-Rex+Screening                                                    |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `max_dummy_multiplier` | Pinned to 1, because screening always uses exactly $L = p$ dummies.           |
+| `lloop_strategy`       | `HCONCAT` and `SKIPL` are not allowed.                                        |
+| `tFDR`                 | Has no effect, because the screening estimates the FDR and aims at no target. |
 
 ```{code-cell} python
 control = tsn.TRexScreeningControl()
 control.K = 20
 
-scr = tsn.TRexScreeningSelector(X, y, screening_control=control, seed=3, verbose=False)
+control.seed = 3
+control.verbose = False
+scr = tsn.TRexScreeningSelector(X, y, control)
 res = scr.select()
 print("selected:     ", scr.selected_indices)
 print("estimated FDR:", res.estimated_FDR)
@@ -106,7 +109,9 @@ boot_control.K = 20
 boot_control.use_bootstrap_ci = True
 boot_control.R_boot = 200
 
-boot = tsn.TRexScreeningSelector(X, y, screening_control=boot_control, seed=3, verbose=False)
+boot_control.seed = 3
+boot_control.verbose = False
+boot = tsn.TRexScreeningSelector(X, y, boot_control)
 boot_res = boot.select()
 print("bootstrap_used:  ", boot_res.bootstrap_used)
 print(f"confidence_level: {boot_res.confidence_level:g}")
@@ -149,7 +154,9 @@ ar_control = tsn.TRexScreeningControl()
 ar_control.K = 20
 ar_control.screening_method = tsn.ScreeningMethod.TREX_DA_AR1
 
-ar = tsn.TRexScreeningSelector(X, y, screening_control=ar_control, seed=3, verbose=False)
+ar_control.seed = 3
+ar_control.verbose = False
+ar = tsn.TRexScreeningSelector(X, y, ar_control)
 ar_res = ar.select()
 print("estimated correlation:", round(ar_res.corr_coef_used, 3))
 ```
@@ -174,7 +181,7 @@ as a vector for one phenotype or as a matrix with one column per phenotype.
 Its control, `TRexBiobankScreeningControl`, sets the acceptance window through `lower_bound_FDR` and
 `upper_bound_FDR`. It takes the screening and the base settings on one level, and the base settings
 serve both the screening runs and the fallback selector. The target level of the fallback is the
-argument `tFDR` of the constructor. `use_bootstrap_ci` has no effect here, because both the ordinary and
+field `tFDR` of the control. `use_bootstrap_ci` has no effect here, because both the ordinary and
 the bootstrap variant are always computed, and `HCONCAT` and `SKIPL` stay not allowed.
 
 The phenotypes draw independent dummies, because phenotype `i` (0-based) runs with the seed `seed + i`.
@@ -190,8 +197,8 @@ biobank_screening_control.K = 20
 biobank_screening_control.lower_bound_FDR = 0.05
 biobank_screening_control.upper_bound_FDR = 0.15
 
-bio = tsn.TRexBiobankScreeningSelector(X, Y, tFDR=0.1, biobank_screening_control=biobank_screening_control, seed=3,
-                                       verbose=False)
+biobank_screening_control.seed = 3
+bio = tsn.TRexBiobankScreeningSelector(X, Y, biobank_screening_control)
 records = bio.select()
 len(records)
 ```

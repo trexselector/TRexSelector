@@ -15,6 +15,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "control_init.hpp"
 #include "library_warnings.hpp"
 
 // trex includes
@@ -71,19 +72,13 @@ public:
      *
      * @param X Reference to the design matrix (n × p).
      * @param y Reference to the response vector (n × 1).
-     * @param tFDR Target FDR level of the fallback T-Rex selector.
      * @param biobank_screening_control Control: the base settings, those of the screening runs and
      *        the two FDR bounds.
-     * @param seed Random seed for reproducible computations.
-     * @param verbose If true, prompts standard out messaging during select().
      */
     PyBiobankScreenTRex(
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexBiobankScreeningControl& biobank_screening_control,
-        int seed,
-        bool verbose
+        const TRexBiobankScreeningControl& biobank_screening_control
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
@@ -93,8 +88,7 @@ public:
                                                                      y.size());
 
         selector_ = trex_py::with_library_warnings([&]() {
-            return std::make_unique<TRexBiobankScreeningSelector>(*X_map_, *y_map_1d_, tFDR, biobank_screening_control,
-                                                                  seed, verbose);
+            return std::make_unique<TRexBiobankScreeningSelector>(*X_map_, *y_map_1d_, biobank_screening_control);
         });
     }
 
@@ -105,10 +99,7 @@ public:
     PyBiobankScreenTRex(
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Ref<Eigen::MatrixXd> Y,
-        double tFDR,
-        const TRexBiobankScreeningControl& biobank_screening_control,
-        int seed,
-        bool verbose
+        const TRexBiobankScreeningControl& biobank_screening_control
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
@@ -119,8 +110,7 @@ public:
                                                                      Y.cols());
 
         selector_ = trex_py::with_library_warnings([&]() {
-            return std::make_unique<TRexBiobankScreeningSelector>(*X_map_, *Y_map_2d_, tFDR, biobank_screening_control,
-                                                                  seed, verbose);
+            return std::make_unique<TRexBiobankScreeningSelector>(*X_map_, *Y_map_2d_, biobank_screening_control);
         });
     }
 
@@ -135,22 +125,16 @@ public:
     PyBiobankScreenTRex(
         const DesignArray& X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexBiobankScreeningControl& biobank_screening_control,
-        int seed,
-        bool verbose
-    ) : PyBiobankScreenTRex(selector_design_ref(X, biobank_screening_control), y, tFDR,
-                            biobank_screening_control, seed, verbose) {}
+        const TRexBiobankScreeningControl& biobank_screening_control
+    ) : PyBiobankScreenTRex(selector_design_ref(X, biobank_screening_control), y,
+                            biobank_screening_control) {}
 
     PyBiobankScreenTRex(
         const DesignArray& X,
         Eigen::Ref<Eigen::MatrixXd> Y,
-        double tFDR,
-        const TRexBiobankScreeningControl& biobank_screening_control,
-        int seed,
-        bool verbose
-    ) : PyBiobankScreenTRex(selector_design_ref(X, biobank_screening_control), Y, tFDR,
-                            biobank_screening_control, seed, verbose) {}
+        const TRexBiobankScreeningControl& biobank_screening_control
+    ) : PyBiobankScreenTRex(selector_design_ref(X, biobank_screening_control), Y,
+                            biobank_screening_control) {}
 
     /**
      * @brief Zero-copy constructors on a response matrix that is not
@@ -161,21 +145,15 @@ public:
     PyBiobankScreenTRex(
         Eigen::Ref<Eigen::MatrixXd> X,
         const DesignArray& Y,
-        double tFDR,
-        const TRexBiobankScreeningControl& biobank_screening_control,
-        int seed,
-        bool verbose
-    ) : PyBiobankScreenTRex(X, response_ref(Y), tFDR, biobank_screening_control, seed, verbose) {}
+        const TRexBiobankScreeningControl& biobank_screening_control
+    ) : PyBiobankScreenTRex(X, response_ref(Y), biobank_screening_control) {}
 
     PyBiobankScreenTRex(
         const DesignArray& X,
         const DesignArray& Y,
-        double tFDR,
-        const TRexBiobankScreeningControl& biobank_screening_control,
-        int seed,
-        bool verbose
-    ) : PyBiobankScreenTRex(selector_design_ref(X, biobank_screening_control), response_ref(Y), tFDR,
-                            biobank_screening_control, seed, verbose) {}
+        const TRexBiobankScreeningControl& biobank_screening_control
+    ) : PyBiobankScreenTRex(selector_design_ref(X, biobank_screening_control), response_ref(Y),
+                            biobank_screening_control) {}
 
 
     /**
@@ -210,12 +188,14 @@ public:
  * @param m The Python module to bind against.
  */
 inline void bind_trex_screening_biobanks(py::module& m) {
-    py::class_<TRexBiobankScreeningControl, TRexScreeningControl>(m, "TRexBiobankScreeningControl",
+    py::class_<TRexBiobankScreeningControl, TRexScreeningControl> biobank_screening_control_class(
+        m, "TRexBiobankScreeningControl",
         "Control parameters for TRexBiobankScreeningSelector: the settings of TRexControl, those of "
         "TRexScreeningControl for the screening runs, and the two FDR bounds, on one level. The base settings "
         "serve the screening runs and the fallback T-Rex selector. use_bootstrap_ci has no effect, because the "
         "biobank screening computes the ordinary and the bootstrap variant for every phenotype. The L-loop "
-        "strategies HCONCAT and SKIPL are refused, as by TRexScreeningSelector.")
+        "strategies HCONCAT and SKIPL are refused, as by TRexScreeningSelector.");
+    biobank_screening_control_class
         .def(py::init<>())
         .def_readwrite("lower_bound_FDR", &TRexBiobankScreeningControl::lower_bound_FDR, "Lower bound of the accepted "
             "range of the FDR estimate of the screening (default 0.05). An estimate below it suggests too little "
@@ -223,6 +203,9 @@ inline void bind_trex_screening_biobanks(py::module& m) {
         .def_readwrite("upper_bound_FDR", &TRexBiobankScreeningControl::upper_bound_FDR, "Upper bound of the accepted "
             "range of the FDR estimate of the screening (default 0.15). An estimate above it suggests too many "
             "false discoveries.");
+    trex_py::def_keyword_init<TRexBiobankScreeningControl>(biobank_screening_control_class,
+                                                           "TRexBiobankScreeningControl");
+    trex_py::def_copy<TRexBiobankScreeningControl>(biobank_screening_control_class);
 
     py::class_<TRexBiobankScreeningResult>(m, "TRexBiobankScreeningResult", "Result of screening a single "
         "phenotype. select() returns one for a response vector and a list of them for a response matrix.")
@@ -299,57 +282,40 @@ inline void bind_trex_screening_biobanks(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double,
-            const TRexBiobankScreeningControl&, int, bool>(),
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexBiobankScreeningControl&>(),
              py::arg("X"), py::arg("y"),
-             py::arg("tFDR") = 0.1,
              py::arg("biobank_screening_control") = TRexBiobankScreeningControl(),
-             py::arg("seed") = -1, py::arg("verbose") = false,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct for a single phenotype (1-D y). X and y are accessed zero-copy. A negative seed "
-             "(default: -1) gives a run that is not reproducible.")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>, double,
-            const TRexBiobankScreeningControl&, int, bool>(),
+             "of the control (default: -1) gives a run that is not reproducible. tFDR of the control is the "
+             "target of the fallback T-Rex selector.")
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>, const TRexBiobankScreeningControl&>(),
              py::arg("X"), py::arg("Y"),
-             py::arg("tFDR") = 0.1,
              py::arg("biobank_screening_control") = TRexBiobankScreeningControl(),
-             py::arg("seed") = -1, py::arg("verbose") = false,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct for multiple phenotypes (2-D Y). X and Y are accessed zero-copy. Phenotype i (0-based) "
              "runs with seed + i, so the phenotypes draw independent dummies and a single phenotype is reproduced "
              "by a single-phenotype run with that seed.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, double,
-            const TRexBiobankScreeningControl&, int, bool>(),
+        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexBiobankScreeningControl&>(),
              py::arg("X").noconvert(), py::arg("y"),
-             py::arg("tFDR") = 0.1,
              py::arg("biobank_screening_control") = TRexBiobankScreeningControl(),
-             py::arg("seed") = -1, py::arg("verbose") = false,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              ("Single phenotype (1-D y). " + kReaderSelectorDoc).c_str())
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::MatrixXd>, double,
-            const TRexBiobankScreeningControl&, int, bool>(),
+        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::MatrixXd>, const TRexBiobankScreeningControl&>(),
              py::arg("X").noconvert(), py::arg("Y"),
-             py::arg("tFDR") = 0.1,
              py::arg("biobank_screening_control") = TRexBiobankScreeningControl(),
-             py::arg("seed") = -1, py::arg("verbose") = false,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              ("Multiple phenotypes (2-D Y). " + kReaderSelectorDoc).c_str())
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, const DesignArray&, double,
-            const TRexBiobankScreeningControl&, int, bool>(),
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, const DesignArray&, const TRexBiobankScreeningControl&>(),
              py::arg("X"), py::arg("Y").noconvert(),
-             py::arg("tFDR") = 0.1,
              py::arg("biobank_screening_control") = TRexBiobankScreeningControl(),
-             py::arg("seed") = -1, py::arg("verbose") = false,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Multiple phenotypes (2-D Y) with a response matrix that is not writable, for example the "
              "to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Y must be a "
              "Fortran-contiguous float64 array and is accessed zero-copy. The selector only reads Y.")
-        .def(py::init<const DesignArray&, const DesignArray&, double,
-            const TRexBiobankScreeningControl&, int, bool>(),
+        .def(py::init<const DesignArray&, const DesignArray&, const TRexBiobankScreeningControl&>(),
              py::arg("X").noconvert(), py::arg("Y").noconvert(),
-             py::arg("tFDR") = 0.1,
              py::arg("biobank_screening_control") = TRexBiobankScreeningControl(),
-             py::arg("seed") = -1, py::arg("verbose") = false,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              ("Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. " +
               kReaderSelectorDoc).c_str())

@@ -5,6 +5,7 @@
 \title{T-Rex+Tikhonov Control Parameters}
 \usage{
 trex_tikhonov_control(
+  tFDR = 0.1,
   tikhonov_K = NULL,
   penalty_structure = "SPARSE_GENERAL",
   lambda2 = -1,
@@ -48,10 +49,14 @@ trex_tikhonov_control(
   dummy_distribution = trex_dummy_distribution(),
   scaling_mode = "L2",
   precentered = FALSE,
+  seed = -1,
+  verbose = TRUE,
   ...
 )
 }
 \arguments{
+\item{tFDR}{Target FDR level in \code{[0, 1]} (default: 0.1). The selector checks the range.}
+
 \item{tikhonov_K}{Penalty matrix K (p x p), symmetric and positive
 semi-definite: a base \code{matrix} or a sparse \code{Matrix::dgCMatrix}.
 \code{\link{trex_gamma_to_K}} builds it from a regularization operator
@@ -316,6 +321,12 @@ selector warns once if a column of \code{X} or \code{y} is not centered. \code{F
 and \code{y} as supplied, for example a dictionary whose columns must not be centered. Under
 \code{"L2"} and \code{"ZSCORE"} the selector centers itself and the field has no effect.}
 
+\item{seed}{Random seed (default: -1). A seed of 0 or more makes the run deterministic and
+reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
+entropy source, and the run is not reproducible bit by bit.}
+
+\item{verbose}{Whether to print progress (default: TRUE).}
+
 \item{...}{Takes the old names \code{lambda_2} and \code{pilot_L_multiplier} of the arguments \code{lambda2} and
 \code{pilot_dummy_multiplier} for one release. The old names are deprecated
 and warn.}
@@ -361,6 +372,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

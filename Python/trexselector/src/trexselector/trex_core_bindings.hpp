@@ -23,6 +23,7 @@
 #include <utils/datageneration/utils_dummygen.hpp>
 
 // binding helpers
+#include "control_init.hpp"
 #include "deprecation.hpp"
 #include "design_views.hpp"
 
@@ -86,18 +87,12 @@ public:
      *
      * @param X Reference to the design matrix (n × p).
      * @param y Reference to the response vector (n × 1), copied by the selector.
-     * @param tFDR Target False Discovery Rate in [0, 1].
      * @param trex_control Control parameters of the algorithm.
-     * @param seed Random seed (< 0 for a run that is not reproducible).
-     * @param verbose Enable verbose output.
      */
     PyTRexSelector(
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexControl& trex_control,
-        int seed,
-        bool verbose
+        const TRexControl& trex_control
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
@@ -106,7 +101,7 @@ public:
                                                                   y.size());
 
         selector_ = trex_py::with_library_warnings([&]() {
-            return std::make_unique<TRexSelector>(*X_map_, *y_map_, tFDR, trex_control, seed, verbose);
+            return std::make_unique<TRexSelector>(*X_map_, *y_map_, trex_control);
         });
     }
 
@@ -121,11 +116,8 @@ public:
     PyTRexSelector(
         const DesignArray& X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexControl& trex_control,
-        int seed,
-        bool verbose
-    ) : PyTRexSelector(selector_design_ref(X, trex_control), y, tFDR, trex_control, seed, verbose) {}
+        const TRexControl& trex_control
+    ) : PyTRexSelector(selector_design_ref(X, trex_control), y, trex_control) {}
 
     /**
      * @brief Execute the full selection algorithm.
@@ -441,9 +433,14 @@ inline void bind_trex_core(py::module& m_tsm) {
             "Scale of the logistic distribution (default sqrt(3) / pi).");
 
     // Bind TRexControl
-    py::class_<TRexControl>(m_tsm, "TRexControl", "Control parameters for the core T-Rex selection "
-        "algorithm.")
+    py::class_<TRexControl> trex_control_class(m_tsm, "TRexControl", "Control of the T-Rex selector: the target "
+        "FDR level tFDR, the settings of the algorithm, the seed and the output verbose. Every selector takes its "
+        "data and one control, which derives from this one. Construct it with keywords, "
+        "TRexControl(tFDR=0.2, K=50, seed=42), or set the fields.");
+    trex_control_class
         .def(py::init<>())
+        .def_readwrite("tFDR", &TRexControl::tFDR,
+            "Target FDR level in [0, 1] (default 0.1). T-Rex+Screening estimates the FDR and does not use it.")
         .def_readwrite("K", &TRexControl::K,
             "Number of random experiments (default 20, at least 2).")
         .def_readwrite("max_dummy_multiplier", &TRexControl::max_dummy_multiplier, "Cap of the dummy "
@@ -500,7 +497,16 @@ inline void bind_trex_core(py::module& m_tsm) {
             "centered. Under L2 and ZSCORE the selector centers itself and the field has no effect, and "
             "TRexSPCASelector centers X in every run.")
         .def_readwrite("dummy_distribution",  &TRexControl::dummy_distribution,  "Distribution used to "
-            "generate dummy variables.");
+            "generate dummy variables.")
+        .def_readwrite("seed", &TRexControl::seed,
+            "Random seed (default -1). A seed of 0 or more makes the run deterministic and reproducible: the "
+            "same seed draws the same dummies. A negative seed draws them from the hardware entropy source, and "
+            "the run is not reproducible bit by bit. A Monte Carlo study gives every trial a seed of its own, or "
+            "uses -1.")
+        .def_readwrite("verbose", &TRexControl::verbose,
+            "Whether to print progress (default True, False for the biobank screening and T-Rex+SPCA).");
+    trex_py::def_keyword_init<TRexControl>(trex_control_class, "TRexControl");
+    trex_py::def_copy<TRexControl>(trex_control_class);
 
     // Bind TRexResult
     py::class_<TRexResult>(m_tsm, "TRexResult", "Return value of TRexSelector.select(): "
@@ -548,18 +554,12 @@ inline void bind_trex_core(py::module& m_tsm) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double, const TRexControl&,
-            int, bool>(),
-             py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("trex_control") = TRexControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexControl&>(),
+             py::arg("X"), py::arg("y"), py::arg("trex_control") = TRexControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct the selector. X is used without a copy, y is copied by the selector.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, double, const TRexControl&,
-            int, bool>(),
-             py::arg("X").noconvert(), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("trex_control") = TRexControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
+        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexControl&>(),
+             py::arg("X").noconvert(), py::arg("y"), py::arg("trex_control") = TRexControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
         .def("get_num_dummies", &PyTRexSelector::get_num_dummies,

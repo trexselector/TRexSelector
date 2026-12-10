@@ -40,11 +40,11 @@ import trexselector as tsn
 rng = np.random.default_rng(1)
 Xi = rng.integers(0, 3, size=(60, 20))
 print(Xi.dtype)
-sel_i = tsn.TRexSelector(Xi, rng.standard_normal(60), tFDR=0.1, seed=2, verbose=False)
+sel_i = tsn.TRexSelector(Xi, rng.standard_normal(60), tsn.TRexControl(seed=2, verbose=False))
 print(np.shares_memory(sel_i.X, Xi))      # the integers were converted, a copy
 sel_i.restore()
 Xf = np.asfortranarray(Xi, dtype=np.float64)   # one explicit conversion, zero-copy from here on
-sel_f = tsn.TRexSelector(Xf, rng.standard_normal(60), tFDR=0.1, seed=2, verbose=False)
+sel_f = tsn.TRexSelector(Xf, rng.standard_normal(60), tsn.TRexControl(seed=2, verbose=False))
 print(np.shares_memory(sel_f.X, Xf))
 sel_f.restore()
 ```
@@ -67,7 +67,9 @@ y = X[:, 0] * 2 + rng.standard_normal(n)
 X_before = X.copy()
 control = tsn.TRexControl()
 control.K = 10
-sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=2, verbose=False)
+control.seed = 2
+control.verbose = False
+sel = tsn.TRexSelector(X, y, control)
 print(np.round(np.sqrt((X ** 2).sum(axis=0))[:3], 6))   # the working design: unit columns
 sel.select()
 print(np.max(np.abs(X - X_before)))                      # restored up to rounding

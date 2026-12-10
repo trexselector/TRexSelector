@@ -89,15 +89,14 @@ y <- as.numeric(X %*% beta + rnorm(n))
 ```
 
 ```{r parallel}
-serial <- trex_selector(X, y, tFDR = 0.1, seed = 42, verbose = FALSE,
-                        trex_control = trex_control(K = 10))
+serial <- trex_selector(X, y, trex_control = trex_control(K = 10, seed = 42, verbose = FALSE))
 serial$select()
-parallel <- trex_selector(X, y, tFDR = 0.1, seed = 42, verbose = FALSE,
+parallel <- trex_selector(X, y,
                           trex_control = trex_control(K = 10, parallel_rnd_experiments = TRUE,
-                                                      max_outer_threads = 2))
+                                                      max_outer_threads = 2, seed = 42, verbose = FALSE))
 parallel$select()
-budget <- trex_selector(X, y, tFDR = 0.1, seed = 42, verbose = FALSE,
-                        trex_control = trex_control(K = 10, max_inner_threads = 2))
+budget <- trex_selector(X, y,
+                        trex_control = trex_control(K = 10, max_inner_threads = 2, seed = 42, verbose = FALSE))
 budget$select()
 serial$selected_indices
 identical(serial$selected_indices, parallel$selected_indices)
@@ -136,7 +135,7 @@ trials <- parallel::mclapply(seq_len(20), function(mc) {
   X <- matrix(rnorm(n * p), n, p)
   y <- as.numeric(X %*% beta + rnorm(n))
   # one seed per trial: its own dummies, and the same result in every run
-  sel <- trex_selector(X, y, tFDR = 0.1, trex_control = trex_control(K = 10), seed = mc, verbose = FALSE)
+  sel <- trex_selector(X, y, trex_control = trex_control(K = 10, seed = mc, verbose = FALSE))
   sel$select()
   metric_fdp(sel$selected_indices, which(beta != 0))
 }, mc.cores = 2)

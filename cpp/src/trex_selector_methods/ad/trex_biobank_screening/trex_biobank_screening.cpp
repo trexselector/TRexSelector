@@ -31,20 +31,52 @@ namespace ts = trex::trex_selector_methods::ad::trex_screening;
 // Constructors
 // ======================================================================
 
+namespace {
+
+// The control of a call of the released form: the seed and the output of the call
+TRexBiobankScreeningControl with_seed_and_output(TRexBiobankScreeningControl control, int seed, bool verbose)
+{
+    control.seed    = seed;
+    control.verbose = verbose;
+    return control;
+}
+
+} // namespace
+
+
 TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::VectorXd>& y,
-    double tFDR,
     TRexBiobankScreeningControl biobank_screening_control,
     int seed,
     bool verbose
+) : TRexBiobankScreeningSelector(X, y, with_seed_and_output(std::move(biobank_screening_control), seed, verbose))
+{
+}
+
+
+TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::MatrixXd>& Y,
+    TRexBiobankScreeningControl biobank_screening_control,
+    int seed,
+    bool verbose
+) : TRexBiobankScreeningSelector(X, Y, with_seed_and_output(std::move(biobank_screening_control), seed, verbose))
+{
+}
+
+
+TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::VectorXd>& y,
+    TRexBiobankScreeningControl biobank_screening_control
 ) : X_(&X),
     y_(y),
     Y_(nullptr),
-    tFDR_(tFDR),
+    tFDR_(biobank_screening_control.tFDR),
     biobank_screening_control_(std::move(biobank_screening_control)),
-    seed_(seed),
-    verbose_(verbose)
+    seed_(biobank_screening_control_.seed),
+    verbose_(biobank_screening_control_.verbose)
 {
     validate_biobank_strategy();
     print_progress_message(
@@ -56,17 +88,14 @@ TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
 TRexBiobankScreeningSelector::TRexBiobankScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::MatrixXd>& Y,
-    double tFDR,
-    TRexBiobankScreeningControl biobank_screening_control,
-    int seed,
-    bool verbose
+    TRexBiobankScreeningControl biobank_screening_control
 ) : X_(&X),
     y_(),
     Y_(&Y),
-    tFDR_(tFDR),
+    tFDR_(biobank_screening_control.tFDR),
     biobank_screening_control_(std::move(biobank_screening_control)),
-    seed_(seed),
-    verbose_(verbose)
+    seed_(biobank_screening_control_.seed),
+    verbose_(biobank_screening_control_.verbose)
 {
     validate_biobank_strategy();
     print_progress_message(
@@ -216,14 +245,11 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_single_phenotype
     // Run ordinary T-Rex+Screening (collects Phi, avg_beta, dummy_betas)
     biobank_screening_control_.use_bootstrap_ci = false;
 
-    // The selector takes the screening part of the control
-    ts::TRexScreeningSelector sctrex(
-        *X_,
-        y_map,
-        biobank_screening_control_,
-        phenotype_seed(phenotype_index),
-        false
-    );
+    // The selector takes the screening part of the control, the seed of the phenotype and no output
+    ts::TRexScreeningControl screening_control = biobank_screening_control_;
+    screening_control.seed    = phenotype_seed(phenotype_index);
+    screening_control.verbose = false;
+    ts::TRexScreeningSelector sctrex(*X_, y_map, screening_control);
 
     sctrex.select();
     auto result_sct_ordinary = sctrex.get_result();
@@ -260,15 +286,11 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::run_fallback_trex_selec
         static_cast<Eigen::Index>(y.size())
     );
 
-    // Run T-Rex selector
-    tc::TRexSelector trex_selector(
-        *X_,
-        y_map,
-        tFDR_,
-        biobank_screening_control_,
-        phenotype_seed(phenotype_index),
-        false
-    );
+    // Run T-Rex selector on the base part of the control, at the target tFDR_ of the control
+    tc::TRexControl trex_control = biobank_screening_control_;
+    trex_control.seed    = phenotype_seed(phenotype_index);
+    trex_control.verbose = false;
+    tc::TRexSelector trex_selector(*X_, y_map, trex_control);
 
     // Execute selection
     trex_selector.select();

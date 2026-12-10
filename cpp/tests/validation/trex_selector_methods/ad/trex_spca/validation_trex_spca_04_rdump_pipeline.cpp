@@ -321,7 +321,10 @@ int main(int argc, char** argv)
         // step 4: run the GVS EN selector on (X, y)
         Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
-        tg::TRexGVSSelector gvs(X_map, y_map, tFDR, gvs_ctrl, /*seed=*/seed_base + mc, /*verbose=*/false);
+        gvs_ctrl.tFDR = tFDR;
+        gvs_ctrl.seed = seed_base + mc;
+        gvs_ctrl.verbose = false;
+        tg::TRexGVSSelector gvs(X_map, y_map, gvs_ctrl);
         gvs.select();
 
         TrialOut to;

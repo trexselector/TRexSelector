@@ -72,8 +72,9 @@ void run_trex_core_test(Eigen::Index n,
         trex_ctrl.max_outer_threads = 2;
     }
 
-    TRexSelector trex(X_map, y_map, 0.1, trex_ctrl, 42,
-                      false);
+    trex_ctrl.seed = 42;
+    trex_ctrl.verbose = false;
+    TRexSelector trex(X_map, y_map, trex_ctrl);
 
     // Assert configuration getters
     EXPECT_EQ(trex.get_tFDR(), 0.1);
@@ -164,7 +165,9 @@ TEST(TRexCoreTest, SelectTimeThrowPropagatesInsteadOfTerminating) {
 
     // Serial path (parallel_rnd_experiments = false): the omp region is
     // inactive but still a structured block.
-    TRexSelector trex(X_map, y_map, 0.1, trex_ctrl, 42, false);
+    trex_ctrl.seed = 42;
+    trex_ctrl.verbose = false;
+    TRexSelector trex(X_map, y_map, trex_ctrl);
     EXPECT_THROW(trex.select(), std::invalid_argument);
 
     // Parallel path: the same discipline must hold with live threads.
@@ -176,7 +179,9 @@ TEST(TRexCoreTest, SelectTimeThrowPropagatesInsteadOfTerminating) {
     auto y2 = data2.get_y();
     Eigen::Map<Eigen::MatrixXd> X2_map(X2.data(), X2.rows(), X2.cols());
     Eigen::Map<Eigen::VectorXd> y2_map(y2.data(), y2.size());
-    TRexSelector trex_par(X2_map, y2_map, 0.1, par_ctrl, 42, false);
+    par_ctrl.seed = 42;
+    par_ctrl.verbose = false;
+    TRexSelector trex_par(X2_map, y2_map, par_ctrl);
     EXPECT_THROW(trex_par.select(), std::invalid_argument);
 }
 
@@ -202,7 +207,9 @@ TEST(TRexCoreTest, Equivalence_TenetAugMatchesTenet) {
         trex_ctrl.max_dummy_multiplier = 2;
         trex_ctrl.solver_type = solver;
 
-        TRexSelector trex(X_map, y_map, 0.1, trex_ctrl, 42, false);
+        trex_ctrl.seed = 42;
+        trex_ctrl.verbose = false;
+        TRexSelector trex(X_map, y_map, trex_ctrl);
         return trex.select().selected_var;
     };
 
@@ -269,7 +276,9 @@ TEST(TRexCoreTest, ThreadOptionsResolveAtConstruction) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
     TRexControl bad;
     bad.max_outer_threads = -2;
-    EXPECT_THROW(TRexSelector(X_map, y_map, 0.1, bad, 42, false), std::invalid_argument);
+    bad.seed = 42;
+    bad.verbose = false;
+    EXPECT_THROW(TRexSelector(X_map, y_map, bad), std::invalid_argument);
 }
 
 
@@ -297,7 +306,9 @@ TEST(TRexCoreTest, ParallelExperimentsSelectAsSerial) {
         ctrl.parallel_rnd_experiments = parallel;
         ctrl.max_outer_threads = outer;
         ctrl.max_inner_threads = inner;
-        TRexSelector trex(X_map, y_map, 0.1, ctrl, 42, false);
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexSelector trex(X_map, y_map, ctrl);
         return trex.select().selected_var;
     };
 
@@ -320,7 +331,7 @@ TEST(TRexCoreTest, Exceptions_InvalidDimensions) {
     Eigen::Map<Eigen::VectorXd> y_map(y_empty.data(), 0);
 
     TRexControl trex_ctrl;
-    EXPECT_THROW(TRexSelector(X_map, y_map, 0.1, trex_ctrl),
+    EXPECT_THROW(TRexSelector(X_map, y_map, trex_ctrl),
                  std::invalid_argument);
 }
 
@@ -333,7 +344,7 @@ TEST(TRexCoreTest, Exceptions_MismatchedDimensions) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
 
     TRexControl trex_ctrl;
-    EXPECT_THROW(TRexSelector(X_map, y_map, 0.1, trex_ctrl),
+    EXPECT_THROW(TRexSelector(X_map, y_map, trex_ctrl),
                  std::invalid_argument);
 }
 
@@ -348,25 +359,29 @@ TEST(TRexCoreTest, Exceptions_InvalidParameters) {
     TRexControl trex_ctrl;
 
     // Test invalid tFDR bounds
-    EXPECT_THROW(TRexSelector(X_map, y_map, -0.1, trex_ctrl),
+    trex_ctrl.tFDR = -0.1;
+    EXPECT_THROW(TRexSelector(X_map, y_map, trex_ctrl),
                  std::invalid_argument);
-    EXPECT_THROW(TRexSelector(X_map, y_map, 1.5, trex_ctrl),
+    trex_ctrl.tFDR = 1.5;
+    EXPECT_THROW(TRexSelector(X_map, y_map, trex_ctrl),
                  std::invalid_argument);
-    EXPECT_THROW(TRexSelector(X_map, y_map, std::numeric_limits<double>::quiet_NaN(), trex_ctrl),
+    trex_ctrl.tFDR = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_THROW(TRexSelector(X_map, y_map, trex_ctrl),
                  std::invalid_argument);
 
     // Test invalid K
     trex_ctrl.K = 0;
-    EXPECT_THROW(TRexSelector(X_map, y_map, 0.1, trex_ctrl),
+    trex_ctrl.tFDR = 0.1;
+    EXPECT_THROW(TRexSelector(X_map, y_map, trex_ctrl),
                  std::invalid_argument);
 
     // The stagnation window is at least one step
     TRexControl zero_steps;
     zero_steps.tloop_max_stagnant_steps = 0;
-    EXPECT_THROW(TRexSelector(X_map, y_map, 0.1, zero_steps),
+    EXPECT_THROW(TRexSelector(X_map, y_map, zero_steps),
                  std::invalid_argument);
     zero_steps.tloop_max_stagnant_steps = 1;
-    EXPECT_NO_THROW(TRexSelector(X_map, y_map, 0.1, zero_steps));
+    EXPECT_NO_THROW(TRexSelector(X_map, y_map, zero_steps));
 }
 
 
@@ -387,7 +402,9 @@ TEST(TRexCoreTest, DataIntegrity_XRestoredAfterSelect) {
     trex_ctrl.K = 3;
     trex_ctrl.max_dummy_multiplier = 2;
 
-    TRexSelector trex(X_map, y_map, 0.1, trex_ctrl, 42, false);
+    trex_ctrl.seed = 42;
+    trex_ctrl.verbose = false;
+    TRexSelector trex(X_map, y_map, trex_ctrl);
     trex.select();
 
     EXPECT_TRUE(X.isApprox(X_copy, 1e-12))
@@ -410,7 +427,9 @@ TEST(TRexCoreTest, DataIntegrity_XRestoredOnDestruction) {
     trex_ctrl.max_dummy_multiplier = 2;
 
     {
-        TRexSelector trex(X_map, y_map, 0.1, trex_ctrl, 42, false);
+        trex_ctrl.seed = 42;
+        trex_ctrl.verbose = false;
+        TRexSelector trex(X_map, y_map, trex_ctrl);
         // X is now normalized. Destructor fires here.
     }
 
@@ -451,7 +470,9 @@ TEST(TRexCoreTest, RunnerMarksCenteredDesignPrecentered) {
         trex_ctrl.max_dummy_multiplier = 2;
         trex_ctrl.scaling_mode = mode;
 
-        RunnerConfigProbe trex(X_map, y_map, 0.1, trex_ctrl, 42, false);
+        trex_ctrl.seed = 42;
+        trex_ctrl.verbose = false;
+        RunnerConfigProbe trex(X_map, y_map, trex_ctrl);
         const ter::ExperimentRunnerConfig cfg =
             trex.build_runner_config(10, 1, false, ter::ExperimentStrategy::STANDARD);
         EXPECT_EQ(cfg.precentered, mode != tdn::ScalingMode::NONE)
@@ -488,7 +509,9 @@ TEST(TRexCoreTest, StagnationStop_AutoDefaultResolvesBySolverFamily) {
         ctrl.K = 3;
         ctrl.solver_type = solver;
         ctrl.tloop_stagnation_stop = user_choice;
-        TRexSelector trex(X_map, y_map, 0.1, ctrl, 42, false);
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexSelector trex(X_map, y_map, ctrl);
         return trex.get_tloop_stagnation_stop();
     };
 
@@ -665,14 +688,20 @@ TEST(TRexCoreTest, WarmStart_MemoryMappedMatchesInMemory) {
 
     Eigen::Map<Eigen::MatrixXd> X1(X_mem.data(), X_mem.rows(), X_mem.cols());
     Eigen::Map<Eigen::VectorXd> y1(y_mem.data(), y_mem.size());
-    TRexSelector trex_in_memory(X1, y1, tFDR, ctrl, 42, false);
+    ctrl.tFDR = tFDR;
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexSelector trex_in_memory(X1, y1, ctrl);
     auto res_in_memory = trex_in_memory.select();
 
     ctrl.use_memory_mapping = true;
     Eigen::Map<Eigen::MatrixXd> X2(X_map_data.data(),
                                    X_map_data.rows(), X_map_data.cols());
     Eigen::Map<Eigen::VectorXd> y2(y_map_data.data(), y_map_data.size());
-    TRexSelector trex_memmap(X2, y2, tFDR, ctrl, 42, false);
+    ctrl.tFDR = tFDR;
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexSelector trex_memmap(X2, y2, ctrl);
     auto res_memmap = trex_memmap.select();
 
     EXPECT_EQ(res_in_memory.T_stop, res_memmap.T_stop);
@@ -747,10 +776,12 @@ TEST(TRexCoreTest, SharedBufferClaim_ThrowsOnSecondSelector) {
     ctrl.K = 3;
     ctrl.max_dummy_multiplier = 2;
 
-    TRexSelector first(X_map, y_map, 0.1, ctrl, 42, false);
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexSelector first(X_map, y_map, ctrl);
     // Second selector on the SAME buffer while `first` still holds it normalized.
     EXPECT_THROW(
-        { TRexSelector second(X_map, y_map, 0.1, ctrl, 42, false); },
+        { TRexSelector second(X_map, y_map, ctrl); },
         std::runtime_error);
 }
 
@@ -769,11 +800,13 @@ TEST(TRexCoreTest, SharedBufferClaim_ReleasedAfterSelect) {
     ctrl.max_dummy_multiplier = 2;
 
     {
-        TRexSelector first(X_map, y_map, 0.1, ctrl, 42, false);
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexSelector first(X_map, y_map, ctrl);
         first.select();   // restores X, releases the claim
         // Second selector on the same buffer is now permitted.
         EXPECT_NO_THROW(
-            { TRexSelector second(X_map, y_map, 0.1, ctrl, 42, false); });
+            { TRexSelector second(X_map, y_map, ctrl); });
     }
 }
 
@@ -791,9 +824,11 @@ TEST(TRexCoreTest, SharedBufferClaim_DistinctBuffersOk) {
     ctrl.K = 3;
     ctrl.max_dummy_multiplier = 2;
 
-    TRexSelector s1(Xam, y_map, 0.1, ctrl, 42, false);
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexSelector s1(Xam, y_map, ctrl);
     EXPECT_NO_THROW(
-        { TRexSelector s2(Xbm, y_map, 0.1, ctrl, 42, false); });
+        { TRexSelector s2(Xbm, y_map, ctrl); });
 }
 
 // ========================================================================================
@@ -825,7 +860,9 @@ TEST(TRexCoreTest, SkiplLargeBudgetWithoutStopWarns) {
         ctrl.max_dummy_multiplier = multiplier;
         ctrl.tloop_stagnation_stop = stop;
         testing::internal::CaptureStderr();
-        TRexSelector trex(X_map, y_map, 0.1, ctrl, 42, false);
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexSelector trex(X_map, y_map, ctrl);
         return testing::internal::GetCapturedStderr().find("lloop_strategy SKIPL") != std::string::npos;
     };
 
@@ -849,7 +886,9 @@ TEST(TRexCoreTest, PhiPrimeKeepsNegativeValues) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
     TRexControl ctrl;
     ctrl.K = 5;
-    FdpEstimatorProbe trex(X_map, y_map, 0.1, ctrl, 42, false);
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    FdpEstimatorProbe trex(X_map, y_map, ctrl);
 
     // p x T occurrences: variables 0-2 in every experiment from T = 1, variable 3
     // joins at T = 2 in 60 % of the experiments, variables 4-9 in 10 %
@@ -911,7 +950,9 @@ TEST(TRexCoreTest, TStarIsTheStoppingTimeOfTheWinningCell) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
     TRexControl ctrl;
     ctrl.K = 5;
-    SelectionRuleProbe trex(X_map, y_map, /*tFDR=*/0.1, ctrl, 42, false);
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    SelectionRuleProbe trex(X_map, y_map, ctrl);
 
     Eigen::VectorXd grid(3);
     grid << 0.5, 0.75, 0.9;
@@ -979,7 +1020,10 @@ TEST(TRexCoreTest, VotingGridEndsAtTheLastPointBelowOne) {
         Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
         TRexControl ctrl;
         ctrl.K = K;
-        TRexSelector trex(X_map, y_map, 0.2, ctrl, 42, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        TRexSelector trex(X_map, y_map, ctrl);
         const TRexResult res = trex.select();
 
         // (K + 2i) / (2K) for i = 0, 1, ... while below 1: K = 20 gives 0.5 to 0.95, K = 5 gives 0.5, 0.7, 0.9
@@ -1010,7 +1054,10 @@ TEST(TRexCoreTest, GetResultIsTheResultOfSelect) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
     TRexControl ctrl;
     ctrl.K = 10;
-    TRexSelector trex(X_map, y_map, 0.2, ctrl, 42, false);
+    ctrl.tFDR = 0.2;
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexSelector trex(X_map, y_map, ctrl);
 
     const TRexResult before = trex.get_result();
     EXPECT_EQ(before.T_stop, 0u);

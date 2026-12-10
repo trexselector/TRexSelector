@@ -12,7 +12,7 @@ Variable selection algorithm that aims to control the FDR.
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-sel <- trex_selector(X, y, tFDR = 0.1, verbose = FALSE)
+sel <- trex_selector(X, y, trex_control(tFDR = 0.1, verbose = FALSE))
 sel$select()
 sel$selected_indices
 }
@@ -44,6 +44,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},
@@ -169,15 +170,7 @@ same name of the control after the default by the solver family is resolved.}
   Create a new TRexSelector object.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{TRexSelector$new(
-  X,
-  y,
-  tFDR = 0.1,
-  seed = -1,
-  verbose = TRUE,
-  trex_control = NULL,
-  ...
-)}
+    \preformatted{TRexSelector$new(X, y, trex_control = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -191,17 +184,9 @@ standardizes a memory-mapped design in place and restores it, which
 needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
 writes nothing and \code{"READ_ONLY"} mode suffices.}
       \item{\code{y}}{Response vector. The selector works on a copy of it.}
-      \item{\code{tFDR}}{Target FDR level in \code{[0, 1]} (default: 0.1).}
-      \item{\code{seed}}{Random seed (default: -1). A seed of 0 or more makes the run
-deterministic and reproducible: the same seed draws the same dummies.
-A negative seed draws them from the hardware entropy source, and the
-run is not reproducible bit by bit. A Monte Carlo study gives every
-trial a seed of its own, or uses -1.}
-      \item{\code{verbose}}{Whether to print progress (default: TRUE).}
-      \item{\code{trex_control}}{A control list from \code{\link{trex_control}()}. \code{NULL} (default) takes
+      \item{\code{trex_control}}{A control list from \code{\link{trex_control}()}, with the target
+\code{tFDR}, the \code{seed} and the output \code{verbose}. \code{NULL} (default) takes
 \code{trex_control()}.}
-      \item{\code{...}}{Takes the old name \code{control} of the argument \code{trex_control} for one release.
-The old name is deprecated and warns.}
     }
     \if{html}{\out{</div>}}
   }

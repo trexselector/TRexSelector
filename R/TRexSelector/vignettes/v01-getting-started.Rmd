@@ -140,12 +140,13 @@ true_support
 
 The selectors are R6 classes. Construct one with its function, such as `trex_selector()`, run it with
 `$select()` and read the results
-from its fields. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws them
+from its fields. The control object holds the target FDR level `tFDR`, the `seed` and the output `verbose`
+with the other settings. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws them
 from the hardware entropy source, so every run draws new dummies. The section
 [Seeding the selector](v03-trex-selector.html#seeding-the-selector) on page 3 covers the seeds of a Monte Carlo study.
 
 ```{r first-select}
-sel <- trex_selector(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE)
+sel <- trex_selector(X, y, trex_control(seed = 1234, verbose = FALSE))
 sel$select()
 sel$selected_indices
 ```
@@ -198,8 +199,8 @@ it between forward stepwise selection and the LARS-lasso path. The [T-solvers pa
 describes all families and the control options of every solver, and every solver also runs on its own.
 
 ```{r solver-choice}
-control <- trex_control(solver_type = "TLASSO", K = 10)
-sel2 <- trex_selector(X, y, tFDR = 0.1, seed = 1234, verbose = FALSE, trex_control = control)
+control <- trex_control(solver_type = "TLASSO", K = 10, seed = 1234, verbose = FALSE)
+sel2 <- trex_selector(X, y, control)
 sel2$select()
 sel2$selected_indices
 ```

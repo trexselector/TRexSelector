@@ -124,11 +124,20 @@ struct TRexSPCAControl : tg::TRexGVSControl {
      *  which solves the same elastic net problem on the Gram matrix.
      *  `cv_n_lambda` is 1000 here and 100 in the GVS control: a component regresses its
      *  PCA score, a response without noise, so the CV error falls toward the floor of the
-     *  grid, and the finer grid keeps the 1SE pick off its last point. */
+     *  grid, and the finer grid keeps the 1SE pick off its last point. `verbose` is false,
+     *  and `tFDR` is the target of every component. */
     TRexSPCAControl() {
         solver_type = disp::TSolverType::TENET_AUG;
         cv_n_lambda = 1000;
+        verbose     = false;
     }
+
+    // ====================================
+    // Components
+    // ====================================
+
+    /** @brief Number of sparse principal components, 1 to min(n, p) (default: 2). */
+    Eigen::Index M = 2;
 
     // ====================================
     // Loading Assembly
@@ -209,11 +218,11 @@ public:
      *
      * @param X          Design matrix (n x p), Eigen::Map, not copied. It is
      *                   centered in place during select() and restored on return.
-     * @param M          Number of sparse principal components, 1 to min(n, p).
-     * @param tFDR       Target FDR level of each component, in [0, 1].
-     * @param spca_control  Control parameters: the base settings, the settings of the
-     *                   T-Rex+GVS run of each component and the ones of the loading
-     *                   assembly.
+     * @param spca_control  Control parameters: the target FDR level `tFDR` of each
+     *                   component, the number of components `M` (1 to min(n, p)), the
+     *                   base settings, the settings of the T-Rex+GVS run of each
+     *                   component, the ones of the loading assembly, the `seed` and
+     *                   the output `verbose`.
      *                   - gvs_type must be EN (the default). The constructor refuses
      *                     IEN, because the method is defined on the elastic net.
      *                   - solver_type: the elastic net solver of the runs, TENET_AUG
@@ -230,23 +239,34 @@ public:
      *                     CV_1SE_SVD or CV_MIN_SVD. The constructor refuses the rules
      *                     of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).
      *                   - For lloop_strategy see the class documentation.
-     * @param seed       Random seed. A negative value (default: -1) gives a run
-     *                   that is not reproducible. Each component runs with its
-     *                   own seed derived from it.
-     * @param verbose    Print one line per component (default: false). The
-     *                   T-Rex+GVS runs stay quiet.
+     *                   - seed: a negative value (default: -1) gives a run that is
+     *                     not reproducible. Each component runs with its own seed
+     *                     derived from it.
+     *                   - verbose: print one line per component (default: false).
+     *                     The T-Rex+GVS runs stay quiet.
      *
      * @throws std::invalid_argument if M is not in 1 to min(n, p), if tFDR is
      *         not in [0, 1], if gvs_type is IEN, if
      *         lambda2_method is a rule of the informed elastic net,
      *         or if the L-loop strategy is PERMUTATION or PERMUTATION_SEEDED.
      */
+    explicit TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
+                              TRexSPCAControl spca_control = TRexSPCAControl());
+
+    /**
+     * @brief The released form, which takes the number of components, the
+     *        target, the seed and the output as arguments.
+     * @deprecated Use TRexSPCASelector(X, spca_control) with the fields M, tFDR,
+     *             seed and verbose of the control. The arguments overwrite these
+     *             fields of a copy of spca_control.
+     */
+    [[deprecated("Use TRexSPCASelector(X, spca_control) with spca_control.M, .tFDR, .seed and .verbose")]]
     TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
-             Eigen::Index M,
-             double tFDR,
-             TRexSPCAControl spca_control = TRexSPCAControl(),
-             int seed = -1,
-             bool verbose = false);
+                     Eigen::Index M,
+                     double tFDR,
+                     TRexSPCAControl spca_control = TRexSPCAControl(),
+                     int seed = -1,
+                     bool verbose = false);
 
     /** @brief Destructor. Restores X if select() was interrupted by an exception. */
     ~TRexSPCASelector();
@@ -318,19 +338,20 @@ private:
     /** @brief Non-owning pointer to design matrix X (n x p). */
     Eigen::Map<Eigen::MatrixXd>* X_;
 
-    /** @brief Number of sparse PCs to extract. */
+    /** @brief Number of sparse PCs to extract (TRexSPCAControl::M). */
     const Eigen::Index M_;
 
-    /** @brief Target false discovery rate. */
+    /** @brief Target false discovery rate (TRexControl::tFDR). */
     const double tFDR_;
 
     /** @brief Control: base settings, T-Rex+GVS settings and loading assembly. */
     TRexSPCAControl spca_control_;
 
-    /** @brief Random seed. A negative value gives a run that is not reproducible. */
+    /** @brief Random seed (TRexControl::seed). A negative value gives a run that is not
+     *  reproducible. */
     const int seed_;
 
-    /** @brief Verbose output flag. */
+    /** @brief Verbose output flag (TRexControl::verbose). */
     const bool verbose_;
 
     /** @brief Result from the last select() call. */

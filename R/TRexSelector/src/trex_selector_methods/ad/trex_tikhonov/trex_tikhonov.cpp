@@ -60,7 +60,17 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     int                           seed,
     bool                          verbose
 ) :
-    tc::TRexSelector(X, y, tFDR, tikhonov_control, seed, verbose),
+    TRexTikhonovSelector(X, y, tc::control_with_arguments(std::move(tikhonov_control), tFDR, seed, verbose))
+{
+}
+
+
+TRexTikhonovSelector::TRexTikhonovSelector(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::VectorXd>& y,
+    TRexTikhonovControl           tikhonov_control
+) :
+    tc::TRexSelector(X, y, tikhonov_control),
     tikhonov_control_(std::move(tikhonov_control))
 {
     // ---- lambda2 ----------------------------------------------------------

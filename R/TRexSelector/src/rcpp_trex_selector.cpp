@@ -31,7 +31,8 @@ using trex::trex_selector_methods::ad::utils::solver_dispatch::TSolverType;
 
 /**
  * @brief Fills the base part of a control from an R list: the fields of trex_control(), such as
- *        the L-loop strategy, the solver type, the threads and the solver hyperparameters.
+ *        the target, the L-loop strategy, the solver type, the threads, the solver
+ *        hyperparameters, the seed and the output.
  *
  * @details The control of every method carries these fields behind its own. A field that is
  *  missing from the list keeps the value of `params`, so a method keeps its own defaults.
@@ -50,6 +51,17 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
         }
         return control.containsElementNamed(name);
     };
+
+    // Target, seed and output
+    if (has("tFDR")) {
+        params.tFDR = Rcpp::as<double>(control["tFDR"]);
+    }
+    if (has("seed")) {
+        params.seed = Rcpp::as<int>(control["seed"]);
+    }
+    if (has("verbose")) {
+        params.verbose = Rcpp::as<bool>(control["verbose"]);
+    }
 
     // Experiment Configuration
     if (has("K")) {
@@ -299,10 +311,7 @@ void validate_core_solver_type(const TRexControl& params) {
 XPtr<RTRexSelector> trex_selector_create(
     Rcpp::NumericMatrix X,
     Rcpp::NumericVector y,
-    double tFDR,
-    const Rcpp::List& control_list,
-    int seed,
-    bool verbose
+    const Rcpp::List& control_list
 ) {
     return trex_r::with_library_warnings([&]() {
         Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
@@ -312,8 +321,7 @@ XPtr<RTRexSelector> trex_selector_create(
         // The prot slot pins X and y until the finalizer has run: the selector's
         // destructor writes the de-normalized X back through the stored map, so
         // the R buffers must survive it (GC finalizer order is unspecified).
-        return XPtr<RTRexSelector>(new RTRexSelector(X_map, y_map, tFDR,
-                                   control, seed, verbose),
+        return XPtr<RTRexSelector>(new RTRexSelector(X_map, y_map, control),
                                    true, R_NilValue, Rcpp::List::create(X, y));
     });
 }
@@ -323,28 +331,21 @@ XPtr<RTRexSelector> trex_selector_create(
 //'
 //' @param X_ptr Pointer to MemoryMappedMatrix (n × p).
 //' @param y Response vector (n).
-//' @param tFDR Target FDR level (default: 0.1).
 //' @param control List of control parameters (see details).
-//' @param seed Random seed (default: -1).
-//' @param verbose Whether to print progress (default: TRUE).
 //'
 //' @noRd
 // [[Rcpp::export]]
 XPtr<RTRexSelector> trex_selector_mmap_create(
     XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, // NOLINT (performance-unnecessary-value-param)
     Rcpp::NumericVector y,
-    double tFDR,
-    const Rcpp::List& control_list,
-    int seed,
-    bool verbose
+    const Rcpp::List& control_list
 ) {
     return trex_r::with_library_warnings([&]() {
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexControl control = parse_control_parameter(control_list);
         validate_core_solver_type(control);
         // Pin the mmap holder and y until the finalizer has run (see above).
-        return XPtr<RTRexSelector>(new RTRexSelector(mapped_design_for(*X_ptr, control), y_map, tFDR,
-                                   control, seed, verbose),
+        return XPtr<RTRexSelector>(new RTRexSelector(mapped_design_for(*X_ptr, control), y_map, control),
                                    true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
     });
 }

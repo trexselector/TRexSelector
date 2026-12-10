@@ -58,7 +58,7 @@ test_that("All TSolver variants execute on Gauss_data with T_stop = 3", {
 # =============================================================================
 
 test_that("TRexSelector runs on Gauss_data and returns valid selection", {
-  sel <- trex_selector(X_g, y_g, tFDR = 0.10, verbose = FALSE, trex_control = trex_control(K = 20))
+  sel <- trex_selector(X_g, y_g, trex_control = trex_control(K = 20, verbose = FALSE))
   sel$select()
 
   idx <- sel$selected_indices
@@ -73,10 +73,10 @@ test_that("TRexSelector runs on Gauss_data and returns valid selection", {
 
 test_that("TRexGVSSelector (EN and IEN) runs on Gauss_data and returns valid selection", {
   for (gvs in c("EN", "IEN")) {
-    sel <- trex_gvs_selector(X_g, y_g, tFDR = 0.10, verbose = FALSE,
+    sel <- trex_gvs_selector(X_g, y_g,
                              gvs_control = trex_gvs_control(gvs_type = gvs,
                                                             solver_type = if (gvs == "IEN") "TIENET" else "TENET",
-                                                            K = 20))
+                                                            K = 20, verbose = FALSE))
     select_with_pick_check(sel)
 
     idx <- sel$selected_indices
@@ -91,7 +91,7 @@ test_that("TRexGVSSelector (EN and IEN) runs on Gauss_data and returns valid sel
 
 
 test_that("TRexScreeningSelector runs on Gauss_data and returns valid selection", {
-  sel <- trex_screening_selector(X_g, y_g, verbose = FALSE, screening_control = trex_screening_control(K = 20))
+  sel <- trex_screening_selector(X_g, y_g, screening_control = trex_screening_control(K = 20, verbose = FALSE))
   sel$select()
 
   idx <- sel$selected_indices
@@ -105,7 +105,7 @@ test_that("TRexScreeningSelector runs on Gauss_data and returns valid selection"
 
 
 test_that("TRexDASelector runs on Gauss_data and returns valid selection", {
-  sel <- trex_da_selector(X_g, y_g, tFDR = 0.10, verbose = FALSE, da_control = trex_da_control(K = 20))
+  sel <- trex_da_selector(X_g, y_g, da_control = trex_da_control(K = 20, verbose = FALSE))
   sel$select()
 
   idx <- sel$selected_indices
@@ -119,8 +119,7 @@ test_that("TRexDASelector runs on Gauss_data and returns valid selection", {
 
 
 test_that("TRexBiobankScreeningSelector runs on Gauss_data and returns valid selection", {
-  sel <- trex_biobank_screening_selector(X_g, y_g, tFDR = 0.10,
-                                         verbose = FALSE, biobank_screening_control = trex_biobank_screening_control(
+  sel <- trex_biobank_screening_selector(X_g, y_g, biobank_screening_control = trex_biobank_screening_control(
                                                             K = 20))
   res <- sel$select()
 

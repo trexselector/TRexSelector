@@ -12,11 +12,11 @@ test_that("TRexDASelector instantiation and dimensional validation work", {
   y <- rnorm(n)
 
   # Valid instantiation
-  expect_silent(trex_da_selector(X, y, verbose = FALSE))
+  expect_silent(trex_da_selector(X, y, trex_da_control(verbose = FALSE)))
 
   # Dimension mismatch
   y_bad <- rnorm(n + 10)
-  expect_error(trex_da_selector(X, y_bad, verbose = FALSE), "length equal to")
+  expect_error(trex_da_selector(X, y_bad, trex_da_control(verbose = FALSE)), "length equal to")
 })
 
 
@@ -33,7 +33,7 @@ test_that("TRexDASelector executes correctly with valid data", {
   y <- X[, 1] * 5 + X[, 2] * -4 + X[, 3] * 3 + rnorm(n)
 
   # Instantiate TRex selector
-  selector <- trex_da_selector(X, y, tFDR = 0.1, verbose = FALSE, da_control = trex_da_control(K = 5))
+  selector <- trex_da_selector(X, y, da_control = trex_da_control(K = 5, verbose = FALSE))
 
   # Execute variable selection
   selector$select()
@@ -64,8 +64,8 @@ test_that("TRexDASelector supports da_method = 'NN' (nearest-neighbor sweep)", {
   # NN must be accepted (previously the R glue threw "Unknown DAMethod").
   # hc_grid_length = 0 lets the core auto-select min(20, p).
   selector <- trex_da_selector(
-    X, y, tFDR = 0.2, verbose = FALSE,
-    da_control = trex_da_control(da_method = "NN", K = 5)
+    X, y,
+    da_control = trex_da_control(tFDR = 0.2, da_method = "NN", K = 5, verbose = FALSE)
   )
   expect_no_error(selector$select())
   expect_identical(selector$da_method_used, "NN")
@@ -93,8 +93,8 @@ test_that("TRexDASelector supports the prior-groups DA path", {
   coarse <- c(1, 1, 1, 1, 2, 2, 2, 2)
 
   selector <- trex_da_selector(
-    X, y, tFDR = 0.2, verbose = FALSE,
-    da_control = trex_da_control(prior_groups = list(fine, coarse), K = 5)
+    X, y,
+    da_control = trex_da_control(tFDR = 0.2, prior_groups = list(fine, coarse), K = 5, verbose = FALSE)
   )
   expect_no_error(selector$select())
   # The field names the method of the run, not the default of the control
@@ -119,7 +119,8 @@ test_that("trex_da_control() takes the method PRIOR_GROUPS, which needs prior_gr
   y <- as.numeric(X[, 1] * 3 + rnorm(n))
   fine <- c(1, 1, 2, 2, 3, 3, 4, 4)
   run <- function(control) {
-    selector <- trex_da_selector(X + 0, y + 0, tFDR = 0.2, da_control = control, seed = 3, verbose = FALSE)
+    selector <- trex_da_selector(X + 0, y + 0,
+                                 da_control = modifyList(control, list(tFDR = 0.2, seed = 3, verbose = FALSE)))
     selector$select()
     selector
   }
@@ -143,8 +144,8 @@ test_that("prior_groups rejects negative labels", {
 
   expect_error(
     trex_da_selector(
-      X, y, tFDR = 0.2, verbose = FALSE,
-      da_control = trex_da_control(prior_groups = list(c(1, 1, 2, 2, -3, 3)), K = 5)
+      X, y,
+      da_control = trex_da_control(tFDR = 0.2, prior_groups = list(c(1, 1, 2, 2, -3, 3)), K = 5, verbose = FALSE)
     ),
     "non-negative"
   )
@@ -160,8 +161,8 @@ test_that("prior_groups rejects a level whose length != p", {
 
   expect_error(
     trex_da_selector(
-      X, y, verbose = FALSE,
-      da_control = trex_da_control(prior_groups = list(c(1, 1, 2)))  # length 3 != p
+      X, y,
+      da_control = trex_da_control(prior_groups = list(c(1, 1, 2)), verbose = FALSE)  # length 3 != p
     ),
     "length"
   )
@@ -177,7 +178,7 @@ test_that("TRexDASelector behaves memory safe with memory mapping enabled", {
   y <- rnorm(n)
 
   # Use use_memory_mapping = TRUE to confirm the sandboxed tempdir() doesn't crash
-  selector <- trex_da_selector(X, y, verbose = FALSE, da_control = trex_da_control(K = 3, use_memory_mapping = TRUE))
+  selector <- trex_da_selector(X, y, da_control = trex_da_control(K = 3, use_memory_mapping = TRUE, verbose = FALSE))
   selector$select()
 
   res_indices <- selector$selected_indices
@@ -201,39 +202,39 @@ test_that("TRexDASelector correctly guards against invalid DA parameters", {
 
   # Invalid DA threshold parameter bounds (rho_thresh_da must be [0, 1])
   expect_error(
-    trex_da_selector(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thresh_da = -0.5), verbose = FALSE),
+    trex_da_selector(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thresh_da = -0.5, verbose = FALSE)),
     "rho_thresh_da"
   )
   expect_error(
-    trex_da_selector(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thresh_da = 1.5), verbose = FALSE),
+    trex_da_selector(X, y, da_control = trex_da_control(da_method = "EQUI", rho_thresh_da = 1.5, verbose = FALSE)),
     "rho_thresh_da"
   )
   # AR1 takes thresholds in [0, 1): at 1 the window holds no neighbor. EQUI accepts 1
   # (X + 0 is a copy, so the selector that stays alive does not hold X).
   expect_error(
-    trex_da_selector(X, y, da_control = trex_da_control(da_method = "AR1", rho_thresh_da = 1), verbose = FALSE),
+    trex_da_selector(X, y, da_control = trex_da_control(da_method = "AR1", rho_thresh_da = 1, verbose = FALSE)),
     "rho_thresh_da"
   )
   expect_no_error(
-    trex_da_selector(X + 0, y, da_control = trex_da_control(da_method = "EQUI", rho_thresh_da = 1), verbose = FALSE)
+    trex_da_selector(X + 0, y, da_control = trex_da_control(da_method = "EQUI", rho_thresh_da = 1, verbose = FALSE))
   )
 
   # An unknown DA method
   expect_error(
-    trex_da_selector(X, y, da_control = trex_da_control(da_method = "UNKNOWN_DA"), verbose = FALSE),
+    trex_da_selector(X, y, da_control = trex_da_control(da_method = "UNKNOWN_DA", verbose = FALSE)),
     "da_method must be one of"
   )
 
   # An unknown linkage
   expect_error(
-    trex_da_selector(X, y, da_control = trex_da_control(da_method = "BT", hc_linkage = "UNKNOWN"), verbose = FALSE),
+    trex_da_selector(X, y, da_control = trex_da_control(da_method = "BT", hc_linkage = "UNKNOWN", verbose = FALSE)),
     "hc_linkage must be one of"
   )
 
   # Ward is not offered: its update needs squared Euclidean distances, and the
   # correlation distance is not Euclidean. The message gives the reason.
   expect_error(
-    trex_da_selector(X, y, da_control = trex_da_control(da_method = "BT", hc_linkage = "ward"), verbose = FALSE),
+    trex_da_selector(X, y, da_control = trex_da_control(da_method = "BT", hc_linkage = "ward", verbose = FALSE)),
     "hc_linkage = \"WARD\" is not supported, because its update is valid for squared Euclidean distances only"
   )
 
@@ -251,8 +252,9 @@ test_that("TRexDASelector AR1 uses the magnitude of a supplied cor_coef", {
 
   # X + 0 hands every run its own copy of the design
   run <- function(cor_coef) {
-    selector <- trex_da_selector(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                                 da_control = trex_da_control(da_method = "AR1", corr_coef = cor_coef, K = 5))
+    selector <- trex_da_selector(X + 0, y,
+                                 da_control = trex_da_control(da_method = "AR1", corr_coef = cor_coef, K = 5, seed = 7,
+                                                              verbose = FALSE))
     selector$select()
     selector
   }
@@ -285,7 +287,7 @@ test_that("trex_da_control carries bt_selection_mode", {
 
   # X + 0 hands every run its own copy of the design
   run <- function(da_control) {
-    selector <- trex_da_selector(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE, da_control = da_control)
+    selector <- trex_da_selector(X + 0, y, da_control = modifyList(da_control, list(seed = 7, verbose = FALSE)))
     selector$select()
     selector
   }
@@ -305,7 +307,7 @@ test_that("trex_da_control carries bt_selection_mode", {
   # A control built by hand reaches the parser, which names the supported values
   by_hand <- trex_da_control()
   by_hand$bt_selection_mode <- "Other"
-  expect_error(trex_da_selector(X + 0, y, verbose = FALSE, da_control = by_hand),
+  expect_error(trex_da_selector(X + 0, y, da_control = modifyList(by_hand, list(verbose = FALSE))),
                "Unknown bt_selection_mode")
 })
 
@@ -327,8 +329,9 @@ test_that("TRexDASelector AR1 deflates every step with the penalty of the last s
     for (j in 2:p) X[, j] <- rho * X[, j - 1] + sqrt(1 - rho^2) * rnorm(n)
     y <- as.numeric(2 * (X[, 10] + X[, 30] + X[, 50]) + rnorm(n))
 
-    selector <- trex_da_selector(X, y, tFDR = 0.2, seed = seed, verbose = FALSE,
-                                 da_control = trex_da_control(da_method = "AR1", K = 10))
+    selector <- trex_da_selector(X, y,
+                                 da_control = trex_da_control(tFDR = 0.2, da_method = "AR1", K = 10, seed = seed,
+                                                              verbose = FALSE))
     selector$select()
 
     phi_mat <- selector$Phi_mat
@@ -349,8 +352,9 @@ test_that("TRexDASelector replaces a cor_coef outside [-1, 1] by the estimate wi
 
   # X + 0 hands every run its own copy of the design
   run <- function(da_method, cor_coef) {
-    selector <- trex_da_selector(X + 0, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                                 da_control = trex_da_control(da_method = da_method, corr_coef = cor_coef, K = 5))
+    selector <- trex_da_selector(X + 0, y,
+                                 da_control = trex_da_control(da_method = da_method, corr_coef = cor_coef, K = 5,
+                                                              seed = 7, verbose = FALSE))
     warning_text <- warning_texts(selector$select())
     list(cor_coef = selector$corr_coef_used, warning_text = paste(warning_text, collapse = " "))
   }
@@ -386,8 +390,7 @@ test_that("TRexDASelector handles concurrent execution properly (OpenMP with DA)
     trex_da_selector(X, y,
                      da_control = trex_da_control(da_method = "BT", hc_linkage = "average", K = 5,
                                                   parallel_rnd_experiments = TRUE, max_inner_threads = 2,
-                                                  max_outer_threads = 2),
-                     verbose = FALSE)
+                                                  max_outer_threads = 2, verbose = FALSE))
   )
 
   # Let it resolve the OpenMP execution through evaluateStep overrides
@@ -414,7 +417,7 @@ test_that("TRexDASelector active bindings enforce read-only protection", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_da_selector(X, y, verbose = FALSE)
+  selector <- trex_da_selector(X, y, trex_da_control(verbose = FALSE))
 
   # Try to assign to DA-specific active bindings (which should fail)
   expect_error(
@@ -451,8 +454,8 @@ test_that("TRexDASelector active bindings return expected data types post-select
   y <- rnorm(n)
 
   # Using BT with a valid K for multidimensional matrices
-  selector <- trex_da_selector(X, y, verbose = FALSE,
-                               da_control = trex_da_control(hc_grid_length = 3, K = 3))
+  selector <- trex_da_selector(X, y,
+                               da_control = trex_da_control(hc_grid_length = 3, K = 3, verbose = FALSE))
 
   # Execute so matrices get allocated
   selector$select()
@@ -482,7 +485,7 @@ test_that("TRexDASelector selected_var and selected_indices are consistent (1-ba
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_da_selector(X, y, verbose = FALSE, da_control = trex_da_control(K = 3))
+  selector <- trex_da_selector(X, y, da_control = trex_da_control(K = 3, verbose = FALSE))
   selector$select()
 
   idx <- selector$selected_indices
@@ -502,7 +505,7 @@ test_that("TRexDASelector phi_prime is at most 1 with length p", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_da_selector(X, y, verbose = FALSE, da_control = trex_da_control(K = 3))
+  selector <- trex_da_selector(X, y, da_control = trex_da_control(K = 3, verbose = FALSE))
   selector$select()
 
   phi_p <- selector$Phi_prime
@@ -518,7 +521,7 @@ test_that("TRexDASelector phi_mat has T_stop rows and p columns", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_da_selector(X, y, verbose = FALSE, da_control = trex_da_control(K = 3))
+  selector <- trex_da_selector(X, y, da_control = trex_da_control(K = 3, verbose = FALSE))
   selector$select()
 
   ts <- selector$T_stop
@@ -537,8 +540,8 @@ test_that("TRexDASelector DA-specific fields have valid bounds after selection",
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_da_selector(X, y, verbose = FALSE,
-                               da_control = trex_da_control(da_method = "BT", K = 3))
+  selector <- trex_da_selector(X, y,
+                               da_control = trex_da_control(da_method = "BT", K = 3, verbose = FALSE))
   selector$select()
 
   expect_gte(selector$rho_thresh, 0.0)
@@ -561,7 +564,9 @@ test_that("the result of TRexDASelector holds the two matrices for AR1 and EQUI 
                    AR1 = trex_da_control(da_method = "AR1", K = 5), EQUI = trex_da_control(da_method = "EQUI", K = 5))
 
   for (method in names(controls)) {
-    selector <- trex_da_selector(X + 0, y, tFDR = 0.2, seed = 42, verbose = FALSE, da_control = controls[[method]])
+    selector <- trex_da_selector(X + 0, y,
+                                 da_control = modifyList(controls[[method]],
+                                                         list(tFDR = 0.2, seed = 42, verbose = FALSE)))
     selector$select()
     result <- selector$get_result()
     expect_identical(result$da_method_used, method)
@@ -595,8 +600,9 @@ test_that("TRexDASelector reports the reference threshold in the inherited matri
   y <- X[, 1] * 5 + X[, 2] * -4 + X[, 3] * 3 + rnorm(n)
 
   for (method in c("BT", "NN")) {
-    selector <- trex_da_selector(X, y, tFDR = 0.2, seed = 42, verbose = FALSE,
-                                 da_control = trex_da_control(da_method = method, K = 5))
+    selector <- trex_da_selector(X, y,
+                                 da_control = trex_da_control(tFDR = 0.2, da_method = method, K = 5, seed = 42,
+                                                              verbose = FALSE))
     selector$select()
 
     # Grid of 20 thresholds, reference element 15
@@ -628,8 +634,8 @@ test_that("TRexDASelector AR1 and EQUI report -2 as rho_thresh and no grid", {
   y <- X[, 1] * 5 + X[, 2] * -4 + X[, 3] * 3 + rnorm(n)
 
   for (method in c("AR1", "EQUI")) {
-    selector <- trex_da_selector(X, y, tFDR = 0.2, verbose = FALSE,
-                                 da_control = trex_da_control(da_method = method, K = 5))
+    selector <- trex_da_selector(X, y,
+                                 da_control = trex_da_control(tFDR = 0.2, da_method = method, K = 5, verbose = FALSE))
     selector$select()
     expect_identical(selector$da_method_used, method)
     expect_identical(selector$rho_thresh, -2)
@@ -653,12 +659,13 @@ test_that("TRexDASelector runs a greedy solver with the band unless the control 
 
   run <- function(da, ...) {
     sel <- if (da) {
-      trex_da_selector(X + 0, y, tFDR = 0.2, seed = 5, verbose = FALSE,
-                       da_control = trex_da_control(da_method = "BT", K = 50, solver_type = "TOMP",
-                                                    max_dummy_multiplier = 2, ...))
+      trex_da_selector(X + 0, y,
+                       da_control = trex_da_control(tFDR = 0.2, da_method = "BT", K = 50, solver_type = "TOMP",
+                                                    max_dummy_multiplier = 2, ..., seed = 5, verbose = FALSE))
     } else {
-      trex_selector(X + 0, y, tFDR = 0.2, seed = 5, verbose = FALSE,
-                    trex_control = trex_control(K = 50, solver_type = "TOMP", max_dummy_multiplier = 2, ...))
+      trex_selector(X + 0, y,
+                    trex_control = trex_control(tFDR = 0.2, K = 50, solver_type = "TOMP", max_dummy_multiplier = 2, ...,
+                                                seed = 5, verbose = FALSE))
     }
     sel$select()
     list(selected = sel$selected_indices, phi = sel$Phi_mat)

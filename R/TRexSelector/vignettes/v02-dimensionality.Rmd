@@ -144,8 +144,8 @@ for (p in c(50, 200, 1000)) {
     X <- matrix(rnorm(n * p), n, p)
     beta <- c(rep(1, num_act), rep(0, p - num_act))
     y <- as.vector(X %*% beta + rnorm(n))
-    control <- trex_control(K = 10)
-    sel <- trex_selector(X, y, tFDR = 0.1, seed = 6 + trial, verbose = FALSE, trex_control = control)
+    control <- trex_control(K = 10, seed = 6 + trial, verbose = FALSE)
+    sel <- trex_selector(X, y, control)
     sel$select()
     fdr <- fdr + metric_fdp(sel$selected_indices, true_support) / trials
     tpr <- tpr + metric_tpp(sel$selected_indices, true_support) / trials

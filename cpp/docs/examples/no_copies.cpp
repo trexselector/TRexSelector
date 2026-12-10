@@ -55,7 +55,9 @@ int main() {
     TRexControl control;
     control.K = 10;
 
-    TRexSelector sel(X_map, y_map, 0.1, control, /*seed=*/2, /*verbose=*/false);
+    control.seed = 2;
+    control.verbose = false;
+    TRexSelector sel(X_map, y_map, control);
     std::cout << std::fixed << std::setprecision(6);
     std::cout << X.colwise().norm().head(3) << '\n';   // the working design: unit columns
     sel.select();

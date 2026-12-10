@@ -85,24 +85,18 @@ public:
      *
      * @param X Design matrix (n x p).
      * @param y Response vector (n).
-     * @param tFDR Target FDR level.
-     * @param trex_control TRex control parameters.
-     * @param seed Random seed.
-     * @param verbose Verbosity flag.
+     * @param trex_control TRex control parameters, the target, the seed and the output included.
      */
     RTRexSelector(
         Eigen::Map<Eigen::MatrixXd> X, // NOLINT (performance-unnecessary-value-param)
         Eigen::Map<Eigen::VectorXd> y, // NOLINT (performance-unnecessary-value-param)
-        double tFDR,
-        const TRexControl& trex_control,
-        int seed,
-        bool verbose
+        const TRexControl& trex_control
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
 
         selector_ = std::make_unique<TRexSelector>(
-            *X_map_, *y_map_, tFDR, trex_control, seed, verbose
+            *X_map_, *y_map_, trex_control
         );
     }
 
@@ -210,11 +204,11 @@ parse_hc_linkage(std::string name, const std::string& owner) {
  * @brief The fields of trex_control(), which the control of every method carries behind its own.
  */
 inline const std::vector<std::string>& trex_control_fields() {
-    static const std::vector<std::string> fields = {"solver_type", "K", "max_dummy_multiplier", "use_max_T_stop",
-        "opt_thresh", "lloop_strategy", "tloop_stagnation_stop", "tloop_max_stagnant_steps", "parallel_rnd_experiments",
-        "use_memory_mapping", "max_outer_threads", "max_inner_threads", "tol", "lambda2", "rho_afs", "ncgmp_variant",
-        "exch_tie_alpha", "exch_tie_floor", "tenet_aug_use_lars", "dummy_distribution", "scaling_mode",
-        "precentered"};
+    static const std::vector<std::string> fields = {"tFDR", "solver_type", "K", "max_dummy_multiplier",
+        "use_max_T_stop", "opt_thresh", "lloop_strategy", "tloop_stagnation_stop", "tloop_max_stagnant_steps",
+        "parallel_rnd_experiments", "use_memory_mapping", "max_outer_threads", "max_inner_threads", "tol", "lambda2",
+        "rho_afs", "ncgmp_variant", "exch_tie_alpha", "exch_tie_floor", "tenet_aug_use_lars", "dummy_distribution",
+        "scaling_mode", "precentered", "seed", "verbose"};
     return fields;
 }
 

@@ -4,25 +4,17 @@
 \alias{trex_spca_selector}
 \title{Construct a T-Rex+SPCA selector}
 \usage{
-trex_spca_selector(X, M, tFDR, spca_control = NULL, seed = -1, verbose = FALSE)
+trex_spca_selector(X, spca_control = NULL)
 }
 \arguments{
 \item{X}{Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in \code{"READ_WRITE"}
 mode. Both are bound without a copy. \code{X} is centered in place during \code{select()} and
 restored on return.}
 
-\item{M}{Number of sparse principal components, 1 to \code{min(n, p)}.}
-
-\item{tFDR}{Target FDR level of each component, in \code{[0, 1]}.}
-
-\item{spca_control}{A control list from \code{\link{trex_spca_control}()}. \code{NULL} (default)
-takes \code{trex_spca_control()}.}
-
-\item{seed}{Random seed. A negative value (default: -1) gives a run that is not reproducible.
-Each component runs with its own seed derived from it.}
-
-\item{verbose}{Whether to print one line per component (default: \code{FALSE}). The T-Rex+GVS
-runs stay quiet.}
+\item{spca_control}{A control list from \code{\link{trex_spca_control}()}: the target \code{tFDR}
+of each component, the number of components \code{M}, the settings of the T-Rex+GVS runs and of
+the loading assembly, the \code{seed} (each component runs with its own seed derived from it)
+and the output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}.}
 }
 \value{
 An object of the class \link{TRexSPCASelector}.
@@ -30,15 +22,16 @@ An object of the class \link{TRexSPCASelector}.
 \description{
 Constructs an object of the class \link{TRexSPCASelector}, whose page lists its methods
 and fields. The class name stays as the old way to construct it for one release:
-\code{TRexSPCASelector$new()} is deprecated and warns.
+\code{TRexSPCASelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+\code{(X, M, tFDR, control, seed, verbose)}, and writes \code{M}, \code{tFDR}, \code{seed} and
+\code{verbose} into a copy of the control.
 }
 \examples{
 \donttest{
 set.seed(1)
 n <- 100; p <- 30
 X <- matrix(rnorm(n * p), n, p)
-sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
-                          spca_control = trex_spca_control(K = 5))
+sel <- trex_spca_selector(X, trex_spca_control(tFDR = 0.2, M = 2, K = 5))
 sel$select()
 sel$adjusted_explained_variance
 sel$active_sets
@@ -68,6 +61,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

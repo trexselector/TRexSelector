@@ -140,11 +140,14 @@ struct GvsRun {
     std::string stderr_text;
 };
 
-GvsRun runGvs(Design& d, const TRexGVSControl& ctrl) {
+GvsRun runGvs(Design& d, TRexGVSControl ctrl) {
     Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
     testing::internal::CaptureStderr();
-    TRexGVSSelector sel(Xm, ym, 0.2, ctrl, 42, false);
+    ctrl.tFDR = 0.2;
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexGVSSelector sel(Xm, ym, ctrl);
     sel.select();
     const std::string err = testing::internal::GetCapturedStderr();
     return {sel.get_lambda2_cv_diagnostics(), sel.get_result().lambda2_cv_diagnostics,
@@ -270,7 +273,10 @@ TEST(Lambda2Guard, TikhonovIenPureNoiseIsABoundaryPickAndWarnsOnce) {
     Eigen::Map<Eigen::MatrixXd> Xm(d.X.data(), d.X.rows(), d.X.cols());
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
     testing::internal::CaptureStderr();
-    TRexTikhonovSelector sel(Xm, ym, 0.2, ctrl, 42, false);
+    ctrl.tFDR = 0.2;
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexTikhonovSelector sel(Xm, ym, ctrl);
     sel.select();
     const std::string err = testing::internal::GetCapturedStderr();
     const auto diag = sel.get_lambda2_cv_diagnostics();
@@ -345,7 +351,10 @@ TEST(Lambda2Guard, GvsNonFiniteDfmaxRatioThrows) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         auto ctrl = gvsIenControl(GVSLambda2Method::CV_1SE_IEN_CCD);
         ctrl.cv_dfmax_ratio = bad;
-        EXPECT_THROW({ TRexGVSSelector sel(Xm, ym, 0.2, ctrl, 42, false); },
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 42;
+        ctrl.verbose = false;
+        EXPECT_THROW({ TRexGVSSelector sel(Xm, ym, ctrl); },
                      std::invalid_argument) << "cv_dfmax_ratio = " << bad;
     }
     // A non-positive value is valid: it disables the cap.
@@ -354,7 +363,10 @@ TEST(Lambda2Guard, GvsNonFiniteDfmaxRatioThrows) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
     auto ctrl = gvsIenControl(GVSLambda2Method::CV_1SE_IEN_CCD);
     ctrl.cv_dfmax_ratio = -1.0;
-    EXPECT_NO_THROW({ TRexGVSSelector sel(Xm, ym, 0.2, ctrl, 42, false); });
+    ctrl.tFDR = 0.2;
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    EXPECT_NO_THROW({ TRexGVSSelector sel(Xm, ym, ctrl); });
 }
 
 
@@ -384,7 +396,10 @@ TEST(Lambda2Guard, TikhonovDfmaxRatioReachesTheTunerAndNonFiniteThrows) {
         auto c = ctrl;
         c.cv_dfmax_ratio = ratio;
         testing::internal::CaptureStderr();
-        TRexTikhonovSelector sel(Xm, ym, 0.2, c, 42, false);
+        c.tFDR = 0.2;
+        c.seed = 42;
+        c.verbose = false;
+        TRexTikhonovSelector sel(Xm, ym, c);
         sel.select();
         (void)testing::internal::GetCapturedStderr();
         return std::make_pair(sel.get_lambda2_cv_diagnostics(), sel.get_lambda2_used());
@@ -408,7 +423,10 @@ TEST(Lambda2Guard, TikhonovDfmaxRatioReachesTheTunerAndNonFiniteThrows) {
         Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
         auto c = ctrl;
         c.cv_dfmax_ratio = bad;
-        EXPECT_THROW({ TRexTikhonovSelector sel(Xm, ym, 0.2, c, 42, false); },
+        c.tFDR = 0.2;
+        c.seed = 42;
+        c.verbose = false;
+        EXPECT_THROW({ TRexTikhonovSelector sel(Xm, ym, c); },
                      std::invalid_argument) << "cv_dfmax_ratio = " << bad;
     }
 #else

@@ -37,9 +37,9 @@ noise.
 
 ## Running the selector
 
-`TRexSPCASelector(X, M, tFDR, spca_control, seed, verbose)` takes the
-design, the number of components `M`, the target FDR and one control, and `select()` extracts the
-components and returns the result. The elastic-net penalty of the inner selector is chosen by
+`TRexSPCASelector(X, spca_control)` takes the design and one control, which holds the number of
+components `M` (2 by default), the target FDR `tFDR` of each component and the `seed`, and `select()`
+extracts the components and returns the result. The elastic-net penalty of the inner selector is chosen by
 cross-validation by default. `X` is centered in place during `select()` and restored on return. The
 number of random experiments `K` of the inner selector is a field of the control.
 

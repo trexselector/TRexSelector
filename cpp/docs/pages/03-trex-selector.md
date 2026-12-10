@@ -87,7 +87,7 @@ The two tables map the symbols onto the fields of TRexControl and onto the gette
 
 | Symbol         | Meaning                                             | Field                                               | Default         |
 | -------------- | --------------------------------------------------- | --------------------------------------------------- | --------------- |
-| \f$\alpha\f$   | target FDR                                          | `tFDR` of the TRexSelector constructor              | 0.1             |
+| \f$\alpha\f$   | target FDR                                          | `tFDR`                                              | 0.1             |
 | \f$K\f$        | number of random experiments                        | `K`                                                 | 20              |
 | \f$L\f$        | dummies per experiment, grown in steps of \f$p\f$   | `max_dummy_multiplier`, the cap of \f$L / p\f$      | 10              |
 | \f$T\f$        | stopping time, bounded by \f$\lceil n / 2 \rceil\f$ | `use_max_T_stop`                                    | `true`          |
@@ -130,13 +130,14 @@ design below). Indices are 0-based.
 
 ### Seeding the selector {#trex_selector_seeds}
 
-`seed` initializes the dummy draws. With a fixed seed a run is reproducible on one platform. The dummies
+`seed`, a field of the control, initializes the dummy draws. With a fixed seed a run is reproducible on
+one platform. The dummies
 come from the C++ standard library's random engines, whose Normal distribution differs between standard
 library implementations, so a seeded run on macOS, Linux and Windows draws different dummies and can
 select differently in the borderline cases.
 
 A seed of 0 or more makes a run deterministic. A Monte Carlo study gives every trial a seed of its own,
-which keeps the study reproducible, or passes `seed = -1` (the default). With -1 every trial draws its
+which keeps the study reproducible, or sets `seed = -1` (the default). With -1 every trial draws its
 dummies from the hardware entropy source, and the study is not reproducible bit by bit.
 
 ### The result fields {#trex_selector_result_fields}

@@ -154,7 +154,10 @@ SelectorRun runSelector(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode 
     ctrl.scaling_mode = mode;
     ctrl.precentered = precentered;
 
-    TRexSelector sel(X_map, y_map, tFDR, ctrl, seed, /*verbose=*/false);
+    ctrl.tFDR = tFDR;
+    ctrl.seed = seed;
+    ctrl.verbose = false;
+    TRexSelector sel(X_map, y_map, ctrl);
     const auto res = sel.select();
     return {res.selected_var, sel.get_Phi_prime(), sel.get_T_stop(),
             sel.get_X_means(), sel.get_X_scales(), sel.get_y_mean()};
@@ -388,7 +391,10 @@ TEST(ScalingNone, SelectorLeavesXAndYUntouchedAndReportsIdentityParams) {
         ctrl.K = 5;
         ctrl.max_dummy_multiplier = 2;
         ctrl.scaling_mode = dn::ScalingMode::NONE;
-        TRexSelector sel(X_map, y_map, 0.2, ctrl, 3, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 3;
+        ctrl.verbose = false;
+        TRexSelector sel(X_map, y_map, ctrl);
         EXPECT_TRUE(d.X == X0) << "X modified at construction under NONE";
         (void)sel.select();
         EXPECT_TRUE(d.X == X0) << "X modified by select() under NONE";
@@ -438,7 +444,10 @@ TEST(ScalingNone, InterceptFreeDictionaryIsRejectedUnderL2AndSelectableUnderNone
         TRexControl ctrl;
         ctrl.K = 10;
         try {
-            TRexSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
+            ctrl.tFDR = 0.2;
+            ctrl.seed = 11;
+            ctrl.verbose = false;
+            TRexSelector sel(X_map, y_map, ctrl);
             FAIL() << "constant DC atom accepted under L2";
         } catch (const std::invalid_argument& e) {
             const std::string what = e.what();
@@ -482,12 +491,18 @@ TEST(ScalingNone, SelectorRejectsNonFiniteInputInEveryMode) {
         TRexControl ctrl;
         ctrl.K = 3;
         ctrl.scaling_mode = mode;
-        EXPECT_THROW(TRexSelector(X_map, y_map, 0.2, ctrl, 1, false), std::invalid_argument);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 1;
+        ctrl.verbose = false;
+        EXPECT_THROW(TRexSelector(X_map, y_map, ctrl), std::invalid_argument);
 
         // A failed constructor must release the buffer claim: a second
         // selector on the same (repaired) buffer constructs.
         d.X(1, 2) = 0.1;
-        EXPECT_NO_THROW(TRexSelector(X_map, y_map, 0.2, ctrl, 1, false));
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 1;
+        ctrl.verbose = false;
+        EXPECT_NO_THROW(TRexSelector(X_map, y_map, ctrl));
     }
 }
 
@@ -526,7 +541,10 @@ DerivedRun runGvs(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode, 
     ctrl.scaling_mode = mode;
     ctrl.precentered = precentered;
 
-    TRexGVSSelector sel(X_map, y_map, tFDR, ctrl, 11, false);
+    ctrl.tFDR = tFDR;
+    ctrl.seed = 11;
+    ctrl.verbose = false;
+    TRexGVSSelector sel(X_map, y_map, ctrl);
     (void)sel.select();
     return {sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
 }
@@ -546,7 +564,10 @@ DerivedRun runDa(Eigen::MatrixXd& X, Eigen::VectorXd& y, dn::ScalingMode mode, b
     ctrl.scaling_mode = mode;
     ctrl.precentered = precentered;
 
-    TRexDASelector sel(X_map, y_map, 0.2, ctrl, 11, false);
+    ctrl.tFDR = 0.2;
+    ctrl.seed = 11;
+    ctrl.verbose = false;
+    TRexDASelector sel(X_map, y_map, ctrl);
     (void)sel.select();
     return {sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
 }
@@ -572,8 +593,11 @@ TEST(ScalingNone, PrecenteredUnderNoneWarnsOnDataThatAreNotCentered) {
         TRexControl ctrl;
         ctrl.scaling_mode = dn::ScalingMode::NONE;
         ctrl.precentered = precentered;
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 11;
+        ctrl.verbose = false;
         testing::internal::CaptureStderr();
-        { TRexSelector sel(X_map, y_map, 0.2, ctrl, 11, false); }
+        { TRexSelector sel(X_map, y_map, ctrl); }
         return testing::internal::GetCapturedStderr();
     };
     const RawDesign raw = syntheticDesign(60, 8);
@@ -605,7 +629,10 @@ TEST(ScalingNone, EverySolverTypeUnderNoneWithPrecenteredSelectsAsUnderL2) {
         ctrl.solver_type = st;
         ctrl.scaling_mode = mode;
         ctrl.precentered = precentered;
-        TRexSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 11;
+        ctrl.verbose = false;
+        TRexSelector sel(X_map, y_map, ctrl);
         (void)sel.select();
         return DerivedRun{sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
     };
@@ -631,7 +658,10 @@ TEST(ScalingNone, EverySolverTypeUnderNoneWithPrecenteredSelectsAsUnderL2) {
         ctrl.max_dummy_multiplier = 2;
         ctrl.scaling_mode = mode;
         ctrl.precentered = precentered;
-        tk::TRexTikhonovSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
+        ctrl.tFDR = 0.2;
+        ctrl.seed = 11;
+        ctrl.verbose = false;
+        tk::TRexTikhonovSelector sel(X_map, y_map, ctrl);
         (void)sel.select();
         return DerivedRun{sel.get_selected_var(), sel.get_Phi_prime(), sel.get_T_stop()};
     };
@@ -708,7 +738,10 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
             ctrl.K = 20;
             ctrl.max_dummy_multiplier = 2;
             ctrl.scaling_mode = dn::ScalingMode::NONE;
-            TRexSelector sel(X_map, y_map, 0.2, ctrl, 11, false);
+            ctrl.tFDR = 0.2;
+            ctrl.seed = 11;
+            ctrl.verbose = false;
+            TRexSelector sel(X_map, y_map, ctrl);
             const auto res = sel.select();
             EXPECT_TRUE(res.selected_var == reference.selected_var);
             EXPECT_TRUE(sel.get_Phi_prime() == reference.phi_prime);
@@ -724,7 +757,10 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
             ctrl.da_method = trex::trex_selector_methods::ad::trex_da::DAMethod::AR1;
             ctrl.K = 10;
             ctrl.scaling_mode = dn::ScalingMode::NONE;
-            trex::trex_selector_methods::ad::trex_da::TRexDASelector sel(X_map, y_map, 0.2, ctrl, 11, false);
+            ctrl.tFDR = 0.2;
+            ctrl.seed = 11;
+            ctrl.verbose = false;
+            trex::trex_selector_methods::ad::trex_da::TRexDASelector sel(X_map, y_map, ctrl);
             EXPECT_NO_THROW(sel.select());
         }
         {
@@ -734,8 +770,10 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
             trex::trex_selector_methods::ad::trex_gvs::TRexGVSControl ctrl;
             ctrl.K = 10;
             ctrl.scaling_mode = dn::ScalingMode::NONE;
-            trex::trex_selector_methods::ad::trex_gvs::TRexGVSSelector sel(X_map, y_map, 0.2, ctrl, 11,
-                                                                           false);
+            ctrl.tFDR = 0.2;
+            ctrl.seed = 11;
+            ctrl.verbose = false;
+            trex::trex_selector_methods::ad::trex_gvs::TRexGVSSelector sel(X_map, y_map, ctrl);
             EXPECT_NO_THROW(sel.select());
         }
 

@@ -102,8 +102,9 @@ The control of `trex_tikhonov_selector()` is `trex_tikhonov_control()`, which al
 penalty weight is fixed here.
 
 ```{r run}
-tik <- trex_tikhonov_selector(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
-                              tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, lambda2 = 1, K = 10))
+tik <- trex_tikhonov_selector(X, y,
+                              tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, lambda2 = 1, K = 10,
+                                                                       seed = 4, verbose = FALSE))
 tik$select()
 tik$selected_indices
 metric_fdp(tik$selected_indices, true_support)
@@ -133,9 +134,10 @@ field, and the power rule is a function beside it.
   tend to pick the edges of their grid.
 - `trex_tikhonov_lambda2_power_rule()` runs one full selection per grid value with common dummies and
   takes the knee of that profile. It is the reference rule behind the pilot, at the cost of one selection
-  per grid value, and it returns every probe's selection. Its grid and tolerance are the arguments `grid`
-  and `knee_tolerance`, and without `grid` it runs on `trex_default_lambda2_grid()`, the grid of the pilot
-  rule. `trex_gvs_lambda2_power_rule()` applies it to the T-Rex+GVS selector.
+  per grid value, and it returns every probe's selection. Its grid and tolerance come from
+  `trex_lambda2_power_rule_control()`, whose grid defaults to `trex_default_lambda2_grid()`, the grid of the
+  pilot rule. The probes share the seed of the selector control, and a negative seed draws one, which the
+  result reports. `trex_gvs_lambda2_power_rule()` applies it to the T-Rex+GVS selector.
 
 A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid` or
 that of a power rule, is stated for columns of unit norm. Under `scaling_mode = "ZSCORE"` they have the
@@ -144,10 +146,11 @@ under every scaling mode. Every rule reports its pick on the scale of a supplied
 can be passed as `lambda2`.
 
 ```{r pilot}
-pilot <- trex_tikhonov_selector(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
-                                tikhonov_control = trex_tikhonov_control(
-                                  tikhonov_K = K_chain, K = 10,
-                                  pilot_grid = c(0, 0.3, 1, 3, 10, 30), pilot_K = 4, pilot_T = 2))
+pilot <- trex_tikhonov_selector(X, y,
+                                tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, K = 10,
+                                                                         pilot_grid = c(0, 0.3, 1, 3, 10, 30),
+                                                                         pilot_K = 4, pilot_T = 2, seed = 4,
+                                                                         verbose = FALSE))
 pilot$select()
 pilot$lambda2_used
 pilot$lambda2_pilot$grid
@@ -155,9 +158,10 @@ pilot$lambda2_pilot$counts
 ```
 
 ```{r power-rule}
-profile <- trex_tikhonov_lambda2_power_rule(X, y, tFDR = 0.1, seed = 4,
-                                            tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, K = 10),
-                                            grid = c(0, 0.3, 1, 3, 10, 30))
+profile <- trex_tikhonov_lambda2_power_rule(X, y,
+                                            tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, K = 10,
+                                                                                     seed = 4, verbose = FALSE),
+                                            trex_lambda2_power_rule_control(grid = c(0, 0.3, 1, 3, 10, 30)))
 profile$lambda2
 profile$counts
 ```
@@ -185,10 +189,10 @@ the penalty vanishes and the path is the lasso on per-variable cluster dummies.
 
 ```{r centering}
 groups <- rep(1:6, each = 10)
-gc <- trex_tikhonov_selector(X, y, tFDR = 0.1, seed = 4, verbose = FALSE,
+gc <- trex_tikhonov_selector(X, y,
                              tikhonov_control = trex_tikhonov_control(
                                penalty_structure = "GROUP_CENTERING", prior_groups = groups,
-                               lambda2 = 1, K = 10))
+                               lambda2 = 1, K = 10, seed = 4, verbose = FALSE))
 gc$select()
 gc$selected_indices
 ```

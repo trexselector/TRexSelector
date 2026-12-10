@@ -536,16 +536,13 @@ public:
      *             standardized in place at construction and restored when
      *             select() returns (the contract of the base class).
      * @param y    Response vector (n), Eigen::Map, copied internally.
-     * @param tFDR Target FDR level (default: 0.1), in [0, 1].
-     * @param tikhonov_control Control parameters: the base settings and the
-     *             Tikhonov-specific ones. Under SPARSE_GENERAL they carry the
+     * @param tikhonov_control Control parameters: the target FDR level
+     *             `tFDR`, the base settings, the Tikhonov-specific ones, the
+     *             `seed` and the output `verbose`. Under SPARSE_GENERAL they carry the
      *             p x p matrix `tikhonov_K`, under GROUP_CENTERING the groups.
      *             `solver_type` must be TIKNET, its default here. All other
      *             base knobs (K, L-loop strategy, warm starts, memory
      *             mapping, ...) apply unchanged.
-     * @param seed Random seed. A negative value (default: -1) gives a run
-     *             that is not reproducible.
-     * @param verbose Enable verbose output (default: true).
      *
      * @throws std::invalid_argument on an empty or mis-dimensioned
      *         `tikhonov_K`, a `tikhonov_K` that is not finite, not symmetric
@@ -560,7 +557,19 @@ public:
      */
     TRexTikhonovSelector(Eigen::Map<Eigen::MatrixXd>& X,
                          Eigen::Map<Eigen::VectorXd>& y,
-                         double tFDR = 0.1,
+                         TRexTikhonovControl tikhonov_control = TRexTikhonovControl());
+
+    /**
+     * @brief The released form, which takes the target, the seed and the
+     *        output as arguments.
+     * @deprecated Use TRexTikhonovSelector(X, y, tikhonov_control) with the
+     *             fields tFDR, seed and verbose of the control. The arguments
+     *             overwrite these fields of a copy of tikhonov_control.
+     */
+    [[deprecated("Use TRexTikhonovSelector(X, y, tikhonov_control) with tikhonov_control.tFDR, .seed and .verbose")]]
+    TRexTikhonovSelector(Eigen::Map<Eigen::MatrixXd>& X,
+                         Eigen::Map<Eigen::VectorXd>& y,
+                         double tFDR,
                          TRexTikhonovControl tikhonov_control = TRexTikhonovControl(),
                          int seed = -1,
                          bool verbose = true);

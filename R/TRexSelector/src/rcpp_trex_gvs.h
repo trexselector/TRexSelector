@@ -31,16 +31,12 @@ public:
     RTRexGVSSelector(
         Eigen::Map<Eigen::MatrixXd> X,
         Eigen::Map<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexGVSControl& gvs_control,
-        int seed,
-        bool verbose
+        const TRexGVSControl& gvs_control
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
         this->selector_ = std::make_unique<TRexGVSSelector>(
-            *(this->X_map_), *(this->y_map_), tFDR,
-            gvs_control, seed, verbose
+            *(this->X_map_), *(this->y_map_), gvs_control
         );
     }
 

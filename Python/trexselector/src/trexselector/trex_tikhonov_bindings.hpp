@@ -21,6 +21,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "control_init.hpp"
 #include "library_warnings.hpp"
 
 // std includes
@@ -53,19 +54,13 @@ public:
      *
      * @param X Reference to the design matrix (n × p).
      * @param y Reference to the response vector (n × 1).
-     * @param tFDR Target False Discovery Rate threshold.
      * @param tikhonov_control Control: the base settings and the Tikhonov settings (K or penalty
      *        structure, lambda2 rule, dummies).
-     * @param seed Random seed for reproducible computations.
-     * @param verbose If true, prompts standard out messaging during select().
      */
     PyTRexTikhonovSelector(
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const tik::TRexTikhonovControl& tikhonov_control,
-        int seed,
-        bool verbose
+        const tik::TRexTikhonovControl& tikhonov_control
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
@@ -73,8 +68,8 @@ public:
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
                                                                   y.size());
         this->selector_ = trex_py::with_library_warnings([&]() {
-            return std::make_unique<tik::TRexTikhonovSelector>(*(this->X_map_), *(this->y_map_), tFDR,
-                                                               tikhonov_control, seed, verbose);
+            return std::make_unique<tik::TRexTikhonovSelector>(*(this->X_map_), *(this->y_map_),
+                                                               tikhonov_control);
         });
     }
 
@@ -89,12 +84,9 @@ public:
     PyTRexTikhonovSelector(
         const DesignArray& X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const tik::TRexTikhonovControl& tikhonov_control,
-        int seed,
-        bool verbose
+        const tik::TRexTikhonovControl& tikhonov_control
     ) : PyTRexTikhonovSelector(
-            selector_design_ref(X, tikhonov_control), y, tFDR, tikhonov_control, seed, verbose) {}
+            selector_design_ref(X, tikhonov_control), y, tikhonov_control) {}
 
     /** @brief The lambda2 the last run used, on the scale of a supplied value; -1 before a run. */
     double get_lambda2_used() const {
@@ -202,6 +194,22 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("T_stop",   &tik::Lambda2Probe::T_stop,   "The calibrated stopping time of the run.")
         .def_readonly("seconds",  &tik::Lambda2Probe::seconds,  "Wall-clock seconds of the run.");
 
+    py::class_<tik::Lambda2PowerRuleControl> rule_control(m, "Lambda2PowerRuleControl",
+        "The control of the lambda2 power rules: the grid and the knee. The control of the selector, the other "
+        "input of a rule, holds everything the probes share. Construct it with keywords, "
+        "Lambda2PowerRuleControl(grid=[0, 1, 10], knee_tolerance=0), or set the fields.");
+    rule_control.def(py::init<>(), "The defaults: the grid of the pilot rule and the knee tolerance 1.");
+    trex_py::def_keyword_init<tik::Lambda2PowerRuleControl>(rule_control, "Lambda2PowerRuleControl");
+    trex_py::def_copy<tik::Lambda2PowerRuleControl>(rule_control);
+    rule_control
+        .def_readwrite("grid", &tik::Lambda2PowerRuleControl::grid, "lambda2 candidates (>= 0, finite), stated "
+            "for columns of unit L2 norm. The rule sorts them and drops duplicates. Under ScalingMode.ZSCORE the "
+            "probes run at these values times n - 1. Default: default_lambda2_grid(), the grid of the pilot "
+            "rule. Keep 0 on the grid so that no penalty is an admissible answer.")
+        .def_readwrite("knee_tolerance", &tik::Lambda2PowerRuleControl::knee_tolerance, "How many selections "
+            "below the largest count still count as on the plateau. Default 1, and 0 reads the largest "
+            "selection, ties toward the smallest lambda2.");
+
     py::class_<tik::Lambda2PowerRuleResult>(m, "Lambda2PowerRuleResult",
         "The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags.")
         .def(py::init<>())
@@ -209,6 +217,9 @@ inline void bind_trex_tikhonov(py::module& m) {
             "working scale of the runs. Supplied as lambda2, it reproduces the selection at the pick.")
         .def_readonly("grid_scale",   &tik::Lambda2PowerRuleResult::grid_scale,   "The factor between the supplied "
             "grid and the values the probes ran at: n - 1 under ScalingMode.ZSCORE, 1 otherwise.")
+        .def_readonly("seed",         &tik::Lambda2PowerRuleResult::seed,         "The seed of every probe: the "
+            "seed of the control, or the one drawn for a negative seed. A control with this seed repeats the "
+            "profile.")
         .def_readonly("index",        &tik::Lambda2PowerRuleResult::index,        "0-based index of the pick into "
             "probes.")
         .def_readonly("probes",       &tik::Lambda2PowerRuleResult::probes,       "Every grid value's selection, "
@@ -296,12 +307,13 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("dummy_clusters", &tik::TRexTikhonovResult::dummy_clusters, "The clusters the dummies of "
             "the run were drawn for (DummyClusters), as the selector's dummy_clusters reports them.");
 
-    py::class_<tik::TRexTikhonovControl, TRexControl>(m, "TRexTikhonovControl",
+    py::class_<tik::TRexTikhonovControl, TRexControl> tikhonov_control_class(m, "TRexTikhonovControl",
         "Control parameters of the Tikhonov selector: the settings of TRexControl, the penalty (a p x p PSD matrix "
             "tikhonov_K, sparse or dense, or GROUP_CENTERING built from groups), the rule for lambda2, and the "
             "dummies, on one level. A fresh control names the solver TIKNET, where TRexControl names TLARS. Two "
             "base settings follow a rule of the selector: solver_type has to be TIKNET, and the L-loop strategies "
-            "PERMUTATION and PERMUTATION_SEEDED are refused while cluster_dummies is on.")
+            "PERMUTATION and PERMUTATION_SEEDED are refused while cluster_dummies is on.");
+    tikhonov_control_class
         .def(py::init<>())
         .def_readwrite("penalty_structure", &tik::TRexTikhonovControl::penalty_structure, "Structural form "
             "of the penalty: SPARSE_GENERAL (default, tikhonov_K is the penalty) or GROUP_CENTERING (K from "
@@ -383,6 +395,8 @@ inline void bind_trex_tikhonov(py::module& m) {
             "COMPLETE, AVERAGE, WPGMA. Ward is rejected, because its update is valid for squared Euclidean "
             "distances only and the correlation distance 1 - abs(cor) is not Euclidean. Ignored when prior_groups "
             "is set or cluster_dummies is False.");
+    trex_py::def_keyword_init<tik::TRexTikhonovControl>(tikhonov_control_class, "TRexTikhonovControl");
+    trex_py::def_copy<tik::TRexTikhonovControl>(tikhonov_control_class);
 
     m.def("gamma_to_K",
           [](const Eigen::SparseMatrix<double>& gamma) {
@@ -405,62 +419,51 @@ inline void bind_trex_tikhonov(py::module& m) {
           "3000. It holds 0, so that no penalty is an admissible answer.");
 
     m.def("gvs_lambda2_power_rule",
-          [](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::VectorXd> y, double tFDR,
-             const TRexGVSControl& gvs_control,
-             int seed, const std::vector<double>& grid, double knee_tolerance, bool verbose) {
+          [](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::VectorXd> y, const TRexGVSControl& gvs_control,
+             const tik::Lambda2PowerRuleControl& rule_control) {
               // Every probe normalizes X in place and hands it back on return,
               // so X and y are read through maps and never copied.
               Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
               Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
-              tik::Lambda2PowerRuleConfig cfg;
-              cfg.grid           = grid;
-              cfg.knee_tolerance = knee_tolerance;
               return trex_py::with_library_warnings([&]() {
-                  return tik::gvs_lambda2_power_rule(X_map, y_map, tFDR, gvs_control, seed, cfg, verbose);
+                  return tik::gvs_lambda2_power_rule(X_map, y_map, gvs_control, rule_control);
               });
           },
-          py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
+          py::arg("X"), py::arg("y"),
           py::arg("gvs_control") = TRexGVSControl(),
-          py::arg("seed") = 0,
-          py::arg("grid") = tik::default_lambda2_grid(),
-          py::arg("knee_tolerance") = 1.0, py::arg("verbose") = false,
-          "The power rule on the GVS selector: one selection per value of grid for lambda2, the "
-          "ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then "
+          py::arg("rule_control") = tik::Lambda2PowerRuleControl(),
+          "The power rule on the GVS selector: one selection per value of the grid of rule_control for lambda2, "
+          "the ridge part of the elastic net or of the informed elastic net, with one seed (common dummies), then "
           "the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is "
           "stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. "
-          "gvs_control is taken as by TRexGVSSelector, and its lambda2 is replaced per probe. X (F-contiguous "
-          "float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick "
-          "depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control "
-          "the FDR. A negative seed is refused.");
+          "gvs_control is taken as by TRexGVSSelector, and its lambda2 is replaced per probe. Its tFDR and seed "
+          "are those of every probe, a negative seed draws one, which the result reports, and its verbose prints "
+          "one line per grid value while the probes run quiet. X (F-contiguous float64) and y are accessed "
+          "zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside "
+          "the setting of a fixed lambda2, in which each probe aims to control the FDR.");
 
     m.def("tikhonov_lambda2_power_rule",
-          [](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::VectorXd> y, double tFDR,
-             const tik::TRexTikhonovControl& tikhonov_control,
-             int seed, const std::vector<double>& grid, double knee_tolerance, bool verbose) {
+          [](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::VectorXd> y,
+             const tik::TRexTikhonovControl& tikhonov_control, const tik::Lambda2PowerRuleControl& rule_control) {
               // Every probe normalizes X in place and hands it back on return,
               // so X and y are read through maps and never copied.
               Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
               Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
-              tik::Lambda2PowerRuleConfig cfg;
-              cfg.grid           = grid;
-              cfg.knee_tolerance = knee_tolerance;
               return trex_py::with_library_warnings([&]() {
-                  return tik::tikhonov_lambda2_power_rule(X_map, y_map, tFDR, tikhonov_control, seed, cfg,
-                                                          verbose);
+                  return tik::tikhonov_lambda2_power_rule(X_map, y_map, tikhonov_control, rule_control);
               });
           },
-          py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
+          py::arg("X"), py::arg("y"),
           py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
-          py::arg("seed") = 0,
-          py::arg("grid") = tik::default_lambda2_grid(),
-          py::arg("knee_tolerance") = 1.0, py::arg("verbose") = false,
-          "The knee of the full lambda2 profile of the Tikhonov T-Rex: one selection per grid value "
-          "with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance "
-          "selections of the largest (0 reads the largest selection, ties toward the smallest lambda2). This is the "
-          "reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it "
-          "returns every probe's selection. The grid is stated for columns of unit norm, and under "
-          "ScalingMode.ZSCORE the "
-          "probes run at its values times n - 1, as the pilot rule does. "
+          py::arg("rule_control") = tik::Lambda2PowerRuleControl(),
+          "The knee of the full lambda2 profile of the Tikhonov T-Rex: one selection per value of the grid of "
+          "rule_control with one seed (common dummies), then the smallest lambda2 whose selection is within "
+          "knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest "
+          "lambda2). This is the reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one "
+          "selection per grid value; it returns every probe's selection. The grid is stated for columns of unit "
+          "norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. "
+          "The tFDR and the seed of tikhonov_control are those of every probe, a negative seed draws one, which "
+          "the result reports, and its verbose prints one line per grid value while the probes run quiet. "
           "X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X "
           "in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the "
           "setting of a fixed lambda2, in which each probe aims to control the FDR.");
@@ -533,19 +536,15 @@ inline void bind_trex_tikhonov(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double,
-                      const tik::TRexTikhonovControl&, int, bool>(),
-             py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const tik::TRexTikhonovControl&>(),
+             py::arg("X"), py::arg("y"),
              py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct the Tikhonov selector. X and y are accessed zero-copy via Eigen::Map. solver_type of "
              "the control must be TIKNET, its default: any other solver, TLARS included, raises ValueError.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, double,
-                      const tik::TRexTikhonovControl&, int, bool>(),
-             py::arg("X").noconvert(), py::arg("y"), py::arg("tFDR") = 0.1,
+        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const tik::TRexTikhonovControl&>(),
+             py::arg("X").noconvert(), py::arg("y"),
              py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyTRexTikhonovSelector::get_result,

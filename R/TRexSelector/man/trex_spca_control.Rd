@@ -5,6 +5,8 @@
 \title{T-Rex+SPCA Control Parameters}
 \usage{
 trex_spca_control(
+  tFDR = 0.1,
+  M = 2,
   spca_mode = "ACTIVE_SET",
   lambda2_ridge_loadings = 1e-06,
   gvs_type = "EN",
@@ -41,10 +43,16 @@ trex_spca_control(
   dummy_distribution = trex_dummy_distribution(),
   scaling_mode = "L2",
   precentered = FALSE,
+  seed = -1,
+  verbose = FALSE,
   ...
 )
 }
 \arguments{
+\item{tFDR}{Target FDR level of each component in \code{[0, 1]} (default: 0.1).}
+
+\item{M}{Number of sparse principal components, 1 to \code{min(n, p)} (default: 2).}
+
 \item{spca_mode}{Assembly of the sparse loading vectors. \code{"ACTIVE_SET"} (default) is the
 ridge regression of the component on the selected variables, normalized to unit length
 (the T-Rex PCA of the paper). \code{"THRESHOLDED"} keeps the largest ordinary PCA
@@ -234,6 +242,13 @@ memory-mapped design must be open in \code{"READ_WRITE"} mode; under
 \item{precentered}{No effect here: T-Rex+SPCA centers \code{X} in every run, so its T-Rex+GVS runs
 always take centered data.}
 
+\item{seed}{Random seed (default: -1). A seed of 0 or more makes the run reproducible, and each
+component runs with its own seed derived from it. A negative seed gives a run that is not
+reproducible.}
+
+\item{verbose}{Whether to print one line per component (default: FALSE). The T-Rex+GVS runs stay
+quiet.}
+
 \item{...}{Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
 \code{solver_type} and \code{spca_mode} for one release. The old names are deprecated
 and warn.}
@@ -276,6 +291,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

@@ -138,9 +138,9 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda2 = 0.5)
-#' sel <- trex_tikhonov_selector(X, y, tFDR = 0.1, verbose = FALSE,
-#'                               tikhonov_control = ctrl)
+#' ctrl <- trex_tikhonov_control(tFDR = 0.1, tikhonov_K = diag(ncol(X)), lambda2 = 0.5,
+#'                               verbose = FALSE)
+#' sel <- trex_tikhonov_selector(X, y, ctrl)
 #' sel$select()
 #' sel$selected_indices
 #' }
@@ -157,27 +157,11 @@
     #'   needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
     #'   writes nothing and \code{"READ_ONLY"} mode suffices.
     #' @param y Response vector.
-    #' @param tFDR Target FDR level between 0 and 1 (default: 0.1).
-    #' @param seed Random seed. A negative value (default: -1) gives a run that
-    #'   is not reproducible.
-    #' @param verbose Whether to print progress (default: TRUE).
     #' @param tikhonov_control A Tikhonov control list from
-    #'   \code{\link{trex_tikhonov_control}()}. Required, because it carries the
-    #'   penalty matrix \code{tikhonov_K} or the penalty structure.
-    #' @param ... Takes the old name \code{tik_control} of the argument \code{tikhonov_control} for
-    #'   one release, which warns. The base control \code{control} is gone: the base settings are
-    #'   arguments of \code{trex_tikhonov_control()}, such as \code{trex_tikhonov_control(K = 50)}. A
-    #'   call that passes it stops with an error that says so.
-    initialize = function(X, y,
-                          tFDR = 0.1,
-                          seed = -1,
-                          verbose = TRUE,
-                          tikhonov_control,
-                          ...) {
-      old <- .constructor_arguments("TRexTikhonovSelector", list(...), names(match.call()))
-      if (missing(tikhonov_control) && !is.null(old$tikhonov_control)) {
-        tikhonov_control <- old$tikhonov_control
-      }
+    #'   \code{\link{trex_tikhonov_control}()}, with the target \code{tFDR}, the \code{seed} and the
+    #'   output \code{verbose}. Required, because it carries the penalty matrix \code{tikhonov_K} or
+    #'   the penalty structure.
+    initialize = function(X, y, tikhonov_control) {
       if (missing(tikhonov_control)) {
         stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
              "it carries the penalty matrix K or the penalty structure).")
@@ -188,16 +172,12 @@
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_tikhonov_mmap_create(
-          get_ptr(X), y, tFDR, tikhonov_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_tikhonov_mmap_create(get_ptr(X), y, tikhonov_control))
       } else {
         X <- .as_double_matrix(X)
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_tikhonov_create(
-          X, y, tFDR, tikhonov_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_tikhonov_create(X, y, tikhonov_control))
       }
     },
 
@@ -346,18 +326,19 @@
 #'
 #' @description Constructs an object of the class [TRexTikhonovSelector], whose page lists its
 #'   methods and fields. The class name stays as the old way to construct it for one release:
-#'   \code{TRexTikhonovSelector$new()} is deprecated and warns.
+#'   \code{TRexTikhonovSelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+#'   \code{(X, y, tFDR, seed, verbose, tik_control)}, and writes \code{tFDR}, \code{seed} and
+#'   \code{verbose} into a copy of the control.
 #'
 #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
 #'   Both are bound without a copy. The selector standardizes a memory-mapped design in place and
 #'   restores it, which needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it writes
 #'   nothing and \code{"READ_ONLY"} mode suffices.
 #' @param y Response vector.
-#' @param tFDR Target FDR level between 0 and 1 (default: 0.1).
-#' @param tikhonov_control A Tikhonov control list from \code{\link{trex_tikhonov_control}()}.
-#'   Required, because it carries the penalty matrix \code{tikhonov_K} or the penalty structure.
-#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
-#' @param verbose Whether to print progress (default: TRUE).
+#' @param tikhonov_control A Tikhonov control list from \code{\link{trex_tikhonov_control}()}: the
+#'   target \code{tFDR}, the penalty matrix \code{tikhonov_K} or the penalty structure, the settings of
+#'   the algorithm, the \code{seed} and the output \code{verbose}. Required, because it carries the
+#'   penalty.
 #'
 #' @return An object of the class [TRexTikhonovSelector].
 #'
@@ -366,17 +347,21 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda2 = 0.5)
-#' sel <- trex_tikhonov_selector(X, y, tFDR = 0.1, verbose = FALSE,
-#'                               tikhonov_control = ctrl)
+#' ctrl <- trex_tikhonov_control(tFDR = 0.1, tikhonov_K = diag(ncol(X)), lambda2 = 0.5,
+#'                               verbose = FALSE)
+#' sel <- trex_tikhonov_selector(X, y, ctrl)
 #' sel$select()
 #' sel$selected_indices
 #' }
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_tikhonov_selector <- function(X, y, tFDR = 0.1, tikhonov_control, seed = -1, verbose = TRUE) {
-  .TRexTikhonovSelector$new(X, y, tFDR = tFDR, tikhonov_control = tikhonov_control, seed = seed, verbose = verbose)
+trex_tikhonov_selector <- function(X, y, tikhonov_control) {
+  if (missing(tikhonov_control)) {
+    stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
+         "it carries the penalty matrix K or the penalty structure).")
+  }
+  .TRexTikhonovSelector$new(X, y, tikhonov_control = tikhonov_control)
 }
 
 
@@ -385,7 +370,7 @@ trex_tikhonov_selector <- function(X, y, tFDR = 0.1, tikhonov_control, seed = -1
 #' @title The knee of the full lambda2 profile of the T-Rex+Tikhonov selector
 #'
 #' @description Runs one selection of
-#'   \code{\link{TRexTikhonovSelector}} per value of \code{grid} with the same
+#'   \code{\link{TRexTikhonovSelector}} per value of \code{grid} with one
 #'   seed, so the probes share their dummies and differ by the penalty weight
 #'   alone, and picks the smallest lambda2 whose selection is within
 #'   \code{knee_tolerance} selections of the largest (the knee of the profile).
@@ -405,26 +390,19 @@ trex_tikhonov_selector <- function(X, y, tFDR = 0.1, tikhonov_control, seed = -1
 #'   memory-mapped design needs \code{"READ_WRITE"} mode for that, and
 #'   \code{"READ_ONLY"} mode suffices under \code{scaling_mode = "NONE"}.
 #' @param y Response vector (length n).
-#' @param tFDR Target FDR level (default: 0.1).
-#' @param tikhonov_control A Tikhonov control list from
-#'   \code{\link{trex_tikhonov_control}()}. Its \code{lambda2} is replaced
-#'   per probe, everything else is shared by every probe.
-#' @param ... Takes the old name \code{tik_control} of the argument \code{tikhonov_control} for one
-#'   release, which warns. The base control \code{control} is gone: the base settings are arguments of
-#'   \code{trex_tikhonov_control()}. A call that passes it stops with an error that says so.
-#' @param seed Selector seed, the same for every probe (default: 0). A
-#'   negative seed would draw fresh dummies per probe and is refused.
-#' @param grid lambda2 candidates, stated for columns of unit norm, sorted
-#'   and de-duplicated. The default is the grid of the pilot rule,
-#'   \code{\link{trex_default_lambda2_grid}()}: 0, 1, 3, 10, 30, 100, 300,
-#'   1000, 3000. Under \code{scaling_mode = "ZSCORE"} the probes run at
-#'   these values times \code{n - 1}, as the pilot rule does. Keep 0 on the
-#'   grid so that "no penalty" is an admissible answer.
-#' @param knee_tolerance Selections below the largest count that still
-#'   count as "on the plateau" (default: 1). \code{0} reads the largest
-#'   selection, ties toward the smallest lambda2.
-#' @param verbose Whether the probes print their progress (default:
-#'   \code{FALSE}).
+#' @param tikhonov_control A Tikhonov control list from \code{\link{trex_tikhonov_control}()}. Its
+#'   \code{lambda2} is replaced per probe, and everything else is shared by every probe: the target
+#'   \code{tFDR}, the penalty, the settings and the \code{seed}. A negative seed (the default -1)
+#'   draws one seed for every probe, which the result reports. \code{verbose} prints one line per grid
+#'   value, and the probes run quiet.
+#' @param rule_control The grid and the knee from \code{\link{trex_lambda2_power_rule_control}()}.
+#'   \code{NULL} (default) takes \code{trex_lambda2_power_rule_control()}.
+#' @param ... Takes the call of 2.0.3, \code{(X, y, tFDR, tikhonov_control, seed, grid,
+#'   knee_tolerance, verbose)}, for one release. It warns and runs with \code{tFDR}, \code{seed}
+#'   (default 0 there) and \code{verbose} in a copy of the control. The old name \code{tik_control} of
+#'   the argument \code{tikhonov_control} warns. The base control \code{control} of 2.0.3 is gone:
+#'   the base settings are arguments of \code{trex_tikhonov_control()}. A call that passes it stops
+#'   with an error that says so.
 #'
 #' @return A list of class \code{Lambda2PowerRuleResult}, with the names of the C++
 #'   library and the Python package:
@@ -437,6 +415,8 @@ trex_tikhonov_selector <- function(X, y, tFDR = 0.1, tikhonov_control, seed = -1
 #'     \item{\code{grid_scale}}{The factor between the supplied grid and the
 #'       values the probes ran at: \code{n - 1} under
 #'       \code{scaling_mode = "ZSCORE"}, 1 otherwise.}
+#'     \item{\code{seed}}{The seed of every probe: the seed of the control, or the one drawn for a
+#'       negative seed. A control with this seed repeats the profile.}
 #'     \item{\code{counts}}{The selection sizes per grid value.}
 #'     \item{\code{probes}}{One record of class \code{Lambda2Probe} per grid
 #'       value, ascending and without duplicates, with \code{lambda2} (the
@@ -459,58 +439,86 @@ trex_tikhonov_selector <- function(X, y, tFDR = 0.1, tikhonov_control, seed = -1
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)))
-#' prof <- trex_tikhonov_lambda2_power_rule(X, y, tFDR = 0.1, tikhonov_control = ctrl,
-#'                                          grid = c(0, 1, 10), seed = 1)
+#' ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), seed = 1, verbose = FALSE)
+#' prof <- trex_tikhonov_lambda2_power_rule(X, y, ctrl,
+#'                                          trex_lambda2_power_rule_control(grid = c(0, 1, 10)))
 #' prof$lambda2
 #' prof$counts
 #' }
 #' @family T-Rex selectors and controls
 #' @export
-trex_tikhonov_lambda2_power_rule <- function(X, y,
-                                             tFDR = 0.1,
-                                             tikhonov_control,
-                                             seed = 0,
-                                             grid = trex_default_lambda2_grid(),
-                                             knee_tolerance = 1,
-                                             verbose = FALSE) {
+trex_tikhonov_lambda2_power_rule <- function(X, y, tikhonov_control, rule_control = NULL, ...) {
+  if (.released_power_rule_call(if (missing(tikhonov_control)) NULL else tikhonov_control, rule_control,
+                                list(...))) {
+    return(.run_released_call("trex_tikhonov_lambda2_power_rule", .released_tikhonov_power_rule, sys.call(),
+                              parent.frame()))
+  }
   if (missing(tikhonov_control)) {
     stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
          "it carries the penalty matrix K or the penalty structure).")
   }
-  .check_power_rule_arguments(seed, grid, knee_tolerance)
+  if (is.null(rule_control)) rule_control <- trex_lambda2_power_rule_control()
   .check_tikhonov_solver(tikhonov_control)
   .check_tikhonov_groups_length(tikhonov_control, X)
   y <- .as_double_vector(y)
   if (inherits(X, "MemoryMappedMatrix")) {
     return(.r_positions(trex_tikhonov_lambda2_power_rule_mmap_impl(
-      get_ptr(X), y, tFDR, tikhonov_control, as.integer(seed),
-      as.numeric(grid), as.numeric(knee_tolerance), verbose
+      get_ptr(X), y, tikhonov_control, rule_control$grid, rule_control$knee_tolerance
     )))
   }
   X <- .as_double_matrix(X)
-  .r_positions(trex_tikhonov_lambda2_power_rule_impl(X, y, tFDR, tikhonov_control,
-                                        as.integer(seed), as.numeric(grid),
-                                        as.numeric(knee_tolerance), verbose))
+  .r_positions(trex_tikhonov_lambda2_power_rule_impl(X, y, tikhonov_control, rule_control$grid,
+                                                     rule_control$knee_tolerance))
 }
 
 
-# The arguments the two lambda2 power rules share.
-.check_power_rule_arguments <- function(seed, grid, knee_tolerance) {
-  if (!is.numeric(seed) || length(seed) != 1 || !is.finite(seed) || seed < 0) {
-    stop("seed must be a single non-negative integer: the probes share ",
-         "their dummies. Got: ", format(seed))
+# The call of 2.0.3 for one release: tFDR, seed and verbose go into a copy of the control, grid and
+# knee_tolerance into the rule control. The seed of 2.0.3 had the default 0.
+.released_tikhonov_power_rule <- function(X, y, tFDR = 0.1, tikhonov_control, seed = 0,
+                                          grid = trex_default_lambda2_grid(), knee_tolerance = 1,
+                                          verbose = FALSE) {
+  if (missing(tikhonov_control)) {
+    stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
+         "it carries the penalty matrix K or the penalty structure).")
   }
-  if (!is.numeric(grid) || length(grid) == 0 || any(!is.finite(grid)) ||
-      any(grid < 0)) {
+  tikhonov_control[c("tFDR", "seed", "verbose")] <- list(tFDR, seed, verbose)
+  trex_tikhonov_lambda2_power_rule(X, y, tikhonov_control, trex_lambda2_power_rule_control(grid, knee_tolerance))
+}
+
+
+#' @name trex_lambda2_power_rule_control
+#'
+#' @title The grid and the knee of the lambda2 power rules
+#'
+#' @description Builds the rule control of \code{\link{trex_gvs_lambda2_power_rule}()} and
+#'   \code{\link{trex_tikhonov_lambda2_power_rule}()}. The control of the selector, their other input,
+#'   holds everything the probes share.
+#'
+#' @param grid lambda2 candidates, stated for columns of unit norm, sorted and de-duplicated by the
+#'   rule. The default is the grid of the pilot rule, \code{\link{trex_default_lambda2_grid}()}: 0, 1,
+#'   3, 10, 30, 100, 300, 1000, 3000. Under \code{scaling_mode = "ZSCORE"} the probes run at these
+#'   values times \code{n - 1}, as the pilot rule does. Keep 0 on the grid so that "no penalty" is an
+#'   admissible answer. The value 0 is the T-Rex with the lasso.
+#' @param knee_tolerance Selections below the largest count that still count as "on the plateau"
+#'   (default: 1). \code{0} reads the largest selection, ties toward the smallest lambda2.
+#'
+#' @return A named list with \code{grid} and \code{knee_tolerance}.
+#'
+#' @examples
+#' trex_lambda2_power_rule_control()
+#' trex_lambda2_power_rule_control(grid = c(0, 1, 10), knee_tolerance = 0)
+#'
+#' @family T-Rex selectors and controls
+#' @export
+trex_lambda2_power_rule_control <- function(grid = trex_default_lambda2_grid(), knee_tolerance = 1) {
+  if (!is.numeric(grid) || length(grid) == 0 || any(!is.finite(grid)) || any(grid < 0)) {
     stop("grid must be a non-empty vector of finite values >= 0.")
   }
-  if (!is.numeric(knee_tolerance) || length(knee_tolerance) != 1 ||
-      !is.finite(knee_tolerance) || knee_tolerance < 0) {
-    stop("knee_tolerance must be a single number >= 0. Got: ",
-         format(knee_tolerance))
+  if (!is.numeric(knee_tolerance) || length(knee_tolerance) != 1 || !is.finite(knee_tolerance) ||
+      knee_tolerance < 0) {
+    stop("knee_tolerance must be a single number >= 0. Got: ", format(knee_tolerance))
   }
-  invisible(NULL)
+  list(grid = as.numeric(grid), knee_tolerance = as.numeric(knee_tolerance))
 }
 
 

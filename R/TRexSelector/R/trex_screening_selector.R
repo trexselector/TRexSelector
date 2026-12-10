@@ -52,7 +52,7 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' sel <- trex_screening_selector(X, y, verbose = FALSE)
+#' sel <- trex_screening_selector(X, y, trex_screening_control(verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
@@ -73,38 +73,22 @@
     #'   needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
     #'   writes nothing and \code{"READ_ONLY"} mode suffices.
     #' @param y Response vector.
-    #' @param seed Random seed. A negative value (default: -1) gives a run that is not
-    #'   reproducible.
-    #' @param verbose Whether to print progress (default: TRUE).
-    #' @param screening_control A screen control list from \code{\link{trex_screening_control}()}
-    #'   (default: \code{trex_screening_control()}).
-    #'   See the section on the L-loop strategies for the values of \code{lloop_strategy} that
-    #'   the screening takes.
-    #' @param ... Takes the old name \code{screen_control} of the argument \code{screening_control}
-    #'   for one release, which warns. The base control \code{control} is gone: the base settings
-    #'   are arguments of \code{trex_screening_control()}, such as
-    #'   \code{trex_screening_control(K = 50)}. A call that passes it stops with an error that says so.
-    initialize = function(X, y,
-                          seed = -1,
-                          verbose = TRUE,
-                          screening_control = trex_screening_control(),
-                          ...) {
-      old <- .constructor_arguments("TRexScreeningSelector", list(...), names(match.call()))
-      if (!is.null(old$screening_control)) screening_control <- old$screening_control
+    #' @param screening_control A screen control list from \code{\link{trex_screening_control}()},
+    #'   with the \code{seed} and the output \code{verbose}. \code{NULL} (default) takes
+    #'   \code{trex_screening_control()}. See the section on the L-loop strategies for the values of
+    #'   \code{lloop_strategy} that the screening takes.
+    initialize = function(X, y, screening_control = NULL) {
+      if (is.null(screening_control)) screening_control <- trex_screening_control()
 
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_screening_mmap_create(
-          get_ptr(X), y, screening_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_screening_mmap_create(get_ptr(X), y, screening_control))
       } else {
         X <- .as_double_matrix(X)
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_screening_create(
-          X, y, screening_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_screening_create(X, y, screening_control))
       }
     },
 
@@ -192,18 +176,20 @@
 #'
 #' @description Constructs an object of the class [TRexScreeningSelector], whose page lists its
 #'   methods and fields. The class name stays as the old way to construct it for one release:
-#'   \code{TRexScreeningSelector$new()} is deprecated and warns.
+#'   \code{TRexScreeningSelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+#'   \code{(X, y, seed, verbose, screen_control)}, and writes \code{seed} and \code{verbose} into a
+#'   copy of the control.
 #'
 #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
 #'   Both are bound without a copy. The selector standardizes a memory-mapped design in place and
 #'   restores it, which needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it writes
 #'   nothing and \code{"READ_ONLY"} mode suffices.
 #' @param y Response vector.
-#' @param screening_control A control list from \code{\link{trex_screening_control}()}. \code{NULL}
-#'   (default) takes \code{trex_screening_control()}. See the section on the L-loop strategies for
-#'   the values of \code{lloop_strategy} that the screening takes.
-#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
-#' @param verbose Whether to print progress (default: TRUE).
+#' @param screening_control A control list from \code{\link{trex_screening_control}()}: the settings
+#'   of the algorithm and of the screening, the \code{seed} and the output \code{verbose}. Its
+#'   \code{tFDR} has no effect, because the screening estimates the FDR. \code{NULL} (default) takes
+#'   \code{trex_screening_control()}. See the section on the L-loop strategies for the values of
+#'   \code{lloop_strategy} that the screening takes.
 #'
 #' @return An object of the class [TRexScreeningSelector].
 #'
@@ -212,14 +198,13 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' sel <- trex_screening_selector(X, y, verbose = FALSE)
+#' sel <- trex_screening_selector(X, y, trex_screening_control(verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_screening_selector <- function(X, y, screening_control = NULL, seed = -1, verbose = TRUE) {
-  if (is.null(screening_control)) screening_control <- trex_screening_control()
-  .TRexScreeningSelector$new(X, y, screening_control = screening_control, seed = seed, verbose = verbose)
+trex_screening_selector <- function(X, y, screening_control = NULL) {
+  .TRexScreeningSelector$new(X, y, screening_control = screening_control)
 }

@@ -52,8 +52,10 @@ int main() {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
 
-    TRexSelector sel(X_map, y_map, /*tFDR=*/0.1, TRexControl{},
-                     /*seed=*/1234, /*verbose=*/false);
+    TRexControl sel_control;
+    sel_control.seed = 1234;
+    sel_control.verbose = false;
+    TRexSelector sel(X_map, y_map, sel_control);
     sel.select();
     print_indices("selected:", sel.get_selected_indices());
     //! [first-run]
@@ -95,7 +97,9 @@ int main() {
     control.solver_type = TSolverType::TLASSO;
     control.K = 10;
 
-    TRexSelector sel2(X_map, y_map, 0.1, control, 1234, false);
+    control.seed = 1234;
+    control.verbose = false;
+    TRexSelector sel2(X_map, y_map, control);
     sel2.select();
     print_indices("selected:", sel2.get_selected_indices());
     //! [solver]

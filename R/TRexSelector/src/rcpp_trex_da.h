@@ -34,16 +34,13 @@ public:
     RTRexDASelector(
         Eigen::Map<Eigen::MatrixXd> X, // NOLINT (performance-unnecessary-value-param)
         Eigen::Map<Eigen::VectorXd> y, // NOLINT (performance-unnecessary-value-param)
-        double tFDR,
-        const TRexDAControl& da_control,
-        int seed,
-        bool verbose
+        const TRexDAControl& da_control
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X);
         this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y);
 
         this->selector_ = std::make_unique<TRexDASelector>(
-            *(this->X_map_), *(this->y_map_), tFDR, da_control, seed, verbose
+            *(this->X_map_), *(this->y_map_), da_control
         );
     }
 

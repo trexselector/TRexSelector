@@ -4,14 +4,7 @@
 \alias{trex_da_selector}
 \title{Construct a T-Rex+DA selector}
 \usage{
-trex_da_selector(
-  X,
-  y,
-  tFDR = 0.1,
-  da_control = NULL,
-  seed = -1,
-  verbose = TRUE
-)
+trex_da_selector(X, y, da_control = NULL)
 }
 \arguments{
 \item{X}{Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
@@ -21,14 +14,9 @@ nothing and \code{"READ_ONLY"} mode suffices.}
 
 \item{y}{Response vector.}
 
-\item{tFDR}{Target FDR level (default: 0.1).}
-
-\item{da_control}{A DA control list from \code{\link{trex_da_control}()}. \code{NULL} (default)
-takes \code{trex_da_control()}.}
-
-\item{seed}{Random seed. A negative value (default: -1) gives a run that is not reproducible.}
-
-\item{verbose}{Whether to print progress (default: TRUE).}
+\item{da_control}{A DA control list from \code{\link{trex_da_control}()}: the target \code{tFDR},
+the settings of the algorithm and of the correction, the \code{seed} and the output
+\code{verbose}. \code{NULL} (default) takes \code{trex_da_control()}.}
 }
 \value{
 An object of the class \link{TRexDASelector}.
@@ -36,7 +24,9 @@ An object of the class \link{TRexDASelector}.
 \description{
 Constructs an object of the class \link{TRexDASelector}, whose page lists its methods and
 fields. The class name stays as the old way to construct it for one release:
-\code{TRexDASelector$new()} is deprecated and warns.
+\code{TRexDASelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+\code{(X, y, tFDR, seed, verbose, da_control)}, and writes \code{tFDR}, \code{seed} and \code{verbose} into a
+copy of the control.
 }
 \examples{
 \donttest{
@@ -53,8 +43,8 @@ beta <- numeric(p)
 beta[true_support] <- 2
 y <- as.numeric(X \%*\% beta + rnorm(n))
 
-sel <- trex_da_selector(X, y, tFDR = 0.1, seed = 7, verbose = FALSE,
-                        da_control = trex_da_control(da_method = "BT"))
+sel <- trex_da_selector(X, y, trex_da_control(tFDR = 0.1, da_method = "BT", seed = 7,
+                                              verbose = FALSE))
 sel$select()
 sel$selected_indices
 }
@@ -82,6 +72,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

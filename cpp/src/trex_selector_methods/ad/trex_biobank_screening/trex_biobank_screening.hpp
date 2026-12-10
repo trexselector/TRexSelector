@@ -104,6 +104,10 @@ using BiobankScreenTRexResult [[deprecated("Use TRexBiobankScreeningResult")]] =
  */
 struct TRexBiobankScreeningControl : ts::TRexScreeningControl {
 
+    /** @brief A fresh control sets `verbose` to false, the default of the biobank
+     *  screening. `tFDR` is the target of the fallback T-Rex runs. */
+    TRexBiobankScreeningControl() { verbose = false; }
+
     /**
      * @brief Lower bound α_l for acceptable estimated FDR.
      *
@@ -199,17 +203,17 @@ protected:
     /** @brief Pointer to phenotype matrix for multiple phenotype mode (n x q) */
     Eigen::Map<Eigen::MatrixXd>* Y_;
 
-    /** @brief Target FDR level of the fallback T-Rex selector */
+    /** @brief Target FDR level of the fallback T-Rex selector (TRexControl::tFDR) */
     double tFDR_;
 
     /** @brief Control: base settings, T-Rex+Screening settings and the two FDR bounds */
     TRexBiobankScreeningControl biobank_screening_control_;
 
-    /** @brief Random seed for reproducibility. Phenotype i runs with
-     *  seed + i, see phenotype_seed(). */
+    /** @brief Random seed for reproducibility (TRexControl::seed). Phenotype i
+     *  runs with seed + i, see phenotype_seed(). */
     int seed_;
 
-    /** @brief Verbosity flag */
+    /** @brief Verbosity flag (TRexControl::verbose) */
     bool verbose_;
 
 
@@ -223,20 +227,32 @@ public:
      *
      * @param X Design matrix (n x p)
      * @param y Phenotype vector (n x 1)
-     * @param tFDR Target FDR level of the fallback T-Rex selector (default: 0.1)
-     * @param biobank_screening_control Control parameters: the base settings, the
-     *             settings of the T-Rex+Screening runs and the two FDR bounds, see
+     * @param biobank_screening_control Control parameters: the target FDR level
+     *             `tFDR` of the fallback T-Rex selector, the base settings, the
+     *             settings of the T-Rex+Screening runs, the two FDR bounds, the
+     *             `seed` and the output `verbose` (default: false), see
      *             TRexBiobankScreeningControl
-     * @param seed Random seed. A negative value (default: -1) gives a run that is
-     *             not reproducible.
-     * @param verbose If true, print progress messages (default: false)
      */
     TRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::VectorXd>& y,
-        double tFDR = 0.1,
-        TRexBiobankScreeningControl biobank_screening_control = TRexBiobankScreeningControl(),
-        int seed = -1,
+        TRexBiobankScreeningControl biobank_screening_control = TRexBiobankScreeningControl()
+    );
+
+    /**
+     * @brief The released form, which takes the seed and the output as
+     *        arguments.
+     * @deprecated Use TRexBiobankScreeningSelector(X, y, biobank_screening_control)
+     *             with the fields seed and verbose of the control. The arguments
+     *             overwrite these fields of a copy of biobank_screening_control.
+     */
+    [[deprecated("Use TRexBiobankScreeningSelector(X, y, biobank_screening_control) with "
+                 "biobank_screening_control.seed and .verbose")]]
+    TRexBiobankScreeningSelector(
+        Eigen::Map<Eigen::MatrixXd>& X,
+        Eigen::Map<Eigen::VectorXd>& y,
+        TRexBiobankScreeningControl biobank_screening_control,
+        int seed,
         bool verbose = false
     );
 
@@ -248,23 +264,35 @@ public:
      * @param Y Phenotype matrix (n x q). Only read, one column at a time, so
      *          its memory may be read-only, for example a memory-mapped file
      *          opened ReadOnly (MemoryMappedMatrix::get_reader_map()).
-     * @param tFDR Target FDR level of the fallback T-Rex selector (default: 0.1)
-     * @param biobank_screening_control Control parameters: the base settings, the
-     *             settings of the T-Rex+Screening runs and the two FDR bounds, see
-     *             TRexBiobankScreeningControl
-     * @param seed Random seed. A negative value (default: -1) gives a run that is
-     *             not reproducible.
-     *             Phenotype i (0-based) runs with seed + i, so the phenotypes
-     *             draw independent dummies and a single phenotype is
-     *             reproduced by a single-phenotype run with that seed.
-     * @param verbose If true, print progress messages (default: false)
+     * @param biobank_screening_control Control parameters: the target FDR level
+     *             `tFDR` of the fallback T-Rex selector, the base settings, the
+     *             settings of the T-Rex+Screening runs, the two FDR bounds, the
+     *             `seed` and the output `verbose` (default: false), see
+     *             TRexBiobankScreeningControl. Phenotype i (0-based) runs with
+     *             seed + i, so the phenotypes draw independent dummies and a
+     *             single phenotype is reproduced by a single-phenotype run with
+     *             that seed.
      */
     TRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::MatrixXd>& Y,
-        double tFDR = 0.1,
-        TRexBiobankScreeningControl biobank_screening_control = TRexBiobankScreeningControl(),
-        int seed = -1,
+        TRexBiobankScreeningControl biobank_screening_control = TRexBiobankScreeningControl()
+    );
+
+    /**
+     * @brief The released form, which takes the seed and the output as
+     *        arguments.
+     * @deprecated Use TRexBiobankScreeningSelector(X, Y, biobank_screening_control)
+     *             with the fields seed and verbose of the control. The arguments
+     *             overwrite these fields of a copy of biobank_screening_control.
+     */
+    [[deprecated("Use TRexBiobankScreeningSelector(X, Y, biobank_screening_control) with "
+                 "biobank_screening_control.seed and .verbose")]]
+    TRexBiobankScreeningSelector(
+        Eigen::Map<Eigen::MatrixXd>& X,
+        Eigen::Map<Eigen::MatrixXd>& Y,
+        TRexBiobankScreeningControl biobank_screening_control,
+        int seed,
         bool verbose = false
     );
 

@@ -220,7 +220,10 @@ int main() {
     trex_ctrl.lloop_strategy        = LLoopStrategy::STANDARD;
 
     static_cast<TRexControl&>(da_ctrl) = trex_ctrl;   // the base part takes these settings
-    TRexDASelector selector(X_sel, y_sel, tFDR, da_ctrl, static_cast<int>(seed), false);
+    da_ctrl.tFDR = tFDR;
+    da_ctrl.seed = static_cast<int>(seed);
+    da_ctrl.verbose = false;
+    TRexDASelector selector(X_sel, y_sel, da_ctrl);
     selector.select();
 
     const auto& res     = selector.get_result();

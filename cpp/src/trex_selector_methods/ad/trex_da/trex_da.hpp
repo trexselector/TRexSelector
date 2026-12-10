@@ -449,21 +449,32 @@ public:
      *
      * @param X             Feature matrix (n x p) — Eigen::Map, not copied.
      * @param y             Response vector (n x 1) — Eigen::Map, copied internally.
-     * @param tFDR          Target FDR level (default: 0.1).
-     * @param da_control    Control parameters: the base settings and the DA-specific
-     *                      ones. T-Rex+DA puts no restriction on the solver or the
-     *                      L-loop strategy. One field is resolved: an
+     * @param da_control    Control parameters: the target FDR level `tFDR`, the base
+     *                      settings, the DA-specific ones, the `seed` and the output
+     *                      `verbose`. T-Rex+DA puts no restriction on the solver or
+     *                      the L-loop strategy. One field is resolved: an
      *                      exchangeable-tie band left to the selector
      *                      (solver_params.exch_tie_alpha = -1, the default) runs
      *                      with DA_EXCH_TIE_ALPHA.
-     * @param seed          Random seed. A negative value (default: -1) gives a run
-     *                      that is not reproducible.
-     * @param verbose       Enable verbose output (default: true).
      */
     TRexDASelector(
         Eigen::Map<Eigen::MatrixXd>& X,
         Eigen::Map<Eigen::VectorXd>& y,
-        double tFDR = 0.1,
+        TRexDAControl da_control = TRexDAControl()
+    );
+
+    /**
+     * @brief The released form, which takes the target, the seed and the
+     *        output as arguments.
+     * @deprecated Use TRexDASelector(X, y, da_control) with the fields tFDR,
+     *             seed and verbose of the control. The arguments overwrite
+     *             these fields of a copy of da_control.
+     */
+    [[deprecated("Use TRexDASelector(X, y, da_control) with da_control.tFDR, .seed and .verbose")]]
+    TRexDASelector(
+        Eigen::Map<Eigen::MatrixXd>& X,
+        Eigen::Map<Eigen::VectorXd>& y,
+        double tFDR,
         TRexDAControl da_control = TRexDAControl(),
         int  seed    = -1,
         bool verbose = true

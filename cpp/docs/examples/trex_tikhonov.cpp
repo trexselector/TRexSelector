@@ -20,7 +20,7 @@
 using trex::trex_selector_methods::ad::trex_tikhonov::TRexTikhonovSelector;
 using trex::trex_selector_methods::ad::trex_tikhonov::TRexTikhonovControl;
 using trex::trex_selector_methods::ad::trex_tikhonov::TikhonovPenaltyStructure;
-using trex::trex_selector_methods::ad::trex_tikhonov::Lambda2PowerRuleConfig;
+using trex::trex_selector_methods::ad::trex_tikhonov::Lambda2PowerRuleControl;
 using trex::trex_selector_methods::ad::trex_tikhonov::tikhonov_lambda2_power_rule;
 namespace metrics = trex::metrics;
 //! [includes]
@@ -92,7 +92,9 @@ int main() {
     tikhonov_control.lambda2 = 1.0;
     tikhonov_control.K = 10;
 
-    TRexTikhonovSelector tik(X_map, y_map, /*tFDR=*/0.1, tikhonov_control, /*seed=*/4, /*verbose=*/false);
+    tikhonov_control.seed = 4;
+    tikhonov_control.verbose = false;
+    TRexTikhonovSelector tik(X_map, y_map, tikhonov_control);
     tik.select();
     const std::vector<std::size_t>& selected = tik.get_selected_indices();
     print_indices("selected:", selected);
@@ -110,7 +112,9 @@ int main() {
     pilot_control.pilot_T = 2;
     pilot_control.K = 10;
 
-    TRexTikhonovSelector pilot(X_map, y_map, 0.1, pilot_control, 4, false);
+    pilot_control.seed = 4;
+    pilot_control.verbose = false;
+    TRexTikhonovSelector pilot(X_map, y_map, pilot_control);
     pilot.select();
     const auto& pilot_result = pilot.get_lambda2_pilot();
     std::cout << "lambda2 used: " << pilot.get_lambda2_used() << '\n';
@@ -123,13 +127,15 @@ int main() {
 
     doc.begin("power-rule");
     //! [power-rule]
-    TRexTikhonovControl rule_control;
-    rule_control.tikhonov_K = K_chain;
-    rule_control.K = 10;
-    Lambda2PowerRuleConfig cfg;
-    cfg.grid = {0.0, 0.3, 1.0, 3.0, 10.0, 30.0};
+    TRexTikhonovControl profile_control;   // the control of every probe, its lambda2 is replaced per probe
+    profile_control.tikhonov_K = K_chain;
+    profile_control.K = 10;
+    profile_control.seed = 4;               // one seed for every probe, a negative one draws it
+    profile_control.verbose = false;
+    Lambda2PowerRuleControl rule_control;   // the grid and the knee of the rule
+    rule_control.grid = {0.0, 0.3, 1.0, 3.0, 10.0, 30.0};
 
-    const auto profile = tikhonov_lambda2_power_rule(X_map, y_map, 0.1, rule_control, 4, cfg);
+    const auto profile = tikhonov_lambda2_power_rule(X_map, y_map, profile_control, rule_control);
     std::cout << "lambda2: " << profile.lambda2 << '\n';
     std::cout << "counts:  ";
     for (std::size_t c : profile.counts()) std::cout << ' ' << c;
@@ -147,7 +153,9 @@ int main() {
     gc_control.lambda2 = 1.0;
     gc_control.K = 10;
 
-    TRexTikhonovSelector gc(X_map, y_map, 0.1, gc_control, 4, false);
+    gc_control.seed = 4;
+    gc_control.verbose = false;
+    TRexTikhonovSelector gc(X_map, y_map, gc_control);
     gc.select();
     print_indices("selected:", gc.get_selected_indices());
     //! [group-centering]

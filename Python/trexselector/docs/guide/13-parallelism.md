@@ -83,20 +83,13 @@ y = X @ beta + rng.standard_normal(n)
 ```
 
 ```{code-cell} python
-def make_control(**settings):
-    control = tsn.TRexControl()
-    control.K = 10
-    for name, value in settings.items():
-        setattr(control, name, value)
-    return control
-
-serial = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=make_control(), seed=42, verbose=False)
+serial = tsn.TRexSelector(X, y, tsn.TRexControl(K=10, seed=42, verbose=False))
 serial.select()
-outer_control = make_control(parallel_rnd_experiments=True, max_outer_threads=2)
-parallel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=outer_control, seed=42, verbose=False)
+outer_control = tsn.TRexControl(K=10, parallel_rnd_experiments=True, max_outer_threads=2, seed=42, verbose=False)
+parallel = tsn.TRexSelector(X, y, outer_control)
 parallel.select()
-inner_control = make_control(max_inner_threads=2)
-budget = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=inner_control, seed=42, verbose=False)
+inner_control = tsn.TRexControl(K=10, max_inner_threads=2, seed=42, verbose=False)
+budget = tsn.TRexSelector(X, y, inner_control)
 budget.select()
 print(list(serial.selected_indices))
 print(list(serial.selected_indices) == list(parallel.selected_indices))
@@ -144,7 +137,9 @@ def trial(mc):
     control = tsn.TRexControl()   # serial inside the worker, the default
     control.K = 10
     # one seed per trial: its own dummies, and the same result in every run
-    sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=mc + 1, verbose=False)
+    control.seed = mc + 1
+    control.verbose = False
+    sel = tsn.TRexSelector(X, y, control)
     sel.select()
     return metrics.fdp(sel.selected_indices, np.flatnonzero(beta).tolist())
 

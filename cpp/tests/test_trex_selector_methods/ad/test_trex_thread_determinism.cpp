@@ -143,7 +143,9 @@ TEST(TRexThreadDeterminismTest, CoreSelector) {
                 TRexControl ctrl;
                 applySetting(ctrl, s);
                 ctrl.lloop_strategy = strategy;
-                TRexSelector sel(Xm, ym, 0.1, ctrl, 42, false);
+                ctrl.seed = 42;
+                ctrl.verbose = false;
+                TRexSelector sel(Xm, ym, ctrl);
                 return sel.select();
             },
             expectSameSelection);
@@ -162,7 +164,9 @@ TEST(TRexThreadDeterminismTest, DependencyAwareSelector) {
             da::TRexDAControl ctrl;
             ctrl.da_method = da::DAMethod::AR1;
             applySetting(ctrl, s);
-            da::TRexDASelector sel(Xm, ym, 0.1, ctrl, 42, false);
+            ctrl.seed = 42;
+            ctrl.verbose = false;
+            da::TRexDASelector sel(Xm, ym, ctrl);
             return sel.select();
         },
         expectSameSelection);
@@ -181,7 +185,9 @@ TEST(TRexThreadDeterminismTest, GroupedVariableSelector) {
             ctrl.gvs_type = gvs::GVSType::EN;
             ctrl.lambda2 = 1.0;
             applySetting(ctrl, s);
-            gvs::TRexGVSSelector sel(Xm, ym, 0.1, ctrl, 42, false);
+            ctrl.seed = 42;
+            ctrl.verbose = false;
+            gvs::TRexGVSSelector sel(Xm, ym, ctrl);
             return sel.select();
         },
         expectSameSelection);
@@ -200,7 +206,9 @@ TEST(TRexThreadDeterminismTest, ScreeningSelector) {
             ctrl.screening_method = scr::ScreeningMethod::TREX;
             applySetting(ctrl, s);
             ctrl.lloop_strategy = LLoopStrategy::STANDARD;
-            scr::TRexScreeningSelector sel(Xm, ym, ctrl, 42, false);
+            ctrl.seed = 42;
+            ctrl.verbose = false;
+            scr::TRexScreeningSelector sel(Xm, ym, ctrl);
             sel.select();
             return sel.get_result();   // select() slices to the base type
         },
@@ -224,7 +232,8 @@ TEST(TRexThreadDeterminismTest, BiobankScreeningSelector) {
             ctrl.screening_method = scr::ScreeningMethod::TREX;
             applySetting(ctrl, s);
             ctrl.lloop_strategy = LLoopStrategy::STANDARD;
-            bio::TRexBiobankScreeningSelector sel(Xm, ym, 0.1, ctrl, 42, false);
+            ctrl.seed = 42;
+            bio::TRexBiobankScreeningSelector sel(Xm, ym, ctrl);
             return sel.screen_phenotype();
         },
         [](const bio::TRexBiobankScreeningResult& ref, const bio::TRexBiobankScreeningResult& run) {
@@ -244,7 +253,9 @@ TEST(TRexThreadDeterminismTest, SparsePcaSelector) {
             spca::TRexSPCAControl ctrl;
             ctrl.lambda2 = 1.0;
             applySetting(ctrl, s);
-            spca::TRexSPCASelector sel(Xm, 2, 0.1, ctrl, 42, false);
+            ctrl.M = 2;
+            ctrl.seed = 42;
+            spca::TRexSPCASelector sel(Xm, ctrl);
             return sel.select();
         },
         [](const spca::TRexSPCAResult& ref, const spca::TRexSPCAResult& run) {
@@ -270,7 +281,9 @@ TEST(TRexThreadDeterminismTest, TikhonovSelector) {
             ctrl.tikhonov_K = K;
             ctrl.lambda2 = 1.0;
             applySetting(ctrl, s);
-            tik::TRexTikhonovSelector sel(Xm, ym, 0.1, ctrl, 42, false);
+            ctrl.seed = 42;
+            ctrl.verbose = false;
+            tik::TRexTikhonovSelector sel(Xm, ym, ctrl);
             return sel.select();
         },
         expectSameSelection);

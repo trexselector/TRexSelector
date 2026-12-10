@@ -18,6 +18,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
+#include "control_init.hpp"
 #include "library_warnings.hpp"
 
 // trex includes
@@ -45,18 +46,12 @@ public:
      *
      * @param X Reference to the design matrix (n × p).
      * @param y Reference to the response vector (n × 1).
-     * @param tFDR Target False Discovery Rate threshold.
      * @param gvs_control Control: the base settings and those of the group variable selection.
-     * @param seed Random seed for reproducible computations.
-     * @param verbose If true, prompts standard out messaging during select().
      */
     PyTRexGVSSelector(
         Eigen::Ref<Eigen::MatrixXd> X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexGVSControl& gvs_control,
-        int seed,
-        bool verbose
+        const TRexGVSControl& gvs_control
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
@@ -65,8 +60,7 @@ public:
                                                                   y.size());
 
         this->selector_ = trex_py::with_library_warnings([&]() {
-            return std::make_unique<TRexGVSSelector>(*(this->X_map_), *(this->y_map_), tFDR, gvs_control, seed,
-                                                     verbose);
+            return std::make_unique<TRexGVSSelector>(*(this->X_map_), *(this->y_map_), gvs_control);
         });
     }
 
@@ -81,11 +75,8 @@ public:
     PyTRexGVSSelector(
         const DesignArray& X,
         Eigen::Ref<Eigen::VectorXd> y,
-        double tFDR,
-        const TRexGVSControl& gvs_control,
-        int seed,
-        bool verbose
-    ) : PyTRexGVSSelector(selector_design_ref(X, gvs_control), y, tFDR, gvs_control, seed, verbose) {}
+        const TRexGVSControl& gvs_control
+    ) : PyTRexGVSSelector(selector_design_ref(X, gvs_control), y, gvs_control) {}
 
     /**
      * @brief Get the complete GVS selection result.
@@ -185,11 +176,14 @@ inline void bind_trex_gvs(py::module& m) {
             "geometry), minimum rule.")
         .export_values();
 
-    py::class_<TRexGVSControl, TRexControl>(m, "TRexGVSControl", "Control parameters for TRexGVSSelector: the "
+    py::class_<TRexGVSControl, TRexControl> gvs_control_class(
+        m, "TRexGVSControl",
+        "Control parameters for TRexGVSSelector: the "
         "settings of TRexControl and the group settings on one level. A fresh control names the solver TENET, "
         "where TRexControl names TLARS. Two base settings follow a rule of the selector: solver_type names "
         "TENET or TENET_AUG with gvs_type EN and TIENET or TIENET_AUG with IEN, where the default TENET stands "
-        "for TIENET, and the L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.")
+        "for TIENET, and the L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.");
+    gvs_control_class
         .def(py::init<>())
         .def_readwrite("gvs_type",    &TRexGVSControl::gvs_type,    "Penalty of the grouped selection: EN "
             "(elastic net, default) or IEN (informed elastic net).")
@@ -231,6 +225,8 @@ inline void bind_trex_gvs(py::module& m) {
             "solvers, solver_type TENET_AUG or TIENET_AUG: use a pure-LARS inner "
             "solver that never drops variables, as trex(type = \"lar\") of the 1.x versions of the R package does "
             "(default False). Ignored for TENET and TIENET.");
+    trex_py::def_keyword_init<TRexGVSControl>(gvs_control_class, "TRexGVSControl");
+    trex_py::def_copy<TRexGVSControl>(gvs_control_class);
 
     py::class_<TRexGVSResult, TRexResult>(m, "TRexGVSResult",
         "TRexResult "
@@ -283,20 +279,14 @@ inline void bind_trex_gvs(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, double, const TRexGVSControl&,
-            int, bool>(),
-             py::arg("X"), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("gvs_control") = TRexGVSControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexGVSControl&>(),
+             py::arg("X"), py::arg("y"), py::arg("gvs_control") = TRexGVSControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct the GVS selector. X and y are accessed zero-copy via Eigen::Map. A solver that does not\n"
-             "fit the track raises ValueError. A negative seed (default: -1) gives a run that is not\n"
-             "reproducible.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, double, const TRexGVSControl&,
-            int, bool>(),
-             py::arg("X").noconvert(), py::arg("y"), py::arg("tFDR") = 0.1,
-             py::arg("gvs_control") = TRexGVSControl(),
-             py::arg("seed") = -1, py::arg("verbose") = true,
+             "fit the track raises ValueError. A negative seed of the control (default: -1) gives a run that\n"
+             "is not reproducible.")
+        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexGVSControl&>(),
+             py::arg("X").noconvert(), py::arg("y"), py::arg("gvs_control") = TRexGVSControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyTRexGVSSelector::get_result, "Return the TRexGVSResult of the last select().")

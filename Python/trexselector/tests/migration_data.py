@@ -13,34 +13,39 @@ import trexselector
 from trexselector import _aliases as A
 from trexselector._deprecation import keyword_records
 
-# Calls with a new shape: each raises a TypeError that names the call of today. The old shapes are the
-# signatures of the released 1.0 versions.
-_BASE_NOTE = "The settings of the base control are fields of `{}`."
+# Calls with a new shape: the signatures of the released 1.0 versions and the calls of today. Each old
+# shape runs for one release with a FutureWarning, and the base control trex_control raises a TypeError.
+_FIELDS = "`tFDR`, `seed` and `verbose` are fields of `{}`."
+_BASE = "`tFDR`, `seed`, `verbose` and the settings of `trex_control` are fields of `{}`."
+_RULE = "The arguments are fields of the two controls, and the old shape keeps the seed 0 and stays quiet."
 CALL_SHAPES = [
+    {"old": "TRexSelector(X, y, tFDR, trex_control, seed, verbose)",
+     "new": "TRexSelector(X, y, trex_control)",
+     "note": _FIELDS.format("trex_control")},
     {"old": "TRexDASelector(X, y, tFDR, da_control, trex_control, seed, verbose)",
-     "new": "TRexDASelector(X, y, tFDR, da_control, seed, verbose)",
-     "note": _BASE_NOTE.format("da_control")},
+     "new": "TRexDASelector(X, y, da_control)",
+     "note": _BASE.format("da_control")},
     {"old": "TRexGVSSelector(X, y, tFDR, gvs_control, trex_control, seed, verbose)",
-     "new": "TRexGVSSelector(X, y, tFDR, gvs_control, seed, verbose)",
-     "note": _BASE_NOTE.format("gvs_control")},
+     "new": "TRexGVSSelector(X, y, gvs_control)",
+     "note": _BASE.format("gvs_control")},
     {"old": "TRexTikhonovSelector(X, y, tFDR, tik_control, trex_control, seed, verbose)",
-     "new": "TRexTikhonovSelector(X, y, tFDR, tikhonov_control, seed, verbose)",
-     "note": _BASE_NOTE.format("tikhonov_control")},
+     "new": "TRexTikhonovSelector(X, y, tikhonov_control)",
+     "note": _BASE.format("tikhonov_control")},
     {"old": "TRexScreeningSelector(X, y, screen_control, trex_control, seed, verbose)",
-     "new": "TRexScreeningSelector(X, y, screening_control, seed, verbose)",
-     "note": _BASE_NOTE.format("screening_control")},
+     "new": "TRexScreeningSelector(X, y, screening_control)",
+     "note": "`seed`, `verbose` and the settings of `trex_control` are fields of `screening_control`."},
     {"old": "TRexBiobankScreeningSelector(X, Y, bio_ctrl, seed, verbose)",
-     "new": "TRexBiobankScreeningSelector(X, Y, tFDR, biobank_screening_control, seed, verbose)",
-     "note": "`tFDR` replaces the field `target_FDR_trex` of the control."},
+     "new": "TRexBiobankScreeningSelector(X, Y, biobank_screening_control)",
+     "note": "`tFDR` (old name `target_FDR_trex`), `seed` and `verbose` are fields of the control."},
     {"old": "TRexSPCASelector(X, spca_ctrl, seed, verbose).select(M, tFDR)",
-     "new": "TRexSPCASelector(X, M, tFDR, spca_control, seed, verbose).select()",
-     "note": "`select()` returns the `TRexSPCAResult`, where it returned the selector."},
+     "new": "TRexSPCASelector(X, spca_control).select()",
+     "note": "`M` (default 2) and `tFDR` are fields of the control, and `select()` returns the `TRexSPCAResult`."},
     {"old": "tikhonov_lambda2_power_rule(X, y, tFDR, tik_control, trex_control, seed, grid, knee_tolerance, verbose)",
-     "new": "tikhonov_lambda2_power_rule(X, y, tFDR, tikhonov_control, seed, grid, knee_tolerance, verbose)",
-     "note": _BASE_NOTE.format("tikhonov_control")},
+     "new": "tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control)",
+     "note": _RULE},
     {"old": "gvs_lambda2_power_rule(X, y, tFDR, gvs_control, trex_control, seed, grid, knee_tolerance, verbose)",
-     "new": "gvs_lambda2_power_rule(X, y, tFDR, gvs_control, seed, grid, knee_tolerance, verbose)",
-     "note": _BASE_NOTE.format("gvs_control")},
+     "new": "gvs_lambda2_power_rule(X, y, gvs_control, rule_control)",
+     "note": _RULE},
 ]
 
 

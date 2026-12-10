@@ -89,13 +89,17 @@ int main() {
     TRexControl control;
     control.K = 10;
 
-    TRexSelector plain(X_map, y_map, 0.1, control, /*seed=*/7, /*verbose=*/false);
+    control.seed = 7;
+    control.verbose = false;
+    TRexSelector plain(X_map, y_map, control);
     plain.select();
 
     TRexDAControl da_control;         // the base settings and the DA settings in one control
     da_control.K = 10;
     da_control.da_method = DAMethod::BT;
-    TRexDASelector da(X_map, y_map, 0.1, da_control, 7, false);
+    da_control.seed = 7;
+    da_control.verbose = false;
+    TRexDASelector da(X_map, y_map, da_control);
     da.select();
 
     const auto report = [&](const char* name, const TRexSelector& s) {
@@ -127,7 +131,9 @@ int main() {
     TRexDAControl ar1_control;
     ar1_control.K = 10;
     ar1_control.da_method = DAMethod::AR1;
-    TRexDASelector ar1(X_map, y_map, 0.1, ar1_control, 7, false);
+    ar1_control.seed = 7;
+    ar1_control.verbose = false;
+    TRexDASelector ar1(X_map, y_map, ar1_control);
     ar1.select();
     print_indices("selected:", ar1.get_selected_indices());
     std::cout << "corr_coef: " << std::setprecision(3) << ar1.get_result().corr_coef_used << '\n';
@@ -141,7 +147,9 @@ int main() {
     TRexDAControl pg_control;
     pg_control.K = 10;
     pg_control.prior_groups = {blocks};
-    TRexDASelector pg(X_map, y_map, 0.1, pg_control, 7, false);
+    pg_control.seed = 7;
+    pg_control.verbose = false;
+    TRexDASelector pg(X_map, y_map, pg_control);
     pg.select();
     print_indices("selected:", pg.get_selected_indices());
     std::cout << "method:   " << da_method_name(pg.get_result().da_method_used) << '\n';
@@ -153,7 +161,9 @@ int main() {
     bt_control.solver_type = TSolverType::TOMP;
     bt_control.K = 10;
     bt_control.da_method = DAMethod::BT;
-    TRexDASelector greedy(X_map, y_map, 0.1, bt_control, 7, false);
+    bt_control.seed = 7;
+    bt_control.verbose = false;
+    TRexDASelector greedy(X_map, y_map, bt_control);
     greedy.select();
     print_indices("selected:", greedy.get_selected_indices());
     //! [greedy]
@@ -182,14 +192,18 @@ int main() {
             if (k == 0) {
                 TRexControl control;
                 control.K = 10;
-                TRexSelector s(X_mc_map, y_mc_map, 0.1, control, mc + 1, false);
+                control.seed = mc + 1;
+                control.verbose = false;
+                TRexSelector s(X_mc_map, y_mc_map, control);
                 s.select();
                 sel = s.get_selected_indices();
             } else {
                 TRexDAControl control;
                 control.K = 10;
                 control.da_method = k == 1 ? DAMethod::BT : DAMethod::AR1;
-                TRexDASelector s(X_mc_map, y_mc_map, 0.1, control, mc + 1, false);
+                control.seed = mc + 1;
+                control.verbose = false;
+                TRexDASelector s(X_mc_map, y_mc_map, control);
                 s.select();
                 sel = s.get_selected_indices();
             }

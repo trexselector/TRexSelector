@@ -63,7 +63,17 @@ TRexDASelector::TRexDASelector(
     int seed,
     bool verbose
 ) :
-    TRexSelector(X, y, tFDR, with_dependency_aware_band(da_control), seed, verbose),
+    TRexDASelector(X, y, tc::control_with_arguments(std::move(da_control), tFDR, seed, verbose))
+{
+}
+
+
+TRexDASelector::TRexDASelector(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::VectorXd>& y,
+    TRexDAControl da_control
+) :
+    TRexSelector(X, y, with_dependency_aware_band(da_control)),
     da_control_(std::move(da_control))
 {
     // Resolve hc_grid_length default

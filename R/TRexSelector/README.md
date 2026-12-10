@@ -146,7 +146,7 @@ such as `$selected_indices` (1-based indices):
 set.seed(1234)
 
 # Variable selection via T-Rex
-sel <- trex_selector(X, y, tFDR = 0.05, verbose = FALSE)
+sel <- trex_selector(X, y, trex_control(tFDR = 0.05, verbose = FALSE))
 sel$select()
 
 paste0("True active variables: ", paste(as.character(true_actives), collapse = ", "))

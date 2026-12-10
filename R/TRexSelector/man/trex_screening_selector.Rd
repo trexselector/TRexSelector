@@ -4,13 +4,7 @@
 \alias{trex_screening_selector}
 \title{Construct a T-Rex+Screening selector}
 \usage{
-trex_screening_selector(
-  X,
-  y,
-  screening_control = NULL,
-  seed = -1,
-  verbose = TRUE
-)
+trex_screening_selector(X, y, screening_control = NULL)
 }
 \arguments{
 \item{X}{Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
@@ -20,13 +14,11 @@ nothing and \code{"READ_ONLY"} mode suffices.}
 
 \item{y}{Response vector.}
 
-\item{screening_control}{A control list from \code{\link{trex_screening_control}()}. \code{NULL}
-(default) takes \code{trex_screening_control()}. See the section on the L-loop strategies for
-the values of \code{lloop_strategy} that the screening takes.}
-
-\item{seed}{Random seed. A negative value (default: -1) gives a run that is not reproducible.}
-
-\item{verbose}{Whether to print progress (default: TRUE).}
+\item{screening_control}{A control list from \code{\link{trex_screening_control}()}: the settings
+of the algorithm and of the screening, the \code{seed} and the output \code{verbose}. Its
+\code{tFDR} has no effect, because the screening estimates the FDR. \code{NULL} (default) takes
+\code{trex_screening_control()}. See the section on the L-loop strategies for the values of
+\code{lloop_strategy} that the screening takes.}
 }
 \value{
 An object of the class \link{TRexScreeningSelector}.
@@ -34,14 +26,16 @@ An object of the class \link{TRexScreeningSelector}.
 \description{
 Constructs an object of the class \link{TRexScreeningSelector}, whose page lists its
 methods and fields. The class name stays as the old way to construct it for one release:
-\code{TRexScreeningSelector$new()} is deprecated and warns.
+\code{TRexScreeningSelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+\code{(X, y, seed, verbose, screen_control)}, and writes \code{seed} and \code{verbose} into a
+copy of the control.
 }
 \examples{
 \donttest{
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-sel <- trex_screening_selector(X, y, verbose = FALSE)
+sel <- trex_screening_selector(X, y, trex_screening_control(verbose = FALSE))
 sel$select()
 sel$selected_indices
 }
@@ -70,6 +64,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_selector]{trex_selector()}},

@@ -140,7 +140,9 @@ for p in (50, 200, 1000):
         y = X @ beta + rng.standard_normal(n)
         control = tsn.TRexControl()
         control.K = 10
-        sel = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=7 + trial, verbose=False)
+        control.seed = 7 + trial
+        control.verbose = False
+        sel = tsn.TRexSelector(X, y, control)
         sel.select()
         fdr += metrics.fdp(sel.selected_indices, true_support) / trials
         tpr += metrics.tpp(sel.selected_indices, true_support) / trials

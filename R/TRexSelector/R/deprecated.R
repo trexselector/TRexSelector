@@ -210,6 +210,7 @@
   trex_spca_control = c(lambda_2 = "lambda2", en_solver = "solver_type", mode = "spca_mode"),
   trex_tikhonov_control = c(lambda_2 = "lambda2", pilot_L_multiplier = "pilot_dummy_multiplier"),
   trex_tikhonov_lambda2_power_rule = c(tik_control = "tikhonov_control"),
+  trex_biobank_screening_control = c(target_FDR_trex = "tFDR"),
   trex_set_num_threads = c(n = "n_threads")
 )
 
@@ -264,12 +265,21 @@
     old = "ml_pca(X, M)",
     new = "ml_pca() and $fit(X, M)",
     note = "`$fit(X, M)` returns a `PCAResult`. `$fit()` of the old shape returns the object."
+  ),
+  trex_gvs_lambda2_power_rule = c(
+    old = "trex_gvs_lambda2_power_rule(X, y, tFDR, gvs_control, seed, grid, knee_tolerance, verbose)",
+    new = "trex_gvs_lambda2_power_rule(X, y, gvs_control, rule_control)",
+    note = "The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default."
+  ),
+  trex_tikhonov_lambda2_power_rule = c(
+    old = "trex_tikhonov_lambda2_power_rule(X, y, tFDR, tikhonov_control, seed, grid, knee_tolerance, verbose)",
+    new = "trex_tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control)",
+    note = "The arguments go to the two controls, and the old shape keeps the seed 0 of 2.0.3 by default."
   )
 )
 
 # Arguments that are gone, list(<function> = c(old = "<what to use>")).
 .GONE_ARGUMENTS <- list(
-  trex_biobank_screening_control = c(target_FDR_trex = "the argument tFDR of trex_biobank_screening_selector()"),
   trex_gvs_lambda2_power_rule = c(control = "the base settings of gvs_control, such as trex_gvs_control(K = 50)"),
   trex_tikhonov_lambda2_power_rule = c(
     control = "the base settings of tikhonov_control, such as trex_tikhonov_control(K = 50)"
@@ -369,23 +379,38 @@
 
 # An R6 generator under an old class name: its objects carry the class of the
 # internal generator, and $new() warns and names the function to use. A class
-# of a user that inherits from the old name keeps working.
-.deprecated_class <- function(old, generator, use) {
+# of a user that inherits from the old name keeps working. With released, a
+# function with the arguments of $new() of 2.0.3, $new() takes those arguments
+# and hands the arguments of today to the internal generator.
+.deprecated_class <- function(old, generator, use, released = NULL) {
   # R6 reads the generator when the first object is built, so it is fixed here
   force(generator)
+  force(released)
   # The body is a quoted expression with the names written in, as for an active
   # field. In a plain function of this file the code check of R reads "super"
   # as a free variable.
   initialize <- function(...) NULL
-  body(initialize) <- bquote({
-    .warn_deprecated(paste0(.(old), "$new()"), paste0(.(use), "()"))
-    # A class without initialize takes no arguments, as R6 has it
-    if (is.function(super$initialize)) {
-      super$initialize(...)
-    } else if (...length() > 0L) {
-      stop("Called new() with arguments, but there is no initialize method.", call. = FALSE)
-    }
-  })
+  if (is.null(released)) {
+    body(initialize) <- bquote({
+      .warn_deprecated(paste0(.(old), "$new()"), paste0(.(use), "()"))
+      # A class without initialize takes no arguments, as R6 has it
+      if (is.function(super$initialize)) {
+        super$initialize(...)
+      } else if (...length() > 0L) {
+        stop("Called new() with arguments, but there is no initialize method.", call. = FALSE)
+      }
+    })
+  } else {
+    body(initialize) <- bquote({
+      .warn_deprecated(paste0(.(old), "$new()"), paste0(.(use), "()"))
+      arguments <- .(released)(...)
+      if (length(arguments) == 3L) {
+        super$initialize(arguments[[1L]], arguments[[2L]], arguments[[3L]])
+      } else {
+        super$initialize(arguments[[1L]], arguments[[2L]])
+      }
+    })
+  }
   R6::R6Class(
     classname = NULL,
     inherit = generator,
@@ -533,6 +558,136 @@ print.trex_old_constants <- function(x, ...) {
 
 
 # -----------------------------------------------------------------------------
+# The calls of 2.0.3 that took the target, the seed and the output as arguments
+# -----------------------------------------------------------------------------
+
+# The first argument that is not NULL, or NULL. The arguments are evaluated in their order when the
+# first that is not NULL is searched, so a default control is built only when it is used.
+.first_given <- function(...) {
+  for (k in seq_len(...length())) {
+    value <- ...elt(k)
+    if (!is.null(value)) return(value)
+  }
+  NULL
+}
+
+# A copy of a control with the values of a call of 2.0.3 written into it. A NULL value keeps the field.
+.with_run_fields <- function(control, ...) {
+  values <- list(...)
+  for (name in names(values)) {
+    if (!is.null(values[[name]])) control[[name]] <- values[[name]]
+  }
+  control
+}
+
+# The arguments of $new() of 2.0.3 that the formals do not name: the control of today under its name,
+# a control that is gone stops with what to use, any other argument stops.
+.released_dots <- function(owner, dots, control_name) {
+  if (length(dots) == 0L) {
+    return(NULL)
+  }
+  gone <- .CONSTRUCTOR_ARGUMENTS[[owner]]$gone
+  given <- names(dots)
+  if (is.null(given) || any(given == "")) {
+    hint <- if (length(gone)) paste0(" The control that stood there is gone. Use ", gone[[1L]], ".") else ""
+    stop(owner, "$new() got an argument without a name after its last argument.", hint, call. = FALSE)
+  }
+  for (old in intersect(given, names(gone))) {
+    stop(.gone_text(paste0("The argument ", old, " of ", owner, "$new()"), gone[[old]]), call. = FALSE)
+  }
+  unknown <- setdiff(given, control_name)
+  if (length(unknown)) {
+    stop(owner, "$new() got an unused argument: ", unknown[1L], call. = FALSE)
+  }
+  dots[[control_name]]
+}
+
+# The control of a call of $new() of 2.0.3: the argument of 2.0.3 named old, which warns when the
+# name of today differs, the argument of today in dots, or else the default control.
+.released_control <- function(owner, old, value, dots, new, default) {
+  from_dots <- .released_dots(owner, dots, new)
+  if (!is.null(value) && !is.null(from_dots)) {
+    stop(owner, "$new() got the argument '", new, "' and its old name '", old, "'.", call. = FALSE)
+  }
+  if (!is.null(value) && old != new) {
+    .warn_deprecated(paste0("The argument ", old), new)
+  }
+  .first_given(value, from_dots, default())
+}
+
+# $new() of the old class names takes the arguments of 2.0.3 for one release, list(<old class> =
+# function(<arguments of 2.0.3>)). Each function gives the data and a copy of the control with the
+# target, the seed and the output of the call. The deprecated generator warns once for the call.
+.RELEASED_CONSTRUCTORS <- list(
+  TRexSelector = function(X, y, tFDR = 0.1, seed = -1, verbose = TRUE, control = NULL, ...) {
+    control <- .released_control("TRexSelector", "control", control, list(...), "trex_control", trex_control)
+    list(X, y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+  },
+  TRexDASelector = function(X, y, tFDR = 0.1, seed = -1, verbose = TRUE, da_control = NULL, ...) {
+    control <- .released_control("TRexDASelector", "da_control", da_control, list(...), "da_control",
+                                 trex_da_control)
+    list(X, y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+  },
+  TRexGVSSelector = function(X, y, tFDR = 0.1, seed = -1, verbose = TRUE, gvs_control = NULL, ...) {
+    control <- .released_control("TRexGVSSelector", "gvs_control", gvs_control, list(...), "gvs_control",
+                                 trex_gvs_control)
+    list(X, y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+  },
+  TRexScreeningSelector = function(X, y, seed = -1, verbose = TRUE, screen_control = NULL, ...) {
+    control <- .released_control("TRexScreeningSelector", "screen_control", screen_control, list(...),
+                                 "screening_control", trex_screening_control)
+    list(X, y, .with_run_fields(control, seed = seed, verbose = verbose))
+  },
+  TRexBiobankScreeningSelector = function(X, Y, tFDR = NULL, seed = -1, verbose = FALSE, biobank_control = NULL,
+                                          ...) {
+    control <- .released_control("TRexBiobankScreeningSelector", "biobank_control", biobank_control, list(...),
+                                 "biobank_screening_control", trex_biobank_screening_control)
+    # A tFDR of NULL, the default of 2.0.3, keeps the target of the control
+    list(X, Y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+  },
+  TRexSPCASelector = function(X, M, tFDR, control = NULL, seed = -1L, verbose = FALSE, ...) {
+    control <- .released_control("TRexSPCASelector", "control", control, list(...), "spca_control",
+                                 trex_spca_control)
+    list(X, .with_run_fields(control, M = M, tFDR = tFDR, seed = seed, verbose = verbose))
+  },
+  TRexTikhonovSelector = function(X, y, tFDR = 0.1, seed = -1, verbose = TRUE, tik_control = NULL, ...) {
+    control <- .released_control("TRexTikhonovSelector", "tik_control", tik_control, list(...), "tikhonov_control",
+                                 function() {
+                                   stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
+                                        "it carries the penalty matrix K or the penalty structure).", call. = FALSE)
+                                 })
+    list(X, y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+  }
+)
+
+# Old function names whose arguments of 2.0.3 differ from those of the new name, list(<old> = function):
+# the function takes the arguments of 2.0.3 in their order, warns and calls the new name.
+.RELEASED_FUNCTIONS <- list(
+  trex_biobank_control = function(lower_bound_FDR = 0.05, upper_bound_FDR = 0.15, target_FDR_trex = 0.1, ...) {
+    .warn_deprecated("trex_biobank_control()", "trex_biobank_screening_control()")
+    trex_biobank_screening_control(tFDR = target_FDR_trex, lower_bound_FDR = lower_bound_FDR,
+                                   upper_bound_FDR = upper_bound_FDR, ...)
+  }
+)
+
+# A call of a power rule in the shape of 2.0.3: an argument the shape of today does not have, a number
+# in the place of the control (tFDR), or a list in the place of the rule control that is not one.
+.released_power_rule_call <- function(control, rule_control, dots) {
+  length(dots) > 0L || is.numeric(control) ||
+    (!is.null(rule_control) && !setequal(names(rule_control), c("grid", "knee_tolerance")))
+}
+
+# Runs a call in the shape of 2.0.3 through the function of that shape, which warns once with the
+# entry of .OLD_CALL_SHAPES and calls the shape of today.
+.run_released_call <- function(owner, released, call, envir) {
+  shape <- .OLD_CALL_SHAPES[[owner]]
+  .warn_deprecated(shape[["old"]], shape[["new"]])
+  call[[1L]] <- released
+  eval(call, envir)
+}
+
+
+# -----------------------------------------------------------------------------
 # Installation
 # -----------------------------------------------------------------------------
 
@@ -549,7 +704,8 @@ print.trex_old_constants <- function(x, ...) {
     assign(owner, .with_old_arguments(owner, fn, arguments[[owner]], gone[[owner]]), envir = envir)
   }
   for (old in names(functions)) {
-    assign(old, .deprecated_function(old, functions[[old]], envir), envir = envir)
+    shim <- .RELEASED_FUNCTIONS[[old]]
+    assign(old, if (is.null(shim)) .deprecated_function(old, functions[[old]], envir) else shim, envir = envir)
   }
   for (generator_name in names(fields)) {
     generator <- get(generator_name, envir = envir)
@@ -561,7 +717,8 @@ print.trex_old_constants <- function(x, ...) {
   }
   for (old in names(classes)) {
     entry <- classes[[old]]
-    assign(old, .deprecated_class(old, get(entry[["class"]], envir = envir), entry[["use"]]), envir = envir)
+    assign(old, .deprecated_class(old, get(entry[["class"]], envir = envir), entry[["use"]],
+                                  .RELEASED_CONSTRUCTORS[[old]]), envir = envir)
   }
   invisible(NULL)
 }

@@ -17,10 +17,9 @@
 * The selections of the other solvers do not change.
 * The base control `control` of `TRexDASelector$new()`, `TRexGVSSelector$new()`, `TRexScreeningSelector$new()`,
   `TRexTikhonovSelector$new()`, `TRexBiobankScreeningSelector$new()`, `trex_gvs_lambda2_power_rule()` and
-  `trex_tikhonov_lambda2_power_rule()` is gone, and so are `screen_control` of
-  `TRexBiobankScreeningSelector$new()` and `target_FDR_trex` of `trex_biobank_screening_control()`. Each
-  selector takes one control now. A call that passes one of them stops with an error that names the new
-  way.
+  `trex_tikhonov_lambda2_power_rule()` is gone, and so is `screen_control` of
+  `TRexBiobankScreeningSelector$new()`. Each selector takes one control now. A call that passes one of them
+  stops with an error that names the new way.
 
 ## Changed
 
@@ -88,8 +87,27 @@
   Tikhonov controls and `tenet_aug_use_lars` of the GVS and SPCA controls keep the meaning of their method.
   The solver of `trex_gvs_control()` is `"TENET"` by default and that of `trex_tikhonov_control()`
   `"TIKNET"`, as the base control of these selectors had it.
-* `TRexBiobankScreeningSelector$new()` takes the target FDR level of the fallback selector as `tFDR`
-  (default: 0.1).
+* Every selector takes its data and one control, such as
+  `trex_da_selector(X, y, trex_da_control(tFDR = 0.2, seed = 42))`, and `$select()` runs it. The target FDR
+  level `tFDR`, the seed `seed` and the progress output `verbose` are arguments of the seven control
+  functions, `tFDR` as the first argument and `seed` and `verbose` as the last ones, because the controls of
+  the C++ library and the Python package hold them as fields. The defaults are those of 2.0.3, `tFDR = 0.1`
+  and `seed = -1`, and `verbose = TRUE` except in `trex_biobank_screening_control()` and
+  `trex_spca_control()`. A control function that took its first argument by position in 2.0.3 stops now,
+  because a string, a flag or a matrix is no target. `trex_biobank_screening_control()` takes the target of
+  the fallback selector as `tFDR`, and `tFDR` of `trex_screening_control()` has no effect, because the
+  screening estimates the FDR and aims at no target.
+* `trex_spca_control()` takes the number of components `M` and the target `tFDR`, with the defaults
+  `M = 2` and `tFDR = 0.1`, so `trex_spca_selector(X)` runs. Up to 2.0.3 both were required arguments of
+  `TRexSPCASelector$new()`.
+* `trex_gvs_lambda2_power_rule()` and `trex_tikhonov_lambda2_power_rule()` take the data, the control of their
+  selector and a rule control, `trex_lambda2_power_rule_control(grid, knee_tolerance)`, which defaults to the
+  default grid and the knee tolerance 1. `tFDR`, `seed` and `verbose` come from the control of the selector.
+  The seed defaults to -1 there, where the rules of 2.0.3 used 0. A negative seed draws one seed that every
+  probe shares, and `seed` of the result reports it, so a run with that seed repeats the profile. Under
+  `verbose = TRUE`, the default of both controls, a rule prints one line per grid point with `lambda2`, the
+  number of selected variables and the seconds, while the probes run quiet. A default call of 2.0.3 printed
+  nothing.
 * The records of the lambda2 rules and of the biobank screening have the names and the shape of the C++
   library and the Python package, and an S3 class each. `lambda2_cv_diagnostics` is a
   `Lambda2CVDiagnostics` with `num_profile_at_edge`. The pilot record `lambda2_pilot` is a
@@ -370,10 +388,17 @@
 * `$new()` of the seven selector classes, such as `TRexSelector$new()`, is deprecated and warns. A
   function constructs each selector, `trex_selector()`, `trex_da_selector()`, `trex_gvs_selector()`,
   `trex_screening_selector()`, `trex_biobank_screening_selector()`, `trex_spca_selector()` and
-  `trex_tikhonov_selector()`. The functions take the arguments in the order of the C++ library and the
-  Python package, `(X, y, tFDR, <method>_control, seed, verbose)`, and a control of `NULL` takes the
-  default control. The class names do not change, so `inherits(sel, "TRexDASelector")` and a class of a
-  user that inherits from a selector keep working.
+  `trex_tikhonov_selector()`. The functions take the data and one control, `(X, y, <method>_control)` and
+  `trex_spca_selector(X, spca_control)`, as the C++ library and the Python package do, and a control of
+  `NULL` takes the default control. For one release `$new()` takes the arguments of 2.0.3 and writes `tFDR`,
+  `seed` and `verbose`, and `M` for T-Rex+SPCA, into a copy of the control. The class names do not change,
+  so `inherits(sel, "TRexDASelector")` and a class of a user that inherits from a selector keep working.
+* The calls of `trex_gvs_lambda2_power_rule()` and `trex_tikhonov_lambda2_power_rule()` in the shape of 2.0.3,
+  with `tFDR`, `seed`, `grid`, `knee_tolerance` and `verbose` as arguments, are deprecated. They run for one
+  release, warn once and keep the seed 0 of 2.0.3 by default.
+* `target_FDR_trex` of `trex_biobank_screening_control()` has the name `tFDR`, and the old name warns for one
+  release. The old function name `trex_biobank_control()` keeps the argument order of 2.0.3,
+  `(lower_bound_FDR, upper_bound_FDR, target_FDR_trex)`.
 * `trex_gamma_to_k()` and `trex_build_group_centering_k()` have the names `trex_gamma_to_K()` and
   `trex_build_group_centering_K()`, with the K of the papers. The old names warn for one release.
 * Four arguments have the names of the C++ library and the Python package. `threshold` of `$fit()`,

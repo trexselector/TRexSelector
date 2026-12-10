@@ -9,7 +9,7 @@ test_that("TRexSelector active bindings enforce read-only protection", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_selector(X, y, verbose = FALSE)
+  selector <- trex_selector(X, y, trex_control(verbose = FALSE))
 
   # Try to assign to an active binding (which should fail)
   expect_error(
@@ -38,7 +38,7 @@ test_that("TRexSelector active bindings return expected data types post-selectio
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_selector(X, y, verbose = FALSE, trex_control = trex_control(K = 3))
+  selector <- trex_selector(X, y, trex_control = trex_control(K = 3, verbose = FALSE))
 
   # Before execution, properties may understandably be empty or matrix of 0
   # We invoke the algorithm directly
@@ -73,7 +73,7 @@ test_that("TRexSelector selected_indices are 1-based and in [1, p]", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_selector(X, y, verbose = FALSE, trex_control = trex_control(K = 3))
+  selector <- trex_selector(X, y, trex_control = trex_control(K = 3, verbose = FALSE))
   selector$select()
 
   idx <- selector$selected_indices
@@ -89,7 +89,7 @@ test_that("TRexSelector selected_var and selected_indices are consistent", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_selector(X, y, verbose = FALSE, trex_control = trex_control(K = 3))
+  selector <- trex_selector(X, y, trex_control = trex_control(K = 3, verbose = FALSE))
   selector$select()
 
   idx <- selector$selected_indices
@@ -109,7 +109,7 @@ test_that("TRexSelector phi_prime is at most 1 with length p", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_selector(X, y, verbose = FALSE, trex_control = trex_control(K = 3))
+  selector <- trex_selector(X, y, trex_control = trex_control(K = 3, verbose = FALSE))
   selector$select()
 
   phi_p <- selector$Phi_prime
@@ -125,7 +125,7 @@ test_that("TRexSelector phi_mat has T_stop rows and p columns", {
   X <- matrix(rnorm(n * p), n, p)
   y <- rnorm(n)
 
-  selector <- trex_selector(X, y, verbose = FALSE, trex_control = trex_control(K = 3))
+  selector <- trex_selector(X, y, trex_control = trex_control(K = 3, verbose = FALSE))
   selector$select()
 
   ts <- selector$T_stop
@@ -145,8 +145,8 @@ test_that("TRexSelector multiple solver methods return 1-based indices consisten
   y <- X[, 5] * 4.0 + X[, 15] * (-2.5) + rnorm(n)
 
   for (method in c("TLARS", "TLASSO", "TOMP")) {
-    sel <- trex_selector(X, y, tFDR = 0.1, verbose = FALSE,
-                         trex_control = trex_control(K = 20, solver_type = method))
+    sel <- trex_selector(X, y,
+                         trex_control = trex_control(K = 20, solver_type = method, verbose = FALSE))
     sel$select()
 
     idx <- sel$selected_indices
@@ -181,9 +181,9 @@ test_that("exchangeable tie-breaking is plumbed through for greedy solvers", {
   # whether this run happened to select anything.
   for (method in c("TOMP", "TAFS")) {
     sel <- trex_selector(
-      X, y, tFDR = 0.2, seed = 1, verbose = FALSE,
-      trex_control = trex_control(K = 5, solver_type = method,
-                               exch_tie_alpha = 0.25, exch_tie_floor = 0.5)
+      X, y,
+      trex_control = trex_control(tFDR = 0.2, K = 5, solver_type = method,
+                               exch_tie_alpha = 0.25, exch_tie_floor = 0.5, seed = 1, verbose = FALSE)
     )
     sel$select()
     idx <- sel$selected_indices
@@ -203,7 +203,7 @@ test_that("TRexSelector$restore() gives X back before select(); select() then er
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 2 + rnorm(n)
   X0 <- X + 0
-  sel <- trex_selector(X, y, tFDR = 0.2, verbose = FALSE, trex_control = trex_control(K = 5))
+  sel <- trex_selector(X, y, trex_control = trex_control(tFDR = 0.2, K = 5, verbose = FALSE))
   expect_false(isTRUE(all.equal(X, X0)))          # normalized in place at construction
   sel$restore()
   expect_equal(X, X0, tolerance = 1e-12)
@@ -211,7 +211,7 @@ test_that("TRexSelector$restore() gives X back before select(); select() then er
   expect_equal(X, X0, tolerance = 1e-12)
   expect_error(sel$select(), "restore")
   # A fresh selector on the same matrix runs and restores X itself
-  sel2 <- trex_selector(X, y, tFDR = 0.2, verbose = FALSE, trex_control = trex_control(K = 5))
+  sel2 <- trex_selector(X, y, trex_control = trex_control(tFDR = 0.2, K = 5, verbose = FALSE))
   sel2$select()
   expect_equal(X, X0, tolerance = 1e-12)
   sel2$restore()                                   # no-op after select()
@@ -224,7 +224,7 @@ test_that("the derived selectors inherit restore()", {
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 2] * 2 + rnorm(n)
   X0 <- X + 0
-  sel <- trex_screening_selector(X, y, seed = 3, verbose = FALSE)
+  sel <- trex_screening_selector(X, y, trex_screening_control(seed = 3, verbose = FALSE))
   sel$restore()
   expect_equal(X, X0, tolerance = 1e-12)
   expect_error(sel$select(), "restore")
@@ -236,7 +236,7 @@ test_that("a selector runs once: a second select() is an error and the results s
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 2 + rnorm(n)
   X0 <- X + 0
-  sel <- trex_selector(X, y, tFDR = 0.2, seed = 3, verbose = FALSE, trex_control = trex_control(K = 5))
+  sel <- trex_selector(X, y, trex_control = trex_control(tFDR = 0.2, K = 5, seed = 3, verbose = FALSE))
   sel$select()
   first <- sel$selected_indices
   expect_error(sel$select(), "has run already")
@@ -244,7 +244,7 @@ test_that("a selector runs once: a second select() is an error and the results s
   expect_identical(sel$selected_indices, first)
   expect_equal(X, X0, tolerance = 1e-12)
   # A new selector on the same matrix repeats the run
-  again <- trex_selector(X, y, tFDR = 0.2, seed = 3, verbose = FALSE, trex_control = trex_control(K = 5))
+  again <- trex_selector(X, y, trex_control = trex_control(tFDR = 0.2, K = 5, seed = 3, verbose = FALSE))
   again$select()
   expect_identical(again$selected_indices, first)
 })
@@ -256,14 +256,17 @@ test_that("the derived selectors run once as well", {
   y <- X[, 2] * 2 + rnorm(n)
   X0 <- X + 0
   makers <- list(
-    screening = function() trex_screening_selector(X, y, seed = 3, verbose = FALSE),
-    da = function() trex_da_selector(X, y, tFDR = 0.2, seed = 3, verbose = FALSE,
-                                     da_control = trex_da_control(K = 5)),
-    gvs = function() trex_gvs_selector(X, y, tFDR = 0.2, seed = 3, verbose = FALSE,
-                                       gvs_control = trex_gvs_control(lambda2 = 1, K = 5)),
-    tikhonov = function() trex_tikhonov_selector(X, y, tFDR = 0.2, seed = 3, verbose = FALSE,
-                                                 tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(p),
-                                                                                          lambda2 = 1, K = 5))
+    screening = function() trex_screening_selector(X, y, trex_screening_control(seed = 3, verbose = FALSE)),
+    da = function() trex_da_selector(X, y,
+                                     da_control = trex_da_control(tFDR = 0.2, K = 5, seed = 3, verbose = FALSE)),
+    gvs = function() trex_gvs_selector(X, y,
+                                       gvs_control = trex_gvs_control(tFDR = 0.2, lambda2 = 1, K = 5, seed = 3,
+                                                                      verbose = FALSE)),
+    tikhonov = function() trex_tikhonov_selector(X, y,
+                                                 tikhonov_control = trex_tikhonov_control(tFDR = 0.2,
+                                                                                          tikhonov_K = diag(p),
+                                                                                          lambda2 = 1, K = 5, seed = 3,
+                                                                                          verbose = FALSE))
   )
   for (name in names(makers)) {
     sel <- makers[[name]]()
@@ -277,7 +280,7 @@ test_that("a target FDR that is not a number is refused", {
   set.seed(56)
   X <- matrix(rnorm(40 * 10), 40, 10)
   y <- X[, 1] + rnorm(40)
-  expect_error(trex_selector(X, y, tFDR = NaN, verbose = FALSE), "tFDR must be in \\[0, 1\\]")
+  expect_error(trex_selector(X, y, trex_control(tFDR = NaN, verbose = FALSE)), "tFDR must be in \\[0, 1\\]")
 })
 
 test_that("the selector control getters and num_dummies are exposed", {
@@ -285,8 +288,8 @@ test_that("the selector control getters and num_dummies are exposed", {
   n <- 40; p <- 20
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 2 + rnorm(n)
-  sel <- trex_selector(X, y, tFDR = 0.2, verbose = FALSE,
-                       trex_control = trex_control(K = 5, max_dummy_multiplier = 2))
+  sel <- trex_selector(X, y,
+                       trex_control = trex_control(tFDR = 0.2, K = 5, max_dummy_multiplier = 2, verbose = FALSE))
   expect_equal(sel$tFDR, 0.2)
   expect_identical(sel$K, 5L)
   expect_identical(sel$max_dummy_multiplier, 2L)
@@ -304,7 +307,7 @@ test_that("SKIPL with a large budget warns only without the stagnation stop", {
   warns <- function(strategy, multiplier, stop = NULL) {
     ctrl <- trex_control(solver_type = "TLARS", K = 3, lloop_strategy = strategy,
                          max_dummy_multiplier = multiplier, tloop_stagnation_stop = stop)
-    out <- warning_texts(trex_selector(X, y, verbose = FALSE, trex_control = ctrl)$select())
+    out <- warning_texts(trex_selector(X, y, trex_control = modifyList(ctrl, list(verbose = FALSE)))$select())
     any(grepl("lloop_strategy SKIPL", out, fixed = TRUE))
   }
   expect_true(warns("SKIPL", 10))
@@ -332,9 +335,9 @@ test_that("GVS-only solvers are rejected by the plain selector with guidance", {
   d <- .planted_data(n = 50, p = 10)
 
   run_with <- function(s) {
-    selector <- trex_selector(d$X, d$y, tFDR = 0.2, seed = 42,
-                              verbose = FALSE,
-                              trex_control = trex_control(solver_type = s, K = 3))
+    selector <- trex_selector(d$X, d$y,
+                              trex_control = trex_control(tFDR = 0.2, solver_type = s, K = 3, seed = 42,
+                                                          verbose = FALSE))
     selector$select()
   }
   expect_error(run_with("TIENET"), "GVS-only solver")
@@ -348,9 +351,9 @@ test_that("TENET_AUG runs in the plain selector and matches TENET", {
   d <- .planted_data()
 
   run_with <- function(s) {
-    selector <- trex_selector(d$X, d$y, tFDR = 0.2, seed = 42,
-                              verbose = FALSE,
-                              trex_control = trex_control(solver_type = s, K = 5))
+    selector <- trex_selector(d$X, d$y,
+                              trex_control = trex_control(tFDR = 0.2, solver_type = s, K = 5, seed = 42,
+                                                          verbose = FALSE))
     selector$select()
     selector$selected_var
   }
@@ -374,8 +377,9 @@ test_that("an error from inside the random experiments reaches R, and the design
   X <- d$X
   X0 <- X + 0
 
-  sel <- trex_selector(X, d$y, tFDR = 0.2, seed = 4, verbose = FALSE,
-                       trex_control = trex_control(solver_type = "TAFS", rho_afs = 0, K = 5))
+  sel <- trex_selector(X, d$y,
+                       trex_control = trex_control(tFDR = 0.2, solver_type = "TAFS", rho_afs = 0, K = 5, seed = 4,
+                                                   verbose = FALSE))
   expect_false(isTRUE(all.equal(X, X0)))          # standardized in place
   expect_error(sel$select(), "TSolverAFS: rho must be in the range (0, 1].", fixed = TRUE)
   expect_equal(X, X0, tolerance = 1e-12)          # given back
@@ -389,11 +393,51 @@ test_that("the voting grid ends at the last point below one, as in the T-Rex pap
   # v_thresh is a point of the grid, or exactly 1 for the empty selection.
   d <- .planted_data(n = 50, p = 10)
   for (K in c(20L, 5L)) {
-    sel <- trex_selector(d$X + 0, d$y, tFDR = 0.2, seed = 4, verbose = FALSE, trex_control = trex_control(K = K))
+    sel <- trex_selector(d$X + 0, d$y, trex_control = trex_control(tFDR = 0.2, K = K, seed = 4, verbose = FALSE))
     sel$select()
     grid <- as.numeric(sel$voting_grid)
     expect_identical(grid, (K + 2 * seq(0, (K - 1) %/% 2)) / (2 * K))
     expect_equal(ncol(sel$FDP_hat_mat), length(grid))
     expect_true(sel$v_thresh %in% grid || (sel$v_thresh == 1 && sel$T_star == 0))
   }
+})
+
+
+test_that("tFDR, seed and verbose are fields of every control, with the defaults of C++ and Python", {
+  controls <- list(trex_control(), trex_da_control(), trex_gvs_control(), trex_screening_control(),
+                   trex_tikhonov_control(tikhonov_K = diag(3)), trex_biobank_screening_control(), trex_spca_control())
+  expect_identical(vapply(controls, `[[`, 1, "tFDR"), rep(0.1, 7))
+  expect_identical(vapply(controls, `[[`, 1, "seed"), rep(-1, 7))
+  expect_identical(vapply(controls, `[[`, TRUE, "verbose"), c(rep(TRUE, 5), FALSE, FALSE))
+  # tFDR is the first argument of every control, seed and verbose are the last two
+  for (fn in list(trex_control, trex_da_control, trex_gvs_control, trex_screening_control, trex_tikhonov_control,
+                  trex_biobank_screening_control, trex_spca_control)) {
+    arguments <- names(formals(fn))
+    expect_identical(arguments[1L], "tFDR")
+    expect_identical(tail(setdiff(arguments, "..."), 2L), c("seed", "verbose"))
+  }
+  # A call by position of 2.0.3 put a string, a flag or a matrix where tFDR stands now and stops
+  expect_error(trex_control("TLASSO"), "tFDR must be in [0, 1]. Got: TLASSO", fixed = TRUE)
+  expect_error(trex_da_control("AR1"), "tFDR must be in [0, 1]. Got: AR1", fixed = TRUE)
+  expect_error(trex_gvs_control("IEN"), "tFDR must be in [0, 1]. Got: IEN", fixed = TRUE)
+  expect_error(trex_screening_control(TRUE), "tFDR must be in [0, 1]. Got: TRUE", fixed = TRUE)
+  expect_error(trex_spca_control("ACTIVE_SET"), "tFDR must be in [0, 1]. Got: ACTIVE_SET", fixed = TRUE)
+  expect_error(trex_tikhonov_control(diag(2)), "tFDR must be in [0, 1]. Got: 1, 0, 0, 1", fixed = TRUE)
+  expect_error(trex_control(seed = 1.5), "seed must be a whole number. Got: 1.5", fixed = TRUE)
+  expect_error(trex_control(verbose = NA), "verbose must be TRUE or FALSE.", fixed = TRUE)
+})
+
+
+test_that("a power rule prints one line per grid value, and its probes stay quiet", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X[, 1:20] + 0
+  y <- Gauss_data$y
+  output <- capture.output(rule <- trex_gvs_lambda2_power_rule(X, y, trex_gvs_control(K = 3, seed = 1),
+                                                               trex_lambda2_power_rule_control(grid = c(0, 1))))
+  expect_identical(length(output), 2L)
+  expect_match(output, "^\\[lambda2 power rule\\] grid point [12] / 2: lambda2 = ")
+  quiet <- trex_gvs_control(K = 3, seed = 1, verbose = FALSE)
+  expect_length(capture.output(rule <- trex_gvs_lambda2_power_rule(X, y, quiet,
+                                                                   trex_lambda2_power_rule_control(grid = c(0, 1)))),
+                0L)
 })

@@ -56,8 +56,7 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' sel <- trex_gvs_selector(X, y, tFDR = 0.1, verbose = FALSE,
-#'                          gvs_control = trex_gvs_control(gvs_type = "EN"))
+#' sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
@@ -77,24 +76,13 @@
     #'   needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
     #'   writes nothing and \code{"READ_ONLY"} mode suffices.
     #' @param y Response vector.
-    #' @param tFDR Target FDR level (default: 0.1).
-    #' @param seed Random seed. A negative value (default: -1) gives a run that is not
-    #'   reproducible.
-    #' @param verbose Whether to print progress (default: TRUE).
-    #' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()} (default:
-    #'   \code{trex_gvs_control()}). Its \code{solver_type} names the solver: "TENET" (default)
-    #'   or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
+    #' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()}, with the target
+    #'   \code{tFDR}, the \code{seed} and the output \code{verbose}. \code{NULL} (default) takes
+    #'   \code{trex_gvs_control()}. Its \code{solver_type} names the solver: "TENET" (default) or
+    #'   "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
     #'   \code{gvs_type = "IEN"}.
-    #' @param ... Arguments that the constructor no longer takes. The base control \code{control}
-    #'   is gone: the base settings are arguments of \code{trex_gvs_control()}, such as
-    #'   \code{trex_gvs_control(K = 50)}. A call that passes it stops with an error that says so.
-    initialize = function(X, y,
-                          tFDR = 0.1,
-                          seed = -1,
-                          verbose = TRUE,
-                          gvs_control = trex_gvs_control(),
-                          ...) {
-      .constructor_arguments("TRexGVSSelector", list(...), names(match.call()))
+    initialize = function(X, y, gvs_control = NULL) {
+      if (is.null(gvs_control)) gvs_control <- trex_gvs_control()
       .check_gvs_solver(gvs_control)
 
       .check_gvs_groups_length(gvs_control, X)
@@ -102,16 +90,12 @@
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_gvs_mmap_create(
-          get_ptr(X), y, tFDR, gvs_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_gvs_mmap_create(get_ptr(X), y, gvs_control))
       } else {
         X <- .as_double_matrix(X)
         y <- .as_double_vector(y)
         private$refs <- list(X = X, y = y)
-        private$ptr <- .r_positions(trex_gvs_create(
-          X, y, tFDR, gvs_control, seed, verbose
-        ))
+        private$ptr <- .r_positions(trex_gvs_create(X, y, gvs_control))
       }
     },
 
@@ -223,20 +207,20 @@
 #'
 #' @description Constructs an object of the class [TRexGVSSelector], whose page lists its methods
 #'   and fields. The class name stays as the old way to construct it for one release:
-#'   \code{TRexGVSSelector$new()} is deprecated and warns.
+#'   \code{TRexGVSSelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+#'   \code{(X, y, tFDR, seed, verbose, gvs_control)}, and writes \code{tFDR}, \code{seed} and \code{verbose} into a
+#'   copy of the control.
 #'
 #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
 #'   Both are bound without a copy. The selector standardizes a memory-mapped design in place and
 #'   restores it, which needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it writes
 #'   nothing and \code{"READ_ONLY"} mode suffices.
 #' @param y Response vector.
-#' @param tFDR Target FDR level (default: 0.1).
-#' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()}. \code{NULL}
-#'   (default) takes \code{trex_gvs_control()}. Its \code{solver_type} names the solver: "TENET"
-#'   (default) or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
-#'   \code{gvs_type = "IEN"}.
-#' @param seed Random seed. A negative value (default: -1) gives a run that is not reproducible.
-#' @param verbose Whether to print progress (default: TRUE).
+#' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()}: the target \code{tFDR},
+#'   the settings of the algorithm and of the grouping, the \code{seed} and the output \code{verbose}.
+#'   \code{NULL} (default) takes \code{trex_gvs_control()}. Its \code{solver_type} names the solver:
+#'   "TENET" (default) or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG"
+#'   for \code{gvs_type = "IEN"}.
 #'
 #' @return An object of the class [TRexGVSSelector].
 #'
@@ -245,17 +229,15 @@
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' sel <- trex_gvs_selector(X, y, tFDR = 0.1, verbose = FALSE,
-#'                          gvs_control = trex_gvs_control(gvs_type = "EN"))
+#' sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", verbose = FALSE))
 #' sel$select()
 #' sel$selected_indices
 #' }
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_gvs_selector <- function(X, y, tFDR = 0.1, gvs_control = NULL, seed = -1, verbose = TRUE) {
-  if (is.null(gvs_control)) gvs_control <- trex_gvs_control()
-  .TRexGVSSelector$new(X, y, tFDR = tFDR, gvs_control = gvs_control, seed = seed, verbose = verbose)
+trex_gvs_selector <- function(X, y, gvs_control = NULL) {
+  .TRexGVSSelector$new(X, y, gvs_control = gvs_control)
 }
 
 
@@ -266,7 +248,7 @@ trex_gvs_selector <- function(X, y, tFDR = 0.1, gvs_control = NULL, seed = -1, v
 #' @description Runs one selection of
 #'   \code{\link{TRexGVSSelector}} per value of \code{grid} for
 #'   \code{lambda2}, the ridge part of the elastic net or of the informed
-#'   elastic net, with the same seed, so the probes share their dummies and
+#'   elastic net, with one seed, so the probes share their dummies and
 #'   differ by the penalty weight alone. The pick is the smallest lambda2
 #'   whose selection is within \code{knee_tolerance} selections of the largest
 #'   (the knee of the profile). The result holds every probe's selection. The
@@ -280,25 +262,18 @@ trex_gvs_selector <- function(X, y, tFDR = 0.1, gvs_control = NULL, seed = -1, v
 #'   memory-mapped design needs \code{"READ_WRITE"} mode for that, and
 #'   \code{"READ_ONLY"} mode suffices under \code{scaling_mode = "NONE"}.
 #' @param y Response vector (length n).
-#' @param tFDR Target FDR level (default: 0.1).
-#' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()}
-#'   (default: \code{trex_gvs_control()}); its \code{lambda2} is replaced
-#'   per probe, everything else is shared by every probe.
-#' @param ... Arguments that the function no longer takes. The base control \code{control} is gone:
-#'   the base settings are arguments of \code{trex_gvs_control()}. A call that passes it stops with an
+#' @param gvs_control A GVS control list from \code{\link{trex_gvs_control}()}. \code{NULL} (default)
+#'   takes \code{trex_gvs_control()}. Its \code{lambda2} is replaced per probe, and everything else is
+#'   shared by every probe: the target \code{tFDR}, the settings and the \code{seed}. A negative seed
+#'   (the default -1) draws one seed for every probe, which the result reports. \code{verbose} prints
+#'   one line per grid value, and the probes run quiet.
+#' @param rule_control The grid and the knee from \code{\link{trex_lambda2_power_rule_control}()}.
+#'   \code{NULL} (default) takes \code{trex_lambda2_power_rule_control()}.
+#' @param ... Takes the call of 2.0.3, \code{(X, y, tFDR, gvs_control, seed, grid, knee_tolerance,
+#'   verbose)}, for one release. It warns and runs with \code{tFDR}, \code{seed} (default 0 there) and
+#'   \code{verbose} in a copy of the control. The base control \code{control} of 2.0.3 is gone: the
+#'   base settings are arguments of \code{trex_gvs_control()}. A call that passes it stops with an
 #'   error that says so.
-#' @param seed Selector seed, the same for every probe (default: 0). A
-#'   negative seed would draw fresh dummies per probe and is refused.
-#' @param grid lambda2 candidates, stated for columns of unit norm, sorted
-#'   and de-duplicated. The default is
-#'   \code{\link{trex_default_lambda2_grid}()}: 0, 1, 3, 10, 30, 100, 300,
-#'   1000, 3000. Under \code{scaling_mode = "ZSCORE"} the probes run at these
-#'   values times \code{n - 1}. The value 0 is the T-Rex with the lasso.
-#' @param knee_tolerance Selections below the largest count that still
-#'   count as "on the plateau" (default: 1); 0 reads the largest selection,
-#'   ties toward the smallest lambda2.
-#' @param verbose Whether the probes print their progress (default:
-#'   \code{FALSE}).
 #'
 #' @return A list of class \code{Lambda2PowerRuleResult}, as
 #'   \code{\link{trex_tikhonov_lambda2_power_rule}} returns it: \code{lambda2} (the
@@ -306,8 +281,9 @@ trex_gvs_selector <- function(X, y, tFDR = 0.1, gvs_control = NULL, seed = -1, v
 #'   selection), \code{index} (1-based, into \code{probes}), \code{selection} (the
 #'   1-based selection at the pick), \code{grid_scale} (the factor between the
 #'   supplied grid and the values the probes ran at, \code{n - 1} under
-#'   \code{"ZSCORE"} and 1 otherwise), \code{counts} (selection sizes per grid
-#'   value), \code{probes} (one record of class \code{Lambda2Probe} per grid value,
+#'   \code{"ZSCORE"} and 1 otherwise), \code{seed} (the seed of every probe: the seed of the
+#'   control, or the one drawn for a negative seed, which repeats the profile), \code{counts}
+#'   (selection sizes per grid value), \code{probes} (one record of class \code{Lambda2Probe} per grid value,
 #'   ascending and de-duplicated, with \code{lambda2}, \code{selected_indices},
 #'   \code{T_stop} and \code{seconds}), \code{pick} (a record of class
 #'   \code{Lambda2PickInfo} with \code{index}, \code{max_num_selected} and
@@ -322,32 +298,38 @@ trex_gvs_selector <- function(X, y, tFDR = 0.1, gvs_control = NULL, seed = -1, v
 #' data(Gauss_data)
 #' X <- Gauss_data$X
 #' y <- Gauss_data$y
-#' prof <- trex_gvs_lambda2_power_rule(X, y, tFDR = 0.1, seed = 1,
-#'                                     grid = c(0, 1, 10))
+#' prof <- trex_gvs_lambda2_power_rule(X, y, trex_gvs_control(seed = 1, verbose = FALSE),
+#'                                     trex_lambda2_power_rule_control(grid = c(0, 1, 10)))
 #' prof$lambda2
 #' prof$counts
 #' }
 #' @family T-Rex selectors and controls
 #' @export
-trex_gvs_lambda2_power_rule <- function(X, y,
-                                        tFDR = 0.1,
-                                        gvs_control = trex_gvs_control(),
-                                        seed = 0,
-                                        grid = trex_default_lambda2_grid(),
-                                        knee_tolerance = 1,
-                                        verbose = FALSE) {
-  .check_power_rule_arguments(seed, grid, knee_tolerance)
+trex_gvs_lambda2_power_rule <- function(X, y, gvs_control = NULL, rule_control = NULL, ...) {
+  if (.released_power_rule_call(gvs_control, rule_control, list(...))) {
+    return(.run_released_call("trex_gvs_lambda2_power_rule", .released_gvs_power_rule, sys.call(),
+                              parent.frame()))
+  }
+  if (is.null(gvs_control)) gvs_control <- trex_gvs_control()
+  if (is.null(rule_control)) rule_control <- trex_lambda2_power_rule_control()
   .check_gvs_solver(gvs_control)
   .check_gvs_groups_length(gvs_control, X)
   y <- .as_double_vector(y)
   if (inherits(X, "MemoryMappedMatrix")) {
     return(.r_positions(trex_gvs_lambda2_power_rule_mmap_impl(
-      get_ptr(X), y, tFDR, gvs_control, as.integer(seed),
-      as.numeric(grid), as.numeric(knee_tolerance), verbose
+      get_ptr(X), y, gvs_control, rule_control$grid, rule_control$knee_tolerance
     )))
   }
   X <- .as_double_matrix(X)
-  .r_positions(trex_gvs_lambda2_power_rule_impl(X, y, tFDR, gvs_control,
-                                   as.integer(seed), as.numeric(grid),
-                                   as.numeric(knee_tolerance), verbose))
+  .r_positions(trex_gvs_lambda2_power_rule_impl(X, y, gvs_control, rule_control$grid,
+                                                rule_control$knee_tolerance))
+}
+
+
+# The call of 2.0.3 for one release: tFDR, seed and verbose go into a copy of the control, grid and
+# knee_tolerance into the rule control. The seed of 2.0.3 had the default 0.
+.released_gvs_power_rule <- function(X, y, tFDR = 0.1, gvs_control = trex_gvs_control(), seed = 0,
+                                     grid = trex_default_lambda2_grid(), knee_tolerance = 1, verbose = FALSE) {
+  gvs_control[c("tFDR", "seed", "verbose")] <- list(tFDR, seed, verbose)
+  trex_gvs_lambda2_power_rule(X, y, gvs_control, trex_lambda2_power_rule_control(grid, knee_tolerance))
 }

@@ -266,6 +266,8 @@ PROPERTIES: dict[tuple[str, str], dict[str, str]] = {
         "used_fallback_trex": "fallback_used",
     },
     (_AD, "TRexSPCAControl"): {"mode": "spca_mode"},
+    # the target of the fallback selector, in the control again as in 1.0.3
+    (_AD, "TRexBiobankScreeningControl"): {"target_FDR_trex": "tFDR"},
     (_AD, "TRexSPCAResult"): {"adjusted_ev": "adjusted_explained_variance",
                               "cumulative_ev": "cumulative_explained_variance"},
     (_AD, "Lambda2PickInfo"): {"max_selected": "max_num_selected", "n_ties": "num_ties"},
@@ -308,10 +310,7 @@ REMOVED_PROPERTIES: dict[tuple[str, str], dict[str, str]] = {
     (_AD, "TRexScreeningControl"): {"trex_ctrl": _OWN_FIELDS.format("K")},
     (_AD, "TRexTikhonovControl"): {"trex_ctrl": _OWN_FIELDS.format("K")},
     (_AD, "TRexSPCAControl"): {"gvs_ctrl": _OWN_FIELDS.format("lambda2")},
-    (_AD, "TRexBiobankScreeningControl"): {
-        "trex_screen_ctrl": _OWN_FIELDS.format("screening_method"),
-        "target_FDR_trex": "the argument tFDR of TRexBiobankScreeningSelector",
-    },
+    (_AD, "TRexBiobankScreeningControl"): {"trex_screen_ctrl": _OWN_FIELDS.format("screening_method")},
 }
 # a result that was a dict: the old keys and the place of their value now
 ITEMS: dict[tuple[str, str], dict[str, str]] = {

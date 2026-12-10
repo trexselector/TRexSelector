@@ -107,7 +107,10 @@ static std::vector<std::size_t> run_once(const Eigen::MatrixXd& X,
     TRexControl ctrl = make_base_trex_control(solver);
     ctrl.scaling_mode = mode;
 
-    TRexSelector selector(Xmap, ymap, tFDR, ctrl, seed, /*verbose=*/false);
+    ctrl.tFDR = tFDR;
+    ctrl.seed = seed;
+    ctrl.verbose = false;
+    TRexSelector selector(Xmap, ymap, ctrl);
     selector.select();
 
     std::vector<std::size_t> sel = selector.get_selected_indices();

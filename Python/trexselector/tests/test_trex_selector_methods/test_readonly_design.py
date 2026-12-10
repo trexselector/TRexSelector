@@ -47,9 +47,14 @@ def test_readonly_view_serves_every_selector_under_none(readonly_design):
     assert not view.flags.writeable
 
     # The run on the file equals the run in memory.
-    ref = tsn.TRexSelector(d["X"].copy(order="F"), y, tFDR=0.2, trex_control=none, seed=11,
-                           verbose=False).select()
-    sel = tsn.TRexSelector(view, y, tFDR=0.2, trex_control=none, seed=11, verbose=False)
+    none.tFDR = 0.2
+    none.seed = 11
+    none.verbose = False
+    ref = tsn.TRexSelector(d["X"].copy(order="F"), y, none).select()
+    none.tFDR = 0.2
+    none.seed = 11
+    none.verbose = False
+    sel = tsn.TRexSelector(view, y, none)
     assert np.shares_memory(sel.X, view)  # no copy on the way in
     res = sel.select()
     np.testing.assert_array_equal(res.selected_var, ref.selected_var)
@@ -57,23 +62,26 @@ def test_readonly_view_serves_every_selector_under_none(readonly_design):
     assert np.flatnonzero(ref.selected_var).size > 0
 
     none_of = lambda control: _control(tsn.ScalingMode.NONE, control=control)   # noqa: E731
-    tsn.TRexDASelector(view, y, tFDR=0.2, da_control=none_of(tsn.TRexDAControl()), seed=11, verbose=False).select()
-    tsn.TRexGVSSelector(view, y, tFDR=0.2, gvs_control=none_of(tsn.TRexGVSControl()), seed=11,
-                        verbose=False).select()
+    tsn.TRexDASelector(view, y, none_of(tsn.TRexDAControl(tFDR=0.2, seed=11, verbose=False))).select()
+    tsn.TRexGVSSelector(view, y, none_of(tsn.TRexGVSControl(tFDR=0.2, seed=11, verbose=False))).select()
     tik_ctrl = tsn.TRexTikhonovControl()
     tik_ctrl.tikhonov_K = np.eye(d["p"])
     tik_ctrl.lambda2 = 0.5
     tik_ctrl.scaling_mode = tsn.ScalingMode.NONE
-    tsn.TRexTikhonovSelector(view, y, tFDR=0.2, tikhonov_control=tik_ctrl, seed=11, verbose=False).select()
-    tsn.TRexScreeningSelector(view, y, screening_control=none_of(tsn.TRexScreeningControl()), seed=11,
-                              verbose=False).select()
+    tik_ctrl.tFDR = 0.2
+    tik_ctrl.seed = 11
+    tik_ctrl.verbose = False
+    tsn.TRexTikhonovSelector(view, y, tik_ctrl).select()
+    tsn.TRexScreeningSelector(view, y, none_of(tsn.TRexScreeningControl(seed=11, verbose=False))).select()
 
     bio_ctrl = tsn.TRexBiobankScreeningControl()
     bio_ctrl.K = 10
     bio_ctrl.scaling_mode = tsn.ScalingMode.NONE
-    tsn.TRexBiobankScreeningSelector(view, y, biobank_screening_control=bio_ctrl, seed=11).select()
+    bio_ctrl.seed = 11
+    tsn.TRexBiobankScreeningSelector(view, y, bio_ctrl).select()
     Y = np.column_stack([y, y[::-1]])
-    results = tsn.TRexBiobankScreeningSelector(view, Y, biobank_screening_control=bio_ctrl, seed=11).select()
+    bio_ctrl.seed = 11
+    results = tsn.TRexBiobankScreeningSelector(view, Y, bio_ctrl).select()
     assert len(results) == 2
 
     # The file is as it was.
@@ -90,19 +98,20 @@ def test_readonly_view_is_refused_where_the_design_is_written(readonly_design, m
 
     # The message names the way out.
     with pytest.raises(ValueError, match="not writable.*ScalingMode.NONE"):
-        tsn.TRexSelector(view, y, trex_control=ctrl, verbose=False)
+        ctrl.verbose = False
+        tsn.TRexSelector(view, y, ctrl)
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexDASelector(view, y, da_control=_control(mode, control=tsn.TRexDAControl()), verbose=False)
+        tsn.TRexDASelector(view, y, _control(mode, control=tsn.TRexDAControl(verbose=False)))
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexGVSSelector(view, y, gvs_control=_control(mode, control=tsn.TRexGVSControl()), verbose=False)
+        tsn.TRexGVSSelector(view, y, _control(mode, control=tsn.TRexGVSControl(verbose=False)))
     tik_ctrl = tsn.TRexTikhonovControl()
     tik_ctrl.tikhonov_K = np.eye(d["p"])
     tik_ctrl.scaling_mode = mode
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexTikhonovSelector(view, y, tikhonov_control=tik_ctrl, verbose=False)
+        tik_ctrl.verbose = False
+        tsn.TRexTikhonovSelector(view, y, tik_ctrl)
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexScreeningSelector(view, y, screening_control=_control(mode, control=tsn.TRexScreeningControl()),
-                                  verbose=False)
+        tsn.TRexScreeningSelector(view, y, _control(mode, control=tsn.TRexScreeningControl(verbose=False)))
 
     bio_ctrl = tsn.TRexBiobankScreeningControl()
     bio_ctrl.scaling_mode = mode
@@ -119,7 +128,7 @@ def test_sparse_pca_refuses_a_readonly_view(readonly_design):
     md5 = _md5(d["file"])
     # The sparse PCA selector centers the design in every run.
     with pytest.raises(ValueError, match="not writable.*centers the design"):
-        tsn.TRexSPCASelector(d["view"], 2, 0.2, seed=5)
+        tsn.TRexSPCASelector(d["view"], tsn.TRexSPCAControl(tFDR=0.2, seed=5))
     assert _md5(d["file"]) == md5
 
 
@@ -127,11 +136,23 @@ def test_compiled_selectors_take_the_readonly_view(readonly_design):
     """The compiled classes of the extension, which the classes of the package root wrap, follow the same rule."""
     d = readonly_design
     view, y = d["view"], d["y"]
-    sel = ad.TRexSelector(view, y, 0.2, _control(tsn.ScalingMode.NONE), 11, False)
-    ref = ad.TRexSelector(d["X"].copy(order="F"), y, 0.2, _control(tsn.ScalingMode.NONE), 11, False)
+    selector_control = _control(tsn.ScalingMode.NONE)
+    selector_control.tFDR = 0.2
+    selector_control.seed = 11
+    selector_control.verbose = False
+    sel = ad.TRexSelector(view, y, selector_control)
+    selector_control = _control(tsn.ScalingMode.NONE)
+    selector_control.tFDR = 0.2
+    selector_control.seed = 11
+    selector_control.verbose = False
+    ref = ad.TRexSelector(d["X"].copy(order="F"), y, selector_control)
     np.testing.assert_array_equal(sel.select().selected_var, ref.select().selected_var)
     with pytest.raises(ValueError, match="not writable"):
-        ad.TRexSelector(view, y, 0.2, _control(tsn.ScalingMode.L2), 11, False)
+        selector_control = _control(tsn.ScalingMode.L2)
+        selector_control.tFDR = 0.2
+        selector_control.seed = 11
+        selector_control.verbose = False
+        ad.TRexSelector(view, y, selector_control)
 
 
 def test_any_array_that_is_not_writable_follows_the_rule():
@@ -145,14 +166,22 @@ def test_any_array_that_is_not_writable_follows_the_rule():
     y_pre = np.asarray(d.y)
     X_pre.setflags(write=False)
 
-    ref = tsn.TRexSelector(X0.copy(order="F"), y_pre, tFDR=0.2,
-                           trex_control=_control(tsn.ScalingMode.NONE), seed=11, verbose=False).select()
-    res = tsn.TRexSelector(X_pre, y_pre, tFDR=0.2, trex_control=_control(tsn.ScalingMode.NONE), seed=11,
-                           verbose=False).select()
+    selector_control = _control(tsn.ScalingMode.NONE)
+    selector_control.tFDR = 0.2
+    selector_control.seed = 11
+    selector_control.verbose = False
+    ref = tsn.TRexSelector(X0.copy(order="F"), y_pre, selector_control).select()
+    selector_control = _control(tsn.ScalingMode.NONE)
+    selector_control.tFDR = 0.2
+    selector_control.seed = 11
+    selector_control.verbose = False
+    res = tsn.TRexSelector(X_pre, y_pre, selector_control).select()
     np.testing.assert_array_equal(res.selected_var, ref.selected_var)
     np.testing.assert_array_equal(X_pre, X0)
     with pytest.raises(ValueError, match="not writable"):
-        tsn.TRexSelector(X_pre, y_pre, trex_control=_control(tsn.ScalingMode.L2), verbose=False)
+        selector_control = _control(tsn.ScalingMode.L2)
+        selector_control.verbose = False
+        tsn.TRexSelector(X_pre, y_pre, selector_control)
 
 
 def test_biobank_reads_a_response_matrix_that_is_not_writable(tmp_path):
@@ -173,7 +202,8 @@ def test_biobank_reads_a_response_matrix_that_is_not_writable(tmp_path):
     ctrl.K = 10
 
     def run(design, response, control=ctrl):
-        return tsn.TRexBiobankScreeningSelector(design, response, biobank_screening_control=control, seed=9).select()
+        control.seed = 9
+        return tsn.TRexBiobankScreeningSelector(design, response, control).select()
 
     expected = run(X.copy(order="F"), Y.copy(order="F"))
     results = run(X.copy(order="F"), Y_view)   # the default scaling, X writable

@@ -4,17 +4,7 @@
 \alias{trex_gvs_lambda2_power_rule}
 \title{The knee of the full lambda2 profile of the T-Rex+GVS selector}
 \usage{
-trex_gvs_lambda2_power_rule(
-  X,
-  y,
-  tFDR = 0.1,
-  gvs_control = trex_gvs_control(),
-  seed = 0,
-  grid = trex_default_lambda2_grid(),
-  knee_tolerance = 1,
-  verbose = FALSE,
-  ...
-)
+trex_gvs_lambda2_power_rule(X, y, gvs_control = NULL, rule_control = NULL, ...)
 }
 \arguments{
 \item{X}{Feature matrix (n x p) in memory, or an \code{mmap_matrix}, the
@@ -25,30 +15,19 @@ memory-mapped design needs \code{"READ_WRITE"} mode for that, and
 
 \item{y}{Response vector (length n).}
 
-\item{tFDR}{Target FDR level (default: 0.1).}
+\item{gvs_control}{A GVS control list from \code{\link{trex_gvs_control}()}. \code{NULL} (default)
+takes \code{trex_gvs_control()}. Its \code{lambda2} is replaced per probe, and everything else is
+shared by every probe: the target \code{tFDR}, the settings and the \code{seed}. A negative seed
+(the default -1) draws one seed for every probe, which the result reports. \code{verbose} prints
+one line per grid value, and the probes run quiet.}
 
-\item{gvs_control}{A GVS control list from \code{\link{trex_gvs_control}()}
-(default: \code{trex_gvs_control()}); its \code{lambda2} is replaced
-per probe, everything else is shared by every probe.}
+\item{rule_control}{The grid and the knee from \code{\link{trex_lambda2_power_rule_control}()}.
+\code{NULL} (default) takes \code{trex_lambda2_power_rule_control()}.}
 
-\item{seed}{Selector seed, the same for every probe (default: 0). A
-negative seed would draw fresh dummies per probe and is refused.}
-
-\item{grid}{lambda2 candidates, stated for columns of unit norm, sorted
-and de-duplicated. The default is
-\code{\link{trex_default_lambda2_grid}()}: 0, 1, 3, 10, 30, 100, 300,
-1000, 3000. Under \code{scaling_mode = "ZSCORE"} the probes run at these
-values times \code{n - 1}. The value 0 is the T-Rex with the lasso.}
-
-\item{knee_tolerance}{Selections below the largest count that still
-count as "on the plateau" (default: 1); 0 reads the largest selection,
-ties toward the smallest lambda2.}
-
-\item{verbose}{Whether the probes print their progress (default:
-\code{FALSE}).}
-
-\item{...}{Arguments that the function no longer takes. The base control \code{control} is gone:
-the base settings are arguments of \code{trex_gvs_control()}. A call that passes it stops with an
+\item{...}{Takes the call of 2.0.3, \code{(X, y, tFDR, gvs_control, seed, grid, knee_tolerance,
+verbose)}, for one release. It warns and runs with \code{tFDR}, \code{seed} (default 0 there) and
+\code{verbose} in a copy of the control. The base control \code{control} of 2.0.3 is gone: the
+base settings are arguments of \code{trex_gvs_control()}. A call that passes it stops with an
 error that says so.}
 }
 \value{
@@ -58,8 +37,9 @@ pick, on the working scale: supplied as \code{lambda2} it reproduces the
 selection), \code{index} (1-based, into \code{probes}), \code{selection} (the
 1-based selection at the pick), \code{grid_scale} (the factor between the
 supplied grid and the values the probes ran at, \code{n - 1} under
-\code{"ZSCORE"} and 1 otherwise), \code{counts} (selection sizes per grid
-value), \code{probes} (one record of class \code{Lambda2Probe} per grid value,
+\code{"ZSCORE"} and 1 otherwise), \code{seed} (the seed of every probe: the seed of the
+control, or the one drawn for a negative seed, which repeats the profile), \code{counts}
+(selection sizes per grid value), \code{probes} (one record of class \code{Lambda2Probe} per grid value,
 ascending and de-duplicated, with \code{lambda2}, \code{selected_indices},
 \code{T_stop} and \code{seconds}), \code{pick} (a record of class
 \code{Lambda2PickInfo} with \code{index}, \code{max_num_selected} and
@@ -73,7 +53,7 @@ element names \code{selected}, \code{grid}, \code{max_selected} and
 Runs one selection of
 \code{\link{TRexGVSSelector}} per value of \code{grid} for
 \code{lambda2}, the ridge part of the elastic net or of the informed
-elastic net, with the same seed, so the probes share their dummies and
+elastic net, with one seed, so the probes share their dummies and
 differ by the penalty weight alone. The pick is the smallest lambda2
 whose selection is within \code{knee_tolerance} selections of the largest
 (the knee of the profile). The result holds every probe's selection. The
@@ -86,8 +66,8 @@ same rule on the Tikhonov selector.
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-prof <- trex_gvs_lambda2_power_rule(X, y, tFDR = 0.1, seed = 1,
-                                    grid = c(0, 1, 10))
+prof <- trex_gvs_lambda2_power_rule(X, y, trex_gvs_control(seed = 1, verbose = FALSE),
+                                    trex_lambda2_power_rule_control(grid = c(0, 1, 10)))
 prof$lambda2
 prof$counts
 }
@@ -114,6 +94,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_get_num_threads]{trex_get_num_threads()}},
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

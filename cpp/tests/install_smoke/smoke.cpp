@@ -27,7 +27,9 @@ int main() {
     TRexControl ctrl;
     ctrl.K = 3;
     ctrl.max_dummy_multiplier = 2;
-    TRexSelector trex(X_map, y_map, 0.1, ctrl, 42, false);
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexSelector trex(X_map, y_map, ctrl);
     const auto result = trex.select();
 
     // Structural check only: the run completes with the expected shapes.

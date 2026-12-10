@@ -4,14 +4,7 @@
 \alias{trex_gvs_selector}
 \title{Construct a T-Rex+GVS selector}
 \usage{
-trex_gvs_selector(
-  X,
-  y,
-  tFDR = 0.1,
-  gvs_control = NULL,
-  seed = -1,
-  verbose = TRUE
-)
+trex_gvs_selector(X, y, gvs_control = NULL)
 }
 \arguments{
 \item{X}{Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
@@ -21,16 +14,11 @@ nothing and \code{"READ_ONLY"} mode suffices.}
 
 \item{y}{Response vector.}
 
-\item{tFDR}{Target FDR level (default: 0.1).}
-
-\item{gvs_control}{A GVS control list from \code{\link{trex_gvs_control}()}. \code{NULL}
-(default) takes \code{trex_gvs_control()}. Its \code{solver_type} names the solver: "TENET"
-(default) or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
-\code{gvs_type = "IEN"}.}
-
-\item{seed}{Random seed. A negative value (default: -1) gives a run that is not reproducible.}
-
-\item{verbose}{Whether to print progress (default: TRUE).}
+\item{gvs_control}{A GVS control list from \code{\link{trex_gvs_control}()}: the target \code{tFDR},
+the settings of the algorithm and of the grouping, the \code{seed} and the output \code{verbose}.
+\code{NULL} (default) takes \code{trex_gvs_control()}. Its \code{solver_type} names the solver:
+"TENET" (default) or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG"
+for \code{gvs_type = "IEN"}.}
 }
 \value{
 An object of the class \link{TRexGVSSelector}.
@@ -38,15 +26,16 @@ An object of the class \link{TRexGVSSelector}.
 \description{
 Constructs an object of the class \link{TRexGVSSelector}, whose page lists its methods
 and fields. The class name stays as the old way to construct it for one release:
-\code{TRexGVSSelector$new()} is deprecated and warns.
+\code{TRexGVSSelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+\code{(X, y, tFDR, seed, verbose, gvs_control)}, and writes \code{tFDR}, \code{seed} and \code{verbose} into a
+copy of the control.
 }
 \examples{
 \donttest{
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-sel <- trex_gvs_selector(X, y, tFDR = 0.1, verbose = FALSE,
-                         gvs_control = trex_gvs_control(gvs_type = "EN"))
+sel <- trex_gvs_selector(X, y, trex_gvs_control(tFDR = 0.1, gvs_type = "EN", verbose = FALSE))
 sel$select()
 sel$selected_indices
 }
@@ -74,6 +63,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_get_num_threads]{trex_get_num_threads()}},
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

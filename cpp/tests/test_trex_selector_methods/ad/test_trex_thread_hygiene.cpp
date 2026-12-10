@@ -69,7 +69,9 @@ void runCore(LLoopStrategy strategy, bool parallel) {
         ctrl.max_outer_threads = 2;
         ctrl.max_inner_threads = 1;
     }
-    TRexSelector trex(X_map, y_map, 0.1, ctrl, 42, false);
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    TRexSelector trex(X_map, y_map, ctrl);
     trex.select();
 }
 
@@ -92,7 +94,9 @@ void runGvs(bool parallel) {
         ctrl.max_outer_threads = 2;
         ctrl.max_inner_threads = 1;
     }
-    gvs::TRexGVSSelector sel(X_map, y_map, 0.1, ctrl, 42, false);
+    ctrl.seed = 42;
+    ctrl.verbose = false;
+    gvs::TRexGVSSelector sel(X_map, y_map, ctrl);
     sel.select();
 }
 

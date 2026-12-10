@@ -11,26 +11,26 @@ test_that("TRexBiobankScreeningSelector instantiation and data types work", {
 
   # Valid 1D
   y_vec <- rnorm(n)
-  expect_silent(trex_biobank_screening_selector(X, y_vec, verbose = FALSE))
+  expect_silent(trex_biobank_screening_selector(X, y_vec))
 
   # Valid 2D
   Y_mat <- matrix(rnorm(n * 3), n, 3)
-  expect_silent(trex_biobank_screening_selector(X, Y_mat, verbose = FALSE))
+  expect_silent(trex_biobank_screening_selector(X, Y_mat))
 
   # Invalid type for Y
   expect_error(
-    trex_biobank_screening_selector(X, "invalid", verbose = FALSE),
+    trex_biobank_screening_selector(X, "invalid"),
     "Response evaluation Y must be a numeric vector, a numeric matrix or an mmap_matrix"
   )
 
   # Dimension mismatch 1D
   y_bad <- rnorm(n + 10)
-  expect_error(trex_biobank_screening_selector(X, y_bad, verbose = FALSE))
+  expect_error(trex_biobank_screening_selector(X, y_bad))
 
 
   # Dimension mismatch 2D
   Y_bad <- matrix(rnorm((n + 1) * 3), n + 1, 3)
-  expect_error(trex_biobank_screening_selector(X, Y_bad, verbose = FALSE))
+  expect_error(trex_biobank_screening_selector(X, Y_bad))
 })
 
 
@@ -45,7 +45,7 @@ test_that("TRexBiobankScreeningSelector screens single phenotype correctly (1D)"
   # Inject specific signal
   y <- X[, 1] * 5 + X[, 2] * -4 + rnorm(n)
 
-  selector <- trex_biobank_screening_selector(X, y, verbose = FALSE)
+  selector <- trex_biobank_screening_selector(X, y)
   res <- selector$select()
 
   # Check object structure
@@ -74,7 +74,7 @@ test_that("TRexBiobankScreeningSelector screens multiple phenotypes correctly (2
   Y[, 1] <- X[, 1] * 5 + rnorm(n)
   Y[, 2] <- X[, 2] * 4 + X[, 3] * -3 + rnorm(n)
 
-  selector <- trex_biobank_screening_selector(X, Y, verbose = FALSE)
+  selector <- trex_biobank_screening_selector(X, Y)
   res <- selector$select()
 
   # 2-D returns a plain list of per-phenotype records: res[[i]] has the same
@@ -120,8 +120,7 @@ test_that("TRexBiobankScreeningSelector correctly triggers fallback T-Rex decisi
   # Force fallback by setting an impossible FDR acceptance range for Screen-TRex
   selector <- trex_biobank_screening_selector(
     X, y,
-    biobank_screening_control = trex_biobank_screening_control(lower_bound_FDR = 0.0001, upper_bound_FDR = 0.0002),
-    verbose = FALSE
+    biobank_screening_control = trex_biobank_screening_control(lower_bound_FDR = 0.0001, upper_bound_FDR = 0.0002)
   )
   res <- selector$select()
 
@@ -150,8 +149,7 @@ test_that("TRexBiobankScreeningSelector protects against invalid framework strin
   expect_error(
     trex_biobank_screening_selector(X, y,
                                     biobank_screening_control = trex_biobank_screening_control(
-                                      solver_type = "UNKNOWN_SOLVER"),
-                                    verbose = FALSE),
+                                      solver_type = "UNKNOWN_SOLVER")),
     "solver_type must be one of"
   )
 
@@ -159,8 +157,7 @@ test_that("TRexBiobankScreeningSelector protects against invalid framework strin
   expect_error(
     trex_biobank_screening_selector(X, y,
                                     biobank_screening_control = trex_biobank_screening_control(
-                                      screening_method = "UNKNOWN_VARIANT"),
-                                    verbose = FALSE),
+                                      screening_method = "UNKNOWN_VARIANT")),
     "screening_method must be one of"
   )
 })
@@ -173,7 +170,7 @@ test_that("TRexBiobankScreeningSelector 1D result has 1-based indices in [1, p]"
   X <- matrix(rnorm(n * p), n, p)
   y <- X[, 1] * 5 + X[, 2] * -4 + rnorm(n)
 
-  selector <- trex_biobank_screening_selector(X, y, verbose = FALSE)
+  selector <- trex_biobank_screening_selector(X, y)
   res <- selector$select()
 
   # phenotype_index is 1 (single phenotype, 1-based)
@@ -211,7 +208,7 @@ test_that("TRexBiobankScreeningSelector 2D result has 1-based phenotype_index an
   Y[, 1] <- X[, 1] * 5 + rnorm(n)
   Y[, 2] <- X[, 2] * 4 + X[, 3] * -3 + rnorm(n)
 
-  selector <- trex_biobank_screening_selector(X, Y, verbose = FALSE)
+  selector <- trex_biobank_screening_selector(X, Y)
   res <- selector$select()
 
   # 2-D returns a list of q per-phenotype records.
@@ -251,8 +248,8 @@ test_that("TRexBiobankScreeningSelector on a read-write mmap_matrix equals the i
   rw <- mem_matrix_from(X, f)
   X0 <- X + 0
 
-  a <- trex_biobank_screening_selector(X, y, tFDR = 0.2, seed = 9, verbose = FALSE); a$select()
-  b <- trex_biobank_screening_selector(rw, y, tFDR = 0.2, seed = 9, verbose = FALSE); b$select()
+  a <- trex_biobank_screening_selector(X, y, trex_biobank_screening_control(tFDR = 0.2, seed = 9)); a$select()
+  b <- trex_biobank_screening_selector(rw, y, trex_biobank_screening_control(tFDR = 0.2, seed = 9)); b$select()
   expect_identical(b$selected_indices, a$selected_indices)
   expect_equal(as.matrix(rw), X0, tolerance = 1e-12)
 })
@@ -273,9 +270,10 @@ test_that("TRexBiobankScreeningSelector takes a memory-mapped Y and only reads i
   X0 <- X + 0
 
   run <- function(design, response) {
-    trex_biobank_screening_selector(design, response, tFDR = 0.2, seed = 9, verbose = FALSE,
-                                    biobank_screening_control = trex_biobank_screening_control(K = 10,
-                                                                                               R_boot = 100))$select()
+    trex_biobank_screening_selector(design, response,
+                                    biobank_screening_control = trex_biobank_screening_control(tFDR = 0.2, K = 10,
+                                                                                               R_boot = 100,
+                                                                                               seed = 9))$select()
   }
   expected <- run(X + 0, Y)
   expect_length(expected, q)
@@ -313,8 +311,9 @@ test_that("TRexBiobankScreeningSelector gives every phenotype its own seed", {
               "selected_indices_bootstrap", "estimated_FDR_ordinary",
               "estimated_FDR_bootstrap", "method_used")
   single <- function(run_seed) {
-    trex_biobank_screening_selector(X + 0, y_noise, seed = run_seed, verbose = FALSE,
-                                    biobank_screening_control = biobank)$select()[fields]
+    trex_biobank_screening_selector(X + 0, y_noise,
+                                    biobank_screening_control = modifyList(biobank,
+                                                                           list(seed = run_seed)))$select()[fields]
   }
 
   # The dummy draw has to show in the result. The screening of this noise response has few
@@ -331,8 +330,8 @@ test_that("TRexBiobankScreeningSelector gives every phenotype its own seed", {
   # Copies of the response: phenotype k runs with seed + k - 1, and the single-phenotype run
   # with that seed reproduces it. With one shared dummy draw the last copy would equal the first.
   Y <- matrix(y_noise, n, copies)
-  multi <- trex_biobank_screening_selector(X + 0, Y, seed = seed, verbose = FALSE,
-                                           biobank_screening_control = biobank)$select()
+  multi <- trex_biobank_screening_selector(X + 0, Y,
+                                           biobank_screening_control = modifyList(biobank, list(seed = seed)))$select()
   expect_length(multi, copies)
   for (k in seq_len(copies)) {
     for (field in fields) {
@@ -349,9 +348,9 @@ test_that("TRexBiobankScreeningSelector takes the four strategies of the core an
   X <- matrix(rnorm(n * p), n, p)
   y <- as.numeric(X[, 1:5] %*% rep(3, 5) + rnorm(n))
   run <- function(strategy) {
-    sel <- trex_biobank_screening_selector(X, y, seed = 3, verbose = FALSE,
+    sel <- trex_biobank_screening_selector(X, y,
                                            biobank_screening_control = trex_biobank_screening_control(
-                                             K = 10, lloop_strategy = strategy))
+                                             K = 10, lloop_strategy = strategy, seed = 3))
     sel$select()$selected_indices
   }
   expect_identical(run("SEEDED"), run("STANDARD"))
@@ -363,19 +362,23 @@ test_that("TRexBiobankScreeningSelector takes the four strategies of the core an
 
 
 test_that("TRexBiobankScreeningSelector takes its target from tFDR and is quiet by default", {
-  # The defaults of the constructor follow C++ and Python
-  defaults <- formals(trex_biobank_screening_selector)
-  expect_identical(defaults$tFDR, 0.1)
-  expect_false(defaults$verbose)
-
-  # The control starts with the two bounds, so calls by position keep their meaning
+  # The defaults of the control follow C++ and Python
   ctrl <- trex_biobank_screening_control()
-  expect_identical(names(ctrl)[1:2], c("lower_bound_FDR", "upper_bound_FDR"))
-  expect_identical(trex_biobank_screening_control(0.02, 0.1)[c("lower_bound_FDR", "upper_bound_FDR")],
-                   list(lower_bound_FDR = 0.02, upper_bound_FDR = 0.1))
-  # The target of the fallback is tFDR of the constructor
-  expect_error(trex_biobank_screening_control(target_FDR_trex = 0.2),
-               "is gone. Use the argument tFDR of trex_biobank_screening_selector().", fixed = TRUE)
+  expect_identical(ctrl$tFDR, 0.1)
+  expect_false(ctrl$verbose)
+
+  # tFDR is the first argument of the control. The old name trex_biobank_control() keeps the order of
+  # 2.0.3, the two bounds and the target, so its calls by position keep their meaning
+  expect_identical(names(formals(trex_biobank_screening_control))[1:3],
+                   c("tFDR", "lower_bound_FDR", "upper_bound_FDR"))
+  expect_identical(warning_texts(old <- with_old_names(trex_biobank_control(0.02, 0.1, 0.3))),
+                   "trex_biobank_control() is deprecated. Use trex_biobank_screening_control().")
+  expect_identical(old[c("lower_bound_FDR", "upper_bound_FDR", "tFDR")],
+                   list(lower_bound_FDR = 0.02, upper_bound_FDR = 0.1, tFDR = 0.3))
+  # The target of the fallback is tFDR of the control, and its name of 2.0.3 warns
+  expect_identical(warning_texts(renamed <- with_old_names(trex_biobank_screening_control(target_FDR_trex = 0.2))),
+                   "The argument target_FDR_trex is deprecated. Use tFDR.")
+  expect_identical(renamed$tFDR, 0.2)
 
   set.seed(11)
   n <- 100
@@ -383,9 +386,9 @@ test_that("TRexBiobankScreeningSelector takes its target from tFDR and is quiet 
   X <- matrix(rnorm(n * p), n, p)
   y <- as.numeric(X[, 1:5] %*% rep(3, 5) + rnorm(n))
   # Bounds that no estimate meets, so the fallback runs and reports its target
-  never <- trex_biobank_screening_control(0.0001, 0.0002, K = 10)
+  never <- trex_biobank_screening_control(lower_bound_FDR = 0.0001, upper_bound_FDR = 0.0002, K = 10, seed = 3)
   run <- function(...) {
-    trex_biobank_screening_selector(X, y, seed = 3, biobank_screening_control = never, ...)$select()
+    trex_biobank_screening_selector(X, y, modifyList(never, list(...)))$select()
   }
   expect_identical(run()$estimated_FDR, 0.1)
   expect_identical(run(tFDR = 0.2)$estimated_FDR, 0.2)
@@ -399,9 +402,8 @@ test_that("TRexBiobankScreeningSelector follows the documented decision rule", {
   X <- matrix(rnorm(n * p), n, p)
   y <- as.numeric(X[, 1:5] %*% rep(3, 5) + rnorm(n))
   run <- function(lower, upper, ...) {
-    trex_biobank_screening_selector(X, y, seed = 3,
-                                    biobank_screening_control = trex_biobank_screening_control(lower, upper, K = 10,
-                                                                                               ...))$select()
+    control <- trex_biobank_screening_control(lower_bound_FDR = lower, upper_bound_FDR = upper, K = 10, ..., seed = 3)
+    trex_biobank_screening_selector(X, y, control)$select()
   }
   # The rule of the help: a variant is accepted inside the bounds, the larger accepted estimate
   # wins, the bootstrap variant on a tie, and the T-Rex selector runs otherwise

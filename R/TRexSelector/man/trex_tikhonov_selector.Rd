@@ -4,14 +4,7 @@
 \alias{trex_tikhonov_selector}
 \title{Construct a T-Rex+Tikhonov selector}
 \usage{
-trex_tikhonov_selector(
-  X,
-  y,
-  tFDR = 0.1,
-  tikhonov_control,
-  seed = -1,
-  verbose = TRUE
-)
+trex_tikhonov_selector(X, y, tikhonov_control)
 }
 \arguments{
 \item{X}{Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
@@ -21,14 +14,10 @@ nothing and \code{"READ_ONLY"} mode suffices.}
 
 \item{y}{Response vector.}
 
-\item{tFDR}{Target FDR level between 0 and 1 (default: 0.1).}
-
-\item{tikhonov_control}{A Tikhonov control list from \code{\link{trex_tikhonov_control}()}.
-Required, because it carries the penalty matrix \code{tikhonov_K} or the penalty structure.}
-
-\item{seed}{Random seed. A negative value (default: -1) gives a run that is not reproducible.}
-
-\item{verbose}{Whether to print progress (default: TRUE).}
+\item{tikhonov_control}{A Tikhonov control list from \code{\link{trex_tikhonov_control}()}: the
+target \code{tFDR}, the penalty matrix \code{tikhonov_K} or the penalty structure, the settings of
+the algorithm, the \code{seed} and the output \code{verbose}. Required, because it carries the
+penalty.}
 }
 \value{
 An object of the class \link{TRexTikhonovSelector}.
@@ -36,16 +25,18 @@ An object of the class \link{TRexTikhonovSelector}.
 \description{
 Constructs an object of the class \link{TRexTikhonovSelector}, whose page lists its
 methods and fields. The class name stays as the old way to construct it for one release:
-\code{TRexTikhonovSelector$new()} is deprecated and warns.
+\code{TRexTikhonovSelector$new()} is deprecated and warns. It takes the arguments of 2.0.3,
+\code{(X, y, tFDR, seed, verbose, tik_control)}, and writes \code{tFDR}, \code{seed} and
+\code{verbose} into a copy of the control.
 }
 \examples{
 \donttest{
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), lambda2 = 0.5)
-sel <- trex_tikhonov_selector(X, y, tFDR = 0.1, verbose = FALSE,
-                              tikhonov_control = ctrl)
+ctrl <- trex_tikhonov_control(tFDR = 0.1, tikhonov_K = diag(ncol(X)), lambda2 = 0.5,
+                              verbose = FALSE)
+sel <- trex_tikhonov_selector(X, y, ctrl)
 sel$select()
 sel$selected_indices
 }
@@ -74,6 +65,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

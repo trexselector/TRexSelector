@@ -54,7 +54,8 @@ print.TRexSelector <- function(x, ...) {
 #' @noRd
 print.TRexSPCASelector <- function(x, ...) {
   private <- .private_of(x)
-  .selector_header(x, dim(private$X_ref), c(paste0("M = ", private$M_), paste0("tFDR = ", format(private$tFDR_))))
+  .selector_header(x, dim(private$X_ref),
+                   c(paste0("M = ", private$ctrl$M), paste0("tFDR = ", format(private$ctrl$tFDR))))
   if (is.null(private$result_)) {
     cat("Not run yet: call $select().\n")
     return(invisible(x))

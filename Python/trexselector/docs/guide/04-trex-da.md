@@ -77,13 +77,17 @@ seed. The control of `TRexDASelector` is `TRexDAControl`, which also holds the s
 ```{code-cell} python
 control = tsn.TRexControl()
 control.K = 10
-plain = tsn.TRexSelector(X, y, tFDR=0.1, trex_control=control, seed=7, verbose=False)
+control.seed = 7
+control.verbose = False
+plain = tsn.TRexSelector(X, y, control)
 plain.select()
 
 da_control = tsn.TRexDAControl()
 da_control.K = 10
 da_control.da_method = tsn.DAMethod.BT
-da = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=da_control, seed=7, verbose=False)
+da_control.seed = 7
+da_control.verbose = False
+da = tsn.TRexDASelector(X, y, da_control)
 da_result = da.select()
 
 print(f"{'selector':<10} {'selected':>8} {'FDP':>6} {'TPP':>6}")
@@ -161,7 +165,9 @@ replaced by the estimate.
 ar1_control = tsn.TRexDAControl()
 ar1_control.K = 10
 ar1_control.da_method = tsn.DAMethod.AR1
-ar1 = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=ar1_control, seed=7, verbose=False)
+ar1_control.seed = 7
+ar1_control.verbose = False
+ar1 = tsn.TRexDASelector(X, y, ar1_control)
 ar1_result = ar1.select()
 print(ar1.selected_indices)
 print(round(ar1_result.corr_coef_used, 3))
@@ -211,7 +217,9 @@ blocks = np.repeat(np.arange(1, 11), 10).tolist()
 pg_control = tsn.TRexDAControl()
 pg_control.K = 10
 pg_control.prior_groups = [blocks]
-pg = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=pg_control, seed=7, verbose=False)
+pg_control.seed = 7
+pg_control.verbose = False
+pg = tsn.TRexDASelector(X, y, pg_control)
 pg_result = pg.select()
 print(pg.selected_indices)
 print(pg_result.da_method_used)
@@ -242,7 +250,9 @@ bt_control = tsn.TRexDAControl()
 bt_control.solver_type = tsn.TSolverType.TOMP
 bt_control.K = 10
 bt_control.da_method = tsn.DAMethod.BT
-greedy = tsn.TRexDASelector(X, y, tFDR=0.1, da_control=bt_control, seed=7, verbose=False)
+bt_control.seed = 7
+bt_control.verbose = False
+greedy = tsn.TRexDASelector(X, y, bt_control)
 greedy.select()
 greedy.selected_indices
 ```
@@ -268,12 +278,16 @@ for mc in range(MC):
         if method is None:
             control = tsn.TRexControl()
             control.K = 10
-            s = tsn.TRexSelector(X_mc, y_mc, tFDR=0.1, trex_control=control, seed=mc + 1, verbose=False)
+            control.seed = mc + 1
+            control.verbose = False
+            s = tsn.TRexSelector(X_mc, y_mc, control)
         else:
             control = tsn.TRexDAControl()
             control.K = 10
             control.da_method = method
-            s = tsn.TRexDASelector(X_mc, y_mc, tFDR=0.1, da_control=control, seed=mc + 1, verbose=False)
+            control.seed = mc + 1
+            control.verbose = False
+            s = tsn.TRexDASelector(X_mc, y_mc, control)
         s.select()
         m = metrics.summary(s.selected_indices, true_support)
         fdp[mc, k], tpp[mc, k] = m.fdp, m.tpp

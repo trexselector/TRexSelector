@@ -106,7 +106,9 @@ tikhonov_control.tikhonov_K = K_chain
 tikhonov_control.lambda2 = 1.0
 tikhonov_control.K = 10
 
-tik = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=tikhonov_control, seed=4, verbose=False)
+tikhonov_control.seed = 4
+tikhonov_control.verbose = False
+tik = tsn.TRexTikhonovSelector(X, y, tikhonov_control)
 tik.select()
 print("selected:", tik.selected_indices)
 print("FDP:", metrics.fdp(tik.selected_indices, true_support))
@@ -136,9 +138,10 @@ of rules are values of the field, and the power rule is a function beside it.
   the edges of their grid.
 - `tikhonov_lambda2_power_rule()` runs one full selection per grid value with common dummies and takes
   the knee of that profile. It is the reference rule behind the pilot, at the cost of one selection per
-  grid value, and it returns every probe's selection. Its grid and tolerance are the arguments `grid`
-  and `knee_tolerance`, and without `grid` it runs on `default_lambda2_grid()`, the grid of the pilot
-  rule. `gvs_lambda2_power_rule()` applies it to the T-Rex+GVS selector.
+  grid value, and it returns every probe's selection. Its grid and tolerance come in a
+  `Lambda2PowerRuleControl`, whose grid defaults to `default_lambda2_grid()`, the grid of the pilot rule.
+  The probes share the seed of the selector control, and a negative seed draws one, which the result
+  reports. `gvs_lambda2_power_rule()` applies it to the T-Rex+GVS selector.
 
 A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid` or
 that of a power rule, is stated for columns of unit norm. Under `ScalingMode.ZSCORE` they have the
@@ -154,7 +157,9 @@ pilot_control.pilot_K = 4
 pilot_control.pilot_T = 2
 pilot_control.K = 10
 
-pilot = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=pilot_control, seed=4, verbose=False)
+pilot_control.seed = 4
+pilot_control.verbose = False
+pilot = tsn.TRexTikhonovSelector(X, y, pilot_control)
 pilot.select()
 print("lambda2 used:", pilot.lambda2_used)
 print("grid:  ", pilot.lambda2_pilot.grid)
@@ -162,11 +167,13 @@ print("counts:", pilot.lambda2_pilot.counts)
 ```
 
 ```{code-cell} python
-rule_control = tsn.TRexTikhonovControl()
-rule_control.tikhonov_K = K_chain
-rule_control.K = 10
-profile = tsn.tikhonov_lambda2_power_rule(X, y, tFDR=0.1, tikhonov_control=rule_control, seed=4,
-                                          grid=[0.0, 0.3, 1.0, 3.0, 10.0, 30.0])
+profile_control = tsn.TRexTikhonovControl()   # the control of every probe, its lambda2 is replaced per probe
+profile_control.tikhonov_K = K_chain
+profile_control.K = 10
+profile_control.seed = 4                       # one seed for every probe, a negative one draws it
+profile_control.verbose = False
+rule_control = tsn.Lambda2PowerRuleControl(grid=[0.0, 0.3, 1.0, 3.0, 10.0, 30.0])   # the grid and the knee
+profile = tsn.tikhonov_lambda2_power_rule(X, y, profile_control, rule_control)
 print("lambda2:", profile.lambda2)
 print("counts:  ", profile.counts())
 ```
@@ -201,7 +208,9 @@ gc_control.prior_groups = groups
 gc_control.lambda2 = 1.0
 gc_control.K = 10
 
-gc = tsn.TRexTikhonovSelector(X, y, tFDR=0.1, tikhonov_control=gc_control, seed=4, verbose=False)
+gc_control.seed = 4
+gc_control.verbose = False
+gc = tsn.TRexTikhonovSelector(X, y, gc_control)
 gc.select()
 gc.selected_indices
 ```

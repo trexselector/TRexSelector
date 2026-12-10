@@ -7,12 +7,8 @@
 trex_tikhonov_lambda2_power_rule(
   X,
   y,
-  tFDR = 0.1,
   tikhonov_control,
-  seed = 0,
-  grid = trex_default_lambda2_grid(),
-  knee_tolerance = 1,
-  verbose = FALSE,
+  rule_control = NULL,
   ...
 )
 }
@@ -25,32 +21,21 @@ memory-mapped design needs \code{"READ_WRITE"} mode for that, and
 
 \item{y}{Response vector (length n).}
 
-\item{tFDR}{Target FDR level (default: 0.1).}
+\item{tikhonov_control}{A Tikhonov control list from \code{\link{trex_tikhonov_control}()}. Its
+\code{lambda2} is replaced per probe, and everything else is shared by every probe: the target
+\code{tFDR}, the penalty, the settings and the \code{seed}. A negative seed (the default -1)
+draws one seed for every probe, which the result reports. \code{verbose} prints one line per grid
+value, and the probes run quiet.}
 
-\item{tikhonov_control}{A Tikhonov control list from
-\code{\link{trex_tikhonov_control}()}. Its \code{lambda2} is replaced
-per probe, everything else is shared by every probe.}
+\item{rule_control}{The grid and the knee from \code{\link{trex_lambda2_power_rule_control}()}.
+\code{NULL} (default) takes \code{trex_lambda2_power_rule_control()}.}
 
-\item{seed}{Selector seed, the same for every probe (default: 0). A
-negative seed would draw fresh dummies per probe and is refused.}
-
-\item{grid}{lambda2 candidates, stated for columns of unit norm, sorted
-and de-duplicated. The default is the grid of the pilot rule,
-\code{\link{trex_default_lambda2_grid}()}: 0, 1, 3, 10, 30, 100, 300,
-1000, 3000. Under \code{scaling_mode = "ZSCORE"} the probes run at
-these values times \code{n - 1}, as the pilot rule does. Keep 0 on the
-grid so that "no penalty" is an admissible answer.}
-
-\item{knee_tolerance}{Selections below the largest count that still
-count as "on the plateau" (default: 1). \code{0} reads the largest
-selection, ties toward the smallest lambda2.}
-
-\item{verbose}{Whether the probes print their progress (default:
-\code{FALSE}).}
-
-\item{...}{Takes the old name \code{tik_control} of the argument \code{tikhonov_control} for one
-release, which warns. The base control \code{control} is gone: the base settings are arguments of
-\code{trex_tikhonov_control()}. A call that passes it stops with an error that says so.}
+\item{...}{Takes the call of 2.0.3, \code{(X, y, tFDR, tikhonov_control, seed, grid,
+knee_tolerance, verbose)}, for one release. It warns and runs with \code{tFDR}, \code{seed}
+(default 0 there) and \code{verbose} in a copy of the control. The old name \code{tik_control} of
+the argument \code{tikhonov_control} warns. The base control \code{control} of 2.0.3 is gone:
+the base settings are arguments of \code{trex_tikhonov_control()}. A call that passes it stops
+with an error that says so.}
 }
 \value{
 A list of class \code{Lambda2PowerRuleResult}, with the names of the C++
@@ -64,6 +49,8 @@ ascending).}
 \item{\code{grid_scale}}{The factor between the supplied grid and the
 values the probes ran at: \code{n - 1} under
 \code{scaling_mode = "ZSCORE"}, 1 otherwise.}
+\item{\code{seed}}{The seed of every probe: the seed of the control, or the one drawn for a
+negative seed. A control with this seed repeats the profile.}
 \item{\code{counts}}{The selection sizes per grid value.}
 \item{\code{probes}}{One record of class \code{Lambda2Probe} per grid
 value, ascending and without duplicates, with \code{lambda2} (the
@@ -83,7 +70,7 @@ The old element names \code{selected}, \code{grid}, \code{max_selected} and
 }
 \description{
 Runs one selection of
-\code{\link{TRexTikhonovSelector}} per value of \code{grid} with the same
+\code{\link{TRexTikhonovSelector}} per value of \code{grid} with one
 seed, so the probes share their dummies and differ by the penalty weight
 alone, and picks the smallest lambda2 whose selection is within
 \code{knee_tolerance} selections of the largest (the knee of the profile).
@@ -102,9 +89,9 @@ T-Rex+GVS selector.
 data(Gauss_data)
 X <- Gauss_data$X
 y <- Gauss_data$y
-ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)))
-prof <- trex_tikhonov_lambda2_power_rule(X, y, tFDR = 0.1, tikhonov_control = ctrl,
-                                         grid = c(0, 1, 10), seed = 1)
+ctrl <- trex_tikhonov_control(tikhonov_K = diag(ncol(X)), seed = 1, verbose = FALSE)
+prof <- trex_tikhonov_lambda2_power_rule(X, y, ctrl,
+                                         trex_lambda2_power_rule_control(grid = c(0, 1, 10)))
 prof$lambda2
 prof$counts
 }
@@ -132,6 +119,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},

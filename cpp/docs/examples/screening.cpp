@@ -56,7 +56,9 @@ int main() {
     TRexScreeningControl control;
     control.K = 20;
 
-    TRexScreeningSelector scr(X_map, y_map, control, /*seed=*/3, /*verbose=*/false);
+    control.seed = 3;
+    control.verbose = false;
+    TRexScreeningSelector scr(X_map, y_map, control);
     scr.select();
     const auto& res = scr.get_result();
     print_indices("selected:     ", scr.get_selected_indices());
@@ -77,7 +79,9 @@ int main() {
     boot_control.use_bootstrap_ci = true;
     boot_control.R_boot = 200;
 
-    TRexScreeningSelector boot(X_map, y_map, boot_control, 3, false);
+    boot_control.seed = 3;
+    boot_control.verbose = false;
+    TRexScreeningSelector boot(X_map, y_map, boot_control);
     boot.select();
     const auto& boot_res = boot.get_result();
     std::cout << std::boolalpha;
@@ -92,7 +96,9 @@ int main() {
     TRexScreeningControl ar_control = control;
     ar_control.screening_method = ScreeningMethod::TREX_DA_AR1;
 
-    TRexScreeningSelector ar(X_map, y_map, ar_control, 3, false);
+    ar_control.seed = 3;
+    ar_control.verbose = false;
+    TRexScreeningSelector ar(X_map, y_map, ar_control);
     ar.select();
     std::cout << std::fixed << std::setprecision(3) << "estimated correlation: "
               << ar.get_result().corr_coef_used << '\n';
@@ -112,8 +118,10 @@ int main() {
     biobank_screening_control.K = 20;   // the base settings and the screening settings are its fields
     biobank_screening_control.lower_bound_FDR = 0.05;
     biobank_screening_control.upper_bound_FDR = 0.15;
+    biobank_screening_control.tFDR = 0.1;   // the target of the fallback T-Rex selector
+    biobank_screening_control.seed = 3;     // phenotype i runs with seed + i
 
-    TRexBiobankScreeningSelector bio(X_map, Y_map, /*tFDR=*/0.1, biobank_screening_control, 3, false);
+    TRexBiobankScreeningSelector bio(X_map, Y_map, biobank_screening_control);
     const std::vector records = bio.select();
     std::cout << "records: " << records.size() << '\n';
     //! [biobank]

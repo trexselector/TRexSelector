@@ -131,7 +131,10 @@ HandRolledResult run_handrolled(Eigen::MatrixXd& Xc,
         {
             Eigen::Map<Eigen::MatrixXd> X_map(Xc.data(), n, p);
             Eigen::Map<Eigen::VectorXd> y_map(y_m.data(), n);
-            tg::TRexGVSSelector gvs(X_map, y_map, tFDR, make_legacy_gvs_ctrl(), -1, false);
+            auto gvs_control = make_legacy_gvs_ctrl();
+            gvs_control.tFDR = tFDR;
+            gvs_control.verbose = false;
+            tg::TRexGVSSelector gvs(X_map, y_map, gvs_control);
             gvs.select();
             for (std::size_t idx : gvs.get_selected_indices())
                 active_set.push_back(static_cast<Eigen::Index>(idx));
@@ -191,7 +194,9 @@ SPCASingleResult run_class(const Eigen::MatrixXd& Xc,
     // column centering + L2 normalization. NO demo-level z-scoring anywhere.
 
     Eigen::Map<Eigen::MatrixXd> X_map(X_work.data(), X_work.rows(), X_work.cols());
-    TRexSPCASelector       spca(X_map, M, tFDR, ctrl, -1);
+    ctrl.M = M;
+    ctrl.tFDR = tFDR;
+    TRexSPCASelector       spca(X_map, ctrl);
     TRexSPCAResult res = spca.select();
 
     return evaluate_spca(Xc, res.V, res.Z, V_true);

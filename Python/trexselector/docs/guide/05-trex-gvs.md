@@ -94,7 +94,9 @@ gvs_control.gvs_type = tsn.GVSType.EN
 gvs_control.lambda2 = 1.0
 gvs_control.K = 10
 
-gvs = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=gvs_control, seed=5, verbose=False)
+gvs_control.seed = 5
+gvs_control.verbose = False
+gvs = tsn.TRexGVSSelector(X, y, gvs_control)
 res = gvs.select()
 print("selected:", sorted(gvs.selected_indices))
 print("FDP:", metrics.fdp(gvs.selected_indices, true_support))
@@ -137,7 +139,9 @@ cv_control = tsn.TRexGVSControl()
 cv_control.gvs_type = tsn.GVSType.EN
 cv_control.K = 10
 
-cv = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=cv_control, seed=5, verbose=False)
+cv_control.seed = 5
+cv_control.verbose = False
+cv = tsn.TRexGVSSelector(X, y, cv_control)
 cv_res = cv.select()
 diag = cv_res.lambda2_cv_diagnostics
 print("lambda2_used:       ", cv_res.lambda2_used)
@@ -173,7 +177,9 @@ ien_control.prior_groups = groups.tolist()
 ien_control.solver_type = tsn.TSolverType.TIENET
 ien_control.K = 10
 
-ien = tsn.TRexGVSSelector(X, y, tFDR=0.1, gvs_control=ien_control, seed=5, verbose=False)
+ien_control.seed = 5
+ien_control.verbose = False
+ien = tsn.TRexGVSSelector(X, y, ien_control)
 ien_res = ien.select()
 print("selected:    ", sorted(ien.selected_indices))
 print("lambda2_used:", round(ien_res.lambda2_used, 4))

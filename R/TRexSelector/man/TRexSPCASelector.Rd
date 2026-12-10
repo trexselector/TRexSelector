@@ -31,8 +31,7 @@ the explained variance 0.
 set.seed(1)
 n <- 100; p <- 30
 X <- matrix(rnorm(n * p), n, p)
-sel <- trex_spca_selector(X, M = 2, tFDR = 0.2,
-                          spca_control = trex_spca_control(K = 5))
+sel <- trex_spca_selector(X, trex_spca_control(tFDR = 0.2, M = 2, K = 5))
 sel$select()
 sel$adjusted_explained_variance
 sel$active_sets
@@ -70,6 +69,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_control]{trex_gvs_control()}},
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
+\code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_screening_selector]{trex_screening_selector()}},
@@ -130,15 +130,7 @@ support.}
   Create a new TRexSPCASelector.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{TRexSPCASelector$new(
-  X,
-  M,
-  tFDR,
-  spca_control = trex_spca_control(),
-  seed = -1L,
-  verbose = FALSE,
-  ...
-)}
+    \preformatted{TRexSPCASelector$new(X, spca_control = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -147,16 +139,9 @@ support.}
       \item{\code{X}}{Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in
 \code{"READ_WRITE"} mode. Both are bound without a copy. \code{X} is centered in place
 during \code{select()} and restored on return.}
-      \item{\code{M}}{Number of sparse principal components, 1 to \code{min(n, p)}.}
-      \item{\code{tFDR}}{Target FDR level of each component, in \code{[0, 1]}.}
-      \item{\code{spca_control}}{A control list from \code{\link{trex_spca_control}()}
-(default: \code{trex_spca_control()}).}
-      \item{\code{seed}}{Random seed. A negative value (default: -1) gives a run that is not
-reproducible. Each component runs with its own seed derived from it.}
-      \item{\code{verbose}}{Whether to print one line per component (default: \code{FALSE}). The
-T-Rex+GVS runs stay quiet.}
-      \item{\code{...}}{Takes the old name \code{control} of the argument \code{spca_control} for one release.
-The old name is deprecated and warns.}
+      \item{\code{spca_control}}{A control list from \code{\link{trex_spca_control}()}, with the target
+\code{tFDR} of each component, the number of components \code{M}, the \code{seed} and the
+output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}.}
     }
     \if{html}{\out{</div>}}
   }

@@ -23,6 +23,7 @@
 // trex_spca include
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
 #include <utils/logging/logger.hpp>
+#include "control_init.hpp"
 #include "deprecation.hpp"
 #include "design_views.hpp"
 #include "trex_gvs_bindings.hpp"
@@ -49,23 +50,15 @@ public:
      * @brief Construct a PyTRexSPCASelector.
      *
      * @param X        Design matrix (n × p) — accessed zero-copy via Eigen::Map.
-     * @param M        Number of sparse PCs to extract.
-     * @param tFDR     Target false discovery rate in (0, 1).
      * @param ctrl     Algorithmic control parameters.
-     * @param seed     Random seed (-1 for non-deterministic).
-     * @param verbose  Enable verbose output.
      */
     PyTRexSPCASelector(
         Eigen::Ref<Eigen::MatrixXd> X,
-        Eigen::Index M,
-        double tFDR,
-        const TRexSPCAControl& ctrl,
-        int seed,
-        bool verbose
+        const TRexSPCAControl& ctrl
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(), X.rows(), X.cols());
         selector_ = trex_py::with_library_warnings([&]() {
-            return std::make_unique<TRexSPCASelector>(*X_map_, M, tFDR, ctrl, seed, verbose);
+            return std::make_unique<TRexSPCASelector>(*X_map_, ctrl);
         });
     }
 
@@ -77,17 +70,13 @@ public:
      */
     PyTRexSPCASelector(
         const DesignArray& X,
-        Eigen::Index M,
-        double tFDR,
-        const TRexSPCAControl& ctrl,
-        int seed,
-        bool verbose
+        const TRexSPCAControl& ctrl
     ) : PyTRexSPCASelector(
             Eigen::Ref<Eigen::MatrixXd>(reader_design_map(
                 X, true, "X",
                 "TRexSPCASelector centers the design in place and restores it on return, which "
                 "needs a writable array.")),
-            M, tFDR, ctrl, seed, verbose) {}
+            ctrl) {}
 
     /** @brief Run the T-Rex sparse PCA selection. */
     void select() { trex_py::with_library_warnings([&]() { selector_->select(); }); }
@@ -128,7 +117,7 @@ inline void bind_trex_spca(py::module& m) {
     // TRexSPCAControl
     // =========================================================================
 
-    py::class_<TRexSPCAControl, tg::TRexGVSControl>(m, "TRexSPCAControl",
+    py::class_<TRexSPCAControl, tg::TRexGVSControl> spca_control_class(m, "TRexSPCAControl",
         "Control parameters of the T-Rex sparse PCA selector: the settings of TRexControl, those of "
         "TRexGVSControl for the T-Rex+GVS run of each component, and the loading assembly, on one level.\n"
         "\n"
@@ -149,13 +138,18 @@ inline void bind_trex_spca(py::module& m) {
         "\n"
         "cv_n_lambda is 1000 here and 100 in TRexGVSControl: a component regresses its PCA score, a response "
         "without noise, so the CV error falls toward the floor of the grid, and the finer grid keeps the 1SE "
-        "pick off its last point.")
+        "pick off its last point.");
+    spca_control_class
         .def(py::init<>())
+        .def_readwrite("M", &TRexSPCAControl::M,
+                       "Number of sparse principal components, 1 to min(n, p) (default: 2).")
         .def_readwrite("spca_mode",                  &TRexSPCAControl::spca_mode,
                        "Assembly of the sparse loading vectors (default: ACTIVE_SET).")
         .def_readwrite("lambda2_ridge_loadings", &TRexSPCAControl::lambda2_ridge_loadings,
                        "Ridge penalty of the loading assembly in ACTIVE_SET mode (default: 1e-6). "
                        "Not used in THRESHOLDED mode.");
+    trex_py::def_keyword_init<TRexSPCAControl>(spca_control_class, "TRexSPCAControl");
+    trex_py::def_copy<TRexSPCAControl>(spca_control_class);
 
 
     // =========================================================================
@@ -224,29 +218,19 @@ inline void bind_trex_spca(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Index, double,
-                      const TRexSPCAControl&, int, bool>(),
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, const TRexSPCAControl&>(),
              py::arg("X"),
-             py::arg("M"),
-             py::arg("tFDR"),
              py::arg("spca_control") = TRexSPCAControl(),
-             py::arg("seed")    = -1,
-             py::arg("verbose") = false,
              py::keep_alive<1, 2>(),
              "Construct the selector. X (n x p) is used without a copy and is centered in place "
-             "during select() and restored on return. M is the number of sparse principal "
-             "components, 1 to min(n, p). tFDR is the target FDR level of each component, in "
-             "[0, 1]. A negative seed (default: -1) gives a run that is not reproducible, and "
-             "each component runs with its own seed derived from it. verbose prints one line per "
-             "component (default: False), and the T-Rex+GVS runs stay quiet.")
-        .def(py::init<const DesignArray&, Eigen::Index, double,
-                      const TRexSPCAControl&, int, bool>(),
+             "during select() and restored on return. The control holds M, the number of sparse "
+             "principal components, 1 to min(n, p), and tFDR, the target FDR level of each component, "
+             "in [0, 1]. A negative seed of the control (default: -1) gives a run that is not "
+             "reproducible, and each component runs with its own seed derived from it. verbose prints "
+             "one line per component (default: False), and the T-Rex+GVS runs stay quiet.")
+        .def(py::init<const DesignArray&, const TRexSPCAControl&>(),
              py::arg("X").noconvert(),
-             py::arg("M"),
-             py::arg("tFDR"),
              py::arg("spca_control") = TRexSPCAControl(),
-             py::arg("seed")    = -1,
-             py::arg("verbose") = false,
              py::keep_alive<1, 2>(),
              "A design that is not writable is refused with ValueError: the selector centers the "
              "design in place and restores it on return, whatever the scaling mode.")

@@ -68,9 +68,10 @@ int main() {
     doc.begin("run");
     //! [run]
     TRexSPCAControl spca_control;   // loading assembly, elastic net of each component, random experiments
+    spca_control.M = 2;             // two sparse components (the default)
     spca_control.K = 10;
-
-    TRexSPCASelector spca(X_map, /*M=*/2, /*tFDR=*/0.1, spca_control, /*seed=*/9, /*verbose=*/false);
+    spca_control.seed = 9;
+    TRexSPCASelector spca(X_map, spca_control);
     const auto& res = spca.select();
     print_active_sets(res.active_sets);
     //! [run]
@@ -105,7 +106,8 @@ int main() {
     TRexSPCAControl thr_control = spca_control;
     thr_control.spca_mode = SPCAMode::THRESHOLDED;
 
-    TRexSPCASelector thr(X_map, 2, 0.1, thr_control, 9, false);
+    thr_control.seed = 9;
+    TRexSPCASelector thr(X_map, thr_control);
     const auto& thr_res = thr.select();
     for (Eigen::Index m = 0; m < 2; ++m) {
         std::cout << "loading " << m + 1 << ", non-zero at:";

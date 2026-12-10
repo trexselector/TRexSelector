@@ -54,6 +54,8 @@ namespace dummygen = trex::utils::datageneration::dummygen;
 static tc::TRexControl prepare_screening_base_control(tc::TRexControl ctrl)
 {
     ctrl.max_dummy_multiplier = 1;
+    // T-Rex+Screening estimates the FDR and does not use a target
+    ctrl.tFDR = 0.0;
     return ctrl;
 }
 
@@ -64,11 +66,20 @@ TRexScreeningSelector::TRexScreeningSelector(
     TRexScreeningControl screening_control,
     int  seed,
     bool verbose
-) : tc::TRexSelector(X, y,
-                     /*tFDR=*/0.0,  // T-Rex+Screening does not use FDR calibration
-                     prepare_screening_base_control(screening_control),
-                     seed,
-                     verbose),
+) : TRexScreeningSelector(X, y, [&] {
+        screening_control.seed    = seed;
+        screening_control.verbose = verbose;
+        return std::move(screening_control);
+    }())
+{
+}
+
+
+TRexScreeningSelector::TRexScreeningSelector(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::VectorXd>& y,
+    TRexScreeningControl screening_control
+) : tc::TRexSelector(X, y, prepare_screening_base_control(screening_control)),
     screening_control_(std::move(screening_control))
 {
     validate_screening_trex_strategy();

@@ -7,7 +7,7 @@ import numpy
 import numpy.typing
 import scipy.sparse
 import typing
-__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'NormalizationParams', 'NormalizedDesign', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexBiobankScreeningStatistics', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovResult', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_K', 'default_lambda2_grid', 'gamma_to_K', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
+__all__: list[str] = ['ACTIVE_SET', 'AR1', 'BT', 'BTSelectionMode', 'CALIBRATED', 'CV_1SE_CCD', 'CV_1SE_IEN_CCD', 'CV_1SE_SVD', 'CV_1SE_TIK_SVD', 'CV_MIN_CCD', 'CV_MIN_IEN_CCD', 'CV_MIN_SVD', 'CV_MIN_TIK_SVD', 'DAMethod', 'DummyClusters', 'DummyDistribution', 'EN', 'EQUI', 'FeasibleOnly', 'GROUP_CENTERING', 'GROUP_MAJORITY', 'GVSLambda2Method', 'GVSType', 'HCONCAT', 'IEN', 'L2', 'LLoopStrategy', 'Lambda2CVDiagnostics', 'Lambda2PickInfo', 'Lambda2PilotResult', 'Lambda2PowerRuleControl', 'Lambda2PowerRuleResult', 'Lambda2Probe', 'MAJORITY', 'NN', 'NONE', 'NormalizationParams', 'NormalizedDesign', 'PERMUTATION', 'PERMUTATION_SEEDED', 'PILOT_KNEE', 'PRIOR_GROUPS', 'PilotStatistic', 'RFaithful', 'SEEDED', 'SKIPL', 'SPARSE_GENERAL', 'SPCAMode', 'STANDARD', 'ScalingMode', 'ScreeningMethod', 'TACGP', 'TAFS', 'TENET', 'TENET_AUG', 'TGP', 'THRESHOLDED', 'TIENET', 'TIENET_AUG', 'TIKNET', 'TLARS', 'TLASSO', 'TMP', 'TNCGMP', 'TOMP', 'TOOLS', 'TREX', 'TREX_DA_AR1', 'TREX_DA_BLOCK_EQUI', 'TREX_DA_EQUI', 'TREX_DA_NN', 'TRexBiobankScreeningControl', 'TRexBiobankScreeningResult', 'TRexBiobankScreeningSelector', 'TRexBiobankScreeningStatistics', 'TRexControl', 'TRexDAControl', 'TRexDAResult', 'TRexDASelector', 'TRexGVSControl', 'TRexGVSResult', 'TRexGVSSelector', 'TRexResult', 'TRexSPCAControl', 'TRexSPCAResult', 'TRexSPCASelector', 'TRexScreeningControl', 'TRexScreeningResult', 'TRexScreeningSelector', 'TRexSelector', 'TRexTikhonovControl', 'TRexTikhonovResult', 'TRexTikhonovSelector', 'TSTAGEWISE', 'TSTEPWISE', 'TSolverParams', 'TSolverType', 'TikhonovLambda2Method', 'TikhonovPenaltyStructure', 'ZSCORE', 'build_group_centering_K', 'default_lambda2_grid', 'gamma_to_K', 'gvs_lambda2_power_rule', 'normalize_design', 'tikhonov_lambda2_power_rule']
 class BTSelectionMode:
     """
     Deprecated. Which cells of the calibration grid may win the selection of the methods BT, NN and PRIOR_GROUPS. Ignored by AR1 and EQUI.
@@ -776,6 +776,44 @@ class Lambda2PilotResult:
         """
         Wall-clock seconds of the whole pilot.
         """
+class Lambda2PowerRuleControl:
+    """
+    The control of the lambda2 power rules: the grid and the knee. The control of the selector, the other input of a rule, holds everything the probes share. Construct it with keywords, Lambda2PowerRuleControl(grid=[0, 1, 10], knee_tolerance=0), or set the fields.
+    """
+    def __copy__(self) -> Lambda2PowerRuleControl:
+        """
+        An independent copy of the control.
+        """
+    def __deepcopy__(self, memo: dict) -> Lambda2PowerRuleControl:
+        """
+        An independent copy of the control.
+        """
+    @typing.overload
+    def __init__(self) -> None:
+        """
+        The defaults: the grid of the pilot rule and the knee tolerance 1.
+        """
+    @typing.overload
+    def __init__(self, **kwargs) -> None:
+        """
+        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        """
+    @property
+    def grid(self) -> list[float]:
+        """
+        lambda2 candidates (>= 0, finite), stated for columns of unit L2 norm. The rule sorts them and drops duplicates. Under ScalingMode.ZSCORE the probes run at these values times n - 1. Default: default_lambda2_grid(), the grid of the pilot rule. Keep 0 on the grid so that no penalty is an admissible answer.
+        """
+    @grid.setter
+    def grid(self, arg0: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex]) -> None:
+        ...
+    @property
+    def knee_tolerance(self) -> float:
+        """
+        How many selections below the largest count still count as on the plateau. Default 1, and 0 reads the largest selection, ties toward the smallest lambda2.
+        """
+    @knee_tolerance.setter
+    def knee_tolerance(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
 class Lambda2PowerRuleResult:
     """
     The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags.
@@ -829,6 +867,11 @@ class Lambda2PowerRuleResult:
     def seconds(self) -> float:
         """
         Wall-clock seconds of the whole profile.
+        """
+    @property
+    def seed(self) -> int:
+        """
+        The seed of every probe: the seed of the control, or the one drawn for a negative seed. A control with this seed repeats the profile.
         """
 class Lambda2Probe:
     """
@@ -1112,8 +1155,22 @@ class TRexBiobankScreeningControl(TRexScreeningControl):
     """
     Control parameters for TRexBiobankScreeningSelector: the settings of TRexControl, those of TRexScreeningControl for the screening runs, and the two FDR bounds, on one level. The base settings serve the screening runs and the fallback T-Rex selector. use_bootstrap_ci has no effect, because the biobank screening computes the ordinary and the bootstrap variant for every phenotype. The L-loop strategies HCONCAT and SKIPL are refused, as by TRexScreeningSelector.
     """
+    def __copy__(self) -> TRexBiobankScreeningControl:
+        """
+        An independent copy of the control.
+        """
+    def __deepcopy__(self, memo: dict) -> TRexBiobankScreeningControl:
+        """
+        An independent copy of the control.
+        """
+    @typing.overload
     def __init__(self) -> None:
         ...
+    @typing.overload
+    def __init__(self, **kwargs) -> None:
+        """
+        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        """
     @property
     def lower_bound_FDR(self) -> float:
         """
@@ -1213,32 +1270,32 @@ class TRexBiobankScreeningSelector:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, biobank_screening_control: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
         """
-        Construct for a single phenotype (1-D y). X and y are accessed zero-copy. A negative seed (default: -1) gives a run that is not reproducible.
+        Construct for a single phenotype (1-D y). X and y are accessed zero-copy. A negative seed of the control (default: -1) gives a run that is not reproducible. tFDR of the control is the target of the fallback T-Rex selector.
         """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], Y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, biobank_screening_control: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], Y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
         """
         Construct for multiple phenotypes (2-D Y). X and Y are accessed zero-copy. Phenotype i (0-based) runs with seed + i, so the phenotypes draw independent dummies and a single phenotype is reproduced by a single-phenotype run with that seed.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, biobank_screening_control: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
         """
         Single phenotype (1-D y). Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], Y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, biobank_screening_control: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], Y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
         """
         Multiple phenotypes (2-D Y). Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], Y: numpy.typing.NDArray[numpy.float64], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, biobank_screening_control: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], Y: numpy.typing.NDArray[numpy.float64], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
         """
         Multiple phenotypes (2-D Y) with a response matrix that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Y must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector only reads Y.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], Y: numpy.typing.NDArray[numpy.float64], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, biobank_screening_control: TRexBiobankScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], Y: numpy.typing.NDArray[numpy.float64], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
         """
         Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
@@ -1290,10 +1347,24 @@ class TRexBiobankScreeningStatistics:
         """
 class TRexControl:
     """
-    Control parameters for the core T-Rex selection algorithm.
+    Control of the T-Rex selector: the target FDR level tFDR, the settings of the algorithm, the seed and the output verbose. Every selector takes its data and one control, which derives from this one. Construct it with keywords, TRexControl(tFDR=0.2, K=50, seed=42), or set the fields.
     """
+    def __copy__(self) -> TRexControl:
+        """
+        An independent copy of the control.
+        """
+    def __deepcopy__(self, memo: dict) -> TRexControl:
+        """
+        An independent copy of the control.
+        """
+    @typing.overload
     def __init__(self) -> None:
         ...
+    @typing.overload
+    def __init__(self, **kwargs) -> None:
+        """
+        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        """
     @property
     def K(self) -> int:
         """
@@ -1375,6 +1446,14 @@ class TRexControl:
     def scaling_mode(self, arg0: ScalingMode) -> None:
         ...
     @property
+    def seed(self) -> int:
+        """
+        Random seed (default -1). A seed of 0 or more makes the run deterministic and reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware entropy source, and the run is not reproducible bit by bit. A Monte Carlo study gives every trial a seed of its own, or uses -1.
+        """
+    @seed.setter
+    def seed(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    @property
     def solver_params(self) -> TSolverParams:
         """
         Hyperparameters for the selected solver.
@@ -1389,6 +1468,14 @@ class TRexControl:
         """
     @solver_type.setter
     def solver_type(self, arg0: TSolverType) -> None:
+        ...
+    @property
+    def tFDR(self) -> float:
+        """
+        Target FDR level in [0, 1] (default 0.1). T-Rex+Screening estimates the FDR and does not use it.
+        """
+    @tFDR.setter
+    def tFDR(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     @property
     def tloop_max_stagnant_steps(self) -> int:
@@ -1422,12 +1509,34 @@ class TRexControl:
     @use_memory_mapping.setter
     def use_memory_mapping(self, arg0: bool) -> None:
         ...
+    @property
+    def verbose(self) -> bool:
+        """
+        Whether to print progress (default True, False for the biobank screening and T-Rex+SPCA).
+        """
+    @verbose.setter
+    def verbose(self, arg0: bool) -> None:
+        ...
 class TRexDAControl(TRexControl):
     """
     Control parameters for TRexDASelector: the settings of TRexControl and the dependency-aware settings on one level. T-Rex+DA puts no restriction on a base setting.
     """
+    def __copy__(self) -> TRexDAControl:
+        """
+        An independent copy of the control.
+        """
+    def __deepcopy__(self, memo: dict) -> TRexDAControl:
+        """
+        An independent copy of the control.
+        """
+    @typing.overload
     def __init__(self) -> None:
         ...
+    @typing.overload
+    def __init__(self, **kwargs) -> None:
+        """
+        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        """
     @property
     def bt_selection_mode(self) -> BTSelectionMode:
         """
@@ -1614,13 +1723,13 @@ class TRexDASelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, da_control: TRexDAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], da_control: TRexDAControl = ...) -> None:
         """
-        Construct the DA selector. X and y are accessed zero-copy via Eigen::Map. A negative seed
-        (default: -1) gives a run that is not reproducible.
+        Construct the DA selector. X and y are accessed zero-copy via Eigen::Map. A negative seed of
+        the control (default: -1) gives a run that is not reproducible.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, da_control: TRexDAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], da_control: TRexDAControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
@@ -1660,8 +1769,22 @@ class TRexGVSControl(TRexControl):
     """
     Control parameters for TRexGVSSelector: the settings of TRexControl and the group settings on one level. A fresh control names the solver TENET, where TRexControl names TLARS. Two base settings follow a rule of the selector: solver_type names TENET or TENET_AUG with gvs_type EN and TIENET or TIENET_AUG with IEN, where the default TENET stands for TIENET, and the L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.
     """
+    def __copy__(self) -> TRexGVSControl:
+        """
+        An independent copy of the control.
+        """
+    def __deepcopy__(self, memo: dict) -> TRexGVSControl:
+        """
+        An independent copy of the control.
+        """
+    @typing.overload
     def __init__(self) -> None:
         ...
+    @typing.overload
+    def __init__(self, **kwargs) -> None:
+        """
+        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        """
     @property
     def corr_max(self) -> float:
         """
@@ -1847,14 +1970,14 @@ class TRexGVSSelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], gvs_control: TRexGVSControl = ...) -> None:
         """
         Construct the GVS selector. X and y are accessed zero-copy via Eigen::Map. A solver that does not
-        fit the track raises ValueError. A negative seed (default: -1) gives a run that is not
-        reproducible.
+        fit the track raises ValueError. A negative seed of the control (default: -1) gives a run that
+        is not reproducible.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], gvs_control: TRexGVSControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
@@ -1961,7 +2084,29 @@ class TRexSPCAControl(TRexGVSControl):
 
     cv_n_lambda is 1000 here and 100 in TRexGVSControl: a component regresses its PCA score, a response without noise, so the CV error falls toward the floor of the grid, and the finer grid keeps the 1SE pick off its last point.
     """
+    def __copy__(self) -> TRexSPCAControl:
+        """
+        An independent copy of the control.
+        """
+    def __deepcopy__(self, memo: dict) -> TRexSPCAControl:
+        """
+        An independent copy of the control.
+        """
+    @typing.overload
     def __init__(self) -> None:
+        ...
+    @typing.overload
+    def __init__(self, **kwargs) -> None:
+        """
+        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        """
+    @property
+    def M(self) -> int:
+        """
+        Number of sparse principal components, 1 to min(n, p) (default: 2).
+        """
+    @M.setter
+    def M(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
     @property
     def lambda2_ridge_loadings(self) -> float:
@@ -2059,12 +2204,12 @@ class TRexSPCASelector:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, spca_control: TRexSPCAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], spca_control: TRexSPCAControl = ...) -> None:
         """
-        Construct the selector. X (n x p) is used without a copy and is centered in place during select() and restored on return. M is the number of sparse principal components, 1 to min(n, p). tFDR is the target FDR level of each component, in [0, 1]. A negative seed (default: -1) gives a run that is not reproducible, and each component runs with its own seed derived from it. verbose prints one line per component (default: False), and the T-Rex+GVS runs stay quiet.
+        Construct the selector. X (n x p) is used without a copy and is centered in place during select() and restored on return. The control holds M, the number of sparse principal components, 1 to min(n, p), and tFDR, the target FDR level of each component, in [0, 1]. A negative seed of the control (default: -1) gives a run that is not reproducible, and each component runs with its own seed derived from it. verbose prints one line per component (default: False), and the T-Rex+GVS runs stay quiet.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], M: typing.SupportsInt | typing.SupportsIndex, tFDR: typing.SupportsFloat | typing.SupportsIndex, spca_control: TRexSPCAControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = False) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], spca_control: TRexSPCAControl = ...) -> None:
         """
         A design that is not writable is refused with ValueError: the selector centers the design in place and restores it on return, whatever the scaling mode.
         """
@@ -2080,8 +2225,22 @@ class TRexScreeningControl(TRexControl):
     """
     Control parameters for TRexScreeningSelector: the settings of TRexControl and the screening settings on one level. Two base settings follow a rule of the selector: max_dummy_multiplier is pinned to 1, because the screening runs with exactly L = p dummies, and the L-loop strategies HCONCAT and SKIPL are refused.
     """
+    def __copy__(self) -> TRexScreeningControl:
+        """
+        An independent copy of the control.
+        """
+    def __deepcopy__(self, memo: dict) -> TRexScreeningControl:
+        """
+        An independent copy of the control.
+        """
+    @typing.overload
     def __init__(self) -> None:
         ...
+    @typing.overload
+    def __init__(self, **kwargs) -> None:
+        """
+        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        """
     @property
     def R_boot(self) -> int:
         """
@@ -2214,13 +2373,14 @@ class TRexScreeningSelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screening_control: TRexScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screening_control: TRexScreeningControl = ...) -> None:
         """
         Construct the screening selector. X and y are accessed zero-copy via Eigen::Map. A negative
-        seed (default: -1) gives a run that is not reproducible.
+        seed of the control (default: -1) gives a run that is not reproducible. tFDR of the control has
+        no effect, because the screening estimates the FDR.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screening_control: TRexScreeningControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screening_control: TRexScreeningControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
@@ -2263,12 +2423,12 @@ class TRexSelector:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, trex_control: TRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], trex_control: TRexControl = ...) -> None:
         """
         Construct the selector. X is used without a copy, y is copied by the selector.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, trex_control: TRexControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], trex_control: TRexControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
@@ -2374,8 +2534,22 @@ class TRexTikhonovControl(TRexControl):
     """
     Control parameters of the Tikhonov selector: the settings of TRexControl, the penalty (a p x p PSD matrix tikhonov_K, sparse or dense, or GROUP_CENTERING built from groups), the rule for lambda2, and the dummies, on one level. A fresh control names the solver TIKNET, where TRexControl names TLARS. Two base settings follow a rule of the selector: solver_type has to be TIKNET, and the L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused while cluster_dummies is on.
     """
+    def __copy__(self) -> TRexTikhonovControl:
+        """
+        An independent copy of the control.
+        """
+    def __deepcopy__(self, memo: dict) -> TRexTikhonovControl:
+        """
+        An independent copy of the control.
+        """
+    @typing.overload
     def __init__(self) -> None:
         ...
+    @typing.overload
+    def __init__(self, **kwargs) -> None:
+        """
+        Keyword constructor: every keyword names a field. The fields stay writable afterwards.
+        """
     @property
     def cluster_dummies(self) -> bool:
         """
@@ -2647,12 +2821,12 @@ class TRexTikhonovSelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tikhonov_control: TRexTikhonovControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_control: TRexTikhonovControl = ...) -> None:
         """
         Construct the Tikhonov selector. X and y are accessed zero-copy via Eigen::Map. solver_type of the control must be TIKNET, its default: any other solver, TLARS included, raises ValueError.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tikhonov_control: TRexTikhonovControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = -1, verbose: bool = True) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_control: TRexTikhonovControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
@@ -2946,17 +3120,17 @@ def gamma_to_K(gamma: scipy.sparse.csc_matrix) -> scipy.sparse.csc_matrix:
     """
     Build the penalty matrix K = Gamma^T Gamma from a (q x p) Tikhonov operator Gamma, a scipy.sparse matrix or a dense array. Returns a scipy.sparse.csc_matrix (p x p).
     """
-def gvs_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, gvs_control: TRexGVSControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
+def gvs_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], gvs_control: TRexGVSControl = ..., rule_control: Lambda2PowerRuleControl = ...) -> Lambda2PowerRuleResult:
     """
-    The power rule on the GVS selector: one selection per value of grid for lambda2, the ridge part of the elastic net or of the informed elastic net, with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. gvs_control is taken as by TRexGVSSelector, and its lambda2 is replaced per probe. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control the FDR. A negative seed is refused.
+    The power rule on the GVS selector: one selection per value of the grid of rule_control for lambda2, the ridge part of the elastic net or of the informed elastic net, with one seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. gvs_control is taken as by TRexGVSSelector, and its lambda2 is replaced per probe. Its tFDR and seed are those of every probe, a negative seed draws one, which the result reports, and its verbose prints one line per grid value while the probes run quiet. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control the FDR.
     """
 def normalize_design(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], scaling_mode: ScalingMode = ..., eps: typing.SupportsFloat | typing.SupportsIndex = 1e-06, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> NormalizedDesign:
     """
     Apply the selectors' data normalization to copies of X and y and return a NormalizedDesign with the normalized copies X and y and their parameters params (scaling_mode, X_means, X_scales, y_mean). Under ScalingMode.NONE the copies equal the inputs and the parameters are the identity. X and y stay unchanged. eps is the dead-column threshold on the working L2 norm (the selectors use the solver tolerance, default 1e-6). n_threads is the thread budget of the column passes (None: the library's default budget, utils.get_num_threads(), initially 1). Raises ValueError when X and y differ in their number of rows, on a non-finite entry or a dead column (constant under L2 / ZSCORE, all-zero under NONE), naming the column (0-based).
     """
-def tikhonov_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tFDR: typing.SupportsFloat | typing.SupportsIndex = 0.1, tikhonov_control: TRexTikhonovControl = ..., seed: typing.SupportsInt | typing.SupportsIndex = 0, grid: collections.abc.Sequence[typing.SupportsFloat | typing.SupportsIndex] = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0], knee_tolerance: typing.SupportsFloat | typing.SupportsIndex = 1.0, verbose: bool = False) -> Lambda2PowerRuleResult:
+def tikhonov_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_control: TRexTikhonovControl = ..., rule_control: Lambda2PowerRuleControl = ...) -> Lambda2PowerRuleResult:
     """
-    The knee of the full lambda2 profile of the Tikhonov T-Rex: one selection per grid value with the same seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest lambda2). This is the reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control the FDR.
+    The knee of the full lambda2 profile of the Tikhonov T-Rex: one selection per value of the grid of rule_control with one seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest lambda2). This is the reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. The tFDR and the seed of tikhonov_control are those of every probe, a negative seed draws one, which the result reports, and its verbose prints one line per grid value while the probes run quiet. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control the FDR.
     """
 ACTIVE_SET: SPCAMode  # value = <SPCAMode.ACTIVE_SET: 0>
 AR1: DAMethod  # value = <DAMethod.AR1: 0>

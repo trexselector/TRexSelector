@@ -415,7 +415,7 @@ def test_a_selector_that_holds_the_view_blocks_close(tmp_path):
     X = np.asfortranarray(rng.standard_normal((40, 12)))
     y = X[:, 0] - X[:, 1] + rng.standard_normal(40)
     m = MemoryMappedMatrix.from_array(X, str(tmp_path / "design.bin"))
-    selector = tsn.TRexSelector(m.to_numpy(), y, tFDR=0.2, seed=1, verbose=False)
+    selector = tsn.TRexSelector(m.to_numpy(), y, tsn.TRexControl(tFDR=0.2, seed=1, verbose=False))
     with pytest.raises(BufferError, match="1 view of to_numpy\\(\\) is still alive"):
         m.close()
     del selector
@@ -506,9 +506,15 @@ def test_set_temp_dir_moves_the_memory_mapped_dummies(tmp_path):
         set_temp_dir(str(gone))
         gone.rmdir()                                        # the folder vanishes after the setter
         with pytest.raises(RuntimeError, match=re.escape(f"temporary directory '{gone}', which does not exist")):
-            tsn.TRexSelector(X, y, tFDR=0.2, trex_control=control, seed=1, verbose=False).select()
+            control.tFDR = 0.2
+            control.seed = 1
+            control.verbose = False
+            tsn.TRexSelector(X, y, control).select()
         set_temp_dir(str(tmp_path))
-        sel = tsn.TRexSelector(X, y, tFDR=0.2, trex_control=control, seed=1, verbose=False)
+        control.tFDR = 0.2
+        control.seed = 1
+        control.verbose = False
+        sel = tsn.TRexSelector(X, y, control)
         sel.select()
         del sel
     finally:
