@@ -10,6 +10,47 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-11
 
+#### Fix: The ML classes and the solvers check before they act, a NaN is refused where a range is checked
+
+- Step 3a of notes/plan/harmony_fixes.md, the contracts of the ML classes and of plain values. His word of
+  2026-12-11 on the three rules: every getter of a fitted quantity throws before fit(), the tolerance is
+  positive and finite, and every setter of a T-solver refuses an invalid argument and changes nothing.
+- SVD (B1). `SVD(block_size = 0)` did not end on the Gram path and on the randomized path, and a negative
+  block ended in std::bad_alloc. The constructor refuses a block below 1. R refused it already.
+- PCA (B2). `fit(X, M)` with M below 1 centered and normalized X and dropped an earlier fit before it threw.
+  The check of M stands with the other shape checks now, before anything is touched.
+- The clustering (B3). The memory-mapped distance matrix checks the free space of its volume before it makes
+  its sparse file, as the memory-mapped matrix and the dummy files do. A full disk ended in SIGBUS before.
+- Getters before fit() (B4). In RidgeCV, ElasticNetCV and ElasticNet every getter of a fitted quantity stops
+  with std::logic_error and a text that names it, such as "RidgeCV: get_index_min() called before fit().".
+  Before, the index getters answered 0 (1 in R), the vector getters an empty vector, and ElasticNet checked
+  nothing. ElasticNet has a fitted state for it. The two internal CV classes of the lambda2 rules keep their
+  form, because only the selectors read them, behind a fit.
+- NaN (B5). 33 range checks in 17 files had the form `x < a || x > b`, which a NaN passes. They have the
+  negated form of their siblings now: `opt_thresh`, `lambda2` and `rho_afs` of the selector, `corr_max` of
+  T-Rex+GVS, the penalties of the elastic-net solvers and `rho` of T-AFS, `lambda`, the ratios, `alpha` and
+  `gamma` of the ML classes, the anchor of RidgeCV, and the parameters of the data generators.
+- The tolerance (B6). `tol` must be positive and finite. The selector, the solvers and `set_tolerance()`
+  refuse another value. Before, the selector replaced `tol <= 0` and NaN by machine epsilon without a word
+  while its solvers ran with the raw value, and the setter took any number. R NEWS under "Changed".
+- Setters (B12). `set_kahan_refresh_interval(0)` throws and keeps the interval, where it warned and kept it.
+  The warning for an interval above 100 stays, and so does the documented clamp of the tie floor.
+- The dummy warning (B13). Dummy columns of near-zero scale are reported in one warning per call, with their
+  number and the first of them, whatever `verbose` says. It was the one warning that showed under `verbose`
+  alone, once per column.
+- The R glue of the memory-mapped matrix (B15) refuses a negative size with a text of the package.
+- Tests. C++: the block size, PCA with M below 1, the free-space check, every getter of the three classes
+  with its text, the tolerance and the Kahan interval, a NaN at the selector, the solvers and the ML classes,
+  and the one dummy warning. Python and R: the same refusals with their texts. The claims of R NEWS are run on
+  the released 2.0.3 (notes/research/harmony_audit/probes/step3a_claims_2_0_3.R). C++ 860, Python 1,234,
+  R 4,178, all without a warning.
+- Round y on the working tree (2026-12-11, build_2026-12-11l, logs in
+  notes/tools/platform/logs_round_y_worktree_2bc54c2c_2026-12-11) was green on all eight steps: C++ 860 of 860
+  on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,178 on macOS and 4,169 on Ubuntu, with
+  WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,234 without a warning on macOS,
+  Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two NOTEs
+  of the container, Sphinx without a warning.
+
 #### Fix: The R glue checks its counts, a result holds zeros before select(), the Python SPCA result is a copy
 
 - Step 2 of notes/plan/harmony_fixes.md, the memory safety of the bindings. Step 1 had run the six points that

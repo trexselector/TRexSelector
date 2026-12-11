@@ -287,6 +287,9 @@ public:
      *                 Larger values (50-100) reduce computational cost for stability.
      *
      * @note Must be called before execute_step(); Typical range: 10 - 50.
+     *
+     * @throws std::invalid_argument for an interval of 0. The interval stays as
+     *         it was then. An interval above 100 is taken with a warning.
      */
     void set_kahan_refresh_interval(std::size_t interval);
 

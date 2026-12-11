@@ -20,6 +20,7 @@
 #include <numeric>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // Eigen includes
@@ -167,7 +168,7 @@ public:
             throw std::invalid_argument(
                 "RidgeCV: fit(): n_lambda must be positive");
         }
-        if (lambda_ratio <= 0.0) {
+        if (!(lambda_ratio > 0.0)) {
             throw std::invalid_argument(
                 "RidgeCV: fit(): lambda_ratio must be positive");
         }
@@ -213,7 +214,7 @@ public:
         Xsty_c = Xsty_c.cwiseQuotient(x_scale_full);
         const double c_max = Xsty_c.cwiseAbs().maxCoeff();
 
-        if (c_max <= 1e-12) {
+        if (!(c_max > 1e-12) || !std::isfinite(c_max)) {
             throw std::runtime_error(
                 "RidgeCV: fit(): y is (nearly) orthogonal to X; "
                 "lambda grid anchor c_max ≈ 0.");
@@ -459,17 +460,17 @@ public:
     // ------------------------------------------------------------
 
     /** @brief Lambda grid that was searched. */
-    const Eigen::VectorXd& get_lambdas() const noexcept { return lambdas_; }
+    const Eigen::VectorXd& get_lambdas() const { check_fitted("get_lambdas"); return lambdas_; }
 
     /** @brief Per-lambda mean CV-MSE across folds. */
-    const Eigen::VectorXd& get_cv_mse() const noexcept { return cv_mse_; }
+    const Eigen::VectorXd& get_cv_mse() const { check_fitted("get_cv_mse"); return cv_mse_; }
 
     /** @brief Per-lambda standard error of the CV-MSE mean across folds. */
-    const Eigen::VectorXd& get_cv_sem() const noexcept { return cv_sem_; }
+    const Eigen::VectorXd& get_cv_sem() const { check_fitted("get_cv_sem"); return cv_sem_; }
 
     /** @brief Lambda minimising the mean CV-MSE (glmnet's `lambda.min`). */
     double get_cv_min() const {
-        check_fitted();
+        check_fitted("get_cv_min");
         return lambdas_(idx_min_);
     }
 
@@ -477,15 +478,15 @@ public:
      *         (glmnet's `lambda.1se`).
      */
     double get_cv_1se() const {
-        check_fitted();
+        check_fitted("get_cv_1se");
         return lambdas_(idx_1se_);
     }
 
     /** @brief Index of the lambda minimising mean CV-MSE. */
-    Eigen::Index get_index_min() const noexcept { return idx_min_; }
+    Eigen::Index get_index_min() const { check_fitted("get_index_min"); return idx_min_; }
 
     /** @brief Index of the largest lambda within one SE of the minimum. */
-    Eigen::Index get_index_1se() const noexcept { return idx_1se_; }
+    Eigen::Index get_index_1se() const { check_fitted("get_index_1se"); return idx_1se_; }
 
     /** @brief True when the ridge fit INTERPOLATES its training folds in the
      *         lambda -> 0 limit, i.e. p >= the smallest training-fold size.
@@ -504,12 +505,13 @@ public:
      *  picks are comfortably interior — idx_min 558/1000 at n=150,p=100 and
      *  179/1000 at n=200,p=500 — so no grid retuning was warranted. This
      *  accessor exists to make that verifiable per run rather than assumed. */
-    bool is_interpolating() const noexcept { return interpolates_; }
+    bool is_interpolating() const { check_fitted("is_interpolating"); return interpolates_; }
 
     /** @brief True when `get_cv_min()` or `get_cv_1se()` landed on the FIRST or LAST
      *         grid point — the pick is then the grid boundary, not an
      *         optimum, and `lambda_ratio` / `n_lambda` need widening. */
-    bool is_selection_at_grid_edge() const noexcept {
+    bool is_selection_at_grid_edge() const {
+        check_fitted("is_selection_at_grid_edge");
         const Eigen::Index K = lambdas_.size();
         if (K == 0) { return false; }
         return idx_min_ == 0 || idx_min_ == K - 1 ||
@@ -638,10 +640,9 @@ private:
     // ------------------------------------------------------------
 
     /** @brief Check if the model has been fitted. */
-    void check_fitted() const {
+    void check_fitted(const char* getter) const {
         if (!fitted_) {
-            throw std::runtime_error(
-                "RidgeCV: call fit() before using this method");
+            throw std::logic_error(std::string("RidgeCV: ") + getter + "() called before fit().");
         }
     }
 

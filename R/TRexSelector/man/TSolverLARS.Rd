@@ -187,8 +187,8 @@ between exact refreshes of the compensated sums).
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{interval}}{Positive integer. 0 keeps the current interval with a warning, and a negative
-value or NA stops with an error.}
+      \item{\code{interval}}{Positive integer. Another value stops with an error, and the interval
+stays as it was. An interval above 100 is taken with a warning.}
     }
     \if{html}{\out{</div>}}
   }

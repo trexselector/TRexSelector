@@ -52,7 +52,7 @@ namespace predictor_policy {
     struct StudentT {
         double df;
         explicit StudentT(double df = 5.0) : df(df) {
-            if (df <= 0.0) { throw std::invalid_argument("df must be > 0"); }
+            if (!(df > 0.0)) { throw std::invalid_argument("df must be > 0"); }
         }
     };
 
@@ -61,7 +61,7 @@ namespace predictor_policy {
         double location;
         double scale;
         explicit Gumbel(double loc = 0.0, double sc = 1.0) : location(loc), scale(sc) {
-            if (sc <= 0.0) { throw std::invalid_argument("scale must be > 0"); }
+            if (!(sc > 0.0)) { throw std::invalid_argument("scale must be > 0"); }
         }
     };
 

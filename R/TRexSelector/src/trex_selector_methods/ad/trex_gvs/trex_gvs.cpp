@@ -213,7 +213,7 @@ TRexGVSSelector::TRexGVSSelector(
 
 void TRexGVSSelector::validate_gvs_parameters() const {
 
-    if (gvs_control_.corr_max < 0.0 || gvs_control_.corr_max > 1.0) {
+    if (!(gvs_control_.corr_max >= 0.0 && gvs_control_.corr_max <= 1.0)) {
         throw std::invalid_argument(
             "TRexGVSSelector: corr_max must be in [0, 1]. Got: " +
             std::to_string(gvs_control_.corr_max));

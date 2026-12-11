@@ -13,12 +13,17 @@
 
 // std includes
 #include <algorithm>
+#include <stdexcept>
+#include <limits>
+#include <cmath>
 
 // Eigen includes
 #include <Eigen/Dense>
 
 // tsolvers includes
 #include <tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp>
+#include <tsolvers/ad/linear_model/lars_based/tsolver_enet.hpp>
+#include <tsolvers/ad/linear_model/afs_based/tsolver_afs.hpp>
 
 // utils includes
 #include <utils/datageneration/utils_datagen.hpp>
@@ -147,6 +152,59 @@ TEST_F(TSolverInitTest, RestoreReversesPreprocessing) {
  *         options start from the same tie-break engine state (reproducible
  *         runs also where exact ties occur); a negative seed draws from
  *         std::random_device. Readers, so both share the fixture buffers. */
+/** @brief The tolerance of a solver is positive and finite. The options and the setter refuse another value,
+ *  the design stays untouched by a refused construction, and the Kahan setter refuses an interval of 0. */
+TEST_F(TSolverInitTest, ToleranceAndKahanIntervalAreChecked) {
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+    const Eigen::MatrixXd X_before = X;
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+
+    for (const double bad : {0.0, -1e-6, nan, inf}) {
+        trex::tsolvers::ad::TSolverOptions options;
+        options.tol = bad;
+        EXPECT_THROW(TSolverLARS(X_map, D_map, y_map, options), std::invalid_argument) << "tol = " << bad;
+        EXPECT_TRUE(X == X_before) << "tol = " << bad;
+    }
+
+    TSolverLARS solver(X_map, D_map, y_map);
+    for (const double bad : {0.0, -1e-6, nan, inf}) {
+        EXPECT_THROW(solver.set_tolerance(bad), std::invalid_argument) << "tol = " << bad;
+    }
+    EXPECT_NO_THROW(solver.set_tolerance(1e-9));
+
+    const std::size_t interval = solver.get_kahan_refresh_interval();
+    try {
+        solver.set_kahan_refresh_interval(0);
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_STREQ(e.what(), "T-solver: the Kahan refresh interval must be at least 1. Got: 0");
+    }
+    EXPECT_EQ(solver.get_kahan_refresh_interval(), interval);
+    solver.set_kahan_refresh_interval(7);
+    EXPECT_EQ(solver.get_kahan_refresh_interval(), 7u);
+}
+
+/** @brief A NaN is no penalty and no step fraction: the solvers refuse it as they refuse a value outside the
+ *  range. */
+TEST_F(TSolverInitTest, ANaNOptionIsRefused) {
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    trex::tsolvers::ad::TSolverOptions penalty;
+    penalty.lambda2 = nan;
+    EXPECT_THROW(TSolverENET(X_map, D_map, y_map, penalty), std::invalid_argument);
+
+    trex::tsolvers::ad::TSolverOptions fraction;
+    fraction.rho_afs = nan;
+    EXPECT_THROW(trex::tsolvers::ad::linear_model::afs_based::TSolverAFS(X_map, D_map, y_map, fraction),
+                 std::invalid_argument);
+}
+
 TEST_F(TSolverInitTest, DefaultTieSeedIsReproducible) {
     Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
     Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());

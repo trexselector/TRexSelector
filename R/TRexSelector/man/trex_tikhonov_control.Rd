@@ -258,8 +258,8 @@ store nothing: "SEEDED" is the storage-free twin of "STANDARD"
 (bit-identical to "STANDARD" for the same seed) and "PERMUTATION_SEEDED"
 the storage-free twin of "PERMUTATION".}
 
-\item{tol}{Numerical tolerance of the selector (default: 1e-6): the threshold of
-its own comparisons and the tolerance of the solvers in its random experiments.
+\item{tol}{Numerical tolerance of the selector (default: 1e-6), positive and finite: the
+threshold of its own comparisons and the tolerance of the solvers in its random experiments.
 A stand-alone solver defaults to machine epsilon (\code{\link{tsolver_options}}).
 The two tolerances serve different purposes and differ on purpose.}
 

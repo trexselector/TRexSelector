@@ -70,6 +70,9 @@ XPtr<MemoryMappedMatrix<double>> mmap_matrix_create(
     int mode_idx = 1
 ) {
 
+    if (rows < 0 || cols < 0 || rows == NA_INTEGER || cols == NA_INTEGER) {
+        stop("mem_matrix(): rows and cols must be 0 or more.");
+    }
     AccessMode mode = (mode_idx == 0) ? AccessMode::READ_ONLY : AccessMode::READ_WRITE;
     return XPtr<MemoryMappedMatrix<double>>(
         new MemoryMappedMatrix<double>(filename,
@@ -96,6 +99,9 @@ XPtr<MemoryMappedMatrix<double>> mmap_matrix_new(
     int cols,
     bool overwrite
 ) {
+    if (rows < 0 || cols < 0 || rows == NA_INTEGER || cols == NA_INTEGER) {
+        stop("mem_create(): rows and cols must be 0 or more.");
+    }
     // The class has no copy and no move: the object is built in place
     return XPtr<MemoryMappedMatrix<double>>(
         new MemoryMappedMatrix<double>(MemoryMappedMatrix<double>::create(

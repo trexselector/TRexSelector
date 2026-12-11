@@ -10,6 +10,7 @@
 // =================================================================================
 
 // TRex includes
+#include <algorithm>
 #include <utils/logging/logger.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_data_normalizer.hpp>
 
@@ -229,7 +230,7 @@ void denormalize_X(Eigen::Ref<Eigen::MatrixXd> X,
 
 void center_and_l2_normalize_matrix(Eigen::Ref<Eigen::MatrixXd> M,
                                  double eps,
-                                 bool verbose,
+                                 [[maybe_unused]] bool verbose,
                                  ScalingMode mode,
                                  int n_threads) {
 
@@ -243,7 +244,10 @@ void center_and_l2_normalize_matrix(Eigen::Ref<Eigen::MatrixXd> M,
     [[maybe_unused]] const int nt = ::trex::utils::openmp::threads_for(
         n_threads, static_cast<double>(n) * static_cast<double>(p));
 
-    #pragma omp parallel for num_threads(nt) if (nt > 1)
+    // Columns without a scale are counted in the loop and reported once behind it
+    Eigen::Index without_scale = 0;
+    Eigen::Index first_without_scale = p;
+    #pragma omp parallel for num_threads(nt) if (nt > 1) reduction(+:without_scale) reduction(min:first_without_scale)
     for (Eigen::Index j = 0; j < p; ++j) {
         ::trex::utils::openmp::team_probe::record();
 
@@ -254,16 +258,17 @@ void center_and_l2_normalize_matrix(Eigen::Ref<Eigen::MatrixXd> M,
         double scale_j = M.col(j).norm() / sd_factor;
 
         if (scale_j < eps) {
-            if (verbose) {
-                #pragma omp critical
-                TREX_WARN( "Warning: Dummy column " << j
-                          << " has near-zero scale. Skipping normalization." );
-            }
+            ++without_scale;
+            first_without_scale = std::min(first_without_scale, j);
             scale_j = 1.0;
         }
 
         // Normalize column j
         M.col(j).array() /= scale_j;
+    }
+    if (without_scale > 0) {
+        TREX_WARN( "Warning: " << without_scale << " dummy column(s) have near-zero scale and are not "
+                  "normalized, the first is column " << first_without_scale << "." );
     }
 }
 

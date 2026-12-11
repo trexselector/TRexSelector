@@ -65,7 +65,7 @@ TSolverENET::TSolverENET(
 }
 
 double TSolverENET::validate_lambda2(double x) {
-    if (x < 0.0) {
+    if (!(x >= 0.0)) {
         throw std::invalid_argument("Ridge penalty lambda2 must be non-negative");
     }
     return x;

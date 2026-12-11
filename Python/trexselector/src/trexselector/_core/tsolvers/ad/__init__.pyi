@@ -130,7 +130,7 @@ class TSolverOptions:
     @property
     def tol(self) -> float:
         """
-        Numerical tolerance of the solver's internal comparisons. Default: machine epsilon. A
+        Numerical tolerance of the solver's internal comparisons, positive and finite. Default: machine epsilon. A
         selector sets its own tolerance on the solvers it runs (1e-6 by default).
         """
     @tol.setter

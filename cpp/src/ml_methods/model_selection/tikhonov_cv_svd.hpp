@@ -742,7 +742,7 @@ private:
         if (n_lambda <= 0)
             throw std::invalid_argument(
                 "lambda2 rule CV_*_TIK_SVD: n_lambda must be positive");
-        if (lambda_ratio <= 0.0)
+        if (!(lambda_ratio > 0.0))
             throw std::invalid_argument(
                 "lambda2 rule CV_*_TIK_SVD: lambda_ratio must be positive");
     }

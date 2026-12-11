@@ -30,7 +30,7 @@ TSolverAFS::TSolverAFS(
     const TSolverOptions& options)
     : TSolverBase(X, D, y, options), rho_(options.rho_afs) {
 
-    if (rho_ <= 0.0 || rho_ > 1.0) {
+    if (!(rho_ > 0.0 && rho_ <= 1.0)) {
         throw std::invalid_argument("TSolverAFS: rho must be in the range (0, 1].");
     }
 

@@ -23,12 +23,14 @@
 // std includes
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <vector>
 
 // project includes
 #include <utils/datageneration/utils_dummygen.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_data_normalizer.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_dummy_generator.hpp>
+#include <utils/logging/logger.hpp>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -90,6 +92,24 @@ const ModeCase kModes[] = {
 
 /** @brief Initial generation: every column centered + on-scale, for both
  *         modes and several distributions. */
+/** @brief Dummy columns without a scale are reported in one warning, whatever verbose says, with their number
+ *  and the first of them. */
+TEST(DummyScaling, ColumnsWithoutScaleAreReportedInOneWarning) {
+    Eigen::MatrixXd M = Eigen::MatrixXd::Random(20, 5);
+    M.col(1).setConstant(2.0);
+    M.col(3).setZero();
+    trex::utils::logging::ScopedWarningCollector collector;
+    dn::center_and_l2_normalize_matrix(M, 1e-12, /*verbose=*/false, dn::ScalingMode::L2, 1);
+    const std::vector<std::string> texts = collector.take();
+    ASSERT_EQ(texts.size(), 1u);
+    EXPECT_EQ(texts[0],
+              "Warning: 2 dummy column(s) have near-zero scale and are not normalized, the first is column 1.");
+
+    Eigen::MatrixXd good = Eigen::MatrixXd::Random(20, 5);
+    dn::center_and_l2_normalize_matrix(good, 1e-12, /*verbose=*/true, dn::ScalingMode::L2, 1);
+    EXPECT_TRUE(collector.take().empty());
+}
+
 TEST(DummyScaling, GenerateAndStoreColumnsCenteredAndScaled) {
     const std::size_t n = 40, p = 25, K = 3;
 

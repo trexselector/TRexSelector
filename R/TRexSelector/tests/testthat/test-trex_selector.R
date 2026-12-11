@@ -690,3 +690,18 @@ test_that("a count of a control that is negative or missing stops with a text th
   # The range of a count stays with the library
   expect_error(trex_selector(X, y, trex_control(K = 1, verbose = FALSE)), "K must be >= 2. Got: 1", fixed = TRUE)
 })
+
+
+test_that("the tolerance is positive and finite, and a NaN is refused where a range is checked", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X[, 1:15] + 0
+  y <- Gauss_data$y
+  for (tol in c(0, -1e-6, NaN, Inf)) {
+    expect_error(trex_selector(X, y, trex_control(tol = tol, verbose = FALSE)),
+                 "tol must be positive and finite. Got: ", fixed = TRUE)
+  }
+  expect_error(trex_selector(X, y, trex_control(opt_thresh = NaN, verbose = FALSE)),
+               "opt_thresh must be in [0, 1]. Got: nan", fixed = TRUE)
+  expect_error(trex_selector(X, y, trex_control(lambda2 = NaN, verbose = FALSE)),
+               "lambda2 must be >= 0.0. Got: nan", fixed = TRUE)
+})

@@ -339,3 +339,22 @@ def test_elasticnet_cv_deterministic_under_seed(regression_data):
     b = ElasticNetCV().fit(X, y, alpha=0.5, n_folds=5, n_lambda=50, seed=3)
     assert a.get_cv_min() == b.get_cv_min()
     assert np.allclose(np.asarray(a.get_cv_mse()), np.asarray(b.get_cv_mse()))
+
+
+def test_a_getter_of_a_fitted_quantity_stops_before_fit_and_names_itself():
+    from trexselector.ml_methods import ElasticNet, ElasticNetCV, RidgeCV
+
+    cases = [(RidgeCV, "RidgeCV", ["get_lambdas", "get_cv_mse", "get_cv_sem", "get_cv_min", "get_cv_1se",
+                                   "get_index_min", "get_index_1se", "is_selection_at_grid_edge"]),
+             (ElasticNetCV, "ElasticNetCV", ["get_lambdas", "get_cv_mse", "get_cv_sem", "get_cv_min", "get_cv_1se",
+                                             "get_index_min", "get_index_1se", "is_selection_at_grid_edge",
+                                             "is_grid_truncated"]),
+             (ElasticNet, "ElasticNet", ["get_lambdas", "get_coef", "get_intercepts"])]
+    for make, name, getters in cases:
+        model = make()
+        for getter in getters:
+            if not hasattr(model, getter):
+                continue
+            with pytest.raises(RuntimeError) as error:
+                getattr(model, getter)()
+            assert str(error.value) == f"{name}: {getter}() called before fit()."

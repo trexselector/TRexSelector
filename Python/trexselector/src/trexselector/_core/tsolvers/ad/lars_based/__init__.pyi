@@ -196,7 +196,7 @@ class TSolverENET:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """
@@ -397,7 +397,7 @@ class TSolverENETAug:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """
@@ -596,7 +596,7 @@ class TSolverIENET:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """
@@ -806,7 +806,7 @@ class TSolverIENETAug:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """
@@ -982,7 +982,7 @@ class TSolverLARS:
         """
     def set_kahan_refresh_interval(self, interval: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
-        Set the Kahan summation refresh interval (call before execute_step).
+        Set the Kahan summation refresh interval (call before execute_step), at least 1. An interval of 0 raises ValueError, and the interval stays as it was. An interval above 100 is taken with a warning.
         """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
@@ -994,7 +994,7 @@ class TSolverLARS:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """
@@ -1188,7 +1188,7 @@ class TSolverLASSO:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """
@@ -1383,7 +1383,7 @@ class TSolverStagewise:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """
@@ -1563,7 +1563,7 @@ class TSolverStepwise:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """
@@ -1765,7 +1765,7 @@ class TSolverTIKNET:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """

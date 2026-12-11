@@ -23,6 +23,12 @@
 
 ## Changed
 
+* `tol` of a control and of `tsolver_options()` must be positive and finite, and so must the argument of
+  `set_tolerance()`. Another value stops with "tol must be positive and finite". Up to 2.0.3 a selector
+  replaced `tol <= 0` and `NaN` by machine epsilon without a word, while its solvers ran with the value as
+  given, and `set_tolerance()` took any number.
+* The warning for dummy columns of near-zero scale no longer depends on `verbose`. It comes once per call
+  and names the number of such columns and the first of them.
 * The voting grid of the selectors ends at its last level below 1, `1 - 1/K` for an even `K` (0.95 for the
   default `K = 20`), as in the T-Rex paper. Up to 2.0.3 it closed with the level `1 - .Machine$double.eps`,
   and the 1.x versions did so for an even `K`. A selection of the variables that all `K` random experiments
@@ -195,10 +201,21 @@
   `tsolver_options(tie_seed = NA)` when the solver is built. In 2.0.3 such a value was converted without a
   check and the call returned without a word. A negative `tie_seed` of the options keeps its meaning, a seed
   from the entropy source.
-* `set_kahan_refresh_interval()` of a T-solver of the LARS family stops for a negative or missing interval. In
-  2.0.3 an interval of -1 was stored as the largest count there is, so the refresh never ran, and the solver
-  reported an interval of -1. The two warnings of the setter, for an interval of 0 and for a large one, are
-  warnings of R now and can be caught.
+* `set_kahan_refresh_interval()` of a T-solver of the LARS family stops for an interval that is negative,
+  missing or 0, and the interval stays as it was. In 2.0.3 an interval of -1 was stored as the largest count
+  there is, so the refresh never ran, and the solver reported an interval of -1, and an interval of 0 gave a
+  line on the console. The warning for an interval above 100 is a warning of R now and can be caught.
+* `ml_svd(block_size = 0)` is refused by the library as well, so the C++ library and the Python package no
+  longer run without an end on a wide design or on the randomized path. R refused the value before.
+* A getter of a fitted quantity of `ml_ridge_cv()`, `ml_elastic_net_cv()` and `ml_elastic_net()` stops
+  before `fit()` with a text that names it, such as "RidgeCV: get_index_min() called before fit().". In 2.0.3
+  `index_min()` and `index_1se()` answered 1 and `get_lambdas()` an empty vector, which a caller could not
+  tell from a result.
+* A `NaN` is refused where a range is checked: `opt_thresh`, `lambda2` and `rho_afs` of a control, `lambda2`
+  and `rho_afs` of `tsolver_options()`, `corr_max` of `trex_gvs_control()`, and the ratio and `alpha` of the
+  cross-validations. In 2.0.3 a `NaN` passed these checks.
+* `mem_matrix()` and `mem_create()` stop for a negative size with a text of the package, where 2.0.3 gave
+  "size_t overflow in 18446744073709551615 * 2".
 * `fit()` of `ml_ridge_cv()` and of `ml_elastic_net_cv()` stops for a seed that is negative, missing or above
   4294967295, and takes a seed above the integers of R. In 2.0.3 a negative or missing seed was converted
   without a check.

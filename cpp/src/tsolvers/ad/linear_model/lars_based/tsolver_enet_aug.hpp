@@ -398,7 +398,7 @@ public:
     double get_alpha() const;
 
     /** @brief Set the tolerance on the wrapper and on the inner solver. */
-    void set_tolerance(double tol) override { eps_ = tol; inner_->set_tolerance(tol); }
+    void set_tolerance(double tol) override { eps_ = valid_tolerance(tol); inner_->set_tolerance(tol); }
 
     /** @brief Set the thread budget on the wrapper and on the inner solver
      *  (the inner solver owns every region). */

@@ -43,7 +43,7 @@ namespace noise_policy {
     struct StudentT {
         double df;
         explicit StudentT(double df = 5.0) : df(df) {
-            if (df <= 0.0) { throw std::invalid_argument("df must be > 0"); }
+            if (!(df > 0.0)) { throw std::invalid_argument("df must be > 0"); }
         }
     };
 
@@ -68,7 +68,7 @@ namespace noise_policy {
         double df;
         double separation;
         explicit StudentTMixture(double df = 5.0, double sep = 2.0) : df(df), separation(sep) {
-            if (df <= 0.0) { throw std::invalid_argument("df must be > 0"); }
+            if (!(df > 0.0)) { throw std::invalid_argument("df must be > 0"); }
         }
     };
 
@@ -132,7 +132,7 @@ inline void add_noise(
     const noise_policy::Normal&,
     unsigned int noise_seed
 ) {
-    if (noise_std < 0) {
+    if (!(noise_std >= 0)) {
         throw std::invalid_argument("Noise standard deviation must be non-negative.");
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add
@@ -161,7 +161,7 @@ inline void add_noise(
     const noise_policy::StudentT& policy,
     unsigned int noise_seed
 ) {
-    if (noise_std < 0) {
+    if (!(noise_std >= 0)) {
         throw std::invalid_argument("Noise standard deviation must be non-negative.");
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add
@@ -193,7 +193,7 @@ inline void add_noise(
     const noise_policy::AR1& policy,
     unsigned int noise_seed
 ) {
-    if (noise_std < 0) {
+    if (!(noise_std >= 0)) {
         throw std::invalid_argument("Noise standard deviation must be non-negative.");
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add
@@ -234,7 +234,7 @@ inline void add_noise(
     const noise_policy::NormalMixture& policy,
     unsigned int noise_seed
 ) {
-    if (noise_std < 0) {
+    if (!(noise_std >= 0)) {
         throw std::invalid_argument("Noise standard deviation must be non-negative.");
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add
@@ -268,7 +268,7 @@ inline void add_noise(
     const noise_policy::StudentTMixture& policy,
     unsigned int noise_seed
 ) {
-    if (noise_std < 0) {
+    if (!(noise_std >= 0)) {
         throw std::invalid_argument("Noise standard deviation must be non-negative.");
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add

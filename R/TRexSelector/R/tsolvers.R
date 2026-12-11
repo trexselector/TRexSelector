@@ -50,8 +50,8 @@ NULL
 #' @param scaling_mode \code{"L2"} (default) or \code{"ZSCORE"}, in any case, the
 #'   column scaling applied when \code{normalize} is \code{TRUE}.
 #' @param verbose Logical; print status and diagnostics. Default \code{FALSE}.
-#' @param tol Numerical tolerance of the solver's internal comparisons.
-#'   Default: machine epsilon. A selector sets its own tolerance on the
+#' @param tol Numerical tolerance of the solver's internal comparisons, positive
+#'   and finite. Default: machine epsilon. A selector sets its own tolerance on the
 #'   solvers it runs, \code{tol} of \code{\link{trex_control}} (1e-6 by
 #'   default).
 #' @param tie_seed Seed of the solver's tie-break engine. Default 0: a fixed
@@ -479,7 +479,8 @@ tsolver_options <- function(normalize = TRUE,
     },
 
     #' @description Set the numerical tolerance of the internal comparisons.
-    #' @param tol Positive numeric.
+    #' @param tol Positive and finite number. Another value stops with an error, and the
+    #'   tolerance stays as it was.
     #' @return Invisibly returns \code{self}.
     set_tolerance = function(tol) {
       tsolver_set_tolerance(self$ptr, as.numeric(tol))
@@ -615,8 +616,8 @@ tsolver_options <- function(normalize = TRUE,
     },
 
     #' @description Set the Kahan refresh interval.
-    #' @param interval Positive integer. 0 keeps the current interval with a warning, and a negative
-    #'   value or NA stops with an error.
+    #' @param interval Positive integer. Another value stops with an error, and the interval
+    #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
       tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))

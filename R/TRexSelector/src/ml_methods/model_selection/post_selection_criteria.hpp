@@ -157,7 +157,7 @@ inline double bic(double rss, Eigen::Index n, Eigen::Index k)
 /** @brief Extended BIC (Chen & Chen 2008): BIC + 2 gamma log C(p, k). */
 inline double ebic(double rss, Eigen::Index n, Eigen::Index k, Eigen::Index p, double gamma)
 {
-    if (gamma < 0.0) { throw std::invalid_argument("ebic: gamma must be >= 0"); }
+    if (!(gamma >= 0.0)) { throw std::invalid_argument("ebic: gamma must be >= 0"); }
     const double b = bic(rss, n, k);
     if (!fpc::isfinite(b)) { return b; }
     return b + 2.0 * gamma * log_binomial(p, k);

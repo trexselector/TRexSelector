@@ -43,7 +43,7 @@ TSolverTIKNET::TSolverTIKNET(
     : TSolverLARS(X, D, y, options, SolverTypeLarsBased::TIKNET),
       lambda2_(options.lambda2) {
 
-    if (lambda2_ < 0.0) {
+    if (!(lambda2_ >= 0.0)) {
         throw std::invalid_argument(
             "TSolverTIKNET: quadratic penalty lambda2 must be non-negative.");
     }

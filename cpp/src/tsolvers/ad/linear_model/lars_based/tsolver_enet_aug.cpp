@@ -148,7 +148,7 @@ TSolverENETAug::TSolverENETAug(
     eps_ = options.tol;
     // The wrapper builds its base by hand: the budget is set here and on the inner solver
     n_threads_ = resolve_thread_budget(options.n_threads);
-    if (lambda2 < 0.0) {
+    if (!(lambda2 >= 0.0)) {
         throw std::invalid_argument("TSolverENETAug: lambda2 must be non-negative.");
     }
     if (X.rows() != y.size() || D.rows() != X.rows()) {

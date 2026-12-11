@@ -185,6 +185,41 @@ TEST(AgglomerativeGuardsTest, RamBufferBeyondPhysicalMemoryIsRefused) {
                  std::runtime_error);
 }
 
+/** @brief The memory-mapped distance matrix checks the free space of its volume before it makes its file, as
+ *  the two other memory-mapped files of the library do. 1,000,000 objects need about 7 TiB. */
+TEST(AgglomerativeGuardsTest, MemoryMappedMatrixBeyondTheFreeSpaceIsRefused) {
+    namespace fs = std::filesystem;
+    struct RestoreTempDir {
+        ~RestoreTempDir() { trex::utils::set_global_temp_dir(""); }
+    } restore;
+    std::random_device rd;
+    const fs::path dir = fs::temp_directory_path() /
+                         ("trex_agglomerative_space_" + std::to_string(rd()) + "_" + std::to_string(rd()));
+    ASSERT_TRUE(fs::create_directory(dir));
+    trex::utils::set_global_temp_dir(dir.string());
+    std::error_code ec;
+    const fs::space_info space = fs::space(dir, ec);
+    if (ec || space.available >= (std::uintmax_t{6} << 40)) {
+        fs::remove_all(dir);
+        GTEST_SKIP() << "the volume cannot be asked or has room for the matrix";
+    }
+
+    using Policy = BlockTiledMatrixPolicy<
+        Eigen::MatrixXd, DistancePolicy<Eigen::MatrixXd, DistanceMetric::EUCLIDEAN>,
+        LinkageMethod::AVERAGE>;
+    const Eigen::MatrixXd data = Eigen::MatrixXd::Zero(1, 1'000'000);
+    try {
+        Policy policy(data, /*use_memory_mapping=*/true, /*verbose=*/false);
+        ADD_FAILURE() << "expected std::runtime_error";
+    } catch (const std::runtime_error& e) {
+        const std::string msg = e.what();
+        EXPECT_NE(msg.find("BlockTiledMatrix: the memory-mapped distance matrix"), std::string::npos) << msg;
+        EXPECT_NE(msg.find("of disk space"), std::string::npos) << msg;
+    }
+    EXPECT_TRUE(fs::is_empty(dir)) << "no file is left behind";
+    fs::remove_all(dir);
+}
+
 /** @brief The memory-mapped distance matrix names its file and the missing temporary directory. */
 TEST(AgglomerativeGuardsTest, MemoryMappedMatrixNamesAMissingTempDirectory) {
     namespace fs = std::filesystem;

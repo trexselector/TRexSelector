@@ -31,6 +31,7 @@
 #include <numeric>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // Eigen includes
@@ -335,30 +336,41 @@ public:
     // public member accessors ------------------------------------------------
 
     /** @brief @f$\lambda@f$ grid actually used (descending). */
-    const Eigen::VectorXd& get_lambdas() const noexcept { return lambdas_; }
+    const Eigen::VectorXd& get_lambdas() const { check_fitted("get_lambdas"); return lambdas_; }
 
     /** @brief Coefficient path in ORIGINAL predictor scale (p x n_lambda). */
-    const Eigen::MatrixXd& get_coef() const noexcept { return beta_; }
+    const Eigen::MatrixXd& get_coef() const { check_fitted("get_coef"); return beta_; }
 
     /** @brief Intercepts per @f$\lambda@f$ (n_lambda); zero if intercept=false. */
-    const Eigen::VectorXd& get_intercepts() const noexcept { return a0_; }
+    const Eigen::VectorXd& get_intercepts() const { check_fitted("get_intercepts"); return a0_; }
 
     /** @brief Fraction of null deviance explained at each fitted @f$\lambda@f$
      *         (glmnet `%Dev`); length equals the possibly-truncated grid. */
-    const Eigen::VectorXd& get_dev_ratio() const noexcept { return dev_ratio_; }
+    const Eigen::VectorXd& get_dev_ratio() const { check_fitted("get_dev_ratio"); return dev_ratio_; }
 
     /** @brief True if every @f$\lambda@f$ reached the convergence tolerance. */
-    bool get_converged() const noexcept { return n_nonconverged_ == 0; }
+    bool get_converged() const { check_fitted("get_converged"); return n_nonconverged_ == 0; }
 
     /** @brief Number of @f$\lambda@f$ points that hit `max_iter` without converging. */
-    int get_num_nonconverged() const noexcept { return n_nonconverged_; }
+    int get_num_nonconverged() const { check_fitted("get_num_nonconverged"); return n_nonconverged_; }
 
     /** @brief Predictions for new data: (X_new * beta).colwise() + a0. */
     Eigen::MatrixXd predict(Eigen::Ref<const Eigen::MatrixXd> X_new) const {
+        check_fitted("predict");
         return (X_new * beta_).rowwise() + a0_.transpose();
     }
 
 private:
+
+    /** @brief A getter of a fitted quantity stops before a fit, with a text that names it. */
+    void check_fitted(const char* getter) const {
+        if (!fitted_) {
+            throw std::logic_error(std::string("ElasticNet: ") + getter + "() called before fit().");
+        }
+    }
+
+    /** @brief True once a path is fitted. */
+    bool fitted_ = false;
 
     /** @brief Thread budget of the Eigen products of fit() (>= 1). */
     int n_threads_{::trex::utils::openmp::get_num_threads()};
@@ -503,6 +515,7 @@ private:
         for (Eigen::Index l = 0; l < Kfit; ++l) {
             a0_(l) = y_mean_ - x_mean_.dot(beta_.col(l));
         }
+        fitted_ = true;
     }
 
     // ---- low-memory engine: coordinate descent on the raw X ------------------
@@ -798,7 +811,7 @@ private:
             throw std::invalid_argument("ElasticNet: X.rows() != y.size()");
         if (X.rows() < 2)
             throw std::invalid_argument("ElasticNet: need n >= 2");
-        if (alpha < 0.0 || alpha > 1.0)
+        if (!(alpha >= 0.0 && alpha <= 1.0))
             throw std::invalid_argument("ElasticNet: alpha must be in [0,1]");
     }
 
@@ -1060,15 +1073,15 @@ public:
     }
 
     // public member accessors ------------------------------------------------
-    const Eigen::VectorXd& get_lambdas()  const noexcept { return lambdas_; }
-    const Eigen::VectorXd& get_cv_mse()   const noexcept { return cv_mse_; }
-    const Eigen::VectorXd& get_cv_sem()   const noexcept { return cv_sem_; }
+    const Eigen::VectorXd& get_lambdas() const { check_fitted("get_lambdas"); return lambdas_; }
+    const Eigen::VectorXd& get_cv_mse() const { check_fitted("get_cv_mse"); return cv_mse_; }
+    const Eigen::VectorXd& get_cv_sem() const { check_fitted("get_cv_sem"); return cv_sem_; }
 
-    double get_cv_min() const { check_fitted(); return lambdas_(idx_min_); }
-    double get_cv_1se() const { check_fitted(); return lambdas_(idx_1se_); }
+    double get_cv_min() const { check_fitted("get_cv_min"); return lambdas_(idx_min_); }
+    double get_cv_1se() const { check_fitted("get_cv_1se"); return lambdas_(idx_1se_); }
 
-    Eigen::Index get_index_min() const noexcept { return idx_min_; }
-    Eigen::Index get_index_1se() const noexcept { return idx_1se_; }
+    Eigen::Index get_index_min() const { check_fitted("get_index_min"); return idx_min_; }
+    Eigen::Index get_index_1se() const { check_fitted("get_index_1se"); return idx_1se_; }
 
     /** @brief True when `get_cv_min()` or `get_cv_1se()` landed on the FIRST or LAST
      *         grid point — the pick is the grid boundary, not an optimum.
@@ -1092,7 +1105,8 @@ public:
      *  Verified on both regimes (n=150,p=100 and n=200,p=500):
      *  picks interior at idx_min 61/100 and 88/100, idx_1se 50/100 and
      *  53/100 — no edge, no retuning warranted. */
-    bool is_selection_at_grid_edge() const noexcept {
+    bool is_selection_at_grid_edge() const {
+        check_fitted("is_selection_at_grid_edge");
         const Eigen::Index K = lambdas_.size();
         if (K == 0) { return false; }
         return idx_min_ == 0 || idx_min_ == K - 1 ||
@@ -1112,7 +1126,8 @@ public:
      *     with the CV still improving; widen `lambda_min_ratio`.
      *   - idx_min_ == 0 (largest lambda) is always the range ceiling,
      *     truncation cannot cause it. */
-    bool is_grid_truncated() const noexcept {
+    bool is_grid_truncated() const {
+        check_fitted("is_grid_truncated");
         return lambdas_.size() < n_lambda_requested_;
     }
 
@@ -1121,9 +1136,10 @@ private:
     /** @brief Thread budget of the Eigen products of fit() and the fold fits (>= 1). */
     int n_threads_{::trex::utils::openmp::get_num_threads()};
 
-    void check_fitted() const {
-        if (!fitted_)
-            throw std::runtime_error("ElasticNetCV: call fit() first");
+    void check_fitted(const char* getter) const {
+        if (!fitted_) {
+            throw std::logic_error(std::string("ElasticNetCV: ") + getter + "() called before fit().");
+        }
     }
 
     bool            fitted_  = false;

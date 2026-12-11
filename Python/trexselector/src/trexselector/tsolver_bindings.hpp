@@ -537,7 +537,8 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "collection writes back. It is True for a writer before restore() and False for a "
              "reader and after restore().")
         .def("set_tolerance", &PySolverWrapper<Solver>::set_tolerance, py::arg("tol"),
-             "Set the numerical tolerance used for internal numeric comparisons.")
+             "Set the numerical tolerance used for internal numeric comparisons, positive and finite. "
+             "Another value raises ValueError, and the tolerance stays as it was.")
         .def("set_tie_seed", &PySolverWrapper<Solver>::set_tie_seed, py::arg("seed"),
              "Set the random seed for reproducible tie-breaking among dummy candidates.")
         .def("set_num_threads", &PySolverWrapper<Solver>::set_num_threads, py::arg("n_threads"),
@@ -769,8 +770,8 @@ inline void bind_solver_options(py::module& m) {
             "Column scaling applied when normalize is True: TSolverScalingMode.L2 (default) or ZSCORE.")
        .def_readwrite("verbose", &TSolverOptions::verbose, "Print status and diagnostics. Default False.")
        .def_readwrite("tol", &TSolverOptions::tol,
-            "Numerical tolerance of the solver's internal comparisons. Default: machine epsilon. A\n"
-            "selector sets its own tolerance on the solvers it runs (1e-6 by default).")
+            "Numerical tolerance of the solver's internal comparisons, positive and finite. Default: machine "
+            "epsilon. A\nselector sets its own tolerance on the solvers it runs (1e-6 by default).")
        .def_readwrite("tie_seed", &TSolverOptions::tie_seed,
             "Seed of the tie-break engine. Default 0: a fixed seed, so a solver run is reproducible "
             "also where exact ties occur; < 0 seeds from std::random_device (nondeterministic).")
@@ -875,7 +876,9 @@ inline void bind_tsolvers_module(py::module& m) {
              "Get the current Kahan summation refresh interval.")
         .def("set_kahan_refresh_interval", &PySolverWrapper<TSolverLARS>::set_kahan_refresh_interval,
              py::arg("interval"),
-             "Set the Kahan summation refresh interval (call before execute_step).");
+             "Set the Kahan summation refresh interval (call before execute_step), at least 1. An interval of "
+             "0 raises ValueError, and the interval stays as it was. An interval above 100 is taken with a "
+             "warning.");
 
     bind_standard_tsolver<TSolverLASSO>(m_lars, "TSolverLASSO",
         "Terminating LASSO (T-LASSO) solver. The solver follows the LARS-LASSO path, the exact LASSO\n"

@@ -576,7 +576,7 @@ private:
             throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: X.rows() != y.size()");
         if (X.rows() < 2)
             throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: need n >= 2");
-        if (lambda2 < 0.0)
+        if (!(lambda2 >= 0.0))
             throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: lambda2 must be >= 0");
         if (grid.size() == 0)
             throw std::invalid_argument("lambda2 rule CV_*_IEN_CCD: lambda1_grid is empty");
@@ -928,7 +928,7 @@ private:
         if (n_lambda2 <= 0 || n_lambda1 <= 0)
             throw std::invalid_argument(
                 "lambda2 rule CV_*_IEN_CCD: grid sizes must be positive");
-        if (lambda2_ratio <= 0.0)
+        if (!(lambda2_ratio > 0.0))
             throw std::invalid_argument(
                 "lambda2 rule CV_*_IEN_CCD: lambda2_ratio must be positive");
 

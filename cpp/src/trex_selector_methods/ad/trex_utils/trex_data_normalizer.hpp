@@ -158,7 +158,7 @@ void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
  *
  * @param M Matrix to normalize (modified in-place).
  * @param eps Tolerance for zero-norm detection (default: machine epsilon).
- * @param verbose If true, warn about zero-norm columns.
+ * @param verbose Not read. The columns without a scale are reported in one warning in any case.
  * @param mode Column scaling convention (default: L2). ZSCORE divides by the
  *             sample SD (n-1) instead of the L2 norm; NONE is a no-op.
  * @param n_threads Thread budget of the column pass; the library's default

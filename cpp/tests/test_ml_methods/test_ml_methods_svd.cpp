@@ -46,6 +46,20 @@ Eigen::MatrixXd make_rank_m_matrix(Eigen::Index n, Eigen::Index p, Eigen::Index 
 // ========================================================================================
 
 /** @brief Computed factors have the expected shapes (tall matrix). */
+/** @brief A block of 0 or fewer columns is refused when the object is built: the block-wise passes of the
+ *  Gram path and of the randomized path would never end with it. */
+TEST(SVDSolverTest, BlockSizeBelowOneIsRefused) {
+    EXPECT_THROW(SVD(10'000, 0), std::invalid_argument);
+    EXPECT_THROW(SVD(10'000, -1), std::invalid_argument);
+    try {
+        SVD svd(10'000, 0);
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_STREQ(e.what(), "SVD: block_size must be at least 1. Got: 0");
+    }
+    EXPECT_NO_THROW(SVD(10'000, 1));
+}
+
 TEST(SVDSolverTest, Dimensions_TallMatrix) {
     const Eigen::Index n = 50, p = 20, M = 5;
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(n, p);

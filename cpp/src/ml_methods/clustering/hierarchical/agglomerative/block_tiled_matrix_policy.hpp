@@ -20,6 +20,7 @@
 #include <utils/logging/logger.hpp>
 #include <utils/global_temp_dir.hpp>
 #include <utils/checked_arith.hpp>
+#include <utils/disk_space.hpp>
 #include <utils/physical_memory.hpp>
 
 // std includes
@@ -276,6 +277,13 @@ public:
             std::uniform_int_distribution<uint64_t> dis;
             temp_filename_ = trex::utils::get_global_temp_dir() / ("trex_hac_matrix_" +
                              std::to_string(dis(gen)) + ".bin");
+
+            // The file is sparse, so a full disk would only show at a mapped write (SIGBUS)
+            trex::utils::disk_space::require_free_space(
+                temp_filename_.parent_path(), file_size_bytes,
+                "BlockTiledMatrix: the memory-mapped distance matrix '" + temp_filename_.string() + "'",
+                std::string("Free disk space or set another temporary directory (") +
+                    trex::utils::temp_dir_setter_names + ").");
 
             {
                 std::ofstream ofs(temp_filename_, std::ios::out | std::ios::binary);

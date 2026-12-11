@@ -78,7 +78,7 @@ public:
         if (n != y.size()) {
             throw std::invalid_argument("Ridge: solve(): X.rows() must match y.size().");
         }
-        if (lambda < 0.0) {
+        if (!(lambda >= 0.0)) {
             throw std::invalid_argument("Ridge: solve(): lambda must be >= 0.");
         }
 

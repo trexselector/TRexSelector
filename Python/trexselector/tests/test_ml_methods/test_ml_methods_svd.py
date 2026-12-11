@@ -98,3 +98,14 @@ def test_svd_low_rank_residual_bounded():
     sigma_next = res_full.S[M]
     residual = np.linalg.norm(X - res.U @ np.diag(res.S) @ res.V.T, 'fro')
     assert residual <= sigma_next * np.sqrt(min(n, p)) + 1e-8
+
+
+def test_a_block_size_below_one_is_refused():
+    # A block of 0 columns would never advance the block-wise passes of the Gram and the randomized path
+    from trexselector.ml_methods import SVD
+
+    for block_size in (0, -1):
+        with pytest.raises(ValueError) as error:
+            SVD(block_size=block_size)
+        assert str(error.value) == f"SVD: block_size must be at least 1. Got: {block_size}"
+    SVD(block_size=1)

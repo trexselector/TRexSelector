@@ -43,7 +43,7 @@ TSolverIENET::TSolverIENET(
       lambda2_(options.lambda2),
       groups_(groups) {
 
-    if (lambda2_ < 0.0) {
+    if (!(lambda2_ >= 0.0)) {
         throw std::invalid_argument(
             "TSolverIENET: group-ridge penalty lambda2 must be non-negative.");
     }

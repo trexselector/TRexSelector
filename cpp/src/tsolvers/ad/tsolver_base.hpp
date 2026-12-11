@@ -355,8 +355,10 @@ public:
     TSolverBase(TSolverBase&&) = default;
 
     /** @brief Sets numerical tolerance for numeric comparisons internally.
-     *  Virtual: the augmented wrappers forward it to their inner solver. */
-    virtual void set_tolerance(double tol) { eps_ = tol; }
+     *  Virtual: the augmented wrappers forward it to their inner solver.
+     *  @throws std::invalid_argument unless tol is positive and finite. The
+     *          tolerance stays as it was then. */
+    virtual void set_tolerance(double tol) { eps_ = valid_tolerance(tol); }
 
     /** @brief Old name of set_tolerance(), kept for one release. It is final,
      *  so an override of the old name fails to compile.
@@ -1011,6 +1013,10 @@ protected:
     /** @brief Budget from an option value: a value below 1 throws (through
      *  concat_msg, so the bindings see the message). */
     int resolve_thread_budget(int n_threads) const;
+
+    /** @brief The tolerance, if it is positive and finite.
+     *  @throws std::invalid_argument for another value. */
+    double valid_tolerance(double tol) const;
 
     /** @brief Threads for a region of the given work: 1 below the threshold,
      *  inside a caller's parallel region or with a budget of 1, else the

@@ -179,7 +179,7 @@ class TSolverAFS:
         """
     def set_tolerance(self, tol: typing.SupportsFloat | typing.SupportsIndex) -> None:
         """
-        Set the numerical tolerance used for internal numeric comparisons.
+        Set the numerical tolerance used for internal numeric comparisons, positive and finite. Another value raises ValueError, and the tolerance stays as it was.
         """
     def solver_type_to_string(self) -> str:
         """

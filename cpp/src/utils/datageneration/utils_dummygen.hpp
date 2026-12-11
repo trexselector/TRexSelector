@@ -348,7 +348,7 @@ struct DummyDistribution {
      * @return DummyDistribution instance for Uniform distribution.
      */
     static DummyDistribution uniform(double a = std::sqrt(3.0)) {
-        if (a <= 0.0) {
+        if (!(a > 0.0)) {
             throw std::invalid_argument("Uniform distribution parameter a must be > 0.");
         }
         DummyDistribution dist(Type::UNIFORM);
@@ -387,7 +387,7 @@ struct DummyDistribution {
      * @return DummyDistribution instance for Student's t-distribution.
      */
     static DummyDistribution student_t(double df = 5.0) {
-        if (df <= 0.0) {
+        if (!(df > 0.0)) {
             throw std::invalid_argument("Student-t degrees of freedom must be > 0.");
         }
         DummyDistribution dist(Type::STUDENT_T);
@@ -410,7 +410,7 @@ struct DummyDistribution {
      * @return DummyDistribution instance for Laplace distribution.
      */
     static DummyDistribution laplace(double location = 0.0, double scale = 1.0 / std::sqrt(2.0)) {
-        if (scale <= 0.0) {
+        if (!(scale > 0.0)) {
             throw std::invalid_argument("Laplace distribution scale parameter must be > 0.");
         }
         DummyDistribution dist(Type::LAPLACE);
@@ -435,7 +435,7 @@ struct DummyDistribution {
      * @return DummyDistribution instance for Gumbel distribution.
      */
     static DummyDistribution gumbel(double location = 0.0, double scale = 1.0) {
-        if (scale <= 0.0) {
+        if (!(scale > 0.0)) {
             throw std::invalid_argument("Gumbel distribution scale parameter must be > 0.");
         }
         DummyDistribution dist(Type::GUMBEL);
@@ -547,7 +547,7 @@ struct DummyDistribution {
      * @throws std::invalid_argument if s is not in (0, 1].
      */
     static DummyDistribution constrained_sparse_rademacher(const double s = 0.1) {
-        if (s <= 0.0 || s > 1.0) {
+        if (!(s > 0.0 && s <= 1.0)) {
             throw std::invalid_argument("Sparsity parameter s must be in (0, 1].");
         }
         DummyDistribution dist(Type::CONSTRAINED_SPARSE_RADEMACHER);
@@ -578,7 +578,7 @@ struct DummyDistribution {
         double location = 0.0,
         double scale = std::sqrt(3.0) / std::numbers::pi
     ) {
-        if (scale <= 0.0) {
+        if (!(scale > 0.0)) {
             throw std::invalid_argument("Logistic distribution scale parameter must be > 0.");
         }
         DummyDistribution dist(Type::LOGISTIC);

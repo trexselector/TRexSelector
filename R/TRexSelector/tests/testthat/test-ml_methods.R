@@ -1312,3 +1312,25 @@ test_that("the seed of a cross-validation is a whole number from 0 to 4294967295
   b <- ml_ridge_cv()$fit(X, y, n_folds = 5L, seed = 3e9)
   expect_identical(a$get_cv_mse(), b$get_cv_mse())
 })
+
+
+test_that("a getter of a fitted quantity stops before fit() and names itself", {
+  cv <- ml_ridge_cv()
+  for (getter in c("get_lambdas", "get_cv_mse", "get_cv_sem", "get_cv_min", "get_cv_1se", "get_index_min",
+                   "get_index_1se", "is_selection_at_grid_edge")) {
+    expect_error(cv[[getter]](), paste0("RidgeCV: ", getter, "() called before fit()."), fixed = TRUE)
+  }
+  cv <- ml_elastic_net_cv()
+  for (getter in c("get_lambdas", "get_cv_mse", "get_cv_sem", "get_cv_min", "get_cv_1se", "get_index_min",
+                   "get_index_1se", "is_selection_at_grid_edge", "is_grid_truncated")) {
+    expect_error(cv[[getter]](), paste0("ElasticNetCV: ", getter, "() called before fit()."), fixed = TRUE)
+  }
+  expect_error(ml_elastic_net()$get_coef(), "ElasticNet: get_coef() called before fit().", fixed = TRUE)
+  # An object that is not fitted still prints
+  expect_no_error(capture.output(print(ml_ridge_cv())))
+})
+
+test_that("mem_matrix() and mem_create() refuse a negative size with a text of the package", {
+  expect_error(mem_matrix(tempfile(fileext = ".bin"), -1, 2), "mem_matrix(): rows and cols must be 0 or more.",
+               fixed = TRUE)
+})

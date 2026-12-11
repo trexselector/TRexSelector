@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <random>
 #include <stdexcept>
+#include <string>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -70,7 +71,7 @@ public:
      * @param min_dim_thresh Minimum dimension size (for both n and p) at which the
      *                           Randomized SVD path is considered. Default: 10,000.
      * @param block_size         Column-block width used in cache-friendly matrix products
-     *                           inside the RedSVD and Gram SVD paths. Default: 1,024.
+     *                           inside the RedSVD and Gram SVD paths, at least 1. Default: 1,024.
      * @param n_threads          Thread budget of the Eigen products in the SVD paths (>= 1);
      *                           the library's default budget unless given.
      */
@@ -83,6 +84,10 @@ public:
     {
         if (n_threads < 1) {
             throw std::invalid_argument("SVD: n_threads must be >= 1.");
+        }
+        // A block of 0 columns would never advance the block-wise passes
+        if (block_size < 1) {
+            throw std::invalid_argument("SVD: block_size must be at least 1. Got: " + std::to_string(block_size));
         }
     }
 

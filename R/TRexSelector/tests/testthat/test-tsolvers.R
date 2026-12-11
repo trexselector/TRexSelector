@@ -830,13 +830,24 @@ test_that("the tie seed and the Kahan interval are checked before they reach the
   expect_error(s$set_kahan_refresh_interval(-1),
                "set_kahan_refresh_interval(): interval must be a count of 0 or more. Got: -1", fixed = TRUE)
   expect_error(s$set_kahan_refresh_interval(NA), "Got: NA", fixed = TRUE)
-  # 0 keeps the interval, and the solver says so in a warning of R
+  # 0 is refused as well, and the interval stays. A large interval is taken with a warning of R
   before <- s$get_kahan_refresh_interval()
-  expect_warning(s$set_kahan_refresh_interval(0), "Kahan refresh interval must be at least 1", fixed = TRUE)
+  expect_error(s$set_kahan_refresh_interval(0), "T-solver: the Kahan refresh interval must be at least 1. Got: 0",
+               fixed = TRUE)
   expect_identical(s$get_kahan_refresh_interval(), before)
+  expect_warning(s$set_kahan_refresh_interval(1000), "is large", fixed = TRUE)
+  expect_identical(s$get_kahan_refresh_interval(), 1000L)
+  # The tolerance is positive and finite, in the setter and in the options
+  for (bad in c(0, -1e-6, NaN, Inf)) {
+    expect_error(s$set_tolerance(bad), "T-solver: tol must be positive and finite. Got: ", fixed = TRUE)
+  }
+  expect_identical(s$set_tolerance(1e-9), s)
   s$restore()
   # The tie seed of the options: NA has no value, a negative seed draws from the entropy source
   expect_error(tsolver_lars(X, D, y, options = tsolver_options(tie_seed = NA)),
                "tsolver_options: tie_seed must be a whole number. Got: NA", fixed = TRUE)
   tsolver_lars(X, D, y, options = tsolver_options(tie_seed = -1))$restore()
+  expect_error(tsolver_lars(X, D, y, options = tsolver_options(tol = 0)),
+               "T-solver: tol must be positive and finite. Got: 0", fixed = TRUE)
+  expect_error(tsolver_enet(X, D, y, options = tsolver_options(lambda2 = NaN)), "lambda2", fixed = TRUE)
 })

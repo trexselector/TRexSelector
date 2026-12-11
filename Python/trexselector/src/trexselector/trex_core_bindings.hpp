@@ -327,9 +327,9 @@ inline void bind_trex_core(py::module& m_tsm) {
         .def_readwrite("ncgmp_variant", &disp::TSolverParams::ncgmp_variant, "NCGMP variant: 0 = LINE_SEARCH, 1 "
             "= FULLY_CORRECTIVE.")
         .def_readwrite("tol",           &disp::TSolverParams::tol,           "Numerical tolerance of the "
-            "selector (default 1e-6): the threshold of its own comparisons and the tolerance of the solvers in its "
-            "random experiments. A stand-alone solver defaults to machine epsilon (TSolverOptions.tol). The "
-            "two tolerances serve different purposes and differ on purpose.")
+            "selector (default 1e-6), positive and finite: the threshold of its own comparisons and the "
+            "tolerance of the solvers in its random experiments. A stand-alone solver defaults to machine "
+            "epsilon (TSolverOptions.tol). The two tolerances serve different purposes and differ on purpose.")
         .def_readwrite("exch_tie_alpha", &disp::TSolverParams::exch_tie_alpha, "Exchangeable-tie band width "
             "of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS) in pairwise ranking-noise sd "
             "units. -1 (default): the selector decides. TRexDASelector runs with 0.25, every other selector without "

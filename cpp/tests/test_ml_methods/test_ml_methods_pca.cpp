@@ -13,6 +13,7 @@
 
 // std includes
 #include <stdexcept>
+#include <string>
 
 // project ml_methods includes
 #include <ml_methods/pca/pca.hpp>
@@ -29,6 +30,35 @@ using namespace trex::ml_methods::pca;
 // ========================================================================================
 
 /** @brief Test fit() returns results with correct shapes. */
+/** @brief fit(X, M) with M below 1 stops before X is touched and before an earlier fit is dropped. */
+TEST(PCATest, MBelowOneLeavesTheMatrixAndAnEarlierFit) {
+    Eigen::MatrixXd first = Eigen::MatrixXd::Random(20, 5);
+    first.array() += 3.0;
+    Eigen::MatrixXd second = Eigen::MatrixXd::Random(20, 5);
+    second.array() += 3.0;
+    const Eigen::MatrixXd second_before = second;
+
+    PCA fresh;
+    for (const Eigen::Index M : {Eigen::Index{0}, Eigen::Index{-1}}) {
+        try {
+            fresh.fit(second, M);
+            FAIL() << "expected std::invalid_argument";
+        } catch (const std::invalid_argument& e) {
+            EXPECT_EQ(std::string(e.what()), "PCA: M must be at least 1. Got: " + std::to_string(M));
+        }
+        EXPECT_TRUE(second == second_before) << "X changed for M = " << M;
+    }
+
+    PCA pca;
+    pca.fit(first, 2);
+    const Eigen::MatrixXd loadings = pca.get_loadings();
+    const Eigen::MatrixXd first_in_place = first;
+    EXPECT_THROW(pca.fit(second, 0), std::invalid_argument);
+    EXPECT_TRUE(second == second_before);
+    EXPECT_TRUE(first == first_in_place) << "the matrix of the earlier fit was given back";
+    EXPECT_TRUE(pca.get_loadings() == loadings);
+}
+
 TEST(PCATest, Dimensions_ResultShapes) {
     const Eigen::Index n = 50, p = 20, M = 5;
     Eigen::MatrixXd X = Eigen::MatrixXd::Random(n, p);

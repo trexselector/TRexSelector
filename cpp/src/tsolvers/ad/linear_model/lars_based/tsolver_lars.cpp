@@ -547,11 +547,8 @@ void TSolverLARS::refresh_dropped_correlation(std::size_t dropped_var) {
 
 void TSolverLARS::set_kahan_refresh_interval(std::size_t interval) {
     if (interval < 1) {
-        log_warning(concat_msg(
-            "Kahan refresh interval must be at least 1; keeping current value (",
-            kahan_refresh_interval_, ")."
-        ));
-        return;
+        throw std::invalid_argument(
+            concat_msg("T-solver: the Kahan refresh interval must be at least 1. Got: ", interval));
     }
 
     if (interval > 100) {

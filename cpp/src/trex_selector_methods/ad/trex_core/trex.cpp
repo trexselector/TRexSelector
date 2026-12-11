@@ -148,8 +148,7 @@ TRexSelector::TRexSelector(
         ~ClaimGuard() { if (armed) { release_buffer(ptr); } }
     } claim_guard{X_->data()};
 
-    eps_ = (trex_control_.solver_params.tol > 0.0) ?
-            trex_control_.solver_params.tol : std::numeric_limits<double>::epsilon();
+    eps_ = trex_control_.solver_params.tol;
     // Under ScalingMode::NONE both calls leave the data untouched and store
     // the identity parameters (user-managed design); X and y are still
     // validated (non-finite entries and dead columns throw). The buffer
@@ -327,7 +326,7 @@ void TRexSelector::validate_trex_parameters() const {
             + std::to_string(trex_control_.max_dummy_multiplier));
     }
 
-    if (trex_control_.opt_thresh < 0.0 || trex_control_.opt_thresh > 1.0) {
+    if (!(trex_control_.opt_thresh >= 0.0 && trex_control_.opt_thresh <= 1.0)) {
         throw std::invalid_argument(
             "Optimization threshold opt_thresh must be in [0, 1]. Got: "
             + std::to_string(trex_control_.opt_thresh));
@@ -340,13 +339,19 @@ void TRexSelector::validate_trex_parameters() const {
 
     // Only strictly validate solver params if present
     // (Assuming lambda2, rho_afs, and ncgmp_variant are inside trex_control_.solver_params)
-    if (trex_control_.solver_params.lambda2 < 0.0) {
+    if (!(trex_control_.solver_params.lambda2 >= 0.0)) {
         throw std::invalid_argument(
             "lambda2 must be >= 0.0. Got: "
             + std::to_string(trex_control_.solver_params.lambda2));
     }
 
-    if (trex_control_.solver_params.rho_afs < 0.0 || trex_control_.solver_params.rho_afs > 1.0) {
+    if (!(trex_control_.solver_params.tol > 0.0) || !std::isfinite(trex_control_.solver_params.tol)) {
+        throw std::invalid_argument(
+            "tol must be positive and finite. Got: "
+            + std::to_string(trex_control_.solver_params.tol));
+    }
+
+    if (!(trex_control_.solver_params.rho_afs >= 0.0 && trex_control_.solver_params.rho_afs <= 1.0)) {
         throw std::invalid_argument(
             "rho_afs must be in [0, 1]. Got: "
             + std::to_string(trex_control_.solver_params.rho_afs));

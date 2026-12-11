@@ -528,3 +528,27 @@ def test_the_numbers_of_a_result_are_zero_before_select(name):
     result = getattr(tsn, name)(X.copy(order="F"), y.copy(), control).get_result()
     assert (result.T_stop, result.T_star, result.num_dummies, result.dummy_multiplier_L) == (0, 0, 0, 0)
     assert result.v_thresh == 0.0
+
+
+@pytest.mark.parametrize("tol", [0.0, -1e-6, float("nan"), float("inf")])
+def test_the_tolerance_of_a_selector_is_positive_and_finite(tol):
+    X, y = _data()
+    control = tsn.TRexControl(K=5, verbose=False)
+    control.solver_params.tol = tol
+    with pytest.raises(ValueError, match="tol must be positive and finite. Got: "):
+        tsn.TRexSelector(X.copy(order="F"), y.copy(), control)
+
+
+def test_a_nan_is_refused_where_a_range_is_checked():
+    X, y = _data()
+    nan = float("nan")
+    with pytest.raises(ValueError, match="opt_thresh must be in"):
+        tsn.TRexSelector(X.copy(order="F"), y.copy(), tsn.TRexControl(K=5, opt_thresh=nan, verbose=False))
+    control = tsn.TRexControl(K=5, verbose=False)
+    control.solver_params.lambda2 = nan
+    with pytest.raises(ValueError, match="lambda2 must be"):
+        tsn.TRexSelector(X.copy(order="F"), y.copy(), control)
+    control = tsn.TRexControl(K=5, verbose=False)
+    control.solver_params.rho_afs = nan
+    with pytest.raises(ValueError, match="rho_afs must be"):
+        tsn.TRexSelector(X.copy(order="F"), y.copy(), control)

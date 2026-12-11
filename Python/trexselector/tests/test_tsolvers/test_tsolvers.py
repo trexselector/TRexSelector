@@ -399,12 +399,13 @@ def test_tlars_set_kahan_refresh_interval(solver_data):
     assert solver.get_kahan_refresh_interval() == 20
 
 
-def test_the_kahan_setter_warns_in_python_and_refuses_a_negative_interval(solver_data):
-    # The warnings of the setter are UserWarnings, and a negative interval has no unsigned value
+def test_the_kahan_setter_refuses_an_interval_below_one_and_warns_in_python(solver_data):
+    # An interval of 0 is refused and the interval stays, the warning for a large one is a UserWarning, and a
+    # negative interval has no unsigned value
     X, D, y, n, p = solver_data
     solver = TSolverLARS(X, D, y)
     before = solver.get_kahan_refresh_interval()
-    with pytest.warns(UserWarning, match="Kahan refresh interval must be at least 1"):
+    with pytest.raises(ValueError, match="the Kahan refresh interval must be at least 1. Got: 0"):
         solver.set_kahan_refresh_interval(0)
     assert solver.get_kahan_refresh_interval() == before
     with pytest.warns(UserWarning, match="is large"):
@@ -720,3 +721,22 @@ def test_tikhonov_validated_skips_the_check_of_the_matrix():
     with pytest.raises(ValueError, match="not symmetric"):
         TSolverTIKNET(*data(), K, TSolverOptions(lambda2=1.0))
     TSolverTIKNET(*data(), K, TSolverOptions(lambda2=1.0, tikhonov_validated=True))
+
+
+@pytest.mark.parametrize("tol", [0.0, -1e-6, float("nan"), float("inf")])
+def test_the_tolerance_of_a_solver_is_positive_and_finite(solver_data, tol):
+    X, D, y, n, p = solver_data
+    with pytest.raises(ValueError, match="T-solver: tol must be positive and finite. Got: "):
+        TSolverLARS(X, D, y, TSolverOptions(tol=tol))
+    solver = TSolverLARS(X, D, y)
+    with pytest.raises(ValueError, match="T-solver: tol must be positive and finite. Got: "):
+        solver.set_tolerance(tol)
+    solver.set_tolerance(1e-9)
+
+
+def test_a_nan_penalty_is_refused(solver_data):
+    X, D, y, n, p = solver_data
+    with pytest.raises(ValueError, match="lambda2"):
+        TSolverENET(X, D, y, TSolverOptions(lambda2=float("nan")))
+    with pytest.raises(ValueError, match="rho"):
+        TSolverAFS(X, D, y, TSolverOptions(rho_afs=float("nan")))

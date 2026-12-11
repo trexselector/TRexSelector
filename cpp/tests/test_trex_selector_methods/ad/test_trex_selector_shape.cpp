@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <limits>
 #include <new>
 #include <regex>
 #include <sstream>
@@ -207,6 +208,63 @@ TEST(SelectorShape, TheBasePartOfADerivedControlRunsTheBaseSelector) {
     gvs_control.verbose = false;
     tc::TRexSelector selector(c.X_map, c.y_map, static_cast<const tc::TRexControl&>(gvs_control));
     EXPECT_EQ(selector.get_tFDR(), 0.3);
+}
+
+// ========================================================================================
+// A NaN and the tolerance
+// ========================================================================================
+
+/** @brief A NaN is refused where a range is checked, and the tolerance is positive and finite. The base
+ *  selector refuses before it touches the design. */
+TEST(SelectorShape, ANaNAndAToleranceOutsideItsRangeAreRefused) {
+    const Data d;
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const auto refused = [&](const tc::TRexControl& control, const char* name) {
+        Copy c(d);
+        EXPECT_THROW(tc::TRexSelector(c.X_map, c.y_map, control), std::invalid_argument) << name;
+        EXPECT_TRUE(same(c.X, d.X)) << name;
+    };
+    tc::TRexControl base;
+    small(base);
+    base.verbose = false;
+    {
+        auto control = base;
+        control.opt_thresh = nan;
+        refused(control, "opt_thresh = NaN");
+    }
+    {
+        auto control = base;
+        control.solver_params.lambda2 = nan;
+        refused(control, "lambda2 = NaN");
+    }
+    {
+        auto control = base;
+        control.solver_params.rho_afs = nan;
+        refused(control, "rho_afs = NaN");
+    }
+    for (const double tol : {0.0, -1e-6, nan, std::numeric_limits<double>::infinity()}) {
+        auto control = base;
+        control.solver_params.tol = tol;
+        refused(control, "tol");
+    }
+    {
+        Copy c(d);
+        auto control = base;
+        control.solver_params.tol = 0.0;
+        try {
+            tc::TRexSelector selector(c.X_map, c.y_map, control);
+            FAIL() << "expected std::invalid_argument";
+        } catch (const std::invalid_argument& e) {
+            EXPECT_EQ(std::string(e.what()).rfind("tol must be positive and finite. Got: ", 0), 0u) << e.what();
+        }
+    }
+    {
+        Copy c(d);
+        auto control = gvsControl();
+        control.verbose = false;
+        control.corr_max = nan;
+        EXPECT_THROW(tg::TRexGVSSelector(c.X_map, c.y_map, control), std::invalid_argument);
+    }
 }
 
 // ========================================================================================

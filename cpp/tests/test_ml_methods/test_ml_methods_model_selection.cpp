@@ -13,8 +13,10 @@
 
 // std includes
 #include <cmath>
+#include <limits>
 #include <random>
 #include <stdexcept>
+#include <string>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -336,9 +338,12 @@ TEST(RidgeCvSvdTest, ValidationAndDegenerateThrows) {
     EXPECT_THROW(cv.fit(X, y, 5, /*n_lambda=*/0), std::invalid_argument);
     EXPECT_THROW(cv.fit(X, y, 5, 10, /*lambda_ratio=*/0.0), std::invalid_argument);
 
+    // A NaN is no ratio: the check refuses it as it refuses 0
+    EXPECT_THROW(cv.fit(X, y, 5, 10, std::numeric_limits<double>::quiet_NaN()), std::invalid_argument);
+
     // Accessors before a successful fit
-    EXPECT_THROW(cv.get_cv_min(), std::runtime_error);
-    EXPECT_THROW(cv.get_cv_1se(), std::runtime_error);
+    EXPECT_THROW(cv.get_cv_min(), std::logic_error);
+    EXPECT_THROW(cv.get_cv_1se(), std::logic_error);
 
     // y exactly orthogonal to every centered column -> c_max == 0 -> throw.
     Eigen::MatrixXd X_orth(4, 2);
@@ -413,8 +418,74 @@ TEST(EnetCvCcdTest, ValidationThrows) {
     EXPECT_THROW(cv.fit(X, y, 0.0, /*n_folds=*/1), std::invalid_argument);
     EXPECT_THROW(cv.fit(X, y, 0.0, /*n_folds=*/11), std::invalid_argument);
     EXPECT_THROW(cv.fit(X, y, 0.0, 5, /*n_lambda=*/0), std::invalid_argument);
-    EXPECT_THROW(cv.get_cv_min(), std::runtime_error);
-    EXPECT_THROW(cv.get_cv_1se(), std::runtime_error);
+    EXPECT_THROW(cv.fit(X, y, /*alpha=*/std::numeric_limits<double>::quiet_NaN()), std::invalid_argument);
+    EXPECT_THROW(cv.get_cv_min(), std::logic_error);
+    EXPECT_THROW(cv.get_cv_1se(), std::logic_error);
+}
+
+namespace {
+
+/** @brief The call stops with std::logic_error and exactly this text. */
+template <class Call>
+void expectBeforeFit(Call&& call, const std::string& text) {
+    try {
+        call();
+        ADD_FAILURE() << "no exception, expected: " << text;
+    } catch (const std::logic_error& e) {
+        EXPECT_EQ(std::string(e.what()), text);
+    }
+}
+
+} // namespace
+
+/** @brief Every getter of a fitted quantity stops before fit() with a text that names it, in RidgeCV,
+ *  ElasticNetCV and ElasticNet, and answers behind a fit. */
+TEST(ModelSelectionBeforeFit, EveryGetterNamesItselfBeforeFit) {
+    const Eigen::MatrixXd X = random_matrix(30, 4, 201);
+    const Eigen::VectorXd y = X.col(0) - X.col(1) + 0.1 * random_vector(30, 202);
+
+    RidgeCV ridge;
+    expectBeforeFit([&] { ridge.get_lambdas(); }, "RidgeCV: get_lambdas() called before fit().");
+    expectBeforeFit([&] { ridge.get_cv_mse(); }, "RidgeCV: get_cv_mse() called before fit().");
+    expectBeforeFit([&] { ridge.get_cv_sem(); }, "RidgeCV: get_cv_sem() called before fit().");
+    expectBeforeFit([&] { ridge.get_cv_min(); }, "RidgeCV: get_cv_min() called before fit().");
+    expectBeforeFit([&] { ridge.get_cv_1se(); }, "RidgeCV: get_cv_1se() called before fit().");
+    expectBeforeFit([&] { ridge.get_index_min(); }, "RidgeCV: get_index_min() called before fit().");
+    expectBeforeFit([&] { ridge.get_index_1se(); }, "RidgeCV: get_index_1se() called before fit().");
+    expectBeforeFit([&] { ridge.is_interpolating(); }, "RidgeCV: is_interpolating() called before fit().");
+    expectBeforeFit([&] { ridge.is_selection_at_grid_edge(); },
+                    "RidgeCV: is_selection_at_grid_edge() called before fit().");
+    ridge.fit(X, y, 5, 10);
+    EXPECT_EQ(ridge.get_lambdas().size(), 10);
+    EXPECT_NO_THROW(ridge.get_index_min());
+    EXPECT_NO_THROW(ridge.is_selection_at_grid_edge());
+
+    ElasticNetCV cv;
+    expectBeforeFit([&] { cv.get_lambdas(); }, "ElasticNetCV: get_lambdas() called before fit().");
+    expectBeforeFit([&] { cv.get_cv_mse(); }, "ElasticNetCV: get_cv_mse() called before fit().");
+    expectBeforeFit([&] { cv.get_cv_sem(); }, "ElasticNetCV: get_cv_sem() called before fit().");
+    expectBeforeFit([&] { cv.get_cv_min(); }, "ElasticNetCV: get_cv_min() called before fit().");
+    expectBeforeFit([&] { cv.get_cv_1se(); }, "ElasticNetCV: get_cv_1se() called before fit().");
+    expectBeforeFit([&] { cv.get_index_min(); }, "ElasticNetCV: get_index_min() called before fit().");
+    expectBeforeFit([&] { cv.get_index_1se(); }, "ElasticNetCV: get_index_1se() called before fit().");
+    expectBeforeFit([&] { cv.is_selection_at_grid_edge(); },
+                    "ElasticNetCV: is_selection_at_grid_edge() called before fit().");
+    expectBeforeFit([&] { cv.is_grid_truncated(); }, "ElasticNetCV: is_grid_truncated() called before fit().");
+    cv.fit(X, y, 0.5, 5, 10);
+    EXPECT_GT(cv.get_lambdas().size(), 0);
+    EXPECT_NO_THROW(cv.is_grid_truncated());
+
+    ElasticNet net;
+    expectBeforeFit([&] { net.get_lambdas(); }, "ElasticNet: get_lambdas() called before fit().");
+    expectBeforeFit([&] { net.get_coef(); }, "ElasticNet: get_coef() called before fit().");
+    expectBeforeFit([&] { net.get_intercepts(); }, "ElasticNet: get_intercepts() called before fit().");
+    expectBeforeFit([&] { net.get_dev_ratio(); }, "ElasticNet: get_dev_ratio() called before fit().");
+    expectBeforeFit([&] { net.get_converged(); }, "ElasticNet: get_converged() called before fit().");
+    expectBeforeFit([&] { net.get_num_nonconverged(); }, "ElasticNet: get_num_nonconverged() called before fit().");
+    expectBeforeFit([&] { net.predict(X); }, "ElasticNet: predict() called before fit().");
+    net.fit(X, y, 0.5, 10);
+    EXPECT_EQ(net.get_coef().rows(), 4);
+    EXPECT_NO_THROW(net.get_converged());
 }
 
 // ==================================================================================

@@ -43,8 +43,8 @@ column scaling applied when \code{normalize} is \code{TRUE}.}
 
 \item{verbose}{Logical; print status and diagnostics. Default \code{FALSE}.}
 
-\item{tol}{Numerical tolerance of the solver's internal comparisons.
-Default: machine epsilon. A selector sets its own tolerance on the
+\item{tol}{Numerical tolerance of the solver's internal comparisons, positive
+and finite. Default: machine epsilon. A selector sets its own tolerance on the
 solvers it runs, \code{tol} of \code{\link{trex_control}} (1e-6 by
 default).}
 

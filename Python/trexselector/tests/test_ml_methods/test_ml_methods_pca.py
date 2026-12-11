@@ -224,3 +224,22 @@ def test_pca_fits_a_memory_mapped_array_opened_for_reading(tmp_path):
     np.testing.assert_array_equal(res.explained_variance, expected.explained_variance)
     del pca, mapped
     assert file.read_bytes() == before
+
+
+def test_fit_with_m_below_one_leaves_the_matrix_and_an_earlier_fit():
+    rng = np.random.default_rng(11)
+    first = np.asfortranarray(rng.standard_normal((20, 5)) + 3.0)
+    second = np.asfortranarray(rng.standard_normal((20, 5)) + 3.0)
+    second_before = second.copy()
+    for M in (0, -1):
+        with pytest.raises(ValueError) as error:
+            PCA().fit(second, M)
+        assert str(error.value) == f"PCA: M must be at least 1. Got: {M}"
+        np.testing.assert_array_equal(second, second_before)
+    pca = PCA()
+    pca.fit(first, 2)
+    loadings = np.asarray(pca.get_loadings()).copy()
+    with pytest.raises(ValueError):
+        pca.fit(second, 0)
+    np.testing.assert_array_equal(second, second_before)
+    np.testing.assert_array_equal(np.asarray(pca.get_loadings()), loadings)

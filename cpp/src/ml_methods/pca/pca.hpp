@@ -16,6 +16,7 @@
 // std includes
 #include <algorithm>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 // Eigen includes
@@ -249,13 +250,13 @@ public:
      *          new data.
      *
      * @param X Input data matrix (n x p), preprocessed in place.
-     * @param M Number of principal components to retain, M <= min(n, p).
+     * @param M Number of principal components to retain, 1 <= M <= min(n, p).
      *
      * @return PCAResult with the scores (Z), the loadings (V) and the explained
      *         variance per component.
      *
-     * @throws std::invalid_argument if M > min(n, p) or n <= 1. X and the state
-     *         of an earlier fit are untouched then.
+     * @throws std::invalid_argument if M < 1, M > min(n, p) or n <= 1. X and the
+     *         state of an earlier fit are untouched then.
      */
     PCAResult fit(Eigen::Ref<Eigen::MatrixXd> X, Eigen::Index M) {
         check_shape_(X.rows(), X.cols(), M);
@@ -279,8 +280,8 @@ public:
      *
      * @return PCAResult, as fit() returns it.
      *
-     * @throws std::invalid_argument if center or normalize is on, if
-     *         M > min(n, p) or if n <= 1.
+     * @throws std::invalid_argument if center or normalize is on, if M < 1,
+     *         if M > min(n, p) or if n <= 1.
      */
     PCAResult fit_read_only(Eigen::Ref<const Eigen::MatrixXd> X, Eigen::Index M) {
         if (center_ || normalize_) {
@@ -480,6 +481,9 @@ private:
 
     /** @brief Shape checks of the data of a fit, before anything is written. */
     static void check_shape_(Eigen::Index n, Eigen::Index p, Eigen::Index M) {
+        if (M < 1) {
+            throw std::invalid_argument("PCA: M must be at least 1. Got: " + std::to_string(M));
+        }
         if (M > std::min(n, p)) {
             throw std::invalid_argument("PCA: M must not exceed min(n, p).");
         }

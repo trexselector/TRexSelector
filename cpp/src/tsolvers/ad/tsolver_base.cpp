@@ -56,7 +56,7 @@ TSolverBase::TSolverBase(
       is_connected_(true) {
 
     // Numerics and tie-breaking (construction-time options).
-    eps_ = options.tol;
+    eps_ = valid_tolerance(options.tol);
     set_exchangeable_tie(options.exch_tie_alpha, options.exch_tie_floor);
     if (options.tie_seed >= 0) {
         rng_.seed(static_cast<std::uint32_t>(options.tie_seed));
@@ -96,6 +96,14 @@ TSolverBase::TSolverBase(
 // ============================================================================
 // Thread budget
 // ============================================================================
+
+double TSolverBase::valid_tolerance(double tol) const {
+    if (!(tol > 0.0) || !std::isfinite(tol)) {
+        throw std::invalid_argument(
+            concat_msg("T-solver: tol must be positive and finite. Got: ", tol));
+    }
+    return tol;
+}
 
 int TSolverBase::resolve_thread_budget(int n_threads) const {
     if (n_threads < 1) {

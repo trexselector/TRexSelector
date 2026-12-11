@@ -686,7 +686,8 @@ It is \code{TRUE} for a writer before \code{$restore()} and
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{tol}}{Positive numeric.}
+      \item{\code{tol}}{Positive and finite number. Another value stops with an error, and the
+tolerance stays as it was.}
     }
     \if{html}{\out{</div>}}
   }

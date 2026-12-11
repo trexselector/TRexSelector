@@ -123,6 +123,7 @@ struct TSolverParams {
     int ncgmp_variant = 0;  //
     /** @brief Numerical tolerance of the selector: the threshold of its own
      *  comparisons and the tolerance of the solvers in its random experiments.
+     *  Positive and finite, another value is refused when the selector is built.
      *  A stand-alone solver defaults to machine epsilon (TSolverOptions::tol).
      *  The two tolerances serve different purposes and differ on purpose. */
     double tol = 1e-6;      //
