@@ -30,15 +30,17 @@
 #'   accepted: the method is defined on the elastic net, and \code{"IEN"} is refused.
 #' @param lambda2 Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
 #'   (default: \code{-1}) lets the rule \code{lambda2_method} choose it, \code{0} is the
-#'   T-LASSO without the ridge part, and a positive value is used as it is. A supplied
-#'   value refers to the scale of the standardized columns.
+#'   T-LASSO without the ridge part, and a positive value is used as it is. The value must
+#'   be finite. A supplied value refers to the scale of the standardized columns. Under
+#'   \code{scaling_mode = "ZSCORE"} the columns have the squared norm \code{n - 1}, so the
+#'   same shrinkage needs the value times \code{n - 1}.
 #' @param lambda2_method Rule that chooses \code{lambda2} when \code{lambda2 < 0}:
 #'   \code{"CV_1SE_CCD"} (default), \code{"CV_MIN_CCD"}, \code{"CV_1SE_SVD"} or
 #'   \code{"CV_MIN_SVD"}. The rules of the informed elastic net are refused.
 #' @param tenet_aug_use_lars Logical. For \code{solver_type = "TENET_AUG"}: run the augmented
 #'   system with a pure-LARS inner path that never drops variables (\code{TRUE}) instead of
 #'   the LASSO inner path that can (\code{FALSE}, default). Ignored for \code{"TENET"}.
-#' @param K Number of random experiments of each T-Rex+GVS run (default: 20).
+#' @param K Number of random experiments of each T-Rex+GVS run (default: 20, at least 2).
 #' @param max_dummy_multiplier Cap of the dummy multiplier of each T-Rex+GVS run: the L-loop
 #'   adds dummies up to this many times the number of variables (default: 10).
 #' @param solver_type Elastic net solver of the T-Rex+GVS runs. \code{"TENET_AUG"} (default) is
@@ -124,7 +126,7 @@ trex_spca_control <- function(tFDR = 0.1,
   stopifnot(
     is.numeric(lambda2_ridge_loadings), lambda2_ridge_loadings >= 0,
     is.numeric(lambda2),
-    is.numeric(K),                      K >= 1L,
+    is.numeric(K),
     is.numeric(max_dummy_multiplier),   max_dummy_multiplier >= 1L
   )
   # The settings of the T-Rex+GVS run of each component and the base settings
@@ -206,6 +208,7 @@ trex_spca_control <- function(tFDR = 0.1,
   private = list(
     X_ref   = NULL,
     ctrl    = NULL,
+    ptr     = NULL,
     result_ = NULL
   ),
   public = list(
@@ -216,10 +219,12 @@ trex_spca_control <- function(tFDR = 0.1,
     #'
     #' @param X Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in
     #'   \code{"READ_WRITE"} mode. Both are bound without a copy. \code{X} is centered in place
-    #'   during \code{select()} and restored on return.
+    #'   during \code{select()} and restored on return. The construction reads \code{X} and
+    #'   stops for a non-finite entry or a constant column.
     #' @param spca_control A control list from \code{\link{trex_spca_control}()}, with the target
     #'   \code{tFDR} of each component, the number of components \code{M}, the \code{seed} and the
-    #'   output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}.
+    #'   output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}. A value
+    #'   that the selector refuses stops the construction.
     initialize = function(X, spca_control = NULL) {
       if (is.null(spca_control)) spca_control <- trex_spca_control()
       # A memory-mapped X is centered in the file during select() and
@@ -232,8 +237,8 @@ trex_spca_control <- function(tFDR = 0.1,
         is_mmap || is.numeric(X),
         is.numeric(spca_control$lambda2_ridge_loadings)
       )
-      # The bounds of the C++ constructor, checked here so that the error comes
-      # at construction: the C++ object is built in select().
+      # The bounds of M and tFDR with the texts of the R package, in front of
+      # the C++ constructor
       if (is.na(M) || M < 1 || M > min(dim(X))) {
         stop("M must be a whole number from 1 to min(n, p) = ", min(dim(X)), ". Got: ", M)
       }
@@ -244,6 +249,12 @@ trex_spca_control <- function(tFDR = 0.1,
       # instead of a silent integer->double copy (see .as_double_matrix).
       private$X_ref <- if (is_mmap) X else .as_double_matrix(X)
       private$ctrl  <- spca_control
+      # The C++ selector checks the rest of the control and the design
+      private$ptr <- if (is_mmap) {
+        .r_positions(trex_spca_mmap_create(get_ptr(private$X_ref), spca_control))
+      } else {
+        .r_positions(trex_spca_create(private$X_ref, spca_control))
+      }
     },
 
     #' @description The result of the run as a plain list of class \code{TRexSPCAResult}, with
@@ -261,15 +272,14 @@ trex_spca_control <- function(tFDR = 0.1,
               "TRexSPCAResult")
     },
 
-    #' @description Run the T-Rex sparse PCA selection.
+    #' @description Run the T-Rex sparse PCA selection. A selector runs once, as the other
+    #'   T-Rex selectors: a second call stops with an error.
     #'
     #' @return Invisible \code{self} for method chaining. The results are in the fields
     #'   \code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance} and
     #'   \code{cumulative_explained_variance}.
     select = function() {
-      selector <- if (inherits(private$X_ref, "mmap_matrix")) trex_spca_select_mmap
-                  else trex_spca_select
-      private$result_ <- .r_positions(selector(private$X_ref, private$ctrl))
+      private$result_ <- .r_positions(trex_spca_select(private$ptr))
       invisible(self)
     }
   ),
@@ -331,11 +341,13 @@ trex_spca_control <- function(tFDR = 0.1,
 #'
 #' @param X Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in \code{"READ_WRITE"}
 #'   mode. Both are bound without a copy. \code{X} is centered in place during \code{select()} and
-#'   restored on return.
+#'   restored on return. The construction reads \code{X} and stops for a non-finite entry or a
+#'   constant column.
 #' @param spca_control A control list from \code{\link{trex_spca_control}()}: the target \code{tFDR}
 #'   of each component, the number of components \code{M}, the settings of the T-Rex+GVS runs and of
 #'   the loading assembly, the \code{seed} (each component runs with its own seed derived from it)
-#'   and the output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}.
+#'   and the output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}. A value
+#'   that the selector refuses stops the construction, as for the other T-Rex selectors.
 #'
 #' @return An object of the class [TRexSPCASelector].
 #'

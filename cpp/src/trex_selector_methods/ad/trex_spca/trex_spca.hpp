@@ -249,7 +249,12 @@ public:
      * @throws std::invalid_argument if M is not in 1 to min(n, p), if tFDR is
      *         not in [0, 1], if gvs_type is IEN, if
      *         lambda2_method is a rule of the informed elastic net,
-     *         or if the L-loop strategy is PERMUTATION or PERMUTATION_SEEDED.
+     *         if the L-loop strategy is PERMUTATION or PERMUTATION_SEEDED, for
+     *         every other value of the control that a T-Rex+GVS run refuses
+     *         (K, the thread options, corr_max, the sizes of the
+     *         cross-validation and so on), for a non-finite entry of X and for
+     *         a constant column of X. The constructor reads X and does not
+     *         change it.
      */
     explicit TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
                               TRexSPCAControl spca_control = TRexSPCAControl());
@@ -292,17 +297,21 @@ public:
     // ============================================================
 
     /**
-     * @brief Run the T-Rex sparse PCA selection.
+     * @brief Run the T-Rex sparse PCA selection. A selector runs once, as the
+     *        selectors of the T-Rex family.
      *
      * @return Const reference to the stored TRexSPCAResult (sparse PCs,
      *         loadings, active sets, explained variance); the bindings wrap
      *         it once instead of copying Z and V twice. A caller
      *         that writes `auto res = spca.select();` still gets its own copy.
+     *
+     * @throws std::logic_error if the selector has run already, also when
+     *         that run ended with an error.
      */
     const TRexSPCAResult& select();
 
     /**
-     * @brief Retrieve the result from the last select() call.
+     * @brief Retrieve the result of select().
      *
      * @return Const reference to TRexSPCAResult.
      */
@@ -367,6 +376,9 @@ private:
     /** @brief True while X is in centered state (between transform and inverse_transform
      *  inside select()). Guards against leaving X permanently mutated on exceptions. */
     bool X_is_centered_{false};
+
+    /** @brief True from the start of the first run. A selector runs once. */
+    bool has_run_{false};
 
 
     // ============================================================

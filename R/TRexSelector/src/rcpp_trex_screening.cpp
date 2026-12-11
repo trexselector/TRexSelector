@@ -12,7 +12,6 @@ using namespace Rcpp;
 using namespace trex::trex_selector_methods::ad::trex_screening;
 using namespace trex::trex_selector_methods::ad::trex_core;
 
-extern void validate_core_solver_type(const TRexControl& params);
 
 /**
  * @brief Fills the fields of the screening into a control: bootstrap iterations, confidence
@@ -109,7 +108,6 @@ XPtr<RTRexScreeningSelector> trex_screening_create(
         Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
-        validate_core_solver_type(screen_control);
         // Pin X and y until the finalizer has run: the base destructor writes the
         // de-normalized X back through the stored map (GC order is unspecified).
         return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(X_map, y_map, screen_control),
@@ -138,7 +136,6 @@ XPtr<RTRexScreeningSelector> trex_screening_mmap_create(
     return trex_r::with_library_warnings([&]() {
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
-        validate_core_solver_type(screen_control);
         // Pin the mmap holder and y until the finalizer has run (see above).
         return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(mapped_design_for(*X_ptr, screen_control),
                                             y_map, screen_control),

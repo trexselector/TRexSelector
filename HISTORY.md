@@ -10,6 +10,63 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-11
 
+#### Fix: The selectors check at construction, T-Rex+SPCA and the biobank screening run once
+
+- Step 3b of notes/plan/harmony_fixes.md, the moment of a check in the selectors (B7 to B11, B14, Q6). His
+  word of 2026-12-09 on Q6 (a second run is not allowed) and of 2026-12-11 on B14 (`hc_grid_length` between 1
+  and p). Three readings went to him before the work and stand as they were: the base checks come first, the
+  two composite selectors read X at construction, and the FDR bounds of the biobank screening get a rule.
+- The derived selectors (B11). T-Rex+DA, T-Rex+GVS, T-Rex+Screening and T-Rex+Tikhonov checked their own
+  options behind the base constructor, which had standardized X in place, so a refusal gave X back equal up
+  to rounding only. The base constructor takes the checks of the derived selector now and runs them behind
+  its own checks and before X is claimed and standardized. The order of two errors stays, and X holds its
+  bits after every refusal. A build and a destruction move 386 of the 2,000 entries of the test data, which
+  is what the bit by bit comparison of the tests rules out.
+- A solver of another selector (B10). TIENET, TIENET_AUG and TIKNET need the groups of T-Rex+GVS and the
+  penalty matrix of T-Rex+Tikhonov. The base selector, T-Rex+DA, T-Rex+Screening and the biobank screening
+  refuse them at construction with one text, "TRexSelector: solver_type = TIENET needs a group assignment. Use
+  TRexGVSSelector with gvs_type = IEN.". In C++ the dispatch refused them inside the first random experiment.
+  The R glue and the Python package drop their own checks and texts. The reason the R glue gave for its
+  check, an exception that cannot leave an OpenMP region, no longer held.
+- T-Rex+GVS as T-Rex+Tikhonov (B8). `lambda2` must be finite: NaN counted as "not supplied" and started the
+  cross-validation, and infinity ran as a fixed value. The folds and the grid sizes of a cross-validation
+  that will run are checked at construction, where the tuner refused them inside select() with a text such
+  as "ElasticNetCV: fit(): n_folds >= 2". Two templates in trex.hpp hold the checks for both selectors.
+- The grid of T-Rex+DA (B14). `hc_grid_length` is between 1 and p for BT, NN and prior groups, and 0 keeps
+  its meaning of min(20, p). The library had no upper bound, and a grid of 21 thresholds for p = 20 holds 20
+  distinct ones. AR1 and EQUI do not read the grid, so its length is not checked for them.
+- T-Rex+SPCA (B7, B9). The constructor checks the base part and the GVS part of the control and the design,
+  where the T-Rex+GVS run of the first component refused them inside select(), after X was centered and the
+  PCA had run. A thread count below 1 has the text of the family and no longer the text of a scaler. The
+  design is read with the first pass of the normalizer, which is a function of its own now (`validate_X()`),
+  and is not changed. R builds the C++ selector at construction and holds it, as the five other classes do,
+  so a read-only memory-mapped file is refused there. `trex_spca_control()` leaves the range of `K` to the
+  library.
+- The biobank screening (B7). The constructor checks the sizes and the responses, the base part and the
+  screening part of the control and the design. Before, `K`, the thread options and the data stopped the
+  first phenotype, and the target `tFDR` reached a check only when a phenotype needed the fallback run. The
+  two FDR bounds, which no code checked, must satisfy 0 <= lower_bound_FDR <= upper_bound_FDR <= 1. The
+  construction costs one more read pass over X.
+- One run (Q6). T-Rex+SPCA and the biobank screening refuse a second run with std::logic_error and "this
+  selector has run already and can no longer run. Construct a new one.", on the three surfaces. A call of
+  the entry of the other form of the biobank screening does not count as the run. The call of 1.0.3 of the
+  Python T-Rex+SPCA, `select(M, tFDR)`, builds a new selector as before and stays for its one release.
+- Texts. The headers, the R help, the docstrings and the stubs follow. Page 4 of the three guides states the
+  bound of the grid length. Page 12 still names std::runtime_error for the second run of a selector of the
+  family, which step 3c settles with the exception classes.
+- Tests. A new file on each surface: test_trex_construction_checks.cpp (10 tests), its Python twin (27) and
+  its R twin. Three C++ tests that used a solver of another selector or bounds in the wrong order as their
+  trigger got another one (T-AFS with a step of 0, the window of 0.0001 to 0.0002). The claims of R NEWS are
+  run on the released 2.0.3 (notes/research/harmony_audit/probes/step3b_claims_2_0_3.R). There a grid of
+  10^6 thresholds ran within 20 s for p = 20 and K = 4, so the texts make no claim on its run time. C++ 870,
+  Python 1,261, R 4,256, all without a warning.
+- Round z on the working tree (2026-12-11, build_2026-12-11m, logs in
+  notes/tools/platform/logs_round_z_worktree_d59fbf1e_2026-12-11) was green on all eight steps: C++ 870 of 870
+  on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,256 on macOS and 4,247 on Ubuntu, with
+  WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,261 without a warning on macOS,
+  Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two NOTEs
+  of the container, Sphinx without a warning.
+
 #### Fix: The ML classes and the solvers check before they act, a NaN is refused where a range is checked
 
 - Step 3a of notes/plan/harmony_fixes.md, the contracts of the ML classes and of plain values. His word of

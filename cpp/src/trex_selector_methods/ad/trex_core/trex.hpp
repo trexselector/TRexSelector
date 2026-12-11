@@ -12,10 +12,12 @@
 // ===================================================================================
 
 // std includes
+#include <cmath>
 #include <cstddef>
 #include <exception>
 #include <functional>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <type_traits>
@@ -224,10 +226,9 @@ struct TRexControl {
      *  stay serial whatever the budget says. */
     int max_inner_threads = 1;
 
-    /** @brief Validate the two thread options (a value below 1 throws) and
-     *  cap the outer count at K. The selector constructor calls it on its
-     *  copy of the control. */
-    void resolve_thread_options() {
+    /** @brief Validate the two thread options: a value below 1 throws
+     *  std::invalid_argument. */
+    void check_thread_options() const {
         auto check = [](int value, const char* name) {
             if (value < 1) {
                 throw std::invalid_argument(
@@ -236,6 +237,13 @@ struct TRexControl {
         };
         check(max_outer_threads, "max_outer_threads");
         check(max_inner_threads, "max_inner_threads");
+    }
+
+    /** @brief Validate the two thread options (a value below 1 throws) and
+     *  cap the outer count at K. The selector constructor calls it on its
+     *  copy of the control. */
+    void resolve_thread_options() {
+        check_thread_options();
         if (K > 0) {
             max_outer_threads = std::min(max_outer_threads, static_cast<int>(K));
         }
@@ -332,6 +340,89 @@ inline constexpr bool is_derived_control_v =
 /** @brief Old name of TRexControl.
  *  @deprecated Use TRexControl. */
 using TRexControlParameter [[deprecated("Use TRexControl")]] = TRexControl;
+
+/**
+ * @brief Checks the fields of a base control that need no data: the two thread options, tFDR, K, the
+ *        dummy multiplier, the optimization threshold, the stagnation count and the solver parameters.
+ *
+ * @details Every selector calls it at construction, also the two that build their inner selectors
+ *          inside select() (T-Rex+SPCA and the biobank screening).
+ *
+ * @param trex_control The control, or the base part of a derived control.
+ *
+ * @throws std::invalid_argument for a value out of range.
+ */
+void validate_trex_control(const TRexControl& trex_control);
+
+/**
+ * @brief Refuses a solver that needs the data of another selector: TIENET and TIENET_AUG need the
+ *        group assignment of T-Rex+GVS, and TIKNET needs the penalty matrix of T-Rex+Tikhonov.
+ *
+ * @details The base selector, T-Rex+DA, T-Rex+Screening and the biobank screening call it at
+ *          construction.
+ *
+ * @param solver_type The solver of the control.
+ * @param selector Name of the selector, the prefix of the text.
+ *
+ * @throws std::invalid_argument for one of the three solvers.
+ */
+void refuse_foreign_solver(disp::TSolverType solver_type, const char* selector);
+
+/**
+ * @brief Checks that the lambda2 of a T-Rex+GVS or T-Rex+Tikhonov control is finite.
+ *
+ * @tparam Control A control with the field lambda2.
+ * @param control The control.
+ * @param selector Name of the selector, the prefix of the text.
+ *
+ * @throws std::invalid_argument for NaN and infinity.
+ */
+template <class Control>
+void validate_lambda2_value(const Control& control, const char* selector)
+{
+    // A value >= 0 is used as it is, a negative one is the sentinel of the rules. NaN and infinity are neither.
+    if (!std::isfinite(control.lambda2)) {
+        throw std::invalid_argument(
+            std::string(selector) + ": lambda2 must be finite. A value >= 0 is used as it is, a negative value "
+            "lets lambda2_method choose it. Got: " + std::to_string(control.lambda2));
+    }
+}
+
+/**
+ * @brief Checks the sizes of the cross-validation that chooses lambda2, for the controls of T-Rex+GVS and
+ *        T-Rex+Tikhonov.
+ *
+ * @details The selectors call it at construction when a cross-validation rule will run, so the error does
+ *          not come from the tuner in the middle of select().
+ *
+ * @tparam Control A control with the fields cv_n_folds, cv_n_lambda, cv_n_lambda2 and cv_n_lambda1.
+ * @param control The control.
+ * @param n Number of observations.
+ * @param two_grids True for the rules CV_1SE_IEN_CCD and CV_MIN_IEN_CCD, which read cv_n_lambda2 and
+ *        cv_n_lambda1. The other rules read cv_n_lambda.
+ * @param selector Name of the selector, the prefix of the text.
+ *
+ * @throws std::invalid_argument for a size out of range.
+ */
+template <class Control>
+void validate_lambda2_cv_sizes(const Control& control, std::size_t n, bool two_grids, const char* selector)
+{
+    const std::string who = std::string(selector) + ": ";
+    const int folds = control.cv_n_folds;
+    if (folds < 2 || static_cast<std::size_t>(folds) > n) {
+        throw std::invalid_argument(who + "cv_n_folds must be in [2, n]. Got: " + std::to_string(folds));
+    }
+    if (two_grids && (control.cv_n_lambda2 < 1 || control.cv_n_lambda1 < 1)) {
+        throw std::invalid_argument(
+            who + "cv_n_lambda2 and cv_n_lambda1 must be >= 1 for the rules CV_1SE_IEN_CCD and CV_MIN_IEN_CCD. "
+            "Got: " + std::to_string(control.cv_n_lambda2) + " and " + std::to_string(control.cv_n_lambda1));
+    }
+    if (!two_grids && control.cv_n_lambda < 1) {
+        throw std::invalid_argument(
+            who + "cv_n_lambda must be >= 1 for the rule of lambda2_method. Got: "
+            + std::to_string(control.cv_n_lambda));
+    }
+}
 
 
 // ===================================================================================
@@ -619,6 +710,7 @@ public:
      *        selector keeps a copy.
      *
      * @throws std::invalid_argument for a control value out of range, a
+     *         solver of another selector (TIENET, TIENET_AUG, TIKNET), a
      *         response of the wrong length, a non-finite entry of X or y, or a
      *         dead column of X.
      * @throws std::runtime_error if another live selector or solver holds X.
@@ -848,6 +940,32 @@ public:
     std::size_t get_dummy_multiplier_L() const noexcept { return dummy_multiplier_L_; }
 
 protected:
+
+    // ============================================================
+    // Constructor of the derived selectors
+    // ============================================================
+
+    /** @brief The checks of a derived selector. They get the resolved base
+     *  control, n and p. */
+    using DerivedCheck = std::function<void(const TRexControl&, std::size_t, std::size_t)>;
+
+    /**
+     * @brief Construct the base of a derived selector.
+     *
+     * @details `derived_check` runs behind the checks of the base and before
+     *          X is claimed and standardized, so a refusal of a derived
+     *          selector leaves X untouched. It runs while the derived object
+     *          is under construction and must not call its member functions.
+     *
+     * @param X Design matrix (n x p).
+     * @param y Response vector (n x 1).
+     * @param trex_control The base part of the control of the derived selector.
+     * @param derived_check The checks of the derived selector, empty for none.
+     */
+    TRexSelector(Eigen::Map<Eigen::MatrixXd>& X,
+                 Eigen::Map<Eigen::VectorXd>& y,
+                 TRexControl trex_control,
+                 const DerivedCheck& derived_check);
 
     // ============================================================
     // Core T-Rex Computation — Voting & FDP
@@ -1303,7 +1421,8 @@ protected:
     // Utilities
     // ============================================================
 
-    /** @brief Validate input data dimensions. */
+    /** @brief Validate the sizes of X and y, the response and the control,
+     *  and give the warnings of the control. */
     void validate_trex_parameters() const;
 
     /**

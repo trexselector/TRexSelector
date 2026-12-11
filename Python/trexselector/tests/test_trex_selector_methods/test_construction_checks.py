@@ -1,0 +1,290 @@
+"""The selectors check at construction: a refusal of a derived selector leaves X untouched, T-Rex+SPCA and the
+biobank screening refuse what their inner selectors would refuse inside select(), a solver of another selector
+is refused by every selector that cannot run it, the grid of T-Rex+DA has its bound, and the two composite
+selectors run once."""
+import math
+import re
+
+import numpy as np
+import pytest
+
+import trexselector as tsn
+
+N, P = 100, 20
+NAN, INF = float("nan"), float("inf")
+
+FOREIGN = {
+    "TIENET": "solver_type = TIENET needs a group assignment. Use TRexGVSSelector with gvs_type = IEN.",
+    "TIENET_AUG": "solver_type = TIENET_AUG needs a group assignment. Use TRexGVSSelector with gvs_type = IEN.",
+    "TIKNET": "solver_type = TIKNET needs a Tikhonov penalty matrix. Use TRexTikhonovSelector.",
+}
+RUNS_NO_FOREIGN_SOLVER = [("TRexSelector", "TRexControl"), ("TRexDASelector", "TRexDAControl"),
+                          ("TRexScreeningSelector", "TRexScreeningControl"),
+                          ("TRexBiobankScreeningSelector", "TRexBiobankScreeningControl")]
+ONCE = "this selector has run already and can no longer run. Construct a new one."
+
+
+def _data(seed=11):
+    rng = np.random.default_rng(seed)
+    X = np.asfortranarray(rng.standard_normal((N, P)))
+    y = X[:, :4] @ np.array([4.0, -3.0, 3.0, 2.0]) + rng.standard_normal(N)
+    return X, y
+
+
+def _quiet(cls, **fields):
+    """A control with few random experiments, a seed and no output."""
+    return cls(**{"K": 4, "seed": 7, "verbose": False, **fields})
+
+
+def _pairs():
+    """Contiguous groups of two over the p = 20 variables."""
+    return [j // 2 for j in range(P)]
+
+
+def _tikhonov(**fields):
+    return _quiet(tsn.TRexTikhonovControl, penalty_structure=tsn.TikhonovPenaltyStructure.GROUP_CENTERING,
+                  prior_groups=_pairs(), lambda2=1.0, **fields)
+
+
+def _refusal(build, X):
+    """The text of the ValueError of build(), after the check that X holds the bits it had."""
+    X0 = X.copy(order="F")
+    with pytest.raises(ValueError) as error:
+        build()
+    assert np.array_equal(X, X0, equal_nan=True)
+    return str(error.value)
+
+
+# ---------------------------------------------------------------------------
+# A solver of another selector
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("selector, control", RUNS_NO_FOREIGN_SOLVER)
+@pytest.mark.parametrize("solver", list(FOREIGN))
+def test_a_solver_of_another_selector_is_refused_at_construction(selector, control, solver):
+    """TIENET, TIENET_AUG and TIKNET need the data of T-Rex+GVS and T-Rex+Tikhonov. The text is the one of the
+    C++ constructor, where the package had a text of its own."""
+    X, y = _data()
+    ctrl = _quiet(getattr(tsn, control), solver_type=getattr(tsn.TSolverType, solver))
+    text = _refusal(lambda: getattr(tsn, selector)(X, y, ctrl), X)
+    assert text == f"{selector}: {FOREIGN[solver]}"
+
+
+# ---------------------------------------------------------------------------
+# The derived selectors
+# ---------------------------------------------------------------------------
+
+def test_a_derived_selector_refuses_its_options_before_x_is_touched():
+    """Before, the base constructor had standardized X in place, and X came back equal up to rounding."""
+    cases = [
+        (tsn.TRexDASelector, _quiet(tsn.TRexDAControl, rho_thresh_da=2.0), "rho_thresh_da must be in [0, 1]"),
+        (tsn.TRexGVSSelector, _quiet(tsn.TRexGVSControl, lambda2=1.0, corr_max=2.0),
+         "TRexGVSSelector: corr_max must be in [0, 1]"),
+        (tsn.TRexGVSSelector, _quiet(tsn.TRexGVSControl, lambda2=1.0, lloop_strategy=tsn.LLoopStrategy.PERMUTATION),
+         "TRexGVSSelector: PERMUTATION and PERMUTATION_SEEDED"),
+        (tsn.TRexScreeningSelector, _quiet(tsn.TRexScreeningControl, R_boot=1),
+         "TRexScreeningSelector: R_boot must be at least 2"),
+        (tsn.TRexScreeningSelector, _quiet(tsn.TRexScreeningControl, lloop_strategy=tsn.LLoopStrategy.HCONCAT),
+         "TRexScreeningSelector: only the STANDARD, SEEDED"),
+        (tsn.TRexTikhonovSelector, _tikhonov(cv_dfmax_ratio=INF),
+         "TRexTikhonovSelector: cv_dfmax_ratio must be finite"),
+        (tsn.TRexTikhonovSelector, _tikhonov(solver_type=tsn.TSolverType.TLARS),
+         "TRexTikhonovSelector: solver_type must be TIKNET"),
+    ]
+    for selector, control, text in cases:
+        X, y = _data()
+        assert text in _refusal(lambda: selector(X, y, control), X)
+        # No selector holds X, so the next one takes it
+        tsn.TRexSelector(X, y, _quiet(tsn.TRexControl)).restore()
+
+
+def test_the_base_check_comes_before_the_check_of_the_derived_selector():
+    X, y = _data()
+    da = _quiet(tsn.TRexDAControl, rho_thresh_da=2.0)
+    da.K = 1
+    assert "Number of random experiments K must be >= 2" in _refusal(lambda: tsn.TRexDASelector(X, y, da), X)
+    gvs = _quiet(tsn.TRexGVSControl, lambda2=1.0, corr_max=2.0, max_inner_threads=0)
+    assert "max_inner_threads must be >= 1. Got: 0" in _refusal(lambda: tsn.TRexGVSSelector(X, y, gvs), X)
+
+
+# ---------------------------------------------------------------------------
+# The grid of T-Rex+DA
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("method", ["BT", "NN"])
+def test_the_grid_of_trex_da_holds_at_most_p_thresholds(method):
+    """hc_grid_length is between 1 and p, and 0 stands for min(20, p). The library had no upper bound."""
+    def control(length):
+        return _quiet(tsn.TRexDAControl, da_method=getattr(tsn.DAMethod, method), hc_grid_length=length)
+
+    X, y = _data()
+    for length in (P + 1, 10**6):
+        assert _refusal(lambda: tsn.TRexDASelector(X, y, control(length)), X) == (
+            f"hc_grid_length must be between 1 and p = {P}, or 0 for min(20, p). Got: {length}")
+    for length in (0, 1, P):
+        X, y = _data()
+        tsn.TRexDASelector(X, y, control(length))
+
+
+def test_the_grid_bound_holds_for_prior_groups_and_not_for_ar1_and_equi():
+    X, y = _data()
+    groups = _quiet(tsn.TRexDAControl, prior_groups=[_pairs()], hc_grid_length=P + 1)
+    assert _refusal(lambda: tsn.TRexDASelector(X, y, groups), X) == (
+        f"hc_grid_length must be between 1 and p = {P}, or 0 for min(20, p). Got: {P + 1}")
+    for method in (tsn.DAMethod.AR1, tsn.DAMethod.EQUI):       # they do not read the grid
+        X, y = _data()
+        tsn.TRexDASelector(X, y, _quiet(tsn.TRexDAControl, da_method=method, hc_grid_length=10**6))
+
+
+# ---------------------------------------------------------------------------
+# T-Rex+GVS as T-Rex+Tikhonov
+# ---------------------------------------------------------------------------
+
+def test_gvs_checks_lambda2_and_the_sizes_of_its_cross_validation_at_construction():
+    """Before, NaN counted as "not supplied", infinity ran as a fixed value, and a wrong size was refused by
+    the tuner inside select()."""
+    def refused(**fields):
+        X, y = _data()
+        return _refusal(lambda: tsn.TRexGVSSelector(X, y, _quiet(tsn.TRexGVSControl, **fields)), X)
+
+    for bad in (NAN, INF, -INF):
+        assert refused(lambda2=bad).startswith(
+            "TRexGVSSelector: lambda2 must be finite. A value >= 0 is used as it is, a negative value lets "
+            "lambda2_method choose it. Got: ")
+    for folds in (1, N + 1):
+        assert refused(cv_n_folds=folds) == f"TRexGVSSelector: cv_n_folds must be in [2, n]. Got: {folds}"
+    assert refused(cv_n_lambda=0) == (
+        "TRexGVSSelector: cv_n_lambda must be >= 1 for the rule of lambda2_method. Got: 0")
+    assert refused(gvs_type=tsn.GVSType.IEN, cv_n_lambda2=0) == (
+        "TRexGVSSelector: cv_n_lambda2 and cv_n_lambda1 must be >= 1 for the rules CV_1SE_IEN_CCD and "
+        "CV_MIN_IEN_CCD. Got: 0 and 40")
+
+    X, y = _data()                      # the IEN track does not read cv_n_lambda
+    tsn.TRexGVSSelector(X, y, _quiet(tsn.TRexGVSControl, gvs_type=tsn.GVSType.IEN, cv_n_lambda=0))
+    X, y = _data()                      # a fixed lambda2 runs no cross-validation
+    tsn.TRexGVSSelector(X, y, _quiet(tsn.TRexGVSControl, lambda2=1.0, cv_n_folds=1, cv_n_lambda=0))
+
+
+# ---------------------------------------------------------------------------
+# The two composite selectors
+# ---------------------------------------------------------------------------
+
+def test_spca_checks_its_control_and_the_design_at_construction():
+    """What the T-Rex+GVS runs refused inside select(), after X was centered and the PCA had run."""
+    def refused(**fields):
+        X, _ = _data()
+        return _refusal(lambda: tsn.TRexSPCASelector(X, _quiet(tsn.TRexSPCAControl, M=2, **fields)), X)
+
+    assert refused(lambda2=1.0, K=1) == "Number of random experiments K must be >= 2. Got: 1"
+    assert refused(lambda2=1.0, max_inner_threads=0) == "max_inner_threads must be >= 1. Got: 0"
+    assert refused(lambda2=1.0, max_outer_threads=0) == "max_outer_threads must be >= 1. Got: 0"
+    assert "Optimization threshold opt_thresh must be in [0, 1]" in refused(lambda2=1.0, opt_thresh=NAN)
+    assert "TRexSPCASelector: corr_max must be in [0, 1]" in refused(lambda2=1.0, corr_max=NAN)
+    assert "TRexSPCASelector: lambda2 must be finite" in refused(lambda2=NAN)
+    assert refused(cv_n_folds=1) == "TRexSPCASelector: cv_n_folds must be in [2, n]. Got: 1"
+    assert "TRexSPCASelector: prior_groups length must equal p = 20" in refused(lambda2=1.0, prior_groups=[0, 1, 2])
+
+
+@pytest.mark.parametrize("mode", ["L2", "ZSCORE", "NONE"])
+def test_spca_checks_the_design_at_construction(mode):
+    control = _quiet(tsn.TRexSPCAControl, M=2, lambda2=1.0, scaling_mode=getattr(tsn.ScalingMode, mode))
+    X, _ = _data()
+    X[3, 5] = NAN
+    assert "X(3, 5) is not finite" in _refusal(lambda: tsn.TRexSPCASelector(X, control), X)
+    X, _ = _data()
+    X[:, 4] = 2.5
+    assert "column 4 (0-based) of X is constant" in _refusal(lambda: tsn.TRexSPCASelector(X, control), X)
+
+
+def test_spca_reads_x_at_construction_and_writes_nothing():
+    X, _ = _data()
+    X0 = X.copy(order="F")
+    sel = tsn.TRexSPCASelector(X, _quiet(tsn.TRexSPCAControl, M=2, lambda2=1.0))
+    assert np.array_equal(X, X0)
+    sel.select()
+    assert np.allclose(X, X0, atol=1e-12)
+
+
+def test_the_biobank_screening_checks_its_control_at_construction():
+    """What the T-Rex+Screening runs refused at the first phenotype and the fallback run for a phenotype outside
+    the bounds. The two FDR bounds, which no code checked, must satisfy 0 <= lower <= upper <= 1."""
+    def build(**fields):
+        X, y = _data()
+        return X, lambda: tsn.TRexBiobankScreeningSelector(X, y, _quiet(tsn.TRexBiobankScreeningControl, **fields))
+
+    def refused(**fields):
+        X, call = build(**fields)
+        return _refusal(call, X)
+
+    for target in (1.5, NAN):               # read by the fallback run alone
+        assert "Target FDR tFDR must be in [0, 1]" in refused(tFDR=target)
+    for lower, upper in ((0.2, 0.1), (-0.1, 0.1), (0.1, 1.5), (NAN, 0.1), (0.1, NAN), (0.99, 0.0)):
+        assert refused(lower_bound_FDR=lower, upper_bound_FDR=upper).startswith(
+            "TRexBiobankScreeningSelector: the FDR bounds must satisfy 0 <= lower_bound_FDR <= upper_bound_FDR "
+            "<= 1. Got: ")
+    for lower, upper in ((0.0, 1.0), (0.1, 0.1), (0.0, 0.0), (1.0, 1.0)):
+        build(lower_bound_FDR=lower, upper_bound_FDR=upper)[1]()
+    assert refused(K=1) == "Number of random experiments K must be >= 2. Got: 1"
+    assert refused(max_inner_threads=0) == "max_inner_threads must be >= 1. Got: 0"
+    assert refused(max_dummy_multiplier=0) == "max_dummy_multiplier must be >= 1. Got: 0"
+    assert refused(R_boot=1) == "TRexBiobankScreeningSelector: R_boot must be at least 2. Got: 1"
+    assert "TRexBiobankScreeningSelector: rho_thresh_da must be in [0, 1]" in refused(rho_thresh_da=NAN)
+
+
+def test_the_biobank_screening_checks_the_data_at_construction():
+    control = _quiet(tsn.TRexBiobankScreeningControl)
+    X, y = _data()
+    assert "Response vector y must have length equal to the number of rows in X" in _refusal(
+        lambda: tsn.TRexBiobankScreeningSelector(X, y[:-1].copy(), control), X)
+    y_nan = y.copy()
+    y_nan[2] = NAN
+    assert _refusal(lambda: tsn.TRexBiobankScreeningSelector(X, y_nan, control), X) == (
+        "Response vector y contains NaN or Inf values.")
+    assert _refusal(lambda: tsn.TRexBiobankScreeningSelector(X, np.ones((N - 1, 2), order="F"), control), X) == (
+        "TRexBiobankScreeningSelector: the response matrix Y must have as many rows as X. "
+        "Got Y.rows() = 99, X.rows() = 100")
+    Y = np.asfortranarray(np.column_stack([y, y]))
+    Y[7, 1] = INF
+    assert _refusal(lambda: tsn.TRexBiobankScreeningSelector(X, Y, control), X) == (
+        "TRexBiobankScreeningSelector: column 1 (0-based) of the response matrix Y contains NaN or Inf values.")
+
+    X[3, 5] = INF
+    assert "X(3, 5) is not finite" in _refusal(lambda: tsn.TRexBiobankScreeningSelector(X, y, control), X)
+    X, y = _data()
+    X[:, 4] = 2.5
+    assert "column 4 (0-based) of X is constant" in _refusal(
+        lambda: tsn.TRexBiobankScreeningSelector(X, y, control), X)
+
+
+# ---------------------------------------------------------------------------
+# One run
+# ---------------------------------------------------------------------------
+
+def test_spca_runs_once():
+    """As the five selectors of the T-Rex family. Before, a second select() ran again, with another result
+    under a negative seed."""
+    X, _ = _data()
+    sel = tsn.TRexSPCASelector(X, _quiet(tsn.TRexSPCAControl, M=2, lambda2=1.0))
+    V = sel.select().V.copy()
+    for _ in range(2):
+        with pytest.raises(RuntimeError, match=re.escape(f"TRexSPCASelector: {ONCE}")):
+            sel.select()
+    np.testing.assert_array_equal(sel.V, V)
+    np.testing.assert_array_equal(sel.get_result().V, V)
+
+
+def test_the_biobank_screening_runs_once():
+    X, y = _data()
+    control = _quiet(tsn.TRexBiobankScreeningControl)
+    sel = tsn.TRexBiobankScreeningSelector(X, y, control)
+    first = sel.select()
+    assert isinstance(first, tsn.TRexBiobankScreeningResult)
+    with pytest.raises(RuntimeError, match=re.escape(f"TRexBiobankScreeningSelector: {ONCE}")):
+        sel.select()
+
+    X, y = _data()
+    sel = tsn.TRexBiobankScreeningSelector(X, np.asfortranarray(np.column_stack([y, -y])), control)
+    assert len(sel.select()) == 2
+    with pytest.raises(RuntimeError, match=re.escape(f"TRexBiobankScreeningSelector: {ONCE}")):
+        sel.select()
+    assert math.isfinite(first.estimated_FDR)

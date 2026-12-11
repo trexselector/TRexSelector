@@ -8,7 +8,6 @@
 
 using namespace Rcpp;
 
-extern void validate_core_solver_type(const TRexControl& params);
 extern void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& params);
 
 /**
@@ -29,8 +28,6 @@ TRexBiobankScreeningControl parse_biobank_screen_parameter(const Rcpp::List& con
     if (control.containsElementNamed("upper_bound_FDR")) {
         params.upper_bound_FDR = control["upper_bound_FDR"];
     }
-    // The base part is shared by the T-Rex+Screening runs and the T-Rex fallback
-    validate_core_solver_type(params);
     return params;
 }
 

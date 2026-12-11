@@ -1487,13 +1487,34 @@ trex_selector_get_num_dummies <- function(r_ptr) {
     .Call(`_TRexSelector_trex_selector_get_num_dummies`, r_ptr)
 }
 
+#' @title Create a TRexSPCASelector
+#'
+#' @description Builds the C++ selector, which checks the control and the design. X is read and not
+#'   changed here. It is centered in place during the selection and restored on return.
+#'
+#' @param X Design matrix (n x p).
+#' @param spca_ctrl_list The list of trex_spca_control().
+#'
+#' @noRd
+trex_spca_create <- function(X, spca_ctrl_list) {
+    .Call(`_TRexSelector_trex_spca_create`, X, spca_ctrl_list)
+}
+
+#' @title Create a TRexSPCASelector from a MemoryMappedMatrix (zero-copy)
+#'
+#' @description The file is centered in place during the selection and restored on return, so it
+#'   must be open in "READ_WRITE" mode.
+#' @noRd
+trex_spca_mmap_create <- function(X_ptr, spca_ctrl_list) {
+    .Call(`_TRexSelector_trex_spca_mmap_create`, X_ptr, spca_ctrl_list)
+}
+
 #' @title Run the T-Rex sparse PCA selection
 #'
 #' @description The ordinary PCA of the centered X, one T-Rex+GVS run with the
-#'   elastic net per component, and the assembly of the sparse loadings.
+#'   elastic net per component, and the assembly of the sparse loadings. A selector runs once.
 #'
-#' @param X Design matrix (n x p). Centered in place and restored on return.
-#' @param spca_ctrl_list The list of trex_spca_control().
+#' @param r_ptr The selector of trex_spca_create() or trex_spca_mmap_create().
 #'
 #' @return Named list:
 #'   \itemize{
@@ -1505,18 +1526,8 @@ trex_selector_get_num_dummies <- function(r_ptr) {
 #'       the total variance (length M).
 #'   }
 #' @noRd
-trex_spca_select <- function(X, spca_ctrl_list) {
-    .Call(`_TRexSelector_trex_spca_select`, X, spca_ctrl_list)
-}
-
-#' @title Sparse PCA selection on a MemoryMappedMatrix (zero-copy)
-#'
-#' @description The file is centered in place during the selection and
-#'   restored on return ("READ_WRITE" mapping required). Before, the R6 class
-#'   read the whole file into RAM through as.matrix().
-#' @noRd
-trex_spca_select_mmap <- function(X_ptr, spca_ctrl_list) {
-    .Call(`_TRexSelector_trex_spca_select_mmap`, X_ptr, spca_ctrl_list)
+trex_spca_select <- function(r_ptr) {
+    .Call(`_TRexSelector_trex_spca_select`, r_ptr)
 }
 
 #' @title Create TRexTikhonovSelector

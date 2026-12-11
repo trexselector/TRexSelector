@@ -429,7 +429,7 @@ def test_ien_family_gated_at_construction(signal_data, solver):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.solver_type = getattr(trexselector.TSolverType, solver)
-    with pytest.raises(ValueError, match="GVS|group assignment"):
+    with pytest.raises(ValueError, match=f"TRexSelector: solver_type = {solver} needs a group assignment"):
         ctrl.verbose = False
         trexselector.TRexSelector(X, y, ctrl)
 
@@ -439,7 +439,7 @@ def test_tikhonov_solver_gated_at_construction(signal_data):
     ctrl = trexselector.TRexControl()
     ctrl.K = 3
     ctrl.solver_type = trexselector.TSolverType.TIKNET
-    with pytest.raises(ValueError, match="Tikhonov"):
+    with pytest.raises(ValueError, match="TRexSelector: solver_type = TIKNET needs a Tikhonov penalty matrix"):
         ctrl.verbose = False
         trexselector.TRexSelector(X, y, ctrl)
 

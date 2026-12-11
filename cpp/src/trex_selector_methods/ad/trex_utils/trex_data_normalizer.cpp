@@ -61,28 +61,21 @@ constexpr double kNoneNormUpper = 4.0;
 
 // =================================================================================
 
-void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
-                           NormalizationParams& params,
-                           double eps,
-                           bool verbose,
-                           ScalingMode mode,
-                           int n_threads) {
-
-    (void)verbose;  // rejection is an exception; the NONE warning is not gated
+Eigen::Index validate_X(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                        double eps,
+                        ScalingMode mode,
+                        int n_threads) {
 
     const Eigen::Index p = X.cols();
     const Eigen::Index n = X.rows();
     const double sd_factor = sd_divisor(mode, n);
 
-    // Team of the column passes: the budget, or 1 below the work threshold
+    // Team of the column pass: the budget, or 1 below the work threshold
     [[maybe_unused]] const int nt = ::trex::utils::openmp::threads_for(
         n_threads, static_cast<double>(n) * static_cast<double>(p));
 
-    // ---------------------------------------------------------------------
-    // Pass 1 — validation on the untouched matrix (X is unmodified when an
-    // exception leaves this function). The lowest failing column wins so the
-    // message is deterministic regardless of thread scheduling.
-    // ---------------------------------------------------------------------
+    // The lowest failing column wins, so the message does not depend on the
+    // thread scheduling.
     Eigen::Index bad_col = -1;      // first non-finite column
     Eigen::Index bad_row = -1;      // its first non-finite row
     Eigen::Index dead_col = -1;     // first dead column
@@ -154,6 +147,32 @@ void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
         }
         throw std::invalid_argument(msg.str());
     }
+    return stray;
+}
+
+
+void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
+                           NormalizationParams& params,
+                           double eps,
+                           bool verbose,
+                           ScalingMode mode,
+                           int n_threads) {
+
+    (void)verbose;  // rejection is an exception; the NONE warning is not gated
+
+    const Eigen::Index p = X.cols();
+    const Eigen::Index n = X.rows();
+    const double sd_factor = sd_divisor(mode, n);
+
+    // Team of the column pass: the budget, or 1 below the work threshold
+    [[maybe_unused]] const int nt = ::trex::utils::openmp::threads_for(
+        n_threads, static_cast<double>(n) * static_cast<double>(p));
+
+    // ---------------------------------------------------------------------
+    // Pass 1 — validation on the untouched matrix (X is unmodified when an
+    // exception leaves this function).
+    // ---------------------------------------------------------------------
+    const Eigen::Index stray = validate_X(X, eps, mode, n_threads);
     if (stray > 0) {
         TREX_WARN("ScalingMode::NONE: " << stray << " of " << p
                   << " design columns have L2 norm outside ["

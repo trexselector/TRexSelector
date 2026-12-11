@@ -39,8 +39,8 @@
 #'   "TIENET_AUG" are accepted by the parser but only dispatchable inside
 #'   \code{TRexGVSSelector} with \code{gvs_type = "IEN"}; "TIKNET" needs a
 #'   penalty matrix and is dispatchable only inside
-#'   \code{TRexTikhonovSelector}. The plain selector rejects both families
-#'   with an informative error.
+#'   \code{TRexTikhonovSelector}. The other selectors refuse both families
+#'   at construction.
 #' @param K Number of random experiments (default: 20, at least 2).
 #' @param tloop_stagnation_stop Whether to stop the T-loop on stagnation. NULL
 #'   (default) leaves the choice to the C++ core, the same rule on every
@@ -375,7 +375,9 @@ trex_control <- function(tFDR = 0.1,
 #'   rejected, because its update is valid for squared Euclidean distances only and the
 #'   correlation distance \code{1 - abs(cor)} is not Euclidean.
 #' @param hc_grid_length Number of correlation thresholds on the calibration grid of BT,
-#'   NN and prior groups. \code{0} (default) takes \code{min(20, p)}.
+#'   NN and prior groups, between 1 and \code{p}. \code{0} (default) takes \code{min(20, p)}. The
+#'   full grid of BT and of prior groups has \code{p} thresholds, so the selector refuses a longer
+#'   one for these three methods.
 #' @param prior_groups Optional prior grouping constraints: a list of integer
 #'   vectors, each of length \code{p}, giving non-negative group labels per
 #'   variable. When supplied (non-\code{NULL}, non-empty), the prior-groups
@@ -498,7 +500,8 @@ trex_da_control <- function(tFDR = 0.1,
 #' @param lambda2 L2 penalty weight for group structure.
 #'   A negative value (default \code{-1}) triggers automatic determination via
 #'   the method selected by \code{lambda2_method}; \code{0} is the degenerate
-#'   pure T-LASSO case (no ridge); a positive value is used as-is. A supplied value
+#'   pure T-LASSO case (no ridge); a positive value is used as-is. The value must be
+#'   finite. A supplied value
 #'   refers to the scale of the standardized columns. Under
 #'   \code{scaling_mode = "ZSCORE"} the columns have the squared norm \code{n - 1}, so the
 #'   same shrinkage needs the value times \code{n - 1}.
@@ -527,8 +530,9 @@ trex_da_control <- function(tFDR = 0.1,
 #'   the order of the group numbers. Its length must equal the number of groups. The names
 #'   are returned in the field \code{group_labels} of the selector (default: NULL).
 #' @param cv_n_folds Number of folds for the k-fold cross-validation used by the
-#'   CV \code{lambda2_method} paths (default: 10, matching \code{cv.glmnet}).
-#'   Ignored when \code{lambda2 >= 0}.
+#'   CV \code{lambda2_method} paths, 2 to n (default: 10, matching \code{cv.glmnet}).
+#'   Ignored when \code{lambda2 >= 0}. When a rule will choose \code{lambda2}, the selector
+#'   checks the folds and the grid sizes of the rule at construction.
 #' @param cv_n_lambda Number of points on the \code{lambda2} grid of the rules
 #'   \code{"CV_1SE_SVD"}, \code{"CV_MIN_SVD"}, \code{"CV_1SE_CCD"}, \code{"CV_MIN_CCD"},
 #'   \code{"CV_1SE_TIK_SVD"} and \code{"CV_MIN_TIK_SVD"} (default: 100, as in \code{cv.glmnet}, and 1000 in
@@ -819,7 +823,8 @@ trex_screening_control <- function(tFDR = 0.1,
 #' @param lower_bound_FDR Lower bound of the accepted range of the FDR estimate of the
 #'   screening (default: 0.05). An estimate below it suggests too little power.
 #' @param upper_bound_FDR Upper bound of the accepted range of the FDR estimate of the
-#'   screening (default: 0.15). An estimate above it suggests too many false discoveries.
+#'   screening (default: 0.15). An estimate above it suggests too many false discoveries. The
+#'   selector refuses bounds outside \code{0 <= lower_bound_FDR <= upper_bound_FDR <= 1}.
 #'
 #' @param ... Takes the old name \code{target_FDR_trex} of the argument \code{tFDR} for one release.
 #'   The old name is deprecated and warns.

@@ -51,7 +51,8 @@ screening runs estimate the FDR and do not use it.}
 screening (default: 0.05). An estimate below it suggests too little power.}
 
 \item{upper_bound_FDR}{Upper bound of the accepted range of the FDR estimate of the
-screening (default: 0.15). An estimate above it suggests too many false discoveries.}
+screening (default: 0.15). An estimate above it suggests too many false discoveries. The
+selector refuses bounds outside \code{0 <= lower_bound_FDR <= upper_bound_FDR <= 1}.}
 
 \item{use_bootstrap_ci}{Whether the confidence-based screening (bootstrap) makes the
 selection (default: FALSE). The FDR estimate stays one over the number of selected
@@ -105,8 +106,8 @@ runs; it solves with the standard LASSO inner path unless the optional
 "TIENET_AUG" are accepted by the parser but only dispatchable inside
 \code{TRexGVSSelector} with \code{gvs_type = "IEN"}; "TIKNET" needs a
 penalty matrix and is dispatchable only inside
-\code{TRexTikhonovSelector}. The plain selector rejects both families
-with an informative error.}
+\code{TRexTikhonovSelector}. The other selectors refuse both families
+at construction.}
 
 \item{K}{Number of random experiments (default: 20, at least 2).}
 

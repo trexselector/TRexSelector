@@ -221,8 +221,8 @@ TEST(TRexRestore, ScreeningSelectorRunsOnce) {
 
 /** @brief A select() that ends with an error gives X back at once and
  *         retires the selector. The error arises inside the random
- *         experiments: TIENET, a solver of the T-Rex+GVS selector, is
- *         refused there at dispatch time. */
+ *         experiments: T-AFS refuses a step of 0, which the selector
+ *         admits in [0, 1]. */
 TEST(TRexRestore, SelectEndingWithAnErrorGivesXBack) {
     Data d;
     const Eigen::MatrixXd X0 = d.X;
@@ -230,7 +230,8 @@ TEST(TRexRestore, SelectEndingWithAnErrorGivesXBack) {
     Eigen::Map<Eigen::VectorXd> ym(d.y.data(), d.y.size());
 
     TRexControl ctrl = smallControl();
-    ctrl.solver_type = TSolverType::TIENET;
+    ctrl.solver_type = TSolverType::TAFS;
+    ctrl.solver_params.rho_afs = 0.0;
     ctrl.tFDR = 0.2;
     ctrl.seed = 3;
     ctrl.verbose = false;
@@ -241,7 +242,7 @@ TEST(TRexRestore, SelectEndingWithAnErrorGivesXBack) {
         sel.select();
         FAIL() << "select() returned although the solver was refused";
     } catch (const std::invalid_argument& e) {
-        EXPECT_NE(std::string(e.what()).find("TIENET is a GVS-only solver"), std::string::npos)
+        EXPECT_NE(std::string(e.what()).find("rho must be in the range"), std::string::npos)
             << e.what();
     }
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));                    // given back

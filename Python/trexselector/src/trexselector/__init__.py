@@ -67,30 +67,6 @@ def _base_use(keyword: str) -> str:
     return f"the fields of {keyword}, such as {keyword}.K and {keyword}.seed"
 
 
-def _validate_core_solver_type(trex_control: "TRexControl") -> None:
-    """Reject solver types the core dispatch cannot serve, at construction.
-
-    The shared C++ dispatch throws the same guidance at SELECT time, but from
-    inside the OpenMP experiment loop, where the exception cannot cross the
-    region boundary and terminates the process instead of raising. Used by
-    the plain/DA/screening/biobank wrappers; the GVS wrapper deliberately
-    bypasses it (the IEN family is exactly its vocabulary).
-    """
-    st = trex_control.solver_type
-    if st == TSolverType.TIENET:
-        raise ValueError(
-            'solver_type = TIENET is a GVS-only solver (needs a group '
-            'assignment); use TRexGVSSelector with gvs_type = IEN.')
-    if st == TSolverType.TIENET_AUG:
-        raise ValueError(
-            'solver_type = TIENET_AUG is a GVS-only solver; use '
-            'TRexGVSSelector with gvs_type = IEN.')
-    if st == TSolverType.TIKNET:
-        raise ValueError(
-            'solver_type = TIKNET needs a Tikhonov penalty matrix; use '
-            'TRexTikhonovSelector.')
-
-
 def _with_core_notes(core_cls):
     """Class decorator: append the notes and the references of the core class.
 
@@ -152,7 +128,6 @@ class TRexSelector:
 
         if trex_control is None:
             trex_control = TRexControl()
-        _validate_core_solver_type(trex_control)
 
         self._selector = PyTRexSelector(self.X, self.y, trex_control)
 
@@ -373,7 +348,6 @@ class TRexDASelector(TRexSelector):
 
         if da_control is None:
             da_control = TRexDAControl()
-        _validate_core_solver_type(da_control)
 
         self._selector: PyTRexDASelector = PyTRexDASelector(self.X, self.y, da_control)
 
@@ -831,7 +805,6 @@ class TRexScreeningSelector(TRexSelector):
             screening_control = TRexScreeningControl()
 
         # The core validates the L-loop strategy. The control is passed on as it is.
-        _validate_core_solver_type(screening_control)
 
         self._selector: PyTRexScreeningSelector = PyTRexScreeningSelector(self.X, self.y, screening_control)
 
@@ -935,8 +908,6 @@ class TRexBiobankScreeningSelector:
         if biobank_screening_control is None:
             biobank_screening_control = TRexBiobankScreeningControl()
 
-        _validate_core_solver_type(biobank_screening_control)
-
         Y = np.asarray(Y, dtype=np.float64)
         self._is_mD = Y.ndim > 1
         self._Y = np.asfortranarray(Y)
@@ -944,7 +915,8 @@ class TRexBiobankScreeningSelector:
 
     def select(self) -> TRexBiobankScreeningResult | list[TRexBiobankScreeningResult]:
         """
-        Run Biobank screening.
+        Run Biobank screening. A selector runs once, as the other T-Rex selectors:
+        a second ``select()`` raises ``RuntimeError``.
 
         Returns
         -------
@@ -1017,10 +989,11 @@ class TRexSPCASelector:
         False), on one level. The defaults apply when it is omitted. The
         selector takes the control as it is at construction. A control that the
         selector refuses (``GVSType.IEN``, a rule of the informed elastic net, a
-        permutation strategy) raises ``ValueError`` at construction, as a value
-        of ``M`` or ``tFDR`` outside its range does. ``lambda2 = 0`` gives a
-        ``UserWarning``: it is the T-LASSO without the ridge part, not the
-        automatic choice.
+        permutation strategy) raises ``ValueError`` at construction, as every
+        value outside its range does (``M``, ``tFDR``, ``K``, the thread options
+        and so on), and as a non-finite entry or a constant column of ``X``
+        does. ``lambda2 = 0`` gives a ``UserWarning``: it is the T-LASSO without
+        the ridge part, not the automatic choice.
     """
 
     @alias_keywords(spca_ctrl="spca_control", ctrl="spca_control")
@@ -1039,11 +1012,12 @@ class TRexSPCASelector:
 
     def select(self, M: int | None = None, tFDR: float | None = None) -> TRexSPCAResult:
         """
-        Run the T-Rex sparse PCA selection.
+        Run the T-Rex sparse PCA selection. A selector runs once, as the other
+        T-Rex selectors: a second ``select()`` raises ``RuntimeError``.
 
         ``select(M, tFDR)`` of 1.0.3 runs for one release: ``M`` and ``tFDR`` give
         a ``FutureWarning`` each, go into a copy of the control of the
-        construction, and the selector is built with it before it runs.
+        construction, and a new selector is built with it before it runs.
 
         Returns
         -------

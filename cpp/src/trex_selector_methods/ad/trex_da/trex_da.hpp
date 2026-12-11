@@ -172,7 +172,9 @@ struct TRexDAControl : tc::TRexControl {
     hac::LinkageMethod hc_linkage = hac::LinkageMethod::SINGLE;
 
     /** @brief Number of correlation thresholds on the calibration grid of BT,
-     *  NN and prior groups. 0 (default) takes min(20, p).
+     *  NN and prior groups, between 1 and p. 0 (default) takes min(20, p). The
+     *  full grid of BT and of prior groups has p thresholds, so the selector
+     *  refuses a longer one for these three methods.
      */
     std::size_t hc_grid_length = 0;
 
@@ -454,11 +456,16 @@ public:
      * @param y             Response vector (n x 1) — Eigen::Map, copied internally.
      * @param da_control    Control parameters: the target FDR level `tFDR`, the base
      *                      settings, the DA-specific ones, the `seed` and the output
-     *                      `verbose`. T-Rex+DA puts no restriction on the solver or
-     *                      the L-loop strategy. One field is resolved: an
+     *                      `verbose`. T-Rex+DA puts no restriction on the L-loop
+     *                      strategy and runs every solver but TIENET, TIENET_AUG
+     *                      and TIKNET, which need the data of T-Rex+GVS and
+     *                      T-Rex+Tikhonov. One field is resolved: an
      *                      exchangeable-tie band left to the selector
      *                      (solver_params.exch_tie_alpha = -1, the default) runs
      *                      with DA_EXCH_TIE_ALPHA.
+     *
+     * @throws std::invalid_argument for a value of the control out of range, as
+     *         the base selector and before X is standardized.
      */
     TRexDASelector(
         Eigen::Map<Eigen::MatrixXd>& X,
@@ -790,12 +797,6 @@ protected:
     double estimate_equi_corr() const;
 
 
-    // ============================================================
-    // Validation
-    // ============================================================
-
-    /** @brief Validate DA-specific parameters. */
-    void validate_da_parameters() const;
 
 
     // ============================================================

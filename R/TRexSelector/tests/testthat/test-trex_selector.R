@@ -331,19 +331,26 @@ test_that("SKIPL with a large budget warns only without the stagnation stop", {
 }
 
 
-test_that("GVS-only solvers are rejected by the plain selector with guidance", {
+test_that("a solver of another selector is refused at construction, with the text of the C++ constructor", {
+  # TIENET and TIENET_AUG need the groups of T-Rex+GVS, TIKNET the penalty matrix of T-Rex+Tikhonov. The base
+  # selector, T-Rex+DA, T-Rex+Screening and the biobank screening refuse them, and X is not touched.
   d <- .planted_data(n = 50, p = 10)
-
-  run_with <- function(s) {
-    selector <- trex_selector(d$X, d$y,
-                              trex_control = trex_control(tFDR = 0.2, solver_type = s, K = 3, seed = 42,
-                                                          verbose = FALSE))
-    selector$select()
+  X0 <- d$X + 0
+  text <- c(TIENET = "solver_type = TIENET needs a group assignment. Use TRexGVSSelector with gvs_type = IEN.",
+            TIENET_AUG = "solver_type = TIENET_AUG needs a group assignment. Use TRexGVSSelector with gvs_type = IEN.",
+            TIKNET = "solver_type = TIKNET needs a Tikhonov penalty matrix. Use TRexTikhonovSelector.")
+  for (s in names(text)) {
+    expect_error(trex_selector(d$X, d$y, trex_control(solver_type = s, K = 3, seed = 42, verbose = FALSE)),
+                 paste0("TRexSelector: ", text[[s]]), fixed = TRUE)
+    expect_error(trex_da_selector(d$X, d$y, trex_da_control(solver_type = s, K = 3, seed = 42, verbose = FALSE)),
+                 paste0("TRexDASelector: ", text[[s]]), fixed = TRUE)
+    expect_error(trex_screening_selector(d$X, d$y, trex_screening_control(solver_type = s, K = 3, seed = 42)),
+                 paste0("TRexScreeningSelector: ", text[[s]]), fixed = TRUE)
+    expect_error(trex_biobank_screening_selector(d$X, d$y,
+                                                 trex_biobank_screening_control(solver_type = s, K = 3, seed = 42)),
+                 paste0("TRexBiobankScreeningSelector: ", text[[s]]), fixed = TRUE)
   }
-  expect_error(run_with("TIENET"), "GVS-only solver")
-  expect_error(run_with("TIENET_AUG"), "GVS-only solver")
-  # TIKNET needs a penalty matrix: TRexTikhonovSelector only.
-  expect_error(run_with("TIKNET"), "Tikhonov penalty matrix")
+  expect_identical(d$X, X0)
 })
 
 

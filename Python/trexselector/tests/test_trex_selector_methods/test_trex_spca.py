@@ -544,7 +544,7 @@ def test_spca_fields_are_empty_before_select(spca_fixture):
 
 def test_the_result_is_a_copy_that_python_owns(spca_fixture):
     # The result reaches Python as a copy with read-only fields, as the results of the other selectors. Its
-    # arrays stay valid when the selector runs again, and nothing reaches back into the selector
+    # arrays stay valid when a call of 1.0.3 builds a new selector, and nothing reaches back into the selector
     X, n, p = spca_fixture
     sel = TRexSPCASelector(X, TRexSPCAControl(M=2, K=5, seed=1))
     first = sel.select()
@@ -556,7 +556,11 @@ def test_the_result_is_a_copy_that_python_owns(spca_fixture):
         first.V = np.zeros_like(V_kept)
     np.testing.assert_array_equal(sel.V, V_kept)
 
-    second = sel.select()
+    with pytest.raises(RuntimeError, match="has run already"):
+        sel.select()                               # a selector runs once
+    assert sel.get_result() is first
+    with pytest.warns(FutureWarning, match="The argument M of select"):
+        second = sel.select(M=2)                   # the call of 1.0.3 builds a new selector and frees the first
     assert second is not first
     np.testing.assert_array_equal(Z_view, Z_kept)
     np.testing.assert_array_equal(first.Z, Z_kept)

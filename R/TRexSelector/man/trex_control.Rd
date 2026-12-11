@@ -46,8 +46,8 @@ runs; it solves with the standard LASSO inner path unless the optional
 "TIENET_AUG" are accepted by the parser but only dispatchable inside
 \code{TRexGVSSelector} with \code{gvs_type = "IEN"}; "TIKNET" needs a
 penalty matrix and is dispatchable only inside
-\code{TRexTikhonovSelector}. The plain selector rejects both families
-with an informative error.}
+\code{TRexTikhonovSelector}. The other selectors refuse both families
+at construction.}
 
 \item{K}{Number of random experiments (default: 20, at least 2).}
 

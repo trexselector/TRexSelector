@@ -71,7 +71,9 @@ rejected, because its update is valid for squared Euclidean distances only and t
 correlation distance \code{1 - abs(cor)} is not Euclidean.}
 
 \item{hc_grid_length}{Number of correlation thresholds on the calibration grid of BT,
-NN and prior groups. \code{0} (default) takes \code{min(20, p)}.}
+NN and prior groups, between 1 and \code{p}. \code{0} (default) takes \code{min(20, p)}. The
+full grid of BT and of prior groups has \code{p} thresholds, so the selector refuses a longer
+one for these three methods.}
 
 \item{prior_groups}{Optional prior grouping constraints: a list of integer
 vectors, each of length \code{p}, giving non-negative group labels per
@@ -106,8 +108,8 @@ runs; it solves with the standard LASSO inner path unless the optional
 "TIENET_AUG" are accepted by the parser but only dispatchable inside
 \code{TRexGVSSelector} with \code{gvs_type = "IEN"}; "TIKNET" needs a
 penalty matrix and is dispatchable only inside
-\code{TRexTikhonovSelector}. The plain selector rejects both families
-with an informative error.}
+\code{TRexTikhonovSelector}. The other selectors refuse both families
+at construction.}
 
 \item{K}{Number of random experiments (default: 20, at least 2).}
 

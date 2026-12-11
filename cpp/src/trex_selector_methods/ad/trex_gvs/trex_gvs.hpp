@@ -296,7 +296,8 @@ struct TRexGVSControl : tc::TRexControl {
      *  the same shrinkage needs the value times n - 1.
      *
      *  A negative sentinel (rather than NaN) is used so the value stays
-     *  well-defined under aggressive floating-point optimisation.
+     *  well-defined under aggressive floating-point optimisation. NaN and
+     *  infinity are refused at construction.
      */
     double lambda2 = -1.0;
 
@@ -319,7 +320,9 @@ struct TRexGVSControl : tc::TRexControl {
     GVSLambda2Method lambda2_method = GVSLambda2Method::CV_1SE_CCD;
 
     /** @brief Number of folds for k-fold cross-validation used by the
-     *  `lambda2_method` CV paths. Default: 10 (matches R's `cv.glmnet`).
+     *  `lambda2_method` CV paths, in [2, n]. Default: 10 (matches R's
+     *  `cv.glmnet`). When a rule will choose lambda2, the selector checks the
+     *  folds and the grid sizes of the rule at construction.
      */
     int cv_n_folds = 10;
 
@@ -393,6 +396,26 @@ struct TRexGVSControl : tc::TRexControl {
 /** @brief Old name of TRexGVSControl.
  *  @deprecated Use TRexGVSControl. */
 using TRexGVSControlParameter [[deprecated("Use TRexGVSControl")]] = TRexGVSControl;
+
+/**
+ * @brief Resolves the defaults of a T-Rex+GVS control by its track and checks its own fields.
+ *
+ * @details On the IEN track the default solver TENET becomes TIENET and the default rule CV_1SE_CCD
+ *          becomes CV_1SE_IEN_CCD. Checked are the solver and the rule against the track, the L-loop
+ *          strategy, corr_max, the linkage, lambda2, the sizes of a cross-validation that will run,
+ *          cv_dfmax_ratio and the prior groups. TRexGVSSelector runs it inside the base constructor,
+ *          behind the checks of the base and before X is standardized. TRexSPCASelector runs it at
+ *          construction on the GVS part of its control.
+ *
+ * @param gvs_control The control.
+ * @param n Number of observations.
+ * @param p Number of predictors.
+ * @param selector Name of the selector, the prefix of the text.
+ *
+ * @throws std::invalid_argument for a value out of range or a choice that does not fit the track.
+ */
+void resolve_and_validate_gvs_control(TRexGVSControl& gvs_control, std::size_t n, std::size_t p,
+                                      const char* selector = "TRexGVSSelector");
 
 
 // ===================================================================================
@@ -536,8 +559,9 @@ public:
      *                     settings, the GVS-specific ones, the `seed` and the output
      *                     `verbose`. For the solver see TRexGVSControl.
      *
-     * @throws std::invalid_argument on incompatible solver / strategy choice
-     *         or malformed prior_groups.
+     * @throws std::invalid_argument on incompatible solver / strategy choice,
+     *         a value of the control out of range or malformed prior_groups, as
+     *         the base selector and before X is standardized.
      */
     TRexGVSSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
@@ -738,9 +762,6 @@ protected:
     // ============================================================
     // Setup helpers (called from select())
     // ============================================================
-
-    /** @brief Validate GVS-specific parameters; throws std::invalid_argument. */
-    void validate_gvs_parameters() const;
 
     /** @brief Dispatch to setup_gvs_prior_groups() or setup_gvs_cluster(). */
     void setup_gvs();

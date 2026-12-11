@@ -53,53 +53,39 @@ tc::TRexControl with_dependency_aware_band(tc::TRexControl ctrl) {
     return ctrl;
 }
 
-} // namespace
-
-
-
-TRexDASelector::TRexDASelector(
-    Eigen::Map<Eigen::MatrixXd>& X,
-    Eigen::Map<Eigen::VectorXd>& y,
-    TRexDAControl da_control
-) :
-    TRexSelector(X, y, with_dependency_aware_band(da_control)),
-    da_control_(std::move(da_control))
-{
-    // Resolve hc_grid_length default
-    if (da_control_.hc_grid_length == 0) {
-        da_control_.hc_grid_length = std::min<std::size_t>(20, p_);
-    }
+/**
+ * @brief Resolves the defaults of a T-Rex+DA control and checks its own fields.
+ *
+ * @details Runs inside the base constructor, behind its checks and before X is standardized.
+ *
+ * @param da_control The control: supplied prior groups set the method, and a grid length of 0
+ *        becomes min(20, p).
+ * @param p Number of predictors.
+ *
+ * @throws std::invalid_argument for a value out of range.
+ */
+void resolve_and_validate_da_control(TRexDAControl& da_control, std::size_t p) {
 
     // Prior groups override method
-    if (!da_control_.prior_groups.empty()) {
-        da_control_.da_method = DAMethod::PRIOR_GROUPS;
+    if (!da_control.prior_groups.empty()) {
+        da_control.da_method = DAMethod::PRIOR_GROUPS;
     }
 
-    validate_da_parameters();
-}
-
-
-// ===================================================================================
-// Validation
-// ===================================================================================
-
-void TRexDASelector::validate_da_parameters() const {
-
-    // The constructor sets PRIOR_GROUPS when groups are supplied, so the
-    // method without groups was chosen by hand.
-    if (da_control_.da_method == DAMethod::PRIOR_GROUPS &&
-        da_control_.prior_groups.empty()) {
+    // Supplied groups set PRIOR_GROUPS above, so the method without groups
+    // was chosen by hand.
+    if (da_control.da_method == DAMethod::PRIOR_GROUPS &&
+        da_control.prior_groups.empty()) {
         throw std::invalid_argument(
             "The method PRIOR_GROUPS requires prior_groups. The selector sets "
             "the method itself when prior_groups is supplied.");
     }
 
-    if (!da_control_.prior_groups.empty()) {
-        for (const auto& level : da_control_.prior_groups) {
-            if (level.size() != p_) {
+    if (!da_control.prior_groups.empty()) {
+        for (const auto& level : da_control.prior_groups) {
+            if (level.size() != p) {
                 throw std::invalid_argument(
                     "Each prior_groups level must have length p = " +
-                    std::to_string(p_) +
+                    std::to_string(p) +
                     ". Got: " + std::to_string(level.size()));
             }
             for (const auto label : level) {
@@ -113,25 +99,25 @@ void TRexDASelector::validate_da_parameters() const {
     }
 
     // Written so that a NaN fails the check as well.
-    if (!(da_control_.rho_thresh_da >= 0.0 && da_control_.rho_thresh_da <= 1.0)) {
+    if (!(da_control.rho_thresh_da >= 0.0 && da_control.rho_thresh_da <= 1.0)) {
         throw std::invalid_argument(
             "rho_thresh_da must be in [0, 1]. Got: " +
-            std::to_string(da_control_.rho_thresh_da));
+            std::to_string(da_control.rho_thresh_da));
     }
 
     // AR1: a threshold of 1 gives a window of half-width 0, which holds no
     // neighbor and switches the correction off.
-    if (da_control_.da_method == DAMethod::AR1 && da_control_.rho_thresh_da >= 1.0) {
+    if (da_control.da_method == DAMethod::AR1 && da_control.rho_thresh_da >= 1.0) {
         throw std::invalid_argument(
             "rho_thresh_da must be in [0, 1) for the AR1 method. Got: " +
-            std::to_string(da_control_.rho_thresh_da));
+            std::to_string(da_control.rho_thresh_da));
     }
 
     // Check linkage method is one of the supported ones (BT and PRIOR_GROUPS
     // both run hierarchical clustering with this linkage).
-    if (da_control_.da_method == DAMethod::BT ||
-        da_control_.da_method == DAMethod::PRIOR_GROUPS) {
-        auto lm = da_control_.hc_linkage;
+    if (da_control.da_method == DAMethod::BT ||
+        da_control.da_method == DAMethod::PRIOR_GROUPS) {
+        auto lm = da_control.hc_linkage;
         if (lm != hac::LinkageMethod::SINGLE &&
             lm != hac::LinkageMethod::COMPLETE &&
             lm != hac::LinkageMethod::AVERAGE &&
@@ -141,6 +127,39 @@ void TRexDASelector::validate_da_parameters() const {
                 "Supported: Single, Complete, Average, WPGMA.");
         }
     }
+
+    // The full grid of BT and of prior groups has p thresholds (p - 1 merge
+    // heights and rho = 1), so a longer grid repeats thresholds. NN shares
+    // the bound.
+    const bool uses_grid = da_control.da_method == DAMethod::BT ||
+                           da_control.da_method == DAMethod::NN ||
+                           da_control.da_method == DAMethod::PRIOR_GROUPS;
+    if (uses_grid && da_control.hc_grid_length > p) {
+        throw std::invalid_argument(
+            "hc_grid_length must be between 1 and p = " + std::to_string(p) +
+            ", or 0 for min(20, p). Got: " + std::to_string(da_control.hc_grid_length));
+    }
+    if (da_control.hc_grid_length == 0) {
+        da_control.hc_grid_length = std::min<std::size_t>(20, p);
+    }
+}
+
+} // namespace
+
+
+
+TRexDASelector::TRexDASelector(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::VectorXd>& y,
+    TRexDAControl da_control
+) :
+    TRexSelector(X, y, with_dependency_aware_band(da_control),
+                 [&da_control](const tc::TRexControl& base, std::size_t, std::size_t p) {
+                     tc::refuse_foreign_solver(base.solver_type, "TRexDASelector");
+                     resolve_and_validate_da_control(da_control, p);
+                 }),
+    da_control_(std::move(da_control))
+{
 }
 
 

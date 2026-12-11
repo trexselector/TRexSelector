@@ -5,6 +5,7 @@
 // [[Rcpp::plugins(cpp20)]]
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "rcpp_mem_holders.h"
 #include "rcpp_trex_spca.h"
 #include "rcpp_trex_warnings.h"
 #include <utils/memmap/memory_mapped_matrix.hpp>
@@ -62,19 +63,76 @@ TRexSPCAControl parse_spca_control(const Rcpp::List& control) {
 }
 
 
-// ==============================================================================
-// Shared body of the in-memory and the memory-mapped entry points: the
-// selector centers X in place through the map during select() and restores
-// it on return.
-// ==============================================================================
-static Rcpp::List spca_select_on_map(
-    Eigen::Map<Eigen::MatrixXd>& X_map,
-    const Rcpp::List& spca_ctrl_list
+//' @title Create a TRexSPCASelector
+//'
+//' @description Builds the C++ selector, which checks the control and the design. X is read and not
+//'   changed here. It is centered in place during the selection and restored on return.
+//'
+//' @param X Design matrix (n x p).
+//' @param spca_ctrl_list The list of trex_spca_control().
+//'
+//' @noRd
+// [[Rcpp::export]]
+Rcpp::XPtr<RTRexSPCASelector> trex_spca_create(
+    Rcpp::NumericMatrix X,
+    Rcpp::List spca_ctrl_list
 ) {
     return trex_r::with_library_warnings([&]() {
+        // Zero-copy view over the R buffer (X is REALSXP by contract: the R6 layer enforces double
+        // storage, so no silent integer to double copy happens here).
+        Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
         const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
-        TRexSPCASelector spca(X_map, spca_control);
-        const TRexSPCAResult& res = spca.select();   // wrapped once below, not copied here
+        // The prot slot pins X until the finalizer has run: the destructor of the selector gives a
+        // centered X back through the stored map (the order of the finalizers is unspecified).
+        return Rcpp::XPtr<RTRexSPCASelector>(new RTRexSPCASelector(X_map, spca_control),
+                                             true, R_NilValue, Rcpp::List::create(X));
+    });
+}
+
+//' @title Create a TRexSPCASelector from a MemoryMappedMatrix (zero-copy)
+//'
+//' @description The file is centered in place during the selection and restored on return, so it
+//'   must be open in "READ_WRITE" mode.
+//' @noRd
+// [[Rcpp::export]]
+Rcpp::XPtr<RTRexSPCASelector> trex_spca_mmap_create(
+    Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, // NOLINT(performance-unnecessary-value-param)
+    Rcpp::List spca_ctrl_list
+) {
+    return trex_r::with_library_warnings([&]() {
+        // The selector centers the design in every run, whatever the scaling mode.
+        if (X_ptr->mode() == trex::utils::memmap::AccessMode::READ_ONLY) {
+            Rcpp::stop("TRexSPCASelector centers the design in place and restores it on return, "
+                       "so an mmap_matrix must be open in \"READ_WRITE\" mode.");
+        }
+        const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
+        // Pin the mmap holder until the finalizer has run (see above).
+        return Rcpp::XPtr<RTRexSPCASelector>(new RTRexSPCASelector(X_ptr->get_map(), spca_control),
+                                             true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr)));
+    });
+}
+
+//' @title Run the T-Rex sparse PCA selection
+//'
+//' @description The ordinary PCA of the centered X, one T-Rex+GVS run with the
+//'   elastic net per component, and the assembly of the sparse loadings. A selector runs once.
+//'
+//' @param r_ptr The selector of trex_spca_create() or trex_spca_mmap_create().
+//'
+//' @return Named list:
+//'   \itemize{
+//'     \item \code{Z} Scores of the sparse components (n x M).
+//'     \item \code{V} Sparse loadings (p x M).
+//'     \item \code{active_sets} List of M integer vectors (1-based indices).
+//'     \item \code{adjusted_explained_variance} Adjusted explained variance per component (length M).
+//'     \item \code{cumulative_explained_variance} Cumulative adjusted explained variance as a fraction of
+//'       the total variance (length M).
+//'   }
+//' @noRd
+// [[Rcpp::export]]
+Rcpp::List trex_spca_select(Rcpp::XPtr<RTRexSPCASelector> r_ptr) { // NOLINT(performance-unnecessary-value-param)
+    return trex_r::with_library_warnings([&]() {
+        const TRexSPCAResult& res = r_ptr->get()->select();   // wrapped once below, not copied here
 
         // Convert active sets to R-friendly 1-based integer vectors
         const auto M = static_cast<R_xlen_t>(res.active_sets.size());
@@ -97,55 +155,4 @@ static Rcpp::List spca_select_on_map(
             Rcpp::Named("cumulative_explained_variance") = res.cumulative_explained_variance
         );
     });
-}
-
-//' @title Run the T-Rex sparse PCA selection
-//'
-//' @description The ordinary PCA of the centered X, one T-Rex+GVS run with the
-//'   elastic net per component, and the assembly of the sparse loadings.
-//'
-//' @param X Design matrix (n x p). Centered in place and restored on return.
-//' @param spca_ctrl_list The list of trex_spca_control().
-//'
-//' @return Named list:
-//'   \itemize{
-//'     \item \code{Z} Scores of the sparse components (n x M).
-//'     \item \code{V} Sparse loadings (p x M).
-//'     \item \code{active_sets} List of M integer vectors (1-based indices).
-//'     \item \code{adjusted_explained_variance} Adjusted explained variance per component (length M).
-//'     \item \code{cumulative_explained_variance} Cumulative adjusted explained variance as a fraction of
-//'       the total variance (length M).
-//'   }
-//' @noRd
-// [[Rcpp::export]]
-Rcpp::List trex_spca_select(
-    Rcpp::NumericMatrix X,
-    Rcpp::List spca_ctrl_list
-) {
-    // Zero-copy view over the R buffer (X is REALSXP by contract — the R6 layer
-    // enforces double storage, so no silent integer→double copy happens here).
-    // No prot slot needed: the TRexSPCASelector object lives and dies within this call,
-    // so its map never outlives X.
-    Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
-    return spca_select_on_map(X_map, spca_ctrl_list);
-}
-
-//' @title Sparse PCA selection on a MemoryMappedMatrix (zero-copy)
-//'
-//' @description The file is centered in place during the selection and
-//'   restored on return ("READ_WRITE" mapping required). Before, the R6 class
-//'   read the whole file into RAM through as.matrix().
-//' @noRd
-// [[Rcpp::export]]
-Rcpp::List trex_spca_select_mmap(
-    Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, // NOLINT(performance-unnecessary-value-param)
-    Rcpp::List spca_ctrl_list
-) {
-    // The selector centers the design in every run, whatever the scaling mode.
-    if (X_ptr->mode() == trex::utils::memmap::AccessMode::READ_ONLY) {
-        Rcpp::stop("TRexSPCASelector centers the design in place and restores it on return, "
-                   "so an mmap_matrix must be open in \"READ_WRITE\" mode.");
-    }
-    auto X_map = X_ptr->get_map();
-    return spca_select_on_map(X_map, spca_ctrl_list);
 }

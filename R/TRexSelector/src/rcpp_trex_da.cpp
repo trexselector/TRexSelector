@@ -10,7 +10,6 @@ using namespace Rcpp;
 using namespace trex::trex_selector_methods::ad::trex_core;
 using namespace trex::trex_selector_methods::ad::trex_da;
 
-extern void validate_core_solver_type(const TRexControl& params);
 
 /**
  * @brief Parses the list of trex_da_control() into a TRexDAControl: the dependency-aware
@@ -93,7 +92,6 @@ XPtr<RTRexDASelector> trex_da_create(
         Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexDAControl da_control = parse_da_parameter(da_control_list);
-        validate_core_solver_type(da_control);
         // Pin X and y until the finalizer has run: the base destructor writes the
         // de-normalized X back through the stored map (GC order is unspecified).
         return XPtr<RTRexDASelector>(new RTRexDASelector(X_map, y_map, da_control),
@@ -112,7 +110,6 @@ XPtr<RTRexDASelector> trex_da_mmap_create(
     return trex_r::with_library_warnings([&]() {
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexDAControl da_control = parse_da_parameter(da_control_list);
-        validate_core_solver_type(da_control);
         // Pin the mmap holder and y until the finalizer has run (see above).
         return XPtr<RTRexDASelector>(new RTRexDASelector(mapped_design_for(*X_ptr, da_control), y_map, da_control),
                                      true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));

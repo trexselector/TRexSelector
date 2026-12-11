@@ -202,7 +202,7 @@ inline void bind_trex_screening_biobanks(py::module& m) {
             "power.")
         .def_readwrite("upper_bound_FDR", &TRexBiobankScreeningControl::upper_bound_FDR, "Upper bound of the accepted "
             "range of the FDR estimate of the screening (default 0.15). An estimate above it suggests too many "
-            "false discoveries.");
+            "false discoveries. The selector refuses bounds outside 0 <= lower_bound_FDR <= upper_bound_FDR <= 1.");
     trex_py::def_keyword_init<TRexBiobankScreeningControl>(biobank_screening_control_class,
                                                            "TRexBiobankScreeningControl");
     trex_py::def_copy<TRexBiobankScreeningControl>(biobank_screening_control_class);

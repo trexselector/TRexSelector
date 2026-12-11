@@ -1186,7 +1186,7 @@ class TRexBiobankScreeningControl(TRexScreeningControl):
     @property
     def upper_bound_FDR(self) -> float:
         """
-        Upper bound of the accepted range of the FDR estimate of the screening (default 0.15). An estimate above it suggests too many false discoveries.
+        Upper bound of the accepted range of the FDR estimate of the screening (default 0.15). An estimate above it suggests too many false discoveries. The selector refuses bounds outside 0 <= lower_bound_FDR <= upper_bound_FDR <= 1.
         """
     @upper_bound_FDR.setter
     def upper_bound_FDR(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -1573,7 +1573,7 @@ class TRexDAControl(TRexControl):
     @property
     def hc_grid_length(self) -> int:
         """
-        Number of correlation thresholds on the calibration grid of BT, NN and prior groups. 0 (default) takes min(20, p).
+        Number of correlation thresholds on the calibration grid of BT, NN and prior groups, between 1 and p. 0 (default) takes min(20, p). The full grid of BT and of prior groups has p thresholds, so the selector refuses a longer one for these three methods.
         """
     @hc_grid_length.setter
     def hc_grid_length(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1814,7 +1814,7 @@ class TRexGVSControl(TRexControl):
     @property
     def cv_n_folds(self) -> int:
         """
-        Number of folds for cross-validated lambda2 selection.
+        Number of folds for cross-validated lambda2 selection, 2 to n (default 10). When a rule will choose lambda2, the selector checks the folds and the grid sizes of the rule at construction.
         """
     @cv_n_folds.setter
     def cv_n_folds(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1879,7 +1879,7 @@ class TRexGVSControl(TRexControl):
     @property
     def lambda2(self) -> float:
         """
-        Ridge L2 penalty (< 0 = auto-select, 0 = pure TLASSO, > 0 = fixed). A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
+        Ridge L2 penalty (< 0 = auto-select, 0 = pure TLASSO, > 0 = fixed). The value must be finite. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
         """
     @lambda2.setter
     def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:

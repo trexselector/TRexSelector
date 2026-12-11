@@ -135,7 +135,8 @@ holds the target \code{tFDR} of the fallback T-Rex selector, the \code{seed} (ph
 \if{html}{\out{<a id="method-TRexBiobankScreeningSelector-select"></a>}}
 \if{latex}{\out{\hypertarget{method-TRexBiobankScreeningSelector-select}{}}}
 \subsection{\code{TRexBiobankScreeningSelector$select()}}{
-  Run the Biobank Screening algorithm.
+  Run the Biobank Screening algorithm. A selector runs once, as the other
+T-Rex selectors: a second call stops with an error.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexBiobankScreeningSelector$select()}

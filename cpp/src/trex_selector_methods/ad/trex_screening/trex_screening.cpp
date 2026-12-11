@@ -79,12 +79,12 @@ TRexScreeningSelector::TRexScreeningSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::VectorXd>& y,
     TRexScreeningControl screening_control
-) : tc::TRexSelector(X, y, prepare_screening_base_control(screening_control)),
+) : tc::TRexSelector(X, y, prepare_screening_base_control(screening_control),
+                     [&screening_control](const tc::TRexControl&, std::size_t, std::size_t p) {
+                         validate_screening_control(screening_control, p, "TRexScreeningSelector");
+                     }),
     screening_control_(std::move(screening_control))
 {
-    validate_screening_trex_strategy();
-    validate_screening_da_parameters();
-    validate_bootstrap_parameters();
 }
 
 
@@ -92,7 +92,13 @@ TRexScreeningSelector::TRexScreeningSelector(
 // Validation
 // ===================================================================================
 
-void TRexScreeningSelector::validate_screening_trex_strategy() const {
+void validate_screening_control(const TRexScreeningControl& screening_control, std::size_t p,
+                                const char* selector) {
+
+    const std::string who = std::string(selector) + ": ";
+
+    tc::refuse_foreign_solver(screening_control.solver_type, selector);
+
     // Screening is a SINGLE experiment pass at L = p, T = 1 (select() forces
     // num_dummies_ = p_, T_stop_ = 1). Supported:
     //   STANDARD           - K independent matrices, stored.
@@ -107,7 +113,7 @@ void TRexScreeningSelector::validate_screening_trex_strategy() const {
     // HCONCAT and SKIPL describe L-loop GROWTH (append per L-iteration /
     // jump to max_dummy_multiplier * p) and have no meaning at a single
     // L step; they are rejected so a user setting is never silently ignored.
-    switch (trex_control_.lloop_strategy) {
+    switch (screening_control.lloop_strategy) {
         case tc::LLoopStrategy::STANDARD:
         case tc::LLoopStrategy::SEEDED:
         case tc::LLoopStrategy::PERMUTATION:
@@ -115,61 +121,54 @@ void TRexScreeningSelector::validate_screening_trex_strategy() const {
             break;  // Supported
         default:
             throw std::invalid_argument(
-                "TRexScreeningSelector: only the STANDARD, SEEDED, "
+                who + "only the STANDARD, SEEDED, "
                 "PERMUTATION, and PERMUTATION_SEEDED dummy strategies are "
                 "supported (HCONCAT / SKIPL describe L-loop growth, which "
                 "screening does not have: it runs a single pass at L = p, "
                 "T = 1). Got lloop_strategy = "
-                + std::to_string(static_cast<int>(trex_control_.lloop_strategy)));
+                + std::to_string(static_cast<int>(screening_control.lloop_strategy)));
     }
-}
-
-
-void TRexScreeningSelector::validate_screening_da_parameters() const {
-    const double rho_thresh = screening_control_.rho_thresh_da;
 
     // Written so that a NaN fails the check as well.
+    const double rho_thresh = screening_control.rho_thresh_da;
     if (!(rho_thresh >= 0.0 && rho_thresh <= 1.0)) {
         throw std::invalid_argument(
-            "TRexScreeningSelector: rho_thresh_da must be in [0, 1]. Got: " +
+            who + "rho_thresh_da must be in [0, 1]. Got: " +
             std::to_string(rho_thresh));
     }
 
     // TREX_DA_AR1 and TREX_DA_NN: a threshold of 1 leaves no lag for the window.
     const bool uses_window =
-        screening_control_.screening_method == ScreeningMethod::TREX_DA_AR1 ||
-        screening_control_.screening_method == ScreeningMethod::TREX_DA_NN;
+        screening_control.screening_method == ScreeningMethod::TREX_DA_AR1 ||
+        screening_control.screening_method == ScreeningMethod::TREX_DA_NN;
     if (uses_window && rho_thresh >= 1.0) {
         throw std::invalid_argument(
-            "TRexScreeningSelector: rho_thresh_da must be in [0, 1) for TREX_DA_AR1 and "
+            who + "rho_thresh_da must be in [0, 1) for TREX_DA_AR1 and "
             "TREX_DA_NN. Got: " + std::to_string(rho_thresh));
     }
 
     // TREX_DA_BLOCK_EQUI: the block sizes divide p by n_blocks.
-    const std::size_t n_blocks = screening_control_.n_blocks;
-    if (screening_control_.screening_method == ScreeningMethod::TREX_DA_BLOCK_EQUI &&
-        (n_blocks < 1 || n_blocks > p_)) {
+    const std::size_t n_blocks = screening_control.n_blocks;
+    if (screening_control.screening_method == ScreeningMethod::TREX_DA_BLOCK_EQUI &&
+        (n_blocks < 1 || n_blocks > p)) {
         throw std::invalid_argument(
-            "TRexScreeningSelector: n_blocks must be in [1, p] for TREX_DA_BLOCK_EQUI. Got: " +
-            std::to_string(n_blocks) + " with p = " + std::to_string(p_));
+            who + "n_blocks must be in [1, p] for TREX_DA_BLOCK_EQUI. Got: " +
+            std::to_string(n_blocks) + " with p = " + std::to_string(p));
     }
-}
 
-
-void TRexScreeningSelector::validate_bootstrap_parameters() const {
     // The standard error of the bootstrap needs two resamples.
-    if (screening_control_.R_boot < 2) {
+    if (screening_control.R_boot < 2) {
         throw std::invalid_argument(
-            "TRexScreeningSelector: R_boot must be at least 2. Got: " +
-            std::to_string(screening_control_.R_boot));
+            who + "R_boot must be at least 2. Got: " +
+            std::to_string(screening_control.R_boot));
     }
 
     // The grid over the confidence level advances by this step. Written so
     // that a NaN fails the check as well.
-    const double step = screening_control_.ci_grid_step;
+    const double step = screening_control.ci_grid_step;
     if (!(step > 0.0 && step <= 1.0)) {
         throw std::invalid_argument(
-            "TRexScreeningSelector: ci_grid_step must be in (0, 1]. Got: " +
+            who + "ci_grid_step must be in (0, 1]. Got: " +
             std::to_string(step));
     }
 }
@@ -398,7 +397,7 @@ er::ExperimentResults TRexScreeningSelector::run_screening_experiments() {
             break;
         }
         default:
-            // validate_screening_trex_strategy() in constructor prevents reaching here
+            // validate_screening_control() at construction prevents reaching here
             throw std::logic_error(
                 "TRexScreeningSelector: unreachable strategy branch.");
     }

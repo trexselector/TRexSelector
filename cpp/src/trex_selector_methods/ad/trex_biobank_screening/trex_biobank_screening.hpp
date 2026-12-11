@@ -114,6 +114,7 @@ struct TRexBiobankScreeningControl : ts::TRexScreeningControl {
      *
      * @details If estimated FDR < α_l, power might be too low.
      *          Algorithm 1 uses this to determine whether to accept T-Rex+Screening result.
+     *          The selector refuses bounds outside 0 <= lower_bound_FDR <= upper_bound_FDR <= 1.
      */
     double lower_bound_FDR = 0.05;
 
@@ -217,6 +218,9 @@ protected:
     /** @brief Verbosity flag (TRexControl::verbose) */
     bool verbose_;
 
+    /** @brief True from the start of the first run. A selector runs once. */
+    bool has_run_{false};
+
 
 public:
     // ======================================================================
@@ -233,6 +237,13 @@ public:
      *             settings of the T-Rex+Screening runs, the two FDR bounds, the
      *             `seed` and the output `verbose` (default: false), see
      *             TRexBiobankScreeningControl
+     *
+     * @throws std::invalid_argument for a value of the control out of range
+     *         (`tFDR`, the two FDR bounds, `K`, the thread options, the
+     *         settings of the screening and so on), an unsupported L-loop
+     *         strategy, a solver of another selector, a response of the wrong
+     *         length, a non-finite entry of X or y, or a dead column of X. The
+     *         constructor reads X and does not change it.
      */
     TRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
@@ -275,6 +286,10 @@ public:
      *             seed + i, so the phenotypes draw independent dummies and a
      *             single phenotype is reproduced by a single-phenotype run with
      *             that seed.
+     *
+     * @throws std::invalid_argument as the constructor on a response vector,
+     *         with a response matrix of another number of rows than X or with
+     *         a non-finite entry.
      */
     TRexBiobankScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
@@ -340,6 +355,8 @@ public:
      *
      * @throws std::runtime_error if the selector was constructed on a response matrix Y
      *         (use screen_phenotypes() instead).
+     * @throws std::logic_error if the selector has run already. A selector runs once, as
+     *         the selectors of the T-Rex family.
      */
     TRexBiobankScreeningResult screen_phenotype();
 
@@ -351,6 +368,7 @@ public:
      *
      * @throws std::runtime_error if the selector was constructed on a response vector y
      *         (use screen_phenotype() instead).
+     * @throws std::logic_error if the selector has run already.
      */
     std::vector<TRexBiobankScreeningResult> screen_phenotypes();
 
@@ -482,6 +500,20 @@ protected:
      * @throws std::invalid_argument on an unsupported lloop_strategy.
      */
     void validate_biobank_strategy() const;
+
+    /** @brief What the selectors inside select() would refuse, checked at
+     *  construction: the sizes and the responses, the base part and the
+     *  screening part of the control, the two FDR bounds and the design,
+     *  which is read and not changed.
+     *
+     * @throws std::invalid_argument for a value out of range or data that
+     *  the run cannot take.
+     */
+    void validate_at_construction() const;
+
+    /** @brief Entry of a run: throws std::logic_error if the selector has
+     *  run already, and marks it as run. */
+    void begin_run();
 
 };
 

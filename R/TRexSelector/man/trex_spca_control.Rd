@@ -78,8 +78,10 @@ the correlation distance \code{1 - abs(cor)} is not Euclidean.}
 
 \item{lambda2}{Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
 (default: \code{-1}) lets the rule \code{lambda2_method} choose it, \code{0} is the
-T-LASSO without the ridge part, and a positive value is used as it is. A supplied
-value refers to the scale of the standardized columns.}
+T-LASSO without the ridge part, and a positive value is used as it is. The value must
+be finite. A supplied value refers to the scale of the standardized columns. Under
+\code{scaling_mode = "ZSCORE"} the columns have the squared norm \code{n - 1}, so the
+same shrinkage needs the value times \code{n - 1}.}
 
 \item{lambda2_method}{Rule that chooses \code{lambda2} when \code{lambda2 < 0}:
 \code{"CV_1SE_CCD"} (default), \code{"CV_MIN_CCD"}, \code{"CV_1SE_SVD"} or
@@ -93,8 +95,9 @@ the LASSO inner path that can (\code{FALSE}, default). Ignored for \code{"TENET"
 variable, numbered 1 to M without gaps (default: NULL).}
 
 \item{cv_n_folds}{Number of folds for the k-fold cross-validation used by the
-CV \code{lambda2_method} paths (default: 10, matching \code{cv.glmnet}).
-Ignored when \code{lambda2 >= 0}.}
+CV \code{lambda2_method} paths, 2 to n (default: 10, matching \code{cv.glmnet}).
+Ignored when \code{lambda2 >= 0}. When a rule will choose \code{lambda2}, the selector
+checks the folds and the grid sizes of the rule at construction.}
 
 \item{cv_n_lambda}{Number of points on the \code{lambda2} grid of the rules \code{"CV_1SE_CCD"},
 \code{"CV_MIN_CCD"}, \code{"CV_1SE_SVD"} and \code{"CV_MIN_SVD"} (default: 1000, where
@@ -136,7 +139,7 @@ the elastic net as a LASSO on row-augmented data, the form of the paper.
 \code{"TENET"} is the elastic net on the Gram matrix. Both solve the same elastic net
 problem and select the same variables. Any other solver is refused.}
 
-\item{K}{Number of random experiments of each T-Rex+GVS run (default: 20).}
+\item{K}{Number of random experiments of each T-Rex+GVS run (default: 20, at least 2).}
 
 \item{tloop_stagnation_stop}{Whether to stop the T-loop on stagnation. NULL
 (default) leaves the choice to the C++ core, the same rule on every

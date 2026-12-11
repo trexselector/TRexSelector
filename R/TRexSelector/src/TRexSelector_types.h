@@ -28,6 +28,7 @@
 #include "rcpp_trex_tikhonov.h"
 #include "rcpp_trex_screening.h"
 #include "rcpp_trex_biobank_screening.h"
+#include "rcpp_trex_spca.h"
 
 // ===============================================================================
 

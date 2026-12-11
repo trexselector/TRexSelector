@@ -137,15 +137,15 @@ of highly correlated variables, as they are characteristic of stock returns. Its
 spaced from 0 to 1, and at each of them a variable is grouped with all others whose absolute correlation
 with it reaches that value.
 
-The binary tree and nearest-neighbor methods use `hc_grid_length` thresholds, and the default `0` lets
-the core take $\min(20, p)$. Together with the prior groups, they evaluate every step at all thresholds.
-The L-loop and the T-loop read the FDP estimate at one of them, the reference threshold, which sits at
-three quarters of the grid (the fifteenth of the default 20). The selection then searches all cells of
-stopping time, voting level and threshold, and `rho_thresh` belongs to the cell it takes. The attributes
-`FDP_hat_mat`, `Phi_mat` and `Phi_prime` of the selector therefore hold the values at the reference
-threshold, while `R_mat`, `v_thresh` and the selection belong to `rho_thresh`. The values at every
-threshold are in `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt` of the result, whose `FDP_hat_mat`
-and `Phi_mat` are empty for these methods.
+The binary tree and nearest-neighbor methods use `hc_grid_length` thresholds, between 1 and $p$, and the
+default `0` lets the core take $\min(20, p)$. Together with the prior groups, they evaluate every step
+at all thresholds. The L-loop and the T-loop read the FDP estimate at one of them, the reference
+threshold, which sits at three quarters of the grid (the fifteenth of the default 20). The selection
+then searches all cells of stopping time, voting level and threshold, and `rho_thresh` belongs to the
+cell it takes. The attributes `FDP_hat_mat`, `Phi_mat` and `Phi_prime` of the selector therefore hold
+the values at the reference threshold, while `R_mat`, `v_thresh` and the selection belong to
+`rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt`
+of the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these methods.
 
 The autoregressive method follows {cite}`machkour2024ar1`. It is made for variables whose correlation
 decays with their distance in the column order, as in a first-order autoregressive process, and it does

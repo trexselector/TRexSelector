@@ -122,7 +122,8 @@
       }
     },
 
-    #' @description Run the Biobank Screening algorithm.
+    #' @description Run the Biobank Screening algorithm. A selector runs once, as the other
+    #'   T-Rex selectors: a second call stops with an error.
     #'
     #' @return For a vector \code{Y}, a single per-phenotype record: a list of class
     #'   \code{TRexBiobankScreeningResult} with \code{phenotype_index}, \code{selected_indices},

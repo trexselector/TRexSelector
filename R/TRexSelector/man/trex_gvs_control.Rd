@@ -65,7 +65,8 @@ the correlation distance \code{1 - abs(cor)} is not Euclidean.}
 \item{lambda2}{L2 penalty weight for group structure.
 A negative value (default \code{-1}) triggers automatic determination via
 the method selected by \code{lambda2_method}; \code{0} is the degenerate
-pure T-LASSO case (no ridge); a positive value is used as-is. A supplied value
+pure T-LASSO case (no ridge); a positive value is used as-is. The value must be
+finite. A supplied value
 refers to the scale of the standardized columns. Under
 \code{scaling_mode = "ZSCORE"} the columns have the squared norm \code{n - 1}, so the
 same shrinkage needs the value times \code{n - 1}.}
@@ -95,8 +96,9 @@ the augmented system with a pure-LARS inner path that never drops variables
 variable, numbered 1 to M without gaps (default: NULL).}
 
 \item{cv_n_folds}{Number of folds for the k-fold cross-validation used by the
-CV \code{lambda2_method} paths (default: 10, matching \code{cv.glmnet}).
-Ignored when \code{lambda2 >= 0}.}
+CV \code{lambda2_method} paths, 2 to n (default: 10, matching \code{cv.glmnet}).
+Ignored when \code{lambda2 >= 0}. When a rule will choose \code{lambda2}, the selector
+checks the folds and the grid sizes of the rule at construction.}
 
 \item{cv_n_lambda}{Number of points on the \code{lambda2} grid of the rules
 \code{"CV_1SE_SVD"}, \code{"CV_MIN_SVD"}, \code{"CV_1SE_CCD"}, \code{"CV_MIN_CCD"},

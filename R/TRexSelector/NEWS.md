@@ -175,7 +175,7 @@
   `suppressWarnings()` and `options(warn = 2)` act on them. A text that occurs several times in one call is
   given once, with the number of times. Up to 2.0.3 they were printed on the console and could not be caught.
   The warning of `lambda2 = 0` of `trex_gvs_selector()` and `trex_spca_selector()` is the one of the library
-  now, and the one of T-Rex+SPCA comes from `select()`, where the C++ selector is built.
+  now, and it comes when the selector is constructed.
 * `$get_actives()`, `$get_inactives()` and `$get_active_dummy_indices()` of the T-solvers count in the merged
   index space of the predictors and the dummies, as the C++ library and the Python package do, so an index of
   R is the index of C++ plus 1. Up to 2.0.3 the first two left the dummies out, and the third counted inside
@@ -188,6 +188,20 @@
   and its cross-validation runs faster. `trex_spca_control()` keeps 1000, because a component regresses its PCA
   score, a response without noise, whose CV error falls toward the floor of the grid, and the finer grid keeps
   the pick of the one-standard-error rule off its last point.
+* `trex_spca_selector()` and `trex_biobank_screening_selector()` run once, as the five other selectors. A second
+  `select()` stops with "this selector has run already and can no longer run. Construct a new one.". In 2.0.3 a
+  second `select()` ran again.
+* `hc_grid_length` of `trex_da_control()` is between 1 and `p` for the methods `"BT"` and `"NN"` and for prior
+  groups, and `0` still takes `min(20, p)`. A larger value stops the construction of the selector with
+  "hc_grid_length must be between 1 and p = 20, or 0 for min(20, p). Got: 21". In 2.0.3 the length had no
+  upper bound, and a grid of 21 thresholds for `p = 20` held 20 distinct ones.
+* The two bounds of `trex_biobank_screening_control()` must satisfy
+  `0 <= lower_bound_FDR <= upper_bound_FDR <= 1`, and `trex_biobank_screening_selector()` stops for other
+  values and for `NaN`. In 2.0.3 no code checked them, so a lower bound above the upper one sent every
+  phenotype to the fallback T-Rex selector without a word.
+* A solver that needs the data of another selector, `"TIENET"`, `"TIENET_AUG"` or `"TIKNET"`, is refused with
+  the text of the C++ library, such as "TRexSelector: solver_type = TIENET needs a group assignment. Use
+  TRexGVSSelector with gvs_type = IEN.". The package had a text of its own.
 
 ## Fixed
 
@@ -289,6 +303,29 @@
   experiment, such as a dummy column of near-zero scale under `verbose = TRUE` or a warning of a solver, was
   printed from a worker thread of the parallel region, where R must not be called. No crash was seen, and the
   evidence is the code path. Now the worker threads collect such a warning, and it reaches R after the call.
+* A selector that refuses an option of its own leaves `X` as it was. In 2.0.3 `trex_da_selector()`,
+  `trex_gvs_selector()`, `trex_screening_selector()` and `trex_tikhonov_selector()` checked their own options
+  after the design had been standardized in place, so a refusal such as `rho_thresh_da = 2` or `corr_max = 2`
+  gave `X` back equal up to rounding only. In a probe 444 of 2,000 entries differed from their values before
+  the call. The checks run before `X` is touched now, behind those of the base control.
+* `trex_spca_selector()` checks its whole control and the design when it is constructed. In 2.0.3 `K = 1`, a
+  `NaN` in `X` and a constant column of `X` passed the construction and stopped `select()`, after `X` had been
+  centered and the PCA had run. The construction reads `X` and does not change it.
+* `trex_biobank_screening_selector()` checks its control and the data when it is constructed. In 2.0.3 `K = 1`,
+  a `NaN` in `X` or in the response stopped `select()` at the first phenotype, and a target `tFDR` outside
+  [0, 1] was reported only when a phenotype needed the fallback T-Rex selector, so a run whose estimates met
+  the bounds ended without an error.
+* `trex_gvs_selector()` refuses a `lambda2` that is not finite, as `trex_tikhonov_selector()` does. In 2.0.3
+  `lambda2 = NaN` was read as "not supplied" and the cross-validation chose a value, and `lambda2 = Inf` ran
+  as a fixed value.
+* `trex_gvs_selector()` checks `cv_n_folds`, `cv_n_lambda`, `cv_n_lambda1` and `cv_n_lambda2` at construction
+  when a rule will choose `lambda2`, with a text that names the selector and the argument, such as
+  "TRexGVSSelector: cv_n_folds must be in [2, n]. Got: 1". In 2.0.3 the tuner stopped `select()` with
+  "enet_cv_ccd::fit: n_folds >= 2".
+* `trex_spca_control()` leaves the range of `K` to the library, as the other control functions do, so `K = 0`
+  and `K = 1` stop the construction of the selector with "Number of random experiments K must be >= 2. Got:
+  0". In 2.0.3 `trex_spca_control(K = 0)` stopped with "K >= 1L is not TRUE", and `K = 1` passed until
+  `select()`.
 
 ## New
 

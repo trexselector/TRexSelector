@@ -302,12 +302,15 @@ test_that("TRexSPCASelector takes tFDR in [0, 1] and rejects values outside", {
 test_that("TRexSPCASelector warns when lambda2 == 0 (degenerate no-ridge)", {
   d <- local_fixture()
   ctrl0 <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0)
-  # The C++ selector is built in select(), so the warning comes there, once, and not on stderr
-  sel <- trex_spca_selector(d$X, spca_control = modifyList(ctrl0, list(tFDR = tFDR, M = M, seed = 1L)))
-  printed <- capture.output(texts <- warning_texts(sel$select()), type = "message")
+  # The C++ selector is built at construction, so the warning comes there, once, and not on stderr
+  printed <- capture.output(
+    texts <- warning_texts(
+      sel <- trex_spca_selector(d$X, spca_control = modifyList(ctrl0, list(tFDR = tFDR, M = M, seed = 1L)))),
+    type = "message")
   expect_length(texts, 1L)
   expect_match(texts, "TRexSPCASelector: lambda2 = 0 is the degenerate no-ridge case", fixed = TRUE)
   expect_length(printed, 0L)
+  expect_length(warning_texts(sel$select()), 0L)       # the run does not repeat it
   # Auto (-1) and fixed positive must not warn
   ctrl_auto <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = -1)
   ctrl_pos  <- trex_spca_control(K = 3L, max_dummy_multiplier = 3L, lambda2 = 0.05)

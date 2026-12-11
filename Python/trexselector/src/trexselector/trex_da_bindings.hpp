@@ -145,7 +145,9 @@ inline void bind_trex_da(py::module& m) {
             "Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used by BT\n"
             "and by prior groups. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.")
         .def_readwrite("hc_grid_length", &TRexDAControl::hc_grid_length, "Number of correlation "
-            "thresholds on the calibration grid of BT, NN and prior groups. 0 (default) takes min(20, p).")
+            "thresholds on the calibration grid of BT, NN and prior groups, between 1 and p. 0 (default) takes "
+            "min(20, p). The full grid of BT and of prior groups has p thresholds, so the selector refuses a "
+            "longer one for these three methods.")
         .def_readwrite("bt_selection_mode", &TRexDAControl::bt_selection_mode, "Deprecated. Which cells "
             "of the calibration grid may win the selection of the methods BT, NN and PRIOR_GROUPS: FeasibleOnly "
             "(default) or RFaithful, which is deprecated and raises a FutureWarning in TRexDASelector. Ignored by "

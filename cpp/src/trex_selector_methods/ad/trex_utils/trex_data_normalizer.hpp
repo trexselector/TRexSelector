@@ -105,6 +105,29 @@ struct NormalizationParams {
 // ===========================================================
 
 /**
+ * @brief Checks a design without writing into it: the first pass of center_and_l2_normalize_X().
+ *
+ * @details A non-finite entry and a dead column throw with the texts of
+ *          center_and_l2_normalize_X(), the lowest failing column first. The
+ *          selectors that build their inner selectors inside select() call it
+ *          at construction.
+ *
+ * @param X Matrix to check (read only).
+ * @param eps Dead-column threshold on the working L2 norm.
+ * @param mode Column scaling convention.
+ * @param n_threads Thread budget of the column pass.
+ *
+ * @return Under ScalingMode::NONE the number of columns whose raw L2 norm
+ *         leaves [0.25, 4], otherwise 0. The caller decides on the warning.
+ *
+ * @throws std::invalid_argument on a non-finite entry or a dead column.
+ */
+Eigen::Index validate_X(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                        double eps = std::numeric_limits<double>::epsilon(),
+                        ScalingMode mode = ScalingMode::L2,
+                        int n_threads = ::trex::utils::openmp::get_num_threads());
+
+/**
  * @brief Centers and L2-normalizes columns of X in-place (the user's design).
  *
  * @details A fused single-pass per column: mean → center → L2-norm → scale.

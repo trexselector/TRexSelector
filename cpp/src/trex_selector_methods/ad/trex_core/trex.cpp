@@ -99,6 +99,20 @@ TRexSelector::TRexSelector(
     Eigen::Map<Eigen::VectorXd>& y,
     TRexControl trex_control
 ) :
+    TRexSelector(X, y, std::move(trex_control),
+                 [](const TRexControl& control, std::size_t, std::size_t) {
+                     refuse_foreign_solver(control.solver_type, "TRexSelector");
+                 })
+{
+}
+
+
+TRexSelector::TRexSelector(
+    Eigen::Map<Eigen::MatrixXd>& X,
+    Eigen::Map<Eigen::VectorXd>& y,
+    TRexControl trex_control,
+    const DerivedCheck& derived_check
+) :
     X_(&X),
     y_(y),
     n_(static_cast<std::size_t>(X_->rows())),
@@ -131,9 +145,10 @@ TRexSelector::TRexSelector(
                         : wsm::WarmStartMode::IN_MEMORY,
                     verbose_)
 {
-    // 1. Validate
+    // 1. Validate: the base, then the derived selector, both before X is touched
     // -----------------------------------------------------
     validate_trex_parameters();
+    if (derived_check) { derived_check(trex_control_, n_, p_); }
 
     // 2. Data Preprocessing: Normalize X, center y
     // -----------------------------------------------------
@@ -308,61 +323,7 @@ void TRexSelector::validate_trex_parameters() const {
         throw std::invalid_argument("Response vector y contains NaN or Inf values.");
     }
 
-    // The negated form refuses NaN as well.
-    if (!(tFDR_ >= 0.0 && tFDR_ <= 1.0)) {
-        throw std::invalid_argument(
-            "Target FDR tFDR must be in [0, 1]. Got: " + std::to_string(tFDR_));
-    }
-
-    if (trex_control_.K < 2) {
-        throw std::invalid_argument(
-            "Number of random experiments K must be >= 2. Got: "
-            + std::to_string(trex_control_.K));
-    }
-
-    if (trex_control_.max_dummy_multiplier == 0) {
-        throw std::invalid_argument(
-            "max_dummy_multiplier must be >= 1. Got: "
-            + std::to_string(trex_control_.max_dummy_multiplier));
-    }
-
-    if (!(trex_control_.opt_thresh >= 0.0 && trex_control_.opt_thresh <= 1.0)) {
-        throw std::invalid_argument(
-            "Optimization threshold opt_thresh must be in [0, 1]. Got: "
-            + std::to_string(trex_control_.opt_thresh));
-    }
-
-    if (trex_control_.tloop_max_stagnant_steps == 0) {
-        throw std::invalid_argument(
-            "tloop_max_stagnant_steps must be >= 1. Got: 0");
-    }
-
-    // Only strictly validate solver params if present
-    // (Assuming lambda2, rho_afs, and ncgmp_variant are inside trex_control_.solver_params)
-    if (!(trex_control_.solver_params.lambda2 >= 0.0)) {
-        throw std::invalid_argument(
-            "lambda2 must be >= 0.0. Got: "
-            + std::to_string(trex_control_.solver_params.lambda2));
-    }
-
-    if (!(trex_control_.solver_params.tol > 0.0) || !std::isfinite(trex_control_.solver_params.tol)) {
-        throw std::invalid_argument(
-            "tol must be positive and finite. Got: "
-            + std::to_string(trex_control_.solver_params.tol));
-    }
-
-    if (!(trex_control_.solver_params.rho_afs >= 0.0 && trex_control_.solver_params.rho_afs <= 1.0)) {
-        throw std::invalid_argument(
-            "rho_afs must be in [0, 1]. Got: "
-            + std::to_string(trex_control_.solver_params.rho_afs));
-    }
-
-    if (trex_control_.solver_params.ncgmp_variant != 0 &&
-        trex_control_.solver_params.ncgmp_variant != 1) {
-        throw std::invalid_argument(
-            "ncgmp_variant must be 0 or 1. Got: "
-            + std::to_string(trex_control_.solver_params.ncgmp_variant));
-    }
+    validate_trex_control(trex_control_);
 
     // Warn when stagnation detection is (explicitly) disabled for greedy
     // solvers. The AUTO default never triggers this: it resolves to enabled
@@ -388,6 +349,84 @@ void TRexSelector::validate_trex_parameters() const {
                      "and tloop_stagnation_stop disabled can exceed the target FDR, because the "
                      "T-loop runs deep and FDP_hat falls below the realized FDP. Consider "
                      "tloop_stagnation_stop = true or a calibrated L-loop strategy." );
+    }
+}
+
+
+void validate_trex_control(const TRexControl& trex_control) {
+
+    trex_control.check_thread_options();
+
+    // The negated form refuses NaN as well.
+    if (!(trex_control.tFDR >= 0.0 && trex_control.tFDR <= 1.0)) {
+        throw std::invalid_argument(
+            "Target FDR tFDR must be in [0, 1]. Got: " + std::to_string(trex_control.tFDR));
+    }
+
+    if (trex_control.K < 2) {
+        throw std::invalid_argument(
+            "Number of random experiments K must be >= 2. Got: "
+            + std::to_string(trex_control.K));
+    }
+
+    if (trex_control.max_dummy_multiplier == 0) {
+        throw std::invalid_argument(
+            "max_dummy_multiplier must be >= 1. Got: "
+            + std::to_string(trex_control.max_dummy_multiplier));
+    }
+
+    if (!(trex_control.opt_thresh >= 0.0 && trex_control.opt_thresh <= 1.0)) {
+        throw std::invalid_argument(
+            "Optimization threshold opt_thresh must be in [0, 1]. Got: "
+            + std::to_string(trex_control.opt_thresh));
+    }
+
+    if (trex_control.tloop_max_stagnant_steps == 0) {
+        throw std::invalid_argument(
+            "tloop_max_stagnant_steps must be >= 1. Got: 0");
+    }
+
+    if (!(trex_control.solver_params.lambda2 >= 0.0)) {
+        throw std::invalid_argument(
+            "lambda2 must be >= 0.0. Got: "
+            + std::to_string(trex_control.solver_params.lambda2));
+    }
+
+    if (!(trex_control.solver_params.tol > 0.0) || !std::isfinite(trex_control.solver_params.tol)) {
+        throw std::invalid_argument(
+            "tol must be positive and finite. Got: "
+            + std::to_string(trex_control.solver_params.tol));
+    }
+
+    if (!(trex_control.solver_params.rho_afs >= 0.0 && trex_control.solver_params.rho_afs <= 1.0)) {
+        throw std::invalid_argument(
+            "rho_afs must be in [0, 1]. Got: "
+            + std::to_string(trex_control.solver_params.rho_afs));
+    }
+
+    if (trex_control.solver_params.ncgmp_variant != 0 &&
+        trex_control.solver_params.ncgmp_variant != 1) {
+        throw std::invalid_argument(
+            "ncgmp_variant must be 0 or 1. Got: "
+            + std::to_string(trex_control.solver_params.ncgmp_variant));
+    }
+}
+
+
+void refuse_foreign_solver(disp::TSolverType solver_type, const char* selector) {
+    switch (solver_type) {
+        case disp::TSolverType::TIENET:
+        case disp::TSolverType::TIENET_AUG:
+            throw std::invalid_argument(
+                std::string(selector) + ": solver_type = "
+                + (solver_type == disp::TSolverType::TIENET ? "TIENET" : "TIENET_AUG")
+                + " needs a group assignment. Use TRexGVSSelector with gvs_type = IEN.");
+        case disp::TSolverType::TIKNET:
+            throw std::invalid_argument(
+                std::string(selector) + ": solver_type = TIKNET needs a Tikhonov penalty matrix. "
+                "Use TRexTikhonovSelector.");
+        default:
+            break;
     }
 }
 

@@ -196,13 +196,15 @@ inline void bind_trex_gvs(py::module& m) {
             "Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used when no\n"
             "groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.")
         .def_readwrite("lambda2", &TRexGVSControl::lambda2, "Ridge L2 penalty (< 0 = auto-select, 0 = "
-            "pure TLASSO, > 0 = fixed). A supplied value refers to the scale of the standardized columns. Under "
+            "pure TLASSO, > 0 = fixed). The value must be finite. A supplied value refers to the scale of the "
+            "standardized columns. Under "
             "ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value "
             "times n - 1.")
         .def_readwrite("lambda2_method", &TRexGVSControl::lambda2_method, "Rule for auto-selecting lambda2 "
             "when lambda2 < 0.")
         .def_readwrite("cv_n_folds", &TRexGVSControl::cv_n_folds, "Number of folds for cross-validated "
-            "lambda2 selection.")
+            "lambda2 selection, 2 to n (default 10). When a rule will choose lambda2, the selector checks the "
+            "folds and the grid sizes of the rule at construction.")
         .def_readwrite("cv_n_lambda", &TRexGVSControl::cv_n_lambda, "Number of points on the lambda2 grid "
             "of the rules CV_*_SVD, CV_*_CCD and CV_*_TIK_SVD (default 100, as in cv.glmnet, and 1000 in "
             "TRexSPCAControl). The rules CV_*_IEN_CCD use cv_n_lambda2.")

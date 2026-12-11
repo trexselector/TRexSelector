@@ -247,8 +247,7 @@ test_that("a read-only mmap_matrix is refused where the design is written", {
   }
 
   # The sparse PCA selector centers the design in every run
-  spca <- trex_spca_selector(d$ro, trex_spca_control(tFDR = 0.2, seed = 5))
-  expect_error(spca$select(), "READ_WRITE")
+  expect_error(trex_spca_selector(d$ro, trex_spca_control(tFDR = 0.2, seed = 5)), "READ_WRITE")
 
   expect_identical(unname(tools::md5sum(f)), md5)
 })

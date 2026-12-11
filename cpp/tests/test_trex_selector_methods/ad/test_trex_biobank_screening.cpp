@@ -339,12 +339,13 @@ TEST_F(TRexBiobankScreeningTest, Execution_FollowsTheDocumentedDecisionRule) {
 }
 
 
-/** @brief Execute fallback testing under impossible bounds */
+/** @brief Execute fallback testing under bounds that no estimate meets */
 TEST_F(TRexBiobankScreeningTest, Execution_FallbackLogicActivation) {
     TRexBiobankScreeningControl control;
-    // Force the decision logic to abandon Screen-TRex by setting impossible bounds:
-    control.lower_bound_FDR = 0.99;
-    control.upper_bound_FDR = 0.00;
+    // The decision logic abandons Screen-TRex: no estimate 1 / R lies in this window
+    control.lower_bound_FDR = 0.0001;
+    control.upper_bound_FDR = 0.0002;
+    control.seed = 3;
 
     // Prevent the Screen-TRex components from crashing under SKIPL
     control.lloop_strategy = LLoopStrategy::STANDARD;

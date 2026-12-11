@@ -2173,27 +2173,38 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// trex_spca_select
-Rcpp::List trex_spca_select(Rcpp::NumericMatrix X, Rcpp::List spca_ctrl_list);
-RcppExport SEXP _TRexSelector_trex_spca_select(SEXP XSEXP, SEXP spca_ctrl_listSEXP) {
+// trex_spca_create
+Rcpp::XPtr<RTRexSPCASelector> trex_spca_create(Rcpp::NumericMatrix X, Rcpp::List spca_ctrl_list);
+RcppExport SEXP _TRexSelector_trex_spca_create(SEXP XSEXP, SEXP spca_ctrl_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type spca_ctrl_list(spca_ctrl_listSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_spca_select(X, spca_ctrl_list));
+    rcpp_result_gen = Rcpp::wrap(trex_spca_create(X, spca_ctrl_list));
     return rcpp_result_gen;
 END_RCPP
 }
-// trex_spca_select_mmap
-Rcpp::List trex_spca_select_mmap(Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::List spca_ctrl_list);
-RcppExport SEXP _TRexSelector_trex_spca_select_mmap(SEXP X_ptrSEXP, SEXP spca_ctrl_listSEXP) {
+// trex_spca_mmap_create
+Rcpp::XPtr<RTRexSPCASelector> trex_spca_mmap_create(Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> X_ptr, Rcpp::List spca_ctrl_list);
+RcppExport SEXP _TRexSelector_trex_spca_mmap_create(SEXP X_ptrSEXP, SEXP spca_ctrl_listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type spca_ctrl_list(spca_ctrl_listSEXP);
-    rcpp_result_gen = Rcpp::wrap(trex_spca_select_mmap(X_ptr, spca_ctrl_list));
+    rcpp_result_gen = Rcpp::wrap(trex_spca_mmap_create(X_ptr, spca_ctrl_list));
+    return rcpp_result_gen;
+END_RCPP
+}
+// trex_spca_select
+Rcpp::List trex_spca_select(Rcpp::XPtr<RTRexSPCASelector> r_ptr);
+RcppExport SEXP _TRexSelector_trex_spca_select(SEXP r_ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<RTRexSPCASelector> >::type r_ptr(r_ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(trex_spca_select(r_ptr));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -3572,8 +3583,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_selector_get_stagnation_check", (DL_FUNC) &_TRexSelector_trex_selector_get_stagnation_check, 1},
     {"_TRexSelector_trex_selector_get_num_selected", (DL_FUNC) &_TRexSelector_trex_selector_get_num_selected, 1},
     {"_TRexSelector_trex_selector_get_num_dummies", (DL_FUNC) &_TRexSelector_trex_selector_get_num_dummies, 1},
-    {"_TRexSelector_trex_spca_select", (DL_FUNC) &_TRexSelector_trex_spca_select, 2},
-    {"_TRexSelector_trex_spca_select_mmap", (DL_FUNC) &_TRexSelector_trex_spca_select_mmap, 2},
+    {"_TRexSelector_trex_spca_create", (DL_FUNC) &_TRexSelector_trex_spca_create, 2},
+    {"_TRexSelector_trex_spca_mmap_create", (DL_FUNC) &_TRexSelector_trex_spca_mmap_create, 2},
+    {"_TRexSelector_trex_spca_select", (DL_FUNC) &_TRexSelector_trex_spca_select, 1},
     {"_TRexSelector_trex_tikhonov_create", (DL_FUNC) &_TRexSelector_trex_tikhonov_create, 3},
     {"_TRexSelector_trex_tikhonov_mmap_create", (DL_FUNC) &_TRexSelector_trex_tikhonov_mmap_create, 3},
     {"_TRexSelector_trex_tikhonov_select", (DL_FUNC) &_TRexSelector_trex_tikhonov_select, 1},

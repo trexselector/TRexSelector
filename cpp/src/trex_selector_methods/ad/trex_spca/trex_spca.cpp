@@ -35,7 +35,18 @@ namespace ridge      = trex::ml_methods::ridge;
 namespace tg         = trex::trex_selector_methods::ad::trex_gvs;
 namespace tc         = trex::trex_selector_methods::ad::trex_core;
 namespace disp = trex::trex_selector_methods::ad::utils::solver_dispatch;
+namespace dn   = trex::trex_selector_methods::ad::utils::data_normalizer;
 // std_scaler alias inherited from header via using-declaration of the namespace block
+
+namespace {
+
+// The thread options with the text of the family, before the scaler reads the inner count
+TRexSPCAControl with_checked_threads(TRexSPCAControl spca_control) {
+    spca_control.check_thread_options();
+    return spca_control;
+}
+
+} // namespace
 
 
 // ==============================================================================
@@ -61,7 +72,7 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
     : X_(&X)
     , M_(spca_control.M)
     , tFDR_(spca_control.tFDR)
-    , spca_control_(std::move(spca_control))
+    , spca_control_(with_checked_threads(std::move(spca_control)))
     , seed_(spca_control_.seed)
     , verbose_(spca_control_.verbose)
     , scaler_(std_scaler::LpNormScaler::NormType::L2,
@@ -83,14 +94,6 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
     if (!(tFDR_ >= 0.0 && tFDR_ <= 1.0)) {
         throw std::invalid_argument(
             "TRexSPCASelector: tFDR must be in [0, 1]. Got: " + std::to_string(tFDR_));
-    }
-
-    // lambda2 == 0 is the T-LASSO without the ridge part, not the automatic choice (a negative
-    // lambda2). The warning comes once here, and the T-Rex+GVS runs of the components keep quiet.
-    if (spca_control_.lambda2 == 0.0) {
-        TREX_WARN("TRexSPCASelector: lambda2 = 0 is the degenerate no-ridge case (pure T-LASSO), "
-                  "not automatic cross-validation. Use lambda2 < 0 (e.g. -1) to determine "
-                  "lambda2 by cross-validation.");
     }
 
     // T-Rex+SPCA is defined on the elastic net. An IEN request would change the
@@ -130,6 +133,27 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
             "permutations of one base cannot carry the per-cluster MVN "
             "dummy convention).");
     }
+
+    // What the T-Rex+GVS runs of the components would refuse inside select(): the base part of the
+    // control and its GVS part, with the name of this selector.
+    tc::validate_trex_control(spca_control_);
+    tg::TRexGVSControl gvs_part = spca_control_;
+    tg::resolve_and_validate_gvs_control(gvs_part, static_cast<std::size_t>(X_->rows()),
+                                         static_cast<std::size_t>(X_->cols()), "TRexSPCASelector");
+
+    // The design, read only. The runs see the centered X, so a dead column is one of centered norm
+    // below the tolerance in every scaling mode.
+    const auto mode = spca_control_.scaling_mode == dn::ScalingMode::NONE ? dn::ScalingMode::L2
+                                                                          : spca_control_.scaling_mode;
+    (void)dn::validate_X(*X_, spca_control_.solver_params.tol, mode, spca_control_.max_inner_threads);
+
+    // lambda2 == 0 is the T-LASSO without the ridge part, not the automatic choice (a negative
+    // lambda2). The warning comes once here, and the T-Rex+GVS runs of the components keep quiet.
+    if (spca_control_.lambda2 == 0.0) {
+        TREX_WARN("TRexSPCASelector: lambda2 = 0 is the degenerate no-ridge case (pure T-LASSO), "
+                  "not automatic cross-validation. Use lambda2 < 0 (e.g. -1) to determine "
+                  "lambda2 by cross-validation.");
+    }
 }
 
 
@@ -152,6 +176,13 @@ TRexSPCASelector::~TRexSPCASelector() {
 // ==============================================================================
 
 const TRexSPCAResult& TRexSPCASelector::select() {
+
+    // A selector runs once, as the selectors of the T-Rex family
+    if (has_run_) {
+        throw std::logic_error(
+            "TRexSPCASelector: this selector has run already and can no longer run. Construct a new one.");
+    }
+    has_run_ = true;
 
     // An exception that leaves select() gives X back at once (uncentered).
     struct UncenterOnError {

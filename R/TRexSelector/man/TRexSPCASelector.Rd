@@ -140,10 +140,12 @@ arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
     \describe{
       \item{\code{X}}{Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in
 \code{"READ_WRITE"} mode. Both are bound without a copy. \code{X} is centered in place
-during \code{select()} and restored on return.}
+during \code{select()} and restored on return. The construction reads \code{X} and
+stops for a non-finite entry or a constant column.}
       \item{\code{spca_control}}{A control list from \code{\link{trex_spca_control}()}, with the target
 \code{tFDR} of each component, the number of components \code{M}, the \code{seed} and the
-output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}.}
+output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}. A value
+that the selector refuses stops the construction.}
     }
     \if{html}{\out{</div>}}
   }
@@ -171,7 +173,8 @@ the matrices and vectors are empty.
 \if{html}{\out{<a id="method-TRexSPCASelector-select"></a>}}
 \if{latex}{\out{\hypertarget{method-TRexSPCASelector-select}{}}}
 \subsection{\code{TRexSPCASelector$select()}}{
-  Run the T-Rex sparse PCA selection.
+  Run the T-Rex sparse PCA selection. A selector runs once, as the other
+T-Rex selectors: a second call stops with an error.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexSPCASelector$select()}

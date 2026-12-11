@@ -127,6 +127,29 @@ struct TRexScreeningControl : tc::TRexControl {
  *  @deprecated Use TRexScreeningControl. */
 using ScreenTRexControlParameter [[deprecated("Use TRexScreeningControl")]] = TRexScreeningControl;
 
+/**
+ * @brief Checks the fields of a T-Rex+Screening control beyond its base part.
+ *
+ * @details The solver must not need the data of another selector (TIENET, TIENET_AUG, TIKNET). The
+ *          L-loop strategy is one of STANDARD, SEEDED, PERMUTATION and PERMUTATION_SEEDED, because
+ *          HCONCAT and SKIPL describe the growth of an L-loop, which screening does not have.
+ *          `rho_thresh_da` must be in [0, 1], and in [0, 1) for TREX_DA_AR1 and TREX_DA_NN, whose
+ *          window has no lag left at a threshold of 1. `n_blocks` must be in [1, p] for
+ *          TREX_DA_BLOCK_EQUI. `R_boot` is at least 2 and `ci_grid_step` in (0, 1], whether or not
+ *          `use_bootstrap_ci` is set, because the biobank screening applies the bootstrap to every
+ *          phenotype. TRexScreeningSelector runs the check inside the base constructor, behind the
+ *          checks of the base and before X is standardized, and TRexBiobankScreeningSelector at
+ *          construction.
+ *
+ * @param screening_control The control.
+ * @param p Number of predictors.
+ * @param selector Name of the selector, the prefix of the text.
+ *
+ * @throws std::invalid_argument for a value out of range or an unsupported choice.
+ */
+void validate_screening_control(const TRexScreeningControl& screening_control, std::size_t p,
+                                const char* selector = "TRexScreeningSelector");
+
 
 /** @brief Result structure for T-Rex+Screening, extending TRexResult.
  *
@@ -279,7 +302,9 @@ public:
      *                      also sizes memory-mapped D files at the width in use.
      *
      * @throws std::invalid_argument on an unsupported lloop_strategy
-     *         (HCONCAT / SKIPL).
+     *         (HCONCAT / SKIPL), a solver of another selector or a value of the
+     *         control out of range, as the base selector and before X is
+     *         standardized.
      */
     TRexScreeningSelector(
         Eigen::Map<Eigen::MatrixXd>& X,
@@ -597,41 +622,6 @@ protected:
     Eigen::VectorXd compute_da_nn_delta(
         const Eigen::VectorXd& Phi, double rho) const;
 
-
-    // =========================================================================
-    // Validation
-    // =========================================================================
-
-    /**
-     * @brief Validate that lloop_strategy is one of STANDARD, SEEDED,
-     *        PERMUTATION, PERMUTATION_SEEDED.
-     *
-     * @throws std::invalid_argument for unsupported strategies (HCONCAT /
-     *         SKIPL, which describe L-loop growth).
-     */
-    void validate_screening_trex_strategy() const;
-
-    /**
-     * @brief Check the parameters of the dependency-aware variants.
-     *
-     * `rho_thresh_da` must be in [0, 1], and in [0, 1) for TREX_DA_AR1 and
-     * TREX_DA_NN, whose window has no lag left at a threshold of 1.
-     * `n_blocks` must be in [1, p] for TREX_DA_BLOCK_EQUI.
-     *
-     * @throws std::invalid_argument on a value outside its range.
-     */
-    void validate_screening_da_parameters() const;
-
-    /**
-     * @brief Check the parameters of the bootstrap: `R_boot` at least 2 and
-     *        `ci_grid_step` in (0, 1].
-     *
-     * The biobank screening applies the bootstrap to every phenotype, so the
-     * check runs whether or not `use_bootstrap_ci` is set.
-     *
-     * @throws std::invalid_argument on a value outside its range.
-     */
-    void validate_bootstrap_parameters() const;
 
 };
 

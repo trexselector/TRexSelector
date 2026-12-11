@@ -9,12 +9,14 @@ trex_spca_selector(X, spca_control = NULL)
 \arguments{
 \item{X}{Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in \code{"READ_WRITE"}
 mode. Both are bound without a copy. \code{X} is centered in place during \code{select()} and
-restored on return.}
+restored on return. The construction reads \code{X} and stops for a non-finite entry or a
+constant column.}
 
 \item{spca_control}{A control list from \code{\link{trex_spca_control}()}: the target \code{tFDR}
 of each component, the number of components \code{M}, the settings of the T-Rex+GVS runs and of
 the loading assembly, the \code{seed} (each component runs with its own seed derived from it)
-and the output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}.}
+and the output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}. A value
+that the selector refuses stops the construction, as for the other T-Rex selectors.}
 }
 \value{
 An object of the class \link{TRexSPCASelector}.

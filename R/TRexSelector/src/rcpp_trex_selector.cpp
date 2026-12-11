@@ -164,9 +164,9 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
             {"TOOLS",     TSolverType::TOOLS},
             {"TAFS",      TSolverType::TAFS},
             {"TENET_AUG", TSolverType::TENET_AUG},
-            // IEN family: GVS-only names, accepted so the full enum
-            // vocabulary parses (gvs_type = "IEN" + this solver field);
-            // validate_core_solver_type() rejects them elsewhere.
+            // IEN family: names of T-Rex+GVS, accepted so the full enum
+            // vocabulary parses (gvs_type = "IEN" + this solver field).
+            // The constructors of the other selectors refuse them.
             {"TIENET",    TSolverType::TIENET},
             {"TIENET_AUG", TSolverType::TIENET_AUG},
             // Tikhonov family: needs a penalty matrix K, dispatchable only
@@ -282,34 +282,6 @@ TRexControl parse_control_parameter(const Rcpp::List& control) {
 }
 
 
-/**
- * @brief Reject solver types the core dispatch cannot serve — at
- * construction time and as a translatable R error.
- *
- * The shared C++ dispatch throws the same guidance, but at SELECT time from
- * inside the experiment loop, where the exception cannot cross the OpenMP
- * region boundary and terminates the R session instead of raising an error.
- * Shared by the plain/DA/screening/biobank glue; the GVS glue deliberately
- * bypasses it (these types are exactly its vocabulary).
- */
-void validate_core_solver_type(const TRexControl& params) {
-    switch (params.solver_type) {
-        case TSolverType::TIENET:
-            Rcpp::stop("solver = \"TIENET\" is a GVS-only solver (needs a "
-                       "group assignment); use TRexGVSSelector with "
-                       "gvs_type = \"IEN\".");
-        case TSolverType::TIENET_AUG:
-            Rcpp::stop("solver = \"TIENET_AUG\" is a GVS-only solver; use "
-                       "TRexGVSSelector with gvs_type = \"IEN\".");
-        case TSolverType::TIKNET:
-            Rcpp::stop("solver = \"TIKNET\" needs a Tikhonov penalty "
-                       "matrix; use TRexTikhonovSelector.");
-        default:
-            break;
-    }
-}
-
-
 //' @noRd
 // [[Rcpp::export]]
 XPtr<RTRexSelector> trex_selector_create(
@@ -321,7 +293,6 @@ XPtr<RTRexSelector> trex_selector_create(
         Eigen::Map<Eigen::MatrixXd> X_map(X.begin(), X.nrow(), X.ncol());
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexControl control = parse_control_parameter(control_list);
-        validate_core_solver_type(control);
         // The prot slot pins X and y until the finalizer has run: the selector's
         // destructor writes the de-normalized X back through the stored map, so
         // the R buffers must survive it (GC finalizer order is unspecified).
@@ -347,7 +318,6 @@ XPtr<RTRexSelector> trex_selector_mmap_create(
     return trex_r::with_library_warnings([&]() {
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexControl control = parse_control_parameter(control_list);
-        validate_core_solver_type(control);
         // Pin the mmap holder and y until the finalizer has run (see above).
         return XPtr<RTRexSelector>(new RTRexSelector(mapped_design_for(*X_ptr, control), y_map, control),
                                    true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));

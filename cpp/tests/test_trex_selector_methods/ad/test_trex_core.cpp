@@ -145,9 +145,9 @@ TEST(TRexCoreTest, Param_Solvers_TENET_AUG) {
  *  rule: an exception may not leave an `omp parallel` region — even an
  *  INACTIVE one (`if(false)`, single thread) — or the runtime calls
  *  std::terminate, which killed the R host session before the runner and
- *  GVS loops gained the capture-and-rethrow discipline. TIENET, a solver
- *  of the T-Rex+GVS selector, is refused inside the experiment loop at
- *  dispatch time, which makes it the trigger. */
+ *  GVS loops gained the capture-and-rethrow discipline. T-AFS refuses a
+ *  step of 0 inside the experiment loop, while the selector admits
+ *  [0, 1], which makes it the trigger. */
 TEST(TRexCoreTest, SelectTimeThrowPropagatesInsteadOfTerminating) {
     std::vector<std::size_t> support = {1, 2, 3};
     std::vector<double> coefs = {5.0, -3.0, 2.0};
@@ -161,7 +161,8 @@ TEST(TRexCoreTest, SelectTimeThrowPropagatesInsteadOfTerminating) {
     TRexControl trex_ctrl;
     trex_ctrl.K = 3;
     trex_ctrl.max_dummy_multiplier = 2;
-    trex_ctrl.solver_type = disp::TSolverType::TIENET;
+    trex_ctrl.solver_type = disp::TSolverType::TAFS;
+    trex_ctrl.solver_params.rho_afs = 0.0;
 
     // Serial path (parallel_rnd_experiments = false): the omp region is
     // inactive but still a structured block.

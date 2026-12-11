@@ -109,12 +109,13 @@ TRexGVSSelector::TRexGVSSelector(
     Eigen::Map<Eigen::VectorXd>& y,
     TRexGVSControl               gvs_control
 ) :
-    tc::TRexSelector(X, y, prepare_base_control(gvs_control)),
+    tc::TRexSelector(X, y, prepare_base_control(gvs_control),
+                     [&gvs_control](const tc::TRexControl&, std::size_t n, std::size_t p) {
+                         resolve_and_validate_gvs_control(gvs_control, n, p, "TRexGVSSelector");
+                     }),
     gvs_control_(std::move(gvs_control)),
     gvs_use_memory_mapping_(gvs_control_.use_memory_mapping)
 {
-    // The stored control names the solver that runs (TIENET for the default on the IEN track)
-    gvs_control_.solver_type = trex_control_.solver_type;
     // Resolve CV fold-permutation seed (analogous to permutation_base_seed_ in base).
     if (gvs_control_.cv_seed >= 0) {
         resolved_cv_seed_ = static_cast<unsigned int>(gvs_control_.cv_seed);
@@ -124,13 +125,47 @@ TRexGVSSelector::TRexGVSSelector(
     } else {
         resolved_cv_seed_ = std::random_device{}();
     }
+
+    // ---- Memory mapping --------------------------------------------------
+    // The user-requested flag is captured in the member-initializer list as
+    // `gvs_use_memory_mapping_` (read from the *original* parameter copy). The flag
+    // passed to the base ctor was stripped via prepare_base_control() so the
+    // base does not pre-allocate `memmap_mgr_` with the base layout — GVS
+    // re-allocates the manager in `on_select_begin()` with per-experiment
+    // (shared=false) files, which its parallel-K loop and its no-rewrite
+    // T-steps REQUIRE (see the warning at the allocation site).
+
+    // Note: lambda2 < 0 is the "auto-compute" sentinel. lambda2 == 0 is the
+    // degenerate (pure-TLASSO) case, lambda2 > 0 is a fixed ridge penalty.
+    if (gvs_control_.lambda2 == 0.0) {
+        TREX_WARN("TRexGVSSelector: lambda2 = 0 is the degenerate no-ridge case (pure T-LASSO), "
+                  "not automatic cross-validation. Use lambda2 < 0 (e.g. -1) to determine "
+                  "lambda2 by cross-validation.");
+    }
+}
+
+
+// ===================================================================================
+// Validation
+// ===================================================================================
+
+void resolve_and_validate_gvs_control(TRexGVSControl& gvs_control, std::size_t n, std::size_t p,
+                                      const char* selector) {
+
+    const std::string who = std::string(selector) + ": ";
+
+    // The control names the solver that runs (TIENET for the default on the IEN track)
+    if (gvs_control.gvs_type == GVSType::IEN && gvs_control.solver_type == disp::TSolverType::TENET) {
+        gvs_control.solver_type = disp::TSolverType::TIENET;
+    }
+
     // ---- Solver-type compatibility checks ---------------------------------
-    if (gvs_control_.gvs_type == GVSType::EN) {
+    if (gvs_control.gvs_type == GVSType::EN) {
         // EN: the elastic net, on the Gram matrix or as a LASSO on augmented rows
-        if (trex_control_.solver_type != disp::TSolverType::TENET &&
-            trex_control_.solver_type != disp::TSolverType::TENET_AUG) {
+        if (gvs_control.solver_type != disp::TSolverType::TENET &&
+            gvs_control.solver_type != disp::TSolverType::TENET_AUG) {
             throw std::invalid_argument(
-                "TRexGVSSelector: gvs_type = EN requires solver_type = "
+                who + "gvs_type = EN requires solver_type = "
                 "TENET (the default) or TENET_AUG."
             );
         }
@@ -139,10 +174,10 @@ TRexGVSSelector::TRexGVSSelector(
         // TIENET (native pathwise LARS-IEN) or TIENET_AUG (group penalty
         // absorbed into the row-augmented system built by TSolverIENETAug).
         // Both solve the same IEN problem family.
-        if (trex_control_.solver_type != disp::TSolverType::TIENET &&
-            trex_control_.solver_type != disp::TSolverType::TIENET_AUG) {
+        if (gvs_control.solver_type != disp::TSolverType::TIENET &&
+            gvs_control.solver_type != disp::TSolverType::TIENET_AUG) {
             throw std::invalid_argument(
-                "TRexGVSSelector: gvs_type = IEN requires solver_type = "
+                who + "gvs_type = IEN requires solver_type = "
                 "TIENET (native pathwise, which the default TENET stands for) "
                 "or TIENET_AUG (row-augmented)."
             );
@@ -155,29 +190,20 @@ TRexGVSSelector::TRexGVSSelector(
     // surface). The IEN-geometry tuners consume the group structure, so the
     // EN track refuses them here, before any work.
     const bool ien_rule =
-        gvs_control_.lambda2_method == GVSLambda2Method::CV_1SE_IEN_CCD ||
-        gvs_control_.lambda2_method == GVSLambda2Method::CV_MIN_IEN_CCD ||
-        gvs_control_.lambda2_method == GVSLambda2Method::CV_1SE_TIK_SVD ||
-        gvs_control_.lambda2_method == GVSLambda2Method::CV_MIN_TIK_SVD;
-    if (gvs_control_.gvs_type == GVSType::IEN) {
-        if (gvs_control_.lambda2_method == GVSLambda2Method::CV_1SE_CCD) {
-            gvs_control_.lambda2_method = GVSLambda2Method::CV_1SE_IEN_CCD;
+        gvs_control.lambda2_method == GVSLambda2Method::CV_1SE_IEN_CCD ||
+        gvs_control.lambda2_method == GVSLambda2Method::CV_MIN_IEN_CCD ||
+        gvs_control.lambda2_method == GVSLambda2Method::CV_1SE_TIK_SVD ||
+        gvs_control.lambda2_method == GVSLambda2Method::CV_MIN_TIK_SVD;
+    if (gvs_control.gvs_type == GVSType::IEN) {
+        if (gvs_control.lambda2_method == GVSLambda2Method::CV_1SE_CCD) {
+            gvs_control.lambda2_method = GVSLambda2Method::CV_1SE_IEN_CCD;
         }
     } else if (ien_rule) {
         throw std::invalid_argument(
-            "TRexGVSSelector: lambda2_method is an IEN-geometry tuner (it "
+            who + "lambda2_method is an IEN-geometry tuner (it "
             "consumes the group structure) and requires gvs_type = IEN."
         );
     }
-
-    // ---- Memory mapping --------------------------------------------------
-    // The user-requested flag is captured in the member-initializer list as
-    // `gvs_use_memory_mapping_` (read from the *original* parameter copy). The flag
-    // passed to the base ctor was stripped via prepare_base_control() so the
-    // base does not pre-allocate `memmap_mgr_` with the base layout — GVS
-    // re-allocates the manager in `on_select_begin()` with per-experiment
-    // (shared=false) files, which its parallel-K loop and its no-rewrite
-    // T-steps REQUIRE (see the warning at the allocation site).
 
     // ---- L-loop strategy gate ---------------------------------------------
     // Supported: STANDARD, HCONCAT, SKIPL, SEEDED.
@@ -193,73 +219,63 @@ TRexGVSSelector::TRexGVSSelector(
     // Rejected: PERMUTATION, PERMUTATION_SEEDED. Row permutations of the
     // base dummy matrix would destroy the per-cluster MVN covariance
     // structure that the GVS dummies are explicitly designed to mirror.
-    if (trex_control_.lloop_strategy == tc::LLoopStrategy::PERMUTATION ||
-        trex_control_.lloop_strategy == tc::LLoopStrategy::PERMUTATION_SEEDED) {
+    if (gvs_control.lloop_strategy == tc::LLoopStrategy::PERMUTATION ||
+        gvs_control.lloop_strategy == tc::LLoopStrategy::PERMUTATION_SEEDED) {
         throw std::invalid_argument(
-            "TRexGVSSelector: PERMUTATION and PERMUTATION_SEEDED L-loop "
+            who + "PERMUTATION and PERMUTATION_SEEDED L-loop "
             "strategies are not supported. Row permutation of the base "
             "dummy matrix would destroy the per-cluster MVN covariance "
             "structure that GVS dummies are designed to mirror."
         );
     }
 
-    validate_gvs_parameters();
-}
-
-
-// ===================================================================================
-// Validation
-// ===================================================================================
-
-void TRexGVSSelector::validate_gvs_parameters() const {
-
-    if (!(gvs_control_.corr_max >= 0.0 && gvs_control_.corr_max <= 1.0)) {
+    if (!(gvs_control.corr_max >= 0.0 && gvs_control.corr_max <= 1.0)) {
         throw std::invalid_argument(
-            "TRexGVSSelector: corr_max must be in [0, 1]. Got: " +
-            std::to_string(gvs_control_.corr_max));
+            who + "corr_max must be in [0, 1]. Got: " +
+            std::to_string(gvs_control.corr_max));
     }
 
     // Reject Ward (non-Euclidean correlation distance).
-    if (gvs_control_.hc_linkage != hac::LinkageMethod::SINGLE &&
-        gvs_control_.hc_linkage != hac::LinkageMethod::COMPLETE &&
-        gvs_control_.hc_linkage != hac::LinkageMethod::AVERAGE &&
-        gvs_control_.hc_linkage != hac::LinkageMethod::WPGMA) {
+    if (gvs_control.hc_linkage != hac::LinkageMethod::SINGLE &&
+        gvs_control.hc_linkage != hac::LinkageMethod::COMPLETE &&
+        gvs_control.hc_linkage != hac::LinkageMethod::AVERAGE &&
+        gvs_control.hc_linkage != hac::LinkageMethod::WPGMA) {
         throw std::invalid_argument(
-            "TRexGVSSelector: unsupported linkage method. "
+            who + "unsupported linkage method. "
             "Supported: Single, Complete, Average, WPGMA.");
     }
 
-    // Note: lambda2 < 0 is the "auto-compute" sentinel. It is a valid input,
-    // so it is not rejected here. lambda2 == 0 is the degenerate (pure-TLASSO)
-    // case, lambda2 > 0 is a fixed ridge penalty.
-    if (gvs_control_.lambda2 == 0.0) {
-        TREX_WARN("TRexGVSSelector: lambda2 = 0 is the degenerate no-ridge case (pure T-LASSO), "
-                  "not automatic cross-validation. Use lambda2 < 0 (e.g. -1) to determine "
-                  "lambda2 by cross-validation.");
+    // lambda2 and, when a rule will choose it, the sizes of its cross-validation
+    tc::validate_lambda2_value(gvs_control, selector);
+    if (gvs_control.lambda2 < 0.0) {
+        const bool two_grids =
+            gvs_control.lambda2_method == GVSLambda2Method::CV_1SE_IEN_CCD ||
+            gvs_control.lambda2_method == GVSLambda2Method::CV_MIN_IEN_CCD;
+        tc::validate_lambda2_cv_sizes(gvs_control, n, two_grids, selector);
     }
 
     // Support cap of the IEN-geometry tuner: any finite value (<= 0 disables).
-    if (!std::isfinite(gvs_control_.cv_dfmax_ratio)) {
+    if (!std::isfinite(gvs_control.cv_dfmax_ratio)) {
         throw std::invalid_argument(
-            "TRexGVSSelector: cv_dfmax_ratio must be finite (<= 0 disables "
+            who + "cv_dfmax_ratio must be finite (<= 0 disables "
             "the support cap). Got: " +
-            std::to_string(gvs_control_.cv_dfmax_ratio));
+            std::to_string(gvs_control.cv_dfmax_ratio));
     }
 
     // Validate prior_groups (length p, 0-based, contiguous in [0, M-1]).
-    if (!gvs_control_.prior_groups.empty()) {
-        if (gvs_control_.prior_groups.size() != p_) {
+    if (!gvs_control.prior_groups.empty()) {
+        if (gvs_control.prior_groups.size() != p) {
             throw std::invalid_argument(
-                "TRexGVSSelector: prior_groups length must equal p = " +
-                std::to_string(p_) +
-                ". Got: " + std::to_string(gvs_control_.prior_groups.size()));
+                who + "prior_groups length must equal p = " +
+                std::to_string(p) +
+                ". Got: " + std::to_string(gvs_control.prior_groups.size()));
         }
 
         Eigen::Index max_id = -1;
-        for (auto id : gvs_control_.prior_groups) {
+        for (auto id : gvs_control.prior_groups) {
             if (id < 0) {
                 throw std::invalid_argument(
-                    "TRexGVSSelector: prior_groups must be 0-based "
+                    who + "prior_groups must be 0-based "
                     "non-negative integers.");
             }
             if (id > max_id) max_id = id;
@@ -267,23 +283,23 @@ void TRexGVSSelector::validate_gvs_parameters() const {
 
         // check: every id in [0, max_id] must appear at least once.
         std::vector<bool> seen(static_cast<std::size_t>(max_id + 1), false);
-        for (auto id : gvs_control_.prior_groups) {
+        for (auto id : gvs_control.prior_groups) {
             seen[static_cast<std::size_t>(id)] = true;
         }
         for (std::size_t m = 0; m < seen.size(); ++m) {
             if (!seen[m]) {
                 throw std::invalid_argument(
-                    "TRexGVSSelector: prior_groups IDs are non-contiguous. "
+                    who + "prior_groups IDs are non-contiguous. "
                     "Cluster ID " + std::to_string(m) + " is missing.");
             }
         }
 
         // check: every label in group_labels (if provided) they must correspond to a cluster ID.
-        if (!gvs_control_.group_labels.empty() &&
-            gvs_control_.group_labels.size() !=
+        if (!gvs_control.group_labels.empty() &&
+            gvs_control.group_labels.size() !=
                 static_cast<std::size_t>(max_id + 1)) {
             throw std::invalid_argument(
-                "TRexGVSSelector: group_labels.size() must equal the number "
+                who + "group_labels.size() must equal the number "
                 "of unique cluster IDs.");
         }
     }
