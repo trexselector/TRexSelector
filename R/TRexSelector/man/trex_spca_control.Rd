@@ -247,7 +247,8 @@ component runs with its own seed derived from it. A negative seed gives a run th
 reproducible.}
 
 \item{verbose}{Whether to print one line per component (default: FALSE). The T-Rex+GVS runs stay
-quiet.}
+quiet. The lines go to the console one at a time, so \code{capture.output()} and \code{sink()}
+take them in their order.}
 
 \item{...}{Takes the old names \code{lambda_2}, \code{en_solver} and \code{mode} of the arguments \code{lambda2},
 \code{solver_type} and \code{spca_mode} for one release. The old names are deprecated

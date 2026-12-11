@@ -113,7 +113,43 @@ add_trex_test(test_trex_vd test_trex_selector_methods/vd/test_trex_vd.cpp)
 add_trex_test(test_trex_scaling_none test_trex_selector_methods/ad/test_trex_scaling_none.cpp)
 add_trex_test(test_trex_lambda2_guard test_trex_selector_methods/ad/test_trex_lambda2_guard.cpp)
 
-# 6. Opt-in cross-language validations. NOT registered with CTest and excluded
+# 6. Calls that must not compile: a derived control at a selector or at the GVS
+#    rule (compile_refusals/refused_control.cpp). Case 0, the calls that compile,
+#    belongs to the default build. Each other case is an object target outside
+#    the default build, and its test builds it and expects the text of the guard.
+function(add_trex_refused_control CASE)
+    set(target trex_refused_control_${CASE})
+    if(CASE EQUAL 0)
+        add_library(${target} OBJECT test_trex_selector_methods/ad/compile_refusals/refused_control.cpp)
+    else()
+        add_library(${target} OBJECT EXCLUDE_FROM_ALL
+            test_trex_selector_methods/ad/compile_refusals/refused_control.cpp)
+    endif()
+    target_link_libraries(${target}
+        PRIVATE trex::utils trex::tsolvers trex::ml_methods trex::trex_selector_methods)
+    target_compile_features(${target} PRIVATE cxx_std_20)
+    target_compile_definitions(${target} PRIVATE TREX_REFUSAL_CASE=${CASE})
+    if(NOT CASE EQUAL 0)
+        add_test(NAME RefusedControl.Case${CASE}
+            COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target ${target} --config $<CONFIG>)
+        # One build of the tree at a time, and the test passes by the text alone
+        set_tests_properties(RefusedControl.Case${CASE} PROPERTIES
+            PASS_REGULAR_EXPRESSION "${ARGN}"
+            RESOURCE_LOCK trex_refused_control_build)
+    endif()
+endfunction()
+
+add_trex_refused_control(0)
+add_trex_refused_control(1 "TRexSelector takes a TRexControl")
+add_trex_refused_control(2 "TRexSelector takes a TRexControl")
+add_trex_refused_control(3 "TRexGVSSelector takes a TRexGVSControl")
+add_trex_refused_control(4 "TRexGVSSelector takes a TRexGVSControl")
+add_trex_refused_control(5 "TRexScreeningSelector takes a TRexScreeningControl")
+add_trex_refused_control(6 "TRexScreeningSelector takes a TRexScreeningControl")
+add_trex_refused_control(7 "gvs_lambda2_power_rule takes a TRexGVSControl")
+add_trex_refused_control(8 "gvs_lambda2_power_rule takes a TRexGVSControl")
+
+# 7. Opt-in cross-language validations. NOT registered with CTest and excluded
 #    from the default build; run on demand via the `run_validations` target
 #    (cmake --build <dir> --target run_validations). See tests/validation/.
 add_subdirectory(validation)

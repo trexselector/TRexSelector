@@ -17,7 +17,8 @@
 #'   component runs with its own seed derived from it. A negative seed gives a run that is not
 #'   reproducible.
 #' @param verbose Whether to print one line per component (default: FALSE). The T-Rex+GVS runs stay
-#'   quiet.
+#'   quiet. The lines go to the console one at a time, so \code{capture.output()} and \code{sink()}
+#'   take them in their order.
 #' @param spca_mode Assembly of the sparse loading vectors. \code{"ACTIVE_SET"} (default) is the
 #'   ridge regression of the component on the selected variables, normalized to unit length
 #'   (the T-Rex PCA of the paper). \code{"THRESHOLDED"} keeps the largest ordinary PCA

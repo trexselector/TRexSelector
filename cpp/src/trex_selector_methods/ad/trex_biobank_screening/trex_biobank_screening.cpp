@@ -195,8 +195,10 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phe
             TREX_INFO( " Selected: " << res.selected_indices.size() );
             TREX_INFO( " Est. FDR: " << std::fixed << std::setprecision(4)
                       << res.estimated_FDR );
-            TREX_INFO( "  alpha_hat (ordinary): " << res.estimated_FDR_ordinary );
-            TREX_INFO( "  alpha_hat_C (bootstrap): " << res.estimated_FDR_bootstrap << "\n" );
+            TREX_INFO( "  alpha_hat (ordinary): " << std::fixed << std::setprecision(4)
+                      << res.estimated_FDR_ordinary );
+            TREX_INFO( "  alpha_hat_C (bootstrap): " << std::fixed << std::setprecision(4)
+                      << res.estimated_FDR_bootstrap << "\n" );
         }
     }
 
@@ -402,9 +404,10 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::apply_decision_logic(
     // Case 3: Neither condition met -> Fallback to T-Rex
     // ---------------------------------------------------
     if (verbose_) {
-        TREX_INFO( "  [Info] T-Rex+Screening estimates (Ord: " << alpha_hat
-                  << ", Boot: " << alpha_hat_C << ") outside bounds ["
-                  << alpha_l << ", " << alpha_u << "]. Running Fallback T-Rex..." );
+        // The two estimates with four fixed digits, the bounds as the header line prints them
+        TREX_INFO( "  [Info] T-Rex+Screening estimates (Ord: " << std::fixed << std::setprecision(4) << alpha_hat
+                  << ", Boot: " << alpha_hat_C << std::defaultfloat << std::setprecision(6)
+                  << ") outside bounds [" << alpha_l << ", " << alpha_u << "]. Running Fallback T-Rex..." );
     }
 
     // Run fallback

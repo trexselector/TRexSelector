@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <iomanip>
 #include <iostream>
+#include <locale>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -167,8 +168,44 @@ TEST(LoggingTest, AnInfoLineKeepsItsFormatToItself) {
     EXPECT_EQ(output, "Est. FDR: 0.5000\n0.25\n");
 }
 
-/** @brief With a receiver, the lines of the calling thread go out at once, and the lines of worker threads wait
- *  for the calling thread, which writes them before its next line or at flush_info(), each one whole. */
+namespace {
+
+/** @brief A number format that differs from the classic one: 1.234.567 and 0,5. */
+struct OtherNumbers : std::numpunct<char> {
+    char do_decimal_point() const override { return ','; }
+    char do_thousands_sep() const override { return '.'; }
+    std::string do_grouping() const override { return "\3"; }
+};
+
+/** @brief Sets a global locale for a scope and gives the former one back. */
+struct GlobalLocaleScope {
+    explicit GlobalLocaleScope(const std::locale& locale) : previous(std::locale::global(locale)) {}
+    ~GlobalLocaleScope() { std::locale::global(previous); }
+    std::locale previous;
+};
+
+} // namespace
+
+/** @brief A progress line and a warning format their numbers in the classic locale, also when the program
+ *  set another global locale. */
+TEST(LoggingTest, InfoAndWarningKeepTheClassicLocale) {
+    const GlobalLocaleScope scope(std::locale(std::locale::classic(), new OtherNumbers));
+    std::ostringstream of_the_program;
+    of_the_program << 1234567 << " " << 0.5;
+    ASSERT_EQ(of_the_program.str(), "1.234.567 0,5") << "the global locale of the test is not in effect";
+
+    testing::internal::CaptureStdout();
+    TREX_INFO("dummies = " << 1234567 << ", FDP = " << 0.5);
+    EXPECT_EQ(testing::internal::GetCapturedStdout(), "dummies = 1234567, FDP = 0.5\n");
+
+    lg::ScopedWarningCollector collector;
+    TREX_WARN("dummies = " << 1234567 << ", FDP = " << 0.5);
+    EXPECT_EQ(collector.take(), (std::vector<std::string>{"dummies = 1234567, FDP = 0.5"}));
+}
+
+/** @brief With a receiver, the lines of the calling thread go out at once, and the lines from inside a parallel
+ *  region wait for the calling thread, which writes them before its next line or at flush_info(), each one
+ *  whole. The line of the calling thread inside the region waits as well. */
 TEST(LoggingTest, TheLinesOfWorkerThreadsWaitForTheCallingThread) {
     ReceiverScope scope;
     const std::thread::id calling = std::this_thread::get_id();

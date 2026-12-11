@@ -546,17 +546,19 @@ public:
     );
 
     /**
-     * @brief Refuses the control of T-Rex+SPCA when the program compiles: TRexSPCAControl belongs to
-     *        TRexSPCASelector, and this selector would drop its own fields.
+     * @brief Refuses a derived control when the program compiles: TRexSPCAControl belongs to
+     *        TRexSPCASelector, and this selector would drop its own fields. A selector that derives from
+     *        TRexGVSSelector passes the base part of its control with a cast to `const TRexGVSControl&`.
      * @tparam Control A control that derives from TRexGVSControl.
      */
-    template <class Control,
-              std::enable_if_t<tc::is_control_of_a_derived_selector_v<Control, TRexGVSControl>, int> = 0>
+    template <class Control, std::enable_if_t<tc::is_derived_control_v<Control, TRexGVSControl>, int> = 0>
     TRexGVSSelector(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::VectorXd>& y, const Control& control)
         : TRexGVSSelector(X, y, static_cast<const TRexGVSControl&>(control))
     {
-        static_assert(!tc::is_control_of_a_derived_selector_v<Control, TRexGVSControl>,
-                      "TRexGVSSelector takes a TRexGVSControl. TRexSPCAControl belongs to TRexSPCASelector.");
+        static_assert(!tc::is_derived_control_v<Control, TRexGVSControl>,
+                      "TRexGVSSelector takes a TRexGVSControl. A derived control, such as TRexSPCAControl, belongs "
+                      "to its own selector, such as TRexSPCASelector. A selector that derives from TRexGVSSelector "
+                      "passes the base part with static_cast<const TRexGVSControl&>(control).");
     }
 
     /**
@@ -579,6 +581,21 @@ public:
                     std::optional<bool> verbose = std::nullopt)
         : TRexGVSSelector(X, y, tc::control_with_arguments(std::move(gvs_control), static_cast<double>(tFDR),
                                                            seed, verbose))
+    {
+    }
+
+    /**
+     * @brief Refuses a derived control in the released form as well, with the text of the form with the
+     *        control.
+     * @tparam Target An arithmetic type.
+     * @tparam Control A control that derives from TRexGVSControl.
+     */
+    template <class Target, class Control,
+              std::enable_if_t<std::is_arithmetic_v<Target> && tc::is_derived_control_v<Control, TRexGVSControl>,
+                               int> = 0>
+    TRexGVSSelector(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::VectorXd>& y, Target, const Control& control,
+                    std::optional<int> = std::nullopt, std::optional<bool> = std::nullopt)
+        : TRexGVSSelector(X, y, control)
     {
     }
 

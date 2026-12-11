@@ -211,11 +211,11 @@ void TSolverStagewise::process_stagewise_nnls(const Eigen::Ref<const Eigen::Vect
             count_active_dummies_--;
             log_info(concat_msg("Dummy variable ", dropped_var,
                               " removed during NNLS reduction (count: ",
-                              count_active_dummies_, ")\n"));
+                              count_active_dummies_, ")"));
         } else {
             log_info(concat_msg("Dummy variable ", dropped_var,
                               " removed during NNLS reduction, frozen coefficient keeps counting (count: ",
-                              count_active_dummies_, ")\n"));
+                              count_active_dummies_, ")"));
         }
     }
 

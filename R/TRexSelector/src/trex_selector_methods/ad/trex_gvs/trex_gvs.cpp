@@ -1293,7 +1293,7 @@ tc::TRexResult TRexGVSSelector::finalize_selection_result(
 
     if (verbose_) {
         print_progress("GVS: Selection complete. Selected " +
-                      std::to_string(get_num_selected()) + " variables.\n");
+                      std::to_string(get_num_selected()) + " variables.");
     }
 
     // GVS-specific cleanup: solver cache first (solvers view the D buffers

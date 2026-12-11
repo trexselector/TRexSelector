@@ -231,7 +231,8 @@ and \code{y} as supplied, for example a dictionary whose columns must not be cen
 reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
 entropy source, and the run is not reproducible bit by bit.}
 
-\item{verbose}{Whether to print progress (default: FALSE).}
+\item{verbose}{Whether to print progress (default: FALSE), one line at a time to the console, so
+\code{capture.output()} and \code{sink()} take the lines in their order.}
 
 \item{...}{Takes the old name \code{target_FDR_trex} of the argument \code{tFDR} for one release.
 The old name is deprecated and warns.}

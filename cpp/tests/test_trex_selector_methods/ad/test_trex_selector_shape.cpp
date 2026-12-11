@@ -15,6 +15,8 @@
 
 #include <Eigen/Dense>
 
+#include <algorithm>
+#include <regex>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -102,6 +104,29 @@ tt::TRexTikhonovControl tikhonovControl()
     return control;
 }
 
+/** @brief The lines that a run writes to std::cout. */
+template <class Run>
+std::vector<std::string> linesOf(Run&& run)
+{
+    testing::internal::CaptureStdout();
+    try {
+        run();
+    } catch (...) {
+        testing::internal::GetCapturedStdout();
+        throw;
+    }
+    std::istringstream in(testing::internal::GetCapturedStdout());
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(in, line);) lines.push_back(line);
+    return lines;
+}
+
+/** @brief True when every byte of the line is ASCII, so a console of any encoding shows it. */
+bool isAscii(const std::string& line)
+{
+    return std::all_of(line.begin(), line.end(), [](unsigned char c) { return c < 128; });
+}
+
 } // namespace
 
 
@@ -160,15 +185,16 @@ TEST(SelectorShape, BracesNameTheFormWithTheControl) {
     }
 }
 
-// A control of a derived selector belongs to that selector. The base selector, the GVS selector, the
-// screening and the GVS rule refuse it when the program compiles (a static_assert, so no test can call it);
-// the trait below decides, and a derived selector passes the base part with a cast.
-static_assert(tc::is_control_of_a_derived_selector_v<tg::TRexGVSControl, tc::TRexControl>);
-static_assert(tc::is_control_of_a_derived_selector_v<tda::TRexDAControl, tc::TRexControl>);
-static_assert(tc::is_control_of_a_derived_selector_v<tsp::TRexSPCAControl, tg::TRexGVSControl>);
-static_assert(tc::is_control_of_a_derived_selector_v<const tb::TRexBiobankScreeningControl&, ts::TRexScreeningControl>);
-static_assert(!tc::is_control_of_a_derived_selector_v<tc::TRexControl, tc::TRexControl>);
-static_assert(!tc::is_control_of_a_derived_selector_v<const tg::TRexGVSControl&, tg::TRexGVSControl>);
+// A derived control belongs to its own selector. The base selector, the GVS selector, the screening and the
+// GVS rule refuse it when the program compiles, also in their released forms. The trait below decides, the
+// cases of compile_refusals/refused_control.cpp pin each guard with its text, and a selector that derives
+// passes the base part with a cast.
+static_assert(tc::is_derived_control_v<tg::TRexGVSControl, tc::TRexControl>);
+static_assert(tc::is_derived_control_v<tda::TRexDAControl, tc::TRexControl>);
+static_assert(tc::is_derived_control_v<tsp::TRexSPCAControl, tg::TRexGVSControl>);
+static_assert(tc::is_derived_control_v<const tb::TRexBiobankScreeningControl&, ts::TRexScreeningControl>);
+static_assert(!tc::is_derived_control_v<tc::TRexControl, tc::TRexControl>);
+static_assert(!tc::is_derived_control_v<const tg::TRexGVSControl&, tg::TRexGVSControl>);
 
 /** @brief The base part of a derived control, passed with a cast, runs the base selector with its fields. */
 TEST(SelectorShape, TheBasePartOfADerivedControlRunsTheBaseSelector) {
@@ -249,28 +275,110 @@ TEST(SelectorShape, PowerRulePrintsOneLinePerGridPoint) {
 }
 
 
-/** @brief A progress line of the selector stands on its own line. An empty line follows only the end of a phase
- *  (the L-loop, the T-loop and the last line), as a separator of the blocks. */
+/** @brief A progress line of a selector stands on its own line. An empty line follows only the end of a phase
+ *  (the L-loop, the T-loop and the last line of the base selector), as a separator of the blocks. This holds for
+ *  the base selector and for the selectors that derive from it, and every line is ASCII. */
 TEST(SelectorShape, TheProgressLinesHaveNoEmptyLineBetweenThem) {
     const Data d;
-    Copy c(d);
-    tc::TRexControl control;
-    small(control);
-    control.seed = 3;
-    control.verbose = true;
-    testing::internal::CaptureStdout();
-    tc::TRexSelector selector(c.X_map, c.y_map, control);
-    selector.select();
-    std::istringstream in(testing::internal::GetCapturedStdout());
-    std::vector<std::string> lines;
-    for (std::string line; std::getline(in, line);) lines.push_back(line);
-    ASSERT_GT(lines.size(), 2u);
-    for (std::size_t k = 1; k < lines.size(); ++k) {
-        if (!lines[k].empty()) continue;
-        const std::string& before = lines[k - 1];
-        EXPECT_TRUE(before.find("converged") != std::string::npos || before.find("Denormalizing") != std::string::npos)
-            << "an empty line behind: " << before;
+    const auto check = [](const std::vector<std::string>& lines, const char* name) {
+        ASSERT_GT(lines.size(), 2u) << name;
+        for (std::size_t k = 0; k < lines.size(); ++k) {
+            EXPECT_TRUE(isAscii(lines[k])) << name << ": " << lines[k];
+            if (k == 0 || !lines[k].empty()) continue;
+            const std::string& before = lines[k - 1];
+            EXPECT_TRUE(before.find("converged") != std::string::npos ||
+                        before.find("Denormalizing") != std::string::npos)
+                << name << ", an empty line behind: " << before;
+        }
+    };
+    check(linesOf([&] {
+        Copy c(d);
+        tc::TRexControl control;
+        small(control);
+        control.seed = 3;
+        tc::TRexSelector selector(c.X_map, c.y_map, control);
+        selector.select();
+    }), "TRexSelector");
+    check(linesOf([&] {
+        Copy c(d);
+        auto control = gvsControl();
+        control.seed = 3;
+        tg::TRexGVSSelector selector(c.X_map, c.y_map, control);
+        selector.select();
+    }), "TRexGVSSelector");
+    check(linesOf([&] {
+        Copy c(d);
+        tda::TRexDAControl control;
+        small(control);
+        control.seed = 3;
+        tda::TRexDASelector selector(c.X_map, c.y_map, control);
+        selector.select();
+    }), "TRexDASelector");
+    check(linesOf([&] {
+        Copy c(d);
+        auto control = tikhonovControl();
+        control.seed = 3;
+        tt::TRexTikhonovSelector selector(c.X_map, c.y_map, control);
+        selector.select();
+    }), "TRexTikhonovSelector");
+}
+
+/** @brief The progress lines of T-Rex+Screening are ASCII for every screening method, and none of them has an
+ *  empty line behind it. */
+TEST(SelectorShape, TheScreeningLinesAreAsciiForEveryMethod) {
+    const Data d;
+    for (const auto method : {ts::ScreeningMethod::TREX, ts::ScreeningMethod::TREX_DA_AR1,
+                              ts::ScreeningMethod::TREX_DA_EQUI, ts::ScreeningMethod::TREX_DA_BLOCK_EQUI,
+                              ts::ScreeningMethod::TREX_DA_NN}) {
+        const auto lines = linesOf([&] {
+            Copy c(d);
+            ts::TRexScreeningControl control;
+            small(control);
+            control.seed = 7;
+            control.screening_method = method;
+            ts::TRexScreeningSelector selector(c.X_map, c.y_map, control);
+            selector.select();
+        });
+        ASSERT_GE(lines.size(), 2u) << static_cast<int>(method);
+        for (const std::string& line : lines) {
+            EXPECT_FALSE(line.empty()) << static_cast<int>(method);
+            EXPECT_TRUE(isAscii(line)) << static_cast<int>(method) << ": " << line;
+        }
     }
+}
+
+/** @brief The block of a phenotype of the biobank screening: the estimated FDR and the two estimates
+ *  alpha_hat and alpha_hat_C with four fixed digits, in ASCII. */
+TEST(SelectorShape, TheBiobankBlockPrintsItsEstimatesWithFourDigits) {
+    const Data d;
+    Eigen::MatrixXd Y(d.y.size(), 2);
+    Y.col(0) = d.y;
+    Y.col(1) = -d.y;
+    const auto lines = linesOf([&] {
+        Copy c(d);
+        Eigen::Map<Eigen::MatrixXd> Y_map(Y.data(), Y.rows(), Y.cols());
+        tb::TRexBiobankScreeningControl control;
+        small(control);
+        control.R_boot = 100;
+        control.seed = 11;
+        control.verbose = true;
+        tb::TRexBiobankScreeningSelector selector(c.X_map, Y_map, control);
+        selector.screen_phenotypes();
+    });
+    const std::regex number("[0-9]+\\.[0-9]{4}");
+    const auto count = [&](const std::string& start) {
+        int found = 0;
+        for (const std::string& line : lines) {
+            if (line.rfind(start, 0) != 0) continue;
+            EXPECT_TRUE(std::regex_match(line.substr(start.size()), number)) << line;
+            ++found;
+        }
+        return found;
+    };
+    EXPECT_EQ(count(" Est. FDR: "), 2);
+    EXPECT_EQ(count("  alpha_hat (ordinary): "), 2);
+    EXPECT_EQ(count("  alpha_hat_C (bootstrap): "), 2);
+    for (const std::string& line : lines) EXPECT_TRUE(isAscii(line)) << line;
 }
 
 // ========================================================================================

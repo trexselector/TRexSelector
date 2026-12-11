@@ -26,6 +26,9 @@
 #include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_cluster.hpp"
 #include "utils/memmap/memory_mapped_matrix.hpp"
 
+// project
+#include "library_warnings.hpp"
+
 // ========================================================================================
 
 namespace py = pybind11;
@@ -55,8 +58,10 @@ inline Eigen::MatrixXd py_agglomerative_cluster(
     bool use_memory_mapping = false,
     bool verbose = false,
     std::optional<int> n_threads_opt = std::nullopt) {
-    return agglomerative_cluster(data, method, metric, use_memory_mapping, verbose,
-                                 n_threads_opt.value_or(trex::utils::openmp::get_num_threads()));
+    return trex_py::with_library_warnings([&]() {
+        return agglomerative_cluster(data, method, metric, use_memory_mapping, verbose,
+                                     n_threads_opt.value_or(trex::utils::openmp::get_num_threads()));
+    });
 }
 
 
@@ -76,8 +81,10 @@ inline Eigen::MatrixXd py_agglomerative_cluster_mmap(
         throw std::invalid_argument("agglomerative_cluster: a memory-mapped matrix keeps its distances in "
                                     "a memory-mapped file, so use_memory_mapping must be True");
     }
-    return agglomerative_cluster(data, method, metric, verbose,
-                                 n_threads_opt.value_or(trex::utils::openmp::get_num_threads()));
+    return trex_py::with_library_warnings([&]() {
+        return agglomerative_cluster(data, method, metric, verbose,
+                                     n_threads_opt.value_or(trex::utils::openmp::get_num_threads()));
+    });
 }
 
 

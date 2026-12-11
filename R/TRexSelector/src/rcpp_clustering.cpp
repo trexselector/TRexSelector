@@ -24,6 +24,9 @@
 // Memory-mapped matrix support
 #include <utils/memmap/memory_mapped_matrix.hpp>
 
+// The bridge of the warnings and the progress lines
+#include "rcpp_trex_warnings.h"
+
 // ========================================================================================
 
 using namespace Rcpp;
@@ -54,9 +57,10 @@ NumericMatrix rcpp_agglomerative_cluster(
 
     // The library clusters the rows (observations, as hclust does). It copies the data once into
     // the contiguous transpose its engine reads, so the heights equal those of Python and C++.
-    const Eigen::MatrixXd res = agglomerative_cluster(data, static_cast<LinkageMethod>(method_idx),
-                                                      static_cast<DistanceMetric>(metric_idx),
-                                                      use_mmap, verbose, n_threads);
+    const Eigen::MatrixXd res = trex_r::with_library_warnings([&]() {
+        return agglomerative_cluster(data, static_cast<LinkageMethod>(method_idx),
+                                     static_cast<DistanceMetric>(metric_idx), use_mmap, verbose, n_threads);
+    });
     return wrap(res);
 }
 
@@ -86,9 +90,10 @@ NumericMatrix rcpp_agglomerative_cluster_mmap(
     // The file is read through a lazy transpose (no copy), and the distances are memory-mapped too.
     // A file opened READ_ONLY is accepted, because the clustering never writes.
     const trex::utils::memmap::MemoryMappedMatrix<double>& mmap = *data_ptr;
-    const Eigen::MatrixXd res = agglomerative_cluster(mmap, static_cast<LinkageMethod>(method_idx),
-                                                      static_cast<DistanceMetric>(metric_idx),
-                                                      verbose, n_threads);
+    const Eigen::MatrixXd res = trex_r::with_library_warnings([&]() {
+        return agglomerative_cluster(mmap, static_cast<LinkageMethod>(method_idx),
+                                     static_cast<DistanceMetric>(metric_idx), verbose, n_threads);
+    });
     return wrap(res);
 }
 

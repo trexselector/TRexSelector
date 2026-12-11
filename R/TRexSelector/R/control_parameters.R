@@ -281,15 +281,17 @@ trex_control <- function(tFDR = 0.1,
 
 # The control argument of a selector function or a power rule: a control list of maker() or NULL. A
 # number in its place, the target of a call of a release before 2.1.0, stops with the way of today, and
-# so does a list of another kind.
+# so does a list of another kind, whose text ends with what the function got.
 .check_control_argument <- function(owner, name, value, maker) {
   if (is.null(value)) {
     return(invisible(NULL))
   }
-  fields <- if (maker == "trex_spca_control") {
-    c("The number of components M, the target tFDR, the seed and the output verbose", "M = 2, tFDR = 0.05")
+  way <- if (maker == "trex_spca_control") {
+    paste0(" The number of components M, the target tFDR, the seed and the output verbose are arguments of ",
+           maker, "(), such as ", maker, "(M = 2, tFDR = 0.05).")
   } else {
-    c("The target tFDR, the seed and the output verbose", "tFDR = 0.05")
+    paste0(" The target tFDR, the seed and the output verbose are arguments of ", maker, "(), such as ", maker,
+           "(tFDR = 0.05).")
   }
   if (is.list(value) && !is.null(names(value)) && all(names(value) != "")) {
     kind <- .control_kind(value)
@@ -300,16 +302,16 @@ trex_control <- function(tFDR = 0.1,
     got <- if (kind == "trex_control") {
       paste("a list without the field", marker)
     } else {
-      # The control of a derived selector: the selector would drop its own fields
+      # A derived control or the control of another method: the selector would drop its own fields
       paste0("a list of ", kind, "(), which belongs to ", sub("_control$", "_selector", kind), "()")
     }
+    way <- ""
   } else if (is.atomic(value) && length(value) == 1L) {
     got <- format(value)
   } else {
     got <- paste("an object of class", class(value)[1L])
   }
-  stop(owner, "(): ", name, " must be a list from ", maker, "() or NULL. Got: ", got, ". ", fields[1L],
-       " are arguments of ", maker, "(), such as ", maker, "(", fields[2L], ").", call. = FALSE)
+  stop(owner, "(): ", name, " must be a list from ", maker, "() or NULL. Got: ", got, ".", way, call. = FALSE)
 }
 
 
@@ -812,7 +814,8 @@ trex_screening_control <- function(tFDR = 0.1,
 #'
 #' @param tFDR Target FDR level of the fallback T-Rex selector in \code{[0, 1]} (default: 0.1). The
 #'   screening runs estimate the FDR and do not use it.
-#' @param verbose Whether to print progress (default: FALSE).
+#' @param verbose Whether to print progress (default: FALSE), one line at a time to the console, so
+#'   \code{capture.output()} and \code{sink()} take the lines in their order.
 #' @param lower_bound_FDR Lower bound of the accepted range of the FDR estimate of the
 #'   screening (default: 0.05). An estimate below it suggests too little power.
 #' @param upper_bound_FDR Upper bound of the accepted range of the FDR estimate of the

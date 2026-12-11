@@ -10,6 +10,63 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-11
 
+#### Fix: Python keeps an interrupt at a progress line, the released C++ forms refuse a derived control
+
+- The double check of 95830fb8 by two agents, one on the refusal and one on the output
+  (notes/research/step0b_check/: BRIEF.md, refusal.md, output.md, and FINDINGS.md with the verified list and his
+  word on each point), found one major flaw and 17 minor points. The path of the output and the refusal held
+  where the commit said so, and no probe of the earlier checks of the selector shape broke.
+- The major flaw, in Python. The receiver of the progress lines dropped every error of `sys.stdout.write()`.
+  With a `sys.stdout` that is a Python object, as in a notebook, the handler of a signal runs inside that
+  `write()`, so a KeyboardInterrupt during a verbose run was dropped with the line and the call returned
+  normally. 1.0.3 raised it when the call returned. Now `write_to_python()` handles a waiting signal before the
+  write, keeps what its handler raises, also the exception of a timeout by SIGALRM, and
+  `with_library_warnings()` raises it when the call ends, where it wins over an error of the run. The lines
+  keep coming. An exception that is no `Exception` and rises inside `write()` itself is kept the same way, and
+  a failing write still drops its line.
+- The wrap. The two clustering forms and `save()`, `load()` and `reconnect()` of the T-solvers in Python, and
+  the two clustering forms and the four file functions of the T-solvers in R, run inside
+  `with_library_warnings()` now, so every entry point that prints ends its call there.
+- The lines. No single progress line has an empty line behind it: the line break left "GVS: Selection
+  complete.", the two allocation lines of the clustering, the solver line "saved to" and two lines of
+  T-STAGEWISE. The header block of a verbose solver keeps its separator. The estimates `alpha_hat` and
+  `alpha_hat_C` of the biobank block print four fixed digits again, which 1.0.3 showed through the format that
+  the "Est. FDR" line left on the stream, and so do the two estimates of the fallback line. Four lines of
+  T-Rex+Screening with a dependency-aware method are ASCII (`kappa`, `|rho|`, `<=`, `p^2`), because Python lost
+  such a line on a stream that cannot encode it. `TREX_INFO` and `TREX_WARN` format in the classic locale, so
+  a global locale of a C++ program no longer changes the numbers of a line ("1.234.567").
+- The refusal. The four released C++ forms that take a control refuse a derived control when the program
+  compiles, as the forms with the control do. Before, they took it with their deprecation warning alone and
+  dropped its fields. The guard texts name the cast to the base control. The trait is `is_derived_control_v`
+  now, and the texts say "derived control", because T-Rex+SPCA and the biobank screening derive from no
+  selector and only their controls derive. Python lets a subclass of a control that a user wrote pass as its
+  class of the package, as 1.0.3 did, where 95830fb8 refused it with a selector that does not exist. The R
+  refusal of a list ends with what the function got.
+- Texts. The R help of `verbose` in `trex_biobank_screening_control()` and `trex_spca_control()` says where the
+  lines go. logger.hpp, R NEWS and the entry below say that a line from inside a parallel region waits in R
+  and with a receiver, the one of the calling thread included, and logger.hpp says that a program with a
+  receiver of its own calls `flush_info()`.
+- Not changed: `$new()` of 2.0.3 in R stays outside the control check, which is older than 95830fb8 and leaves
+  with the deprecated parts, and so do the points outside the documented use. They are group G of
+  notes/research/harmony_audit/OPEN_POINTS.md with the points seen outside the scope of the check.
+- Tests. C++: eight CTest cases `RefusedControl.Case1` to `Case8` build a refused call each and expect the text
+  of its guard (new in cpp/tests/CMakeLists.txt, because no test failed when a guard was removed), the classic
+  locale, the empty-line rule and ASCII for the selectors that derive and for every screening method, and the
+  four digits. Python: an interrupt inside a write and while the library runs, a timeout by SIGALRM, a failing
+  write, the subclass, the refusal by keyword and in the order of 1.0.3, and the rules of the lines. R: the
+  whole refusal text by position and by name, the rules of the lines and the four digits. C++ 851, Python
+  1,215, R 4,122, all without a warning.
+- Round u on the working tree (2026-12-11, build_2026-12-11h, logs in
+  notes/tools/platform/logs_round_u_worktree_95830fb8_2026-12-11) failed in the pytest step of macOS alone. The
+  two tests of the interrupt saw no KeyboardInterrupt there, because the round runs as a background job, which
+  starts Python with SIGINT ignored, so Python installs no handler for it. The two tests install the handler
+  of Python themselves now. Round v on that tree (build_2026-12-11i, logs in
+  notes/tools/platform/logs_round_v_worktree_95830fb8_2026-12-11) was green on all eight steps: C++ 851 of 851
+  on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,122 on macOS and 4,113 on Ubuntu with
+  WARN 0, also in the three builds of the CRAN stand-in, pytest 1,215 without a warning on macOS, Ubuntu and
+  the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two NOTEs of the
+  container, Sphinx without a warning.
+
 #### Step 0b: the progress output goes one way, and Python shows it in its order
 
 - His word of 2026-12-10 on the proposal and its details (notes/research/harmony_audit/OPEN_POINTS.md, State):
@@ -21,10 +78,11 @@ every name that changed, with a script that rewrites the old names in user code.
 - The path. `TREX_INFO` formats each line in a stream of its own, so a manipulator such as `std::fixed` stays in
   the line, and hands it to `emit_info()` in logger.hpp. On the calling thread the line goes out at once: through
   `Rcpp::Rcout` in R, through the receiver of the binding in Python, which writes to `sys.stdout` and flushes, and
-  through `std::cout` with a flush and under a lock in C++. A line of a worker thread of a parallel region waits in
-  the `InfoChannel` when R or a receiver writes, and the calling thread writes it before its next line or at the
-  end of the call (`flush_info()` in the two bridges `with_library_warnings`), because R must not be called from a
-  worker thread and the receiver of Python needs the GIL. Plain C++ writes such a line at once, whole.
+  through `std::cout` with a flush and under a lock in C++. A line from inside a parallel region waits in the
+  `InfoChannel` when R or a receiver writes, the one of the calling thread included, and the calling thread
+  writes it before its next line or at the end of the call (`flush_info()` in the two bridges
+  `with_library_warnings`), because R must not be called from a worker thread and the receiver of Python needs
+  the GIL. Plain C++ writes such a line at once, whole.
 - The lines. The progress functions of the selector and of the biobank screening lose their extra line break.
   The empty line behind the end of a phase (L-loop, T-loop, the last line) stays as a separator of the blocks, as
   the two of the biobank output do. The biobank screening writes `alpha_hat (ordinary)` and `alpha_hat_C
@@ -44,18 +102,18 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-10
 
-#### The control of a derived selector belongs to its selector, on the three surfaces
+#### A derived control belongs to its own selector, on the three surfaces
 
-- His word on the gap that the re-check showed (2026-12-10): "Fix r and C++ and Python". R refused the control list
-  of a derived selector at the base selector with "has the field 'gvs_type', which the package does not know",
+- His word on the gap that the re-check showed (2026-12-10): "Fix r and C++ and Python". R refused a derived
+  control list at the base selector with "has the field 'gvs_type', which the package does not know",
   while C++ and Python ran the base selector with it and dropped the fields of the method in silence, so
   `TRexSelector(X, y, gvs_control)` ran the plain T-Rex. The gap does not come from the shims of the released
   forms. It comes from the one control per class of 2026-11-30, since which a control derives from the control it
   builds on. In 1.0.3 the controls were nested, so no released call meets the refusal.
-- One rule now: a selector and a power rule take the control of their class, and the control of a derived
-  selector is refused with a text that names its selector. This holds for TRexControl and its four derived
-  controls, for TRexSPCAControl at TRexGVSSelector and `gvs_lambda2_power_rule()`, and for
-  TRexBiobankScreeningControl at TRexScreeningSelector.
+- One rule now: a selector and a power rule take the control of their class, and a derived control, the
+  control of a method that builds on it, is refused with a text that names its selector. This holds for
+  TRexControl and its four derived controls, for TRexSPCAControl at TRexGVSSelector and
+  `gvs_lambda2_power_rule()`, and for TRexBiobankScreeningControl at TRexScreeningSelector.
 - C++ refuses such a call when the program compiles: a constructor template for a control that derives from the
   class of the selector wins over the conversion to the base and fails a `static_assert` with the text, the same
   for the GVS rule. The trait `is_control_of_a_derived_selector_v` decides. The library itself passed the

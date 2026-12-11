@@ -881,13 +881,8 @@ int tsolver_tienet_aug_get_num_groups(
 }
 
 
-//' @title Save TSolver to File
-//'
-//' @param ptr TSolverRcpp holder pointer
-//' @param filename Output filename
-//' @noRd
-// [[Rcpp::export]]
-void tsolver_save(
+/** @brief Write the state of the solver of a holder into a file: the dispatch of tsolver_save(). */
+static void save_solver(
     XPtr<TSolverRcpp> ptr, // NOLINT(performance-unnecessary-value-param)
     const std::string& filename
 ) {
@@ -939,6 +934,19 @@ void tsolver_save(
     }
 }
 
+//' @title Save TSolver to File
+//'
+//' @param ptr TSolverRcpp holder pointer
+//' @param filename Output filename
+//' @noRd
+// [[Rcpp::export]]
+void tsolver_save(
+    XPtr<TSolverRcpp> ptr, // NOLINT(performance-unnecessary-value-param)
+    const std::string& filename
+) {
+    trex_r::with_library_warnings([&]() { save_solver(ptr, filename); });
+}
+
 
 //' @title Restore the caller's X and D and release the solver's claim
 //'
@@ -951,7 +959,7 @@ void tsolver_save(
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_restore(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
-    ptr->solver_->restore(ptr->X_map_, ptr->D_map_, ptr->y_map_);
+    trex_r::with_library_warnings([&]() { ptr->solver_->restore(ptr->X_map_, ptr->D_map_, ptr->y_map_); });
 }
 
 /**
@@ -1005,7 +1013,7 @@ void tsolver_reconnect(XPtr<TSolverRcpp> ptr, SEXP X, SEXP D) { // NOLINT(perfor
     const Rcpp::List old_held(R_ExternalPtrProtected(ptr));
     Rcpp::List held = Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), old_held[2]);
     try {
-        h->solver_->reconnect(X_map, D_map);
+        trex_r::with_library_warnings([&]() { h->solver_->reconnect(X_map, D_map); });
     } catch (...) {
         // The new holds are not taken, so they give their counts back at once
         release_if_token(held[0]);
@@ -1021,13 +1029,8 @@ void tsolver_reconnect(XPtr<TSolverRcpp> ptr, SEXP X, SEXP D) { // NOLINT(perfor
     release_if_token(old_held[1]);
 }
 
-//' @title Load TSolver from File
-//'
-//' @param ptr TSolverRcpp holder pointer
-//' @param filename Input filename
-//' @noRd
-// [[Rcpp::export]]
-void tsolver_load(
+/** @brief Load a file into the solver of a holder: the dispatch of tsolver_load(). */
+static void load_solver(
     XPtr<TSolverRcpp> ptr, // NOLINT(performance-unnecessary-value-param)
     const std::string& filename
 ) {
@@ -1075,6 +1078,19 @@ void tsolver_load(
     } else {
         stop("tsolver_load: Unsupported TSolver type.");
     }
+}
+
+//' @title Load TSolver from File
+//'
+//' @param ptr TSolverRcpp holder pointer
+//' @param filename Input filename
+//' @noRd
+// [[Rcpp::export]]
+void tsolver_load(
+    XPtr<TSolverRcpp> ptr, // NOLINT(performance-unnecessary-value-param)
+    const std::string& filename
+) {
+    trex_r::with_library_warnings([&]() { load_solver(ptr, filename); });
 }
 
 

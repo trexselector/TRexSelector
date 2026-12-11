@@ -384,16 +384,18 @@ inline Lambda2PowerRuleResult gvs_lambda2_power_rule(const Eigen::MatrixXd& X,
     return gvs_lambda2_power_rule(X_map, y_map, std::move(gvs_control), rule_control);
 }
 
-/** @brief Refuses the control of T-Rex+SPCA when the program compiles: TRexSPCAControl belongs to
- *  TRexSPCASelector, and the GVS rule would drop its own fields.
+/** @brief Refuses a derived control when the program compiles: TRexSPCAControl belongs to TRexSPCASelector,
+ *  and the GVS rule would drop its own fields. The base part passes with a cast to `const TRexGVSControl&`.
  *  @tparam Control A control that derives from TRexGVSControl. */
 template <class XType, class YType, class Control,
-          std::enable_if_t<tc::is_control_of_a_derived_selector_v<Control, trex_gvs::TRexGVSControl>, int> = 0>
+          std::enable_if_t<tc::is_derived_control_v<Control, trex_gvs::TRexGVSControl>, int> = 0>
 Lambda2PowerRuleResult gvs_lambda2_power_rule(XType&&, YType&&, const Control&,
                                               const Lambda2PowerRuleControl& = Lambda2PowerRuleControl())
 {
-    static_assert(!tc::is_control_of_a_derived_selector_v<Control, trex_gvs::TRexGVSControl>,
-                  "gvs_lambda2_power_rule takes a TRexGVSControl. TRexSPCAControl belongs to TRexSPCASelector.");
+    static_assert(!tc::is_derived_control_v<Control, trex_gvs::TRexGVSControl>,
+                  "gvs_lambda2_power_rule takes a TRexGVSControl. A derived control, such as TRexSPCAControl, "
+                  "belongs to its own selector, such as TRexSPCASelector. The base part passes with "
+                  "static_cast<const TRexGVSControl&>(control).");
     return {};
 }
 
@@ -470,6 +472,17 @@ inline Lambda2PowerRuleResult gvs_lambda2_power_rule(const Eigen::MatrixXd& X,
 {
     return gvs_lambda2_power_rule(
         X, y, tc::control_with_arguments(std::move(gvs_control), tFDR, seed, verbose), rule_control);
+}
+
+/** @brief Refuses a derived control in the released forms of the GVS rule as well, with the text of the form
+ *  with the control.
+ *  @tparam Control A control that derives from TRexGVSControl. */
+template <class XType, class YType, class Control,
+          std::enable_if_t<tc::is_derived_control_v<Control, trex_gvs::TRexGVSControl>, int> = 0>
+Lambda2PowerRuleResult gvs_lambda2_power_rule(XType&& X, YType&& y, double, const Control& control, int,
+                                              const Lambda2PowerRuleControl& rule_control, bool = false)
+{
+    return gvs_lambda2_power_rule(std::forward<XType>(X), std::forward<YType>(y), control, rule_control);
 }
 
 }  // namespace trex_tikhonov

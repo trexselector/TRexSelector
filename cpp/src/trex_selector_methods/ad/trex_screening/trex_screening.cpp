@@ -738,7 +738,7 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_ar1_delta(
         dw::ar1_half_width(rho, screening_control_.rho_thresh_da, p_));
 
     if (verbose_) {
-        print_progress("DA-AR1: window size κ = " + std::to_string(kap));
+        print_progress("DA-AR1: window size kappa = " + std::to_string(kap));
     }
 
     Eigen::VectorXd DA_delta =
@@ -784,7 +784,7 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_nn_delta(
     const auto kap = static_cast<Eigen::Index>(dw::ar1_half_width(rho, rho_thresh, p_));
 
     if (verbose_) {
-        print_progress("DA-NN: window size κ = " + std::to_string(kap));
+        print_progress("DA-NN: window size kappa = " + std::to_string(kap));
     }
 
     Eigen::VectorXd inv_norms(p);
@@ -832,15 +832,15 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_equi_delta(
 
     if (std::abs(rho) <= screening_control_.rho_thresh_da) {
         if (verbose_) {
-            print_progress("DA-EQUI: skipped (|ρ| = "
-                + std::to_string(std::abs(rho)) + " ≤ ρ_thr_DA = "
+            print_progress("DA-EQUI: skipped (|rho| = "
+                + std::to_string(std::abs(rho)) + " <= rho_thr_DA = "
                 + std::to_string(screening_control_.rho_thresh_da) + ").");
         }
         return DA_delta;
     }
 
     if (verbose_) {
-        print_progress("DA-EQUI: computing exact O(p²) adjustment.");
+        print_progress("DA-EQUI: computing exact O(p^2) adjustment.");
     }
 
     for (std::size_t j = 0; j < p_; ++j) {

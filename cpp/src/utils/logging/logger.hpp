@@ -13,10 +13,10 @@
  *        instead of printing, and the binding raises the collected warnings
  *        in its own language after the call (R warning(), Python
  *        UserWarning), on the main thread. TREX_INFO, the progress output,
- *        formats each line on its own and writes it at once on the calling
- *        thread (R Rcout, the receiver of a binding, std::cout with a flush);
- *        a line of a worker thread waits until the calling thread writes
- *        again or a binding ends its call.
+ *        formats each line on its own in the classic locale and writes it at
+ *        once (R Rcout, the receiver of a binding, std::cout with a flush).
+ *        In R and with a receiver, a line from inside a parallel region waits
+ *        until the calling thread writes again or a binding ends its call.
  */
 //===================================================================================
 #ifndef TREX_UTILS_LOGGING_LOGGER_HPP
@@ -25,12 +25,13 @@
 
 #include <atomic>
 #include <cstddef>
+#include <locale>
 #include <mutex>
 #include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#include <sstream> // IWYU pragma: keep (TREX_WARN)
+#include <sstream> // IWYU pragma: keep (TREX_INFO, TREX_WARN)
 #ifdef _OPENMP
     #include <omp.h>
 #endif
@@ -178,12 +179,13 @@ inline bool in_parallel_region() noexcept {
 }
 
 /**
- * @brief The progress lines of TREX_INFO: the receiver that a binding installs, and the lines of worker threads
- *        that wait for the calling thread.
+ * @brief The progress lines of TREX_INFO: the receiver that a binding installs, and the lines from inside a
+ *        parallel region that wait for the calling thread.
  *
  * @details A binding writes a line in its own language: R through Rcout, Python through sys.stdout, which
- *  needs the GIL. Neither may be called from a worker thread of a parallel region, so such a line waits here, and
- *  the calling thread writes it before its next line or when the binding ends the call (flush_info()).
+ *  needs the GIL. Neither may be called from a worker thread of a parallel region, so a line from inside a
+ *  region waits here, the one of the calling thread included, and the calling thread writes it before its next
+ *  line behind the region or when the binding ends the call (flush_info()).
  */
 class InfoChannel {
 public:
@@ -196,13 +198,14 @@ public:
         return channel;
     }
 
-    /** @brief Install the receiver of a binding; nullptr gives std::cout back. */
+    /** @brief Install the receiver of a binding; nullptr gives std::cout back. A program with a receiver of its
+     *  own calls flush_info() behind a call of the library, so a line that waits is written. */
     void set_receiver(Receiver receiver) noexcept { receiver_.store(receiver); }
 
     /** @brief The receiver of a binding, or nullptr. */
     Receiver receiver() const noexcept { return receiver_.load(); }
 
-    /** @brief Keep the line of a worker thread for the calling thread. */
+    /** @brief Keep a line from inside a parallel region for the calling thread. */
     void hold(const std::string& line) {
         const std::lock_guard<std::mutex> lock(mutex_);
         held_.push_back(line);
@@ -230,16 +233,17 @@ private:
 /** @brief Write one progress line now: R Rcout, the receiver of a binding, or std::cout with a flush. */
 inline void write_info_line(const std::string& line);
 
-/** @brief Whether a line of a worker thread waits for the calling thread: in R and with a receiver. */
+/** @brief Whether a line from inside a parallel region waits for the calling thread: in R and with a receiver. */
 inline bool holds_worker_lines() noexcept;
 
-/** @brief Write the held lines of worker threads, on the calling thread. A binding calls it after each call. */
+/** @brief Write the lines that wait, on the calling thread. A binding calls it after each call. */
 inline void flush_info()
 {
     for (const std::string& line : InfoChannel::instance().take()) write_info_line(line);
 }
 
-/** @brief A progress line of the library: written at once on the calling thread, held in a worker thread. */
+/** @brief A progress line of the library: written at once, or held inside a parallel region in R and with a
+ *  receiver (omp_in_parallel() holds for every thread of the region, the calling one included). */
 inline void emit_info(const std::string& line)
 {
     if (in_parallel_region() && holds_worker_lines()) {
@@ -303,17 +307,21 @@ inline void emit_warning(const std::string& text);
 #endif
 
 /** @brief A progress line of the library, formatted in a stream of its own, so a manipulator such as std::fixed
- *  stays in the line, and handed to emit_info(). */
+ *  stays in the line, and handed to emit_info(). The stream has the classic locale, so a global locale of the
+ *  program does not change the numbers. */
 #define TREX_INFO(msg) do { \
     std::ostringstream trex_info_stream_; \
+    trex_info_stream_.imbue(std::locale::classic()); \
     trex_info_stream_ << msg; \
     trex::utils::logging::emit_info(trex_info_stream_.str()); \
 } while(0)
 
-/** @brief A warning of the library: printed, or collected while a binding holds a ScopedWarningCollector. */
+/** @brief A warning of the library: printed, or collected while a binding holds a ScopedWarningCollector. Its
+ *  text is formatted in the classic locale, as a progress line. */
 #define TREX_WARN(msg) do { \
     if (trex::utils::logging::warnings_enabled()) { \
         std::ostringstream trex_warn_stream_; \
+        trex_warn_stream_.imbue(std::locale::classic()); \
         trex_warn_stream_ << msg; \
         trex::utils::logging::emit_warning(trex_warn_stream_.str()); \
     } \

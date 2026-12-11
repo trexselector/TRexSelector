@@ -221,4 +221,6 @@ def test_a_memory_mapped_matrix_gives_the_merges_of_the_array(tmp_path):
 def test_the_verbose_line_of_the_clustering_reaches_sys_stdout(cluster_data, capsys):
     X, n, p = cluster_data
     agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN, verbose=True)
-    assert "[Backend]" in capsys.readouterr().out
+    lines = capsys.readouterr().out.splitlines()
+    assert any("[Backend]" in line for line in lines)
+    assert all(lines), "no empty line behind a line of the clustering"

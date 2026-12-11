@@ -580,14 +580,25 @@ test_that("a control of another kind and a value in the place of the base contro
 })
 
 
-test_that("a control list of a derived selector is refused with its selector", {
+test_that("a derived control list is refused with its selector", {
   data(Gauss_data, package = "TRexSelector", envir = environment())
   X <- Gauss_data$X[, 1:15] + 0
   y <- Gauss_data$y
-  expect_error(trex_selector(X, y, trex_gvs_control()),
-               paste("trex_selector(): trex_control must be a list from trex_control() or NULL. Got: a list of",
-                     "trex_gvs_control(), which belongs to trex_gvs_selector()."), fixed = TRUE)
+  text_of <- function(call) tryCatch({
+    call
+    NA_character_
+  }, error = conditionMessage)
+  # The whole text: for a list it ends with what the function got, by position and by name
+  derived <- paste("trex_selector(): trex_control must be a list from trex_control() or NULL. Got: a list of",
+                   "trex_gvs_control(), which belongs to trex_gvs_selector().")
+  expect_identical(text_of(trex_selector(X, y, trex_gvs_control())), derived)
+  expect_identical(text_of(trex_selector(X, y, trex_control = trex_gvs_control())), derived)
+  expect_identical(text_of(trex_gvs_selector(X, y, trex_control(K = 5))),
+                   paste("trex_gvs_selector(): gvs_control must be a list from trex_gvs_control() or NULL. Got: a",
+                         "list without the field gvs_type."))
   expect_error(trex_gvs_selector(X, y, trex_spca_control()),
+               "Got: a list of trex_spca_control(), which belongs to trex_spca_selector().", fixed = TRUE)
+  expect_error(trex_gvs_selector(X, y, gvs_control = trex_spca_control()),
                "Got: a list of trex_spca_control(), which belongs to trex_spca_selector().", fixed = TRUE)
   expect_error(trex_screening_selector(X, y, trex_biobank_screening_control()),
                "Got: a list of trex_biobank_screening_control(), which belongs to trex_biobank_screening_selector().",
@@ -617,4 +628,38 @@ test_that("the progress lines keep their order with the output of R and stand on
                                                                                        verbose = TRUE))$select())
   expect_true(any(grepl("alpha_hat (ordinary)", out, fixed = TRUE)))
   expect_false(any(grepl("[^ -~]", out)))
+})
+
+
+test_that("no progress line has an empty line behind it but the end of a phase, and every line is ASCII", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X[, 1:15] + 0
+  y <- Gauss_data$y
+  # T-Rex+GVS: an empty line only behind the L-loop, the T-loop and the last line of the base selector
+  out <- capture.output(trex_gvs_selector(X + 0, y, trex_gvs_control(K = 3, seed = 3, lambda2 = 1))$select())
+  expect_gt(length(out), 4L)
+  expect_true(all(grepl("converged|Denormalizing", out[which(out == "") - 1L])))
+  expect_false(any(grepl("[^ -~]", out)))
+  # T-Rex+Screening: no empty line, and no symbol beyond ASCII for any screening method
+  for (method in c("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN")) {
+    control <- trex_screening_control(K = 3, seed = 3, screening_method = method)
+    out <- capture.output(trex_screening_selector(X + 0, y, control)$select())
+    expect_gte(length(out), 2L)
+    expect_false(any(out == ""), info = method)
+    expect_false(any(grepl("[^ -~]", out)), info = method)
+  }
+})
+
+
+test_that("the biobank block prints its estimates with four digits", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X[, 1:15] + 0
+  Y <- cbind(Gauss_data$y, -Gauss_data$y)
+  control <- trex_biobank_screening_control(K = 3, seed = 3, R_boot = 100, verbose = TRUE)
+  out <- capture.output(trex_biobank_screening_selector(X, Y, control)$select())
+  for (start in c(" Est. FDR: ", "  alpha_hat (ordinary): ", "  alpha_hat_C (bootstrap): ")) {
+    numbers <- substring(out[startsWith(out, start)], nchar(start) + 1L)
+    expect_length(numbers, 2L)
+    expect_match(numbers, "^[0-9]+\\.[0-9]{4}$")
+  }
 })

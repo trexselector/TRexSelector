@@ -378,6 +378,16 @@ def _article(word: str) -> str:
     return "an" if word[:1].lower() in "aeiou" else "a"
 
 
+def _package_class(kind: type) -> type:
+    """The class of the package that ``kind`` counts as: itself, or for a subclass that a user wrote the
+    nearest base that the package defines. A class without such a base counts as itself."""
+    package = __name__.partition(".")[0]
+    for base in kind.__mro__:
+        if (getattr(base, "__module__", None) or "").partition(".")[0] == package:
+            return base
+    return kind
+
+
 # ---------------------------------------------------------------------------------------------------
 # The calls of 1.0.3 that took the target, the seed and the output as arguments
 # ---------------------------------------------------------------------------------------------------
@@ -473,13 +483,16 @@ def run_arguments(control: str, released: tuple, make_control, control_kinds, *,
                 kind = type(seed).__name__
                 raise TypeError(f"{owner}() got {_article(kind)} {kind} in the place of seed, the argument order "
                                 f"of an earlier version. Use {base_use}.")
-            if given_control is not None and type(given_control) not in kinds:
-                kind = type(given_control).__name__
-                if isinstance(given_control, kinds):
-                    # The control of a derived selector: the selector would drop its own fields
+            # A subclass that a user wrote counts as its class of the package: it adds no field of the library
+            counted = _package_class(type(given_control))
+            if given_control is not None and counted not in kinds:
+                if issubclass(counted, kinds):
+                    # A derived control: the selector would drop its own fields
+                    kind = counted.__name__
                     raise TypeError(f"{owner}() takes {_article(kinds[0].__name__)} {kinds[0].__name__}. "
                                     f"{_article(kind).capitalize()} {kind} belongs to "
                                     f"{kind.removesuffix('Control')}Selector.")
+                kind = type(given_control).__name__
                 raise TypeError(f"{owner}() got {_article(kind)} {kind} in the place of {control}. "
                                 f"Use {owner}(<data>, {control}) with the fields of the control.")
             if not values and not released_call:
@@ -490,7 +503,7 @@ def run_arguments(control: str, released: tuple, make_control, control_kinds, *,
                 where = f"{rule[0]}.{name}" if name in RULE_FIELDS else f"{control}.{name}"
                 warn_deprecated(f"The argument {name}", where)
             run = copy.copy(given_control if given_control is not None else make_control())
-            default = type(run)() if released_missing else None
+            default = _package_class(type(run))() if released_missing else None
             for name in run_fields:
                 if name in values:
                     setattr(run, name, values[name])

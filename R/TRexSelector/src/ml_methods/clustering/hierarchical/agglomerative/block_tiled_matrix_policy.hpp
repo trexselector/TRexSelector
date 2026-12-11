@@ -313,7 +313,7 @@ public:
             }
             if (verbose) {
                 TREX_INFO( "  -> [Backend] Mmap allocated " << (file_size_bytes / (1ULL << 30))
-                                                            << " GB on NVMe.\n");
+                                                            << " GB on NVMe.");
             }
         }
         else {
@@ -324,7 +324,7 @@ public:
             data_ptr_ = ram_backend_.data();
             if (verbose) {
                 TREX_INFO( "  -> [Backend] RAM allocated "
-                    << (total_elements * sizeof(RealScalar) / (1ULL << 20)) << " MB.\n");
+                    << (total_elements * sizeof(RealScalar) / (1ULL << 20)) << " MB.");
             }
         }
 

@@ -1,8 +1,12 @@
 """The shape of the selectors: data and one control, the target, the seed and the output as fields of the
 control. The defaults per class, the keyword constructor and the copy of the controls, the calls of 1.0.3
 that run for one release, and the seed and the output of the power rules."""
+import contextlib
 import copy
 import re
+import signal
+import sys
+import threading
 import warnings
 
 import numpy as np
@@ -259,23 +263,58 @@ def test_texts_of_a_rule_control_and_of_a_value_in_the_place_of_the_base_control
                                 "Pass None there, or pass the arguments by keyword.")
 
 
-def test_a_control_of_a_derived_selector_is_refused_with_its_selector():
+def test_a_derived_control_is_refused_with_its_selector():
+    # By position, by keyword and in the order of 1.0.3, before any warning of that order
     X, y = _data()
+    base = "TRexSelector() takes a TRexControl. A TRexGVSControl belongs to TRexGVSSelector."
+    gvs = "TRexGVSSelector() takes a TRexGVSControl. A TRexSPCAControl belongs to TRexSPCASelector."
+    screening = ("TRexScreeningSelector() takes a TRexScreeningControl. A TRexBiobankScreeningControl belongs to "
+                 "TRexBiobankScreeningSelector.")
+    rule = "gvs_lambda2_power_rule() takes a TRexGVSControl. A TRexSPCAControl belongs to TRexSPCASelector."
     cases = [
-        (lambda: tsn.TRexSelector(X.copy(order="F"), y.copy(), tsn.TRexGVSControl()),
-         "TRexSelector() takes a TRexControl. A TRexGVSControl belongs to TRexGVSSelector."),
-        (lambda: tsn.TRexGVSSelector(X.copy(order="F"), y.copy(), tsn.TRexSPCAControl()),
-         "TRexGVSSelector() takes a TRexGVSControl. A TRexSPCAControl belongs to TRexSPCASelector."),
+        (lambda: tsn.TRexSelector(X.copy(order="F"), y.copy(), tsn.TRexGVSControl()), base),
+        (lambda: tsn.TRexSelector(X.copy(order="F"), y.copy(), trex_control=tsn.TRexGVSControl()), base),
+        (lambda: tsn.TRexSelector(X.copy(order="F"), y.copy(), 0.2, tsn.TRexGVSControl()), base),
+        (lambda: tsn.TRexGVSSelector(X.copy(order="F"), y.copy(), tsn.TRexSPCAControl()), gvs),
+        (lambda: tsn.TRexGVSSelector(X.copy(order="F"), y.copy(), gvs_control=tsn.TRexSPCAControl()), gvs),
         (lambda: tsn.TRexScreeningSelector(X.copy(order="F"), y.copy(), tsn.TRexBiobankScreeningControl()),
-         "TRexScreeningSelector() takes a TRexScreeningControl. A TRexBiobankScreeningControl belongs to "
-         "TRexBiobankScreeningSelector."),
-        (lambda: tsn.gvs_lambda2_power_rule(X.copy(order="F"), y, tsn.TRexSPCAControl()),
-         "gvs_lambda2_power_rule() takes a TRexGVSControl. A TRexSPCAControl belongs to TRexSPCASelector."),
+         screening),
+        (lambda: tsn.TRexScreeningSelector(X.copy(order="F"), y.copy(),
+                                           screening_control=tsn.TRexBiobankScreeningControl()), screening),
+        (lambda: tsn.gvs_lambda2_power_rule(X.copy(order="F"), y, tsn.TRexSPCAControl()), rule),
+        (lambda: tsn.gvs_lambda2_power_rule(X.copy(order="F"), y, gvs_control=tsn.TRexSPCAControl()), rule),
     ]
     for call, text in cases:
-        with pytest.raises(TypeError) as error:
-            call()
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            with pytest.raises(TypeError) as error:
+                call()
         assert str(error.value) == text
+
+
+def test_a_subclass_of_a_control_counts_as_its_class_of_the_package():
+    # A subclass that a user wrote adds no field of the library, so it passes where its class passes
+    class StudyControl(tsn.TRexControl):
+        pass
+
+    class StudyGVSControl(tsn.TRexGVSControl):
+        pass
+
+    X, y = _data()
+
+    def selected(control):
+        return tsn.TRexSelector(X.copy(order="F"), y.copy(), control).select().selected_var.copy()
+
+    np.testing.assert_array_equal(selected(StudyControl(K=5, seed=3, verbose=False)),
+                                  selected(tsn.TRexControl(K=5, seed=3, verbose=False)))
+    tsn.TRexGVSSelector(X.copy(order="F"), y.copy(), StudyGVSControl(K=5, seed=3, lambda2=1.0, verbose=False))
+    with pytest.raises(TypeError) as error:
+        tsn.TRexSelector(X.copy(order="F"), y.copy(), StudyGVSControl())
+    assert str(error.value) == "TRexSelector() takes a TRexControl. A TRexGVSControl belongs to TRexGVSSelector."
+    with pytest.raises(TypeError) as error:
+        tsn.TRexGVSSelector(X.copy(order="F"), y.copy(), StudyControl())
+    assert str(error.value) == ("TRexGVSSelector() got a StudyControl in the place of gvs_control. Use "
+                                "TRexGVSSelector(<data>, gvs_control) with the fields of the control.")
 
 
 def test_the_progress_lines_reach_sys_stdout_in_their_order(capsys):
@@ -297,3 +336,183 @@ def test_a_power_rule_prints_one_line_per_grid_point(capsys):
     lines = [line for line in capsys.readouterr().out.splitlines() if line]
     assert len(lines) == 3
     assert all(line.startswith("[lambda2 power rule] grid point ") for line in lines)
+
+
+class _Stream:
+    """A sys.stdout of Python level, as a notebook has one. act(n) runs inside the n-th write() before the
+    line is kept, after(n) behind it."""
+
+    def __init__(self, act=None, after=None):
+        self.act, self.after, self.calls, self.lines = act, after, 0, []
+
+    def write(self, text):
+        self.calls += 1
+        if self.act is not None:
+            self.act(self.calls)
+        self.lines.append(text)
+        if self.after is not None:
+            self.after(self.calls)
+        return len(text)
+
+    def flush(self):
+        pass
+
+
+def _verbose_run(stream, monkeypatch):
+    """A verbose run of the base selector with ``stream`` as sys.stdout. Returns the selection."""
+    X, y = _data()
+    monkeypatch.setattr(sys, "stdout", stream)
+    selector = tsn.TRexSelector(X.copy(order="F"), y.copy(), tsn.TRexControl(K=5, seed=3, verbose=True))
+    return selector.select().selected_var.copy()
+
+
+@pytest.fixture
+def interrupt_handler():
+    """Python's handler of SIGINT for the time of a test. A process that starts with the signal ignored, a
+    background job of a shell for example, has none, and no KeyboardInterrupt would rise."""
+    previous = signal.signal(signal.SIGINT, signal.default_int_handler)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
+def test_an_interrupt_inside_the_write_of_a_line_rises_when_the_call_ends(monkeypatch, interrupt_handler):
+    # The handler of SIGINT runs inside write() and raises there. The receiver keeps the KeyboardInterrupt,
+    # the later lines are written, and the call ends with it
+    quiet = _Stream()
+    _verbose_run(quiet, monkeypatch)
+    assert quiet.calls > 4
+
+    def interrupt(call):
+        if call == 3:
+            signal.raise_signal(signal.SIGINT)
+
+    stream = _Stream(interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        _verbose_run(stream, monkeypatch)
+    assert stream.calls == quiet.calls
+    assert stream.lines == quiet.lines[:2] + quiet.lines[3:]
+
+
+def _signal_behind_the_first_line(number):
+    """A stream and a thread: the thread raises the signal once the first line is written. Under
+    _no_forced_thread_switch() it runs only while the library runs or behind its call."""
+    written = threading.Event()
+
+    def mark(call):
+        if call == 1:
+            written.set()
+
+    def send():
+        written.wait(30)
+        signal.raise_signal(number)
+
+    return _Stream(after=mark), threading.Thread(target=send)
+
+
+@contextlib.contextmanager
+def _no_forced_thread_switch():
+    """The calling thread keeps the GIL until it gives it up, which it does while the library runs. So a
+    second thread never runs inside a write() of the calling thread."""
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(30.0)
+    try:
+        yield
+    finally:
+        sys.setswitchinterval(interval)
+
+
+def test_an_interrupt_while_the_library_runs_rises_when_the_call_ends(monkeypatch, interrupt_handler):
+    # The signal waits when the next line comes. The receiver handles it before the write, so no line is
+    # lost, and the KeyboardInterrupt rises when the call ends
+    quiet = _Stream()
+    _verbose_run(quiet, monkeypatch)
+    stream, sender = _signal_behind_the_first_line(signal.SIGINT)
+    with _no_forced_thread_switch(), pytest.raises(KeyboardInterrupt):
+        sender.start()
+        _verbose_run(stream, monkeypatch)
+        sender.join(30)
+        for _ in range(1000):
+            pass
+    sender.join(30)
+    assert stream.lines == quiet.lines
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="the platform has no SIGALRM")
+def test_the_exception_of_any_signal_handler_rises_when_the_call_ends(monkeypatch):
+    # A timeout by SIGALRM whose handler raises: kept at the next line as the interrupt is
+    def timeout(number, frame):
+        raise TimeoutError("the timeout of the test")
+
+    previous = signal.signal(signal.SIGALRM, timeout)
+    try:
+        stream, sender = _signal_behind_the_first_line(signal.SIGALRM)
+        with _no_forced_thread_switch(), pytest.raises(TimeoutError, match="the timeout of the test"):
+            sender.start()
+            _verbose_run(stream, monkeypatch)
+            sender.join(30)
+            for _ in range(1000):
+                pass
+        sender.join(30)
+    finally:
+        signal.signal(signal.SIGALRM, previous)
+
+
+def test_a_failing_write_drops_the_line_and_the_run_goes_on(monkeypatch):
+    X, y = _data()
+    quiet = tsn.TRexSelector(X.copy(order="F"), y.copy(), tsn.TRexControl(K=5, seed=3, verbose=False))
+    expected = quiet.select().selected_var.copy()
+
+    def fail(call):
+        if call == 2:
+            raise ValueError("I/O operation on closed file")
+
+    stream = _Stream(fail)
+    np.testing.assert_array_equal(_verbose_run(stream, monkeypatch), expected)
+    assert stream.calls == len(stream.lines) + 1
+    # Without a sys.stdout the lines are dropped
+    monkeypatch.setattr(sys, "stdout", None)
+    selector = tsn.TRexSelector(X.copy(order="F"), y.copy(), tsn.TRexControl(K=5, seed=3, verbose=True))
+    np.testing.assert_array_equal(selector.select().selected_var, expected)
+
+
+def _lines(capsys, run):
+    run()
+    return capsys.readouterr().out.splitlines()
+
+
+def test_no_progress_line_has_an_empty_line_behind_it_but_the_end_of_a_phase(capsys):
+    # The base selector and T-Rex+GVS: an empty line only behind the L-loop, the T-loop and the last line
+    X, y = _data()
+    runs = [lambda: tsn.TRexSelector(X.copy(order="F"), y.copy(), tsn.TRexControl(K=5, seed=3)).select(),
+            lambda: tsn.TRexGVSSelector(X.copy(order="F"), y.copy(),
+                                        tsn.TRexGVSControl(K=5, seed=3, lambda2=1.0)).select()]
+    for run in runs:
+        lines = _lines(capsys, run)
+        assert len(lines) > 4
+        for before, line in zip(lines, lines[1:]):
+            assert line or "converged" in before or "Denormalizing" in before, before
+
+
+@pytest.mark.parametrize("method", ["TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN"])
+def test_the_screening_lines_are_ascii(capsys, method):
+    # A stream that cannot encode a line would lose it, so the lines hold no symbol beyond ASCII
+    X, y = _data()
+    control = tsn.TRexScreeningControl(K=5, seed=3, screening_method=getattr(tsn.ScreeningMethod, method))
+    lines = _lines(capsys, lambda: tsn.TRexScreeningSelector(X.copy(order="F"), y.copy(), control).select())
+    assert len(lines) >= 2
+    assert all(line and line.isascii() for line in lines)
+
+
+def test_the_biobank_block_prints_its_estimates_with_four_digits(capsys):
+    X, y = _data()
+    Y = np.asfortranarray(np.column_stack([y, -y]))
+    control = tsn.TRexBiobankScreeningControl(K=5, R_boot=100, seed=3, verbose=True)
+    lines = _lines(capsys, lambda: tsn.TRexBiobankScreeningSelector(X.copy(order="F"), Y, control)
+                   .select())
+    assert all(line.isascii() for line in lines)
+    for start in (" Est. FDR: ", "  alpha_hat (ordinary): ", "  alpha_hat_C (bootstrap): "):
+        numbers = [line[len(start):] for line in lines if line.startswith(start)]
+        assert len(numbers) == 2, start
+        assert all(re.fullmatch(r"[0-9]+\.[0-9]{4}", number) for number in numbers), numbers

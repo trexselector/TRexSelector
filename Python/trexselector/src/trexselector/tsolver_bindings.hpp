@@ -304,7 +304,7 @@ public:
         auto X_map = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(), X.rows(), X.cols());
         auto D_map = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(D.data(), D.rows(), D.cols());
         // A refused reconnect leaves the views of this wrapper as they were
-        solver_->reconnect(*X_map, *D_map);
+        trex_py::with_library_warnings([&]() { solver_->reconnect(*X_map, *D_map); });
         X_map_ = std::move(X_map);
         D_map_ = std::move(D_map);
     }
@@ -332,7 +332,7 @@ public:
      * @brief Serialize calculation state directly to disk utilizing Cereal.
      */
     void save(const std::string& filename) const {
-        solver_->save(filename);
+        trex_py::with_library_warnings([&]() { solver_->save(filename); });
     }
 
     /**
@@ -365,7 +365,7 @@ public:
         std::istringstream is(bytes);
         Solver* const target = solver_.get();
         trex::utils::serialization::load_checked(is, context, [target](auto& archive) { archive(*target); });
-        solver_->reconnect(*X_map_, *D_map_);
+        trex_py::with_library_warnings([&]() { solver_->reconnect(*X_map_, *D_map_); });
     }
 };
 
