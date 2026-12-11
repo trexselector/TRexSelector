@@ -546,6 +546,20 @@ public:
     );
 
     /**
+     * @brief Refuses the control of T-Rex+SPCA when the program compiles: TRexSPCAControl belongs to
+     *        TRexSPCASelector, and this selector would drop its own fields.
+     * @tparam Control A control that derives from TRexGVSControl.
+     */
+    template <class Control,
+              std::enable_if_t<tc::is_control_of_a_derived_selector_v<Control, TRexGVSControl>, int> = 0>
+    TRexGVSSelector(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::VectorXd>& y, const Control& control)
+        : TRexGVSSelector(X, y, static_cast<const TRexGVSControl&>(control))
+    {
+        static_assert(!tc::is_control_of_a_derived_selector_v<Control, TRexGVSControl>,
+                      "TRexGVSSelector takes a TRexGVSControl. TRexSPCAControl belongs to TRexSPCASelector.");
+    }
+
+    /**
      * @brief The released form, which takes the target, the seed and the
      *        output as arguments.
      * @deprecated Use TRexGVSSelector(X, y, gvs_control) with the fields tFDR, seed and

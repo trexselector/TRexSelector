@@ -1518,7 +1518,7 @@ class TRexControl:
     @property
     def verbose(self) -> bool:
         """
-        Whether to print progress (default True, False for the biobank screening and T-Rex+SPCA).
+        Whether to print progress (default True, False for the biobank screening and T-Rex+SPCA). The lines go to sys.stdout, so a notebook shows them and print() keeps its order with them.
         """
     @verbose.setter
     def verbose(self, arg0: bool) -> None:

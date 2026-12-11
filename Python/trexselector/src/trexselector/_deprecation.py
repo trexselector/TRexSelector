@@ -473,8 +473,13 @@ def run_arguments(control: str, released: tuple, make_control, control_kinds, *,
                 kind = type(seed).__name__
                 raise TypeError(f"{owner}() got {_article(kind)} {kind} in the place of seed, the argument order "
                                 f"of an earlier version. Use {base_use}.")
-            if given_control is not None and not isinstance(given_control, control_kinds):
+            if given_control is not None and type(given_control) not in kinds:
                 kind = type(given_control).__name__
+                if isinstance(given_control, kinds):
+                    # The control of a derived selector: the selector would drop its own fields
+                    raise TypeError(f"{owner}() takes {_article(kinds[0].__name__)} {kinds[0].__name__}. "
+                                    f"{_article(kind).capitalize()} {kind} belongs to "
+                                    f"{kind.removesuffix('Control')}Selector.")
                 raise TypeError(f"{owner}() got {_article(kind)} {kind} in the place of {control}. "
                                 f"Use {owner}(<data>, {control}) with the fields of the control.")
             if not values and not released_call:

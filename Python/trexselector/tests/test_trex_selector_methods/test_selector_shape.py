@@ -117,8 +117,6 @@ def test_the_power_rules_of_1_0_3_keep_their_seed_and_their_quiet_run():
 
 
 def test_a_power_rule_draws_one_seed_and_reports_it():
-    # The one line per grid value under verbose is pinned in C++ and R: the output of C++ goes to the
-    # stream of the process, which pytest does not capture in its order
     X, y = _data()
     rule_control = tsn.Lambda2PowerRuleControl(grid=[0.0, 1.0, 10.0])
     drawn = tsn.gvs_lambda2_power_rule(X.copy(order="F"), y, tsn.TRexGVSControl(K=5, verbose=False), rule_control)
@@ -259,3 +257,43 @@ def test_texts_of_a_rule_control_and_of_a_value_in_the_place_of_the_base_control
     assert str(error.value) == ("TRexDASelector() got an int in the place of trex_control, the base control of 1.0.3, "
                                 "in the order TRexDASelector(X, y, tFDR, da_control, trex_control, seed, verbose). "
                                 "Pass None there, or pass the arguments by keyword.")
+
+
+def test_a_control_of_a_derived_selector_is_refused_with_its_selector():
+    X, y = _data()
+    cases = [
+        (lambda: tsn.TRexSelector(X.copy(order="F"), y.copy(), tsn.TRexGVSControl()),
+         "TRexSelector() takes a TRexControl. A TRexGVSControl belongs to TRexGVSSelector."),
+        (lambda: tsn.TRexGVSSelector(X.copy(order="F"), y.copy(), tsn.TRexSPCAControl()),
+         "TRexGVSSelector() takes a TRexGVSControl. A TRexSPCAControl belongs to TRexSPCASelector."),
+        (lambda: tsn.TRexScreeningSelector(X.copy(order="F"), y.copy(), tsn.TRexBiobankScreeningControl()),
+         "TRexScreeningSelector() takes a TRexScreeningControl. A TRexBiobankScreeningControl belongs to "
+         "TRexBiobankScreeningSelector."),
+        (lambda: tsn.gvs_lambda2_power_rule(X.copy(order="F"), y, tsn.TRexSPCAControl()),
+         "gvs_lambda2_power_rule() takes a TRexGVSControl. A TRexSPCAControl belongs to TRexSPCASelector."),
+    ]
+    for call, text in cases:
+        with pytest.raises(TypeError) as error:
+            call()
+        assert str(error.value) == text
+
+
+def test_the_progress_lines_reach_sys_stdout_in_their_order(capsys):
+    # The library writes its progress lines through sys.stdout, so a notebook shows them, print() keeps its
+    # order with them, and pytest captures them
+    X, y = _data()
+    print("before")
+    tsn.TRexSelector(X.copy(order="F"), y.copy(), tsn.TRexControl(K=5, seed=3, verbose=True)).select()
+    print("after")
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "before" and lines[-1] == "after"
+    assert any(line.startswith("[T-Rex Selector] L-loop") for line in lines)
+
+
+def test_a_power_rule_prints_one_line_per_grid_point(capsys):
+    X, y = _data()
+    tsn.gvs_lambda2_power_rule(X.copy(order="F"), y, tsn.TRexGVSControl(K=5, seed=3),
+                               tsn.Lambda2PowerRuleControl(grid=[0.0, 1.0, 10.0]))
+    lines = [line for line in capsys.readouterr().out.splitlines() if line]
+    assert len(lines) == 3
+    assert all(line.startswith("[lambda2 power rule] grid point ") for line in lines)

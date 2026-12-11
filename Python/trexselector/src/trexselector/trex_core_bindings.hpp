@@ -504,7 +504,8 @@ inline void bind_trex_core(py::module& m_tsm) {
             "the run is not reproducible bit by bit. A Monte Carlo study gives every trial a seed of its own, or "
             "uses -1.")
         .def_readwrite("verbose", &TRexControl::verbose,
-            "Whether to print progress (default True, False for the biobank screening and T-Rex+SPCA).");
+            "Whether to print progress (default True, False for the biobank screening and T-Rex+SPCA). The lines "
+            "go to sys.stdout, so a notebook shows them and print() keeps its order with them.");
     trex_py::def_keyword_init<TRexControl>(trex_control_class, "TRexControl");
     trex_py::def_copy<TRexControl>(trex_control_class);
 

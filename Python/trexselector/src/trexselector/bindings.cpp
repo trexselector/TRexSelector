@@ -19,6 +19,7 @@
 #include <utils/logging/logger.hpp>
 
 // project
+#include "library_warnings.hpp"
 #include "tsolver_bindings.hpp"
 #include "ml_bindings.hpp"
 #include "clustering_bindings.hpp"
@@ -44,6 +45,9 @@ namespace py = pybind11;
 
 PYBIND11_MODULE(_core, m) {
     m.doc() = "Core C++ bindings for TRexSelector";
+
+    // The progress lines of the library go to sys.stdout, so a notebook shows them and print() keeps its order
+    trex::utils::logging::InfoChannel::instance().set_receiver(&trex_py::write_to_python);
 
     // Define submodules mapping to C++ directories. The solver and selector
     // trees carry one submodule per dummy mechanism, mirroring

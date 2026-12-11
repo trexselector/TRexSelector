@@ -27,7 +27,8 @@
 #' @param seed Random seed (default: -1). A seed of 0 or more makes the run deterministic and
 #'   reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
 #'   entropy source, and the run is not reproducible bit by bit.
-#' @param verbose Whether to print progress (default: TRUE).
+#' @param verbose Whether to print progress (default: TRUE), one line at a time to the console, so
+#'   \code{capture.output()} and \code{sink()} take the lines in their order.
 #' @param solver_type Solver algorithm: "TLARS", "TLASSO", "TENET", "TENET_AUG",
 #'   "TSTAGEWISE", "TSTEPWISE", "TOMP", "TGP", "TACGP", "TMP", "TNCGMP",
 #'   "TOOLS", "TAFS" (default: "TLARS"). "TENET_AUG"
@@ -268,6 +269,16 @@ trex_control <- function(tFDR = 0.1,
   trex_tikhonov_control = "penalty_structure"
 )
 
+# The control function that built a list: the most special one whose field the list holds. The control
+# of T-Rex+SPCA holds the fields of T-Rex+GVS, and the one of the biobank screening those of the screening.
+.control_kind <- function(value) {
+  for (maker in c("trex_spca_control", "trex_biobank_screening_control", "trex_gvs_control",
+                  "trex_screening_control", "trex_da_control", "trex_tikhonov_control")) {
+    if (.CONTROL_MARKERS[[maker]] %in% names(value)) return(maker)
+  }
+  "trex_control"
+}
+
 # The control argument of a selector function or a power rule: a control list of maker() or NULL. A
 # number in its place, the target of a call of a release before 2.1.0, stops with the way of today, and
 # so does a list of another kind.
@@ -281,11 +292,17 @@ trex_control <- function(tFDR = 0.1,
     c("The target tFDR, the seed and the output verbose", "tFDR = 0.05")
   }
   if (is.list(value) && !is.null(names(value)) && all(names(value) != "")) {
+    kind <- .control_kind(value)
     marker <- .CONTROL_MARKERS[maker]
-    if (is.na(marker) || marker %in% names(value)) {
+    if (kind == maker || (kind == "trex_control" && is.na(marker))) {
       return(invisible(NULL))
     }
-    got <- paste("a list without the field", marker)
+    got <- if (kind == "trex_control") {
+      paste("a list without the field", marker)
+    } else {
+      # The control of a derived selector: the selector would drop its own fields
+      paste0("a list of ", kind, "(), which belongs to ", sub("_control$", "_selector", kind), "()")
+    }
   } else if (is.atomic(value) && length(value) == 1L) {
     got <- format(value)
   } else {

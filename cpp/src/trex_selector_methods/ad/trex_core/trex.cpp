@@ -1494,7 +1494,7 @@ void TRexSelector::update_selected_indices() {
 
 void TRexSelector::print_progress(const std::string& message) const {
     if (verbose_) {
-        TREX_INFO( "[T-Rex Selector] " << message << "\n");
+        TREX_INFO( "[T-Rex Selector] " << message );
     }
 }
 

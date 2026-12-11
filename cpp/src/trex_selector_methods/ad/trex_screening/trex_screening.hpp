@@ -288,6 +288,22 @@ public:
     );
 
     /**
+     * @brief Refuses the control of the biobank screening when the program compiles:
+     *        TRexBiobankScreeningControl belongs to TRexBiobankScreeningSelector, and this selector would
+     *        drop its own fields.
+     * @tparam Control A control that derives from TRexScreeningControl.
+     */
+    template <class Control,
+              std::enable_if_t<tc::is_control_of_a_derived_selector_v<Control, TRexScreeningControl>, int> = 0>
+    TRexScreeningSelector(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::VectorXd>& y, const Control& control)
+        : TRexScreeningSelector(X, y, static_cast<const TRexScreeningControl&>(control))
+    {
+        static_assert(!tc::is_control_of_a_derived_selector_v<Control, TRexScreeningControl>,
+                      "TRexScreeningSelector takes a TRexScreeningControl. TRexBiobankScreeningControl belongs to "
+                      "TRexBiobankScreeningSelector.");
+    }
+
+    /**
      * @brief The released form, which takes the seed and the output as
      *        arguments.
      * @deprecated Use TRexScreeningSelector(X, y, screening_control) with the

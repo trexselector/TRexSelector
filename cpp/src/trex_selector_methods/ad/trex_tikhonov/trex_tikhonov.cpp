@@ -59,7 +59,8 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     Eigen::Map<Eigen::VectorXd>& y,
     TRexTikhonovControl           tikhonov_control
 ) :
-    tc::TRexSelector(X, y, tikhonov_control),
+    // The base part of the control: the base selector refuses a derived control as a whole
+    tc::TRexSelector(X, y, static_cast<const tc::TRexControl&>(tikhonov_control)),
     tikhonov_control_(std::move(tikhonov_control))
 {
     // ---- lambda2 ----------------------------------------------------------

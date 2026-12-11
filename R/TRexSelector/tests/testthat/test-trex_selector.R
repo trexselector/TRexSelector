@@ -578,3 +578,43 @@ test_that("a control of another kind and a value in the place of the base contro
                paste("TRexDASelector$new() got 7 in the place of control, the base control of 2.0.3, in the order",
                      "TRexDASelector$new(X, y, tFDR, seed, verbose, da_control, control)."), fixed = TRUE)
 })
+
+
+test_that("a control list of a derived selector is refused with its selector", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X[, 1:15] + 0
+  y <- Gauss_data$y
+  expect_error(trex_selector(X, y, trex_gvs_control()),
+               paste("trex_selector(): trex_control must be a list from trex_control() or NULL. Got: a list of",
+                     "trex_gvs_control(), which belongs to trex_gvs_selector()."), fixed = TRUE)
+  expect_error(trex_gvs_selector(X, y, trex_spca_control()),
+               "Got: a list of trex_spca_control(), which belongs to trex_spca_selector().", fixed = TRUE)
+  expect_error(trex_screening_selector(X, y, trex_biobank_screening_control()),
+               "Got: a list of trex_biobank_screening_control(), which belongs to trex_biobank_screening_selector().",
+               fixed = TRUE)
+  expect_error(trex_gvs_lambda2_power_rule(X, y, trex_spca_control()),
+               "Got: a list of trex_spca_control(), which belongs to trex_spca_selector().", fixed = TRUE)
+})
+
+
+test_that("the progress lines keep their order with the output of R and stand on their own lines", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  out <- capture.output({
+    cat("before\n")
+    selector <- trex_selector(Gauss_data$X + 0, Gauss_data$y, trex_control(K = 3, seed = 3))
+    selector$select()
+    cat("after\n")
+  })
+  expect_identical(out[1L], "before")
+  expect_identical(out[length(out)], "after")
+  expect_true(any(startsWith(out, "[T-Rex Selector] L-loop")))
+  # An empty line follows only the end of a phase
+  empty <- which(out == "")
+  expect_true(all(grepl("converged|Denormalizing", out[empty - 1L])))
+  # The biobank screening writes the estimates in plain text
+  out <- capture.output(trex_biobank_screening_selector(Gauss_data$X + 0, Gauss_data$y,
+                                                        trex_biobank_screening_control(K = 3, seed = 3,
+                                                                                       verbose = TRUE))$select())
+  expect_true(any(grepl("alpha_hat (ordinary)", out, fixed = TRUE)))
+  expect_false(any(grepl("[^ -~]", out)))
+})

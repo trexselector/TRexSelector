@@ -223,7 +223,8 @@ and \code{y} as supplied, for example a dictionary whose columns must not be cen
 reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
 entropy source, and the run is not reproducible bit by bit.}
 
-\item{verbose}{Whether to print progress (default: TRUE).}
+\item{verbose}{Whether to print progress (default: TRUE), one line at a time to the console, so
+\code{capture.output()} and \code{sink()} take the lines in their order.}
 
 \item{...}{Takes the old names \code{cor_coef}, \code{rho_thr_DA}, \code{trex_method} and \code{use_bootstrap_CI}
 of the arguments \code{corr_coef}, \code{rho_thresh_da}, \code{screening_method} and

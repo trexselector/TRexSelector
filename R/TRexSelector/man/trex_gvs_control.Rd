@@ -257,7 +257,8 @@ and \code{y} as supplied, for example a dictionary whose columns must not be cen
 reproducible: the same seed draws the same dummies. A negative seed draws them from the hardware
 entropy source, and the run is not reproducible bit by bit.}
 
-\item{verbose}{Whether to print progress (default: TRUE).}
+\item{verbose}{Whether to print progress (default: TRUE), one line at a time to the console, so
+\code{capture.output()} and \code{sink()} take the lines in their order.}
 
 \item{...}{Takes the old names \code{lambda_2}, \code{en_solver} and \code{groups} of the arguments
 \code{lambda2}, \code{solver_type} and \code{prior_groups} for one release. The old names are deprecated

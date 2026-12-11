@@ -384,6 +384,19 @@ inline Lambda2PowerRuleResult gvs_lambda2_power_rule(const Eigen::MatrixXd& X,
     return gvs_lambda2_power_rule(X_map, y_map, std::move(gvs_control), rule_control);
 }
 
+/** @brief Refuses the control of T-Rex+SPCA when the program compiles: TRexSPCAControl belongs to
+ *  TRexSPCASelector, and the GVS rule would drop its own fields.
+ *  @tparam Control A control that derives from TRexGVSControl. */
+template <class XType, class YType, class Control,
+          std::enable_if_t<tc::is_control_of_a_derived_selector_v<Control, trex_gvs::TRexGVSControl>, int> = 0>
+Lambda2PowerRuleResult gvs_lambda2_power_rule(XType&&, YType&&, const Control&,
+                                              const Lambda2PowerRuleControl& = Lambda2PowerRuleControl())
+{
+    static_assert(!tc::is_control_of_a_derived_selector_v<Control, trex_gvs::TRexGVSControl>,
+                  "gvs_lambda2_power_rule takes a TRexGVSControl. TRexSPCAControl belongs to TRexSPCASelector.");
+    return {};
+}
+
 
 // ===================================================================================
 // The released forms

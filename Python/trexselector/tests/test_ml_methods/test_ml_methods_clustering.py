@@ -216,3 +216,9 @@ def test_a_memory_mapped_matrix_gives_the_merges_of_the_array(tmp_path):
         np.testing.assert_allclose(from_file[:, 2], in_memory[:, 2], rtol=0, atol=1e-12)
     with pytest.raises(ValueError, match="use_memory_mapping must be True"):
         agglomerative_cluster(mapped, LinkageMethod.SINGLE, use_memory_mapping=False)
+
+
+def test_the_verbose_line_of_the_clustering_reaches_sys_stdout(cluster_data, capsys):
+    X, n, p = cluster_data
+    agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN, verbose=True)
+    assert "[Backend]" in capsys.readouterr().out

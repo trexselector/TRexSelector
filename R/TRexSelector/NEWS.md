@@ -99,6 +99,15 @@
   place of its control, as in `trex_selector(X, y, 0.05)`. `trex_biobank_screening_control()` takes the
   target of the fallback selector as `tFDR`, and `tFDR` of `trex_screening_control()` has no effect, because
   the screening estimates the FDR and aims at no target.
+* The progress lines of `verbose` stand on their own lines. The empty line behind every line of the selector and
+  of the biobank screening is gone, and the empty line behind the end of a phase stays. The biobank screening
+  writes its estimates as `alpha_hat` and `alpha_hat_C` in ASCII, and its line of the estimated FDR no longer
+  leaves four fixed digits on the console stream for the output that follows. A line of a worker thread of a
+  parallel region is written after the call on the main thread, so R is never called from a worker thread.
+* A selector function or a power rule stops with an error that names the selector when it gets the control
+  list of a derived selector, such as `trex_selector(X, y, trex_gvs_control())` or
+  `trex_gvs_selector(X, y, trex_spca_control())`, because it would drop the fields of that method. The C++
+  library refuses such a control when the program compiles, and the Python package with a `TypeError`.
 * `trex_spca_control()` takes the number of components `M` and the target `tFDR`, with the defaults
   `M = 2` and `tFDR = 0.1`, so `trex_spca_selector(X)` runs. Up to 2.0.3 both were required arguments of
   `TRexSPCASelector$new()`.

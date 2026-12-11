@@ -12,7 +12,8 @@
  * @details TREX_WARN may run in a worker thread of a parallel region, where R must not be called. While a
  *  ScopedWarningCollector exists, the library collects instead, and the warnings reach R through warning() on
  *  the main thread after the call, so R code can catch them with tryCatch() or withCallingHandlers(). A text
- *  that occurred n > 1 times in one call is raised once, with " (n times)".
+ *  that occurred n > 1 times in one call is raised once, with " (n times)". The progress lines that worker
+ *  threads gave are written through Rcout after the call, on the main thread, before the warnings.
  */
 // ==============================================================================
 
@@ -57,14 +58,17 @@ auto with_library_warnings(F&& f) -> decltype(f()) {
     try {
         if constexpr (std::is_void_v<decltype(f())>) {
             f();
+            trex::utils::logging::flush_info();
             raise_r_warnings(collector.take());
         } else {
             auto result = f();
+            trex::utils::logging::flush_info();
             raise_r_warnings(collector.take());
             return result;
         }
     } catch (...) {
         try {
+            trex::utils::logging::flush_info();
             raise_r_warnings(collector.take());
         } catch (...) {
             // The error of f wins

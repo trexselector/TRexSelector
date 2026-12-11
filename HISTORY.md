@@ -8,7 +8,64 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-11
+
+#### Step 0b: the progress output goes one way, and Python shows it in its order
+
+- His word of 2026-12-10 on the proposal and its details (notes/research/harmony_audit/OPEN_POINTS.md, State):
+  the extra line breaks of the two progress functions leave, the biobank screening writes `alpha_hat` and no
+  longer leaves its format on the stream, and the plan of the output path. It settles C24 of the harmony audit.
+- Before, the library printed with `std::cout` in the Python build. In a notebook the lines went to the terminal
+  of the server, in a pipe they came after the later lines of Python, and pytest could not capture them. A verbose
+  run printed an empty line behind every progress line.
+- The path. `TREX_INFO` formats each line in a stream of its own, so a manipulator such as `std::fixed` stays in
+  the line, and hands it to `emit_info()` in logger.hpp. On the calling thread the line goes out at once: through
+  `Rcpp::Rcout` in R, through the receiver of the binding in Python, which writes to `sys.stdout` and flushes, and
+  through `std::cout` with a flush and under a lock in C++. A line of a worker thread of a parallel region waits in
+  the `InfoChannel` when R or a receiver writes, and the calling thread writes it before its next line or at the
+  end of the call (`flush_info()` in the two bridges `with_library_warnings`), because R must not be called from a
+  worker thread and the receiver of Python needs the GIL. Plain C++ writes such a line at once, whole.
+- The lines. The progress functions of the selector and of the biobank screening lose their extra line break.
+  The empty line behind the end of a phase (L-loop, T-loop, the last line) stays as a separator of the blocks, as
+  the two of the biobank output do. The biobank screening writes `alpha_hat (ordinary)` and `alpha_hat_C
+  (bootstrap)`. The help of `verbose` says where the lines go on the three surfaces.
+- Tests. C++: a line keeps its format to itself, the lines of 200 iterations of a parallel region wait for the
+  calling thread and arrive whole on it, `flush_info()` writes the waiting lines, without a receiver every line is
+  written whole, and a verbose run has an empty line only behind the end of a phase. Python: the lines reach
+  `sys.stdout` between two prints, a power rule prints one line per grid point (pinned in C++ and R before, now in
+  Python as well), and the clustering line under `verbose` reaches `sys.stdout`. R: the order of the lines with
+  `cat()`, the empty lines, and `alpha_hat` in ASCII. C++ 840, Python 1,203, R 4,095, all without a warning.
+- Round t on the working tree with this step and the refusal of the derived controls (2026-12-11,
+  build_2026-12-11g, logs in notes/tools/platform/logs_round_t_worktree_005bad29_2026-12-11) was green on all eight
+  steps: C++ 840 of 840 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,095 on macOS and 4,086
+  on Ubuntu with WARN 0, also in the three builds of the CRAN stand-in, pytest 1,203 without a warning on macOS,
+  Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two NOTEs of
+  the container, Sphinx without a warning.
+
 ### 2026-12-10
+
+#### The control of a derived selector belongs to its selector, on the three surfaces
+
+- His word on the gap that the re-check showed (2026-12-10): "Fix r and C++ and Python". R refused the control list
+  of a derived selector at the base selector with "has the field 'gvs_type', which the package does not know",
+  while C++ and Python ran the base selector with it and dropped the fields of the method in silence, so
+  `TRexSelector(X, y, gvs_control)` ran the plain T-Rex. The gap does not come from the shims of the released
+  forms. It comes from the one control per class of 2026-11-30, since which a control derives from the control it
+  builds on. In 1.0.3 the controls were nested, so no released call meets the refusal.
+- One rule now: a selector and a power rule take the control of their class, and the control of a derived
+  selector is refused with a text that names its selector. This holds for TRexControl and its four derived
+  controls, for TRexSPCAControl at TRexGVSSelector and `gvs_lambda2_power_rule()`, and for
+  TRexBiobankScreeningControl at TRexScreeningSelector.
+- C++ refuses such a call when the program compiles: a constructor template for a control that derives from the
+  class of the selector wins over the conversion to the base and fails a `static_assert` with the text, the same
+  for the GVS rule. The trait `is_control_of_a_derived_selector_v` decides. The library itself passed the
+  control of T-Rex+Tikhonov to the base constructor, which casts to `const TRexControl&` now. A probe compile of
+  each of the four guards gives its text (notes/research/selector_shape/recheck2/guards/guards.out), and the
+  C++ test pins the trait and the run with the base part.
+- Python checks the exact class of the control: "TRexSelector() takes a TRexControl. A TRexGVSControl belongs
+  to TRexGVSSelector." R knows the control function of a list by the field of the most special one and says
+  "Got: a list of trex_gvs_control(), which belongs to trex_gvs_selector()." R NEWS under "Changed".
+- Tests: C++ 834 and the new shape test, Python 1,200, R 4,089 with WARN 0.
 
 #### Fix: tik_control marks a call of 1.0.3 in Python as in R, a control of another kind gets a clear text
 

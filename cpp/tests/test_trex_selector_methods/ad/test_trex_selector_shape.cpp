@@ -160,6 +160,27 @@ TEST(SelectorShape, BracesNameTheFormWithTheControl) {
     }
 }
 
+// A control of a derived selector belongs to that selector. The base selector, the GVS selector, the
+// screening and the GVS rule refuse it when the program compiles (a static_assert, so no test can call it);
+// the trait below decides, and a derived selector passes the base part with a cast.
+static_assert(tc::is_control_of_a_derived_selector_v<tg::TRexGVSControl, tc::TRexControl>);
+static_assert(tc::is_control_of_a_derived_selector_v<tda::TRexDAControl, tc::TRexControl>);
+static_assert(tc::is_control_of_a_derived_selector_v<tsp::TRexSPCAControl, tg::TRexGVSControl>);
+static_assert(tc::is_control_of_a_derived_selector_v<const tb::TRexBiobankScreeningControl&, ts::TRexScreeningControl>);
+static_assert(!tc::is_control_of_a_derived_selector_v<tc::TRexControl, tc::TRexControl>);
+static_assert(!tc::is_control_of_a_derived_selector_v<const tg::TRexGVSControl&, tg::TRexGVSControl>);
+
+/** @brief The base part of a derived control, passed with a cast, runs the base selector with its fields. */
+TEST(SelectorShape, TheBasePartOfADerivedControlRunsTheBaseSelector) {
+    const Data d;
+    Copy c(d);
+    auto gvs_control = gvsControl();
+    gvs_control.tFDR = 0.3;
+    gvs_control.verbose = false;
+    tc::TRexSelector selector(c.X_map, c.y_map, static_cast<const tc::TRexControl&>(gvs_control));
+    EXPECT_EQ(selector.get_tFDR(), 0.3);
+}
+
 // ========================================================================================
 // T-Rex+Screening and the target
 // ========================================================================================
@@ -227,6 +248,30 @@ TEST(SelectorShape, PowerRulePrintsOneLinePerGridPoint) {
     EXPECT_TRUE(lines_of(testing::internal::GetCapturedStdout()).empty());
 }
 
+
+/** @brief A progress line of the selector stands on its own line. An empty line follows only the end of a phase
+ *  (the L-loop, the T-loop and the last line), as a separator of the blocks. */
+TEST(SelectorShape, TheProgressLinesHaveNoEmptyLineBetweenThem) {
+    const Data d;
+    Copy c(d);
+    tc::TRexControl control;
+    small(control);
+    control.seed = 3;
+    control.verbose = true;
+    testing::internal::CaptureStdout();
+    tc::TRexSelector selector(c.X_map, c.y_map, control);
+    selector.select();
+    std::istringstream in(testing::internal::GetCapturedStdout());
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(in, line);) lines.push_back(line);
+    ASSERT_GT(lines.size(), 2u);
+    for (std::size_t k = 1; k < lines.size(); ++k) {
+        if (!lines[k].empty()) continue;
+        const std::string& before = lines[k - 1];
+        EXPECT_TRUE(before.find("converged") != std::string::npos || before.find("Denormalizing") != std::string::npos)
+            << "an empty line behind: " << before;
+    }
+}
 
 // ========================================================================================
 // The released forms: one release with a warning of the compiler

@@ -12,7 +12,11 @@
  *        While a binding holds a ScopedWarningCollector, TREX_WARN collects
  *        instead of printing, and the binding raises the collected warnings
  *        in its own language after the call (R warning(), Python
- *        UserWarning), on the main thread.
+ *        UserWarning), on the main thread. TREX_INFO, the progress output,
+ *        formats each line on its own and writes it at once on the calling
+ *        thread (R Rcout, the receiver of a binding, std::cout with a flush);
+ *        a line of a worker thread waits until the calling thread writes
+ *        again or a binding ends its call.
  */
 //===================================================================================
 #ifndef TREX_UTILS_LOGGING_LOGGER_HPP
@@ -174,6 +178,79 @@ inline bool in_parallel_region() noexcept {
 }
 
 /**
+ * @brief The progress lines of TREX_INFO: the receiver that a binding installs, and the lines of worker threads
+ *        that wait for the calling thread.
+ *
+ * @details A binding writes a line in its own language: R through Rcout, Python through sys.stdout, which
+ *  needs the GIL. Neither may be called from a worker thread of a parallel region, so such a line waits here, and
+ *  the calling thread writes it before its next line or when the binding ends the call (flush_info()).
+ */
+class InfoChannel {
+public:
+    /** @brief A receiver writes one line, without its line break. */
+    using Receiver = void (*)(const std::string&);
+
+    /** @brief The channel of the process. */
+    static InfoChannel& instance() {
+        static InfoChannel channel;
+        return channel;
+    }
+
+    /** @brief Install the receiver of a binding; nullptr gives std::cout back. */
+    void set_receiver(Receiver receiver) noexcept { receiver_.store(receiver); }
+
+    /** @brief The receiver of a binding, or nullptr. */
+    Receiver receiver() const noexcept { return receiver_.load(); }
+
+    /** @brief Keep the line of a worker thread for the calling thread. */
+    void hold(const std::string& line) {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        held_.push_back(line);
+    }
+
+    /** @brief The held lines, in their order, and an empty store. */
+    std::vector<std::string> take() {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        std::vector<std::string> out;
+        out.swap(held_);
+        return out;
+    }
+
+    /** @brief The lock of std::cout, so the lines of several threads stay whole. */
+    std::mutex& stream_mutex() noexcept { return stream_mutex_; }
+
+private:
+    InfoChannel() = default;
+    std::mutex mutex_;
+    std::mutex stream_mutex_;
+    std::vector<std::string> held_;
+    std::atomic<Receiver> receiver_{nullptr};
+};
+
+/** @brief Write one progress line now: R Rcout, the receiver of a binding, or std::cout with a flush. */
+inline void write_info_line(const std::string& line);
+
+/** @brief Whether a line of a worker thread waits for the calling thread: in R and with a receiver. */
+inline bool holds_worker_lines() noexcept;
+
+/** @brief Write the held lines of worker threads, on the calling thread. A binding calls it after each call. */
+inline void flush_info()
+{
+    for (const std::string& line : InfoChannel::instance().take()) write_info_line(line);
+}
+
+/** @brief A progress line of the library: written at once on the calling thread, held in a worker thread. */
+inline void emit_info(const std::string& line)
+{
+    if (in_parallel_region() && holds_worker_lines()) {
+        InfoChannel::instance().hold(line);
+        return;
+    }
+    flush_info();
+    write_info_line(line);
+}
+
+/**
  * @brief Hand a warning to the collecting scope, or print it.
  *
  * @details Under CRAN_BUILD a warning from a parallel region is collected even without a scope, because R must
@@ -186,7 +263,11 @@ inline void emit_warning(const std::string& text);
 #ifdef CRAN_BUILD
     #include <Rcpp.h>
 
-    #define TREX_INFO(msg) do { Rcpp::Rcout << msg << "\n"; } while(0)
+    inline void trex::utils::logging::write_info_line(const std::string& line) {
+        Rcpp::Rcout << line << "\n";
+    }
+
+    inline bool trex::utils::logging::holds_worker_lines() noexcept { return true; }
 
     inline void trex::utils::logging::emit_warning(const std::string& text) {
         if (collecting_warnings() || in_parallel_region()) {
@@ -197,9 +278,20 @@ inline void emit_warning(const std::string& text);
     }
 
 #else
-    #include <iostream> // IWYU pragma: keep
+    #include <iostream> // IWYU pragma: keep (std::cout of TREX_INFO and TREX_WARN)
 
-    #define TREX_INFO(msg) do { std::cout << msg << "\n"; } while(0)
+    inline void trex::utils::logging::write_info_line(const std::string& line) {
+        if (const InfoChannel::Receiver receiver = InfoChannel::instance().receiver()) {
+            receiver(line);
+            return;
+        }
+        const std::lock_guard<std::mutex> lock(InfoChannel::instance().stream_mutex());
+        std::cout << line << '\n' << std::flush;
+    }
+
+    inline bool trex::utils::logging::holds_worker_lines() noexcept {
+        return InfoChannel::instance().receiver() != nullptr;
+    }
 
     inline void trex::utils::logging::emit_warning(const std::string& text) {
         if (collecting_warnings()) {
@@ -209,6 +301,14 @@ inline void emit_warning(const std::string& text);
         }
     }
 #endif
+
+/** @brief A progress line of the library, formatted in a stream of its own, so a manipulator such as std::fixed
+ *  stays in the line, and handed to emit_info(). */
+#define TREX_INFO(msg) do { \
+    std::ostringstream trex_info_stream_; \
+    trex_info_stream_ << msg; \
+    trex::utils::logging::emit_info(trex_info_stream_.str()); \
+} while(0)
 
 /** @brief A warning of the library: printed, or collected while a binding holds a ScopedWarningCollector. */
 #define TREX_WARN(msg) do { \

@@ -195,8 +195,8 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phe
             TREX_INFO( " Selected: " << res.selected_indices.size() );
             TREX_INFO( " Est. FDR: " << std::fixed << std::setprecision(4)
                       << res.estimated_FDR );
-            TREX_INFO( "  α̂ (ordinary): " << res.estimated_FDR_ordinary );
-            TREX_INFO( "  α̂_C (bootstrap): " << res.estimated_FDR_bootstrap << "\n" );
+            TREX_INFO( "  alpha_hat (ordinary): " << res.estimated_FDR_ordinary );
+            TREX_INFO( "  alpha_hat_C (bootstrap): " << res.estimated_FDR_bootstrap << "\n" );
         }
     }
 
@@ -467,7 +467,7 @@ TRexBiobankScreeningStatistics TRexBiobankScreeningSelector::get_statistics(
 
 void TRexBiobankScreeningSelector::print_progress_message(const std::string& msg) const {
     if (verbose_) {
-        TREX_INFO( msg << "\n");
+        TREX_INFO( msg );
     }
 }
 

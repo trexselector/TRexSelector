@@ -11,7 +11,12 @@
 
 // std includes
 #include <algorithm>
+#include <iomanip>
+#include <iostream>
+#include <mutex>
+#include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 // project utils includes
@@ -110,6 +115,120 @@ TEST(LoggingTest, CollectorTakesTheWarningsOfAParallelRegion) {
     std::sort(taken.begin(), taken.end());
     EXPECT_EQ(taken, (std::vector<std::string>{"even (200 times)", "odd (200 times)"}));
 }
+
+
+#ifndef CRAN_BUILD
+namespace {
+
+/** @brief A receiver of the tests: it keeps each line and the thread that wrote it. */
+struct Received {
+    std::mutex mutex;
+    std::vector<std::string> lines;
+    std::vector<std::thread::id> threads;
+};
+
+Received& received()
+{
+    static Received r;
+    return r;
+}
+
+void keep_line(const std::string& line)
+{
+    const std::lock_guard<std::mutex> lock(received().mutex);
+    received().lines.push_back(line);
+    received().threads.push_back(std::this_thread::get_id());
+}
+
+/** @brief Installs keep_line() for a scope and gives std::cout back at its end. */
+struct ReceiverScope {
+    ReceiverScope()
+    {
+        received().lines.clear();
+        received().threads.clear();
+        trex::utils::logging::InfoChannel::instance().set_receiver(&keep_line);
+    }
+    ~ReceiverScope()
+    {
+        trex::utils::logging::flush_info();
+        trex::utils::logging::InfoChannel::instance().set_receiver(nullptr);
+    }
+};
+
+} // namespace
+
+/** @brief A line formats in a stream of its own: std::fixed stays in the line, and the stream of the program keeps
+ *  its format. */
+TEST(LoggingTest, AnInfoLineKeepsItsFormatToItself) {
+    testing::internal::CaptureStdout();
+    TREX_INFO("Est. FDR: " << std::fixed << std::setprecision(4) << 0.5);
+    std::cout << 0.25 << '\n';
+    const std::string output = testing::internal::GetCapturedStdout();
+    EXPECT_EQ(output, "Est. FDR: 0.5000\n0.25\n");
+}
+
+/** @brief With a receiver, the lines of the calling thread go out at once, and the lines of worker threads wait
+ *  for the calling thread, which writes them before its next line or at flush_info(), each one whole. */
+TEST(LoggingTest, TheLinesOfWorkerThreadsWaitForTheCallingThread) {
+    ReceiverScope scope;
+    const std::thread::id calling = std::this_thread::get_id();
+    TREX_INFO("first");
+    ASSERT_EQ(received().lines, (std::vector<std::string>{"first"}));
+    constexpr int n = 200;
+#ifdef _OPENMP
+    #pragma omp parallel for num_threads(2) schedule(static)
+#endif
+    for (int i = 0; i < n; ++i) {
+        TREX_INFO("worker line " << i);
+    }
+#ifdef _OPENMP
+    EXPECT_EQ(received().lines.size(), 1u) << "the lines of the parallel region wait";
+#endif
+    TREX_INFO("last");
+    ASSERT_EQ(received().lines.size(), static_cast<std::size_t>(n + 2));
+    EXPECT_EQ(received().lines.back(), "last");
+    for (int i = 0; i < n; ++i) {
+        EXPECT_NE(std::find(received().lines.begin(), received().lines.end(), "worker line " + std::to_string(i)),
+                  received().lines.end()) << i;
+    }
+    for (const std::thread::id id : received().threads) EXPECT_EQ(id, calling);
+}
+
+/** @brief A binding writes the waiting lines at the end of its call with flush_info(). */
+TEST(LoggingTest, FlushInfoWritesTheWaitingLines) {
+    ReceiverScope scope;
+#ifdef _OPENMP
+    #pragma omp parallel num_threads(2)
+    {
+        TREX_INFO("from a worker");
+    }
+#else
+    TREX_INFO("from a worker");
+    TREX_INFO("from a worker");
+#endif
+    trex::utils::logging::flush_info();
+    EXPECT_EQ(received().lines, (std::vector<std::string>{"from a worker", "from a worker"}));
+}
+
+/** @brief Without a receiver every line goes to std::cout at once and whole, also from a parallel region. */
+TEST(LoggingTest, WithoutAReceiverEveryLineIsWrittenWhole) {
+    testing::internal::CaptureStdout();
+    constexpr int n = 100;
+#ifdef _OPENMP
+    #pragma omp parallel for num_threads(2) schedule(static)
+#endif
+    for (int i = 0; i < n; ++i) {
+        TREX_INFO("line " << i);
+    }
+    std::istringstream in(testing::internal::GetCapturedStdout());
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(in, line);) lines.push_back(line);
+    ASSERT_EQ(lines.size(), static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i) {
+        EXPECT_NE(std::find(lines.begin(), lines.end(), "line " + std::to_string(i)), lines.end()) << i;
+    }
+}
+#endif
 
 // ========================================================================================
 } /* End of namespace trex::test::utils */

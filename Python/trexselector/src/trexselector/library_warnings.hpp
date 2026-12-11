@@ -12,7 +12,9 @@
  * @details TREX_WARN may run in a worker thread of a parallel region, without the GIL. While a
  *  ScopedWarningCollector exists, the library collects instead, and the warnings reach Python as UserWarning
  *  after the call, with the GIL, so the warnings module filters, records and turns them into errors. A text
- *  that occurred n > 1 times in one call is raised once, with " (n times)".
+ *  that occurred n > 1 times in one call is raised once, with " (n times)". The progress lines of TREX_INFO go
+ *  to sys.stdout through write_to_python(), which the module installs at import, and the lines that worker
+ *  threads gave are written after the call, before the warnings.
  */
 // ==============================================================================
 
@@ -30,6 +32,25 @@
 // ==============================================================================
 
 namespace trex_py {
+
+/**
+ * @brief The receiver of the progress lines of the library: one line to sys.stdout, then a flush, with the
+ *        GIL. So the lines reach a notebook, keep their order with print() in a pipe, and pytest captures them.
+ * @details The library calls it on the calling thread alone. A write that fails, a closed sys.stdout for
+ *  example, drops the line, because progress output must not end a run.
+ */
+inline void write_to_python(const std::string& line) {
+    if (!Py_IsInitialized()) return;
+    pybind11::gil_scoped_acquire gil;
+    try {
+        const pybind11::object out = pybind11::module_::import("sys").attr("stdout");
+        if (out.is_none()) return;
+        out.attr("write")(line + "\n");
+        out.attr("flush")();
+    } catch (const pybind11::error_already_set&) {
+        // Progress output is best effort
+    }
+}
 
 /**
  * @brief Raise each text as a UserWarning; the GIL is taken for it, also inside a call that released it.
@@ -58,14 +79,17 @@ auto with_library_warnings(F&& f) -> decltype(f()) {
     try {
         if constexpr (std::is_void_v<decltype(f())>) {
             f();
+            trex::utils::logging::flush_info();
             raise_python_warnings(collector.take());
         } else {
             auto result = f();
+            trex::utils::logging::flush_info();
             raise_python_warnings(collector.take());
             return result;
         }
     } catch (...) {
         try {
+            trex::utils::logging::flush_info();
             raise_python_warnings(collector.take());
         } catch (...) {
             // The error of f wins

@@ -301,7 +301,8 @@ struct TRexControl {
      *  trial a seed of its own, or uses -1. */
     int seed = -1;
 
-    /** @brief Print progress (default: true). */
+    /** @brief Print progress (default: true), one line at a time to std::cout. R writes the lines to its
+     *  console and Python to sys.stdout. */
     bool verbose = true;
 
 };
@@ -320,6 +321,13 @@ Control control_with_arguments(Control control, double tFDR, std::optional<int> 
     if (verbose) control.verbose = *verbose;
     return control;
 }
+
+/** @brief True for a control that derives from Base without being Base: the control of a selector that
+ *  derives from the selector of Base, such as TRexGVSControl at TRexSelector. Such a control belongs to its
+ *  own selector, and the selector of Base would drop its fields, so the constructors refuse it. */
+template <class Control, class Base>
+inline constexpr bool is_control_of_a_derived_selector_v =
+    std::is_base_of_v<Base, std::decay_t<Control>> && !std::is_same_v<std::decay_t<Control>, Base>;
 
 /** @brief Old name of TRexControl.
  *  @deprecated Use TRexControl. */
@@ -617,6 +625,21 @@ public:
     TRexSelector(Eigen::Map<Eigen::MatrixXd>& X,
                  Eigen::Map<Eigen::VectorXd>& y,
                  TRexControl trex_control = TRexControl());
+
+    /**
+     * @brief Refuses the control of a derived selector when the program compiles: TRexGVSControl, for
+     *        example, belongs to TRexGVSSelector, and this selector would drop its own fields. A derived
+     *        selector passes the base part of its control with a cast to `const TRexControl&`.
+     * @tparam Control A control that derives from TRexControl.
+     */
+    template <class Control, std::enable_if_t<is_control_of_a_derived_selector_v<Control, TRexControl>, int> = 0>
+    TRexSelector(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::VectorXd>& y, const Control& control)
+        : TRexSelector(X, y, static_cast<const TRexControl&>(control))
+    {
+        static_assert(!is_control_of_a_derived_selector_v<Control, TRexControl>,
+                      "TRexSelector takes a TRexControl. The control of a derived selector, such as TRexGVSControl, "
+                      "belongs to that selector, such as TRexGVSSelector.");
+    }
 
     /**
      * @brief The released form, which takes the target, the seed and the
