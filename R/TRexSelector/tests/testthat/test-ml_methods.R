@@ -1294,3 +1294,21 @@ test_that("an integer matrix is scaled as doubles, and the input stays an intege
   expect_identical(X, matrix(1:20, 5, 4))
   expect_identical(scaled, ml_zscore_scaler()$fit_transform(X + 0))
 })
+
+
+test_that("the seed of a cross-validation is a whole number from 0 to 4294967295", {
+  set.seed(42)
+  X <- matrix(rnorm(60 * 8), 60, 8)
+  y <- as.numeric(X %*% rnorm(8) + rnorm(60))
+  text <- "fit(): seed must be a whole number from 0 to 4294967295. Got: "
+  expect_error(ml_ridge_cv()$fit(X, y, n_folds = 5L, seed = -1), paste0(text, "-1"), fixed = TRUE)
+  expect_error(ml_ridge_cv()$fit(X, y, n_folds = 5L, seed = NA), paste0(text, "NA"), fixed = TRUE)
+  expect_error(ml_elastic_net_cv()$fit(X, y, alpha = 0.5, n_folds = 5, n_lambda = 20, seed = -1),
+               paste0(text, "-1"), fixed = TRUE)
+  expect_error(ml_elastic_net_cv()$fit(X, y, alpha = 0.5, n_folds = 5, n_lambda = 20, seed = 2^32),
+               paste0(text, "4294967296"), fixed = TRUE)
+  # A seed above the integers of R is a seed of the library
+  a <- ml_ridge_cv()$fit(X, y, n_folds = 5L, seed = 3e9)
+  b <- ml_ridge_cv()$fit(X, y, n_folds = 5L, seed = 3e9)
+  expect_identical(a$get_cv_mse(), b$get_cv_mse())
+})

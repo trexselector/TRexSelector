@@ -648,20 +648,20 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
     #' @param n_folds Number of folds (default 10).
     #' @param n_lambda Number of lambdas in the path (default 100).
     #' @param lambda_ratio Ratio of max to min lambda (default 1000).
-    #' @param seed Random seed for CV splits (default 0).
+    #' @param seed Random seed for CV splits (default 0), a whole number from 0 to 4294967295.
     #'
     #' @return Value.
     fit = function(X, y, n_folds = 10, n_lambda = 100, lambda_ratio = 1000.0, seed = 0) {
       if (inherits(X, "mmap_matrix")) {
         stopifnot(is.numeric(y), dim(X)[1] == length(y))
         ridge_cv_fit_mmap(private$cpp_ptr, X, as.numeric(y), as.integer(n_folds),
-                          as.integer(n_lambda), as.numeric(lambda_ratio), as.integer(seed))
+                          as.integer(n_lambda), as.numeric(lambda_ratio), as.numeric(seed))
         return(invisible(self))
       }
       X <- .as_double_matrix(X)
       stopifnot(is.numeric(y), nrow(X) == length(y))
       ridge_cv_fit(private$cpp_ptr, X, as.numeric(y), as.integer(n_folds), as.integer(n_lambda),
-                   as.numeric(lambda_ratio), as.integer(seed))
+                   as.numeric(lambda_ratio), as.numeric(seed))
 
       invisible(self)
     },
@@ -1225,7 +1225,7 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
     #' @param n_lambda Grid size (default 100).
     #' @param lambda_min_ratio Ratio lambda_min/lambda_max; negative (default)
     #'   auto-selects glmnet's rule.
-    #' @param seed Fold-permutation RNG seed (default 0).
+    #' @param seed Fold-permutation RNG seed (default 0), a whole number from 0 to 4294967295.
     #' @param standardize Standardize columns to unit SD (default TRUE).
     #' @param intercept Fit an unpenalized intercept (default TRUE).
     #' @param max_iter Max CD sweeps per lambda (default 100000).
@@ -1238,7 +1238,7 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
         stopifnot(is.numeric(y), dim(X)[1] == length(y))
         enet_cv_fit_mmap(private$cpp_ptr, X, as.numeric(y), as.numeric(alpha),
                          as.integer(n_folds), as.integer(n_lambda),
-                         as.numeric(lambda_min_ratio), as.integer(seed),
+                         as.numeric(lambda_min_ratio), as.numeric(seed),
                          as.logical(standardize), as.logical(intercept),
                          as.integer(max_iter), as.numeric(tol))
         return(invisible(self))
@@ -1247,7 +1247,7 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
       stopifnot(is.numeric(y), nrow(X) == length(y))
       enet_cv_fit(private$cpp_ptr, X, as.numeric(y), as.numeric(alpha),
                   as.integer(n_folds), as.integer(n_lambda),
-                  as.numeric(lambda_min_ratio), as.integer(seed),
+                  as.numeric(lambda_min_ratio), as.numeric(seed),
                   as.logical(standardize), as.logical(intercept),
                   as.integer(max_iter), as.numeric(tol))
       invisible(self)

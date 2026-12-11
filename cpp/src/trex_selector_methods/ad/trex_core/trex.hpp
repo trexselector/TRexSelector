@@ -338,14 +338,15 @@ using TRexControlParameter [[deprecated("Use TRexControl")]] = TRexControl;
 // TRexSelector
 // ===================================================================================
 
-/** @brief Result from variable selection. */
+/** @brief Result from variable selection. Before select() the vectors and matrices are empty and the
+ *  numbers are 0, for the selector and for the selectors that derive from it. */
 struct TRexResult {
 
     /** @brief Binary support vector (0/1, length p). */
     Eigen::VectorXi selected_var;
 
     /** @brief Voting threshold applied to Phi to obtain the selection. */
-    double v_thresh;
+    double v_thresh = 0.0;
 
     /** @brief Number of selected variables per stopping time (rows) and
      *  voting level (columns), (T_stop - 1) × v_len. The stopping time
@@ -356,7 +357,7 @@ struct TRexResult {
      *  which the T-loop stopped, so the random experiments ran until
      *  T_stop dummies were included. For T_stop > 1 it is not the
      *  stopping time of the selection, which is T_star. */
-    std::size_t T_stop;
+    std::size_t T_stop = 0;
 
     /** @brief Stopping time T* of the selection: the selected variables
      *  are those whose relative occurrence at T_star dummies exceeds
@@ -368,10 +369,10 @@ struct TRexResult {
     std::size_t T_star = 0;
 
     /** @brief Total number of dummy variables used (L · p). */
-    std::size_t num_dummies;
+    std::size_t num_dummies = 0;
 
     /** @brief Dummy multiplier L determined by the L-loop. */
-    std::size_t dummy_multiplier_L;
+    std::size_t dummy_multiplier_L = 0;
 
     /** @brief Estimated FDP per stopping time (rows) and voting level
      *  (columns), T_stop × v_len. */

@@ -6,6 +6,7 @@
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
 #include "rcpp_trex_warnings.h"
+#include "rcpp_checked_numbers.h"
 #include "rcpp_trex_selector.h"
 
 // std includes
@@ -64,11 +65,13 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
     }
 
     // Experiment Configuration
+    // The counts are checked before the conversion: a negative value or NA has no unsigned value
     if (has("K")) {
-        params.K = control["K"];
+        params.K = trex_r::checked_count(Rcpp::as<double>(control["K"]), "K");
     }
     if (has("max_dummy_multiplier")) {
-        params.max_dummy_multiplier = control["max_dummy_multiplier"];
+        params.max_dummy_multiplier =
+            trex_r::checked_count(Rcpp::as<double>(control["max_dummy_multiplier"]), "max_dummy_multiplier");
     }
     if (has("use_max_T_stop")) {
         params.use_max_T_stop = control["use_max_T_stop"];
@@ -124,7 +127,8 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
         params.tloop_stagnation_stop = Rcpp::as<bool>(control["tloop_stagnation_stop"]);
     }
     if (has("tloop_max_stagnant_steps")) {
-        params.tloop_max_stagnant_steps = control["tloop_max_stagnant_steps"];
+        params.tloop_max_stagnant_steps = trex_r::checked_count(
+            Rcpp::as<double>(control["tloop_max_stagnant_steps"]), "tloop_max_stagnant_steps");
     }
 
     // Threads: the K-loop team and the solvers' budget (0 = every core,

@@ -516,3 +516,15 @@ def test_the_biobank_block_prints_its_estimates_with_four_digits(capsys):
         numbers = [line[len(start):] for line in lines if line.startswith(start)]
         assert len(numbers) == 2, start
         assert all(re.fullmatch(r"[0-9]+\.[0-9]{4}", number) for number in numbers), numbers
+
+
+@pytest.mark.parametrize("name", ["TRexSelector", "TRexDASelector", "TRexGVSSelector", "TRexScreeningSelector"])
+def test_the_numbers_of_a_result_are_zero_before_select(name):
+    X, y = _data()
+    # Use the heap first, so that a field without a value would not meet fresh zero pages by luck
+    filler = [np.full(4096, 7.0) for _ in range(64)]
+    del filler
+    control = getattr(tsn, name.removesuffix("Selector") + "Control")(K=5, verbose=False)
+    result = getattr(tsn, name)(X.copy(order="F"), y.copy(), control).get_result()
+    assert (result.T_stop, result.T_star, result.num_dummies, result.dummy_multiplier_L) == (0, 0, 0, 0)
+    assert result.v_thresh == 0.0

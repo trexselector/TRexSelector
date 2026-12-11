@@ -1,5 +1,6 @@
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_checked_numbers.h"
 #include <ml_methods/scaler_methods/z_score_scaler.hpp>
 #include <ml_methods/scaler_methods/lp_norm_scaler.hpp>
 #include <ml_methods/model_selection/ridge_cv_svd.hpp>
@@ -565,9 +566,9 @@ void ridge_cv_fit(
     int num_folds,
     int n_lambda,
     double lambda_ratio,
-    unsigned int seed
+    double seed
 ) {
-    ptr->fit(const_map(X), y, num_folds, n_lambda, lambda_ratio, seed);
+    ptr->fit(const_map(X), y, num_folds, n_lambda, lambda_ratio, trex_r::checked_seed(seed, "fit(): seed"));
 }
 
 //' @title Fit RidgeCV on a MemoryMappedMatrix (zero-copy)
@@ -592,10 +593,10 @@ void ridge_cv_fit_mmap(
     int num_folds,
     int n_lambda,
     double lambda_ratio,
-    unsigned int seed
+    double seed
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;   // const overload -> ConstMapType
-    ptr->fit(mmap.get_map(), y, num_folds, n_lambda, lambda_ratio, seed);
+    ptr->fit(mmap.get_map(), y, num_folds, n_lambda, lambda_ratio, trex_r::checked_seed(seed, "fit(): seed"));
 }
 
 //' @title Get min CV error
@@ -904,14 +905,14 @@ void enet_cv_fit(
     int n_folds,
     int n_lambda,
     double lambda_min_ratio,
-    unsigned int seed,
+    double seed,
     bool standardize,
     bool intercept,
     int max_iter,
     double tol
 ) {
-    ptr->fit(const_map(X), y, alpha, n_folds, n_lambda, lambda_min_ratio, seed,
-             standardize, intercept, max_iter, tol);
+    ptr->fit(const_map(X), y, alpha, n_folds, n_lambda, lambda_min_ratio,
+             trex_r::checked_seed(seed, "fit(): seed"), standardize, intercept, max_iter, tol);
 }
 
 //' @title Fit Elastic Net CV on a MemoryMappedMatrix (zero-copy, read-only suffices)
@@ -925,15 +926,15 @@ void enet_cv_fit_mmap(
     int n_folds,
     int n_lambda,
     double lambda_min_ratio,
-    unsigned int seed,
+    double seed,
     bool standardize,
     bool intercept,
     int max_iter,
     double tol
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;
-    ptr->fit(mmap.get_map(), y, alpha, n_folds, n_lambda, lambda_min_ratio, seed,
-             standardize, intercept, max_iter, tol);
+    ptr->fit(mmap.get_map(), y, alpha, n_folds, n_lambda, lambda_min_ratio,
+             trex_r::checked_seed(seed, "fit(): seed"), standardize, intercept, max_iter, tol);
 }
 
 //' @title Elastic Net CV lambda.min

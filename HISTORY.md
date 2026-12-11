@@ -10,6 +10,50 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-11
 
+#### Fix: The R glue checks its counts, a result holds zeros before select(), the Python SPCA result is a copy
+
+- Step 2 of notes/plan/harmony_fixes.md, the memory safety of the bindings. Step 1 had run the six points that
+  the audit had read from the code alone (notes/research/harmony_audit/probes/STEP1_RESULTS.md): five hold, and
+  the one on the in-place scalers of Python is refuted, because pybind11 refuses a view that is not contiguous
+  before the binding runs.
+- The R glue (A3 to A5). A number of R is a double, and the glue turned it into an unsigned integer of C++
+  without a check, which C++ leaves undefined for a negative value, for NA and for a value beyond the range.
+  Run on an Apple silicon Mac, in the released 2.0.3 as in the tree: `K = -1` was read as 0 ("K must be >= 2.
+  Got: 0"), `hc_grid_length = -1` became 2^64 - 1 and ended the R session with a segmentation fault,
+  `set_tie_seed(-1)` and `tsolver_options(tie_seed = NA)` returned without a word, and
+  `set_kahan_refresh_interval(-1)` stored the largest count, so the refresh never ran. The sweep of the glue
+  found the same conversion for the seed of `fit()` of `ml_ridge_cv()` and `ml_elastic_net_cv()`.
+- The cure is the header rcpp_checked_numbers.h, which checks before the conversion. A count (`K`,
+  `max_dummy_multiplier`, `tloop_max_stagnant_steps`, `hc_grid_length`, the Kahan interval) is 0 or more, a
+  seed is a whole number from 0 to 4294967295, and the tie seed of the options is not NA, while a negative one
+  keeps its meaning. The text names the argument and the value. The range of a count stays with the library, so
+  `K = 1` stops with the text of C++. The seeds of the two cross-validations reach the glue as numbers, so a
+  seed above the integers of R is taken. The setter of the Kahan interval runs in the bridge of the warnings in
+  R and in Python, so its two warnings can be caught.
+- The result before select() (A6). `v_thresh`, `T_stop`, `num_dummies` and `dummy_multiplier_L` of TRexResult
+  had no initializer, so T-Rex+DA, T-Rex+GVS and T-Rex+Screening reported what the memory held. They are 0
+  now, as the header said and as the base selector and T-Rex+Tikhonov reported.
+- The result of T-Rex+SPCA in Python (A1). `get_result()` handed out a reference into the selector with
+  writable fields, in 1.0.3 as well. A setter on the result, `result.V = ...`, changed what the selector
+  reported, and after a second select() an array of the first result pointed at memory that the selector had
+  freed. The result is a copy that Python owns now, with read-only fields, as the results of the six other
+  selectors. An assignment to a field of a TRexSPCAResult raises AttributeError.
+- Seen on the way and not changed, in notes/research/harmony_audit/OPEN_POINTS.md: the library has no upper
+  bound for `hc_grid_length` (10^6 does not end within 20 s, 2^64 - 1 ends in std::bad_alloc in Python), and
+  `mem_matrix(rows = -1)` is refused by the overflow check of the library with its internal text.
+- Tests. C++: every selector is built in memory that holds a pattern and reports zeros before select().
+  Python: the SPCA result is a read-only copy that stays valid over a second select(), the numbers of a result
+  are 0 before select(), and the Kahan setter warns with UserWarning. R: every refusal with its text, the
+  Kahan warning as a warning of R, and a seed above the integers of R. The probes of before and after are
+  notes/research/harmony_audit/probes/step2_r_casts.R, its run on 2.0.3 and the probes of step 1. C++ 852,
+  Python 1,221, R 4,143, all without a warning.
+- Round w on the working tree (2026-12-11, build_2026-12-11j, logs in
+  notes/tools/platform/logs_round_w_worktree_71ed2167_2026-12-11) was green on all eight steps: C++ 852 of 852
+  on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,143 on macOS and 4,134 on Ubuntu with
+  WARN 0, also in the three builds of the CRAN stand-in, pytest 1,221 without a warning on macOS, Ubuntu and
+  the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two NOTEs of the
+  container, Sphinx without a warning.
+
 #### Fix: Python keeps an interrupt at a progress line, the released C++ forms refuse a derived control
 
 - The double check of 95830fb8 by two agents, one on the refusal and one on the output

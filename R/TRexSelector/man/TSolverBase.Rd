@@ -708,7 +708,7 @@ It is \code{TRUE} for a writer before \code{$restore()} and
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{seed}}{Non-negative integer.}
+      \item{\code{seed}}{Whole number from 0 to 4294967295. Another value stops with an error.}
     }
     \if{html}{\out{</div>}}
   }

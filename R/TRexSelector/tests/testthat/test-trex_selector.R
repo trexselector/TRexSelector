@@ -663,3 +663,30 @@ test_that("the biobank block prints its estimates with four digits", {
     expect_match(numbers, "^[0-9]+\\.[0-9]{4}$")
   }
 })
+
+
+test_that("a count of a control that is negative or missing stops with a text that names it", {
+  # A negative count or NA has no value in the unsigned integers of C++, so the glue refuses it
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X[, 1:15] + 0
+  y <- Gauss_data$y
+  expect_error(trex_selector(X, y, trex_control(K = -1, verbose = FALSE)),
+               "K must be a count of 0 or more. Got: -1", fixed = TRUE)
+  expect_error(trex_selector(X, y, trex_control(K = NA, verbose = FALSE)),
+               "K must be a count of 0 or more. Got: NA", fixed = TRUE)
+  expect_error(trex_selector(X, y, trex_control(K = 1e30, verbose = FALSE)),
+               "K must be a count of 0 or more. Got: 1e+30", fixed = TRUE)
+  # A list changed by hand passes the checks of trex_control()
+  control <- trex_control(K = 3, verbose = FALSE)
+  control$max_dummy_multiplier <- -1
+  expect_error(trex_selector(X, y, control), "max_dummy_multiplier must be a count of 0 or more. Got: -1",
+               fixed = TRUE)
+  control <- trex_control(K = 3, verbose = FALSE)
+  control$tloop_max_stagnant_steps <- NA
+  expect_error(trex_selector(X, y, control), "tloop_max_stagnant_steps must be a count of 0 or more. Got: NA",
+               fixed = TRUE)
+  expect_error(trex_da_selector(X, y, trex_da_control(hc_grid_length = -1, K = 3, verbose = FALSE)),
+               "hc_grid_length must be a count of 0 or more. Got: -1", fixed = TRUE)
+  # The range of a count stays with the library
+  expect_error(trex_selector(X, y, trex_control(K = 1, verbose = FALSE)), "K must be >= 2. Got: 1", fixed = TRUE)
+})

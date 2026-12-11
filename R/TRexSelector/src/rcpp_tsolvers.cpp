@@ -2,6 +2,7 @@
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
 #include "rcpp_trex_warnings.h"
+#include "rcpp_checked_numbers.h"
 #include "TRexSelector_types.h"   // TSolverRcpp, the zero-copy holder
 #include <cctype>
 #include <fstream>
@@ -123,7 +124,9 @@ TSolverOptions parse_solver_options(const Rcpp::List& o) {
         else Rcpp::stop("tsolver_options: scaling_mode must be \"L2\" or \"ZSCORE\"; got " + m);
     }
     if (has("tol"))            opts.tol            = Rcpp::as<double>(o["tol"]);
-    if (has("tie_seed"))       opts.tie_seed       = static_cast<long long>(Rcpp::as<double>(o["tie_seed"]));
+    if (has("tie_seed")) {
+        opts.tie_seed = trex_r::checked_whole(Rcpp::as<double>(o["tie_seed"]), "tsolver_options: tie_seed");
+    }
     if (has("n_threads"))      opts.n_threads      = Rcpp::as<int>(o["n_threads"]);
     if (has("exch_tie_alpha")) opts.exch_tie_alpha = Rcpp::as<double>(o["exch_tie_alpha"]);
     if (has("exch_tie_floor")) opts.exch_tie_floor = Rcpp::as<double>(o["exch_tie_floor"]);
@@ -1223,7 +1226,7 @@ void tsolver_set_tolerance(XPtr<TSolverRcpp> ptr, double tol) { // NOLINT(perfor
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_set_tie_seed(XPtr<TSolverRcpp> ptr, double seed) { // NOLINT(performance-unnecessary-value-param)
-    ptr->solver_->set_tie_seed(static_cast<uint32_t>(seed));
+    ptr->solver_->set_tie_seed(trex_r::checked_seed(seed, "set_tie_seed(): seed"));
 }
 
 //' @noRd
@@ -1273,7 +1276,10 @@ void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr,
     int interval) { // NOLINT(performance-unnecessary-value-param)
     auto* s = dynamic_cast<TSolverLARS*>(ptr->solver_);
     if (s == nullptr) stop("set_kahan_refresh_interval: not a LARS-family solver.");
-    s->set_kahan_refresh_interval(static_cast<std::size_t>(interval));
+    // NA arrives as the smallest integer, so it is refused with the negative values
+    const std::size_t count = trex_r::checked_count(
+        interval == NA_INTEGER ? NA_REAL : static_cast<double>(interval), "set_kahan_refresh_interval(): interval");
+    trex_r::with_library_warnings([&]() { s->set_kahan_refresh_interval(count); });
 }
 
 //' @noRd

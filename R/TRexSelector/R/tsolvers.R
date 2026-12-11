@@ -487,7 +487,7 @@ tsolver_options <- function(normalize = TRUE,
     },
 
     #' @description Seed the tie-break engine.
-    #' @param seed Non-negative integer.
+    #' @param seed Whole number from 0 to 4294967295. Another value stops with an error.
     #' @return Invisibly returns \code{self}.
     set_tie_seed = function(seed) {
       tsolver_set_tie_seed(self$ptr, as.numeric(seed))
@@ -615,7 +615,8 @@ tsolver_options <- function(normalize = TRUE,
     },
 
     #' @description Set the Kahan refresh interval.
-    #' @param interval Positive integer.
+    #' @param interval Positive integer. 0 keeps the current interval with a warning, and a negative
+    #'   value or NA stops with an error.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
       tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))

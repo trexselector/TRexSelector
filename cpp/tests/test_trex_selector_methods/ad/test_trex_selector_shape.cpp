@@ -16,6 +16,8 @@
 #include <Eigen/Dense>
 
 #include <algorithm>
+#include <cstring>
+#include <new>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -205,6 +207,52 @@ TEST(SelectorShape, TheBasePartOfADerivedControlRunsTheBaseSelector) {
     gvs_control.verbose = false;
     tc::TRexSelector selector(c.X_map, c.y_map, static_cast<const tc::TRexControl&>(gvs_control));
     EXPECT_EQ(selector.get_tFDR(), 0.3);
+}
+
+// ========================================================================================
+// The result before select()
+// ========================================================================================
+
+namespace {
+
+/** @brief Builds a selector in memory that holds the pattern 0xAA and checks the numbers of its result. A
+ *  field that neither an initializer nor a constructor writes would show the pattern. */
+template <class Selector, class Control>
+void expectAnEmptyResultBeforeSelect(const Data& d, Control control, const char* name)
+{
+    Copy c(d);
+    control.verbose = false;
+    void* memory = ::operator new(sizeof(Selector), std::align_val_t(alignof(Selector)));
+    std::memset(memory, 0xAA, sizeof(Selector));
+    Selector* selector = new (memory) Selector(c.X_map, c.y_map, control);
+    const auto& result = selector->get_result();
+    EXPECT_EQ(result.T_stop, 0u) << name;
+    EXPECT_EQ(result.T_star, 0u) << name;
+    EXPECT_EQ(result.v_thresh, 0.0) << name;
+    EXPECT_EQ(result.num_dummies, 0u) << name;
+    EXPECT_EQ(result.dummy_multiplier_L, 0u) << name;
+    EXPECT_EQ(result.selected_var.size(), 0) << name;
+    selector->~Selector();
+    ::operator delete(memory, std::align_val_t(alignof(Selector)));
+}
+
+} // namespace
+
+/** @brief Before select() the result of every selector holds 0 in its numbers and no selection, whatever the
+ *  memory of the selector held before. */
+TEST(SelectorShape, TheResultBeforeSelectHoldsZeros) {
+    const Data d;
+    tc::TRexControl base;
+    small(base);
+    expectAnEmptyResultBeforeSelect<tc::TRexSelector>(d, base, "TRexSelector");
+    tda::TRexDAControl da;
+    small(da);
+    expectAnEmptyResultBeforeSelect<tda::TRexDASelector>(d, da, "TRexDASelector");
+    expectAnEmptyResultBeforeSelect<tg::TRexGVSSelector>(d, gvsControl(), "TRexGVSSelector");
+    ts::TRexScreeningControl screening;
+    small(screening);
+    expectAnEmptyResultBeforeSelect<ts::TRexScreeningSelector>(d, screening, "TRexScreeningSelector");
+    expectAnEmptyResultBeforeSelect<tt::TRexTikhonovSelector>(d, tikhonovControl(), "TRexTikhonovSelector");
 }
 
 // ========================================================================================

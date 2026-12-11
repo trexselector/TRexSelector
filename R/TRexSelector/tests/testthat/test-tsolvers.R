@@ -818,3 +818,25 @@ test_that("get_cp() takes the noise variance", {
   expect_equal(s$get_cp(2) - s$get_cp(1), s$get_rss() / 2 - s$get_rss(), tolerance = 1e-12)
   s$restore()
 })
+
+
+test_that("the tie seed and the Kahan interval are checked before they reach the solver", {
+  s <- tsolver_lars(X, D, y)
+  expect_error(s$set_tie_seed(-1), "set_tie_seed(): seed must be a whole number from 0 to 4294967295. Got: -1",
+               fixed = TRUE)
+  expect_error(s$set_tie_seed(NA), "Got: NA", fixed = TRUE)
+  expect_error(s$set_tie_seed(2^32), "Got: 4294967296", fixed = TRUE)
+  expect_identical(s$set_tie_seed(4294967295), s)
+  expect_error(s$set_kahan_refresh_interval(-1),
+               "set_kahan_refresh_interval(): interval must be a count of 0 or more. Got: -1", fixed = TRUE)
+  expect_error(s$set_kahan_refresh_interval(NA), "Got: NA", fixed = TRUE)
+  # 0 keeps the interval, and the solver says so in a warning of R
+  before <- s$get_kahan_refresh_interval()
+  expect_warning(s$set_kahan_refresh_interval(0), "Kahan refresh interval must be at least 1", fixed = TRUE)
+  expect_identical(s$get_kahan_refresh_interval(), before)
+  s$restore()
+  # The tie seed of the options: NA has no value, a negative seed draws from the entropy source
+  expect_error(tsolver_lars(X, D, y, options = tsolver_options(tie_seed = NA)),
+               "tsolver_options: tie_seed must be a whole number. Got: NA", fixed = TRUE)
+  tsolver_lars(X, D, y, options = tsolver_options(tie_seed = -1))$restore()
+})

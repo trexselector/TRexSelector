@@ -399,6 +399,21 @@ def test_tlars_set_kahan_refresh_interval(solver_data):
     assert solver.get_kahan_refresh_interval() == 20
 
 
+def test_the_kahan_setter_warns_in_python_and_refuses_a_negative_interval(solver_data):
+    # The warnings of the setter are UserWarnings, and a negative interval has no unsigned value
+    X, D, y, n, p = solver_data
+    solver = TSolverLARS(X, D, y)
+    before = solver.get_kahan_refresh_interval()
+    with pytest.warns(UserWarning, match="Kahan refresh interval must be at least 1"):
+        solver.set_kahan_refresh_interval(0)
+    assert solver.get_kahan_refresh_interval() == before
+    with pytest.warns(UserWarning, match="is large"):
+        solver.set_kahan_refresh_interval(1000)
+    assert solver.get_kahan_refresh_interval() == 1000
+    with pytest.raises(TypeError):
+        solver.set_kahan_refresh_interval(-1)
+
+
 def test_tlasso_get_num_removals(solver_data):
     X, D, y, n, p = solver_data
     solver = TSolverLASSO(X, D, y)

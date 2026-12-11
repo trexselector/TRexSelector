@@ -2,6 +2,7 @@
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
 #include "rcpp_trex_warnings.h"
+#include "rcpp_checked_numbers.h"
 #include <algorithm>
 #include "rcpp_trex_da.h"
 
@@ -46,8 +47,9 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
     if (control.containsElementNamed("rho_thresh_da")) params.rho_thresh_da = control["rho_thresh_da"];
 
     if (control.containsElementNamed("hc_grid_length")) {
+        // Checked before the conversion: -1 would become the largest count there is
         params.hc_grid_length =
-            static_cast<std::size_t>(Rcpp::as<int>(control["hc_grid_length"]));
+            trex_r::checked_count(Rcpp::as<double>(control["hc_grid_length"]), "hc_grid_length");
     }
 
     if (control.containsElementNamed("hc_linkage")) {

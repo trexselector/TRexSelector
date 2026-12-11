@@ -81,7 +81,8 @@ public:
     /** @brief Run the T-Rex sparse PCA selection. */
     void select() { trex_py::with_library_warnings([&]() { selector_->select(); }); }
 
-    /** @brief The result of the last select() call. Its fields are empty before select(). */
+    /** @brief The result of the last select() call, which the binding hands to Python as a copy. Its fields
+     *  are empty before select(). */
     const TRexSPCAResult& get_result() const { return selector_->get_result(); }
 
 private:
@@ -158,25 +159,25 @@ inline void bind_trex_spca(py::module& m) {
 
     py::class_<TRexSPCAResult>(m, "TRexSPCAResult",
         "Result of the T-Rex sparse PCA selector. A component without a selected variable has a "
-        "zero column in V and Z and the explained variance 0.")
+        "zero column in V and Z and the explained variance 0. The fields are read-only.")
         .def(py::init<>())
-        .def_readwrite("Z",            &TRexSPCAResult::Z,
+        .def_readonly("Z",            &TRexSPCAResult::Z,
                        "Scores of the sparse components (n x M): column m is the centered X times "
                        "column m of V.")
-        .def_readwrite("V",            &TRexSPCAResult::V,
+        .def_readonly("V",            &TRexSPCAResult::V,
                        "Sparse loadings (p x M), each column of unit L2 norm. In ACTIVE_SET mode the "
                        "non-zero entries of column m are the variables of active_sets[m]. In "
                        "THRESHOLDED mode they are the largest ordinary PCA loadings, as many as "
                        "active_sets[m] has entries, which can be other variables.")
-        .def_readwrite("active_sets",  &TRexSPCAResult::active_sets,
+        .def_readonly("active_sets",  &TRexSPCAResult::active_sets,
                        "Selected variables per component (list of M index lists, 0-based), the result "
                        "of the T-Rex+GVS runs, which aim to control the FDR. In THRESHOLDED "
                        "mode they can differ from the non-zero entries of V.")
-        .def_readwrite("adjusted_explained_variance",  &TRexSPCAResult::adjusted_explained_variance,
+        .def_readonly("adjusted_explained_variance",  &TRexSPCAResult::adjusted_explained_variance,
                        "Adjusted explained variance per component (length M): r_mm^2 / (n - 1), with "
                        "r_mm the m-th diagonal element of R in the QR decomposition Z = QR. The "
                        "adjustment accounts for sparse components that are not orthogonal.")
-        .def_readwrite("cumulative_explained_variance",&TRexSPCAResult::cumulative_explained_variance,
+        .def_readonly("cumulative_explained_variance",&TRexSPCAResult::cumulative_explained_variance,
                        "Cumulative adjusted explained variance as a fraction of the total variance of "
                        "the centered X (length M), between 0 and 1. It is not the PEV of Definition 1 "
                        "of the paper, whose denominator (signal EV plus mixed EV) needs the true "
@@ -236,9 +237,9 @@ inline void bind_trex_spca(py::module& m) {
              "design in place and restores it on return, whatever the scaling mode.")
         .def("select",    &PyTRexSPCASelector::select,
              "Run the T-Rex sparse PCA selection.")
-        .def("get_result", &PyTRexSPCASelector::get_result,
-             py::return_value_policy::reference_internal,
-             "The TRexSPCAResult of the last select().");
+        .def("get_result", &PyTRexSPCASelector::get_result, py::return_value_policy::copy,
+             "The TRexSPCAResult of the last select(), as a copy that Python owns: its arrays stay "
+             "valid when the selector runs again or is gone, and nothing reaches back into the selector.");
 }
 
 // =====================================================================================

@@ -613,7 +613,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // ridge_cv_fit
-void ridge_cv_fit(XPtr<ridge_cv> ptr, Rcpp::NumericMatrix X, const Eigen::VectorXd& y, int num_folds, int n_lambda, double lambda_ratio, unsigned int seed);
+void ridge_cv_fit(XPtr<ridge_cv> ptr, Rcpp::NumericMatrix X, const Eigen::VectorXd& y, int num_folds, int n_lambda, double lambda_ratio, double seed);
 RcppExport SEXP _TRexSelector_ridge_cv_fit(SEXP ptrSEXP, SEXP XSEXP, SEXP ySEXP, SEXP num_foldsSEXP, SEXP n_lambdaSEXP, SEXP lambda_ratioSEXP, SEXP seedSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -623,13 +623,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type num_folds(num_foldsSEXP);
     Rcpp::traits::input_parameter< int >::type n_lambda(n_lambdaSEXP);
     Rcpp::traits::input_parameter< double >::type lambda_ratio(lambda_ratioSEXP);
-    Rcpp::traits::input_parameter< unsigned int >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
     ridge_cv_fit(ptr, X, y, num_folds, n_lambda, lambda_ratio, seed);
     return R_NilValue;
 END_RCPP
 }
 // ridge_cv_fit_mmap
-void ridge_cv_fit_mmap(XPtr<ridge_cv> ptr, XPtr<MmapMatrixD> mmap_ptr, const Eigen::VectorXd& y, int num_folds, int n_lambda, double lambda_ratio, unsigned int seed);
+void ridge_cv_fit_mmap(XPtr<ridge_cv> ptr, XPtr<MmapMatrixD> mmap_ptr, const Eigen::VectorXd& y, int num_folds, int n_lambda, double lambda_ratio, double seed);
 RcppExport SEXP _TRexSelector_ridge_cv_fit_mmap(SEXP ptrSEXP, SEXP mmap_ptrSEXP, SEXP ySEXP, SEXP num_foldsSEXP, SEXP n_lambdaSEXP, SEXP lambda_ratioSEXP, SEXP seedSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -639,7 +639,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type num_folds(num_foldsSEXP);
     Rcpp::traits::input_parameter< int >::type n_lambda(n_lambdaSEXP);
     Rcpp::traits::input_parameter< double >::type lambda_ratio(lambda_ratioSEXP);
-    Rcpp::traits::input_parameter< unsigned int >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
     ridge_cv_fit_mmap(ptr, mmap_ptr, y, num_folds, n_lambda, lambda_ratio, seed);
     return R_NilValue;
 END_RCPP
@@ -936,7 +936,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // enet_cv_fit
-void enet_cv_fit(XPtr<enet_cv> ptr, Rcpp::NumericMatrix X, const Eigen::VectorXd& y, double alpha, int n_folds, int n_lambda, double lambda_min_ratio, unsigned int seed, bool standardize, bool intercept, int max_iter, double tol);
+void enet_cv_fit(XPtr<enet_cv> ptr, Rcpp::NumericMatrix X, const Eigen::VectorXd& y, double alpha, int n_folds, int n_lambda, double lambda_min_ratio, double seed, bool standardize, bool intercept, int max_iter, double tol);
 RcppExport SEXP _TRexSelector_enet_cv_fit(SEXP ptrSEXP, SEXP XSEXP, SEXP ySEXP, SEXP alphaSEXP, SEXP n_foldsSEXP, SEXP n_lambdaSEXP, SEXP lambda_min_ratioSEXP, SEXP seedSEXP, SEXP standardizeSEXP, SEXP interceptSEXP, SEXP max_iterSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -947,7 +947,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type n_folds(n_foldsSEXP);
     Rcpp::traits::input_parameter< int >::type n_lambda(n_lambdaSEXP);
     Rcpp::traits::input_parameter< double >::type lambda_min_ratio(lambda_min_ratioSEXP);
-    Rcpp::traits::input_parameter< unsigned int >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< bool >::type standardize(standardizeSEXP);
     Rcpp::traits::input_parameter< bool >::type intercept(interceptSEXP);
     Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
@@ -957,7 +957,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // enet_cv_fit_mmap
-void enet_cv_fit_mmap(XPtr<enet_cv> ptr, XPtr<MmapMatrixD> mmap_ptr, const Eigen::VectorXd& y, double alpha, int n_folds, int n_lambda, double lambda_min_ratio, unsigned int seed, bool standardize, bool intercept, int max_iter, double tol);
+void enet_cv_fit_mmap(XPtr<enet_cv> ptr, XPtr<MmapMatrixD> mmap_ptr, const Eigen::VectorXd& y, double alpha, int n_folds, int n_lambda, double lambda_min_ratio, double seed, bool standardize, bool intercept, int max_iter, double tol);
 RcppExport SEXP _TRexSelector_enet_cv_fit_mmap(SEXP ptrSEXP, SEXP mmap_ptrSEXP, SEXP ySEXP, SEXP alphaSEXP, SEXP n_foldsSEXP, SEXP n_lambdaSEXP, SEXP lambda_min_ratioSEXP, SEXP seedSEXP, SEXP standardizeSEXP, SEXP interceptSEXP, SEXP max_iterSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -968,7 +968,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type n_folds(n_foldsSEXP);
     Rcpp::traits::input_parameter< int >::type n_lambda(n_lambdaSEXP);
     Rcpp::traits::input_parameter< double >::type lambda_min_ratio(lambda_min_ratioSEXP);
-    Rcpp::traits::input_parameter< unsigned int >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< bool >::type standardize(standardizeSEXP);
     Rcpp::traits::input_parameter< bool >::type intercept(interceptSEXP);
     Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);

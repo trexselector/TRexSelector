@@ -269,7 +269,10 @@ public:
     std::size_t get_kahan_refresh_interval() const { return solver_->get_kahan_refresh_interval(); }
 
     /** @brief Set the Kahan summation refresh interval (TLARS-specific). */
-    void set_kahan_refresh_interval(std::size_t interval) { solver_->set_kahan_refresh_interval(interval); }
+    void set_kahan_refresh_interval(std::size_t interval) {
+        // The setter warns about an interval of 0 and about a large one
+        trex_py::with_library_warnings([&]() { solver_->set_kahan_refresh_interval(interval); });
+    }
 
     /** @brief Get total number of variable removals (TLASSO/TSTAGEWISE/TENET-specific). */
     std::size_t get_num_removals() const { return solver_->get_num_removals(); }

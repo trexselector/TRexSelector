@@ -2138,7 +2138,7 @@ class TRexSPCAControl(TRexGVSControl):
         ...
 class TRexSPCAResult:
     """
-    Result of the T-Rex sparse PCA selector. A component without a selected variable has a zero column in V and Z and the explained variance 0.
+    Result of the T-Rex sparse PCA selector. A component without a selected variable has a zero column in V and Z and the explained variance 0. The fields are read-only.
     """
     def __init__(self) -> None:
         ...
@@ -2147,41 +2147,26 @@ class TRexSPCAResult:
         """
         Sparse loadings (p x M), each column of unit L2 norm. In ACTIVE_SET mode the non-zero entries of column m are the variables of active_sets[m]. In THRESHOLDED mode they are the largest ordinary PCA loadings, as many as active_sets[m] has entries, which can be other variables.
         """
-    @V.setter
-    def V(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
-        ...
     @property
     def Z(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
         Scores of the sparse components (n x M): column m is the centered X times column m of V.
         """
-    @Z.setter
-    def Z(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
-        ...
     @property
     def active_sets(self) -> list[list[int]]:
         """
         Selected variables per component (list of M index lists, 0-based), the result of the T-Rex+GVS runs, which aim to control the FDR. In THRESHOLDED mode they can differ from the non-zero entries of V.
         """
-    @active_sets.setter
-    def active_sets(self, arg0: collections.abc.Sequence[collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]]) -> None:
-        ...
     @property
     def adjusted_explained_variance(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Adjusted explained variance per component (length M): r_mm^2 / (n - 1), with r_mm the m-th diagonal element of R in the QR decomposition Z = QR. The adjustment accounts for sparse components that are not orthogonal.
         """
-    @adjusted_explained_variance.setter
-    def adjusted_explained_variance(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
-        ...
     @property
     def cumulative_explained_variance(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Cumulative adjusted explained variance as a fraction of the total variance of the centered X (length M), between 0 and 1. It is not the PEV of Definition 1 of the paper, whose denominator (signal EV plus mixed EV) needs the true support.
         """
-    @cumulative_explained_variance.setter
-    def cumulative_explained_variance(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
-        ...
 class TRexSPCASelector:
     """
     T-Rex sparse PCA selector (T-Rex+SPCA): sparse principal components whose non-zero
@@ -2227,7 +2212,7 @@ class TRexSPCASelector:
         """
     def get_result(self) -> TRexSPCAResult:
         """
-        The TRexSPCAResult of the last select().
+        The TRexSPCAResult of the last select(), as a copy that Python owns: its arrays stay valid when the selector runs again or is gone, and nothing reaches back into the selector.
         """
     def select(self) -> None:
         """

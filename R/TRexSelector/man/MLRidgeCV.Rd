@@ -209,7 +209,7 @@ not modify \code{X}).}
       \item{\code{n_folds}}{Number of folds (default 10).}
       \item{\code{n_lambda}}{Number of lambdas in the path (default 100).}
       \item{\code{lambda_ratio}}{Ratio of max to min lambda (default 1000).}
-      \item{\code{seed}}{Random seed for CV splits (default 0).}
+      \item{\code{seed}}{Random seed for CV splits (default 0), a whole number from 0 to 4294967295.}
     }
     \if{html}{\out{</div>}}
   }

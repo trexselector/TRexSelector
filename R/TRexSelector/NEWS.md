@@ -185,6 +185,23 @@
 
 ## Fixed
 
+* A count of a control list is checked before it reaches the library. A negative or missing `K`,
+  `max_dummy_multiplier`, `tloop_max_stagnant_steps` or `hc_grid_length` stops with an error that names the
+  argument, such as "K must be a count of 0 or more. Got: -1". In 2.0.3 such a value went through a conversion
+  that C++ leaves undefined. On an Apple silicon Mac `K = -1` was read as 0 and refused with "Got: 0", and
+  `hc_grid_length = -1` ended the R session. The range of a count stays with the library, so `K = 1` stops
+  with its text as before.
+* `set_tie_seed()` of a T-solver stops for a seed that is negative, missing or above 4294967295, and so does
+  `tsolver_options(tie_seed = NA)` when the solver is built. In 2.0.3 such a value was converted without a
+  check and the call returned without a word. A negative `tie_seed` of the options keeps its meaning, a seed
+  from the entropy source.
+* `set_kahan_refresh_interval()` of a T-solver of the LARS family stops for a negative or missing interval. In
+  2.0.3 an interval of -1 was stored as the largest count there is, so the refresh never ran, and the solver
+  reported an interval of -1. The two warnings of the setter, for an interval of 0 and for a large one, are
+  warnings of R now and can be caught.
+* `fit()` of `ml_ridge_cv()` and of `ml_elastic_net_cv()` stops for a seed that is negative, missing or above
+  4294967295, and takes a seed above the integers of R. In 2.0.3 a negative or missing seed was converted
+  without a check.
 * `metric_fdp_dense()` and `metric_tpp_dense()`, the new names of `trex_fdp_dense()` and `trex_tpp_dense()`,
   count a coefficient as zero when its absolute value is at most machine epsilon, `.Machine$double.eps`, by
   default. The default of `eps` was 1e-15, while the C++ library and the 1.x versions of the package use

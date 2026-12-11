@@ -254,7 +254,7 @@ zero-copy; \code{"READ_ONLY"} suffices, the fit does not modify X).}
       \item{\code{n_lambda}}{Grid size (default 100).}
       \item{\code{lambda_min_ratio}}{Ratio lambda_min/lambda_max; negative (default)
 auto-selects glmnet's rule.}
-      \item{\code{seed}}{Fold-permutation RNG seed (default 0).}
+      \item{\code{seed}}{Fold-permutation RNG seed (default 0), a whole number from 0 to 4294967295.}
       \item{\code{standardize}}{Standardize columns to unit SD (default TRUE).}
       \item{\code{intercept}}{Fit an unpenalized intercept (default TRUE).}
       \item{\code{max_iter}}{Max CD sweeps per lambda (default 100000).}
