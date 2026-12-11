@@ -353,7 +353,7 @@ public:
      *
      * @return Screening result with selected variables and metadata.
      *
-     * @throws std::runtime_error if the selector was constructed on a response matrix Y
+     * @throws std::logic_error if the selector was constructed on a response matrix Y
      *         (use screen_phenotypes() instead).
      * @throws std::logic_error if the selector has run already. A selector runs once, as
      *         the selectors of the T-Rex family.
@@ -366,7 +366,7 @@ public:
      *
      * @return Screening results for all phenotypes with selected variables and metadata.
      *
-     * @throws std::runtime_error if the selector was constructed on a response vector y
+     * @throws std::logic_error if the selector was constructed on a response vector y
      *         (use screen_phenotype() instead).
      * @throws std::logic_error if the selector has run already.
      */

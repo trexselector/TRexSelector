@@ -70,7 +70,7 @@ inline const char* linkage_name(hac::LinkageMethod linkage) noexcept {
  *
  * @return Full merge sequence (dendrogram).
  *
- * @throws std::invalid_argument on an unsupported linkage method.
+ * @throws std::logic_error on an unsupported linkage method, which the selectors refuse at construction.
  */
 inline std::vector<hac::MergeStep> run_corr_hac(
     Eigen::Map<Eigen::MatrixXd>& X,
@@ -94,7 +94,7 @@ inline std::vector<hac::MergeStep> run_corr_hac(
             return hac::AgglomerativeClustering::cluster<
                 MapType, CorrDist, hac::LinkageMethod::WPGMA>(X, /*use_memory_mapping=*/false, verbose);
         default:
-            throw std::invalid_argument(
+            throw std::logic_error(
                 "T-Rex selector (dummy clustering): unsupported linkage method.");
     }
 }

@@ -645,9 +645,8 @@ public:
      *   and so does `run_pilot_only()` after `select()`.
      *   Requires `lambda2 < 0` and the pilot rule as `lambda2_method`.
      *
-     * @throws std::invalid_argument when the control does not request the
-     *         pilot rule.
-     * @throws std::runtime_error when the selector has run already or gave
+     * @throws std::logic_error when the control does not request the
+     *         pilot rule, and when the selector has run already or gave
      *         X back before.
      */
     const Lambda2PilotResult& run_pilot_only();

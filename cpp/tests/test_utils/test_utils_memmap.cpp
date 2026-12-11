@@ -181,8 +181,8 @@ TEST(MemMapTest, ReadOnlyFileHandsOutAReaderMap) {
         MemoryMappedMatrix<double> reader(temp_file, rows, cols, AccessMode::READ_ONLY);
         EXPECT_EQ(reader.mode(), AccessMode::READ_ONLY);
 
-        EXPECT_THROW(reader.get_map(), std::runtime_error);
-        EXPECT_THROW(reader.get_map_for(true), std::runtime_error);
+        EXPECT_THROW(reader.get_map(), std::logic_error);
+        EXPECT_THROW(reader.get_map_for(true), std::logic_error);
 
         const Eigen::Map<Eigen::MatrixXd> view = reader.get_reader_map();
         EXPECT_DOUBLE_EQ(view(0, 0), 2.5);
@@ -382,15 +382,15 @@ TEST(MemMapTest, CloseKeepsTheDataAndRefusesAccess) {
 
     // Every access to the data is refused
     const auto& const_mm = mm;
-    EXPECT_THROW(mm.get_map(), std::runtime_error);
-    EXPECT_THROW(const_mm.get_map(), std::runtime_error);
-    EXPECT_THROW(mm.get_reader_map(), std::runtime_error);
-    EXPECT_THROW(mm.get_map_for(true), std::runtime_error);
-    EXPECT_THROW(mm.get_map_for(false), std::runtime_error);
-    EXPECT_THROW(mm.data(), std::runtime_error);
-    EXPECT_THROW(const_mm.data(), std::runtime_error);
-    EXPECT_THROW(mm(0, 0) = 1.0, std::runtime_error);
-    EXPECT_THROW(const_mm(0, 0), std::runtime_error);
+    EXPECT_THROW(mm.get_map(), std::logic_error);
+    EXPECT_THROW(const_mm.get_map(), std::logic_error);
+    EXPECT_THROW(mm.get_reader_map(), std::logic_error);
+    EXPECT_THROW(mm.get_map_for(true), std::logic_error);
+    EXPECT_THROW(mm.get_map_for(false), std::logic_error);
+    EXPECT_THROW(mm.data(), std::logic_error);
+    EXPECT_THROW(const_mm.data(), std::logic_error);
+    EXPECT_THROW(mm(0, 0) = 1.0, std::logic_error);
+    EXPECT_THROW(const_mm(0, 0), std::logic_error);
 
     // The file is released and holds the data
     EXPECT_TRUE(std::filesystem::exists(file));
@@ -425,9 +425,9 @@ TEST(MemMapTest, WriteBlockWritesOneBlockAndRefusesTheRest) {
 
     mm.close();
     MemoryMappedMatrix<double> reader(file, 3, 4, AccessMode::READ_ONLY);
-    EXPECT_THROW(reader.write_block(0, 2, 0, 2, block), std::runtime_error);
+    EXPECT_THROW(reader.write_block(0, 2, 0, 2, block), std::logic_error);
     EXPECT_TRUE(reader.get_reader_map() == expected);
-    EXPECT_THROW(mm.write_block(0, 2, 0, 2, block), std::runtime_error);      // closed
+    EXPECT_THROW(mm.write_block(0, 2, 0, 2, block), std::logic_error);      // closed
 }
 
 
@@ -443,7 +443,7 @@ TEST(MemMapTest, UnlinkRemovesTheFile) {
     EXPECT_FALSE(std::filesystem::exists(file));
     EXPECT_FALSE(mm.is_open());
     EXPECT_FALSE(mm.info().is_open);
-    EXPECT_THROW(mm.get_map(), std::runtime_error);
+    EXPECT_THROW(mm.get_map(), std::logic_error);
 
     // The file is gone already: no error, and the answer is false
     EXPECT_FALSE(mm.unlink());

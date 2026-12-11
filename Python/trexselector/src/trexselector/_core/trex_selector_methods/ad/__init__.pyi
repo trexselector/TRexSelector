@@ -2853,7 +2853,7 @@ class TRexTikhonovSelector(TRexSelector):
         """
     def run_pilot_only(self) -> Lambda2PilotResult:
         """
-        Run only the lambda2 pilot (the cluster model, the pilot experiments and the pick), give X back and return the Lambda2PilotResult. It needs lambda2 < 0 and lambda2_method = PILOT_KNEE (ValueError otherwise). A selector runs once: after it select() and run_pilot_only() raise RuntimeError, and so does run_pilot_only() after select().
+        Run only the lambda2 pilot (the cluster model, the pilot experiments and the pick), give X back and return the Lambda2PilotResult. It needs lambda2 < 0 and lambda2_method = PILOT_KNEE (RuntimeError otherwise). A selector runs once: after it select() and run_pilot_only() raise RuntimeError, and so does run_pilot_only() after select().
         """
 class TSolverParams:
     """

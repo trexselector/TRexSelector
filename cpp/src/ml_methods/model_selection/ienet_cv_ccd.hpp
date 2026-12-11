@@ -1199,7 +1199,7 @@ private:
 
     void check_fitted() const {
         if (!fitted_)
-            throw std::runtime_error(
+            throw std::logic_error(
                 "lambda2 rule CV_*_IEN_CCD: call fit() before using this method");
     }
 

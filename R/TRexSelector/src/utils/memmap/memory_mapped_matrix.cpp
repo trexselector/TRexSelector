@@ -249,7 +249,7 @@ bool MemoryMappedMatrix<Scalar>::unlink() {
 template<typename Scalar>
 void MemoryMappedMatrix<Scalar>::require_open() const {
     if (!mapped_region_) {
-        throw std::runtime_error(
+        throw std::logic_error(
             "MemoryMappedMatrix: the matrix of the file '" + filename_ + "' is closed. close() and "
             "unlink() release the mapping, and the data is read through a new object.");
     }
@@ -276,7 +276,7 @@ template<typename Scalar>
 typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_map() {
     require_open();
     if (mode_ == AccessMode::READ_ONLY) {
-        throw std::runtime_error(
+        throw std::logic_error(
             "Cannot return mutable Eigen::Map in ReadOnly mode. A selector that "
             "standardizes the design in place, a T-solver with normalize or "
             "intercept on and every other writer need the file opened in "
@@ -311,7 +311,7 @@ template<typename Scalar>
 Scalar* MemoryMappedMatrix<Scalar>::data() {
     require_open();
     if (mode_ == AccessMode::READ_ONLY) {
-        throw std::runtime_error("Cannot return mutable pointer in ReadOnly mode");
+        throw std::logic_error("Cannot return mutable pointer in ReadOnly mode");
     }
     return reinterpret_cast<Scalar*>(mapped_region_->get_address());
 }
@@ -331,7 +331,7 @@ template<typename Scalar>
 Scalar& MemoryMappedMatrix<Scalar>::operator()(std::size_t row, std::size_t col) {
     require_open();
     if (mode_ == AccessMode::READ_ONLY) {
-        throw std::runtime_error("Cannot write element: matrix is in ReadOnly mode");
+        throw std::logic_error("Cannot write element: matrix is in ReadOnly mode");
     }
     if (row >= rows_ || col >= cols_) {
         throw std::out_of_range(

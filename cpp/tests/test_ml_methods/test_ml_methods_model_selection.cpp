@@ -582,8 +582,8 @@ TEST(TikhonovCvSvdTest, ValidationAndDegenerateThrows) {
 
     // Pre-fit accessors.
     tikhonov_cv_svd unfitted;
-    EXPECT_THROW(unfitted.get_cv_min(), std::runtime_error);
-    EXPECT_THROW(unfitted.get_cv_1se(), std::runtime_error);
+    EXPECT_THROW(unfitted.get_cv_min(), std::logic_error);
+    EXPECT_THROW(unfitted.get_cv_1se(), std::logic_error);
 
     // Non-contiguous group ids.
     Eigen::VectorXi bad_groups = Eigen::VectorXi::Zero(p);
@@ -848,7 +848,7 @@ TEST(IenetCvCcdTest, DiagnosticsDescribeTheChosenPick) {
               cv.diagnostics(false).at_grid_edge || cv.diagnostics(true).at_grid_edge);
 
     ienet_cv_ccd unfitted;
-    EXPECT_THROW(unfitted.diagnostics(false), std::runtime_error);
+    EXPECT_THROW(unfitted.diagnostics(false), std::logic_error);
 }
 
 
@@ -1229,8 +1229,8 @@ TEST(IenetCvCcdTest, ValidationThrows) {
 
     // Pre-fit accessors.
     ienet_cv_ccd unfitted;
-    EXPECT_THROW(unfitted.get_cv_min(), std::runtime_error);
-    EXPECT_THROW(unfitted.get_cv_1se(), std::runtime_error);
+    EXPECT_THROW(unfitted.get_cv_min(), std::logic_error);
+    EXPECT_THROW(unfitted.get_cv_1se(), std::logic_error);
 
     // Non-contiguous group ids.
     Eigen::VectorXi bad_groups = Eigen::VectorXi::Zero(p);

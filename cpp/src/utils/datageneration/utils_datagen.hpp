@@ -611,13 +611,13 @@ public:
 
     /** @brief Get the memory-mapped dummy matrix. */
     auto get_D() {
-        if (!D_mmap_) throw std::runtime_error("Dummy matrix was not allocated/mapped.");
+        if (!D_mmap_) throw std::logic_error("Dummy matrix was not allocated/mapped.");
         return D_mmap_->get_map();
     }
 
     /** @brief Get the memory-mapped dummy matrix (read-only). */
     auto get_D() const {
-        if (!D_mmap_) throw std::runtime_error("Dummy matrix was not allocated/mapped.");
+        if (!D_mmap_) throw std::logic_error("Dummy matrix was not allocated/mapped.");
         return D_mmap_->get_map();
     }
 

@@ -101,6 +101,7 @@ add_trex_test(test_trex_selector_shape test_trex_selector_methods/ad/test_trex_s
 add_trex_test(test_trex_construction_checks test_trex_selector_methods/ad/test_trex_construction_checks.cpp)
 add_trex_test(test_ml_methods_agglomerative_guards test_ml_methods/test_ml_methods_agglomerative_guards.cpp)
 add_trex_test(test_utils_checked_arith test_utils/test_utils_checked_arith.cpp)
+add_trex_test(test_exception_classes test_utils/test_exception_classes.cpp)
 add_trex_test(test_utils_disk_space test_utils/test_utils_disk_space.cpp)
 # Thread hygiene: the OpenMP half runs in every OpenMP build (skipped in the
 # single-threaded one, TREX_WITH_OPENMP=OFF); the Eigen half is

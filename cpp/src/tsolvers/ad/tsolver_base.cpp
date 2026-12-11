@@ -781,14 +781,14 @@ void TSolverBase::apply_exchangeable_tie_break(std::vector<std::size_t>& new_var
 
 Eigen::VectorXd TSolverBase::get_beta(int step) const {
     if (betaPathSparse_.empty()) {
-        throw std::runtime_error(
+        throw std::logic_error(
             concat_msg(solver_type_to_string(), ": get_beta(): No path available.")
         );
     }
     std::size_t use_step = (step < 0) ? betaPathSparse_.size() - 1
                                       : static_cast<std::size_t>(step);
     if (use_step >= betaPathSparse_.size()) {
-        throw std::invalid_argument(
+        throw std::out_of_range(
             concat_msg(solver_type_to_string(), ": get_beta(): step ", step,
                       " out of range [0, ", betaPathSparse_.size() - 1, "].")
         );
@@ -934,13 +934,13 @@ void TSolverBase::log_info(const std::string& msg) const { log_msg("[Info] " + m
 
 void TSolverBase::validate_connected() const {
     if (!is_connected_ || !X_.has_value()) {
-        throw std::runtime_error(
+        throw std::logic_error(
             concat_msg(solver_type_to_string(), " is not connected to design matrix. Call reconnect().")
         );
     }
 
     if (num_dummies_ > 0 && !D_.has_value()) {
-        throw std::runtime_error(
+        throw std::logic_error(
             concat_msg(solver_type_to_string(), " is not connected to dummy matrix. Call reconnect().")
         );
     }
@@ -955,7 +955,7 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     const bool other_x = X_.has_value() && X.data() != X_->data();
     const bool other_d = num_dummies_ > 0 && D_.has_value() && D.data() != D_->data();
     if (holds_preprocessed_.value && (other_x || other_d)) {
-        throw std::runtime_error(
+        throw std::invalid_argument(
             concat_msg(
                 solver_type_to_string(), ": reconnect(): the solver holds X and D preprocessed in place and "
                 "writes them back through its views, so it rebinds only to the same matrices. restore() "
@@ -964,14 +964,14 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
         );
     }
     if (static_cast<std::size_t>(X.cols()) != p_original_ || X.rows() == 0) {
-        throw std::runtime_error(
+        throw std::invalid_argument(
             concat_msg(
                 solver_type_to_string(), ": reconnect(): X dimensions do not match serialized state."
             )
         );
     }
     if (static_cast<std::size_t>(D.cols()) != num_dummies_ || D.rows() != X.rows()) {
-        throw std::runtime_error(
+        throw std::invalid_argument(
             concat_msg(
                 solver_type_to_string(), ": reconnect(): D dimensions do not match serialized state."
             )
@@ -979,7 +979,7 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     }
     // The response of the state fixes n; a solver without one (a wrapper) takes any n
     if (y_.size() > 0 && y_.size() != X.rows()) {
-        throw std::runtime_error(
+        throw std::invalid_argument(
             concat_msg(
                 solver_type_to_string(), ": reconnect(): X dimensions do not match serialized state: ",
                 X.rows(), " rows, and the response has ", y_.size(), "."

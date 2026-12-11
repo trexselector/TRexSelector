@@ -179,7 +179,7 @@ TEST(TSolverMmapTest, ReaderRunsOnReadOnlyMemoryMappedFiles) {
         mm::MemoryMappedMatrix<double> X_mapped(X_file, X.rows(), X.cols(), mm::AccessMode::READ_ONLY);
         mm::MemoryMappedMatrix<double> D_mapped(D_file, D.rows(), D.cols(), mm::AccessMode::READ_ONLY);
 
-        EXPECT_THROW(X_mapped.get_map_for(writer.writes_design()), std::runtime_error);
+        EXPECT_THROW(X_mapped.get_map_for(writer.writes_design()), std::logic_error);
 
         auto X_map = X_mapped.get_map_for(reader.writes_design());
         auto D_map = D_mapped.get_map_for(reader.writes_design());

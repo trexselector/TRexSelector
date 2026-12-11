@@ -113,8 +113,8 @@ TEST(TSolverGettersTest, GetBetaStepOutOfRangeThrows) {
     Eigen::Index n_cols = solver.get_beta_path().dense().cols();
     EXPECT_NO_THROW(solver.get_beta(static_cast<int>(n_cols) - 1));
     EXPECT_NO_THROW(solver.get_beta(-1));
-    EXPECT_THROW(solver.get_beta(static_cast<int>(n_cols)), std::invalid_argument);
-    EXPECT_THROW(solver.get_beta(1000000), std::invalid_argument);
+    EXPECT_THROW(solver.get_beta(static_cast<int>(n_cols)), std::out_of_range);
+    EXPECT_THROW(solver.get_beta(1000000), std::out_of_range);
 }
 
 

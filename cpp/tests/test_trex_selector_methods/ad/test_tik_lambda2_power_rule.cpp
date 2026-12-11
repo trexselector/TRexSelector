@@ -542,7 +542,7 @@ TEST(PostSelectionCriteria, OlsRefit_RecoversAndValidates) {
     EXPECT_NEAR(none.rss, none.tss, kTol);
     EXPECT_EQ(none.k, 0);
 
-    EXPECT_THROW(ms::ols_refit(X, y, {6}), std::invalid_argument);
+    EXPECT_THROW(ms::ols_refit(X, y, {6}), std::out_of_range);
     EXPECT_THROW(ms::ols_refit(X, Eigen::VectorXd::Zero(49), {1}), std::invalid_argument);
 }
 
@@ -955,8 +955,8 @@ TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
         ctrl.verbose = false;
         TRexTikhonovSelector selector(Xm, ym, ctrl);
         const double pick = selector.run_pilot_only().lambda2;
-        EXPECT_THROW(selector.select(), std::runtime_error);
-        EXPECT_THROW(selector.run_pilot_only(), std::runtime_error);
+        EXPECT_THROW(selector.select(), std::logic_error);
+        EXPECT_THROW(selector.run_pilot_only(), std::logic_error);
         EXPECT_DOUBLE_EQ(selector.get_lambda2_used(), pick);
         EXPECT_TRUE(X.isApprox(d.X));
     }
@@ -968,8 +968,8 @@ TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
         TRexTikhonovSelector selector(Xm, ym, ctrl);
         selector.select();
         const std::vector<std::size_t> first = selector.get_selected_indices();
-        EXPECT_THROW(selector.run_pilot_only(), std::runtime_error);
-        EXPECT_THROW(selector.select(), std::runtime_error);
+        EXPECT_THROW(selector.run_pilot_only(), std::logic_error);
+        EXPECT_THROW(selector.select(), std::logic_error);
         EXPECT_EQ(selector.get_selected_indices(), first);
         EXPECT_TRUE(X.isApprox(d.X));
     }
@@ -983,7 +983,7 @@ TEST(TikLambda2Pilot, RunPilotOnlyAndSelectExcludeEachOther) {
         fixed.seed = 2026;
         fixed.verbose = false;
         TRexTikhonovSelector selector(Xm, ym, fixed);
-        EXPECT_THROW(selector.run_pilot_only(), std::invalid_argument);
+        EXPECT_THROW(selector.run_pilot_only(), std::logic_error);
         EXPECT_NO_THROW(selector.select());
     }
 }

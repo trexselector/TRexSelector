@@ -726,8 +726,8 @@ TEST(ScalingNone, SelectorsReadAReadOnlyMemoryMappedDesign) {
         mm::MemoryMappedMatrix<double> mapped(file, design.rows(), design.cols(), mm::AccessMode::READ_ONLY);
 
         // The refusal: L2 and ZSCORE standardize the design in place.
-        EXPECT_THROW(mapped.get_map_for(dn::writes_design(dn::ScalingMode::L2)), std::runtime_error);
-        EXPECT_THROW(mapped.get_map_for(dn::writes_design(dn::ScalingMode::ZSCORE)), std::runtime_error);
+        EXPECT_THROW(mapped.get_map_for(dn::writes_design(dn::ScalingMode::L2)), std::logic_error);
+        EXPECT_THROW(mapped.get_map_for(dn::writes_design(dn::ScalingMode::ZSCORE)), std::logic_error);
 
         // The base selector
         {

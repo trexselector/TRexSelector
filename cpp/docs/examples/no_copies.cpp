@@ -73,7 +73,7 @@ int main() {
     TSolverLARS w1(X_map, D_map, y_map);   // a writer: normalize and intercept on
     try {
         TSolverLASSO w2(X_map, D_map, y_map);   // a second writer on claimed matrices
-    } catch (const std::runtime_error& e) {
+    } catch (const std::logic_error& e) {
         std::cout << "error: " << std::string(e.what()).substr(0, 90) << " ...\n";
     }
     w1.restore(X_map, D_map, y_map);

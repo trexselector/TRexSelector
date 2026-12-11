@@ -119,7 +119,7 @@ TEST(BufferRegistry, ClaimReleaseAndRaii) {
     EXPECT_FALSE(bufreg::is_claimed(ptr));
     bufreg::claim_or_throw(ptr, "first");
     EXPECT_TRUE(bufreg::is_claimed(ptr));
-    EXPECT_THROW(bufreg::claim_or_throw(ptr, "second"), std::runtime_error);
+    EXPECT_THROW(bufreg::claim_or_throw(ptr, "second"), std::logic_error);
     bufreg::release(ptr);
     EXPECT_FALSE(bufreg::is_claimed(ptr));
 
@@ -165,15 +165,15 @@ TEST_F(TSolverBufferGuardTest, SecondWriterOnLiveBufferThrows) {
     EXPECT_TRUE(bufreg::is_claimed(D.data()));
 
     // Same family or another family: the buffer is the buffer.
-    EXPECT_THROW(TSolverStagewise second(Xm, Dm, ym, writer()), std::runtime_error);
-    EXPECT_THROW(TSolverLARS third(Xm, Dm, ym, writer()), std::runtime_error);
-    EXPECT_THROW(TSolverOMP fourth(Xm, Dm, ym, writer()), std::runtime_error);
+    EXPECT_THROW(TSolverStagewise second(Xm, Dm, ym, writer()), std::logic_error);
+    EXPECT_THROW(TSolverLARS third(Xm, Dm, ym, writer()), std::logic_error);
+    EXPECT_THROW(TSolverOMP fourth(Xm, Dm, ym, writer()), std::logic_error);
 
     // The message tells the user what to do
     try {
         TSolverLARS again(Xm, Dm, ym, writer());
         FAIL() << "expected a throw";
-    } catch (const std::runtime_error& e) {
+    } catch (const std::logic_error& e) {
         const std::string msg = e.what();
         EXPECT_NE(msg.find("already held"), std::string::npos);
         EXPECT_NE(msg.find("normalize = false"), std::string::npos);
@@ -325,7 +325,7 @@ TEST_F(TSolverBufferGuardTest, MoveTransfersTheClaimAndTheWriteBack) {
         EXPECT_TRUE(dst.holds_preprocessed());
         EXPECT_TRUE(bufreg::is_claimed(X.data()));
         // dst owns the claim: a second writer still throws
-        EXPECT_THROW(TSolverLARS w(Xm, Dm, ym, writer()), std::runtime_error);
+        EXPECT_THROW(TSolverLARS w(Xm, Dm, ym, writer()), std::logic_error);
         // src is destroyed first (reverse order) and must leave X alone: the
         // data is still preprocessed when dst's destructor writes it back.
     }
@@ -510,7 +510,7 @@ TEST_F(TSolverBufferGuardTest, SelectorAndWriterSolverShareTheRegistry) {
         TRexSelector sel(Xm, ym, ctrl);
         EXPECT_TRUE(bufreg::is_claimed(X.data()));
         // A writer solver on the selector's X must throw
-        EXPECT_THROW(TSolverLARS w(Xm, Dm, ym, writer()), std::runtime_error);
+        EXPECT_THROW(TSolverLARS w(Xm, Dm, ym, writer()), std::logic_error);
         // A reader is fine
         EXPECT_NO_THROW(TSolverLARS r(Xm, Dm, ym, reader()));
     }
@@ -522,7 +522,7 @@ TEST_F(TSolverBufferGuardTest, SelectorAndWriterSolverShareTheRegistry) {
         ctrl.tFDR = 0.2;
         ctrl.seed = 7;
         ctrl.verbose = false;
-        EXPECT_THROW(TRexSelector sel(Xm, ym, ctrl), std::runtime_error);
+        EXPECT_THROW(TRexSelector sel(Xm, ym, ctrl), std::logic_error);
         w.restore(Xm, Dm, ym);
         EXPECT_NO_THROW({
             ctrl.tFDR = 0.2;

@@ -157,13 +157,13 @@ public:
      *
      * @return Eigen::Map over the first num_dummies columns of the k-th memory-mapped file.
      *
-     * @throws std::runtime_error if idx is out of range or the matrix is uninitialized.
+     * @throws std::out_of_range if idx is out of range or the matrix is uninitialized.
      */
     Eigen::Map<Eigen::MatrixXd> get_D_map(std::size_t k, std::size_t num_dummies) {
         std::size_t idx = shared_ ? 0 : k;
 
         if (idx >= D_memmaps_.size() || !D_memmaps_[idx]) {
-            throw std::runtime_error(
+            throw std::out_of_range(
                 "T-Rex selector (memory-mapped dummies): Invalid map index or uninitialized matrix.");
         }
 
@@ -190,7 +190,7 @@ public:
     void release_residency(std::size_t k) {
         std::size_t idx = shared_ ? 0 : k;
         if (idx >= D_memmaps_.size() || !D_memmaps_[idx]) {
-            throw std::runtime_error(
+            throw std::out_of_range(
                 "T-Rex selector (memory-mapped dummies): Invalid map index or uninitialized matrix.");
         }
         D_memmaps_[idx]->release_residency();

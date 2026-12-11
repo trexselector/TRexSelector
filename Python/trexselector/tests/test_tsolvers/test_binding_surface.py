@@ -308,7 +308,7 @@ def test_reconnect_refuses_a_writer_and_changes_no_matrix(data):
     X0, D0 = X.copy(order="F"), D.copy(order="F")
     X2, D2 = X.copy(order="F"), D.copy(order="F")
     writer = TSolverLARS(X, D, y)  # normalize and intercept on: a writer
-    with pytest.raises(RuntimeError, match="restore"):
+    with pytest.raises(ValueError, match="restore"):
         writer.reconnect(X2, D2)
     del writer
     # The writer gave its own matrices back, and the new ones were never touched
@@ -326,7 +326,7 @@ def test_reconnect_of_a_reader(data):
     reader.execute_step(2)
     assert reader.get_num_steps() > 0
     # The response fixes n: other rows are refused
-    with pytest.raises(RuntimeError, match="dimensions do not match"):
+    with pytest.raises(ValueError, match="dimensions do not match"):
         reader.reconnect(np.asfortranarray(X2[:30]), np.asfortranarray(D2[:30]))
     reader.execute_step(4)
     assert reader.get_num_steps() > 2
@@ -490,7 +490,7 @@ def test_augmented_load_at_lambda2_zero(tmp_path, make, use_lars):
     other_p.execute_step(2)
     other_p.save(filename)
     path = loader.get_beta_path()
-    with pytest.raises(RuntimeError, match="dimensions do not match"):
+    with pytest.raises(ValueError, match="dimensions do not match"):
         loader.load(filename)
     assert np.array_equal(loader.get_beta_path(), path)
 
@@ -547,7 +547,7 @@ def test_reader_load_refuses_another_n(tmp_path, n):
     solver = TSolverLARS(X0, D0, y, _READER)
     solver.execute_step(1)
     path = solver.get_beta_path()
-    with pytest.raises(RuntimeError, match="dimensions do not match"):
+    with pytest.raises(ValueError, match="dimensions do not match"):
         solver.load(filename)
     assert np.array_equal(solver.get_beta_path(), path)
 

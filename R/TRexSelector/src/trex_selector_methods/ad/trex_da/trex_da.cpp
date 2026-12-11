@@ -922,7 +922,7 @@ std::vector<hac::MergeStep> TRexDASelector::run_clustering() const {
                     false, verbose_);
 
         default:
-            throw std::invalid_argument("Unsupported linkage method for DA-BT.");
+            throw std::logic_error("Unsupported linkage method for DA-BT.");
     }
 }
 
@@ -962,7 +962,7 @@ std::vector<hac::MergeStep> TRexDASelector::cluster_columns(
                     sub, false, false);
 
         default:
-            throw std::invalid_argument(
+            throw std::logic_error(
                 "Unsupported linkage method for DA-PRIOR_GROUPS.");
     }
 }

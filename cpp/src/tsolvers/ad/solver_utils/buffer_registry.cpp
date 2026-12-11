@@ -45,7 +45,7 @@ void claim_or_throw(const void* ptr, const std::string& message) {
     if (ptr == nullptr) { return; }
     std::lock_guard<std::mutex> lock(registry_mutex());
     if (!registry().insert(ptr).second) {
-        throw std::runtime_error(message);
+        throw std::logic_error(message);
     }
 }
 

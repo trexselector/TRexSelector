@@ -93,7 +93,8 @@ struct refit_result {
  * @param support 0-based column indices (the selected set; may be empty).
  * @param center  Center X's selected columns and y first (intercept model).
  *
- * @throws std::invalid_argument on a row mismatch or an index >= p.
+ * @throws std::invalid_argument on a row mismatch.
+ * @throws std::out_of_range on an index >= p.
  */
 inline refit_result ols_refit(const Eigen::MatrixXd& X,
                               const Eigen::VectorXd& y,
@@ -122,7 +123,7 @@ inline refit_result ols_refit(const Eigen::MatrixXd& X,
     for (Eigen::Index j = 0; j < r.k; ++j) {
         const auto col = static_cast<Eigen::Index>(support[static_cast<std::size_t>(j)]);
         if (col < 0 || col >= p) {
-            throw std::invalid_argument("ols_refit: support index out of range");
+            throw std::out_of_range("ols_refit: support index out of range");
         }
         Xs.col(j) = X.col(col);
         if (center) { Xs.col(j).array() -= Xs.col(j).mean(); }

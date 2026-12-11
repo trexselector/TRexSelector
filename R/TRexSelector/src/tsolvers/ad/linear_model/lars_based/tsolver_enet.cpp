@@ -486,11 +486,11 @@ void TSolverENET::refresh_dropped_correlation(std::size_t dropped_var) {
 // ============================================================================
 
 Eigen::VectorXd TSolverENET::get_beta(int step) const {
-    if (betaPathSparse_.empty()) throw std::runtime_error("No path available.");
+    if (betaPathSparse_.empty()) throw std::logic_error("No path available.");
     std::size_t use_step = (step < 0) ? betaPathSparse_.size() - 1
                                       : static_cast<std::size_t>(step);
     if (use_step >= betaPathSparse_.size()) {
-        throw std::invalid_argument(
+        throw std::out_of_range(
             concat_msg(solver_type_to_string(), ": get_beta(): step ", step,
                       " out of range [0, ", betaPathSparse_.size() - 1, "].")
         );
@@ -569,7 +569,7 @@ void TSolverENET::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     std::size_t p_total = p_original_ + num_dummies_;
     std::size_t expected_r_size = X.rows() + p_total;
     if (r_.size() > 0 && static_cast<std::size_t>(r_.size()) != expected_r_size) {
-        throw std::runtime_error("Augmented residual dimension mismatch.");
+        throw std::invalid_argument("Augmented residual dimension mismatch.");
     }
 }
 

@@ -430,7 +430,7 @@ TSolverIENETAug TSolverIENETAug::load(
     // validated against the serialized dimensions (API parity with siblings).
     if (static_cast<std::size_t>(X.cols()) != solver.p_original_ ||
         static_cast<std::size_t>(D.cols()) != solver.num_dummies_) {
-        throw std::runtime_error(
+        throw std::invalid_argument(
             solver.concat_msg(solver.solver_type_to_string(),
                              ": load(): X/D dimensions do not match serialized state.")
         );

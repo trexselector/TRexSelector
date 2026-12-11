@@ -156,7 +156,7 @@ TEST(TSolverReconnectTest, WriterRefusesReconnect) {
     {
         TSolverLARS writer(xm, dm, ym);  // normalize and intercept on: a writer
         ASSERT_TRUE(writer.holds_preprocessed());
-        EXPECT_THROW(writer.reconnect(x2m, d2m), std::runtime_error);
+        EXPECT_THROW(writer.reconnect(x2m, d2m), std::invalid_argument);
         EXPECT_TRUE(writer.holds_preprocessed());
     }
     // The writer gave its own matrices back, and the new ones were never touched
@@ -1075,11 +1075,11 @@ TEST(TSolverReconnectTest, RefusesAnotherNumberOfRows) {
     TSolverLARS twin(d.Xm, d.Dm, d.ym, reader_options);
     twin.execute_step(2, true);
 
-    EXPECT_THROW(reader.reconnect(h.Xm, h.Dm), std::runtime_error);
+    EXPECT_THROW(reader.reconnect(h.Xm, h.Dm), std::invalid_argument);
     const TempDir tmp;
     const fs::path file = tmp.file("saved.bin");
     reader.save(file.string());
-    EXPECT_THROW((void)TSolverLARS::load(file.string(), h.Xm, h.Dm), std::runtime_error);
+    EXPECT_THROW((void)TSolverLARS::load(file.string(), h.Xm, h.Dm), std::invalid_argument);
 
     // The refused reconnect kept the views on the own data
     reader.execute_step(4, true);

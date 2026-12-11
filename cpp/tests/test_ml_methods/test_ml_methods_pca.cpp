@@ -448,11 +448,11 @@ TEST(PCATest, SecondFitGivesTheFirstMatrixBack) {
 }
 
 
-/** @brief Test transform() before fit() throws std::runtime_error. */
+/** @brief Test transform() before fit() throws std::logic_error. */
 TEST(PCATest, Exceptions_TransformBeforeFit) {
     Eigen::MatrixXd X_test = Eigen::MatrixXd::Random(10, 10);
     PCA pca;
-    EXPECT_THROW(pca.transform(X_test), std::runtime_error);
+    EXPECT_THROW(pca.transform(X_test), std::logic_error);
 }
 
 
@@ -527,7 +527,7 @@ TEST(PCATest, ScoresAreZOfTheFitAndTravelWithAMove) {
     const Eigen::MatrixXd X0 = X;
     {
         PCA pca;
-        EXPECT_THROW(pca.get_scores(), std::runtime_error);
+        EXPECT_THROW(pca.get_scores(), std::logic_error);
         const PCAResult result = pca.fit(X, 3);
         ASSERT_EQ(pca.get_scores().rows(), 30);
         ASSERT_EQ(pca.get_scores().cols(), 3);
@@ -626,11 +626,11 @@ TEST(PCATest, MoveCarriesThreadBudget) {
 /** @brief Every getter throws before fit(), because the data arrive there. */
 TEST(PCATest, Exceptions_GettersBeforeFit) {
     PCA pca;
-    EXPECT_THROW(pca.get_means(),              std::runtime_error);
-    EXPECT_THROW(pca.get_norms(),              std::runtime_error);
-    EXPECT_THROW(pca.get_loadings(),           std::runtime_error);
-    EXPECT_THROW(pca.get_explained_variance(), std::runtime_error);
-    EXPECT_THROW(pca.get_scores(),             std::runtime_error);
+    EXPECT_THROW(pca.get_means(),              std::logic_error);
+    EXPECT_THROW(pca.get_norms(),              std::logic_error);
+    EXPECT_THROW(pca.get_loadings(),           std::logic_error);
+    EXPECT_THROW(pca.get_explained_variance(), std::logic_error);
+    EXPECT_THROW(pca.get_scores(),             std::logic_error);
 }
 
 // ========================================================================================

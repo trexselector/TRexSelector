@@ -196,7 +196,7 @@ public:
                     // an update strategy that violates reducibility — throw instead of
                     // looping forever or corrupting memory.
                     if (chain.size() > static_cast<std::size_t>(3 * num_objects_)) {
-                        throw std::invalid_argument(
+                        throw std::runtime_error(
                             "agglomerative clustering: chain exceeded 3*N — nearest-neighbor cycle detected. "
                             "The distance update strategy is not consistent with the reducibility "
                             "property required by the NN-chain algorithm. "

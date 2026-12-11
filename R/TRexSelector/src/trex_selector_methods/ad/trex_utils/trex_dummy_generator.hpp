@@ -483,12 +483,12 @@ public:
      *
      * @param p_new  Number of new dummy columns to append per matrix.
      *
-     * @throws std::runtime_error if stored_dummies_ is empty.
+     * @throws std::logic_error if stored_dummies_ is empty.
      */
     void expand_stored(std::size_t p_new) {
 
         if (stored_dummies_.empty()) {
-            throw std::runtime_error(
+            throw std::logic_error(
                 "T-Rex selector (dummy generator): no stored dummies to expand."
                 " Call generate_and_store() first.");
         }

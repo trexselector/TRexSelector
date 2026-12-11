@@ -66,7 +66,7 @@ void run(DocSections& doc, const fs::path& workdir) {
     MappedMatrix ro(path, n, p, AccessMode::READ_ONLY);
     try {
         ro(0, 0) = 0.0;
-    } catch (const std::runtime_error& e) {
+    } catch (const std::logic_error& e) {
         std::cout << "error: " << e.what() << '\n';
     }
     //! [access]
@@ -183,7 +183,7 @@ void run(DocSections& doc, const fs::path& workdir) {
     std::cout << (sel_ro.get_selected_indices() == sel_mem.get_selected_indices()) << '\n';
     try {
         pre_ro.get_map_for(dn::writes_design(control.scaling_mode));   // L2 writes into the design
-    } catch (const std::runtime_error& e) {
+    } catch (const std::logic_error& e) {
         std::cout << wrapped(std::string("error: ") + e.what()) << '\n';
     }
     //! [readonly]

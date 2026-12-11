@@ -358,7 +358,7 @@ public:
             trex::utils::serialization::load_checked(is, context, [&saved](auto& archive) { archive(saved); });
             saved.reconnect(*X_map_, *D_map_);
             if (solver_->holds_preprocessed() && !solver_->is_preprocessed_like(saved)) {
-                throw std::runtime_error(
+                throw std::logic_error(
                     "load(): this solver holds X and D preprocessed and keeps the duty to write them back, and "
                     "the saved solver was built on other data or with other options. Load into a writer built "
                     "on the same data with the same options, or into a reader (normalize=False and "
@@ -561,7 +561,7 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of "
              "the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed "
              "rebinds only to its own, because it writes them back through its views, and restore() gives "
-             "them back first. A refused call raises RuntimeError and changes nothing.")
+             "them back first. A refused call raises ValueError and changes nothing.")
         .def("restore", &PySolverWrapper<Solver>::restore, py::arg("X"), py::arg("D"),
              py::arg("y"),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
@@ -575,7 +575,7 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "and D in the state they were saved in. Load into a reader on data in that state, or into a "
              "writer built with the same options on the same data, which keeps the duty to write back. A "
              "writer on other data or with other options raises RuntimeError, because it would write its "
-             "arrays back with the saved statistics. Other sizes of X and D raise RuntimeError as well. "
+             "arrays back with the saved statistics. Other sizes of X and D raise ValueError. "
              "TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on "
              "other data with the same numbers of predictors and dummies, also with another n. They also "
              "load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At "

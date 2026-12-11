@@ -214,7 +214,7 @@ void TRexBiobankScreeningSelector::begin_run() {
 
 TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_phenotype() {
     if (Y_ != nullptr) {
-        throw std::runtime_error(
+        throw std::logic_error(
             "TRexBiobankScreeningSelector: screen_phenotype() called on a selector with a response "
             "matrix Y. Use screen_phenotypes() instead."
         );
@@ -237,7 +237,7 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::select() {
 
 std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phenotypes() {
     if (Y_ == nullptr) {
-        throw std::runtime_error(
+        throw std::logic_error(
             "TRexBiobankScreeningSelector: screen_phenotypes() called without Y matrix. "
             "Use screen_phenotype() for single phenotype."
         );

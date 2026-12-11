@@ -10,6 +10,58 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-11
 
+#### Fix: One exception class per kind of failure
+
+- Step 3c of notes/plan/harmony_fixes.md (Q8). His table of 2026-12-09: std::invalid_argument for an
+  argument, std::out_of_range for an index, std::logic_error for a wrong state and an internal branch,
+  std::runtime_error for data and files, and R errors from C++ show no internal call. The review of the 422
+  throw sites of cpp/src is notes/research/harmony_audit/step3c/REVIEW.md, with the tools under
+  notes/tools/audit/exceptions/ (the inventory, the list of the changes and their rewrite).
+- 61 sites change their class. Wrong state, to std::logic_error (21): a getter or a transform of PCA and
+  of the two internal CV classes before fit(), a selector that has run or gave X back, a solver without a
+  path or without its matrices, the dummy generator and the runner before their setup. A call that the mode
+  or the form of the object forbids, to std::logic_error (8): a writable view of a memory-mapped matrix
+  opened ReadOnly, a closed matrix, X held by another live selector, the entry of the other form of the
+  biobank screening, `run_pilot_only()` without the pilot rule. Internal branch, to std::logic_error (16):
+  the `default:` of a switch that construction has ruled out, and the solver refusals of the dispatch, which
+  no selector reaches since step 3b. Index, to std::out_of_range (6): the step of `get_beta()`, a preset
+  dropped column, a support index of `ols_refit()`, the map index of the memory-mapped dummies. Data, to
+  std::runtime_error (3): "structurally uninformative on this design" of T-Rex+GVS and T-Rex+Tikhonov and
+  the nearest-neighbor cycle of the clustering. A matrix of the call that does not fit the solver or its
+  archive, to std::invalid_argument (7): `load()` and `reconnect()` with X or D of other sizes or buffers.
+- His word of 2026-12-11 on four readings: the matrices of `load()` and `reconnect()` are arguments, the
+  eight calls against the mode or the form are a wrong state, the checks of the input data at entry (a
+  non-finite X or y, a constant column, a K that is not PSD) keep std::invalid_argument, and R gets a test
+  and the compile flag. Files and failures inside a fit stay std::runtime_error, and std::overflow_error of
+  the size check stays. The nine sites of VD and SD wait for step 7.
+- After the change: 279 std::invalid_argument, 65 std::logic_error, 57 std::runtime_error, 12
+  std::out_of_range. The carrier of an error out of a parallel region keeps all four classes.
+- What a user sees. Python: ValueError for an argument, IndexError for an index, RuntimeError for a state,
+  the data and a file. Visible are `reconnect()` and `load()` with other matrices (RuntimeError to
+  ValueError), the step of `get_beta()` (ValueError to IndexError), and `run_pilot_only()` without the pilot
+  rule and the uninformative rule (ValueError to RuntimeError). The in-place `load()` of the Python binding
+  into a writer on other data throws std::logic_error. R: the class of the condition names the C++ class.
+- R and the call. An error from C++ carried no call already, in the tree and in 2.0.3 (run): Rcpp 1.1.2
+  asks `sys.calls()` in the global environment, which answers NULL. The audit had read the opposite from
+  the header. `-DRCPP_DEFAULT_INCLUDE_CALL=false` in Makevars.in and Makevars.win, from the template of
+  bundle_for_cran.sh, makes it hold whatever a later Rcpp does.
+- Texts. The `@throws` lines of the headers, three docstrings of Python and the stubs follow. Page 12 of
+  the C++ guide and three `catch` clauses of its examples name std::logic_error. The Python and R guides
+  name RuntimeError and no class.
+- Tests. test_exception_classes.cpp (5 tests), test_exception_types.py (5) and test-exception_classes.R pin
+  one class per kind, with a comparison of the exact class in C++, and the R file pins the missing call for
+  a throw of the library, a stop() of the glue, a function outside the bridge of the warnings and a
+  reworded text. 63 statements of 14 C++ test files and 5 of two Python test files (9 test cases) named the
+  old class and name the new one. No R test named a class. The claims of R NEWS are run on the released 2.0.3
+  (notes/research/harmony_audit/probes/step3c_claims_2_0_3.R). C++ 875, Python 1,266, R 4,272, all
+  without a warning.
+- Round aa on the working tree (2026-12-11, build_2026-12-11n, logs in
+  notes/tools/platform/logs_round_aa_worktree_fbd3dd14_2026-12-11) was green on all eight steps: C++ 875 of
+  875 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,272 on macOS and 4,263 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,266 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, which the new compile flag leaves as they were, Sphinx without a warning.
+
 #### Fix: The selectors check at construction, T-Rex+SPCA and the biobank screening run once
 
 - Step 3b of notes/plan/harmony_fixes.md, the moment of a check in the selectors (B7 to B11, B14, Q6). His

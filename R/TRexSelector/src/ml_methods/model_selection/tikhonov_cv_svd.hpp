@@ -753,7 +753,7 @@ private:
      */
     void check_fitted() const {
         if (!fitted_)
-            throw std::runtime_error(
+            throw std::logic_error(
                 "lambda2 rule CV_*_TIK_SVD: call fit() before using this method");
     }
 

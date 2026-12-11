@@ -202,6 +202,16 @@
 * A solver that needs the data of another selector, `"TIENET"`, `"TIENET_AUG"` or `"TIKNET"`, is refused with
   the text of the C++ library, such as "TRexSelector: solver_type = TIENET needs a group assignment. Use
   TRexGVSSelector with gvs_type = IEN.". The package had a text of its own.
+* An error of the C++ library names its kind by its class. The condition carries the C++ class as its first
+  class, and the library has one class per kind of failure now: `std::invalid_argument` for an argument,
+  `std::out_of_range` for an index or a step, `std::logic_error` for an object in the wrong state, and
+  `std::runtime_error` for a failure of the data of a fit and for a file. So a second `select()`, a
+  `select()` after `restore()` and a design that another selector holds are `std::logic_error`, where 2.0.3
+  gave `std::runtime_error`, and a step of `get_beta()` outside the path is `std::out_of_range`, where 2.0.3
+  gave `std::invalid_argument`. The texts are as they were, and a handler for `"error"` is not affected.
+* An error of the C++ library carries no call, so it prints as "Error : ..." without the name of an internal
+  function. This held in 2.0.3 through the way Rcpp looked the call up. The package sets
+  `RCPP_DEFAULT_INCLUDE_CALL=false` now, so it no longer depends on that.
 
 ## Fixed
 

@@ -516,7 +516,7 @@ double TRexGVSSelector::compute_lambda2() const {
          gvs_control_.lambda2_method == GVSLambda2Method::CV_MIN_TIK_SVD);
     if (ien_method) {
         if (gvs_control_.gvs_type != GVSType::IEN) {
-            throw std::invalid_argument(
+            throw std::logic_error(
                 "TRexGVSSelector: the IEN-geometry lambda2 "
                 "methods (CV_*_IEN_CCD / CV_*_TIK_SVD) require gvs_type = IEN "
                 "(they consume the group structure).");
@@ -575,7 +575,7 @@ double TRexGVSSelector::compute_lambda2() const {
                        /*lambda_ratio=*/1e4,
                        resolved_cv_seed_);
                 if (cv.contrast_interpolates()) {
-                    throw std::invalid_argument(
+                    throw std::runtime_error(
                         "TRexGVSSelector: CV_*_TIK_SVD is "
                         "structurally uninformative on this design "
                         "(p - M >= n_train: the unpenalized contrast block "
@@ -666,7 +666,7 @@ double TRexGVSSelector::compute_lambda2() const {
             break;
         }
         default:
-            throw std::invalid_argument(
+            throw std::logic_error(
                 "TRexGVSSelector: unknown GVSLambda2Method.");
     }
 
@@ -1150,7 +1150,7 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
         for (std::size_t k = 0; k < K; ++k) {
             auto dmap = memmap_mgr_->get_D_map(k, ctx.num_dummies);
             if (dmap.rows() != n_idx) {
-                throw std::runtime_error(
+                throw std::logic_error(
                     "TRexGVSSelector: "
                     "mmap buffer row count does not match n.");
             }

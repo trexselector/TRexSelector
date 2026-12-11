@@ -642,7 +642,7 @@ class TRexTikhonovSelector(TRexSelector):
         picks lambda2, and X is given back. It is for a caller who wants the
         pick alone. It needs ``lambda2 < 0`` and
         ``lambda2_method = TikhonovLambda2Method.PILOT_KNEE`` in ``tikhonov_control``
-        (``ValueError`` otherwise).
+        (``RuntimeError`` otherwise).
 
         A selector runs once: after ``run_pilot_only()`` a call of ``select()``
         or of ``run_pilot_only()`` raises ``RuntimeError``, and so does

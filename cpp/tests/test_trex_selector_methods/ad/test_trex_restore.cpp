@@ -94,7 +94,7 @@ TEST(TRexRestore, RestoreBeforeSelectGivesXBack) {
     sel.restore();                                    // idempotent
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
 
-    EXPECT_THROW(sel.select(), std::runtime_error);   // a restored selector refuses to run
+    EXPECT_THROW(sel.select(), std::logic_error);   // a restored selector refuses to run
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));             // and left X alone
 
     // The buffer is free for a new selector, which runs normally
@@ -141,7 +141,7 @@ TEST(TRexRestore, ScreeningSelectorHonoursRestore) {
     TRexScreeningSelector sel(Xm, ym, sctrl);
     sel.restore();
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
-    EXPECT_THROW(sel.select(), std::runtime_error);
+    EXPECT_THROW(sel.select(), std::logic_error);
 }
 
 
@@ -164,8 +164,8 @@ TEST(TRexRestore, SecondSelectThrows) {
     const std::vector<std::size_t> first = sel.get_selected_indices();
     const Eigen::MatrixXd X_after = d.X;
 
-    EXPECT_THROW(sel.select(), std::runtime_error);
-    EXPECT_THROW(sel.select(), std::runtime_error);            // and every later call
+    EXPECT_THROW(sel.select(), std::logic_error);
+    EXPECT_THROW(sel.select(), std::logic_error);            // and every later call
     EXPECT_EQ(sel.get_selected_indices(), first);                // the results stay
     EXPECT_EQ((d.X - X_after).cwiseAbs().maxCoeff(), 0.0);     // X is left alone
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
@@ -198,7 +198,7 @@ TEST(TRexRestore, SecondSelectThrowsUnderScalingNone) {
     ctrl.verbose = false;
     TRexSelector sel(Xm, ym, ctrl);
     EXPECT_NO_THROW(sel.select());
-    EXPECT_THROW(sel.select(), std::runtime_error);
+    EXPECT_THROW(sel.select(), std::logic_error);
 }
 
 
@@ -213,7 +213,7 @@ TEST(TRexRestore, ScreeningSelectorRunsOnce) {
     sctrl.seed = 7;
     TRexScreeningSelector sel(Xm, ym, sctrl);
     EXPECT_NO_THROW(sel.select());
-    EXPECT_THROW(sel.select(), std::runtime_error);
+    EXPECT_THROW(sel.select(), std::logic_error);
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));
 }
 
@@ -247,7 +247,7 @@ TEST(TRexRestore, SelectEndingWithAnErrorGivesXBack) {
     }
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));                    // given back
     EXPECT_FALSE(bufreg::is_claimed(d.X.data()));
-    EXPECT_THROW(sel.select(), std::runtime_error);          // retired
+    EXPECT_THROW(sel.select(), std::logic_error);          // retired
 }
 
 } // namespace trex::test::trex_selector_methods::restore

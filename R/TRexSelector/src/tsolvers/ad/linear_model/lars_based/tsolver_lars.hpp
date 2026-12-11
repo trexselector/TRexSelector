@@ -148,7 +148,8 @@ protected:
      *        row augmentation: their own standardization drops the degenerate columns, and the inner solver
      *        excludes them before it derives its limits, as the pathwise twin does after preprocess().
      * @param preset_dropped Unified column indices (< p + L), in the order of the twin's drop set.
-     * @throws std::invalid_argument for a writer (normalize or intercept) with drops, or an index out of range.
+     * @throws std::invalid_argument for a writer (normalize or intercept) with drops.
+     * @throws std::out_of_range for an index out of range.
      */
     TSolverLARS(Eigen::Map<Eigen::MatrixXd>& X,
                  Eigen::Map<Eigen::MatrixXd>& D,

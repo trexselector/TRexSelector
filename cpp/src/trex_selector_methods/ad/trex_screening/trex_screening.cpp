@@ -611,7 +611,7 @@ void TRexScreeningSelector::apply_dependency_aware_adjustment(Eigen::VectorXd& P
                 rho = estimate_block_equi_corr();
                 break;
             default:
-                throw std::runtime_error(
+                throw std::logic_error(
                     "TRexScreeningSelector: invalid method for DA adjustment.");
         }
     }
@@ -633,7 +633,7 @@ void TRexScreeningSelector::apply_dependency_aware_adjustment(Eigen::VectorXd& P
             case ScreeningMethod::TREX_DA_NN:
                 return compute_da_nn_delta(Phi, rho);
             default:
-                throw std::runtime_error(
+                throw std::logic_error(
                     "TRexScreeningSelector: unreachable DA variant.");
         }
     }();

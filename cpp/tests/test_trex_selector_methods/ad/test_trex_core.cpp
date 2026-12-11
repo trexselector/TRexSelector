@@ -783,7 +783,7 @@ TEST(TRexCoreTest, SharedBufferClaim_ThrowsOnSecondSelector) {
     // Second selector on the SAME buffer while `first` still holds it normalized.
     EXPECT_THROW(
         { TRexSelector second(X_map, y_map, ctrl); },
-        std::runtime_error);
+        std::logic_error);
 }
 
 /** @brief After a selector finishes select() (which restores X and releases the

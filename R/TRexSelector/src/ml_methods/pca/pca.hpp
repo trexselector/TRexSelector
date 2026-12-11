@@ -304,16 +304,16 @@ public:
      *
      * @return PCAResult, as fit(X, M) returns it.
      *
-     * @throws std::runtime_error if the object is fitted already or holds no data.
+     * @throws std::logic_error if the object is fitted already or holds no data.
      */
     [[deprecated("Use fit(X, M)")]]
     PCAResult fit() {
         if (fitted_) {
-            throw std::runtime_error(
+            throw std::logic_error(
                 "PCA: fit() called on an already-fitted instance.");
         }
         if (data_ptr_ == nullptr) {
-            throw std::runtime_error("PCA: fit() has no data. Use fit(X, M).");
+            throw std::logic_error("PCA: fit() has no data. Use fit(X, M).");
         }
         return compute_();
     }
@@ -362,11 +362,11 @@ public:
      *
      * @return Score matrix of shape (n_new x M).
      *
-     * @throws std::runtime_error if called before fit().
+     * @throws std::logic_error if called before fit().
      */
     Eigen::MatrixXd transform(const Eigen::Ref<const Eigen::MatrixXd>& X_new) const {
         if (!fitted_) {
-            throw std::runtime_error("PCA: transform() called before fit().");
+            throw std::logic_error("PCA: transform() called before fit().");
         }
         // Eigen's products run on this object's budget for the scope of the call
         ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
@@ -382,46 +382,46 @@ public:
 
     /**
      * @brief Column means of the fitted X (zero-vector when center=false).
-     * @throws std::runtime_error if called before the data were preprocessed.
+     * @throws std::logic_error if called before the data were preprocessed.
      */
     const Eigen::RowVectorXd& get_means() const {
-        if (means_.size() == 0) throw std::runtime_error("PCA: get_means() called before fit().");
+        if (means_.size() == 0) throw std::logic_error("PCA: get_means() called before fit().");
         return means_;
     }
 
     /**
      * @brief Column L2 norms of the fitted X (ones-vector when normalize=false).
-     * @throws std::runtime_error if called before the data were preprocessed.
+     * @throws std::logic_error if called before the data were preprocessed.
      */
     const Eigen::RowVectorXd& get_norms() const {
-        if (norms_.size() == 0) throw std::runtime_error("PCA: get_norms() called before fit().");
+        if (norms_.size() == 0) throw std::logic_error("PCA: get_norms() called before fit().");
         return norms_;
     }
 
     /**
      * @brief Principal component loadings (p x M right singular vectors).
-     * @throws std::runtime_error if called before fit().
+     * @throws std::logic_error if called before fit().
      */
     const Eigen::MatrixXd& get_loadings() const {
-        if (!fitted_) throw std::runtime_error("PCA: get_loadings() called before fit().");
+        if (!fitted_) throw std::logic_error("PCA: get_loadings() called before fit().");
         return loadings_;
     }
 
     /**
      * @brief Explained variance per component (eigenvalues of sample covariance).
-     * @throws std::runtime_error if called before fit().
+     * @throws std::logic_error if called before fit().
      */
     const Eigen::VectorXd& get_explained_variance() const {
-        if (!fitted_) throw std::runtime_error("PCA: get_explained_variance() called before fit().");
+        if (!fitted_) throw std::logic_error("PCA: get_explained_variance() called before fit().");
         return explained_variance_;
     }
 
     /**
      * @brief Principal component scores of the fitted X (n x M), the Z of the result of fit().
-     * @throws std::runtime_error if called before fit().
+     * @throws std::logic_error if called before fit().
      */
     const Eigen::MatrixXd& get_scores() const {
-        if (!fitted_) throw std::runtime_error("PCA: get_scores() called before fit().");
+        if (!fitted_) throw std::logic_error("PCA: get_scores() called before fit().");
         return scores_;
     }
 

@@ -384,13 +384,13 @@ TEST(DeprecatedNamesTest, OldCallShapeOfThePCA) {
         // The old constructor has preprocessed X, so the means stand before fit()
         EXPECT_FALSE(X.isApprox(X0, 1e-12));
         EXPECT_EQ((by_old.get_means() - by_new.get_means()).cwiseAbs().maxCoeff(), 0.0);
-        EXPECT_THROW(by_old.get_loadings(), std::runtime_error);
+        EXPECT_THROW(by_old.get_loadings(), std::logic_error);
 
         const PCAResult result = by_old.fit();
         EXPECT_EQ((result.V - expected.V).cwiseAbs().maxCoeff(), 0.0);
         EXPECT_EQ((result.Z - expected.Z).cwiseAbs().maxCoeff(), 0.0);
         EXPECT_EQ((result.explained_variance - expected.explained_variance).cwiseAbs().maxCoeff(), 0.0);
-        EXPECT_THROW(by_old.fit(), std::runtime_error);   // the old fit() runs once
+        EXPECT_THROW(by_old.fit(), std::logic_error);   // the old fit() runs once
 
         // restore(X) takes the matrix of the fit alone
         Eigen::MatrixXd other = Eigen::MatrixXd::Zero(n, p);
@@ -404,7 +404,7 @@ TEST(DeprecatedNamesTest, OldCallShapeOfThePCA) {
 
     // fit() without arguments has no data on an object of the new shape
     PCA without_data;
-    EXPECT_THROW(without_data.fit(), std::runtime_error);
+    EXPECT_THROW(without_data.fit(), std::logic_error);
 
     // The old read-only factory never writes its matrix
     Eigen::MatrixXd X_ro = X0;

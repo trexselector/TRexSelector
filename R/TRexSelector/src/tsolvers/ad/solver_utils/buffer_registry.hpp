@@ -46,7 +46,7 @@ bool is_claimed(const void* ptr);
 /**
  * @brief Claim `ptr` for in-place preprocessing.
  *
- * @throws std::runtime_error with `message` if the buffer is already claimed.
+ * @throws std::logic_error with `message` if the buffer is already claimed.
  */
 void claim_or_throw(const void* ptr, const std::string& message);
 

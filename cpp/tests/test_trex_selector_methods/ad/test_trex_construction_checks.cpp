@@ -675,7 +675,7 @@ TEST(ConstructionChecks, TheBiobankScreeningRunsOnce) {
     {
         Copy c(d);
         tb::TRexBiobankScreeningSelector selector(c.X_map, c.y_map, control);
-        EXPECT_THROW(selector.screen_phenotypes(), std::runtime_error);     // the entry of the other form
+        EXPECT_THROW(selector.screen_phenotypes(), std::logic_error);     // the entry of the other form
         EXPECT_NO_THROW(selector.screen_phenotype());
         EXPECT_EQ(text_of([&] { selector.screen_phenotype(); }), once);
         EXPECT_EQ(text_of([&] { selector.select(); }), once);
@@ -687,7 +687,7 @@ TEST(ConstructionChecks, TheBiobankScreeningRunsOnce) {
         Y.col(1) = -c.y;
         Eigen::Map<Eigen::MatrixXd> Y_map(Y.data(), Y.rows(), Y.cols());
         tb::TRexBiobankScreeningSelector selector(c.X_map, Y_map, control);
-        EXPECT_THROW(selector.screen_phenotype(), std::runtime_error);      // the entry of the other form
+        EXPECT_THROW(selector.screen_phenotype(), std::logic_error);      // the entry of the other form
         EXPECT_EQ(selector.select().size(), 2u);
         EXPECT_EQ(text_of([&] { selector.select(); }), once);
         EXPECT_EQ(text_of([&] { selector.screen_phenotypes(); }), once);

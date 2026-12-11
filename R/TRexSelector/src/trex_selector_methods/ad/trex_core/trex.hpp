@@ -572,7 +572,7 @@ protected:
     /** @brief True from the start of the first run. A selector runs once. */
     bool has_run_{false};
 
-    /** @brief Entry of a run. Throws std::runtime_error if X was given back
+    /** @brief Entry of a run. Throws std::logic_error if X was given back
      *  before (restore(), a failed run) or if the selector has run already,
      *  and marks the selector as run. Every run calls it first: select() of
      *  the base and of the variants, and a variant's own run. */
@@ -713,7 +713,7 @@ public:
      *         solver of another selector (TIENET, TIENET_AUG, TIKNET), a
      *         response of the wrong length, a non-finite entry of X or y, or a
      *         dead column of X.
-     * @throws std::runtime_error if another live selector or solver holds X.
+     * @throws std::logic_error if another live selector or solver holds X.
      */
     TRexSelector(Eigen::Map<Eigen::MatrixXd>& X,
                  Eigen::Map<Eigen::VectorXd>& y,
@@ -796,7 +796,7 @@ public:
      * @brief Run T-Rex selection algorithm.
      *
      * @details A selector runs once. select() gives X back when it ends, so
-     *  a second call throws std::runtime_error instead of running on a design
+     *  a second call throws std::logic_error instead of running on a design
      *  that is no longer standardized: construct a new selector to run
      *  again. The results of the run stay readable.
      *

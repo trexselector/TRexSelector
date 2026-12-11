@@ -200,7 +200,7 @@ public:
      *
      * @return get_map() for a writer, get_reader_map() otherwise.
      *
-     * @throws std::runtime_error for a writer on a file opened ReadOnly.
+     * @throws std::logic_error for a writer on a file opened ReadOnly.
      */
     MapType get_map_for(bool writes);
 
@@ -222,7 +222,7 @@ public:
      *
      * @details The object stays as a closed handle: rows(), cols(), mode(),
      *  filename() and info() answer, and every access to the data throws
-     *  std::runtime_error. An Eigen::Map that was handed out before is no
+     *  std::logic_error. An Eigen::Map that was handed out before is no
      *  longer valid. A second call does nothing.
      */
     void close();
@@ -275,7 +275,7 @@ public:
      *
      * @throws std::invalid_argument if values is not row_count x col_count.
      * @throws std::out_of_range if the block leaves the matrix.
-     * @throws std::runtime_error for a file opened ReadOnly or a closed matrix.
+     * @throws std::logic_error for a file opened ReadOnly or a closed matrix.
      */
     void write_block(std::size_t row_start, std::size_t row_count,
                      std::size_t col_start, std::size_t col_count,
@@ -326,7 +326,7 @@ private:
     /** @brief Constructor of from_matrix(): creates the file and writes data into it. */
     MemoryMappedMatrix(const Eigen::Ref<const MatrixType>& data, const std::string& filename);
 
-    /** @brief Throws std::runtime_error for a closed matrix. */
+    /** @brief Throws std::logic_error for a closed matrix. */
     void require_open() const;
 
     /** @brief Initialize the memory-mapped matrix */

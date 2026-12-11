@@ -200,7 +200,7 @@ inline Eigen::MatrixXd agglomerative_cluster(const Eigen::Ref<const Eigen::Matri
  * @return The (n-1) x 4 linkage matrix.
  *
  * @throws std::invalid_argument for a linkage that the metric does not allow.
- * @throws std::runtime_error for a closed matrix.
+ * @throws std::logic_error for a closed matrix.
  */
 inline Eigen::MatrixXd agglomerative_cluster(const ::trex::utils::memmap::MemoryMappedMatrix<double>& data,
                                              LinkageMethod method,

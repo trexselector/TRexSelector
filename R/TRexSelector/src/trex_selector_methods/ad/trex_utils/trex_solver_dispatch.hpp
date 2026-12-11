@@ -327,7 +327,7 @@ std::unique_ptr<TSolver> make_solver_for_config(const SolverConfig& cfg) {
         // TIKNET implements the FOLDED dummy convention: dummy copy t
         // couples as its base (t - p) mod p.
         if (cfg.tikhonov_K == nullptr) {
-            throw std::invalid_argument(
+            throw std::logic_error(
                 "T-Rex selector (solver dispatch): the sparse-K solver requires a "
                 "Tikhonov matrix (tikhonov_K of the control).");
         }
@@ -412,7 +412,8 @@ SparseBetaPath dispatch_solver(const SolverConfig& cfg) {
  *
  * @return Sparse beta path ((p + num_dummies)-space support per step).
  *
- * @throws std::invalid_argument if solver_type is not a recognized enumerator.
+ * @throws std::logic_error for a solver that needs the data of another selector and for an enumerator
+ *         that is not recognized. The constructors of the selectors rule both out.
  */
 inline SparseBetaPath dispatch_by_type(TSolverType solver_type, const SolverConfig& cfg) {
     switch (solver_type) {
@@ -423,10 +424,10 @@ inline SparseBetaPath dispatch_by_type(TSolverType solver_type, const SolverConf
         case TSolverType::TSTEPWISE:  return dispatch_solver<lars::TSolverStepwise>(cfg);
         case TSolverType::TENET:      return dispatch_solver<lars::TSolverENET>(cfg);
         case TSolverType::TENET_AUG: return dispatch_solver<lars::TSolverENETAug>(cfg);
-        case TSolverType::TIENET:     throw std::invalid_argument(
+        case TSolverType::TIENET:     throw std::logic_error(
                 "T-Rex selector (solver dispatch): TIENET is a GVS-only solver (needs a "
                 "group assignment); use TRexGVSSelector with gvs_type=IEN.");
-        case TSolverType::TIENET_AUG: throw std::invalid_argument(
+        case TSolverType::TIENET_AUG: throw std::logic_error(
                 "T-Rex selector (solver dispatch): TIENET_AUG is a GVS-only solver; "
                 "use TRexGVSSelector with gvs_type=IEN.");
         case TSolverType::TIKNET:
@@ -437,7 +438,7 @@ inline SparseBetaPath dispatch_by_type(TSolverType solver_type, const SolverConf
             if (cfg.tikhonov_K != nullptr) {
                 return dispatch_solver<lars::TSolverTIKNET>(cfg);
             }
-            throw std::invalid_argument(
+            throw std::logic_error(
                 "T-Rex selector (solver dispatch): TIKNET needs a Tikhonov matrix "
                 "(use TRexTikhonovSelector with tikhonov_K).");
         case TSolverType::TSTAGEWISE: return dispatch_solver<lars::TSolverStagewise>(cfg);
@@ -454,7 +455,7 @@ inline SparseBetaPath dispatch_by_type(TSolverType solver_type, const SolverConf
         case TSolverType::TAFS:       return dispatch_solver<afs::TSolverAFS>(cfg);
 
         default:
-            throw std::invalid_argument("T-Rex selector (solver dispatch): unsupported TSolverType");
+            throw std::logic_error("T-Rex selector (solver dispatch): unsupported TSolverType");
     }
 }
 

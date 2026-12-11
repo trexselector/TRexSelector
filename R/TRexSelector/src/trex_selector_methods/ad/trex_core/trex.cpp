@@ -275,13 +275,13 @@ void TRexSelector::restore() {
 
 void TRexSelector::begin_run() {
     if (released_) {
-        throw std::runtime_error(
+        throw std::logic_error(
             "TRexSelector: select(): restore() gave X back before select() ran; "
             "this selector can no longer run, construct a new one. (A select() "
             "that ended with an error gives X back as well.)");
     }
     if (has_run_) {
-        throw std::runtime_error(
+        throw std::logic_error(
             "TRexSelector: this selector has run already and can no longer run. "
             "A run gives X back when it ends, so a second run would work on a "
             "design that is no longer standardized. Construct a new one.");
@@ -999,7 +999,7 @@ void TRexSelector::prepare_dummies_for_L_step(LStepContext& ctx) {
             break;
         }
         default: {
-            throw std::invalid_argument(
+            throw std::logic_error(
                 "TRexSelector: unsupported L-loop strategy.");
         }
     }
@@ -1047,7 +1047,7 @@ void TRexSelector::run_lloop(
             break;
         }
         default: {
-            throw std::invalid_argument("Invalid L-loop strategy.");
+            throw std::logic_error("Invalid L-loop strategy.");
         }
     }
 }

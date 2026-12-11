@@ -79,7 +79,7 @@ TSolverLARS::TSolverLARS(
         }
         for (std::size_t j : preset_dropped) {
             if (j >= p_original_ + num_dummies_) {
-                throw std::invalid_argument(
+                throw std::out_of_range(
                     concat_msg(solver_type_to_string(), ": preset dropped column ", j, " out of range."));
             }
         }

@@ -667,7 +667,7 @@ def test_run_pilot_only_gives_the_pilot_of_a_selection():
 def test_run_pilot_only_needs_the_pilot_rule():
     X, y, groups = _grouped_data()
     fixed = _pilot_selector(X, y, groups, lambda2=1.0)
-    with pytest.raises(ValueError, match="PILOT_KNEE"):
+    with pytest.raises(RuntimeError, match="PILOT_KNEE"):
         fixed.run_pilot_only()
     fixed.select()                                           # the refused call did not spend the selector
 

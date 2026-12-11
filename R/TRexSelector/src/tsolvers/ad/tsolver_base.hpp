@@ -477,7 +477,9 @@ public:
     // ==========================================================================
     // Unified Public API
     // ==========================================================================
-    /** @brief Return the estimated regression coefficients at a given step. */
+    /** @brief Return the estimated regression coefficients at a given step.
+     *  @throws std::logic_error before the first step, when the solver has no path.
+     *  @throws std::out_of_range for a step outside the path. */
     virtual Eigen::VectorXd get_beta(int step = -1) const;
 
     /** @brief Old name of get_beta(), kept for one release. It is final,
@@ -573,7 +575,7 @@ public:
      * @param X Reference to the new design matrix (n x p).
      * @param D Reference to the new dummy design matrix (n x num_dummies).
      *
-     * @throws std::runtime_error if the solver holds X and D preprocessed and the matrices
+     * @throws std::invalid_argument if the solver holds X and D preprocessed and the matrices
      *  are other ones, or if the dimensions do not match the solver's state.
      */
     virtual void reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::MatrixXd>& D);
