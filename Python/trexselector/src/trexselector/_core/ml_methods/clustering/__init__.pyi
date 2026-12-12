@@ -151,7 +151,7 @@ class LinkageMethod:
 @typing.overload
 def agglomerative_cluster(data: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], method: LinkageMethod, metric: DistanceMetric = ..., use_memory_mapping: bool = False, verbose: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
     """
-    Perform hierarchical agglomerative clustering, returning a SciPy-style [N-1, 4] linkage matrix. verbose=True prints the backend's allocation line (the size of the distance matrix in RAM or in the memory-mapped file). n_threads is the thread budget of the distance loops (None: the library's default budget, utils.get_num_threads(), initially 1).
+    Perform hierarchical agglomerative clustering, returning a SciPy-style [N-1, 4] linkage matrix. verbose=True prints the backend's allocation line (the size of the distance matrix in RAM or in the memory-mapped file). n_threads is the thread budget of the distance loops (None: the library's default budget, utils.get_num_threads(), initially 1). The array is read without a copy and must be float64 in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray() converts it once.
 
     References
     ----------
@@ -180,13 +180,13 @@ def agglomerative_cluster(data: trexselector._core.utils.MemoryMappedMatrix, met
     """
     The clustering of the rows of a MemoryMappedMatrix (a file opened READ_ONLY is accepted). The file is read without a copy and the distance matrix is memory-mapped as well, so use_memory_mapping=False raises ValueError.
     """
-def cut_tree(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], n_objects: typing.SupportsInt | typing.SupportsIndex, n_clusters: typing.SupportsInt | typing.SupportsIndex) -> list[int]:
+def cut_tree(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], n_objects: typing.SupportsInt | typing.SupportsIndex, n_clusters: typing.SupportsInt | typing.SupportsIndex) -> numpy.typing.NDArray[numpy.int64]:
     """
-    Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters.
+    Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters. Returns the cluster label of each object, an integer array counted from 0.
     """
-def cut_tree_by_height(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], n_objects: typing.SupportsInt | typing.SupportsIndex, height: typing.SupportsFloat | typing.SupportsIndex) -> list[int]:
+def cut_tree_by_height(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], n_objects: typing.SupportsInt | typing.SupportsIndex, height: typing.SupportsFloat | typing.SupportsIndex) -> numpy.typing.NDArray[numpy.int64]:
     """
-    Cut a hierarchical linkage matrix of `n_objects` objects at a height: the merges up to the distance `height` are kept, and the ones above it are severed. `height` is on the scale of the third column of the matrix. Returns the cluster label of each object, counted from 0. The merge distances of the matrix must not decrease.
+    Cut a hierarchical linkage matrix of `n_objects` objects at a height: the merges up to the distance `height` are kept, and the ones above it are severed. `height` is on the scale of the third column of the matrix. Returns the cluster label of each object, an integer array counted from 0. The merge distances of the matrix must not decrease.
     """
 AVERAGE: LinkageMethod  # value = <LinkageMethod.AVERAGE: 1>
 CENTROID: LinkageMethod  # value = <LinkageMethod.CENTROID: 6>

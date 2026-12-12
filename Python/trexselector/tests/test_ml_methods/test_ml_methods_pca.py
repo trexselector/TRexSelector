@@ -21,7 +21,7 @@ from trexselector.ml_methods import PCA, PCAResult
 @pytest.fixture
 def data_30x8():
     rng = np.random.default_rng(42)
-    X = rng.standard_normal((30, 8)).astype(np.float64)
+    X = np.asfortranarray(rng.standard_normal((30, 8)))
     return np.asfortranarray(X)   # Eigen requires F-order
 
 
@@ -114,7 +114,7 @@ def test_pca_transform_matches_fit_scores(data_30x8):
 def test_pca_transform_held_out_shape():
     rng = np.random.default_rng(5)
     X     = np.asfortranarray(rng.standard_normal((30, 6)).astype(np.float64))
-    X_new = rng.standard_normal((10, 6)).astype(np.float64)
+    X_new = np.asfortranarray(rng.standard_normal((10, 6)))
     pca = PCA()
     pca.fit(X, 3)
     Z_new = pca.transform(X_new)
@@ -144,7 +144,7 @@ def test_pca_restore_before_fit_does_nothing():
         with pytest.raises(RuntimeError):
             getter()
     with pytest.raises(RuntimeError):
-        pca.transform(np.zeros((2, 4)))
+        pca.transform(np.zeros((2, 4), order="F"))
 
 
 def test_pca_second_fit_gives_the_first_matrix_back():

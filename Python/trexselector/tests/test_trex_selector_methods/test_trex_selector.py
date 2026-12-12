@@ -473,7 +473,7 @@ def _unit_l2_columns(X):
 
 def _planted_design(seed=5, n=300, p=60):
     rng = np.random.default_rng(seed)
-    X = rng.standard_normal((n, p))
+    X = np.asfortranarray(rng.standard_normal((n, p)))
     y = 5.0 * X[:, 1] - 3.0 * X[:, 2] + 2.0 * X[:, 3] + rng.standard_normal(n)
     return X, y
 
@@ -495,7 +495,7 @@ def test_scaling_mode_none_is_exposed():
 
 def test_normalize_design_reproduces_the_selector_preprocessing():
     X, y = _planted_design(n=40, p=6)
-    X0, y0 = X.copy(), y.copy()
+    X0, y0 = X.copy(order="F"), y.copy()
 
     d = trexselector.normalize_design(X, y)  # L2 default
     np.testing.assert_array_equal(X, X0)  # inputs untouched
@@ -541,7 +541,7 @@ def test_none_with_precentered_on_prenormalized_design_equals_l2_on_raw_design()
     selector_control.tFDR = 0.2
     selector_control.seed = 11
     selector_control.verbose = False
-    sel_l2 = trexselector.TRexSelector(X.copy(), y.copy(), selector_control)
+    sel_l2 = trexselector.TRexSelector(X.copy(order="F"), y.copy(), selector_control)
     r_l2 = sel_l2.select()
 
     d = trexselector.normalize_design(X, y)
@@ -564,7 +564,7 @@ def test_none_with_precentered_on_prenormalized_design_equals_l2_on_raw_design()
 def test_none_leaves_x_untouched_and_reports_identity_parameters():
     X, y = _planted_design(n=80, p=20)
     X = np.asfortranarray(_unit_l2_columns(X))
-    X0, y0 = X.copy(), y.copy()
+    X0, y0 = X.copy(order="F"), y.copy()
 
     selector_control = _control(trexselector.ScalingMode.NONE, K=5)
     selector_control.tFDR = 0.2
@@ -587,7 +587,7 @@ def test_non_finite_input_is_rejected_in_every_mode(mode):
     X = _unit_l2_columns(X)
     scaling_mode = getattr(trexselector.ScalingMode, mode)
 
-    Xn = X.copy()
+    Xn = X.copy(order="F")
     Xn[2, 3] = np.nan
     with pytest.raises(ValueError, match=r"X\(2, 3\)"):
         selector_control = _control(scaling_mode, K=3)
@@ -626,7 +626,7 @@ def test_constant_column_is_rejected_under_l2_and_a_constant_atom_passes_under_n
     selector_control.verbose = False
     sel = trexselector.TRexSelector(Xd, y, selector_control)
     assert sel.select() is not None
-    Xz = Xd.copy()
+    Xz = Xd.copy(order="F")
     Xz[:, 4] = 0.0
     with pytest.raises(ValueError, match="column 4"):
         selector_control = _control(trexselector.ScalingMode.NONE, K=3)
@@ -885,7 +885,7 @@ def test_voting_grid_ends_at_the_last_point_below_one(signal_data):
         control.tFDR = 0.2
         control.seed = 4
         control.verbose = False
-        sel = trexselector.TRexSelector(np.asfortranarray(X.copy()), y.copy(), control)
+        sel = trexselector.TRexSelector(X.copy(order="F"), y.copy(), control)
         sel.select()
         grid = np.asarray(sel.voting_grid).ravel()
         expected = np.array([(K + 2 * i) / (2 * K) for i in range((K + 1) // 2)])
@@ -920,7 +920,7 @@ def test_precentered_reaches_every_selector(capfd, warning_texts):
         return ctrl
 
     def make(name, pc):
-        Xc = np.asfortranarray(X.copy())
+        Xc = X.copy(order="F")
         yc = y.copy()
         if name == "base":
             selector_control = control("TRexControl", pc)
@@ -968,5 +968,5 @@ def test_precentered_reaches_every_selector(capfd, warning_texts):
         assert texts_of(name, False) == [], name
 
     spca_control = control("TRexSPCAControl", True, lambda2=0.5, M=1, tFDR=0.2, seed=11)
-    _, texts = warning_texts(lambda: trexselector.TRexSPCASelector(np.asfortranarray(X.copy()), spca_control).select())
+    _, texts = warning_texts(lambda: trexselector.TRexSPCASelector(X.copy(order="F"), spca_control).select())
     assert not any("with precentered" in t for t in texts)

@@ -119,7 +119,7 @@ rng = np.random.default_rng(123)
 n, p, num_act = 50, 100, 3
 beta = np.zeros(p)
 beta[:num_act] = 5.0
-X = rng.standard_normal((n, p))
+X = np.asfortranarray(rng.standard_normal((n, p)))   # Fortran order, read without a copy
 y = X @ beta + rng.standard_normal(n)
 true_support = np.flatnonzero(beta).tolist()
 true_support

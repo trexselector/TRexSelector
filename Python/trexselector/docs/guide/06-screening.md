@@ -43,7 +43,7 @@ n, p = 100, 300
 true_support = [2, 49, 119, 199, 279]
 beta = np.zeros(p)
 beta[true_support] = 2.0
-X = rng.standard_normal((n, p))
+X = np.asfortranarray(rng.standard_normal((n, p)))
 y = X @ beta + rng.standard_normal(n)
 ```
 

@@ -11,7 +11,7 @@ import trexselector
 
 def test_single_openmp_thread():
     rng = np.random.default_rng(42)
-    X = rng.standard_normal((50, 20))
+    X = np.asfortranarray(rng.standard_normal((50, 20)))
     y = X[:, 0] * 5 + X[:, 1] * -3 + rng.standard_normal(50)
     ts = trexselector.TRexSelector(X, y, trexselector.TRexControl(verbose=False))
     res = ts.select()

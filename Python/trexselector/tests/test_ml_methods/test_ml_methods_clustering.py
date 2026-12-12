@@ -105,8 +105,9 @@ def test_cut_tree_returns_correct_length(cluster_data, num_clusters):
     X, n, p = cluster_data
     linkage = agglomerative_cluster(X, LinkageMethod.WARD, DistanceMetric.EUCLIDEAN)
     labels = cut_tree(linkage, n, num_clusters)
-    assert isinstance(labels, list)
-    assert len(labels) == n
+    assert isinstance(labels, np.ndarray)                 # one integer label per object
+    assert labels.dtype == np.intp
+    assert labels.shape == (n,)
 
 
 @pytest.mark.parametrize("num_clusters", [2, 3, 5])
@@ -142,7 +143,7 @@ NOT_FINITE = (" is not finite (NaN or Inf; 0-based indices). The rows of data ar
 
 def test_an_entry_that_is_not_finite_is_named_by_its_row_and_its_column(cluster_data, tmp_path):
     X, n, p = cluster_data
-    bad = X.copy()
+    bad = X.copy(order="F")
     bad[7, 2] = np.nan
     with pytest.raises(ValueError) as error:
         agglomerative_cluster(bad, LinkageMethod.SINGLE, DistanceMetric.EUCLIDEAN)
@@ -175,13 +176,14 @@ def test_the_objects_are_counted_in_the_rows(cluster_data):
 
 def test_cut_tree_by_height_keeps_the_merges_up_to_the_height():
     # Five points on a line: the heights are on the scale of the third column, squared distances for EUCLIDEAN
-    data = np.array([[0.0, 0.0], [2.0, 0.0], [5.0, 0.0], [10.0, 0.0], [16.0, 0.0]])
+    data = np.array([[0.0, 0.0], [2.0, 0.0], [5.0, 0.0], [10.0, 0.0], [16.0, 0.0]], order="F")
     linkage = agglomerative_cluster(data, LinkageMethod.SINGLE)
     assert linkage[:, 2].tolist() == [4.0, 9.0, 25.0, 36.0]
     for height, n_clusters in ((1.0, 5), (4.0, 4), (10.0, 3), (30.0, 2), (100.0, 1)):   # the height itself is kept
         labels = cut_tree_by_height(linkage, 5, height)
+        assert isinstance(labels, np.ndarray) and labels.dtype == np.intp
         assert list(labels) == list(cut_tree(linkage, 5, n_clusters)), height
-        assert sorted(set(labels)) == list(range(n_clusters))                          # counted from 0
+        assert sorted(set(labels.tolist())) == list(range(n_clusters))                 # counted from 0
     assert list(cut_tree_by_height(linkage, n_objects=5, height=10.0)) == list(cut_tree(linkage, 5, 3))
 
     with pytest.raises(ValueError):

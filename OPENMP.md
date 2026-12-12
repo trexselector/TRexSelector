@@ -76,6 +76,12 @@ The switch below forces the single-threaded build.
 pip install -C cmake.define.TREX_WITH_OPENMP=OFF Python/trexselector
 ```
 
+The import of `trexselector` sets the environment variable `KMP_DUPLICATE_LIB_OK` to `TRUE` when it
+ is unset, with `os.environ.setdefault()` in `trexselector/__init__.py`. The wheel bundles an OpenMP
+ runtime, and NumPy, SciPy or PyTorch can bring a second one into the process. The LLVM runtime stops
+ a process that holds two copies unless this variable allows them. A value that is set before the
+ import stays as it is, so `KMP_DUPLICATE_LIB_OK=FALSE` keeps the check of the runtime.
+
 ## C++
 
 CMake finds OpenMP through its FindOpenMP module and reports "OpenMP not found: building

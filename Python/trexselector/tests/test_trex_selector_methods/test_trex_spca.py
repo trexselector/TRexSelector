@@ -25,7 +25,7 @@ from trexselector.trex_selector_methods.ad import GVSLambda2Method
 def spca_fixture():
     rng = np.random.default_rng(42)
     n, p = 30, 10
-    X = rng.standard_normal((n, p)).astype(np.float64)
+    X = np.asfortranarray(rng.standard_normal((n, p)))
     return X, n, p
 
 
@@ -476,8 +476,8 @@ def test_spca_thresholded_keeps_as_many_loadings_as_selected(spca_fixture):
     assert [int(np.count_nonzero(sel.V[:, m])) for m in range(M)] == [len(a) for a in sel.active_sets]
 
 
-def test_spca_copies_an_array_that_is_not_fortran_ordered(spca_fixture):
-    """Only a Fortran-ordered float64 array is used without a copy."""
+def test_spca_refuses_an_array_that_is_not_fortran_ordered(spca_fixture):
+    """A design is taken as it is: a Fortran-ordered float64 array is shared, and another one is refused."""
     X, _, _ = spca_fixture
     X_c = np.ascontiguousarray(X)
     before = X_c.copy()
@@ -485,9 +485,8 @@ def test_spca_copies_an_array_that_is_not_fortran_ordered(spca_fixture):
     selector_control.tFDR = TFDR
     selector_control.M = M
     selector_control.seed = 1
-    sel = TRexSPCASelector(X_c, selector_control)
-    assert not np.shares_memory(sel.X, X_c)
-    sel.select()
+    with pytest.raises(TypeError, match="Got: an array of dtype float64 in C order"):
+        TRexSPCASelector(X_c, selector_control)
     assert np.array_equal(X_c, before)
 
     X_f = np.asfortranarray(X)

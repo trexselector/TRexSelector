@@ -48,7 +48,7 @@ rho = 0.5
 true_support = list(range(20, 30))
 beta = np.zeros(p)
 beta[true_support] = 0.4
-X = rng.standard_normal((n, p))
+X = np.asfortranarray(rng.standard_normal((n, p)))
 for j in range(1, p):
     X[:, j] = rho * X[:, j - 1] + np.sqrt(1 - rho**2) * X[:, j]   # neighbors correlate with rho
 y = X @ beta + rng.standard_normal(n)

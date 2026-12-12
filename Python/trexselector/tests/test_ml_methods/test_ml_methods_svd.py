@@ -13,13 +13,13 @@ from trexselector.ml_methods import SVD, SVDResult
 @pytest.fixture
 def tall_matrix():
     rng = np.random.default_rng(42)
-    return rng.standard_normal((40, 8)).astype(np.float64)
+    return np.asfortranarray(rng.standard_normal((40, 8)))
 
 
 @pytest.fixture
 def wide_matrix():
     rng = np.random.default_rng(7)
-    return rng.standard_normal((10, 30)).astype(np.float64)
+    return np.asfortranarray(rng.standard_normal((10, 30)))
 
 
 # ---------------------------------------------------------------------------
@@ -80,7 +80,7 @@ def test_svd_V_columns_orthonormal(tall_matrix):
 def test_svd_full_rank_reconstruction():
     rng = np.random.default_rng(9)
     n, p = 8, 6
-    X = rng.standard_normal((n, p)).astype(np.float64)
+    X = np.asfortranarray(rng.standard_normal((n, p)))
     M = min(n, p)
     res = SVD().compute(X, M)
     X_rec = res.U @ np.diag(res.S) @ res.V.T
@@ -90,7 +90,7 @@ def test_svd_full_rank_reconstruction():
 def test_svd_low_rank_residual_bounded():
     rng = np.random.default_rng(11)
     n, p = 30, 10
-    X = rng.standard_normal((n, p)).astype(np.float64)
+    X = np.asfortranarray(rng.standard_normal((n, p)))
     M = 3
     res = SVD().compute(X, M)
     # Residual norm <= sigma_{M+1} * sqrt(rank)
@@ -109,3 +109,18 @@ def test_a_block_size_below_one_is_refused():
             SVD(block_size=block_size)
         assert str(error.value) == f"SVD: block_size must be at least 1. Got: {block_size}"
     SVD(block_size=1)
+
+
+def test_the_fields_of_the_results_are_read_only(tall_matrix):
+    """The fields of SVDResult and PCAResult are read, as those of the other result classes."""
+    from trexselector.ml_methods import PCA
+    result = SVD().compute(tall_matrix, 3)
+    for field in ("U", "S", "V"):
+        with pytest.raises(AttributeError):
+            setattr(result, field, np.zeros(3))
+        assert getattr(result, field).flags.writeable is False
+    fitted = PCA().fit(tall_matrix.copy(order="F"), 2)
+    for field in ("Z", "V", "explained_variance"):
+        with pytest.raises(AttributeError):
+            setattr(fitted, field, np.zeros(2))
+        assert getattr(fitted, field).flags.writeable is False

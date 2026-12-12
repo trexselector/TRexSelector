@@ -193,10 +193,10 @@
     #' @description Get dropped (degenerate) column indices. These columns get
     #'   scale factor 1 and are still centered (sklearn semantics).
     #'
-    #' @return Value.
+    #' @return Integer vector, the positions of the dropped columns, counted from 1.
     get_dropped_indices = function() {
       # Convert 0-based Cpp column indices to 1-based R convention
-      zscore_scaler_get_dropped_indices(private$cpp_ptr) + 1L
+      as.integer(zscore_scaler_get_dropped_indices(private$cpp_ptr)) + 1L
     },
 
     #' @description Check if scaler centers data.
@@ -480,10 +480,10 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #' @description Get dropped (degenerate) column indices. These columns get
     #'   scale factor 1 and are still centered (sklearn semantics).
     #'
-    #' @return Value.
+    #' @return Integer vector, the positions of the dropped columns, counted from 1.
     get_dropped_indices = function() {
       # Convert 0-based Cpp column indices to 1-based R convention
-      lpnorm_scaler_get_dropped_indices(private$cpp_ptr) + 1L
+      as.integer(lpnorm_scaler_get_dropped_indices(private$cpp_ptr)) + 1L
     },
 
     #' @description Get the learned centers (column means).

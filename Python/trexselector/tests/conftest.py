@@ -12,7 +12,7 @@ import trexselector
 def signal_data():
     rng = np.random.default_rng(42)
     n, p = 50, 20
-    X = rng.standard_normal((n, p))
+    X = np.asfortranarray(rng.standard_normal((n, p)))
     y = X[:, 0] * 5 + X[:, 1] * -4 + X[:, 2] * 3 + rng.standard_normal(n)
     return X, y, n, p
 
@@ -51,7 +51,7 @@ def cluster_data():
     """Small dataset for clustering tests (n=20, p=6)."""
     rng = np.random.default_rng(2)
     n, p = 20, 6
-    X = rng.standard_normal((n, p)).astype(np.float64)
+    X = np.asfortranarray(rng.standard_normal((n, p)))
     return X, n, p
 
 

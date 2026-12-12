@@ -209,6 +209,11 @@ def test_clustering_symbols_importable():
     assert callable(cut_tree_by_height)
     assert LinkageMethod.WARD is not None
     assert DistanceMetric.EUCLIDEAN is not None
+    # The subpackage of the hierarchical methods exports the same names, the metric included
+    from trexselector.ml_methods import clustering
+    from trexselector.ml_methods.clustering import hierarchical
+    assert sorted(hierarchical.__all__) == sorted(clustering.__all__)
+    assert hierarchical.DistanceMetric is DistanceMetric
 
 
 def test_dummy_mechanism_levels():

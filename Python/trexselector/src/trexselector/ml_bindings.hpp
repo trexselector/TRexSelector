@@ -29,6 +29,9 @@
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
 
+// the design argument that is read without a copy
+#include "design_views.hpp"
+
 // ml_methods includes
 #include <ml_methods/scaler_methods/z_score_scaler.hpp>
 #include <ml_methods/scaler_methods/lp_norm_scaler.hpp>
@@ -109,6 +112,7 @@ inline void bind_ml_methods(py::module& m) {
      *       input untouched (the ergonomic default). The `*_inplace` methods
      *       mutate the passed array directly (zero-copy) and therefore require
      *       a writeable Fortran-ordered float64 array (e.g. np.asfortranarray(X)).
+     *       fit() reads its array without a copy and refuses another layout or type.
      */
     py::class_<ZScoreScaler>(m, "ZScoreScaler",
         "Column standardization: center subtracts the column mean, scale divides by the\n"
@@ -131,12 +135,14 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_threads", &ZScoreScaler::get_num_threads,
              "The thread budget of the column passes.")
         .def("fit",
-            [](ZScoreScaler& self, Eigen::Ref<const Eigen::MatrixXd> X, double thresh) -> ZScoreScaler& {
-                // read-only: any float64 array, read-only or C-ordered (converted once)
-                self.fit(X, thresh);
+            [](ZScoreScaler& self, const ConstDesign& X, double thresh) -> ZScoreScaler& {
+                // X is read as it is: an array that needs a copy is refused
+                self.fit(X.ref(), thresh);
             return self;
         }, py::arg("X"), py::arg("thresh") = 1e-12,
-           py::return_value_policy::reference_internal)
+           py::return_value_policy::reference_internal,
+           ("Compute the centers and the scales of the columns of X and return the scaler." +
+            kConstDesignDoc).c_str())
         .def("transform", &scaler_transform_copy<ZScoreScaler>, py::arg("X"),
              "Return a scaled copy of X (any memory order accepted; X unchanged).")
         .def("fit_transform", &scaler_fit_transform_copy<ZScoreScaler>,
@@ -197,6 +203,7 @@ inline void bind_ml_methods(py::module& m) {
      *       input untouched (the ergonomic default). The `*_inplace` methods
      *       mutate the passed array directly (zero-copy) and therefore require
      *       a writeable Fortran-ordered float64 array (e.g. np.asfortranarray(X)).
+     *       fit() reads its array without a copy and refuses another layout or type.
      */
     py::class_<LpNormScaler>(m, "LpNormScaler",
         "Column normalization: center subtracts the column mean, scale divides by the L1 or the\n"
@@ -222,12 +229,14 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_threads", &LpNormScaler::get_num_threads,
              "The thread budget of the column passes.")
         .def("fit", [](LpNormScaler& self,
-            Eigen::Ref<const Eigen::MatrixXd> X, double thresh) -> LpNormScaler& {
-                // read-only: any float64 array, read-only or C-ordered (converted once)
-                self.fit(X, thresh);
+            const ConstDesign& X, double thresh) -> LpNormScaler& {
+                // X is read as it is: an array that needs a copy is refused
+                self.fit(X.ref(), thresh);
                 return self;
         }, py::arg("X"), py::arg("thresh") = 1e-12,
-           py::return_value_policy::reference_internal)
+           py::return_value_policy::reference_internal,
+           ("Compute the centers and the norms of the columns of X and return the scaler." +
+            kConstDesignDoc).c_str())
         .def("transform", &scaler_transform_copy<LpNormScaler>, py::arg("X"),
              "Return a normalized copy of X (any memory order accepted; X unchanged).")
         .def("fit_transform", &scaler_fit_transform_copy<LpNormScaler>,
@@ -320,17 +329,17 @@ inline void bind_ml_methods(py::module& m) {
         .def("is_selection_at_grid_edge", &RidgeCV::is_selection_at_grid_edge,
              "Whether lambda.min or lambda.1se sits on the first or last grid point.")
         .def("fit",
-            [](RidgeCV& self, Eigen::Ref<const Eigen::MatrixXd> X,
+            [](RidgeCV& self, const ConstDesign& X,
                Eigen::Ref<const Eigen::VectorXd> y, int n_folds,
                Eigen::Index n_lambda, double lambda_ratio, unsigned int seed)
                -> RidgeCV& {
-                self.fit(X, y, n_folds, n_lambda, lambda_ratio, seed);
+                self.fit(X.ref(), y, n_folds, n_lambda, lambda_ratio, seed);
                 return self;
             },
             py::arg("X"), py::arg("y"), py::arg("n_folds") = 10,
             py::arg("n_lambda") = 100, py::arg("lambda_ratio") = 1000.0,
             py::arg("seed") = 0, py::return_value_policy::reference_internal,
-            "Fit K-fold CV over a log-spaced ridge grid.")
+            ("Fit K-fold CV over a log-spaced ridge grid." + kConstDesignDoc).c_str())
         .def("get_cv_min", &RidgeCV::get_cv_min, "lambda minimizing mean CV MSE.")
         .def("get_cv_1se", &RidgeCV::get_cv_1se, "Largest lambda within 1 SE of the min.")
         .def("get_index_min", &RidgeCV::get_index_min, "0-based index of lambda.min.")
@@ -381,12 +390,12 @@ inline void bind_ml_methods(py::module& m) {
         .def("is_low_memory", &ElasticNet::is_low_memory,
              "Whether the raw-X (no working copy) engine is selected.")
         .def("fit",
-            [](ElasticNet& self, Eigen::Ref<const Eigen::MatrixXd> X,
+            [](ElasticNet& self, const ConstDesign& X,
                Eigen::Ref<const Eigen::VectorXd> y, double alpha,
                Eigen::Index n_lambda, double lambda_min_ratio, bool standardize,
                bool intercept, bool use_strong_rule, int max_iter, double tol)
                -> ElasticNet& {
-                self.fit(X, y, alpha, n_lambda, lambda_min_ratio, standardize,
+                self.fit(X.ref(), y, alpha, n_lambda, lambda_min_ratio, standardize,
                          intercept, use_strong_rule, max_iter, tol);
                 return self;
             },
@@ -395,15 +404,15 @@ inline void bind_ml_methods(py::module& m) {
             py::arg("standardize") = true, py::arg("intercept") = true,
             py::arg("use_strong_rule") = false, py::arg("max_iter") = 100000,
             py::arg("tol") = 1e-7, py::return_value_policy::reference_internal,
-            "Fit the EN path over an auto-generated glmnet-style lambda grid "
-            "(alpha: 1 = lasso, 0 = ridge).")
+            ("Fit the EN path over an auto-generated glmnet-style lambda grid "
+             "(alpha: 1 = lasso, 0 = ridge)." + kConstDesignDoc).c_str())
         .def("fit_grid",
-            [](ElasticNet& self, Eigen::Ref<const Eigen::MatrixXd> X,
+            [](ElasticNet& self, const ConstDesign& X,
                Eigen::Ref<const Eigen::VectorXd> y,
                Eigen::Ref<const Eigen::VectorXd> lambda_grid, double alpha,
                bool standardize, bool intercept, bool use_strong_rule,
                int max_iter, double tol) -> ElasticNet& {
-                self.fit_grid(X, y, lambda_grid, alpha, standardize, intercept,
+                self.fit_grid(X.ref(), y, lambda_grid, alpha, standardize, intercept,
                               use_strong_rule, max_iter, tol);
                 return self;
             },
@@ -412,8 +421,8 @@ inline void bind_ml_methods(py::module& m) {
             py::arg("intercept") = true, py::arg("use_strong_rule") = false,
             py::arg("max_iter") = 100000, py::arg("tol") = 1e-7,
             py::return_value_policy::reference_internal,
-            "Fit the EN path at an explicit lambda grid (sorted descending "
-            "internally); use to evaluate at exactly glmnet's lambda sequence.")
+            ("Fit the EN path at an explicit lambda grid (sorted descending "
+             "internally); use to evaluate at exactly glmnet's lambda sequence." + kConstDesignDoc).c_str())
         .def("get_coef", &ElasticNet::get_coef,
              "Coefficient path in original predictor scale (p x n_lambda).")
         .def("get_intercepts", &ElasticNet::get_intercepts,
@@ -426,10 +435,11 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_nonconverged", &ElasticNet::get_num_nonconverged,
              "Number of lambda points that hit max_iter without converging.")
         .def("predict",
-            [](const ElasticNet& self, Eigen::Ref<const Eigen::MatrixXd> X_new) {
-                return self.predict(X_new);
+            [](const ElasticNet& self, const ConstDesign& X_new) {
+                return self.predict(X_new.ref());
             },
-            py::arg("X_new"), "Predictions per lambda: (X_new @ coef) + intercept.");
+            py::arg("X_new"),
+            ("Predictions per lambda: (X_new @ coef) + intercept." + kConstDesignDoc).c_str());
 
     /**
      * @brief K-fold cross-validated elastic net (coordinate-descent per fold).
@@ -479,12 +489,12 @@ inline void bind_ml_methods(py::module& m) {
         .def("is_grid_truncated", &ElasticNetCV::is_grid_truncated,
              "Whether the deviance rules stopped the path before the requested n_lambda.")
         .def("fit",
-            [](ElasticNetCV& self, Eigen::Ref<const Eigen::MatrixXd> X,
+            [](ElasticNetCV& self, const ConstDesign& X,
                Eigen::Ref<const Eigen::VectorXd> y, double alpha, int n_folds,
                Eigen::Index n_lambda, double lambda_min_ratio, unsigned int seed,
                bool standardize, bool intercept, int max_iter, double tol)
                -> ElasticNetCV& {
-                self.fit(X, y, alpha, n_folds, n_lambda, lambda_min_ratio, seed,
+                self.fit(X.ref(), y, alpha, n_folds, n_lambda, lambda_min_ratio, seed,
                          standardize, intercept, max_iter, tol);
                 return self;
             },
@@ -494,8 +504,8 @@ inline void bind_ml_methods(py::module& m) {
             py::arg("standardize") = true, py::arg("intercept") = true,
             py::arg("max_iter") = 100000, py::arg("tol") = 1e-7,
             py::return_value_policy::reference_internal,
-            "Fit K-fold CV over a glmnet-style EN grid (alpha: 1 = lasso, "
-            "0 = ridge).")
+            ("Fit K-fold CV over a glmnet-style EN grid (alpha: 1 = lasso, "
+             "0 = ridge)." + kConstDesignDoc).c_str())
         .def("get_cv_min", &ElasticNetCV::get_cv_min, "lambda minimizing mean CV MSE.")
         .def("get_cv_1se", &ElasticNetCV::get_cv_1se, "Largest lambda within 1 SE of the min.")
         .def("get_index_min", &ElasticNetCV::get_index_min, "0-based index of lambda.min.")
@@ -517,9 +527,9 @@ inline void bind_ml_methods(py::module& m) {
      */
     py::class_<SVDResult>(m, "SVDResult")
         .def(py::init<>())
-        .def_readwrite("U", &SVDResult::U)
-        .def_readwrite("S", &SVDResult::S)
-        .def_readwrite("V", &SVDResult::V);
+        .def_readonly("U", &SVDResult::U, "Left singular vectors (n x M), read-only.")
+        .def_readonly("S", &SVDResult::S, "Singular values (M), read-only.")
+        .def_readonly("V", &SVDResult::V, "Right singular vectors (p x M), read-only.");
 
     /**
      * @brief Computes the top-M truncated SVD of a matrix.
@@ -554,12 +564,11 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_threads", &SVD::get_num_threads,
              "The thread budget of the matrix products.")
         .def("compute",
-            [](SVD& self,
-               Eigen::Ref<const Eigen::MatrixXd> X, // NOLINT(performance-unnecessary-value-param)
-               Eigen::Index M) {
-                return self.compute(X, M);
+            [](SVD& self, const ConstDesign& X, Eigen::Index M) {
+                return self.compute(X.ref(), M);
             },
-            py::arg("X"), py::arg("M"));
+            py::arg("X"), py::arg("M"),
+            ("The top M singular triplets of X, as an SVDResult." + kConstDesignDoc).c_str());
 
 
     // =================================================================================
@@ -574,9 +583,10 @@ inline void bind_ml_methods(py::module& m) {
      */
     py::class_<PCAResult>(m, "PCAResult")
         .def(py::init<>())
-        .def_readwrite("Z",                  &PCAResult::Z)
-        .def_readwrite("V",                  &PCAResult::V)
-        .def_readwrite("explained_variance", &PCAResult::explained_variance);
+        .def_readonly("Z", &PCAResult::Z, "Scores (n x M), read-only.")
+        .def_readonly("V", &PCAResult::V, "Loadings (p x M), read-only.")
+        .def_readonly("explained_variance", &PCAResult::explained_variance,
+                      "Explained variance of each component (M), read-only.");
 
     /**
      * @brief Principal component analysis: the settings in the constructor, the data in fit().
@@ -627,13 +637,12 @@ inline void bind_ml_methods(py::module& m) {
             "A read-only X, such as a memory-mapped array opened for reading, is fitted without a\n"
             "write. It requires center=False and normalize=False, and restore() has nothing to undo.")
         .def("transform",
-            [](const PCA& self,
-               Eigen::Ref<const Eigen::MatrixXd> X_new // NOLINT(performance-unnecessary-value-param)
-            ) {
-                return self.transform(X_new);
+            [](const PCA& self, const ConstDesign& X_new) {
+                return self.transform(X_new.ref());
             },
             py::arg("X_new"),
-            "Scores of new rows (m x p) under the means, norms and loadings of the fit.")
+            ("Scores of new rows (m x p) under the means, norms and loadings of the fit." +
+             kConstDesignDoc).c_str())
         .def("restore", [](PCA& self) { self.restore(); },
              "Give X back by undoing the in-place preprocessing of fit(). A second call does nothing,\n"
              "and so does a call before fit() or after the fit of a read-only X.")
@@ -666,15 +675,15 @@ inline void bind_ml_methods(py::module& m) {
         "  Anniversary Issue).\n")
         .def(py::init<>())
         .def_static("solve",
-            [](Eigen::Ref<const Eigen::MatrixXd> X, // NOLINT(performance-unnecessary-value-param)
+            [](const ConstDesign& X,
                Eigen::Ref<const Eigen::VectorXd> y, // NOLINT(performance-unnecessary-value-param)
                double lambda, std::optional<int> n_threads) {
-                return Ridge::solve(X, y, lambda,
+                return Ridge::solve(X.ref(), y, lambda,
                                           n_threads.value_or(trex::utils::openmp::get_num_threads()));
             },
             py::arg("X"), py::arg("y"), py::arg("lambda_"), py::arg("n_threads") = py::none(),
-            "n_threads: the thread budget of the matrix products (None: the library's "
-            "default budget, utils.get_num_threads(), initially 1).");
+            ("n_threads: the thread budget of the matrix products (None: the library's "
+             "default budget, utils.get_num_threads(), initially 1)." + kConstDesignDoc).c_str());
 
 
 // =====================================================================================

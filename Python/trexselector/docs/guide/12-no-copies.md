@@ -27,11 +27,11 @@ and a memory-mapped file through Boost.Interprocess {cite}`gaztanaga2008interpro
 ## Pass double matrices
 
 The backend binds double storage in column-major order, the layout Eigen reads without a copy. A
-selector converts its input with `np.asfortranarray(X, dtype=np.float64)`, so an integer array, a
-single-precision array or a C-ordered array is copied first, once, and a Fortran-ordered array of
-doubles passes through untouched. The selector's `X` attribute holds the array the backend works on,
-and `np.shares_memory()` tells whether it is the caller's. To keep a large design copy-free, create
-it as `np.float64` in Fortran order.
+selector takes its design as it is and never converts it. An integer array, a single-precision array
+or a C-ordered array, the default layout of NumPy, is refused with a `TypeError` that names the
+conversion, and a Fortran-ordered array of doubles passes through untouched. The selector's `X`
+attribute is the array of the caller. Convert a design once with
+`np.asfortranarray(X, dtype=np.float64)`, or create it as `np.float64` in Fortran order.
 
 ```{code-cell} python
 import numpy as np
@@ -40,9 +40,10 @@ import trexselector as tsn
 rng = np.random.default_rng(1)
 Xi = rng.integers(0, 3, size=(60, 20))
 print(Xi.dtype)
-sel_i = tsn.TRexSelector(Xi, rng.standard_normal(60), tsn.TRexControl(seed=2, verbose=False))
-print(np.shares_memory(sel_i.X, Xi))      # the integers were converted, a copy
-sel_i.restore()
+try:
+    tsn.TRexSelector(Xi, rng.standard_normal(60), tsn.TRexControl(seed=2, verbose=False))
+except TypeError as error:
+    print(error)                               # the integers are refused, never copied
 Xf = np.asfortranarray(Xi, dtype=np.float64)   # one explicit conversion, zero-copy from here on
 sel_f = tsn.TRexSelector(Xf, rng.standard_normal(60), tsn.TRexControl(seed=2, verbose=False))
 print(np.shares_memory(sel_f.X, Xf))

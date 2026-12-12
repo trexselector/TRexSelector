@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 import os
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+
+# The wheel bundles an OpenMP runtime, and NumPy, SciPy or PyTorch can bring a second one into the
+# process. The LLVM runtime stops a process with two copies unless this variable allows them. A value
+# that is set before the import stays as it is (see OPENMP.md).
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 import copy
 import inspect
@@ -54,6 +58,7 @@ from ._core.trex_selector_methods.ad import (
     gvs_lambda2_power_rule as _gvs_lambda2_power_rule,
 )
 from ._deprecation import alias_keywords, removed_keywords, run_arguments, warn_deprecated
+from ._core import _require_design
 from . import _printing
 
 
@@ -93,8 +98,10 @@ class TRexSelector:
     """
     T-Rex Selector: variable selection via dummy comparison that aims to control the FDR.
 
-    X is used without a copy when it is a Fortran-contiguous float64 array, for
-    example the ``to_numpy()`` view of a ``MemoryMappedMatrix``. The selector
+    X is a Fortran-contiguous float64 array and is used without a copy, for
+    example the ``to_numpy()`` view of a ``MemoryMappedMatrix``. An array of
+    another layout or type raises ``TypeError``, and
+    ``np.asfortranarray(X, dtype=np.float64)`` converts it once. The selector
     standardizes X in place and restores it, so X must be writable. Under
     ``ScalingMode.NONE`` it writes nothing into X and accepts an array that is not
     writable, for example the view of a file opened with ``AccessMode.READ_ONLY``.
@@ -107,7 +114,7 @@ class TRexSelector:
     Parameters
     ----------
     X : numpy.ndarray of shape (n, p)
-        Design matrix.
+        Design matrix, a float64 array in Fortran order.
     y : numpy.ndarray of shape (n,)
         Response vector. The selector works on a copy of it.
     trex_control : TRexControl, optional
@@ -122,9 +129,8 @@ class TRexSelector:
     @run_arguments("trex_control", ("tFDR", "trex_control", "seed", "verbose"), TRexControl, TRexControl)
     def __init__(self, X: np.ndarray, y: np.ndarray, trex_control: TRexControl | None = None):
 
-        # Validate data types and ensure Fortran contiguity for Eigen
-        # Eigen Map defaults to ColumnMajor (Fortran order)
-        self.X = np.asfortranarray(X, dtype=np.float64)
+        # The design is taken as it is, a float64 array in Fortran order, and never converted
+        self.X = _require_design(X)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if trex_control is None:
@@ -370,7 +376,7 @@ class TRexDASelector(TRexSelector):
                    TRexDAControl, base_slot="trex_control", base_use=_base_use("da_control"))
     def __init__(self, X: np.ndarray, y: np.ndarray, da_control: TRexDAControl | None = None):
 
-        self.X = np.asfortranarray(X, dtype=np.float64)
+        self.X = _require_design(X)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if da_control is None:
@@ -474,7 +480,7 @@ class TRexGVSSelector(TRexSelector):
                    TRexGVSControl, base_slot="trex_control", base_use=_base_use("gvs_control"))
     def __init__(self, X: np.ndarray, y: np.ndarray, gvs_control: TRexGVSControl | None = None):
 
-        self.X = np.asfortranarray(X, dtype=np.float64)
+        self.X = _require_design(X)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if gvs_control is None:
@@ -605,7 +611,7 @@ class TRexTikhonovSelector(TRexSelector):
                    base_use=_base_use("tikhonov_control"))
     def __init__(self, X: np.ndarray, y: np.ndarray, tikhonov_control: TRexTikhonovControl | None = None):
 
-        self.X = np.asfortranarray(X, dtype=np.float64)
+        self.X = _require_design(X)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if tikhonov_control is None:
@@ -726,9 +732,10 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
     pilot rule does, and the pick is reported on that working scale
     (``grid_scale`` of the result holds the factor).
 
-    ``X`` and ``y`` are converted to Fortran-ordered float64 arrays once (no
-    copy when they already are) and accessed zero-copy: every probe normalizes
-    X in place and hands it back, so X is unchanged on return.
+    ``X`` is a Fortran-ordered float64 array and is accessed zero-copy, as a
+    selector takes it (an array of another layout or type raises
+    ``TypeError``): every probe normalizes X in place and hands it back, so X
+    is unchanged on return, up to rounding.
 
     The call of 1.0.3, with ``tFDR``, ``seed``, ``grid``, ``knee_tolerance``
     and ``verbose`` as arguments, runs for one release: each of them gives a
@@ -741,7 +748,7 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
         _required_tikhonov_control()
     if rule_control is None:
         rule_control = Lambda2PowerRuleControl()
-    X = np.asfortranarray(X, dtype=np.float64)
+    X = _require_design(X)
     y = np.asfortranarray(y, dtype=np.float64)
     return _tikhonov_lambda2_power_rule(X, y, tikhonov_control, rule_control)
 
@@ -777,9 +784,10 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
     and the tolerance 1. The grid is stated for columns of unit norm. Under
     ``ScalingMode.ZSCORE`` the probes run at its values times n - 1, and the
     pick is reported on that working scale (``grid_scale`` of the result holds
-    the factor). ``X`` and ``y`` are converted to Fortran-ordered float64 arrays
-    once (no copy when they already are): every probe normalizes X in place
-    and hands it back, so X is unchanged on return.
+    the factor). ``X`` is a Fortran-ordered float64 array and is accessed
+    zero-copy, as a selector takes it (an array of another layout or type
+    raises ``TypeError``): every probe normalizes X in place and hands it back,
+    so X is unchanged on return, up to rounding.
 
     The call of 1.0.3, with ``tFDR``, ``seed``, ``grid``, ``knee_tolerance``
     and ``verbose`` as arguments, runs for one release: each of them gives a
@@ -791,7 +799,7 @@ def gvs_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
         gvs_control = TRexGVSControl()
     if rule_control is None:
         rule_control = Lambda2PowerRuleControl()
-    X = np.asfortranarray(X, dtype=np.float64)
+    X = _require_design(X)
     y = np.asfortranarray(y, dtype=np.float64)
     return _gvs_lambda2_power_rule(X, y, gvs_control, rule_control)
 
@@ -825,7 +833,7 @@ class TRexScreeningSelector(TRexSelector):
                    base_use=_base_use("screening_control"))
     def __init__(self, X: np.ndarray, y: np.ndarray, screening_control: TRexScreeningControl | None = None):
 
-        self.X = np.asfortranarray(X, dtype=np.float64)
+        self.X = _require_design(X)
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if screening_control is None:
@@ -931,7 +939,7 @@ class TRexBiobankScreeningSelector:
                    TRexBiobankScreeningControl, TRexBiobankScreeningControl)
     def __init__(self, X: np.ndarray, Y, biobank_screening_control: TRexBiobankScreeningControl | None = None):
 
-        self.X = np.asfortranarray(X, dtype=np.float64)
+        self.X = _require_design(X)
         if biobank_screening_control is None:
             biobank_screening_control = TRexBiobankScreeningControl()
 
@@ -1010,8 +1018,10 @@ class TRexSPCASelector:
     ordinary principal
     component is the response of a T-Rex+GVS run with the elastic net.
 
-    X is used without a copy when it is a Fortran-contiguous float64 array, for
-    example the ``to_numpy()`` view of a ``MemoryMappedMatrix``. The selector
+    X is a Fortran-contiguous float64 array and is used without a copy, for
+    example the ``to_numpy()`` view of a ``MemoryMappedMatrix``. An array of
+    another layout or type raises ``TypeError``, and
+    ``np.asfortranarray(X, dtype=np.float64)`` converts it once. The selector
     centers X in place during ``select()`` and restores it on return. The
     centering happens under every scaling mode, so an array that is not
     writable, for example the view of a file opened with
@@ -1045,7 +1055,7 @@ class TRexSPCASelector:
     @alias_keywords(spca_ctrl="spca_control", ctrl="spca_control")
     @run_arguments("spca_control", ("spca_control", "seed", "verbose"), TRexSPCAControl, TRexSPCAControl, n_data=1)
     def __init__(self, X: np.ndarray, spca_control: TRexSPCAControl | None = None):
-        self.X = np.asfortranarray(X, dtype=np.float64)
+        self.X = _require_design(X)
         if spca_control is None:
             spca_control = TRexSPCAControl()
         # The control of the construction, for select(M, tFDR) of 1.0.3

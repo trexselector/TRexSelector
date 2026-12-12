@@ -27,6 +27,7 @@
 #include "utils/memmap/memory_mapped_matrix.hpp"
 
 // project
+#include "design_views.hpp"
 #include "library_warnings.hpp"
 
 // ========================================================================================
@@ -41,6 +42,17 @@ using namespace trex::ml_methods::clustering::hierarchical::agglomerative;
 // ========================================================================================
 
 
+/** @brief The labels of a cut as an integer array, one label per object. */
+inline py::array_t<py::ssize_t> labels_array(const std::vector<Eigen::Index>& labels) {
+    py::array_t<py::ssize_t> out(static_cast<py::ssize_t>(labels.size()));
+    auto view = out.mutable_unchecked<1>();
+    for (std::size_t i = 0; i < labels.size(); ++i) {
+        view(static_cast<py::ssize_t>(i)) = static_cast<py::ssize_t>(labels[i]);
+    }
+    return out;
+}
+
+
 /**
  * @brief Performs hierarchical agglomerative clustering on the provided data.
  *
@@ -52,14 +64,14 @@ using namespace trex::ml_methods::clustering::hierarchical::agglomerative;
  *         Columns correspond to [cluster1, cluster2, distance, new_cluster_size].
  */
 inline Eigen::MatrixXd py_agglomerative_cluster(
-    Eigen::Ref<const Eigen::MatrixXd> data,
+    const ConstDesign& data,
     LinkageMethod method,
     DistanceMetric metric,
     bool use_memory_mapping = false,
     bool verbose = false,
     std::optional<int> n_threads_opt = std::nullopt) {
     return trex_py::with_library_warnings([&]() {
-        return agglomerative_cluster(data, method, metric, use_memory_mapping, verbose,
+        return agglomerative_cluster(data.ref(), method, metric, use_memory_mapping, verbose,
                                      n_threads_opt.value_or(trex::utils::openmp::get_num_threads()));
     });
 }
@@ -98,33 +110,17 @@ inline Eigen::MatrixXd py_agglomerative_cluster_mmap(
  * @param n_objects The original number of objects (rows) in the dataset.
  * @param n_clusters The desired number of flat clusters to extract.
  *
- * @return A vector of integer cluster labels corresponding to each original object.
+ * @return The cluster label of each object, an integer array.
  */
-inline std::vector<int> py_cut_tree(
+inline py::array_t<py::ssize_t> py_cut_tree(
     const Eigen::MatrixXd& linkage, int n_objects, int n_clusters) {
-
-    const auto clusters = cut_tree(linkage, n_objects, n_clusters);
-
-    std::vector<int> out(clusters.size());
-    for (size_t i = 0; i < clusters.size(); ++i) {
-        out[i] = static_cast<int>(clusters[i]);
-    }
-
-    return out;
+    return labels_array(cut_tree(linkage, n_objects, n_clusters));
 }
 
 /** @brief Cut a linkage matrix at a height (cut_tree_by_height() of the library). */
-inline std::vector<int> py_cut_tree_by_height(
+inline py::array_t<py::ssize_t> py_cut_tree_by_height(
     const Eigen::MatrixXd& linkage, int n_objects, double height) {
-
-    const auto clusters = cut_tree_by_height(linkage, n_objects, height);
-
-    std::vector<int> out(clusters.size());
-    for (size_t i = 0; i < clusters.size(); ++i) {
-        out[i] = static_cast<int>(clusters[i]);
-    }
-
-    return out;
+    return labels_array(cut_tree_by_height(linkage, n_objects, height));
 }
 
 
@@ -187,7 +183,8 @@ inline void bind_clustering(py::module_& m) {
           "linkage matrix. verbose=True prints the backend's allocation line (the size of the "
           "distance matrix in RAM or in the memory-mapped file). n_threads is the thread budget "
           "of the distance loops (None: the library's default budget, utils.get_num_threads(), "
-          "initially 1).\n"
+          "initially 1). The array is read without a copy and must be float64 in Fortran order. An array "
+          "of another layout or type raises TypeError, and np.asfortranarray() converts it once.\n"
           "\n"
           "References\n"
           "----------\n"
@@ -224,14 +221,15 @@ inline void bind_clustering(py::module_& m) {
 
     m.def("cut_tree", &py_cut_tree,
           py::arg("linkage"), py::arg("n_objects"), py::arg("n_clusters"),
-          "Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters.");
+          "Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters. "
+          "Returns the cluster label of each object, an integer array counted from 0.");
 
     m.def("cut_tree_by_height", &py_cut_tree_by_height,
           py::arg("linkage"), py::arg("n_objects"), py::arg("height"),
           "Cut a hierarchical linkage matrix of `n_objects` objects at a height: the merges up to the distance "
           "`height` are kept, and the ones above it are severed. `height` is on the scale of the third "
-          "column of the matrix. Returns the cluster label of each object, counted from 0. The merge "
-          "distances of the matrix must not decrease.");
+          "column of the matrix. Returns the cluster label of each object, an integer array counted from 0. "
+          "The merge distances of the matrix must not decrease.");
 }
 
 // ========================================================================================

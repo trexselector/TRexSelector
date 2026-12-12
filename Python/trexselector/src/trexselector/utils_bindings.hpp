@@ -104,6 +104,33 @@ inline void require_no_live_view(
 }
 
 /**
+ * @brief One index of a memory-mapped matrix as a range: an int or a slice of step 1.
+ * @param obj      The index, an int (negative: counted from the end) or a slice.
+ * @param dim_size Size of the dimension.
+ * @return The start and the count of the range.
+ * @throws py::index_error for an int outside the dimension, py::value_error for a step other than 1,
+ *         py::type_error for another object.
+ */
+inline std::pair<std::size_t, std::size_t> mmap_index_range(const py::object& obj, std::size_t dim_size) {
+    if (py::isinstance<py::int_>(obj)) {
+        auto n = py::cast<std::ptrdiff_t>(obj);
+        if (n < 0) n += static_cast<std::ptrdiff_t>(dim_size);
+        if (n < 0 || static_cast<std::size_t>(n) >= dim_size)
+            throw py::index_error("Index out of bounds");
+        return {static_cast<std::size_t>(n), 1};
+    }
+    if (py::isinstance<py::slice>(obj)) {
+        py::ssize_t start, stop, step, slicelen;
+        py::cast<py::slice>(obj).compute(
+            static_cast<py::ssize_t>(dim_size), &start, &stop, &step, &slicelen);
+        if (step != 1)
+            throw py::value_error("Only step=1 slices are supported");
+        return {static_cast<std::size_t>(start), static_cast<std::size_t>(slicelen)};
+    }
+    throw py::type_error("Each index must be an int or a slice");
+}
+
+/**
  * @brief Binds the utility structures such as memory-mapped matrices.
  *
  * @param m The Python module to bind against.
@@ -332,12 +359,37 @@ inline void bind_utils_module(py::module& m) {
 
         // Element access (Eigen-like interface): mmap[row, col]
         .def("__getitem__",
-             [](const MemoryMappedMatrix<double>& self,
-                std::pair<std::size_t, std::size_t> idx) {
-                 return self(idx.first, idx.second);
+             [](const MemoryMappedMatrix<double>& self, const py::tuple& idx) -> py::object {
+                 if (idx.size() != 2)
+                     throw py::index_error("Index must be a 2-element tuple (row, col)");
+                 const py::object row_obj = idx[0];
+                 const py::object col_obj = idx[1];
+                 // Two ints read one element: the library checks the state and the upper bounds
+                 if (py::isinstance<py::int_>(row_obj) && py::isinstance<py::int_>(col_obj)) {
+                     auto row = py::cast<std::ptrdiff_t>(row_obj);
+                     auto col = py::cast<std::ptrdiff_t>(col_obj);
+                     if (row < 0) row += static_cast<std::ptrdiff_t>(self.rows());
+                     if (col < 0) col += static_cast<std::ptrdiff_t>(self.cols());
+                     if (row < 0 || col < 0) {
+                         throw py::index_error(
+                             "MemoryMappedMatrix: element (" + std::string(py::str(row_obj)) + ", " +
+                             std::string(py::str(col_obj)) + ") out of bounds [" + std::to_string(self.rows()) +
+                             " x " + std::to_string(self.cols()) + "]");
+                     }
+                     return py::float_(self(static_cast<std::size_t>(row), static_cast<std::size_t>(col)));
+                 }
+                 // A slice reads a block as a copy
+                 const auto [row_start, row_count] = mmap_index_range(row_obj, self.rows());
+                 const auto [col_start, col_count] = mmap_index_range(col_obj, self.cols());
+                 const Eigen::MatrixXd block = self.get_map().block(
+                     static_cast<Eigen::Index>(row_start), static_cast<Eigen::Index>(col_start),
+                     static_cast<Eigen::Index>(row_count), static_cast<Eigen::Index>(col_count));
+                 return py::cast(block);
              },
              py::arg("idx"),
-             "Read single element at (row, col) — 0-based indices.")
+             "Read by int and slice indices, 0-based, with negative indices counted from the end. Two "
+             "ints give the element at (row, col). An index with a slice gives a copy of the block as a "
+             "two-dimensional array, the shape that a block assignment takes. Slices have step 1.")
 
         .def("__setitem__",
              [](MemoryMappedMatrix<double>& self,
@@ -357,32 +409,10 @@ inline void bind_utils_module(py::module& m) {
                  if (idx.size() != 2)
                      throw py::index_error("Index must be a 2-element tuple (row, col)");
 
-                 // Parse a single int or a slice into (start, count)
-                 auto parse_index = [](py::object obj, std::size_t dim_size)
-                     -> std::pair<std::size_t, std::size_t> {
-                     if (py::isinstance<py::int_>(obj)) {
-                         auto n = py::cast<std::ptrdiff_t>(obj);
-                         if (n < 0) n += static_cast<std::ptrdiff_t>(dim_size);
-                         if (n < 0 || static_cast<std::size_t>(n) >= dim_size)
-                             throw py::index_error("Index out of bounds");
-                         return {static_cast<std::size_t>(n), 1};
-                     } else if (py::isinstance<py::slice>(obj)) {
-                         py::ssize_t start, stop, step, slicelen;
-                         py::cast<py::slice>(obj).compute(
-                             static_cast<py::ssize_t>(dim_size), &start, &stop, &step, &slicelen);
-                         if (step != 1)
-                             throw py::value_error("Only step=1 slices are supported");
-                         return {static_cast<std::size_t>(start),
-                                 static_cast<std::size_t>(slicelen)};
-                     } else {
-                         throw py::type_error("Each index must be an int or a slice");
-                     }
-                 };
-
                  py::object row_obj = idx[0];
                  py::object col_obj = idx[1];
-                 auto [row_start, row_count] = parse_index(row_obj, self.rows());
-                 auto [col_start, col_count] = parse_index(col_obj, self.cols());
+                 auto [row_start, row_count] = mmap_index_range(row_obj, self.rows());
+                 auto [col_start, col_count] = mmap_index_range(col_obj, self.cols());
 
                  py::buffer_info buf = value.request();
                  if (buf.ndim != 2)

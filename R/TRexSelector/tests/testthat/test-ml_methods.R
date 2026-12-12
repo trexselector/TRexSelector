@@ -119,7 +119,7 @@ test_that("the getters of a scaler stop before fit() with the error of the libra
     scaler$fit(matrix(c(1, 2, 3, 5, 5, 5), nrow = 3, ncol = 2))
     expect_length(scaler$get_centers(), 2L)
     expect_length(scaler$get_scales(), 2L)
-    expect_equal(scaler$get_dropped_indices(), 2)        # the constant column, counted from 1
+    expect_identical(scaler$get_dropped_indices(), 2L)   # the constant column, an integer counted from 1
   }
 })
 

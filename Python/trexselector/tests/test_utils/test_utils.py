@@ -117,6 +117,35 @@ def test_memmap_setitem_readonly_raises(tmp_path):
         mmap_ro[0, 0] = 5.0
 
 
+def test_memmap_reads_by_negative_indices_and_slices(tmp_path):
+    X = np.arange(12.0, dtype=np.float64).reshape(3, 4)
+    mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "slices.bin"))
+    # Two ints give one element, and a negative index counts from the end
+    assert mmap[-1, -1] == X[-1, -1]
+    assert mmap[-3, 1] == X[0, 1]
+    assert isinstance(mmap[0, 0], float)
+    # An index with a slice gives a copy of the block, two-dimensional as a block assignment takes it
+    np.testing.assert_array_equal(mmap[0:2, 1:4], X[0:2, 1:4])
+    np.testing.assert_array_equal(mmap[:, :], X)
+    np.testing.assert_array_equal(mmap[1, :], X[1:2, :])
+    np.testing.assert_array_equal(mmap[:, -1], X[:, 3:4])
+    np.testing.assert_array_equal(mmap[-2:, :2], X[-2:, :2])
+    assert mmap[0:0, :].shape == (0, 4)
+    block = mmap[0:2, 0:2]
+    block[0, 0] = -1.0                                    # a copy: the file keeps its value
+    assert mmap[0, 0] == X[0, 0]
+    with pytest.raises(IndexError):
+        _ = mmap[-4, 0]
+    with pytest.raises(IndexError):
+        _ = mmap[3, :]
+    with pytest.raises(ValueError, match="step=1"):
+        _ = mmap[::2, :]
+    with pytest.raises(TypeError):
+        _ = mmap[0.5, 0]
+    with pytest.raises(IndexError):
+        _ = mmap[0, 0, 0]
+
+
 def test_memmap_getitem_out_of_bounds(tmp_path):
     X = np.zeros((3, 3), dtype=np.float64)
     mmap = MemoryMappedMatrix.from_array(X, str(tmp_path / "bounds.bin"))
@@ -536,6 +565,19 @@ def test_get_temp_dir_tells_the_directory_in_use(tmp_path):
     finally:
         set_temp_dir("")
     assert os.path.samefile(get_temp_dir(), tempfile.gettempdir())
+
+
+def test_the_import_sets_the_openmp_variable_only_when_it_is_unset():
+    import subprocess
+    import sys
+    code = "import os, trexselector; print(os.environ['KMP_DUPLICATE_LIB_OK'])"
+    environment = {key: value for key, value in os.environ.items() if key != "KMP_DUPLICATE_LIB_OK"}
+    unset = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True, check=True)
+    assert unset.stdout.strip() == "TRUE"
+    # A value of the user stays as it is ("1" allows two runtimes as "TRUE" does)
+    kept = subprocess.run([sys.executable, "-c", code], env=environment | {"KMP_DUPLICATE_LIB_OK": "1"},
+                          capture_output=True, text=True, check=True)
+    assert kept.stdout.strip() == "1"
 
 
 def test_library_version_tells_the_version_of_the_cpp_library():

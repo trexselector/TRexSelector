@@ -77,7 +77,7 @@ beta = np.zeros(p)
 beta[:num_act] = 1.0              # coefficient vector with sparse support
 true_actives = np.nonzero(beta)[0].tolist()  # 0-based indices
 
-X = rng.standard_normal((n, p))
+X = np.asfortranarray(rng.standard_normal((n, p)))   # Fortran order, read without a copy
 y = X @ beta + rng.standard_normal(n)
 
 sel = trexselector.TRexSelector(X, y, trexselector.TRexControl(tFDR=0.05, verbose=False))

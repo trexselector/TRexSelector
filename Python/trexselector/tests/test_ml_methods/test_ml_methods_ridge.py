@@ -15,7 +15,7 @@ def tall_regression():
     rng = np.random.default_rng(12)
     n, p = 20, 5
     X = np.array([[np.sin(i * j) for j in range(1, p + 1)] for i in range(1, n + 1)],
-                 dtype=np.float64)
+                 dtype=np.float64, order="F")
     beta_true = np.array([1.0, -2.0, 0.0, 0.5, -1.0])
     y = X @ beta_true + rng.standard_normal(n) * 0.01
     return X, y, n, p
@@ -26,7 +26,7 @@ def wide_regression():
     rng = np.random.default_rng(13)
     n, p = 8, 15
     X = np.array([[np.cos(i * j) for j in range(1, p + 1)] for i in range(1, n + 1)],
-                 dtype=np.float64)
+                 dtype=np.float64, order="F")
     y = rng.standard_normal(n).astype(np.float64)
     return X, y, n, p
 
@@ -78,7 +78,7 @@ def test_ridge_kkt_dual(wide_regression):
 def test_ridge_shrinkage_increases_with_lambda():
     rng = np.random.default_rng(14)
     n, p = 30, 5
-    X = rng.standard_normal((n, p)).astype(np.float64)
+    X = np.asfortranarray(rng.standard_normal((n, p)))
     y = X @ np.ones(p) + rng.standard_normal(n) * 0.1
     norm_small = np.linalg.norm(Ridge.solve(X, y, lambda_=1e-4))
     norm_large = np.linalg.norm(Ridge.solve(X, y, lambda_=1e4))

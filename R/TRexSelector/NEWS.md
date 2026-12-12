@@ -276,6 +276,8 @@
 * `$get_centers()`, `$get_scales()` and `$get_dropped_indices()` of the two scalers stop before `$fit()`
   with "ZScoreScaler: get_centers() called before fit()." and the class `std::logic_error`, as in the C++
   library and the Python package. 2.0.3 returned an empty vector.
+* `$get_dropped_indices()` of `ml_zscore_scaler()` and `ml_lp_norm_scaler()` returns an integer vector, as
+  the T-solvers and `which()` do. 2.0.3 returned the positions in double storage.
 * `ml_agglomerative_cluster()` stops for `use_memory_mapping = FALSE` when `data` is a memory-mapped matrix,
   because the distances of such a matrix stay in a memory-mapped file. The default counts as `TRUE` for such
   an input. 2.0.3 ignored the argument then. The Python package refuses it in the same words.

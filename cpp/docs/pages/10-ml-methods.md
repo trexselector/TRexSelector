@@ -119,7 +119,9 @@ Lance-Williams update \cite lance1967linkage. The result is the chronological ve
 each a `MergeStep` with the two cluster ids, the merge distance and the size of the new cluster. The
 linkage matrix of the R and Python packages is built from it. `DendrogramUtils::cut_tree()` cuts the
 merge steps into a given number of clusters. The engine clusters columns, so observations are
-clustered through the transposed matrix.
+clustered through the transposed matrix. `agglomerative_cluster()` clusters the rows of a matrix with
+the linkage and the metric as arguments and returns the linkage matrix of the R and Python packages,
+which `cut_tree()` and `cut_tree_by_height()` cut.
 
 \snippet{trimleft} ml_methods.cpp hac
 \output{ml_methods.hac.txt}

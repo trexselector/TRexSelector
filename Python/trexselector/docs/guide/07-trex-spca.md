@@ -43,8 +43,8 @@ Z_true = rng.standard_normal((n, 2))
 V_true = np.zeros((p, 2))
 V_true[0:10, 0] = 1 / np.sqrt(10)
 V_true[30:40, 1] = 1 / np.sqrt(10)
-X = (6 * np.outer(Z_true[:, 0], V_true[:, 0]) + 3 * np.outer(Z_true[:, 1], V_true[:, 1])
-     + rng.standard_normal((n, p)))
+X = np.asfortranarray(6 * np.outer(Z_true[:, 0], V_true[:, 0]) + 3 * np.outer(Z_true[:, 1], V_true[:, 1])
+                      + rng.standard_normal((n, p)))
 ```
 
 ```{code-cell} python

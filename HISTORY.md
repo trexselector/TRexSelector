@@ -10,6 +10,60 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-12
 
+#### Fix: Python takes a design as it is and refuses an array it would have to copy
+
+- Step 4c-3 of notes/plan/harmony_fixes.md, the Python surface: Q1, C23 and C30 of
+  notes/research/harmony_audit/OPEN_POINTS.md, with the positions of the R scalers and one sentence of the
+  C++ guide. His word of 2026-12-09 on Q1 and of 2026-12-12 on the rest is in
+  notes/research/harmony_audit/STEP4_STATE.md.
+- No binding converts a design (Q1). pybind11 copies a C-ordered or a non-float64 array for an
+  `Eigen::Ref<const Eigen::MatrixXd>` argument on every call, and the selector wrappers of the package
+  called `np.asfortranarray()`. The new argument type `ConstDesign` of design_views.hpp takes a float64 array
+  in Fortran order as it is and raises TypeError for another array, with one text that names
+  `np.asfortranarray(X, dtype=np.float64)` (`design_refusal()`). The eleven matrix arguments of the ML
+  methods use it: `fit()` of the two scalers, of RidgeCV, ElasticNet and ElasticNetCV, `fit_grid()` and
+  `predict()` of ElasticNet, `SVD.compute()`, `PCA.transform()`, `Ridge.solve()` and
+  `agglomerative_cluster()`. The seven selectors and the two power rules call `_core._require_design()` in
+  place of the conversion, so `selector.X` is the array of the caller. The printed type of the arguments in
+  docstrings and stubs is the one that pybind11 gives an `Eigen::Ref` that is not converted. The copying
+  methods of the scalers (`transform()`, `fit_transform()`, `inverse_transform()`) keep any memory order, as
+  their contract says. The T-solvers and `PCA.fit()` refused such an array before and keep the text of
+  pybind11 until the message texts of step 6 (E5 of OPEN_POINTS.md).
+- Two consequences in user code. `X.copy()` of NumPy gives a C-ordered array, so a copy that serves as a
+  design is `X.copy(order="F")`. A design that was passed in C order stayed untouched, because the selector
+  worked on a converted copy. On the array itself the selector standardizes in place and writes back up to
+  rounding, as the guide says. The test of the Tikhonov power rule compared the design before and after the
+  call exactly and had passed through that copy alone, so it reads 1e-12 now, as the other restore tests.
+- The import (C23). `os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")` in place of the assignment, so a
+  value of the user stays. OPENMP.md names the line and its reason.
+- The small points (C30). `cut_tree()` and `cut_tree_by_height()` return an integer array (`numpy.intp`),
+  one label per object, where they returned a list. `get_dropped_indices()` of the scalers stays a list, as
+  on the T-solvers and as `selected_indices` of a result. The fields of `SVDResult` and `PCAResult` are
+  read-only, as those of the other result classes. `MemoryMappedMatrix.__getitem__` reads by negative
+  indices and by slices of step 1: two ints give an element, and an index with a slice gives a copy of the
+  block as a two-dimensional array, the shape that a block assignment takes. `mmap_index_range()` serves the
+  read and the write. `ml_methods.clustering.hierarchical` exports `DistanceMetric`.
+- R. `$get_dropped_indices()` of `ml_zscore_scaler()` and `ml_lp_norm_scaler()` returns an integer vector, as
+  the T-solvers do (his word of 2026-12-12, after C9 of step 4b).
+- The guides. The README of the Python package and the pages 1, 5, 6, 7 and 8 of the Python guide build
+  their designs with `np.asfortranarray()`. Page 3 and page 12 said that a selector converts an array of
+  another layout or type. They say that it refuses such an array now, and the cell of page 12 shows the
+  refusal. The C++ guide page 10 names `agglomerative_cluster()`, `cut_tree()` and `cut_tree_by_height()` in
+  one sentence (his word).
+- Tests. Python: the new file tests/test_design_arguments.py runs the nine selector entries and the eleven
+  ML arguments against four arrays that need a copy (C order, float32, int64, a strided view) and pins the
+  one text, the shared design of a selector, the refusal of a list and the copying scaler methods. More
+  tests cover the import in a subprocess with the variable unset and set, the labels as arrays, the
+  read-only fields, the reads by negative indices and slices, and the export of the metric. The fixtures
+  and the designs of the tests are in Fortran order, in nine files. R: the integer positions.
+  C++ 888, Python 1,385, R 4,743, all without a warning.
+- Round ag on the working tree (2026-12-12, build_2026-12-12f, logs in
+  notes/tools/platform/logs_round_ag_worktree_f9d101ae_2026-12-12) was green on all eight steps: C++ 888 of
+  888 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,743 on macOS and 4,728 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,385 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning.
+
 #### Fix: The ML methods and the utilities agree in C++, R and Python, the library tells its version
 
 - Step 4c-2 of notes/plan/harmony_fixes.md, the ML methods and the utilities: C18 to C22, C25 to C29, H1, H4

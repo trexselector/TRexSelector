@@ -19,7 +19,7 @@ import trexselector as tsn
 def _grouped_data(seed=7, n=60, p=12, gsize=4, rho=0.7):
     """Correlated groups of size gsize; the signal sits in the first group."""
     rng = np.random.default_rng(seed)
-    X = np.empty((n, p))
+    X = np.empty((n, p), order="F")
     for g in range(0, p, gsize):
         z = rng.standard_normal(n)
         for j in range(g, min(g + gsize, p)):
@@ -332,7 +332,8 @@ def test_lambda2_power_rule_profiles_the_grid_and_keeps_the_contract():
     assert list(prof.selection()) == list(prof.probes[prof.index].selected_indices)
     assert prof.pick.max_num_selected == max(counts)
     assert prof.seconds > 0
-    np.testing.assert_array_equal(X, X_before)            # every probe hands X back
+    # Every probe hands X back: the design is standardized in place and written back, up to rounding
+    np.testing.assert_allclose(X, X_before, rtol=0, atol=1e-12)
 
     # Tolerance 0 reads the largest selection, ties toward the smallest lambda2.
     with warnings.catch_warnings():

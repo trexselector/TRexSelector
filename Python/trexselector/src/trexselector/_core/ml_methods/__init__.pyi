@@ -26,11 +26,11 @@ class ElasticNet:
         """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], alpha: typing.SupportsFloat | typing.SupportsIndex = 1.0, n_lambda: typing.SupportsInt | typing.SupportsIndex = 100, lambda_min_ratio: typing.SupportsFloat | typing.SupportsIndex = -1.0, standardize: bool = True, intercept: bool = True, use_strong_rule: bool = False, max_iter: typing.SupportsInt | typing.SupportsIndex = 100000, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-07) -> ElasticNet:
         """
-        Fit the EN path over an auto-generated glmnet-style lambda grid (alpha: 1 = lasso, 0 = ridge).
+        Fit the EN path over an auto-generated glmnet-style lambda grid (alpha: 1 = lasso, 0 = ridge). The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
         """
     def fit_grid(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], lambda_grid: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], alpha: typing.SupportsFloat | typing.SupportsIndex = 1.0, standardize: bool = True, intercept: bool = True, use_strong_rule: bool = False, max_iter: typing.SupportsInt | typing.SupportsIndex = 100000, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-07) -> ElasticNet:
         """
-        Fit the EN path at an explicit lambda grid (sorted descending internally); use to evaluate at exactly glmnet's lambda sequence.
+        Fit the EN path at an explicit lambda grid (sorted descending internally); use to evaluate at exactly glmnet's lambda sequence. The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
         """
     def get_coef(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
@@ -66,7 +66,7 @@ class ElasticNet:
         """
     def predict(self, X_new: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
-        Predictions per lambda: (X_new @ coef) + intercept.
+        Predictions per lambda: (X_new @ coef) + intercept. The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
         """
     def set_low_memory(self, low_memory: bool) -> None:
         """
@@ -101,7 +101,7 @@ class ElasticNetCV:
         """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], alpha: typing.SupportsFloat | typing.SupportsIndex = 0.0, n_folds: typing.SupportsInt | typing.SupportsIndex = 10, n_lambda: typing.SupportsInt | typing.SupportsIndex = 100, lambda_min_ratio: typing.SupportsFloat | typing.SupportsIndex = -1.0, seed: typing.SupportsInt | typing.SupportsIndex = 0, standardize: bool = True, intercept: bool = True, max_iter: typing.SupportsInt | typing.SupportsIndex = 100000, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-07) -> ElasticNetCV:
         """
-        Fit K-fold CV over a glmnet-style EN grid (alpha: 1 = lasso, 0 = ridge).
+        Fit K-fold CV over a glmnet-style EN grid (alpha: 1 = lasso, 0 = ridge). The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
         """
     def get_cv_1se(self) -> float:
         """
@@ -170,7 +170,9 @@ class LpNormScaler:
         n_threads: the thread budget of the column passes (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], thresh: typing.SupportsFloat | typing.SupportsIndex = 1e-12) -> LpNormScaler:
-        ...
+        """
+        Compute the centers and the norms of the columns of X and return the scaler. The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
+        """
     def fit_transform(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], thresh: typing.SupportsFloat | typing.SupportsIndex = 1e-12) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
         Fit on X, then return a normalized copy (any memory order; X unchanged).
@@ -318,29 +320,26 @@ class PCA:
         """
     def transform(self, X_new: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
-        Scores of new rows (m x p) under the means, norms and loadings of the fit.
+        Scores of new rows (m x p) under the means, norms and loadings of the fit. The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
         """
 class PCAResult:
     def __init__(self) -> None:
         ...
     @property
     def V(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        ...
-    @V.setter
-    def V(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
-        ...
+        """
+        Loadings (p x M), read-only.
+        """
     @property
     def Z(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        ...
-    @Z.setter
-    def Z(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
-        ...
+        """
+        Scores (n x M), read-only.
+        """
     @property
     def explained_variance(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        ...
-    @explained_variance.setter
-    def explained_variance(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
-        ...
+        """
+        Explained variance of each component (M), read-only.
+        """
 class Ridge:
     """
     Solves ridge regression for a single lambda value.
@@ -355,7 +354,7 @@ class Ridge:
     @staticmethod
     def solve(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], lambda_: typing.SupportsFloat | typing.SupportsIndex, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
-        n_threads: the thread budget of the matrix products (None: the library's default budget, utils.get_num_threads(), initially 1).
+        n_threads: the thread budget of the matrix products (None: the library's default budget, utils.get_num_threads(), initially 1). The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
         """
     def __init__(self) -> None:
         ...
@@ -382,7 +381,7 @@ class RidgeCV:
         """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], n_folds: typing.SupportsInt | typing.SupportsIndex = 10, n_lambda: typing.SupportsInt | typing.SupportsIndex = 100, lambda_ratio: typing.SupportsFloat | typing.SupportsIndex = 1000.0, seed: typing.SupportsInt | typing.SupportsIndex = 0) -> RidgeCV:
         """
-        Fit K-fold CV over a log-spaced ridge grid.
+        Fit K-fold CV over a log-spaced ridge grid. The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
         """
     def get_cv_1se(self) -> float:
         """
@@ -453,7 +452,9 @@ class SVD:
         n_threads: the thread budget of the matrix products (None: the library's default budget, utils.get_num_threads(), initially 1). Dispatch thresholds: the direct Jacobi path copies X and computes every singular triplet; when min(n, p) exceeds min_dim_thresh and M < min(n, p) / 10 the randomized path runs two block-wise passes over X (no copy; the route for a memory-mapped X), and p > 2n always takes the Gram path. Lowering min_dim_thresh selects the randomized path for smaller designs; block_size is the column block of the block-wise passes.
         """
     def compute(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex) -> SVDResult:
-        ...
+        """
+        The top M singular triplets of X, as an SVDResult. The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
+        """
     def get_num_threads(self) -> int:
         """
         The thread budget of the matrix products.
@@ -467,22 +468,19 @@ class SVDResult:
         ...
     @property
     def S(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        ...
-    @S.setter
-    def S(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
-        ...
+        """
+        Singular values (M), read-only.
+        """
     @property
     def U(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        ...
-    @U.setter
-    def U(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
-        ...
+        """
+        Left singular vectors (n x M), read-only.
+        """
     @property
     def V(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        ...
-    @V.setter
-    def V(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
-        ...
+        """
+        Right singular vectors (p x M), read-only.
+        """
 class ZScoreScaler:
     """
     Column standardization: center subtracts the column mean, scale divides by the
@@ -498,7 +496,9 @@ class ZScoreScaler:
         n_threads: the thread budget of the column passes (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], thresh: typing.SupportsFloat | typing.SupportsIndex = 1e-12) -> ZScoreScaler:
-        ...
+        """
+        Compute the centers and the scales of the columns of X and return the scaler. The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
+        """
     def fit_transform(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], thresh: typing.SupportsFloat | typing.SupportsIndex = 1e-12) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
         Fit on X, then return a scaled copy (any memory order; X unchanged).

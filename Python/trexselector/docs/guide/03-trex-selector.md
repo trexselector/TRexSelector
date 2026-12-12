@@ -352,8 +352,8 @@ when `select()` returns, so no copy of the design is made. Between construction 
 array holds the working design. `restore()` gives it back early when a constructed selector will not
 run. The binding hands a Fortran-ordered `float64` array to the core as it is, which is why the
 design of this page was created with `np.asfortranarray()`. An array of another layout or type is
-converted first, and the selector then works on that converted copy while the caller's array stays
-untouched. The page on working without data copies has the full contract.
+refused with a `TypeError` that names this conversion, so the selector never works on a hidden copy.
+The page on working without data copies has the full contract.
 
 ```{code-cell} python
 X_before = X.copy()

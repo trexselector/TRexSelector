@@ -351,7 +351,7 @@ scale factor 1 and are still centered (sklearn semantics).
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    Integer vector, the positions of the dropped columns, counted from 1.
   }
 }
 

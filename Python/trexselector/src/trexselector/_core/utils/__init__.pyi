@@ -92,9 +92,9 @@ class MemoryMappedMatrix:
         """
         Write a 2D array into a backing file and open it with AccessMode.READ_WRITE. A file that exists is replaced. A float64 array in column-major (Fortran) layout is read without a copy, and any other real array is written through the mapping without a temporary of its size. Returns the matrix with the shape and the entries of data. Raises ValueError for an array that is not 2D or has no entries, and TypeError for an array that does not hold real numbers.
         """
-    def __getitem__(self, idx: tuple[typing.SupportsInt | typing.SupportsIndex, typing.SupportsInt | typing.SupportsIndex]) -> float:
+    def __getitem__(self, idx: tuple) -> typing.Any:
         """
-        Read single element at (row, col) — 0-based indices.
+        Read by int and slice indices, 0-based, with negative indices counted from the end. Two ints give the element at (row, col). An index with a slice gives a copy of the block as a two-dimensional array, the shape that a block assignment takes. Slices have step 1.
         """
     def __init__(self, filename: str, rows: typing.SupportsInt | typing.SupportsIndex, cols: typing.SupportsInt | typing.SupportsIndex, mode: AccessMode = ...) -> None:
         ...
