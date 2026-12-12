@@ -2619,12 +2619,12 @@ BEGIN_RCPP
 END_RCPP
 }
 // tsolver_execute_step
-void tsolver_execute_step(XPtr<TSolverRcpp> ptr, int T_stop, bool early_stop);
+void tsolver_execute_step(XPtr<TSolverRcpp> ptr, double T_stop, bool early_stop);
 RcppExport SEXP _TRexSelector_tsolver_execute_step(SEXP ptrSEXP, SEXP T_stopSEXP, SEXP early_stopSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<TSolverRcpp> >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< int >::type T_stop(T_stopSEXP);
+    Rcpp::traits::input_parameter< double >::type T_stop(T_stopSEXP);
     Rcpp::traits::input_parameter< bool >::type early_stop(early_stopSEXP);
     tsolver_execute_step(ptr, T_stop, early_stop);
     return R_NilValue;
@@ -3126,6 +3126,17 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type interval(intervalSEXP);
     tsolver_lars_set_kahan_refresh_interval(ptr, interval);
     return R_NilValue;
+END_RCPP
+}
+// tsolver_tenet_get_lambda2
+double tsolver_tenet_get_lambda2(XPtr<TSolverRcpp> ptr);
+RcppExport SEXP _TRexSelector_tsolver_tenet_get_lambda2(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<TSolverRcpp> >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(tsolver_tenet_get_lambda2(ptr));
+    return rcpp_result_gen;
 END_RCPP
 }
 // tsolver_tenet_get_alpha
@@ -3663,6 +3674,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_tsolver_clear_warnings", (DL_FUNC) &_TRexSelector_tsolver_clear_warnings, 1},
     {"_TRexSelector_tsolver_lars_get_kahan_refresh_interval", (DL_FUNC) &_TRexSelector_tsolver_lars_get_kahan_refresh_interval, 1},
     {"_TRexSelector_tsolver_lars_set_kahan_refresh_interval", (DL_FUNC) &_TRexSelector_tsolver_lars_set_kahan_refresh_interval, 2},
+    {"_TRexSelector_tsolver_tenet_get_lambda2", (DL_FUNC) &_TRexSelector_tsolver_tenet_get_lambda2, 1},
     {"_TRexSelector_tsolver_tenet_get_alpha", (DL_FUNC) &_TRexSelector_tsolver_tenet_get_alpha, 1},
     {"_TRexSelector_tsolver_tik_get_tikhonov_k", (DL_FUNC) &_TRexSelector_tsolver_tik_get_tikhonov_k, 1},
     {"_TRexSelector_rcpp_set_custom_temp_dir", (DL_FUNC) &_TRexSelector_rcpp_set_custom_temp_dir, 1},

@@ -282,14 +282,15 @@ def _same(a, b):
     return bool(np.array_equal(a, b, equal_nan=a.dtype.kind in "fc"))
 
 
-def _check_the_old_getters(obj, names, at_least):
+def _check_the_old_getters(obj, names, at_least, new_here=frozenset()):
     """Every old name of the table that the object has gives what the new name gives, with one warning.
-    A method that needs an argument is left to the test of its own."""
+    A method that needs an argument is left to the test of its own, and a method that the class gained in
+    1.1.0 (``new_here``) has no old name."""
     cls = type(obj)
     compared = 0
     for old, new in names.items():
-        if not hasattr(cls, new):
-            assert not hasattr(cls, old), f"{cls.__name__}.{old} without {new}"
+        if not hasattr(cls, new) or new in new_here:
+            assert not hasattr(cls, old), f"{cls.__name__}.{old} without a released {new}"
             continue
         assert "Deprecated" in cls.__dict__[old].__doc__
         try:
@@ -337,8 +338,9 @@ def test_old_methods_of_a_tsolver_give_what_the_new_ones_give(solver_data):
     for solver_class, at_least in ((TSolverLARS, 25), (TSolverENET, 25)):
         solver = solver_class(X.copy(order="F"), D.copy(order="F"), y.copy())
         solver.execute_step(2, False)
-        names = _aliases.METHODS_WHERE_PRESENT[(solver_class.__module__, solver_class.__name__)]
-        _check_the_old_getters(solver, names, at_least)
+        key = (solver_class.__module__, solver_class.__name__)
+        _check_the_old_getters(solver, _aliases.METHODS_WHERE_PRESENT[key], at_least,
+                               _aliases.NEW_METHODS.get(key, frozenset()))
 
     # Methods with an argument: the old names run a step and set a value as the new ones do
     old_style = TSolverLARS(X.copy(order="F"), D.copy(order="F"), y.copy())

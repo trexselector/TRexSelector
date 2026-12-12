@@ -119,12 +119,11 @@ public:
      * @brief Execute the solver algorithm.
      *
      * @details Computes the solution path by iteratively including variables into the active set.
-     *          If `T_stop` is set to 0 (or -1 in Python, mapping to max unsigned integer), the
-     *          solver calculates the full solution path until all possible variables are included
-     *          or the constraints prevent further additions.
+     *          If `T_stop` is 0, the solver calculates the full solution path until all possible
+     *          variables are included or the constraints prevent further additions.
      *
-     * @param T_stop The maximum number of dummy variables in the active set.
-     *               Pass 0 or -1 to calculate the full solution path.
+     * @param T_stop The count of active dummies at which the solver stops, 0 or more.
+     *               0 computes the full solution path.
      * @param early_stop Whether to break execution early immediately upon selecting `T_stop`
      *                   dummy variables. Default is true.
      */
@@ -265,25 +264,25 @@ public:
     /** @brief Get regularization parameter sequence (the solvers with a lambda path). */
     const std::vector<double>& get_lambda() const { return solver_->get_lambda(); }
 
-    /** @brief Get the current Kahan summation refresh interval (TLARS-specific). */
+    /** @brief Get the current Kahan summation refresh interval (TLARS, TLASSO, TSTAGEWISE, TIENET, TIKNET). */
     std::size_t get_kahan_refresh_interval() const { return solver_->get_kahan_refresh_interval(); }
 
-    /** @brief Set the Kahan summation refresh interval (TLARS-specific). */
+    /** @brief Set the Kahan summation refresh interval (TLARS, TLASSO, TSTAGEWISE, TIENET, TIKNET). */
     void set_kahan_refresh_interval(std::size_t interval) {
         // The setter warns about an interval of 0 and about a large one
         trex_py::with_library_warnings([&]() { solver_->set_kahan_refresh_interval(interval); });
     }
 
-    /** @brief Get total number of variable removals (TLASSO/TSTAGEWISE/TENET-specific). */
+    /** @brief Get total number of variable removals (TLASSO, TSTAGEWISE, TENET, TIENET, TIKNET). */
     std::size_t get_num_removals() const { return solver_->get_num_removals(); }
 
-    /** @brief Get cycling ratio of removals to additions (TLASSO/TSTAGEWISE/TENET-specific). */
+    /** @brief Get cycling ratio of removals to additions (TLASSO, TSTAGEWISE, TENET, TIENET, TIKNET). */
     double get_cycling_ratio() const { return solver_->get_cycling_ratio(); }
 
     /** @brief Get the Elastic Net mixing parameter alpha (TENET and TENETAug). */
     double get_alpha() const { return solver_->get_alpha(); }
 
-    /** @brief Get the secondary L2/group-ridge penalty lambda2 (TIENETAug-specific). */
+    /** @brief Get the quadratic penalty weight lambda2 (the elastic nets, the informed ones and TIKNET). */
     double get_lambda2() const { return solver_->get_lambda2(); }
 
     /** @brief Get the 0-based group id per original variable (TIENETAug-specific). */
@@ -293,8 +292,8 @@ public:
     std::size_t get_num_groups() const { return solver_->get_num_groups(); }
 
     // ---- sparse-K solver ----------------------------------------------------
-    /** @brief The Tikhonov matrix K as a dense p x p array. */
-    Eigen::MatrixXd get_tikhonov_K() const { return Eigen::MatrixXd(solver_->get_tikhonov_K()); }
+    /** @brief The Tikhonov matrix K, sparse p x p (a scipy.sparse.csc_matrix in Python). */
+    Eigen::SparseMatrix<double> get_tikhonov_K() const { return solver_->get_tikhonov_K(); }
 
     // =================================================================================
     // Structural Bindings (State reconnects and Cereal Serialization)
@@ -306,10 +305,13 @@ public:
     void reconnect(Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::MatrixXd> D) {
         auto X_map = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(), X.rows(), X.cols());
         auto D_map = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(D.data(), D.rows(), D.cols());
-        // A refused reconnect leaves the views of this wrapper as they were
-        trex_py::with_library_warnings([&]() { solver_->reconnect(*X_map, *D_map); });
-        X_map_ = std::move(X_map);
-        D_map_ = std::move(D_map);
+        // A refused reconnect leaves the views of this wrapper as they were. An accepted one hands them over
+        // before the call ends, so an exception kept at its line finds solver and wrapper on the same arrays.
+        trex_py::with_library_warnings([&]() {
+            solver_->reconnect(*X_map, *D_map);
+            X_map_ = std::move(X_map);
+            D_map_ = std::move(D_map);
+        });
     }
 
     /**
@@ -346,30 +348,33 @@ public:
      *  for a writer and a state of other data or options.
      */
     void load(const std::string& filename) {
-        std::ifstream file(filename, std::ios::binary);
-        if (!file.is_open()) {
-            throw std::runtime_error(
-                solver_->solver_type_to_string() + ": load(): Cannot open '" + filename + "'");
-        }
-        const std::string bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-        const std::string context = solver_->solver_type_to_string() + ": load() of '" + filename + "'";
-        {
-            Solver saved;
-            std::istringstream is(bytes);
-            trex::utils::serialization::load_checked(is, context, [&saved](auto& archive) { archive(saved); });
-            saved.reconnect(*X_map_, *D_map_);
-            if (solver_->holds_preprocessed() && !solver_->is_preprocessed_like(saved)) {
-                throw std::logic_error(
-                    "load(): this solver holds X and D preprocessed and keeps the duty to write them back, and "
-                    "the saved solver was built on other data or with other options. Load into a writer built "
-                    "on the same data with the same options, or into a reader (normalize=False and "
-                    "intercept=False) on data in the saved state.");
+        // The copy prints a line under verbose as well, so the whole body runs inside the bridge
+        trex_py::with_library_warnings([&]() {
+            std::ifstream file(filename, std::ios::binary);
+            if (!file.is_open()) {
+                throw std::runtime_error(
+                    solver_->solver_type_to_string() + ": load(): Cannot open '" + filename + "'");
             }
-        }
-        std::istringstream is(bytes);
-        Solver* const target = solver_.get();
-        trex::utils::serialization::load_checked(is, context, [target](auto& archive) { archive(*target); });
-        trex_py::with_library_warnings([&]() { solver_->reconnect(*X_map_, *D_map_); });
+            const std::string bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+            const std::string context = solver_->solver_type_to_string() + ": load() of '" + filename + "'";
+            {
+                Solver saved;
+                std::istringstream is(bytes);
+                trex::utils::serialization::load_checked(is, context, [&saved](auto& archive) { archive(saved); });
+                saved.reconnect(*X_map_, *D_map_);
+                if (solver_->holds_preprocessed() && !solver_->is_preprocessed_like(saved)) {
+                    throw std::logic_error(
+                        context + ": this solver holds X and D preprocessed and keeps the duty to write them "
+                        "back, and the saved solver was built on other data or with other options. Load into a "
+                        "writer built on the same data with the same options, or into a reader "
+                        "(normalize=False and intercept=False) on data in the saved state.");
+                }
+            }
+            std::istringstream is(bytes);
+            Solver* const target = solver_.get();
+            trex::utils::serialization::load_checked(is, context, [target](auto& archive) { archive(*target); });
+            solver_->reconnect(*X_map_, *D_map_);
+        });
     }
 };
 
@@ -423,6 +428,17 @@ inline const std::string kAugmentedReaderDoc =
     "of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous "
     "float64 arrays. " + kAugmentedDesignRule + " Otherwise ValueError is raised.";
 
+/** @brief Docstrings of the getters that several solvers of the LARS family share. */
+inline const char* const kNumRemovalsDoc = "Get the total number of variable removals during the solution path.";
+inline const char* const kCyclingRatioDoc =
+    "Get the cycling ratio (removals / additions), 0 before the first addition.";
+inline const char* const kGetKahanDoc = "Get the current Kahan summation refresh interval.";
+inline const char* const kSetKahanDoc =
+    "Set the Kahan summation refresh interval (call before execute_step), at least 1. An interval of "
+    "0 raises ValueError, and the interval stays as it was. An interval above 100 is taken with a "
+    "warning.";
+inline const char* const kRidgeLambda2Doc = "Get the ridge penalty lambda2 used.";
+
 /** @brief How a solver holds X and D: views on the caller's arrays, or copies of its own (TENETAug, TIENETAug). */
 enum class DesignAccess { kViews, kCopies };
 
@@ -470,8 +486,8 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
     cls.def("execute_step", &PySolverWrapper<Solver>::execute_step,
              py::arg("T_stop") = 0,
              py::arg("early_stop") = true,
-             "Executes the underlying algorithmic solve mechanics up to constraint `T_stop`."
-             " Pass 0 or -1 to calculate the full sequential path.")
+             "Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and "
+             "0 (default) computes the full path. A negative value raises TypeError.")
         .def("get_beta", &PySolverWrapper<Solver>::get_beta, py::arg("step") = -1,
              "Retrieves the active regression coefficients (Beta) for a specific step.")
         .def("get_intercept", &PySolverWrapper<Solver>::get_intercept, py::arg("step") = -1,
@@ -687,8 +703,8 @@ py::class_<PySolverWrapper<Solver>> bind_groups_tsolver(py::module& m, const std
 /**
  * @brief Registration for a solver whose constructor also takes the sparse
  *        Tikhonov matrix (X, D, y, tikhonov_K, options): TIKNET.
- *        K is passed as a dense p x p array and converted with
- *        sparseView() (no SciPy dependency). `class_doc` is the class
+ *        K is a scipy.sparse matrix or a dense p x p array, as the
+ *        control of the selector takes it. `class_doc` is the class
  *        docstring, as in bind_standard_tsolver().
  */
 template<typename Solver>
@@ -699,23 +715,21 @@ py::class_<PySolverWrapper<Solver>> bind_tikhonov_tsolver(py::module& m, const s
     py::class_<PySolverWrapper<Solver>> cls(m, name.c_str(), class_doc);
     const std::string init_doc =
         "Initializes the solver via zero-copy views of X, D and y with the p x p PSD Tikhonov "
-        "matrix K (a dense array; converted to sparse internally); every other input comes "
-        "from `options` (TSolverOptions). " + doc + kInPlaceContractDoc;
+        "matrix K (a scipy.sparse matrix or a dense array, which is converted to a sparse matrix); every "
+        "other input comes from `options` (TSolverOptions). " + doc + kInPlaceContractDoc;
     cls.def(py::init([](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::MatrixXd> D,
-                        Eigen::Ref<Eigen::VectorXd> y, const Eigen::MatrixXd& tikhonov_K,
+                        Eigen::Ref<Eigen::VectorXd> y, const Eigen::SparseMatrix<double>& tikhonov_K,
                         const TSolverOptions& options) {
-                 const Eigen::SparseMatrix<double> K = tikhonov_K.sparseView();
-                 return std::make_unique<PySolverWrapper<Solver>>(X, D, y, K, options);
+                 return std::make_unique<PySolverWrapper<Solver>>(X, D, y, tikhonov_K, options);
              }),
              py::arg("X"), py::arg("D"), py::arg("y"), py::arg("tikhonov_K"),
              py::arg("options") = TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              init_doc.c_str());
     cls.def(py::init([](const DesignArray& X, const DesignArray& D, Eigen::Ref<Eigen::VectorXd> y,
-                        const Eigen::MatrixXd& tikhonov_K, const TSolverOptions& options) {
-                 const Eigen::SparseMatrix<double> K = tikhonov_K.sparseView();
+                        const Eigen::SparseMatrix<double>& tikhonov_K, const TSolverOptions& options) {
                  auto [X_ref, D_ref] = solver_design_refs(X, D, options);
-                 return std::make_unique<PySolverWrapper<Solver>>(X_ref, D_ref, y, K, options);
+                 return std::make_unique<PySolverWrapper<Solver>>(X_ref, D_ref, y, tikhonov_K, options);
              }),
              py::arg("X").noconvert(), py::arg("D").noconvert(), py::arg("y"), py::arg("tikhonov_K"),
              py::arg("options") = TSolverOptions{},
@@ -874,12 +888,9 @@ inline void bind_tsolvers_module(py::module& m) {
         .def("get_lambda", &PySolverWrapper<TSolverLARS>::get_lambda,
              "Get the regularization parameter sequence (max correlation per step).")
         .def("get_kahan_refresh_interval", &PySolverWrapper<TSolverLARS>::get_kahan_refresh_interval,
-             "Get the current Kahan summation refresh interval.")
+             kGetKahanDoc)
         .def("set_kahan_refresh_interval", &PySolverWrapper<TSolverLARS>::set_kahan_refresh_interval,
-             py::arg("interval"),
-             "Set the Kahan summation refresh interval (call before execute_step), at least 1. An interval of "
-             "0 raises ValueError, and the interval stays as it was. An interval above 100 is taken with a "
-             "warning.");
+             py::arg("interval"), kSetKahanDoc);
 
     bind_standard_tsolver<TSolverLASSO>(m_lars, "TSolverLASSO",
         "Terminating LASSO (T-LASSO) solver. The solver follows the LARS-LASSO path, the exact LASSO\n"
@@ -902,10 +913,12 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
         .def("get_lambda", &PySolverWrapper<TSolverLASSO>::get_lambda,
              "Get the regularization parameter sequence (max correlation per step).")
-        .def("get_num_removals", &PySolverWrapper<TSolverLASSO>::get_num_removals,
-             "Get the total number of variable removals during solution path.")
-        .def("get_cycling_ratio", &PySolverWrapper<TSolverLASSO>::get_cycling_ratio,
-             "Get the cycling ratio (removals / additions).");
+        .def("get_num_removals", &PySolverWrapper<TSolverLASSO>::get_num_removals, kNumRemovalsDoc)
+        .def("get_cycling_ratio", &PySolverWrapper<TSolverLASSO>::get_cycling_ratio, kCyclingRatioDoc)
+        .def("get_kahan_refresh_interval", &PySolverWrapper<TSolverLASSO>::get_kahan_refresh_interval,
+             kGetKahanDoc)
+        .def("set_kahan_refresh_interval", &PySolverWrapper<TSolverLASSO>::set_kahan_refresh_interval,
+             py::arg("interval"), kSetKahanDoc);
 
     bind_standard_tsolver<TSolverStepwise>(m_lars, "TSolverStepwise",
         "Terminating forward stepwise regression (T-Stepwise) solver. Each step adds the variable with\n"
@@ -947,8 +960,11 @@ inline void bind_tsolvers_module(py::module& m) {
              "Get the regularization parameter sequence (max correlation per step).")
         .def("get_num_removals", &PySolverWrapper<TSolverStagewise>::get_num_removals,
              "Get the total number of coefficient removals.")
-        .def("get_cycling_ratio", &PySolverWrapper<TSolverStagewise>::get_cycling_ratio,
-             "Get the cycling ratio (removals / additions).");
+        .def("get_cycling_ratio", &PySolverWrapper<TSolverStagewise>::get_cycling_ratio, kCyclingRatioDoc)
+        .def("get_kahan_refresh_interval", &PySolverWrapper<TSolverStagewise>::get_kahan_refresh_interval,
+             kGetKahanDoc)
+        .def("set_kahan_refresh_interval", &PySolverWrapper<TSolverStagewise>::set_kahan_refresh_interval,
+             py::arg("interval"), kSetKahanDoc);
 
     bind_standard_tsolver<TSolverENET>(m_lars, "TSolverENET",
         "Terminating elastic net (T-ENET) solver, computed along the native LARS-EN path. The penalty\n"
@@ -973,10 +989,9 @@ inline void bind_tsolvers_module(py::module& m) {
         .def("get_alpha", &PySolverWrapper<TSolverENET>::get_alpha,
              "Get the elastic net mixing parameter alpha = lambda1 / (lambda1 + lambda2), with lambda1 the "
              "current level after the last step (1 before the first step).")
-        .def("get_num_removals", &PySolverWrapper<TSolverENET>::get_num_removals,
-             "Get the total number of variable removals during solution path.")
-        .def("get_cycling_ratio", &PySolverWrapper<TSolverENET>::get_cycling_ratio,
-             "Get the cycling ratio (removals / additions).");
+        .def("get_lambda2", &PySolverWrapper<TSolverENET>::get_lambda2, kRidgeLambda2Doc)
+        .def("get_num_removals", &PySolverWrapper<TSolverENET>::get_num_removals, kNumRemovalsDoc)
+        .def("get_cycling_ratio", &PySolverWrapper<TSolverENET>::get_cycling_ratio, kCyclingRatioDoc);
 
     bind_standard_tsolver<TSolverENETAug>(m_lars, "TSolverENETAug",
         "Terminating elastic net (T-ENET-Aug) solver by row augmentation. The ridge penalty is written\n"
@@ -1019,7 +1034,8 @@ inline void bind_tsolvers_module(py::module& m) {
         .def("get_alpha", &PySolverWrapper<TSolverENETAug>::get_alpha,
              "Get the elastic net mixing parameter alpha = lambda1 / (lambda1 + lambda2), with lambda1 the "
              "current level after the last step, the max correlation of the active columns of the inner "
-             "solver (1 before the first step).");
+             "solver (1 before the first step).")
+        .def("get_lambda2", &PySolverWrapper<TSolverENETAug>::get_lambda2, kRidgeLambda2Doc);
 
     // TIENETAug: Informed Elastic Net via augmented LASSO (group-ridge penalty);
     // the group vector is data, not an option.
@@ -1121,7 +1137,13 @@ inline void bind_tsolvers_module(py::module& m) {
         .def("get_groups", &PySolverWrapper<TSolverIENET>::get_groups,
              "Get the 0-based group id per original variable (length p).")
         .def("get_num_groups", &PySolverWrapper<TSolverIENET>::get_num_groups,
-             "Get the number of disjoint groups.");
+             "Get the number of disjoint groups.")
+        .def("get_num_removals", &PySolverWrapper<TSolverIENET>::get_num_removals, kNumRemovalsDoc)
+        .def("get_cycling_ratio", &PySolverWrapper<TSolverIENET>::get_cycling_ratio, kCyclingRatioDoc)
+        .def("get_kahan_refresh_interval", &PySolverWrapper<TSolverIENET>::get_kahan_refresh_interval,
+             kGetKahanDoc)
+        .def("set_kahan_refresh_interval", &PySolverWrapper<TSolverIENET>::set_kahan_refresh_interval,
+             py::arg("interval"), kSetKahanDoc);
 
     // TIKNET: native LARS homotopy under lambda2 * beta' K beta (FOLDED dummies).
     bind_tikhonov_tsolver<TSolverTIKNET>(m_lars, "TSolverTIKNET",
@@ -1158,7 +1180,13 @@ inline void bind_tsolvers_module(py::module& m) {
         .def("get_lambda2", &PySolverWrapper<TSolverTIKNET>::get_lambda2,
              "Get the quadratic penalty weight lambda2 used.")
         .def("get_tikhonov_K", &PySolverWrapper<TSolverTIKNET>::get_tikhonov_K,
-             "The Tikhonov matrix K as a dense p x p array.");
+             "The Tikhonov matrix K as a sparse p x p matrix (scipy.sparse.csc_matrix).")
+        .def("get_num_removals", &PySolverWrapper<TSolverTIKNET>::get_num_removals, kNumRemovalsDoc)
+        .def("get_cycling_ratio", &PySolverWrapper<TSolverTIKNET>::get_cycling_ratio, kCyclingRatioDoc)
+        .def("get_kahan_refresh_interval", &PySolverWrapper<TSolverTIKNET>::get_kahan_refresh_interval,
+             kGetKahanDoc)
+        .def("set_kahan_refresh_interval", &PySolverWrapper<TSolverTIKNET>::set_kahan_refresh_interval,
+             py::arg("interval"), kSetKahanDoc);
 
     // -------------------------------------------------------------------------
     // OMP-based sub-module

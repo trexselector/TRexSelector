@@ -92,6 +92,7 @@ Other T-solvers:
   \itemize{
     \item \href{#method-TSolverENETAug-initialize}{\code{TSolverENETAug$new()}}
     \item \href{#method-TSolverENETAug-get_lambda}{\code{TSolverENETAug$get_lambda()}}
+    \item \href{#method-TSolverENETAug-get_lambda2}{\code{TSolverENETAug$get_lambda2()}}
     \item \href{#method-TSolverENETAug-get_alpha}{\code{TSolverENETAug$get_alpha()}}
     \item \href{#method-TSolverENETAug-clone}{\code{TSolverENETAug$clone()}}
   }
@@ -176,6 +177,21 @@ solver that never drops variables).}
   \subsection{Returns}{
     Numeric vector of lambda values, one per step: the knot at its
 start, the maximal correlation that the step of the inner solver uses.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverENETAug-get_lambda2"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverENETAug-get_lambda2}{}}}
+\subsection{\code{TSolverENETAug$get_lambda2()}}{
+  Get the ridge penalty lambda2 used.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverENETAug$get_lambda2()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Scalar numeric lambda2.
   }
 }
 

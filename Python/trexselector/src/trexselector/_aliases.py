@@ -232,9 +232,16 @@ METHODS_WHERE_PRESENT: dict[tuple[str, str], dict[str, str]] = {
     **{(f"{_CORE}.ml_methods", name): _ML_METHODS for name in ("RidgeCV", "ElasticNet", "ElasticNetCV", "SVD", "PCA")},
 }
 # Methods that a class of a shared table gained in 1.1.0: no old name existed for them, so none is put in place.
+_KAHAN_PAIR = frozenset({"get_kahan_refresh_interval", "set_kahan_refresh_interval"})
+_REMOVAL_COUNTERS = frozenset({"get_num_removals", "get_cycling_ratio"})
 NEW_METHODS: dict[tuple[str, str], frozenset[str]] = {
-    (f"{_CORE}.tsolvers.ad.lars_based", "TSolverENETAug"): frozenset({"get_lambda", "get_alpha"}),
+    (f"{_CORE}.tsolvers.ad.lars_based", "TSolverLASSO"): _KAHAN_PAIR,
+    (f"{_CORE}.tsolvers.ad.lars_based", "TSolverStagewise"): _KAHAN_PAIR,
+    (f"{_CORE}.tsolvers.ad.lars_based", "TSolverENET"): frozenset({"get_lambda2"}),
+    (f"{_CORE}.tsolvers.ad.lars_based", "TSolverENETAug"): frozenset({"get_lambda", "get_alpha", "get_lambda2"}),
     (f"{_CORE}.tsolvers.ad.lars_based", "TSolverIENETAug"): frozenset({"get_lambda"}),
+    (f"{_CORE}.tsolvers.ad.lars_based", "TSolverIENET"): _KAHAN_PAIR | _REMOVAL_COUNTERS,
+    (f"{_CORE}.tsolvers.ad.lars_based", "TSolverTIKNET"): _KAHAN_PAIR | _REMOVAL_COUNTERS,
 }
 STATIC_METHODS: dict[tuple[str, str], dict[str, str]] = {}
 

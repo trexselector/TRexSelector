@@ -397,6 +397,9 @@ public:
      */
     double get_alpha() const;
 
+    /** @brief Ridge parameter used. */
+    double get_lambda2() const noexcept { return lambda2_; }
+
     /** @brief Set the tolerance on the wrapper and on the inner solver. */
     void set_tolerance(double tol) override { eps_ = valid_tolerance(tol); inner_->set_tolerance(tol); }
 

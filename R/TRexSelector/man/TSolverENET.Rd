@@ -79,6 +79,7 @@ Other T-solvers:
     \item \href{#method-TSolverENET-initialize}{\code{TSolverENET$new()}}
     \item \href{#method-TSolverENET-get_num_removals}{\code{TSolverENET$get_num_removals()}}
     \item \href{#method-TSolverENET-get_cycling_ratio}{\code{TSolverENET$get_cycling_ratio()}}
+    \item \href{#method-TSolverENET-get_lambda2}{\code{TSolverENET$get_lambda2()}}
     \item \href{#method-TSolverENET-get_lambda}{\code{TSolverENET$get_lambda()}}
     \item \href{#method-TSolverENET-get_alpha}{\code{TSolverENET$get_alpha()}}
     \item \href{#method-TSolverENET-clone}{\code{TSolverENET$clone()}}
@@ -167,14 +168,29 @@ default 0 is the plain lasso path).}
 \if{html}{\out{<a id="method-TSolverENET-get_cycling_ratio"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverENET-get_cycling_ratio}{}}}
 \subsection{\code{TSolverENET$get_cycling_ratio()}}{
-  Get the cycling ratio (removals / total steps).
+  Get the cycling ratio (removals / additions).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverENET$get_cycling_ratio()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Scalar numeric cycling ratio.
+    Scalar numeric cycling ratio, 0 before the first addition.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverENET-get_lambda2"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverENET-get_lambda2}{}}}
+\subsection{\code{TSolverENET$get_lambda2()}}{
+  Get the ridge penalty lambda2 used.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverENET$get_lambda2()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Scalar numeric lambda2.
   }
 }
 

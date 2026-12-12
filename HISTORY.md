@@ -10,6 +10,73 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-12
 
+#### Fix: The T-solvers have one surface in C++, R and Python, Python keeps a timeout inside write()
+
+- Step 4a of notes/plan/harmony_fixes.md, the T-solver bindings: the points C1 to C5 of
+  notes/research/harmony_audit/OPEN_POINTS.md, with G2 and G12 to G15 of the double check of 95830fb8. His
+  word of 2026-12-11 on every open choice is in notes/research/harmony_audit/STEP4_STATE.md.
+- `execute_step()` (C1). The default of `T_stop` is 0 on the three surfaces, the full path. R had -1 and its
+  glue turned every negative value into the largest count, which runs the same path: no solver treats a
+  count that is never reached differently from 0 (read in the sixteen solvers and in `prune_tied_dummies()`).
+  For one release a negative value still computes the full path in R, with a deprecation warning. A missing
+  value is no count and is refused by the glue, where 2.0.3 computed the full path. The Python docstring
+  offered "0 or -1", while -1 was a TypeError, in 1.0.3 as well, and it names 0 alone now. The C++ text of the
+  parameter says what 0 does.
+- The Tikhonov matrix of the Python T-solver (C2). `TSolverTIKNET` takes a scipy.sparse matrix or a dense
+  array, as `TRexTikhonovControl.tikhonov_K` does, and `get_tikhonov_K()` returns a `scipy.sparse.csc_matrix`.
+  Up to 1.0.3 the solver took a dense array alone, so it refused what `gamma_to_K()` and
+  `build_group_centering_K()` return, and the getter returned a dense array. The return type changes.
+- The group numbers of the R solvers (C3). `tsolver_ienet()` and `tsolver_ienet_aug()` check `groups` with
+  the function of the selectors, in the terms of R. In 2.0.3 groups counted from 0 stopped with "groups must
+  be 0-based non-negative ids", a missing group 2 with "id 1 is missing", and a fraction was cut off.
+- The getters (C4). R and Python bind `get_num_removals()` and `get_cycling_ratio()` for T-IENET and
+  T-TIKNET, which remove variables as T-LASSO does. They bind `get_kahan_refresh_interval()` and
+  `set_kahan_refresh_interval()` for T-LASSO, T-Stagewise, T-IENET and T-TIKNET, the solvers whose steps
+  read the interval beside T-LARS (`update_correlations()` of TSolverLARS, which T-LASSO and T-Stagewise
+  call, and the refreshes of T-IENET and T-TIKNET). `get_lambda2()` is new on TSolverENET and TSolverENETAug
+  on the three surfaces. A new Python method has no old name (`NEW_METHODS` of _aliases.py). The R help of
+  the cycling ratio said "removals / total steps" and says "removals / additions" now, as C++ does.
+- The texts of `save()` and `load()` in R (C5, G2). The glue wrote the archive itself. It calls `save()` of
+  the solver now, which opens the file, writes the archive and prints its line under `verbose`. So R gives
+  the text of the library, "TLASSO: save(): Cannot open '<file>'", and a verbose solver prints
+  "[Info] [TLASSO] saved to '<file>'", where 2.0.3 gave "tsolver_save: Cannot open file for saving." and no
+  line. `load()` names the solver and the file in the same form. Both errors are std::runtime_error. The
+  refusal of a writer by `load()` starts with "TLASSO: load() of '<file>': " in R and in Python and is a
+  std::logic_error in R as well, where the glue raised a plain error.
+- The exception of a signal handler in Python (G12 to G15, library_warnings.hpp and tsolver_bindings.hpp).
+  - G12: a handler that runs inside `write()` and raises an `Exception`, the TimeoutError of a timeout by
+    SIGALRM for example, lost it, because the receiver took it for a failing write. The receiver reads the
+    traceback now, and a frame of a handler that the signal module has installed (a function, a bound method,
+    a partial, an object with `__call__`) means that the exception is kept. A failing write of the same class
+    still drops its line. A handler without Python code leaves no frame and is not recognized.
+  - G15: a KeyboardInterrupt that comes behind a kept exception of another class takes its place, and the
+    earlier one is its `__context__` with its traceback. Any other later exception is dropped as before.
+  - G13: the whole body of `load()` runs inside the bridge, so an exception kept at the line of the copy
+    that `load()` checks first ends this call, also when the call refuses.
+  - G14: `reconnect()` hands the new views to its wrapper inside the bridge, so an exception kept at its line
+    leaves the solver and the wrapper on the same arrays, and a later `load()` keeps the solver there.
+- Three readings of my own, told to him with the commit message. A missing `T_stop` is refused in R, by the
+  rule of step 2 for a count. The refusal of a writer got the solver and the file in Python as well, so the
+  two surfaces give one text. T-ENET-Aug and T-IENET-Aug run an inner solver in whose steps the interval
+  acts too, and they have no setter on any surface, C++ included, so the pair is not bound for them.
+- Tests. C++: the two elastic nets report their lambda2. R: the default and the path of `T_stop = 0`, the
+  refusal of a missing value, the deprecation of a negative one with its path, the group numbers of both
+  informed elastic nets, the counters against the negative actions of the path, the Kahan pair on five
+  solvers and its absence on three, lambda2, the texts and classes of `save()` and `load()`, and the line of
+  a verbose `save()`. Python: the same for the surface, the five forms of K and the output of a builder,
+  and for the signals a timeout inside `write()` by four kinds of handler, the interrupt behind a kept
+  timeout with its context, a refused `load()` and `reconnect()` with an interrupt at their line. The new
+  Python tests fail on the wheel of 6d454e31, all of them. The claims on the released packages are run on R
+  2.0.3 and on Python 1.0.1 of the conda environment, and read at the tag v1.0.3
+  (notes/research/harmony_audit/probes/step4a_claims_2_0_3.R and step4a_claims_py_released.py). C++ 876,
+  Python 1,292, R 4,426, all without a warning.
+- Round ac on the working tree (2026-12-12, build_2026-12-12b, logs in
+  notes/tools/platform/logs_round_ac_worktree_6d454e31_2026-12-12) was green on all eight steps: C++ 876 of
+  876 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,426 on macOS and 4,417 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,292 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning.
+
 #### Fix: A reworded R error keeps its C++ class, the R metric functions check their indices
 
 - The push check of 71ed2167..db6039b9 (the steps 2, 3a, 3b and 3c) by one agent, read only

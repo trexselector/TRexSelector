@@ -4,6 +4,7 @@ LARS-based T-Solvers
 from __future__ import annotations
 import numpy
 import numpy.typing
+import scipy.sparse
 import trexselector._core.tsolvers.ad
 import typing
 __all__: list[str] = ['TSolverENET', 'TSolverENETAug', 'TSolverIENET', 'TSolverIENETAug', 'TSolverLARS', 'TSolverLASSO', 'TSolverStagewise', 'TSolverStepwise', 'TSolverTIKNET']
@@ -45,7 +46,7 @@ class TSolverENET:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
@@ -92,7 +93,7 @@ class TSolverENET:
         """
     def get_cycling_ratio(self) -> float:
         """
-        Get the cycling ratio (removals / additions).
+        Get the cycling ratio (removals / additions), 0 before the first addition.
         """
     def get_dof(self) -> list[int]:
         """
@@ -119,6 +120,10 @@ class TSolverENET:
         """
         Get the regularization parameter sequence, one value per step: the knot at its start, the max correlation that the step uses.
         """
+    def get_lambda2(self) -> float:
+        """
+        Get the ridge penalty lambda2 used.
+        """
     def get_memory_bytes(self) -> int:
         """
         Heap bytes the solver holds: its copy of y, the residual, correlations, Cholesky factor, coefficient path, diagnostics and reserved capacity. X and D are borrowed and not counted, nor are the temporaries inside a step, so the peak of a step is higher.
@@ -129,7 +134,7 @@ class TSolverENET:
         """
     def get_num_removals(self) -> int:
         """
-        Get the total number of variable removals during solution path.
+        Get the total number of variable removals during the solution path.
         """
     def get_num_steps(self) -> int:
         """
@@ -254,7 +259,7 @@ class TSolverENETAug:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
@@ -323,6 +328,10 @@ class TSolverENETAug:
     def get_lambda(self) -> list[float]:
         """
         Get the regularization parameter sequence, one value per step: the knot at its start, the max correlation that the step of the inner solver uses.
+        """
+    def get_lambda2(self) -> float:
+        """
+        Get the ridge penalty lambda2 used.
         """
     def get_memory_bytes(self) -> int:
         """
@@ -445,7 +454,7 @@ class TSolverIENET:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
@@ -486,6 +495,10 @@ class TSolverIENET:
         Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
         first, then one per step.
         """
+    def get_cycling_ratio(self) -> float:
+        """
+        Get the cycling ratio (removals / additions), 0 before the first addition.
+        """
     def get_dof(self) -> list[int]:
         """
         Get the degrees of freedom: the all-zero start first, then one per step
@@ -511,6 +524,10 @@ class TSolverIENET:
         """
         Retrieves the calculated model intercept for a specific step.
         """
+    def get_kahan_refresh_interval(self) -> int:
+        """
+        Get the current Kahan summation refresh interval.
+        """
     def get_lambda(self) -> list[float]:
         """
         Get the regularization parameter sequence (max correlation per step).
@@ -530,6 +547,10 @@ class TSolverIENET:
     def get_num_groups(self) -> int:
         """
         Get the number of disjoint groups.
+        """
+    def get_num_removals(self) -> int:
+        """
+        Get the total number of variable removals during the solution path.
         """
     def get_num_steps(self) -> int:
         """
@@ -585,6 +606,10 @@ class TSolverIENET:
     def set_exchangeable_tie(self, alpha: typing.SupportsFloat | typing.SupportsIndex, floor: typing.SupportsFloat | typing.SupportsIndex = 0.5) -> None:
         """
         Exchangeable-tie band of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS); alpha <= 0 turns it off. The path solvers, the elastic nets and their augmented twins among them, and the stepwise and stagewise solvers ignore it.
+        """
+    def set_kahan_refresh_interval(self, interval: typing.SupportsInt | typing.SupportsIndex) -> None:
+        """
+        Set the Kahan summation refresh interval (call before execute_step), at least 1. An interval of 0 raises ValueError, and the interval stays as it was. An interval above 100 is taken with a warning.
         """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
@@ -655,7 +680,7 @@ class TSolverIENETAug:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
@@ -847,7 +872,7 @@ class TSolverLARS:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
@@ -1041,7 +1066,7 @@ class TSolverLASSO:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
@@ -1084,7 +1109,7 @@ class TSolverLASSO:
         """
     def get_cycling_ratio(self) -> float:
         """
-        Get the cycling ratio (removals / additions).
+        Get the cycling ratio (removals / additions), 0 before the first addition.
         """
     def get_dof(self) -> list[int]:
         """
@@ -1107,6 +1132,10 @@ class TSolverLASSO:
         """
         Retrieves the calculated model intercept for a specific step.
         """
+    def get_kahan_refresh_interval(self) -> int:
+        """
+        Get the current Kahan summation refresh interval.
+        """
     def get_lambda(self) -> list[float]:
         """
         Get the regularization parameter sequence (max correlation per step).
@@ -1121,7 +1150,7 @@ class TSolverLASSO:
         """
     def get_num_removals(self) -> int:
         """
-        Get the total number of variable removals during solution path.
+        Get the total number of variable removals during the solution path.
         """
     def get_num_steps(self) -> int:
         """
@@ -1177,6 +1206,10 @@ class TSolverLASSO:
     def set_exchangeable_tie(self, alpha: typing.SupportsFloat | typing.SupportsIndex, floor: typing.SupportsFloat | typing.SupportsIndex = 0.5) -> None:
         """
         Exchangeable-tie band of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS); alpha <= 0 turns it off. The path solvers, the elastic nets and their augmented twins among them, and the stepwise and stagewise solvers ignore it.
+        """
+    def set_kahan_refresh_interval(self, interval: typing.SupportsInt | typing.SupportsIndex) -> None:
+        """
+        Set the Kahan summation refresh interval (call before execute_step), at least 1. An interval of 0 raises ValueError, and the interval stays as it was. An interval above 100 is taken with a warning.
         """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
@@ -1236,7 +1269,7 @@ class TSolverStagewise:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
@@ -1279,7 +1312,7 @@ class TSolverStagewise:
         """
     def get_cycling_ratio(self) -> float:
         """
-        Get the cycling ratio (removals / additions).
+        Get the cycling ratio (removals / additions), 0 before the first addition.
         """
     def get_dof(self) -> list[int]:
         """
@@ -1301,6 +1334,10 @@ class TSolverStagewise:
     def get_intercept(self, step: typing.SupportsInt | typing.SupportsIndex = -1) -> float:
         """
         Retrieves the calculated model intercept for a specific step.
+        """
+    def get_kahan_refresh_interval(self) -> int:
+        """
+        Get the current Kahan summation refresh interval.
         """
     def get_lambda(self) -> list[float]:
         """
@@ -1373,6 +1410,10 @@ class TSolverStagewise:
         """
         Exchangeable-tie band of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS); alpha <= 0 turns it off. The path solvers, the elastic nets and their augmented twins among them, and the stepwise and stagewise solvers ignore it.
         """
+    def set_kahan_refresh_interval(self, interval: typing.SupportsInt | typing.SupportsIndex) -> None:
+        """
+        Set the Kahan summation refresh interval (call before execute_step), at least 1. An interval of 0 raises ValueError, and the interval stays as it was. An interval above 100 is taken with a warning.
+        """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
         Set the thread budget of the solver's own passes over the design: 1 serial, a whole number of at least 1 (other values raise). A pass splits only above about a million entries and never inside a parallel region of the caller.
@@ -1424,7 +1465,7 @@ class TSolverStepwise:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
@@ -1599,16 +1640,16 @@ class TSolverTIKNET:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_K: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_K: scipy.sparse.csc_matrix, options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
-        Initializes the solver via zero-copy views of X, D and y with the p x p PSD Tikhonov matrix K (a dense array; converted to sparse internally); every other input comes from `options` (TSolverOptions). Reads options.lambda2, the quadratic penalty weight; FOLDED dummy coupling only (D.cols() a multiple of X.cols() when lambda2 > 0).
+        Initializes the solver via zero-copy views of X, D and y with the p x p PSD Tikhonov matrix K (a scipy.sparse matrix or a dense array, which is converted to a sparse matrix); every other input comes from `options` (TSolverOptions). Reads options.lambda2, the quadratic penalty weight; FOLDED dummy coupling only (D.cols() a multiple of X.cols() when lambda2 > 0).
 
         X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once.
 
         In-place contract: with normalize=True or intercept=True the solver is a WRITER. It centers/scales the columns of X and D IN PLACE through the views, keeps the statistics itself and holds a claim on both buffers until restore() or destruction, both of which write X and D back (restore() is idempotent and must be given the same arrays); constructing a second writer (T-solver or T-Rex selector) on a claimed buffer raises RuntimeError, because a second in-place transformation moves the data by rounding. With normalize=False and intercept=False the solver is a READER: it runs as constructed and never touches the buffers. A pipeline with several solvers on one buffer should pre-scale once in front (LpNormScaler) and construct the solvers as readers. load() expects X and D in the state they were saved in: load into a reader on pre-scaled data, or into a writer constructed with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError. y is never written (the solver centers an internal copy). A READER also accepts X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous float64, zero-copy); a WRITER raises ValueError for them.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], D: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_K: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], D: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_K: scipy.sparse.csc_matrix, options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
         Initializes the solver on X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous float64 arrays and are accessed zero-copy. A solver with normalize=True or intercept=True standardizes X and D in place, which needs writable arrays. With normalize=False and intercept=False it only reads them and accepts arrays that are not writable. Otherwise ValueError is raised.
         """
@@ -1618,7 +1659,7 @@ class TSolverTIKNET:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
@@ -1659,6 +1700,10 @@ class TSolverTIKNET:
         Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
         first, then one per step.
         """
+    def get_cycling_ratio(self) -> float:
+        """
+        Get the cycling ratio (removals / additions), 0 before the first addition.
+        """
     def get_dof(self) -> list[int]:
         """
         Get the degrees of freedom: the all-zero start first, then one per step
@@ -1680,6 +1725,10 @@ class TSolverTIKNET:
         """
         Retrieves the calculated model intercept for a specific step.
         """
+    def get_kahan_refresh_interval(self) -> int:
+        """
+        Get the current Kahan summation refresh interval.
+        """
     def get_lambda(self) -> list[float]:
         """
         Get the regularization parameter sequence (max correlation per step).
@@ -1695,6 +1744,10 @@ class TSolverTIKNET:
     def get_num_actives(self) -> int:
         """
         Calculate how many variables are currently active.
+        """
+    def get_num_removals(self) -> int:
+        """
+        Get the total number of variable removals during the solution path.
         """
     def get_num_steps(self) -> int:
         """
@@ -1719,9 +1772,9 @@ class TSolverTIKNET:
         Get the residual sum of squares: the all-zero start first, then one per step
         (get_num_steps() + 1 values).
         """
-    def get_tikhonov_K(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
+    def get_tikhonov_K(self) -> scipy.sparse.csc_matrix:
         """
-        The Tikhonov matrix K as a dense p x p array.
+        The Tikhonov matrix K as a sparse p x p matrix (scipy.sparse.csc_matrix).
         """
     def get_warnings(self) -> list[str]:
         """
@@ -1754,6 +1807,10 @@ class TSolverTIKNET:
     def set_exchangeable_tie(self, alpha: typing.SupportsFloat | typing.SupportsIndex, floor: typing.SupportsFloat | typing.SupportsIndex = 0.5) -> None:
         """
         Exchangeable-tie band of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS); alpha <= 0 turns it off. The path solvers, the elastic nets and their augmented twins among them, and the stepwise and stagewise solvers ignore it.
+        """
+    def set_kahan_refresh_interval(self, interval: typing.SupportsInt | typing.SupportsIndex) -> None:
+        """
+        Set the Kahan summation refresh interval (call before execute_step), at least 1. An interval of 0 raises ValueError, and the interval stays as it was. An interval above 100 is taken with a warning.
         """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """

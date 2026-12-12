@@ -851,3 +851,149 @@ test_that("the tie seed and the Kahan interval are checked before they reach the
                "T-solver: tol must be positive and finite. Got: 0", fixed = TRUE)
   expect_error(tsolver_enet(X, D, y, options = tsolver_options(lambda2 = NaN)), "lambda2", fixed = TRUE)
 })
+
+
+# =============================================================================
+# The surface of the T-solvers against C++ and Python
+# =============================================================================
+
+# Readers on the fixture: they never write X or D, so two of them see the same bits
+.reader_options <- function(...) tsolver_options(normalize = FALSE, intercept = FALSE, ...)
+
+test_that("execute_step() computes the full path at T_stop = 0, its default, and takes a count alone", {
+  default <- tsolver_lars(X, D, y, options = .reader_options())
+  expect_identical(formals(default$execute_step)$T_stop, 0)
+  default$execute_step()
+  zero <- tsolver_lars(X, D, y, options = .reader_options())
+  zero$execute_step(T_stop = 0)
+  expect_identical(default$get_num_steps(), p + d)
+  expect_identical(zero$get_beta_path(), default$get_beta_path())
+  # A negative value is deprecated (test-deprecation.R has its warning), which is an error in this file
+  s <- tsolver_lars(X, D, y, options = .reader_options())
+  error <- tryCatch(s$execute_step(T_stop = -1), error = identity)
+  expect_s3_class(error, "deprecatedError")
+  expect_identical(conditionMessage(error), "A negative T_stop is deprecated. Use T_stop = 0 for the full path.")
+  # A missing value is no count, and a fraction is cut off
+  expect_error(s$execute_step(T_stop = NA), "execute_step(): T_stop must be a count of 0 or more. Got: NA",
+               fixed = TRUE)
+  expect_error(s$execute_step(T_stop = NA_integer_), "Got: NA", fixed = TRUE)
+  expect_identical(s$get_num_steps(), 0L)
+  s$execute_step(T_stop = 2.7)
+  expect_length(s$get_active_dummy_indices(), 2L)
+})
+
+test_that("the informed elastic nets refuse group numbers in the terms of R", {
+  rule <- "groups must number the groups 1 to M without gaps, with one whole number per variable."
+  cases <- list(
+    "counted from 0" = .tienet_groups - 1L,
+    "a gap"          = replace(.tienet_groups, .tienet_groups == 2L, 11L),
+    "a fraction"     = .tienet_groups + 0.5,
+    "a missing one"  = replace(.tienet_groups, 1L, NA)
+  )
+  for (make in list(tsolver_ienet, tsolver_ienet_aug)) {
+    for (case in names(cases)) {
+      expect_error(make(X, D, y, groups = cases[[case]], options = tsolver_options(lambda2 = 0.5)), rule,
+                   fixed = TRUE, info = case)
+    }
+  }
+  # A refusal claims nothing: a writer takes X and D right behind it
+  tsolver_ienet(X, D, y, groups = .tienet_groups, options = tsolver_options(lambda2 = 0.5))$restore()
+})
+
+test_that("T-IENET and T-TIKNET count their removals as T-LASSO does", {
+  makers <- list(
+    TLASSO = function() tsolver_lasso(X, D, y, options = .reader_options()),
+    TIENET = function() tsolver_ienet(X, D, y, groups = .tienet_groups, options = .reader_options(lambda2 = 0.5)),
+    TIKNET = function() tsolver_tiknet(X, D, y, tikhonov_K = .group_mean_k_30,
+                                       options = .reader_options(lambda2 = 0.5))
+  )
+  for (name in names(makers)) {
+    s <- makers[[name]]()
+    expect_identical(s$get_num_removals(), 0L, info = name)
+    expect_identical(s$get_cycling_ratio(), 0, info = name)
+    s$execute_step()
+    actions <- unlist(s$get_actions())
+    removals <- s$get_num_removals()
+    expect_type(removals, "integer")
+    # The full path of the fixture removes variables, and every removal is a negative action
+    expect_gt(removals, 0L, label = paste(name, "removals"))
+    expect_identical(removals, sum(actions < 0), info = name)
+    expect_identical(s$get_cycling_ratio(), removals / sum(actions > 0), info = name)
+  }
+})
+
+test_that("the solvers in whose steps the Kahan interval acts take it", {
+  makers <- list(
+    TLARS      = function() tsolver_lars(X, D, y, options = .reader_options()),
+    TLASSO     = function() tsolver_lasso(X, D, y, options = .reader_options()),
+    TSTAGEWISE = function() tsolver_stagewise(X, D, y, options = .reader_options()),
+    TIENET     = function() tsolver_ienet(X, D, y, groups = .tienet_groups, options = .reader_options(lambda2 = 0.5)),
+    TIKNET     = function() tsolver_tiknet(X, D, y, tikhonov_K = .group_mean_k_30,
+                                           options = .reader_options(lambda2 = 0.5))
+  )
+  for (name in names(makers)) {
+    s <- makers[[name]]()
+    expect_identical(s$get_kahan_refresh_interval(), 20L, info = name)
+    expect_identical(s$set_kahan_refresh_interval(7), s, info = name)
+    expect_identical(s$get_kahan_refresh_interval(), 7L, info = name)
+    expect_error(s$set_kahan_refresh_interval(0), "T-solver: the Kahan refresh interval must be at least 1. Got: 0",
+                 fixed = TRUE, info = name)
+    expect_identical(s$get_kahan_refresh_interval(), 7L, info = name)
+  }
+  # The other solvers have no such sum, and so no method
+  for (other in list(tsolver_stepwise(X, D, y, options = .reader_options()),
+                     tsolver_enet(X, D, y, options = .reader_options()),
+                     tsolver_omp(X, D, y, options = .reader_options()))) {
+    expect_null(other$set_kahan_refresh_interval)
+    expect_null(other$get_kahan_refresh_interval)
+  }
+})
+
+test_that("T-ENET and T-ENET-Aug report their lambda2", {
+  for (lambda2 in c(0, 0.5)) {
+    native <- tsolver_enet(X, D, y, options = .reader_options(lambda2 = lambda2))
+    expect_identical(native$get_lambda2(), lambda2)
+    augmented <- tsolver_enet_aug(X, D, y, options = tsolver_options(lambda2 = lambda2))
+    expect_identical(augmented$get_lambda2(), lambda2)
+  }
+})
+
+test_that("save() and load() name the solver and the file, with the class of the library", {
+  nowhere <- file.path(tempdir(), "no_such_folder", "state.bin")
+  s <- tsolver_lasso(X, D, y, options = .reader_options())
+  for (method in c("save", "load")) {
+    error <- tryCatch(s[[method]](nowhere), error = identity)
+    expect_identical(class(error), c("std::runtime_error", "C++Error", "error", "condition"), info = method)
+    expect_identical(conditionMessage(error), paste0("TLASSO: ", method, "(): Cannot open '", nowhere, "'"))
+    expect_null(conditionCall(error))
+  }
+  # A writer keeps its duty, so it refuses a state of other data, and the text names solver and file
+  file <- tempfile(fileext = ".bin")
+  on.exit(unlink(file), add = TRUE)
+  saver <- tsolver_lasso(X, D, y)
+  saver$execute_step(T_stop = 3)$save(file)
+  saver$restore()
+  X_other <- X + 0
+  X_other[1, 1] <- X_other[1, 1] + 1
+  D_other <- D + 0
+  writer <- tsolver_lasso(X_other, D_other, y)
+  error <- tryCatch(writer$load(file), error = identity)
+  expect_identical(class(error), c("std::logic_error", "C++Error", "error", "condition"))
+  expect_true(startsWith(conditionMessage(error), paste0(
+    "TLASSO: load() of '", file, "': this solver holds X and D preprocessed and keeps the duty to write them ",
+    "back, and the saved solver was built on other data or with other options.")))
+  expect_identical(writer$get_num_steps(), 0L)
+  writer$restore()
+})
+
+test_that("a verbose solver prints the line of save(), a quiet one prints nothing", {
+  file <- tempfile(fileext = ".bin")
+  on.exit(unlink(file), add = TRUE)
+  header <- capture.output(verbose <- tsolver_lasso(X, D, y, options = .reader_options(verbose = TRUE)))
+  expect_gt(length(header), 0L)
+  expect_identical(capture.output(verbose$save(file)), paste0("[Info] [TLASSO] saved to '", file, "'"))
+  quiet <- tsolver_lasso(X, D, y, options = .reader_options())
+  expect_identical(capture.output(quiet$save(file)), character(0))
+  # The file of the library loads as before
+  expect_identical(quiet$load(file)$get_num_steps(), 0L)
+})

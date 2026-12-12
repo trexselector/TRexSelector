@@ -213,6 +213,17 @@
 * An error of the C++ library carries no call, so it prints as "Error : ..." without the name of an internal
   function. This held in 2.0.3 through the way Rcpp looked the call up. The package sets
   `RCPP_DEFAULT_INCLUDE_CALL=false` now, so it no longer depends on that.
+* `$execute_step()` of a T-solver has the default `T_stop = 0`, as in the C++ library and the Python package,
+  where 2.0.3 had `-1`. Both compute the full path, so a call without `T_stop` runs as before. A missing
+  `T_stop` stops with "execute_step(): T_stop must be a count of 0 or more. Got: NA", where 2.0.3 computed
+  the full path.
+* `$save()` and `$load()` of a T-solver name the solver and the file when the file cannot be opened, as the
+  C++ library and the Python package do, such as "TLASSO: save(): Cannot open '<file>'". The error has the
+  class `std::runtime_error`. 2.0.3 gave "tsolver_save: Cannot open file for saving." and "tsolver_load:
+  Cannot open file for loading.". The refusal of a writer by `$load()` names the solver and the file as well
+  and has the class `std::logic_error`.
+* `$save()` of a T-solver with `verbose = TRUE` prints its line, such as "[Info] [TLASSO] saved to '<file>'",
+  as the C++ library and the Python package do. 2.0.3 printed nothing there.
 
 ## Fixed
 
@@ -347,6 +358,11 @@
   indices of 0 or more. Got: NA at position 2". In 2.0.3 such an index went through a conversion that C++
   leaves undefined. On an Apple silicon Mac it was read as the index 0, so `trex_fdp(c(NA, -5, 0), 0)`
   returned 0 without an error.
+* `tsolver_ienet()` and `tsolver_ienet_aug()` check `groups` in the terms of R, as the selectors do. The
+  groups are numbered 1 to M without gaps, with one whole number per variable, and other numbers stop with
+  an error that names this rule. In 2.0.3 the texts counted from 0, as the C++ library does. Groups that
+  were counted from 0 stopped with "groups must be 0-based non-negative ids", a missing group 2 with "id 1
+  is missing", and a fraction such as 1.5 was cut off without a word.
 
 ## New
 
@@ -420,6 +436,12 @@
   `trex_spca_control()` the field has no effect, because T-Rex+SPCA centers `X` in every run.
 * `$get_lambda()` of `tsolver_enet_aug()` and `tsolver_ienet_aug()`, one value per step on the scale of the
   twin, and `$get_alpha()` of `tsolver_enet_aug()`, as `tsolver_enet()` has them.
+* More T-solvers have the getters of their quantities, as in the C++ library. `tsolver_ienet()` and
+  `tsolver_tiknet()` remove variables as `tsolver_lasso()` does and have `$get_num_removals()` and
+  `$get_cycling_ratio()`. The Kahan refresh interval acts in the steps of `tsolver_lasso()`,
+  `tsolver_stagewise()`, `tsolver_ienet()` and `tsolver_tiknet()` as it does in `tsolver_lars()`, and the four
+  have `$get_kahan_refresh_interval()` and `$set_kahan_refresh_interval()`. `tsolver_enet()` and
+  `tsolver_enet_aug()` have `$get_lambda2()`.
 
 ## Deprecated
 
@@ -527,6 +549,8 @@
 * The call `ml_pca(X, M)`, with the data in front of the settings, is deprecated. It stays for one release,
   warns and behaves as before: `X` is preprocessed at once, and `$fit()` without arguments fits once and
   returns the object. Use `ml_pca()` and `$fit(X, M)`.
+* A negative `T_stop` of `$execute_step()` of a T-solver is deprecated. For one release it computes the full
+  path as before and raises a deprecation warning. Use `T_stop = 0`.
 
 # TRexSelector 2.0.3
 

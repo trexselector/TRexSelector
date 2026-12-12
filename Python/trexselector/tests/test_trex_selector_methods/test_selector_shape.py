@@ -3,6 +3,7 @@ control. The defaults per class, the keyword constructor and the copy of the con
 that run for one release, and the seed and the output of the power rules."""
 import contextlib
 import copy
+import functools
 import re
 import signal
 import sys
@@ -457,6 +458,172 @@ def test_the_exception_of_any_signal_handler_rises_when_the_call_ends(monkeypatc
         sender.join(30)
     finally:
         signal.signal(signal.SIGALRM, previous)
+
+
+def _timeout(number, frame):
+    raise TimeoutError("the timeout of the test")
+
+
+class _TimeoutHandler:
+    """A handler of a signal that is a method, and one that is an object with __call__."""
+
+    def method(self, number, frame):
+        raise TimeoutError("the timeout of the test")
+
+    def __call__(self, number, frame):
+        raise TimeoutError("the timeout of the test")
+
+
+_HANDLERS = {
+    "a function": _timeout,
+    "a bound method": _TimeoutHandler().method,
+    "an object with __call__": _TimeoutHandler(),
+    "a partial": functools.partial(lambda prefix, number, frame: _timeout(number, frame), "bound"),
+}
+
+
+@contextlib.contextmanager
+def _alarm_handler(handler):
+    previous = signal.signal(signal.SIGALRM, handler)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGALRM, previous)
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="the platform has no SIGALRM")
+@pytest.mark.parametrize("kind", list(_HANDLERS))
+def test_a_timeout_inside_the_write_of_a_line_rises_when_the_call_ends(monkeypatch, kind):
+    # The handler of SIGALRM runs inside write() and raises an Exception there, which a failing write does as
+    # well. Its traceback holds a frame of the handler, so the receiver keeps it, and the run goes on
+    quiet = _Stream()
+    _verbose_run(quiet, monkeypatch)
+
+    def alarm(call):
+        if call == 3:
+            signal.raise_signal(signal.SIGALRM)
+
+    with _alarm_handler(_HANDLERS[kind]):
+        stream = _Stream(alarm)
+        with pytest.raises(TimeoutError, match="the timeout of the test"):
+            _verbose_run(stream, monkeypatch)
+        assert stream.calls == quiet.calls
+        assert stream.lines == quiet.lines[:2] + quiet.lines[3:]
+
+        # With the handler installed, a write that fails with the same class is still a failing write
+        def fail(call):
+            if call == 3:
+                raise TimeoutError("a write that fails")
+
+        failing = _Stream(fail)
+        _verbose_run(failing, monkeypatch)
+        assert failing.lines == quiet.lines[:2] + quiet.lines[3:]
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="the platform has no SIGALRM")
+def test_an_interrupt_behind_a_kept_exception_takes_its_place(monkeypatch, interrupt_handler):
+    # A timeout is kept at line 2 and the run goes on. The interrupt at line 4 ends the call, and the timeout
+    # is its context, so the traceback shows both, as two signals do in plain Python
+    def signals(first, second):
+        def act(call):
+            if call == 2:
+                signal.raise_signal(first)
+            if call == 4:
+                signal.raise_signal(second)
+        return _Stream(act)
+
+    with _alarm_handler(_timeout):
+        with pytest.raises(KeyboardInterrupt) as error:
+            _verbose_run(signals(signal.SIGALRM, signal.SIGINT), monkeypatch)
+        context = error.value.__context__
+        assert isinstance(context, TimeoutError) and str(context) == "the timeout of the test"
+        assert context.__traceback__ is not None
+        # The other order: the interrupt stays, and the later timeout is dropped as before
+        with pytest.raises(KeyboardInterrupt) as error:
+            _verbose_run(signals(signal.SIGINT, signal.SIGALRM), monkeypatch)
+        assert error.value.__context__ is None
+        # Of two timeouts the first one stays
+        with pytest.raises(TimeoutError) as error:
+            _verbose_run(signals(signal.SIGALRM, signal.SIGALRM), monkeypatch)
+        assert error.value.__context__ is None
+    # Nothing is left for the next call
+    _verbose_run(_Stream(), monkeypatch)
+
+
+def _solver_data(seed, n=40, p=6):
+    rng = np.random.default_rng(seed)
+    X = np.asfortranarray(rng.standard_normal((n, p)))
+    D = np.asfortranarray(rng.standard_normal((n, p)))
+    return X, D, X[:, 0] * 3.0 - X[:, 1] * 2.0 + rng.standard_normal(n) * 0.5
+
+
+def _interrupt_at_line(number):
+    def interrupt(call):
+        if call == number:
+            signal.raise_signal(signal.SIGINT)
+    return _Stream(interrupt)
+
+
+def test_a_refused_load_of_a_solver_ends_with_the_exception_kept_at_its_first_line(tmp_path, monkeypatch,
+                                                                                    interrupt_handler):
+    # load() checks a copy of the saved state first, and a verbose state prints from that copy. An interrupt
+    # at that line ends this call, also when the call refuses, and it does not wait for the next call
+    from trexselector.tsolvers.ad import TSolverOptions
+    from trexselector.tsolvers.ad.lars_based import TSolverLARS
+
+    filename = str(tmp_path / "saved.bin")
+    monkeypatch.setattr(sys, "stdout", _Stream())
+    Xa, Da, y = _solver_data(7)
+    saver = TSolverLARS(Xa, Da, y, TSolverOptions(verbose=True))
+    saver.execute_step(2)
+    saver.save(filename)
+    Xb, Db, _ = _solver_data(8)
+    writer = TSolverLARS(Xb, Db, y)   # a writer on other data refuses the state
+    stream = _interrupt_at_line(1)
+    monkeypatch.setattr(sys, "stdout", stream)
+    with pytest.raises(KeyboardInterrupt):
+        writer.load(filename)
+    assert stream.calls == 1
+    # Without the signal the call ends with its refusal, and no exception is left behind either way
+    monkeypatch.setattr(sys, "stdout", _Stream())
+    with pytest.raises(RuntimeError, match="built on other data or with other options"):
+        writer.load(filename)
+    _verbose_run(_Stream(), monkeypatch)
+
+
+def test_reconnect_hands_its_views_over_before_a_kept_exception_ends_the_call(tmp_path, monkeypatch,
+                                                                               interrupt_handler):
+    # A verbose solver prints the line of reconnect(). An interrupt at that line ends the call after the solver
+    # is bound to the new arrays, and the wrapper has them too: a later load() keeps the solver on them
+    from trexselector.tsolvers.ad import TSolverOptions
+    from trexselector.tsolvers.ad.lars_based import TSolverLARS
+
+    filename = str(tmp_path / "state.bin")
+    X1, D1, y = _solver_data(7)
+    X2, D2, _ = _solver_data(8)
+
+    def path(stream):
+        """The path of a solver built on X1, D1 behind save() and load(), with a reconnect() to X2, D2 in
+        front of them when a stream for its line is given."""
+        monkeypatch.setattr(sys, "stdout", _Stream())
+        solver = TSolverLARS(X1, D1, y, TSolverOptions(normalize=False, intercept=False, verbose=True))
+        if stream is not None:
+            monkeypatch.setattr(sys, "stdout", stream)
+            if stream.act is None:
+                solver.reconnect(X2, D2)
+            else:
+                with pytest.raises(KeyboardInterrupt):
+                    solver.reconnect(X2, D2)
+            assert stream.calls == 1
+            monkeypatch.setattr(sys, "stdout", _Stream())
+        solver.save(filename)
+        solver.load(filename)
+        solver.execute_step(4)
+        return solver.get_beta_path()
+
+    reconnected = path(_Stream())
+    assert not np.array_equal(reconnected, path(None))
+    assert np.array_equal(path(_interrupt_at_line(1)), reconnected)
 
 
 def test_a_failing_write_drops_the_line_and_the_run_goes_on(monkeypatch):

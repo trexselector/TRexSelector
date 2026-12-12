@@ -87,6 +87,10 @@ Other T-solvers:
     \item \href{#method-TSolverIENET-get_lambda2}{\code{TSolverIENET$get_lambda2()}}
     \item \href{#method-TSolverIENET-get_groups}{\code{TSolverIENET$get_groups()}}
     \item \href{#method-TSolverIENET-get_num_groups}{\code{TSolverIENET$get_num_groups()}}
+    \item \href{#method-TSolverIENET-get_num_removals}{\code{TSolverIENET$get_num_removals()}}
+    \item \href{#method-TSolverIENET-get_cycling_ratio}{\code{TSolverIENET$get_cycling_ratio()}}
+    \item \href{#method-TSolverIENET-get_kahan_refresh_interval}{\code{TSolverIENET$get_kahan_refresh_interval()}}
+    \item \href{#method-TSolverIENET-set_kahan_refresh_interval}{\code{TSolverIENET$set_kahan_refresh_interval()}}
     \item \href{#method-TSolverIENET-clone}{\code{TSolverIENET$clone()}}
   }
 }
@@ -148,7 +152,8 @@ handle of a memory-mapped file (a multiple of \code{ncol(X)}
 columns when \code{lambda2 > 0}: one group-aligned layer per p).}
       \item{\code{y}}{Numeric response vector.}
       \item{\code{groups}}{Integer vector of 1-based group ids, one per predictor
-column of \code{X} (contiguous ids starting at 1).}
+column of \code{X} (contiguous ids starting at 1). Other numbers stop
+with an error that names the rule.}
       \item{\code{options}}{Solver options from \code{\link{tsolver_options}}; this
 solver reads \code{lambda2} (the group-ridge penalty, >= 0).}
     }
@@ -213,6 +218,75 @@ solver reads \code{lambda2} (the group-ridge penalty, >= 0).}
   }
   \subsection{Returns}{
     Integer count of groups.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverIENET-get_num_removals"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverIENET-get_num_removals}{}}}
+\subsection{\code{TSolverIENET$get_num_removals()}}{
+  Get the number of variable removals.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverIENET$get_num_removals()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer count of removals.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverIENET-get_cycling_ratio"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverIENET-get_cycling_ratio}{}}}
+\subsection{\code{TSolverIENET$get_cycling_ratio()}}{
+  Get the cycling ratio (removals / additions).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverIENET$get_cycling_ratio()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Scalar numeric cycling ratio, 0 before the first addition.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverIENET-get_kahan_refresh_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverIENET-get_kahan_refresh_interval}{}}}
+\subsection{\code{TSolverIENET$get_kahan_refresh_interval()}}{
+  Kahan refresh interval of the solver (steps between exact
+refreshes of the compensated sums).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverIENET$get_kahan_refresh_interval()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverIENET-set_kahan_refresh_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverIENET-set_kahan_refresh_interval}{}}}
+\subsection{\code{TSolverIENET$set_kahan_refresh_interval()}}{
+  Set the Kahan refresh interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverIENET$set_kahan_refresh_interval(interval)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{interval}}{Positive integer. Another value stops with an error, and the interval
+stays as it was. An interval above 100 is taken with a warning.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns \code{self}.
   }
 }
 

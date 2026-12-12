@@ -162,8 +162,8 @@ Other T-solvers:
 \if{html}{\out{<a id="method-TSolverLARS-get_kahan_refresh_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverLARS-get_kahan_refresh_interval}{}}}
 \subsection{\code{TSolverLARS$get_kahan_refresh_interval()}}{
-  Kahan refresh interval of the LARS-family solver (steps
-between exact refreshes of the compensated sums).
+  Kahan refresh interval of the solver (steps between exact
+refreshes of the compensated sums).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverLARS$get_kahan_refresh_interval()}

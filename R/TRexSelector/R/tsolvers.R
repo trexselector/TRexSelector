@@ -214,11 +214,16 @@ tsolver_options <- function(normalize = TRUE,
     },
 
     #' @description Execute solver step.
-    #' @param T_stop Integer stopping criterion; \code{-1} runs until the
-    #'   early-stop condition is met.
+    #' @param T_stop Count of active dummies at which the solver stops, 0 or
+    #'   more. \code{0} (default) computes the full path. A negative value is
+    #'   deprecated: for one release it computes the full path with a warning.
     #' @param early_stop Logical; stop early when enough dummies are active.
     #' @return Invisibly returns \code{self} for method chaining.
-    execute_step = function(T_stop = -1, early_stop = TRUE) {
+    execute_step = function(T_stop = 0, early_stop = TRUE) {
+      if (is.numeric(T_stop) && length(T_stop) == 1L && !is.na(T_stop) && T_stop < 0) {
+        .warn_deprecated("A negative T_stop", "T_stop = 0 for the full path")
+        T_stop <- 0
+      }
       tsolver_execute_step(self$ptr, T_stop, early_stop)
       invisible(self)
     },
@@ -608,8 +613,8 @@ tsolver_options <- function(normalize = TRUE,
       tsolver_get_lambda(self$ptr)
     },
 
-    #' @description Kahan refresh interval of the LARS-family solver (steps
-    #'   between exact refreshes of the compensated sums).
+    #' @description Kahan refresh interval of the solver (steps between exact
+    #'   refreshes of the compensated sums).
     #' @return Integer.
     get_kahan_refresh_interval = function() {
       tsolver_lars_get_kahan_refresh_interval(self$ptr)
@@ -720,8 +725,8 @@ tsolver_lars <- function(X, D, y, options = tsolver_options()) {
       tsolver_get_num_removals(self$ptr)
     },
 
-    #' @description Get the cycling ratio (removals / total steps).
-    #' @return Scalar numeric cycling ratio.
+    #' @description Get the cycling ratio (removals / additions).
+    #' @return Scalar numeric cycling ratio, 0 before the first addition.
     get_cycling_ratio = function() {
       tsolver_get_cycling_ratio(self$ptr)
     },
@@ -730,6 +735,22 @@ tsolver_lars <- function(X, D, y, options = tsolver_options()) {
     #' @return Numeric vector of lambda values, one per step.
     get_lambda = function() {
       tsolver_get_lambda(self$ptr)
+    },
+
+    #' @description Kahan refresh interval of the solver (steps between exact
+    #'   refreshes of the compensated sums).
+    #' @return Integer.
+    get_kahan_refresh_interval = function() {
+      tsolver_lars_get_kahan_refresh_interval(self$ptr)
+    },
+
+    #' @description Set the Kahan refresh interval.
+    #' @param interval Positive integer. Another value stops with an error, and the interval
+    #'   stays as it was. An interval above 100 is taken with a warning.
+    #' @return Invisibly returns \code{self}.
+    set_kahan_refresh_interval = function(interval) {
+      tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))
+      invisible(self)
     }
   )
 )
@@ -917,11 +938,18 @@ tsolver_stepwise <- function(X, D, y, options = tsolver_options()) {
       tsolver_get_num_removals(self$ptr)
     },
 
-    #' @description Get the cycling ratio (removals / total steps).
+    #' @description Get the cycling ratio (removals / additions).
     #'
-    #' @return Scalar numeric cycling ratio.
+    #' @return Scalar numeric cycling ratio, 0 before the first addition.
     get_cycling_ratio = function() {
       tsolver_get_cycling_ratio(self$ptr)
+    },
+
+    #' @description Get the ridge penalty lambda2 used.
+    #'
+    #' @return Scalar numeric lambda2.
+    get_lambda2 = function() {
+      tsolver_tenet_get_lambda2(self$ptr)
     },
 
     #' @description Get the regularization (lambda) path.
@@ -1054,6 +1082,13 @@ tsolver_enet <- function(X, D, y, options = tsolver_options()) {
       tsolver_get_lambda(self$ptr)
     },
 
+    #' @description Get the ridge penalty lambda2 used.
+    #'
+    #' @return Scalar numeric lambda2.
+    get_lambda2 = function() {
+      tsolver_tenet_get_lambda2(self$ptr)
+    },
+
     #' @description The elastic-net mixing alpha = lambda1 / (lambda1 + lambda2),
     #'   with lambda1 the current level after the last step, the maximal
     #'   correlation of the active columns of the inner solver.
@@ -1165,7 +1200,8 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
     #'   (the handle of a memory-mapped file).
     #' @param y Numeric response vector.
     #' @param groups Integer vector of 1-based group ids, one per predictor
-    #'   column of \code{X} (contiguous ids starting at 1).
+    #'   column of \code{X} (contiguous ids starting at 1). Other numbers stop
+    #'   with an error that names the rule.
     #' @param options Solver options from \code{\link{tsolver_options}}; this
     #'   solver reads \code{lambda2} (the group-ridge penalty, >= 0), the
     #'   preprocessing flags (\code{normalize}, \code{intercept},
@@ -1174,6 +1210,7 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
     #'   solver that never drops variables).
     initialize = function(X, D, y, groups, options = tsolver_options()) {
       super$initialize(X, D, y)
+      .check_group_numbers(groups, "groups")
       groups <- as.integer(groups)
       self$ptr <- tsolver_tienet_aug_create(self$X, self$D, self$y,
                                             groups, options)
@@ -1311,8 +1348,8 @@ tsolver_ienet_aug <- function(X, D, y, groups, options = tsolver_options()) {
       tsolver_get_num_removals(self$ptr)
     },
 
-    #' @description Get the cycling ratio (removals / total steps).
-    #' @return Scalar numeric cycling ratio.
+    #' @description Get the cycling ratio (removals / additions).
+    #' @return Scalar numeric cycling ratio, 0 before the first addition.
     get_cycling_ratio = function() {
       tsolver_get_cycling_ratio(self$ptr)
     },
@@ -1321,6 +1358,22 @@ tsolver_ienet_aug <- function(X, D, y, groups, options = tsolver_options()) {
     #' @return Numeric vector of lambda values, one per step.
     get_lambda = function() {
       tsolver_get_lambda(self$ptr)
+    },
+
+    #' @description Kahan refresh interval of the solver (steps between exact
+    #'   refreshes of the compensated sums).
+    #' @return Integer.
+    get_kahan_refresh_interval = function() {
+      tsolver_lars_get_kahan_refresh_interval(self$ptr)
+    },
+
+    #' @description Set the Kahan refresh interval.
+    #' @param interval Positive integer. Another value stops with an error, and the interval
+    #'   stays as it was. An interval above 100 is taken with a warning.
+    #' @return Invisibly returns \code{self}.
+    set_kahan_refresh_interval = function(interval) {
+      tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))
+      invisible(self)
     }
   )
 )
@@ -2022,11 +2075,13 @@ tsolver_afs <- function(X, D, y, options = tsolver_options()) {
     #'   columns when \code{lambda2 > 0}: one group-aligned layer per p).
     #' @param y Numeric response vector.
     #' @param groups Integer vector of 1-based group ids, one per predictor
-    #'   column of \code{X} (contiguous ids starting at 1).
+    #'   column of \code{X} (contiguous ids starting at 1). Other numbers stop
+    #'   with an error that names the rule.
     #' @param options Solver options from \code{\link{tsolver_options}}; this
     #'   solver reads \code{lambda2} (the group-ridge penalty, >= 0).
     initialize = function(X, D, y, groups, options = tsolver_options()) {
       super$initialize(X, D, y)
+      .check_group_numbers(groups, "groups")
       groups <- as.integer(groups)
       self$ptr <- tsolver_tienet_create(self$X, self$D, self$y, groups, options)
     },
@@ -2045,7 +2100,35 @@ tsolver_afs <- function(X, D, y, options = tsolver_options()) {
 
     #' @description Get the number of disjoint groups.
     #' @return Integer count of groups.
-    get_num_groups = function() tsolver_tienet_get_num_groups(self$ptr)
+    get_num_groups = function() tsolver_tienet_get_num_groups(self$ptr),
+
+    #' @description Get the number of variable removals.
+    #' @return Integer count of removals.
+    get_num_removals = function() {
+      tsolver_get_num_removals(self$ptr)
+    },
+
+    #' @description Get the cycling ratio (removals / additions).
+    #' @return Scalar numeric cycling ratio, 0 before the first addition.
+    get_cycling_ratio = function() {
+      tsolver_get_cycling_ratio(self$ptr)
+    },
+
+    #' @description Kahan refresh interval of the solver (steps between exact
+    #'   refreshes of the compensated sums).
+    #' @return Integer.
+    get_kahan_refresh_interval = function() {
+      tsolver_lars_get_kahan_refresh_interval(self$ptr)
+    },
+
+    #' @description Set the Kahan refresh interval.
+    #' @param interval Positive integer. Another value stops with an error, and the interval
+    #'   stays as it was. An interval above 100 is taken with a warning.
+    #' @return Invisibly returns \code{self}.
+    set_kahan_refresh_interval = function(interval) {
+      tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))
+      invisible(self)
+    }
   )
 )
 
@@ -2169,6 +2252,34 @@ tsolver_ienet <- function(X, D, y, groups, options = tsolver_options()) {
     #' @return A \code{Matrix::dgCMatrix} (p x p).
     get_tikhonov_K = function() {
       tsolver_tik_get_tikhonov_k(self$ptr)
+    },
+
+    #' @description Get the number of variable removals.
+    #' @return Integer count of removals.
+    get_num_removals = function() {
+      tsolver_get_num_removals(self$ptr)
+    },
+
+    #' @description Get the cycling ratio (removals / additions).
+    #' @return Scalar numeric cycling ratio, 0 before the first addition.
+    get_cycling_ratio = function() {
+      tsolver_get_cycling_ratio(self$ptr)
+    },
+
+    #' @description Kahan refresh interval of the solver (steps between exact
+    #'   refreshes of the compensated sums).
+    #' @return Integer.
+    get_kahan_refresh_interval = function() {
+      tsolver_lars_get_kahan_refresh_interval(self$ptr)
+    },
+
+    #' @description Set the Kahan refresh interval.
+    #' @param interval Positive integer. Another value stops with an error, and the interval
+    #'   stays as it was. An interval above 100 is taken with a warning.
+    #' @return Invisibly returns \code{self}.
+    set_kahan_refresh_interval = function(interval) {
+      tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))
+      invisible(self)
     },
 
     #' @description Deprecated. Use \code{get_tikhonov_K()}.

@@ -162,6 +162,9 @@ public:
      */
     double get_alpha() const;
 
+    /** @brief Ridge parameter used. */
+    double get_lambda2() const noexcept { return lambda2_; }
+
     // ============================================================================
     // Serialization & State Management
     // ============================================================================

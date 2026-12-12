@@ -158,7 +158,8 @@ Other T-solvers:
 (the handle of a memory-mapped file).}
       \item{\code{y}}{Numeric response vector.}
       \item{\code{groups}}{Integer vector of 1-based group ids, one per predictor
-column of \code{X} (contiguous ids starting at 1).}
+column of \code{X} (contiguous ids starting at 1). Other numbers stop
+with an error that names the rule.}
       \item{\code{options}}{Solver options from \code{\link{tsolver_options}}; this
 solver reads \code{lambda2} (the group-ridge penalty, >= 0), the
 preprocessing flags (\code{normalize}, \code{intercept},

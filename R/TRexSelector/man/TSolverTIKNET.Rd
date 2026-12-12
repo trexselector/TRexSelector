@@ -94,6 +94,10 @@ Other T-solvers:
     \item \href{#method-TSolverTIKNET-get_lambda}{\code{TSolverTIKNET$get_lambda()}}
     \item \href{#method-TSolverTIKNET-get_lambda2}{\code{TSolverTIKNET$get_lambda2()}}
     \item \href{#method-TSolverTIKNET-get_tikhonov_K}{\code{TSolverTIKNET$get_tikhonov_K()}}
+    \item \href{#method-TSolverTIKNET-get_num_removals}{\code{TSolverTIKNET$get_num_removals()}}
+    \item \href{#method-TSolverTIKNET-get_cycling_ratio}{\code{TSolverTIKNET$get_cycling_ratio()}}
+    \item \href{#method-TSolverTIKNET-get_kahan_refresh_interval}{\code{TSolverTIKNET$get_kahan_refresh_interval()}}
+    \item \href{#method-TSolverTIKNET-set_kahan_refresh_interval}{\code{TSolverTIKNET$set_kahan_refresh_interval()}}
     \item \href{#method-TSolverTIKNET-get_tikhonov_k}{\code{TSolverTIKNET$get_tikhonov_k()}}
     \item \href{#method-TSolverTIKNET-clone}{\code{TSolverTIKNET$clone()}}
   }
@@ -206,6 +210,75 @@ solver reads \code{lambda2} (the quadratic penalty weight, >= 0).}
   }
   \subsection{Returns}{
     A \code{Matrix::dgCMatrix} (p x p).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverTIKNET-get_num_removals"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverTIKNET-get_num_removals}{}}}
+\subsection{\code{TSolverTIKNET$get_num_removals()}}{
+  Get the number of variable removals.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverTIKNET$get_num_removals()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer count of removals.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverTIKNET-get_cycling_ratio"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverTIKNET-get_cycling_ratio}{}}}
+\subsection{\code{TSolverTIKNET$get_cycling_ratio()}}{
+  Get the cycling ratio (removals / additions).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverTIKNET$get_cycling_ratio()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Scalar numeric cycling ratio, 0 before the first addition.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverTIKNET-get_kahan_refresh_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverTIKNET-get_kahan_refresh_interval}{}}}
+\subsection{\code{TSolverTIKNET$get_kahan_refresh_interval()}}{
+  Kahan refresh interval of the solver (steps between exact
+refreshes of the compensated sums).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverTIKNET$get_kahan_refresh_interval()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverTIKNET-set_kahan_refresh_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverTIKNET-set_kahan_refresh_interval}{}}}
+\subsection{\code{TSolverTIKNET$set_kahan_refresh_interval()}}{
+  Set the Kahan refresh interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverTIKNET$set_kahan_refresh_interval(interval)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{interval}}{Positive integer. Another value stops with an error, and the interval
+stays as it was. An interval above 100 is taken with a warning.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns \code{self}.
   }
 }
 

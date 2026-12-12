@@ -84,6 +84,8 @@ Other T-solvers:
     \item \href{#method-TSolverStagewise-get_num_removals}{\code{TSolverStagewise$get_num_removals()}}
     \item \href{#method-TSolverStagewise-get_cycling_ratio}{\code{TSolverStagewise$get_cycling_ratio()}}
     \item \href{#method-TSolverStagewise-get_lambda}{\code{TSolverStagewise$get_lambda()}}
+    \item \href{#method-TSolverStagewise-get_kahan_refresh_interval}{\code{TSolverStagewise$get_kahan_refresh_interval()}}
+    \item \href{#method-TSolverStagewise-set_kahan_refresh_interval}{\code{TSolverStagewise$set_kahan_refresh_interval()}}
     \item \href{#method-TSolverStagewise-clone}{\code{TSolverStagewise$clone()}}
   }
 }
@@ -169,14 +171,14 @@ Other T-solvers:
 \if{html}{\out{<a id="method-TSolverStagewise-get_cycling_ratio"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverStagewise-get_cycling_ratio}{}}}
 \subsection{\code{TSolverStagewise$get_cycling_ratio()}}{
-  Get the cycling ratio (removals / total steps).
+  Get the cycling ratio (removals / additions).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverStagewise$get_cycling_ratio()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Scalar numeric cycling ratio.
+    Scalar numeric cycling ratio, 0 before the first addition.
   }
 }
 
@@ -192,6 +194,45 @@ Other T-solvers:
   }
   \subsection{Returns}{
     Numeric vector of lambda values, one per step.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverStagewise-get_kahan_refresh_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverStagewise-get_kahan_refresh_interval}{}}}
+\subsection{\code{TSolverStagewise$get_kahan_refresh_interval()}}{
+  Kahan refresh interval of the solver (steps between exact
+refreshes of the compensated sums).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverStagewise$get_kahan_refresh_interval()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Integer.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TSolverStagewise-set_kahan_refresh_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-TSolverStagewise-set_kahan_refresh_interval}{}}}
+\subsection{\code{TSolverStagewise$set_kahan_refresh_interval()}}{
+  Set the Kahan refresh interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TSolverStagewise$set_kahan_refresh_interval(interval)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{interval}}{Positive integer. Another value stops with an error, and the interval
+stays as it was. An interval above 100 is taken with a warning.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns \code{self}.
   }
 }
 

@@ -137,14 +137,15 @@ names as well, such as \code{TLARS_Solver} and \code{TSolver_Base}.
   Execute solver step.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{TSolverBase$execute_step(T_stop = -1, early_stop = TRUE)}
+    \preformatted{TSolverBase$execute_step(T_stop = 0, early_stop = TRUE)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{T_stop}}{Integer stopping criterion; \code{-1} runs until the
-early-stop condition is met.}
+      \item{\code{T_stop}}{Count of active dummies at which the solver stops, 0 or
+more. \code{0} (default) computes the full path. A negative value is
+deprecated: for one release it computes the full path with a warning.}
       \item{\code{early_stop}}{Logical; stop early when enough dummies are active.}
     }
     \if{html}{\out{</div>}}

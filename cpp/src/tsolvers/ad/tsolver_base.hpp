@@ -452,7 +452,7 @@ public:
     /**
      * @brief Execute a single step of the solver.
      *
-     * @param T_stop The maximum number of dummy variables to include into the active set.
+     * @param T_stop The count of active dummies at which the solver stops. 0 computes the full path.
      * @param early_stop If true, the solver may stop early. Otherwise, the full path is computed.
      */
     virtual void execute_step(std::size_t T_stop = 0, bool early_stop = true) = 0;

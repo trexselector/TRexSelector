@@ -594,7 +594,7 @@ def test_tiknet_takes_a_dense_k(solver_data):
     s = TSolverTIKNET(X, D, y, K, TSolverOptions(lambda2=0.5))
     s.execute_step(3)
     assert s.get_lambda2() == pytest.approx(0.5)
-    assert np.allclose(s.get_tikhonov_K(), K)
+    assert np.allclose(s.get_tikhonov_K().toarray(), K)
     assert s.get_num_steps() > 0
     del s   # a writer holds X and D until it is gone (in-place contract)
     with pytest.raises(ValueError):

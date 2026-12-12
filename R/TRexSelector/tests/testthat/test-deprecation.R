@@ -878,6 +878,23 @@ test_that("the old methods of the T-solvers warn and give what the new methods g
   expect_identical(result$value, tiknet$get_tikhonov_K())
 })
 
+test_that("a negative T_stop of a T-solver warns and computes the full path, as the default 0 does", {
+  # The default of 2.0.3 was -1. Every call builds fresh matrices, so the solvers see the same bits
+  full <- do.call(tsolver_lars, .tsolver_arguments("TSolverLARS"))
+  full$execute_step()
+  expect_identical(full$get_num_steps(), 16L)
+  for (negative in c(-1, -5L)) {
+    solver <- do.call(tsolver_lars, .tsolver_arguments("TSolverLARS"))
+    result <- .with_deprecations(solver$execute_step(T_stop = negative))
+    expect_identical(result$messages, "A negative T_stop is deprecated. Use T_stop = 0 for the full path.")
+    expect_identical(result$value, solver)
+    expect_identical(solver$get_beta_path(), full$get_beta_path())
+  }
+  # A count gives no warning
+  solver <- do.call(tsolver_lars, .tsolver_arguments("TSolverLARS"))
+  expect_identical(.with_deprecations(solver$execute_step(T_stop = 2))$messages, character(0))
+})
+
 
 # =======================================================================================
 # The controls: renamed functions, renamed arguments and old values

@@ -15,10 +15,14 @@ import pytest
 from trexselector.tsolvers.ad import TSolverScalingMode, TSolverOptions
 from trexselector.tsolvers.ad.lars_based import (
     TSolverLARS,
+    TSolverLASSO,
+    TSolverStepwise,
+    TSolverStagewise,
     TSolverENET,
     TSolverENETAug,
     TSolverIENET,
     TSolverIENETAug,
+    TSolverTIKNET,
 )
 from trexselector.tsolvers.ad.omp_based import TSolverOMP
 
@@ -714,3 +718,175 @@ def test_load_refuses_the_engine_text_of_another_standard_library(tmp_path, make
     gc.collect()
     np.testing.assert_allclose(X1, X0, rtol=0, atol=1e-12)
     np.testing.assert_allclose(D1, D0, rtol=0, atol=1e-12)
+
+
+# ---------------------------------------------------------------------------
+# The surface of the T-solvers against C++ and R
+# ---------------------------------------------------------------------------
+
+def _reader(**fields):
+    """Options of a solver that never writes X or D, so two solvers see the same bits."""
+    return TSolverOptions(normalize=False, intercept=False, **fields)
+
+
+def _correlated_data(seed, n=60, p=10, rho=0.6):
+    """Predictors that share a common part, so the full path of a LASSO-type solver removes variables."""
+    rng = np.random.default_rng(seed)
+    X = np.sqrt(1.0 - rho) * rng.standard_normal((n, p)) + np.sqrt(rho) * rng.standard_normal((n, 1))
+    D = rng.standard_normal((n, p))
+    y = X[:, 0] * 3.0 - X[:, 1] * 2.0 + rng.standard_normal(n) * 0.5
+    return np.asfortranarray(X), np.asfortranarray(D), y
+
+
+_PAIRS = np.repeat(np.arange(5, dtype=np.int32), 2)
+_PAIR_MEAN_K = np.kron(np.eye(5), np.full((2, 2), 0.5))
+
+
+def test_execute_step_takes_a_count_and_zero_is_the_full_path(data):
+    X, D, y = data
+    default = TSolverLARS(X, D, y, _reader())
+    default.execute_step()
+    zero = TSolverLARS(X, D, y, _reader())
+    zero.execute_step(T_stop=0)
+    assert default.get_num_steps() == X.shape[1] + D.shape[1]
+    assert np.array_equal(zero.get_beta_path(), default.get_beta_path())
+    # The help names 0 for the full path and no other value, and a negative count is no count
+    doc = TSolverLARS.execute_step.__doc__
+    assert "T_stop: typing.SupportsInt | typing.SupportsIndex = 0" in doc
+    assert "0 (default) computes the full path" in doc and "-1" not in doc
+    refused = TSolverLARS(X, D, y, _reader())
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        refused.execute_step(-1)
+    assert refused.get_num_steps() == 0
+
+
+def test_tiknet_takes_k_sparse_or_dense_and_returns_it_sparse(data):
+    sparse = pytest.importorskip("scipy.sparse")
+    import trexselector as tsn
+
+    X, D, y = data
+    paths = []
+    forms = [_PAIR_MEAN_K, sparse.csc_matrix(_PAIR_MEAN_K), sparse.csr_matrix(_PAIR_MEAN_K),
+             sparse.coo_matrix(_PAIR_MEAN_K), sparse.csc_array(_PAIR_MEAN_K)]
+    for K in forms:
+        solver = TSolverTIKNET(X, D, y, K, _reader(lambda2=0.5))
+        solver.execute_step(3)
+        paths.append(solver.get_beta_path())
+        returned = solver.get_tikhonov_K()
+        assert isinstance(returned, sparse.csc_matrix)
+        assert np.array_equal(returned.toarray(), _PAIR_MEAN_K)
+    assert all(np.array_equal(path, paths[0]) for path in paths)
+    # What the builders of the package return is a penalty of the solver, as it is one of the selector
+    built = tsn.build_group_centering_K(_PAIRS)
+    assert sparse.issparse(built)
+    solver = TSolverTIKNET(X, D, y, built, _reader(lambda2=0.5))
+    solver.execute_step(3)
+    assert np.array_equal(solver.get_tikhonov_K().toarray(), built.toarray())
+    with pytest.raises(TypeError, match="incompatible constructor arguments"):
+        TSolverTIKNET(X, D, y, "no matrix", _reader(lambda2=0.5))
+
+
+_REMOVING = [
+    ("TSolverLASSO", lambda X, D, y: TSolverLASSO(X, D, y, _reader())),
+    ("TSolverStagewise", lambda X, D, y: TSolverStagewise(X, D, y, _reader())),
+    ("TSolverENET", lambda X, D, y: TSolverENET(X, D, y, _reader(lambda2=0.5))),
+    ("TSolverIENET", lambda X, D, y: TSolverIENET(X, D, y, _PAIRS, _reader(lambda2=0.5))),
+    ("TSolverTIKNET", lambda X, D, y: TSolverTIKNET(X, D, y, _PAIR_MEAN_K, _reader(lambda2=0.5))),
+]
+
+
+@pytest.mark.parametrize("make", [r[1] for r in _REMOVING], ids=[r[0] for r in _REMOVING])
+def test_the_solvers_that_remove_variables_count_their_removals(make):
+    for seed in range(1, 9):
+        solver = make(*_correlated_data(seed))
+        assert solver.get_num_removals() == 0 and solver.get_cycling_ratio() == 0.0
+        solver.execute_step()
+        actions = [action for step in solver.get_actions() for action in step]
+        removals = sum(action < 0 for action in actions)
+        assert solver.get_num_removals() == removals
+        assert solver.get_cycling_ratio() == removals / sum(action > 0 for action in actions)
+
+
+@pytest.mark.parametrize("name", ["TSolverStagewise", "TSolverIENET", "TSolverTIKNET"])
+def test_the_full_paths_of_the_test_data_remove_variables(name):
+    make = dict(_REMOVING)[name]
+    removals = 0
+    for seed in range(1, 9):
+        solver = make(*_correlated_data(seed))
+        solver.execute_step()
+        removals += solver.get_num_removals()
+    assert removals > 0
+
+
+_KAHAN = [
+    ("TSolverLARS", lambda X, D, y: TSolverLARS(X, D, y, _reader())),
+    ("TSolverLASSO", lambda X, D, y: TSolverLASSO(X, D, y, _reader())),
+    ("TSolverStagewise", lambda X, D, y: TSolverStagewise(X, D, y, _reader())),
+    ("TSolverIENET", lambda X, D, y: TSolverIENET(X, D, y, _PAIRS, _reader(lambda2=0.5))),
+    ("TSolverTIKNET", lambda X, D, y: TSolverTIKNET(X, D, y, _PAIR_MEAN_K, _reader(lambda2=0.5))),
+]
+
+
+@pytest.mark.parametrize("make", [k[1] for k in _KAHAN], ids=[k[0] for k in _KAHAN])
+def test_the_solvers_in_whose_steps_the_kahan_interval_acts_take_it(data, make):
+    solver = make(*data)
+    assert solver.get_kahan_refresh_interval() == 20
+    solver.set_kahan_refresh_interval(7)
+    assert solver.get_kahan_refresh_interval() == 7
+    with pytest.raises(ValueError, match=re.escape("the Kahan refresh interval must be at least 1. Got: 0")):
+        solver.set_kahan_refresh_interval(0)
+    assert solver.get_kahan_refresh_interval() == 7
+
+
+def test_a_getter_of_the_lars_family_is_bound_where_its_quantity_exists():
+    kahan = {"get_kahan_refresh_interval", "set_kahan_refresh_interval"}
+    counters = {"get_num_removals", "get_cycling_ratio"}
+    expected = {
+        TSolverLARS: kahan,
+        TSolverLASSO: kahan | counters,
+        TSolverStepwise: set(),
+        TSolverStagewise: kahan | counters,
+        TSolverENET: counters | {"get_lambda2"},
+        TSolverENETAug: {"get_lambda2"},
+        TSolverIENET: kahan | counters | {"get_lambda2"},
+        TSolverIENETAug: {"get_lambda2"},
+        TSolverTIKNET: kahan | counters | {"get_lambda2"},
+    }
+    for cls, names in expected.items():
+        bound = {name for name in kahan | counters | {"get_lambda2"} if hasattr(cls, name)}
+        assert bound == names, cls.__name__
+    # A method that is new in 1.1.0 has no old name
+    new_here = {
+        TSolverLASSO: ["getKahanRefreshInterval", "setKahanRefreshInterval"],
+        TSolverStagewise: ["getKahanRefreshInterval", "setKahanRefreshInterval"],
+        TSolverENET: ["getLambda2"],
+        TSolverENETAug: ["getLambda2"],
+        TSolverIENET: ["getKahanRefreshInterval", "setKahanRefreshInterval", "getNumRemovals", "getCyclingRatio"],
+        TSolverTIKNET: ["getKahanRefreshInterval", "setKahanRefreshInterval", "getNumRemovals", "getCyclingRatio"],
+    }
+    for cls, old_names in new_here.items():
+        assert [name for name in old_names if hasattr(cls, name)] == [], cls.__name__
+
+
+@pytest.mark.parametrize("lambda2", [0.0, 0.5])
+def test_the_elastic_nets_report_their_lambda2(data, lambda2):
+    X, D, y = data
+    assert TSolverENET(X, D, y, _reader(lambda2=lambda2)).get_lambda2() == lambda2
+    assert TSolverENETAug(X, D, y, TSolverOptions(lambda2=lambda2)).get_lambda2() == lambda2
+
+
+def test_the_refusal_of_a_writer_names_the_solver_and_the_file(tmp_path):
+    X0, D0, y = _raw_data(7)
+    filename = os.path.join(tmp_path, "saved.bin")
+    saver = TSolverLASSO(X0.copy(order="F"), D0.copy(order="F"), y)
+    saver.execute_step(2)
+    saver.save(filename)
+    Xb, Db, _ = _raw_data(8)
+    other = TSolverLASSO(Xb, Db, y)
+    start = f"TLASSO: load() of '{filename}': this solver holds X and D preprocessed"
+    with pytest.raises(RuntimeError, match="^" + re.escape(start)):
+        other.load(filename)
+    missing = os.path.join(tmp_path, "no_such_folder", "saved.bin")
+    for call, method in ((other.save, "save"), (other.load, "load")):
+        with pytest.raises(RuntimeError, match="^" + re.escape(f"TLASSO: {method}(): Cannot open '{missing}'") + "$"):
+            call(missing)

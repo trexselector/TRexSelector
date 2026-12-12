@@ -9,6 +9,7 @@
 #include <iterator>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <cereal/archives/portable_binary.hpp>
 #include <tsolvers/ad/tsolver_base.hpp>
@@ -626,20 +627,18 @@ XPtr<TSolverRcpp> tsolver_tafs_create(
 //' @title Execute Step in TSolver
 //'
 //' @param ptr TSolverRcpp holder pointer
-//' @param T_stop Number of steps to compute
+//' @param T_stop Count of active dummies at which the solver stops, 0 for the full path
 //' @param early_stop Whether to stop early based on constraints
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_execute_step(
     XPtr<TSolverRcpp> ptr, // NOLINT(performance-unnecessary-value-param)
-    int T_stop,
+    double T_stop,
     bool early_stop = true
 ) {
-    trex_r::with_library_warnings([&]() {
-        // Treat -1 or any negative as full computation (max size_t)
-        std::size_t c_T_stop = (T_stop < 0) ? -1 : static_cast<std::size_t>(T_stop);
-        ptr->solver_->execute_step(c_T_stop, early_stop);
-    });
+    // The R method has mapped a negative value to 0 with its warning, so NA is what is refused here
+    const std::size_t count = trex_r::checked_count(T_stop, "execute_step(): T_stop");
+    trex_r::with_library_warnings([&]() { ptr->solver_->execute_step(count, early_stop); });
 }
 
 
@@ -813,13 +812,8 @@ NumericVector tsolver_get_lambda(
 int tsolver_get_num_removals(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    if (auto* p = dynamic_cast<TSolverStagewise*>(ptr->solver_)) {
-        return static_cast<int>(p->get_num_removals());
-    }
-    if (auto* p = dynamic_cast<TSolverENET*>(ptr->solver_)) {
-        return static_cast<int>(p->get_num_removals());
-    }
-    if (auto* p = dynamic_cast<TSolverLASSO*>(ptr->solver_)) {
+    // The counters live in TSolverLARS: TLASSO, TSTAGEWISE, TENET, TIENET and TIKNET remove variables
+    if (auto* p = dynamic_cast<TSolverLARS*>(ptr->solver_)) {
         return static_cast<int>(p->get_num_removals());
     }
     stop("tsolver_get_num_removals: Solver type does not track removals.");
@@ -831,16 +825,10 @@ int tsolver_get_num_removals(
 double tsolver_get_cycling_ratio(
     XPtr<TSolverRcpp> ptr // NOLINT(performance-unnecessary-value-param)
 ) {
-    if (auto* p = dynamic_cast<TSolverStagewise*>(ptr->solver_)) {
+    if (auto* p = dynamic_cast<TSolverLARS*>(ptr->solver_)) {
         return p->get_cycling_ratio();
     }
-    if (auto* p = dynamic_cast<TSolverENET*>(ptr->solver_)) {
-        return p->get_cycling_ratio();
-    }
-    if (auto* p = dynamic_cast<TSolverLASSO*>(ptr->solver_)) {
-        return p->get_cycling_ratio();
-    }
-    stop("tsolver_get_cycling_ratio: Solver type does not support getCyclingRatio().");
+    stop("tsolver_get_cycling_ratio: Solver type does not track removals.");
 }
 
 
@@ -889,49 +877,44 @@ static void save_solver(
     XPtr<TSolverRcpp> ptr, // NOLINT(performance-unnecessary-value-param)
     const std::string& filename
 ) {
-    std::ofstream os(filename, std::ios::binary);
-    if (!os.is_open()) {
-        stop("tsolver_save: Cannot open file for saving.");
-    }
-    cereal::PortableBinaryOutputArchive archive(os);
-
     TSolverBase* s = ptr->solver_;
-    // Derived classes must be checked before their base classes.
+    // save() of the solver opens the file with the text of the library, writes the archive and prints its
+    // line under verbose. Derived classes must be checked before their base classes.
     // LARS family
     if (auto* p = dynamic_cast<TSolverStagewise*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverENETAug*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverIENETAug*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverIENET*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverTIKNET*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverENET*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverLASSO*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverStepwise*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverLARS*>(s)) {
-        archive(*p);
+        p->save(filename);
     // OMP family
     } else if (auto* p = dynamic_cast<TSolverACGP*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverGP*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverMP*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverOOLS*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverOMP*>(s)) {
-        archive(*p);
+        p->save(filename);
     // Independent families
     } else if (auto* p = dynamic_cast<TSolverNCGMP*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else if (auto* p = dynamic_cast<TSolverAFS*>(s)) {
-        archive(*p);
+        p->save(filename);
     } else {
         stop("tsolver_save: Unsupported TSolver type.");
     }
@@ -985,10 +968,11 @@ void load_into(TSolverRcpp* holder, Derived* solver, const std::string& filename
         trex::utils::serialization::load_checked(is, context, [&saved](auto& archive) { archive(saved); });
         saved.reconnect(holder->X_map_, holder->D_map_);
         if (solver->holds_preprocessed() && !solver->is_preprocessed_like(saved)) {
-            stop("tsolver_load: this solver holds X and D preprocessed and keeps the duty to write them "
-                 "back, and the saved solver was built on other data or with other options. Load into a "
-                 "writer built on the same data with the same options, or into a reader (normalize and "
-                 "intercept FALSE) on data in the saved state.");
+            throw std::logic_error(
+                context + ": this solver holds X and D preprocessed and keeps the duty to write them back, "
+                "and the saved solver was built on other data or with other options. Load into a writer "
+                "built on the same data with the same options, or into a reader (normalize and intercept "
+                "FALSE) on data in the saved state.");
         }
     }
     std::istringstream is(bytes);
@@ -1038,7 +1022,8 @@ static void load_solver(
     const std::string& filename
 ) {
     if (!std::ifstream(filename, std::ios::binary).is_open()) {
-        stop("tsolver_load: Cannot open file for loading.");
+        throw std::runtime_error(
+            ptr->solver_->solver_type_to_string() + ": load(): Cannot open '" + filename + "'");
     }
     TSolverBase* s = ptr->solver_;
     TSolverRcpp* h = ptr.get();
@@ -1280,6 +1265,14 @@ void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr,
     const std::size_t count = trex_r::checked_count(
         interval == NA_INTEGER ? NA_REAL : static_cast<double>(interval), "set_kahan_refresh_interval(): interval");
     trex_r::with_library_warnings([&]() { s->set_kahan_refresh_interval(count); });
+}
+
+//' @noRd
+// [[Rcpp::export]]
+double tsolver_tenet_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
+    if (auto* s = dynamic_cast<TSolverENET*>(ptr->solver_)) return s->get_lambda2();
+    if (auto* s = dynamic_cast<TSolverENETAug*>(ptr->solver_)) return s->get_lambda2();
+    stop("get_lambda2: not a TENET or TENETAug solver.");
 }
 
 //' @noRd

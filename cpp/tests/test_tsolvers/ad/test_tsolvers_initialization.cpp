@@ -23,6 +23,7 @@
 // tsolvers includes
 #include <tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp>
 #include <tsolvers/ad/linear_model/lars_based/tsolver_enet.hpp>
+#include <tsolvers/ad/linear_model/lars_based/tsolver_enet_aug.hpp>
 #include <tsolvers/ad/linear_model/afs_based/tsolver_afs.hpp>
 
 // utils includes
@@ -185,6 +186,25 @@ TEST_F(TSolverInitTest, ToleranceAndKahanIntervalAreChecked) {
     EXPECT_EQ(solver.get_kahan_refresh_interval(), interval);
     solver.set_kahan_refresh_interval(7);
     EXPECT_EQ(solver.get_kahan_refresh_interval(), 7u);
+}
+
+/** @brief T-ENET and T-ENET-Aug report the ridge weight of their options, as the informed elastic nets do. */
+TEST_F(TSolverInitTest, TheElasticNetsReportTheirLambda2) {
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+
+    for (const double lambda2 : {0.0, 0.5}) {
+        trex::tsolvers::ad::TSolverOptions options;
+        options.lambda2 = lambda2;
+        {
+            // A writer: it gives X and D back before the next solver takes them
+            const TSolverENET native(X_map, D_map, y_map, options);
+            EXPECT_EQ(native.get_lambda2(), lambda2);
+        }
+        const TSolverENETAug augmented(X_map, D_map, y_map, options);
+        EXPECT_EQ(augmented.get_lambda2(), lambda2);
+    }
 }
 
 /** @brief A NaN is no penalty and no step fraction: the solvers refuse it as they refuse a value outside the

@@ -45,11 +45,76 @@ inline pybind11::error_already_set*& kept_signal_error() {
     return kept;
 }
 
-/** @brief Keep the exception of a signal handler for the end of the call; the first one stays. */
+/**
+ * @brief Keep the exception of a signal handler for the end of the call.
+ * @details The first one stays, with one exception: a KeyboardInterrupt that comes behind a kept exception of
+ *  another class takes its place, and the earlier one becomes its context, so the traceback shows both. Called
+ *  with the GIL.
+ */
 inline void keep_signal_error(pybind11::error_already_set&& error) {
-    if (kept_signal_error() == nullptr) {
-        kept_signal_error() = new pybind11::error_already_set(std::move(error));
+    pybind11::error_already_set*& kept = kept_signal_error();
+    if (kept == nullptr) {
+        kept = new pybind11::error_already_set(std::move(error));
+        return;
     }
+    if (!error.matches(PyExc_KeyboardInterrupt) || kept->matches(PyExc_KeyboardInterrupt)) return;
+    const std::unique_ptr<pybind11::error_already_set> earlier(kept);
+    kept = nullptr;
+    if (earlier->trace()) PyException_SetTraceback(earlier->value().ptr(), earlier->trace().ptr());
+    // PyException_SetContext() takes over one reference of the context
+    PyException_SetContext(error.value().ptr(), earlier->value().inc_ref().ptr());
+    kept = new pybind11::error_already_set(std::move(error));
+}
+
+/** @brief The code object of a function, a bound method, a partial or an object with __call__, or None. */
+inline pybind11::object code_of_callable(pybind11::object callable) {
+    for (int depth = 0; depth < 4 && callable && !callable.is_none(); ++depth) {
+        if (pybind11::hasattr(callable, "__code__")) return callable.attr("__code__");
+        if (pybind11::hasattr(callable, "__func__")) {
+            callable = callable.attr("__func__");
+            continue;
+        }
+        const pybind11::object call = pybind11::getattr(pybind11::type::of(callable), "__call__", pybind11::none());
+        if (pybind11::hasattr(call, "__code__")) return call.attr("__code__");
+        if (!pybind11::hasattr(callable, "func")) break;
+        callable = callable.attr("func");
+    }
+    return pybind11::none();
+}
+
+/**
+ * @brief Whether an exception that left write() was raised by a signal handler: its traceback holds a frame
+ *        of a handler that the signal module has installed.
+ * @details It tells the TimeoutError of a timeout by SIGALRM from a failing write, which has the same class.
+ *  A handler without Python code, a built-in function for example, leaves no frame and is not recognized.
+ *  Called with the GIL.
+ */
+inline bool raised_by_signal_handler(const pybind11::error_already_set& error) {
+    try {
+        if (!error.trace()) return false;
+        const pybind11::module_ signal = pybind11::module_::import("signal");
+        pybind11::list codes;
+        for (const pybind11::handle number : signal.attr("valid_signals")()) {
+            try {
+                const pybind11::object handler = signal.attr("getsignal")(number);
+                if (handler.is_none() || !PyCallable_Check(handler.ptr())) continue;
+                const pybind11::object code = code_of_callable(handler);
+                if (!code.is_none()) codes.append(code);
+            } catch (pybind11::error_already_set&) {
+                // A signal whose handler cannot be read is left out
+            }
+        }
+        if (codes.empty()) return false;
+        for (pybind11::object entry = error.trace(); !entry.is_none(); entry = entry.attr("tb_next")) {
+            const pybind11::object code = entry.attr("tb_frame").attr("f_code");
+            for (const pybind11::handle known : codes) {
+                if (known.is(code)) return true;
+            }
+        }
+    } catch (pybind11::error_already_set&) {
+        // A traceback or a handler that cannot be read counts as a failing write
+    }
+    return false;
 }
 
 /**
@@ -68,9 +133,11 @@ inline void raise_kept_signal_error() {
  * @brief The receiver of the progress lines of the library: one line to sys.stdout, then a flush, with the
  *        GIL. So the lines reach a notebook, keep their order with print() in a pipe, and pytest captures them.
  * @details The library calls it on the calling thread alone. A signal that waits is handled before the write,
- *  and what its handler raises is kept for the end of the call, so an interrupt is not lost inside write().
- *  A write that fails, a closed sys.stdout for example, drops the line, because progress output must not end
- *  a run.
+ *  and what its handler raises is kept for the end of the call. A handler that runs inside write() raises
+ *  there: what is no Exception, an interrupt for example, is kept, and so is an Exception whose traceback
+ *  holds a frame of an installed signal handler, the TimeoutError of a timeout by SIGALRM for example. Any
+ *  other write that fails, a closed sys.stdout for example, drops the line, because progress output must not
+ *  end a run.
  */
 inline void write_to_python(const std::string& line) {
     if (!Py_IsInitialized()) return;
@@ -82,8 +149,10 @@ inline void write_to_python(const std::string& line) {
         out.attr("write")(line + "\n");
         out.attr("flush")();
     } catch (pybind11::error_already_set& error) {
-        // A failing write drops the line. What is no Exception, an interrupt inside write(), is kept.
-        if (!error.matches(PyExc_Exception)) keep_signal_error(std::move(error));
+        // A failing write drops the line. What a signal handler raised inside write() is kept.
+        if (!error.matches(PyExc_Exception) || raised_by_signal_handler(error)) {
+            keep_signal_error(std::move(error));
+        }
     }
 }
 

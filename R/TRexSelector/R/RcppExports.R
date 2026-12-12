@@ -1846,7 +1846,7 @@ tsolver_tafs_create <- function(X, D, y, options) {
 #' @title Execute Step in TSolver
 #'
 #' @param ptr TSolverRcpp holder pointer
-#' @param T_stop Number of steps to compute
+#' @param T_stop Count of active dummies at which the solver stops, 0 for the full path
 #' @param early_stop Whether to stop early based on constraints
 #' @noRd
 tsolver_execute_step <- function(ptr, T_stop, early_stop = TRUE) {
@@ -2137,6 +2137,11 @@ tsolver_lars_get_kahan_refresh_interval <- function(ptr) {
 #' @noRd
 tsolver_lars_set_kahan_refresh_interval <- function(ptr, interval) {
     invisible(.Call(`_TRexSelector_tsolver_lars_set_kahan_refresh_interval`, ptr, interval))
+}
+
+#' @noRd
+tsolver_tenet_get_lambda2 <- function(ptr) {
+    .Call(`_TRexSelector_tsolver_tenet_get_lambda2`, ptr)
 }
 
 #' @noRd

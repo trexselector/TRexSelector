@@ -44,7 +44,7 @@ class TSolverAFS:
         """
     def execute_step(self, T_stop: typing.SupportsInt | typing.SupportsIndex = 0, early_stop: bool = True) -> None:
         """
-        Executes the underlying algorithmic solve mechanics up to constraint `T_stop`. Pass 0 or -1 to calculate the full sequential path.
+        Run the solver until `T_stop` dummies are in the active set. T_stop is a count of 0 or more, and 0 (default) computes the full path. A negative value raises TypeError.
         """
     def get_actions(self) -> list[list[int]]:
         """
