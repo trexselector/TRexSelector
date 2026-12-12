@@ -54,6 +54,7 @@ from ._core.trex_selector_methods.ad import (
     gvs_lambda2_power_rule as _gvs_lambda2_power_rule,
 )
 from ._deprecation import alias_keywords, removed_keywords, run_arguments, warn_deprecated
+from . import _printing
 
 
 def _required_tikhonov_control():
@@ -161,6 +162,32 @@ class TRexSelector:
             The selected variables and the matrices of the calibration.
         """
         return self._selector.select()
+
+    def can_select(self) -> bool:
+        """
+        Whether ``select()`` can still run. A selector runs once.
+
+        Returns
+        -------
+        bool
+            True before a run. False after ``select()``, also one that ended with an error,
+            and after ``restore()`` gave ``X`` back. For T-Rex+Tikhonov also False after
+            ``run_pilot_only()``.
+        """
+        return self._selector.can_select()
+
+    def __repr__(self) -> str:
+        screening = isinstance(self, TRexScreeningSelector)
+        lines = [_printing.selector_header(self, self.X.shape, *([] if screening else [f"tFDR = {self.tFDR:g}"]))]
+        if self.T_stop == 0:
+            return "\n".join(lines + [_printing.no_selection_line(self)])
+        lines.append(_printing.selection_line(self.selected_indices, self.X.shape[1]))
+        if screening:
+            lines.append(f"Estimated FDR = {self.estimated_FDR:.4g}, K = {self.K}")
+        else:
+            lines.append(f"T_stop = {self.T_stop}, T_star = {self.T_star}, L = {self.dummy_multiplier_L}, "
+                         f"v_thresh = {self.v_thresh:.4g}, K = {self.K}")
+        return "\n".join(lines)
 
     def get_result(self) -> TRexResult:
         """
@@ -378,7 +405,7 @@ class TRexDASelector(TRexSelector):
     @property
     def corr_coef_used(self) -> float:
         """Correlation coefficient of AR1 and EQUI in the last run: the supplied value, or
-        the estimate from the data when -2 requested it."""
+        the estimate from the data when -2 requested it. 0 for the other methods and before a run."""
         return self._selector.get_corr_coef_used()
 
     @property
@@ -488,7 +515,7 @@ class TRexGVSSelector(TRexSelector):
     @property
     def lambda2_used(self) -> float:
         """lambda2 of the last run: the supplied value, or the pick of the rule
-        ``lambda2_method``."""
+        ``lambda2_method``. -1 before a run."""
         return self._selector.get_lambda2_used()
 
     @property
@@ -911,7 +938,26 @@ class TRexBiobankScreeningSelector:
         Y = np.asarray(Y, dtype=np.float64)
         self._is_mD = Y.ndim > 1
         self._Y = np.asfortranarray(Y)
+        self._control = biobank_screening_control
         self._selector = PyBiobankScreeningSelector(self.X, self._Y, biobank_screening_control)
+
+    def can_select(self) -> bool:
+        """
+        Whether ``select()`` can still run. A selector runs once.
+
+        Returns
+        -------
+        bool
+            True before a run. False after ``select()``, also one that ended with an error.
+        """
+        return self._selector.can_select()
+
+    def __repr__(self) -> str:
+        phenotypes = self._Y.shape[1] if self._is_mD else 1
+        control_tFDR = self._control.tFDR
+        return "\n".join([
+            _printing.selector_header(self, self.X.shape, f"phenotypes = {phenotypes}", f"tFDR = {control_tFDR:g}"),
+            "select() returns one record per phenotype, get_statistics() sums them up."])
 
     def select(self) -> TRexBiobankScreeningResult | list[TRexBiobankScreeningResult]:
         """
@@ -1009,6 +1055,28 @@ class TRexSPCASelector:
         self._selector = PyTRexSPCASelector(self.X, spca_control)
         # The result of the selector, kept so that a property copies nothing. It is empty before select().
         self._result: TRexSPCAResult = self._selector.get_result()
+
+    def can_select(self) -> bool:
+        """
+        Whether ``select()`` can still run. A selector runs once.
+
+        Returns
+        -------
+        bool
+            True before a run. False after ``select()``, also one that ended with an error.
+        """
+        return self._selector.can_select()
+
+    def __repr__(self) -> str:
+        lines = [_printing.selector_header(self, self.X.shape, f"M = {self._control.M}",
+                                           f"tFDR = {self._control.tFDR:g}")]
+        sizes = [len(active_set) for active_set in self.active_sets]
+        if not sizes:
+            return "\n".join(lines + [_printing.no_selection_line(self)])
+        explained = float(self.cumulative_explained_variance[-1])
+        lines.append(f"Active sets of {', '.join(str(size) for size in sizes)} variables, cumulative explained "
+                     f"variance {explained:.3g}")
+        return "\n".join(lines)
 
     def select(self, M: int | None = None, tFDR: float | None = None) -> TRexSPCAResult:
         """
@@ -1152,5 +1220,6 @@ for _name in trex_selector_methods.ad._ROOT_NAMES:
 del _name
 
 # The old names of the package stay for one release and warn (see _aliases.py)
+_printing.install()
 from . import _aliases
 _aliases.install()

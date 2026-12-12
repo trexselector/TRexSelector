@@ -112,6 +112,13 @@ Rcpp::XPtr<RTRexSPCASelector> trex_spca_mmap_create(
     });
 }
 
+//' @title Whether select() can still run
+//' @noRd
+// [[Rcpp::export]]
+bool trex_spca_can_select(Rcpp::XPtr<RTRexSPCASelector> r_ptr) { // NOLINT(performance-unnecessary-value-param)
+    return r_ptr->get()->can_select();
+}
+
 //' @title Run the T-Rex sparse PCA selection
 //'
 //' @description The ordinary PCA of the centered X, one T-Rex+GVS run with the

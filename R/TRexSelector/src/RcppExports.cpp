@@ -1501,6 +1501,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// trex_biobank_screening_can_select
+bool trex_biobank_screening_can_select(XPtr<RTRexBiobankScreeningSelector> r_ptr);
+RcppExport SEXP _TRexSelector_trex_biobank_screening_can_select(SEXP r_ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<RTRexBiobankScreeningSelector> >::type r_ptr(r_ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(trex_biobank_screening_can_select(r_ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
 // trex_biobank_screening_get_statistics
 List trex_biobank_screening_get_statistics(XPtr<RTRexBiobankScreeningSelector> r_ptr, List records);
 RcppExport SEXP _TRexSelector_trex_biobank_screening_get_statistics(SEXP r_ptrSEXP, SEXP recordsSEXP) {
@@ -1864,7 +1875,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // trex_screening_get_beta_mat
-Eigen::MatrixXd trex_screening_get_beta_mat(XPtr<RTRexScreeningSelector> r_ptr);
+Eigen::VectorXd trex_screening_get_beta_mat(XPtr<RTRexScreeningSelector> r_ptr);
 RcppExport SEXP _TRexSelector_trex_screening_get_beta_mat(SEXP r_ptrSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -1875,7 +1886,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // trex_screening_get_dummy_betas
-Eigen::MatrixXd trex_screening_get_dummy_betas(XPtr<RTRexScreeningSelector> r_ptr);
+Eigen::VectorXd trex_screening_get_dummy_betas(XPtr<RTRexScreeningSelector> r_ptr);
 RcppExport SEXP _TRexSelector_trex_screening_get_dummy_betas(SEXP r_ptrSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -1972,6 +1983,17 @@ BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<RTRexSelector> >::type r_ptr(r_ptrSEXP);
     rcpp_result_gen = Rcpp::wrap(trex_selector_get_voting_threshold(r_ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// trex_selector_can_select
+bool trex_selector_can_select(XPtr<RTRexSelector> r_ptr);
+RcppExport SEXP _TRexSelector_trex_selector_can_select(SEXP r_ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<RTRexSelector> >::type r_ptr(r_ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(trex_selector_can_select(r_ptr));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2194,6 +2216,17 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::XPtr<trex::utils::memmap::MemoryMappedMatrix<double>> >::type X_ptr(X_ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type spca_ctrl_list(spca_ctrl_listSEXP);
     rcpp_result_gen = Rcpp::wrap(trex_spca_mmap_create(X_ptr, spca_ctrl_list));
+    return rcpp_result_gen;
+END_RCPP
+}
+// trex_spca_can_select
+bool trex_spca_can_select(Rcpp::XPtr<RTRexSPCASelector> r_ptr);
+RcppExport SEXP _TRexSelector_trex_spca_can_select(SEXP r_ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<RTRexSPCASelector> >::type r_ptr(r_ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(trex_spca_can_select(r_ptr));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -3534,6 +3567,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_biobank_screening_2d_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_2d_create, 3},
     {"_TRexSelector_trex_biobank_screening_1d_mmap_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_1d_mmap_create, 3},
     {"_TRexSelector_trex_biobank_screening_2d_mmap_create", (DL_FUNC) &_TRexSelector_trex_biobank_screening_2d_mmap_create, 3},
+    {"_TRexSelector_trex_biobank_screening_can_select", (DL_FUNC) &_TRexSelector_trex_biobank_screening_can_select, 1},
     {"_TRexSelector_trex_biobank_screening_get_statistics", (DL_FUNC) &_TRexSelector_trex_biobank_screening_get_statistics, 2},
     {"_TRexSelector_trex_biobank_screening_screen_phenotype", (DL_FUNC) &_TRexSelector_trex_biobank_screening_screen_phenotype, 1},
     {"_TRexSelector_trex_biobank_screening_screen_phenotypes", (DL_FUNC) &_TRexSelector_trex_biobank_screening_screen_phenotypes, 1},
@@ -3576,6 +3610,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_selector_get_selected_var", (DL_FUNC) &_TRexSelector_trex_selector_get_selected_var, 1},
     {"_TRexSelector_trex_selector_get_selected_indices", (DL_FUNC) &_TRexSelector_trex_selector_get_selected_indices, 1},
     {"_TRexSelector_trex_selector_get_voting_threshold", (DL_FUNC) &_TRexSelector_trex_selector_get_voting_threshold, 1},
+    {"_TRexSelector_trex_selector_can_select", (DL_FUNC) &_TRexSelector_trex_selector_can_select, 1},
     {"_TRexSelector_trex_selector_get_t_stop", (DL_FUNC) &_TRexSelector_trex_selector_get_t_stop, 1},
     {"_TRexSelector_trex_selector_get_t_star", (DL_FUNC) &_TRexSelector_trex_selector_get_t_star, 1},
     {"_TRexSelector_trex_selector_get_dummy_multiplier_l", (DL_FUNC) &_TRexSelector_trex_selector_get_dummy_multiplier_l, 1},
@@ -3596,6 +3631,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_selector_get_num_dummies", (DL_FUNC) &_TRexSelector_trex_selector_get_num_dummies, 1},
     {"_TRexSelector_trex_spca_create", (DL_FUNC) &_TRexSelector_trex_spca_create, 2},
     {"_TRexSelector_trex_spca_mmap_create", (DL_FUNC) &_TRexSelector_trex_spca_mmap_create, 2},
+    {"_TRexSelector_trex_spca_can_select", (DL_FUNC) &_TRexSelector_trex_spca_can_select, 1},
     {"_TRexSelector_trex_spca_select", (DL_FUNC) &_TRexSelector_trex_spca_select, 1},
     {"_TRexSelector_trex_tikhonov_create", (DL_FUNC) &_TRexSelector_trex_tikhonov_create, 3},
     {"_TRexSelector_trex_tikhonov_mmap_create", (DL_FUNC) &_TRexSelector_trex_tikhonov_mmap_create, 3},

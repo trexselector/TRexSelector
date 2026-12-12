@@ -470,8 +470,8 @@ struct GVSSetupResult {
 struct TRexGVSResult : public tc::TRexResult {
 
     /** @brief lambda2 of the last select(): the supplied value, or the
-     *  pick of the cross-validation rule `lambda2_method`. */
-    double lambda2_used = 0.0;
+     *  pick of the cross-validation rule `lambda2_method`. -1 before a run. */
+    double lambda2_used = -1.0;
 
     /** @brief What the lambda2 tuner did to arrive at `lambda2_used`
      *  (`ran == false`: the value came from the caller). */
@@ -657,7 +657,8 @@ public:
     /** @brief Penalty of the grouped selection that the last run applied. */
     GVSType get_gvs_type() const noexcept { return gvs_result_.gvs_type; }
 
-    /** @brief lambda2 of the last run: the supplied value or the pick of the rule `lambda2_method`. */
+    /** @brief lambda2 of the last run: the supplied value or the pick of the rule `lambda2_method`.
+     *  -1 before a run. */
     double get_lambda2_used() const noexcept { return gvs_result_.lambda2_used; }
 
     /** @brief Number of groups M of the last run, supplied or found by the clustering. */

@@ -820,6 +820,7 @@ TRexResult TRexSelector::selected_variables(
 
     TRexResult result;
     result.selected_var = selected_var;
+    result.selected_indices = selected_indices_of(selected_var);
     result.v_thresh = best_threshold;
     result.R_mat = R_mat;
     result.T_star = static_cast<std::size_t>(ind_max_row) + 1;   // the row of the winning cell
@@ -1500,18 +1501,20 @@ void TRexSelector::run_tloop(
 // Utility methods
 // ===================================================================================
 
-void TRexSelector::store_results(const TRexResult& result) {
+void TRexSelector::store_results(TRexResult& result) {
     selected_var_ = result.selected_var;
     v_thresh_ = result.v_thresh;
     R_mat_ = result.R_mat;
     T_star_ = result.T_star;
     update_selected_indices();
+    result.selected_indices = selected_indices_;
 }
 
 
 TRexResult TRexSelector::get_result() const {
     TRexResult result;
     result.selected_var = selected_var_;
+    result.selected_indices = selected_indices_;
     result.v_thresh = v_thresh_;
     result.R_mat = R_mat_;
     result.T_stop = T_stop_;
@@ -1527,12 +1530,7 @@ TRexResult TRexSelector::get_result() const {
 
 
 void TRexSelector::update_selected_indices() {
-    selected_indices_.clear();
-    for (Eigen::Index j = 0; j < selected_var_.size(); ++j) {
-        if (selected_var_(j) == 1) {
-            selected_indices_.push_back(j);
-        }
-    }
+    selected_indices_ = selected_indices_of(selected_var_);
 }
 
 

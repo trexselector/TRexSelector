@@ -404,6 +404,16 @@ double trex_selector_get_voting_threshold(
 }
 
 
+//' @title Whether select() can still run
+//' @noRd
+// [[Rcpp::export]]
+bool trex_selector_can_select(
+    XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
+) {
+    return r_ptr->get()->can_select();
+}
+
+
 //' @title Get Stopping Time T
 //' @noRd
 // [[Rcpp::export]]

@@ -201,15 +201,15 @@ test_that("the pilot rule picks lambda2 from its grid and records the profile", 
   expect_length(pilot$counts, 3)
   expect_equal(dim(pilot$curve_majority), c(3, 3))  # G x T_pilot
   expect_equal(dim(pilot$curve_soft), c(3, 3))
-  expect_identical(pilot$K_pilot, 5)
-  expect_identical(pilot$T_pilot, 3)
-  expect_identical(pilot$L_0, d$p)
+  expect_identical(pilot$K_pilot, 5L)
+  expect_identical(pilot$T_pilot, 3L)
+  expect_identical(pilot$L_0, as.integer(d$p))
   expect_true(pilot$index %in% 1:3)
   expect_identical(pilot$grid[pilot$index], pilot$lambda2)
   expect_identical(sel$lambda2_used, pilot$lambda2)
   expect_identical(pilot$counts[pilot$index], pilot$pick$max_num_selected)
   # The pilot draws its dummies under a seed tag of its own
-  expect_identical(pilot$dummy_tag, 2^30)
+  expect_identical(pilot$dummy_tag, as.integer(2^30))
   # The pilot is timed as the lambda2 resolution step.
   expect_true(sel$lambda2_cv_diagnostics$ran)
 
@@ -222,7 +222,7 @@ test_that("the pilot rule picks lambda2 from its grid and records the profile", 
                                                                             K = 5, max_dummy_multiplier = 2, seed = 42,
                                                                             verbose = FALSE))
   shared$select()
-  expect_identical(shared$lambda2_pilot$dummy_tag, 1)
+  expect_identical(shared$lambda2_pilot$dummy_tag, 1L)
 })
 
 
@@ -303,7 +303,7 @@ test_that("the full-profile knee runs one selection per grid value and keeps the
                                            trex_lambda2_power_rule_control(grid = c(10, 0, 1, 10)))
   expect_identical(vapply(prof$probes, function(probe) probe$lambda2, 1), c(0, 1, 10))  # sorted, de-duplicated
   expect_length(prof$probes, 3)
-  expect_identical(prof$counts, vapply(prof$probes, function(p) length(p$selected_indices), 1))
+  expect_identical(prof$counts, vapply(prof$probes, function(p) length(p$selected_indices), 1L))
   expect_true(prof$index %in% 1:3)
   expect_identical(prof$lambda2, prof$probes[[prof$index]]$lambda2)
   expect_identical(prof$selection, prof$probes[[prof$index]]$selected_indices)

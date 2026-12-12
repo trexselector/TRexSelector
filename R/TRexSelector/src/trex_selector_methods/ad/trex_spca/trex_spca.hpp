@@ -241,8 +241,8 @@ public:
      *                     of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD).
      *                   - For lloop_strategy see the class documentation.
      *                   - seed: a negative value (default: -1) gives a run that is
-     *                     not reproducible. Each component runs with its own seed
-     *                     derived from it.
+     *                     not reproducible. Component m (0-based) runs its T-Rex+GVS
+     *                     selection with seed + m, see component_seed().
      *                   - verbose: print one line per component (default: false).
      *                     The T-Rex+GVS runs stay quiet.
      *
@@ -311,6 +311,13 @@ public:
     const TRexSPCAResult& select();
 
     /**
+     * @brief Whether select() can still run. A selector runs once.
+     *
+     * @return True before a run. False after select(), also one that ended with an exception.
+     */
+    bool can_select() const noexcept { return !has_run_; }
+
+    /**
      * @brief Retrieve the result of select().
      *
      * @return Const reference to TRexSPCAResult.
@@ -341,6 +348,23 @@ public:
     }
 
 
+protected:
+
+    /**
+     * @brief Seed of one component.
+     *
+     * @details Component m runs its T-Rex+GVS selection with seed + m, so the
+     *  components draw independent dummies, as the phenotypes of the biobank
+     *  screening do. Component 0 keeps the seed itself. A negative seed is
+     *  passed on, so every selection draws its own entropy.
+     *
+     * @param component_index Index of the component (0-based).
+     *
+     * @return The seed for that component.
+     */
+    int component_seed(std::size_t component_index) const;
+
+
 private:
 
     // ============================================================
@@ -360,7 +384,7 @@ private:
     TRexSPCAControl spca_control_;
 
     /** @brief Random seed (TRexControl::seed). A negative value gives a run that is not
-     *  reproducible. */
+     *  reproducible. Component m runs with seed + m, see component_seed(). */
     const int seed_;
 
     /** @brief Verbose output flag (TRexControl::verbose). */

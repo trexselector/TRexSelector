@@ -83,7 +83,8 @@
 
     #' @description The result of the run as a plain list of class \code{TRexResult}, with the
     #'   fields of the result of the C++ library in their order: \code{selected_var},
-    #'   \code{v_thresh}, \code{R_mat}, \code{T_stop}, \code{T_star}, \code{num_dummies},
+    #'   \code{selected_indices} (1-based), \code{v_thresh}, \code{R_mat}, \code{T_stop}, \code{T_star},
+    #'   \code{num_dummies},
     #'   \code{dummy_multiplier_L}, \code{FDP_hat_mat}, \code{Phi_mat}, \code{Phi_prime} and
     #'   \code{voting_grid}. It is assembled from the fields at every call and holds no pointer,
     #'   so it survives \code{saveRDS()} and the return from a parallel worker. Before
@@ -91,6 +92,14 @@
     #' @return A list of class \code{TRexResult}.
     get_result = function() {
       .record(private$result_fields(), "TRexResult")
+    },
+
+    #' @description Whether \code{select()} can still run. A selector runs once.
+    #' @return \code{TRUE} before a run. \code{FALSE} after \code{select()}, also one that
+    #'   ended with an error, and after \code{restore()} gave \code{X} back. For T-Rex+Tikhonov also
+    #'   \code{FALSE} after \code{run_pilot_only()}.
+    can_select = function() {
+      trex_selector_can_select(private$ptr)
     },
 
     #' @description Run the TRexSelector algorithm. A selector runs once:
@@ -287,7 +296,8 @@
     refs = NULL,
     # The fields of TRexResult, which every result of a derived selector starts with
     result_fields = function() {
-      list(selected_var = self$selected_var, v_thresh = self$v_thresh, R_mat = self$R_mat, T_stop = self$T_stop,
+      list(selected_var = self$selected_var, selected_indices = self$selected_indices, v_thresh = self$v_thresh,
+           R_mat = self$R_mat, T_stop = self$T_stop,
            T_star = self$T_star, num_dummies = self$num_dummies, dummy_multiplier_L = self$dummy_multiplier_L,
            FDP_hat_mat = self$FDP_hat_mat, Phi_mat = self$Phi_mat, Phi_prime = self$Phi_prime,
            voting_grid = self$voting_grid)

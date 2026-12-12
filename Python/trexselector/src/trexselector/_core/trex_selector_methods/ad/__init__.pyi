@@ -115,7 +115,16 @@ class DummyClusters:
     """
     The clusters of the variables for which the dummies of a run were drawn. The fields have the names of the GVS result.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], int, str]:
+        ...
     def __init__(self) -> None:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
     def assigned_groups(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
@@ -587,7 +596,16 @@ class Lambda2CVDiagnostics:
     """
     Health record of a lambda2 tuner run: whether it ran, its cost, the truncation-edge count, and the boundary-pick guard fields for the returned pick (grid_index / grid_size, at_grid_edge, profile_at_edge, boundary_pick).
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[bool, float, int, int, float, bool, int, int, bool, bool, bool, bool]:
+        ...
     def __init__(self) -> None:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
     def at_grid_edge(self) -> bool:
@@ -653,7 +671,16 @@ class Lambda2PickInfo:
     """
     How the knee was read off a selection-count profile (the pilot rule and the power rule).
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[int, int, int]:
+        ...
     def __init__(self) -> None:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
     def index(self) -> int:
@@ -674,7 +701,16 @@ class Lambda2PilotResult:
     """
     What the lambda2 pilot of the last select() or run_pilot_only() did: the grid, the counts and curves per grid value, the pick and the size of the pilot.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[bool, list[float], float, list[int], list[list[int]], list[list[float]], list[int], list[int], list[int], list[float], Lambda2PickInfo, int, float, bool, bool, int, int, int, int, float]:
+        ...
     def __init__(self) -> None:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
     def K_pilot(self) -> int:
@@ -820,7 +856,16 @@ class Lambda2PowerRuleResult:
     """
     The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[float, float, int, int, list[Lambda2Probe], Lambda2PickInfo, bool, bool, float]:
+        ...
     def __init__(self) -> None:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
         ...
     def counts(self) -> list[int]:
         """
@@ -879,7 +924,16 @@ class Lambda2Probe:
     """
     One grid value's selection in the full lambda2 profile of tikhonov_lambda2_power_rule().
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[float, list[int], int, float]:
+        ...
     def __init__(self) -> None:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
     def T_stop(self) -> int:
@@ -1195,6 +1249,15 @@ class TRexBiobankScreeningResult:
     """
     Result of screening a single phenotype. select() returns one for a response vector and a list of them for a response matrix.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[int, list[int], float, str, float, float, list[int], list[int], bool]:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
+        ...
     @property
     def estimated_FDR(self) -> float:
         """
@@ -1303,6 +1366,10 @@ class TRexBiobankScreeningSelector:
         """
         Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
+    def can_select(self) -> bool:
+        """
+        Whether select() can still run. A selector runs once: True before a run, False after select(), also one that ended with an error.
+        """
     def get_statistics(self, results: collections.abc.Sequence[TRexBiobankScreeningResult]) -> TRexBiobankScreeningStatistics:
         """
         Summary statistics of results of select() (a list of TRexBiobankScreeningResult), as get_statistics() of the C++ library computes them.
@@ -1319,6 +1386,15 @@ class TRexBiobankScreeningStatistics:
     """
     Summary statistics of results of the biobank screening, from get_statistics().
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[int, int, int, int, float, float]:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
+        ...
     @property
     def avg_estimated_FDR(self) -> float:
         """
@@ -1607,6 +1683,15 @@ class TRexDAResult(TRexResult):
     """
     Result of T-Rex+DA: the TRexResult with the record of the dependency estimation.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], DAMethod, float, list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]], list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]], list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]]:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
+        ...
     @property
     def FDP_hat_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
         """
@@ -1625,7 +1710,7 @@ class TRexDAResult(TRexResult):
     @property
     def corr_coef_used(self) -> float:
         """
-        Correlation coefficient of the methods AR1 and EQUI: the supplied value, or the estimate from the data when -2 requested it. The other methods do not use it and return the value of the control.
+        Correlation coefficient of the methods AR1 and EQUI: the supplied value, or the estimate from the data when -2 requested it. 0 for the other methods, which use no coefficient, and before a run.
         """
     @property
     def da_method_used(self) -> DAMethod:
@@ -1912,6 +1997,15 @@ class TRexGVSResult(TRexResult):
     """
     TRexResult extended with GVS-specific fields.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, GVSType, int, str, typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[str], Lambda2CVDiagnostics]:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
+        ...
     @property
     def assigned_groups(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
         """
@@ -1940,7 +2034,7 @@ class TRexGVSResult(TRexResult):
     @property
     def lambda2_used(self) -> float:
         """
-        lambda2 of the last select(): the supplied value, or the pick of the cross-validation rule lambda2_method.
+        lambda2 of the last select(): the supplied value, or the pick of the cross-validation rule lambda2_method. -1 before a run.
         """
     @property
     def num_groups(self) -> int:
@@ -2027,6 +2121,15 @@ class TRexResult:
     """
     Return value of TRexSelector.select(): selected variables and diagnostic matrices.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]]:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
+        ...
     @property
     def FDP_hat_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
@@ -2066,6 +2169,11 @@ class TRexResult:
     def num_dummies(self) -> int:
         """
         Total number of dummy variables used (L * p).
+        """
+    @property
+    def selected_indices(self) -> list[int]:
+        """
+        Indices of the selected variables (0-based, rising): the positions of the ones of selected_var.
         """
     @property
     def selected_var(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
@@ -2140,7 +2248,16 @@ class TRexSPCAResult:
     """
     Result of the T-Rex sparse PCA selector. A component without a selected variable has a zero column in V and Z and the explained variance 0. The fields are read-only.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], list[list[int]], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]]:
+        ...
     def __init__(self) -> None:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
     def V(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
@@ -2203,12 +2320,16 @@ class TRexSPCASelector:
     @typing.overload
     def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], spca_control: TRexSPCAControl = ...) -> None:
         """
-        Construct the selector. X (n x p) is used without a copy and is centered in place during select() and restored on return. The control holds M, the number of sparse principal components, 1 to min(n, p), and tFDR, the target FDR level of each component, in [0, 1]. A negative seed of the control (default: -1) gives a run that is not reproducible, and each component runs with its own seed derived from it. verbose prints one line per component (default: False), and the T-Rex+GVS runs stay quiet.
+        Construct the selector. X (n x p) is used without a copy and is centered in place during select() and restored on return. The control holds M, the number of sparse principal components, 1 to min(n, p), and tFDR, the target FDR level of each component, in [0, 1]. A negative seed of the control (default: -1) gives a run that is not reproducible, and component m (0-based) runs its T-Rex+GVS selection with seed + m. verbose prints one line per component (default: False), and the T-Rex+GVS runs stay quiet.
         """
     @typing.overload
     def __init__(self, X: numpy.typing.NDArray[numpy.float64], spca_control: TRexSPCAControl = ...) -> None:
         """
         A design that is not writable is refused with ValueError: the selector centers the design in place and restores it on return, whatever the scaling mode.
+        """
+    def can_select(self) -> bool:
+        """
+        Whether select() can still run. A selector runs once: True before a run, False after select(), also one that ended with an error.
         """
     def get_result(self) -> TRexSPCAResult:
         """
@@ -2216,7 +2337,7 @@ class TRexSPCASelector:
         """
     def select(self) -> None:
         """
-        Run the T-Rex sparse PCA selection.
+        Run the T-Rex sparse PCA selection. The GIL is released while it runs.
         """
 class TRexScreeningControl(TRexControl):
     """
@@ -2300,6 +2421,15 @@ class TRexScreeningResult(TRexResult):
     """
     TRexResult extended with screening-specific fields.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, bool, float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float]:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
+        ...
     @property
     def avg_beta(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -2430,6 +2560,10 @@ class TRexSelector:
     def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], trex_control: TRexControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        """
+    def can_select(self) -> bool:
+        """
+        Whether select() can still run. A selector runs once: True before a run, False after select(), also one that ended with an error, and after restore() gave X back. For T-Rex+Tikhonov also False after run_pilot_only().
         """
     def get_FDP_hat_mat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
@@ -2731,6 +2865,15 @@ class TRexTikhonovResult(TRexResult):
     """
     Result of T-Rex+Tikhonov: the TRexResult with the three records of the penalty weight and the clusters of the dummies.
     """
+    @staticmethod
+    def __repr__(record) -> str:
+        """
+        The class of a record and one line per field.
+        """
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, Lambda2CVDiagnostics, Lambda2PilotResult, DummyClusters]:
+        ...
+    def __setstate__(self, arg0: tuple) -> None:
+        ...
     @property
     def dummy_clusters(self) -> DummyClusters:
         """

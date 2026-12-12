@@ -23,6 +23,7 @@
 #include <pybind11/stl.h>
 #include "control_init.hpp"
 #include "library_warnings.hpp"
+#include "pickle_support.hpp"
 
 // std includes
 #include <optional>
@@ -182,7 +183,9 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("max_num_selected", &tik::Lambda2PickInfo::max_num_selected,
             "Largest selection count on the grid.")
         .def_readonly("num_ties", &tik::Lambda2PickInfo::num_ties, "Grid values within the tolerance of the "
-            "maximum (at tolerance 0: the values attaining it).");
+            "maximum (at tolerance 0: the values attaining it).")
+        .def(trex_py::pickle_of<tik::Lambda2PickInfo>(
+            &tik::Lambda2PickInfo::index, &tik::Lambda2PickInfo::max_num_selected, &tik::Lambda2PickInfo::num_ties));
 
     py::class_<tik::Lambda2Probe>(m, "Lambda2Probe",
         "One grid value's selection in the full lambda2 profile of tikhonov_lambda2_power_rule().")
@@ -192,7 +195,10 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("selected_indices", &tik::Lambda2Probe::selected_indices,
             "The selected variables (0-based, ascending).")
         .def_readonly("T_stop",   &tik::Lambda2Probe::T_stop,   "The calibrated stopping time of the run.")
-        .def_readonly("seconds",  &tik::Lambda2Probe::seconds,  "Wall-clock seconds of the run.");
+        .def_readonly("seconds",  &tik::Lambda2Probe::seconds,  "Wall-clock seconds of the run.")
+        .def(trex_py::pickle_of<tik::Lambda2Probe>(
+            &tik::Lambda2Probe::lambda2, &tik::Lambda2Probe::selected_indices, &tik::Lambda2Probe::T_stop,
+            &tik::Lambda2Probe::seconds));
 
     py::class_<tik::Lambda2PowerRuleControl> rule_control(m, "Lambda2PowerRuleControl",
         "The control of the lambda2 power rules: the grid and the knee. The control of the selector, the other "
@@ -234,7 +240,13 @@ inline void bind_trex_tikhonov(py::module& m) {
             "profile.")
         .def("selection", [](const tik::Lambda2PowerRuleResult& r) { return r.selection(); },
              "The selection at the chosen lambda2 (0-based, ascending).")
-        .def("counts", &tik::Lambda2PowerRuleResult::counts, "The selection counts, ascending in lambda2.");
+        .def("counts", &tik::Lambda2PowerRuleResult::counts, "The selection counts, ascending in lambda2.")
+        .def(trex_py::pickle_of<tik::Lambda2PowerRuleResult>(
+            &tik::Lambda2PowerRuleResult::lambda2, &tik::Lambda2PowerRuleResult::grid_scale,
+            &tik::Lambda2PowerRuleResult::seed, &tik::Lambda2PowerRuleResult::index,
+            &tik::Lambda2PowerRuleResult::probes, &tik::Lambda2PowerRuleResult::pick,
+            &tik::Lambda2PowerRuleResult::at_lower_end, &tik::Lambda2PowerRuleResult::at_upper_end,
+            &tik::Lambda2PowerRuleResult::seconds));
 
     py::class_<tik::Lambda2PilotResult>(m, "Lambda2PilotResult",
         "What the lambda2 pilot of the last select() or run_pilot_only() did: the grid, the counts and curves per "
@@ -279,7 +291,17 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("dummy_tag",         &tik::Lambda2PilotResult::dummy_tag,         "Seed tag under which the "
             "pilot dummies were drawn.")
         .def_readonly("seconds",           &tik::Lambda2PilotResult::seconds,           "Wall-clock seconds of the "
-            "whole pilot.");
+            "whole pilot.")
+        .def(trex_py::pickle_of<tik::Lambda2PilotResult>(
+            &tik::Lambda2PilotResult::ran, &tik::Lambda2PilotResult::grid, &tik::Lambda2PilotResult::grid_scale,
+            &tik::Lambda2PilotResult::counts, &tik::Lambda2PilotResult::curve_majority,
+            &tik::Lambda2PilotResult::curve_soft, &tik::Lambda2PilotResult::calibrated,
+            &tik::Lambda2PilotResult::group_majority, &tik::Lambda2PilotResult::groups_qualifying,
+            &tik::Lambda2PilotResult::probe_seconds, &tik::Lambda2PilotResult::pick, &tik::Lambda2PilotResult::index,
+            &tik::Lambda2PilotResult::lambda2, &tik::Lambda2PilotResult::at_lower_end,
+            &tik::Lambda2PilotResult::at_upper_end, &tik::Lambda2PilotResult::K_pilot,
+            &tik::Lambda2PilotResult::T_pilot, &tik::Lambda2PilotResult::L_0, &tik::Lambda2PilotResult::dummy_tag,
+            &tik::Lambda2PilotResult::seconds));
 
     py::class_<tik::DummyClusters>(m, "DummyClusters",
         "The clusters of the variables for which the dummies of a run were drawn. The fields have the names of "
@@ -291,7 +313,10 @@ inline void bind_trex_tikhonov(py::module& m) {
             "none).")
         .def_readonly("hc_linkage_used", &tik::DummyClusters::hc_linkage_used, "Origin of the clusters: \"prior\" "
             "when prior_groups was supplied, else the linkage of the clustering, \"single\", \"complete\", "
-            "\"average\" or \"wpgma\". Empty when there are no clusters.");
+            "\"average\" or \"wpgma\". Empty when there are no clusters.")
+        .def(trex_py::pickle_of<tik::DummyClusters>(
+            &tik::DummyClusters::assigned_groups, &tik::DummyClusters::num_groups,
+            &tik::DummyClusters::hc_linkage_used));
 
     py::class_<tik::TRexTikhonovResult, trex::trex_selector_methods::ad::trex_core::TRexResult>(
         m, "TRexTikhonovResult",
@@ -306,7 +331,11 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readonly("lambda2_pilot", &tik::TRexTikhonovResult::lambda2_pilot, "What the pilot rule of the "
             "run did (Lambda2PilotResult). ran is False when no pilot executed.")
         .def_readonly("dummy_clusters", &tik::TRexTikhonovResult::dummy_clusters, "The clusters the dummies of "
-            "the run were drawn for (DummyClusters), as the selector's dummy_clusters reports them.");
+            "the run were drawn for (DummyClusters), as the selector's dummy_clusters reports them.")
+        .def(trex_py::pickle_of<tik::TRexTikhonovResult>(
+            TREX_PY_RESULT_MEMBERS, &tik::TRexTikhonovResult::lambda2_used,
+            &tik::TRexTikhonovResult::lambda2_cv_diagnostics, &tik::TRexTikhonovResult::lambda2_pilot,
+            &tik::TRexTikhonovResult::dummy_clusters));
 
     py::class_<tik::TRexTikhonovControl, TRexControl> tikhonov_control_class(m, "TRexTikhonovControl",
         "Control parameters of the Tikhonov selector: the settings of TRexControl, the penalty (a p x p PSD matrix "
@@ -430,6 +459,7 @@ inline void bind_trex_tikhonov(py::module& m) {
                   return tik::gvs_lambda2_power_rule(X_map, y_map, gvs_control, rule_control);
               });
           },
+          py::call_guard<py::gil_scoped_release>(),
           py::arg("X"), py::arg("y"),
           py::arg("gvs_control") = TRexGVSControl(),
           py::arg("rule_control") = tik::Lambda2PowerRuleControl(),
@@ -454,6 +484,7 @@ inline void bind_trex_tikhonov(py::module& m) {
                   return tik::tikhonov_lambda2_power_rule(X_map, y_map, tikhonov_control, rule_control);
               });
           },
+          py::call_guard<py::gil_scoped_release>(),
           py::arg("X"), py::arg("y"),
           py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
           py::arg("rule_control") = tik::Lambda2PowerRuleControl(),

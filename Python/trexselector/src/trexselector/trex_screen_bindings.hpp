@@ -18,6 +18,7 @@
 #include <pybind11/stl.h>
 #include "control_init.hpp"
 #include "library_warnings.hpp"
+#include "pickle_support.hpp"
 
 // trex includes
 #include <trex_selector_methods/ad/trex_screening/trex_screening.hpp>
@@ -166,7 +167,11 @@ inline void bind_trex_screen(py::module& m) {
             "collected over the K experiments. They are the sample of the bootstrap.")
         .def_readonly("corr_coef_used", &TRexScreeningResult::corr_coef_used, "Correlation "
             "coefficient of the dependency-aware variants: the supplied value, or the estimate from the data. 0 "
-            "for TREX.");
+            "for TREX.")
+        .def(trex_py::pickle_of<TRexScreeningResult>(
+            TREX_PY_RESULT_MEMBERS, &TRexScreeningResult::estimated_FDR, &TRexScreeningResult::bootstrap_used,
+            &TRexScreeningResult::confidence_level, &TRexScreeningResult::avg_beta,
+            &TRexScreeningResult::dummy_betas, &TRexScreeningResult::corr_coef_used));
 
     py::class_<PyScreenTRexSelector, PyTRexSelector>(m, "TRexScreeningSelector",
         "T-Rex screening selector (T-Rex+Screening): fast variable screening with an FDR estimate, in one\n"

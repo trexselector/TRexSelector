@@ -153,8 +153,8 @@
       trex_screening_get_estimated_correlation(private$ptr)
     },
 
-    #' @field avg_beta Coefficients of the variables, averaged over the K experiments (one
-    #'   per variable, a p x 1 matrix).
+    #' @field avg_beta Coefficients of the variables, averaged over the K experiments, a numeric
+    #'   vector with one entry per variable.
     avg_beta = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")
@@ -163,7 +163,7 @@
     },
 
     #' @field dummy_betas Non-zero coefficients of the dummies, collected over the K
-    #'   experiments. They are the sample of the bootstrap.
+    #'   experiments, a numeric vector. They are the sample of the bootstrap.
     dummy_betas = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")

@@ -159,6 +159,7 @@ same name of the control after the default by the solver family is resolved.}
     \item \href{#method-TRexSelector-initialize}{\code{TRexSelector$new()}}
     \item \href{#method-TRexSelector-restore}{\code{TRexSelector$restore()}}
     \item \href{#method-TRexSelector-get_result}{\code{TRexSelector$get_result()}}
+    \item \href{#method-TRexSelector-can_select}{\code{TRexSelector$can_select()}}
     \item \href{#method-TRexSelector-select}{\code{TRexSelector$select()}}
     \item \href{#method-TRexSelector-clone}{\code{TRexSelector$clone()}}
   }
@@ -221,7 +222,8 @@ garbage-collected.
 \subsection{\code{TRexSelector$get_result()}}{
   The result of the run as a plain list of class \code{TRexResult}, with the
 fields of the result of the C++ library in their order: \code{selected_var},
-\code{v_thresh}, \code{R_mat}, \code{T_stop}, \code{T_star}, \code{num_dummies},
+\code{selected_indices} (1-based), \code{v_thresh}, \code{R_mat}, \code{T_stop}, \code{T_star},
+\code{num_dummies},
 \code{dummy_multiplier_L}, \code{FDP_hat_mat}, \code{Phi_mat}, \code{Phi_prime} and
 \code{voting_grid}. It is assembled from the fields at every call and holds no pointer,
 so it survives \code{saveRDS()} and the return from a parallel worker. Before
@@ -233,6 +235,23 @@ so it survives \code{saveRDS()} and the return from a parallel worker. Before
   }
   \subsection{Returns}{
     A list of class \code{TRexResult}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TRexSelector-can_select"></a>}}
+\if{latex}{\out{\hypertarget{method-TRexSelector-can_select}{}}}
+\subsection{\code{TRexSelector$can_select()}}{
+  Whether \code{select()} can still run. A selector runs once.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TRexSelector$can_select()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{TRUE} before a run. \code{FALSE} after \code{select()}, also one that
+ended with an error, and after \code{restore()} gave \code{X} back. For T-Rex+Tikhonov also
+\code{FALSE} after \code{run_pilot_only()}.
   }
 }
 

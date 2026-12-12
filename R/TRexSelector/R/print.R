@@ -30,6 +30,15 @@
   paste0("Selected ", length(selected), " of ", p, " variables: ", shown, if (length(selected) > 10L) ", ..." else "")
 }
 
+# The line of a selector without a selection: it waits for its run, or it can no longer run (after
+# restore(), after run_pilot_only(), after a run that ended with an error).
+.no_selection_line <- function(x) {
+  if (x$can_select()) {
+    return("Not run yet: call $select().\n")
+  }
+  "No selection, and this selector can no longer run: construct a new one.\n"
+}
+
 #' @export
 #' @noRd
 print.TRexSelector <- function(x, ...) {
@@ -37,7 +46,7 @@ print.TRexSelector <- function(x, ...) {
   screening <- inherits(x, "TRexScreeningSelector")
   .selector_header(x, size, if (screening) NULL else paste0("tFDR = ", format(x$tFDR)))
   if (x$T_stop == 0L) {
-    cat("Not run yet: call $select().\n")
+    cat(.no_selection_line(x))
     return(invisible(x))
   }
   cat(.selection_line(x$selected_indices, size[2L]), "\n", sep = "")
@@ -57,7 +66,7 @@ print.TRexSPCASelector <- function(x, ...) {
   .selector_header(x, dim(private$X_ref),
                    c(paste0("M = ", private$ctrl$M), paste0("tFDR = ", format(private$ctrl$tFDR))))
   if (is.null(private$result_)) {
-    cat("Not run yet: call $select().\n")
+    cat(.no_selection_line(x))
     return(invisible(x))
   }
   sizes <- lengths(x$active_sets)

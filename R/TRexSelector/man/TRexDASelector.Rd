@@ -193,8 +193,8 @@ groups: an array with one row per stopping time that can be selected
 slice per correlation threshold (\code{rho_grid}). Empty for AR1 and EQUI.}
 
     \item{\code{corr_coef_used}}{Correlation coefficient of the methods AR1 and EQUI: the supplied
-value, or the estimate from the data when -2 requested it. The other methods do not
-use it and return the value of the control.}
+value, or the estimate from the data when -2 requested it. \code{0} for the other
+methods, which use no coefficient, and before a run.}
   }
   \if{html}{\out{</div>}}
 }
@@ -209,6 +209,7 @@ use it and return the value of the control.}
 }
 \if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
+  <li><span class="pkg-link" data-pkg="TRexSelector" data-topic="TRexSelector" data-id="can_select"><a href='../../TRexSelector/html/TRexSelector.html#method-TRexSelector-can_select'><code>TRexSelector$can_select()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="TRexSelector" data-topic="TRexSelector" data-id="restore"><a href='../../TRexSelector/html/TRexSelector.html#method-TRexSelector-restore'><code>TRexSelector$restore()</code></a></span></li>
 </ul>
 </details>}}

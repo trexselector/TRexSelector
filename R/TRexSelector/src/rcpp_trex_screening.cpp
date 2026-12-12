@@ -193,14 +193,14 @@ double trex_screening_get_estimated_correlation(XPtr<RTRexScreeningSelector> r_p
 //' @title Get beta_mat
 //' @noRd
 // [[Rcpp::export]]
-Eigen::MatrixXd trex_screening_get_beta_mat(XPtr<RTRexScreeningSelector> r_ptr) {
+Eigen::VectorXd trex_screening_get_beta_mat(XPtr<RTRexScreeningSelector> r_ptr) {
     return r_ptr->get()->get_result().avg_beta;
 }
 
 //' @title Get dummy_betas
 //' @noRd
 // [[Rcpp::export]]
-Eigen::MatrixXd trex_screening_get_dummy_betas(XPtr<RTRexScreeningSelector> r_ptr) {
+Eigen::VectorXd trex_screening_get_dummy_betas(XPtr<RTRexScreeningSelector> r_ptr) {
     return r_ptr->get()->get_result().dummy_betas;
 }
 

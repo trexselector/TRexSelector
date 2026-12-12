@@ -247,8 +247,8 @@
     },
 
     #' @field corr_coef_used Correlation coefficient of the methods AR1 and EQUI: the supplied
-    #'   value, or the estimate from the data when -2 requested it. The other methods do not
-    #'   use it and return the value of the control.
+    #'   value, or the estimate from the data when -2 requested it. \code{0} for the other
+    #'   methods, which use no coefficient, and before a run.
     corr_coef_used = function(value) {
       if (!missing(value)) stop("Field is read-only.")
       trex_da_get_cor_coef(private$ptr)

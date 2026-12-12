@@ -269,6 +269,7 @@ supplied, else the linkage of the clustering). Before a run and with
 }
 \if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
+  <li><span class="pkg-link" data-pkg="TRexSelector" data-topic="TRexSelector" data-id="can_select"><a href='../../TRexSelector/html/TRexSelector.html#method-TRexSelector-can_select'><code>TRexSelector$can_select()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="TRexSelector" data-topic="TRexSelector" data-id="restore"><a href='../../TRexSelector/html/TRexSelector.html#method-TRexSelector-restore'><code>TRexSelector$restore()</code></a></span></li>
 </ul>
 </details>}}

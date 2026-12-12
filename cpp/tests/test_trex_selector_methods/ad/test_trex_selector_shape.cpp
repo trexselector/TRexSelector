@@ -290,6 +290,7 @@ void expectAnEmptyResultBeforeSelect(const Data& d, Control control, const char*
     EXPECT_EQ(result.num_dummies, 0u) << name;
     EXPECT_EQ(result.dummy_multiplier_L, 0u) << name;
     EXPECT_EQ(result.selected_var.size(), 0) << name;
+    EXPECT_TRUE(result.selected_indices.empty()) << name;
     selector->~Selector();
     ::operator delete(memory, std::align_val_t(alignof(Selector)));
 }
@@ -311,6 +312,111 @@ TEST(SelectorShape, TheResultBeforeSelectHoldsZeros) {
     small(screening);
     expectAnEmptyResultBeforeSelect<ts::TRexScreeningSelector>(d, screening, "TRexScreeningSelector");
     expectAnEmptyResultBeforeSelect<tt::TRexTikhonovSelector>(d, tikhonovControl(), "TRexTikhonovSelector");
+}
+
+/** @brief A field that a run does not set or does not use has one value in the sibling results: lambda2_used is
+ *  -1 before a run, and corr_coef_used is 0 before a run and for a method without a coefficient. */
+TEST(SelectorShape, AFieldThatIsNotSetHasOneValueInTheSiblingResults) {
+    const Data d;
+    {
+        Copy c(d);
+        const tg::TRexGVSSelector gvs(c.X_map, c.y_map, gvsControl());
+        EXPECT_EQ(gvs.get_result().lambda2_used, -1.0);
+        EXPECT_EQ(gvs.get_lambda2_used(), -1.0);
+    }
+    {
+        Copy c(d);
+        const tt::TRexTikhonovSelector tikhonov(c.X_map, c.y_map, tikhonovControl());
+        EXPECT_EQ(tikhonov.get_result().lambda2_used, -1.0);
+    }
+    const auto daCoefficient = [&](tda::DAMethod method, bool run) {
+        Copy c(d);
+        tda::TRexDAControl control;
+        small(control);
+        control.seed = 7;
+        control.verbose = false;
+        control.da_method = method;
+        control.corr_coef = 0.4;
+        tda::TRexDASelector selector(c.X_map, c.y_map, control);
+        if (run) selector.select();
+        EXPECT_EQ(selector.get_corr_coef_used(), selector.get_result().corr_coef_used);
+        return selector.get_result().corr_coef_used;
+    };
+    for (const auto method : {tda::DAMethod::BT, tda::DAMethod::NN, tda::DAMethod::AR1, tda::DAMethod::EQUI}) {
+        EXPECT_EQ(daCoefficient(method, false), 0.0);
+    }
+    // BT and NN use no coefficient and report 0, also when the control holds one. AR1 and EQUI report theirs
+    EXPECT_EQ(daCoefficient(tda::DAMethod::BT, true), 0.0);
+    EXPECT_EQ(daCoefficient(tda::DAMethod::NN, true), 0.0);
+    EXPECT_EQ(daCoefficient(tda::DAMethod::AR1, true), 0.4);
+    EXPECT_EQ(daCoefficient(tda::DAMethod::EQUI, true), 0.4);
+    {
+        Copy c(d);
+        ts::TRexScreeningControl control;
+        small(control);
+        control.verbose = false;
+        const ts::TRexScreeningSelector screening(c.X_map, c.y_map, control);
+        EXPECT_EQ(screening.get_result().corr_coef_used, 0.0);
+    }
+}
+
+// ========================================================================================
+// The index list of a result
+// ========================================================================================
+
+namespace {
+
+/** @brief Runs a selector and checks that the result of select(), get_result() and the selector hold the
+ *  index list of the selection: the positions of the ones of selected_var, in rising order. */
+template <class Selector, class Control>
+void expectTheIndicesOfTheSelection(const Data& d, Control control, const char* name)
+{
+    Copy c(d);
+    control.seed = 7;
+    control.verbose = false;
+    Selector selector(c.X_map, c.y_map, control);
+    const tc::TRexResult returned = selector.select();
+    const auto stored = selector.get_result();
+    const std::vector<std::size_t> expected = tc::selected_indices_of(stored.selected_var);
+    EXPECT_GT(expected.size(), 0u) << name << ": the test data should give a selection";
+    EXPECT_EQ(returned.selected_var, stored.selected_var) << name;
+    EXPECT_EQ(returned.selected_indices, expected) << name;
+    EXPECT_EQ(stored.selected_indices, expected) << name;
+    EXPECT_EQ(selector.get_selected_indices(), expected) << name;
+}
+
+} // namespace
+
+/** @brief Every result of the family holds selected_indices beside selected_var, on each path that sets a
+ *  selection: the base rule, the rule of BT and the adopted base rule of T-Rex+DA, T-Rex+GVS, both rules of
+ *  T-Rex+Screening and T-Rex+Tikhonov. */
+TEST(SelectorShape, AResultHoldsTheIndicesOfItsSelection) {
+    const Data d;
+    EXPECT_EQ(tc::selected_indices_of((Eigen::VectorXi(5) << 0, 1, 1, 0, 1).finished()),
+              (std::vector<std::size_t>{1, 2, 4}));
+    EXPECT_TRUE(tc::selected_indices_of(Eigen::VectorXi::Zero(4)).empty());
+    EXPECT_TRUE(tc::selected_indices_of(Eigen::VectorXi()).empty());
+
+    tc::TRexControl base;
+    small(base);
+    expectTheIndicesOfTheSelection<tc::TRexSelector>(d, base, "TRexSelector");
+    for (const auto method : {tda::DAMethod::BT, tda::DAMethod::EQUI}) {
+        tda::TRexDAControl da;
+        small(da);
+        da.da_method = method;
+        da.corr_coef = 0.01;   // below rho_thresh_da: EQUI corrects nothing, so its selection is not empty
+        expectTheIndicesOfTheSelection<tda::TRexDASelector>(
+            d, da, method == tda::DAMethod::BT ? "TRexDASelector BT" : "TRexDASelector EQUI");
+    }
+    expectTheIndicesOfTheSelection<tg::TRexGVSSelector>(d, gvsControl(), "TRexGVSSelector");
+    for (const bool bootstrap : {false, true}) {
+        ts::TRexScreeningControl screening;
+        small(screening);
+        screening.use_bootstrap_ci = bootstrap;
+        expectTheIndicesOfTheSelection<ts::TRexScreeningSelector>(
+            d, screening, bootstrap ? "TRexScreeningSelector bootstrap" : "TRexScreeningSelector");
+    }
+    expectTheIndicesOfTheSelection<tt::TRexTikhonovSelector>(d, tikhonovControl(), "TRexTikhonovSelector");
 }
 
 // ========================================================================================

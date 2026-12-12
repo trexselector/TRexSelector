@@ -1287,6 +1287,7 @@ tc::TRexResult TRexGVSSelector::finalize_selection_result(
 {
     // Copy base fields into the persistent GVS result.
     gvs_result_.selected_var   = base_result.selected_var;
+    gvs_result_.selected_indices = base_result.selected_indices;
     gvs_result_.v_thresh       = base_result.v_thresh;
     gvs_result_.R_mat          = base_result.R_mat;
     gvs_result_.T_stop         = base_result.T_stop;

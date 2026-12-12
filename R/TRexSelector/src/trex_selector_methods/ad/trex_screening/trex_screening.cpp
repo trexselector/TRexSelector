@@ -434,6 +434,7 @@ void TRexScreeningSelector::perform_ordinary_selection(
     result_out.bootstrap_used   = false;
     result_out.confidence_level = 0.0;
     result_out.selected_var     = (Phi.array() > 0.5).cast<int>();
+    result_out.selected_indices = tc::selected_indices_of(result_out.selected_var);
 }
 
 
@@ -475,6 +476,7 @@ void TRexScreeningSelector::perform_bootstrap_selection(
         }
         result.bootstrap_used = false;
         result.selected_var   = (Phi.array() > 0.5).cast<int>();
+        result.selected_indices = tc::selected_indices_of(result.selected_var);
         return;
     }
 
@@ -542,6 +544,7 @@ void TRexScreeningSelector::perform_bootstrap_selection(
     }
 
     result.selected_var     = optimal_mask;
+    result.selected_indices = tc::selected_indices_of(result.selected_var);
     result.confidence_level = optimal_gamma;
     result.dummy_betas      = Eigen::Map<Eigen::VectorXd>(
         collected_dummy_betas_.data(),

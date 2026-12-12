@@ -301,9 +301,9 @@ struct TRexDAResult : public tc::TRexResult {
 
     /** @brief Correlation coefficient of the methods AR1 and EQUI: the
      *  supplied value, or the estimate from the data when -2 requested it.
-     *  The other methods do not use it and return the value of the control.
+     *  0 for the other methods, which use no coefficient, and before a run.
      */
-    double corr_coef_used = tc::AUTO_ESTIMATE_CORRELATION;
+    double corr_coef_used = 0.0;
 
     /** @brief FDP estimates of the methods BT, NN and PRIOR_GROUPS: one
      *  matrix per correlation threshold (rho_grid), with one row per
@@ -534,7 +534,7 @@ public:
     DAMethod get_da_method_used() const noexcept { return da_result_.da_method_used; }
 
     /** @brief Correlation coefficient of AR1 and EQUI in the last run: the supplied value or the
-     *  estimate from the data. */
+     *  estimate from the data. 0 for the other methods and before a run. */
     double get_corr_coef_used() const noexcept { return da_result_.corr_coef_used; }
 
     /** @brief Grid of correlation thresholds of BT, NN and PRIOR_GROUPS, empty for AR1 and EQUI. */

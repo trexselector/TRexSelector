@@ -36,8 +36,8 @@
                                                                     K = 3, seed = 2, verbose = FALSE))
   }, c("lambda2_used", "lambda2_cv_diagnostics", "lambda2_pilot", "dummy_clusters"))
 )
-.base_names <- c("selected_var", "v_thresh", "R_mat", "T_stop", "T_star", "num_dummies", "dummy_multiplier_L",
-                 "FDP_hat_mat", "Phi_mat", "Phi_prime", "voting_grid")
+.base_names <- c("selected_var", "selected_indices", "v_thresh", "R_mat", "T_stop", "T_star", "num_dummies",
+                 "dummy_multiplier_L", "FDP_hat_mat", "Phi_mat", "Phi_prime", "voting_grid")
 
 
 test_that("every selector gives its result as a record with the fields of the C++ result", {
@@ -48,6 +48,7 @@ test_that("every selector gives its result as a record with the fields of the C+
     expect_identical(class(before), c(cls, "trex_record"), info = cls)
     expect_identical(before$T_stop, 0L, info = cls)
     expect_identical(before$T_star, 0L, info = cls)
+    expect_identical(before$selected_indices, integer(0), info = cls)
 
     selector$select()
     result <- selector$get_result()
@@ -61,6 +62,9 @@ test_that("every selector gives its result as a record with the fields of the C+
       }
       expect_identical(result[[name]], selector[[name]], info = paste(cls, name))
     }
+    # The index list of the selection, counted from 1, stands beside the logical vector
+    expect_identical(result$selected_indices, which(result$selected_var), info = cls)
+    expect_gt(length(result$selected_indices), 0L)
     # The record holds no pointer, so it survives a round trip through a file
     f <- tempfile(fileext = ".rds")
     saveRDS(result, f)
@@ -124,6 +128,110 @@ test_that("a selector prints its class, n, p and the target, then the selection 
   expect_invisible(print(selector))
 })
 
+test_that("can_select() tells whether a selector can still run, and the print reads it", {
+  d <- .problem()
+  waiting <- "Not run yet: call $select()."
+  spent <- "No selection, and this selector can no longer run: construct a new one."
+  control <- function() trex_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE)
+  second_line <- function(x) capture.output(print(x))[2]
+
+  # Each selector of the family can run once
+  for (cls in names(.results)) {
+    selector <- .results[[cls]][[1]](d)
+    expect_true(selector$can_select(), info = cls)
+    expect_identical(second_line(selector), waiting, info = cls)
+    selector$select()
+    expect_false(selector$can_select(), info = cls)
+    expect_match(second_line(selector), "^Selected ", info = cls)
+  }
+  # restore() gives X back, so the selector can no longer run and has no selection
+  restored <- trex_selector(d$X + 0, d$y, control())
+  restored$restore()
+  expect_false(restored$can_select())
+  expect_identical(second_line(restored), spent)
+  expect_error(restored$select(), "can no longer run", fixed = TRUE)
+  # The pilot alone is a run as well
+  pilot <- trex_tikhonov_selector(d$X + 0, d$y, trex_tikhonov_control(tFDR = 0.2, tikhonov_K = diag(8), K = 3,
+                                                                      seed = 2, verbose = FALSE))
+  pilot$run_pilot_only()
+  expect_false(pilot$can_select())
+  expect_identical(second_line(pilot), spent)
+  # T-Rex+SPCA and the biobank screening
+  spca <- trex_spca_selector(d$X + 0, trex_spca_control(tFDR = 0.2, M = 1, K = 3, max_dummy_multiplier = 2, seed = 2))
+  expect_true(spca$can_select())
+  expect_identical(second_line(spca), waiting)
+  spca$select()
+  expect_false(spca$can_select())
+  biobank <- trex_biobank_screening_selector(d$X + 0, cbind(d$y, -d$y), trex_biobank_screening_control(K = 3,
+                                                                                                        seed = 2))
+  expect_true(biobank$can_select())
+  biobank$select()
+  expect_false(biobank$can_select())
+})
+
+test_that("a field that is not set has one value in the sibling results", {
+  d <- .problem()
+  gvs <- .results$TRexGVSResult[[1]](d)
+  expect_identical(gvs$lambda2_used, -1)
+  expect_identical(gvs$get_result()$lambda2_used, -1)
+  expect_identical(.results$TRexTikhonovResult[[1]](d)$get_result()$lambda2_used, -1)
+  coefficient <- function(method, run) {
+    selector <- trex_da_selector(d$X + 0, d$y, trex_da_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE,
+                                                               da_method = method, corr_coef = 0.4))
+    if (run) selector$select()
+    expect_identical(selector$get_result()$corr_coef_used, selector$corr_coef_used, info = method)
+    selector$corr_coef_used
+  }
+  for (method in c("BT", "NN", "AR1", "EQUI")) {
+    expect_identical(coefficient(method, FALSE), 0, info = method)
+  }
+  # BT and NN use no coefficient and report 0, also when the control holds one
+  expect_identical(coefficient("BT", TRUE), 0)
+  expect_identical(coefficient("NN", TRUE), 0)
+  expect_identical(coefficient("AR1", TRUE), 0.4)
+  expect_identical(coefficient("EQUI", TRUE), 0.4)
+  expect_identical(.results$TRexScreeningResult[[1]](d)$corr_coef_used, 0)
+})
+
+test_that("a count of a record is an integer, as a count of a selector is", {
+  d <- .problem()
+  pilot <- trex_tikhonov_selector(d$X + 0, d$y, trex_tikhonov_control(tFDR = 0.2, tikhonov_K = diag(8), K = 3,
+                                                                      seed = 2, verbose = FALSE))
+  record <- pilot$run_pilot_only()
+  for (name in c("counts", "curve_majority", "calibrated", "group_majority", "groups_qualifying", "K_pilot",
+                 "T_pilot", "L_0", "dummy_tag")) {
+    expect_type(record[[name]], "integer")
+  }
+  expect_true(is.matrix(record$curve_majority))
+  expect_type(record$curve_soft, "double")
+  expect_type(record$pick$max_num_selected, "integer")
+  expect_type(record$pick$num_ties, "integer")
+  expect_identical(record$pick$max_num_selected, max(record$counts))
+
+  rule <- trex_gvs_lambda2_power_rule(d$X + 0, d$y, trex_gvs_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE),
+                                      trex_lambda2_power_rule_control(grid = c(0, 1)))
+  expect_type(rule$counts, "integer")
+  expect_identical(rule$counts, lengths(lapply(rule$probes, `[[`, "selected_indices")))
+  expect_type(rule$probes[[1]]$T_stop, "integer")
+
+  biobank <- trex_biobank_screening_selector(d$X + 0, cbind(d$y, -d$y), trex_biobank_screening_control(K = 3,
+                                                                                                        seed = 2))
+  expect_identical(vapply(biobank$select(), `[[`, integer(1), "phenotype_index"), 1:2)
+})
+
+test_that("the first component of T-Rex+SPCA runs with the seed, and a seeded run repeats", {
+  d <- .problem()
+  active_sets <- function(M, seed) {
+    selector <- trex_spca_selector(d$X + 0, trex_spca_control(tFDR = 0.2, M = M, K = 3, max_dummy_multiplier = 2,
+                                                              seed = seed))
+    selector$select()$active_sets
+  }
+  two <- active_sets(2, 11)
+  expect_length(two, 2L)
+  expect_identical(active_sets(1, 11)[[1]], two[[1]])
+  expect_identical(active_sets(2, 11), two)
+})
+
 
 test_that("a record prints its class and one line per element", {
   d <- .problem()
@@ -136,7 +244,7 @@ test_that("a record prints its class and one line per element", {
   expect_length(printed, 1L + length(rule))
   expect_true(any(grepl("^  pick +<Lambda2PickInfo>$", printed)))
   expect_true(any(grepl("^  probes +list of 2 <Lambda2Probe>$", printed)))
-  expect_true(any(grepl("^  counts +num \\[1:2\\]", printed)))
+  expect_true(any(grepl("^  counts +int \\[1:2\\]", printed)))
 
   selector <- trex_selector(d$X + 0, d$y, trex_control = trex_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE))
   selector$select()

@@ -429,12 +429,25 @@ void validate_lambda2_cv_sizes(const Control& control, std::size_t n, bool two_g
 // TRexSelector
 // ===================================================================================
 
+/** @brief The index list of a 0/1 selection vector: the positions of its ones, in rising order. */
+inline std::vector<std::size_t> selected_indices_of(const Eigen::VectorXi& selected_var) {
+    std::vector<std::size_t> indices;
+    for (Eigen::Index j = 0; j < selected_var.size(); ++j) {
+        if (selected_var(j) == 1) indices.push_back(static_cast<std::size_t>(j));
+    }
+    return indices;
+}
+
 /** @brief Result from variable selection. Before select() the vectors and matrices are empty and the
  *  numbers are 0, for the selector and for the selectors that derive from it. */
 struct TRexResult {
 
     /** @brief Binary support vector (0/1, length p). */
     Eigen::VectorXi selected_var;
+
+    /** @brief Indices of the selected variables (0-based, rising): the positions of the ones of
+     *  selected_var. */
+    std::vector<std::size_t> selected_indices;
 
     /** @brief Voting threshold applied to Phi to obtain the selection. */
     double v_thresh = 0.0;
@@ -819,6 +832,14 @@ public:
      *         diagnostics.
      */
     virtual TRexResult select();
+
+    /**
+     * @brief Whether select() can still run. A selector runs once.
+     *
+     * @return True before a run. False after select(), also one that ended with an exception, and after
+     *         restore() gave X back. For T-Rex+Tikhonov also false after run_pilot_only().
+     */
+    bool can_select() const noexcept { return !released_ && !has_run_; }
 
     /**
      * @brief The result of the run, as select() returned it.
@@ -1438,9 +1459,9 @@ protected:
     /**
      * @brief Store results after selection.
      *
-     * @param result Selection result to store.
+     * @param result Selection result to store. Its selected_indices are set from its selected_var.
      */
-    void store_results(const TRexResult& result);
+    void store_results(TRexResult& result);
 
     /**
      * @brief Build an ExperimentRunnerConfig from current TRex state.

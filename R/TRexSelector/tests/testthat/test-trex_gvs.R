@@ -777,7 +777,7 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
   expect_identical(vapply(a$probes, function(probe) probe$lambda2, 1), c(0, 1, 10))  # sorted, de-duplicated
   expect_identical(a$grid_scale, 1)
   expect_length(a$probes, 3)
-  expect_identical(a$counts, vapply(a$probes, function(pr) length(pr$selected_indices), 1))
+  expect_identical(a$counts, vapply(a$probes, function(pr) length(pr$selected_indices), 1L))
   expect_identical(a$pick$max_num_selected, max(a$counts))
   expect_identical(a$lambda2, a$probes[[a$index]]$lambda2)
   expect_identical(a$selection, a$probes[[a$index]]$selected_indices)

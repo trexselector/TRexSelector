@@ -14,7 +14,7 @@ constant column.}
 
 \item{spca_control}{A control list from \code{\link{trex_spca_control}()}: the target \code{tFDR}
 of each component, the number of components \code{M}, the settings of the T-Rex+GVS runs and of
-the loading assembly, the \code{seed} (each component runs with its own seed derived from it)
+the loading assembly, the \code{seed} (component m runs with \code{seed + m - 1})
 and the output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}. A value
 that the selector refuses stops the construction, as for the other T-Rex selectors.}
 }

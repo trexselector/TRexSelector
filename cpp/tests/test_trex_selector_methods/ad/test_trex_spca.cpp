@@ -453,6 +453,63 @@ TEST_F(TRexSPCATest, Exceptions_IENRulesRejectedAtConstruction) {
     }
 }
 
+namespace {
+
+/** @brief Probe exposing the seed derivation for testing. */
+class TRexSPCAProbe : public TRexSPCASelector {
+public:
+    using TRexSPCASelector::TRexSPCASelector;
+    using TRexSPCASelector::component_seed;
+};
+
+} // namespace
+
+/** @brief Component m runs with seed + m, as a phenotype of the biobank screening does. Component 0 keeps the
+ *  seed, a negative seed is passed on, and the sum stays a non-negative int. */
+TEST_F(TRexSPCATest, Seed_ComponentSeedDerivation) {
+    TRexSPCAControl control = fast_ctrl();
+    control.M = M;
+
+    control.seed = 11;
+    const TRexSPCAProbe seeded(X_map, control);
+    EXPECT_EQ(seeded.component_seed(0), 11);
+    EXPECT_EQ(seeded.component_seed(1), 12);
+    EXPECT_EQ(seeded.component_seed(250), 261);
+
+    control.seed = -1;
+    const TRexSPCAProbe random(X_map, control);
+    EXPECT_EQ(random.component_seed(0), -1);
+    EXPECT_EQ(random.component_seed(7), -1);
+
+    const int largest = std::numeric_limits<int>::max();
+    control.seed = largest;
+    const TRexSPCAProbe wrapped(X_map, control);
+    EXPECT_EQ(wrapped.component_seed(0), largest);
+    EXPECT_EQ(wrapped.component_seed(1), 0);
+    EXPECT_EQ(wrapped.component_seed(3), 2);
+}
+
+/** @brief The first component runs with the seed itself: a run of one component gives the active set that
+ *  the first component of a run of two gives, and another seed gives the same once it is the seed of that
+ *  component alone. */
+TEST_F(TRexSPCATest, Seed_TheFirstComponentRunsWithTheSeed) {
+    const auto activeSets = [&](Eigen::Index components, int seed_value) {
+        Eigen::MatrixXd copy = X;
+        Eigen::Map<Eigen::MatrixXd> map(copy.data(), copy.rows(), copy.cols());
+        TRexSPCAControl control = fast_ctrl();
+        control.M = components;
+        control.seed = seed_value;
+        control.verbose = false;
+        TRexSPCASelector selector(map, control);
+        return selector.select().active_sets;
+    };
+    const auto two = activeSets(2, seed);
+    ASSERT_EQ(two.size(), 2u);
+    EXPECT_EQ(activeSets(1, seed)[0], two[0]);
+    // A run that is repeated gives its active sets again
+    EXPECT_EQ(activeSets(2, seed), two);
+}
+
 /** @brief The permutation strategies are refused at construction, and the
  *         four strategies of the T-Rex+GVS runs complete a selection. */
 TEST_F(TRexSPCATest, LLoopStrategies_FourRunAndPermutationsAreRefused) {

@@ -16,6 +16,7 @@
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
 #include "library_warnings.hpp"
+#include "pickle_support.hpp"
 
 // Core TRexSelector includes
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
@@ -128,6 +129,9 @@ public:
     virtual TRexResult select() {
         return trex_py::with_library_warnings([&]() { return selector_->select(); });
     }
+
+    /** @brief Whether select() can still run (TRexSelector::can_select()). */
+    bool can_select() const { return selector_->can_select(); }
 
     /** @brief Give X back before select() (idempotent; no-op after select()). */
     void restore() { selector_->restore(); }
@@ -515,6 +519,8 @@ inline void bind_trex_core(py::module& m_tsm) {
         .def_readonly("selected_var", &TRexResult::selected_var, "Selection indicator vector "
             "(length "
             "p; 1 = selected, 0 = not selected).")
+        .def_readonly("selected_indices", &TRexResult::selected_indices, "Indices of the selected "
+            "variables (0-based, rising): the positions of the ones of selected_var.")
         .def_readonly("v_thresh", &TRexResult::v_thresh,
             "Voting threshold applied to the relative occurrences to obtain the selection.")
         .def_readonly("R_mat", &TRexResult::R_mat,
@@ -544,7 +550,9 @@ inline void bind_trex_core(py::module& m_tsm) {
             "Calibrated relative occurrences that enter the FDP estimate (length p), at most 1 and "
             "possibly negative.")
         .def_readonly("voting_grid", &TRexResult::voting_grid,
-            "Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1 (1 - 1/K for an even K).");
+            "Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1 (1 - 1/K for an even K).")
+        .def(trex_py::pickle_of<TRexResult>(
+            TREX_PY_RESULT_MEMBERS));
 
     // Bind PyTRexSelector
     py::class_<PyTRexSelector>(m_tsm, "TRexSelector",
@@ -571,6 +579,10 @@ inline void bind_trex_core(py::module& m_tsm) {
              "select(), which restores X itself). A restored selector cannot run: "
              "select() then raises, construct a new one. Without it, an unselected "
              "selector gives X back only when it is garbage-collected.")
+        .def("can_select", &PyTRexSelector::can_select,
+             "Whether select() can still run. A selector runs once: True before a run, False after select(), also one "
+             "that ended with an error, and after restore() gave X back. For T-Rex+Tikhonov also False "
+             "after run_pilot_only().")
         .def("select", &PyTRexSelector::select, py::call_guard<py::gil_scoped_release>(),
              "Run the T-Rex algorithm and return a TRexResult. A selector runs once: select() gives X "
              "back when it ends, so a second call raises RuntimeError instead of running on a design that "

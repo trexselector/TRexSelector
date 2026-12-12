@@ -362,13 +362,13 @@ test_that("TRexScreeningSelector screening-specific fields have valid values", {
   expect_type(selector$corr_coef_used, "double")
   expect_true(selector$corr_coef_used >= 0.0)
 
-  # beta_mat and dummy_betas are matrices with positive dimensions
+  # avg_beta and dummy_betas are plain numeric vectors, as in the C++ library and the Python package
   bm <- selector$avg_beta
   db <- selector$dummy_betas
-  expect_true(is.matrix(bm))
-  expect_true(nrow(bm) > 0 && ncol(bm) > 0)
-  expect_true(is.matrix(db))
-  expect_true(nrow(db) > 0 && ncol(db) > 0)
+  expect_true(is.numeric(bm) && is.null(dim(bm)))
+  expect_length(bm, ncol(selector$Phi_mat))
+  expect_true(is.numeric(db) && is.null(dim(db)))
+  expect_gt(length(db), 0L)
 })
 
 
@@ -457,7 +457,9 @@ test_that("TRexScreeningSelector holds the fixed values of a screening run in th
   expect_false(sel$bootstrap_used)
   expect_identical(sel$confidence_level, 0)
   expect_identical(sel$corr_coef_used, 0)
-  expect_equal(dim(sel$avg_beta), c(p, 1L))
+  expect_null(dim(sel$avg_beta))
+  expect_length(sel$avg_beta, p)
+  expect_null(dim(sel$dummy_betas))
   expect_gt(length(sel$dummy_betas), 0L)
   expect_true(all(sel$dummy_betas != 0))
 

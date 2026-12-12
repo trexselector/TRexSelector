@@ -16,6 +16,7 @@
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
 #include "library_warnings.hpp"
+#include "pickle_support.hpp"
 
 // trex includes
 #include <trex_selector_methods/ad/trex_da/trex_da.hpp>
@@ -169,8 +170,8 @@ inline void bind_trex_da(py::module& m) {
         .def_readonly("da_method_used", &TRexDAResult::da_method_used, "Dependency-aware method of the run. "
             "PRIOR_GROUPS when prior groups were supplied.")
         .def_readonly("corr_coef_used", &TRexDAResult::corr_coef_used, "Correlation coefficient of the "
-            "methods AR1 and EQUI: the supplied value, or the estimate from the data when -2 requested it. The "
-            "other methods do not use it and return the value of the control.")
+            "methods AR1 and EQUI: the supplied value, or the estimate from the data when -2 requested it. 0 "
+            "for the other methods, which use no coefficient, and before a run.")
         .def_readonly("FDP_hat_array_bt", &TRexDAResult::FDP_hat_array_bt, "FDP estimates of "
             "the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row per "
             "stopping time (T_stop) and one column per voting level (voting_grid). Empty for AR1 and EQUI.")
@@ -180,7 +181,11 @@ inline void bind_trex_da(py::module& m) {
         .def_readonly("R_array_bt", &TRexDAResult::R_array_bt, "Numbers of selected variables "
             "of the methods BT, NN and PRIOR_GROUPS: one matrix per correlation threshold (rho_grid), with one row "
             "per stopping time that can be selected (T_stop - 1) and one column per voting level (voting_grid). "
-            "Empty for AR1 and EQUI.");
+            "Empty for AR1 and EQUI.")
+        .def(trex_py::pickle_of<TRexDAResult>(
+            TREX_PY_RESULT_MEMBERS, &TRexDAResult::rho_thresh, &TRexDAResult::rho_grid,
+            &TRexDAResult::da_method_used, &TRexDAResult::corr_coef_used, &TRexDAResult::FDP_hat_array_bt,
+            &TRexDAResult::Phi_array_bt, &TRexDAResult::R_array_bt));
 
     py::class_<PyTRexDASelector, PyTRexSelector>(m, "TRexDASelector",
         "Dependency-aware T-Rex selector (T-Rex+DA): variable selection for dependent variables that\n"

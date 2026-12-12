@@ -10,6 +10,59 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-12
 
+#### Fix: The selectors and their results agree in C++, R and Python, a Python result prints and pickles
+
+- Step 4b of notes/plan/harmony_fixes.md, the selectors and their results: the points C6 to C11 of
+  notes/research/harmony_audit/OPEN_POINTS.md with Q9 and Q10. His word of 2026-12-12 on the six open choices
+  and on the state query is in notes/research/harmony_audit/STEP4_STATE.md. C12 (`estimated_FDR` of the
+  biobank result) and C13 (accessors on one surface) are settled without a change by his word.
+- `selected_indices` in a result (Q9). `TRexResult` and its four derived results hold the indices of the
+  selected variables beside the 0/1 vector `selected_var`, counted from 0 in C++ and Python and from 1 in R.
+  The free function `selected_indices_of()` in trex.hpp builds the list, `store_results()` and `get_result()`
+  of the base fill it, and every place that writes the selection of a result writes the list with it.
+- The seed of a component of T-Rex+SPCA (Q10). Component m (0-based) runs its T-Rex+GVS selection with
+  `seed + m`, wrapped to a non-negative int, through `component_seed()`, as `phenotype_seed()` of the biobank
+  screening does. Before, a hash that no binding gave derived it, so a component could not be repeated alone
+  in R and Python. A seeded run draws other dummies than in 2.0.3 and 1.0.3.
+- "Not set" and "not used" (C11). `lambda2_used` of T-Rex+GVS is -1 before a run, as for T-Rex+Tikhonov. It
+  was 0, which a user can supply. `corr_coef_used` of T-Rex+DA is 0 before a run and for BT, NN and prior
+  groups, as for TREX of T-Rex+Screening. It was the value of the control, -2 by default.
+- `can_select()` (C10, his word on the form). The seven selectors tell whether `select()` can still run:
+  false after a run, also a failed one, after `restore()` gave X back and after `run_pilot_only()`. C++
+  reads its two flags, and R and Python bind it. The R print read `T_stop == 0` and said "Not run yet" for a
+  selector that can no longer run. It reads `can_select()` now and says so.
+- The shapes and types of R (C8, C9). `avg_beta` and `dummy_betas` of T-Rex+Screening are plain vectors, as
+  in C++ and Python, where 2.0.3 gave one-column matrices. The 14 count elements of the records are integers
+  (the pilot record and its pick, `counts` of a power rule and `T_stop` of its probes, `phenotype_index`),
+  where 2.0.3 gave doubles. `dummy_tag` is at most 2^30 and fits.
+- Python releases the GIL (C6) on `select()` of T-Rex+SPCA and on the two power rules, as on the six other
+  selectors. Their bodies touch no Python object, and the bridge of the warnings takes the GIL itself.
+- Python prints and pickles (C7). The seven selectors print their class, the size of the data, the target
+  and after a run the selection and the stopping times, in the lines of the R print with indices from 0. The
+  14 result and record classes print their class and one line per field, in the order of the C++ structure
+  (_printing.py, installed before the old names, so an old field name is no field). The same 14 classes
+  pickle: the state is the tuple of the fields, built from the member pointers that the binding lists
+  (pickle_support.hpp, `pickle_of()`), with copies, so a result comes back from a worker process.
+- Tests. C++: the index list on every path that sets a selection, the two "not set" values with the four DA
+  methods, the seed of a component and its first component. R: the record with `selected_indices`, the three
+  states of the print with `can_select()` for the seven selectors, the two vectors, the integer counts, the
+  values of C11, the seed of T-Rex+SPCA. Seven expectations that pinned a double count pin an integer. Python:
+  the same, the round trip of each of the 14 classes through pickle and copy field by field, their print,
+  and the GIL by a second thread that runs only if the call gives the GIL up. That test fails on the wheel of
+  610d0f23 for T-Rex+SPCA and the GVS rule, and for the Tikhonov rule once its control is built in front of
+  the call. The claims on 2.0.3 are run (notes/research/harmony_audit/probes/step4b_claims_2_0_3.R). The
+  print of a selector and `get_result()` are new in 2.1.0, so C10 and Q9 change no released behavior of R.
+  C++ 880, Python 1,340, R 4,522, all without a warning.
+- Round ad on the working tree (2026-12-12, build_2026-12-12c, logs in
+  notes/tools/platform/logs_round_ad_worktree_610d0f23_2026-12-12) was green on all eight steps: C++ 880 of
+  880 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,522 on macOS and 4,507 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,340 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning. Its guide step drew Figure 2 of the T-Rex+SPCA page of
+  the C++ guide again (trex_spca_loadings.png), because a seeded run draws other dummies now. No build and
+  no test reads the figure. The R count of test-trex_spca.R depends on the active sets, so it moved by
+  another number on libstdc++ (115 for 118 on Ubuntu) than on libc++.
+
 #### Fix: The T-solvers have one surface in C++, R and Python, Python keeps a timeout inside write()
 
 - Step 4a of notes/plan/harmony_fixes.md, the T-solver bindings: the points C1 to C5 of

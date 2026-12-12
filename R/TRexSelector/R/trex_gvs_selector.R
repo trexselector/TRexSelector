@@ -126,7 +126,7 @@
   ),
   active = list(
     #' @field lambda2_used \code{lambda2} of the last \code{select()}: the supplied value,
-    #'   or the pick of the cross-validation rule \code{lambda2_method}.
+    #'   or the pick of the cross-validation rule \code{lambda2_method}. \code{-1} before a run.
     lambda2_used = function(value) {
       if (!missing(value)) {
         stop("Field is read-only.")

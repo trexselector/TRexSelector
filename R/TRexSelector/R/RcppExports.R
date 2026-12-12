@@ -1072,6 +1072,12 @@ trex_biobank_screening_2d_mmap_create <- function(X_ptr, Y, biobank_control_list
     .Call(`_TRexSelector_trex_biobank_screening_2d_mmap_create`, X_ptr, Y, biobank_control_list)
 }
 
+#' @title Whether select() can still run
+#' @noRd
+trex_biobank_screening_can_select <- function(r_ptr) {
+    .Call(`_TRexSelector_trex_biobank_screening_can_select`, r_ptr)
+}
+
 #' @title The statistics of biobank records, as get_statistics() of C++ computes them
 #' @noRd
 trex_biobank_screening_get_statistics <- function(r_ptr, records) {
@@ -1393,6 +1399,12 @@ trex_selector_get_voting_threshold <- function(r_ptr) {
     .Call(`_TRexSelector_trex_selector_get_voting_threshold`, r_ptr)
 }
 
+#' @title Whether select() can still run
+#' @noRd
+trex_selector_can_select <- function(r_ptr) {
+    .Call(`_TRexSelector_trex_selector_can_select`, r_ptr)
+}
+
 #' @title Get Stopping Time T
 #' @noRd
 trex_selector_get_t_stop <- function(r_ptr) {
@@ -1507,6 +1519,12 @@ trex_spca_create <- function(X, spca_ctrl_list) {
 #' @noRd
 trex_spca_mmap_create <- function(X_ptr, spca_ctrl_list) {
     .Call(`_TRexSelector_trex_spca_mmap_create`, X_ptr, spca_ctrl_list)
+}
+
+#' @title Whether select() can still run
+#' @noRd
+trex_spca_can_select <- function(r_ptr) {
+    .Call(`_TRexSelector_trex_spca_can_select`, r_ptr)
 }
 
 #' @title Run the T-Rex sparse PCA selection

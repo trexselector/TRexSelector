@@ -152,7 +152,7 @@ IntegerVector convert_indices_1based(const std::vector<std::size_t>& cpp_indices
 // back one TRexBiobankScreeningResult (1-D) or a list of them (matrix).
 List biobank_result_to_record(const TRexBiobankScreeningResult& res) {
     List out = List::create(
-        Named("phenotype_index") = res.phenotype_index + 1, // 1-based for R
+        Named("phenotype_index") = static_cast<int>(res.phenotype_index) + 1, // 1-based for R
         Named("selected_indices") = convert_indices_1based(res.selected_indices),
         Named("estimated_FDR") = res.estimated_FDR,
         Named("method_used") = res.method_used,
@@ -164,6 +164,15 @@ List biobank_result_to_record(const TRexBiobankScreeningResult& res) {
     );
     out.attr("class") = CharacterVector::create("TRexBiobankScreeningResult", "trex_record");
     return out;
+}
+
+//' @title Whether select() can still run
+//' @noRd
+// [[Rcpp::export]]
+bool trex_biobank_screening_can_select(
+    XPtr<RTRexBiobankScreeningSelector> r_ptr // NOLINT(performance-unnecessary-value-param)
+) {
+    return r_ptr->get()->can_select();
 }
 
 //' @title The statistics of biobank records, as get_statistics() of C++ computes them

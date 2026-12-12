@@ -384,6 +384,13 @@ public:
      */
     std::vector<TRexBiobankScreeningResult> select();
 
+    /**
+     * @brief Whether select() can still run. A selector runs once.
+     *
+     * @return True before a run. False after select(), also one that ended with an exception.
+     */
+    bool can_select() const noexcept { return !has_run_; }
+
 
     // ======================================================================
     // Public Getters and Structures

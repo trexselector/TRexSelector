@@ -120,11 +120,11 @@ selection.}
     \item{\code{corr_coef_used}}{Correlation coefficient of the dependency-aware variants:
 the supplied value, or the estimate from the data. 0 for "TREX".}
 
-    \item{\code{avg_beta}}{Coefficients of the variables, averaged over the K experiments (one
-per variable, a p x 1 matrix).}
+    \item{\code{avg_beta}}{Coefficients of the variables, averaged over the K experiments, a numeric
+vector with one entry per variable.}
 
     \item{\code{dummy_betas}}{Non-zero coefficients of the dummies, collected over the K
-experiments. They are the sample of the bootstrap.}
+experiments, a numeric vector. They are the sample of the bootstrap.}
   }
   \if{html}{\out{</div>}}
 }
@@ -139,6 +139,7 @@ experiments. They are the sample of the bootstrap.}
 }
 \if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
+  <li><span class="pkg-link" data-pkg="TRexSelector" data-topic="TRexSelector" data-id="can_select"><a href='../../TRexSelector/html/TRexSelector.html#method-TRexSelector-can_select'><code>TRexSelector$can_select()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="TRexSelector" data-topic="TRexSelector" data-id="restore"><a href='../../TRexSelector/html/TRexSelector.html#method-TRexSelector-restore'><code>TRexSelector$restore()</code></a></span></li>
 </ul>
 </details>}}

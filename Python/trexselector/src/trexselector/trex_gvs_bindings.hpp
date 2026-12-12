@@ -20,6 +20,7 @@
 #include <pybind11/stl.h>
 #include "control_init.hpp"
 #include "library_warnings.hpp"
+#include "pickle_support.hpp"
 
 // trex includes
 #include <ml_methods/model_selection/lambda2_cv_diagnostics.hpp>
@@ -155,7 +156,20 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readonly("boundary_pick", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::boundary_pick,
             "at_grid_edge "
             ""
-            "or profile_at_edge: the selector warned once and returned the pick unchanged.");
+            "or profile_at_edge: the selector warned once and returned the pick unchanged.")
+        .def(trex_py::pickle_of<trex::ml_methods::model_selection::Lambda2CVDiagnostics>(
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::ran,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::seconds,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::num_profile_at_edge,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::support_cap,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::dfmax_ratio,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::low_dimensional,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::grid_index,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::grid_size,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::at_grid_edge,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::profile_at_edge,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::profile_at_support_cap,
+            &trex::ml_methods::model_selection::Lambda2CVDiagnostics::boundary_pick));
 
     py::enum_<GVSLambda2Method>(m, "GVSLambda2Method", "Rule for auto-selecting the ridge parameter lambda2 "
         "when lambda2 < 0.")
@@ -235,7 +249,8 @@ inline void bind_trex_gvs(py::module& m) {
         ""
         "extended with GVS-specific fields.")
         .def_readonly("lambda2_used", &TRexGVSResult::lambda2_used, "lambda2 of the last "
-            "select(): the supplied value, or the pick of the cross-validation rule lambda2_method.")
+            "select(): the supplied value, or the pick of the cross-validation rule lambda2_method. -1 before "
+            "a run.")
         .def_readonly("gvs_type", &TRexGVSResult::gvs_type, "Penalty of the grouped selection "
             "that was applied, EN or IEN.")
         .def_readonly("num_groups", &TRexGVSResult::num_groups, "Number of groups M, "
@@ -249,7 +264,11 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readonly("group_labels", &TRexGVSResult::group_labels, "Names of the groups "
             "(length num_groups), or an empty list when none were supplied.")
         .def_readonly("lambda2_cv_diagnostics", &TRexGVSResult::lambda2_cv_diagnostics, "Health record of the lambda2 "
-            "tuner (Lambda2CVDiagnostics).");
+            "tuner (Lambda2CVDiagnostics).")
+        .def(trex_py::pickle_of<TRexGVSResult>(
+            TREX_PY_RESULT_MEMBERS, &TRexGVSResult::lambda2_used, &TRexGVSResult::gvs_type,
+            &TRexGVSResult::num_groups, &TRexGVSResult::hc_linkage_used, &TRexGVSResult::assigned_groups,
+            &TRexGVSResult::group_labels, &TRexGVSResult::lambda2_cv_diagnostics));
 
     py::class_<PyTRexGVSSelector, PyTRexSelector>(m, "TRexGVSSelector",
         "T-Rex selector for grouped variable selection (T-Rex+GVS): variable selection for groups of\n"

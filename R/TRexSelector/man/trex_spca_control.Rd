@@ -245,9 +245,9 @@ memory-mapped design must be open in \code{"READ_WRITE"} mode; under
 \item{precentered}{No effect here: T-Rex+SPCA centers \code{X} in every run, so its T-Rex+GVS runs
 always take centered data.}
 
-\item{seed}{Random seed (default: -1). A seed of 0 or more makes the run reproducible, and each
-component runs with its own seed derived from it. A negative seed gives a run that is not
-reproducible.}
+\item{seed}{Random seed (default: -1). A seed of 0 or more makes the run reproducible, and
+component m runs its T-Rex+GVS selection with \code{seed + m - 1}, so the first component
+takes the seed itself. A negative seed gives a run that is not reproducible.}
 
 \item{verbose}{Whether to print one line per component (default: FALSE). The T-Rex+GVS runs stay
 quiet. The lines go to the console one at a time, so \code{capture.output()} and \code{sink()}

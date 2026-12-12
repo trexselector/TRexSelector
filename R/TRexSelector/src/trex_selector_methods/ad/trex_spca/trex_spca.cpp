@@ -11,6 +11,8 @@
 // std includes
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <stdexcept>
 #include <string>
@@ -172,6 +174,21 @@ TRexSPCASelector::~TRexSPCASelector() {
 
 
 // ==============================================================================
+// Seed per component
+// ==============================================================================
+
+int TRexSPCASelector::component_seed(std::size_t component_index) const {
+    // A negative seed lets every selection draw its own entropy.
+    if (seed_ < 0) { return seed_; }
+
+    // seed + index, wrapped so that it stays a non-negative int.
+    const std::uint64_t shifted =
+        static_cast<std::uint64_t>(seed_) + static_cast<std::uint64_t>(component_index);
+    return static_cast<int>(shifted % 2147483648ULL);
+}
+
+
+// ==============================================================================
 // TRexSPCASelector::select
 // ==============================================================================
 
@@ -229,12 +246,9 @@ const TRexSPCAResult& TRexSPCASelector::select() {
 
         // 3. Run TRexGVSSelector on z_m ~ X.
         //    TRexGVSSelector copies y internally, so z_m is not mutated.
-        //    Seed: per-PC variation when seed_ >= 0; hardware entropy when seed_ < 0.
+        //    Seed: seed_ + m when seed_ >= 0; hardware entropy when seed_ < 0.
         Eigen::VectorXd z_m = ord_pca.Z.col(m);
-        const int seed_pc = (seed_ >= 0)
-            ? static_cast<int>(trex::utils::datageneration::dummygen::mix_seed(
-                static_cast<std::uint32_t>(seed_), m) & 0x7FFFFFFFu)
-            : -1;
+        const int seed_pc = component_seed(static_cast<std::size_t>(m));
 
         // gvs_type is EN and solver_type TENET_AUG or TENET, both checked in the constructor
         tg::TRexGVSControl gvs_control = spca_control_;   // the GVS part of the control

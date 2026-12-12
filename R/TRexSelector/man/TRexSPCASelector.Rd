@@ -119,6 +119,7 @@ support.}
   \itemize{
     \item \href{#method-TRexSPCASelector-initialize}{\code{TRexSPCASelector$new()}}
     \item \href{#method-TRexSPCASelector-get_result}{\code{TRexSPCASelector$get_result()}}
+    \item \href{#method-TRexSPCASelector-can_select}{\code{TRexSPCASelector$can_select()}}
     \item \href{#method-TRexSPCASelector-select}{\code{TRexSPCASelector$select()}}
     \item \href{#method-TRexSPCASelector-clone}{\code{TRexSPCASelector$clone()}}
   }
@@ -166,6 +167,22 @@ the matrices and vectors are empty.
   }
   \subsection{Returns}{
     A list of class \code{TRexSPCAResult}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TRexSPCASelector-can_select"></a>}}
+\if{latex}{\out{\hypertarget{method-TRexSPCASelector-can_select}{}}}
+\subsection{\code{TRexSPCASelector$can_select()}}{
+  Whether \code{select()} can still run. A selector runs once.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TRexSPCASelector$can_select()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{TRUE} before a run. \code{FALSE} after \code{select()}, also one that
+ended with an error.
   }
 }
 

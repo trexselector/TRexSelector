@@ -91,7 +91,7 @@ Other T-Rex selectors and controls:
     \item{\code{hc_method_used}}{The old name of \code{hc_linkage_used}, deprecated. It warns and gives the new field.}
 
     \item{\code{lambda2_used}}{\code{lambda2} of the last \code{select()}: the supplied value,
-or the pick of the cross-validation rule \code{lambda2_method}.}
+or the pick of the cross-validation rule \code{lambda2_method}. \code{-1} before a run.}
 
     \item{\code{lambda2_cv_diagnostics}}{Health record of the lambda2 tuner of
 the last \code{select()}: a list of class \code{Lambda2CVDiagnostics}
@@ -142,6 +142,7 @@ supplied, else the linkage of the clustering, \code{"single"},
 }
 \if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
+  <li><span class="pkg-link" data-pkg="TRexSelector" data-topic="TRexSelector" data-id="can_select"><a href='../../TRexSelector/html/TRexSelector.html#method-TRexSelector-can_select'><code>TRexSelector$can_select()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="TRexSelector" data-topic="TRexSelector" data-id="restore"><a href='../../TRexSelector/html/TRexSelector.html#method-TRexSelector-restore'><code>TRexSelector$restore()</code></a></span></li>
 </ul>
 </details>}}

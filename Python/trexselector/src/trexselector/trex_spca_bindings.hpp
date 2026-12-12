@@ -19,6 +19,7 @@
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
 #include "library_warnings.hpp"
+#include "pickle_support.hpp"
 
 // trex_spca include
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
@@ -80,6 +81,9 @@ public:
 
     /** @brief Run the T-Rex sparse PCA selection. */
     void select() { trex_py::with_library_warnings([&]() { selector_->select(); }); }
+
+    /** @brief Whether select() can still run (TRexSPCASelector::can_select()). */
+    bool can_select() const { return selector_->can_select(); }
 
     /** @brief The result of the last select() call, which the binding hands to Python as a copy. Its fields
      *  are empty before select(). */
@@ -181,7 +185,10 @@ inline void bind_trex_spca(py::module& m) {
                        "Cumulative adjusted explained variance as a fraction of the total variance of "
                        "the centered X (length M), between 0 and 1. It is not the PEV of Definition 1 "
                        "of the paper, whose denominator (signal EV plus mixed EV) needs the true "
-                       "support.");
+                       "support.")
+        .def(trex_py::pickle_of<TRexSPCAResult>(
+            &TRexSPCAResult::Z, &TRexSPCAResult::V, &TRexSPCAResult::active_sets,
+            &TRexSPCAResult::adjusted_explained_variance, &TRexSPCAResult::cumulative_explained_variance));
 
 
     // =========================================================================
@@ -227,7 +234,7 @@ inline void bind_trex_spca(py::module& m) {
              "during select() and restored on return. The control holds M, the number of sparse "
              "principal components, 1 to min(n, p), and tFDR, the target FDR level of each component, "
              "in [0, 1]. A negative seed of the control (default: -1) gives a run that is not "
-             "reproducible, and each component runs with its own seed derived from it. verbose prints "
+             "reproducible, and component m (0-based) runs its T-Rex+GVS selection with seed + m. verbose prints "
              "one line per component (default: False), and the T-Rex+GVS runs stay quiet.")
         .def(py::init<const DesignArray&, const TRexSPCAControl&>(),
              py::arg("X").noconvert(),
@@ -235,8 +242,11 @@ inline void bind_trex_spca(py::module& m) {
              py::keep_alive<1, 2>(),
              "A design that is not writable is refused with ValueError: the selector centers the "
              "design in place and restores it on return, whatever the scaling mode.")
-        .def("select",    &PyTRexSPCASelector::select,
-             "Run the T-Rex sparse PCA selection.")
+        .def("select",    &PyTRexSPCASelector::select, py::call_guard<py::gil_scoped_release>(),
+             "Run the T-Rex sparse PCA selection. The GIL is released while it runs.")
+        .def("can_select", &PyTRexSPCASelector::can_select,
+             "Whether select() can still run. A selector runs once: True before a run, False after select(), also one "
+             "that ended with an error.")
         .def("get_result", &PyTRexSPCASelector::get_result, py::return_value_policy::copy,
              "The TRexSPCAResult of the last select(), as a copy that Python owns: its arrays stay "
              "valid when the selector runs again or is gone, and nothing reaches back into the selector.");

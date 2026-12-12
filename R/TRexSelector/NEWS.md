@@ -224,6 +224,23 @@
   and has the class `std::logic_error`.
 * `$save()` of a T-solver with `verbose = TRUE` prints its line, such as "[Info] [TLASSO] saved to '<file>'",
   as the C++ library and the Python package do. 2.0.3 printed nothing there.
+* `avg_beta` and `dummy_betas` of `trex_screening_selector()` are plain numeric vectors, as in the C++
+  library and the Python package. In 2.0.3 `beta_mat`, the old name of `avg_beta`, and `dummy_betas` were
+  matrices with one column.
+* A count of a record is an integer, as a count of a selector such as `T_stop` is. This holds for `K_pilot`,
+  `T_pilot`, `L_0`, `dummy_tag`, `counts`, `calibrated`, `group_majority`, `groups_qualifying` and
+  `curve_majority` of the pilot record, for `max_num_selected` and `num_ties` of its pick, for `counts` of a
+  power rule and `T_stop` of its probes, and for `phenotype_index` of a biobank record. In 2.0.3 they were
+  doubles, so a comparison such as `identical(pilot$K_pilot, 5)` needs `5L` now.
+* A field of a result that is not set or not used has one value in the sibling results. `lambda2_used` of
+  `trex_gvs_selector()` is -1 before a run, as for `trex_tikhonov_selector()`, where 2.0.3 gave 0, which is
+  also a value that a user can supply. `corr_coef_used` of `trex_da_selector()` is 0 before a run and for the
+  methods `"BT"`, `"NN"` and `"PRIOR_GROUPS"`, which use no coefficient, as for `"TREX"` of
+  `trex_screening_selector()`. 2.0.3 gave the value of the control there, -2 by default.
+* `trex_spca_selector()` runs component m with `seed + m - 1`, so the first component takes the seed itself,
+  as the biobank screening runs phenotype i with `seed + i - 1`. 2.0.3 derived the seed of each component
+  with a hash that no function of the package gave. A seeded run draws other dummies than in 2.0.3, so its
+  result can differ.
 
 ## Fixed
 
@@ -410,6 +427,13 @@
   the reference threshold.
 * The selector objects print one line with the class, n, p and the target FDR, then the selection and the
   stopping times. The results and the records print their class and one line per element.
+* Every selector has `$can_select()`, which tells whether `$select()` can still run. A selector runs once,
+  so it is `FALSE` after `$select()`, also one that ended with an error, after `$restore()` gave `X` back
+  and after `$run_pilot_only()` of `trex_tikhonov_selector()`. The print of a selector reads it and says
+  that such a selector can no longer run. The C++ library and the Python package have the same method.
+* The result of `$get_result()` holds `selected_indices`, the indices of the selected variables counted from
+  1, beside the logical vector `selected_var`. The results of the C++ library and of the Python package
+  hold the same field, counted from 0.
 * `$get_statistics(results)` of the biobank screening returns the statistics of the records of
   `$select()` as a `TRexBiobankScreeningStatistics`, as the C++ library and the Python package do.
 * `mem_release_residency()` writes the changed pages of a memory-mapped matrix to its file and lets the

@@ -204,7 +204,7 @@ extern Rcpp::List lambda2_cv_diagnostics_to_list(
     const trex::ml_methods::model_selection::Lambda2CVDiagnostics& d);
 
 
-/** @brief A G x T count table (vector of per-grid-point rows) as an R matrix. */
+/** @brief A G x T table of numbers (vector of per-grid-point rows) as an R matrix. */
 template <typename T>
 static Rcpp::NumericMatrix rows_to_matrix(const std::vector<std::vector<T>>& rows) {
     const int G = static_cast<int>(rows.size());
@@ -214,6 +214,19 @@ static Rcpp::NumericMatrix rows_to_matrix(const std::vector<std::vector<T>>& row
         for (int t = 0; t < Tn; ++t) {
             m(g, t) = static_cast<double>(rows[static_cast<std::size_t>(g)]
                                                [static_cast<std::size_t>(t)]);
+        }
+    }
+    return m;
+}
+
+/** @brief A G x T count table as an integer matrix of R: a count is std::size_t in C++. */
+static Rcpp::IntegerMatrix count_rows_to_matrix(const std::vector<std::vector<std::size_t>>& rows) {
+    const int G = static_cast<int>(rows.size());
+    const int Tn = (G > 0) ? static_cast<int>(rows[0].size()) : 0;
+    Rcpp::IntegerMatrix m(G, Tn);
+    for (int g = 0; g < G; ++g) {
+        for (int t = 0; t < Tn; ++t) {
+            m(g, t) = static_cast<int>(rows[static_cast<std::size_t>(g)][static_cast<std::size_t>(t)]);
         }
     }
     return m;
@@ -292,8 +305,8 @@ Rcpp::List trex_tikhonov_get_lambda2_cv_diagnostics(
 static Rcpp::List pick_info_to_list(const Lambda2PickInfo& p) {
     Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("index")            = static_cast<int>(p.index) + 1,  // 1-based
-        Rcpp::Named("max_num_selected") = static_cast<double>(p.max_num_selected),
-        Rcpp::Named("num_ties")         = static_cast<double>(p.num_ties));
+        Rcpp::Named("max_num_selected") = static_cast<int>(p.max_num_selected),
+        Rcpp::Named("num_ties")         = static_cast<int>(p.num_ties));
     out.attr("class") = Rcpp::CharacterVector::create("Lambda2PickInfo", "trex_record");
     return out;
 }
@@ -302,9 +315,9 @@ static Rcpp::List pick_info_to_list(const Lambda2PickInfo& p) {
 /** @brief The record of the lambda_2 pilot as an R list, the pick 1-based. */
 static Rcpp::List pilot_result_to_list(const Lambda2PilotResult& r) {
     auto counts = [](const std::vector<std::size_t>& v) {
-        Rcpp::NumericVector out(v.size());
+        Rcpp::IntegerVector out(v.size());
         for (std::size_t i = 0; i < v.size(); ++i) {
-            out[static_cast<R_xlen_t>(i)] = static_cast<double>(v[i]);
+            out[static_cast<R_xlen_t>(i)] = static_cast<int>(v[i]);
         }
         return out;
     };
@@ -323,7 +336,7 @@ static Rcpp::List pilot_result_to_list(const Lambda2PilotResult& r) {
     put("grid",              Rcpp::wrap(r.grid));
     put("grid_scale",        Rcpp::wrap(r.grid_scale));
     put("counts",            counts(r.counts));
-    put("curve_majority",    rows_to_matrix(r.curve_majority));
+    put("curve_majority",    count_rows_to_matrix(r.curve_majority));
     put("curve_soft",        rows_to_matrix(r.curve_soft));
     put("calibrated",        counts(r.calibrated));
     put("group_majority",    counts(r.group_majority));
@@ -334,10 +347,10 @@ static Rcpp::List pilot_result_to_list(const Lambda2PilotResult& r) {
     put("pick",              pick_info_to_list(r.pick));
     put("at_lower_end",      Rcpp::wrap(r.at_lower_end));
     put("at_upper_end",      Rcpp::wrap(r.at_upper_end));
-    put("K_pilot",           Rcpp::wrap(static_cast<double>(r.K_pilot)));
-    put("T_pilot",           Rcpp::wrap(static_cast<double>(r.T_pilot)));
-    put("L_0",               Rcpp::wrap(static_cast<double>(r.L_0)));
-    put("dummy_tag",         Rcpp::wrap(static_cast<double>(r.dummy_tag)));
+    put("K_pilot",           Rcpp::wrap(static_cast<int>(r.K_pilot)));
+    put("T_pilot",           Rcpp::wrap(static_cast<int>(r.T_pilot)));
+    put("L_0",               Rcpp::wrap(static_cast<int>(r.L_0)));
+    put("dummy_tag",         Rcpp::wrap(static_cast<int>(r.dummy_tag)));   // at most 2^30
     put("seconds",           Rcpp::wrap(r.seconds));
     out.attr("names") = names;
     out.attr("class") = Rcpp::CharacterVector::create("Lambda2PilotResult", "trex_record");
@@ -394,17 +407,17 @@ static Rcpp::List power_rule_result_to_list(const Lambda2PowerRuleResult& r) {
     };
     const auto G = static_cast<R_xlen_t>(r.probes.size());
     Rcpp::List          probes(G);
-    Rcpp::NumericVector counts(G);
+    Rcpp::IntegerVector counts(G);
     for (R_xlen_t k = 0; k < G; ++k) {
         const Lambda2Probe& pr = r.probes[static_cast<std::size_t>(k)];
         Rcpp::List probe = Rcpp::List::create(
             Rcpp::Named("lambda2")          = pr.lambda2,
             Rcpp::Named("selected_indices") = one_based(pr.selected_indices),
-            Rcpp::Named("T_stop")           = static_cast<double>(pr.T_stop),
+            Rcpp::Named("T_stop")           = static_cast<int>(pr.T_stop),
             Rcpp::Named("seconds")          = pr.seconds);
         probe.attr("class") = Rcpp::CharacterVector::create("Lambda2Probe", "trex_record");
         probes[k] = probe;
-        counts[k] = static_cast<double>(pr.selected_indices.size());
+        counts[k] = static_cast<int>(pr.selected_indices.size());
     }
     // counts and selection are the methods counts() and selection() of C++ and Python
     Rcpp::List out = Rcpp::List::create(

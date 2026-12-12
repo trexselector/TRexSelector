@@ -122,6 +122,13 @@
       }
     },
 
+    #' @description Whether \code{select()} can still run. A selector runs once.
+    #' @return \code{TRUE} before a run. \code{FALSE} after \code{select()}, also one that
+    #'   ended with an error.
+    can_select = function() {
+      trex_biobank_screening_can_select(private$ptr)
+    },
+
     #' @description Run the Biobank Screening algorithm. A selector runs once, as the other
     #'   T-Rex selectors: a second call stops with an error.
     #'

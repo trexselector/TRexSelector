@@ -84,6 +84,7 @@ Other T-Rex selectors and controls:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-TRexBiobankScreeningSelector-initialize}{\code{TRexBiobankScreeningSelector$new()}}
+    \item \href{#method-TRexBiobankScreeningSelector-can_select}{\code{TRexBiobankScreeningSelector$can_select()}}
     \item \href{#method-TRexBiobankScreeningSelector-select}{\code{TRexBiobankScreeningSelector$select()}}
     \item \href{#method-TRexBiobankScreeningSelector-get_statistics}{\code{TRexBiobankScreeningSelector$get_statistics()}}
     \item \href{#method-TRexBiobankScreeningSelector-clone}{\code{TRexBiobankScreeningSelector$clone()}}
@@ -128,6 +129,22 @@ holds the target \code{tFDR} of the fallback T-Rex selector, the \code{seed} (ph
 \code{verbose}.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TRexBiobankScreeningSelector-can_select"></a>}}
+\if{latex}{\out{\hypertarget{method-TRexBiobankScreeningSelector-can_select}{}}}
+\subsection{\code{TRexBiobankScreeningSelector$can_select()}}{
+  Whether \code{select()} can still run. A selector runs once.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TRexBiobankScreeningSelector$can_select()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{TRUE} before a run. \code{FALSE} after \code{select()}, also one that
+ended with an error.
   }
 }
 

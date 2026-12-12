@@ -17,6 +17,7 @@
 #include <pybind11/stl.h>
 #include "control_init.hpp"
 #include "library_warnings.hpp"
+#include "pickle_support.hpp"
 
 // trex includes
 #include <trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp>
@@ -159,6 +160,9 @@ public:
     /**
      * @brief Execute the Biobank Screening mapping for the loaded phenotype.
      */
+    /** @brief Whether select() can still run (TRexBiobankScreeningSelector::can_select()). */
+    bool can_select() const { return selector_->can_select(); }
+
     TRexBiobankScreeningResult screen_phenotype() {
         return trex_py::with_library_warnings([&]() { return selector_->screen_phenotype(); });
     }
@@ -233,7 +237,14 @@ inline void bind_trex_screening_biobanks(py::module& m) {
             "method gave the final selection.")
         .def_readonly("fallback_used", &TRexBiobankScreeningResult::fallback_used,
             "True if the fallback T-Rex selector gave the final selection. estimated_FDR then holds the target "
-            "level and not an estimate.");
+            "level and not an estimate.")
+        .def(trex_py::pickle_of<TRexBiobankScreeningResult>(
+            &TRexBiobankScreeningResult::phenotype_index, &TRexBiobankScreeningResult::selected_indices,
+            &TRexBiobankScreeningResult::estimated_FDR, &TRexBiobankScreeningResult::method_used,
+            &TRexBiobankScreeningResult::estimated_FDR_ordinary,
+            &TRexBiobankScreeningResult::estimated_FDR_bootstrap,
+            &TRexBiobankScreeningResult::selected_indices_ordinary,
+            &TRexBiobankScreeningResult::selected_indices_bootstrap, &TRexBiobankScreeningResult::fallback_used));
 
     py::class_<TRexBiobankScreeningStatistics>(m, "TRexBiobankScreeningStatistics", "Summary statistics of "
         "results of the biobank screening, from get_statistics().")
@@ -249,7 +260,11 @@ inline void bind_trex_screening_biobanks(py::module& m) {
             "Average of estimated_FDR over the phenotypes: the estimates of the screening results and "
             "the target level of the fallback results.")
         .def_readonly("avg_num_selected", &TRexBiobankScreeningStatistics::avg_num_selected,
-            "Average number of selected variables over the phenotypes.");
+            "Average number of selected variables over the phenotypes.")
+        .def(trex_py::pickle_of<TRexBiobankScreeningStatistics>(
+            &TRexBiobankScreeningStatistics::num_phenotypes, &TRexBiobankScreeningStatistics::num_ordinary_used,
+            &TRexBiobankScreeningStatistics::num_bootstrap_used, &TRexBiobankScreeningStatistics::num_trex_used,
+            &TRexBiobankScreeningStatistics::avg_estimated_FDR, &TRexBiobankScreeningStatistics::avg_num_selected));
 
     py::class_<PyBiobankScreenTRex>(m, "TRexBiobankScreeningSelector",
         "Biobank screening with the T-Rex selector: per phenotype the fast screening\n"
@@ -319,6 +334,9 @@ inline void bind_trex_screening_biobanks(py::module& m) {
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              ("Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. " +
               kReaderSelectorDoc).c_str())
+        .def("can_select", &PyBiobankScreenTRex::can_select,
+             "Whether select() can still run. A selector runs once: True before a run, False after select(), also one "
+             "that ended with an error.")
         .def("screen_phenotype", &PyBiobankScreenTRex::screen_phenotype, py::call_guard<py::gil_scoped_release>(),
             "Run screening for the single loaded phenotype.")
         .def("get_statistics", &PyBiobankScreenTRex::get_statistics, py::arg("results"),

@@ -13,9 +13,9 @@
 #'
 #' @param tFDR Target FDR level of each component in \code{[0, 1]} (default: 0.1).
 #' @param M Number of sparse principal components, 1 to \code{min(n, p)} (default: 2).
-#' @param seed Random seed (default: -1). A seed of 0 or more makes the run reproducible, and each
-#'   component runs with its own seed derived from it. A negative seed gives a run that is not
-#'   reproducible.
+#' @param seed Random seed (default: -1). A seed of 0 or more makes the run reproducible, and
+#'   component m runs its T-Rex+GVS selection with \code{seed + m - 1}, so the first component
+#'   takes the seed itself. A negative seed gives a run that is not reproducible.
 #' @param verbose Whether to print one line per component (default: FALSE). The T-Rex+GVS runs stay
 #'   quiet. The lines go to the console one at a time, so \code{capture.output()} and \code{sink()}
 #'   take them in their order.
@@ -272,6 +272,13 @@ trex_spca_control <- function(tFDR = 0.1,
               "TRexSPCAResult")
     },
 
+    #' @description Whether \code{select()} can still run. A selector runs once.
+    #' @return \code{TRUE} before a run. \code{FALSE} after \code{select()}, also one that
+    #'   ended with an error.
+    can_select = function() {
+      trex_spca_can_select(private$ptr)
+    },
+
     #' @description Run the T-Rex sparse PCA selection. A selector runs once, as the other
     #'   T-Rex selectors: a second call stops with an error.
     #'
@@ -345,7 +352,7 @@ trex_spca_control <- function(tFDR = 0.1,
 #'   constant column.
 #' @param spca_control A control list from \code{\link{trex_spca_control}()}: the target \code{tFDR}
 #'   of each component, the number of components \code{M}, the settings of the T-Rex+GVS runs and of
-#'   the loading assembly, the \code{seed} (each component runs with its own seed derived from it)
+#'   the loading assembly, the \code{seed} (component m runs with \code{seed + m - 1})
 #'   and the output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}. A value
 #'   that the selector refuses stops the construction, as for the other T-Rex selectors.
 #'

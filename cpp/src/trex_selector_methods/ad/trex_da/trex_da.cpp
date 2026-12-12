@@ -345,6 +345,7 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
         // the DEFLATED accumulators (evaluate_step feeds deflated rows), so
         // it is already the DA selection — adopt it.
         da_result_.selected_var = base_result.selected_var;
+        da_result_.selected_indices = base_result.selected_indices;
         da_result_.v_thresh     = base_result.v_thresh;
         da_result_.R_mat        = base_result.R_mat;
         da_result_.T_star       = base_result.T_star;
@@ -358,7 +359,10 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
     da_result_.Phi_prime      = Phi_prime_;
     da_result_.voting_grid    = voting_grid_;
     da_result_.da_method_used         = da_control_.da_method;
-    da_result_.corr_coef_used       = da_setup_.corr_coef_used;
+    // AR1 and EQUI work with a coefficient. The other methods use none and report 0
+    const bool uses_coefficient =
+        da_control_.da_method == DAMethod::AR1 || da_control_.da_method == DAMethod::EQUI;
+    da_result_.corr_coef_used       = uses_coefficient ? da_setup_.corr_coef_used : 0.0;
     da_result_.rho_grid       = da_setup_.rho_grid;
 
     if (use_bt) {
@@ -383,6 +387,7 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
     // 4. Return the base-sliced result (cleanup + denormalization follow in
     //    the inherited select()).
     base_result.selected_var   = da_result_.selected_var;
+    base_result.selected_indices = da_result_.selected_indices;
     base_result.v_thresh       = da_result_.v_thresh;
     base_result.R_mat          = da_result_.R_mat;
     base_result.T_stop         = da_result_.T_stop;
@@ -1233,6 +1238,7 @@ TRexDAResult TRexDASelector::select_variables_bt(
             result.selected_var(j) = 1;
         }
     }
+    result.selected_indices = tc::selected_indices_of(result.selected_var);
 
     result.v_thresh = best_threshold;
     result.T_star = static_cast<std::size_t>(best_TT) + 1;   // the stopping time of the winning cell
