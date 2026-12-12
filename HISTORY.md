@@ -10,15 +10,60 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-12
 
+#### Fix: A memory-mapped matrix reads by a NumPy integer again, no pickle protocol ends the process
+
+- The fix of the push check of step 4. One agent checked the four commits of step 4 and the tree of 4c-3
+  (read only, record in notes/research/step4_check/). 16 of its 21 points held as stated, and it found three
+  major and six minor points. The three major ones were run again on the tree and on the released packages.
+  His word of 2026-12-12 on each finding is in notes/research/step4_check/FINDINGS.md.
+- Finding 3, the index of a memory-mapped matrix. The read by slices of step 4c-3 took a Python `int` alone,
+  so `m[np.int64(1), 2]` and `m[np.argmax(v), 0]` raised TypeError, where 1.0.3 read every integer type.
+  `is_mmap_index()` and `mmap_index_value()` of utils_bindings.hpp take what `__index__` gives, for the
+  element and for an integer beside a slice. An integer beyond the range of an index raises IndexError,
+  where it raised RuntimeError.
+- Finding 2, the pickle protocols. pybind11 builds a bound object by the route of protocol 2 and higher. For
+  the protocols 0 and 1 Python calls the base type of the extension, which ended the process with an uncaught
+  exception, for every bound class and in the released wheels as well. The new module `_pickling.py`
+  registers a reduction for every bound class in `copyreg`, where `pickle` and `copy` look first, and the
+  reduction takes the route of protocol 2. The 14 result classes and the enumerations pickle under every
+  protocol, and a class without pickling raises TypeError under every protocol. The classes and their stubs
+  stay as they are.
+- Finding 1, the controls of a power rule. Since step 4b the two power rules run without the GIL, and they
+  read `knee_tolerance` of the rule control behind the last probe, so a second thread that wrote the control
+  during the run changed the pick. The bindings copy both controls while they hold the GIL, release it behind
+  the copies and move the copy of the selector control into the library, so the number of copies stays.
+- Finding 6, the record of step 4c-1. R refuses a string of digits and a logical at a count and at an index
+  since `.whole_number()` took the place of `as.integer()`. The refusal stays (his word), and R NEWS and the
+  entry of step 4c-1 name it now.
+- Finding 4, the record of step 4c-3. Its first sentence said that no binding converts a design.
+  `normalize_design()` returns copies and takes any memory order, as the copying scaler methods do. The
+  entry names the selectors and the ML methods now, and the function beside the scaler methods.
+- On the list, not in this commit (notes/research/harmony_audit/OPEN_POINTS.md): a design without columns
+  ends three ML fits (finding 5), an id of a linkage matrix that is no whole number meets an unchecked cast
+  (finding 7), the help of the in-place scaler methods of R does not name a second name of the matrix
+  (finding 8, with the help texts) and four small points of finding 9. All but the last are older than the
+  range.
+- Tests. Python: the reads by NumPy integers and by an object with `__index__`, the integer beyond the
+  range, every pickle protocol for a result, an enumeration and a control in a process of its own, and a
+  power rule whose controls a second thread writes during the run.
+  C++ 888, Python 1,387, R 4,743, all without a warning.
+- Round ah on the working tree (2026-12-12, build_2026-12-12g, logs in
+  notes/tools/platform/logs_round_ah_worktree_e044ba8c_2026-12-12) was green on all eight steps: C++ 888 of
+  888 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,743 on macOS and 4,728 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,387 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning.
+
 #### Fix: Python takes a design as it is and refuses an array it would have to copy
 
 - Step 4c-3 of notes/plan/harmony_fixes.md, the Python surface: Q1, C23 and C30 of
   notes/research/harmony_audit/OPEN_POINTS.md, with the positions of the R scalers and one sentence of the
   C++ guide. His word of 2026-12-09 on Q1 and of 2026-12-12 on the rest is in
   notes/research/harmony_audit/STEP4_STATE.md.
-- No binding converts a design (Q1). pybind11 copies a C-ordered or a non-float64 array for an
-  `Eigen::Ref<const Eigen::MatrixXd>` argument on every call, and the selector wrappers of the package
-  called `np.asfortranarray()`. The new argument type `ConstDesign` of design_views.hpp takes a float64 array
+- The selectors and the ML methods take a design as it is (Q1). pybind11 copies a C-ordered or a
+  non-float64 array for an `Eigen::Ref<const Eigen::MatrixXd>` argument on every call, and the selector
+  wrappers of the package called `np.asfortranarray()`. The new argument type `ConstDesign` of
+  design_views.hpp takes a float64 array
   in Fortran order as it is and raises TypeError for another array, with one text that names
   `np.asfortranarray(X, dtype=np.float64)` (`design_refusal()`). The eleven matrix arguments of the ML
   methods use it: `fit()` of the two scalers, of RidgeCV, ElasticNet and ElasticNetCV, `fit_grid()` and
@@ -26,9 +71,9 @@ every name that changed, with a script that rewrites the old names in user code.
   `agglomerative_cluster()`. The seven selectors and the two power rules call `_core._require_design()` in
   place of the conversion, so `selector.X` is the array of the caller. The printed type of the arguments in
   docstrings and stubs is the one that pybind11 gives an `Eigen::Ref` that is not converted. The copying
-  methods of the scalers (`transform()`, `fit_transform()`, `inverse_transform()`) keep any memory order, as
-  their contract says. The T-solvers and `PCA.fit()` refused such an array before and keep the text of
-  pybind11 until the message texts of step 6 (E5 of OPEN_POINTS.md).
+  methods of the scalers (`transform()`, `fit_transform()`, `inverse_transform()`) and `normalize_design()`
+  return copies and keep any memory order. The T-solvers and `PCA.fit()` refused such an array before and
+  keep the text of pybind11 until the message texts of step 6 (E5 of OPEN_POINTS.md).
 - Two consequences in user code. `X.copy()` of NumPy gives a C-ordered array, so a copy that serves as a
   design is `X.copy(order="F")`. A design that was passed in C order stayed untouched, because the selector
   worked on a converted copy. On the array itself the selector standardizes in place and writes back up to
@@ -132,6 +177,8 @@ every name that changed, with a script that rewrites the old names in user code.
 - A count with a fraction (C15). R cut it off through `as.integer()` at 39 places and in the glue, where
   Python refuses a float. `.whole_number()` in R/utils.R takes their place, and `checked_count()`,
   `checked_seed()`, `checked_whole()` and `checked_indices()` of rcpp_checked_numbers.h refuse a fraction.
+  `.whole_number()` asks for a number, so a string of digits and a logical stop as well, which `as.integer()`
+  had read: `cv_n_folds = "5"` and `cv_n_folds = TRUE` ran as 5 and 1 in 2.0.3.
   The nine metric functions and the five Kahan setters hand their numbers to the glue as they are. The
   index arguments of `[` of a memory-mapped matrix keep the rule of R.
 - Option strings (C14). One helper, `trex_r::option_upper()` in the new rcpp_option_strings.h, reads the 12

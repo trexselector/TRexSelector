@@ -246,7 +246,10 @@
   ML functions (`M`, `n_folds`, `n_lambda`, `max_iter`), for `n_threads`, for the index vectors of the
   `metric_` functions and for the setters of a T-solver. 2.0.3 cut the fraction off without a word, so
   `cv_n_folds = 2.5` ran as 2 and `trex_fdp(c(1.5, 2), 1)` counted the index 1. A whole number in double
-  storage, such as 3, runs as before.
+  storage, such as 3, runs as before. A count is a number: a string of digits and a logical stop as well,
+  such as `cv_n_folds = "5"` ("cv_n_folds must be a single whole number. Got: character") and
+  `cv_n_folds = TRUE`, which 2.0.3 read as 5 and 1. So does a string at an index of the `metric_` functions,
+  where `trex_fdp("1", 1)` of 2.0.3 returned 0.
 * An option string is the name of an enumerator in any case, in every function and in a control list whose
   field was set by hand. `trex_normalize_design(scaling_mode = "zscore")` runs, where 2.0.3 stopped and took
   the prefix `"Z"` instead, which is refused now. A list with `ctrl$scaling_mode <- "zscore"` runs, where

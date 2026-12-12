@@ -2,6 +2,7 @@
 import contextlib
 import copy
 import pickle
+import subprocess
 import sys
 import threading
 
@@ -120,6 +121,36 @@ def test_a_record_survives_pickling_field_by_field(records, name):
     assert isinstance(state, tuple) and len(state) == len(fields)
     with pytest.raises(RuntimeError, match="another number of fields"):
         type(record).__new__(type(record)).__setstate__(state[:-1])
+
+
+def test_the_two_old_pickle_protocols_end_no_process():
+    """pybind11 builds a bound object by the route of protocol 2 and higher. The package sends the protocols 0
+    and 1 that route, where they ended the process. The calls run in a process of their own."""
+    code = """
+import pickle
+import numpy as np
+import trexselector as tsn
+
+rng = np.random.default_rng(1)
+X = np.asfortranarray(rng.standard_normal((30, 6)))
+control = tsn.TRexControl(K=3, seed=1, verbose=False)
+result = tsn.TRexSelector(X, 3.0 * X[:, 0], control).select()
+for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+    back = pickle.loads(pickle.dumps(result, protocol=protocol))
+    assert list(back.selected_indices) == list(result.selected_indices), protocol
+    assert back.T_stop == result.T_stop and back.v_thresh == result.v_thresh, protocol
+    assert pickle.loads(pickle.dumps(tsn.ScalingMode.ZSCORE, protocol=protocol)) == tsn.ScalingMode.ZSCORE
+    try:
+        pickle.dumps(control, protocol=protocol)       # a class without pickling
+    except TypeError as error:
+        assert "cannot pickle" in str(error), error
+    else:
+        raise AssertionError(f"a control pickled under protocol {protocol}")
+print("every protocol ran")
+"""
+    run = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-600:]
+    assert run.stdout.strip() == "every protocol ran"
 
 
 def test_a_pickled_result_does_not_share_memory_with_its_origin(records):
@@ -311,3 +342,51 @@ def test_a_run_releases_the_gil(prepare):
     finally:
         thread.join(30)
     assert held and released
+
+
+def test_a_power_rule_runs_on_the_controls_of_the_moment_of_the_call():
+    """A power rule copies its two controls while it holds the GIL and runs without it on the copies. A second
+    thread that writes the controls of the caller during the run changes nothing of the call."""
+    rng = np.random.default_rng(0)
+    n, n_groups, members = 150, 8, 8
+    Z = rng.standard_normal((n, n_groups))
+    X = np.asfortranarray(np.repeat(Z, members, axis=1) * 0.95 + rng.standard_normal((n, n_groups * members)) * 0.3)
+    y = X[:, :2 * members].sum(axis=1) * 0.3 + rng.standard_normal(n) * 2.0
+    grid = [0.0, 1.0, 10.0, 100.0, 1000.0]
+
+    def control_of_the_call():
+        return tsn.TRexGVSControl(K=10, seed=3, verbose=False)
+
+    def run(control, rule_control):
+        return tsn.gvs_lambda2_power_rule(X.copy(order="F"), y.copy(), control, rule_control)
+
+    # On these data the tolerance decides the pick
+    tight = run(control_of_the_call(), tsn.Lambda2PowerRuleControl(grid=list(grid), knee_tolerance=0))
+    loose = run(control_of_the_call(), tsn.Lambda2PowerRuleControl(grid=list(grid), knee_tolerance=1000))
+    assert tight.index != loose.index
+
+    control = control_of_the_call()
+    rule_control = tsn.Lambda2PowerRuleControl(grid=list(grid), knee_tolerance=0)
+    design, response = X.copy(order="F"), y.copy()
+    go, wrote = threading.Event(), threading.Event()
+
+    def other():
+        go.wait(30)
+        rule_control.knee_tolerance = 1000      # the rule reads the tolerance behind its last probe
+        rule_control.grid = [0.0, 5.0]
+        control.seed = 99
+        wrote.set()
+
+    thread = threading.Thread(target=other)
+    thread.start()
+    try:
+        with _no_forced_thread_switch():
+            go.set()
+            result = tsn.gvs_lambda2_power_rule(design, response, control, rule_control)
+            inside = wrote.is_set()
+    finally:
+        thread.join(30)
+    assert inside                                # the second thread wrote while the rule ran
+    assert result.index == tight.index
+    assert len(result.probes) == len(grid)
+    assert result.seed == 3

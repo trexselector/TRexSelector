@@ -94,7 +94,7 @@ class MemoryMappedMatrix:
         """
     def __getitem__(self, idx: tuple) -> typing.Any:
         """
-        Read by int and slice indices, 0-based, with negative indices counted from the end. Two ints give the element at (row, col). An index with a slice gives a copy of the block as a two-dimensional array, the shape that a block assignment takes. Slices have step 1.
+        Read by integer and slice indices, 0-based, with negative indices counted from the end. Two integers (a Python int or a NumPy integer) give the element at (row, col). An index with a slice gives a copy of the block as a two-dimensional array, the shape that a block assignment takes. Slices have step 1.
         """
     def __init__(self, filename: str, rows: typing.SupportsInt | typing.SupportsIndex, cols: typing.SupportsInt | typing.SupportsIndex, mode: AccessMode = ...) -> None:
         ...

@@ -27,6 +27,7 @@
 
 // std includes
 #include <optional>
+#include <utility>
 
 // trex includes
 #include <ml_methods/model_selection/lambda2_cv_diagnostics.hpp>
@@ -455,11 +456,15 @@ inline void bind_trex_tikhonov(py::module& m) {
               // so X and y are read through maps and never copied.
               Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
               Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+              // The controls are copied while the GIL is held, and the rule runs without it on the copies:
+              // another thread can write the controls of the caller during the run
+              TRexGVSControl own_control = gvs_control;
+              const tik::Lambda2PowerRuleControl own_rule_control = rule_control;
+              py::gil_scoped_release without_gil;
               return trex_py::with_library_warnings([&]() {
-                  return tik::gvs_lambda2_power_rule(X_map, y_map, gvs_control, rule_control);
+                  return tik::gvs_lambda2_power_rule(X_map, y_map, std::move(own_control), own_rule_control);
               });
           },
-          py::call_guard<py::gil_scoped_release>(),
           py::arg("X"), py::arg("y"),
           py::arg("gvs_control") = TRexGVSControl(),
           py::arg("rule_control") = tik::Lambda2PowerRuleControl(),
@@ -480,11 +485,15 @@ inline void bind_trex_tikhonov(py::module& m) {
               // so X and y are read through maps and never copied.
               Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
               Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+              // The controls are copied while the GIL is held, and the rule runs without it on the copies:
+              // another thread can write the controls of the caller during the run
+              tik::TRexTikhonovControl own_control = tikhonov_control;
+              const tik::Lambda2PowerRuleControl own_rule_control = rule_control;
+              py::gil_scoped_release without_gil;
               return trex_py::with_library_warnings([&]() {
-                  return tik::tikhonov_lambda2_power_rule(X_map, y_map, tikhonov_control, rule_control);
+                  return tik::tikhonov_lambda2_power_rule(X_map, y_map, std::move(own_control), own_rule_control);
               });
           },
-          py::call_guard<py::gil_scoped_release>(),
           py::arg("X"), py::arg("y"),
           py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
           py::arg("rule_control") = tik::Lambda2PowerRuleControl(),

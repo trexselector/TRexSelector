@@ -134,6 +134,16 @@ def test_memmap_reads_by_negative_indices_and_slices(tmp_path):
     block = mmap[0:2, 0:2]
     block[0, 0] = -1.0                                    # a copy: the file keeps its value
     assert mmap[0, 0] == X[0, 0]
+    # An integer of NumPy and any object with __index__ is an index, as in 1.0.3
+    assert mmap[np.int64(1), np.int64(2)] == X[1, 2]
+    assert mmap[np.argmax(X[:, 0]), 0] == X[2, 0]
+    assert [mmap[i, 1] for i in np.arange(3)] == X[:, 1].tolist()
+    assert mmap[np.int32(-1), np.uint8(3)] == X[2, 3]
+    np.testing.assert_array_equal(mmap[np.int64(1), :], X[1:2, :])
+    with pytest.raises(IndexError):
+        _ = mmap[2**70, 0]
+    with pytest.raises(IndexError):
+        _ = mmap[np.int64(3), 0]
     with pytest.raises(IndexError):
         _ = mmap[-4, 0]
     with pytest.raises(IndexError):

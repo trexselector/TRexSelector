@@ -59,6 +59,7 @@ from ._core.trex_selector_methods.ad import (
 )
 from ._deprecation import alias_keywords, removed_keywords, run_arguments, warn_deprecated
 from ._core import _require_design
+from . import _pickling
 from . import _printing
 
 
@@ -1229,6 +1230,8 @@ for _name in trex_selector_methods.ad._ROOT_NAMES:
     setattr(trex_selector_methods.ad, _name, globals()[_name])
 del _name
 
+# No pickle protocol ends the process (see _pickling.py)
+_pickling.install()
 # The old names of the package stay for one release and warn (see _aliases.py)
 _printing.install()
 from . import _aliases

@@ -103,17 +103,34 @@ inline void require_no_live_view(
     }
 }
 
+/** @brief Whether an object serves as an integer index: a Python int, a NumPy integer, any `__index__`. */
+inline bool is_mmap_index(const py::object& obj) {
+    return PyIndex_Check(obj.ptr()) != 0;
+}
+
+/**
+ * @brief The value of an integer index.
+ * @throws py::error_already_set with IndexError for a value beyond the range of an index.
+ */
+inline std::ptrdiff_t mmap_index_value(const py::object& obj) {
+    const Py_ssize_t value = PyNumber_AsSsize_t(obj.ptr(), PyExc_IndexError);
+    if (value == -1 && PyErr_Occurred()) {
+        throw py::error_already_set();
+    }
+    return static_cast<std::ptrdiff_t>(value);
+}
+
 /**
  * @brief One index of a memory-mapped matrix as a range: an int or a slice of step 1.
- * @param obj      The index, an int (negative: counted from the end) or a slice.
+ * @param obj      The index, an integer (negative: counted from the end) or a slice.
  * @param dim_size Size of the dimension.
  * @return The start and the count of the range.
  * @throws py::index_error for an int outside the dimension, py::value_error for a step other than 1,
  *         py::type_error for another object.
  */
 inline std::pair<std::size_t, std::size_t> mmap_index_range(const py::object& obj, std::size_t dim_size) {
-    if (py::isinstance<py::int_>(obj)) {
-        auto n = py::cast<std::ptrdiff_t>(obj);
+    if (is_mmap_index(obj)) {
+        auto n = mmap_index_value(obj);
         if (n < 0) n += static_cast<std::ptrdiff_t>(dim_size);
         if (n < 0 || static_cast<std::size_t>(n) >= dim_size)
             throw py::index_error("Index out of bounds");
@@ -364,10 +381,10 @@ inline void bind_utils_module(py::module& m) {
                      throw py::index_error("Index must be a 2-element tuple (row, col)");
                  const py::object row_obj = idx[0];
                  const py::object col_obj = idx[1];
-                 // Two ints read one element: the library checks the state and the upper bounds
-                 if (py::isinstance<py::int_>(row_obj) && py::isinstance<py::int_>(col_obj)) {
-                     auto row = py::cast<std::ptrdiff_t>(row_obj);
-                     auto col = py::cast<std::ptrdiff_t>(col_obj);
+                 // Two integers read one element: the library checks the state and the upper bounds
+                 if (is_mmap_index(row_obj) && is_mmap_index(col_obj)) {
+                     auto row = mmap_index_value(row_obj);
+                     auto col = mmap_index_value(col_obj);
                      if (row < 0) row += static_cast<std::ptrdiff_t>(self.rows());
                      if (col < 0) col += static_cast<std::ptrdiff_t>(self.cols());
                      if (row < 0 || col < 0) {
@@ -387,8 +404,9 @@ inline void bind_utils_module(py::module& m) {
                  return py::cast(block);
              },
              py::arg("idx"),
-             "Read by int and slice indices, 0-based, with negative indices counted from the end. Two "
-             "ints give the element at (row, col). An index with a slice gives a copy of the block as a "
+             "Read by integer and slice indices, 0-based, with negative indices counted from the end. Two "
+             "integers (a Python int or a NumPy integer) give the element at (row, col). An index with a "
+             "slice gives a copy of the block as a "
              "two-dimensional array, the shape that a block assignment takes. Slices have step 1.")
 
         .def("__setitem__",
