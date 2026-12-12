@@ -342,7 +342,8 @@ public:
      * @brief Load a saved state in place, as the R binding does: a copy loads the bytes of the file first,
      *  so a broken file, other sizes, or for a writer (which keeps its duty to write back) other data or
      *  options fail before the solver changes. The thread budget and the tie band stay.
-     * @throws std::runtime_error for a bad file, other sizes, or a writer and a state of other data or options.
+     * @throws std::runtime_error for a bad file, std::invalid_argument for other sizes, and std::logic_error
+     *  for a writer and a state of other data or options.
      */
     void load(const std::string& filename) {
         std::ifstream file(filename, std::ios::binary);

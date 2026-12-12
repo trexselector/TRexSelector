@@ -208,19 +208,21 @@
   `std::runtime_error` for a failure of the data of a fit and for a file. So a second `select()`, a
   `select()` after `restore()` and a design that another selector holds are `std::logic_error`, where 2.0.3
   gave `std::runtime_error`, and a step of `get_beta()` outside the path is `std::out_of_range`, where 2.0.3
-  gave `std::invalid_argument`. The texts are as they were, and a handler for `"error"` is not affected.
+  gave `std::invalid_argument`. The texts are as they were, and a handler for `"error"` is not affected. An
+  error that the R code of the package raises itself, such as a check of a control function, is a plain error.
 * An error of the C++ library carries no call, so it prints as "Error : ..." without the name of an internal
   function. This held in 2.0.3 through the way Rcpp looked the call up. The package sets
   `RCPP_DEFAULT_INCLUDE_CALL=false` now, so it no longer depends on that.
 
 ## Fixed
 
-* A count of a control list is checked before it reaches the library. A negative or missing `K`,
-  `max_dummy_multiplier`, `tloop_max_stagnant_steps` or `hc_grid_length` stops with an error that names the
-  argument, such as "K must be a count of 0 or more. Got: -1". In 2.0.3 such a value went through a conversion
-  that C++ leaves undefined. On an Apple silicon Mac `K = -1` was read as 0 and refused with "Got: 0", and
-  `hc_grid_length = -1` ended the R session. The range of a count stays with the library, so `K = 1` stops
-  with its text as before.
+* A count of a control list is checked before it reaches the library. A negative or missing `K` or
+  `hc_grid_length` stops with an error that names the argument, such as "K must be a count of 0 or more. Got:
+  -1". In 2.0.3 such a value went through a conversion that C++ leaves undefined. On an Apple silicon Mac
+  `K = -1` was read as 0 and refused with "Got: 0", and `hc_grid_length = -1` ended the R session.
+  `max_dummy_multiplier` and `tloop_max_stagnant_steps` get the same check for a control list that is changed
+  by hand. The control function stops a negative value of the two itself, as it did in 2.0.3. The range of a
+  count stays with the library, so `K = 1` stops with its text as before.
 * `set_tie_seed()` of a T-solver stops for a seed that is negative, missing or above 4294967295, and so does
   `tsolver_options(tie_seed = NA)` when the solver is built. In 2.0.3 such a value was converted without a
   check and the call returned without a word. A negative `tie_seed` of the options keeps its meaning, a seed
@@ -238,8 +240,8 @@
 * A `NaN` is refused where a range is checked: `opt_thresh`, `lambda2` and `rho_afs` of a control, `lambda2`
   and `rho_afs` of `tsolver_options()`, `corr_max` of `trex_gvs_control()`, and the ratio and `alpha` of the
   cross-validations. In 2.0.3 a `NaN` passed these checks.
-* `mem_matrix()` and `mem_create()` stop for a negative size with a text of the package, where 2.0.3 gave
-  "size_t overflow in 18446744073709551615 * 2".
+* `mem_matrix()` stops for a negative size with a text of the package, where 2.0.3 gave "size_t overflow in
+  18446744073709551615 * 2". The new `mem_create()` checks its sizes the same way.
 * `fit()` of `ml_ridge_cv()` and of `ml_elastic_net_cv()` stops for a seed that is negative, missing or above
   4294967295, and takes a seed above the integers of R. In 2.0.3 a negative or missing seed was converted
   without a check.
@@ -336,6 +338,15 @@
   and `K = 1` stop the construction of the selector with "Number of random experiments K must be >= 2. Got:
   0". In 2.0.3 `trex_spca_control(K = 0)` stopped with "K >= 1L is not TRUE", and `K = 1` passed until
   `select()`.
+* An error whose positions the package rewrites to those of R keeps the C++ class of the library. In 2.0.3 a
+  non-finite entry or a constant column of `X` stopped a selector with a plain error, so
+  `tryCatch(..., "std::invalid_argument" = )` passed it by, while it caught `K = 1`.
+* The metric functions that take index vectors (`metric_fdp()`, `metric_tpp()`, `metric_precision()`,
+  `metric_recall()`, `metric_f1()`, `metric_summary()` and the three counts) stop for an index that is missing
+  or negative, with a text that names the argument and the position, such as "selected_indices must hold
+  indices of 0 or more. Got: NA at position 2". In 2.0.3 such an index went through a conversion that C++
+  leaves undefined. On an Apple silicon Mac it was read as the index 0, so `trex_fdp(c(NA, -5, 0), 0)`
+  returned 0 without an error.
 
 ## New
 

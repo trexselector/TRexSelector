@@ -22,6 +22,7 @@
 #include <locale>
 #include <sstream>
 #include <string>
+#include <vector>
 
 // Rcpp includes
 #include <Rcpp.h>
@@ -76,6 +77,26 @@ inline long long checked_whole(double value, const std::string& name) {
         Rcpp::stop(name + " must be a whole number. Got: " + number_text(value));
     }
     return static_cast<long long>(value);
+}
+
+/**
+ * @brief An index vector of R as std::vector<std::size_t>. A fraction is cut off, as R does for an index.
+ * @param values The numbers of R.
+ * @param name   The argument, as the error text names it.
+ * @throws Rcpp::exception for NA, a negative value and a value above 2^53, with the position in the vector.
+ */
+inline std::vector<std::size_t> checked_indices(const Rcpp::NumericVector& values, const std::string& name) {
+    std::vector<std::size_t> indices;
+    indices.reserve(static_cast<std::size_t>(values.size()));
+    for (R_xlen_t i = 0; i < values.size(); ++i) {
+        const double value = values[i];
+        if (!(value >= 0.0 && value <= kLargestWholeDouble)) {
+            Rcpp::stop(name + " must hold indices of 0 or more. Got: " + number_text(value) + " at position "
+                       + std::to_string(i + 1));
+        }
+        indices.push_back(static_cast<std::size_t>(value));
+    }
+    return indices;
 }
 
 } // namespace trex_r

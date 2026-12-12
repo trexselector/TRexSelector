@@ -74,3 +74,36 @@ test_that("the condition of an error names the C++ class of its kind", {
   # a failure of the data of a fit: a response without variation leaves the grid without an anchor
   expect_identical(kind(ml_ridge_cv()$fit(d$X, rep(2, d$n))), "std::runtime_error")
 })
+
+
+test_that("an error whose positions R rewrites keeps the C++ class of the library", {
+  # Before, the reworded text was raised as a plain error, so a handler for the class passed it by
+  d <- .class_data()
+  X_nan <- d$X + 0
+  X_nan[4, 6] <- NaN
+  X_const <- d$X + 0
+  X_const[, 3] <- 2.5
+  Y_nan <- cbind(d$y, d$y)
+  Y_nan[8, 2] <- NaN
+  control <- trex_control(K = 4, verbose = FALSE)
+  cases <- list(
+    list(text = "X[4, 6] is not finite", build = function() trex_selector(X_nan, d$y, control)),
+    list(text = "column 3 of X is constant", build = function() trex_selector(X_const, d$y, control)),
+    list(text = "column 3 of X is constant", build = function() {
+      trex_gvs_selector(X_const, d$y, trex_gvs_control(K = 4, lambda2 = 1, verbose = FALSE))
+    }),
+    list(text = "column 2 of the response matrix Y contains NaN or Inf values", build = function() {
+      trex_biobank_screening_selector(d$X + 0, Y_nan, trex_biobank_screening_control(K = 4))
+    })
+  )
+  for (case in cases) {
+    error <- .error_of(case$build())
+    expect_identical(class(error), c("std::invalid_argument", "C++Error", "error", "condition"), info = case$text)
+    expect_match(conditionMessage(error), case$text, fixed = TRUE)
+    expect_null(conditionCall(error), info = case$text)
+    # a handler for the class takes it
+    taken <- tryCatch(case$build(), "std::invalid_argument" = function(e) "by its class",
+                      error = function(e) "as a plain error")
+    expect_identical(taken, "by its class", info = case$text)
+  }
+})

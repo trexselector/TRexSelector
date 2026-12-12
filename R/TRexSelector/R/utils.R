@@ -68,7 +68,8 @@ NULL
     msg <- .one_based_message(conditionMessage(e))
     # any other error passes as it is
     if (identical(msg, conditionMessage(e))) stop(e)
-    stop(msg, call. = FALSE)
+    # The reworded text keeps the classes of the error, so a handler for its C++ class still takes it
+    stop(structure(class = class(e), list(message = msg, call = NULL)))
   })
 }
 

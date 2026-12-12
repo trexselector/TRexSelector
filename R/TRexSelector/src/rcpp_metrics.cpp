@@ -13,6 +13,9 @@
 #include <cstddef>
 #include <vector>
 
+// The index vectors of R, checked before they become C++ integers
+#include "rcpp_checked_numbers.h"
+
 // Include the evaluation metrics
 #include <metrics/metrics.hpp>
 
@@ -30,10 +33,12 @@
 //' @noRd
 // [[Rcpp::export]]
 int rcpp_metric_true_positives(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
+    const Rcpp::NumericVector& selected_indices,
+    const Rcpp::NumericVector& true_support
 ) {
-    return static_cast<int>(trex::metrics::true_positives(selected_indices, true_support));
+    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    return static_cast<int>(trex::metrics::true_positives(selected, support));
 }
 
 
@@ -47,10 +52,12 @@ int rcpp_metric_true_positives(
 //' @noRd
 // [[Rcpp::export]]
 int rcpp_metric_false_positives(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
+    const Rcpp::NumericVector& selected_indices,
+    const Rcpp::NumericVector& true_support
 ) {
-    return static_cast<int>(trex::metrics::false_positives(selected_indices, true_support));
+    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    return static_cast<int>(trex::metrics::false_positives(selected, support));
 }
 
 
@@ -64,10 +71,12 @@ int rcpp_metric_false_positives(
 //' @noRd
 // [[Rcpp::export]]
 int rcpp_metric_false_negatives(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
+    const Rcpp::NumericVector& selected_indices,
+    const Rcpp::NumericVector& true_support
 ) {
-    return static_cast<int>(trex::metrics::false_negatives(selected_indices, true_support));
+    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    return static_cast<int>(trex::metrics::false_negatives(selected, support));
 }
 
 
@@ -85,10 +94,12 @@ int rcpp_metric_false_negatives(
 //' @noRd
 // [[Rcpp::export]]
 double rcpp_metric_fdp(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
+    const Rcpp::NumericVector& selected_indices,
+    const Rcpp::NumericVector& true_support
 ) {
-    return trex::metrics::fdp(selected_indices, true_support);
+    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    return trex::metrics::fdp(selected, support);
 }
 
 
@@ -102,10 +113,12 @@ double rcpp_metric_fdp(
 //' @noRd
 // [[Rcpp::export]]
 double rcpp_metric_tpp(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
+    const Rcpp::NumericVector& selected_indices,
+    const Rcpp::NumericVector& true_support
 ) {
-    return trex::metrics::tpp(selected_indices, true_support);
+    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    return trex::metrics::tpp(selected, support);
 }
 
 
@@ -161,10 +174,12 @@ double rcpp_metric_tpp_dense(
 //' @noRd
 // [[Rcpp::export]]
 double rcpp_metric_precision(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
+    const Rcpp::NumericVector& selected_indices,
+    const Rcpp::NumericVector& true_support
 ) {
-    return trex::metrics::precision(selected_indices, true_support);
+    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    return trex::metrics::precision(selected, support);
 }
 
 
@@ -178,10 +193,12 @@ double rcpp_metric_precision(
 //' @noRd
 // [[Rcpp::export]]
 double rcpp_metric_recall(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
+    const Rcpp::NumericVector& selected_indices,
+    const Rcpp::NumericVector& true_support
 ) {
-    return trex::metrics::recall(selected_indices, true_support);
+    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    return trex::metrics::recall(selected, support);
 }
 
 
@@ -209,10 +226,12 @@ double rcpp_metric_f1_score(double precision, double recall) {
 //' @noRd
 // [[Rcpp::export]]
 double rcpp_metric_f1(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
+    const Rcpp::NumericVector& selected_indices,
+    const Rcpp::NumericVector& true_support
 ) {
-    return trex::metrics::f1(selected_indices, true_support);
+    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    return trex::metrics::f1(selected, support);
 }
 
 
@@ -230,11 +249,12 @@ double rcpp_metric_f1(
 //' @noRd
 // [[Rcpp::export]]
 Rcpp::NumericVector rcpp_metric_summary(
-    const std::vector<std::size_t>& selected_indices,
-    const std::vector<std::size_t>& true_support
+    const Rcpp::NumericVector& selected_indices,
+    const Rcpp::NumericVector& true_support
 ) {
-    const trex::metrics::MetricsSummary s =
-        trex::metrics::summary(selected_indices, true_support);
+    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const trex::metrics::MetricsSummary s = trex::metrics::summary(selected, support);
     return Rcpp::NumericVector::create(
         Rcpp::Named("true_positives") = static_cast<double>(s.true_positives),
         Rcpp::Named("false_positives") = static_cast<double>(s.false_positives),

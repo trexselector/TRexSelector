@@ -8,6 +8,48 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-12
+
+#### Fix: A reworded R error keeps its C++ class, the R metric functions check their indices
+
+- The push check of 71ed2167..db6039b9 (the steps 2, 3a, 3b and 3c) by one agent, read only
+  (notes/research/step3_check/: BRIEF.md and check.md with its probes). 25 of its 31 points are as stated: the
+  constructor hook of step 3b is defined behavior and stores what the code before stored, every selector
+  selects as before, every new refusal has its record, and the 61 class changes of step 3c are the reviewed
+  ones. It found one major flaw and eight minor points. His word on each (2026-12-11, by dialog) is below.
+- The major flaw, a sentence of R NEWS and of this file. They said that the condition of an error of the
+  C++ library carries the C++ class. An error whose positions R rewrites, a non-finite entry or a constant
+  column of X for example, was raised again as a plain error, in 2.0.3 as well, so a handler for
+  "std::invalid_argument" passed it by. His word: keep the class. `.r_positions()` raises the reworded text
+  with the classes of the error it caught and without a call. Confirmed by a run of my own on the tree and
+  on 2.0.3 (notes/research/step3_check/verify/).
+- The metric functions of R (finding 7, older than the range and in 2.0.3). The nine functions that take
+  index vectors handed them to the glue as `std::vector<std::size_t>`, and Rcpp converted each number with
+  a cast from double, which C++ leaves undefined for a negative value and for NA, the conversion that step 2
+  closed for the counts and the seeds. On an Apple silicon Mac such an index was read as 0:
+  `metric_true_positives(c(NA, -5), 0)` returned 1. The glue takes the vectors as numbers now and converts
+  them through `checked_indices()` of rcpp_checked_numbers.h, one statement per argument, so the order of
+  two refusals does not depend on the compiler. His word: in this commit, not with step 4.
+- Three texts of the range. The entry of step 3b said "The order of two errors stays": it holds for a field
+  of the base control, and a design error comes behind a wrong derived option now (finding 1, corrected
+  there). R NEWS named four counts for a claim on 2.0.3 that holds for `K` and `hc_grid_length`, the two
+  others are stopped by the control function first, and `mem_create()` is new and has no 2.0.3 (finding 6).
+  Two comments of the binding sources named the class of before step 3c (finding 4).
+- Listed in notes/research/harmony_audit/OPEN_POINTS.md, group H: the getters of the two scalers before
+  fit(), which his rule of step 3a covers (with step 4), the text of T-Rex+SPCA for a constant column under
+  NONE, the text for a K of 2^31 or more, and the column of the dummy warning that R shows from 0.
+- Tests. R: a reworded error has the classes of the library, its text in the positions of R and no call,
+  and a handler for the class takes it, for the base selector, T-Rex+GVS and the biobank screening. Each of
+  the nine metric functions refuses a missing and a negative index in either argument with the argument
+  and the position in the text, stops at the first of two wrong arguments, and takes 0 and an empty vector
+  as before.
+- Round ab on the working tree (2026-12-12, build_2026-12-12a, logs in
+  notes/tools/platform/logs_round_ab_worktree_db6039b9_2026-12-12) was green on all eight steps: C++ 875 of
+  875 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,335 on macOS and 4,326 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,266 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning.
+
 ### 2026-12-11
 
 #### Fix: One exception class per kind of failure
@@ -71,9 +113,11 @@ every name that changed, with a script that rewrites the old names in user code.
 - The derived selectors (B11). T-Rex+DA, T-Rex+GVS, T-Rex+Screening and T-Rex+Tikhonov checked their own
   options behind the base constructor, which had standardized X in place, so a refusal gave X back equal up
   to rounding only. The base constructor takes the checks of the derived selector now and runs them behind
-  its own checks and before X is claimed and standardized. The order of two errors stays, and X holds its
-  bits after every refusal. A build and a destruction move 386 of the 2,000 entries of the test data, which
-  is what the bit by bit comparison of the tests rules out.
+  its own checks and before X is claimed and standardized. A field of the base control still stops in
+  front of an option of the derived selector. A design that the base refuses (a non-finite entry, a constant
+  column, a buffer that another selector holds) stops behind a wrong derived option now, because the design
+  is read when X is claimed. X holds its bits after every refusal. A build and a destruction move 386 of the
+  2,000 entries of the test data, which is what the bit by bit comparison of the tests rules out.
 - A solver of another selector (B10). TIENET, TIENET_AUG and TIKNET need the groups of T-Rex+GVS and the
   penalty matrix of T-Rex+Tikhonov. The base selector, T-Rex+DA, T-Rex+Screening and the biobank screening
   refuse them at construction with one text, "TRexSelector: solver_type = TIENET needs a group assignment. Use

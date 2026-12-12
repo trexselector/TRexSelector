@@ -44,7 +44,7 @@ using namespace trex::trex_selector_methods::ad::trex_core;
  *
  * @return Eigen::Map of the memory-mapped design.
  *
- * @throws std::runtime_error for a file opened ReadOnly under L2 or ZSCORE.
+ * @throws std::logic_error for a file opened ReadOnly under L2 or ZSCORE.
  */
 inline Eigen::Map<Eigen::MatrixXd> mapped_design_for(
     trex::utils::memmap::MemoryMappedMatrix<double>& X,
