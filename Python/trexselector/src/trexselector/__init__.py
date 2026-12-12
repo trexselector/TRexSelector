@@ -630,17 +630,18 @@ class TRexTikhonovSelector(TRexSelector):
         Returns
         -------
         TRexTikhonovResult
-            The selection with the three records of the penalty weight:
-            ``lambda2_used``, ``lambda2_cv_diagnostics`` and ``lambda2_pilot``.
+            The selection with the three records of the penalty weight,
+            ``lambda2_used``, ``lambda2_cv_diagnostics`` and ``lambda2_pilot``,
+            and the clusters of the dummies, ``dummy_clusters``.
         """
         self._selector.select()
         return self._selector.get_result()
 
     def get_result(self) -> TRexTikhonovResult:
         """The ``TRexTikhonovResult`` of the run: the ``TRexResult`` with
-        ``lambda2_used``, ``lambda2_cv_diagnostics`` and ``lambda2_pilot``. It is
-        assembled from the state of the selector at every call, so keep the
-        returned object when it is read more than once."""
+        ``lambda2_used``, ``lambda2_cv_diagnostics``, ``lambda2_pilot`` and
+        ``dummy_clusters``. It is assembled from the state of the selector at
+        every call, so keep the returned object when it is read more than once."""
         return self._selector.get_result()
 
     @property
@@ -810,7 +811,7 @@ class TRexScreeningSelector(TRexSelector):
     """
     T-Rex screening selector (T-Rex+Screening): fast variable screening
     with an FDR estimate, in one pass of the random experiments, until one dummy is
-    included (T = 1), with as many dummies as variables (L = p).
+    included (T = 1), with as many dummies as variables.
 
     The control holds the ``seed`` and the output ``verbose`` with the other
     settings. The call of 1.0.3, with them as arguments, runs for one

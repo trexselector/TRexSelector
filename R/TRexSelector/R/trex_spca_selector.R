@@ -31,7 +31,8 @@
 #'   accepted: the method is defined on the elastic net, and \code{"IEN"} is refused.
 #' @param lambda2 Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
 #'   (default: \code{-1}) lets the rule \code{lambda2_method} choose it, \code{0} is the
-#'   T-LASSO without the ridge part, and a positive value is used as it is. The value must
+#'   T-LASSO without the ridge part (the selector warns once), and a positive value is used
+#'   as it is. The value must
 #'   be finite. A supplied value refers to the scale of the standardized columns. Under
 #'   \code{scaling_mode = "ZSCORE"} the columns have the squared norm \code{n - 1}, so the
 #'   same shrinkage needs the value times \code{n - 1}.

@@ -189,7 +189,7 @@ one by one.
 | `lambda2`                                        | the quadratic penalty of the elastic nets (0.1 by default)                                                                              |
 | `rho_afs`, `ncgmp_variant`, `tenet_aug_use_lars` | solver-specific switches                                                                                                                |
 | `tikhonov_validated`                             | TIKNET skips its check of the penalty matrix, for a caller that has already checked it (false by default)                               |
-| `verbose`                                        | print the steps                                                                                                                         |
+| `verbose`                                        | print the header of the run                                                                                                             |
 
 ```{code-cell} python
 from trexselector.tsolvers.ad.lars_based import TSolverENET

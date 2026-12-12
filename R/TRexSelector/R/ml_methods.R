@@ -17,9 +17,9 @@
 #'   \code{mmap_matrix} created by \code{\link{mem_matrix}} /
 #'   \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 #'   bound zero-copy through the same Eigen map interface and modified in
-#'   place on disk. All scaler methods — including \code{fit()} — require the
-#'   handle to be open in \code{"READ_WRITE"} mode, because the scaler core
-#'   binds a mutable map.
+#'   place on disk. The methods that write need the handle open in
+#'   \code{"READ_WRITE"} mode. \code{fit()} only reads and takes a handle
+#'   opened in \code{"READ_ONLY"} mode as well.
 #'
 #'   A column whose scale statistic lies below \code{thresh} of \code{fit()}
 #'   (an absolute bound, 1e-12 unless given) keeps the scale 1: it is centered
@@ -112,8 +112,8 @@
 
     #' @description Compute the centers and scales to be used for later scaling.
     #'
-    #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"READ_WRITE"} mode (the scaler core binds a mutable map).
+    #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in any mode:
+    #'   \code{fit()} only reads.
     #' @param thresh Double, lower bound for the scale statistic (default: 1e-12).
     #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
     #'   The old name is deprecated and warns.
@@ -302,9 +302,9 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 #'   \code{mmap_matrix} created by \code{\link{mem_matrix}} /
 #'   \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 #'   bound zero-copy through the same Eigen map interface and modified in
-#'   place on disk. All scaler methods — including \code{fit()} — require the
-#'   handle to be open in \code{"READ_WRITE"} mode, because the scaler core
-#'   binds a mutable map.
+#'   place on disk. The methods that write need the handle open in
+#'   \code{"READ_WRITE"} mode. \code{fit()} only reads and takes a handle
+#'   opened in \code{"READ_ONLY"} mode as well.
 #'
 #'   A column whose scale statistic lies below \code{thresh} of \code{fit()}
 #'   (an absolute bound, 1e-12 unless given) keeps the scale 1: it is centered
@@ -399,8 +399,8 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 
     #' @description Compute the norm parameters.
     #'
-    #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
-    #'   \code{"READ_WRITE"} mode (the scaler core binds a mutable map).
+    #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in any mode:
+    #'   \code{fit()} only reads.
     #' @param thresh Double, lower bound for the scale statistic (default: 1e-12).
     #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
     #'   The old name is deprecated and warns.
@@ -756,9 +756,9 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
       self$get_index_1se()
     },
 
-    #' @description Get the sequence of lambdas used.
+    #' @description Get the sequence of lambdas used, in ascending order.
     #'
-    #' @return Value.
+    #' @return Numeric vector, the grid of the penalty weights.
     get_lambdas = function() {
       ridge_cv_get_lambdas(private$cpp_ptr)
     },
@@ -1433,7 +1433,7 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
 #'   internally between a direct (tall matrices), Gram (wide matrices), and
 #'   randomized path based on the shape of \code{X}.
 #'
-#' @details Wraps the C++ \code{MLSVD::compute(X, M)} static method.
+#' @details Wraps \code{compute(X, M)} of the C++ class \code{SVD}.
 #'
 #' @references
 #' G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.
@@ -1890,7 +1890,7 @@ ml_pca <- function(center = TRUE, normalize = TRUE, n_threads = NULL, ...) {
 #'   for a single regularization value. Dispatches internally between primal
 #'   (\eqn{n \ge p}) and dual (\eqn{n < p}) Cholesky paths.
 #'
-#' @details Wraps the C++ \code{MLRidge::solve(X, y, lambda)} static method.
+#' @details Wraps the static method \code{solve(X, y, lambda)} of the C++ class \code{Ridge}.
 #'
 #' @references
 #' A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal problems,"

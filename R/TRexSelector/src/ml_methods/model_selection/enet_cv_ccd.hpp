@@ -871,7 +871,8 @@ using enet_gaussian [[deprecated("Use ElasticNet")]] = ElasticNet;
  * @brief K-fold cross-validated elastic-net replicating `glmnet::cv.glmnet`.
  *
  * @details Mirrors the public contract of `RidgeCV`
- *  (`fit / cv_min / cv_1se / lambdas / cv_mse / cv_sem / index_min / index_1se`)
+ *  (`fit / get_cv_min / get_cv_1se / get_lambdas / get_cv_mse / get_cv_sem / get_index_min /
+ *  get_index_1se`)
  *  but solves each fold with the coordinate-descent `ElasticNet`
  *  engine instead of the SVD.  The @f$\lambda@f$ grid is built once on the full
  *  data (glmnet semantics) and reused unchanged across folds.

@@ -78,7 +78,7 @@ std::string rcpp_library_version() {
 //' @param filename Path to the file.
 //' @param rows Number of rows
 //' @param cols Number of columns.
-//' @param mode_idx Mode index with 0: ReadOnly, 1: ReadWrite.
+//' @param mode_idx Mode index with 0: READ_ONLY, 1: READ_WRITE.
 //'
 //' @return XPtr to MemoryMappedMatrix
 //'
@@ -110,7 +110,7 @@ XPtr<MemoryMappedMatrix<double>> mmap_matrix_create(
 //' @param cols Number of columns.
 //' @param overwrite Whether an existing file is replaced.
 //'
-//' @return XPtr to MemoryMappedMatrix, opened ReadWrite
+//' @return XPtr to MemoryMappedMatrix, opened READ_WRITE
 //'
 //' @noRd
 // [[Rcpp::export]]
@@ -354,7 +354,7 @@ double mmap_matrix_get_element(
     int col
 ) {
     // The const accessor reads. The other one hands out a reference for writing
-    // and refuses a matrix that is open in ReadOnly mode.
+    // and refuses a matrix that is open in READ_ONLY mode.
     const MemoryMappedMatrix<double>& cref = *ptr;
     return cref(static_cast<std::size_t>(row), static_cast<std::size_t>(col));
 }

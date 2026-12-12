@@ -146,8 +146,8 @@ struct TRexDAControl : tc::TRexControl {
      *
      *  @note The estimates: for EQUI, the mean of all pairwise Pearson
      *  correlations (as in the 1.x versions of the R package). For AR1, the
-     *  magnitude of the lag-1 Yule-Walker autocorrelation of each row,
-     *  averaged over the rows. The 1.x versions of the R package fit an
+     *  magnitude of the mean lag-1 Yule-Walker autocorrelation of the rows.
+     *  The 1.x versions of the R package fit an
      *  AR(1) model per row via `arima(..., method="ML")` instead. The two
      *  estimators agree asymptotically and can differ slightly on short
      *  rows. Supply corr_coef to reproduce a result of those versions.
@@ -163,11 +163,13 @@ struct TRexDAControl : tc::TRexControl {
      */
     double rho_thresh_da = 0.02;
 
-    /** @brief Linkage of the hierarchical clustering (default: Single). Used
+    /** @brief Linkage of the hierarchical clustering (default: SINGLE). Used
      *  by BT and by prior groups.
-     *  Supported: Single, Complete, Average (UPGMA), WPGMA (McQuitty).
+     *  Supported: SINGLE, COMPLETE, AVERAGE (UPGMA), WPGMA (McQuitty).
      *  Ward is rejected, because its update is valid for squared Euclidean
      *  distances only and the correlation distance 1 - |cor| is not Euclidean.
+     *  The centroid and median linkages are rejected as well, because they
+     *  are not reducible.
      */
     hac::LinkageMethod hc_linkage = hac::LinkageMethod::SINGLE;
 

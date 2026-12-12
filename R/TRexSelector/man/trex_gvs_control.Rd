@@ -51,7 +51,8 @@ trex_gvs_control(
 \item{gvs_type}{Penalty of the grouped selection: "EN" (elastic net) or "IEN" (informed
 elastic net) (default: "EN").}
 
-\item{corr_max}{Correlation threshold of the automatic clustering (default: 0.5). The
+\item{corr_max}{Correlation threshold of the automatic clustering, between 0 and 1
+(default: 0.5). The
 dendrogram is cut at the height \code{1 - corr_max}. With "single" linkage (default)
 no two variables of different clusters correlate above \code{corr_max}. With
 "complete" linkage every two variables of one cluster correlate at least at
@@ -60,12 +61,14 @@ no two variables of different clusters correlate above \code{corr_max}. With
 \item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
 "WPGMA", in any case (default: "SINGLE"). Used when no \code{prior_groups} are supplied.
 The selector rejects "WARD", because its update is valid for squared Euclidean distances only
-and the correlation distance \code{1 - abs(cor)} is not Euclidean.}
+and the correlation distance \code{1 - abs(cor)} is not Euclidean. It rejects "MEDIAN" and
+"CENTROID" as well, because they are not reducible.}
 
 \item{lambda2}{L2 penalty weight for group structure.
 A negative value (default \code{-1}) triggers automatic determination via
 the method selected by \code{lambda2_method}; \code{0} is the degenerate
-pure T-LASSO case (no ridge); a positive value is used as-is. The value must be
+pure T-LASSO case (no ridge) and gives a warning, because 0 is no request for the
+automatic choice; a positive value is used as-is. The value must be
 finite. A supplied value
 refers to the scale of the standardized columns. Under
 \code{scaling_mode = "ZSCORE"} the columns have the squared norm \code{n - 1}, so the
@@ -221,8 +224,8 @@ band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise s
 the option.}
 
 \item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
-candidates, in (0, 1) (default: 0.5). Ignored unless
-\code{exch_tie_alpha > 0}.}
+candidates, in [0, 1) (default: 0.5). A value outside the range is
+clamped into it. Ignored unless \code{exch_tie_alpha > 0}.}
 
 \item{dummy_distribution}{Dummy variable distribution, created with
 \code{\link{trex_dummy_distribution}} (default: standard Normal).}

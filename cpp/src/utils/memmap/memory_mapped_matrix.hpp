@@ -32,8 +32,8 @@ namespace trex::utils::memmap {
 /**
  * @brief Access mode for memory-mapped files
  *
- * - ReadOnly: Open the file in read-only mode
- * - ReadWrite: Open the file in read-write mode
+ * - READ_ONLY: Open the file in read-only mode
+ * - READ_WRITE: Open the file in read-write mode
  */
 enum class AccessMode {
     READ_ONLY,
@@ -80,7 +80,7 @@ struct MemoryMappedMatrixInfo {
  *  neither through a second object in one process nor in several processes.
  *  Each would change the data the other works on, and the results come out
  *  wrong. To use one design in several processes at once, pre-normalize it,
- *  open the file ReadOnly and run every selector under ScalingMode::NONE.
+ *  open the file READ_ONLY and run every selector under ScalingMode::NONE.
  *
  * @tparam Scalar The scalar type of the matrix elements
  *         (e.g., float, double, std::complex<double>).
@@ -107,7 +107,7 @@ public:
      * @param filename The path to the memory-mapped file.
      * @param rows Number of rows in the matrix.
      * @param cols Number of columns in the matrix.
-     * @param mode Access mode (ReadOnly or ReadWrite).
+     * @param mode Access mode (READ_ONLY or READ_WRITE).
      *
      */
     MemoryMappedMatrix(
@@ -118,7 +118,7 @@ public:
     );
 
     /**
-     * @brief Create a new backing file filled with zeros and open it ReadWrite.
+     * @brief Create a new backing file filled with zeros and open it READ_WRITE.
      *
      * @details The constructor opens an existing file as it is. create()
      *  always starts from zeros, and it does not touch an existing file
@@ -129,7 +129,7 @@ public:
      * @param cols Number of columns in the matrix.
      * @param overwrite If true, an existing file is replaced (default: false).
      *
-     * @return The matrix, opened ReadWrite. The object is returned in place,
+     * @return The matrix, opened READ_WRITE. The object is returned in place,
      *         without a copy or a move.
      *
      * @throws std::runtime_error if the file exists and overwrite is false.
@@ -142,7 +142,7 @@ public:
     );
 
     /**
-     * @brief Write a matrix into a backing file and open it ReadWrite.
+     * @brief Write a matrix into a backing file and open it READ_WRITE.
      *
      * @details An existing file is replaced. A column-major matrix or
      *  Eigen::Map is read without a copy.
@@ -151,7 +151,7 @@ public:
      * @param filename The path of the backing file.
      *
      * @return The matrix with the shape and the entries of data, opened
-     *         ReadWrite and returned in place.
+     *         READ_WRITE and returned in place.
      *
      * @throws std::invalid_argument if data has no entries.
      */
@@ -176,7 +176,7 @@ public:
     // =================================================
 
     /** @brief Get Eigen::Map view (column-major) for writing.
-     *  Refused for a file opened ReadOnly. */
+     *  Refused for a file opened READ_ONLY. */
     MapType get_map();
 
     /** @brief Get const Eigen::Map view (column-major) */
@@ -186,7 +186,7 @@ public:
      * @brief Get an Eigen::Map view for code that only reads the matrix.
      *
      * @details The view has the writable Eigen::Map type that the selectors
-     *  and solvers take, and it is handed out for a file opened ReadOnly as
+     *  and solvers take, and it is handed out for a file opened READ_ONLY as
      *  well. A write through it into such a file ends the process, so only
      *  code that writes nothing into the matrix may use it: a selector
      *  under ScalingMode::NONE, a T-solver with normalize and intercept off.
@@ -200,7 +200,7 @@ public:
      *
      * @return get_map() for a writer, get_reader_map() otherwise.
      *
-     * @throws std::logic_error for a writer on a file opened ReadOnly.
+     * @throws std::logic_error for a writer on a file opened READ_ONLY.
      */
     MapType get_map_for(bool writes);
 
@@ -258,14 +258,14 @@ public:
     std::size_t size() const { return rows_ * cols_; }
 
     // Element Access (Eigen-like interface)
-    /** @brief Read/write element access (ReadWrite mode only) — Eigen-like interface */
+    /** @brief Read/write element access (READ_WRITE mode only) — Eigen-like interface */
     Scalar& operator()(std::size_t row, std::size_t col);
 
     /** @brief Read-only element access — Eigen-like interface */
     Scalar operator()(std::size_t row, std::size_t col) const;
 
     /**
-     * @brief Write a block of values into the matrix (ReadWrite mode only).
+     * @brief Write a block of values into the matrix (READ_WRITE mode only).
      *
      * @param row_start First row of the block.
      * @param row_count Number of rows of the block.
@@ -275,7 +275,7 @@ public:
      *
      * @throws std::invalid_argument if values is not row_count x col_count.
      * @throws std::out_of_range if the block leaves the matrix.
-     * @throws std::logic_error for a file opened ReadOnly or a closed matrix.
+     * @throws std::logic_error for a file opened READ_ONLY or a closed matrix.
      */
     void write_block(std::size_t row_start, std::size_t row_count,
                      std::size_t col_start, std::size_t col_count,

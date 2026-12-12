@@ -74,7 +74,7 @@ enum class TSolverType {
     TLARS,      // Terminating LARS
     TLASSO,     // Terminating LASSO
     TENET,      // Terminating ENET
-    TENET_AUG,  // Terminating ENET via augmented LASSO (GVS only)
+    TENET_AUG,  // Terminating ENET via augmented LASSO (accepted wherever TENET runs)
     TIENET,     // Terminating Informed ENET, native pathwise (GVS only)
     TIENET_AUG, // Terminating Informed ENET via augmented LASSO (GVS only)
     TIKNET,     // Terminating Tikhonov Net, native pathwise (sparse-K, FOLDED)
@@ -113,7 +113,8 @@ using SolverTypeForTRex [[deprecated("Use TSolverType")]] = TSolverType;
  * dispatcher without touching intermediate routing layers.
  */
 struct TSolverParams {
-    /** @brief L2 penalty for ENET-type solvers (ignored by non-using solvers). */
+    /** @brief L2 penalty for ENET-type solvers (ignored by non-using solvers). T-Rex+GVS,
+     * T-Rex+SPCA and T-Rex+Tikhonov read the `lambda2` of their own control and not this one. */
     double lambda2 = 0.1;   //
     /** @brief Shrinkage step size for AFS solver in (0, 1] (ignored by non-using solvers). */
     double rho_afs = 0.3;   //
@@ -139,13 +140,15 @@ struct TSolverParams {
      * option. */
     double exch_tie_alpha = -1.0;
     /** @brief Minimum |correlation| for exchangeable-tie candidates in
-     * (0, 1) (ignored unless exch_tie_alpha > 0). */
+     * [0, 1), and a value outside it is clamped into the range (ignored
+     * unless exch_tie_alpha > 0). */
     double exch_tie_floor = 0.5;
 
     /** @brief TENET_AUG: run the augmented system with a pure-LARS inner
      * path that never drops variables (true) instead of the default LASSO
      * inner path that can (false). Same knob as the GVS
-     * tenet_aug_use_lars; ignored by every other solver. */
+     * tenet_aug_use_lars; ignored by every other solver. T-Rex+GVS and
+     * T-Rex+SPCA read the field of their own control and not this one. */
     bool tenet_aug_use_lars = false;
 };
 

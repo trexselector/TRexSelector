@@ -1062,7 +1062,7 @@ class SPCAMode:
 
       ACTIVE_SET : Ridge regression of the component on the selected variables, normalized to unit length. The T-Rex PCA of the paper.
 
-      THRESHOLDED : The largest ordinary PCA loadings in absolute value, as many as variables were selected, normalized to unit length. The T-Rex THRESHOLDED PCA of the paper.
+      THRESHOLDED : The largest ordinary PCA loadings in absolute value, as many as variables were selected, normalized to unit length. The T-Rex Thresholded PCA of the paper.
     """
     ACTIVE_SET: typing.ClassVar[SPCAMode]  # value = <SPCAMode.ACTIVE_SET: 0>
     THRESHOLDED: typing.ClassVar[SPCAMode]  # value = <SPCAMode.THRESHOLDED: 1>
@@ -1632,7 +1632,7 @@ class TRexDAControl(TRexControl):
     @property
     def corr_coef(self) -> float:
         """
-        Correlation coefficient of the AR1 and EQUI methods; setting the parameter to -2 estimates it from the data. The estimate is the mean lag-1 autocorrelation of the rows for AR1 and the mean pairwise correlation of the variables for EQUI. Both methods use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
+        Correlation coefficient of the AR1 and EQUI methods; setting the parameter to -2 estimates it from the data. The estimate is the magnitude of the mean lag-1 Yule-Walker autocorrelation of the rows for AR1 and the mean pairwise correlation of the variables for EQUI. Both methods use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
         """
     @corr_coef.setter
     def corr_coef(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -1658,7 +1658,7 @@ class TRexDAControl(TRexControl):
     def hc_linkage(self) -> ...:
         """
         Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used by BT
-        and by prior groups. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.
+        and by prior groups. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean. The centroid and median linkages are rejected as well, because they are not reducible.
         """
     @hc_linkage.setter
     def hc_linkage(self, arg0: ...) -> None:
@@ -1883,7 +1883,7 @@ class TRexGVSControl(TRexControl):
     @property
     def corr_max(self) -> float:
         """
-        Correlation threshold of the automatic clustering (default 0.5). The dendrogram is cut at the height 1 - corr_max. With Single linkage (default) no two variables of different clusters correlate above corr_max. With Complete linkage every two variables of one cluster correlate at least at corr_max, and variables of different clusters can exceed it.
+        Correlation threshold of the automatic clustering (default 0.5, in [0, 1]). The dendrogram is cut at the height 1 - corr_max. With Single linkage (default) no two variables of different clusters correlate above corr_max. With Complete linkage every two variables of one cluster correlate at least at corr_max, and variables of different clusters can exceed it.
         """
     @corr_max.setter
     def corr_max(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -1931,7 +1931,7 @@ class TRexGVSControl(TRexControl):
     @property
     def cv_seed(self) -> int:
         """
-        Seed for the CV fold-permutation RNG (-1 = derive from the T-Rex seed).
+        Seed for the CV fold-permutation RNG (-1, the default, derives it from the T-Rex seed, and a value >= 0 replaces it for the folds only).
         """
     @cv_seed.setter
     def cv_seed(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1956,7 +1956,7 @@ class TRexGVSControl(TRexControl):
     def hc_linkage(self) -> ...:
         """
         Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used when no
-        groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.
+        groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean. The centroid and median linkages are rejected as well, because they are not reducible.
         """
     @hc_linkage.setter
     def hc_linkage(self, arg0: ...) -> None:
@@ -1964,7 +1964,7 @@ class TRexGVSControl(TRexControl):
     @property
     def lambda2(self) -> float:
         """
-        Ridge L2 penalty (< 0 = auto-select, 0 = pure TLASSO, > 0 = fixed). The value must be finite. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
+        Ridge L2 penalty (< 0 = auto-select, 0 = pure TLASSO with a warning, > 0 = fixed). The value must be finite. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
         """
     @lambda2.setter
     def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -1972,7 +1972,7 @@ class TRexGVSControl(TRexControl):
     @property
     def lambda2_method(self) -> GVSLambda2Method:
         """
-        Rule for auto-selecting lambda2 when lambda2 < 0.
+        Rule for auto-selecting lambda2 when lambda2 < 0 (default CV_1SE_CCD). On the IEN track the constructor turns this default into CV_1SE_IEN_CCD, and the IEN-geometry rules (CV_*_IEN_CCD, CV_*_TIK_SVD) are refused on the EN track.
         """
     @lambda2_method.setter
     def lambda2_method(self, arg0: GVSLambda2Method) -> None:
@@ -2198,7 +2198,7 @@ class TRexSPCAControl(TRexGVSControl):
 
     Three inherited settings follow a rule of the selector. gvs_type must be GVSType.EN (the default), and IEN raises ValueError, because the method is defined on the elastic net. lambda2_method is CV_1SE_CCD (default), CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD, and the rules of the informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD) raise ValueError. The L-loop strategies PERMUTATION and PERMUTATION_SEEDED are refused.
 
-    lambda2: a negative value (default: -1) lets the rule lambda2_method choose it, 0 is the T-LASSO without the ridge part, and a positive value is used as it is. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
+    lambda2: a negative value (default: -1) lets the rule lambda2_method choose it, 0 is the T-LASSO without the ridge part (the selector warns once), and a positive value is used as it is. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
 
     cv_n_lambda is 1000 here and 100 in TRexGVSControl: a component regresses its PCA score, a response without noise, so the CV error falls toward the floor of the grid, and the finer grid keeps the 1SE pick off its last point.
     """
@@ -2464,12 +2464,13 @@ class TRexScreeningSelector(TRexSelector):
     """
     T-Rex screening selector (T-Rex+Screening): fast variable screening with an FDR estimate, in one
     pass of the random experiments, until one dummy is included (T = 1), with as many dummies
-    as variables (L = p).
+    as variables.
 
     Notes
     -----
     Attributes of the base class after a screening run. The screening has no target FDR and
-    no calibration, so the attributes of TRexSelector hold fixed values: T_stop is 1, L is 1,
+    no calibration, so the attributes of TRexSelector hold fixed values: T_stop is 1,
+    dummy_multiplier_L is 1,
     num_dummies is p, v_thresh is 0.5 and tFDR is 0. R_mat is a 1 x 1 matrix with the number
     of selected variables, Phi_prime equals the relative occurrences, and FDP_hat_mat is a
     1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR estimate of the
@@ -2752,7 +2753,7 @@ class TRexTikhonovControl(TRexControl):
     @property
     def hc_linkage(self) -> ...:
         """
-        Linkage of the hierarchical clustering (ml_methods.clustering.LinkageMethod, default SINGLE). Supported: SINGLE, COMPLETE, AVERAGE, WPGMA. Ward is rejected, because its update is valid for squared Euclidean distances only and the correlation distance 1 - abs(cor) is not Euclidean. Ignored when prior_groups is set or cluster_dummies is False.
+        Linkage of the hierarchical clustering (ml_methods.clustering.LinkageMethod, default SINGLE). Supported: SINGLE, COMPLETE, AVERAGE, WPGMA. Ward is rejected, because its update is valid for squared Euclidean distances only and the correlation distance 1 - abs(cor) is not Euclidean. The centroid and median linkages are rejected as well, because they are not reducible. Ignored when prior_groups is set or cluster_dummies is False.
         """
     @hc_linkage.setter
     def hc_linkage(self, arg0: ...) -> None:
@@ -2992,7 +2993,7 @@ class TRexTikhonovSelector(TRexSelector):
         """
     def get_result(self) -> TRexTikhonovResult:
         """
-        Return the TRexTikhonovResult of the run: the TRexResult with lambda2_used, lambda2_cv_diagnostics and lambda2_pilot. It is assembled from the state of the selector at every call, so keep the returned object when it is read more than once.
+        Return the TRexTikhonovResult of the run: the TRexResult with lambda2_used, lambda2_cv_diagnostics, lambda2_pilot and dummy_clusters. It is assembled from the state of the selector at every call, so keep the returned object when it is read more than once.
         """
     def run_pilot_only(self) -> Lambda2PilotResult:
         """
@@ -3015,7 +3016,7 @@ class TSolverParams:
     @property
     def exch_tie_floor(self) -> float:
         """
-        Minimum |correlation| for exchangeable-tie candidates in (0, 1); ignored unless exch_tie_alpha > 0.
+        Minimum |correlation| for exchangeable-tie candidates in [0, 1), and a value outside it is clamped into the range; ignored unless exch_tie_alpha > 0.
         """
     @exch_tie_floor.setter
     def exch_tie_floor(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -3023,7 +3024,7 @@ class TSolverParams:
     @property
     def lambda2(self) -> float:
         """
-        L2 penalty for ENET-type solvers.
+        L2 penalty for ENET-type solvers. T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control and not this one.
         """
     @lambda2.setter
     def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -3047,7 +3048,7 @@ class TSolverParams:
     @property
     def tenet_aug_use_lars(self) -> bool:
         """
-        TENET_AUG: False (default) = standard LASSO inner path; True = optional pure-LARS inner path that never drops variables.
+        TENET_AUG: False (default) = standard LASSO inner path; True = optional pure-LARS inner path that never drops variables. T-Rex+GVS and T-Rex+SPCA read the field of their own control and not this one.
         """
     @tenet_aug_use_lars.setter
     def tenet_aug_use_lars(self, arg0: bool) -> None:

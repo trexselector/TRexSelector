@@ -202,20 +202,24 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readwrite("gvs_type",    &TRexGVSControl::gvs_type,    "Penalty of the grouped selection: EN "
             "(elastic net, default) or IEN (informed elastic net).")
         .def_readwrite("corr_max",    &TRexGVSControl::corr_max,    "Correlation threshold of the automatic "
-            "clustering (default 0.5). The dendrogram is cut at the height 1 - corr_max. With Single linkage "
+            "clustering (default 0.5, in [0, 1]). The dendrogram is cut at the height 1 - corr_max. With Single "
+            "linkage "
             "(default) no two variables of different clusters correlate above corr_max. With Complete linkage every "
             "two variables of one cluster correlate at least at corr_max, and variables of different clusters can "
             "exceed it.")
         .def_readwrite("hc_linkage",  &TRexGVSControl::hc_linkage,
             "Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used when no\n"
-            "groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.")
+            "groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not "
+            "Euclidean. The centroid and median linkages are rejected as well, because they are not reducible.")
         .def_readwrite("lambda2", &TRexGVSControl::lambda2, "Ridge L2 penalty (< 0 = auto-select, 0 = "
-            "pure TLASSO, > 0 = fixed). The value must be finite. A supplied value refers to the scale of the "
+            "pure TLASSO with a warning, > 0 = fixed). The value must be finite. A supplied value refers to the "
+            "scale of the "
             "standardized columns. Under "
             "ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value "
             "times n - 1.")
         .def_readwrite("lambda2_method", &TRexGVSControl::lambda2_method, "Rule for auto-selecting lambda2 "
-            "when lambda2 < 0.")
+            "when lambda2 < 0 (default CV_1SE_CCD). On the IEN track the constructor turns this default into "
+            "CV_1SE_IEN_CCD, and the IEN-geometry rules (CV_*_IEN_CCD, CV_*_TIK_SVD) are refused on the EN track.")
         .def_readwrite("cv_n_folds", &TRexGVSControl::cv_n_folds, "Number of folds for cross-validated "
             "lambda2 selection, 2 to n (default 10). When a rule will choose lambda2, the selector checks the "
             "folds and the grid sizes of the rule at construction.")
@@ -230,9 +234,8 @@ inline void bind_trex_gvs(py::module& m) {
             "the cap; larger values allow larger supports at a higher tuner cost; must be finite).")
         .def_readwrite("cv_n_lambda2", &TRexGVSControl::cv_n_lambda2, "IEN-geometry CD tuners: points on the "
             "lambda2 grid (default 100).")
-        .def_readwrite("cv_seed", &TRexGVSControl::cv_seed, "Seed for the CV fold-permutation RNG (-1 = "
-            "derive "
-            "from the T-Rex seed).")
+        .def_readwrite("cv_seed", &TRexGVSControl::cv_seed, "Seed for the CV fold-permutation RNG (-1, the "
+            "default, derives it from the T-Rex seed, and a value >= 0 replaces it for the folds only).")
         .def_readwrite("prior_groups", &TRexGVSControl::prior_groups, "Manually specified group assignments: "
             "one entry per variable, numbered 0 to M - 1 without gaps. Empty (default) clusters the variables.")
         .def_readwrite("group_labels", &TRexGVSControl::group_labels, "Optional human-readable cluster names "

@@ -2234,7 +2234,7 @@ rcpp_library_version <- function() {
 #' @param filename Path to the file.
 #' @param rows Number of rows
 #' @param cols Number of columns.
-#' @param mode_idx Mode index with 0: ReadOnly, 1: ReadWrite.
+#' @param mode_idx Mode index with 0: READ_ONLY, 1: READ_WRITE.
 #'
 #' @return XPtr to MemoryMappedMatrix
 #'
@@ -2250,7 +2250,7 @@ mmap_matrix_create <- function(filename, rows, cols, mode_idx = 1L) {
 #' @param cols Number of columns.
 #' @param overwrite Whether an existing file is replaced.
 #'
-#' @return XPtr to MemoryMappedMatrix, opened ReadWrite
+#' @return XPtr to MemoryMappedMatrix, opened READ_WRITE
 #'
 #' @noRd
 mmap_matrix_new <- function(filename, rows, cols, overwrite) {

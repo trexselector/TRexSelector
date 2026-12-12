@@ -350,14 +350,14 @@ not modify \code{X}).}
 \if{html}{\out{<a id="method-MLRidgeCV-get_lambdas"></a>}}
 \if{latex}{\out{\hypertarget{method-MLRidgeCV-get_lambdas}{}}}
 \subsection{\code{MLRidgeCV$get_lambdas()}}{
-  Get the sequence of lambdas used.
+  Get the sequence of lambdas used, in ascending order.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLRidgeCV$get_lambdas()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    Numeric vector, the grid of the penalty weights.
   }
 }
 

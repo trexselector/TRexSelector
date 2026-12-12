@@ -51,8 +51,9 @@ namespace trex::ml_methods::clustering::hierarchical::agglomerative {
  * creating quantization noise that completely shatters the clusters (ARI ~ 0.0).
  * Instead use exact `Correlation` combined with Single Linkage (SLINK).
  *
- * Ward's Method: LSH metrics here are based on Cosine/SimHash. They cannot be used
- * with Ward's Minimum Variance, which strictly requires Euclidean space.
+ * Ward's Method: Ward's minimum variance needs Euclidean distances. CORRELATION_LSH_APPROX is
+ * the one exception, because it runs Ward in a SimHash-projected Euclidean space, and
+ * CORRELATION_LSH_FILTER is refused with Ward.
  */
 enum class DistanceMetric {
     EUCLIDEAN,       /* Exact: ||x - y||^2, squared Euclidean distance. Required for Ward,

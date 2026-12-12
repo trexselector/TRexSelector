@@ -53,7 +53,7 @@ void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& para
         } else if (method == "TREX_DA_NN") {
             params.screening_method = ScreeningMethod::TREX_DA_NN;
         } else {
-            Rcpp::stop("Unknown ScreenTRexMethod: " + method);
+            Rcpp::stop("Unknown screening_method: " + method);
         }
     }
 

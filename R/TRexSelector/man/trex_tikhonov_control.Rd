@@ -197,7 +197,8 @@ Ignored when \code{prior_groups} is set or \code{cluster_dummies = FALSE}.}
 \item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE",
 "AVERAGE", "WPGMA", in any case (default: "SINGLE"). The selector rejects "WARD", because its
 update is valid for squared Euclidean distances only and the correlation
-distance \code{1 - abs(cor)} is not Euclidean. Ignored when
+distance \code{1 - abs(cor)} is not Euclidean. It rejects "MEDIAN" and
+"CENTROID" as well, because they are not reducible. Ignored when
 \code{prior_groups} is set or \code{cluster_dummies = FALSE}.}
 
 \item{solver_type}{Solver of the random experiments, "TIKNET" (default), the one solver of the
@@ -280,8 +281,8 @@ band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise s
 the option.}
 
 \item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
-candidates, in (0, 1) (default: 0.5). Ignored unless
-\code{exch_tie_alpha > 0}.}
+candidates, in [0, 1) (default: 0.5). A value outside the range is
+clamped into it. Ignored unless \code{exch_tie_alpha > 0}.}
 
 \item{tenet_aug_use_lars}{Logical, for \code{solver_type = "TENET_AUG"} in the
 plain/DA/screening selectors. The default \code{FALSE} runs the

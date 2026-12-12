@@ -11,7 +11,7 @@ for a single regularization value. Dispatches internally between primal
 (\eqn{n \ge p}) and dual (\eqn{n < p}) Cholesky paths.
 }
 \details{
-Wraps the C++ \code{MLRidge::solve(X, y, lambda)} static method.
+Wraps the static method \code{solve(X, y, lambda)} of the C++ class \code{Ridge}.
 }
 \examples{
 set.seed(42)

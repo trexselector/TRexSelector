@@ -10,7 +10,7 @@ internally between a direct (tall matrices), Gram (wide matrices), and
 randomized path based on the shape of \code{X}.
 }
 \details{
-Wraps the C++ \code{MLSVD::compute(X, M)} static method.
+Wraps \code{compute(X, M)} of the C++ class \code{SVD}.
 }
 \examples{
 set.seed(42)

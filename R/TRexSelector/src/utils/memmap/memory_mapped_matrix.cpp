@@ -163,7 +163,7 @@ void MemoryMappedMatrix<Scalar>::initialize() {
             }
         }
     }
-    else { // ReadOnly
+    else { // READ_ONLY
         if (!fs::exists(filename_)) {
             throw std::runtime_error("File not found for ReadOnly access: " + filename_);
         }
@@ -290,7 +290,7 @@ typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_map
 template<typename Scalar>
 typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_reader_map() {
     require_open();
-    // The address of a region opened ReadOnly is const: the caller reads only.
+    // The address of a region opened READ_ONLY is const: the caller reads only.
     return MapType(
         const_cast<Scalar*>(reinterpret_cast<const Scalar*>(mapped_region_->get_address())),
         rows_, cols_);
@@ -373,7 +373,7 @@ void MemoryMappedMatrix<Scalar>::write_block(std::size_t row_start, std::size_t 
         throw std::out_of_range("MemoryMappedMatrix: write_block(): the block exceeds the matrix bounds [" +
                                 std::to_string(rows_) + " x " + std::to_string(cols_) + "]");
     }
-    // get_map() refuses a closed matrix and a file opened ReadOnly
+    // get_map() refuses a closed matrix and a file opened READ_ONLY
     get_map().block(static_cast<Eigen::Index>(row_start), static_cast<Eigen::Index>(col_start),
                     static_cast<Eigen::Index>(row_count), static_cast<Eigen::Index>(col_count)) = values;
 }

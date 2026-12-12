@@ -325,7 +325,8 @@ inline void bind_trex_core(py::module& m_tsm) {
         "solver.")
         .def(py::init<>())
         .def_readwrite("lambda2",       &disp::TSolverParams::lambda2,       "L2 penalty for ENET-type "
-            "solvers.")
+            "solvers. T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control and not "
+            "this one.")
         .def_readwrite("rho_afs",       &disp::TSolverParams::rho_afs,       "Shrinkage step size for AFS "
             "solver in (0, 1].")
         .def_readwrite("ncgmp_variant", &disp::TSolverParams::ncgmp_variant, "NCGMP variant: 0 = LINE_SEARCH, 1 "
@@ -340,9 +341,11 @@ inline void bind_trex_core(py::module& m_tsm) {
             "the band. 0 = off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers "
             "ignore the option.")
         .def_readwrite("exch_tie_floor", &disp::TSolverParams::exch_tie_floor, "Minimum |correlation| for "
-            "exchangeable-tie candidates in (0, 1); ignored unless exch_tie_alpha > 0.")
+            "exchangeable-tie candidates in [0, 1), and a value outside it is clamped into the range; ignored "
+            "unless exch_tie_alpha > 0.")
         .def_readwrite("tenet_aug_use_lars", &disp::TSolverParams::tenet_aug_use_lars, "TENET_AUG: False "
-            "(default) = standard LASSO inner path; True = optional pure-LARS inner path that never drops variables.");
+            "(default) = standard LASSO inner path; True = optional pure-LARS inner path that never drops "
+            "variables. T-Rex+GVS and T-Rex+SPCA read the field of their own control and not this one.");
 
     // Bind DummyDistribution (wraps C++ dummygen::DummyDistribution)
     py::class_<dg::DummyDistribution> dummy_dist(m_tsm, "DummyDistribution",

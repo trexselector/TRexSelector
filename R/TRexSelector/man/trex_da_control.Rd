@@ -53,10 +53,13 @@ of \code{prior_groups} and is refused without them. A selector sets it itself wh
 \code{prior_groups} are supplied, so the name is seldom written.}
 
 \item{corr_coef}{Correlation coefficient for AR1/EQUI. -2.0 triggers auto-estimation
-(default: -2.0). The estimate is the mean lag-1 autocorrelation of the rows for AR1
-and the mean pairwise correlation of the variables for EQUI. Both methods use the
-magnitude of a supplied coefficient. Any other value outside \code{[-1, 1]} gives a
-warning and is replaced by the estimate.}
+(default: -2.0). The estimate is the magnitude of the mean lag-1 Yule-Walker
+autocorrelation of the rows for AR1 and the mean pairwise correlation of the variables
+for EQUI. The 1.x versions fitted an AR(1) model per row with
+\code{arima(..., method = "ML")} for AR1. The two estimators agree asymptotically and
+can differ slightly on short rows, so supply \code{corr_coef} to reproduce a result of
+those versions. Both methods use the magnitude of a supplied coefficient. Any other
+value outside \code{[-1, 1]} gives a warning and is replaced by the estimate.}
 
 \item{rho_thresh_da}{Correlation threshold of the AR1 and EQUI methods (default: 0.02).
 AR1: the window around a variable reaches
@@ -68,7 +71,8 @@ not exceed the threshold, range \code{[0, 1]}.}
 \item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
 "WPGMA", in any case (default: "SINGLE"). Used by BT and by prior groups. For these two the
 selector rejects "WARD", because its update is valid for squared Euclidean distances only and
-the correlation distance \code{1 - abs(cor)} is not Euclidean.}
+the correlation distance \code{1 - abs(cor)} is not Euclidean. It rejects "MEDIAN" and
+"CENTROID" as well, because they are not reducible.}
 
 \item{hc_grid_length}{Number of correlation thresholds on the calibration grid of BT,
 NN and prior groups, between 1 and \code{p}. \code{0} (default) takes \code{min(20, p)}. The
@@ -190,8 +194,8 @@ band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise s
 the option.}
 
 \item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
-candidates, in (0, 1) (default: 0.5). Ignored unless
-\code{exch_tie_alpha > 0}.}
+candidates, in [0, 1) (default: 0.5). A value outside the range is
+clamped into it. Ignored unless \code{exch_tie_alpha > 0}.}
 
 \item{tenet_aug_use_lars}{Logical, for \code{solver_type = "TENET_AUG"} in the
 plain/DA/screening selectors. The default \code{FALSE} runs the

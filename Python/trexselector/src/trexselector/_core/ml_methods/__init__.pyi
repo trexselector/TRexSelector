@@ -409,7 +409,7 @@ class RidgeCV:
         """
     def get_lambdas(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
-        Lambda grid used (descending).
+        Lambda grid used (ascending).
         """
     def get_num_threads(self) -> int:
         """

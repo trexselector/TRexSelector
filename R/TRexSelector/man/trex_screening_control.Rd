@@ -178,8 +178,8 @@ band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise s
 the option.}
 
 \item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
-candidates, in (0, 1) (default: 0.5). Ignored unless
-\code{exch_tie_alpha > 0}.}
+candidates, in [0, 1) (default: 0.5). A value outside the range is
+clamped into it. Ignored unless \code{exch_tie_alpha > 0}.}
 
 \item{tenet_aug_use_lars}{Logical, for \code{solver_type = "TENET_AUG"} in the
 plain/DA/screening selectors. The default \code{FALSE} runs the
@@ -232,12 +232,13 @@ of the arguments \code{corr_coef}, \code{rho_thresh_da}, \code{screening_method}
 and warn.}
 }
 \value{
-A named list for use in TRexScreeningSelector or TRexBiobankScreeningSelector.
+A named list for use in TRexScreeningSelector.
 }
 \description{
-Build a control list for the screening step in TRexScreeningSelector and
-TRexBiobankScreeningSelector. \code{trex_screen_control()} is the old name of this function. It
-is deprecated, warns and calls \code{trex_screening_control()}.
+Build a control list for TRexScreeningSelector. The biobank screening takes its own
+control, \code{\link{trex_biobank_screening_control}()}, which holds the same settings.
+\code{trex_screen_control()} is the old name of this function. It is deprecated, warns and calls
+\code{trex_screening_control()}.
 }
 \examples{
 trex_screening_control()

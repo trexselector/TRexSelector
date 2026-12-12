@@ -491,8 +491,8 @@ mem_release_residency <- function(x) {
 #' does nothing.
 #'
 #' The call is refused while an object still holds the matrix, because it would release the memory
-#' that the object works on. A selector, a T-solver and an `MLPCA` object hold the matrix they were
-#' constructed on. Remove such an object first, for example with `rm()`.
+#' that the object works on. A selector and a T-solver hold the matrix they were constructed on, and an
+#' `MLPCA` object holds the matrix of its `fit()`. Remove such an object first, for example with `rm()`.
 #'
 #' @param x A memory-mapped matrix, as [mem_matrix()] and [mem_create()] return it.
 #'
@@ -809,7 +809,7 @@ dim.mmap_matrix <- function(x) {
 }
 
 
-#' @title Get Zero-Copy View as Numeric Vector (Block)
+#' @title Read a Memory-Mapped Matrix, or a Block of It, into Memory
 #'
 #' @param x mmap_matrix object
 #' @param ... extra arguments including row_range and col_range
@@ -862,8 +862,8 @@ as.matrix.mmap_matrix <- function(x, ...) {
 #'   random experiments and its inner kernels on \code{trex_control(
 #'   max_outer_threads, max_inner_threads)}, a T-solver on
 #'   \code{tsolver_options(n_threads)}, and every method without an option
-#'   of its own (the scalers, the clustering, the ML regressions, the
-#'   dummy and data generators, \code{\link{trex_normalize_design}}) on the
+#'   of its own (the scalers, the clustering, the ML regressions,
+#'   \code{\link{trex_normalize_design}}) on the
 #'   library's default budget, which starts at 1.
 #'   \code{trex_get_num_threads()} reads that default budget and
 #'   \code{trex_set_num_threads()} sets it for this session; the

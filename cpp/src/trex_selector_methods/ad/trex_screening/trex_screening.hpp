@@ -197,7 +197,7 @@ using ScreenTRexSelectionResult [[deprecated("Use TRexScreeningResult")]] = TRex
 /**
  * @brief T-Rex screening selector (T-Rex+Screening): fast variable screening with
  *        an FDR estimate, in one pass of the random experiments, until one dummy is
- *        included (T = 1), with as many dummies as variables (L = p).
+ *        included (T = 1), with as many dummies as variables.
  *
  * @details
  *  Overrides TRexSelector::select() to run K experiments at T=1, L=p with no

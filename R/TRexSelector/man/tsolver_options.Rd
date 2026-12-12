@@ -67,8 +67,9 @@ it.}
 \item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
 candidates, in [0, 1). Default 0.5.}
 
-\item{lambda2}{L2 (ridge / group-ridge) penalty weight, >= 0. Read by
-TENET, TENETAug and TIENETAug. Default 0.1, as inside the selectors.
+\item{lambda2}{L2 (ridge / group-ridge / Tikhonov) penalty weight, >= 0.
+Read by TENET, TENETAug, TIENET, TIENETAug and TIKNET. Default 0.1, as
+inside the selectors.
 With 0 there is no quadratic penalty and the elastic nets reduce to
 their lasso.}
 

@@ -54,11 +54,8 @@ screening (default: 0.05). An estimate below it suggests too little power.}
 screening (default: 0.15). An estimate above it suggests too many false discoveries. The
 selector refuses bounds outside \code{0 <= lower_bound_FDR <= upper_bound_FDR <= 1}.}
 
-\item{use_bootstrap_ci}{Whether the confidence-based screening (bootstrap) makes the
-selection (default: FALSE). The FDR estimate stays one over the number of selected
-variables. With a dependency-aware variant it mostly selects nothing: the filter lowers
-the ordinary count that the confidence level has to reach, and in simulations no level
-reached it in 90 \% to 100 \% of the runs.}
+\item{use_bootstrap_ci}{Has no effect: the biobank screening computes the ordinary and the
+bootstrap variant for every phenotype.}
 
 \item{R_boot}{Number of bootstrap resamples, at least 2 (default: 1000).}
 
@@ -141,7 +138,9 @@ when the experiments run in sequence; inside a parallel run the
 solvers stay serial. A pass splits only above about a million entries
 of the design, so small problems run serially whatever the budget.}
 
-\item{max_dummy_multiplier}{Not used: the screening runs with one dummy per variable.}
+\item{max_dummy_multiplier}{Cap of the dummy multiplier of the fallback T-Rex selector: its
+L-loop adds dummies up to this many times the number of variables (default: 10). The
+screening runs use one dummy per variable.}
 
 \item{use_max_T_stop}{Whether the T-loop ends at \code{ceiling(n / 2)} at the latest
 (default: TRUE). Without the bound it can run up to the number of dummies.}
@@ -187,8 +186,8 @@ band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise s
 the option.}
 
 \item{exch_tie_floor}{Minimum absolute correlation for exchangeable-tie
-candidates, in (0, 1) (default: 0.5). Ignored unless
-\code{exch_tie_alpha > 0}.}
+candidates, in [0, 1) (default: 0.5). A value outside the range is
+clamped into it. Ignored unless \code{exch_tie_alpha > 0}.}
 
 \item{tenet_aug_use_lars}{Logical, for \code{solver_type = "TENET_AUG"} in the
 plain/DA/screening selectors. The default \code{FALSE} runs the

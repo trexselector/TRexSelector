@@ -23,9 +23,9 @@ input and return a scaled copy. \code{X} may also be an
 \code{mmap_matrix} created by \code{\link{mem_matrix}} /
 \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 bound zero-copy through the same Eigen map interface and modified in
-place on disk. All scaler methods — including \code{fit()} — require the
-handle to be open in \code{"READ_WRITE"} mode, because the scaler core
-binds a mutable map.
+place on disk. The methods that write need the handle open in
+\code{"READ_WRITE"} mode. \code{fit()} only reads and takes a handle
+opened in \code{"READ_ONLY"} mode as well.
 
 A column whose scale statistic lies below \code{thresh} of \code{fit()}
 (an absolute bound, 1e-12 unless given) keeps the scale 1: it is centered
@@ -239,8 +239,8 @@ The old name is deprecated and warns.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in
-\code{"READ_WRITE"} mode (the scaler core binds a mutable map).}
+      \item{\code{X}}{A numeric matrix (n x p) or an \code{mmap_matrix} in any mode:
+\code{fit()} only reads.}
       \item{\code{thresh}}{Double, lower bound for the scale statistic (default: 1e-12).}
       \item{\code{...}}{Takes the old name \code{threshold} of the argument \code{thresh} for one release.
 The old name is deprecated and warns.}

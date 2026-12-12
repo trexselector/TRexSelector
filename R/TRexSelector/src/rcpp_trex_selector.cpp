@@ -132,8 +132,8 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
             Rcpp::as<double>(control["tloop_max_stagnant_steps"]), "tloop_max_stagnant_steps");
     }
 
-    // Threads: the K-loop team and the solvers' budget (0 = every core,
-    // resolved by the selector constructor)
+    // Threads: the K-loop team and the solvers' budget (a value below 1 is
+    // refused by the selector constructor)
     if (has("parallel_rnd_experiments")) {
         params.parallel_rnd_experiments = control["parallel_rnd_experiments"];
     }

@@ -114,7 +114,7 @@ inline void bind_trex_spca(py::module& m) {
                "length. The T-Rex PCA of the paper.")
         .value("THRESHOLDED", SPCAMode::THRESHOLDED,
                "The largest ordinary PCA loadings in absolute value, as many as variables were "
-               "selected, normalized to unit length. The T-Rex THRESHOLDED PCA of the paper.")
+               "selected, normalized to unit length. The T-Rex Thresholded PCA of the paper.")
         .export_values();
 
 
@@ -137,7 +137,8 @@ inline void bind_trex_spca(py::module& m) {
         "PERMUTATION_SEEDED are refused.\n"
         "\n"
         "lambda2: a negative value (default: -1) lets the rule lambda2_method choose it, 0 is the T-LASSO "
-        "without the ridge part, and a positive value is used as it is. A supplied value refers to the scale "
+        "without the ridge part (the selector warns once), and a positive value is used as it is. A supplied "
+        "value refers to the scale "
         "of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the "
         "same shrinkage needs the value times n - 1.\n"
         "\n"

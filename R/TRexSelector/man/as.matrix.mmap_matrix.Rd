@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{as.matrix.mmap_matrix}
 \alias{as.matrix.mmap_matrix}
-\title{Get Zero-Copy View as Numeric Vector (Block)}
+\title{Read a Memory-Mapped Matrix, or a Block of It, into Memory}
 \usage{
 \method{as.matrix}{mmap_matrix}(x, ...)
 }
@@ -15,7 +15,7 @@
 Numeric matrix (copied)
 }
 \description{
-Get Zero-Copy View as Numeric Vector (Block)
+Read a Memory-Mapped Matrix, or a Block of It, into Memory
 }
 \examples{
 \donttest{

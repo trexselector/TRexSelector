@@ -464,7 +464,7 @@ public:
     // public member accessors
     // ------------------------------------------------------------
 
-    /** @brief Lambda grid that was searched. */
+    /** @brief Lambda grid that was searched, in ascending order. */
     const Eigen::VectorXd& get_lambdas() const { check_fitted("get_lambdas"); return lambdas_; }
 
     /** @brief Per-lambda mean CV-MSE across folds. */

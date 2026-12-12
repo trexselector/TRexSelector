@@ -133,8 +133,9 @@ inline void bind_trex_da(py::module& m) {
         .def_readwrite("da_method", &TRexDAControl::da_method, "Dependency-aware method (default: BT). Ignored\n"
             "when prior_groups is set.")
         .def_readwrite("corr_coef", &TRexDAControl::corr_coef, "Correlation coefficient of the AR1 and EQUI "
-            "methods; setting the parameter to -2 estimates it from the data. The estimate is the mean lag-1 "
-            "autocorrelation of the rows for AR1 and the mean pairwise correlation of the variables for EQUI. Both "
+            "methods; setting the parameter to -2 estimates it from the data. The estimate is the magnitude of "
+            "the mean lag-1 Yule-Walker autocorrelation of the rows for AR1 and the mean pairwise correlation of "
+            "the variables for EQUI. Both "
             "methods use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning "
             "and is replaced by the estimate.")
         .def_readwrite("rho_thresh_da", &TRexDAControl::rho_thresh_da, "Correlation threshold of the AR1 and "
@@ -144,7 +145,8 @@ inline void bind_trex_da(py::module& m) {
             "skipped when abs(corr_coef) does not exceed the threshold, range [0, 1].")
         .def_readwrite("hc_linkage", &TRexDAControl::hc_linkage,
             "Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used by BT\n"
-            "and by prior groups. Ward is rejected, because the correlation distance 1 - |cor| is not Euclidean.")
+            "and by prior groups. Ward is rejected, because the correlation distance 1 - |cor| is not "
+            "Euclidean. The centroid and median linkages are rejected as well, because they are not reducible.")
         .def_readwrite("hc_grid_length", &TRexDAControl::hc_grid_length, "Number of correlation "
             "thresholds on the calibration grid of BT, NN and prior groups, between 1 and p. 0 (default) takes "
             "min(20, p). The full grid of BT and of prior groups has p thresholds, so the selector refuses a "

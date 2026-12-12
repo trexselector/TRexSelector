@@ -6,7 +6,7 @@
 \title{T-Rex Screening Selector (T-Rex+Screening)}
 \description{
 Fast variable screening with an FDR estimate, in one pass of the random experiments,
-until one dummy is included (T = 1), with as many dummies as variables (L = p).
+until one dummy is included (T = 1), with as many dummies as variables.
 }
 \section{Fields inherited from TRexSelector}{
 

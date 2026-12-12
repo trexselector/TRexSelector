@@ -10,6 +10,49 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-12
 
+#### Fix: The help texts say what the code does, on C++, R and Python
+
+- Step 5 of notes/plan/harmony_fixes.md, the help texts, first part: D1 to D16, D20, D24 and G6 of
+  notes/research/harmony_audit/OPEN_POINTS.md, with the two Python texts of D17 that stand beside them. By
+  his word of 2026-12-12 the step has two commits, and the wide bundles follow (the rest of D17, D18, D19,
+  D21 to D23, D25 to D27, Q7, Q11 (b)). No behavior changes. One text of the R glue changes: an unknown
+  screening method that reaches the glue is named "Unknown screening_method", where it said
+  "ScreenTRexMethod".
+- Wrong against the code (D1 to D12). The R help of the biobank control called `max_dummy_multiplier` "Not
+  used", while the fallback T-Rex selector uses it, and it lacked the note that `use_bootstrap_ci` has no
+  effect. `TENET_AUG` is no solver of T-Rex+GVS alone. Of the cross-validation rules of T-Rex+Tikhonov only
+  CV_*_IEN_CCD is well-posed for every p and n. `exch_tie_floor` lies in [0, 1) and is clamped. The estimate
+  of `corr_coef` for AR1 is the magnitude of the mean lag-1 Yule-Walker autocorrelation, and R names the
+  estimator of the 1.x versions. `fit()` of the two R scalers takes a file opened "READ_ONLY". The grid of
+  the ridge cross-validation ascends. Ward runs on CORRELATION_LSH_APPROX, the one exception. The biobank
+  screening runs once per phenotype and derives the bootstrap variant from the same coefficients, and three
+  more texts of its header are corrected. The result of T-Rex+Tikhonov carries four records. Twelve stale
+  statements are corrected (D11), and the comments name the enumerators by their names of today (D12).
+- Uneven between the surfaces. T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read `lambda2` and
+  `tenet_aug_use_lars` of their own control, which the nested fields say now (D13). The warning of
+  `lambda2 = 0` stands in the R and Python help as well (D14), and so does the refusal of the median and the
+  centroid linkage (D15). `tsolver_options(lambda2)` of R names the five solvers that read it (D16). The GVS
+  texts state the range of `corr_max` (D20), and the Python texts of `lambda2_method` and `cv_seed` say what
+  C++ says (D17). The screening texts drop "(L = p)", because L is the multiplier of the dummies everywhere
+  else (D24).
+- The guides (G6, his word). The cell of the solver option `verbose` on page 9 of the three guides reads
+  "print the header of the run". A verbose T-solver prints one header block at construction and nothing
+  during `execute_step()`.
+- By his word not in step 5: the five messages of `MemoryMappedMatrix` with "ReadOnly" and "ReadWrite" go
+  with the message texts of step 6 (E6), and the internal names of the R glue are a step of their own after
+  the release (I4).
+- The claims that can run were run on the tree: `fit()` of both R scalers on a file opened "READ_ONLY", the
+  ascending grid of `ml_ridge_cv()`, the refusal of "MEDIAN", "CENTROID" and "WARD" by the GVS selector, the
+  range check of `corr_max`, the header block of a verbose T-solver, and `dummy_clusters` of the Python
+  result. The man pages and the stubs are regenerated.
+  C++ 888, Python 1,387, R 4,743, all without a warning.
+- Round ai on the working tree (2026-12-12, build_2026-12-12h, logs in
+  notes/tools/platform/logs_round_ai_worktree_b0daaee3_2026-12-12) was green on all eight steps: C++ 888 of
+  888 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,743 on macOS and 4,728 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,387 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning.
+
 #### Fix: A memory-mapped matrix reads by a NumPy integer again, no pickle protocol ends the process
 
 - The fix of the push check of step 4. One agent checked the four commits of step 4 and the tree of 4c-3

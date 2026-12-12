@@ -83,13 +83,13 @@ struct TRexSPCAResult {
 
     /** @brief Sparse loadings (p x M), each column of unit L2 norm.
      *
-     *  In ActiveSet mode the non-zero entries of column m are the variables
-     *  of active_sets[m]. In Thresholded mode they are the |active_sets[m]|
+     *  In ACTIVE_SET mode the non-zero entries of column m are the variables
+     *  of active_sets[m]. In THRESHOLDED mode they are the |active_sets[m]|
      *  largest ordinary PCA loadings, which can be other variables. */
     Eigen::MatrixXd V;
 
     /** @brief Selected variables per component (0-based), the result of the
-     *  T-Rex+GVS runs, which aim to control the FDR. In Thresholded
+     *  T-Rex+GVS runs, which aim to control the FDR. In THRESHOLDED
      *  mode they can differ from the non-zero entries of V (see V). */
     std::vector<std::vector<Eigen::Index>> active_sets;
 
@@ -144,14 +144,14 @@ struct TRexSPCAControl : tg::TRexGVSControl {
     // Loading Assembly
     // ====================================
 
-    /** @brief Assembly of the sparse loading vectors (default: ActiveSet). */
+    /** @brief Assembly of the sparse loading vectors (default: ACTIVE_SET). */
     SPCAMode spca_mode = SPCAMode::ACTIVE_SET;
 
-    /** @brief Ridge penalty of the loading assembly in ActiveSet mode
+    /** @brief Ridge penalty of the loading assembly in ACTIVE_SET mode
      *  (default: 1e-6), in the regression
      *  `(X_A^T X_A + lambda2_ridge_loadings * I)^{-1} X_A^T z_m`.
      *  At least 0, which the constructor of the selector checks in both
-     *  modes. Not used in Thresholded mode.
+     *  modes. Not used in THRESHOLDED mode.
      */
     double lambda2_ridge_loadings = 1e-6;
 

@@ -133,7 +133,7 @@ using BiobankScreenTRexControl [[deprecated("Use TRexBiobankScreeningControl")]]
 
 
 /**
- * @brief Get summary statistics across all phenotypes.
+ * @brief Summary statistics across all phenotypes.
  */
 struct TRexBiobankScreeningStatistics {
     /** @brief Total number of phenotypes. */
@@ -145,7 +145,7 @@ struct TRexBiobankScreeningStatistics {
     /** @brief Number using bootstrap-CI T-Rex+Screening result. */
     std::size_t num_bootstrap_used = 0;
 
-    /** @brief Number of phenotypes using fallback T-REx result. */
+    /** @brief Number of phenotypes using fallback T-Rex result. */
     std::size_t num_trex_used = 0;
 
     /** @brief Average of `estimated_FDR` across all phenotypes: estimates
@@ -346,10 +346,10 @@ public:
      * @brief Screen a single phenotype using the biobank screening (Algorithm 1).
      *
      * @details Procedure:
-     *          1. Run bootstrap-CI T-Rex+Screening: get α̂_C and A_G^(C)(γ, 1)
-     *          2. Run ordinary T-Rex+Screening: get α̂ and A_p(0.5, 1)
-     *          3. Apply Algorithm 1 decision logic
-     *          4. Return selected set (T-Rex+Screening) or run fallback T-REx
+     *          1. Run T-Rex+Screening once: get α̂ and A_p(0.5, 1) of the ordinary variant, and
+     *             derive α̂_C and A_G^(C)(γ, 1) of the bootstrap variant from the same coefficients
+     *          2. Apply Algorithm 1 decision logic
+     *          3. Return selected set (T-Rex+Screening) or run fallback T-Rex
      *
      * @return Screening result with selected variables and metadata.
      *
@@ -403,7 +403,7 @@ public:
 
 
     /**
-     * @brief Get the Biobank Screen T-REx Result object.
+     * @brief Get the summary statistics of the screening results of several phenotypes.
      *
      * @param results Vector of individual phenotype screening results.
      *
@@ -461,7 +461,7 @@ protected:
      * @details Choses between:
      *      - Bootstrap-CI T-Rex+Screening result A_G^(C)(γ, 1) with estimate α̂_C
      *      - Ordinary T-Rex+Screening result A_p(0.5, 1) with estimate α̂
-     *      - Fallback T-REx selector result
+     *      - Fallback T-Rex selector result
      *
      * @param sctrex_result_bootstrap Result from bootstrap-CI T-Rex+Screening.
      * @param sctrex_result_ordinary Result from ordinary T-Rex+Screening.
@@ -479,12 +479,12 @@ protected:
 
 
     /**
-     * @brief Run fallback T-REx selector selector (Algorithm 1, Step 2.3).
+     * @brief Run the fallback T-Rex selector (Algorithm 1, Step 2.3).
      *
      * @param y Phenotype vector.
      * @param phenotype_idx Index of the phenotype being screened.
      *
-     * @return Result from T-REx selector.
+     * @return Result from the T-Rex selector.
      */
     TRexBiobankScreeningResult run_fallback_trex_selector(
         const Eigen::VectorXd& y,

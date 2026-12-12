@@ -181,7 +181,7 @@ public:
 /**
  * @brief Linkage of an R control, from its name.
  *
- * @details The controls spell the names in lower case. The capitalized names
+ * @details The controls spell the names in upper case. The capitalized names
  *  of TRexSelector 2.0.1 are accepted as well.
  *
  * @param name  Linkage name of the library, in any case.

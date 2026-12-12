@@ -287,6 +287,14 @@
 
 ## Fixed
 
+* Help texts that said something else than the code are corrected. `max_dummy_multiplier` of
+  `trex_biobank_screening_control()` is used by the fallback T-Rex selector, where the help said "Not used",
+  and `use_bootstrap_ci` has no effect there. `exch_tie_floor` lies in `[0, 1)` and is clamped into it. The
+  estimate of `corr_coef` for `"AR1"` is the magnitude of the mean lag-1 autocorrelation of the rows, and
+  the help names the estimator of the 1.x versions. `$fit()` of `ml_zscore_scaler()` and
+  `ml_lp_norm_scaler()` takes a file opened `"READ_ONLY"`. `lambda2` of `tsolver_options()` is read by five
+  solvers. The help of `hc_linkage` names the refusal of `"MEDIAN"` and `"CENTROID"`, the help of `lambda2`
+  the warning for `0`, and the help of `corr_max` of `trex_gvs_control()` its range.
 * A count of a control list is checked before it reaches the library. A negative or missing `K` or
   `hc_grid_length` stops with an error that names the argument, such as "K must be a count of 0 or more. Got:
   -1". In 2.0.3 such a value went through a conversion that C++ leaves undefined. On an Apple silicon Mac

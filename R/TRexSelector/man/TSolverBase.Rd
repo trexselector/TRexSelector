@@ -536,7 +536,7 @@ carry internally are left out.
   Coefficient path: one column per step including the
 all-zero start (column 1), predictors first, dummies from
 \code{get_dummy_start_index()} on; the same layout as Python's
-\code{getBetaPath()}.
+\code{get_beta_path()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$get_beta_path()}

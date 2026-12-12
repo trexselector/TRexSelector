@@ -258,8 +258,8 @@ struct TRexGVSControl : tc::TRexControl {
      */
     GVSType gvs_type = GVSType::EN;
 
-    /** @brief Correlation threshold of the automatic clustering (only when
-     *  groups are not provided). The dendrogram is cut at the height
+    /** @brief Correlation threshold of the automatic clustering, in [0, 1]
+     *  (only when groups are not provided). The dendrogram is cut at the height
      *  1 - corr_max. With Single linkage (default) no two variables of
      *  different clusters correlate above corr_max. With Complete linkage
      *  every two variables of one cluster correlate at least at corr_max,
@@ -272,9 +272,9 @@ struct TRexGVSControl : tc::TRexControl {
      */
     double corr_max = 0.5;
 
-    /** @brief Linkage of the hierarchical clustering (default: Single). Used
+    /** @brief Linkage of the hierarchical clustering (default: SINGLE). Used
      *  when no groups are supplied.
-     *  Supported: Single, Complete, Average (UPGMA), WPGMA (McQuitty).
+     *  Supported: SINGLE, COMPLETE, AVERAGE (UPGMA), WPGMA (McQuitty).
      *  Ward is rejected, because its update is valid for squared Euclidean
      *  distances only and the correlation distance 1 - |cor| is not Euclidean.
      *  The centroid and median linkages are rejected as well, because they

@@ -344,7 +344,7 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_cv_1se", &RidgeCV::get_cv_1se, "Largest lambda within 1 SE of the min.")
         .def("get_index_min", &RidgeCV::get_index_min, "0-based index of lambda.min.")
         .def("get_index_1se", &RidgeCV::get_index_1se, "0-based index of lambda.1se.")
-        .def("get_lambdas", &RidgeCV::get_lambdas, "Lambda grid used (descending).")
+        .def("get_lambdas", &RidgeCV::get_lambdas, "Lambda grid used (ascending).")
         .def("get_cv_mse", &RidgeCV::get_cv_mse, "Mean CV MSE per lambda.")
         .def("get_cv_sem", &RidgeCV::get_cv_sem, "Standard error of the CV MSE per lambda.");
 

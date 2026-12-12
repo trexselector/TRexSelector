@@ -424,8 +424,9 @@ inline void bind_trex_tikhonov(py::module& m) {
         .def_readwrite("hc_linkage",      &tik::TRexTikhonovControl::hc_linkage,      "Linkage of the "
             "hierarchical clustering (ml_methods.clustering.LinkageMethod, default SINGLE). Supported: SINGLE, "
             "COMPLETE, AVERAGE, WPGMA. Ward is rejected, because its update is valid for squared Euclidean "
-            "distances only and the correlation distance 1 - abs(cor) is not Euclidean. Ignored when prior_groups "
-            "is set or cluster_dummies is False.");
+            "distances only and the correlation distance 1 - abs(cor) is not Euclidean. The centroid and median "
+            "linkages are rejected as well, because they are not reducible. Ignored when prior_groups is set or "
+            "cluster_dummies is False.");
     trex_py::def_keyword_init<tik::TRexTikhonovControl>(tikhonov_control_class, "TRexTikhonovControl");
     trex_py::def_copy<tik::TRexTikhonovControl>(tikhonov_control_class);
 
@@ -590,7 +591,8 @@ inline void bind_trex_tikhonov(py::module& m) {
              kReaderSelectorDoc.c_str())
         .def("get_result", &PyTRexTikhonovSelector::get_result,
             "Return the TRexTikhonovResult of the run: the TRexResult with lambda2_used, "
-            "lambda2_cv_diagnostics and lambda2_pilot. It is assembled from the state of the selector at "
+            "lambda2_cv_diagnostics, lambda2_pilot and dummy_clusters. It is assembled from the state of the "
+            "selector at "
             "every call, so keep the returned object when it is read more than once.")
         .def("get_lambda2_used", &PyTRexTikhonovSelector::get_lambda2_used, "The lambda2 the last run used: the "
             "supplied value, or the pick of the pilot rule or of a cross-validation rule, on the scale of a "

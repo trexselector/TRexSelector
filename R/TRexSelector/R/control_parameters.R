@@ -104,8 +104,8 @@
 #'   band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore
 #'   the option.
 #' @param exch_tie_floor Minimum absolute correlation for exchangeable-tie
-#'   candidates, in (0, 1) (default: 0.5). Ignored unless
-#'   \code{exch_tie_alpha > 0}.
+#'   candidates, in [0, 1) (default: 0.5). A value outside the range is
+#'   clamped into it. Ignored unless \code{exch_tie_alpha > 0}.
 #' @param tenet_aug_use_lars Logical, for \code{solver_type = "TENET_AUG"} in the
 #'   plain/DA/screening selectors. The default \code{FALSE} runs the
 #'   STANDARD LASSO inner path (variables can be dropped); \code{TRUE}
@@ -357,10 +357,13 @@ trex_control <- function(tFDR = 0.1,
 #'   of \code{prior_groups} and is refused without them. A selector sets it itself when
 #'   \code{prior_groups} are supplied, so the name is seldom written.
 #' @param corr_coef Correlation coefficient for AR1/EQUI. -2.0 triggers auto-estimation
-#'   (default: -2.0). The estimate is the mean lag-1 autocorrelation of the rows for AR1
-#'   and the mean pairwise correlation of the variables for EQUI. Both methods use the
-#'   magnitude of a supplied coefficient. Any other value outside \code{[-1, 1]} gives a
-#'   warning and is replaced by the estimate.
+#'   (default: -2.0). The estimate is the magnitude of the mean lag-1 Yule-Walker
+#'   autocorrelation of the rows for AR1 and the mean pairwise correlation of the variables
+#'   for EQUI. The 1.x versions fitted an AR(1) model per row with
+#'   \code{arima(..., method = "ML")} for AR1. The two estimators agree asymptotically and
+#'   can differ slightly on short rows, so supply \code{corr_coef} to reproduce a result of
+#'   those versions. Both methods use the magnitude of a supplied coefficient. Any other
+#'   value outside \code{[-1, 1]} gives a warning and is replaced by the estimate.
 #' @param rho_thresh_da Correlation threshold of the AR1 and EQUI methods (default: 0.02).
 #'   AR1: the window around a variable reaches
 #'   \code{ceiling(log(rho_thresh_da) / log(abs(corr_coef)))} columns to each side, up to the
@@ -370,7 +373,8 @@ trex_control <- function(tFDR = 0.1,
 #' @param hc_linkage Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
 #'   "WPGMA", in any case (default: "SINGLE"). Used by BT and by prior groups. For these two the
 #'   selector rejects "WARD", because its update is valid for squared Euclidean distances only and
-#'   the correlation distance \code{1 - abs(cor)} is not Euclidean.
+#'   the correlation distance \code{1 - abs(cor)} is not Euclidean. It rejects "MEDIAN" and
+#'   "CENTROID" as well, because they are not reducible.
 #' @param hc_grid_length Number of correlation thresholds on the calibration grid of BT,
 #'   NN and prior groups, between 1 and \code{p}. \code{0} (default) takes \code{min(20, p)}. The
 #'   full grid of BT and of prior groups has \code{p} thresholds, so the selector refuses a longer
@@ -485,7 +489,8 @@ trex_da_control <- function(tFDR = 0.1,
 #'
 #' @param gvs_type Penalty of the grouped selection: "EN" (elastic net) or "IEN" (informed
 #'   elastic net) (default: "EN").
-#' @param corr_max Correlation threshold of the automatic clustering (default: 0.5). The
+#' @param corr_max Correlation threshold of the automatic clustering, between 0 and 1
+#'   (default: 0.5). The
 #'   dendrogram is cut at the height \code{1 - corr_max}. With "single" linkage (default)
 #'   no two variables of different clusters correlate above \code{corr_max}. With
 #'   "complete" linkage every two variables of one cluster correlate at least at
@@ -493,11 +498,13 @@ trex_da_control <- function(tFDR = 0.1,
 #' @param hc_linkage Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
 #'   "WPGMA", in any case (default: "SINGLE"). Used when no \code{prior_groups} are supplied.
 #'   The selector rejects "WARD", because its update is valid for squared Euclidean distances only
-#'   and the correlation distance \code{1 - abs(cor)} is not Euclidean.
+#'   and the correlation distance \code{1 - abs(cor)} is not Euclidean. It rejects "MEDIAN" and
+#'   "CENTROID" as well, because they are not reducible.
 #' @param lambda2 L2 penalty weight for group structure.
 #'   A negative value (default \code{-1}) triggers automatic determination via
 #'   the method selected by \code{lambda2_method}; \code{0} is the degenerate
-#'   pure T-LASSO case (no ridge); a positive value is used as-is. The value must be
+#'   pure T-LASSO case (no ridge) and gives a warning, because 0 is no request for the
+#'   automatic choice; a positive value is used as-is. The value must be
 #'   finite. A supplied value
 #'   refers to the scale of the standardized columns. Under
 #'   \code{scaling_mode = "ZSCORE"} the columns have the squared norm \code{n - 1}, so the
@@ -686,9 +693,10 @@ trex_gvs_control <- function(tFDR = 0.1,
 #'
 #' @title T-Rex+Screening Control Parameters
 #'
-#' @description Build a control list for the screening step in TRexScreeningSelector and
-#'   TRexBiobankScreeningSelector. \code{trex_screen_control()} is the old name of this function. It
-#'   is deprecated, warns and calls \code{trex_screening_control()}.
+#' @description Build a control list for TRexScreeningSelector. The biobank screening takes its own
+#'   control, \code{\link{trex_biobank_screening_control}()}, which holds the same settings.
+#'   \code{trex_screen_control()} is the old name of this function. It is deprecated, warns and calls
+#'   \code{trex_screening_control()}.
 #'
 #' @param tFDR No effect here (default: 0.1): T-Rex+Screening estimates the FDR and does not aim at a
 #'   target. The biobank screening takes it as the target of its fallback T-Rex selector.
@@ -736,7 +744,7 @@ trex_gvs_control <- function(tFDR = 0.1,
 #' @param max_dummy_multiplier Not used: the screening runs with one dummy per variable.
 #' @inheritParams trex_control
 #'
-#' @return A named list for use in TRexScreeningSelector or TRexBiobankScreeningSelector.
+#' @return A named list for use in TRexScreeningSelector.
 #'
 #' @examples
 #' trex_screening_control()
@@ -824,6 +832,12 @@ trex_screening_control <- function(tFDR = 0.1,
 #' @param upper_bound_FDR Upper bound of the accepted range of the FDR estimate of the
 #'   screening (default: 0.15). An estimate above it suggests too many false discoveries. The
 #'   selector refuses bounds outside \code{0 <= lower_bound_FDR <= upper_bound_FDR <= 1}.
+#'
+#' @param use_bootstrap_ci Has no effect: the biobank screening computes the ordinary and the
+#'   bootstrap variant for every phenotype.
+#' @param max_dummy_multiplier Cap of the dummy multiplier of the fallback T-Rex selector: its
+#'   L-loop adds dummies up to this many times the number of variables (default: 10). The
+#'   screening runs use one dummy per variable.
 #'
 #' @param ... Takes the old name \code{target_FDR_trex} of the argument \code{tFDR} for one release.
 #'   The old name is deprecated and warns.
@@ -1113,7 +1127,8 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #' @param hc_linkage Hierarchical clustering linkage: "SINGLE", "COMPLETE",
 #'   "AVERAGE", "WPGMA", in any case (default: "SINGLE"). The selector rejects "WARD", because its
 #'   update is valid for squared Euclidean distances only and the correlation
-#'   distance \code{1 - abs(cor)} is not Euclidean. Ignored when
+#'   distance \code{1 - abs(cor)} is not Euclidean. It rejects "MEDIAN" and
+#'   "CENTROID" as well, because they are not reducible. Ignored when
 #'   \code{prior_groups} is set or \code{cluster_dummies = FALSE}.
 #'
 #' @param ... Takes the old names \code{lambda_2} and \code{pilot_L_multiplier} of the arguments \code{lambda2} and

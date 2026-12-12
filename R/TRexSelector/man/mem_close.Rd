@@ -21,8 +21,8 @@ to the data is an error. The data is read through a new handle of \code{\link[=m
 does nothing.
 
 The call is refused while an object still holds the matrix, because it would release the memory
-that the object works on. A selector, a T-solver and an \code{MLPCA} object hold the matrix they were
-constructed on. Remove such an object first, for example with \code{rm()}.
+that the object works on. A selector and a T-solver hold the matrix they were constructed on, and an
+\code{MLPCA} object holds the matrix of its \code{fit()}. Remove such an object first, for example with \code{rm()}.
 }
 \examples{
 f <- tempfile(fileext = ".bin")

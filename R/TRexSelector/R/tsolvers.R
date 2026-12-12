@@ -69,8 +69,9 @@ NULL
 #'   it.
 #' @param exch_tie_floor Minimum absolute correlation for exchangeable-tie
 #'   candidates, in [0, 1). Default 0.5.
-#' @param lambda2 L2 (ridge / group-ridge) penalty weight, >= 0. Read by
-#'   TENET, TENETAug and TIENETAug. Default 0.1, as inside the selectors.
+#' @param lambda2 L2 (ridge / group-ridge / Tikhonov) penalty weight, >= 0.
+#'   Read by TENET, TENETAug, TIENET, TIENETAug and TIKNET. Default 0.1, as
+#'   inside the selectors.
 #'   With 0 there is no quadratic penalty and the elastic nets reduce to
 #'   their lasso.
 #' @param rho_afs TAFS shrinkage step in (0, 1]. Default 0.3, as inside the
@@ -422,7 +423,7 @@ tsolver_options <- function(normalize = TRUE,
     #' @description Coefficient path: one column per step including the
     #'   all-zero start (column 1), predictors first, dummies from
     #'   \code{get_dummy_start_index()} on; the same layout as Python's
-    #'   \code{getBetaPath()}.
+    #'   \code{get_beta_path()}.
     #' @return Numeric matrix ((p + num_dummies) x (steps + 1)).
     get_beta_path = function() {
       tsolver_get_beta_path(self$ptr)

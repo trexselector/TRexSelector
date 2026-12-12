@@ -28,8 +28,8 @@ region of the C++ backend runs on an explicit budget: a selector's
 random experiments and its inner kernels on \code{trex_control(
   max_outer_threads, max_inner_threads)}, a T-solver on
 \code{tsolver_options(n_threads)}, and every method without an option
-of its own (the scalers, the clustering, the ML regressions, the
-dummy and data generators, \code{\link{trex_normalize_design}}) on the
+of its own (the scalers, the clustering, the ML regressions,
+\code{\link{trex_normalize_design}}) on the
 library's default budget, which starts at 1.
 \code{trex_get_num_threads()} reads that default budget and
 \code{trex_set_num_threads()} sets it for this session; the

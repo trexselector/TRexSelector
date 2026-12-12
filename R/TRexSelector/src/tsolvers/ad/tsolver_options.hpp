@@ -148,7 +148,7 @@ struct TSolverOptions {
      *  selectors; 1 is forward stepwise. Read by TAFS only. */
     double rho_afs = 0.3;
 
-    /** @brief NCGMP variant. Read by TNCGMP only. Default LineSearch. */
+    /** @brief NCGMP variant. Read by TNCGMP only. Default LINE_SEARCH. */
     NCGMPVariant ncgmp_variant = NCGMPVariant::LINE_SEARCH;
 
     /** @brief TENETAug / TIENETAug: run the augmented system with a pure-LARS

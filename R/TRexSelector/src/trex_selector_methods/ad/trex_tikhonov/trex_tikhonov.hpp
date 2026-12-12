@@ -269,8 +269,10 @@ struct TRexTikhonovControl : tc::TRexControl {
     double lambda2 = -1.0;
 
     /** @brief Selection rule for auto-computing `lambda2` when
-     *  `lambda2 < 0`. Default: PILOT_KNEE, the knee of the pilot profile;
-     *  the CV tuners (well-posed in any p/n regime) are the alternatives. */
+     *  `lambda2 < 0`. Default: PILOT_KNEE, the knee of the pilot profile.
+     *  The CV tuners are the alternatives: CV_*_IEN_CCD is well-posed for
+     *  every p and n, and CV_*_TIK_SVD is refused when the null space of K
+     *  interpolates the training folds. */
     TikhonovLambda2Method lambda2_method = TikhonovLambda2Method::PILOT_KNEE;
 
     /** @brief Number of folds for the lambda2 CV, 2 to n. Default: 10. */
@@ -385,8 +387,8 @@ struct TRexTikhonovControl : tc::TRexControl {
      *  `cluster_dummies == false`. */
     double corr_max = 0.5;
 
-    /** @brief Linkage of the hierarchical clustering (default: Single).
-     *  Supported: Single, Complete, Average (UPGMA), WPGMA (McQuitty).
+    /** @brief Linkage of the hierarchical clustering (default: SINGLE).
+     *  Supported: SINGLE, COMPLETE, AVERAGE (UPGMA), WPGMA (McQuitty).
      *  Ward is rejected, because its update is valid for squared Euclidean
      *  distances only and the correlation distance 1 - |cor| is not
      *  Euclidean. The centroid and median linkages are rejected as well,
@@ -600,7 +602,7 @@ public:
 
     /**
      * @brief The result of the run: the result of the T-Rex selector with
-     *        the three records of lambda2.
+     *        the three records of lambda2 and the clusters of the dummies.
      *
      * @details The result is assembled from the state of the selector at
      *  every call, as TRexSelector::get_result() is, so keep the returned
