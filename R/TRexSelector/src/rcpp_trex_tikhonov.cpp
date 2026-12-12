@@ -5,6 +5,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_option_strings.h"
 #include "rcpp_trex_warnings.h"
 #include "rcpp_trex_tikhonov.h"
 #include "rcpp_trex_gvs.h"
@@ -59,7 +60,7 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
     }
 
     if (control.containsElementNamed("penalty_structure")) {
-        std::string ps = control["penalty_structure"];
+        std::string ps = trex_r::option_upper(Rcpp::as<std::string>(control["penalty_structure"]));
         if (ps == "SPARSE_GENERAL") {
             params.penalty_structure = TikhonovPenaltyStructure::SPARSE_GENERAL;
         } else if (ps == "GROUP_CENTERING") {
@@ -75,7 +76,7 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
     }
 
     if (control.containsElementNamed("lambda2_method")) {
-        std::string method_str = control["lambda2_method"];
+        std::string method_str = trex_r::option_upper(Rcpp::as<std::string>(control["lambda2_method"]));
         if (method_str == "CV_1SE_IEN_CCD") {
             params.lambda2_method = TikhonovLambda2Method::CV_1SE_IEN_CCD;
         } else if (method_str == "CV_MIN_IEN_CCD") {
@@ -144,7 +145,7 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
             Rcpp::as<double>(control["pilot_knee_tolerance"]);
     }
     if (control.containsElementNamed("pilot_statistic")) {
-        std::string stat = control["pilot_statistic"];
+        std::string stat = trex_r::option_upper(Rcpp::as<std::string>(control["pilot_statistic"]));
         if (stat == "MAJORITY") {
             params.pilot_statistic = PilotStatistic::MAJORITY;
         } else if (stat == "CALIBRATED") {

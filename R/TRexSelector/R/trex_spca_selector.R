@@ -25,7 +25,8 @@
 #'   loadings in absolute value, as many as variables were selected, normalized to unit
 #'   length (the T-Rex Thresholded PCA of the paper).
 #' @param lambda2_ridge_loadings Ridge penalty of the loading assembly in
-#'   \code{"ACTIVE_SET"} mode (default: \code{1e-6}). Not used in \code{"THRESHOLDED"} mode.
+#'   \code{"ACTIVE_SET"} mode (default: \code{1e-6}), at least 0. The selector refuses a negative
+#'   value in both modes. Not used in \code{"THRESHOLDED"} mode.
 #' @param gvs_type Penalty of the T-Rex+GVS runs. Only \code{"EN"} (default, elastic net) is
 #'   accepted: the method is defined on the elastic net, and \code{"IEN"} is refused.
 #' @param lambda2 Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
@@ -124,7 +125,7 @@ trex_spca_control <- function(tFDR = 0.1,
                                 "lambda2_method")
   solver_type <- .match_enum(solver_type, c("TENET_AUG", "TENET"), "solver_type")
   stopifnot(
-    is.numeric(lambda2_ridge_loadings), lambda2_ridge_loadings >= 0,
+    is.numeric(lambda2_ridge_loadings),
     is.numeric(lambda2),
     is.numeric(K),
     is.numeric(max_dummy_multiplier),   max_dummy_multiplier >= 1L

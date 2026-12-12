@@ -4,13 +4,7 @@
 \alias{trex_normalize_design}
 \title{Apply the T-Rex data normalization to a design}
 \usage{
-trex_normalize_design(
-  X,
-  y,
-  scaling_mode = c("L2", "ZSCORE", "NONE"),
-  eps = 1e-06,
-  n_threads = NULL
-)
+trex_normalize_design(X, y, scaling_mode = "L2", eps = 1e-06, n_threads = NULL)
 }
 \arguments{
 \item{X}{Numeric design matrix (n x p).}
@@ -19,7 +13,7 @@ trex_normalize_design(
 
 \item{scaling_mode}{One of \code{"L2"} (default; center, divide by the
 column L2 norm), \code{"ZSCORE"} (center, divide by the sample SD) or
-\code{"NONE"} (copies equal the inputs; identity parameters).}
+\code{"NONE"} (copies equal the inputs; identity parameters), in any case.}
 
 \item{eps}{Dead-column threshold on the working L2 norm (default 1e-6,
 the selectors' default solver tolerance).}

@@ -873,12 +873,15 @@ test_that("execute_step() computes the full path at T_stop = 0, its default, and
   error <- tryCatch(s$execute_step(T_stop = -1), error = identity)
   expect_s3_class(error, "deprecatedError")
   expect_identical(conditionMessage(error), "A negative T_stop is deprecated. Use T_stop = 0 for the full path.")
-  # A missing value is no count, and a fraction is cut off
+  # A missing value and a number with a fraction are no counts
   expect_error(s$execute_step(T_stop = NA), "execute_step(): T_stop must be a count of 0 or more. Got: NA",
                fixed = TRUE)
   expect_error(s$execute_step(T_stop = NA_integer_), "Got: NA", fixed = TRUE)
   expect_identical(s$get_num_steps(), 0L)
-  s$execute_step(T_stop = 2.7)
+  expect_error(s$execute_step(T_stop = 2.7), "execute_step(): T_stop must be a count of 0 or more. Got: 2.7",
+               fixed = TRUE)
+  expect_identical(s$get_num_steps(), 0L)
+  s$execute_step(T_stop = 2)
   expect_length(s$get_active_dummy_indices(), 2L)
 })
 

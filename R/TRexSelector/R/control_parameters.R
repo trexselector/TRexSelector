@@ -335,13 +335,10 @@ trex_control <- function(tFDR = 0.1,
 }
 
 
-# The linkage of the clustering of a control, in any case. WARD is refused with its reason.
+# The linkage of the clustering of a control, in any case. Every linkage of the library is a name, and the
+# library refuses the ones that a selector cannot use where it reads the linkage.
 .match_linkage <- function(hc_linkage) {
-  if (is.character(hc_linkage) && length(hc_linkage) == 1L && identical(toupper(hc_linkage), "WARD")) {
-    stop("hc_linkage = \"WARD\" is not supported, because its update is valid for squared Euclidean ",
-         "distances only and the correlation distance 1 - abs(cor) is not Euclidean.", call. = FALSE)
-  }
-  .match_enum(hc_linkage, c("SINGLE", "COMPLETE", "AVERAGE", "WPGMA"), "hc_linkage")
+  .match_enum(hc_linkage, .LINKAGE_METHODS, "hc_linkage")
 }
 
 
@@ -371,9 +368,9 @@ trex_control <- function(tFDR = 0.1,
 #'   range \code{[0, 1)}. EQUI: the correction is skipped when \code{abs(corr_coef)} does
 #'   not exceed the threshold, range \code{[0, 1]}.
 #' @param hc_linkage Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
-#'   "WPGMA", in any case (default: "SINGLE"). Used by BT and by prior groups. "WARD" is
-#'   rejected, because its update is valid for squared Euclidean distances only and the
-#'   correlation distance \code{1 - abs(cor)} is not Euclidean.
+#'   "WPGMA", in any case (default: "SINGLE"). Used by BT and by prior groups. For these two the
+#'   selector rejects "WARD", because its update is valid for squared Euclidean distances only and
+#'   the correlation distance \code{1 - abs(cor)} is not Euclidean.
 #' @param hc_grid_length Number of correlation thresholds on the calibration grid of BT,
 #'   NN and prior groups, between 1 and \code{p}. \code{0} (default) takes \code{min(20, p)}. The
 #'   full grid of BT and of prior groups has \code{p} thresholds, so the selector refuses a longer
@@ -495,8 +492,8 @@ trex_da_control <- function(tFDR = 0.1,
 #'   \code{corr_max}, and variables of different clusters can exceed it.
 #' @param hc_linkage Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
 #'   "WPGMA", in any case (default: "SINGLE"). Used when no \code{prior_groups} are supplied.
-#'   "WARD" is rejected, because its update is valid for squared Euclidean distances only and
-#'   the correlation distance \code{1 - abs(cor)} is not Euclidean.
+#'   The selector rejects "WARD", because its update is valid for squared Euclidean distances only
+#'   and the correlation distance \code{1 - abs(cor)} is not Euclidean.
 #' @param lambda2 L2 penalty weight for group structure.
 #'   A negative value (default \code{-1}) triggers automatic determination via
 #'   the method selected by \code{lambda2_method}; \code{0} is the degenerate
@@ -640,7 +637,9 @@ trex_gvs_control <- function(tFDR = 0.1,
          "gvs_type = \"IEN\".")
   }
   # NULL resolves by track, and "TENET" stands for "TIENET" on the IEN track, as in C++ and Python
-  if (is.null(solver_type) || (gvs_type == "IEN" && identical(solver_type, "TENET"))) {
+  on_ien_track <- gvs_type == "IEN" && is.character(solver_type) && length(solver_type) == 1L &&
+    identical(toupper(solver_type), "TENET")
+  if (is.null(solver_type) || on_ien_track) {
     solver_type <- if (gvs_type == "IEN") "TIENET" else "TENET"
   }
   hc_linkage <- .match_linkage(hc_linkage)
@@ -662,12 +661,12 @@ trex_gvs_control <- function(tFDR = 0.1,
     tenet_aug_use_lars = as.logical(tenet_aug_use_lars),
     prior_groups       = prior_groups,
     group_labels       = if (is.null(group_labels)) NULL else as.character(group_labels),
-    cv_n_folds         = as.integer(cv_n_folds),
-    cv_n_lambda        = as.integer(cv_n_lambda),
-    cv_n_lambda1       = as.integer(cv_n_lambda1),
-    cv_n_lambda2       = as.integer(cv_n_lambda2),
+    cv_n_folds         = .whole_number(cv_n_folds, "cv_n_folds"),
+    cv_n_lambda        = .whole_number(cv_n_lambda, "cv_n_lambda"),
+    cv_n_lambda1       = .whole_number(cv_n_lambda1, "cv_n_lambda1"),
+    cv_n_lambda2       = .whole_number(cv_n_lambda2, "cv_n_lambda2"),
     cv_dfmax_ratio     = as.numeric(cv_dfmax_ratio),
-    cv_seed            = as.integer(cv_seed)
+    cv_seed            = .whole_number(cv_seed, "cv_seed")
   )
   base <- trex_control(solver_type = solver_type, K = K, tloop_stagnation_stop = tloop_stagnation_stop,
                        tloop_max_stagnant_steps = tloop_max_stagnant_steps,
@@ -961,19 +960,29 @@ trex_dummy_distribution <- function(type     = "NORMAL",
                       c("NORMAL", "UNIFORM", "RADEMACHER", "STUDENT_T", "LAPLACE", "GUMBEL", "TRIANGLE",
                         "UNIFORM_SPHERE", "MAMMEN", "CONSTRAINED_SPARSE_RADEMACHER", "LOGISTIC"),
                       "type", .OLD_VALUES$trex_dummy_distribution$type)
-  dist <- list(type = type)
-  if (!is.null(a))        dist$a        <- a
-  if (!is.null(df))       dist$df       <- df
-  if (!is.null(location)) dist$location <- location
-  if (!is.null(scale))    dist$scale    <- scale
-  if (!is.null(b))        dist$b        <- b
-  if (!is.null(c))        dist$c        <- c
-  if (!is.null(dim))      dist$dim      <- dim
-  if (!is.null(s))        dist$s        <- s
-  if (!is.null(p1))       dist$p1       <- p1
-  if (!is.null(p2))       dist$p2       <- p2
-  dist
+  # A parameter that the type does not read would be dropped without a word, so it stops here
+  reads <- .DUMMY_DISTRIBUTION_PARAMETERS[[type]]
+  given <- list(a = a, df = df, location = location, scale = scale, b = b, c = c, dim = dim, s = s, p1 = p1, p2 = p2)
+  given <- given[!vapply(given, is.null, logical(1))]
+  unread <- setdiff(names(given), reads)
+  if (length(unread) > 0L) {
+    stop("trex_dummy_distribution: type = \"", type, "\" does not read ", paste(unread, collapse = ", "), ". ",
+         if (length(reads) > 0L) paste0("It reads ", paste(reads, collapse = ", "), ".") else "It reads no parameter.",
+         call. = FALSE)
+  }
+  if (!is.null(given$dim)) {
+    given$dim <- .whole_number(given$dim, "dim")
+  }
+  c(list(type = type), given)
 }
+
+# The parameters that each dummy distribution reads, as the factories of the C++ library take them
+.DUMMY_DISTRIBUTION_PARAMETERS <- list(
+  NORMAL = character(), UNIFORM = "a", RADEMACHER = character(), STUDENT_T = "df",
+  LAPLACE = c("location", "scale"), GUMBEL = c("location", "scale"), TRIANGLE = c("a", "b", "c"),
+  UNIFORM_SPHERE = "dim", MAMMEN = c("p1", "p2"), CONSTRAINED_SPARSE_RADEMACHER = "s",
+  LOGISTIC = c("location", "scale")
+)
 
 
 #' @name trex_tikhonov_control
@@ -1102,7 +1111,7 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'   \code{corr_max}, and variables of different clusters can exceed it.
 #'   Ignored when \code{prior_groups} is set or \code{cluster_dummies = FALSE}.
 #' @param hc_linkage Hierarchical clustering linkage: "SINGLE", "COMPLETE",
-#'   "AVERAGE", "WPGMA", in any case (default: "SINGLE"). "WARD" is rejected, because its
+#'   "AVERAGE", "WPGMA", in any case (default: "SINGLE"). The selector rejects "WARD", because its
 #'   update is valid for squared Euclidean distances only and the correlation
 #'   distance \code{1 - abs(cor)} is not Euclidean. Ignored when
 #'   \code{prior_groups} is set or \code{cluster_dummies = FALSE}.
@@ -1202,36 +1211,21 @@ trex_tikhonov_control <- function(tFDR = 0.1,
       any(!is.finite(pilot_grid)) || any(pilot_grid < 0)) {
     stop("pilot_grid must be a non-empty vector of finite values >= 0.")
   }
-  if (pilot_K < 2) {
-    stop("pilot_K must be >= 2. Got: ", pilot_K)
-  }
-  if (pilot_T < 1) {
-    stop("pilot_T must be >= 1. Got: ", pilot_T)
-  }
-  if (pilot_dummy_multiplier < 1) {
-    stop("pilot_dummy_multiplier must be >= 1. Got: ", pilot_dummy_multiplier)
-  }
-  if (pilot_knee_tolerance < 0) {
-    stop("pilot_knee_tolerance must be >= 0. Got: ", pilot_knee_tolerance)
-  }
-  if (!(pilot_group_fraction > 0 && pilot_group_fraction <= 1)) {
-    stop("pilot_group_fraction must be in (0, 1]. Got: ", pilot_group_fraction)
-  }
   own <- list(
     tikhonov_K             = tikhonov_K,
     penalty_structure      = penalty_structure,
     lambda2                = lambda2,
     lambda2_method         = lambda2_method,
-    cv_n_folds             = as.integer(cv_n_folds),
-    cv_n_lambda            = as.integer(cv_n_lambda),
-    cv_n_lambda1           = as.integer(cv_n_lambda1),
-    cv_n_lambda2           = as.integer(cv_n_lambda2),
+    cv_n_folds             = .whole_number(cv_n_folds, "cv_n_folds"),
+    cv_n_lambda            = .whole_number(cv_n_lambda, "cv_n_lambda"),
+    cv_n_lambda1           = .whole_number(cv_n_lambda1, "cv_n_lambda1"),
+    cv_n_lambda2           = .whole_number(cv_n_lambda2, "cv_n_lambda2"),
     cv_dfmax_ratio         = as.numeric(cv_dfmax_ratio),
-    cv_seed                = as.integer(cv_seed),
+    cv_seed                = .whole_number(cv_seed, "cv_seed"),
     pilot_grid             = as.numeric(pilot_grid),
-    pilot_K                = as.integer(pilot_K),
-    pilot_T                = as.integer(pilot_T),
-    pilot_dummy_multiplier = as.integer(pilot_dummy_multiplier),
+    pilot_K                = .whole_number(pilot_K, "pilot_K"),
+    pilot_T                = .whole_number(pilot_T, "pilot_T"),
+    pilot_dummy_multiplier = .whole_number(pilot_dummy_multiplier, "pilot_dummy_multiplier"),
     pilot_knee_tolerance   = as.numeric(pilot_knee_tolerance),
     pilot_statistic        = pilot_statistic,
     pilot_group_fraction   = as.numeric(pilot_group_fraction),

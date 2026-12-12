@@ -66,9 +66,9 @@ range \code{[0, 1)}. EQUI: the correction is skipped when \code{abs(corr_coef)} 
 not exceed the threshold, range \code{[0, 1]}.}
 
 \item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
-"WPGMA", in any case (default: "SINGLE"). Used by BT and by prior groups. "WARD" is
-rejected, because its update is valid for squared Euclidean distances only and the
-correlation distance \code{1 - abs(cor)} is not Euclidean.}
+"WPGMA", in any case (default: "SINGLE"). Used by BT and by prior groups. For these two the
+selector rejects "WARD", because its update is valid for squared Euclidean distances only and
+the correlation distance \code{1 - abs(cor)} is not Euclidean.}
 
 \item{hc_grid_length}{Number of correlation thresholds on the calibration grid of BT,
 NN and prior groups, between 1 and \code{p}. \code{0} (default) takes \code{min(20, p)}. The

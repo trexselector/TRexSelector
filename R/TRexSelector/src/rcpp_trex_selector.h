@@ -13,6 +13,7 @@
 
 // std includes
 #include <algorithm>
+#include "rcpp_option_strings.h"
 #include <cctype>
 #include <memory>
 #include <string>
@@ -183,7 +184,7 @@ public:
  * @details The controls spell the names in lower case. The capitalized names
  *  of TRexSelector 2.0.1 are accepted as well.
  *
- * @param name  Linkage name: "single", "complete", "average" or "wpgma".
+ * @param name  Linkage name of the library, in any case.
  * @param owner Selector named in the error message.
  *
  * @return The linkage method.
@@ -191,14 +192,16 @@ public:
 inline trex::ml_methods::clustering::hierarchical::agglomerative::LinkageMethod
 parse_hc_linkage(std::string name, const std::string& owner) {
     namespace hac = trex::ml_methods::clustering::hierarchical::agglomerative;
-    std::transform(name.begin(), name.end(), name.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    if (name == "single")   { return hac::LinkageMethod::SINGLE; }
-    if (name == "complete") { return hac::LinkageMethod::COMPLETE; }
-    if (name == "average")  { return hac::LinkageMethod::AVERAGE; }
-    if (name == "wpgma")    { return hac::LinkageMethod::WPGMA; }
-    Rcpp::stop("Unsupported linkage method for " + owner + ": " + name +
-               "\nSupported: single, complete, average, wpgma.");
+    // Every linkage of the library is a name. The selector refuses the ones it cannot use
+    name = trex_r::option_upper(std::move(name));
+    if (name == "SINGLE")   { return hac::LinkageMethod::SINGLE; }
+    if (name == "COMPLETE") { return hac::LinkageMethod::COMPLETE; }
+    if (name == "AVERAGE")  { return hac::LinkageMethod::AVERAGE; }
+    if (name == "WPGMA")    { return hac::LinkageMethod::WPGMA; }
+    if (name == "WARD")     { return hac::LinkageMethod::WARD; }
+    if (name == "MEDIAN")   { return hac::LinkageMethod::MEDIAN; }
+    if (name == "CENTROID") { return hac::LinkageMethod::CENTROID; }
+    Rcpp::stop("Unknown hc_linkage for " + owner + ": " + name);
 }
 /**
  * @brief The fields of trex_control(), which the control of every method carries behind its own.

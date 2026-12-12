@@ -1154,7 +1154,8 @@ test_that("MLElasticNet$get_num_nonconverged() and the thread controls are expos
   sc1 <- ml_zscore_scaler(); sc1$fit(X)
   sc2 <- ml_zscore_scaler(n_threads = 2); sc2$fit(X)
   expect_equal(sc2$get_scales(), sc1$get_scales())
-  expect_error(ml_agglomerative_cluster(X, method = "AVERAGE", n_threads = 0), "n_threads >= 1")
+  expect_error(ml_agglomerative_cluster(X, method = "AVERAGE", n_threads = 0),
+               "AgglomerativeClustering: n_threads must be >= 1.", fixed = TRUE)
   l1 <- ml_agglomerative_cluster(X, method = "AVERAGE")
   l2 <- ml_agglomerative_cluster(X, method = "AVERAGE", n_threads = 2)
   expect_equal(l2, l1)
@@ -1186,7 +1187,7 @@ test_that("every ML class with a thread budget reads and sets it", {
     expect_identical(object$get_num_threads(), 2L, info = cls)
     expect_identical(object$set_num_threads(1), object, info = cls)
     expect_identical(object$get_num_threads(), 1L, info = cls)
-    expect_error(object$set_num_threads(0), "n_threads >= 1", info = cls)
+    expect_error(object$set_num_threads(0), "n_threads must be >= 1", fixed = TRUE, info = cls)
     expect_error(object$set_num_threads(NULL), "n_threads must be a single number", info = cls)
     expect_identical(object$get_num_threads(), 1L, info = cls)
   }

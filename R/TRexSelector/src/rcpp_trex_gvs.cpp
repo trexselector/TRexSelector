@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_option_strings.h"
 #include "rcpp_trex_warnings.h"
 #include "rcpp_trex_gvs.h"
 #include <utils/logging/logger.hpp>
@@ -19,7 +20,7 @@ using namespace trex::trex_selector_methods::ad::trex_core;
 void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
 
     if (control.containsElementNamed("gvs_type")) {
-        std::string method = control["gvs_type"];
+        std::string method = trex_r::option_upper(Rcpp::as<std::string>(control["gvs_type"]));
         if (method == "EN") params.gvs_type = GVSType::EN;
         else if (method == "IEN") params.gvs_type = GVSType::IEN;
         else Rcpp::stop("Unknown GVSType: " + method);
@@ -38,7 +39,7 @@ void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
     if (control.containsElementNamed("lambda2")) params.lambda2 = control["lambda2"];
 
     if (control.containsElementNamed("lambda2_method")) {
-        std::string method_str = control["lambda2_method"];
+        std::string method_str = trex_r::option_upper(Rcpp::as<std::string>(control["lambda2_method"]));
         if (method_str == "CV_1SE_SVD") {
             params.lambda2_method = GVSLambda2Method::CV_1SE_SVD;
         } else if (method_str == "CV_MIN_SVD") {

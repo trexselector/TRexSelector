@@ -10,6 +10,52 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-12
 
+#### Fix: R refuses a fractional count, takes an option in any case and lets the library speak
+
+- Step 4c-1 of notes/plan/harmony_fixes.md, the options and the arguments: C14 to C17 of
+  notes/research/harmony_audit/OPEN_POINTS.md with H5 and Q2. His word of 2026-12-12 on C15 and C16 and on
+  the cut of step 4c into three commits is in notes/research/harmony_audit/STEP4_STATE.md.
+- A count with a fraction (C15). R cut it off through `as.integer()` at 39 places and in the glue, where
+  Python refuses a float. `.whole_number()` in R/utils.R takes their place, and `checked_count()`,
+  `checked_seed()`, `checked_whole()` and `checked_indices()` of rcpp_checked_numbers.h refuse a fraction.
+  The nine metric functions and the five Kahan setters hand their numbers to the glue as they are. The
+  index arguments of `[` of a memory-mapped matrix keep the rule of R.
+- Option strings (C14). One helper, `trex_r::option_upper()` in the new rcpp_option_strings.h, reads the 12
+  option strings of the selector glue and those of `tsolver_options()`, so a list field that was set by hand
+  takes any case, as the functions do. `trex_gvs_control()` compares the solver of the IEN track in upper
+  case: "tenet" failed there while "TENET" ran. That "TENET" stands for "TIENET" on that track is the rule of
+  C++ (trex_gvs.cpp), so R remaps nothing. `trex_normalize_design()` uses `.match_enum()` in place of
+  `match.arg()`, which took a prefix and no other case.
+- The library speaks (C16, H5). Every value that R checked in front of a check of the library reaches the
+  library, shown by probes on the glue: the sizes of y, the range of M, `lambda >= 0`, `n_threads >= 1`,
+  `n_clusters`, the Euclidean linkages. R keeps the checks of type. `.match_linkage()` takes each of the
+  seven linkages of the library, and the selector refuses the ones it cannot use where it reads the linkage.
+  The pilot options and `n_blocks` are checked by the library when the run reads them. The range of
+  `lambda2_ridge_loadings` moved from `trex_spca_control()` into the C++ constructor of TRexSPCASelector, so
+  the three surfaces refuse a negative value in both modes. R holds the settings of `ml_svd()` until
+  `compute()`, so it raises the two refusals of the C++ constructor itself, with the text and the class of
+  the library (`.library_error()`), as the three getters of `ml_pca()` before `fit()` do now. `.flag()`
+  serves the constructors and the setters of `low_memory` alike.
+- The dummy distribution (C17). `trex_dummy_distribution()` stops on a parameter that its type does not
+  read. The table of the parameters follows the factories of C++.
+- The defaults (Q2). The literal defaults of R stay. The new glue function
+  `trex_control_default_differences()` parses a control list as its selector does and names every field
+  that differs from a default constructed C++ control. The eight control functions give no difference.
+- Tests. R: the refusal of a fraction in 24 calls of every function family, the option strings in the
+  functions and in a list set by hand, the text and the class of the library for 13 ML calls, the linkage,
+  `n_blocks`, the pilot options and `lambda2_ridge_loadings` at the selector, the dummy distribution, the
+  defaults of the eight controls. 20 expectations of seven files read a text of the library now. C++ and
+  Python: the range of `lambda2_ridge_loadings` in both modes. The claims on 2.0.3 are run
+  (notes/research/harmony_audit/probes/step4c1_claims_2_0_3.R). The refusal of WARD by the control was new in
+  2.1.0, so its move to the selector changes no released behavior.
+  C++ 881, Python 1,344, R 4,653, all without a warning.
+- Round ae on the working tree (2026-12-12, build_2026-12-12d, logs in
+  notes/tools/platform/logs_round_ae_worktree_31e6f9ab_2026-12-12) was green on all eight steps: C++ 881 of
+  881 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,653 on macOS and 4,638 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,344 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning.
+
 #### Fix: The selectors and their results agree in C++, R and Python, a Python result prints and pickles
 
 - Step 4b of notes/plan/harmony_fixes.md, the selectors and their results: the points C6 to C11 of

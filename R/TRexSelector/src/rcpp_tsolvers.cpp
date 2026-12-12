@@ -3,6 +3,7 @@
 #include "rcpp_mem_holders.h"
 #include "rcpp_trex_warnings.h"
 #include "rcpp_checked_numbers.h"
+#include "rcpp_option_strings.h"
 #include "TRexSelector_types.h"   // TSolverRcpp, the zero-copy holder
 #include <cctype>
 #include <fstream>
@@ -83,14 +84,6 @@ static Eigen::Map<Eigen::MatrixXd> design_map_of(SEXP m, const TSolverOptions& o
     return design_map_of(m, opts.writes_design(), name);
 }
 
-/** @brief An option string in upper case, because R takes the enumerators in any case. */
-static std::string option_upper(std::string s) {
-    for (char& c : s) {
-        c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-    }
-    return s;
-}
-
 /** @brief Map an R double vector without copying. */
 static Eigen::Map<Eigen::VectorXd> map_of(Rcpp::NumericVector& v) {
     return {v.begin(), v.size()};
@@ -119,7 +112,7 @@ TSolverOptions parse_solver_options(const Rcpp::List& o) {
     if (has("precentered")) opts.precentered = Rcpp::as<bool>(o["precentered"]);
     if (has("verbose"))   opts.verbose   = Rcpp::as<bool>(o["verbose"]);
     if (has("scaling_mode")) {
-        const std::string m = option_upper(Rcpp::as<std::string>(o["scaling_mode"]));
+        const std::string m = trex_r::option_upper(Rcpp::as<std::string>(o["scaling_mode"]));
         if (m == "L2")          opts.scaling_mode = TSolverScalingMode::L2;
         else if (m == "ZSCORE") opts.scaling_mode = TSolverScalingMode::ZSCORE;
         else Rcpp::stop("tsolver_options: scaling_mode must be \"L2\" or \"ZSCORE\"; got " + m);
@@ -134,7 +127,7 @@ TSolverOptions parse_solver_options(const Rcpp::List& o) {
     if (has("lambda2"))        opts.lambda2        = Rcpp::as<double>(o["lambda2"]);
     if (has("rho_afs"))        opts.rho_afs        = Rcpp::as<double>(o["rho_afs"]);
     if (has("ncgmp_variant")) {
-        const std::string v = option_upper(Rcpp::as<std::string>(o["ncgmp_variant"]));
+        const std::string v = trex_r::option_upper(Rcpp::as<std::string>(o["ncgmp_variant"]));
         if (v == "LINE_SEARCH")           opts.ncgmp_variant = NCGMPVariant::LINE_SEARCH;
         else if (v == "FULLY_CORRECTIVE") opts.ncgmp_variant = NCGMPVariant::FULLY_CORRECTIVE;
         else Rcpp::stop("tsolver_options: ncgmp_variant must be \"LINE_SEARCH\" or \"FULLY_CORRECTIVE\", got " + v);
@@ -1258,12 +1251,10 @@ int tsolver_lars_get_kahan_refresh_interval(XPtr<TSolverRcpp> ptr) { // NOLINT(p
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr,
-    int interval) { // NOLINT(performance-unnecessary-value-param)
+    double interval) { // NOLINT(performance-unnecessary-value-param)
     auto* s = dynamic_cast<TSolverLARS*>(ptr->solver_);
     if (s == nullptr) stop("set_kahan_refresh_interval: not a LARS-family solver.");
-    // NA arrives as the smallest integer, so it is refused with the negative values
-    const std::size_t count = trex_r::checked_count(
-        interval == NA_INTEGER ? NA_REAL : static_cast<double>(interval), "set_kahan_refresh_interval(): interval");
+    const std::size_t count = trex_r::checked_count(interval, "set_kahan_refresh_interval(): interval");
     trex_r::with_library_warnings([&]() { s->set_kahan_refresh_interval(count); });
 }
 

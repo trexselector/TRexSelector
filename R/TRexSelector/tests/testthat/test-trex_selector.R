@@ -712,3 +712,222 @@ test_that("the tolerance is positive and finite, and a NaN is refused where a ra
   expect_error(trex_selector(X, y, trex_control(lambda2 = NaN, verbose = FALSE)),
                "lambda2 must be >= 0.0. Got: nan", fixed = TRUE)
 })
+
+test_that("a count with a fraction is refused and not cut off, a whole number in double storage runs", {
+  set.seed(5)
+  n <- 40L
+  p <- 8L
+  X <- matrix(rnorm(n * p), n, p)
+  y <- as.numeric(X[, 1] * 3 + X[, 2] * 2 + rnorm(n))
+  D <- matrix(rnorm(n * p), n, p)
+  quiet <- function(...) trex_control(seed = 3, verbose = FALSE, ...)
+  whole <- function(name, value) paste0(name, " must be a single whole number. Got: ", value)
+  count <- function(name, value) paste0(name, " must be a count of 0 or more. Got: ", value)
+
+  # The counts and the seed of a control
+  expect_error(trex_selector(X + 0, y, quiet(K = 2.5)), count("K", 2.5), fixed = TRUE)
+  expect_error(trex_selector(X + 0, y, quiet(K = 3, max_dummy_multiplier = 2.5)),
+               count("max_dummy_multiplier", 2.5), fixed = TRUE)
+  expect_error(trex_da_selector(X + 0, y, trex_da_control(K = 3, hc_grid_length = 2.5, verbose = FALSE)),
+               count("hc_grid_length", 2.5), fixed = TRUE)
+  expect_error(trex_selector(X + 0, y, trex_control(K = 3, seed = 1.5, verbose = FALSE)), "Got: 1.5", fixed = TRUE)
+  expect_error(trex_gvs_control(cv_n_folds = 2.5), whole("cv_n_folds", 2.5), fixed = TRUE)
+  expect_error(trex_gvs_control(cv_seed = 1.5), whole("cv_seed", 1.5), fixed = TRUE)
+  expect_error(trex_tikhonov_control(tikhonov_K = diag(p), pilot_K = 2.5), whole("pilot_K", 2.5), fixed = TRUE)
+  expect_error(trex_spca_selector(X + 0, trex_spca_control(M = 1.5, K = 3)), "M must be a whole number. Got: 1.5",
+               fixed = TRUE)
+
+  # The ML methods and the clustering
+  expect_error(ml_svd()$compute(X, M = 1.5), whole("M", 1.5), fixed = TRUE)
+  expect_error(ml_pca()$fit(X + 0, M = 1.5), whole("M", 1.5), fixed = TRUE)
+  expect_error(ml_ridge_cv()$fit(X, y, n_folds = 2.5), whole("n_folds", 2.5), fixed = TRUE)
+  expect_error(ml_elastic_net_cv()$fit(X, y, n_lambda = 9.5), whole("n_lambda", 9.5), fixed = TRUE)
+  linkage <- ml_agglomerative_cluster(t(X), method = "AVERAGE")
+  expect_error(ml_cut_tree(linkage, n_objects = p, n_clusters = 2.5), whole("n_clusters", 2.5), fixed = TRUE)
+
+  # The index vectors of the metrics
+  expect_error(metric_fdp(c(1.5, 2), 1), "selected_indices must hold indices of 0 or more. Got: 1.5 at position 1",
+               fixed = TRUE)
+  expect_error(metric_tpp(c(1, 2), 2.5), "true_support must hold indices of 0 or more. Got: 2.5 at position 1",
+               fixed = TRUE)
+
+  # The T-solvers and the thread counts
+  solver <- tsolver_lars(X + 0, D + 0, y, options = tsolver_options(normalize = FALSE, intercept = FALSE))
+  expect_error(solver$set_kahan_refresh_interval(2.5),
+               "set_kahan_refresh_interval(): interval must be a count of 0 or more. Got: 2.5", fixed = TRUE)
+  expect_error(solver$set_tie_seed(1.5), "set_tie_seed(): seed must be a whole number from 0 to 4294967295. Got: 1.5",
+               fixed = TRUE)
+  expect_error(solver$get_beta(step = 1.5), whole("step", 1.5), fixed = TRUE)
+  expect_error(solver$get_intercept(step = 1.5), whole("step", 1.5), fixed = TRUE)
+  expect_error(solver$set_num_threads(1.5), whole("n_threads", 1.5), fixed = TRUE)
+  expect_error(tsolver_options(n_threads = 1.5), whole("n_threads", 1.5), fixed = TRUE)
+  expect_error(tsolver_lars(X + 0, D + 0, y, options = tsolver_options(tie_seed = 1.5)),
+               "tsolver_options: tie_seed must be a whole number. Got: 1.5", fixed = TRUE)
+  expect_error(trex_set_num_threads(1.5), whole("n_threads", 1.5), fixed = TRUE)
+
+  # A whole number in double storage is a count
+  expect_identical(trex_selector(X + 0, y, quiet(K = 3))$K, 3L)
+  expect_identical(metric_fdp(c(1, 2), 1), metric_fdp(c(1L, 2L), 1L))
+  expect_identical(dim(ml_svd()$compute(X, M = 2)$U), c(n, 2L))
+  expect_identical(solver$set_kahan_refresh_interval(7)$get_kahan_refresh_interval(), 7L)
+})
+
+test_that("an option string is a name in any case, in the functions and in a control list set by hand", {
+  set.seed(5)
+  X <- matrix(rnorm(40 * 8), 40, 8)
+  y <- as.numeric(X[, 1] * 3 + X[, 2] * 2 + rnorm(40))
+  # "TENET" stands for "TIENET" on the IEN track, as in the C++ library, in any case
+  expect_identical(trex_gvs_control(gvs_type = "IEN", solver_type = "TENET")$solver_type, "TIENET")
+  expect_identical(trex_gvs_control(gvs_type = "ien", solver_type = "tenet")$solver_type, "TIENET")
+  expect_identical(trex_gvs_control(gvs_type = "IEN", solver_type = "tienet_aug")$solver_type, "TIENET_AUG")
+  # trex_normalize_design() takes its mode as the controls do: any case, no prefix
+  expect_identical(trex_normalize_design(X, y, scaling_mode = "zscore")$params$scaling_mode, "ZSCORE")
+  expect_identical(trex_normalize_design(X, y)$params$scaling_mode, "L2")
+  expect_error(trex_normalize_design(X, y, scaling_mode = "Z"),
+               "scaling_mode must be one of \"L2\", \"ZSCORE\", \"NONE\", in any case.", fixed = TRUE)
+  # A list whose fields were set by hand runs as the list of the control function
+  upper <- trex_control(K = 3, seed = 2, verbose = FALSE, scaling_mode = "ZSCORE", lloop_strategy = "STANDARD",
+                        solver_type = "TLARS")
+  lower <- upper
+  lower$scaling_mode <- "zscore"
+  lower$lloop_strategy <- "standard"
+  lower$solver_type <- "tlars"
+  lower$dummy_distribution <- list(type = "normal")
+  expect_identical(trex_selector(X + 0, y, lower)$select()$selected_indices,
+                   trex_selector(X + 0, y, upper)$select()$selected_indices)
+  da <- trex_da_control(K = 3, seed = 2, verbose = FALSE, da_method = "AR1")
+  da$da_method <- "ar1"
+  da$hc_linkage <- "Average"
+  expect_true(trex_da_selector(X + 0, y, da)$can_select())
+  wrong <- upper
+  wrong$scaling_mode <- "zscor"
+  expect_error(trex_selector(X + 0, y, wrong), "Unknown scaling_mode: ZSCOR", fixed = TRUE)
+})
+
+test_that("R hands a value on and the library refuses it where it reads it, with its text and its class", {
+  set.seed(5)
+  X <- matrix(rnorm(40 * 8), 40, 8)
+  y <- as.numeric(X[, 1] * 3 + X[, 2] * 2 + rnorm(40))
+  refusal <- function(code) tryCatch(code, error = identity)
+  quiet <- list(K = 3, seed = 2, verbose = FALSE)
+  linkage <- "unsupported linkage method. Supported: Single, Complete, Average, WPGMA."
+
+  # The linkage: every linkage of the library is a name, and a selector refuses the ones it cannot use
+  expect_identical(trex_da_control(hc_linkage = "ward")$hc_linkage, "WARD")
+  for (name in c("WARD", "MEDIAN")) {
+    error <- refusal(trex_gvs_selector(X + 0, y, do.call(trex_gvs_control, c(quiet, hc_linkage = name))))
+    expect_identical(class(error)[1], "std::invalid_argument", info = name)
+    expect_identical(conditionMessage(error), paste0("TRexGVSSelector: ", linkage), info = name)
+  }
+  error <- refusal(trex_tikhonov_selector(X + 0, y, do.call(trex_tikhonov_control,
+                                                            c(quiet, list(tikhonov_K = diag(8), hc_linkage = "ward")))))
+  expect_identical(conditionMessage(error), paste0("TRexTikhonovSelector: ", linkage))
+  # T-Rex+DA reads the linkage for BT and for prior groups alone
+  bt <- do.call(trex_da_control, c(quiet, da_method = "BT", hc_linkage = "WARD"))
+  error <- refusal(trex_da_selector(X + 0, y, bt))
+  expect_identical(class(error)[1], "std::invalid_argument")
+  expect_true(trex_da_selector(X + 0, y, do.call(trex_da_control, c(quiet, da_method = "AR1", hc_linkage = "WARD")))
+              $can_select())
+  expect_error(trex_gvs_control(hc_linkage = "MEDIUM"), "hc_linkage must be one of", fixed = TRUE)
+
+  # n_blocks: a count, whose range the library checks for the one method that reads it
+  expect_true(trex_screening_selector(X + 0, y, do.call(trex_screening_control, c(quiet, n_blocks = 0)))$can_select())
+  error <- refusal(trex_screening_selector(X + 0, y, do.call(trex_screening_control,
+                                                             c(quiet, n_blocks = 0,
+                                                               screening_method = "TREX_DA_BLOCK_EQUI"))))
+  expect_identical(conditionMessage(error),
+                   "TRexScreeningSelector: n_blocks must be in [1, p] for TREX_DA_BLOCK_EQUI. Got: 0 with p = 8")
+  expect_error(trex_screening_selector(X + 0, y, do.call(trex_screening_control, c(quiet, n_blocks = -1))),
+               "n_blocks must be a count of 0 or more. Got: -1", fixed = TRUE)
+
+  # The ML methods: the text and the class are those of the library
+  cases <- list(
+    list(quote(ml_ridge_cv()$fit(X, y[-1])), "RidgeCV: fit(): X.rows() != y.size()"),
+    list(quote(ml_ridge()$solve(X, y[-1], 1)), "Ridge: solve(): X.rows() must match y.size()."),
+    list(quote(ml_ridge()$solve(X, y, -1)), "Ridge: solve(): lambda must be >= 0."),
+    list(quote(ml_elastic_net()$fit(X, y[-1])), "ElasticNet: X.rows() != y.size()"),
+    list(quote(ml_elastic_net_cv()$fit(X, y[-1])), "ElasticNetCV: fit(): X.rows() != y.size()"),
+    list(quote(ml_svd()$compute(X, M = 0)), "M must be at least 1"),
+    list(quote(ml_svd()$compute(X, M = 99)), "M must not exceed min(n, p)"),
+    list(quote(ml_pca()$fit(X + 0, M = 0)), "PCA: M must be at least 1. Got: 0"),
+    list(quote(ml_pca()$fit(X + 0, M = 99)), "PCA: M must not exceed min(n, p)."),
+    list(quote(ml_svd(block_size = 0)), "SVD: block_size must be at least 1. Got: 0"),
+    list(quote(ml_svd()$set_num_threads(0)), "SVD: n_threads must be >= 1."),
+    list(quote(trex_set_num_threads(0)), "set_num_threads: n_threads must be >= 1. Got: 0"),
+    list(quote(ml_agglomerative_cluster(t(X), method = "CENTROID", metric = "MANHATTAN")),
+         "Centroid linkage strictly requires Euclidean distance.")
+  )
+  for (case in cases) {
+    error <- refusal(eval(case[[1]]))
+    expect_identical(class(error), c("std::invalid_argument", "C++Error", "error", "condition"),
+                     info = deparse(case[[1]]))
+    expect_identical(conditionMessage(error), case[[2]], info = deparse(case[[1]]))
+  }
+  # The library takes min_dim_thresh = 0, so R does as well
+  expect_identical(dim(ml_svd(min_dim_thresh = 0)$compute(X, M = 2)$U), c(40L, 2L))
+  # The getters of a PCA before fit() have the class of the library
+  for (getter in c("get_loadings", "get_scores", "get_explained_variance")) {
+    error <- refusal(ml_pca()[[getter]]())
+    expect_identical(class(error)[1], "std::logic_error", info = getter)
+    expect_identical(conditionMessage(error), paste0("PCA: ", getter, "() called before fit()."), info = getter)
+  }
+  # A constructor takes the flag low_memory as its setter does
+  for (make in list(ml_ridge_cv, ml_elastic_net, ml_elastic_net_cv)) {
+    expect_error(make(low_memory = "yes"), "low_memory must be TRUE or FALSE.", fixed = TRUE)
+    expect_error(make()$set_low_memory(NA), "low_memory must be TRUE or FALSE.", fixed = TRUE)
+  }
+})
+
+test_that("trex_dummy_distribution() stops on a parameter that its type does not read", {
+  expect_error(trex_dummy_distribution("NORMAL", a = 1),
+               "trex_dummy_distribution: type = \"NORMAL\" does not read a. It reads no parameter.", fixed = TRUE)
+  expect_error(trex_dummy_distribution("laplace", df = 3, scale = 2),
+               "trex_dummy_distribution: type = \"LAPLACE\" does not read df. It reads location, scale.",
+               fixed = TRUE)
+  expect_error(trex_dummy_distribution("MAMMEN", p1 = 0.5, s = 0.1, a = 1), "does not read a, s. It reads p1, p2.",
+               fixed = TRUE)
+  expect_error(trex_dummy_distribution("UNIFORM_SPHERE", dim = 2.5), "dim must be a single whole number. Got: 2.5",
+               fixed = TRUE)
+  # Each type takes its own parameters and keeps the defaults of the library for the ones left out
+  expect_identical(trex_dummy_distribution("TRIANGLE", a = -1, b = 0, c = 1),
+                   list(type = "TRIANGLE", a = -1, b = 0, c = 1))
+  expect_identical(trex_dummy_distribution("uniform_sphere", dim = 4), list(type = "UNIFORM_SPHERE", dim = 4L))
+  expect_identical(trex_dummy_distribution(), list(type = "NORMAL"))
+  for (type in c("LAPLACE", "GUMBEL", "LOGISTIC")) {
+    expect_identical(trex_dummy_distribution(type, location = 0.5, scale = 2),
+                     list(type = type, location = 0.5, scale = 2))
+  }
+})
+
+test_that("the defaults of the eight control functions are those of the C++ structures", {
+  # The glue parses a control list as its selector does and names every field that differs from a default
+  # constructed control of the library. Not compared: the penalty matrix of T-Rex+Tikhonov, which R requires,
+  # the parameters of a dummy distribution, which belong to its type, and the deprecated bt_selection_mode
+  differences <- TRexSelector:::trex_control_default_differences
+  controls <- list(
+    trex_control = trex_control(),
+    trex_da_control = trex_da_control(),
+    trex_gvs_control = trex_gvs_control(),
+    trex_screening_control = trex_screening_control(),
+    trex_biobank_screening_control = trex_biobank_screening_control(),
+    trex_tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(2)),
+    trex_spca_control = trex_spca_control(),
+    trex_lambda2_power_rule_control = trex_lambda2_power_rule_control()
+  )
+  for (kind in names(controls)) {
+    expect_identical(differences(kind, controls[[kind]]), character(0), info = kind)
+  }
+  # The comparison names a field that is not the default one, of the base and of each derived control
+  expect_identical(differences("trex_control", trex_control(K = 21, tFDR = 0.2)), c("tFDR", "K"))
+  expect_identical(differences("trex_da_control", trex_da_control(rho_thresh_da = 0.5)), "rho_thresh_da")
+  expect_identical(differences("trex_gvs_control", trex_gvs_control(corr_max = 0.9)), "corr_max")
+  expect_identical(differences("trex_screening_control", trex_screening_control(n_blocks = 3)), "n_blocks")
+  expect_identical(differences("trex_biobank_screening_control",
+                               trex_biobank_screening_control(upper_bound_FDR = 0.3)), "upper_bound_FDR")
+  expect_identical(differences("trex_tikhonov_control", trex_tikhonov_control(tikhonov_K = diag(2), pilot_T = 7)),
+                   "pilot_T")
+  expect_identical(differences("trex_spca_control", trex_spca_control(M = 3)), "M")
+  expect_identical(differences("trex_lambda2_power_rule_control",
+                               trex_lambda2_power_rule_control(knee_tolerance = 2)), "knee_tolerance")
+  expect_error(differences("no_control", list()), "unknown kind", fixed = TRUE)
+})

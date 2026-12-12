@@ -52,6 +52,22 @@ rcpp_cut_tree <- function(linkage, num_orig_objs, num_clusters) {
     .Call(`_TRexSelector_rcpp_cut_tree`, linkage, num_orig_objs, num_clusters)
 }
 
+#' @title The fields in which a control list differs from the default C++ control
+#'
+#' @details Parses the list as the selector of its kind does and compares the result with a default
+#'   constructed control of the C++ library, field by field. The penalty matrix of T-Rex+Tikhonov is
+#'   left out, because the R control requires one. For the control of a power rule the list holds
+#'   `grid` and `knee_tolerance`.
+#'
+#' @param kind The name of the R control function.
+#' @param control The list that the function returns.
+#'
+#' @return The names of the fields that differ, empty when the list gives the default control.
+#' @noRd
+trex_control_default_differences <- function(kind, control) {
+    .Call(`_TRexSelector_trex_control_default_differences`, kind, control)
+}
+
 #' @title Number of true positives of a set of selected indices
 #'
 #' @param selected_indices Selected indices

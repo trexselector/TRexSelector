@@ -70,15 +70,39 @@ test_that("trex_tikhonov_control validates its arguments", {
   expect_identical(gc$pilot_statistic, "MAJORITY")
 
   # Pilot gates.
-  expect_error(trex_tikhonov_control(tikhonov_K = diag(4), pilot_K = 1),
-               "pilot_K must be >= 2")
-  expect_error(trex_tikhonov_control(tikhonov_K = diag(4), pilot_T = 0),
-               "pilot_T must be >= 1")
   expect_error(trex_tikhonov_control(tikhonov_K = diag(4), pilot_grid = c(1, -1)),
                "pilot_grid")
-  expect_error(trex_tikhonov_control(tikhonov_K = diag(4),
-                                     pilot_group_fraction = 1.5),
-               "pilot_group_fraction")
+})
+
+test_that("the pilot options are checked by the library when the pilot runs, not by the control", {
+  set.seed(5)
+  X <- matrix(rnorm(40 * 8), 40, 8)
+  y <- as.numeric(X[, 1] * 3 + X[, 2] * 2 + rnorm(40))
+  build <- function(...) {
+    trex_tikhonov_selector(X + 0, y, trex_tikhonov_control(tikhonov_K = diag(8), K = 3, seed = 2,
+                                                           verbose = FALSE, ...))
+  }
+  # The control takes the numbers
+  expect_identical(trex_tikhonov_control(tikhonov_K = diag(4), pilot_K = 1)$pilot_K, 1L)
+  expect_identical(trex_tikhonov_control(tikhonov_K = diag(4), pilot_group_fraction = 1.5)$pilot_group_fraction,
+                   1.5)
+  # With the pilot (lambda2 < 0, the default) the selector refuses them with the texts of the library
+  texts <- list(
+    list(pilot_K = 1, "TRexTikhonovSelector: pilot_K must be >= 2 (it is capped at K)."),
+    list(pilot_T = 0, "TRexTikhonovSelector: pilot_T must be >= 1."),
+    list(pilot_knee_tolerance = -1, "TRexTikhonovSelector: pilot_knee_tolerance must be >= 0."),
+    list(pilot_dummy_multiplier = 0,
+         "TRexTikhonovSelector: pilot_dummy_multiplier must be in [1, max_dummy_multiplier].")
+  )
+  for (case in texts) {
+    error <- tryCatch(do.call(build, case[1]), error = identity)
+    expect_identical(class(error)[1], "std::invalid_argument", info = names(case)[1])
+    expect_identical(conditionMessage(error), case[[2]], info = names(case)[1])
+  }
+  # Without the pilot the options are not read, so the selector is built
+  expect_true(build(pilot_K = 1, lambda2 = 1)$can_select())
+  # A count stays a count: a negative one has no value in the library
+  expect_error(build(pilot_K = -1), "pilot_K", fixed = TRUE)
 })
 
 

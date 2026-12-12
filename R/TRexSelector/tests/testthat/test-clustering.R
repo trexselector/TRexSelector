@@ -64,7 +64,8 @@ test_that("ml_cut_tree rejects n_clusters < 1", {
   lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_error(
     ml_cut_tree(lnk, n_fix, 0L),
-    "n_clusters must be > 0"
+    "Requested number of clusters must be between 1 and the number of original objects.",
+    fixed = TRUE
   )
 })
 
@@ -72,7 +73,8 @@ test_that("ml_cut_tree rejects n_clusters > n_objects", {
   lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_error(
     ml_cut_tree(lnk, n_fix, n_fix + 1L),
-    "n_clusters must be > 0"
+    "Requested number of clusters must be between 1 and the number of original objects.",
+    fixed = TRUE
   )
 })
 

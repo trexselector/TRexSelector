@@ -2231,7 +2231,7 @@ class TRexSPCAControl(TRexGVSControl):
     @property
     def lambda2_ridge_loadings(self) -> float:
         """
-        Ridge penalty of the loading assembly in ACTIVE_SET mode (default: 1e-6). Not used in THRESHOLDED mode.
+        Ridge penalty of the loading assembly in ACTIVE_SET mode (default: 1e-6), at least 0. The selector refuses a negative value in both modes. Not used in THRESHOLDED mode.
         """
     @lambda2_ridge_loadings.setter
     def lambda2_ridge_loadings(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:

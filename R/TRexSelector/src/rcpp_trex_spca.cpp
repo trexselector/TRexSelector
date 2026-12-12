@@ -6,6 +6,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_option_strings.h"
 #include "rcpp_trex_spca.h"
 #include "rcpp_trex_warnings.h"
 #include <utils/memmap/memory_mapped_matrix.hpp>
@@ -43,7 +44,7 @@ TRexSPCAControl parse_spca_control(const Rcpp::List& control) {
     fill_gvs_fields(control, params);
 
     if (control.containsElementNamed("spca_mode")) {
-        std::string mode_str = control["spca_mode"];
+        std::string mode_str = trex_r::option_upper(Rcpp::as<std::string>(control["spca_mode"]));
         if (mode_str == "ACTIVE_SET") {
             params.spca_mode = SPCAMode::ACTIVE_SET;
         } else if (mode_str == "THRESHOLDED") {

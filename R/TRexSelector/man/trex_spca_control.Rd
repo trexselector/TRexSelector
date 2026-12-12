@@ -60,7 +60,8 @@ loadings in absolute value, as many as variables were selected, normalized to un
 length (the T-Rex Thresholded PCA of the paper).}
 
 \item{lambda2_ridge_loadings}{Ridge penalty of the loading assembly in
-\code{"ACTIVE_SET"} mode (default: \code{1e-6}). Not used in \code{"THRESHOLDED"} mode.}
+\code{"ACTIVE_SET"} mode (default: \code{1e-6}), at least 0. The selector refuses a negative
+value in both modes. Not used in \code{"THRESHOLDED"} mode.}
 
 \item{gvs_type}{Penalty of the T-Rex+GVS runs. Only \code{"EN"} (default, elastic net) is
 accepted: the method is defined on the elastic net, and \code{"IEN"} is refused.}
@@ -73,8 +74,8 @@ no two variables of different clusters correlate above \code{corr_max}. With
 
 \item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
 "WPGMA", in any case (default: "SINGLE"). Used when no \code{prior_groups} are supplied.
-"WARD" is rejected, because its update is valid for squared Euclidean distances only and
-the correlation distance \code{1 - abs(cor)} is not Euclidean.}
+The selector rejects "WARD", because its update is valid for squared Euclidean distances only
+and the correlation distance \code{1 - abs(cor)} is not Euclidean.}
 
 \item{lambda2}{Ridge part of the elastic net of the T-Rex+GVS runs. A negative value
 (default: \code{-1}) lets the rule \code{lambda2_method} choose it, \code{0} is the

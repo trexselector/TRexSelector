@@ -98,6 +98,13 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
             "TRexSPCASelector: tFDR must be in [0, 1]. Got: " + std::to_string(tFDR_));
     }
 
+    // The negated form refuses NaN as well.
+    if (!(spca_control_.lambda2_ridge_loadings >= 0.0)) {
+        throw std::invalid_argument(
+            "TRexSPCASelector: lambda2_ridge_loadings must be >= 0. Got: "
+            + std::to_string(spca_control_.lambda2_ridge_loadings));
+    }
+
     // T-Rex+SPCA is defined on the elastic net. An IEN request would change the
     // algorithm, so it is rejected rather than silently run as EN.
     if (spca_control_.gvs_type != tg::GVSType::EN) {

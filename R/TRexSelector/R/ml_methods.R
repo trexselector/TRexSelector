@@ -598,7 +598,7 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
     #'   (\code{NULL}, the default: the library's default budget,
     #'   \code{\link{trex_get_num_threads}()}, initially 1).
     initialize = function(low_memory = FALSE, n_threads = NULL) {
-      private$cpp_ptr <- ridge_cv_create(as.logical(low_memory), resolve_n_threads(n_threads))
+      private$cpp_ptr <- ridge_cv_create(.flag(low_memory, "low_memory"), resolve_n_threads(n_threads))
     },
 
     #' @description The thread budget of the matrix products of the fit.
@@ -633,7 +633,7 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
     #'
     #' @return The object, invisibly.
     set_low_memory = function(low_memory) {
-      stopifnot(is.logical(low_memory), length(low_memory) == 1L, !is.na(low_memory))
+      low_memory <- .flag(low_memory, "low_memory")
       ridge_cv_set_low_memory(private$cpp_ptr, low_memory)
       invisible(self)
     },
@@ -653,15 +653,15 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
     #' @return Value.
     fit = function(X, y, n_folds = 10, n_lambda = 100, lambda_ratio = 1000.0, seed = 0) {
       if (inherits(X, "mmap_matrix")) {
-        stopifnot(is.numeric(y), dim(X)[1] == length(y))
-        ridge_cv_fit_mmap(private$cpp_ptr, X, as.numeric(y), as.integer(n_folds),
-                          as.integer(n_lambda), as.numeric(lambda_ratio), as.numeric(seed))
+        stopifnot(is.numeric(y))
+        ridge_cv_fit_mmap(private$cpp_ptr, X, as.numeric(y), .whole_number(n_folds, "n_folds"),
+                          .whole_number(n_lambda, "n_lambda"), as.numeric(lambda_ratio), as.numeric(seed))
         return(invisible(self))
       }
       X <- .as_double_matrix(X)
-      stopifnot(is.numeric(y), nrow(X) == length(y))
-      ridge_cv_fit(private$cpp_ptr, X, as.numeric(y), as.integer(n_folds), as.integer(n_lambda),
-                   as.numeric(lambda_ratio), as.numeric(seed))
+      stopifnot(is.numeric(y))
+      ridge_cv_fit(private$cpp_ptr, X, as.numeric(y), .whole_number(n_folds, "n_folds"),
+                   .whole_number(n_lambda, "n_lambda"), as.numeric(lambda_ratio), as.numeric(seed))
 
       invisible(self)
     },
@@ -899,7 +899,7 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
     #'   (\code{NULL}, the default: the library's default budget,
     #'   \code{\link{trex_get_num_threads}()}, initially 1).
     initialize = function(low_memory = FALSE, n_threads = NULL) {
-      private$cpp_ptr <- enet_create(as.logical(low_memory), resolve_n_threads(n_threads))
+      private$cpp_ptr <- enet_create(.flag(low_memory, "low_memory"), resolve_n_threads(n_threads))
     },
 
     #' @description The thread budget of the matrix products of the fit.
@@ -934,7 +934,7 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
     #'
     #' @return The object, invisibly.
     set_low_memory = function(low_memory) {
-      stopifnot(is.logical(low_memory), length(low_memory) == 1L, !is.na(low_memory))
+      low_memory <- .flag(low_memory, "low_memory")
       enet_set_low_memory(private$cpp_ptr, low_memory)
       invisible(self)
     },
@@ -958,19 +958,19 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
                    standardize = TRUE, intercept = TRUE, use_strong_rule = FALSE,
                    max_iter = 100000, tol = 1e-7) {
       if (inherits(X, "mmap_matrix")) {
-        stopifnot(is.numeric(y), dim(X)[1] == length(y))
+        stopifnot(is.numeric(y))
         enet_fit_mmap(private$cpp_ptr, X, as.numeric(y), as.numeric(alpha),
-                      as.integer(n_lambda), as.numeric(lambda_min_ratio),
+                      .whole_number(n_lambda, "n_lambda"), as.numeric(lambda_min_ratio),
                       as.logical(standardize), as.logical(intercept),
-                      as.logical(use_strong_rule), as.integer(max_iter), as.numeric(tol))
+                      as.logical(use_strong_rule), .whole_number(max_iter, "max_iter"), as.numeric(tol))
         return(invisible(self))
       }
       X <- .as_double_matrix(X)
-      stopifnot(is.numeric(y), nrow(X) == length(y))
+      stopifnot(is.numeric(y))
       enet_fit(private$cpp_ptr, X, as.numeric(y), as.numeric(alpha),
-               as.integer(n_lambda), as.numeric(lambda_min_ratio),
+               .whole_number(n_lambda, "n_lambda"), as.numeric(lambda_min_ratio),
                as.logical(standardize), as.logical(intercept),
-               as.logical(use_strong_rule), as.integer(max_iter), as.numeric(tol))
+               as.logical(use_strong_rule), .whole_number(max_iter, "max_iter"), as.numeric(tol))
       invisible(self)
     },
 
@@ -991,19 +991,19 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
                         intercept = TRUE, use_strong_rule = FALSE,
                         max_iter = 100000, tol = 1e-7) {
       if (inherits(X, "mmap_matrix")) {
-        stopifnot(is.numeric(y), dim(X)[1] == length(y), is.numeric(lambda_grid))
+        stopifnot(is.numeric(y), is.numeric(lambda_grid))
         enet_fit_grid_mmap(private$cpp_ptr, X, as.numeric(y), as.numeric(lambda_grid),
                            as.numeric(alpha), as.logical(standardize),
                            as.logical(intercept), as.logical(use_strong_rule),
-                           as.integer(max_iter), as.numeric(tol))
+                           .whole_number(max_iter, "max_iter"), as.numeric(tol))
         return(invisible(self))
       }
       X <- .as_double_matrix(X)
-      stopifnot(is.numeric(y), nrow(X) == length(y), is.numeric(lambda_grid))
+      stopifnot(is.numeric(y), is.numeric(lambda_grid))
       enet_fit_grid(private$cpp_ptr, X, as.numeric(y), as.numeric(lambda_grid),
                     as.numeric(alpha), as.logical(standardize),
                     as.logical(intercept), as.logical(use_strong_rule),
-                    as.integer(max_iter), as.numeric(tol))
+                    .whole_number(max_iter, "max_iter"), as.numeric(tol))
       invisible(self)
     },
 
@@ -1155,7 +1155,7 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
     #'   fit and its folds (\code{NULL}, the default: the library's default
     #'   budget, \code{\link{trex_get_num_threads}()}, initially 1).
     initialize = function(low_memory = FALSE, n_threads = NULL) {
-      private$cpp_ptr <- enet_cv_create(as.logical(low_memory), resolve_n_threads(n_threads))
+      private$cpp_ptr <- enet_cv_create(.flag(low_memory, "low_memory"), resolve_n_threads(n_threads))
     },
 
     #' @description The thread budget of the matrix products of the fit and its folds.
@@ -1190,7 +1190,7 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
     #'
     #' @return The object, invisibly.
     set_low_memory = function(low_memory) {
-      stopifnot(is.logical(low_memory), length(low_memory) == 1L, !is.na(low_memory))
+      low_memory <- .flag(low_memory, "low_memory")
       enet_cv_set_low_memory(private$cpp_ptr, low_memory)
       invisible(self)
     },
@@ -1235,21 +1235,21 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
                    lambda_min_ratio = -1.0, seed = 0, standardize = TRUE,
                    intercept = TRUE, max_iter = 100000, tol = 1e-7) {
       if (inherits(X, "mmap_matrix")) {
-        stopifnot(is.numeric(y), dim(X)[1] == length(y))
+        stopifnot(is.numeric(y))
         enet_cv_fit_mmap(private$cpp_ptr, X, as.numeric(y), as.numeric(alpha),
-                         as.integer(n_folds), as.integer(n_lambda),
+                         .whole_number(n_folds, "n_folds"), .whole_number(n_lambda, "n_lambda"),
                          as.numeric(lambda_min_ratio), as.numeric(seed),
                          as.logical(standardize), as.logical(intercept),
-                         as.integer(max_iter), as.numeric(tol))
+                         .whole_number(max_iter, "max_iter"), as.numeric(tol))
         return(invisible(self))
       }
       X <- .as_double_matrix(X)
-      stopifnot(is.numeric(y), nrow(X) == length(y))
+      stopifnot(is.numeric(y))
       enet_cv_fit(private$cpp_ptr, X, as.numeric(y), as.numeric(alpha),
-                  as.integer(n_folds), as.integer(n_lambda),
+                  .whole_number(n_folds, "n_folds"), .whole_number(n_lambda, "n_lambda"),
                   as.numeric(lambda_min_ratio), as.numeric(seed),
                   as.logical(standardize), as.logical(intercept),
-                  as.integer(max_iter), as.numeric(tol))
+                  .whole_number(max_iter, "max_iter"), as.numeric(tol))
       invisible(self)
     },
 
@@ -1380,6 +1380,14 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
 # ==============================================================================
 # MLSVD
 # ==============================================================================
+# The thread budget of the SVD, which R holds until compute(): the refusal of the library, raised where the
+# value is set, so the object never stores a budget below 1.
+.svd_n_threads <- function(n_threads) {
+  if (n_threads < 1L) {
+    .library_error("SVD: n_threads must be >= 1.", "std::invalid_argument")
+  }
+  n_threads
+}
 
 #' @title SVD Solver
 #'
@@ -1423,11 +1431,15 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
     #'   (\code{NULL}, the default: the library's default budget,
     #'   \code{\link{trex_get_num_threads}()}, initially 1).
     initialize = function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) {
-      stopifnot(is.numeric(min_dim_thresh), min_dim_thresh >= 1,
-                is.numeric(block_size), block_size >= 1)
+      stopifnot(is.numeric(min_dim_thresh), is.numeric(block_size))
       private$min_dim_thresh_ <- as.numeric(min_dim_thresh)
       private$block_size_     <- as.numeric(block_size)
-      private$n_threads_      <- resolve_n_threads(n_threads)
+      # R holds the settings until compute(), so it raises the refusals of the C++ constructor here
+      if (!(private$block_size_ >= 1)) {
+        .library_error(paste0("SVD: block_size must be at least 1. Got: ", format(private$block_size_)),
+                       "std::invalid_argument")
+      }
+      private$n_threads_      <- .svd_n_threads(resolve_n_threads(n_threads))
     },
 
     #' @description The thread budget of the matrix products of \code{compute()}.
@@ -1443,7 +1455,7 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
     #'
     #' @return The object, invisibly.
     set_num_threads = function(n_threads) {
-      private$n_threads_ <- .n_threads_value(n_threads)
+      private$n_threads_ <- .svd_n_threads(.n_threads_value(n_threads))
       invisible(self)
     },
 
@@ -1461,13 +1473,11 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
     #'   }
     compute = function(X, M) {
       if (inherits(X, "mmap_matrix")) {
-        stopifnot(is.numeric(M), M >= 1L, M <= min(dim(X)))
-        return(.record(svd_compute_mmap(X, as.integer(M), private$min_dim_thresh_, private$block_size_,
+        return(.record(svd_compute_mmap(X, .whole_number(M, "M"), private$min_dim_thresh_, private$block_size_,
                                         private$n_threads_), "SVDResult"))
       }
       X <- .as_double_matrix(X)
-      stopifnot(is.numeric(M), M >= 1L, M <= min(nrow(X), ncol(X)))
-      .record(svd_compute(X, as.integer(M), private$min_dim_thresh_, private$block_size_,
+      .record(svd_compute(X, .whole_number(M, "M"), private$min_dim_thresh_, private$block_size_,
                           private$n_threads_), "SVDResult")
     }
   )
@@ -1621,14 +1631,12 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
     # Fit X in place and give the PCAResult
     fit_ = function(X, M) {
       if (inherits(X, "mmap_matrix")) {
-        stopifnot(is.numeric(M), M >= 1L, M <= min(dim(X)))
-        result <- pca_fit_mmap(private$cpp_ptr, X, as.integer(M))
+        result <- pca_fit_mmap(private$cpp_ptr, X, .whole_number(M, "M"))
       } else {
         # Double storage, so the zero-copy view of the fit aliases this buffer: it is centered in
         # place here and given back by restore()
         X <- .as_double_matrix(X)
-        stopifnot(is.numeric(M), M >= 1L, M <= min(nrow(X), ncol(X)))
-        result <- pca_fit(private$cpp_ptr, X, as.integer(M))
+        result <- pca_fit(private$cpp_ptr, X, .whole_number(M, "M"))
       }
       private$X_ <- X
       .record(result, "PCAResult")
@@ -1638,7 +1646,7 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
     # of the old call shape has a fit that waits for fit() and gives NULL, as it did.
     result_for_ = function(getter) {
       if (is.null(private$result_) && is.null(private$pending_)) {
-        stop("PCA: ", getter, "() called before fit().", call. = FALSE)
+        .library_error(paste0("PCA: ", getter, "() called before fit()."), "std::logic_error")
       }
       private$result_
     }
@@ -1872,14 +1880,12 @@ ml_pca <- function(center = TRUE, normalize = TRUE, n_threads = NULL, ...) {
     #'
     #' @return Coefficient vector of length p.
     solve = function(X, y, lambda, n_threads = NULL) {
-      stopifnot(is.numeric(y), is.numeric(lambda), lambda >= 0)
+      stopifnot(is.numeric(y), is.numeric(lambda))
       n_threads <- resolve_n_threads(n_threads)
       if (inherits(X, "mmap_matrix")) {
-        stopifnot(dim(X)[1] == length(y))
         return(ridge_solve_mmap(X, as.numeric(y), as.numeric(lambda), n_threads))
       }
       X <- .as_double_matrix(X)
-      stopifnot(nrow(X) == length(y))
       ridge_solve(X, as.numeric(y), as.numeric(lambda), n_threads)
     }
   )

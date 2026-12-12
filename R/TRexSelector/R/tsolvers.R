@@ -121,7 +121,7 @@ tsolver_options <- function(normalize = TRUE,
     verbose            = as.logical(verbose),
     tol                = as.numeric(tol),
     tie_seed           = as.numeric(tie_seed),
-    n_threads          = as.integer(n_threads),
+    n_threads          = .whole_number(n_threads, "n_threads"),
     exch_tie_alpha     = as.numeric(exch_tie_alpha),
     exch_tie_floor     = as.numeric(exch_tie_floor),
     lambda2            = as.numeric(lambda2),
@@ -267,7 +267,7 @@ tsolver_options <- function(normalize = TRUE,
     #' @param step Integer step index; \code{-1} returns the current/final step.
     #' @return Numeric vector of coefficients.
     get_beta = function(step = -1) {
-      b <- tsolver_get_beta(self$ptr, step)
+      b <- tsolver_get_beta(self$ptr, .whole_number(step, "step"))
       b[seq_len(ncol(self$X))]
     },
 
@@ -344,7 +344,7 @@ tsolver_options <- function(normalize = TRUE,
     #' @param step Integer step index; \code{-1} returns the current/final step.
     #' @return Scalar numeric intercept.
     get_intercept = function(step = -1) {
-      tsolver_get_intercept(self$ptr, step)
+      tsolver_get_intercept(self$ptr, .whole_number(step, "step"))
     },
 
     #' @description Serialize the solver state to a binary file.
@@ -505,7 +505,7 @@ tsolver_options <- function(normalize = TRUE,
     #' @param n_threads Non-negative integer.
     #' @return Invisibly returns \code{self}.
     set_num_threads = function(n_threads) {
-      tsolver_set_num_threads(self$ptr, as.integer(n_threads))
+      tsolver_set_num_threads(self$ptr, .whole_number(n_threads, "n_threads"))
       invisible(self)
     },
 
@@ -625,7 +625,7 @@ tsolver_options <- function(normalize = TRUE,
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
-      tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))
+      tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     }
   )
@@ -749,7 +749,7 @@ tsolver_lars <- function(X, D, y, options = tsolver_options()) {
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
-      tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))
+      tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     }
   )
@@ -1372,7 +1372,7 @@ tsolver_ienet_aug <- function(X, D, y, groups, options = tsolver_options()) {
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
-      tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))
+      tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     }
   )
@@ -2126,7 +2126,7 @@ tsolver_afs <- function(X, D, y, options = tsolver_options()) {
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
-      tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))
+      tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     }
   )
@@ -2278,7 +2278,7 @@ tsolver_ienet <- function(X, D, y, groups, options = tsolver_options()) {
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
-      tsolver_lars_set_kahan_refresh_interval(self$ptr, as.integer(interval))
+      tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     },
 

@@ -456,6 +456,5 @@ int rcpp_get_num_threads() {
 //' @noRd
 // [[Rcpp::export]]
 int rcpp_set_num_threads(int n) {
-    if (n < 1) Rcpp::stop("set_num_threads: n must be >= 1");
     return trex::utils::openmp::set_num_threads(n);
 }

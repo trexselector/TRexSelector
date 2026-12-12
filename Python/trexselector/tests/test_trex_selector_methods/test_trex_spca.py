@@ -566,3 +566,17 @@ def test_the_result_is_a_copy_that_python_owns(spca_fixture):
     np.testing.assert_array_equal(first.Z, Z_kept)
     np.testing.assert_array_equal(sel.Z, second.Z)
     assert sel.get_result() is second
+
+
+@pytest.mark.parametrize("mode", [SPCAMode.ACTIVE_SET, SPCAMode.THRESHOLDED])
+@pytest.mark.parametrize("bad", [-1.0, float("nan")])
+def test_the_selector_refuses_a_negative_ridge_penalty_of_the_loadings(mode, bad):
+    # The control takes the number, and the constructor checks its range in both modes, as in C++ and R
+    rng = np.random.default_rng(5)
+    X = np.asfortranarray(rng.standard_normal((40, 8)))
+    before = X.copy()
+    control = TRexSPCAControl(M=2, K=3, spca_mode=mode, lambda2_ridge_loadings=bad)
+    with pytest.raises(ValueError, match=r"^TRexSPCASelector: lambda2_ridge_loadings must be >= 0\. Got: "):
+        TRexSPCASelector(X, control)
+    assert np.array_equal(X, before)
+    TRexSPCASelector(X, TRexSPCAControl(M=2, K=3, spca_mode=mode, lambda2_ridge_loadings=0.0))

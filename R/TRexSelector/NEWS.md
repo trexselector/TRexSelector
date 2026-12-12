@@ -241,6 +241,30 @@
   as the biobank screening runs phenotype i with `seed + i - 1`. 2.0.3 derived the seed of each component
   with a hash that no function of the package gave. A seeded run draws other dummies than in 2.0.3, so its
   result can differ.
+* A count with a fraction stops with an error that names the argument and the value, such as "cv_n_folds must
+  be a single whole number. Got: 2.5". This holds for the counts and seeds of the control functions, for the
+  ML functions (`M`, `n_folds`, `n_lambda`, `max_iter`), for `n_threads`, for the index vectors of the
+  `metric_` functions and for the setters of a T-solver. 2.0.3 cut the fraction off without a word, so
+  `cv_n_folds = 2.5` ran as 2 and `trex_fdp(c(1.5, 2), 1)` counted the index 1. A whole number in double
+  storage, such as 3, runs as before.
+* An option string is the name of an enumerator in any case, in every function and in a control list whose
+  field was set by hand. `trex_normalize_design(scaling_mode = "zscore")` runs, where 2.0.3 stopped and took
+  the prefix `"Z"` instead, which is refused now. A list with `ctrl$scaling_mode <- "zscore"` runs, where
+  2.0.3 stopped with "Unknown scaling_mode: zscore". The default of `scaling_mode` in
+  `trex_normalize_design()` is the string `"L2"`.
+* Where the C++ library checks a value, R no longer checks it first, so the text and the class of the error
+  are those of the library on the three surfaces. `ml_ridge()$solve(X, y, -1)` stops with "Ridge: solve():
+  lambda must be >= 0." and the class `std::invalid_argument`, where 2.0.3 gave "lambda >= 0 is not TRUE".
+  The same holds for the sizes of `y`, the range of `M`, `n_threads` and `n_clusters`, and for a linkage
+  that needs Euclidean distances. Three getters of `ml_pca()` before `$fit()` stop with the class
+  `std::logic_error`.
+* A control function no longer refuses a value that its run does not read. The pilot options of
+  `trex_tikhonov_control()` are checked by the selector when the pilot runs, and `n_blocks = 0` of
+  `trex_screening_control()` is refused for `"TREX_DA_BLOCK_EQUI"` alone, as in the C++ library. A negative
+  `lambda2_ridge_loadings` is refused by `trex_spca_selector()` in both modes, where 2.0.3 refused it in
+  `trex_spca_control()`. The C++ library and the Python package refuse it in the constructor as well.
+* `trex_dummy_distribution()` stops on a parameter that its type does not read, such as `a` for
+  `"NORMAL"`, and names the parameters that the type reads. 2.0.3 kept such a parameter without a word.
 
 ## Fixed
 

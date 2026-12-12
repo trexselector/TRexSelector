@@ -637,7 +637,7 @@ test_that("the clustering takes its linkage and its metric as strings in any cas
                "method must be one of \"WARD\", \"AVERAGE\"", fixed = TRUE)
   expect_error(ml_agglomerative_cluster(.data_fix, method = "WARD", metric = "COSINE"), "metric must be one of")
   expect_error(ml_agglomerative_cluster(.data_fix, method = "WARD", metric = "CORRELATION"),
-               "'WARD' linkage requires Euclidean distances")
+               "Ward linkage strictly requires Euclidean distance", fixed = TRUE)
   expect_no_error(ml_agglomerative_cluster(.data_fix, method = "WARD", metric = "CORRELATION_LSH_APPROX"))
 })
 
@@ -701,7 +701,8 @@ test_that("the clustering takes its old argument names with a warning", {
   expect_identical(result$messages, c("The argument num_orig_objs is deprecated. Use n_objects.",
                                       "The argument num_clusters is deprecated. Use n_clusters."))
   expect_identical(result$value, ml_cut_tree(linkage, n_objects = 5L, n_clusters = 2L))
-  expect_error(ml_cut_tree(linkage, 5L, 0L), "n_clusters must be > 0 and <= n_objects")
+  expect_error(ml_cut_tree(linkage, 5L, 0L),
+               "Requested number of clusters must be between 1 and the number of original objects.", fixed = TRUE)
 })
 
 
@@ -958,7 +959,7 @@ test_that("the old values of the controls warn, and another case of an enumerato
   expect_identical(trex_da_control(hc_linkage = "Single")$hc_linkage, "SINGLE")
   expect_identical(trex_spca_control(spca_mode = "thresholded")$spca_mode, "THRESHOLDED")
   expect_error(trex_control(solver_type = "TLAR"), "solver_type must be one of", fixed = TRUE)
-  expect_error(trex_gvs_control(hc_linkage = "MEDIAN"), "hc_linkage must be one of", fixed = TRUE)
+  expect_error(trex_gvs_control(hc_linkage = "MEDIUM"), "hc_linkage must be one of", fixed = TRUE)
 })
 
 

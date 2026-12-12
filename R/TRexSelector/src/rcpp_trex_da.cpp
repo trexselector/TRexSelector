@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_option_strings.h"
 #include "rcpp_trex_warnings.h"
 #include "rcpp_checked_numbers.h"
 #include <algorithm>
@@ -25,7 +26,7 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
     fill_base_fields(control, params, {});
 
     if (control.containsElementNamed("da_method")) {
-        std::string method = control["da_method"];
+        std::string method = trex_r::option_upper(Rcpp::as<std::string>(control["da_method"]));
         if (method == "BT") params.da_method = DAMethod::BT;
         else if (method == "AR1") params.da_method = DAMethod::AR1;
         else if (method == "EQUI") params.da_method = DAMethod::EQUI;

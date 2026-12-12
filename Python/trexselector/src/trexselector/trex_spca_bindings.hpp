@@ -151,8 +151,8 @@ inline void bind_trex_spca(py::module& m) {
         .def_readwrite("spca_mode",                  &TRexSPCAControl::spca_mode,
                        "Assembly of the sparse loading vectors (default: ACTIVE_SET).")
         .def_readwrite("lambda2_ridge_loadings", &TRexSPCAControl::lambda2_ridge_loadings,
-                       "Ridge penalty of the loading assembly in ACTIVE_SET mode (default: 1e-6). "
-                       "Not used in THRESHOLDED mode.");
+                       "Ridge penalty of the loading assembly in ACTIVE_SET mode (default: 1e-6), at least 0. "
+                       "The selector refuses a negative value in both modes. Not used in THRESHOLDED mode.");
     trex_py::def_keyword_init<TRexSPCAControl>(spca_control_class, "TRexSPCAControl");
     trex_py::def_copy<TRexSPCAControl>(spca_control_class);
 

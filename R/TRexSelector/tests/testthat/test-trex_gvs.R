@@ -530,8 +530,10 @@ test_that("the controls take the linkage in any case and store the enumerator", 
     expect_identical(trex_tikhonov_control(tikhonov_K = diag(4), hc_linkage = spelling)$hc_linkage,
                      toupper(spelling))
   }
-  expect_error(trex_tikhonov_control(tikhonov_K = diag(4), hc_linkage = "ward"),
-               "hc_linkage = \"WARD\" is not supported", fixed = TRUE)
+  # Every linkage of the library is a name of the control. The selector refuses the ones it cannot use
+  expect_identical(trex_tikhonov_control(tikhonov_K = diag(4), hc_linkage = "ward")$hc_linkage, "WARD")
+  expect_error(trex_tikhonov_control(tikhonov_K = diag(4), hc_linkage = "wardd"), "hc_linkage must be one of",
+               fixed = TRUE)
 
   # Both spellings give the same run, also for a control list built by hand
   set.seed(42)

@@ -235,7 +235,7 @@ test_that("TRexDASelector correctly guards against invalid DA parameters", {
   # correlation distance is not Euclidean. The message gives the reason.
   expect_error(
     trex_da_selector(X, y, da_control = trex_da_control(da_method = "BT", hc_linkage = "ward", verbose = FALSE)),
-    "hc_linkage = \"WARD\" is not supported, because its update is valid for squared Euclidean distances only"
+    "Unsupported linkage method for DA-BT / DA-PRIOR_GROUPS. Supported: Single, Complete, Average, WPGMA."
   )
 
 })

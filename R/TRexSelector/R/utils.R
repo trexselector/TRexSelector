@@ -156,7 +156,7 @@ NULL
 #' @param y Numeric response vector (length n).
 #' @param scaling_mode One of \code{"L2"} (default; center, divide by the
 #'   column L2 norm), \code{"ZSCORE"} (center, divide by the sample SD) or
-#'   \code{"NONE"} (copies equal the inputs; identity parameters).
+#'   \code{"NONE"} (copies equal the inputs; identity parameters), in any case.
 #' @param eps Dead-column threshold on the working L2 norm (default 1e-6,
 #'   the selectors' default solver tolerance).
 #' @param n_threads Integer, the thread budget of the column passes
@@ -187,9 +187,8 @@ NULL
 #'
 #' @family T-Rex selectors and controls
 #' @export
-trex_normalize_design <- function(X, y, scaling_mode = c("L2", "ZSCORE", "NONE"),
-                                  eps = 1e-6, n_threads = NULL) {
-  scaling_mode <- match.arg(scaling_mode)
+trex_normalize_design <- function(X, y, scaling_mode = "L2", eps = 1e-6, n_threads = NULL) {
+  scaling_mode <- .match_enum(scaling_mode, c("L2", "ZSCORE", "NONE"), "scaling_mode")
   X <- .as_double_matrix(X)
   y <- .as_double_vector(y)
   d <- .r_positions(rcpp_normalize_design(X, y, scaling_mode, eps, resolve_n_threads(n_threads)))
@@ -296,7 +295,8 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
   }
 
   mode_idx <- if (mode == "READ_ONLY") 0 else 1
-  .mem_handle(mmap_matrix_create(filename, rows, cols, mode_idx), filename, mode)
+  .mem_handle(mmap_matrix_create(filename, .whole_number(rows, "rows"), .whole_number(cols, "cols"), mode_idx),
+              filename, mode)
 }
 
 
@@ -331,6 +331,33 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
          call. = FALSE)
   }
   invisible(x)
+}
+
+# Internal: a whole number of R as an integer. as.integer() cuts a fraction off without a word, so a
+# fraction stops here with the name of the argument, and so do NA and a value beyond the integer range.
+# The range of the number is the matter of the library.
+.whole_number <- function(value, name) {
+  ok <- is.numeric(value) && length(value) == 1L && !is.na(value) && value == floor(value) &&
+    abs(value) <= .Machine$integer.max
+  if (!ok) {
+    shown <- if (is.numeric(value) && length(value) == 1L) format(value, digits = 15) else class(value)[1L]
+    stop(name, " must be a single whole number. Got: ", shown, call. = FALSE)
+  }
+  as.integer(value)
+}
+
+# Internal: a logical flag, TRUE or FALSE. A constructor and the setter of its field take it alike.
+.flag <- function(value, name) {
+  if (!(is.logical(value) && length(value) == 1L && !is.na(value))) {
+    stop(name, " must be TRUE or FALSE.", call. = FALSE)
+  }
+  value
+}
+
+# Internal: raise an error of R with the classes of an error of the C++ library, for a refusal that the
+# library makes itself where R holds the state, so a handler for the C++ class takes it.
+.library_error <- function(message, cpp_class) {
+  stop(structure(class = c(cpp_class, "C++Error", "error", "condition"), list(message = message, call = NULL)))
 }
 
 # Internal: stop unless value is a single whole number of at least one.
@@ -868,8 +895,7 @@ trex_get_max_threads <- function() {
 #' @rdname trex_get_num_threads
 #' @export
 trex_set_num_threads <- function(n_threads) {
-  stopifnot(is.numeric(n_threads), length(n_threads) == 1L, n_threads >= 1)
-  invisible(rcpp_set_num_threads(as.integer(n_threads)))
+  invisible(rcpp_set_num_threads(.whole_number(n_threads, "n_threads")))
 }
 
 #' Directory of the temporary files
@@ -913,6 +939,5 @@ resolve_n_threads <- function(n_threads) {
   if (is.null(n_threads)) {
     return(rcpp_get_num_threads())
   }
-  stopifnot(is.numeric(n_threads), length(n_threads) == 1L, n_threads >= 1)
-  as.integer(n_threads)
+  .whole_number(n_threads, "n_threads")
 }

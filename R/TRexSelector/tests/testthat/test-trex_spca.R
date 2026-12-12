@@ -62,8 +62,20 @@ test_that("trex_spca_control rejects IEN (T-Rex+SPCA is EN only)", {
   expect_error(trex_spca_control(gvs_type = "IEN"), "must be \"EN\"")
 })
 
-test_that("trex_spca_control rejects negative lambda2_ridge_loadings", {
-  expect_error(trex_spca_control(lambda2_ridge_loadings = -1))
+test_that("the selector refuses a negative lambda2_ridge_loadings in both modes, as the C++ library does", {
+  set.seed(5)
+  X <- matrix(rnorm(40 * 8), 40, 8)
+  # The control takes the number, and the constructor of the library checks its range
+  expect_identical(trex_spca_control(lambda2_ridge_loadings = -1)$lambda2_ridge_loadings, -1)
+  for (mode in c("ACTIVE_SET", "THRESHOLDED")) {
+    error <- tryCatch(trex_spca_selector(X + 0, trex_spca_control(lambda2_ridge_loadings = -1, spca_mode = mode,
+                                                                  K = 3)),
+                      error = identity)
+    expect_identical(class(error)[1], "std::invalid_argument", info = mode)
+    expect_identical(conditionMessage(error),
+                     "TRexSPCASelector: lambda2_ridge_loadings must be >= 0. Got: -1.000000", info = mode)
+  }
+  expect_error(trex_spca_control(lambda2_ridge_loadings = "a"))
 })
 
 test_that("trex_spca_control rejects invalid lambda2_method", {

@@ -5,6 +5,8 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_checked_numbers.h"
+#include "rcpp_option_strings.h"
 #include "rcpp_trex_warnings.h"
 #include "rcpp_trex_screening.h"
 
@@ -39,7 +41,7 @@ void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& para
     }
 
     if (control.containsElementNamed("screening_method")) {
-        std::string method = control["screening_method"];
+        std::string method = trex_r::option_upper(Rcpp::as<std::string>(control["screening_method"]));
         if (method == "TREX") {
             params.screening_method = ScreeningMethod::TREX;
         } else if (method == "TREX_DA_AR1") {
@@ -62,12 +64,8 @@ void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& para
         params.rho_thresh_da = control["rho_thresh_da"];
     }
     if (control.containsElementNamed("n_blocks")) {
-        // Checked before the conversion: a negative count would wrap around.
-        const int n_blocks = control["n_blocks"];
-        if (n_blocks < 1) {
-            Rcpp::stop("n_blocks must be at least 1. Got: " + std::to_string(n_blocks));
-        }
-        params.n_blocks = static_cast<std::size_t>(n_blocks);
+        // A count is checked before its conversion. Its range is the matter of the library
+        params.n_blocks = trex_r::checked_count(Rcpp::as<double>(control["n_blocks"]), "n_blocks");
     }
 }
 

@@ -453,6 +453,31 @@ TEST_F(TRexSPCATest, Exceptions_IENRulesRejectedAtConstruction) {
     }
 }
 
+/** @brief The ridge penalty of the loading assembly is at least 0. The constructor refuses a negative value and
+ *  a NaN in both modes, also in the mode that does not read it, and X keeps its bits. */
+TEST_F(TRexSPCATest, Exceptions_NegativeRidgePenaltyOfTheLoadings) {
+    const Eigen::MatrixXd before = X;
+    for (const SPCAMode mode : {SPCAMode::ACTIVE_SET, SPCAMode::THRESHOLDED}) {
+        for (const double bad : {-1.0, std::numeric_limits<double>::quiet_NaN()}) {
+            TRexSPCAControl control = fast_ctrl(mode);
+            control.M = M;
+            control.lambda2_ridge_loadings = bad;
+            try {
+                TRexSPCASelector selector(X_map, control);
+                FAIL() << "expected std::invalid_argument for " << bad;
+            } catch (const std::invalid_argument& e) {
+                const std::string start = "TRexSPCASelector: lambda2_ridge_loadings must be >= 0. Got: ";
+                EXPECT_EQ(std::string(e.what()).rfind(start, 0), 0u) << e.what();
+            }
+            EXPECT_TRUE(X == before);
+        }
+    }
+    TRexSPCAControl zero = fast_ctrl();
+    zero.M = M;
+    zero.lambda2_ridge_loadings = 0.0;
+    EXPECT_NO_THROW(TRexSPCASelector(X_map, zero));
+}
+
 namespace {
 
 /** @brief Probe exposing the seed derivation for testing. */

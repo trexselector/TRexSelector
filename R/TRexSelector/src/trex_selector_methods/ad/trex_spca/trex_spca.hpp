@@ -150,7 +150,8 @@ struct TRexSPCAControl : tg::TRexGVSControl {
     /** @brief Ridge penalty of the loading assembly in ActiveSet mode
      *  (default: 1e-6), in the regression
      *  `(X_A^T X_A + lambda2_ridge_loadings * I)^{-1} X_A^T z_m`.
-     *  Not used in Thresholded mode.
+     *  At least 0, which the constructor of the selector checks in both
+     *  modes. Not used in Thresholded mode.
      */
     double lambda2_ridge_loadings = 1e-6;
 

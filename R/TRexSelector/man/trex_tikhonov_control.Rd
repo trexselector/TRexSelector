@@ -195,7 +195,7 @@ linkage every two variables of one cluster correlate at least at
 Ignored when \code{prior_groups} is set or \code{cluster_dummies = FALSE}.}
 
 \item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE",
-"AVERAGE", "WPGMA", in any case (default: "SINGLE"). "WARD" is rejected, because its
+"AVERAGE", "WPGMA", in any case (default: "SINGLE"). The selector rejects "WARD", because its
 update is valid for squared Euclidean distances only and the correlation
 distance \code{1 - abs(cor)} is not Euclidean. Ignored when
 \code{prior_groups} is set or \code{cluster_dummies = FALSE}.}

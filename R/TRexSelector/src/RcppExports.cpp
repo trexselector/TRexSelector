@@ -56,6 +56,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// trex_control_default_differences
+Rcpp::CharacterVector trex_control_default_differences(const std::string& kind, const Rcpp::List& control);
+RcppExport SEXP _TRexSelector_trex_control_default_differences(SEXP kindSEXP, SEXP controlSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::string& >::type kind(kindSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type control(controlSEXP);
+    rcpp_result_gen = Rcpp::wrap(trex_control_default_differences(kind, control));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rcpp_metric_true_positives
 int rcpp_metric_true_positives(const Rcpp::NumericVector& selected_indices, const Rcpp::NumericVector& true_support);
 RcppExport SEXP _TRexSelector_rcpp_metric_true_positives(SEXP selected_indicesSEXP, SEXP true_supportSEXP) {
@@ -3151,12 +3163,12 @@ BEGIN_RCPP
 END_RCPP
 }
 // tsolver_lars_set_kahan_refresh_interval
-void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr, int interval);
+void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr, double interval);
 RcppExport SEXP _TRexSelector_tsolver_lars_set_kahan_refresh_interval(SEXP ptrSEXP, SEXP intervalSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<TSolverRcpp> >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< int >::type interval(intervalSEXP);
+    Rcpp::traits::input_parameter< double >::type interval(intervalSEXP);
     tsolver_lars_set_kahan_refresh_interval(ptr, interval);
     return R_NilValue;
 END_RCPP
@@ -3447,6 +3459,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_rcpp_agglomerative_cluster", (DL_FUNC) &_TRexSelector_rcpp_agglomerative_cluster, 6},
     {"_TRexSelector_rcpp_agglomerative_cluster_mmap", (DL_FUNC) &_TRexSelector_rcpp_agglomerative_cluster_mmap, 5},
     {"_TRexSelector_rcpp_cut_tree", (DL_FUNC) &_TRexSelector_rcpp_cut_tree, 3},
+    {"_TRexSelector_trex_control_default_differences", (DL_FUNC) &_TRexSelector_trex_control_default_differences, 2},
     {"_TRexSelector_rcpp_metric_true_positives", (DL_FUNC) &_TRexSelector_rcpp_metric_true_positives, 2},
     {"_TRexSelector_rcpp_metric_false_positives", (DL_FUNC) &_TRexSelector_rcpp_metric_false_positives, 2},
     {"_TRexSelector_rcpp_metric_false_negatives", (DL_FUNC) &_TRexSelector_rcpp_metric_false_negatives, 2},

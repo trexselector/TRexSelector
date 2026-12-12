@@ -5,6 +5,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include "rcpp_mem_holders.h"
+#include "rcpp_option_strings.h"
 #include "rcpp_trex_warnings.h"
 #include "rcpp_checked_numbers.h"
 #include "rcpp_trex_selector.h"
@@ -82,7 +83,7 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
 
     // L-Loop Strategy
     if (has("lloop_strategy")) {
-        std::string strategy = control["lloop_strategy"];
+        std::string strategy = trex_r::option_upper(Rcpp::as<std::string>(control["lloop_strategy"]));
         if (strategy == "SKIPL") {
             params.lloop_strategy = LLoopStrategy::SKIPL;
         } else if (strategy == "STANDARD") {
@@ -104,7 +105,7 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
     // scale inside the selector; NONE takes X and y as supplied.
     if (has("scaling_mode")) {
         namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
-        std::string mode = control["scaling_mode"];
+        std::string mode = trex_r::option_upper(Rcpp::as<std::string>(control["scaling_mode"]));
         if (mode == "L2") {
             params.scaling_mode = dn::ScalingMode::L2;
         } else if (mode == "ZSCORE") {
@@ -148,7 +149,7 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
 
     // Solver Type mapping
     if (has("solver_type")) {
-        std::string solver = control["solver_type"];
+        std::string solver = trex_r::option_upper(Rcpp::as<std::string>(control["solver_type"]));
 
         static const std::unordered_map<std::string, TSolverType> solver_map = {
             {"TLARS",      TSolverType::TLARS},
@@ -212,7 +213,7 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
         Rcpp::List dd = control["dummy_distribution"];
         check_control_fields(dd, {"type", "a", "df", "location", "scale", "b", "c", "dim", "s", "p1",
             "p2"}, "trex_dummy_distribution");
-        std::string type_str = dd["type"];
+        std::string type_str = trex_r::option_upper(Rcpp::as<std::string>(dd["type"]));
 
         if (type_str == "NORMAL") {
             params.dummy_distribution = DummyDistribution::normal();

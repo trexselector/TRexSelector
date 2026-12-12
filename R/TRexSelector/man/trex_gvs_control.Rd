@@ -59,8 +59,8 @@ no two variables of different clusters correlate above \code{corr_max}. With
 
 \item{hc_linkage}{Hierarchical clustering linkage: "SINGLE", "COMPLETE", "AVERAGE",
 "WPGMA", in any case (default: "SINGLE"). Used when no \code{prior_groups} are supplied.
-"WARD" is rejected, because its update is valid for squared Euclidean distances only and
-the correlation distance \code{1 - abs(cor)} is not Euclidean.}
+The selector rejects "WARD", because its update is valid for squared Euclidean distances only
+and the correlation distance \code{1 - abs(cor)} is not Euclidean.}
 
 \item{lambda2}{L2 penalty weight for group structure.
 A negative value (default \code{-1}) triggers automatic determination via

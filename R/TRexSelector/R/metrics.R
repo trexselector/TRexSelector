@@ -25,7 +25,7 @@
 #' @family metrics
 #' @export
 metric_true_positives <- function(selected_indices, true_support) {
-  rcpp_metric_true_positives(as.integer(selected_indices), as.integer(true_support))
+  rcpp_metric_true_positives(selected_indices, true_support)
 }
 
 
@@ -43,7 +43,7 @@ metric_true_positives <- function(selected_indices, true_support) {
 #' @family metrics
 #' @export
 metric_false_positives <- function(selected_indices, true_support) {
-  rcpp_metric_false_positives(as.integer(selected_indices), as.integer(true_support))
+  rcpp_metric_false_positives(selected_indices, true_support)
 }
 
 
@@ -61,7 +61,7 @@ metric_false_positives <- function(selected_indices, true_support) {
 #' @family metrics
 #' @export
 metric_false_negatives <- function(selected_indices, true_support) {
-  rcpp_metric_false_negatives(as.integer(selected_indices), as.integer(true_support))
+  rcpp_metric_false_negatives(selected_indices, true_support)
 }
 
 
@@ -94,7 +94,7 @@ metric_false_negatives <- function(selected_indices, true_support) {
 #' @aliases trex_fdp
 #' @export metric_fdp trex_fdp
 metric_fdp <- function(selected_indices, true_support) {
-  rcpp_metric_fdp(as.integer(selected_indices), as.integer(true_support))
+  rcpp_metric_fdp(selected_indices, true_support)
 }
 
 
@@ -120,7 +120,7 @@ metric_fdp <- function(selected_indices, true_support) {
 #' @aliases trex_tpp
 #' @export metric_tpp trex_tpp
 metric_tpp <- function(selected_indices, true_support) {
-  rcpp_metric_tpp(as.integer(selected_indices), as.integer(true_support))
+  rcpp_metric_tpp(selected_indices, true_support)
 }
 
 
@@ -212,7 +212,7 @@ metric_tpp_dense <- function(beta_hat, beta, eps = .Machine$double.eps) {
 #' @aliases trex_precision
 #' @export metric_precision trex_precision
 metric_precision <- function(selected_indices, true_support) {
-  rcpp_metric_precision(as.integer(selected_indices), as.integer(true_support))
+  rcpp_metric_precision(selected_indices, true_support)
 }
 
 
@@ -239,7 +239,7 @@ metric_precision <- function(selected_indices, true_support) {
 #' @aliases trex_recall
 #' @export metric_recall trex_recall
 metric_recall <- function(selected_indices, true_support) {
-  rcpp_metric_recall(as.integer(selected_indices), as.integer(true_support))
+  rcpp_metric_recall(selected_indices, true_support)
 }
 
 
@@ -284,7 +284,7 @@ metric_f1_score <- function(precision, recall) {
 #' @family metrics
 #' @export
 metric_f1 <- function(selected_indices, true_support) {
-  rcpp_metric_f1(as.integer(selected_indices), as.integer(true_support))
+  rcpp_metric_f1(selected_indices, true_support)
 }
 
 
@@ -318,5 +318,5 @@ metric_f1 <- function(selected_indices, true_support) {
 #' @family metrics
 #' @export
 metric_summary <- function(selected_indices, true_support) {
-  rcpp_metric_summary(as.integer(selected_indices), as.integer(true_support))
+  rcpp_metric_summary(selected_indices, true_support)
 }
