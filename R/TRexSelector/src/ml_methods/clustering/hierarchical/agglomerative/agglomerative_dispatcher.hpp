@@ -161,14 +161,14 @@ public:
      * @param data The data matrix (columns are objects to cluster).
      * @param use_memory_mapping If true, the distance matrix of the matrix-based engines is stored on
      *        disk using memory mapping (default: false).
-     * @param verbose If true, emit backend-allocation log messages (default: true).
+     * @param verbose If true, emit backend-allocation log messages (default: false).
      * @param n_threads Thread budget of the engine (>= 1); the library's default budget
      *        unless given.
      * @return std::vector<MergeStep> The standard, chronologically sorted merge matrix.
      */
     template <typename MatrixType, typename DistancePolicyType, LinkageMethod Method>
     static std::vector<MergeStep> cluster(const MatrixType& data, bool use_memory_mapping = false,
-                                          bool verbose = true,
+                                          bool verbose = false,
                                           int n_threads = ::trex::utils::openmp::get_num_threads()) {
 
         Eigen::Index num_objs = data.cols();

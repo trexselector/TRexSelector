@@ -103,13 +103,22 @@ inline Eigen::MatrixXd py_agglomerative_cluster_mmap(
 inline std::vector<int> py_cut_tree(
     const Eigen::MatrixXd& linkage, int n_objects, int n_clusters) {
 
-    auto merges = linkage_to_merge_steps(linkage);
+    const auto clusters = cut_tree(linkage, n_objects, n_clusters);
 
-    // DendrogramUtils::cut_tree returns std::vector<Eigen::Index>
-    auto clusters = DendrogramUtils::cut_tree(
-        merges, n_objects, n_clusters);
+    std::vector<int> out(clusters.size());
+    for (size_t i = 0; i < clusters.size(); ++i) {
+        out[i] = static_cast<int>(clusters[i]);
+    }
 
-    // Cast Eigen::Index to int for standard numpy int32 array output
+    return out;
+}
+
+/** @brief Cut a linkage matrix at a height (cut_tree_by_height() of the library). */
+inline std::vector<int> py_cut_tree_by_height(
+    const Eigen::MatrixXd& linkage, int n_objects, double height) {
+
+    const auto clusters = cut_tree_by_height(linkage, n_objects, height);
+
     std::vector<int> out(clusters.size());
     for (size_t i = 0; i < clusters.size(); ++i) {
         out[i] = static_cast<int>(clusters[i]);
@@ -216,6 +225,13 @@ inline void bind_clustering(py::module_& m) {
     m.def("cut_tree", &py_cut_tree,
           py::arg("linkage"), py::arg("n_objects"), py::arg("n_clusters"),
           "Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters.");
+
+    m.def("cut_tree_by_height", &py_cut_tree_by_height,
+          py::arg("linkage"), py::arg("n_objects"), py::arg("height"),
+          "Cut a hierarchical linkage matrix of `n_objects` objects at a height: the merges up to the distance "
+          "`height` are kept, and the ones above it are severed. `height` is on the scale of the third "
+          "column of the matrix. Returns the cluster label of each object, counted from 0. The merge "
+          "distances of the matrix must not decrease.");
 }
 
 // ========================================================================================

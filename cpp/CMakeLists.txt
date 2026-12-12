@@ -41,8 +41,21 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 # ============================================================================
 # Project Definition
 # ============================================================================
+# The version stands in src/utils/version.hpp alone: the R package and the Python package
+# compile that header, so the three surfaces name one library version.
+set(TREX_VERSION_HEADER "${CMAKE_CURRENT_LIST_DIR}/src/utils/version.hpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${TREX_VERSION_HEADER}")
+foreach(_trex_part MAJOR MINOR PATCH)
+    file(STRINGS "${TREX_VERSION_HEADER}" _trex_line
+         REGEX "^#define TREX_LIBRARY_VERSION_${_trex_part} [0-9]+$")
+    if(NOT _trex_line MATCHES "^#define TREX_LIBRARY_VERSION_${_trex_part} ([0-9]+)$")
+        message(FATAL_ERROR "No TREX_LIBRARY_VERSION_${_trex_part} in ${TREX_VERSION_HEADER}")
+    endif()
+    set(TREX_LIBRARY_VERSION_${_trex_part} "${CMAKE_MATCH_1}")
+endforeach()
+
 project(TRexSelector
-    VERSION 1.0.3
+    VERSION ${TREX_LIBRARY_VERSION_MAJOR}.${TREX_LIBRARY_VERSION_MINOR}.${TREX_LIBRARY_VERSION_PATCH}
     DESCRIPTION "C++ Implementation of the T-Rex Selector"
     LANGUAGES CXX
 )

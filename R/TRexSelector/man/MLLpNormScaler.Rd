@@ -11,23 +11,34 @@ L2 formulation. The \code{center}/\code{scale} arguments follow R's
 center (around 0 when \code{center = FALSE}).
 }
 \details{
-The \code{*_inplace} methods mutate \code{X} directly (zero-copy)
-when it is a double-storage matrix; other inputs are coerced to a double
-matrix first, in which case the coerced copy is modified. The (modified)
-matrix is returned in both cases. \code{X} may also be an
+The \code{*_inplace} methods write into \code{X} itself (zero-copy),
+so \code{X} is a matrix in double storage. Another input, such as an
+integer matrix or a data frame, stops with an error, because a coerced
+copy would be scaled in place of the object of the caller.
+\code{transform_inplace()} and \code{inverse_transform_inplace()} return
+\code{NULL} invisibly and \code{fit_transform_inplace()} the scaler, as
+the C++ library and the Python package do. \code{transform()},
+\code{fit_transform()} and \code{inverse_transform()} take any numeric
+input and return a scaled copy. \code{X} may also be an
 \code{mmap_matrix} created by \code{\link{mem_matrix}} /
 \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 bound zero-copy through the same Eigen map interface and modified in
 place on disk. All scaler methods — including \code{fit()} — require the
 handle to be open in \code{"READ_WRITE"} mode, because the scaler core
 binds a mutable map.
+
+A column whose scale statistic lies below \code{thresh} of \code{fit()}
+(an absolute bound, 1e-12 unless given) keeps the scale 1: it is centered
+and not divided, and \code{get_dropped_indices()} names it.
+\code{\link{ml_pca}()} and \code{\link{ml_ridge_cv}()} keep a constant
+column by rules of their own, which their help pages describe.
 }
 \examples{
 set.seed(1)
 X <- matrix(rnorm(50 * 5), 50, 5)
 scaler <- ml_lp_norm_scaler(norm_type = "L2")
 scaler$fit(X)
-X_norm <- scaler$transform_inplace(X)
+scaler$transform_inplace(X)   # X itself has unit columns now
 
 }
 \seealso{
@@ -41,6 +52,7 @@ Other ML methods:
 \code{\link{MLZScoreScaler}},
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
+\code{\link[=ml_cut_tree_by_height]{ml_cut_tree_by_height()}},
 \code{\link{ml_distance_metric}},
 \code{\link[=ml_elastic_net]{ml_elastic_net()}},
 \code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},
@@ -259,7 +271,7 @@ The old name is deprecated and warns.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The modified matrix \code{X} (the same handle for an \code{mmap_matrix}).
+    Invisibly, \code{NULL}: \code{X} itself holds the scaled values.
   }
 }
 
@@ -282,7 +294,7 @@ The old name is deprecated and warns.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The modified matrix \code{X_scaled} (the same handle for an \code{mmap_matrix}).
+    Invisibly, \code{NULL}: \code{X_scaled} itself holds the unscaled values.
   }
 }
 
@@ -308,7 +320,7 @@ The old name is deprecated and warns.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The modified matrix \code{X} (the same handle for an \code{mmap_matrix}).
+    The object, invisibly: \code{X} itself holds the scaled values.
   }
 }
 

@@ -28,6 +28,7 @@
 #include <utils/memmap/memory_mapped_matrix.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_temp_dir_manager.hpp>
+#include <utils/version.hpp>
 
 // =====================================================================================
 
@@ -444,6 +445,21 @@ inline void bind_utils_module(py::module& m) {
           "memory-mapped distance matrices of the clustering. A directory that does not exist "
           "raises ValueError. An empty string returns to the system default, the folder "
           "that the environment variable TMPDIR names.");
+
+    m.def("get_temp_dir",
+          []() {
+              return trex::trex_selector_methods::ad::utils::filesystem::TempDirManager::base_dir().string();
+          },
+          "The directory of the library's temporary files in use: the one set_temp_dir() set, "
+          "else the system default.");
+
+    // =================================================================================
+    // Version of the library
+    // =================================================================================
+    m.def("library_version",
+          &trex::utils::library_version,
+          "The version of the TRexSelector C++ library this package is built from, as "
+          "'major.minor.patch'. The R package tells it with trex_library_version().");
 }
 
 // =====================================================================================

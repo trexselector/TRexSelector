@@ -10,6 +10,66 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-12
 
+#### Fix: The ML methods and the utilities agree in C++, R and Python, the library tells its version
+
+- Step 4c-2 of notes/plan/harmony_fixes.md, the ML methods and the utilities: C18 to C22, C25 to C29, H1, H4
+  and Q12 of notes/research/harmony_audit/OPEN_POINTS.md. His word of 2026-12-12 on each of them is in
+  notes/research/harmony_audit/STEP4_STATE.md.
+- The scalers (H1, C19, C21). `get_centers()`, `get_scales()` and `get_dropped_indices()` of the C++ scalers
+  throw std::logic_error before `fit()` ("ZScoreScaler: get_centers() called before fit().",
+  `require_fitted()` in data_transformer.hpp), where they returned empty vectors. The bindings call them, so
+  R and Python follow. The in-place methods of the R scalers write into their argument alone:
+  `.require_inplace_matrix()` stops for an input that is no matrix in double storage, where R scaled a
+  coerced copy and left the object of the caller unscaled. `fit_transform_inplace()` returns the scaler
+  invisibly and the other two return `NULL` invisibly, as C++ and Python do. The three rules for a constant
+  column (the scalers, the PCA, the ridge cross-validation) are written into the class help on the three
+  surfaces. Their unification stays on the open list.
+- The model selection classes (C26, C27). RidgeCV, ElasticNet and ElasticNetCV have one constructor,
+  `explicit Class(bool low_memory = false, int n_threads = ...)`, so `RidgeCV(n_threads=4)` runs in Python as
+  `ml_ridge_cv(n_threads = 4)` did in R. Their `fit()` (both overloads and `fit_grid()` of ElasticNet)
+  returns `*this`, as the bindings and the scalers do.
+- The clustering (C18, C20, C28, C29). `agglomerative_cluster()` checks its data in the coordinates of the
+  caller (`detail::check_objects()`): a row is an object, so one row is refused by the count of the rows,
+  and the first entry that is not finite in the order of the rows is named as `data(i, j)`. The engines
+  cluster columns and named the transposed position, counted from 0 in R as well. R raises the position by
+  one (`.r_positions()` around both glue calls). C++ gains `cut_tree()` and `cut_tree_by_height()` for a
+  linkage matrix beside `agglomerative_cluster()`, the bindings call them, and the cut by height is bound
+  as `ml_cut_tree_by_height()` in R and `cut_tree_by_height()` in Python. R refuses
+  `use_memory_mapping = FALSE` for a memory-mapped input with the text of Python, and the default counts as
+  `TRUE` there. The template entry `AgglomerativeClustering::cluster()` and the constructors of
+  BlockTiledMatrixPolicy and ProjectedGeometricUpdatePolicy are quiet by default (`verbose = false`), as
+  `agglomerative_cluster()` and the bindings are. Every caller of the library passes `verbose` itself.
+- The warnings in R (H4). The warning for dummy columns without a scale says that its column counts from 0
+  ("the first is column 1 (0-based)."). The R glue passes each warning of the library through
+  `.one_based_message()`, as an error is, so R names the column from 1.
+- The temporary directory (Q12, C22). One store and one checked setter: `trex::utils::detail::set_temp_dir()`
+  checks the directory and writes the store. `TempDirManager::set_custom_temp_dir()` calls it and keeps no
+  store of its own, and `base_dir()` reads the one store. `trex::utils::set_global_temp_dir()` of 1.0.3 is
+  `[[deprecated]]` for one release, calls it too and so checks its directory now (one row in MIGRATION.md).
+  R and Python get the getter, `trex_get_temp_dir()` and `utils.get_temp_dir()`. `trex_set_temp_dir("")`
+  stops, because the library reads the empty string as the default of the system, which is not the default
+  of the R package.
+- The version of the library (C25). The number stands in the new header cpp/src/utils/version.hpp alone, as
+  three macros. cpp/CMakeLists.txt reads them for the version of the project, the header is vendored into
+  the R package and compiled into the wheel, and `trex::utils::library_version()`, `trex_library_version()`
+  and `utils.library_version()` return "1.0.3" until the release is prepared.
+- Tests. C++: the getters before `fit()`, the one store behind both setters, the version against the CMake
+  project, the constructors and the chaining, the cuts of a linkage matrix, the coordinates of the two
+  refusals for a matrix in memory and a memory-mapped one, the quiet template entry. R and Python: the same
+  points on their surfaces, the in-place methods of R with their returns and refusals, the getter of the
+  directory, and a run with two rows and Rademacher dummies whose warning counts from 1 in R and says
+  "(0-based)" in Python. 18 R expectations that kept the return value of an in-place method read the
+  argument now. The claims on 2.0.3 are run
+  (notes/research/harmony_audit/probes/step4c2_claims_2_0_3.R). `trex_set_temp_dir()` and the warning text
+  are new in 2.1.0, so the refusal of the empty string and the count from 1 change no released behavior.
+  C++ 888, Python 1,353, R 4,743, all without a warning.
+- Round af on the working tree (2026-12-12, build_2026-12-12e, logs in
+  notes/tools/platform/logs_round_af_worktree_d7c3054b_2026-12-12) was green on all eight steps: C++ 888 of
+  888 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,743 on macOS and 4,728 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,353 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning.
+
 #### Fix: R refuses a fractional count, takes an option in any case and lets the library speak
 
 - Step 4c-1 of notes/plan/harmony_fixes.md, the options and the arguments: C14 to C17 of

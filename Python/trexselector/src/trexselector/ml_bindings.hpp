@@ -110,7 +110,14 @@ inline void bind_ml_methods(py::module& m) {
      *       mutate the passed array directly (zero-copy) and therefore require
      *       a writeable Fortran-ordered float64 array (e.g. np.asfortranarray(X)).
      */
-    py::class_<ZScoreScaler>(m, "ZScoreScaler")
+    py::class_<ZScoreScaler>(m, "ZScoreScaler",
+        "Column standardization: center subtracts the column mean, scale divides by the\n"
+        "Bessel-corrected standard deviation (around 0 when center is off).\n"
+        "\n"
+        "A column whose scale statistic lies below thresh of fit() (an absolute bound, 1e-12\n"
+        "unless given) keeps the scale 1: it is centered and not divided, and\n"
+        "get_dropped_indices() names it. PCA and RidgeCV keep a constant column by rules of\n"
+        "their own, which their classes describe.\n")
         .def(py::init([](bool center, bool scale, std::optional<int> n_threads) {
                  return ZScoreScaler(center, scale,
                                      n_threads.value_or(trex::utils::openmp::get_num_threads()));
@@ -191,7 +198,14 @@ inline void bind_ml_methods(py::module& m) {
      *       mutate the passed array directly (zero-copy) and therefore require
      *       a writeable Fortran-ordered float64 array (e.g. np.asfortranarray(X)).
      */
-    py::class_<LpNormScaler>(m, "LpNormScaler")
+    py::class_<LpNormScaler>(m, "LpNormScaler",
+        "Column normalization: center subtracts the column mean, scale divides by the L1 or the\n"
+        "L2 norm of the column.\n"
+        "\n"
+        "A column whose scale statistic lies below thresh of fit() (an absolute bound, 1e-12\n"
+        "unless given) keeps the scale 1: it is centered and not divided, and\n"
+        "get_dropped_indices() names it. PCA and RidgeCV keep a constant column by rules of\n"
+        "their own, which their classes describe.\n")
         .def(py::init([](LpNormScaler::NormType norm_type, bool center, bool scale,
                          std::optional<int> n_threads) {
                  return LpNormScaler(norm_type, center, scale,
@@ -269,6 +283,11 @@ inline void bind_ml_methods(py::module& m) {
     py::class_<RidgeCV>(m, "RidgeCV",
         "K-fold cross-validated ridge regression (SVD path per fold).\n"
         "\n"
+        "A column whose L2 norm after centering lies below 1e-10 times the largest column norm\n"
+        "keeps the scale 1, on the full data and in every fold, so it is centered and not\n"
+        "divided. The bound is relative and fixed, and no method names such a column. The\n"
+        "scalers take an absolute bound from the caller and name the columns.\n"
+        "\n"
         "References\n"
         "----------\n"
         "A. E. Hoerl and R. W. Kennard, \"Ridge regression: Biased estimation for nonorthogonal\n"
@@ -276,13 +295,12 @@ inline void bind_ml_methods(py::module& m) {
         "  doi: 10.1080/00401706.2000.10485983 (Reprint of the 1970 article in the Special 40th\n"
         "  Anniversary Issue).\n"
         "G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.\n")
-        .def(py::init<>())
         .def(py::init([](bool low_memory, std::optional<int> n_threads) {
                  RidgeCV cv(low_memory);
                  cv.set_num_threads(n_threads.value_or(trex::utils::openmp::get_num_threads()));
                  return cv;
              }),
-             py::arg("low_memory"), py::arg("n_threads") = py::none(),
+             py::arg("low_memory") = false, py::arg("n_threads") = py::none(),
              "low_memory=True: the dual (kernel) fold engine — n x n kernels accumulated "
              "from column blocks of X read in place, no p-dimensional coefficients; same "
              "estimator, grid and rank rule, agreement to numerical precision; memory "
@@ -340,13 +358,12 @@ inline void bind_ml_methods(py::module& m) {
         "J. Friedman, T. Hastie, and R. Tibshirani, \"Regularization paths for generalized linear\n"
         "  models via coordinate descent,\" J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010,\n"
         "  doi: 10.18637/jss.v033.i01.\n")
-        .def(py::init<>())
         .def(py::init([](bool low_memory, std::optional<int> n_threads) {
                  ElasticNet path(low_memory);
                  path.set_num_threads(n_threads.value_or(trex::utils::openmp::get_num_threads()));
                  return path;
              }),
-             py::arg("low_memory"), py::arg("n_threads") = py::none(),
+             py::arg("low_memory") = false, py::arg("n_threads") = py::none(),
              "low_memory=False (default): the coordinate descent runs on a centered and "
              "standardized working copy of X (one n x p matrix while fitting). "
              "low_memory=True: it runs on X itself through the caller's view (a "
@@ -439,13 +456,12 @@ inline void bind_ml_methods(py::module& m) {
         "  doi: 10.1111/j.1467-9868.2011.01004.x.\n"
         "L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and regression\n"
         "  trees. Wadsworth, Belmont, CA, 1984.\n")
-        .def(py::init<>())
         .def(py::init([](bool low_memory, std::optional<int> n_threads) {
                  ElasticNetCV cv(low_memory);
                  cv.set_num_threads(n_threads.value_or(trex::utils::openmp::get_num_threads()));
                  return cv;
              }),
-             py::arg("low_memory"), py::arg("n_threads") = py::none(),
+             py::arg("low_memory") = false, py::arg("n_threads") = py::none(),
              "low_memory=True runs the full-data fit and every fold on X itself with a 0/1 "
              "training mask (no allocation of the size of X); see ElasticNet. n_threads: "
              "the thread budget of the matrix products of the fit and its folds (None: the "
@@ -573,6 +589,10 @@ inline void bind_ml_methods(py::module& m) {
         "Principal component analysis by a truncated SVD. The constructor takes the settings,\n"
         "and fit(X, M) takes the data. fit() centers and normalizes a writable X in place, and\n"
         "restore() or the end of the object gives X back.\n"
+        "\n"
+        "With normalize=True a column whose L2 norm after centering lies below 1e-10 keeps the\n"
+        "norm 1, so it is not divided. The bound is absolute and fixed, and no method names such\n"
+        "a column. The scalers take their bound from the caller and name the columns.\n"
         "\n"
         "References\n"
         "----------\n"

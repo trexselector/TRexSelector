@@ -725,9 +725,12 @@ test_that("the scalers take their old argument names with a warning", {
     result <- .with_deprecations(make()$fit_transform(X, threshold = 1e-3))
     expect_identical(result$messages, message)
     expect_identical(result$value, make()$fit_transform(X, thresh = 1e-3))
-    result <- .with_deprecations(make()$fit_transform_inplace(X + 0, threshold = 1e-3))
+    by_old <- X + 0
+    by_new <- X + 0
+    result <- .with_deprecations(make()$fit_transform_inplace(by_old, threshold = 1e-3))
     expect_identical(result$messages, message)
-    expect_identical(result$value, make()$fit_transform_inplace(X + 0, thresh = 1e-3))
+    make()$fit_transform_inplace(by_new, thresh = 1e-3)
+    expect_identical(by_old, by_new)
 
     expect_error(make()$fit(X, thresh = 1e-3, threshold = 1e-3),
                  "got the argument 'thresh' and its old name 'threshold'")
@@ -737,11 +740,14 @@ test_that("the scalers take their old argument names with a warning", {
     # R completes X to X_scaled, so the old name is read from the call
     scaler <- make()$fit(X)
     Z <- scaler$transform(X)
-    result <- .with_deprecations(scaler$inverse_transform_inplace(X = Z + 0))
+    by_old <- Z + 0
+    result <- .with_deprecations(scaler$inverse_transform_inplace(X = by_old))
     expect_identical(result$messages, "The argument X is deprecated. Use X_scaled.")
-    expect_equal(result$value, X)
+    expect_equal(by_old, X)
     expect_length(.with_deprecations(scaler$inverse_transform_inplace(Z + 0))$messages, 0L)
-    expect_equal(scaler$inverse_transform_inplace(X_scaled = Z + 0), X)
+    by_new <- Z + 0
+    scaler$inverse_transform_inplace(X_scaled = by_new)
+    expect_equal(by_new, X)
     expect_equal(scaler$inverse_transform(X_scaled = Z), X)
   }
 })

@@ -7,6 +7,13 @@
 \description{
 Performs explicit K-Fold cross-validation for Ridge Regression model selection.
 }
+\details{
+A column whose L2 norm after centering lies below 1e-10 times the largest column norm keeps
+the scale 1, on the full data and in every fold, so it is centered and not divided. The bound is
+relative and fixed, and no method names such a column. The scalers
+(\code{\link{ml_zscore_scaler}()}, \code{\link{ml_lp_norm_scaler}()}) take an absolute bound from the
+caller and name the columns.
+}
 \examples{
 set.seed(1)
 X <- matrix(rnorm(50 * 5), 50, 5)
@@ -35,6 +42,7 @@ Other ML methods:
 \code{\link{MLZScoreScaler}},
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
+\code{\link[=ml_cut_tree_by_height]{ml_cut_tree_by_height()}},
 \code{\link{ml_distance_metric}},
 \code{\link[=ml_elastic_net]{ml_elastic_net()}},
 \code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},

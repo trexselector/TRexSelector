@@ -2436,6 +2436,11 @@
    "old": "PCA::read_only(X, M) and fit()",
    "new": "PCA(false, false) and fit_read_only(X, M)",
    "note": "The fit of a matrix that is never written, with `center` and `normalize` off."
+  },
+  {
+   "old": "trex::utils::set_global_temp_dir(dir)",
+   "new": "TempDirManager::set_custom_temp_dir(dir)",
+   "note": "One setter for the selectors and the clustering. The old one checks its directory now as well."
   }
  ],
  "headers": [

@@ -5,10 +5,15 @@
 #'   R's \code{\link[base]{scale}()}: with \code{center = FALSE, scale = TRUE}
 #'   columns are divided by the root-mean-square around 0.
 #'
-#' @details The \code{*_inplace} methods mutate \code{X} directly (zero-copy)
-#'   when it is a double-storage matrix; other inputs are coerced to a double
-#'   matrix first, in which case the coerced copy is modified. The (modified)
-#'   matrix is returned in both cases. \code{X} may also be an
+#' @details The \code{*_inplace} methods write into \code{X} itself (zero-copy),
+#'   so \code{X} is a matrix in double storage. Another input, such as an
+#'   integer matrix or a data frame, stops with an error, because a coerced
+#'   copy would be scaled in place of the object of the caller.
+#'   \code{transform_inplace()} and \code{inverse_transform_inplace()} return
+#'   \code{NULL} invisibly and \code{fit_transform_inplace()} the scaler, as
+#'   the C++ library and the Python package do. \code{transform()},
+#'   \code{fit_transform()} and \code{inverse_transform()} take any numeric
+#'   input and return a scaled copy. \code{X} may also be an
 #'   \code{mmap_matrix} created by \code{\link{mem_matrix}} /
 #'   \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 #'   bound zero-copy through the same Eigen map interface and modified in
@@ -16,12 +21,18 @@
 #'   handle to be open in \code{"READ_WRITE"} mode, because the scaler core
 #'   binds a mutable map.
 #'
+#'   A column whose scale statistic lies below \code{thresh} of \code{fit()}
+#'   (an absolute bound, 1e-12 unless given) keeps the scale 1: it is centered
+#'   and not divided, and \code{get_dropped_indices()} names it.
+#'   \code{\link{ml_pca}()} and \code{\link{ml_ridge_cv}()} keep a constant
+#'   column by rules of their own, which their help pages describe.
+#'
 #' @examples
 #' set.seed(1)
 #' X <- matrix(rnorm(50 * 5), 50, 5)
 #' scaler <- ml_zscore_scaler()
 #' scaler$fit(X)
-#' X_std <- scaler$transform_inplace(X)
+#' scaler$transform_inplace(X)   # X itself is standardized now
 #' scaler$get_centers()
 #'
 #' @family ML methods
@@ -124,15 +135,15 @@
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode.
     #'
-    #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
+    #' @return Invisibly, \code{NULL}: \code{X} itself holds the scaled values.
     transform_inplace = function(X) {
       if (inherits(X, "mmap_matrix")) {
         zscore_scaler_transform_inplace_mmap(private$cpp_ptr, X)
-        return(invisible(X))
+      } else {
+        .require_inplace_matrix(X, "MLZScoreScaler$transform_inplace", "X", "transform")
+        zscore_scaler_transform_inplace(private$cpp_ptr, X)
       }
-      X <- .as_double_matrix(X)
-      zscore_scaler_transform_inplace(private$cpp_ptr, X)
-      return(X)
+      invisible(NULL)
     },
 
     #' @description Inverse transform to original scale.
@@ -140,16 +151,16 @@
     #' @param X_scaled A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode.
     #'
-    #' @return The modified matrix `X_scaled` (the same handle for an \code{mmap_matrix}).
+    #' @return Invisibly, \code{NULL}: \code{X_scaled} itself holds the unscaled values.
     inverse_transform_inplace = function(X_scaled) {
       .old_argument("MLZScoreScaler$inverse_transform_inplace", sys.call(), list(), NULL)
       if (inherits(X_scaled, "mmap_matrix")) {
         zscore_scaler_inverse_transform_inplace_mmap(private$cpp_ptr, X_scaled)
-        return(invisible(X_scaled))
+      } else {
+        .require_inplace_matrix(X_scaled, "MLZScoreScaler$inverse_transform_inplace", "X_scaled", "inverse_transform")
+        zscore_scaler_inverse_transform_inplace(private$cpp_ptr, X_scaled)
       }
-      X_scaled <- .as_double_matrix(X_scaled)
-      zscore_scaler_inverse_transform_inplace(private$cpp_ptr, X_scaled)
-      return(X_scaled)
+      invisible(NULL)
     },
 
     #' @description Fit and transform in one call, like R's scale().
@@ -160,16 +171,16 @@
     #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
     #'   The old name is deprecated and warns.
     #'
-    #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
+    #' @return The object, invisibly: \code{X} itself holds the scaled values.
     fit_transform_inplace = function(X, thresh = 1e-12, ...) {
       thresh <- .old_argument("MLZScoreScaler$fit_transform_inplace", sys.call(), list(...), thresh)
       if (inherits(X, "mmap_matrix")) {
         zscore_scaler_fit_transform_inplace_mmap(private$cpp_ptr, X, thresh)
-        return(invisible(X))
+      } else {
+        .require_inplace_matrix(X, "MLZScoreScaler$fit_transform_inplace", "X", "fit_transform")
+        zscore_scaler_fit_transform_inplace(private$cpp_ptr, X, thresh)
       }
-      X <- .as_double_matrix(X)
-      zscore_scaler_fit_transform_inplace(private$cpp_ptr, X, thresh)
-      return(X)
+      invisible(self)
     },
 
     #' @description Check if scaler is fitted.
@@ -279,10 +290,15 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 #'   \code{\link[base]{scale}()}: the norm is computed around the applied
 #'   center (around 0 when \code{center = FALSE}).
 #'
-#' @details The \code{*_inplace} methods mutate \code{X} directly (zero-copy)
-#'   when it is a double-storage matrix; other inputs are coerced to a double
-#'   matrix first, in which case the coerced copy is modified. The (modified)
-#'   matrix is returned in both cases. \code{X} may also be an
+#' @details The \code{*_inplace} methods write into \code{X} itself (zero-copy),
+#'   so \code{X} is a matrix in double storage. Another input, such as an
+#'   integer matrix or a data frame, stops with an error, because a coerced
+#'   copy would be scaled in place of the object of the caller.
+#'   \code{transform_inplace()} and \code{inverse_transform_inplace()} return
+#'   \code{NULL} invisibly and \code{fit_transform_inplace()} the scaler, as
+#'   the C++ library and the Python package do. \code{transform()},
+#'   \code{fit_transform()} and \code{inverse_transform()} take any numeric
+#'   input and return a scaled copy. \code{X} may also be an
 #'   \code{mmap_matrix} created by \code{\link{mem_matrix}} /
 #'   \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 #'   bound zero-copy through the same Eigen map interface and modified in
@@ -290,12 +306,18 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 #'   handle to be open in \code{"READ_WRITE"} mode, because the scaler core
 #'   binds a mutable map.
 #'
+#'   A column whose scale statistic lies below \code{thresh} of \code{fit()}
+#'   (an absolute bound, 1e-12 unless given) keeps the scale 1: it is centered
+#'   and not divided, and \code{get_dropped_indices()} names it.
+#'   \code{\link{ml_pca}()} and \code{\link{ml_ridge_cv}()} keep a constant
+#'   column by rules of their own, which their help pages describe.
+#'
 #' @examples
 #' set.seed(1)
 #' X <- matrix(rnorm(50 * 5), 50, 5)
 #' scaler <- ml_lp_norm_scaler(norm_type = "L2")
 #' scaler$fit(X)
-#' X_norm <- scaler$transform_inplace(X)
+#' scaler$transform_inplace(X)   # X itself has unit columns now
 #'
 #' @family ML methods
 #' @name MLLpNormScaler
@@ -400,15 +422,15 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #' @param X A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode.
     #'
-    #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
+    #' @return Invisibly, \code{NULL}: \code{X} itself holds the scaled values.
     transform_inplace = function(X) {
       if (inherits(X, "mmap_matrix")) {
         lpnorm_scaler_transform_inplace_mmap(private$cpp_ptr, X)
-        return(invisible(X))
+      } else {
+        .require_inplace_matrix(X, "MLLpNormScaler$transform_inplace", "X", "transform")
+        lpnorm_scaler_transform_inplace(private$cpp_ptr, X)
       }
-      X <- .as_double_matrix(X)
-      lpnorm_scaler_transform_inplace(private$cpp_ptr, X)
-      return(X)
+      invisible(NULL)
     },
 
     #' @description Inverse transform to original scale.
@@ -416,16 +438,16 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #' @param X_scaled A numeric matrix (n x p) or an \code{mmap_matrix} in
     #'   \code{"READ_WRITE"} mode.
     #'
-    #' @return The modified matrix `X_scaled` (the same handle for an \code{mmap_matrix}).
+    #' @return Invisibly, \code{NULL}: \code{X_scaled} itself holds the unscaled values.
     inverse_transform_inplace = function(X_scaled) {
       .old_argument("MLLpNormScaler$inverse_transform_inplace", sys.call(), list(), NULL)
       if (inherits(X_scaled, "mmap_matrix")) {
         lpnorm_scaler_inverse_transform_inplace_mmap(private$cpp_ptr, X_scaled)
-        return(invisible(X_scaled))
+      } else {
+        .require_inplace_matrix(X_scaled, "MLLpNormScaler$inverse_transform_inplace", "X_scaled", "inverse_transform")
+        lpnorm_scaler_inverse_transform_inplace(private$cpp_ptr, X_scaled)
       }
-      X_scaled <- .as_double_matrix(X_scaled)
-      lpnorm_scaler_inverse_transform_inplace(private$cpp_ptr, X_scaled)
-      return(X_scaled)
+      invisible(NULL)
     },
 
     #' @description Fit and transform in one call, like R's scale().
@@ -436,16 +458,16 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
     #'   The old name is deprecated and warns.
     #'
-    #' @return The modified matrix `X` (the same handle for an \code{mmap_matrix}).
+    #' @return The object, invisibly: \code{X} itself holds the scaled values.
     fit_transform_inplace = function(X, thresh = 1e-12, ...) {
       thresh <- .old_argument("MLLpNormScaler$fit_transform_inplace", sys.call(), list(...), thresh)
       if (inherits(X, "mmap_matrix")) {
         lpnorm_scaler_fit_transform_inplace_mmap(private$cpp_ptr, X, thresh)
-        return(invisible(X))
+      } else {
+        .require_inplace_matrix(X, "MLLpNormScaler$fit_transform_inplace", "X", "fit_transform")
+        lpnorm_scaler_fit_transform_inplace(private$cpp_ptr, X, thresh)
       }
-      X <- .as_double_matrix(X)
-      lpnorm_scaler_fit_transform_inplace(private$cpp_ptr, X, thresh)
-      return(X)
+      invisible(self)
     },
 
     #' @description Check if scaler is fitted.
@@ -560,6 +582,12 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
 #' @title Ridge Regression with Cross-Validation
 #'
 #' @description Performs explicit K-Fold cross-validation for Ridge Regression model selection.
+#'
+#' @details A column whose L2 norm after centering lies below 1e-10 times the largest column norm keeps
+#'   the scale 1, on the full data and in every fold, so it is centered and not divided. The bound is
+#'   relative and fixed, and no method names such a column. The scalers
+#'   (\code{\link{ml_zscore_scaler}()}, \code{\link{ml_lp_norm_scaler}()}) take an absolute bound from the
+#'   caller and name the columns.
 #'
 #' @references
 #' A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal problems,"
@@ -848,6 +876,16 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
     return(as.matrix(X))
   }
   .as_double_matrix(X) + 0
+}
+
+# An in-place method writes into the memory of its argument, so it takes a matrix in double storage
+# alone: a coerced copy would be scaled in place of the object of the caller.
+.require_inplace_matrix <- function(X, method, arg, copying) {
+  if (is.matrix(X) && is.double(X)) return(invisible(NULL))
+  got <- if (is.matrix(X)) paste0("a matrix in ", storage.mode(X), " storage") else paste0("a ", class(X)[1L])
+  stop(method, ": ", arg, " must be a matrix in double storage or an mmap_matrix, because it is scaled in ",
+       "place. Got: ", got, ". Call ", copying, "() for a scaled copy, or convert ", arg, " first.",
+       call. = FALSE)
 }
 
 
@@ -1598,6 +1636,12 @@ ml_svd <- function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) 
 #'   \code{PCAResult}, and the \code{get_*()} methods read it from the object. A second
 #'   \code{fit()} gives the matrix of the first one back and fits the new data. Pass
 #'   \code{X_new} to \code{transform()} for the scores of new rows.
+#'
+#'   With \code{normalize = TRUE} a column whose L2 norm after centering lies below 1e-10
+#'   keeps the norm 1, so it is not divided. The bound is absolute and fixed, and no
+#'   method names such a column. The scalers (\code{\link{ml_zscore_scaler}()},
+#'   \code{\link{ml_lp_norm_scaler}()}) take their bound from the caller and name the
+#'   columns.
 #'
 #'   The call shape of the versions before, \code{ml_pca(X, M)} with \code{fit()}
 #'   without arguments, stays for one release. It is deprecated and warns. The

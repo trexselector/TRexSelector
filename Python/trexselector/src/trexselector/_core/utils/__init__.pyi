@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy
 import numpy.typing
 import typing
-__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'MemoryMappedMatrixInfo', 'READ_ONLY', 'READ_WRITE', 'get_max_threads', 'get_num_threads', 'set_num_threads', 'set_temp_dir']
+__all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'MemoryMappedMatrixInfo', 'READ_ONLY', 'READ_WRITE', 'get_max_threads', 'get_num_threads', 'get_temp_dir', 'library_version', 'set_num_threads', 'set_temp_dir']
 class AccessMode:
     """
     Members:
@@ -199,6 +199,14 @@ def get_max_threads() -> int:
 def get_num_threads() -> int:
     """
     The library's default thread budget, initially 1. The library is single-threaded by default: every parallel region runs on an explicit budget, a selector's random experiments and inner kernels on TRexControl.max_outer_threads / max_inner_threads, a T-solver on TSolverOptions.n_threads, and every method without an option of its own (the scalers, the clustering, the ML regressions, normalize_design) on this default budget, which their n_threads argument overrides per object.
+    """
+def get_temp_dir() -> str:
+    """
+    The directory of the library's temporary files in use: the one set_temp_dir() set, else the system default.
+    """
+def library_version() -> str:
+    """
+    The version of the TRexSelector C++ library this package is built from, as 'major.minor.patch'. The R package tells it with trex_library_version().
     """
 def set_num_threads(n_threads: typing.SupportsInt | typing.SupportsIndex) -> int:
     """

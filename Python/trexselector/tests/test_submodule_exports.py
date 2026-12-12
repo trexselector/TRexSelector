@@ -101,11 +101,15 @@ def test_utils_symbols_importable():
         MemoryMappedMatrixInfo,
         get_max_threads,
         get_num_threads,
+        get_temp_dir,
+        library_version,
         set_num_threads,
         set_temp_dir,
     )
     assert callable(get_max_threads)
     assert callable(get_num_threads)
+    assert callable(get_temp_dir)
+    assert callable(library_version)
     assert callable(set_num_threads)
     assert callable(set_temp_dir)
     assert callable(MemoryMappedMatrix)
@@ -198,9 +202,11 @@ def test_clustering_symbols_importable():
         DistanceMetric,
         agglomerative_cluster,
         cut_tree,
+        cut_tree_by_height,
     )
     assert callable(agglomerative_cluster)
     assert callable(cut_tree)
+    assert callable(cut_tree_by_height)
     assert LinkageMethod.WARD is not None
     assert DistanceMetric.EUCLIDEAN is not None
 

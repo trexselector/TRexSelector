@@ -14,6 +14,11 @@
 
 // std includes
 #include <cmath>
+#include <filesystem>
+#include <random>
+#include <stdexcept>
+#include <string>
+#include <system_error>
 #include <type_traits>
 
 // project includes
@@ -55,6 +60,8 @@
 #include <tsolvers/ad/tsolver_options.hpp>
 #include <tsolvers/ad/tsolver_base.hpp>
 #include <utils/datageneration/utils_dummygen.hpp>
+#include <utils/global_temp_dir.hpp>
+#include <trex_selector_methods/ad/trex_utils/trex_temp_dir_manager.hpp>
 
 // The old include paths forward to the new files. Each one prints a note on purpose.
 #if defined(__clang__)
@@ -418,6 +425,38 @@ TEST(DeprecatedNamesTest, OldCallShapeOfThePCA) {
         EXPECT_EQ((r.V - r2.V).cwiseAbs().maxCoeff(), 0.0);
     }
     EXPECT_EQ((X_ro - X0).cwiseAbs().maxCoeff(), 0.0);
+}
+
+/** @brief The old setter of the temporary directory does what TempDirManager::set_custom_temp_dir() does:
+ *         it refuses a directory that does not exist and writes the one store that both getters read. */
+TEST(DeprecatedNamesTest, OldTempDirSetterChecksAndWritesTheOneStore) {
+    namespace fs = std::filesystem;
+    using trex::trex_selector_methods::ad::utils::filesystem::TempDirManager;
+    std::random_device rd;
+    const fs::path dir = fs::temp_directory_path() /
+                         ("trex_old_setter_test_" + std::to_string(rd()) + "_" + std::to_string(rd()));
+    ASSERT_TRUE(fs::create_directory(dir));
+    const fs::path missing = dir / "missing";
+
+    trex::utils::set_global_temp_dir(dir.string());
+    EXPECT_EQ(TempDirManager::base_dir(), dir);
+    EXPECT_EQ(trex::utils::get_global_temp_dir(), dir);
+
+    try {
+        trex::utils::set_global_temp_dir(missing.string());
+        ADD_FAILURE() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_EQ(std::string(e.what()), "Temporary directory: '" + missing.string() + "' does not exist or is "
+                                         "no directory. Create it first, or pass an existing directory.");
+    }
+    EXPECT_EQ(TempDirManager::base_dir(), dir);   // a refused directory changes nothing
+
+    // The public setter writes the store that the old getter reads, and the empty string is the default
+    TempDirManager::set_custom_temp_dir("");
+    EXPECT_EQ(trex::utils::get_global_temp_dir(), fs::temp_directory_path());
+    EXPECT_EQ(TempDirManager::base_dir(), fs::temp_directory_path());
+    std::error_code ec;
+    fs::remove_all(dir, ec);
 }
 
 #if defined(__clang__)

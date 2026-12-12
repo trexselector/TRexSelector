@@ -56,6 +56,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_cut_tree_by_height
+IntegerVector rcpp_cut_tree_by_height(const Eigen::Map<Eigen::MatrixXd>& linkage, int num_orig_objs, double height);
+RcppExport SEXP _TRexSelector_rcpp_cut_tree_by_height(SEXP linkageSEXP, SEXP num_orig_objsSEXP, SEXP heightSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type linkage(linkageSEXP);
+    Rcpp::traits::input_parameter< int >::type num_orig_objs(num_orig_objsSEXP);
+    Rcpp::traits::input_parameter< double >::type height(heightSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_cut_tree_by_height(linkage, num_orig_objs, height));
+    return rcpp_result_gen;
+END_RCPP
+}
 // trex_control_default_differences
 Rcpp::CharacterVector trex_control_default_differences(const std::string& kind, const Rcpp::List& control);
 RcppExport SEXP _TRexSelector_trex_control_default_differences(SEXP kindSEXP, SEXP controlSEXP) {
@@ -3216,6 +3229,26 @@ BEGIN_RCPP
     return R_NilValue;
 END_RCPP
 }
+// rcpp_get_temp_dir
+std::string rcpp_get_temp_dir();
+RcppExport SEXP _TRexSelector_rcpp_get_temp_dir() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(rcpp_get_temp_dir());
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_library_version
+std::string rcpp_library_version();
+RcppExport SEXP _TRexSelector_rcpp_library_version() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(rcpp_library_version());
+    return rcpp_result_gen;
+END_RCPP
+}
 // mmap_matrix_create
 XPtr<MemoryMappedMatrix<double>> mmap_matrix_create(const std::string& filename, int rows, int cols, int mode_idx);
 RcppExport SEXP _TRexSelector_mmap_matrix_create(SEXP filenameSEXP, SEXP rowsSEXP, SEXP colsSEXP, SEXP mode_idxSEXP) {
@@ -3459,6 +3492,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_rcpp_agglomerative_cluster", (DL_FUNC) &_TRexSelector_rcpp_agglomerative_cluster, 6},
     {"_TRexSelector_rcpp_agglomerative_cluster_mmap", (DL_FUNC) &_TRexSelector_rcpp_agglomerative_cluster_mmap, 5},
     {"_TRexSelector_rcpp_cut_tree", (DL_FUNC) &_TRexSelector_rcpp_cut_tree, 3},
+    {"_TRexSelector_rcpp_cut_tree_by_height", (DL_FUNC) &_TRexSelector_rcpp_cut_tree_by_height, 3},
     {"_TRexSelector_trex_control_default_differences", (DL_FUNC) &_TRexSelector_trex_control_default_differences, 2},
     {"_TRexSelector_rcpp_metric_true_positives", (DL_FUNC) &_TRexSelector_rcpp_metric_true_positives, 2},
     {"_TRexSelector_rcpp_metric_false_positives", (DL_FUNC) &_TRexSelector_rcpp_metric_false_positives, 2},
@@ -3727,6 +3761,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_tsolver_tenet_get_alpha", (DL_FUNC) &_TRexSelector_tsolver_tenet_get_alpha, 1},
     {"_TRexSelector_tsolver_tik_get_tikhonov_k", (DL_FUNC) &_TRexSelector_tsolver_tik_get_tikhonov_k, 1},
     {"_TRexSelector_rcpp_set_custom_temp_dir", (DL_FUNC) &_TRexSelector_rcpp_set_custom_temp_dir, 1},
+    {"_TRexSelector_rcpp_get_temp_dir", (DL_FUNC) &_TRexSelector_rcpp_get_temp_dir, 0},
+    {"_TRexSelector_rcpp_library_version", (DL_FUNC) &_TRexSelector_rcpp_library_version, 0},
     {"_TRexSelector_mmap_matrix_create", (DL_FUNC) &_TRexSelector_mmap_matrix_create, 4},
     {"_TRexSelector_mmap_matrix_new", (DL_FUNC) &_TRexSelector_mmap_matrix_new, 4},
     {"_TRexSelector_mmap_matrix_info", (DL_FUNC) &_TRexSelector_mmap_matrix_info, 1},

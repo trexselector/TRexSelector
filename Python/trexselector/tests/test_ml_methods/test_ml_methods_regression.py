@@ -358,3 +358,30 @@ def test_a_getter_of_a_fitted_quantity_stops_before_fit_and_names_itself():
             with pytest.raises(RuntimeError) as error:
                 getattr(model, getter)()
             assert str(error.value) == f"{name}: {getter}() called before fit()."
+
+
+def test_the_getters_of_a_scaler_stop_before_fit_and_name_themselves():
+    for make, name in ((ZScoreScaler, "ZScoreScaler"), (LpNormScaler, "LpNormScaler")):
+        scaler = make()
+        for getter in ("get_centers", "get_scales", "get_dropped_indices"):
+            with pytest.raises(RuntimeError) as error:
+                getattr(scaler, getter)()
+            assert type(error.value) is RuntimeError          # std::logic_error, no ValueError
+            assert str(error.value) == f"{name}: {getter}() called before fit()."
+        X = np.asfortranarray([[1.0, 5.0], [2.0, 5.0], [3.0, 5.0]])
+        scaler.fit(X)
+        assert len(scaler.get_centers()) == 2
+        assert len(scaler.get_scales()) == 2
+        assert list(scaler.get_dropped_indices()) == [1]      # the constant column, counted from 0
+
+
+@pytest.mark.parametrize("make", [RidgeCV, ElasticNet, ElasticNetCV])
+def test_low_memory_has_a_default_so_n_threads_passes_alone(make):
+    assert make().is_low_memory() is False
+    by_threads = make(n_threads=2)
+    assert by_threads.is_low_memory() is False
+    assert by_threads.get_num_threads() == 2
+    assert make(True).is_low_memory() is True
+    both = make(low_memory=True, n_threads=2)
+    assert both.is_low_memory() is True
+    assert both.get_num_threads() == 2

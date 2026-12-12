@@ -264,6 +264,42 @@ TEST(StandardizationTest, NotFittedAndDimensionMismatchThrow) {
 }
 
 
+/** @brief The three getters of the fitted state throw std::logic_error before fit() and name the scaler
+ *         and the getter. They answer after fit(). */
+TEST(StandardizationTest, GettersOfTheFittedStateThrowBeforeFit) {
+    const auto text_of = [](const auto& call) -> std::string {
+        try {
+            call();
+        } catch (const std::invalid_argument&) {
+            return "std::invalid_argument";
+        } catch (const std::logic_error& e) {
+            return e.what();
+        }
+        return "no exception";
+    };
+    ZScoreScaler z_scaler;
+    EXPECT_EQ(text_of([&] { (void)z_scaler.get_centers(); }), "ZScoreScaler: get_centers() called before fit().");
+    EXPECT_EQ(text_of([&] { (void)z_scaler.get_scales(); }), "ZScoreScaler: get_scales() called before fit().");
+    EXPECT_EQ(text_of([&] { (void)z_scaler.get_dropped_indices(); }),
+              "ZScoreScaler: get_dropped_indices() called before fit().");
+    LpNormScaler lp_scaler;
+    EXPECT_EQ(text_of([&] { (void)lp_scaler.get_centers(); }), "LpNormScaler: get_centers() called before fit().");
+    EXPECT_EQ(text_of([&] { (void)lp_scaler.get_scales(); }), "LpNormScaler: get_scales() called before fit().");
+    EXPECT_EQ(text_of([&] { (void)lp_scaler.get_dropped_indices(); }),
+              "LpNormScaler: get_dropped_indices() called before fit().");
+
+    Eigen::MatrixXd data(3, 2);
+    data << 1.0, 5.0,
+            2.0, 5.0,
+            3.0, 5.0;
+    z_scaler.fit(data);
+    EXPECT_EQ(z_scaler.get_centers().size(), 2);
+    EXPECT_EQ(z_scaler.get_scales().size(), 2);
+    ASSERT_EQ(z_scaler.get_dropped_indices().size(), 1u);   // the constant column
+    EXPECT_EQ(z_scaler.get_dropped_indices()[0], 1u);
+}
+
+
 /**
  * @brief A single sample makes the Bessel-corrected standard deviation undefined
  *        (division by n - 1 = 0): fit must throw instead of emitting NaN scales.

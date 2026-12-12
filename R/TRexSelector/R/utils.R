@@ -50,6 +50,7 @@ NULL
   if (!grepl("0-based", msg, fixed = TRUE)) return(msg)
   msg <- .raise_positions(msg, "column ([0-9]+) \\(0-based\\)", "column %.0f")
   msg <- .raise_positions(msg, "X\\(([0-9]+), ([0-9]+)\\)", "X[%.0f, %.0f]")
+  msg <- .raise_positions(msg, "data\\(([0-9]+), ([0-9]+)\\)", "data[%.0f, %.0f]")
   msg <- .raise_positions(msg, "impute column ([0-9]+) before", "impute column %.0f before")
   msg <- .raise_positions(msg, "y\\(([0-9]+)\\)", "y[%.0f]")
   msg <- sub("; 0-based ind(ex|ices)", "", msg)
@@ -907,21 +908,55 @@ trex_set_num_threads <- function(n_threads) {
 #'   R session, \code{tempdir()}. \code{trex_set_temp_dir()} moves them to
 #'   another directory for this session, for example to a volume with more
 #'   free space. A directory that does not exist is refused with an error,
-#'   and \code{trex_set_temp_dir(tempdir())} returns to the default of the
-#'   package.
+#'   and so is an empty string. \code{trex_set_temp_dir(tempdir())} returns
+#'   to the default of the package, and \code{trex_get_temp_dir()} tells the
+#'   directory in use.
 #'
 #' @param temp_dir A single character string, the path of the directory.
-#' @return Invisibly, \code{NULL}.
+#' @return \code{trex_set_temp_dir()}: invisibly, \code{NULL}.
+#'   \code{trex_get_temp_dir()}: the directory in use, a character string.
 #' @examples
 #' trex_set_temp_dir(tempdir())
+#' trex_get_temp_dir()
 #' @family memory-mapped matrices
 #' @export
 trex_set_temp_dir <- function(temp_dir) {
   if (!is.character(temp_dir) || length(temp_dir) != 1L || is.na(temp_dir)) {
     stop("temp_dir must be a single character string.", call. = FALSE)
   }
+  # The library reads an empty string as the default of the system, which is not the default of
+  # the package, the temporary directory of the R session
+  if (!nzchar(temp_dir)) {
+    stop("temp_dir must name a directory. Got: an empty string. Pass tempdir() for the default of the ",
+         "package.", call. = FALSE)
+  }
   rcpp_set_custom_temp_dir(temp_dir)
   invisible(NULL)
+}
+
+#' @rdname trex_set_temp_dir
+#' @export
+trex_get_temp_dir <- function() {
+  rcpp_get_temp_dir()
+}
+
+#' Version of the C++ library
+#'
+#' @description The package is an interface to the TRexSelector C++ library
+#'   and carries a version number of its own,
+#'   \code{packageVersion("TRexSelector")}. \code{trex_library_version()}
+#'   tells the version of the C++ library that the package is built from. The
+#'   Python package \code{trexselector} tells it with
+#'   \code{utils.library_version()}, so a result can be traced to one library
+#'   across the languages.
+#'
+#' @return A character string, \code{"major.minor.patch"}.
+#' @examples
+#' trex_library_version()
+#' @family T-Rex selectors and controls
+#' @export
+trex_library_version <- function() {
+  rcpp_library_version()
 }
 
 # The budget that set_num_threads() of an object takes: a positive number, NULL included

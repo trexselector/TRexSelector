@@ -47,7 +47,8 @@ test_that("MLZScoreScaler basic transform produces standardized columns", {
   data <- matrix(c(1, 2, 3, 4, 6, 8), nrow = 3, ncol = 2)
   scaler <- ml_zscore_scaler()
   scaler$fit(data)
-  result <- scaler$transform_inplace(data)
+  scaler$transform_inplace(data)
+  result <- data
 
   # col 1: (x - 2) / 1 = -1, 0, 1
   expect_equal(result[1, 1], -1.0)
@@ -59,12 +60,77 @@ test_that("MLZScoreScaler basic transform produces standardized columns", {
   expect_equal(result[3, 2],  1.0)
 })
 
+test_that("the in-place scaler methods write into their argument and return as the library does", {
+  X <- matrix(c(1, 2, 3, 4, 6, 8), nrow = 3, ncol = 2)
+  for (make in list(ml_zscore_scaler, ml_lp_norm_scaler)) {
+    data <- X + 0
+    scaler <- make()
+    fitted <- withVisible(scaler$fit_transform_inplace(data))
+    expect_false(fitted$visible)
+    expect_identical(fitted$value, scaler)               # the scaler, so a call chains
+    expect_equal(data, make()$fit_transform(X), tolerance = 0)
+    back <- withVisible(scaler$inverse_transform_inplace(data))
+    expect_false(back$visible)
+    expect_null(back$value)
+    expect_equal(data, X, tolerance = 1e-12)
+    again <- withVisible(scaler$transform_inplace(data))
+    expect_false(again$visible)
+    expect_null(again$value)
+    expect_equal(data, make()$fit_transform(X), tolerance = 1e-12)
+  }
+})
+
+test_that("an in-place scaler method stops for an input that it cannot write in place", {
+  X <- matrix(c(1, 2, 3, 4, 6, 8), nrow = 3, ncol = 2)
+  whole <- matrix(1:6, nrow = 3, ncol = 2)
+  frame <- as.data.frame(X)
+  cases <- list(list(make = ml_zscore_scaler, class = "MLZScoreScaler"),
+                list(make = ml_lp_norm_scaler, class = "MLLpNormScaler"))
+  for (case in cases) {
+    scaler <- case$make()$fit(X)
+    text <- function(method, arg, got, copying) {
+      paste0(case$class, "$", method, ": ", arg, " must be a matrix in double storage or an mmap_matrix, because ",
+             "it is scaled in place. Got: ", got, ". Call ", copying, "() for a scaled copy, or convert ", arg,
+             " first.")
+    }
+    expect_error(scaler$transform_inplace(whole),
+                 text("transform_inplace", "X", "a matrix in integer storage", "transform"), fixed = TRUE)
+    expect_error(scaler$fit_transform_inplace(frame),
+                 text("fit_transform_inplace", "X", "a data.frame", "fit_transform"), fixed = TRUE)
+    expect_error(scaler$inverse_transform_inplace(c(1, 2, 3)),
+                 text("inverse_transform_inplace", "X_scaled", "a numeric", "inverse_transform"), fixed = TRUE)
+    # The object of the caller is as it was, and the copying methods take such an input
+    expect_identical(whole, matrix(1:6, nrow = 3, ncol = 2))
+    expect_equal(scaler$transform(whole), scaler$transform(whole + 0))
+    expect_equal(unname(scaler$transform(frame)), scaler$transform(X))
+  }
+})
+
+test_that("the getters of a scaler stop before fit() with the error of the library", {
+  cases <- list(list(make = ml_zscore_scaler, name = "ZScoreScaler"),
+                list(make = ml_lp_norm_scaler, name = "LpNormScaler"))
+  for (case in cases) {
+    scaler <- case$make()
+    for (getter in c("get_centers", "get_scales", "get_dropped_indices")) {
+      error <- tryCatch(scaler[[getter]](), error = identity)
+      expect_s3_class(error, "std::logic_error")
+      expect_identical(conditionMessage(error), paste0(case$name, ": ", getter, "() called before fit()."))
+    }
+    scaler$fit(matrix(c(1, 2, 3, 5, 5, 5), nrow = 3, ncol = 2))
+    expect_length(scaler$get_centers(), 2L)
+    expect_length(scaler$get_scales(), 2L)
+    expect_equal(scaler$get_dropped_indices(), 2)        # the constant column, counted from 1
+  }
+})
+
 test_that("MLZScoreScaler inverse_transform restores original values", {
   data <- matrix(c(1, 2, 3, 4, 6, 8), nrow = 3, ncol = 2)
   scaler <- ml_zscore_scaler()
   scaler$fit(data)
-  transformed <- scaler$transform_inplace(data)
-  restored    <- scaler$inverse_transform_inplace(transformed)
+  scaler$transform_inplace(data)
+  transformed <- data
+  scaler$inverse_transform_inplace(transformed)
+  restored    <- transformed
 
   expect_equal(restored[1, 1], 1.0, tolerance = 1e-10)
   expect_equal(restored[3, 2], 8.0, tolerance = 1e-10)
@@ -91,7 +157,8 @@ test_that("MLZScoreScaler no centering: transform divides by RMS around 0", {
   data   <- matrix(c(1, 3, 5), nrow = 3, ncol = 1)
   scaler <- ml_zscore_scaler(center = FALSE, scale = TRUE)
   scaler$fit(data)
-  result <- scaler$transform_inplace(data)
+  scaler$transform_inplace(data)
+  result <- data
 
   expect_equal(result[1, 1], 1.0 / sqrt(17.5), tolerance = 1e-12)
   expect_equal(result[2, 1], 3.0 / sqrt(17.5), tolerance = 1e-12)
@@ -121,13 +188,15 @@ test_that("MLZScoreScaler constant column: still centered to 0, inverse restores
   data   <- matrix(rep(42.0, 3), nrow = 3, ncol = 1)
   scaler <- ml_zscore_scaler()
   scaler$fit(data)
-  result <- scaler$transform_inplace(data)
+  scaler$transform_inplace(data)
+  result <- data
 
   expect_equal(result[1, 1], 0.0)
   expect_equal(result[2, 1], 0.0)
   expect_equal(result[3, 1], 0.0)
 
-  restored <- scaler$inverse_transform_inplace(result)
+  scaler$inverse_transform_inplace(result)
+  restored <- result
   expect_equal(restored[1, 1], 42.0)
   expect_equal(restored[3, 1], 42.0)
 })
@@ -190,7 +259,8 @@ test_that("MLLpNormScaler L2: transform normalises to unit L2 norm of centered d
   data   <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
   scaler <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   scaler$fit(data)
-  result <- scaler$transform_inplace(data)
+  scaler$transform_inplace(data)
+  result <- data
 
   expect_equal(result[1, 1], -1.0 / sqrt(2.0))
   expect_equal(result[2, 1],  0.0)
@@ -201,8 +271,10 @@ test_that("MLLpNormScaler L2: inverse_transform restores original values", {
   data   <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
   scaler <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   scaler$fit(data)
-  transformed <- scaler$transform_inplace(data)
-  restored    <- scaler$inverse_transform_inplace(transformed)
+  scaler$transform_inplace(data)
+  transformed <- data
+  scaler$inverse_transform_inplace(transformed)
+  restored    <- transformed
 
   expect_equal(restored[1, 1], 1.0, tolerance = 1e-10)
   expect_equal(restored[3, 1], 3.0, tolerance = 1e-10)
@@ -226,7 +298,8 @@ test_that("MLLpNormScaler L1: transform normalises to unit L1 norm", {
   data   <- matrix(c(1, 2, 3), nrow = 3, ncol = 1)
   scaler <- ml_lp_norm_scaler(norm_type = "L1", center = TRUE)
   scaler$fit(data)
-  result <- scaler$transform_inplace(data)
+  scaler$transform_inplace(data)
+  result <- data
 
   expect_equal(result[1, 1], -0.5)
   expect_equal(result[2, 1],  0.0)
@@ -252,7 +325,8 @@ test_that("MLLpNormScaler no centering L2: transform divides by L2 norm", {
   data   <- matrix(c(3, 4, 0), nrow = 3, ncol = 1)
   scaler <- ml_lp_norm_scaler(norm_type = "L2", center = FALSE)
   scaler$fit(data)
-  result <- scaler$transform_inplace(data)
+  scaler$transform_inplace(data)
+  result <- data
 
   expect_equal(result[1, 1], 0.6)
   expect_equal(result[2, 1], 0.8)
@@ -282,13 +356,15 @@ test_that("MLLpNormScaler constant column: still centered to 0, inverse restores
   data   <- matrix(rep(5.0, 3), nrow = 3, ncol = 1)
   scaler <- ml_lp_norm_scaler(norm_type = "L2", center = TRUE)
   scaler$fit(data)
-  result <- scaler$transform_inplace(data)
+  scaler$transform_inplace(data)
+  result <- data
 
   expect_equal(result[1, 1], 0.0)
   expect_equal(result[2, 1], 0.0)
   expect_equal(result[3, 1], 0.0)
 
-  restored <- scaler$inverse_transform_inplace(result)
+  scaler$inverse_transform_inplace(result)
+  restored <- result
   expect_equal(restored[1, 1], 5.0)
   expect_equal(restored[3, 1], 5.0)
 })
@@ -327,7 +403,8 @@ test_that("MLZScoreScaler fit_transform_inplace matches base::scale()", {
   expected <- scale(data, center = TRUE, scale = TRUE)
 
   scaler <- ml_zscore_scaler()
-  result <- scaler$fit_transform_inplace(data)
+  scaler$fit_transform_inplace(data)
+  result <- data
 
   expected_mat <- expected
   attr(expected_mat, "scaled:center") <- NULL
@@ -347,7 +424,8 @@ test_that("MLZScoreScaler center=FALSE matches base::scale(center = FALSE)", {
   expected <- scale(data, center = FALSE, scale = TRUE)
 
   scaler <- ml_zscore_scaler(center = FALSE, scale = TRUE)
-  result <- scaler$fit_transform_inplace(data)
+  scaler$fit_transform_inplace(data)
+  result <- data
 
   expected_mat <- expected
   attr(expected_mat, "scaled:scale") <- NULL
@@ -362,11 +440,13 @@ test_that("MLLpNormScaler fit_transform_inplace equals fit + transform", {
   X_two <- data + 0.0
 
   one_call <- ml_lp_norm_scaler(norm_type = "L2")
-  r1 <- one_call$fit_transform_inplace(X_one)
+  one_call$fit_transform_inplace(X_one)
+  r1 <- X_one
 
   two_calls <- ml_lp_norm_scaler(norm_type = "L2")
   two_calls$fit(X_two)
-  r2 <- two_calls$transform_inplace(X_two)
+  two_calls$transform_inplace(X_two)
+  r2 <- X_two
 
   expect_equal(r1, r2, tolerance = 0)
 })
@@ -910,7 +990,7 @@ test_that("MLZScoreScaler operates zero-copy on an mmap_matrix handle", {
   X_mem <- X + 0
   sc_mem <- ml_zscore_scaler()
   sc_mem$fit(X_mem)
-  X_mem <- sc_mem$transform_inplace(X_mem)
+  sc_mem$transform_inplace(X_mem)
   expect_identical(as.matrix(mm), X_mem)
 
   # Inverse round-trip restores the file contents.

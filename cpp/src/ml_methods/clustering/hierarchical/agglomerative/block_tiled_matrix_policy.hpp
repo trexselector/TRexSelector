@@ -242,11 +242,11 @@ public:
      *
      * @param data The input data matrix (columns are objects to cluster).
      * @param use_memory_mapping If true, the distance matrix is stored on disk using memory mapping.
-     * @param verbose If true, emit backend-allocation log messages (default: true).
+     * @param verbose If true, emit backend-allocation log messages (default: false).
      * @param n_threads Thread budget of the distance precomputation and the update passes
      *        (>= 1); the library's default budget unless given.
      */
-    BlockTiledMatrixPolicy(const MatrixType& data, bool use_memory_mapping = false, bool verbose = true,
+    BlockTiledMatrixPolicy(const MatrixType& data, bool use_memory_mapping = false, bool verbose = false,
                            int n_threads = ::trex::utils::openmp::get_num_threads())
         : use_memory_mapping_(use_memory_mapping), dist_policy_(data, -1, n_threads), n_threads_(n_threads)
     {

@@ -15,7 +15,9 @@
 // std includes
 #include <cmath>
 #include <filesystem>
+#include <limits>
 #include <random>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -570,6 +572,113 @@ TEST(AgglomerativeDispatcherTest, AgglomerativeClusterOfAMemoryMappedMatrix) {
         }
     }
     std::filesystem::remove(file);
+}
+
+
+
+/** @brief cut_tree() and cut_tree_by_height() take the linkage matrix of agglomerative_cluster() and
+ *  give the labels of the cuts of the merges. A linkage matrix that is malformed is refused. */
+TEST(AgglomerativeDispatcherTest, CutsOfALinkageMatrix) {
+    std::mt19937 gen(13);
+    std::normal_distribution<double> dist(0.0, 1.0);
+    const Eigen::MatrixXd rows = Eigen::MatrixXd::NullaryExpr(12, 3, [&](Eigen::Index, Eigen::Index) {
+        return dist(gen);
+    });
+    const Eigen::MatrixXd linkage = agglomerative_cluster(rows, LinkageMethod::AVERAGE);
+    const auto merges = linkage_to_merge_steps(linkage);
+
+    for (const Eigen::Index n_clusters : {Eigen::Index{1}, Eigen::Index{3}, Eigen::Index{12}}) {
+        EXPECT_EQ(cut_tree(linkage, 12, n_clusters), DendrogramUtils::cut_tree(merges, 12, n_clusters));
+    }
+    // Between the merge distances 4 and 5 the cut by height leaves 12 - 5 = 7 clusters
+    const double height = 0.5 * (linkage(4, 2) + linkage(5, 2));
+    const auto by_height = cut_tree_by_height(linkage, 12, height);
+    EXPECT_EQ(by_height, DendrogramUtils::cut_tree_by_height(merges, 12, height));
+    EXPECT_EQ(by_height, cut_tree(linkage, 12, 7));
+    // Below the first merge every object stands alone, above the last one all form one cluster
+    EXPECT_EQ(cut_tree_by_height(linkage, 12, 0.5 * linkage(0, 2)), cut_tree(linkage, 12, 12));
+    EXPECT_EQ(cut_tree_by_height(linkage, 12, 2.0 * linkage(10, 2)), cut_tree(linkage, 12, 1));
+
+    EXPECT_THROW(cut_tree(Eigen::MatrixXd::Zero(3, 3), 12, 2), std::invalid_argument);
+    EXPECT_THROW(cut_tree_by_height(Eigen::MatrixXd::Zero(3, 3), 12, 1.0), std::invalid_argument);
+    EXPECT_THROW(cut_tree(linkage, 12, 0), std::invalid_argument);
+    EXPECT_THROW(cut_tree(linkage, 12, 13), std::invalid_argument);
+}
+
+
+/** @brief agglomerative_cluster() checks its data in the coordinates of the caller: a row is an object,
+ *  so one row is refused by the count of the rows, and an entry that is not finite is named by its row and
+ *  its column, the first one in the order of the rows. The memory-mapped overload speaks the same way. */
+TEST(AgglomerativeDispatcherTest, AgglomerativeClusterSpeaksInTheCoordinatesOfTheCaller) {
+    const auto text_of = [](const auto& call) -> std::string {
+        try {
+            call();
+        } catch (const std::invalid_argument& e) {
+            return e.what();
+        }
+        return "no std::invalid_argument";
+    };
+    const std::string not_finite = " is not finite (NaN or Inf; 0-based indices). The rows of data are the "
+                                   "objects and the columns their features. Clean the data first.";
+
+    const Eigen::MatrixXd one_row = Eigen::MatrixXd::Ones(1, 4);
+    EXPECT_EQ(text_of([&] { (void)agglomerative_cluster(one_row, LinkageMethod::AVERAGE); }),
+              "agglomerative_cluster: data must have at least 2 rows, the objects to cluster. Got: 1");
+    // One column is one feature of the objects, and fine
+    EXPECT_NO_THROW((void)agglomerative_cluster(Eigen::MatrixXd::Random(6, 1), LinkageMethod::SINGLE));
+
+    std::mt19937 gen(14);
+    std::normal_distribution<double> dist(0.0, 1.0);
+    Eigen::MatrixXd rows = Eigen::MatrixXd::NullaryExpr(9, 4, [&](Eigen::Index, Eigen::Index) {
+        return dist(gen);
+    });
+    rows(5, 0) = std::numeric_limits<double>::infinity();
+    rows(2, 3) = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_EQ(text_of([&] { (void)agglomerative_cluster(rows, LinkageMethod::AVERAGE); }),
+              "agglomerative_cluster: data(2, 3)" + not_finite);
+    rows(2, 3) = 0.0;
+    EXPECT_EQ(text_of([&] { (void)agglomerative_cluster(rows, LinkageMethod::WARD); }),
+              "agglomerative_cluster: data(5, 0)" + not_finite);
+
+    using trex::utils::memmap::AccessMode;
+    using trex::utils::memmap::MemoryMappedMatrix;
+    const std::string file = (std::filesystem::temp_directory_path() /
+        ("trex_hc_coords_" + std::to_string(std::random_device{}()) + ".bin")).string();
+    { auto writer = MemoryMappedMatrix<double>::from_matrix(rows, file); }
+    {
+        const MemoryMappedMatrix<double> reader(file, 9, 4, AccessMode::READ_ONLY);
+        EXPECT_EQ(text_of([&] { (void)agglomerative_cluster(reader, LinkageMethod::AVERAGE); }),
+                  "agglomerative_cluster: data(5, 0)" + not_finite);
+    }
+    std::filesystem::remove(file);
+}
+
+
+/** @brief The template entry and the two policies are quiet unless verbose is passed: a call without it
+ *  compiles and gives the merges of the call that passes false. */
+TEST(AgglomerativeDispatcherTest, TemplateEntryIsQuietByDefault) {
+    std::mt19937 gen(15);
+    std::normal_distribution<double> dist(0.0, 1.0);
+    const Eigen::MatrixXd columns = Eigen::MatrixXd::NullaryExpr(4, 10, [&](Eigen::Index, Eigen::Index) {
+        return dist(gen);
+    });
+    using Policy = DistancePolicy<Eigen::MatrixXd, DistanceMetric::EUCLIDEAN>;
+    testing::internal::CaptureStdout();
+    testing::internal::CaptureStderr();
+    const auto quiet = AgglomerativeClustering::cluster<Eigen::MatrixXd, Policy, LinkageMethod::AVERAGE>(
+        columns, /*use_memory_mapping=*/false);
+    const std::string out = testing::internal::GetCapturedStdout();
+    const std::string err = testing::internal::GetCapturedStderr();
+    EXPECT_EQ(out, "");
+    EXPECT_EQ(err, "");
+    const auto explicit_false = AgglomerativeClustering::cluster<Eigen::MatrixXd, Policy, LinkageMethod::AVERAGE>(
+        columns, /*use_memory_mapping=*/false, /*verbose=*/false);
+    ASSERT_EQ(quiet.size(), explicit_false.size());
+    for (std::size_t i = 0; i < quiet.size(); ++i) {
+        EXPECT_EQ(quiet[i].cluster1, explicit_false[i].cluster1);
+        EXPECT_EQ(quiet[i].cluster2, explicit_false[i].cluster2);
+        EXPECT_EQ(quiet[i].distance, explicit_false[i].distance);
+    }
 }
 
 // ===================================================================================

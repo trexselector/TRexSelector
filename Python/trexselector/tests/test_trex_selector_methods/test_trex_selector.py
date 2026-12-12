@@ -1,6 +1,8 @@
 """
 Tests for TRexSelector: properties, type checks, and consistency.
 """
+import re
+
 import numpy as np
 import pytest
 import trexselector
@@ -235,6 +237,23 @@ def test_dummy_rademacher_runs(signal_data):
     sel = trexselector.TRexSelector(X, y, ctrl)
     res = sel.select()
     assert res is not None
+
+
+def test_a_dummy_column_without_scale_is_named_with_its_base(warning_texts):
+    """Two rows: a Rademacher dummy is constant with probability 1/2 and has no scale after centering. The
+    warning names the first such column and says that it counts from 0, which R turns into a count from 1."""
+    rng = np.random.default_rng(4)
+    X = np.asfortranarray(rng.standard_normal((2, 6)))
+    y = rng.standard_normal(2)
+    ctrl = trexselector.TRexControl()
+    ctrl.dummy_distribution = trexselector.DummyDistribution.rademacher()
+    ctrl.seed = 3
+    ctrl.verbose = False
+    _, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, ctrl).select())
+    without_scale = [text for text in texts if "near-zero scale" in text]
+    assert without_scale
+    for text in without_scale:
+        assert re.search(r"are not normalized, the first is column [0-9]+ \(0-based\)\.", text), text
 
 
 def test_dummy_uniform_runs(signal_data):

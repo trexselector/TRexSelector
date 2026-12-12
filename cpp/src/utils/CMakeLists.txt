@@ -110,6 +110,7 @@ target_sources(trex_utils PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/physical_memory.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/serialization/utils_cereal_checked_archive.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/serialization/utils_cereal_eigen.hpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/version.hpp
 )
 # ==================================================================================
 

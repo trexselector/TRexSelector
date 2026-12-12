@@ -26,7 +26,9 @@ uses \code{"WARD"}. The integer codes 0 to 6 of the versions before warn as well
 \code{"EUCLIDEAN"}). The integer codes 0 to 4 of the versions before warn.}
 
 \item{use_memory_mapping}{Whether to keep the intermediate distances in memory-mapped files
-(default \code{FALSE}). Ignored when \code{data} is already an \code{mmap_matrix}.}
+(default \code{FALSE}). When \code{data} is an \code{mmap_matrix}, its distances stay in a
+memory-mapped file: the default counts as \code{TRUE} then, and \code{FALSE} stops with an error,
+as in the Python package.}
 
 \item{verbose}{Whether the backend prints its allocation line (the size of the distance matrix in
 RAM or in the memory-mapped file). Default is \code{FALSE}.}
@@ -80,6 +82,7 @@ Other ML methods:
 \code{\link{MLSVD}},
 \code{\link{MLZScoreScaler}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
+\code{\link[=ml_cut_tree_by_height]{ml_cut_tree_by_height()}},
 \code{\link{ml_distance_metric}},
 \code{\link[=ml_elastic_net]{ml_elastic_net()}},
 \code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},

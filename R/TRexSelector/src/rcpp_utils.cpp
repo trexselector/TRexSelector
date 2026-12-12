@@ -15,6 +15,7 @@
 #include "rcpp_mem_holders.h"
 #include "rcpp_trex_warnings.h"
 #include <utils/openmp/utils_openmp.hpp>
+#include <utils/version.hpp>
 #include <string>
 
 // Include the memmap utility
@@ -46,6 +47,26 @@ using namespace trex::utils::memmap;
 // [[Rcpp::export]]
 void rcpp_set_custom_temp_dir(const std::string& temp_dir) {
     trex::trex_selector_methods::ad::utils::filesystem::TempDirManager::set_custom_temp_dir(temp_dir);
+}
+
+//' @title Directory of the temporary files of the C++ backend
+//'
+//' @return The directory in use, a string.
+//'
+//' @noRd
+// [[Rcpp::export]]
+std::string rcpp_get_temp_dir() {
+    return trex::trex_selector_methods::ad::utils::filesystem::TempDirManager::base_dir().string();
+}
+
+//' @title Version of the C++ library the package is built from
+//'
+//' @return The version as "major.minor.patch", a string.
+//'
+//' @noRd
+// [[Rcpp::export]]
+std::string rcpp_library_version() {
+    return trex::utils::library_version();
 }
 
 // ========================================================================================

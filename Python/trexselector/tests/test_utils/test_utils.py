@@ -3,6 +3,7 @@ Tests for utility functions: MemoryMappedMatrix and the OpenMP helpers.
 """
 import os
 import re
+import tempfile
 
 import numpy as np
 import pytest
@@ -13,6 +14,8 @@ from trexselector.utils import (
     MemoryMappedMatrix,
     MemoryMappedMatrixInfo,
     get_max_threads,
+    get_temp_dir,
+    library_version,
     set_num_threads,
     set_temp_dir,
 )
@@ -520,3 +523,22 @@ def test_set_temp_dir_moves_the_memory_mapped_dummies(tmp_path):
     finally:
         set_temp_dir("")                                    # back to the system default
     assert not list(tmp_path.glob("trex_memmap_*"))         # the run removed its files
+
+
+def test_get_temp_dir_tells_the_directory_in_use(tmp_path):
+    assert os.path.samefile(get_temp_dir(), tempfile.gettempdir())        # the system default
+    try:
+        set_temp_dir(str(tmp_path))
+        assert get_temp_dir() == str(tmp_path)
+        with pytest.raises(ValueError, match="does not exist or is no directory"):
+            set_temp_dir(str(tmp_path / "missing"))
+        assert get_temp_dir() == str(tmp_path)                            # a refusal changes nothing
+    finally:
+        set_temp_dir("")
+    assert os.path.samefile(get_temp_dir(), tempfile.gettempdir())
+
+
+def test_library_version_tells_the_version_of_the_cpp_library():
+    version = library_version()
+    assert isinstance(version, str)
+    assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), version

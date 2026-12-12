@@ -65,6 +65,7 @@ Other T-Rex selectors and controls:
 \code{\link[=trex_gvs_lambda2_power_rule]{trex_gvs_lambda2_power_rule()}},
 \code{\link[=trex_gvs_selector]{trex_gvs_selector()}},
 \code{\link[=trex_lambda2_power_rule_control]{trex_lambda2_power_rule_control()}},
+\code{\link[=trex_library_version]{trex_library_version()}},
 \code{\link[=trex_normalize_design]{trex_normalize_design()}},
 \code{\link[=trex_screening_control]{trex_screening_control()}},
 \code{\link[=trex_selector]{trex_selector()}},

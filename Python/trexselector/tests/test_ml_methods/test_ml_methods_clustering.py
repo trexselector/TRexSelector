@@ -8,6 +8,7 @@ from trexselector.ml_methods.clustering import (
     DistanceMetric,
     agglomerative_cluster,
     cut_tree,
+    cut_tree_by_height,
 )
 
 
@@ -135,15 +136,60 @@ def test_cut_tree_all_singletons(cluster_data):
 # malformed linkage matrices with ValueError instead of indexing out of range.
 # ---------------------------------------------------------------------------
 
-def test_non_finite_input_is_rejected(cluster_data):
+NOT_FINITE = (" is not finite (NaN or Inf; 0-based indices). The rows of data are the objects and the columns "
+              "their features. Clean the data first.")
+
+
+def test_an_entry_that_is_not_finite_is_named_by_its_row_and_its_column(cluster_data, tmp_path):
     X, n, p = cluster_data
     bad = X.copy()
-    bad[1, 2] = np.nan
-    with pytest.raises(ValueError, match="non-finite"):
+    bad[7, 2] = np.nan
+    with pytest.raises(ValueError) as error:
         agglomerative_cluster(bad, LinkageMethod.SINGLE, DistanceMetric.EUCLIDEAN)
-    bad[1, 2] = np.inf
-    with pytest.raises(ValueError, match="non-finite"):
+    assert str(error.value) == "agglomerative_cluster: data(7, 2)" + NOT_FINITE
+    # The first entry in the order of the rows is named, whatever the metric and the linkage
+    bad[1, 4] = np.inf
+    with pytest.raises(ValueError) as error:
         agglomerative_cluster(bad, LinkageMethod.AVERAGE, DistanceMetric.CORRELATION)
+    assert str(error.value) == "agglomerative_cluster: data(1, 4)" + NOT_FINITE
+
+    # A memory-mapped matrix is checked in the same coordinates
+    from trexselector.utils import AccessMode, MemoryMappedMatrix
+    filename = str(tmp_path / "bad.bin")
+    MemoryMappedMatrix.from_array(np.asfortranarray(bad), filename)
+    mapped = MemoryMappedMatrix(filename, n, p, AccessMode.READ_ONLY)
+    with pytest.raises(ValueError) as error:
+        agglomerative_cluster(mapped, LinkageMethod.SINGLE)
+    assert str(error.value) == "agglomerative_cluster: data(1, 4)" + NOT_FINITE
+
+
+def test_the_objects_are_counted_in_the_rows(cluster_data):
+    X, n, p = cluster_data
+    with pytest.raises(ValueError) as error:
+        agglomerative_cluster(X[:1, :].copy(), LinkageMethod.SINGLE)
+    assert str(error.value) == ("agglomerative_cluster: data must have at least 2 rows, the objects to cluster. "
+                                "Got: 1")
+    # One column is one feature of the objects
+    assert agglomerative_cluster(X[:, :1].copy(), LinkageMethod.SINGLE).shape == (n - 1, 4)
+
+
+def test_cut_tree_by_height_keeps_the_merges_up_to_the_height():
+    # Five points on a line: the heights are on the scale of the third column, squared distances for EUCLIDEAN
+    data = np.array([[0.0, 0.0], [2.0, 0.0], [5.0, 0.0], [10.0, 0.0], [16.0, 0.0]])
+    linkage = agglomerative_cluster(data, LinkageMethod.SINGLE)
+    assert linkage[:, 2].tolist() == [4.0, 9.0, 25.0, 36.0]
+    for height, n_clusters in ((1.0, 5), (4.0, 4), (10.0, 3), (30.0, 2), (100.0, 1)):   # the height itself is kept
+        labels = cut_tree_by_height(linkage, 5, height)
+        assert list(labels) == list(cut_tree(linkage, 5, n_clusters)), height
+        assert sorted(set(labels)) == list(range(n_clusters))                          # counted from 0
+    assert list(cut_tree_by_height(linkage, n_objects=5, height=10.0)) == list(cut_tree(linkage, 5, 3))
+
+    with pytest.raises(ValueError):
+        cut_tree_by_height(np.zeros((3, 3)), 5, 1.0)
+    decreasing = linkage.copy()
+    decreasing[:, 2] = linkage[::-1, 2]
+    with pytest.raises(ValueError):
+        cut_tree_by_height(decreasing, 5, 10.0)
 
 
 def test_cut_tree_rejects_malformed_linkage(cluster_data):

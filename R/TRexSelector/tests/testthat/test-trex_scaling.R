@@ -317,3 +317,28 @@ test_that("precentered reaches every selector: under NONE on data that are not c
                                                                        seed = 11))$select())
   expect_no_match(spca, "with precentered")
 })
+
+
+test_that("a warning of the library names its column from 1, as an error does", {
+  expect_identical(
+    TRexSelector:::.one_based_message(paste0("Warning: 2 dummy column(s) have near-zero scale and are not ",
+                                             "normalized, the first is column 0 (0-based).")),
+    "Warning: 2 dummy column(s) have near-zero scale and are not normalized, the first is column 1.")
+  expect_identical(TRexSelector:::.one_based_message("TLARS: 3 steps."), "TLARS: 3 steps.")
+
+  # Two rows: a Rademacher dummy is constant with probability 1/2 and has no scale after centering
+  set.seed(4)
+  X <- matrix(rnorm(2 * 6), 2, 6)
+  y <- rnorm(2)
+  texts <- character(0)
+  control <- trex_control(dummy_distribution = trex_dummy_distribution("RADEMACHER"), seed = 3, verbose = FALSE)
+  withCallingHandlers(trex_selector(X, y, control)$select(), warning = function(w) {
+    texts <<- c(texts, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  without_scale <- grep("near-zero scale", texts, value = TRUE)
+  expect_gt(length(without_scale), 0L)
+  expect_false(any(grepl("0-based", without_scale, fixed = TRUE)))
+  expect_false(any(grepl("the first is column 0.", without_scale, fixed = TRUE)))
+  expect_true(any(grepl("the first is column 1.", without_scale, fixed = TRUE)))
+})

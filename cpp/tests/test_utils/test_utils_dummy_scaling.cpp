@@ -103,7 +103,8 @@ TEST(DummyScaling, ColumnsWithoutScaleAreReportedInOneWarning) {
     const std::vector<std::string> texts = collector.take();
     ASSERT_EQ(texts.size(), 1u);
     EXPECT_EQ(texts[0],
-              "Warning: 2 dummy column(s) have near-zero scale and are not normalized, the first is column 1.");
+              "Warning: 2 dummy column(s) have near-zero scale and are not normalized, the first is column 1 "
+              "(0-based).");
 
     Eigen::MatrixXd good = Eigen::MatrixXd::Random(20, 5);
     dn::center_and_l2_normalize_matrix(good, 1e-12, /*verbose=*/true, dn::ScalingMode::L2, 1);

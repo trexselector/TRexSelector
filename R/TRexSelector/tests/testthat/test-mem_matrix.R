@@ -630,3 +630,32 @@ test_that("trex_set_temp_dir() moves the memory-mapped dummies of a selector", {
   expect_length(list.files(base, pattern = "^trex_memmap_"), 0L)   # the run removed its files
   expect_error(trex_set_temp_dir(c("a", "b")), "single character string")
 })
+
+test_that("trex_get_temp_dir() tells the directory in use, and an empty string is no directory", {
+  expect_identical(normalizePath(trex_get_temp_dir()), normalizePath(tempdir()))   # the default of the package
+  base <- tempfile("trex_get_temp_dir_")
+  dir.create(base)
+  on.exit({
+    trex_set_temp_dir(tempdir())
+    unlink(base, recursive = TRUE)
+  }, add = TRUE)
+  trex_set_temp_dir(base)
+  expect_identical(trex_get_temp_dir(), base)
+  # The library reads an empty string as the default of the system, which is not the default of the package
+  expect_error(trex_set_temp_dir(""),
+               "temp_dir must name a directory. Got: an empty string. Pass tempdir() for the default of the package.",
+               fixed = TRUE)
+  expect_identical(trex_get_temp_dir(), base)                                      # a refusal changes nothing
+  expect_error(trex_set_temp_dir(file.path(base, "missing")), "does not exist or is no directory")
+  expect_identical(trex_get_temp_dir(), base)
+  trex_set_temp_dir(tempdir())
+  expect_identical(normalizePath(trex_get_temp_dir()), normalizePath(tempdir()))
+})
+
+test_that("trex_library_version() tells the version of the C++ library", {
+  version <- trex_library_version()
+  expect_type(version, "character")
+  expect_length(version, 1L)
+  expect_match(version, "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+  expect_false(is.na(numeric_version(version, strict = FALSE)))
+})

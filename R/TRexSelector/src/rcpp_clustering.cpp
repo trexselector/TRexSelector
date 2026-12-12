@@ -115,10 +115,32 @@ IntegerVector rcpp_cut_tree(
     int num_orig_objs,
     int num_clusters) {
 
-    auto merges = linkage_to_merge_steps(linkage);
+    const auto clusters = cut_tree(linkage, num_orig_objs, num_clusters);
 
-    auto clusters = DendrogramUtils::cut_tree(merges,
-                                                    num_orig_objs, num_clusters);
+    IntegerVector out(clusters.size());
+    for (int i = 0; i < static_cast<int>(clusters.size()); ++i) {
+        out[i] = static_cast<int>(clusters[i]);
+    }
+
+    return out;
+}
+
+//' @title Cut a linkage matrix at a height
+//'
+//' @param linkage The linkage matrix, with cluster ids counted from 0.
+//' @param num_orig_objs Number of clustered objects.
+//' @param height The largest merge distance that is kept.
+//'
+//' @return The cluster label of each object, counted from 0.
+//'
+//' @noRd
+// [[Rcpp::export]]
+IntegerVector rcpp_cut_tree_by_height(
+    const Eigen::Map<Eigen::MatrixXd>& linkage,
+    int num_orig_objs,
+    double height) {
+
+    const auto clusters = cut_tree_by_height(linkage, num_orig_objs, height);
 
     IntegerVector out(clusters.size());
     for (int i = 0; i < static_cast<int>(clusters.size()); ++i) {

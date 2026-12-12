@@ -33,9 +33,6 @@ namespace trex::trex_selector_methods::ad::utils::filesystem {
 // =========================================================================
 
 class TempDirManager {
-private:
-    inline static std::string custom_temp_dir = "";
-
 public:
     /**
      * @brief Set a custom base directory for temporary files (e.g. for R compatibility).
@@ -45,15 +42,8 @@ public:
      *         directory stays as it was.
      */
     static void set_custom_temp_dir(const std::string& temp_dir) {
-        if (!temp_dir.empty()) {
-            std::error_code ec;
-            if (!std::filesystem::is_directory(temp_dir, ec)) {
-                throw std::invalid_argument("Temporary directory: '" + temp_dir + "' does not exist or is no "
-                                            "directory. Create it first, or pass an existing directory.");
-            }
-        }
-        custom_temp_dir = temp_dir;
-        trex::utils::set_global_temp_dir(temp_dir);
+        // One store for the selectors and the clustering
+        trex::utils::detail::set_temp_dir(temp_dir);
     }
 
 
@@ -62,8 +52,7 @@ public:
      *        custom one if set, else the OS default, which honours TMPDIR).
      */
     static std::filesystem::path base_dir() {
-        namespace fs = std::filesystem;
-        return custom_temp_dir.empty() ? fs::temp_directory_path() : fs::path(custom_temp_dir);
+        return trex::utils::get_global_temp_dir();
     }
 
     /**

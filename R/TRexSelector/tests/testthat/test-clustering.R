@@ -384,14 +384,74 @@ test_that("ml_cut_tree round-trip works on mmap-derived linkage", {
 # indexing out of range.
 # =============================================================================
 
-test_that("ml_agglomerative_cluster rejects non-finite input loudly", {
+test_that("ml_agglomerative_cluster names an entry that is not finite by its row and its column, from 1", {
+  not_finite <- paste0(" is not finite (NaN or Inf). The rows of data are the objects and the columns their ",
+                       "features. Clean the data first.")
   bad <- data_fix
-  bad[2, 1] <- NA_real_
-  expect_error(ml_agglomerative_cluster(bad, "SINGLE"), "non-finite")
+  bad[4, 2] <- NA_real_
+  error <- tryCatch(ml_agglomerative_cluster(bad, "SINGLE"), error = identity)
+  expect_s3_class(error, "std::invalid_argument")
+  expect_identical(conditionMessage(error), paste0("agglomerative_cluster: data[4, 2]", not_finite))
+  # The first entry in the order of the rows is named, whatever the metric and the linkage
   bad[2, 1] <- Inf
-  expect_error(ml_agglomerative_cluster(bad, "AVERAGE",
-                                     "CORRELATION"),
-               "non-finite")
+  error <- tryCatch(ml_agglomerative_cluster(bad, "AVERAGE", "CORRELATION"), error = identity)
+  expect_s3_class(error, "std::invalid_argument")
+  expect_identical(conditionMessage(error), paste0("agglomerative_cluster: data[2, 1]", not_finite))
+
+  # A memory-mapped matrix is checked in the same coordinates
+  f <- tempfile(fileext = ".bin")
+  mm <- mem_matrix_from(bad, f)
+  on.exit(mem_unlink(mm), add = TRUE)
+  error <- tryCatch(ml_agglomerative_cluster(mm, "SINGLE"), error = identity)
+  expect_s3_class(error, "std::invalid_argument")
+  expect_identical(conditionMessage(error), paste0("agglomerative_cluster: data[2, 1]", not_finite))
+})
+
+test_that("ml_agglomerative_cluster counts its objects in the rows", {
+  error <- tryCatch(ml_agglomerative_cluster(data_fix[1, , drop = FALSE], "SINGLE"), error = identity)
+  expect_s3_class(error, "std::invalid_argument")
+  expect_identical(conditionMessage(error),
+                   "agglomerative_cluster: data must have at least 2 rows, the objects to cluster. Got: 1")
+  # One column is one feature of the objects
+  expect_identical(dim(ml_agglomerative_cluster(data_fix[, 1, drop = FALSE], "SINGLE")), c(4L, 4L))
+})
+
+test_that("a memory-mapped input keeps its distances in a file: FALSE is refused, the default counts as TRUE", {
+  f <- tempfile(fileext = ".bin")
+  mm <- mem_matrix_from(data_fix, f)
+  on.exit(mem_unlink(mm), add = TRUE)
+  in_memory <- ml_agglomerative_cluster(data_fix, "AVERAGE")
+  expect_equal(ml_agglomerative_cluster(mm, "AVERAGE"), in_memory, tolerance = 1e-12)
+  expect_equal(ml_agglomerative_cluster(mm, "AVERAGE", use_memory_mapping = TRUE), in_memory, tolerance = 1e-12)
+  error <- tryCatch(ml_agglomerative_cluster(mm, "AVERAGE", use_memory_mapping = FALSE), error = identity)
+  expect_s3_class(error, "std::invalid_argument")
+  expect_identical(conditionMessage(error),
+                   paste0("agglomerative_cluster: a memory-mapped matrix keeps its distances in a ",
+                          "memory-mapped file, so use_memory_mapping must be TRUE"))
+  # A matrix in memory takes both values
+  expect_equal(ml_agglomerative_cluster(data_fix, "AVERAGE", use_memory_mapping = FALSE), in_memory)
+})
+
+test_that("ml_cut_tree_by_height keeps the merges up to the height", {
+  # The heights are on the scale of the third column: squared distances for "EUCLIDEAN"
+  lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
+  expect_identical(lnk[, 3], c(4, 9, 25, 36))
+  expect_identical(ml_cut_tree_by_height(lnk, n_fix, 1), ml_cut_tree(lnk, n_fix, 5L))
+  expect_identical(ml_cut_tree_by_height(lnk, n_fix, 4), ml_cut_tree(lnk, n_fix, 4L))   # the height itself is kept
+  expect_identical(ml_cut_tree_by_height(lnk, n_fix, 10), ml_cut_tree(lnk, n_fix, 3L))
+  expect_identical(ml_cut_tree_by_height(lnk, n_fix, 30), ml_cut_tree(lnk, n_fix, 2L))
+  expect_identical(ml_cut_tree_by_height(lnk, n_fix, 100), rep(1L, n_fix))
+  labels <- ml_cut_tree_by_height(lnk, n_objects = n_fix, height = 10)
+  expect_type(labels, "integer")
+  expect_identical(sort(unique(labels)), 1:3)            # counted from 1
+
+  expect_error(ml_cut_tree_by_height(list(1, 2), n_fix, 1), "must be a numeric matrix")
+  expect_error(ml_cut_tree_by_height(lnk, n_fix, NA), "height must be a single number.", fixed = TRUE)
+  expect_error(ml_cut_tree_by_height(lnk, n_fix, c(1, 2)), "height must be a single number.", fixed = TRUE)
+  expect_error(ml_cut_tree_by_height(lnk, 2.5, 1), "n_objects")
+  decreasing <- lnk
+  decreasing[, 3] <- rev(lnk[, 3])
+  expect_s3_class(tryCatch(ml_cut_tree_by_height(decreasing, n_fix, 4), error = identity), "std::invalid_argument")
 })
 
 test_that("ml_cut_tree rejects malformed linkage matrices", {

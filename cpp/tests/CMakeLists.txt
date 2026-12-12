@@ -22,7 +22,8 @@ function(add_trex_test TEST_NAME)
     target_compile_features(${TEST_NAME} PRIVATE cxx_std_20)
     # Committed test data, such as archives of an earlier save format (see data/README.md)
     target_compile_definitions(${TEST_NAME} PRIVATE
-        TREX_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+        TREX_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+        TREX_TEST_PROJECT_VERSION="${PROJECT_VERSION}")
     # PRE_TEST: run test discovery serially at ctest time instead of as a
     # POST_BUILD step. During a saturated parallel build the post-build
     # discovery process can get starved/killed on slow CI runners, which
@@ -103,6 +104,7 @@ add_trex_test(test_ml_methods_agglomerative_guards test_ml_methods/test_ml_metho
 add_trex_test(test_utils_checked_arith test_utils/test_utils_checked_arith.cpp)
 add_trex_test(test_exception_classes test_utils/test_exception_classes.cpp)
 add_trex_test(test_utils_disk_space test_utils/test_utils_disk_space.cpp)
+add_trex_test(test_utils_version test_utils/test_utils_version.cpp)
 # Thread hygiene: the OpenMP half runs in every OpenMP build (skipped in the
 # single-threaded one, TREX_WITH_OPENMP=OFF); the Eigen half is
 # compiled in only without EIGEN_USE_BLAS (Eigen stubs its thread count

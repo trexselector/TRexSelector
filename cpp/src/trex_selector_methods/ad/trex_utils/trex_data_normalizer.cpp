@@ -287,7 +287,7 @@ void center_and_l2_normalize_matrix(Eigen::Ref<Eigen::MatrixXd> M,
     }
     if (without_scale > 0) {
         TREX_WARN( "Warning: " << without_scale << " dummy column(s) have near-zero scale and are not "
-                  "normalized, the first is column " << first_without_scale << "." );
+                  "normalized, the first is column " << first_without_scale << " (0-based)." );
     }
 }
 

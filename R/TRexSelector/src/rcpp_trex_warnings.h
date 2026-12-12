@@ -40,8 +40,10 @@ namespace trex_r {
 inline void raise_r_warnings(const std::vector<std::string>& texts) {
     if (texts.empty()) return;
     Rcpp::Function warning = Rcpp::Environment::base_env()["warning"];
+    // The library counts from 0 and says so. R counts from 1, in a warning as in an error
+    Rcpp::Function one_based = Rcpp::Environment::namespace_env("TRexSelector")[".one_based_message"];
     for (const std::string& text : texts) {
-        warning(text, Rcpp::Named("call.") = false);
+        warning(one_based(text), Rcpp::Named("call.") = false);
     }
 }
 

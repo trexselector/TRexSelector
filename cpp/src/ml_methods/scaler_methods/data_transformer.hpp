@@ -58,7 +58,9 @@ namespace scaler_methods {
  *
  * Degenerate columns (statistic below the fit threshold) follow sklearn:
  * their scale factor is forced to 1.0 so they are still centered but never
- * divided; their indices are reported via get_dropped_indices().
+ * divided; their indices are reported via get_dropped_indices(). The threshold
+ * is the absolute bound `thresh` of fit(), 1e-12 unless given. PCA and RidgeCV
+ * keep a constant column by rules of their own, which their classes describe.
  *
  * Supports both in-memory and memory-mapped data via Eigen::Map, is designed
  * for high-dimensional data (p >> n), and transforms strictly in place.
@@ -254,11 +256,19 @@ public:
     // Accessors
     // ========================================================================
 
-    /** @brief Get per-column centers (zeros if `center` is disabled). */
-    const Eigen::VectorXd& get_centers() const noexcept { return centers_; }
+    /** @brief Get per-column centers (zeros if `center` is disabled).
+     *  @throws std::logic_error if called before fit(). */
+    const Eigen::VectorXd& get_centers() const {
+        require_fitted("get_centers");
+        return centers_;
+    }
 
-    /** @brief Get per-column scale factors (ones if `scale` is disabled). */
-    const Eigen::VectorXd& get_scales() const noexcept { return scales_; }
+    /** @brief Get per-column scale factors (ones if `scale` is disabled).
+     *  @throws std::logic_error if called before fit(). */
+    const Eigen::VectorXd& get_scales() const {
+        require_fitted("get_scales");
+        return scales_;
+    }
 
     /** @brief Whether columns are centered. */
     bool get_center() const noexcept { return center_; }
@@ -280,14 +290,24 @@ public:
     /** @brief Get transformer name for serialization */
     virtual std::string get_name() const = 0;
 
-    /** @brief Get indices of degenerate columns (empty if none). */
-    const std::vector<std::size_t>& get_dropped_indices() const noexcept {
+    /** @brief Get indices of degenerate columns (empty if none).
+     *  @throws std::logic_error if called before fit(). */
+    const std::vector<std::size_t>& get_dropped_indices() const {
+        require_fitted("get_dropped_indices");
         return dropped_indices_;
     }
 
     /** @brief Check if transformer has been fitted */
     bool is_fitted() const noexcept {
         return fitted_;
+    }
+
+    /** @brief Refuse the getter of a fitted quantity before fit().
+     *  @throws std::logic_error if the scaler is not fitted. */
+    void require_fitted(const char* getter) const {
+        if (!fitted_) {
+            throw std::logic_error(get_name() + ": " + getter + "() called before fit().");
+        }
     }
 
     // ========================================================================

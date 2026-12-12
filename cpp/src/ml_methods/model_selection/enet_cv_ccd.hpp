@@ -61,9 +61,6 @@ class ElasticNet {
 
 public:
 
-    /** @brief Default constructor: the copying engine. */
-    ElasticNet() = default;
-
     /**
      * @brief Choose the engine.
      *
@@ -81,7 +78,7 @@ public:
      *
      * @throws std::invalid_argument if n_threads < 1.
      */
-    explicit ElasticNet(bool low_memory, int n_threads = ::trex::utils::openmp::get_num_threads())
+    explicit ElasticNet(bool low_memory = false, int n_threads = ::trex::utils::openmp::get_num_threads())
         : low_memory_(low_memory) {
         set_num_threads(n_threads);
     }
@@ -123,17 +120,18 @@ public:
      * @param max_iter         Max CD sweeps per @f$\lambda@f$ (default 100000).
      * @param tol              Convergence tolerance on the max coordinate change
      *                         in standardised units (default 1e-7).
+     * @return This object, so that calls chain.
      */
-    void fit(Eigen::Ref<const Eigen::MatrixXd> X,
-             Eigen::Ref<const Eigen::VectorXd> y,
-             double       alpha            = 1.0,
-             Eigen::Index n_lambda         = 100,
-             double       lambda_min_ratio = -1.0,
-             bool         standardize      = true,
-             bool         intercept        = true,
-             bool         use_strong_rule  = false,
-             int          max_iter         = 100000,
-             double       tol              = 1e-7)
+    ElasticNet& fit(Eigen::Ref<const Eigen::MatrixXd> X,
+                    Eigen::Ref<const Eigen::VectorXd> y,
+                    double       alpha            = 1.0,
+                    Eigen::Index n_lambda         = 100,
+                    double       lambda_min_ratio = -1.0,
+                    bool         standardize      = true,
+                    bool         intercept        = true,
+                    bool         use_strong_rule  = false,
+                    int          max_iter         = 100000,
+                    double       tol              = 1e-7)
     {
         // Eigen's products run on this object's budget for the scope of the fit
         ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
@@ -142,7 +140,7 @@ public:
             fit_raw_(X, y, /*mask=*/nullptr, /*lambda_grid=*/nullptr, alpha, n_lambda,
                      lambda_min_ratio, standardize, intercept, use_strong_rule,
                      max_iter, tol, /*allow_early_stop=*/true);
-            return;
+            return *this;
         }
         preprocess(X, y, standardize, intercept);
 
@@ -168,6 +166,7 @@ public:
         lambdas_ = make_log_grid(lambda_max, lambda_max * lmr, n_lambda);
         solve(alpha, use_strong_rule, max_iter, tol, /*allow_early_stop=*/true);
         release_working_set();
+        return *this;
     }
 
     /**
@@ -186,16 +185,17 @@ public:
      * @param use_strong_rule Enable the sequential strong rule.
      * @param max_iter        Max CD sweeps per @f$\lambda@f$.
      * @param tol             Convergence tolerance (standardised units).
+     * @return This object, so that calls chain.
      */
-    void fit(Eigen::Ref<const Eigen::MatrixXd>  X,
-             Eigen::Ref<const Eigen::VectorXd>  y,
-             Eigen::Ref<const Eigen::VectorXd>  lambda_grid,
-             double alpha           = 1.0,
-             bool   standardize     = true,
-             bool   intercept       = true,
-             bool   use_strong_rule = false,
-             int    max_iter        = 100000,
-             double tol             = 1e-7)
+    ElasticNet& fit(Eigen::Ref<const Eigen::MatrixXd>  X,
+                    Eigen::Ref<const Eigen::VectorXd>  y,
+                    Eigen::Ref<const Eigen::VectorXd>  lambda_grid,
+                    double alpha           = 1.0,
+                    bool   standardize     = true,
+                    bool   intercept       = true,
+                    bool   use_strong_rule = false,
+                    int    max_iter        = 100000,
+                    double tol             = 1e-7)
     {
         // Eigen's products run on this object's budget for the scope of the fit
         ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
@@ -209,7 +209,7 @@ public:
             fit_raw_(X, y, /*mask=*/nullptr, &grid, alpha, 0, -1.0,
                      standardize, intercept, use_strong_rule, max_iter, tol,
                      /*allow_early_stop=*/false);
-            return;
+            return *this;
         }
         preprocess(X, y, standardize, intercept);
 
@@ -218,6 +218,7 @@ public:
                   std::greater<double>());
         solve(alpha, use_strong_rule, max_iter, tol, /*allow_early_stop=*/false);
         release_working_set();
+        return *this;
     }
 
     /**
@@ -233,18 +234,20 @@ public:
      * @param use_strong_rule Enable the sequential strong rule.
      * @param max_iter        Max CD sweeps per @f$\lambda@f$.
      * @param tol             Convergence tolerance (standardised units).
+     * @return This object, so that calls chain.
      */
-    void fit_grid(Eigen::Ref<const Eigen::MatrixXd>  X,
-                  Eigen::Ref<const Eigen::VectorXd>  y,
-                  Eigen::Ref<const Eigen::VectorXd>  lambda_grid,
-                  double alpha           = 1.0,
-                  bool   standardize     = true,
-                  bool   intercept       = true,
-                  bool   use_strong_rule = false,
-                  int    max_iter        = 100000,
-                  double tol             = 1e-7)
+    ElasticNet& fit_grid(Eigen::Ref<const Eigen::MatrixXd>  X,
+                         Eigen::Ref<const Eigen::VectorXd>  y,
+                         Eigen::Ref<const Eigen::VectorXd>  lambda_grid,
+                         double alpha           = 1.0,
+                         bool   standardize     = true,
+                         bool   intercept       = true,
+                         bool   use_strong_rule = false,
+                         int    max_iter        = 100000,
+                         double tol             = 1e-7)
     {
         fit(X, y, lambda_grid, alpha, standardize, intercept, use_strong_rule, max_iter, tol);
+        return *this;
     }
 
     /**
@@ -893,9 +896,6 @@ class ElasticNetCV {
 
 public:
 
-    /** @brief Default constructor. */
-    ElasticNetCV() = default;
-
     /**
      * @brief Choose the engine of the full-data and the fold fits.
      *
@@ -906,7 +906,7 @@ public:
      *
      * @throws std::invalid_argument if n_threads < 1.
      */
-    explicit ElasticNetCV(bool low_memory, int n_threads = ::trex::utils::openmp::get_num_threads())
+    explicit ElasticNetCV(bool low_memory = false, int n_threads = ::trex::utils::openmp::get_num_threads())
         : low_memory_(low_memory) {
         set_num_threads(n_threads);
     }
@@ -943,18 +943,19 @@ public:
      * @param intercept        glmnet `intercept` (default true).
      * @param max_iter         CD sweeps per @f$\lambda@f$ (default 100000).
      * @param tol              CD tolerance (default 1e-7).
+     * @return This object, so that calls chain.
      */
-    void fit(Eigen::Ref<const Eigen::MatrixXd> X,
-             Eigen::Ref<const Eigen::VectorXd> y,
-             double       alpha            = 0.0,
-             int          n_folds          = 10,
-             Eigen::Index n_lambda         = 100,
-             double       lambda_min_ratio = -1.0,
-             unsigned int seed             = 0,
-             bool         standardize      = true,
-             bool         intercept        = true,
-             int          max_iter         = 100000,
-             double       tol              = 1e-7)
+    ElasticNetCV& fit(Eigen::Ref<const Eigen::MatrixXd> X,
+                      Eigen::Ref<const Eigen::VectorXd> y,
+                      double       alpha            = 0.0,
+                      int          n_folds          = 10,
+                      Eigen::Index n_lambda         = 100,
+                      double       lambda_min_ratio = -1.0,
+                      unsigned int seed             = 0,
+                      bool         standardize      = true,
+                      bool         intercept        = true,
+                      int          max_iter         = 100000,
+                      double       tol              = 1e-7)
     {
         // Eigen's products run on this object's budget for the scope of the fit
         ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
@@ -1070,6 +1071,7 @@ public:
         idx_1se_ = k_1se;
 
         fitted_ = true;
+        return *this;
     }
 
     // public member accessors ------------------------------------------------

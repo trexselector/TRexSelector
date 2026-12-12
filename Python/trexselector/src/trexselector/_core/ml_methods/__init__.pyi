@@ -20,11 +20,7 @@ class ElasticNet:
       models via coordinate descent," J. Stat. Softw., vol. 33, no. 1, pp. 1–22, 2010,
       doi: 10.18637/jss.v033.i01.
     """
-    @typing.overload
-    def __init__(self) -> None:
-        ...
-    @typing.overload
-    def __init__(self, low_memory: bool, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
+    def __init__(self, low_memory: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
         low_memory=False (default): the coordinate descent runs on a centered and standardized working copy of X (one n x p matrix while fitting). low_memory=True: it runs on X itself through the caller's view (a MemoryMappedMatrix.to_numpy() view included) with no allocation of the size of X; same estimator and grid, the two engines agree to rounding (about 1e-12 in the coefficients). n_threads: the thread budget of the fit's matrix products (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
@@ -99,11 +95,7 @@ class ElasticNetCV:
     L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, Classification and regression
       trees. Wadsworth, Belmont, CA, 1984.
     """
-    @typing.overload
-    def __init__(self) -> None:
-        ...
-    @typing.overload
-    def __init__(self, low_memory: bool, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
+    def __init__(self, low_memory: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
         low_memory=True runs the full-data fit and every fold on X itself with a 0/1 training mask (no allocation of the size of X); see ElasticNet. n_threads: the thread budget of the matrix products of the fit and its folds (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
@@ -164,6 +156,15 @@ class ElasticNetCV:
         Set the thread budget of the matrix products of the fit and its folds (>= 1).
         """
 class LpNormScaler:
+    """
+    Column normalization: center subtracts the column mean, scale divides by the L1 or the
+    L2 norm of the column.
+
+    A column whose scale statistic lies below thresh of fit() (an absolute bound, 1e-12
+    unless given) keeps the scale 1: it is centered and not divided, and
+    get_dropped_indices() names it. PCA and RidgeCV keep a constant column by rules of
+    their own, which their classes describe.
+    """
     def __init__(self, norm_type: NormType = ..., center: bool = True, scale: bool = True, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
         n_threads: the thread budget of the column passes (None: the library's default budget, utils.get_num_threads(), initially 1).
@@ -265,6 +266,10 @@ class PCA:
     and fit(X, M) takes the data. fit() centers and normalizes a writable X in place, and
     restore() or the end of the object gives X back.
 
+    With normalize=True a column whose L2 norm after centering lies below 1e-10 keeps the
+    norm 1, so it is not divided. The bound is absolute and fixed, and no method names such
+    a column. The scalers take their bound from the caller and name the columns.
+
     References
     ----------
     G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.
@@ -358,6 +363,11 @@ class RidgeCV:
     """
     K-fold cross-validated ridge regression (SVD path per fold).
 
+    A column whose L2 norm after centering lies below 1e-10 times the largest column norm
+    keeps the scale 1, on the full data and in every fold, so it is centered and not
+    divided. The bound is relative and fixed, and no method names such a column. The
+    scalers take an absolute bound from the caller and name the columns.
+
     References
     ----------
     A. E. Hoerl and R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal
@@ -366,11 +376,7 @@ class RidgeCV:
       Anniversary Issue).
     G. Guennebaud, B. Jacob et al., Eigen v3, https://libeigen.gitlab.io/, 2010.
     """
-    @typing.overload
-    def __init__(self) -> None:
-        ...
-    @typing.overload
-    def __init__(self, low_memory: bool, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
+    def __init__(self, low_memory: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
         low_memory=True: the dual (kernel) fold engine — n x n kernels accumulated from column blocks of X read in place, no p-dimensional coefficients; same estimator, grid and rank rule, agreement to numerical precision; memory O(n^2) instead of O(n p), the route for p >> n. n_threads: the thread budget of the fit's matrix products (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
@@ -478,6 +484,15 @@ class SVDResult:
     def V(self, arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
         ...
 class ZScoreScaler:
+    """
+    Column standardization: center subtracts the column mean, scale divides by the
+    Bessel-corrected standard deviation (around 0 when center is off).
+
+    A column whose scale statistic lies below thresh of fit() (an absolute bound, 1e-12
+    unless given) keeps the scale 1: it is centered and not divided, and
+    get_dropped_indices() names it. PCA and RidgeCV keep a constant column by rules of
+    their own, which their classes describe.
+    """
     def __init__(self, center: bool = True, scale: bool = True, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
         n_threads: the thread budget of the column passes (None: the library's default budget, utils.get_num_threads(), initially 1).

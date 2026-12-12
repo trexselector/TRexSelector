@@ -52,6 +52,19 @@ rcpp_cut_tree <- function(linkage, num_orig_objs, num_clusters) {
     .Call(`_TRexSelector_rcpp_cut_tree`, linkage, num_orig_objs, num_clusters)
 }
 
+#' @title Cut a linkage matrix at a height
+#'
+#' @param linkage The linkage matrix, with cluster ids counted from 0.
+#' @param num_orig_objs Number of clustered objects.
+#' @param height The largest merge distance that is kept.
+#'
+#' @return The cluster label of each object, counted from 0.
+#'
+#' @noRd
+rcpp_cut_tree_by_height <- function(linkage, num_orig_objs, height) {
+    .Call(`_TRexSelector_rcpp_cut_tree_by_height`, linkage, num_orig_objs, height)
+}
+
 #' @title The fields in which a control list differs from the default C++ control
 #'
 #' @details Parses the list as the selector of its kind does and compares the result with a default
@@ -2196,6 +2209,24 @@ tsolver_tik_get_tikhonov_k <- function(ptr) {
 #' @noRd
 rcpp_set_custom_temp_dir <- function(temp_dir) {
     invisible(.Call(`_TRexSelector_rcpp_set_custom_temp_dir`, temp_dir))
+}
+
+#' @title Directory of the temporary files of the C++ backend
+#'
+#' @return The directory in use, a string.
+#'
+#' @noRd
+rcpp_get_temp_dir <- function() {
+    .Call(`_TRexSelector_rcpp_get_temp_dir`)
+}
+
+#' @title Version of the C++ library the package is built from
+#'
+#' @return The version as "major.minor.patch", a string.
+#'
+#' @noRd
+rcpp_library_version <- function() {
+    .Call(`_TRexSelector_rcpp_library_version`)
 }
 
 #' @title Create Memory Mapped Matrix

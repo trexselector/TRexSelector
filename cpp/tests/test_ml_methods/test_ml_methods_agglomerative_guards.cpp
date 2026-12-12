@@ -31,6 +31,7 @@
 #include "ml_methods/clustering/hierarchical/agglomerative/block_tiled_matrix_policy.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/distance_policy.hpp"
 #include "utils/global_temp_dir.hpp"
+#include "trex_selector_methods/ad/trex_utils/trex_temp_dir_manager.hpp"
 #include "utils/physical_memory.hpp"
 
 // ===================================================================================
@@ -38,6 +39,7 @@
 namespace trex::test::ml_methods::clustering::hierarchical::agglomerative {
 
 using namespace trex::ml_methods::clustering::hierarchical::agglomerative;
+using trex::trex_selector_methods::ad::utils::filesystem::TempDirManager;
 
 namespace {
 
@@ -190,13 +192,13 @@ TEST(AgglomerativeGuardsTest, RamBufferBeyondPhysicalMemoryIsRefused) {
 TEST(AgglomerativeGuardsTest, MemoryMappedMatrixBeyondTheFreeSpaceIsRefused) {
     namespace fs = std::filesystem;
     struct RestoreTempDir {
-        ~RestoreTempDir() { trex::utils::set_global_temp_dir(""); }
+        ~RestoreTempDir() { TempDirManager::set_custom_temp_dir(""); }
     } restore;
     std::random_device rd;
     const fs::path dir = fs::temp_directory_path() /
                          ("trex_agglomerative_space_" + std::to_string(rd()) + "_" + std::to_string(rd()));
     ASSERT_TRUE(fs::create_directory(dir));
-    trex::utils::set_global_temp_dir(dir.string());
+    TempDirManager::set_custom_temp_dir(dir.string());
     std::error_code ec;
     const fs::space_info space = fs::space(dir, ec);
     if (ec || space.available >= (std::uintmax_t{6} << 40)) {
@@ -224,13 +226,13 @@ TEST(AgglomerativeGuardsTest, MemoryMappedMatrixBeyondTheFreeSpaceIsRefused) {
 TEST(AgglomerativeGuardsTest, MemoryMappedMatrixNamesAMissingTempDirectory) {
     namespace fs = std::filesystem;
     struct RestoreTempDir {
-        ~RestoreTempDir() { trex::utils::set_global_temp_dir(""); }
+        ~RestoreTempDir() { TempDirManager::set_custom_temp_dir(""); }
     } restore;
     std::random_device rd;
     const fs::path gone = fs::temp_directory_path() /
                           ("trex_agglomerative_guard_" + std::to_string(rd()) + "_" + std::to_string(rd()));
     ASSERT_TRUE(fs::create_directory(gone));
-    trex::utils::set_global_temp_dir(gone.string());   // the folder vanishes after it was set
+    TempDirManager::set_custom_temp_dir(gone.string());   // the folder vanishes after it was set
     fs::remove(gone);
 
     using Policy = BlockTiledMatrixPolicy<

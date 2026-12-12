@@ -66,7 +66,10 @@ struct PCAResult {
  *          - center=true    — column means are subtracted from X in-place.
  *          - normalize=true — columns are divided by their L2 norm after centering,
  *                             yielding unit-norm columns. Near-zero norms (< 1e-10)
- *                             are clamped to 1 to avoid division by zero.
+ *                             are clamped to 1 to avoid division by zero. The bound
+ *                             is absolute and fixed, and no getter names such a
+ *                             column. The scalers take their bound from the caller
+ *                             and name the columns (get_dropped_indices()).
  *          - Both false     — X is taken as it is and is never written.
  *                             fit_read_only() takes a const matrix then.
  *

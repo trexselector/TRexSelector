@@ -49,6 +49,7 @@ Other ML methods:
 \code{\link{MLZScoreScaler}},
 \code{\link[=ml_agglomerative_cluster]{ml_agglomerative_cluster()}},
 \code{\link[=ml_cut_tree]{ml_cut_tree()}},
+\code{\link[=ml_cut_tree_by_height]{ml_cut_tree_by_height()}},
 \code{\link{ml_distance_metric}},
 \code{\link[=ml_elastic_net]{ml_elastic_net()}},
 \code{\link[=ml_elastic_net_cv]{ml_elastic_net_cv()}},

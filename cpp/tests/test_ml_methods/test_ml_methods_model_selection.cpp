@@ -1050,6 +1050,41 @@ TEST(IenetCvCcdTest, BindingSupportCapIsReportedAndNamed) {
 }
 
 
+/** @brief RidgeCV, ElasticNet and ElasticNetCV have one constructor whose arguments all have defaults,
+ *  and fit() returns the object, so a call chains as with the scalers. */
+TEST(ModelSelectionSurfaceTest, OneConstructorAndFitReturnsTheObject) {
+    const Eigen::MatrixXd X = random_matrix(40, 6, 211);
+    const Eigen::VectorXd y = X.col(0) * 2.0 - X.col(3) + 0.1 * random_matrix(40, 1, 212).col(0);
+
+    RidgeCV ridge_default;
+    EXPECT_FALSE(ridge_default.is_low_memory());
+    const RidgeCV ridge_threads(/*low_memory=*/false, /*n_threads=*/2);
+    EXPECT_EQ(ridge_threads.get_num_threads(), 2);
+    EXPECT_TRUE(RidgeCV(true).is_low_memory());
+    EXPECT_EQ(&ridge_default.fit(X, y, 4), &ridge_default);
+    EXPECT_EQ(RidgeCV().fit(X, y, 4).get_cv_min(), ridge_default.get_cv_min());
+
+    ElasticNet path_default;
+    EXPECT_FALSE(path_default.is_low_memory());
+    EXPECT_EQ(ElasticNet(false, 2).get_num_threads(), 2);
+    EXPECT_TRUE(ElasticNet(true).is_low_memory());
+    EXPECT_EQ(&path_default.fit(X, y), &path_default);
+    const Eigen::VectorXd grid = path_default.get_lambdas();
+    ElasticNet path_grid;
+    EXPECT_EQ(&path_grid.fit(X, y, grid), &path_grid);
+    ElasticNet path_grid_named;
+    EXPECT_EQ(&path_grid_named.fit_grid(X, y, grid), &path_grid_named);
+    EXPECT_EQ(path_grid.get_lambdas(), path_grid_named.get_lambdas());
+
+    ElasticNetCV cv_default;
+    EXPECT_FALSE(cv_default.is_low_memory());
+    EXPECT_EQ(ElasticNetCV(false, 2).get_num_threads(), 2);
+    EXPECT_TRUE(ElasticNetCV(true).is_low_memory());
+    EXPECT_EQ(&cv_default.fit(X, y, 0.5, 4), &cv_default);
+    EXPECT_EQ(ElasticNetCV().fit(X, y, 0.5, 4).get_cv_min(), cv_default.get_cv_min());
+}
+
+
 /** @brief RidgeCV's dimensional checker: `is_interpolating()` is decided by
  *  p vs the SMALLEST training fold, and the grid-edge checker fires only when
  *  a pick really sits on a grid boundary. Ridge is used at alpha = 0 only, so

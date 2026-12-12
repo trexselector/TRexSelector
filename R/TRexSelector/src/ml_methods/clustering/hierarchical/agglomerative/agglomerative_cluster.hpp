@@ -11,13 +11,16 @@
  */
 
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include <Eigen/Dense>
 
 #include <ml_methods/clustering/hierarchical/agglomerative/agglomerative_dispatcher.hpp>
 #include <ml_methods/clustering/hierarchical/agglomerative/agglomerative_types.hpp>
+#include <ml_methods/clustering/hierarchical/agglomerative/dendrogram_utils.hpp>
 #include <ml_methods/clustering/hierarchical/agglomerative/distance_policy.hpp>
+#include <utils/fp_classify/fp_classify.hpp>
 #include <utils/memmap/memory_mapped_matrix.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 
@@ -150,6 +153,38 @@ Eigen::MatrixXd dispatch_metric(const ObjectsType& objects, LinkageMethod method
     return merge_steps_to_linkage(merges);
 }
 
+/**
+ * @brief Check the data of agglomerative_cluster() in the coordinates of the caller: a row is an object and
+ *        a column one of its features. The engines cluster columns and would name the transposed positions.
+ * @throws std::invalid_argument for fewer than 2 objects and for an entry that is not finite.
+ */
+template <typename MatrixType>
+void check_objects(const MatrixType& data) {
+    if (data.rows() < 2) {
+        throw std::invalid_argument(
+            "agglomerative_cluster: data must have at least 2 rows, the objects to cluster. Got: "
+            + std::to_string(data.rows()));
+    }
+    // Column by column, as the data are stored, with the bit-based test of the engines. The entry that is
+    // named is the first one in the order of the rows
+    Eigen::Index bad_row = data.rows();
+    Eigen::Index bad_col = 0;
+    for (Eigen::Index j = 0; j < data.cols(); ++j) {
+        for (Eigen::Index i = 0; i < bad_row; ++i) {
+            if (!::trex::utils::fp_classify::isfinite(static_cast<double>(data(i, j)))) {
+                bad_row = i;
+                bad_col = j;
+                break;
+            }
+        }
+    }
+    if (bad_row == data.rows()) return;
+    throw std::invalid_argument(
+        "agglomerative_cluster: data(" + std::to_string(bad_row) + ", " + std::to_string(bad_col)
+        + ") is not finite (NaN or Inf; 0-based indices). The rows of data are the objects and the columns "
+        "their features. Clean the data first.");
+}
+
 } // namespace detail
 
 /**
@@ -171,7 +206,8 @@ Eigen::MatrixXd dispatch_metric(const ObjectsType& objects, LinkageMethod method
  *
  * @return The (n-1) x 4 linkage matrix (see merge_steps_to_linkage()).
  *
- * @throws std::invalid_argument for a linkage that the metric does not allow.
+ * @throws std::invalid_argument for a linkage that the metric does not allow, for fewer than 2 objects and
+ *         for an entry of data that is not finite, named by its row (object) and its column (feature).
  */
 inline Eigen::MatrixXd agglomerative_cluster(const Eigen::Ref<const Eigen::MatrixXd>& data,
                                              LinkageMethod method,
@@ -179,6 +215,7 @@ inline Eigen::MatrixXd agglomerative_cluster(const Eigen::Ref<const Eigen::Matri
                                              bool use_memory_mapping = false,
                                              bool verbose = false,
                                              int n_threads = ::trex::utils::openmp::get_num_threads()) {
+    detail::check_objects(data);
     const Eigen::MatrixXd objects = data.transpose();
     return detail::dispatch_metric(objects, method, metric, use_memory_mapping, verbose, n_threads);
 }
@@ -208,8 +245,43 @@ inline Eigen::MatrixXd agglomerative_cluster(const ::trex::utils::memmap::Memory
                                              bool verbose = false,
                                              int n_threads = ::trex::utils::openmp::get_num_threads()) {
     const auto view = data.get_map();
+    detail::check_objects(view);
     const auto objects = view.transpose();
     return detail::dispatch_metric(objects, method, metric, /*use_memory_mapping=*/true, verbose, n_threads);
+}
+
+/**
+ * @brief Cut the linkage matrix of agglomerative_cluster() into a given number of clusters.
+ *
+ * @param linkage The (n-1) x 4 linkage matrix.
+ * @param n_objects Number of clustered objects, n.
+ * @param n_clusters Number of clusters, 1 to n.
+ *
+ * @return The cluster label (0 to n_clusters - 1) of each object.
+ *
+ * @throws std::invalid_argument for a linkage matrix that is malformed and for a number of clusters
+ *         outside 1 to n.
+ */
+inline std::vector<Eigen::Index> cut_tree(const Eigen::Ref<const Eigen::MatrixXd>& linkage,
+                                          Eigen::Index n_objects, Eigen::Index n_clusters) {
+    return DendrogramUtils::cut_tree(linkage_to_merge_steps(linkage), n_objects, n_clusters);
+}
+
+/**
+ * @brief Cut the linkage matrix of agglomerative_cluster() at a height: the merges up to this distance
+ *        are kept, and the ones above it are severed.
+ *
+ * @param linkage The (n-1) x 4 linkage matrix, with merge distances that do not decrease.
+ * @param n_objects Number of clustered objects, n.
+ * @param height The largest merge distance that is kept, on the scale of the third column of linkage.
+ *
+ * @return The cluster label of each object, counted from 0.
+ *
+ * @throws std::invalid_argument for a linkage matrix that is malformed or whose merge distances decrease.
+ */
+inline std::vector<Eigen::Index> cut_tree_by_height(const Eigen::Ref<const Eigen::MatrixXd>& linkage,
+                                                    Eigen::Index n_objects, double height) {
+    return DendrogramUtils::cut_tree_by_height(linkage_to_merge_steps(linkage), n_objects, height);
 }
 
 } // namespace trex::ml_methods::clustering::hierarchical::agglomerative

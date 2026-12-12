@@ -58,6 +58,12 @@ namespace model_selection {
  *   is omitted — it is only active when `y` is (nearly) orthogonal to `X`, in
  *   which case this class throws.
  *
+ *   **Constant columns**: a column whose L2 norm after centering lies below 1e-10
+ *   times the largest column norm keeps the scale 1, on the full data and in every
+ *   fold, so it is centered and not divided. The bound is relative and fixed, and
+ *   no getter names such a column. The scalers take an absolute bound from the
+ *   caller and name the columns (get_dropped_indices()).
+ *
  *   **Public interface**:
  *   `fit()`, `get_cv_min()`, `get_cv_1se()`, `get_lambdas()`, `get_cv_mse()`, `get_cv_sem()`,
  *   `get_index_min()`, `get_index_1se()`.
@@ -72,9 +78,6 @@ namespace model_selection {
 class RidgeCV {
 
 public:
-
-    /** @brief Default constructor */
-    RidgeCV() = default;
 
     /**
      * @brief Choose the fold engine.
@@ -97,7 +100,7 @@ public:
      *
      * @throws std::invalid_argument if n_threads < 1.
      */
-    explicit RidgeCV(bool low_memory, int n_threads = ::trex::utils::openmp::get_num_threads())
+    explicit RidgeCV(bool low_memory = false, int n_threads = ::trex::utils::openmp::get_num_threads())
         : low_memory_(low_memory) {
         set_num_threads(n_threads);
     }
@@ -138,13 +141,14 @@ public:
      *                               `n_lambda <= 0`, or `lambda_ratio <= 0`.
      * @throws std::runtime_error    if `y` is (nearly) orthogonal to `X`, or if
      *                               a training fold has numerically zero rank.
+     * @return This object, so that calls chain.
      */
-    void fit(Eigen::Ref<const Eigen::MatrixXd> X,
-             Eigen::Ref<const Eigen::VectorXd> y,
-             int n_folds           = 10,
-             Eigen::Index n_lambda = 100,
-             double lambda_ratio   = 1000.0,
-             unsigned int seed     = 0) {
+    RidgeCV& fit(Eigen::Ref<const Eigen::MatrixXd> X,
+                 Eigen::Ref<const Eigen::VectorXd> y,
+                 int n_folds           = 10,
+                 Eigen::Index n_lambda = 100,
+                 double lambda_ratio   = 1000.0,
+                 unsigned int seed     = 0) {
 
         // Eigen's products run on this object's budget for the scope of the fit
         ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
@@ -454,6 +458,7 @@ public:
         idx_1se_ = k_1se;
 
         fitted_ = true;
+        return *this;
     }
 
     // public member accessors

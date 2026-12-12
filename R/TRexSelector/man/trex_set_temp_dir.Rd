@@ -2,15 +2,19 @@
 % Please edit documentation in R/utils.R
 \name{trex_set_temp_dir}
 \alias{trex_set_temp_dir}
+\alias{trex_get_temp_dir}
 \title{Directory of the temporary files}
 \usage{
 trex_set_temp_dir(temp_dir)
+
+trex_get_temp_dir()
 }
 \arguments{
 \item{temp_dir}{A single character string, the path of the directory.}
 }
 \value{
-Invisibly, \code{NULL}.
+\code{trex_set_temp_dir()}: invisibly, \code{NULL}.
+\code{trex_get_temp_dir()}: the directory in use, a character string.
 }
 \description{
 The memory-mapped dummy matrices of
@@ -20,11 +24,13 @@ At load time the package puts them under the temporary directory of the
 R session, \code{tempdir()}. \code{trex_set_temp_dir()} moves them to
 another directory for this session, for example to a volume with more
 free space. A directory that does not exist is refused with an error,
-and \code{trex_set_temp_dir(tempdir())} returns to the default of the
-package.
+and so is an empty string. \code{trex_set_temp_dir(tempdir())} returns
+to the default of the package, and \code{trex_get_temp_dir()} tells the
+directory in use.
 }
 \examples{
 trex_set_temp_dir(tempdir())
+trex_get_temp_dir()
 }
 \seealso{
 Other memory-mapped matrices:

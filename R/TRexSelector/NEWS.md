@@ -28,7 +28,7 @@
   replaced `tol <= 0` and `NaN` by machine epsilon without a word, while its solvers ran with the value as
   given, and `set_tolerance()` took any number.
 * The warning for dummy columns of near-zero scale no longer depends on `verbose`. It comes once per call
-  and names the number of such columns and the first of them.
+  and names the number of such columns and the first of them, counted from 1.
 * The voting grid of the selectors ends at its last level below 1, `1 - 1/K` for an even `K` (0.95 for the
   default `K = 20`), as in the T-Rex paper. Up to 2.0.3 it closed with the level `1 - .Machine$double.eps`,
   and the 1.x versions did so for an even `K`. A selection of the variables that all `K` random experiments
@@ -265,6 +265,20 @@
   `trex_spca_control()`. The C++ library and the Python package refuse it in the constructor as well.
 * `trex_dummy_distribution()` stops on a parameter that its type does not read, such as `a` for
   `"NORMAL"`, and names the parameters that the type reads. 2.0.3 kept such a parameter without a word.
+* The methods `$transform_inplace()`, `$inverse_transform_inplace()` and `$fit_transform_inplace()` of
+  `ml_zscore_scaler()` and `ml_lp_norm_scaler()` write into their argument and return nothing of it.
+  `$fit_transform_inplace()` returns the scaler invisibly, and the other two return `NULL` invisibly, as in
+  the C++ library and the Python package. 2.0.3 returned the scaled matrix, so `X <- scaler$transform_inplace(X)`
+  must become `scaler$transform_inplace(X)`. The three methods stop for an input that cannot be written in
+  place, such as a matrix in integer storage or a data frame. 2.0.3 scaled a copy of such an input and
+  returned it, while the object of the caller stayed unscaled. `$transform()`, `$fit_transform()` and
+  `$inverse_transform()` take such an input and return a scaled copy.
+* `$get_centers()`, `$get_scales()` and `$get_dropped_indices()` of the two scalers stop before `$fit()`
+  with "ZScoreScaler: get_centers() called before fit()." and the class `std::logic_error`, as in the C++
+  library and the Python package. 2.0.3 returned an empty vector.
+* `ml_agglomerative_cluster()` stops for `use_memory_mapping = FALSE` when `data` is a memory-mapped matrix,
+  because the distances of such a matrix stay in a memory-mapped file. The default counts as `TRUE` for such
+  an input. 2.0.3 ignored the argument then. The Python package refuses it in the same words.
 
 ## Fixed
 
@@ -399,6 +413,11 @@
   indices of 0 or more. Got: NA at position 2". In 2.0.3 such an index went through a conversion that C++
   leaves undefined. On an Apple silicon Mac it was read as the index 0, so `trex_fdp(c(NA, -5, 0), 0)`
   returned 0 without an error.
+* An error of `ml_agglomerative_cluster()` speaks of the matrix as it was passed. An entry that is not
+  finite is named by its row and its column, counted from 1, such as "data[4, 2] is not finite". 2.0.3 named
+  the same entry "row 1, column 3", with the row and the column exchanged and counted from 0. A matrix with
+  one row stops with "data must have at least 2 rows, the objects to cluster", where 2.0.3 asked for "at
+  least 2 columns".
 * `tsolver_ienet()` and `tsolver_ienet_aug()` check `groups` in the terms of R, as the selectors do. The
   groups are numbered 1 to M without gaps, with one whole number per variable, and other numbers stop with
   an error that names this rule. In 2.0.3 the texts counted from 0, as the C++ library does. Groups that
@@ -422,7 +441,15 @@
   `trex_control(use_memory_mapping = TRUE)` and the memory-mapped distance matrices of the clustering,
   from `tempdir()` to another directory, for example to a volume with more free space. The C++ library
   (`TempDirManager::set_custom_temp_dir()`) and the Python package (`trexselector.utils.set_temp_dir()`)
-  have the same setter. A directory that does not exist is refused at once, with an error that names it.
+  have the same setter. A directory that does not exist is refused at once, with an error that names it,
+  and so is an empty string, which the library reads as the default of the system and not of the package.
+  `trex_get_temp_dir()` tells the directory in use, as `trexselector.utils.get_temp_dir()` does in Python.
+* `ml_cut_tree_by_height()` cuts a linkage matrix at a height. The merges up to this distance are kept, and
+  the result holds the cluster of each object. The height is on the scale of the third column of the
+  linkage matrix. The C++ library and the Python package have the same function, `cut_tree_by_height()`.
+* `trex_library_version()` tells the version of the C++ library that the package is built from, which
+  differs from the version of the package. The Python package tells it with
+  `trexselector.utils.library_version()`, and the C++ library with `trex::utils::library_version()`.
 * `options(TRexSelector.old_names = "error")` makes a call under a deprecated name stop instead of warn,
   which finds the old names of a script. The default is `"warn"`.
 * The memory-mapped matrix has six more functions, which the C++ library and the Python package have as
