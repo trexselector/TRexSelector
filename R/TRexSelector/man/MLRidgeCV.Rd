@@ -222,7 +222,7 @@ not modify \code{X}).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The object, invisibly.
   }
 }
 
@@ -237,7 +237,9 @@ not modify \code{X}).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The lambda, a single number on the scale of the grid of \code{get_lambdas()}. It is not the
+\code{lambda2} of a T-Rex selector: T-Rex+GVS multiplies the pick of its rule by \code{p / 2} to
+get its \code{lambda2}, and by \code{n - 1} as well under \code{scaling_mode = "ZSCORE"}.
   }
 }
 
@@ -267,7 +269,7 @@ not modify \code{X}).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The lambda, a single number on the scale of \code{get_cv_min()}.
   }
 }
 
@@ -297,7 +299,7 @@ not modify \code{X}).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The position of that lambda in \code{get_lambdas()}, counted from 1.
   }
 }
 
@@ -327,7 +329,7 @@ not modify \code{X}).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The position of that lambda in \code{get_lambdas()}, counted from 1.
   }
 }
 
@@ -372,7 +374,7 @@ not modify \code{X}).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    A numeric vector with the mean CV error of each lambda of \code{get_lambdas()}.
   }
 }
 
@@ -402,7 +404,7 @@ not modify \code{X}).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    A numeric vector with the standard error of the mean CV error of each lambda.
   }
 }
 

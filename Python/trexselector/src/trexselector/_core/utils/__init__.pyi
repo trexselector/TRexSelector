@@ -8,11 +8,13 @@ import typing
 __all__: list[str] = ['AccessMode', 'MemoryMappedMatrix', 'MemoryMappedMatrixInfo', 'READ_ONLY', 'READ_WRITE', 'get_max_threads', 'get_num_threads', 'get_temp_dir', 'library_version', 'set_num_threads', 'set_temp_dir']
 class AccessMode:
     """
+    Access mode of a MemoryMappedMatrix.
+
     Members:
 
-      READ_ONLY
+      READ_ONLY : Open the file in read-only mode.
 
-      READ_WRITE
+      READ_WRITE : Open the file in read-write mode.
     """
     READ_ONLY: typing.ClassVar[AccessMode]  # value = <AccessMode.READ_ONLY: 0>
     READ_WRITE: typing.ClassVar[AccessMode]  # value = <AccessMode.READ_WRITE: 1>

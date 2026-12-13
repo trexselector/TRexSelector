@@ -13,7 +13,12 @@
 #'   \code{NULL} invisibly and \code{fit_transform_inplace()} the scaler, as
 #'   the C++ library and the Python package do. \code{transform()},
 #'   \code{fit_transform()} and \code{inverse_transform()} take any numeric
-#'   input and return a scaled copy. \code{X} may also be an
+#'   input and return a scaled copy. An in-place method writes into the memory
+#'   of the matrix, so every name of that matrix changes: after
+#'   \code{Y <- X} it scales \code{Y} as well, and a matrix that a function
+#'   received as an argument is scaled for its caller. Copy first, for example
+#'   with \code{X + 0}, where the unscaled matrix is still needed. \code{X} may
+#'   also be an
 #'   \code{mmap_matrix} created by \code{\link{mem_matrix}} /
 #'   \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 #'   bound zero-copy through the same Eigen map interface and modified in
@@ -118,7 +123,7 @@
     #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
     #'   The old name is deprecated and warns.
     #'
-    #' @return Value.
+    #' @return The scaler, invisibly.
     fit = function(X, thresh = 1e-12, ...) {
       thresh <- .old_argument("MLZScoreScaler$fit", sys.call(), list(...), thresh)
       if (inherits(X, "mmap_matrix")) {
@@ -185,7 +190,7 @@
 
     #' @description Check if scaler is fitted.
     #'
-    #' @return Value.
+    #' @return \code{TRUE} if the scaler has been fitted.
     is_fitted = function() {
       zscore_scaler_is_fitted(private$cpp_ptr)
     },
@@ -201,28 +206,30 @@
 
     #' @description Check if scaler centers data.
     #'
-    #' @return Value.
+    #' @return \code{TRUE} if the scaler centers the columns.
     get_center = function() {
       zscore_scaler_get_center(private$cpp_ptr)
     },
 
     #' @description Check if scaler scales data to unit variance.
     #'
-    #' @return Value.
+    #' @return \code{TRUE} if the scaler scales the columns.
     get_scale = function() {
       zscore_scaler_get_scale(private$cpp_ptr)
     },
 
     #' @description Get the learned centers (column means).
     #'
-    #' @return Value.
+    #' @return A numeric vector with the center of each column (zeros if \code{center} is off).
+    #'   Stops before \code{fit()}.
     get_centers = function() {
       zscore_scaler_get_centers(private$cpp_ptr)
     },
 
     #' @description Get the learned scales (standard deviations).
     #'
-    #' @return Value.
+    #' @return A numeric vector with the scale factor of each column (ones if \code{scale} is off).
+    #'   Stops before \code{fit()}.
     get_scales = function() {
       zscore_scaler_get_scales(private$cpp_ptr)
     },
@@ -231,7 +238,7 @@
     #'
     #' @param filename String path to save output.
     #'
-    #' @return Value.
+    #' @return The scaler, invisibly.
     save = function(filename) {
       if (!is.character(filename) || length(filename) != 1) {
         stop("filename must be a single string.")
@@ -244,7 +251,7 @@
     #'
     #' @param filename String path to load input from.
     #'
-    #' @return Value.
+    #' @return The scaler, invisibly.
     load = function(filename) {
       if (!is.character(filename) || length(filename) != 1) {
         stop("filename must be a single string.")
@@ -298,7 +305,12 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 #'   \code{NULL} invisibly and \code{fit_transform_inplace()} the scaler, as
 #'   the C++ library and the Python package do. \code{transform()},
 #'   \code{fit_transform()} and \code{inverse_transform()} take any numeric
-#'   input and return a scaled copy. \code{X} may also be an
+#'   input and return a scaled copy. An in-place method writes into the memory
+#'   of the matrix, so every name of that matrix changes: after
+#'   \code{Y <- X} it scales \code{Y} as well, and a matrix that a function
+#'   received as an argument is scaled for its caller. Copy first, for example
+#'   with \code{X + 0}, where the unscaled matrix is still needed. \code{X} may
+#'   also be an
 #'   \code{mmap_matrix} created by \code{\link{mem_matrix}} /
 #'   \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 #'   bound zero-copy through the same Eigen map interface and modified in
@@ -405,7 +417,7 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #' @param ... Takes the old name \code{threshold} of the argument \code{thresh} for one release.
     #'   The old name is deprecated and warns.
     #'
-    #' @return Value.
+    #' @return The scaler, invisibly.
     fit = function(X, thresh = 1e-12, ...) {
       thresh <- .old_argument("MLLpNormScaler$fit", sys.call(), list(...), thresh)
       if (inherits(X, "mmap_matrix")) {
@@ -472,7 +484,7 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 
     #' @description Check if scaler is fitted.
     #'
-    #' @return Value.
+    #' @return \code{TRUE} if the scaler has been fitted.
     is_fitted = function() {
       lpnorm_scaler_is_fitted(private$cpp_ptr)
     },
@@ -488,28 +500,30 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
 
     #' @description Get the learned centers (column means).
     #'
-    #' @return Value.
+    #' @return A numeric vector with the center of each column (zeros if \code{center} is off).
+    #'   Stops before \code{fit()}.
     get_centers = function() {
       lpnorm_scaler_get_centers(private$cpp_ptr)
     },
 
     #' @description Get the learned scales.
     #'
-    #' @return Value.
+    #' @return A numeric vector with the scale factor of each column (ones if \code{scale} is off).
+    #'   Stops before \code{fit()}.
     get_scales = function() {
       lpnorm_scaler_get_scales(private$cpp_ptr)
     },
 
     #' @description Check if scaler centers data.
     #'
-    #' @return Value.
+    #' @return \code{TRUE} if the scaler centers the columns.
     get_center = function() {
       lpnorm_scaler_get_center(private$cpp_ptr)
     },
 
     #' @description Check if scaler scales data to unit norm.
     #'
-    #' @return Value.
+    #' @return \code{TRUE} if the scaler scales the columns.
     get_scale = function() {
       lpnorm_scaler_get_scale(private$cpp_ptr)
     },
@@ -525,7 +539,7 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #'
     #' @param filename String path to save output.
     #'
-    #' @return Value.
+    #' @return The scaler, invisibly.
     save = function(filename) {
       if (!is.character(filename) || length(filename) != 1) {
         stop("filename must be a single string.")
@@ -538,7 +552,7 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #'
     #' @param filename String path to load input from.
     #'
-    #' @return Value.
+    #' @return The scaler, invisibly.
     load = function(filename) {
       if (!is.character(filename) || length(filename) != 1) {
         stop("filename must be a single string.")
@@ -678,7 +692,7 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
     #' @param lambda_ratio Ratio of max to min lambda (default 1000).
     #' @param seed Random seed for CV splits (default 0), a whole number from 0 to 4294967295.
     #'
-    #' @return Value.
+    #' @return The object, invisibly.
     fit = function(X, y, n_folds = 10, n_lambda = 100, lambda_ratio = 1000.0, seed = 0) {
       if (inherits(X, "mmap_matrix")) {
         stopifnot(is.numeric(y))
@@ -696,7 +710,9 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
 
     #' @description Get lambda that minimizes CV error.
     #'
-    #' @return Value.
+    #' @return The lambda, a single number on the scale of the grid of \code{get_lambdas()}. It is not the
+    #'   \code{lambda2} of a T-Rex selector: T-Rex+GVS multiplies the pick of its rule by \code{p / 2} to
+    #'   get its \code{lambda2}, and by \code{n - 1} as well under \code{scaling_mode = "ZSCORE"}.
     get_cv_min = function() {
       ridge_cv_min(private$cpp_ptr)
     },
@@ -711,7 +727,7 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
 
     #' @description Get 1SE rule lambda.
     #'
-    #' @return Value.
+    #' @return The lambda, a single number on the scale of \code{get_cv_min()}.
     get_cv_1se = function() {
       ridge_cv_1se(private$cpp_ptr)
     },
@@ -726,7 +742,7 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
 
     #' @description Get index of minimum CV error.
     #'
-    #' @return Value.
+    #' @return The position of that lambda in \code{get_lambdas()}, counted from 1.
     get_index_min = function() {
       # Add 1 since R is 1-indexed
       ridge_cv_index_min(private$cpp_ptr) + 1L
@@ -742,7 +758,7 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
 
     #' @description Get index of 1SE rule lambda.
     #'
-    #' @return Value.
+    #' @return The position of that lambda in \code{get_lambdas()}, counted from 1.
     get_index_1se = function() {
       # Add 1 since R is 1-indexed
       ridge_cv_index_1se(private$cpp_ptr) + 1L
@@ -765,7 +781,7 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
 
     #' @description Get the CV mean squared errors for each lambda.
     #'
-    #' @return Value.
+    #' @return A numeric vector with the mean CV error of each lambda of \code{get_lambdas()}.
     get_cv_mse = function() {
       ridge_cv_get_cv_errors(private$cpp_ptr)
     },
@@ -780,7 +796,7 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
 
     #' @description Get the standard error of the CV errors.
     #'
-    #' @return Value.
+    #' @return A numeric vector with the standard error of the mean CV error of each lambda.
     get_cv_sem = function() {
       ridge_cv_get_cv_std(private$cpp_ptr)
     },
@@ -1292,7 +1308,10 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
     },
 
     #' @description Lambda that minimizes the mean CV error.
-    #' @return Scalar numeric.
+    #' @return Scalar numeric, on the scale of glmnet. At \code{alpha = 0} the same holds as for
+    #'   \code{MLRidgeCV}: it is not the \code{lambda2} of a T-Rex selector, and T-Rex+GVS multiplies
+    #'   the pick of its rule by \code{p / 2} to get its \code{lambda2}, and by \code{n - 1} as well
+    #'   under \code{scaling_mode = "ZSCORE"}.
     get_cv_min = function() {
       enet_cv_min(private$cpp_ptr)
     },
@@ -1306,7 +1325,7 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
     },
 
     #' @description Largest lambda within one SE of the minimum (1SE rule).
-    #' @return Scalar numeric.
+    #' @return Scalar numeric, on the scale of \code{get_cv_min()}.
     get_cv_1se = function() {
       enet_cv_1se(private$cpp_ptr)
     },

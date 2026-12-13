@@ -473,14 +473,16 @@ public:
     /** @brief Per-lambda standard error of the CV-MSE mean across folds. */
     const Eigen::VectorXd& get_cv_sem() const { check_fitted("get_cv_sem"); return cv_sem_; }
 
-    /** @brief Lambda minimising the mean CV-MSE (glmnet's `lambda.min`). */
+    /** @brief Lambda minimising the mean CV-MSE (glmnet's `lambda.min`), on the scale of the grid
+     *  of get_lambdas(). It is not the lambda2 of a T-Rex selector: T-Rex+GVS multiplies the pick
+     *  of its rule by p / 2 to get its lambda2, and by n - 1 as well under ScalingMode::ZSCORE. */
     double get_cv_min() const {
         check_fitted("get_cv_min");
         return lambdas_(idx_min_);
     }
 
     /** @brief Largest lambda whose mean CV-MSE is within one SE of the CV-min
-     *         (glmnet's `lambda.1se`).
+     *         (glmnet's `lambda.1se`), on the scale of get_cv_min().
      */
     double get_cv_1se() const {
         check_fitted("get_cv_1se");

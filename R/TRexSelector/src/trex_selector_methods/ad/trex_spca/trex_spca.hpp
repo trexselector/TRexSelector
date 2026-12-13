@@ -117,6 +117,12 @@ struct TRexSPCAResult {
  *        on one level.
  * @details The selector centers X in every run, so its T-Rex+GVS runs always take centered
  *  data and `precentered` of the base control has no effect here.
+ *  `solver_type` is TENET_AUG (the default) or TENET, and any other solver is refused.
+ *  Three inherited settings follow a rule of the selector. `gvs_type` must be GVSType::EN
+ *  (the default), because the method is defined on the elastic net. `lambda2_method` is
+ *  CV_1SE_CCD (the default), CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD, and the rules of the
+ *  informed elastic net (CV_*_IEN_CCD and CV_*_TIK_SVD) are refused. The L-loop strategies
+ *  PERMUTATION and PERMUTATION_SEEDED of `lloop_strategy` are refused.
  */
 struct TRexSPCAControl : tg::TRexGVSControl {
 

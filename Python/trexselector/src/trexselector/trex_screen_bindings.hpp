@@ -113,9 +113,10 @@ inline void bind_trex_screen(py::module& m) {
     py::class_<TRexScreeningControl, TRexControl> screening_control_class(
         m, "TRexScreeningControl",
         "Control parameters for "
-        "TRexScreeningSelector: the settings of TRexControl and the screening settings on one level. Two base "
+        "TRexScreeningSelector: the settings of TRexControl and the screening settings on one level. Three base "
         "settings follow a rule of the selector: max_dummy_multiplier is pinned to 1, because the screening runs "
-        "with exactly L = p dummies, and the L-loop strategies HCONCAT and SKIPL are refused.");
+        "with exactly L = p dummies, the L-loop strategies HCONCAT and SKIPL are refused, and tFDR has no "
+        "effect, because the screening estimates the FDR.");
     screening_control_class
         .def(py::init<>())
         .def_readwrite("use_bootstrap_ci", &TRexScreeningControl::use_bootstrap_ci, "Whether the "
@@ -141,7 +142,7 @@ inline void bind_trex_screen(py::module& m) {
             "TREX_DA_EQUI and TREX_DA_BLOCK_EQUI: the filter is skipped when abs(corr_coef) does not exceed the "
             "threshold, range [0, 1].")
         .def_readwrite("corr_coef",   &TRexScreeningControl::corr_coef,   "Correlation coefficient of the "
-            "dependency-aware variants; setting the parameter to -2 estimates it from the data. The variants use the "
+            "dependency-aware variants; -2 (default) estimates it from the data. The variants use the "
             "magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced "
             "by the estimate.")
         .def_readwrite("n_blocks",   &TRexScreeningControl::n_blocks,   "Number of blocks of "

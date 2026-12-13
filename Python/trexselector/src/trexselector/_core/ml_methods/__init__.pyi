@@ -105,11 +105,11 @@ class ElasticNetCV:
         """
     def get_cv_1se(self) -> float:
         """
-        Largest lambda within 1 SE of the min.
+        Largest lambda within 1 SE of the min, on the scale of get_cv_min().
         """
     def get_cv_min(self) -> float:
         """
-        lambda minimizing mean CV MSE.
+        lambda minimizing mean CV MSE, on the scale of glmnet. At alpha = 0 the same holds as for RidgeCV: it is not the lambda2 of a T-Rex selector, and T-Rex+GVS multiplies the pick of its rule by p / 2 to get its lambda2, and by n - 1 as well under ScalingMode.ZSCORE.
         """
     def get_cv_mse(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -178,35 +178,58 @@ class LpNormScaler:
         Fit on X, then return a normalized copy (any memory order; X unchanged).
         """
     def fit_transform_inplace(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], thresh: typing.SupportsFloat | typing.SupportsIndex = 1e-12) -> LpNormScaler:
-        ...
+        """
+        Fit on X, then scale it in place, and return the scaler. X is a writeable Fortran-ordered float64 array.
+        """
     def get_center(self) -> bool:
-        ...
+        """
+        Whether the columns are centered.
+        """
     def get_centers(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        ...
+        """
+        The centers of the columns (zeros if center is off). Raises RuntimeError before fit().
+        """
     def get_dropped_indices(self) -> list[int]:
-        ...
+        """
+        Indices of the degenerate columns, counted from 0 (empty if none): the columns whose scale statistic lies below thresh of fit(). Raises RuntimeError before fit().
+        """
     def get_norm_type(self) -> NormType:
-        ...
+        """
+        The norm of the scaler, NormType.L1 or NormType.L2.
+        """
     def get_num_threads(self) -> int:
         """
         The thread budget of the column passes.
         """
     def get_scale(self) -> bool:
-        ...
+        """
+        Whether the columns are scaled.
+        """
     def get_scales(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        ...
+        """
+        The norms of the columns (ones if scale is off). Raises RuntimeError before fit().
+        """
     def inverse_transform(self, X_scaled: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
         Return a denormalized copy of X_scaled (any memory order; input unchanged).
         """
     def inverse_transform_inplace(self, X_scaled: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
-        ...
+        """
+        Undo the scaling in place: x = x' * scale + center. X_scaled is a writeable Fortran-ordered float64 array, as transform_inplace() left it.
+        """
     def is_fitted(self) -> bool:
-        ...
+        """
+        Whether the scaler has been fitted.
+        """
     def load(self, filename: str) -> None:
-        ...
+        """
+        Load the state of a scaler from a binary file. Raises RuntimeError if the file cannot be opened,
+        holds another type of scaler or holds a scaler that is not fitted.
+        """
     def save(self, filename: str) -> None:
-        ...
+        """
+        Save the state of the scaler to a binary file. Raises RuntimeError if the file cannot be opened.
+        """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
         Set the thread budget of the column passes (>= 1).
@@ -216,14 +239,18 @@ class LpNormScaler:
         Return a normalized copy of X (any memory order accepted; X unchanged).
         """
     def transform_inplace(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
-        ...
+        """
+        Scale X in place: x' = (x - center) / scale. X is a writeable Fortran-ordered float64 array, and no copy is made.
+        """
 class NormType:
     """
+    Norm of LpNormScaler.
+
     Members:
 
-      L1
+      L1 : Sum of the absolute values.
 
-      L2
+      L2 : Euclidean norm.
     """
     L1: typing.ClassVar[NormType]  # value = <NormType.L1: 0>
     L2: typing.ClassVar[NormType]  # value = <NormType.L2: 1>
@@ -294,13 +321,25 @@ class PCA:
         write. It requires center=False and normalize=False, and restore() has nothing to undo.
         """
     def get_explained_variance(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        ...
+        """
+        Explained variance of each component, the eigenvalues of the sample covariance. Raises
+        RuntimeError before fit().
+        """
     def get_loadings(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
-        ...
+        """
+        Principal component loadings (p x M), the right singular vectors. Raises RuntimeError before
+        fit().
+        """
     def get_means(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[1, n]"]:
-        ...
+        """
+        Column means of the fitted X (zeros when center is off). Raises RuntimeError before the data
+        were preprocessed.
+        """
     def get_norms(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[1, n]"]:
-        ...
+        """
+        Column L2 norms of the fitted X (ones when normalize is off). Raises RuntimeError before the
+        data were preprocessed.
+        """
     def get_num_threads(self) -> int:
         """
         The thread budget of the matrix products.
@@ -323,6 +362,9 @@ class PCA:
         Scores of new rows (m x p) under the means, norms and loadings of the fit. The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
         """
 class PCAResult:
+    """
+    Result of PCA.fit(): the scores Z (n x M), the loadings V (p x M) and explained_variance (M).
+    """
     def __init__(self) -> None:
         ...
     @property
@@ -385,11 +427,11 @@ class RidgeCV:
         """
     def get_cv_1se(self) -> float:
         """
-        Largest lambda within 1 SE of the min.
+        Largest lambda within 1 SE of the min, on the scale of get_cv_min().
         """
     def get_cv_min(self) -> float:
         """
-        lambda minimizing mean CV MSE.
+        lambda minimizing mean CV MSE, on the scale of the grid of get_lambdas(). It is not the lambda2 of a T-Rex selector: T-Rex+GVS multiplies the pick of its rule by p / 2 to get its lambda2, and by n - 1 as well under ScalingMode.ZSCORE.
         """
     def get_cv_mse(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -464,6 +506,9 @@ class SVD:
         Set the thread budget of the matrix products (>= 1).
         """
 class SVDResult:
+    """
+    Truncated SVD of a matrix, the result of SVD.compute(): U (n x M), S (M) and V (p x M).
+    """
     def __init__(self) -> None:
         ...
     @property
@@ -504,33 +549,54 @@ class ZScoreScaler:
         Fit on X, then return a scaled copy (any memory order; X unchanged).
         """
     def fit_transform_inplace(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], thresh: typing.SupportsFloat | typing.SupportsIndex = 1e-12) -> ZScoreScaler:
-        ...
+        """
+        Fit on X, then scale it in place, and return the scaler. X is a writeable Fortran-ordered float64 array.
+        """
     def get_center(self) -> bool:
-        ...
+        """
+        Whether the columns are centered.
+        """
     def get_centers(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        ...
+        """
+        The centers of the columns (zeros if center is off). Raises RuntimeError before fit().
+        """
     def get_dropped_indices(self) -> list[int]:
-        ...
+        """
+        Indices of the degenerate columns, counted from 0 (empty if none): the columns whose scale statistic lies below thresh of fit(). Raises RuntimeError before fit().
+        """
     def get_num_threads(self) -> int:
         """
         The thread budget of the column passes.
         """
     def get_scale(self) -> bool:
-        ...
+        """
+        Whether the columns are scaled.
+        """
     def get_scales(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
-        ...
+        """
+        The scale factors of the columns (ones if scale is off). Raises RuntimeError before fit().
+        """
     def inverse_transform(self, X_scaled: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
         Return an unscaled copy of X_scaled (any memory order; input unchanged).
         """
     def inverse_transform_inplace(self, X_scaled: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
-        ...
+        """
+        Undo the scaling in place: x = x' * scale + center. X_scaled is a writeable Fortran-ordered float64 array, as transform_inplace() left it.
+        """
     def is_fitted(self) -> bool:
-        ...
+        """
+        Whether the scaler has been fitted.
+        """
     def load(self, filename: str) -> None:
-        ...
+        """
+        Load the state of a scaler from a binary file. Raises RuntimeError if the file cannot be opened,
+        holds another type of scaler or holds a scaler that is not fitted.
+        """
     def save(self, filename: str) -> None:
-        ...
+        """
+        Save the state of the scaler to a binary file. Raises RuntimeError if the file cannot be opened.
+        """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
         Set the thread budget of the column passes (>= 1).
@@ -540,6 +606,8 @@ class ZScoreScaler:
         Return a scaled copy of X (any memory order accepted; X unchanged).
         """
     def transform_inplace(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
-        ...
+        """
+        Scale X in place: x' = (x - center) / scale. X is a writeable Fortran-ordered float64 array, and no copy is made.
+        """
 L1: NormType  # value = <NormType.L1: 0>
 L2: NormType  # value = <NormType.L2: 1>

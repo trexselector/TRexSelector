@@ -246,6 +246,8 @@ using LambdaSelectionMethod [[deprecated("Use GVSLambda2Method")]] = GVSLambda2M
  * @details `solver_type` names the solver on both tracks: TENET or TENET_AUG with `GVSType::EN`,
  *  TIENET or TIENET_AUG with `GVSType::IEN`. Its default TENET stands for TIENET on the IEN track,
  *  as the default of `lambda2_method` stands for the IEN rule there. Any other solver is refused.
+ *  The L-loop strategies PERMUTATION and PERMUTATION_SEEDED of `lloop_strategy` are refused as
+ *  well, because a row permutation destroys the covariance of the dummies within a cluster.
  */
 struct TRexGVSControl : tc::TRexControl {
 
@@ -374,7 +376,8 @@ struct TRexGVSControl : tc::TRexControl {
 
     /** @brief Optional prior cluster assignment: one ID per variable (length
      *  p), numbered 0 to M - 1 without gaps. Empty (default) triggers
-     *  Route 2 (auto-cluster).
+     *  Route 2 (auto-cluster). The field of the same name of the T-Rex+DA
+     *  control has another form, a list of label vectors.
      */
     std::vector<Eigen::Index> prior_groups;
 

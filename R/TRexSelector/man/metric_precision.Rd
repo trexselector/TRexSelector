@@ -8,9 +8,12 @@
 metric_precision(selected_indices, true_support)
 }
 \arguments{
-\item{selected_indices}{Integer vector of selected indices.}
+\item{selected_indices}{Integer vector of selected indices, every index once. The functions do not
+check this. A repeated index counts once as a true positive and each time as a false positive, so
+the precision and the FDP of such a selection no longer sum to one.}
 
-\item{true_support}{Integer vector of true active indices. It is empty for the null model.}
+\item{true_support}{Integer vector of true active indices, every index once. It is empty for the
+null model.}
 }
 \value{
 The precision, a number between 0 and 1.

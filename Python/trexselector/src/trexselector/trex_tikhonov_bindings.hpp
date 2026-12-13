@@ -414,7 +414,8 @@ inline void bind_trex_tikhonov(py::module& m) {
             "variables: a 0-based group ID per variable (length p, IDs without gaps). They define the clusters of "
             "the dummies (with cluster_dummies), the penalty under GROUP_CENTERING and the count GROUP_MAJORITY of "
             "the pilot rule. Empty (default): the clusters of the dummies are found by clustering the "
-            "correlations with corr_max and hc_linkage.")
+            "correlations with corr_max and hc_linkage. prior_groups of TRexDAControl has another form, a list "
+            "of label vectors.")
         .def_readwrite("corr_max",        &tik::TRexTikhonovControl::corr_max,        "Correlation threshold "
             "of the automatic clustering (default 0.5, in [0, 1]). The dendrogram is cut at the height "
             "1 - corr_max. With Single linkage (default) no two variables of different clusters correlate above "

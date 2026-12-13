@@ -101,7 +101,8 @@ using BiobankScreenTRexResult [[deprecated("Use TRexBiobankScreeningResult")]] =
  *        the ones of the T-Rex+Screening runs and the two FDR bounds on one level.
  * @details The base settings are shared by the T-Rex+Screening runs and the fallback T-Rex
  *  runs. `use_bootstrap_ci` has no effect: the biobank screening computes the ordinary and
- *  the bootstrap variant for every phenotype.
+ *  the bootstrap variant for every phenotype. The L-loop strategies HCONCAT and SKIPL of
+ *  `lloop_strategy` are refused, as by the T-Rex+Screening selector.
  */
 struct TRexBiobankScreeningControl : ts::TRexScreeningControl {
 
@@ -110,7 +111,7 @@ struct TRexBiobankScreeningControl : ts::TRexScreeningControl {
     TRexBiobankScreeningControl() { verbose = false; }
 
     /**
-     * @brief Lower bound α_l for acceptable estimated FDR.
+     * @brief Lower bound α_l for acceptable estimated FDR (default: 0.05).
      *
      * @details If estimated FDR < α_l, power might be too low.
      *          Algorithm 1 uses this to determine whether to accept T-Rex+Screening result.
@@ -119,7 +120,7 @@ struct TRexBiobankScreeningControl : ts::TRexScreeningControl {
     double lower_bound_FDR = 0.05;
 
     /**
-     * @brief Upper bound α_u for acceptable estimated FDR.
+     * @brief Upper bound α_u for acceptable estimated FDR (default: 0.15).
      *
      * @details If estimated FDR > α_u, false discoveries might be too many.
      *          Algorithm 1 uses this to determine whether to accept T-Rex+Screening result.
@@ -374,10 +375,12 @@ public:
 
 
     /**
-     * @brief Screen every phenotype of the object, the form that the R and Python packages have.
+     * @brief Screen every phenotype of the object.
      *
      * @details Calls screen_phenotype() on an object of a response vector and
-     *          screen_phenotypes() on an object of a response matrix.
+     *          screen_phenotypes() on an object of a response matrix. The R and Python
+     *          packages name this method select() as well. They return the one result of
+     *          a response vector by itself and a list of results for a response matrix.
      *
      * @return One result per phenotype in the order of the columns of Y. An object of a
      *         response vector gives one result.

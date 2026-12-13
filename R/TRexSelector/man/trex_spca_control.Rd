@@ -96,7 +96,8 @@ system with a pure-LARS inner path that never drops variables (\code{TRUE}) inst
 the LASSO inner path that can (\code{FALSE}, default). Ignored for \code{"TENET"}.}
 
 \item{prior_groups}{Integer vector of manually specified group assignments, one entry per
-variable, numbered 1 to M without gaps (default: NULL).}
+variable, numbered 1 to M without gaps (default: NULL). The argument of the same name of
+\code{\link{trex_da_control}()} has another form, a list of label vectors.}
 
 \item{cv_n_folds}{Number of folds for the k-fold cross-validation used by the
 CV \code{lambda2_method} paths, 2 to n (default: 10, matching \code{cv.glmnet}).
@@ -214,7 +215,7 @@ ranking-noise sd. When > 0, statistically indistinguishable top
 candidates within highly correlated clusters are picked uniformly at
 random per step, restoring the within-experiment occurrence spread that
 the dependency-aware (DA) deflation relies on.
-\code{-1} (default): the selector decides. \code{TRexDASelector} runs
+\code{-1} (default): the selector decides. \code{\link{trex_da_selector}()} runs
 with 0.25, every other selector without the band. \code{0} turns the
 band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore
 the option.}
@@ -262,13 +263,16 @@ take them in their order.}
 and warn.}
 }
 \value{
-A named list for passing to \code{trex_spca_selector()}.
+A named list for \code{\link{trex_spca_selector}()}.
 }
 \description{
 Build the control list of the T-Rex sparse PCA selector (T-Rex+SPCA),
-\code{\link{TRexSPCASelector}}. It takes the arguments of \code{\link{trex_gvs_control}()} and of
+\code{\link{trex_spca_selector}()}. It takes the arguments of \code{\link{trex_gvs_control}()} and of
 \code{\link{trex_control}()} behind its own, so every setting of the T-Rex+GVS run of each
-component sits in this one list.
+component sits in this one list. The selector takes the two solvers of \code{solver_type}
+alone, and three inherited settings follow a rule of it: \code{gvs_type} and
+\code{lambda2_method} state theirs below, and the L-loop strategies "PERMUTATION" and
+"PERMUTATION_SEEDED" of \code{lloop_strategy} are refused.
 }
 \examples{
 trex_spca_control()

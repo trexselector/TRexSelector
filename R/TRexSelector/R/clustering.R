@@ -94,6 +94,14 @@ ml_distance_metric <- structure(
 #' @param metric The distance metric, one of \code{"EUCLIDEAN"}, \code{"CORRELATION"}, \code{"MANHATTAN"},
 #'   \code{"CORRELATION_LSH_FILTER"} and \code{"CORRELATION_LSH_APPROX"}, in any case (default
 #'   \code{"EUCLIDEAN"}). The integer codes 0 to 4 of the versions before warn.
+#'   \code{"EUCLIDEAN"} is the squared Euclidean distance of two rows, so the heights of the linkage are
+#'   squared distances. \code{"CORRELATION"} is one minus the absolute value of the dot product of two
+#'   rows over their norms, the correlation distance of rows that are centered, and a row of zeros has
+#'   the distance 1 to every row. \code{"MANHATTAN"} is the sum of the absolute differences of two rows.
+#'   The two LSH metrics approximate the correlation distance by locality-sensitive hashing (SimHash).
+#'   They fit data whose correlated rows form dense blocks. On chain-like data, where the correlation
+#'   decays along a sequence as in an AR(1) model, they break the clusters, and \code{"CORRELATION"}
+#'   with \code{"SINGLE"} is the choice there.
 #' @param use_memory_mapping Whether to keep the intermediate distances in memory-mapped files
 #'   (default \code{FALSE}). When \code{data} is an \code{mmap_matrix}, its distances stay in a
 #'   memory-mapped file: the default counts as \code{TRUE} then, and \code{FALSE} stops with an error,
@@ -105,7 +113,9 @@ ml_distance_metric <- structure(
 #' @param ... Takes the old name \code{use_mmap} of the argument \code{use_memory_mapping} for one
 #'   release. The old name is deprecated and warns.
 #'
-#' @return A numeric matrix representing the computed hierarchical linkage.
+#' @return The linkage matrix, with one row per merge and four columns: the two clusters that merge,
+#'   their distance and the size of the new cluster. The clusters are counted from 1: the numbers 1 to
+#'   n are the rows of \code{data}, and n + k is the cluster that merge k forms.
 #'
 #' @references
 #' R. Sibson, "SLINK: An optimally efficient algorithm for the single-link cluster method," Comput. J.,

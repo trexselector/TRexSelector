@@ -133,6 +133,7 @@ inline constexpr double DA_EXCH_TIE_ALPHA = 0.25;
 /**
  * @brief Control of the T-Rex+DA selector: the settings of the base control and the
  *        DA-specific ones on one level.
+ * @details T-Rex+DA puts no restriction on a setting of the base control.
  */
 struct TRexDAControl : tc::TRexControl {
 
@@ -140,7 +141,7 @@ struct TRexDAControl : tc::TRexControl {
     DAMethod da_method = DAMethod::BT;
 
     /** @brief Correlation coefficient for AR1/EQUI.
-     *  AUTO_ESTIMATE_CORRELATION (-2.0) = auto-estimate from X. Both methods
+     *  AUTO_ESTIMATE_CORRELATION (-2.0, the default) = auto-estimate from X. Both methods
      *  use the magnitude of a supplied coefficient. A supplied value outside
      *  [-1, 1] gives a warning and is replaced by the estimate.
      *
@@ -181,7 +182,9 @@ struct TRexDAControl : tc::TRexControl {
     std::size_t hc_grid_length = 0;
 
     /** @brief Prior grouping constraints: one or more label vectors of length p
-     *  (non-negative labels). When non-empty, the method field is ignored and
+     *  (non-negative labels, gaps allowed). The field of the same name of the
+     *  T-Rex+GVS and the T-Rex+Tikhonov control has another form, one vector
+     *  of group numbers 0 to M - 1 without gaps. When non-empty, the method field is ignored and
      *  the finest common refinement of all supplied levels becomes a hard
      *  merge CONSTRAINT on the dependency structure: hierarchical clustering
      *  (hc_linkage, correlation distance) is run WITHIN each constraint group,

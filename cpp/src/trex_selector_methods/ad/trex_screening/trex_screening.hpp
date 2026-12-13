@@ -73,7 +73,12 @@ using ScreenTRexMethod [[deprecated("Use ScreeningMethod")]] = ScreeningMethod;
 
 
 /** @brief Control of the T-Rex+Screening selector: the settings of the base control and
- *  the screening-specific ones on one level. */
+ *  the screening-specific ones on one level.
+ *  @details Three base settings follow a rule of the selector. `max_dummy_multiplier` is
+ *  pinned to 1, because the screening runs with exactly L = p dummies. The L-loop
+ *  strategies HCONCAT and SKIPL of `lloop_strategy` are refused, because they describe the
+ *  growth of the L-loop, which the screening does not have. `tFDR` has no effect, because
+ *  the screening estimates the FDR. */
 struct TRexScreeningControl : tc::TRexControl {
     /** @brief Whether the confidence-based screening (bootstrap) makes the
      *  selection (default: false). The FDR estimate stays one over the number
@@ -110,7 +115,7 @@ struct TRexScreeningControl : tc::TRexControl {
     double rho_thresh_da = 0.02;
 
     /** @brief Manually specified correlation coefficient.
-     *  AUTO_ESTIMATE_CORRELATION (−2.0) triggers automatic estimation. The
+     *  AUTO_ESTIMATE_CORRELATION (−2.0, the default) triggers automatic estimation. The
      *  dependency-aware variants use the magnitude of a supplied coefficient.
      *  A supplied value outside [−1, 1] gives a warning and is replaced by
      *  the estimate.

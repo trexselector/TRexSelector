@@ -295,6 +295,14 @@
   `ml_lp_norm_scaler()` takes a file opened `"READ_ONLY"`. `lambda2` of `tsolver_options()` is read by five
   solvers. The help of `hc_linkage` names the refusal of `"MEDIAN"` and `"CENTROID"`, the help of `lambda2`
   the warning for `0`, and the help of `corr_max` of `trex_gvs_control()` its range.
+* Help texts that left something out are completed. A control function states the rules that its selector
+  applies to the base settings, such as the L-loop strategies that `trex_gvs_selector()` and
+  `trex_screening_selector()` refuse, and it names its selector by the function. The help of
+  `ml_agglomerative_cluster()` says what each metric computes and describes the columns of the linkage
+  matrix. The methods of `ml_zscore_scaler()`, `ml_lp_norm_scaler()` and `ml_ridge_cv()` state what they
+  return, where 23 of them said "Value.". The help of `$get_cv_min()` gives the scale of the lambda, which
+  T-Rex+GVS multiplies by `p / 2`. The in-place methods of the scalers say that every name of the matrix
+  changes. The metric functions take every index once. The two forms of `prior_groups` name each other.
 * A count of a control list is checked before it reaches the library. A negative or missing `K` or
   `hc_grid_length` stops with an error that names the argument, such as "K must be a count of 0 or more. Got:
   -1". In 2.0.3 such a value went through a conversion that C++ leaves undefined. On an Apple silicon Mac

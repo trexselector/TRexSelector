@@ -9,8 +9,11 @@ import typing
 __all__: list[str] = ['AVERAGE', 'CENTROID', 'COMPLETE', 'CORRELATION', 'CORRELATION_LSH_APPROX', 'CORRELATION_LSH_FILTER', 'DistanceMetric', 'EUCLIDEAN', 'LinkageMethod', 'MANHATTAN', 'MEDIAN', 'SINGLE', 'WARD', 'WPGMA', 'agglomerative_cluster', 'cut_tree', 'cut_tree_by_height']
 class DistanceMetric:
     """
-    Pairwise distance between data columns for the agglomerative clustering: exact metrics and
-    two locality-sensitive hashing (SimHash) approximations of the correlation distance.
+    Pairwise distance between the rows of the data, the objects of the agglomerative clustering:
+    three exact metrics and two locality-sensitive hashing (SimHash) approximations of the
+    correlation distance. The approximations fit data whose correlated rows form dense blocks.
+    On chain-like data, where the correlation decays along a sequence as in an AR(1) model, they
+    break the clusters, and CORRELATION with SINGLE is the choice there.
 
     References
     ----------
@@ -26,15 +29,15 @@ class DistanceMetric:
 
     Members:
 
-      EUCLIDEAN
+      EUCLIDEAN : Squared Euclidean distance of two rows, so the heights of the linkage are squared distances (metric='sqeuclidean' of SciPy). WARD, CENTROID and MEDIAN need it, and WARD also runs on CORRELATION_LSH_APPROX.
 
-      CORRELATION
+      CORRELATION : One minus the absolute value of the dot product of two rows over their norms: the correlation distance of rows that are centered. A row of zeros has the distance 1 to every row.
 
-      MANHATTAN
+      MANHATTAN : Sum of the absolute differences of two rows.
 
-      CORRELATION_LSH_FILTER
+      CORRELATION_LSH_FILTER : The correlation distance behind a SimHash filter: two rows whose 64-bit signatures differ in more than 14 bits get the distance 1 without a dot product.
 
-      CORRELATION_LSH_APPROX
+      CORRELATION_LSH_APPROX : The correlation distance estimated from the 64-bit SimHash signatures alone, without a dot product.
     """
     CORRELATION: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.CORRELATION: 1>
     CORRELATION_LSH_APPROX: typing.ClassVar[DistanceMetric]  # value = <DistanceMetric.CORRELATION_LSH_APPROX: 4>
@@ -92,19 +95,19 @@ class LinkageMethod:
 
     Members:
 
-      WARD
+      WARD : Ward's minimum variance. Needs EUCLIDEAN or CORRELATION_LSH_APPROX.
 
-      AVERAGE
+      AVERAGE : Average linkage (UPGMA).
 
-      COMPLETE
+      COMPLETE : Complete linkage, the largest distance of two clusters.
 
-      SINGLE
+      SINGLE : Single linkage, the smallest distance of two clusters.
 
-      WPGMA
+      WPGMA : Weighted average linkage (WPGMA, McQuitty).
 
-      MEDIAN
+      MEDIAN : Median linkage (WPGMC). Needs EUCLIDEAN.
 
-      CENTROID
+      CENTROID : Centroid linkage (UPGMC). Needs EUCLIDEAN.
     """
     AVERAGE: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.AVERAGE: 1>
     CENTROID: typing.ClassVar[LinkageMethod]  # value = <LinkageMethod.CENTROID: 6>

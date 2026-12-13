@@ -794,10 +794,12 @@ inline void bind_solver_options(py::module& m) {
             "Thread budget of the solver's own passes over the design (correlation refreshes, "
             "step-length search, standardization). Default 1 (serial); a whole number of at least "
             "1. A pass splits only above about a million entries and never inside a parallel region "
-            "of the caller. The T-Rex selectors set it from max_inner_threads.")
+            "of the caller. The T-Rex selectors set it from max_inner_threads. The budget is no part of a "
+            "saved state: load() leaves the budget of the solver as it is.")
        .def_readwrite("exch_tie_alpha", &TSolverOptions::exch_tie_alpha,
-            "Exchangeable-tie band width of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS); "
-            "0 (default) = off. The path solvers and the stepwise and stagewise solvers ignore it.")
+            "Exchangeable-tie band width of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), "
+            "in units of the pairwise ranking-noise sd; 0 (default) = off. The path solvers and the stepwise and "
+            "stagewise solvers ignore it.")
        .def_readwrite("exch_tie_floor", &TSolverOptions::exch_tie_floor,
             "Minimum |correlation| for exchangeable-tie candidates in [0, 1). Default 0.5.")
        .def_readwrite("lambda2", &TSolverOptions::lambda2,
@@ -857,7 +859,7 @@ inline void bind_tsolvers_module(py::module& m) {
     py::enum_<trex::tsolvers::ad::NCGMPVariant>(m_omp, "NCGMPVariant")
         .value("LINE_SEARCH",
                trex::tsolvers::ad::NCGMPVariant::LINE_SEARCH,
-               "Computes updates using standard backtracking / exact line search.")
+               "Standard Matching Pursuit (1D projection).")
         .value("FULLY_CORRECTIVE",
               trex::tsolvers::ad::NCGMPVariant::FULLY_CORRECTIVE,
               "Computes fully corrective projections for all active set members at each step.")

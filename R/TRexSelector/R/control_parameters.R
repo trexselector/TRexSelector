@@ -37,9 +37,9 @@
 #'   runs; it solves with the standard LASSO inner path unless the optional
 #'   \code{tenet_aug_use_lars} is set. The IEN-family names "TIENET" and
 #'   "TIENET_AUG" are accepted by the parser but only dispatchable inside
-#'   \code{TRexGVSSelector} with \code{gvs_type = "IEN"}; "TIKNET" needs a
+#'   \code{\link{trex_gvs_selector}()} with \code{gvs_type = "IEN"}; "TIKNET" needs a
 #'   penalty matrix and is dispatchable only inside
-#'   \code{TRexTikhonovSelector}. The other selectors refuse both families
+#'   \code{\link{trex_tikhonov_selector}()}. The other selectors refuse both families
 #'   at construction.
 #' @param K Number of random experiments (default: 20, at least 2).
 #' @param tloop_stagnation_stop Whether to stop the T-loop on stagnation. NULL
@@ -99,7 +99,7 @@
 #'   candidates within highly correlated clusters are picked uniformly at
 #'   random per step, restoring the within-experiment occurrence spread that
 #'   the dependency-aware (DA) deflation relies on.
-#'   \code{-1} (default): the selector decides. \code{TRexDASelector} runs
+#'   \code{-1} (default): the selector decides. \code{\link{trex_da_selector}()} runs
 #'   with 0.25, every other selector without the band. \code{0} turns the
 #'   band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore
 #'   the option.
@@ -109,9 +109,9 @@
 #' @param tenet_aug_use_lars Logical, for \code{solver_type = "TENET_AUG"} in the
 #'   plain/DA/screening selectors. The default \code{FALSE} runs the
 #'   STANDARD LASSO inner path (variables can be dropped); \code{TRUE}
-#'   opts into the pure-LARS inner path that never drops variables. Inside
-#'   \code{TRexGVSSelector} use the \code{gvs_control} knob of the same
-#'   name instead. Ignored by every other solver.
+#'   opts into the pure-LARS inner path that never drops variables.
+#'   \code{\link{trex_gvs_control}()} has the argument of the same name for
+#'   \code{\link{trex_gvs_selector}()}. Ignored by every other solver.
 #' @param dummy_distribution Dummy variable distribution, created with
 #'   \code{\link{trex_dummy_distribution}} (default: standard Normal).
 #' @param scaling_mode Working-design convention, one of \code{"L2"}
@@ -145,7 +145,7 @@
 #'   \code{opt_thresh} for one release. The old names are deprecated
 #'   and warn.
 #'
-#' @return A named list for the constructors of the T-Rex selectors.
+#' @return A named list for \code{\link{trex_selector}()}.
 #'
 #' @examples
 #' trex_control()
@@ -346,7 +346,8 @@ trex_control <- function(tFDR = 0.1,
 #'
 #' @title T-Rex+DA Control Parameters
 #'
-#' @description Build a control list for the dependency-aware correction of TRexDASelector.
+#' @description Build a control list for the dependency-aware T-Rex selector,
+#'   \code{\link{trex_da_selector}()}. T-Rex+DA puts no restriction on a base setting.
 #'
 #' @param da_method Dependency model (default: "BT"). "BT", the binary tree, is made
 #'   for disjoint groups of highly correlated variables. "NN", nearest neighbors, is
@@ -381,7 +382,10 @@ trex_control <- function(tFDR = 0.1,
 #'   one for these three methods.
 #' @param prior_groups Optional prior grouping constraints: a list of integer
 #'   vectors, each of length \code{p}, giving non-negative group labels per
-#'   variable. When supplied (non-\code{NULL}, non-empty), the prior-groups
+#'   variable, where gaps are allowed. The argument of the same name of
+#'   \code{\link{trex_gvs_control}()} and \code{\link{trex_tikhonov_control}()}
+#'   has another form, one vector of group numbers 1 to M without gaps. When
+#'   supplied (non-\code{NULL}, non-empty), the prior-groups
 #'   dependency-aware path is used and \code{da_method} is ignored: the finest
 #'   common refinement of all supplied levels acts as a hard merge constraint,
 #'   hierarchical clustering (\code{hc_linkage}, correlation distance) runs
@@ -394,7 +398,7 @@ trex_control <- function(tFDR = 0.1,
 #'   selection of the methods BT, NN and prior groups. \code{"FeasibleOnly"} (default)
 #'   admits only cells whose FDP estimate holds the target. This is the rule of
 #'   Algorithm 1 of the dependency-aware T-Rex selector. \code{"RFaithful"} is
-#'   deprecated and raises a warning in \code{\link{TRexDASelector}}. It admits every
+#'   deprecated and raises a warning in \code{\link{trex_da_selector}()}. It admits every
 #'   cell with the largest selection count, also one whose FDP estimate exceeds the
 #'   target, as the 1.x versions of the package do. It is not the rule of Algorithm 1,
 #'   and the theory of the paper does not cover it. It raises the realized FDR and
@@ -407,7 +411,7 @@ trex_control <- function(tFDR = 0.1,
 #'
 #' @inheritParams trex_control
 #'
-#' @return A named list for use in TRexDASelector.
+#' @return A named list for \code{\link{trex_da_selector}()}.
 #'
 #' @examples
 #' trex_da_control()
@@ -482,10 +486,13 @@ trex_da_control <- function(tFDR = 0.1,
 #' @title T-Rex+GVS Control Parameters
 #'
 #' @description Build a control list for the grouped variable selection of
-#'   \code{\link{TRexGVSSelector}}. \code{solver_type} names the solver of
-#'   both tracks: "TENET" (default) or "TENET_AUG" for \code{gvs_type = "EN"},
-#'   "TIENET" (default) or "TIENET_AUG" for \code{gvs_type = "IEN"}. The
-#'   selector refuses a solver that does not fit the track.
+#'   \code{\link{trex_gvs_selector}()}. Two base settings follow a rule of the
+#'   selector. \code{solver_type} names the solver of both tracks: "TENET"
+#'   (default) or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or
+#'   "TIENET_AUG" for \code{gvs_type = "IEN"}, and the selector refuses a solver
+#'   that does not fit the track. The L-loop strategies "PERMUTATION" and
+#'   "PERMUTATION_SEEDED" of \code{lloop_strategy} are refused, because a row
+#'   permutation destroys the covariance of the dummies within a cluster.
 #'
 #' @param gvs_type Penalty of the grouped selection: "EN" (elastic net) or "IEN" (informed
 #'   elastic net) (default: "EN").
@@ -529,7 +536,8 @@ trex_da_control <- function(tFDR = 0.1,
 #'   (\code{FALSE}, default). This is the LARS-vs-LASSO distinction. Ignored for
 #'   \code{"TENET"} and \code{"TIENET"}.
 #' @param prior_groups Integer vector of manually specified group assignments, one entry per
-#'   variable, numbered 1 to M without gaps (default: NULL).
+#'   variable, numbered 1 to M without gaps (default: NULL). The argument of the same name of
+#'   \code{\link{trex_da_control}()} has another form, a list of label vectors.
 #' @param group_labels Optional character vector with a name per group of \code{prior_groups}, in
 #'   the order of the group numbers. Its length must equal the number of groups. The names
 #'   are returned in the field \code{group_labels} of the selector (default: NULL).
@@ -578,7 +586,7 @@ trex_da_control <- function(tFDR = 0.1,
 #'   solver.
 #' @inheritParams trex_control
 #'
-#' @return A named list for use in TRexGVSSelector.
+#' @return A named list for \code{\link{trex_gvs_selector}()}.
 #'
 #' @examples
 #' trex_gvs_control()
@@ -693,8 +701,12 @@ trex_gvs_control <- function(tFDR = 0.1,
 #'
 #' @title T-Rex+Screening Control Parameters
 #'
-#' @description Build a control list for TRexScreeningSelector. The biobank screening takes its own
-#'   control, \code{\link{trex_biobank_screening_control}()}, which holds the same settings.
+#' @description Build a control list for \code{\link{trex_screening_selector}()}. The biobank screening
+#'   takes its own control, \code{\link{trex_biobank_screening_control}()}, which holds the same settings.
+#'   Three base settings follow a rule of the selector: \code{tFDR} has no effect, because the screening
+#'   estimates the FDR, \code{max_dummy_multiplier} is pinned to 1, because the screening runs with one
+#'   dummy per variable, and the L-loop strategies "HCONCAT" and "SKIPL" of \code{lloop_strategy} are
+#'   refused.
 #'   \code{trex_screen_control()} is the old name of this function. It is deprecated, warns and calls
 #'   \code{trex_screening_control()}.
 #'
@@ -744,7 +756,7 @@ trex_gvs_control <- function(tFDR = 0.1,
 #' @param max_dummy_multiplier Not used: the screening runs with one dummy per variable.
 #' @inheritParams trex_control
 #'
-#' @return A named list for use in TRexScreeningSelector.
+#' @return A named list for \code{\link{trex_screening_selector}()}.
 #'
 #' @examples
 #' trex_screening_control()
@@ -817,8 +829,10 @@ trex_screening_control <- function(tFDR = 0.1,
 #'
 #' @title T-Rex Biobank Screening Control Parameters
 #'
-#' @description Build a control list for TRexBiobankScreeningSelector: the accepted range of the
-#'   FDR estimate of the screening, the settings of the screening and the base settings.
+#' @description Build a control list for \code{\link{trex_biobank_screening_selector}()}: the accepted
+#'   range of the FDR estimate of the screening, the settings of the screening and the base settings.
+#'   The L-loop strategies "HCONCAT" and "SKIPL" of \code{lloop_strategy} are refused, as by
+#'   \code{\link{trex_screening_selector}()}.
 #'   \code{trex_biobank_control()} is the old name of this function, with its arguments of 2.0.3
 #'   (\code{lower_bound_FDR}, \code{upper_bound_FDR}, \code{target_FDR_trex}) in their order. It is
 #'   deprecated, warns and calls \code{trex_biobank_screening_control()}.
@@ -844,7 +858,7 @@ trex_screening_control <- function(tFDR = 0.1,
 #' @inheritParams trex_screening_control
 #' @inheritParams trex_control
 #'
-#' @return A named list for use in TRexBiobankScreeningSelector.
+#' @return A named list for \code{\link{trex_biobank_screening_selector}()}.
 #'
 #' @examples
 #' trex_biobank_screening_control()
@@ -1003,10 +1017,14 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'
 #' @title T-Rex+Tikhonov Control Parameters
 #'
-#' @description Build the control list of \code{\link{TRexTikhonovSelector}}, the
+#' @description Build the control list of \code{\link{trex_tikhonov_selector}()}, the
 #'   T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov). The list
 #'   carries the penalty, the rule that chooses its weight \code{lambda2}, and
-#'   how the dummies are drawn. The help of the class describes the method.
+#'   how the dummies are drawn. The help of the class
+#'   \code{\link{TRexTikhonovSelector}} describes the method. Two base settings
+#'   follow a rule of the selector: \code{solver_type} has to be "TIKNET", and the
+#'   L-loop strategies "PERMUTATION" and "PERMUTATION_SEEDED" of
+#'   \code{lloop_strategy} are refused while \code{cluster_dummies} is on.
 #'
 #' @param tikhonov_K Penalty matrix K (p x p), symmetric and positive
 #'   semi-definite: a base \code{matrix} or a sparse \code{Matrix::dgCMatrix}.
@@ -1106,7 +1124,7 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'   picked lambda2 with the same seed. \code{TRUE}: the pilot uses the first
 #'   dummy block of the main strategy (not with the PERMUTATION strategies).
 #' @param cluster_dummies Logical (default \code{TRUE}): draw the dummies per
-#'   cluster of correlated variables, as in \code{\link{TRexGVSSelector}}.
+#'   cluster of correlated variables, as \code{\link{trex_gvs_selector}()} does.
 #'   \code{FALSE} gives i.i.d. dummies, for validation runs only: with an
 #'   informed K they deform the exchangeability of dummies and null variables
 #'   that the FDR calibration relies on.
@@ -1116,7 +1134,8 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'   penalty under \code{"GROUP_CENTERING"} and the count
 #'   \code{"GROUP_MAJORITY"} of the pilot rule. \code{NULL} (default): the
 #'   clusters of the dummies are found by clustering the correlations with
-#'   \code{corr_max} and \code{hc_linkage}.
+#'   \code{corr_max} and \code{hc_linkage}. The argument of the same name of
+#'   \code{\link{trex_da_control}()} has another form, a list of label vectors.
 #' @param corr_max Correlation threshold of the automatic clustering, between
 #'   0 and 1 (default: 0.5). The dendrogram is cut at the height
 #'   \code{1 - corr_max}. With "single" linkage (default) no two variables of
@@ -1139,7 +1158,7 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'   Tikhonov selector, which refuses any other.
 #' @inheritParams trex_control
 #'
-#' @return A named list for use in \code{\link{TRexTikhonovSelector}}.
+#' @return A named list for \code{\link{trex_tikhonov_selector}()}.
 #'
 #' @examples
 #' trex_tikhonov_control(tikhonov_K = diag(10))

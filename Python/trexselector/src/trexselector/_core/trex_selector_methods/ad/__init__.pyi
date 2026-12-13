@@ -1458,7 +1458,7 @@ class TRexControl:
     @property
     def dummy_distribution(self) -> DummyDistribution:
         """
-        Distribution used to generate dummy variables.
+        Distribution used to generate dummy variables (default: DummyDistribution.normal(), the standard normal).
         """
     @dummy_distribution.setter
     def dummy_distribution(self, arg0: DummyDistribution) -> None:
@@ -1546,7 +1546,7 @@ class TRexControl:
     @property
     def solver_type(self) -> TSolverType:
         """
-        Solver of the random experiments (default TLARS).
+        Solver of the random experiments (default TLARS). The plain selector takes every solver of TSolverType but three: TIENET and TIENET_AUG run in TRexGVSSelector with GVSType.IEN alone, and TIKNET runs in TRexTikhonovSelector alone. The other selectors refuse the three at construction.
         """
     @solver_type.setter
     def solver_type(self, arg0: TSolverType) -> None:
@@ -1632,7 +1632,7 @@ class TRexDAControl(TRexControl):
     @property
     def corr_coef(self) -> float:
         """
-        Correlation coefficient of the AR1 and EQUI methods; setting the parameter to -2 estimates it from the data. The estimate is the magnitude of the mean lag-1 Yule-Walker autocorrelation of the rows for AR1 and the mean pairwise correlation of the variables for EQUI. Both methods use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
+        Correlation coefficient of the AR1 and EQUI methods; -2 (default) estimates it from the data. The estimate is the magnitude of the mean lag-1 Yule-Walker autocorrelation of the rows for AR1 and the mean pairwise correlation of the variables for EQUI. Both methods use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
         """
     @corr_coef.setter
     def corr_coef(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -1666,7 +1666,7 @@ class TRexDAControl(TRexControl):
     @property
     def prior_groups(self) -> list[list[int]]:
         """
-        Prior grouping constraints (label vectors of length p); sub-clustering runs within their finest common refinement.
+        Prior grouping constraints (label vectors of length p); sub-clustering runs within their finest common refinement. The labels are non-negative, and gaps are allowed. prior_groups of TRexGVSControl and TRexTikhonovControl has another form, one vector of group numbers 0 to M - 1 without gaps.
         """
     @prior_groups.setter
     def prior_groups(self, arg0: collections.abc.Sequence[collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]]) -> None:
@@ -1964,7 +1964,7 @@ class TRexGVSControl(TRexControl):
     @property
     def lambda2(self) -> float:
         """
-        Ridge L2 penalty (< 0 = auto-select, 0 = pure TLASSO with a warning, > 0 = fixed). The value must be finite. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
+        Ridge L2 penalty (default -1; < 0 = auto-select, 0 = pure TLASSO with a warning, > 0 = fixed). The value must be finite. A supplied value refers to the scale of the standardized columns. Under ScalingMode.ZSCORE the columns have the squared norm n - 1, so the same shrinkage needs the value times n - 1.
         """
     @lambda2.setter
     def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -1980,7 +1980,7 @@ class TRexGVSControl(TRexControl):
     @property
     def prior_groups(self) -> list[int]:
         """
-        Manually specified group assignments: one entry per variable, numbered 0 to M - 1 without gaps. Empty (default) clusters the variables.
+        Manually specified group assignments: one entry per variable, numbered 0 to M - 1 without gaps. Empty (default) clusters the variables. prior_groups of TRexDAControl has another form, a list of label vectors.
         """
     @prior_groups.setter
     def prior_groups(self, arg0: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> None:
@@ -2341,7 +2341,7 @@ class TRexSPCASelector:
         """
 class TRexScreeningControl(TRexControl):
     """
-    Control parameters for TRexScreeningSelector: the settings of TRexControl and the screening settings on one level. Two base settings follow a rule of the selector: max_dummy_multiplier is pinned to 1, because the screening runs with exactly L = p dummies, and the L-loop strategies HCONCAT and SKIPL are refused.
+    Control parameters for TRexScreeningSelector: the settings of TRexControl and the screening settings on one level. Three base settings follow a rule of the selector: max_dummy_multiplier is pinned to 1, because the screening runs with exactly L = p dummies, the L-loop strategies HCONCAT and SKIPL are refused, and tFDR has no effect, because the screening estimates the FDR.
     """
     def __copy__(self) -> TRexScreeningControl:
         """
@@ -2380,7 +2380,7 @@ class TRexScreeningControl(TRexControl):
     @property
     def corr_coef(self) -> float:
         """
-        Correlation coefficient of the dependency-aware variants; setting the parameter to -2 estimates it from the data. The variants use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
+        Correlation coefficient of the dependency-aware variants; -2 (default) estimates it from the data. The variants use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning and is replaced by the estimate.
         """
     @corr_coef.setter
     def corr_coef(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -2849,7 +2849,7 @@ class TRexTikhonovControl(TRexControl):
     @property
     def prior_groups(self) -> list[int]:
         """
-        Groups of the variables: a 0-based group ID per variable (length p, IDs without gaps). They define the clusters of the dummies (with cluster_dummies), the penalty under GROUP_CENTERING and the count GROUP_MAJORITY of the pilot rule. Empty (default): the clusters of the dummies are found by clustering the correlations with corr_max and hc_linkage.
+        Groups of the variables: a 0-based group ID per variable (length p, IDs without gaps). They define the clusters of the dummies (with cluster_dummies), the penalty under GROUP_CENTERING and the count GROUP_MAJORITY of the pilot rule. Empty (default): the clusters of the dummies are found by clustering the correlations with corr_max and hc_linkage. prior_groups of TRexDAControl has another form, a list of label vectors.
         """
     @prior_groups.setter
     def prior_groups(self, arg0: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> None:
@@ -3016,7 +3016,7 @@ class TSolverParams:
     @property
     def exch_tie_floor(self) -> float:
         """
-        Minimum |correlation| for exchangeable-tie candidates in [0, 1), and a value outside it is clamped into the range; ignored unless exch_tie_alpha > 0.
+        Minimum |correlation| for exchangeable-tie candidates in [0, 1) (default 0.5), and a value outside it is clamped into the range; ignored unless exch_tie_alpha > 0.
         """
     @exch_tie_floor.setter
     def exch_tie_floor(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -3024,7 +3024,7 @@ class TSolverParams:
     @property
     def lambda2(self) -> float:
         """
-        L2 penalty for ENET-type solvers. T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control and not this one.
+        L2 penalty for ENET-type solvers (default 0.1). T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control and not this one.
         """
     @lambda2.setter
     def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -3032,7 +3032,7 @@ class TSolverParams:
     @property
     def ncgmp_variant(self) -> int:
         """
-        NCGMP variant: 0 = LINE_SEARCH, 1 = FULLY_CORRECTIVE.
+        NCGMP variant: 0 = LINE_SEARCH (default), 1 = FULLY_CORRECTIVE.
         """
     @ncgmp_variant.setter
     def ncgmp_variant(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -3040,7 +3040,7 @@ class TSolverParams:
     @property
     def rho_afs(self) -> float:
         """
-        Shrinkage step size for AFS solver in (0, 1].
+        Shrinkage step size for AFS solver in (0, 1] (default 0.3).
         """
     @rho_afs.setter
     def rho_afs(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:

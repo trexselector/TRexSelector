@@ -1,5 +1,5 @@
 """
-Metrics that evaluate a selection against the true support
+Metrics that evaluate a selection against the true support. The index vectors selected_indices and true_support hold every index once, and the functions do not check this. A repeated index of the selection counts once as a true positive and each time as a false positive, so the precision and the FDP of such a selection no longer sum to one.
 """
 from __future__ import annotations
 import collections.abc

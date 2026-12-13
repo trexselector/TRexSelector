@@ -211,7 +211,7 @@ inline void bind_trex_gvs(py::module& m) {
             "Linkage of the hierarchical clustering: SINGLE (default), COMPLETE, AVERAGE or WPGMA. Used when no\n"
             "groups are supplied. Ward is rejected, because the correlation distance 1 - |cor| is not "
             "Euclidean. The centroid and median linkages are rejected as well, because they are not reducible.")
-        .def_readwrite("lambda2", &TRexGVSControl::lambda2, "Ridge L2 penalty (< 0 = auto-select, 0 = "
+        .def_readwrite("lambda2", &TRexGVSControl::lambda2, "Ridge L2 penalty (default -1; < 0 = auto-select, 0 = "
             "pure TLASSO with a warning, > 0 = fixed). The value must be finite. A supplied value refers to the "
             "scale of the "
             "standardized columns. Under "
@@ -237,7 +237,8 @@ inline void bind_trex_gvs(py::module& m) {
         .def_readwrite("cv_seed", &TRexGVSControl::cv_seed, "Seed for the CV fold-permutation RNG (-1, the "
             "default, derives it from the T-Rex seed, and a value >= 0 replaces it for the folds only).")
         .def_readwrite("prior_groups", &TRexGVSControl::prior_groups, "Manually specified group assignments: "
-            "one entry per variable, numbered 0 to M - 1 without gaps. Empty (default) clusters the variables.")
+            "one entry per variable, numbered 0 to M - 1 without gaps. Empty (default) clusters the variables. "
+            "prior_groups of TRexDAControl has another form, a list of label vectors.")
         .def_readwrite("group_labels", &TRexGVSControl::group_labels, "Optional human-readable cluster names "
             "(size must equal number of clusters).")
         .def_readwrite("tenet_aug_use_lars", &TRexGVSControl::tenet_aug_use_lars, "For the augmented "

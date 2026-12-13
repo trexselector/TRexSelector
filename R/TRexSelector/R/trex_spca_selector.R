@@ -7,9 +7,12 @@
 #' @title T-Rex+SPCA Control Parameters
 #'
 #' @description Build the control list of the T-Rex sparse PCA selector (T-Rex+SPCA),
-#'   \code{\link{TRexSPCASelector}}. It takes the arguments of \code{\link{trex_gvs_control}()} and of
+#'   \code{\link{trex_spca_selector}()}. It takes the arguments of \code{\link{trex_gvs_control}()} and of
 #'   \code{\link{trex_control}()} behind its own, so every setting of the T-Rex+GVS run of each
-#'   component sits in this one list.
+#'   component sits in this one list. The selector takes the two solvers of \code{solver_type}
+#'   alone, and three inherited settings follow a rule of it: \code{gvs_type} and
+#'   \code{lambda2_method} state theirs below, and the L-loop strategies "PERMUTATION" and
+#'   "PERMUTATION_SEEDED" of \code{lloop_strategy} are refused.
 #'
 #' @param tFDR Target FDR level of each component in \code{[0, 1]} (default: 0.1).
 #' @param M Number of sparse principal components, 1 to \code{min(n, p)} (default: 2).
@@ -64,7 +67,7 @@
 #' @inheritParams trex_gvs_control
 #' @inheritParams trex_control
 #'
-#' @return A named list for passing to \code{trex_spca_selector()}.
+#' @return A named list for \code{\link{trex_spca_selector}()}.
 #'
 #' @examples
 #' trex_spca_control()

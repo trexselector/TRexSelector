@@ -133,7 +133,7 @@ inline void bind_trex_da(py::module& m) {
         .def_readwrite("da_method", &TRexDAControl::da_method, "Dependency-aware method (default: BT). Ignored\n"
             "when prior_groups is set.")
         .def_readwrite("corr_coef", &TRexDAControl::corr_coef, "Correlation coefficient of the AR1 and EQUI "
-            "methods; setting the parameter to -2 estimates it from the data. The estimate is the magnitude of "
+            "methods; -2 (default) estimates it from the data. The estimate is the magnitude of "
             "the mean lag-1 Yule-Walker autocorrelation of the rows for AR1 and the mean pairwise correlation of "
             "the variables for EQUI. Both "
             "methods use the magnitude of a supplied coefficient. Any other value outside [-1, 1] gives a warning "
@@ -156,7 +156,9 @@ inline void bind_trex_da(py::module& m) {
             "(default) or RFaithful, which is deprecated and raises a FutureWarning in TRexDASelector. Ignored by "
             "AR1 and EQUI.")
         .def_readwrite("prior_groups", &TRexDAControl::prior_groups, "Prior grouping constraints (label "
-            "vectors of length p); sub-clustering runs within their finest common refinement.");
+            "vectors of length p); sub-clustering runs within their finest common refinement. The labels are "
+            "non-negative, and gaps are allowed. prior_groups of TRexGVSControl and TRexTikhonovControl has "
+            "another form, one vector of group numbers 0 to M - 1 without gaps.");
     trex_py::def_keyword_init<TRexDAControl>(da_control_class, "TRexDAControl");
     trex_py::def_copy<TRexDAControl>(da_control_class);
 

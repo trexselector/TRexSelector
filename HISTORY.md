@@ -10,6 +10,57 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-13
 
+#### Fix: The help texts state the defaults, the rules of a control and what a value means
+
+- Step 5 of notes/plan/harmony_fixes.md, the help texts, second part: the rest of D17, D18, D19, D21 to D23,
+  D25 to D27, Q7 and Q11 (b) of notes/research/harmony_audit/OPEN_POINTS.md. 134 text places in 27 files,
+  prepared as scripts under notes/research/harmony_audit/step5b/. No behavior changes.
+- The rules of a selector stand at its control (D19, his word of 2026-12-13). The Python docstrings said
+  what a selector fixes or refuses of the base settings, and the C++ comments and the R help of the six
+  controls say it now. T-Rex+DA puts no restriction on a base setting. T-Rex+GVS and T-Rex+SPCA refuse the
+  L-loop strategies PERMUTATION and PERMUTATION_SEEDED. T-Rex+Screening pins `max_dummy_multiplier` to 1,
+  refuses HCONCAT and SKIPL and does not use `tFDR`, and the biobank screening refuses the same two
+  strategies. T-Rex+Tikhonov takes TIKNET alone and refuses the PERMUTATION strategies while
+  `cluster_dummies` is on.
+- Defaults (D18). 14 C++ comments and 8 Python docstrings state the default of their field: `lambda2`,
+  `rho_afs`, `ncgmp_variant`, `tol` and `exch_tie_floor` of the solver parameters, `corr_coef` of T-Rex+DA
+  and T-Rex+Screening, the two FDR bounds of the biobank screening, the pilot fields of T-Rex+Tikhonov,
+  `dummy_distribution` and `lambda2` of T-Rex+GVS.
+- Short texts (D17). `solver_type` of the base control names the three solvers that the plain selector
+  refuses, in C++ and Python. The C++ comment of `pilot_statistic` explains its three counts. The Python
+  texts of `NCGMPVariant.LINE_SEARCH` and `exch_tie_alpha` follow the C++ comments. R and Python say that a
+  saved solver state holds no thread budget and that `load()` leaves the budget as it is, because their
+  load runs in place.
+- The R control help names a selector by its function (D21), in 12 places and in one form of the `@return`
+  line. `trex_control()` returns a list for `trex_selector()`, because a derived selector refuses a base
+  list.
+- The clustering (D22). R and Python say what each metric computes: EUCLIDEAN is the squared distance of
+  two rows, CORRELATION one minus the absolute correlation of centered rows, and the two LSH metrics fit
+  data with dense blocks and break the clusters of chain-like data. The Python enumeration speaks of rows.
+  The R help names the four columns of the linkage matrix and counts its clusters from 1.
+- Missing help (D23), 50 places. R: the 23 `@return Value.` of the two scalers and of `MLRidgeCV`. Python:
+  the members of the two scalers, `NormType`, four getters of `PCA`, `SVDResult`, `PCAResult`, `AccessMode`
+  and the seven linkage methods.
+- The metrics take every index once (D25), on the three surfaces. A repeated index of the selection counts
+  once as a true positive and each time as a false positive.
+- The lambda of `RidgeCV` and `ElasticNetCV` is on the scale of their grid (D26), on the three surfaces.
+  T-Rex+GVS multiplies the pick of its rule by p / 2, and by n - 1 as well under ZSCORE.
+- The in-place methods of the R scalers say that every name of the matrix changes (D27). The C++ `select()`
+  of the biobank screening no longer claims the form of R and Python (Q7). The two forms of `prior_groups`
+  name each other, a list of label vectors in T-Rex+DA and one vector of group numbers in T-Rex+GVS and
+  T-Rex+Tikhonov (Q11 (b)).
+- The statements are read from the code and not run: the checks of the six selector constructors, the
+  initializers of the fields, `get_distance()` of the clustering, the archive of a solver, the conversion of
+  T-Rex+GVS (`lambda_cv * p / 2 * scale_adjust`) and the two loops of the metrics. The man pages (22) and
+  the stubs (7) are regenerated. On macOS before the round: Python 1,387 and R 4,743, all without a warning.
+  The C++ change is in comments alone.
+- Round aj on the working tree (2026-12-13, build_2026-12-13a, logs in
+  notes/tools/platform/logs_round_aj_worktree_e2e8dc91_2026-12-13) was green on all eight steps: C++ 888 of
+  888 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,743 on macOS and 4,728 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,387 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning.
+
 #### Fix: The vendor check gives one answer in every locale
 
 - `R/TRexSelector/tools/bundle_for_cran.sh` built the OBJECTS list of `src/Makevars.in` and

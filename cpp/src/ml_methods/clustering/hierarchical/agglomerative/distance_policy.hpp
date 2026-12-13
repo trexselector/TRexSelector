@@ -42,14 +42,14 @@ namespace trex::ml_methods::clustering::hierarchical::agglomerative {
  * Local Sensitivity Hashing (LSH):
  *  - Latent Factor / Dense Block Data: If your variables move together based on
  * shared latent signals (forming "dense balls" in high-dimensional space),
- * `Correlation_LSH_Approx` provides massive O(1) speedups (up to 250x) while
+ * `CORRELATION_LSH_APPROX` provides massive O(1) speedups (up to 250x) while
  * maintaining near-perfect accuracy (ARI ~ 1.0) for SLINK, UPGMA, and Complete Linkage.
  *
  *  - AR(1) / Chain-like Data: If your variables represent spatial or temporal sequences
  * where correlation decays over distance (forming continuous "strings"),
  * DO NOT USE LSH. The random hyperplanes will slice the continuous gradient,
  * creating quantization noise that completely shatters the clusters (ARI ~ 0.0).
- * Instead use exact `Correlation` combined with Single Linkage (SLINK).
+ * Instead use exact `CORRELATION` combined with Single Linkage (SLINK).
  *
  * Ward's Method: Ward's minimum variance needs Euclidean distances. CORRELATION_LSH_APPROX is
  * the one exception, because it runs Ward in a SimHash-projected Euclidean space, and

@@ -173,7 +173,7 @@ picked lambda2 with the same seed. \code{TRUE}: the pilot uses the first
 dummy block of the main strategy (not with the PERMUTATION strategies).}
 
 \item{cluster_dummies}{Logical (default \code{TRUE}): draw the dummies per
-cluster of correlated variables, as in \code{\link{TRexGVSSelector}}.
+cluster of correlated variables, as \code{\link{trex_gvs_selector}()} does.
 \code{FALSE} gives i.i.d. dummies, for validation runs only: with an
 informed K they deform the exchangeability of dummies and null variables
 that the FDR calibration relies on.}
@@ -184,7 +184,8 @@ define the clusters of the dummies (with \code{cluster_dummies}), the
 penalty under \code{"GROUP_CENTERING"} and the count
 \code{"GROUP_MAJORITY"} of the pilot rule. \code{NULL} (default): the
 clusters of the dummies are found by clustering the correlations with
-\code{corr_max} and \code{hc_linkage}.}
+\code{corr_max} and \code{hc_linkage}. The argument of the same name of
+\code{\link{trex_da_control}()} has another form, a list of label vectors.}
 
 \item{corr_max}{Correlation threshold of the automatic clustering, between
 0 and 1 (default: 0.5). The dendrogram is cut at the height
@@ -275,7 +276,7 @@ ranking-noise sd. When > 0, statistically indistinguishable top
 candidates within highly correlated clusters are picked uniformly at
 random per step, restoring the within-experiment occurrence spread that
 the dependency-aware (DA) deflation relies on.
-\code{-1} (default): the selector decides. \code{TRexDASelector} runs
+\code{-1} (default): the selector decides. \code{\link{trex_da_selector}()} runs
 with 0.25, every other selector without the band. \code{0} turns the
 band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore
 the option.}
@@ -287,9 +288,9 @@ clamped into it. Ignored unless \code{exch_tie_alpha > 0}.}
 \item{tenet_aug_use_lars}{Logical, for \code{solver_type = "TENET_AUG"} in the
 plain/DA/screening selectors. The default \code{FALSE} runs the
 STANDARD LASSO inner path (variables can be dropped); \code{TRUE}
-opts into the pure-LARS inner path that never drops variables. Inside
-\code{TRexGVSSelector} use the \code{gvs_control} knob of the same
-name instead. Ignored by every other solver.}
+opts into the pure-LARS inner path that never drops variables.
+\code{\link{trex_gvs_control}()} has the argument of the same name for
+\code{\link{trex_gvs_selector}()}. Ignored by every other solver.}
 
 \item{dummy_distribution}{Dummy variable distribution, created with
 \code{\link{trex_dummy_distribution}} (default: standard Normal).}
@@ -334,13 +335,17 @@ entropy source, and the run is not reproducible bit by bit.}
 and warn.}
 }
 \value{
-A named list for use in \code{\link{TRexTikhonovSelector}}.
+A named list for \code{\link{trex_tikhonov_selector}()}.
 }
 \description{
-Build the control list of \code{\link{TRexTikhonovSelector}}, the
+Build the control list of \code{\link{trex_tikhonov_selector}()}, the
 T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov). The list
 carries the penalty, the rule that chooses its weight \code{lambda2}, and
-how the dummies are drawn. The help of the class describes the method.
+how the dummies are drawn. The help of the class
+\code{\link{TRexTikhonovSelector}} describes the method. Two base settings
+follow a rule of the selector: \code{solver_type} has to be "TIKNET", and the
+L-loop strategies "PERMUTATION" and "PERMUTATION_SEEDED" of
+\code{lloop_strategy} are refused while \code{cluster_dummies} is on.
 }
 \examples{
 trex_tikhonov_control(tikhonov_K = diag(10))

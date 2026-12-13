@@ -155,27 +155,43 @@ inline void bind_ml_methods(py::module& m) {
             [](ZScoreScaler& self, Eigen::Ref<Eigen::MatrixXd> X) {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
             self.transform_inplace(X_map);
-        }, py::arg("X"))
+        }, py::arg("X"),
+           "Scale X in place: x' = (x - center) / scale. X is a writeable Fortran-ordered float64 array, "
+           "and no copy is made.")
         .def("inverse_transform_inplace",
             [](const ZScoreScaler& self, Eigen::Ref<Eigen::MatrixXd> X) {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
             self.inverse_transform_inplace(X_map);
-        }, py::arg("X_scaled"))
+        }, py::arg("X_scaled"),
+           "Undo the scaling in place: x = x' * scale + center. X_scaled is a writeable Fortran-ordered "
+           "float64 array, as transform_inplace() left it.")
         .def("fit_transform_inplace",
             [](ZScoreScaler& self, Eigen::Ref<Eigen::MatrixXd> X, double thresh) -> ZScoreScaler& {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
             self.fit_transform_inplace(X_map, thresh);
             return self;
         }, py::arg("X"), py::arg("thresh") = 1e-12,
-           py::return_value_policy::reference_internal)
-        .def("is_fitted", &ZScoreScaler::is_fitted)
-        .def("get_dropped_indices", &ZScoreScaler::get_dropped_indices)
-        .def("get_centers", &ZScoreScaler::get_centers)
-        .def("get_scales", &ZScoreScaler::get_scales)
-        .def("get_center", &ZScoreScaler::get_center)
-        .def("get_scale", &ZScoreScaler::get_scale)
-        .def("save", &ZScoreScaler::save, py::arg("filename"))
-        .def("load", &ZScoreScaler::load, py::arg("filename"));
+           py::return_value_policy::reference_internal,
+           "Fit on X, then scale it in place, and return the scaler. X is a writeable Fortran-ordered "
+           "float64 array.")
+        .def("is_fitted", &ZScoreScaler::is_fitted,
+             "Whether the scaler has been fitted.")
+        .def("get_dropped_indices", &ZScoreScaler::get_dropped_indices,
+             "Indices of the degenerate columns, counted from 0 (empty if none): the columns whose scale statistic "
+             "lies below thresh of fit(). Raises RuntimeError before fit().")
+        .def("get_centers", &ZScoreScaler::get_centers,
+             "The centers of the columns (zeros if center is off). Raises RuntimeError before fit().")
+        .def("get_scales", &ZScoreScaler::get_scales,
+             "The scale factors of the columns (ones if scale is off). Raises RuntimeError before fit().")
+        .def("get_center", &ZScoreScaler::get_center,
+             "Whether the columns are centered.")
+        .def("get_scale", &ZScoreScaler::get_scale,
+             "Whether the columns are scaled.")
+        .def("save", &ZScoreScaler::save, py::arg("filename"),
+             "Save the state of the scaler to a binary file. Raises RuntimeError if the file cannot be opened.")
+        .def("load", &ZScoreScaler::load, py::arg("filename"),
+             "Load the state of a scaler from a binary file. Raises RuntimeError if the file cannot be opened,\n"
+             "holds another type of scaler or holds a scaler that is not fitted.");
 
 
     /**
@@ -183,9 +199,9 @@ inline void bind_ml_methods(py::module& m) {
      *
      * @details Contains L1 (sum of absolute values) and L2 (Euclidean norm) options.
      */
-    py::enum_<LpNormScaler::NormType>(m, "NormType")
-        .value("L1", LpNormScaler::NormType::L1)
-        .value("L2", LpNormScaler::NormType::L2)
+    py::enum_<LpNormScaler::NormType>(m, "NormType", "Norm of LpNormScaler.")
+        .value("L1", LpNormScaler::NormType::L1, "Sum of the absolute values.")
+        .value("L2", LpNormScaler::NormType::L2, "Euclidean norm.")
         .export_values();
 
 
@@ -249,28 +265,45 @@ inline void bind_ml_methods(py::module& m) {
              [](LpNormScaler& self, Eigen::Ref<Eigen::MatrixXd> X) {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
             self.transform_inplace(X_map);
-        }, py::arg("X"))
+        }, py::arg("X"),
+           "Scale X in place: x' = (x - center) / scale. X is a writeable Fortran-ordered float64 array, "
+           "and no copy is made.")
         .def("inverse_transform_inplace",
              [](const LpNormScaler& self, Eigen::Ref<Eigen::MatrixXd> X) {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
             self.inverse_transform_inplace(X_map);
-        }, py::arg("X_scaled"))
+        }, py::arg("X_scaled"),
+           "Undo the scaling in place: x = x' * scale + center. X_scaled is a writeable Fortran-ordered "
+           "float64 array, as transform_inplace() left it.")
         .def("fit_transform_inplace",
              [](LpNormScaler& self, Eigen::Ref<Eigen::MatrixXd> X, double thresh) -> LpNormScaler& {
             Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
             self.fit_transform_inplace(X_map, thresh);
             return self;
         }, py::arg("X"), py::arg("thresh") = 1e-12,
-           py::return_value_policy::reference_internal)
-        .def("is_fitted", &LpNormScaler::is_fitted)
-        .def("get_dropped_indices", &LpNormScaler::get_dropped_indices)
-        .def("get_centers", &LpNormScaler::get_centers)
-        .def("get_scales", &LpNormScaler::get_scales)
-        .def("get_center", &LpNormScaler::get_center)
-        .def("get_scale", &LpNormScaler::get_scale)
-        .def("get_norm_type", &LpNormScaler::get_norm_type)
-        .def("save", &LpNormScaler::save, py::arg("filename"))
-        .def("load", &LpNormScaler::load, py::arg("filename"));
+           py::return_value_policy::reference_internal,
+           "Fit on X, then scale it in place, and return the scaler. X is a writeable Fortran-ordered "
+           "float64 array.")
+        .def("is_fitted", &LpNormScaler::is_fitted,
+             "Whether the scaler has been fitted.")
+        .def("get_dropped_indices", &LpNormScaler::get_dropped_indices,
+             "Indices of the degenerate columns, counted from 0 (empty if none): the columns whose scale statistic "
+             "lies below thresh of fit(). Raises RuntimeError before fit().")
+        .def("get_centers", &LpNormScaler::get_centers,
+             "The centers of the columns (zeros if center is off). Raises RuntimeError before fit().")
+        .def("get_scales", &LpNormScaler::get_scales,
+             "The norms of the columns (ones if scale is off). Raises RuntimeError before fit().")
+        .def("get_center", &LpNormScaler::get_center,
+             "Whether the columns are centered.")
+        .def("get_scale", &LpNormScaler::get_scale,
+             "Whether the columns are scaled.")
+        .def("get_norm_type", &LpNormScaler::get_norm_type,
+             "The norm of the scaler, NormType.L1 or NormType.L2.")
+        .def("save", &LpNormScaler::save, py::arg("filename"),
+             "Save the state of the scaler to a binary file. Raises RuntimeError if the file cannot be opened.")
+        .def("load", &LpNormScaler::load, py::arg("filename"),
+             "Load the state of a scaler from a binary file. Raises RuntimeError if the file cannot be opened,\n"
+             "holds another type of scaler or holds a scaler that is not fitted.");
 
     // =================================================================================
 
@@ -340,8 +373,12 @@ inline void bind_ml_methods(py::module& m) {
             py::arg("n_lambda") = 100, py::arg("lambda_ratio") = 1000.0,
             py::arg("seed") = 0, py::return_value_policy::reference_internal,
             ("Fit K-fold CV over a log-spaced ridge grid." + kConstDesignDoc).c_str())
-        .def("get_cv_min", &RidgeCV::get_cv_min, "lambda minimizing mean CV MSE.")
-        .def("get_cv_1se", &RidgeCV::get_cv_1se, "Largest lambda within 1 SE of the min.")
+        .def("get_cv_min", &RidgeCV::get_cv_min,
+             "lambda minimizing mean CV MSE, on the scale of the grid of get_lambdas(). It is not the lambda2 "
+             "of a T-Rex selector: T-Rex+GVS multiplies the pick of its rule by p / 2 to get its lambda2, and "
+             "by n - 1 as well under ScalingMode.ZSCORE.")
+        .def("get_cv_1se", &RidgeCV::get_cv_1se,
+             "Largest lambda within 1 SE of the min, on the scale of get_cv_min().")
         .def("get_index_min", &RidgeCV::get_index_min, "0-based index of lambda.min.")
         .def("get_index_1se", &RidgeCV::get_index_1se, "0-based index of lambda.1se.")
         .def("get_lambdas", &RidgeCV::get_lambdas, "Lambda grid used (ascending).")
@@ -506,8 +543,12 @@ inline void bind_ml_methods(py::module& m) {
             py::return_value_policy::reference_internal,
             ("Fit K-fold CV over a glmnet-style EN grid (alpha: 1 = lasso, "
              "0 = ridge)." + kConstDesignDoc).c_str())
-        .def("get_cv_min", &ElasticNetCV::get_cv_min, "lambda minimizing mean CV MSE.")
-        .def("get_cv_1se", &ElasticNetCV::get_cv_1se, "Largest lambda within 1 SE of the min.")
+        .def("get_cv_min", &ElasticNetCV::get_cv_min,
+             "lambda minimizing mean CV MSE, on the scale of glmnet. At alpha = 0 the same holds as for "
+             "RidgeCV: it is not the lambda2 of a T-Rex selector, and T-Rex+GVS multiplies the pick of its "
+             "rule by p / 2 to get its lambda2, and by n - 1 as well under ScalingMode.ZSCORE.")
+        .def("get_cv_1se", &ElasticNetCV::get_cv_1se,
+             "Largest lambda within 1 SE of the min, on the scale of get_cv_min().")
         .def("get_index_min", &ElasticNetCV::get_index_min, "0-based index of lambda.min.")
         .def("get_index_1se", &ElasticNetCV::get_index_1se, "0-based index of lambda.1se.")
         .def("get_lambdas", &ElasticNetCV::get_lambdas, "Lambda grid used (descending).")
@@ -525,7 +566,8 @@ inline void bind_ml_methods(py::module& m) {
      *
      * @details Returned by SVD::compute(). Holds U (n × M), S (M), V (p × M).
      */
-    py::class_<SVDResult>(m, "SVDResult")
+    py::class_<SVDResult>(m, "SVDResult",
+        "Truncated SVD of a matrix, the result of SVD.compute(): U (n x M), S (M) and V (p x M).")
         .def(py::init<>())
         .def_readonly("U", &SVDResult::U, "Left singular vectors (n x M), read-only.")
         .def_readonly("S", &SVDResult::S, "Singular values (M), read-only.")
@@ -581,7 +623,8 @@ inline void bind_ml_methods(py::module& m) {
      *
      * @details Holds Z (n × M scores), V (p × M loadings), and explained_variance (M).
      */
-    py::class_<PCAResult>(m, "PCAResult")
+    py::class_<PCAResult>(m, "PCAResult",
+        "Result of PCA.fit(): the scores Z (n x M), the loadings V (p x M) and explained_variance (M).")
         .def(py::init<>())
         .def_readonly("Z", &PCAResult::Z, "Scores (n x M), read-only.")
         .def_readonly("V", &PCAResult::V, "Loadings (p x M), read-only.")
@@ -646,10 +689,18 @@ inline void bind_ml_methods(py::module& m) {
         .def("restore", [](PCA& self) { self.restore(); },
              "Give X back by undoing the in-place preprocessing of fit(). A second call does nothing,\n"
              "and so does a call before fit() or after the fit of a read-only X.")
-        .def("get_means",              &PCA::get_means)
-        .def("get_norms",              &PCA::get_norms)
-        .def("get_loadings",           &PCA::get_loadings)
-        .def("get_explained_variance", &PCA::get_explained_variance)
+        .def("get_means",              &PCA::get_means,
+             "Column means of the fitted X (zeros when center is off). Raises RuntimeError before the data\n"
+             "were preprocessed.")
+        .def("get_norms",              &PCA::get_norms,
+             "Column L2 norms of the fitted X (ones when normalize is off). Raises RuntimeError before the\n"
+             "data were preprocessed.")
+        .def("get_loadings",           &PCA::get_loadings,
+             "Principal component loadings (p x M), the right singular vectors. Raises RuntimeError before\n"
+             "fit().")
+        .def("get_explained_variance", &PCA::get_explained_variance,
+             "Explained variance of each component, the eigenvalues of the sample covariance. Raises\n"
+             "RuntimeError before fit().")
         .def("get_scores",             &PCA::get_scores,
              "Principal component scores of the fitted X (n x M), the Z of the result of fit().");
 

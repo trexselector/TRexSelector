@@ -96,7 +96,8 @@ the augmented system with a pure-LARS inner path that never drops variables
 \code{"TENET"} and \code{"TIENET"}.}
 
 \item{prior_groups}{Integer vector of manually specified group assignments, one entry per
-variable, numbered 1 to M without gaps (default: NULL).}
+variable, numbered 1 to M without gaps (default: NULL). The argument of the same name of
+\code{\link{trex_da_control}()} has another form, a list of label vectors.}
 
 \item{cv_n_folds}{Number of folds for the k-fold cross-validation used by the
 CV \code{lambda2_method} paths, 2 to n (default: 10, matching \code{cv.glmnet}).
@@ -218,7 +219,7 @@ ranking-noise sd. When > 0, statistically indistinguishable top
 candidates within highly correlated clusters are picked uniformly at
 random per step, restoring the within-experiment occurrence spread that
 the dependency-aware (DA) deflation relies on.
-\code{-1} (default): the selector decides. \code{TRexDASelector} runs
+\code{-1} (default): the selector decides. \code{\link{trex_da_selector}()} runs
 with 0.25, every other selector without the band. \code{0} turns the
 band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore
 the option.}
@@ -270,14 +271,17 @@ entropy source, and the run is not reproducible bit by bit.}
 and warn.}
 }
 \value{
-A named list for use in TRexGVSSelector.
+A named list for \code{\link{trex_gvs_selector}()}.
 }
 \description{
 Build a control list for the grouped variable selection of
-\code{\link{TRexGVSSelector}}. \code{solver_type} names the solver of
-both tracks: "TENET" (default) or "TENET_AUG" for \code{gvs_type = "EN"},
-"TIENET" (default) or "TIENET_AUG" for \code{gvs_type = "IEN"}. The
-selector refuses a solver that does not fit the track.
+\code{\link{trex_gvs_selector}()}. Two base settings follow a rule of the
+selector. \code{solver_type} names the solver of both tracks: "TENET"
+(default) or "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or
+"TIENET_AUG" for \code{gvs_type = "IEN"}, and the selector refuses a solver
+that does not fit the track. The L-loop strategies "PERMUTATION" and
+"PERMUTATION_SEEDED" of \code{lloop_strategy} are refused, because a row
+permutation destroys the covariance of the dummies within a cluster.
 }
 \examples{
 trex_gvs_control()

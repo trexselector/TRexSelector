@@ -325,12 +325,13 @@ inline void bind_trex_core(py::module& m_tsm) {
         "solver.")
         .def(py::init<>())
         .def_readwrite("lambda2",       &disp::TSolverParams::lambda2,       "L2 penalty for ENET-type "
-            "solvers. T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control and not "
+            "solvers (default 0.1). T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control "
+            "and not "
             "this one.")
         .def_readwrite("rho_afs",       &disp::TSolverParams::rho_afs,       "Shrinkage step size for AFS "
-            "solver in (0, 1].")
-        .def_readwrite("ncgmp_variant", &disp::TSolverParams::ncgmp_variant, "NCGMP variant: 0 = LINE_SEARCH, 1 "
-            "= FULLY_CORRECTIVE.")
+            "solver in (0, 1] (default 0.3).")
+        .def_readwrite("ncgmp_variant", &disp::TSolverParams::ncgmp_variant, "NCGMP variant: 0 = LINE_SEARCH "
+            "(default), 1 = FULLY_CORRECTIVE.")
         .def_readwrite("tol",           &disp::TSolverParams::tol,           "Numerical tolerance of the "
             "selector (default 1e-6), positive and finite: the threshold of its own comparisons and the "
             "tolerance of the solvers in its random experiments. A stand-alone solver defaults to machine "
@@ -341,7 +342,8 @@ inline void bind_trex_core(py::module& m_tsm) {
             "the band. 0 = off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers "
             "ignore the option.")
         .def_readwrite("exch_tie_floor", &disp::TSolverParams::exch_tie_floor, "Minimum |correlation| for "
-            "exchangeable-tie candidates in [0, 1), and a value outside it is clamped into the range; ignored "
+            "exchangeable-tie candidates in [0, 1) (default 0.5), and a value outside it is clamped into the range; "
+            "ignored "
             "unless exch_tie_alpha > 0.")
         .def_readwrite("tenet_aug_use_lars", &disp::TSolverParams::tenet_aug_use_lars, "TENET_AUG: False "
             "(default) = standard LASSO inner path; True = optional pure-LARS inner path that never drops "
@@ -488,7 +490,9 @@ inline void bind_trex_core(py::module& m_tsm) {
                        "number of at least 1). Live when the experiments run in sequence; inside a parallel "
                        "run the solvers stay serial. A pass splits only above about a million entries.")
         .def_readwrite("solver_type",         &TRexControl::solver_type,
-            "Solver of the random experiments (default TLARS).")
+            "Solver of the random experiments (default TLARS). The plain selector takes every solver of "
+            "TSolverType but three: TIENET and TIENET_AUG run in TRexGVSSelector with GVSType.IEN alone, and "
+            "TIKNET runs in TRexTikhonovSelector alone. The other selectors refuse the three at construction.")
         .def_readwrite("solver_params",       &TRexControl::solver_params,       "Hyperparameters for the "
             "selected solver.")
         .def_readwrite("scaling_mode",        &TRexControl::scaling_mode,        "Working-design convention: "
@@ -504,7 +508,7 @@ inline void bind_trex_core(py::module& m_tsm) {
             "centered. Under L2 and ZSCORE the selector centers itself and the field has no effect, and "
             "TRexSPCASelector centers X in every run.")
         .def_readwrite("dummy_distribution",  &TRexControl::dummy_distribution,  "Distribution used to "
-            "generate dummy variables.")
+            "generate dummy variables (default: DummyDistribution.normal(), the standard normal).")
         .def_readwrite("seed", &TRexControl::seed,
             "Random seed (default -1). A seed of 0 or more makes the run deterministic and reproducible: the "
             "same seed draws the same dummies. A negative seed draws them from the hardware entropy source, and "

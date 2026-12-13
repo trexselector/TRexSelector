@@ -19,7 +19,12 @@ copy would be scaled in place of the object of the caller.
 \code{NULL} invisibly and \code{fit_transform_inplace()} the scaler, as
 the C++ library and the Python package do. \code{transform()},
 \code{fit_transform()} and \code{inverse_transform()} take any numeric
-input and return a scaled copy. \code{X} may also be an
+input and return a scaled copy. An in-place method writes into the memory
+of the matrix, so every name of that matrix changes: after
+\code{Y <- X} it scales \code{Y} as well, and a matrix that a function
+received as an argument is scaled for its caller. Copy first, for example
+with \code{X + 0}, where the unscaled matrix is still needed. \code{X} may
+also be an
 \code{mmap_matrix} created by \code{\link{mem_matrix}} /
 \code{\link{mem_matrix_from}}: the disk-backed buffer is then
 bound zero-copy through the same Eigen map interface and modified in
@@ -242,7 +247,7 @@ The old name is deprecated and warns.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The scaler, invisibly.
   }
 }
 
@@ -329,7 +334,7 @@ The old name is deprecated and warns.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    \code{TRUE} if the scaler has been fitted.
   }
 }
 
@@ -360,7 +365,7 @@ scale factor 1 and are still centered (sklearn semantics).
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    \code{TRUE} if the scaler centers the columns.
   }
 }
 
@@ -375,7 +380,7 @@ scale factor 1 and are still centered (sklearn semantics).
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    \code{TRUE} if the scaler scales the columns.
   }
 }
 
@@ -390,7 +395,8 @@ scale factor 1 and are still centered (sklearn semantics).
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    A numeric vector with the center of each column (zeros if \code{center} is off).
+Stops before \code{fit()}.
   }
 }
 
@@ -405,7 +411,8 @@ scale factor 1 and are still centered (sklearn semantics).
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    A numeric vector with the scale factor of each column (ones if \code{scale} is off).
+Stops before \code{fit()}.
   }
 }
 
@@ -427,7 +434,7 @@ scale factor 1 and are still centered (sklearn semantics).
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The scaler, invisibly.
   }
 }
 
@@ -449,7 +456,7 @@ scale factor 1 and are still centered (sklearn semantics).
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Value.
+    The scaler, invisibly.
   }
 }
 

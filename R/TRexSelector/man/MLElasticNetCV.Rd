@@ -279,7 +279,10 @@ auto-selects glmnet's rule.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Scalar numeric.
+    Scalar numeric, on the scale of glmnet. At \code{alpha = 0} the same holds as for
+\code{MLRidgeCV}: it is not the \code{lambda2} of a T-Rex selector, and T-Rex+GVS multiplies
+the pick of its rule by \code{p / 2} to get its \code{lambda2}, and by \code{n - 1} as well
+under \code{scaling_mode = "ZSCORE"}.
   }
 }
 
@@ -309,7 +312,7 @@ auto-selects glmnet's rule.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Scalar numeric.
+    Scalar numeric, on the scale of \code{get_cv_min()}.
   }
 }
 

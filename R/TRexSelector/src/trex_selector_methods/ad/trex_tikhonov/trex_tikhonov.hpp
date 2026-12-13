@@ -82,7 +82,7 @@ enum class TikhonovLambda2Method {
  *  @deprecated Use TikhonovLambda2Method. */
 using TikLambda2Method [[deprecated("Use TikhonovLambda2Method")]] = TikhonovLambda2Method;
 
-/** @brief The count the pilot rule picks on, per grid point. Both are
+/** @brief The count the pilot rule picks on, per grid point. All three are
  *  always recorded in `Lambda2PilotResult`. */
 enum class PilotStatistic {
     /** @brief The number of originals ahead of the T_pilot-th dummy in more
@@ -234,6 +234,9 @@ using TikPenaltyStructure [[deprecated("Use TikhonovPenaltyStructure")]] = Tikho
 /**
  * @brief Control of the T-Rex+Tikhonov selector: the settings of the base control and
  *        the Tikhonov-specific ones on one level.
+ * @details Two base settings follow a rule of the selector: `solver_type` has to be TIKNET,
+ *  and the L-loop strategies PERMUTATION and PERMUTATION_SEEDED of `lloop_strategy` are
+ *  refused while `cluster_dummies` is on.
  */
 struct TRexTikhonovControl : tc::TRexControl {
 
@@ -326,28 +329,34 @@ struct TRexTikhonovControl : tc::TRexControl {
      *  `default_lambda2_grid()`, 0, 1, 3, 10, 30, 100, 300, 1000, 3000. */
     std::vector<double> pilot_grid = default_lambda2_grid();
 
-    /** @brief Pilot experiments per grid point (>= 2; capped at
+    /** @brief Pilot experiments per grid point (default: 10; >= 2, capped at
      *  `K`). The majority count has resolution 1/pilot_K. */
     std::size_t pilot_K = 10;
 
-    /** @brief Stopping time of the pilot paths (>= 1; capped at
+    /** @brief Stopping time of the pilot paths (default: 5; >= 1, capped at
      *  min(L_0, ceil(n / 2)) as the T-loop caps T). The pick reads the
      *  count at this t; the counts at every t <= pilot_T are recorded. */
     std::size_t pilot_T = 5;
 
-    /** @brief Pilot dummies L_0 = pilot_dummy_multiplier * p (in
+    /** @brief Pilot dummies L_0 = pilot_dummy_multiplier * p (default: 1, in
      *  [1, max_dummy_multiplier]). */
     std::size_t pilot_dummy_multiplier = 1;
 
     /** @brief Selections below the largest pilot count that still count as
-     *  "on the plateau" (>= 0); 0 reads the largest count. */
+     *  "on the plateau" (default: 1, >= 0); 0 reads the largest count. */
     double pilot_knee_tolerance = 1.0;
 
-    /** @brief The count the pick is read off. */
+    /** @brief The count the pilot rule reads its pick off, per grid value (default: MAJORITY).
+     *  MAJORITY is the number of variables ahead of the last pilot dummy in more than half of
+     *  the pilot experiments. CALIBRATED is the T-Rex selection rule on the pilot data, the
+     *  largest selection whose estimated FDP stays within the target. GROUP_MAJORITY is the
+     *  majority count restricted to the groups of `prior_groups` in which at least
+     *  `pilot_group_fraction` of the members are ahead, and it needs `prior_groups`. The record
+     *  `lambda2_pilot` of the result holds all three counts (see PilotStatistic). */
     PilotStatistic pilot_statistic = PilotStatistic::MAJORITY;
 
     /** @brief GROUP_MAJORITY: the share of a group's members that must be
-     *  ahead for the group to count, in (0, 1]; 1/2 = at least half. */
+     *  ahead for the group to count, in (0, 1] (default: 0.5, at least half). */
     double pilot_group_fraction = 0.5;
 
     /** @brief false (default): the pilot draws its dummies from a reserved
@@ -374,7 +383,8 @@ struct TRexTikhonovControl : tc::TRexControl {
      *  dummies (with `cluster_dummies`), the penalty under GROUP_CENTERING
      *  and the count GROUP_MAJORITY of the pilot rule. Empty (default): the
      *  clusters of the dummies are found by clustering the correlations
-     *  with `corr_max` and `hc_linkage`. */
+     *  with `corr_max` and `hc_linkage`. The field of the same name of the
+     *  T-Rex+DA control has another form, a list of label vectors. */
     std::vector<Eigen::Index> prior_groups;
 
     /** @brief Correlation threshold of the automatic clustering (only when

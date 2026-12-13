@@ -157,9 +157,9 @@ inline void bind_utils_module(py::module& m) {
     using trex::utils::memmap::MemoryMappedMatrix;
     using trex::utils::memmap::MemoryMappedMatrixInfo;
 
-    py::enum_<AccessMode>(m, "AccessMode")
-        .value("READ_ONLY", AccessMode::READ_ONLY)
-        .value("READ_WRITE", AccessMode::READ_WRITE)
+    py::enum_<AccessMode>(m, "AccessMode", "Access mode of a MemoryMappedMatrix.")
+        .value("READ_ONLY", AccessMode::READ_ONLY, "Open the file in read-only mode.")
+        .value("READ_WRITE", AccessMode::READ_WRITE, "Open the file in read-write mode.")
         .export_values();
 
     py::class_<MemoryMappedMatrixInfo>(m, "MemoryMappedMatrixInfo",

@@ -11,7 +11,7 @@ class NCGMPVariant:
     """
     Members:
 
-      LINE_SEARCH : Computes updates using standard backtracking / exact line search.
+      LINE_SEARCH : Standard Matching Pursuit (1D projection).
 
       FULLY_CORRECTIVE : Computes fully corrective projections for all active set members at each step.
     """

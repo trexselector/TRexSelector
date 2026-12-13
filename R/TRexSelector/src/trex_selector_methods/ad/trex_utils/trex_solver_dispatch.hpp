@@ -113,16 +113,16 @@ using SolverTypeForTRex [[deprecated("Use TSolverType")]] = TSolverType;
  * dispatcher without touching intermediate routing layers.
  */
 struct TSolverParams {
-    /** @brief L2 penalty for ENET-type solvers (ignored by non-using solvers). T-Rex+GVS,
+    /** @brief L2 penalty for ENET-type solvers (default: 0.1, ignored by non-using solvers). T-Rex+GVS,
      * T-Rex+SPCA and T-Rex+Tikhonov read the `lambda2` of their own control and not this one. */
     double lambda2 = 0.1;   //
-    /** @brief Shrinkage step size for AFS solver in (0, 1] (ignored by non-using solvers). */
+    /** @brief Shrinkage step size for AFS solver in (0, 1] (default: 0.3, ignored by non-using solvers). */
     double rho_afs = 0.3;   //
     /** @brief Variant selector for NCGMP solver (ignored by non-using solvers):
      * 0 = NCGMPVariant::LINE_SEARCH (matching pursuit), 1 = NCGMPVariant::FULLY_CORRECTIVE
-     * (orthogonal matching pursuit). An int, as in Python and R. */
+     * (orthogonal matching pursuit). Default: 0. An int, as in Python and R. */
     int ncgmp_variant = 0;  //
-    /** @brief Numerical tolerance of the selector: the threshold of its own
+    /** @brief Numerical tolerance of the selector (default: 1e-6): the threshold of its own
      *  comparisons and the tolerance of the solvers in its random experiments.
      *  Positive and finite, another value is refused when the selector is built.
      *  A stand-alone solver defaults to machine epsilon (TSolverOptions::tol).
@@ -140,8 +140,8 @@ struct TSolverParams {
      * option. */
     double exch_tie_alpha = -1.0;
     /** @brief Minimum |correlation| for exchangeable-tie candidates in
-     * [0, 1), and a value outside it is clamped into the range (ignored
-     * unless exch_tie_alpha > 0). */
+     * [0, 1) (default: 0.5), and a value outside it is clamped into the range
+     * (ignored unless exch_tie_alpha > 0). */
     double exch_tie_floor = 0.5;
 
     /** @brief TENET_AUG: run the augmented system with a pure-LARS inner

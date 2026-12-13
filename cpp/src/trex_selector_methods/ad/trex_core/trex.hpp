@@ -261,7 +261,10 @@ struct TRexControl {
     // Solver Configuration
     // ===================================
 
-    /** @brief Solver type (default: TLARS). */
+    /** @brief Solver of the random experiments (default: TLARS). The plain selector takes every
+     *  solver of TSolverType but three: TIENET and TIENET_AUG run in the T-Rex+GVS selector with
+     *  `GVSType::IEN` alone, and TIKNET runs in the T-Rex+Tikhonov selector alone. The other
+     *  selectors refuse the three at construction. */
     disp::TSolverType solver_type = disp::TSolverType::TLARS;
 
     /** @brief Bundled hyperparameters for all solver algorithms. */

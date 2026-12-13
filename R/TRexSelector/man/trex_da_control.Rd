@@ -81,7 +81,10 @@ one for these three methods.}
 
 \item{prior_groups}{Optional prior grouping constraints: a list of integer
 vectors, each of length \code{p}, giving non-negative group labels per
-variable. When supplied (non-\code{NULL}, non-empty), the prior-groups
+variable, where gaps are allowed. The argument of the same name of
+\code{\link{trex_gvs_control}()} and \code{\link{trex_tikhonov_control}()}
+has another form, one vector of group numbers 1 to M without gaps. When
+supplied (non-\code{NULL}, non-empty), the prior-groups
 dependency-aware path is used and \code{da_method} is ignored: the finest
 common refinement of all supplied levels acts as a hard merge constraint,
 hierarchical clustering (\code{hc_linkage}, correlation distance) runs
@@ -95,7 +98,7 @@ groups, never on the raw groups themselves. (default: \code{NULL}).}
 selection of the methods BT, NN and prior groups. \code{"FeasibleOnly"} (default)
 admits only cells whose FDP estimate holds the target. This is the rule of
 Algorithm 1 of the dependency-aware T-Rex selector. \code{"RFaithful"} is
-deprecated and raises a warning in \code{\link{TRexDASelector}}. It admits every
+deprecated and raises a warning in \code{\link{trex_da_selector}()}. It admits every
 cell with the largest selection count, also one whose FDP estimate exceeds the
 target, as the 1.x versions of the package do. It is not the rule of Algorithm 1,
 and the theory of the paper does not cover it. It raises the realized FDR and
@@ -110,9 +113,9 @@ equivalent for \code{lambda2 >= 0}) and is accepted wherever TENET
 runs; it solves with the standard LASSO inner path unless the optional
 \code{tenet_aug_use_lars} is set. The IEN-family names "TIENET" and
 "TIENET_AUG" are accepted by the parser but only dispatchable inside
-\code{TRexGVSSelector} with \code{gvs_type = "IEN"}; "TIKNET" needs a
+\code{\link{trex_gvs_selector}()} with \code{gvs_type = "IEN"}; "TIKNET" needs a
 penalty matrix and is dispatchable only inside
-\code{TRexTikhonovSelector}. The other selectors refuse both families
+\code{\link{trex_tikhonov_selector}()}. The other selectors refuse both families
 at construction.}
 
 \item{K}{Number of random experiments (default: 20, at least 2).}
@@ -188,7 +191,7 @@ ranking-noise sd. When > 0, statistically indistinguishable top
 candidates within highly correlated clusters are picked uniformly at
 random per step, restoring the within-experiment occurrence spread that
 the dependency-aware (DA) deflation relies on.
-\code{-1} (default): the selector decides. \code{TRexDASelector} runs
+\code{-1} (default): the selector decides. \code{\link{trex_da_selector}()} runs
 with 0.25, every other selector without the band. \code{0} turns the
 band off, also under T-Rex+DA. The path solvers and the stepwise and stagewise solvers ignore
 the option.}
@@ -200,9 +203,9 @@ clamped into it. Ignored unless \code{exch_tie_alpha > 0}.}
 \item{tenet_aug_use_lars}{Logical, for \code{solver_type = "TENET_AUG"} in the
 plain/DA/screening selectors. The default \code{FALSE} runs the
 STANDARD LASSO inner path (variables can be dropped); \code{TRUE}
-opts into the pure-LARS inner path that never drops variables. Inside
-\code{TRexGVSSelector} use the \code{gvs_control} knob of the same
-name instead. Ignored by every other solver.}
+opts into the pure-LARS inner path that never drops variables.
+\code{\link{trex_gvs_control}()} has the argument of the same name for
+\code{\link{trex_gvs_selector}()}. Ignored by every other solver.}
 
 \item{dummy_distribution}{Dummy variable distribution, created with
 \code{\link{trex_dummy_distribution}} (default: standard Normal).}
@@ -247,10 +250,11 @@ entropy source, and the run is not reproducible bit by bit.}
 and warn.}
 }
 \value{
-A named list for use in TRexDASelector.
+A named list for \code{\link{trex_da_selector}()}.
 }
 \description{
-Build a control list for the dependency-aware correction of TRexDASelector.
+Build a control list for the dependency-aware T-Rex selector,
+\code{\link{trex_da_selector}()}. T-Rex+DA puts no restriction on a base setting.
 }
 \examples{
 trex_da_control()

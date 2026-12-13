@@ -11,6 +11,11 @@
  *        true positives, false positives and false negatives, the false discovery
  *        proportion (FDP), the true positive proportion (TPP), precision, recall,
  *        the F1 score and the summary of all of them.
+ *
+ * @details The index vectors `selected_indices` and `true_support` hold every index once, and
+ *          the functions do not check this. A repeated index of the selection counts once as a
+ *          true positive and each time as a false positive, so the precision and the FDP of
+ *          such a selection no longer sum to one.
  */
 // ===================================================================================
 

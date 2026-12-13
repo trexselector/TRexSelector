@@ -26,7 +26,7 @@ class TSolverOptions:
     @property
     def exch_tie_alpha(self) -> float:
         """
-        Exchangeable-tie band width of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS); 0 (default) = off. The path solvers and the stepwise and stagewise solvers ignore it.
+        Exchangeable-tie band width of the greedy solvers (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise ranking-noise sd; 0 (default) = off. The path solvers and the stepwise and stagewise solvers ignore it.
         """
     @exch_tie_alpha.setter
     def exch_tie_alpha(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -58,7 +58,7 @@ class TSolverOptions:
     @property
     def n_threads(self) -> int:
         """
-        Thread budget of the solver's own passes over the design (correlation refreshes, step-length search, standardization). Default 1 (serial); a whole number of at least 1. A pass splits only above about a million entries and never inside a parallel region of the caller. The T-Rex selectors set it from max_inner_threads.
+        Thread budget of the solver's own passes over the design (correlation refreshes, step-length search, standardization). Default 1 (serial); a whole number of at least 1. A pass splits only above about a million entries and never inside a parallel region of the caller. The T-Rex selectors set it from max_inner_threads. The budget is no part of a saved state: load() leaves the budget of the solver as it is.
         """
     @n_threads.setter
     def n_threads(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:

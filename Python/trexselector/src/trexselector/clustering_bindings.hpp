@@ -142,18 +142,22 @@ inline void bind_clustering(py::module_& m) {
         "  doi: 10.1093/comjnl/9.4.373.\n"
         "D. Müllner, \"Modern hierarchical, agglomerative clustering algorithms,\" arXiv:1109.2378,\n"
         "  2011.\n")
-        .value("WARD", LinkageMethod::WARD)
-        .value("AVERAGE", LinkageMethod::AVERAGE)
-        .value("COMPLETE", LinkageMethod::COMPLETE)
-        .value("SINGLE", LinkageMethod::SINGLE)
-        .value("WPGMA", LinkageMethod::WPGMA)
-        .value("MEDIAN", LinkageMethod::MEDIAN)
-        .value("CENTROID", LinkageMethod::CENTROID)
+        .value("WARD", LinkageMethod::WARD,
+               "Ward's minimum variance. Needs EUCLIDEAN or CORRELATION_LSH_APPROX.")
+        .value("AVERAGE", LinkageMethod::AVERAGE, "Average linkage (UPGMA).")
+        .value("COMPLETE", LinkageMethod::COMPLETE, "Complete linkage, the largest distance of two clusters.")
+        .value("SINGLE", LinkageMethod::SINGLE, "Single linkage, the smallest distance of two clusters.")
+        .value("WPGMA", LinkageMethod::WPGMA, "Weighted average linkage (WPGMA, McQuitty).")
+        .value("MEDIAN", LinkageMethod::MEDIAN, "Median linkage (WPGMC). Needs EUCLIDEAN.")
+        .value("CENTROID", LinkageMethod::CENTROID, "Centroid linkage (UPGMC). Needs EUCLIDEAN.")
         .export_values();
 
     py::enum_<DistanceMetric>(m, "DistanceMetric",
-        "Pairwise distance between data columns for the agglomerative clustering: exact metrics and\n"
-        "two locality-sensitive hashing (SimHash) approximations of the correlation distance.\n"
+        "Pairwise distance between the rows of the data, the objects of the agglomerative clustering:\n"
+        "three exact metrics and two locality-sensitive hashing (SimHash) approximations of the\n"
+        "correlation distance. The approximations fit data whose correlated rows form dense blocks.\n"
+        "On chain-like data, where the correlation decays along a sequence as in an AR(1) model, they\n"
+        "break the clusters, and CORRELATION with SINGLE is the choice there.\n"
         "\n"
         "References\n"
         "----------\n"
@@ -165,11 +169,21 @@ inline void bind_clustering(py::module_& m) {
         "P. Li, T. J. Hastie, and K. W. Church, \"Very sparse random projections,\" in Proc. ACM\n"
         "  SIGKDD Int. Conf. Knowl. Discovery Data Mining (KDD), 2006,\n"
         "  doi: 10.1145/1150402.1150436.\n")
-        .value("EUCLIDEAN", DistanceMetric::EUCLIDEAN)
-        .value("CORRELATION", DistanceMetric::CORRELATION)
-        .value("MANHATTAN", DistanceMetric::MANHATTAN)
-        .value("CORRELATION_LSH_FILTER", DistanceMetric::CORRELATION_LSH_FILTER)
-        .value("CORRELATION_LSH_APPROX", DistanceMetric::CORRELATION_LSH_APPROX)
+        .value("EUCLIDEAN", DistanceMetric::EUCLIDEAN,
+               "Squared Euclidean distance of two rows, so the heights of the linkage are squared distances "
+               "(metric='sqeuclidean' of SciPy). WARD, CENTROID and MEDIAN need it, and WARD also runs on "
+               "CORRELATION_LSH_APPROX.")
+        .value("CORRELATION", DistanceMetric::CORRELATION,
+               "One minus the absolute value of the dot product of two rows over their norms: the correlation "
+               "distance of rows that are centered. A row of zeros has the distance 1 to every row.")
+        .value("MANHATTAN", DistanceMetric::MANHATTAN,
+               "Sum of the absolute differences of two rows.")
+        .value("CORRELATION_LSH_FILTER", DistanceMetric::CORRELATION_LSH_FILTER,
+               "The correlation distance behind a SimHash filter: two rows whose 64-bit signatures differ in "
+               "more than 14 bits get the distance 1 without a dot product.")
+        .value("CORRELATION_LSH_APPROX", DistanceMetric::CORRELATION_LSH_APPROX,
+               "The correlation distance estimated from the 64-bit SimHash signatures alone, without a dot "
+               "product.")
         .export_values();
 
     m.def("agglomerative_cluster", &py_agglomerative_cluster,

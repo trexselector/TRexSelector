@@ -57,7 +57,8 @@ negative value seeds from the system entropy source (nondeterministic).}
 Default 1 (serial); a whole number of at least 1. A pass splits only
 above about a million entries of the design, and never inside a parallel
 region of the caller. The T-Rex selectors set it from
-\code{trex_control(max_inner_threads = )}.}
+\code{trex_control(max_inner_threads = )}. The budget is no part of a
+saved state: \code{$load()} leaves the budget of the solver as it is.}
 
 \item{exch_tie_alpha}{Exchangeable-tie band width of the greedy solvers
 (TOMP, TOOLS, TGP, TACGP, TMP, TNCGMP and TAFS), in units of the pairwise
