@@ -1030,7 +1030,7 @@ test_that("scaler fit() reads a read-only mmap_matrix; the in-place transforms n
   expect_identical(sc$get_centers(), sc_mem$get_centers())
   expect_identical(sc$get_scales(), sc_mem$get_scales())
   # The in-place transforms write the file and still need a "READ_WRITE" handle.
-  expect_error(sc$transform_inplace(ro), "ReadOnly")
+  expect_error(sc$transform_inplace(ro), "READ_ONLY")
 })
 
 test_that("MLRidgeCV fits zero-copy from a read-only mmap_matrix handle", {
@@ -1235,7 +1235,7 @@ test_that("MLElasticNet$get_num_nonconverged() and the thread controls are expos
   sc2 <- ml_zscore_scaler(n_threads = 2); sc2$fit(X)
   expect_equal(sc2$get_scales(), sc1$get_scales())
   expect_error(ml_agglomerative_cluster(X, method = "AVERAGE", n_threads = 0),
-               "AgglomerativeClustering: n_threads must be >= 1.", fixed = TRUE)
+               "agglomerative_cluster: n_threads must be >= 1. Got: 0", fixed = TRUE)
   l1 <- ml_agglomerative_cluster(X, method = "AVERAGE")
   l2 <- ml_agglomerative_cluster(X, method = "AVERAGE", n_threads = 2)
   expect_equal(l2, l1)

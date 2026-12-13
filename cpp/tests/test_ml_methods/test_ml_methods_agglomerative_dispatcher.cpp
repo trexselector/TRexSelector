@@ -623,7 +623,7 @@ TEST(AgglomerativeDispatcherTest, AgglomerativeClusterSpeaksInTheCoordinatesOfTh
 
     const Eigen::MatrixXd one_row = Eigen::MatrixXd::Ones(1, 4);
     EXPECT_EQ(text_of([&] { (void)agglomerative_cluster(one_row, LinkageMethod::AVERAGE); }),
-              "agglomerative_cluster: data must have at least 2 rows, the objects to cluster. Got: 1");
+              "agglomerative_cluster: the number of rows of data, the objects to cluster, must be >= 2. Got: 1");
     // One column is one feature of the objects, and fine
     EXPECT_NO_THROW((void)agglomerative_cluster(Eigen::MatrixXd::Random(6, 1), LinkageMethod::SINGLE));
 

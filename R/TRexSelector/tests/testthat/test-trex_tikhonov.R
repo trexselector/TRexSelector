@@ -662,7 +662,7 @@ test_that("the power rule takes a memory-mapped design", {
 
   # A read-only file is refused where the probes write, and serves under NONE
   ro <- mem_matrix(f, rows = n, cols = d$p, mode = "READ_ONLY")
-  expect_error(rule(ro), "ReadOnly")
+  expect_error(rule(ro), "READ_ONLY")
   pre <- trex_normalize_design(d$X, d$y)
   g <- tempfile(fileext = ".bin")
   on.exit(unlink(g), add = TRUE)

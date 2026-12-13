@@ -255,12 +255,12 @@ test_that("a reader runs on read-only files for X and D and a writer is refused"
 
   # A writer standardizes the files in place. The message names the way out.
   expect_error(tsolver_lars(ro, rod, yc, options = writer),
-               "ReadOnly mode.*normalize and intercept off")
+               "READ_ONLY.*normalize and intercept off")
   expect_error(tsolver_lars(ro, Ds + 0, yc, options = tsolver_options(normalize = FALSE)),
-               "ReadOnly")
+               "READ_ONLY")
   expect_error(tsolver_lars(ro, Ds + 0, yc, options = tsolver_options(intercept = FALSE)),
-               "ReadOnly")
-  expect_error(tsolver_lars(Xs + 0, rod, yc, options = writer), "ReadOnly")
+               "READ_ONLY")
+  expect_error(tsolver_lars(Xs + 0, rod, yc, options = writer), "READ_ONLY")
 
   # A reader equals the run in memory, with one or both of X and D in a file
   ref <- tsolver_lars(Xs + 0, Ds + 0, yc, options = reader)

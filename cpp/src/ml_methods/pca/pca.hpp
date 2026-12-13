@@ -124,7 +124,7 @@ public:
           n_threads_(n_threads)
     {
         if (n_threads < 1) {
-            throw std::invalid_argument("PCA: n_threads must be >= 1.");
+            throw std::invalid_argument("PCA: n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
     }
 
@@ -177,7 +177,7 @@ public:
     /** @brief Set the thread budget of the Eigen products of fit() and transform() (>= 1). */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("PCA: n_threads must be >= 1.");
+            throw std::invalid_argument("PCA: n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
         n_threads_ = n_threads;
     }
@@ -485,13 +485,16 @@ private:
     /** @brief Shape checks of the data of a fit, before anything is written. */
     static void check_shape_(Eigen::Index n, Eigen::Index p, Eigen::Index M) {
         if (M < 1) {
-            throw std::invalid_argument("PCA: M must be at least 1. Got: " + std::to_string(M));
+            throw std::invalid_argument("PCA: M must be >= 1. Got: " + std::to_string(M));
         }
         if (M > std::min(n, p)) {
-            throw std::invalid_argument("PCA: M must not exceed min(n, p).");
+            throw std::invalid_argument("PCA: M must be <= min(n, p). Got: M = " + std::to_string(M) +
+                                        ", n = " + std::to_string(n) + ", p = " + std::to_string(p));
         }
         if (n <= 1) {
-            throw std::invalid_argument("PCA: requires at least 2 samples to compute variance.");
+            throw std::invalid_argument(
+                "PCA: the number of rows of X must be >= 2, because the variance needs two samples. Got: " +
+                std::to_string(n));
         }
     }
 

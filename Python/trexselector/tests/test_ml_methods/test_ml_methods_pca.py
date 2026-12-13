@@ -234,7 +234,7 @@ def test_fit_with_m_below_one_leaves_the_matrix_and_an_earlier_fit():
     for M in (0, -1):
         with pytest.raises(ValueError) as error:
             PCA().fit(second, M)
-        assert str(error.value) == f"PCA: M must be at least 1. Got: {M}"
+        assert str(error.value) == f"PCA: M must be >= 1. Got: {M}"
         np.testing.assert_array_equal(second, second_before)
     pca = PCA()
     pca.fit(first, 2)

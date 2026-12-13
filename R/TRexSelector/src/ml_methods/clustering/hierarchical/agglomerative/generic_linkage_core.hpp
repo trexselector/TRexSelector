@@ -24,6 +24,7 @@
 #include <vector>
 #include <algorithm>
 #include <stdexcept>
+#include <string>
 #include <limits>
 
 // Eigen includes
@@ -97,7 +98,8 @@ public:
         : num_objects_(data.cols()), dist_updater_(data, std::forward<PolicyArgs>(args)...)
     {
         if (num_objects_ < 2) {
-            throw std::invalid_argument("Need at least 2 columns.");
+            throw std::invalid_argument(
+                "agglomerative_cluster: the number of objects must be >= 2. Got: " + std::to_string(num_objects_));
         }
         merges_.reserve(num_objects_ - 1);
     }

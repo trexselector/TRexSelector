@@ -106,7 +106,7 @@ protected:
                              int n_threads = ::trex::utils::openmp::get_num_threads())
         : center_(center), scale_(scale), n_threads_(n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("scaler: n_threads must be >= 1.");
+            throw std::invalid_argument("scaler: n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
     }
 
@@ -282,7 +282,8 @@ public:
     /** @brief Set the thread budget of the column passes (>= 1). */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument(get_name() + ": n_threads must be >= 1.");
+            throw std::invalid_argument(
+                get_name() + ": n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
         n_threads_ = n_threads;
     }
@@ -324,7 +325,7 @@ public:
         std::ofstream ofs(filename, std::ios::binary);
         if (!ofs) {
             throw std::runtime_error(
-                get_name() + ": save(): Cannot open '" + filename + "' for writing");
+                get_name() + ": save(): cannot open '" + filename + "' for writing.");
         }
         cereal::PortableBinaryOutputArchive archive(ofs);
         std::string type_name = get_name();
@@ -343,7 +344,7 @@ public:
         std::ifstream ifs(filename, std::ios::binary);
         if (!ifs) {
             throw std::runtime_error(
-                get_name() + ": load(): Cannot open '" + filename + "' for reading");
+                get_name() + ": load(): cannot open '" + filename + "' for reading.");
         }
         trex::utils::serialization::load_checked(
             ifs, get_name() + ": load() of '" + filename + "'", [this](auto& archive) {
@@ -351,13 +352,13 @@ public:
                 archive(CEREAL_NVP(type_name));
                 if (type_name != get_name()) {
                     throw std::runtime_error(
-                        get_name() + ": load(): Type mismatch. Expected '" + get_name() +
-                        "', got '" + type_name + "'");
+                        get_name() + ": load(): the file holds a '" + type_name +
+                        "' and not a '" + get_name() + "'.");
                 }
                 serialize_from(archive);
             });
         if (!is_fitted()) {
-            throw std::runtime_error(get_name() + ": load(): Loaded state is not fitted");
+            throw std::runtime_error(get_name() + ": load(): the file holds a scaler that is not fitted.");
         }
     }
 

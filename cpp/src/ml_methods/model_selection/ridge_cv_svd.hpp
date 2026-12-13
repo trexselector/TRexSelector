@@ -27,6 +27,7 @@
 #include <Eigen/Core>
 
 // utils includes
+#include <utils/number_text.hpp>
 #include <utils/openmp/utils_eigen_threads.hpp>
 #include <Eigen/SVD>
 #include <Eigen/Eigenvalues>
@@ -112,7 +113,8 @@ public:
      *  the library's default budget unless set. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("RidgeCV: n_threads must be >= 1.");
+            throw std::invalid_argument(
+                "RidgeCV: n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
         n_threads_ = n_threads;
     }
@@ -155,26 +157,28 @@ public:
 
         if (X.rows() != y.size()) {
             throw std::invalid_argument(
-                "RidgeCV: fit(): X.rows() != y.size()");
+                "RidgeCV: fit(): y must have one entry per row of X. Got: " + std::to_string(y.size()) +
+                " entries and " + std::to_string(X.rows()) + " rows.");
         }
         const Eigen::Index n = X.rows();
         const Eigen::Index p = X.cols();
 
         if (n_folds < 2) {
             throw std::invalid_argument(
-                "RidgeCV: fit(): n_folds must be >= 2");
+                "RidgeCV: fit(): n_folds must be >= 2. Got: " + std::to_string(n_folds));
         }
         if (static_cast<Eigen::Index>(n_folds) > n) {
             throw std::invalid_argument(
-                "RidgeCV: fit(): n_folds must be <= n_samples");
+                "RidgeCV: fit(): n_folds must be <= n, the number of rows of X. Got: n_folds = " +
+                std::to_string(n_folds) + ", n = " + std::to_string(n));
         }
         if (n_lambda <= 0) {
             throw std::invalid_argument(
-                "RidgeCV: fit(): n_lambda must be positive");
+                "RidgeCV: fit(): n_lambda must be >= 1. Got: " + std::to_string(n_lambda));
         }
         if (!(lambda_ratio > 0.0)) {
             throw std::invalid_argument(
-                "RidgeCV: fit(): lambda_ratio must be positive");
+                "RidgeCV: fit(): lambda_ratio must be > 0. Got: " + ::trex::utils::text::number(lambda_ratio));
         }
 
 
@@ -220,8 +224,8 @@ public:
 
         if (!(c_max > 1e-12) || !std::isfinite(c_max)) {
             throw std::runtime_error(
-                "RidgeCV: fit(): y is (nearly) orthogonal to X; "
-                "lambda grid anchor c_max ≈ 0.");
+                "RidgeCV: fit(): the lambda grid anchor is degenerate, "
+                "because y is constant or (nearly) orthogonal to X.");
         }
 
         const double lambda_max = c_max;

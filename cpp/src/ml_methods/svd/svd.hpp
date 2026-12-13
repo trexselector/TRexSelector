@@ -83,11 +83,11 @@ public:
         , n_threads_(n_threads)
     {
         if (n_threads < 1) {
-            throw std::invalid_argument("SVD: n_threads must be >= 1.");
+            throw std::invalid_argument("SVD: n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
         // A block of 0 columns would never advance the block-wise passes
         if (block_size < 1) {
-            throw std::invalid_argument("SVD: block_size must be at least 1. Got: " + std::to_string(block_size));
+            throw std::invalid_argument("SVD: block_size must be >= 1. Got: " + std::to_string(block_size));
         }
     }
 
@@ -98,7 +98,7 @@ public:
     /** @brief Set the thread budget of the Eigen products of compute() (>= 1). */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("SVD: n_threads must be >= 1.");
+            throw std::invalid_argument("SVD: n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
         n_threads_ = n_threads;
     }
@@ -124,10 +124,11 @@ public:
         Eigen::Index p = X.cols();
 
         if (M < 1) {
-            throw std::invalid_argument("M must be at least 1");
+            throw std::invalid_argument("SVD: compute(): M must be >= 1. Got: " + std::to_string(M));
         }
         if (M > std::min(n, p)) {
-            throw std::invalid_argument("M must not exceed min(n, p)");
+            throw std::invalid_argument("SVD: compute(): M must be <= min(n, p). Got: M = " + std::to_string(M) +
+                                        ", n = " + std::to_string(n) + ", p = " + std::to_string(p));
         }
 
         // Dispatcher: dimensionality-based SVD computation
@@ -247,7 +248,7 @@ private:
         // Note: SelfAdjointEigenSolver defaults to reading only the lower triangular part
         Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> eigensolver(K);
         if (eigensolver.info() != Eigen::Success) {
-            throw std::runtime_error("Eigendecomposition failed.");
+            throw std::runtime_error("SVD: compute(): the eigendecomposition of the Gram matrix failed.");
         }
 
         Eigen::VectorXd eigenvalues = eigensolver.eigenvalues().reverse();

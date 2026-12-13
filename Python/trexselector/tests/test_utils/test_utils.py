@@ -265,14 +265,14 @@ def test_memmap_write_block_refuses_a_wrong_shape_a_block_outside_and_a_read_onl
     block = np.ones((2, 2))
     with pytest.raises(ValueError, match="the block is 3 x 2"):
         mmap.write_block(0, 3, 0, 2, block)
-    with pytest.raises(IndexError, match="exceeds the matrix bounds"):
+    with pytest.raises(IndexError, match="the block exceeds the"):
         mmap.write_block(3, 2, 0, 2, block)
-    with pytest.raises(IndexError, match="exceeds the matrix bounds"):
+    with pytest.raises(IndexError, match="the block exceeds the"):
         mmap.write_block(0, 2, 4, 2, block)
     assert np.all(mmap.to_numpy() == 0.0)
     mmap.close()
     reader = MemoryMappedMatrix(filename, 4, 5, AccessMode.READ_ONLY)
-    with pytest.raises(RuntimeError, match="ReadOnly"):
+    with pytest.raises(RuntimeError, match="READ_ONLY"):
         reader.write_block(0, 2, 0, 2, block)
 
 

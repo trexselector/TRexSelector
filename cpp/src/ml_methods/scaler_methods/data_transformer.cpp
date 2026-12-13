@@ -35,7 +35,8 @@ DataTransformer& DataTransformer::fit(const Eigen::Ref<const Eigen::MatrixXd>& X
     const Eigen::Index nrows = X.rows();
 
     if (nrows == 0 || ncols == 0) {
-        throw std::invalid_argument(get_name() + ": fit(): Empty matrix provided");
+        throw std::invalid_argument(get_name() + ": fit(): X must not be empty. Got: " + std::to_string(nrows) +
+                                    " x " + std::to_string(ncols));
     }
     check_fit_preconditions(nrows);
 
@@ -99,13 +100,13 @@ DataTransformer& DataTransformer::fit(const Eigen::Ref<const Eigen::MatrixXd>& X
 void DataTransformer::transform_inplace(Eigen::Map<Eigen::MatrixXd>& X) const {
 
     if (!fitted_) {
-        throw std::logic_error(get_name() + ": transform_inplace(): Not fitted");
+        throw std::logic_error(get_name() + ": transform_inplace() called before fit().");
     }
 
     if (X.cols() != static_cast<Eigen::Index>(scales_.size())) {
         throw std::invalid_argument(
-            get_name() + ": transform_inplace(): Expected " +
-            std::to_string(scales_.size()) + " features, got " +
+            get_name() + ": transform_inplace(): X must have the " +
+            std::to_string(scales_.size()) + " columns of the fit. Got: " +
             std::to_string(X.cols()));
     }
 
@@ -134,13 +135,13 @@ void DataTransformer::inverse_transform_inplace(
     Eigen::Map<Eigen::MatrixXd>& X_scaled) const {
 
     if (!fitted_) {
-        throw std::logic_error(get_name() + ": inverse_transform_inplace(): Not fitted");
+        throw std::logic_error(get_name() + ": inverse_transform_inplace() called before fit().");
     }
 
     if (X_scaled.cols() != static_cast<Eigen::Index>(scales_.size())) {
         throw std::invalid_argument(
-            get_name() + ": inverse_transform_inplace(): Expected " +
-            std::to_string(scales_.size()) + " features, got " +
+            get_name() + ": inverse_transform_inplace(): X_scaled must have the " +
+            std::to_string(scales_.size()) + " columns of the fit. Got: " +
             std::to_string(X_scaled.cols()));
     }
 

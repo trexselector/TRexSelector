@@ -77,12 +77,14 @@
 #include <numeric>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // Eigen includes
 #include <Eigen/Core>
 
 // utils includes
+#include <utils/number_text.hpp>
 #include <utils/openmp/utils_eigen_threads.hpp>
 #include <Eigen/SVD>
 #include <Eigen/SparseCore>
@@ -126,7 +128,8 @@ public:
      *  the library's default budget unless set. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
-            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: n_threads must be >= 1.");
+            throw std::invalid_argument(
+                "lambda2 rule CV_*_TIK_SVD: n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
         n_threads_ = n_threads;
     }
@@ -270,24 +273,26 @@ private:
     {
         if (groups.size() != p)
             throw std::invalid_argument(
-                "lambda2 rule CV_*_TIK_SVD: groups.size() != X.cols()");
+                "lambda2 rule CV_*_TIK_SVD: groups must have one entry per column of X. Got: " +
+                std::to_string(groups.size()) + " entries and " + std::to_string(p) + " columns.");
         const int M = groups.size() > 0 ? groups.maxCoeff() + 1 : 0;
         if (M <= 0)
-            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: empty grouping");
+            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: groups must not be empty.");
         std::vector<std::vector<Eigen::Index>> members(
             static_cast<std::size_t>(M));
         for (Eigen::Index j = 0; j < p; ++j) {
             const int m = groups(j);
             if (m < 0 || m >= M)
                 throw std::invalid_argument(
-                    "lambda2 rule CV_*_TIK_SVD: group ids must be 0-based contiguous");
+                    "lambda2 rule CV_*_TIK_SVD: the group ids must run from 0 to M - 1 without gaps. Got: id = " +
+                    std::to_string(m) + ", M = " + std::to_string(M));
             members[static_cast<std::size_t>(m)].push_back(j);
         }
         for (const auto& g : members)
             if (g.empty())
                 throw std::invalid_argument(
-                    "lambda2 rule CV_*_TIK_SVD: group ids must be 0-based contiguous "
-                    "(empty group id encountered)");
+                    "lambda2 rule CV_*_TIK_SVD: the group ids must run from 0 to M - 1 without gaps. "
+                    "An id has no member.");
 
         p_ = p;
         r_ = M;
@@ -325,23 +330,28 @@ private:
     {
         if (K.rows() != p || K.cols() != p)
             throw std::invalid_argument(
-                "lambda2 rule CV_*_TIK_SVD: K must be p x p with p = X.cols()");
+                "lambda2 rule CV_*_TIK_SVD: K must be p x p, with p the number of columns of X. Got: " +
+                std::to_string(K.rows()) + " x " + std::to_string(K.cols()) + ", p = " + std::to_string(p));
         const Eigen::MatrixXd Kd = Eigen::MatrixXd(K);
 
         if ((Kd - Kd.transpose()).cwiseAbs().maxCoeff() >
             1e-10 * (1.0 + Kd.cwiseAbs().maxCoeff()))
-            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: K is not symmetric");
+            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: K must be symmetric.");
 
         Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> eig(Kd);
         if (eig.info() != Eigen::Success)
             throw std::runtime_error(
-                "lambda2 rule CV_*_TIK_SVD: eigendecomposition of K failed");
+                "lambda2 rule CV_*_TIK_SVD: the eigendecomposition of K failed.");
         const Eigen::VectorXd& ev = eig.eigenvalues();   // ascending
         const double ev_max = ev(p - 1);
         if (ev_max <= 0.0)
-            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: K is zero/negative");
+            throw std::invalid_argument(
+                "lambda2 rule CV_*_TIK_SVD: the largest eigenvalue of K must be > 0. Got: " +
+                ::trex::utils::text::number(ev_max));
         if (ev(0) < -1e-10 * ev_max)
-            throw std::invalid_argument("lambda2 rule CV_*_TIK_SVD: K is not PSD");
+            throw std::invalid_argument(
+                "lambda2 rule CV_*_TIK_SVD: K must be positive semi-definite. Got: smallest eigenvalue = " +
+                ::trex::utils::text::number(ev(0)));
 
         const double tol = 1e-10 * ev_max;
         Eigen::Index r = 0;
@@ -412,11 +422,11 @@ private:
                 ? (G.transpose() * yt).cwiseAbs().maxCoeff() : 0.0;
             if (!(c_max > 1e-12) || !std::isfinite(c_max)) {
                 throw std::runtime_error(
-                    "lambda2 rule CV_*_TIK_SVD: lambda2 grid anchor is degenerate "
-                    "(profiled penalized block carries no correlation with y; "
-                    "for p - M >= n_train with eps = 0 the contrast block "
-                    "interpolates and prediction-CV cannot identify lambda2 — "
-                    "see contrast_interpolates()).");
+                    "lambda2 rule CV_*_TIK_SVD: the lambda2 grid anchor is degenerate, "
+                    "because the profiled penalized block carries no correlation with y. "
+                    "For p - M >= n_train with eps = 0 the contrast block "
+                    "interpolates, and a cross-validation of the prediction "
+                    "cannot identify lambda2.");
             }
             make_grid(c_max, lambda_ratio, n_lambda);
         }
@@ -732,19 +742,22 @@ private:
     {
         if (X.rows() != y.size())
             throw std::invalid_argument(
-                "lambda2 rule CV_*_TIK_SVD: X.rows() != y.size()");
+                "lambda2 rule CV_*_TIK_SVD: y must have one entry per row of X. Got: " + std::to_string(y.size()) +
+                " entries and " + std::to_string(X.rows()) + " rows.");
         if (n_folds < 2)
             throw std::invalid_argument(
-                "lambda2 rule CV_*_TIK_SVD: n_folds must be >= 2");
+                "lambda2 rule CV_*_TIK_SVD: n_folds must be >= 2. Got: " + std::to_string(n_folds));
         if (static_cast<Eigen::Index>(n_folds) > X.rows())
             throw std::invalid_argument(
-                "lambda2 rule CV_*_TIK_SVD: n_folds must be <= n_samples");
+                "lambda2 rule CV_*_TIK_SVD: n_folds must be <= n, the number of rows of X. Got: n_folds = " +
+                std::to_string(n_folds) + ", n = " + std::to_string(X.rows()));
         if (n_lambda <= 0)
             throw std::invalid_argument(
-                "lambda2 rule CV_*_TIK_SVD: n_lambda must be positive");
+                "lambda2 rule CV_*_TIK_SVD: n_lambda must be >= 1. Got: " + std::to_string(n_lambda));
         if (!(lambda_ratio > 0.0))
             throw std::invalid_argument(
-                "lambda2 rule CV_*_TIK_SVD: lambda_ratio must be positive");
+                "lambda2 rule CV_*_TIK_SVD: lambda_ratio must be > 0. Got: " +
+                ::trex::utils::text::number(lambda_ratio));
     }
 
 
@@ -754,7 +767,7 @@ private:
     void check_fitted() const {
         if (!fitted_)
             throw std::logic_error(
-                "lambda2 rule CV_*_TIK_SVD: call fit() before using this method");
+                "lambda2 rule CV_*_TIK_SVD: a result was read before fit().");
     }
 
 

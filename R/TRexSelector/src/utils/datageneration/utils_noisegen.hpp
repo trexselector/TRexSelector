@@ -26,6 +26,7 @@
 
 // dummygen includes
 #include <utils/datageneration/utils_dummygen.hpp>
+#include <utils/number_text.hpp>
 
 // ===================================================================================
 
@@ -43,7 +44,9 @@ namespace noise_policy {
     struct StudentT {
         double df;
         explicit StudentT(double df = 5.0) : df(df) {
-            if (!(df > 0.0)) { throw std::invalid_argument("df must be > 0"); }
+            if (!(df > 0.0)) {
+                throw std::invalid_argument("StudentT: df must be > 0. Got: " + ::trex::utils::text::number(df));
+            }
         }
     };
 
@@ -52,7 +55,7 @@ namespace noise_policy {
         double rho;
         explicit AR1(double rho = 0.5) : rho(rho) {
             if (std::abs(rho) >= 1.0) {
-                throw std::invalid_argument("AR(1) rho must be in (-1, 1).");
+                throw std::invalid_argument("AR1: rho must be in (-1, 1). Got: " + ::trex::utils::text::number(rho));
             }
         }
     };
@@ -68,7 +71,9 @@ namespace noise_policy {
         double df;
         double separation;
         explicit StudentTMixture(double df = 5.0, double sep = 2.0) : df(df), separation(sep) {
-            if (!(df > 0.0)) { throw std::invalid_argument("df must be > 0"); }
+            if (!(df > 0.0)) {
+                throw std::invalid_argument("StudentTMixture: df must be > 0. Got: " + ::trex::utils::text::number(df));
+            }
         }
     };
 
@@ -133,7 +138,8 @@ inline void add_noise(
     unsigned int noise_seed
 ) {
     if (!(noise_std >= 0)) {
-        throw std::invalid_argument("Noise standard deviation must be non-negative.");
+        throw std::invalid_argument(
+            "add_noise: noise_std must be >= 0. Got: " + ::trex::utils::text::number(noise_std));
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add
     std::mt19937 noise_gen(noise_seed);
@@ -162,7 +168,8 @@ inline void add_noise(
     unsigned int noise_seed
 ) {
     if (!(noise_std >= 0)) {
-        throw std::invalid_argument("Noise standard deviation must be non-negative.");
+        throw std::invalid_argument(
+            "add_noise: noise_std must be >= 0. Got: " + ::trex::utils::text::number(noise_std));
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add
     std::mt19937 noise_gen(noise_seed);
@@ -194,7 +201,8 @@ inline void add_noise(
     unsigned int noise_seed
 ) {
     if (!(noise_std >= 0)) {
-        throw std::invalid_argument("Noise standard deviation must be non-negative.");
+        throw std::invalid_argument(
+            "add_noise: noise_std must be >= 0. Got: " + ::trex::utils::text::number(noise_std));
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add
     // Stationary AR(1): |rho| < 1 is enforced by the policy constructor.
@@ -235,7 +243,8 @@ inline void add_noise(
     unsigned int noise_seed
 ) {
     if (!(noise_std >= 0)) {
-        throw std::invalid_argument("Noise standard deviation must be non-negative.");
+        throw std::invalid_argument(
+            "add_noise: noise_std must be >= 0. Got: " + ::trex::utils::text::number(noise_std));
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add
 
@@ -269,7 +278,8 @@ inline void add_noise(
     unsigned int noise_seed
 ) {
     if (!(noise_std >= 0)) {
-        throw std::invalid_argument("Noise standard deviation must be non-negative.");
+        throw std::invalid_argument(
+            "add_noise: noise_std must be >= 0. Got: " + ::trex::utils::text::number(noise_std));
     }
     if (noise_std == 0) { return; } // Noiseless / null-model data: nothing to add
 

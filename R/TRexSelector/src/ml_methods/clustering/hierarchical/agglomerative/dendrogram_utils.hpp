@@ -323,7 +323,7 @@ public:
     {
         namespace fpc = trex::utils::fp_classify;
         if (n < 1) {
-            throw std::invalid_argument("cut_tree: the number of original objects must be >= 1.");
+            throw std::invalid_argument("cut_tree: n_objects must be >= 1. Got: " + std::to_string(n));
         }
         if (rows_needed < 0 || rows_needed > n - 1) {
             throw std::invalid_argument(
@@ -386,8 +386,8 @@ public:
     {
         if (n_clusters < 1 || n_clusters > n_objects) {
             throw std::invalid_argument(
-                "Requested number of clusters must be between 1 and the number of original objects."
-            );
+                "cut_tree: n_clusters must be in [1, n_objects]. Got: n_clusters = " +
+                std::to_string(n_clusters) + ", n_objects = " + std::to_string(n_objects));
         }
         validate_merges(merges, n_objects, n_objects - n_clusters);
 

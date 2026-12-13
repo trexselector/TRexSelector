@@ -103,7 +103,8 @@ public:
           distance_updater_(data, std::forward<PolicyArgs>(args)...)
     {
         if (num_objects_ < 2) {
-            throw std::invalid_argument("Need at least 2 columns.");
+            throw std::invalid_argument(
+                "agglomerative_cluster: the number of objects must be >= 2. Got: " + std::to_string(num_objects_));
         }
 
         merges_.reserve(num_objects_ - 1);
@@ -151,9 +152,9 @@ public:
                 // the sentinel must never reach container indexing.
                 if (d < 0) {
                     throw std::runtime_error(
-                        "agglomerative clustering: no active nearest neighbor for cluster " +
-                        std::to_string(c) + " — the distances are inconsistent "
-                        "(non-finite entries?).");
+                        "agglomerative_cluster: no active nearest neighbor for cluster " +
+                        std::to_string(c) + ". The distances are inconsistent, "
+                        "possibly through non-finite entries.");
                 }
 
                 // Step 4: Reciprocal Nearest Neighbor (RNN) check
@@ -197,10 +198,10 @@ public:
                     // looping forever or corrupting memory.
                     if (chain.size() > static_cast<std::size_t>(3 * num_objects_)) {
                         throw std::runtime_error(
-                            "agglomerative clustering: chain exceeded 3*N — nearest-neighbor cycle detected. "
-                            "The distance update strategy is not consistent with the reducibility "
-                            "property required by the NN-chain algorithm. "
-                            "Consider switching to a metric-consistent linkage/metric pair."
+                            "agglomerative_cluster: the nearest-neighbor chain exceeded 3 * N entries, so it "
+                            "holds a cycle. The distance update is not consistent with the reducibility "
+                            "property that the NN-chain algorithm requires. "
+                            "Use a linkage and a metric that fit together."
                         );
                     }
                 }

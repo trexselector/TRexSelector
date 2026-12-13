@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <unordered_set>
 #include <vector>
 
@@ -222,7 +223,8 @@ inline double fdp_dense(const Eigen::MatrixBase<Derived1>& beta_hat,
 
     // Input validation
     if (beta_hat.size() != beta.size()) {
-        throw std::invalid_argument("Size of beta_hat and beta must be the same.");
+        throw std::invalid_argument("fdp_dense: beta_hat and beta must have the same size. Got: " +
+            std::to_string(beta_hat.size()) + " and " + std::to_string(beta.size()));
     }
 
     // Count selected variables: |beta_hat| > eps
@@ -263,7 +265,8 @@ inline double tpp_dense(const Eigen::MatrixBase<Derived1>& beta_hat,
 
     // Input validation
     if (beta_hat.size() != beta.size()) {
-        throw std::invalid_argument("Size of beta_hat and beta must be the same.");
+        throw std::invalid_argument("tpp_dense: beta_hat and beta must have the same size. Got: " +
+            std::to_string(beta_hat.size()) + " and " + std::to_string(beta.size()));
     }
 
     // Count active variables: |beta| > eps

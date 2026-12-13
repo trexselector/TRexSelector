@@ -107,10 +107,10 @@ void reject_non_finite(const MatrixType& data, int n_threads) {
     const Eigen::Index j = bad_col.load();
     if (j == n_cols) return;
     throw std::invalid_argument(
-        "AgglomerativeClustering: non-finite entry at row " +
+        "agglomerative_cluster: non-finite entry at row " +
         std::to_string(first_bad_row(j)) + ", column " + std::to_string(j) +
-        " — every distance of that column would be NaN and the "
-        "nearest-neighbor search undefined; clean the data first.");
+        ". Every distance of that column would be NaN and the "
+        "nearest-neighbor search undefined. Clean the data first.");
 }
 
 }  // namespace detail
@@ -173,7 +173,8 @@ public:
 
         Eigen::Index num_objs = data.cols();
         if (n_threads < 1) {
-            throw std::invalid_argument("AgglomerativeClustering: n_threads must be >= 1.");
+            throw std::invalid_argument(
+                "agglomerative_cluster: n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
 
         // Every engine below assumes finite distances.
@@ -254,7 +255,7 @@ public:
 
         // Safety Fallback
         else {
-            throw std::invalid_argument("Unsupported Linkage Method requested.");
+            throw std::invalid_argument("agglomerative_cluster: unsupported linkage method.");
         }
     }
 };

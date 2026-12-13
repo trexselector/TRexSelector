@@ -58,7 +58,8 @@ inline Eigen::MatrixXd merge_steps_to_linkage(const std::vector<MergeStep>& merg
  */
 inline std::vector<MergeStep> linkage_to_merge_steps(const Eigen::Ref<const Eigen::MatrixXd>& linkage) {
     if (linkage.cols() != 4) {
-        throw std::invalid_argument("cut_tree: the linkage matrix must have 4 columns");
+        throw std::invalid_argument(
+            "cut_tree: the linkage matrix must have 4 columns. Got: " + std::to_string(linkage.cols()));
     }
     std::vector<MergeStep> merges(static_cast<std::size_t>(linkage.rows()));
     for (Eigen::Index i = 0; i < linkage.rows(); ++i) {
@@ -87,8 +88,8 @@ std::vector<MergeStep> dispatch_linkage(const ObjectsType& objects, LinkageMetho
                     objects, use_memory_mapping, verbose, n_threads);
             } else {
                 throw std::invalid_argument(
-                    "Ward linkage strictly requires Euclidean distance (exception: CORRELATION_LSH_APPROX, "
-                    "which runs Ward in a SimHash-projected Euclidean space).");
+                    "agglomerative_cluster: the linkage WARD needs the metric EUCLIDEAN or CORRELATION_LSH_APPROX, "
+                    "which runs Ward in a SimHash-projected Euclidean space.");
             }
         case LinkageMethod::AVERAGE:
             return AgglomerativeClustering::cluster<ObjectsType, Policy, LinkageMethod::AVERAGE>(
@@ -107,17 +108,18 @@ std::vector<MergeStep> dispatch_linkage(const ObjectsType& objects, LinkageMetho
                 return AgglomerativeClustering::cluster<ObjectsType, Policy, LinkageMethod::MEDIAN>(
                     objects, use_memory_mapping, verbose, n_threads);
             } else {
-                throw std::invalid_argument("Median linkage strictly requires Euclidean distance.");
+                throw std::invalid_argument("agglomerative_cluster: the linkage MEDIAN needs the metric EUCLIDEAN.");
             }
         case LinkageMethod::CENTROID:
             if constexpr (Metric == DistanceMetric::EUCLIDEAN) {
                 return AgglomerativeClustering::cluster<ObjectsType, Policy, LinkageMethod::CENTROID>(
                     objects, use_memory_mapping, verbose, n_threads);
             } else {
-                throw std::invalid_argument("Centroid linkage strictly requires Euclidean distance.");
+                throw std::invalid_argument("agglomerative_cluster: the linkage CENTROID needs the metric EUCLIDEAN.");
             }
         default:
-            throw std::invalid_argument("Unknown LinkageMethod");
+            throw std::invalid_argument("agglomerative_cluster: unknown linkage method. Got: " +
+                                        std::to_string(static_cast<int>(method)));
     }
 }
 
@@ -148,7 +150,8 @@ Eigen::MatrixXd dispatch_metric(const ObjectsType& objects, LinkageMethod method
                 objects, method, use_memory_mapping, verbose, n_threads);
             break;
         default:
-            throw std::invalid_argument("Unknown DistanceMetric");
+            throw std::invalid_argument("agglomerative_cluster: unknown distance metric. Got: " +
+                                        std::to_string(static_cast<int>(metric)));
     }
     return merge_steps_to_linkage(merges);
 }
@@ -162,7 +165,7 @@ template <typename MatrixType>
 void check_objects(const MatrixType& data) {
     if (data.rows() < 2) {
         throw std::invalid_argument(
-            "agglomerative_cluster: data must have at least 2 rows, the objects to cluster. Got: "
+            "agglomerative_cluster: the number of rows of data, the objects to cluster, must be >= 2. Got: "
             + std::to_string(data.rows()));
     }
     // Column by column, as the data are stored, with the bit-based test of the engines. The entry that is

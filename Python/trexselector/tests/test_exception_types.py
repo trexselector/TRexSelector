@@ -139,5 +139,5 @@ def test_a_file_raises_runtime_error(tmp_path):
     MemoryMappedMatrix.create(name, 3, 2).close()
     with pytest.raises(RuntimeError, match="exists"):
         MemoryMappedMatrix.create(name, 3, 2)
-    with pytest.raises(RuntimeError, match="size mismatch"):
+    with pytest.raises(RuntimeError, match="a READ_ONLY open of the 4 x 2 matrix needs"):
         MemoryMappedMatrix(name, 4, 2, AccessMode.READ_ONLY)

@@ -15,11 +15,13 @@
 
 // std includes
 #include <stdexcept>
+#include <string>
 
 // Eigen includes
 #include <Eigen/Dense>
 
 // utils includes
+#include <utils/number_text.hpp>
 #include <utils/openmp/utils_eigen_threads.hpp>
 
 // ===================================================================================
@@ -67,7 +69,8 @@ public:
                                  int n_threads = ::trex::utils::openmp::get_num_threads()) {
 
         if (n_threads < 1) {
-            throw std::invalid_argument("Ridge: solve(): n_threads must be >= 1.");
+            throw std::invalid_argument(
+                "Ridge: solve(): n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
         // Eigen's products run on the budget for the scope of the solve
         ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads);
@@ -76,10 +79,13 @@ public:
         Eigen::Index p = X.cols();
 
         if (n != y.size()) {
-            throw std::invalid_argument("Ridge: solve(): X.rows() must match y.size().");
+            throw std::invalid_argument(
+                "Ridge: solve(): y must have one entry per row of X. Got: " + std::to_string(y.size()) +
+                " entries and " + std::to_string(n) + " rows.");
         }
         if (!(lambda >= 0.0)) {
-            throw std::invalid_argument("Ridge: solve(): lambda must be >= 0.");
+            throw std::invalid_argument(
+                "Ridge: solve(): lambda must be >= 0. Got: " + ::trex::utils::text::number(lambda));
         }
 
         // Dispatch based on dimensionality
@@ -142,7 +148,7 @@ private:
         }
 
         throw std::runtime_error(
-            "Ridge: Both LLT and LDLT factorizations failed."
+            "Ridge: both the LLT and the LDLT factorization failed."
         );
     }
 
@@ -193,7 +199,7 @@ private:
                 alpha = ldlt.solve(y);
             } else {
                 throw std::runtime_error(
-                    "Ridge: Both LLT and LDLT factorizations failed."
+                    "Ridge: both the LLT and the LDLT factorization failed."
                 );
             }
         }

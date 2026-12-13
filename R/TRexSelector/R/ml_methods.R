@@ -1441,7 +1441,7 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
 # value is set, so the object never stores a budget below 1.
 .svd_n_threads <- function(n_threads) {
   if (n_threads < 1L) {
-    .library_error("SVD: n_threads must be >= 1.", "std::invalid_argument")
+    .library_error(paste0("SVD: n_threads must be >= 1. Got: ", n_threads), "std::invalid_argument")
   }
   n_threads
 }
@@ -1493,7 +1493,7 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
       private$block_size_     <- as.numeric(block_size)
       # R holds the settings until compute(), so it raises the refusals of the C++ constructor here
       if (!(private$block_size_ >= 1)) {
-        .library_error(paste0("SVD: block_size must be at least 1. Got: ", format(private$block_size_)),
+        .library_error(paste0("SVD: block_size must be >= 1. Got: ", format(private$block_size_)),
                        "std::invalid_argument")
       }
       private$n_threads_      <- .svd_n_threads(resolve_n_threads(n_threads))

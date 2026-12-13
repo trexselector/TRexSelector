@@ -51,7 +51,7 @@ inline void set_temp_dir(const std::string& dir) {
     if (!dir.empty()) {
         std::error_code ec;
         if (!std::filesystem::is_directory(dir, ec)) {
-            throw std::invalid_argument("Temporary directory: '" + dir + "' does not exist or is no "
+            throw std::invalid_argument("set_temp_dir: '" + dir + "' does not exist or is no "
                                         "directory. Create it first, or pass an existing directory.");
         }
     }

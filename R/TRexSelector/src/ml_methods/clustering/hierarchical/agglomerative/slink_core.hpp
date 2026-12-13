@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // Eigen includes
@@ -145,8 +146,7 @@ public:
     {
         if (num_objects_ < 2) {
             throw std::invalid_argument(
-                "Matrix must have at least 2 columns to perform clustering."
-            );
+                "agglomerative_cluster: the number of objects must be >= 2. Got: " + std::to_string(num_objects_));
         }
 
         pi_.resize(num_objects_);

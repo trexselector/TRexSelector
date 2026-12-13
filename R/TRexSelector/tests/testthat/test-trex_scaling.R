@@ -220,29 +220,29 @@ test_that("a read-only mmap_matrix is refused where the design is written", {
   for (mode in c("L2", "ZSCORE")) {
     ctrl <- trex_control(K = 10, scaling_mode = mode)
     expect_error(trex_selector(d$ro, d$y, trex_control = modifyList(ctrl, list(verbose = FALSE))),
-                 "ReadOnly mode.*scaling mode NONE")
+                 "READ_ONLY.*scaling mode NONE")
     expect_error(trex_da_selector(d$ro, d$y,
                                   da_control = trex_da_control(K = 10, scaling_mode = mode,
-                                                               verbose = FALSE)), "ReadOnly")
+                                                               verbose = FALSE)), "READ_ONLY")
     expect_error(trex_gvs_selector(d$ro, d$y,
                                    gvs_control = trex_gvs_control(K = 10, scaling_mode = mode,
-                                                                  verbose = FALSE)), "ReadOnly")
+                                                                  verbose = FALSE)), "READ_ONLY")
     expect_error(
       trex_tikhonov_selector(d$ro, d$y,
                              tikhonov_control = trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5,
                                                                       K = 10, scaling_mode = mode, verbose = FALSE)),
-      "ReadOnly"
+      "READ_ONLY"
     )
     expect_error(trex_screening_selector(d$ro, d$y,
                                          screening_control = trex_screening_control(K = 10, scaling_mode = mode,
                                                                                     verbose = FALSE)),
-                 "ReadOnly")
+                 "READ_ONLY")
     biobank <- trex_biobank_screening_control(K = 10, scaling_mode = mode)
     expect_error(trex_biobank_screening_selector(d$ro, d$y, biobank_screening_control = biobank),
-                 "ReadOnly")
+                 "READ_ONLY")
     expect_error(
       trex_biobank_screening_selector(d$ro, cbind(d$y, d$y), biobank_screening_control = biobank),
-      "ReadOnly"
+      "READ_ONLY"
     )
   }
 

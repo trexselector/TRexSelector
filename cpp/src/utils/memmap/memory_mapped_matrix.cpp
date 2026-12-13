@@ -146,7 +146,7 @@ void MemoryMappedMatrix<Scalar>::initialize() {
         if (!fs::exists(filename_)) {
             // Create empty file if it doesn't exist
             std::ofstream ofs(filename_, std::ios::binary | std::ios::out);
-            if (!ofs) throw std::runtime_error("Could not create file: " + filename_);
+            if (!ofs) throw std::runtime_error("MemoryMappedMatrix: cannot create the file '" + filename_ + "'.");
             ofs.close();
         }
 
@@ -158,17 +158,22 @@ void MemoryMappedMatrix<Scalar>::initialize() {
             try {
                 fs::resize_file(filename_, required_bytes);
             } catch (const fs::filesystem_error& e) {
-                throw std::runtime_error("Failed to resize file (disk full?): " +
-                                         std::string(e.what()));
+                throw std::runtime_error("MemoryMappedMatrix: cannot resize the file '" + filename_ +
+                                         "', the disk may be full: " + std::string(e.what()));
             }
         }
     }
     else { // READ_ONLY
         if (!fs::exists(filename_)) {
-            throw std::runtime_error("File not found for ReadOnly access: " + filename_);
+            throw std::runtime_error("MemoryMappedMatrix: the file '" + filename_ +
+                                     "' does not exist, and a READ_ONLY open needs an existing file.");
         }
         if (fs::file_size(filename_) != required_bytes) {
-             throw std::runtime_error("File size mismatch for ReadOnly open.");
+             throw std::runtime_error(
+                 "MemoryMappedMatrix: the file '" + filename_ + "' has " +
+                 std::to_string(fs::file_size(filename_)) + " bytes, and a READ_ONLY open of the " +
+                 std::to_string(rows_) + " x " + std::to_string(cols_) + " matrix needs " +
+                 std::to_string(required_bytes) + ".");
         }
     }
 
@@ -182,7 +187,8 @@ void MemoryMappedMatrix<Scalar>::initialize() {
         mapped_region_ = std::make_unique<boost::interprocess::mapped_region>(*file_mapping_, b_mode, 0,
             required_bytes);
     } catch (const std::exception& e) {
-        throw std::runtime_error("Boost map failed: " + std::string(e.what()));
+        throw std::runtime_error("MemoryMappedMatrix: the file '" + filename_ + "' cannot be mapped: " +
+                                 std::string(e.what()));
     }
 }
 
@@ -277,12 +283,12 @@ typename MemoryMappedMatrix<Scalar>::MapType MemoryMappedMatrix<Scalar>::get_map
     require_open();
     if (mode_ == AccessMode::READ_ONLY) {
         throw std::logic_error(
-            "Cannot return mutable Eigen::Map in ReadOnly mode. A selector that "
-            "standardizes the design in place, a T-solver with normalize or "
-            "intercept on and every other writer need the file opened in "
-            "ReadWrite mode. Code that writes nothing into the matrix (a "
+            "MemoryMappedMatrix: the matrix is opened READ_ONLY and gives no writable view. A selector "
+            "that standardizes the design in place, a T-solver with normalize or "
+            "intercept on and every other writer need the file opened "
+            "READ_WRITE. Code that writes nothing into the matrix (a "
             "selector under scaling mode NONE, a T-solver with normalize and "
-            "intercept off) can read a file opened in ReadOnly mode.");
+            "intercept off) can read a file opened READ_ONLY.");
     }
     return MapType(reinterpret_cast<Scalar*>(mapped_region_->get_address()), rows_, cols_);
 }
@@ -311,7 +317,8 @@ template<typename Scalar>
 Scalar* MemoryMappedMatrix<Scalar>::data() {
     require_open();
     if (mode_ == AccessMode::READ_ONLY) {
-        throw std::logic_error("Cannot return mutable pointer in ReadOnly mode");
+        throw std::logic_error(
+            "MemoryMappedMatrix: data(): the matrix is opened READ_ONLY and gives no writable pointer.");
     }
     return reinterpret_cast<Scalar*>(mapped_region_->get_address());
 }
@@ -331,13 +338,14 @@ template<typename Scalar>
 Scalar& MemoryMappedMatrix<Scalar>::operator()(std::size_t row, std::size_t col) {
     require_open();
     if (mode_ == AccessMode::READ_ONLY) {
-        throw std::logic_error("Cannot write element: matrix is in ReadOnly mode");
+        throw std::logic_error(
+            "MemoryMappedMatrix: the matrix is opened READ_ONLY, so an element cannot be written.");
     }
     if (row >= rows_ || col >= cols_) {
         throw std::out_of_range(
             "MemoryMappedMatrix: element (" + std::to_string(row) +
-            ", " + std::to_string(col) + ") out of bounds [" +
-            std::to_string(rows_) + " x " + std::to_string(cols_) + "]"
+            ", " + std::to_string(col) + ") is out of bounds of the " +
+            std::to_string(rows_) + " x " + std::to_string(cols_) + " matrix."
         );
     }
     return data()[col * rows_ + row];
@@ -349,8 +357,8 @@ Scalar MemoryMappedMatrix<Scalar>::operator()(std::size_t row, std::size_t col) 
     if (row >= rows_ || col >= cols_) {
         throw std::out_of_range(
             "MemoryMappedMatrix: element (" + std::to_string(row) +
-            ", " + std::to_string(col) + ") out of bounds [" +
-            std::to_string(rows_) + " x " + std::to_string(cols_) + "]"
+            ", " + std::to_string(col) + ") is out of bounds of the " +
+            std::to_string(rows_) + " x " + std::to_string(cols_) + " matrix."
         );
     }
     return data()[col * rows_ + row];
@@ -370,8 +378,8 @@ void MemoryMappedMatrix<Scalar>::write_block(std::size_t row_start, std::size_t 
     // compared without a sum, which could wrap
     if (row_start > rows_ || row_count > rows_ - row_start ||
         col_start > cols_ || col_count > cols_ - col_start) {
-        throw std::out_of_range("MemoryMappedMatrix: write_block(): the block exceeds the matrix bounds [" +
-                                std::to_string(rows_) + " x " + std::to_string(cols_) + "]");
+        throw std::out_of_range("MemoryMappedMatrix: write_block(): the block exceeds the " +
+                                std::to_string(rows_) + " x " + std::to_string(cols_) + " matrix.");
     }
     // get_map() refuses a closed matrix and a file opened READ_ONLY
     get_map().block(static_cast<Eigen::Index>(row_start), static_cast<Eigen::Index>(col_start),

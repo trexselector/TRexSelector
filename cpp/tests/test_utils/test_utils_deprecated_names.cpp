@@ -446,7 +446,7 @@ TEST(DeprecatedNamesTest, OldTempDirSetterChecksAndWritesTheOneStore) {
         trex::utils::set_global_temp_dir(missing.string());
         ADD_FAILURE() << "expected std::invalid_argument";
     } catch (const std::invalid_argument& e) {
-        EXPECT_EQ(std::string(e.what()), "Temporary directory: '" + missing.string() + "' does not exist or is "
+        EXPECT_EQ(std::string(e.what()), "set_temp_dir: '" + missing.string() + "' does not exist or is "
                                          "no directory. Create it first, or pass an existing directory.");
     }
     EXPECT_EQ(TempDirManager::base_dir(), dir);   // a refused directory changes nothing

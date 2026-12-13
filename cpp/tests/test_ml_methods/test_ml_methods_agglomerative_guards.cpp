@@ -215,7 +215,7 @@ TEST(AgglomerativeGuardsTest, MemoryMappedMatrixBeyondTheFreeSpaceIsRefused) {
         ADD_FAILURE() << "expected std::runtime_error";
     } catch (const std::runtime_error& e) {
         const std::string msg = e.what();
-        EXPECT_NE(msg.find("BlockTiledMatrix: the memory-mapped distance matrix"), std::string::npos) << msg;
+        EXPECT_NE(msg.find("agglomerative_cluster: the memory-mapped distance matrix"), std::string::npos) << msg;
         EXPECT_NE(msg.find("of disk space"), std::string::npos) << msg;
     }
     EXPECT_TRUE(fs::is_empty(dir)) << "no file is left behind";

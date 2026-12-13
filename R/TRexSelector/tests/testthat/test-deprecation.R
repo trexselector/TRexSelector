@@ -466,7 +466,7 @@ test_that("the old strings of the access mode warn and open the file in their mo
   # The library has no write access either
   scaler <- ml_zscore_scaler()
   scaler$fit(ro)
-  expect_error(scaler$transform_inplace(ro), "ReadOnly")
+  expect_error(scaler$transform_inplace(ro), "READ_ONLY")
   expect_identical(as.matrix(ro), X)
 
   # A spelling that mapped the file for writing in the versions before opens it read-only
@@ -637,7 +637,8 @@ test_that("the clustering takes its linkage and its metric as strings in any cas
                "method must be one of \"WARD\", \"AVERAGE\"", fixed = TRUE)
   expect_error(ml_agglomerative_cluster(.data_fix, method = "WARD", metric = "COSINE"), "metric must be one of")
   expect_error(ml_agglomerative_cluster(.data_fix, method = "WARD", metric = "CORRELATION"),
-               "Ward linkage strictly requires Euclidean distance", fixed = TRUE)
+               "agglomerative_cluster: the linkage WARD needs the metric EUCLIDEAN or CORRELATION_LSH_APPROX",
+               fixed = TRUE)
   expect_no_error(ml_agglomerative_cluster(.data_fix, method = "WARD", metric = "CORRELATION_LSH_APPROX"))
 })
 
@@ -702,7 +703,7 @@ test_that("the clustering takes its old argument names with a warning", {
                                       "The argument num_clusters is deprecated. Use n_clusters."))
   expect_identical(result$value, ml_cut_tree(linkage, n_objects = 5L, n_clusters = 2L))
   expect_error(ml_cut_tree(linkage, 5L, 0L),
-               "Requested number of clusters must be between 1 and the number of original objects.", fixed = TRUE)
+               "cut_tree: n_clusters must be in [1, n_objects]. Got: n_clusters = 0, n_objects = 5", fixed = TRUE)
 })
 
 

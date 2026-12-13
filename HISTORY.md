@@ -10,6 +10,59 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-13
 
+#### Fix: An error of the ML methods, the metrics and the utilities names its owner, its bound and the value
+
+- Step 6 of notes/plan/harmony_fixes.md, the message texts, the first of four parts (6a): the 197 message
+  sites of the ML methods, the metrics and the utilities, with E6 and the part of E1, E3, E4 and G7 that lies
+  there (notes/research/harmony_audit/OPEN_POINTS.md). The style is his word of 2026-12-09 (Q3), and the cut
+  into four commits by area, the form of a number and the sample of the texts are his word of 2026-12-13.
+  The rules as forms are in notes/research/harmony_audit/step6/RULES.md, and old and new text of every edit
+  in step6/a/REVIEW_6a.md.
+- The owner comes first (E3). 45 texts had no prefix: those of `SVD::compute()`, of the data generators, of
+  the clustering engines, of `MemoryMappedMatrix` and of the metrics. A policy structure answers by its name
+  ("StudentT: "), a factory as "DummyDistribution: student_t(): ", and every engine of the clustering as
+  "agglomerative_cluster: ", where four forms stood ("AgglomerativeClustering: ", "agglomerative
+  clustering: ", "BlockTiledMatrix: " and none).
+- A bound reads `<name> must be <relation>` and ends with `Got:` and the value (E4): "ElasticNet: alpha must
+  be in [0, 1]. Got: 1.5" for "ElasticNet: alpha must be in [0,1]", and "n_folds must be >= 2. Got: 1" for
+  the bare "n_folds >= 2". A count reads `>= 1` where it said "positive", a real `> 0`.
+- One condition has one text (E1): the rows of X against the entries of y ("y must have one entry per row
+  of X. Got: 39 entries and 40 rows.", seven wordings before), the degenerate grid anchor of the three
+  cross-validation classes, a scaler that is used before its fit (`<name>: <method>() called before
+  fit().`), and fewer than two objects in the three clustering engines.
+- The five texts of `MemoryMappedMatrix` with "ReadOnly" and "ReadWrite" name the modes READ_ONLY and
+  READ_WRITE (E6), and the five texts with a sign beyond ASCII lost it (G7).
+- New: `trex::utils::text::number()` in cpp/src/utils/number_text.hpp, the shortest decimal text that reads
+  back as the same double, in the classic locale. `std::to_string` prints six decimals, so 1.0000001 read
+  "1.000000". It serves the texts alone: its 31 calls stand inside a throw statement, and no result passes
+  through it. Six tests pin it, among them a run under a numeric punctuation with a decimal comma.
+- A defect of the new function, found by its test before the commit. Round ak (2026-12-13, stopped on his
+  word, logs in notes/tools/platform/logs_round_ak_worktree_15bd5e33_2026-12-13_red) was red on both Ubuntu
+  blocks in `NumberTextTest.EveryTextReadsBackAsTheSameDouble`: for the largest double the function took the
+  text of 15 digits, which reads back as infinity. Such a text lies beyond the largest double, and libstdc++
+  answers a failed read of it with the largest double itself, so the comparison of the round trip held.
+  libc++ gives infinity, which is why macOS passed. A failed read counts below 1 alone now, where it is an
+  underflow to a subnormal number that libc++ reports. The test `TheLargestAndTheSmallestDouble` pins the
+  three extreme texts, and the tests ran in the Ubuntu container before the next round, 6 of 6.
+- No exception changes its class, and no check moves. The texts with 0-based positions keep their form,
+  because `.one_based_message()` of R rewrites them. R repeats two texts of `ml_svd()` itself (the block
+  size and the thread count), and both follow.
+- Test expectations that read a text: 5 C++ lines, 37 R expectations and 6 Python lines. The suites found
+  23 of the R ones and 2 of the Python ones after the search by phrase.
+- The claims that can run were run through the Python package built from the tree: 19 refused calls give
+  the new texts (notes/research/harmony_audit/step6/a/probe_6a.py). On macOS before the round: C++ 894 of
+  894 with the six new tests, R 4,743 and Python 1,387, all without a warning. The R and the Python suite
+  ran before the cure of the formatter, which changes no text that they read.
+- After 6a the inventory of the message texts (notes/tools/audit/messages/inventory.py) finds in its 197
+  sites no text without an owner, none with an open end and none with a sign beyond ASCII, and no C++ text
+  says "ReadOnly" or "ReadWrite".
+- Round al on the working tree (2026-12-13, build_2026-12-13c, logs in
+  notes/tools/platform/logs_round_al_worktree_15bd5e33_2026-12-13) was green on all eight steps: C++ 894 of
+  894 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,743 on macOS and 4,728 on Ubuntu,
+  with WARN 0 on Ubuntu and in the three builds of the CRAN stand-in, pytest 1,387 without a warning on
+  macOS, Ubuntu and the five manylinux wheels, R CMD check Status OK on macOS, R-devel --as-cran with its two
+  NOTEs of the container, Sphinx without a warning.
+
 #### Fix: The help texts state the defaults, the rules of a control and what a value means
 
 - Step 5 of notes/plan/harmony_fixes.md, the help texts, second part: the rest of D17, D18, D19, D21 to D23,

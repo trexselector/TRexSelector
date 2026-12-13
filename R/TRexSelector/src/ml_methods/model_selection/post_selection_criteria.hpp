@@ -48,6 +48,7 @@
 #include <cstddef>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // Eigen includes
@@ -57,6 +58,7 @@
 // Bit-based finiteness: std::isfinite folds to true when a consumer compiles
 // this header with -ffast-math (the library itself is built IEEE-conformant).
 #include <utils/fp_classify/fp_classify.hpp>
+#include <utils/number_text.hpp>
 
 // ===================================================================================
 
@@ -102,7 +104,9 @@ inline refit_result ols_refit(const Eigen::MatrixXd& X,
                               bool center = true)
 {
     if (X.rows() != y.size()) {
-        throw std::invalid_argument("ols_refit: X and y disagree in the number of rows");
+        throw std::invalid_argument(
+            "ols_refit: y must have one entry per row of X. Got: " + std::to_string(y.size()) +
+            " entries and " + std::to_string(X.rows()) + " rows.");
     }
     const Eigen::Index n = X.rows();
     const Eigen::Index p = X.cols();
@@ -123,7 +127,8 @@ inline refit_result ols_refit(const Eigen::MatrixXd& X,
     for (Eigen::Index j = 0; j < r.k; ++j) {
         const auto col = static_cast<Eigen::Index>(support[static_cast<std::size_t>(j)]);
         if (col < 0 || col >= p) {
-            throw std::out_of_range("ols_refit: support index out of range");
+            throw std::out_of_range("ols_refit: a support index must be in [0, p). Got: index = " +
+                                    std::to_string(col) + ", p = " + std::to_string(p));
         }
         Xs.col(j) = X.col(col);
         if (center) { Xs.col(j).array() -= Xs.col(j).mean(); }
@@ -158,7 +163,9 @@ inline double bic(double rss, Eigen::Index n, Eigen::Index k)
 /** @brief Extended BIC (Chen & Chen 2008): BIC + 2 gamma log C(p, k). */
 inline double ebic(double rss, Eigen::Index n, Eigen::Index k, Eigen::Index p, double gamma)
 {
-    if (!(gamma >= 0.0)) { throw std::invalid_argument("ebic: gamma must be >= 0"); }
+    if (!(gamma >= 0.0)) {
+        throw std::invalid_argument("ebic: gamma must be >= 0. Got: " + ::trex::utils::text::number(gamma));
+    }
     const double b = bic(rss, n, k);
     if (!fpc::isfinite(b)) { return b; }
     return b + 2.0 * gamma * log_binomial(p, k);
@@ -177,7 +184,7 @@ inline double adjusted_r2(double rss, double tss, Eigen::Index n, Eigen::Index k
 /** @brief Index of the smallest value; the FIRST one on ties. */
 inline std::size_t argmin_first(const std::vector<double>& values)
 {
-    if (values.empty()) { throw std::invalid_argument("argmin_first: empty input"); }
+    if (values.empty()) { throw std::invalid_argument("argmin_first: values must not be empty."); }
     std::size_t best = 0;
     for (std::size_t i = 1; i < values.size(); ++i) {
         if (values[i] < values[best]) { best = i; }
@@ -188,7 +195,7 @@ inline std::size_t argmin_first(const std::vector<double>& values)
 /** @brief Index of the largest value; the FIRST one on ties. */
 inline std::size_t argmax_first(const std::vector<double>& values)
 {
-    if (values.empty()) { throw std::invalid_argument("argmax_first: empty input"); }
+    if (values.empty()) { throw std::invalid_argument("argmax_first: values must not be empty."); }
     std::size_t best = 0;
     for (std::size_t i = 1; i < values.size(); ++i) {
         if (values[i] > values[best]) { best = i; }

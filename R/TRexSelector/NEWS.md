@@ -60,6 +60,14 @@
 * The error texts of the library start with the public class or function name and a colon. The C++ form
   `Class::method` and the names of internal building blocks left them, so a text reads the same in R, Python
   and C++, for example "PCA: get_means() called before fit().".
+* The error texts of the ML methods, the metrics and the utilities follow one form. A text that states a
+  bound reads `<name> must be <relation>` and ends with `Got:` and the value, and a number prints with all
+  its digits. `ml_svd()$compute(X, M = 0)` stops with "SVD: compute(): M must be >= 1. Got: 0", where 2.0.3
+  said "M must be at least 1". A response of another length stops with "Ridge: solve(): y must have one entry
+  per row of X. Got: 39 entries and 40 rows.", in the same words from `ml_ridge()`, `ml_ridge_cv()`,
+  `ml_elastic_net()` and `ml_elastic_net_cv()`. The texts of the clustering start with
+  "agglomerative_cluster: " or "cut_tree: ", and the texts of a memory-mapped matrix name its modes as
+  "READ_ONLY" and "READ_WRITE". Code that matches an error text of 2.0.3 has to follow.
 * The help of the sixteen T-solver classes describes each solver in a few sentences: what it computes, its
   penalty and options, and what a user has to know. The C++ library and the Python package carry the same
   text. The help named T-NCGMP a "gradient" pursuit, and it is the norm-corrective generalized matching

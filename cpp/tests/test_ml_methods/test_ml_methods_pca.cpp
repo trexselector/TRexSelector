@@ -44,7 +44,7 @@ TEST(PCATest, MBelowOneLeavesTheMatrixAndAnEarlierFit) {
             fresh.fit(second, M);
             FAIL() << "expected std::invalid_argument";
         } catch (const std::invalid_argument& e) {
-            EXPECT_EQ(std::string(e.what()), "PCA: M must be at least 1. Got: " + std::to_string(M));
+            EXPECT_EQ(std::string(e.what()), "PCA: M must be >= 1. Got: " + std::to_string(M));
         }
         EXPECT_TRUE(second == second_before) << "X changed for M = " << M;
     }

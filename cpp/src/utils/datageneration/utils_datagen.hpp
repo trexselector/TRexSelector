@@ -30,6 +30,7 @@
 #include <Eigen/Dense>
 
 // utils includes
+#include <utils/number_text.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 #include <utils/memmap/memory_mapped_matrix.hpp>
 #include <utils/datageneration/utils_dummygen.hpp>
@@ -52,7 +53,9 @@ namespace predictor_policy {
     struct StudentT {
         double df;
         explicit StudentT(double df = 5.0) : df(df) {
-            if (!(df > 0.0)) { throw std::invalid_argument("df must be > 0"); }
+            if (!(df > 0.0)) {
+                throw std::invalid_argument("StudentT: df must be > 0. Got: " + ::trex::utils::text::number(df));
+            }
         }
     };
 
@@ -61,7 +64,9 @@ namespace predictor_policy {
         double location;
         double scale;
         explicit Gumbel(double loc = 0.0, double sc = 1.0) : location(loc), scale(sc) {
-            if (!(sc > 0.0)) { throw std::invalid_argument("scale must be > 0"); }
+            if (!(sc > 0.0)) {
+                throw std::invalid_argument("Gumbel: scale must be > 0. Got: " + ::trex::utils::text::number(sc));
+            }
         }
     };
 
@@ -70,7 +75,7 @@ namespace predictor_policy {
         double rho;
         explicit AR1(double rho = 0.5) : rho(rho) {
             if (std::abs(rho) >= 1.0) {
-                throw std::invalid_argument("AR(1) rho must be in (-1, 1).");
+                throw std::invalid_argument("AR1: rho must be in (-1, 1). Got: " + ::trex::utils::text::number(rho));
             }
         }
     };
@@ -95,10 +100,15 @@ namespace detail {
         std::size_t p
     ) {
         if (support.size() != coefs.size()) {
-            throw std::invalid_argument("Mismatch between support and coefficients size.");
+            throw std::invalid_argument(
+                "SyntheticData: support and coefs must have the same size. Got: " +
+                std::to_string(support.size()) + " and " + std::to_string(coefs.size()));
         }
         for (auto idx : support) {
-            if (idx >= p) { throw std::out_of_range("Support index out of range [0, p)."); }
+            if (idx >= p) {
+                throw std::out_of_range("SyntheticData: a support index must be in [0, p). Got: index = " +
+                                        std::to_string(idx) + ", p = " + std::to_string(p));
+            }
         }
     }
 
@@ -312,8 +322,8 @@ public:
         const NoisePolicy& noise_policy = NoisePolicy(),
         int n_threads = ::trex::utils::openmp::get_num_threads()
     ) {
-        if (n <= 0) throw std::invalid_argument("n must be positive (got 0)");
-        if (p <= 0) throw std::invalid_argument("p must be positive (got 0)");
+        if (n <= 0) throw std::invalid_argument("SyntheticData: n must be >= 1. Got: " + std::to_string(n));
+        if (p <= 0) throw std::invalid_argument("SyntheticData: p must be >= 1. Got: " + std::to_string(p));
         detail::validate_support(support, coefs, p);
 
         unsigned int base_seed = detail::get_base_seed(seed);
@@ -611,13 +621,13 @@ public:
 
     /** @brief Get the memory-mapped dummy matrix. */
     auto get_D() {
-        if (!D_mmap_) throw std::logic_error("Dummy matrix was not allocated/mapped.");
+        if (!D_mmap_) throw std::logic_error("SyntheticDataMapped: get_D(): the dummy matrix was not allocated.");
         return D_mmap_->get_map();
     }
 
     /** @brief Get the memory-mapped dummy matrix (read-only). */
     auto get_D() const {
-        if (!D_mmap_) throw std::logic_error("Dummy matrix was not allocated/mapped.");
+        if (!D_mmap_) throw std::logic_error("SyntheticDataMapped: get_D(): the dummy matrix was not allocated.");
         return D_mmap_->get_map();
     }
 

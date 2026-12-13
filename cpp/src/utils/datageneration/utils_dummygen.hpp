@@ -33,6 +33,7 @@
 #include <numeric>
 #include <random>
 #include <stdexcept>
+#include <string>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -43,6 +44,7 @@
 #include <boost/random/triangle_distribution.hpp>
 
 // utils includes
+#include <utils/number_text.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 
 // ===================================================================================
@@ -349,7 +351,8 @@ struct DummyDistribution {
      */
     static DummyDistribution uniform(double a = std::sqrt(3.0)) {
         if (!(a > 0.0)) {
-            throw std::invalid_argument("Uniform distribution parameter a must be > 0.");
+            throw std::invalid_argument(
+                "DummyDistribution: uniform(): a must be > 0. Got: " + ::trex::utils::text::number(a));
         }
         DummyDistribution dist(Type::UNIFORM);
         dist.uniform_a = a;
@@ -388,7 +391,8 @@ struct DummyDistribution {
      */
     static DummyDistribution student_t(double df = 5.0) {
         if (!(df > 0.0)) {
-            throw std::invalid_argument("Student-t degrees of freedom must be > 0.");
+            throw std::invalid_argument(
+                "DummyDistribution: student_t(): df must be > 0. Got: " + ::trex::utils::text::number(df));
         }
         DummyDistribution dist(Type::STUDENT_T);
         dist.student_t_df = df;
@@ -411,7 +415,8 @@ struct DummyDistribution {
      */
     static DummyDistribution laplace(double location = 0.0, double scale = 1.0 / std::sqrt(2.0)) {
         if (!(scale > 0.0)) {
-            throw std::invalid_argument("Laplace distribution scale parameter must be > 0.");
+            throw std::invalid_argument(
+                "DummyDistribution: laplace(): scale must be > 0. Got: " + ::trex::utils::text::number(scale));
         }
         DummyDistribution dist(Type::LAPLACE);
         dist.laplace_location = location;
@@ -436,7 +441,8 @@ struct DummyDistribution {
      */
     static DummyDistribution gumbel(double location = 0.0, double scale = 1.0) {
         if (!(scale > 0.0)) {
-            throw std::invalid_argument("Gumbel distribution scale parameter must be > 0.");
+            throw std::invalid_argument(
+                "DummyDistribution: gumbel(): scale must be > 0. Got: " + ::trex::utils::text::number(scale));
         }
         DummyDistribution dist(Type::GUMBEL);
         dist.gumbel_location = location;
@@ -469,7 +475,9 @@ struct DummyDistribution {
         double c = std::sqrt(6.0)
     ) {
         if (!(a < b && b < c)) {
-            throw std::invalid_argument("Triangle distribution parameters must satisfy a < b < c.");
+            throw std::invalid_argument(
+                "DummyDistribution: triangle(): a < b < c must hold. Got: a = " + ::trex::utils::text::number(a) +
+                ", b = " + ::trex::utils::text::number(b) + ", c = " + ::trex::utils::text::number(c));
         }
         DummyDistribution dist(Type::TRIANGLE);
         dist.triangle_a = a;
@@ -496,7 +504,8 @@ struct DummyDistribution {
      */
     static DummyDistribution uniform_sphere(int dim = 3) {
         if (dim < 2) {
-            throw std::invalid_argument("Sphere dimension must be >= 2.");
+            throw std::invalid_argument(
+                "DummyDistribution: uniform_sphere(): dim must be >= 2. Got: " + std::to_string(dim));
         }
         DummyDistribution dist(Type::UNIFORM_SPHERE);
         dist.sphere_dim = dim;
@@ -548,7 +557,9 @@ struct DummyDistribution {
      */
     static DummyDistribution constrained_sparse_rademacher(const double s = 0.1) {
         if (!(s > 0.0 && s <= 1.0)) {
-            throw std::invalid_argument("Sparsity parameter s must be in (0, 1].");
+            throw std::invalid_argument(
+                "DummyDistribution: constrained_sparse_rademacher(): s must be in (0, 1]. Got: " +
+                ::trex::utils::text::number(s));
         }
         DummyDistribution dist(Type::CONSTRAINED_SPARSE_RADEMACHER);
         dist.constrained_sparse_rademacher_s = s;
@@ -579,7 +590,8 @@ struct DummyDistribution {
         double scale = std::sqrt(3.0) / std::numbers::pi
     ) {
         if (!(scale > 0.0)) {
-            throw std::invalid_argument("Logistic distribution scale parameter must be > 0.");
+            throw std::invalid_argument(
+                "DummyDistribution: logistic(): scale must be > 0. Got: " + ::trex::utils::text::number(scale));
         }
         DummyDistribution dist(Type::LOGISTIC);
         dist.logistic_location = location;
@@ -783,8 +795,8 @@ inline void generate_dummies(
             // Validate dimensions
             if (p % static_cast<std::size_t>(dim) != 0) {
                 throw std::invalid_argument(
-                    "Number of dummies p must be a multiple of sphere dimension."
-                );
+                    "generate_dummies: the number of dummies must be a multiple of the sphere dimension. "
+                    "Got: p = " + std::to_string(p) + ", dim = " + std::to_string(dim));
             }
 
             // Boost uniform_on_sphere distribution
@@ -886,7 +898,7 @@ inline void generate_dummies(
 
 
         default: {
-            throw std::invalid_argument("Unsupported dummy distribution.");
+            throw std::invalid_argument("generate_dummies: unsupported dummy distribution.");
         }
     }
 }

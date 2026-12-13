@@ -74,7 +74,7 @@ namespace detail {
         constexpr double GiB = 1024.0 * 1024.0 * 1024.0;
         std::ostringstream msg;
         msg << std::fixed << std::setprecision(2)
-            << "agglomerative clustering: the distance matrix needs "
+            << "agglomerative_cluster: the distance matrix needs "
             << static_cast<double>(needed_bytes) / GiB << " GiB of RAM, but the machine has "
             << static_cast<double>(physical_bytes) / GiB
             << " GiB. Use the memory-mapped backend (use_memory_mapping = true) for this size.";
@@ -281,7 +281,7 @@ public:
             // The file is sparse, so a full disk would only show at a mapped write (SIGBUS)
             trex::utils::disk_space::require_free_space(
                 temp_filename_.parent_path(), file_size_bytes,
-                "BlockTiledMatrix: the memory-mapped distance matrix '" + temp_filename_.string() + "'",
+                "agglomerative_cluster: the memory-mapped distance matrix '" + temp_filename_.string() + "'",
                 std::string("Free disk space or set another temporary directory (") +
                     trex::utils::temp_dir_setter_names + ").");
 
@@ -291,7 +291,7 @@ public:
                     std::error_code dir_ec;
                     const fs::path dir = temp_filename_.parent_path();
                     throw std::runtime_error(
-                        "BlockTiledMatrix: the memory-mapped distance matrix cannot be created as '" +
+                        "agglomerative_cluster: the memory-mapped distance matrix cannot be created as '" +
                         temp_filename_.string() + "'" +
                         (fs::is_directory(dir, dir_ec) ? std::string(", the temporary directory is not writable")
                                                        : std::string(", the temporary directory does not exist")) +
@@ -304,7 +304,7 @@ public:
             if (ec) {
                 const std::string reason = ec.message();
                 fs::remove(temp_filename_, ec);
-                throw std::runtime_error("BlockTiledMatrix: the memory-mapped distance matrix '" +
+                throw std::runtime_error("agglomerative_cluster: the memory-mapped distance matrix '" +
                                          temp_filename_.string() + "' cannot take its " +
                                          std::to_string(file_size_bytes) + " bytes (" + reason + ").");
             }
@@ -317,7 +317,9 @@ public:
                 data_ptr_ = static_cast<RealScalar*>(mapped_region_->get_address());
             } catch (const bip::interprocess_exception& e) {
                 fs::remove(temp_filename_, ec);
-                throw std::runtime_error(std::string("Boost mmap failed: ") + e.what());
+                throw std::runtime_error(
+                    std::string("agglomerative_cluster: the memory-mapped distance matrix cannot be mapped: ") +
+                    e.what());
             }
             if (verbose) {
                 TREX_INFO( "  -> [Backend] Mmap allocated " << (file_size_bytes / (1ULL << 30))

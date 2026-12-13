@@ -168,8 +168,8 @@ def test_the_objects_are_counted_in_the_rows(cluster_data):
     X, n, p = cluster_data
     with pytest.raises(ValueError) as error:
         agglomerative_cluster(X[:1, :].copy(), LinkageMethod.SINGLE)
-    assert str(error.value) == ("agglomerative_cluster: data must have at least 2 rows, the objects to cluster. "
-                                "Got: 1")
+    assert str(error.value) == ("agglomerative_cluster: the number of rows of data, the objects to cluster, "
+                                "must be >= 2. Got: 1")
     # One column is one feature of the objects
     assert agglomerative_cluster(X[:, :1].copy(), LinkageMethod.SINGLE).shape == (n - 1, 4)
 

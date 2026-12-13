@@ -55,7 +55,7 @@ TEST(SVDSolverTest, BlockSizeBelowOneIsRefused) {
         SVD svd(10'000, 0);
         FAIL() << "expected std::invalid_argument";
     } catch (const std::invalid_argument& e) {
-        EXPECT_STREQ(e.what(), "SVD: block_size must be at least 1. Got: 0");
+        EXPECT_STREQ(e.what(), "SVD: block_size must be >= 1. Got: 0");
     }
     EXPECT_NO_THROW(SVD(10'000, 1));
 }

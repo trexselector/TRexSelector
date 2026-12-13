@@ -107,7 +107,7 @@ def test_a_block_size_below_one_is_refused():
     for block_size in (0, -1):
         with pytest.raises(ValueError) as error:
             SVD(block_size=block_size)
-        assert str(error.value) == f"SVD: block_size must be at least 1. Got: {block_size}"
+        assert str(error.value) == f"SVD: block_size must be >= 1. Got: {block_size}"
     SVD(block_size=1)
 
 

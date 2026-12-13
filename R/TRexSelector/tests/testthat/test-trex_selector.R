@@ -842,20 +842,24 @@ test_that("R hands a value on and the library refuses it where it reads it, with
 
   # The ML methods: the text and the class are those of the library
   cases <- list(
-    list(quote(ml_ridge_cv()$fit(X, y[-1])), "RidgeCV: fit(): X.rows() != y.size()"),
-    list(quote(ml_ridge()$solve(X, y[-1], 1)), "Ridge: solve(): X.rows() must match y.size()."),
-    list(quote(ml_ridge()$solve(X, y, -1)), "Ridge: solve(): lambda must be >= 0."),
-    list(quote(ml_elastic_net()$fit(X, y[-1])), "ElasticNet: X.rows() != y.size()"),
-    list(quote(ml_elastic_net_cv()$fit(X, y[-1])), "ElasticNetCV: fit(): X.rows() != y.size()"),
-    list(quote(ml_svd()$compute(X, M = 0)), "M must be at least 1"),
-    list(quote(ml_svd()$compute(X, M = 99)), "M must not exceed min(n, p)"),
-    list(quote(ml_pca()$fit(X + 0, M = 0)), "PCA: M must be at least 1. Got: 0"),
-    list(quote(ml_pca()$fit(X + 0, M = 99)), "PCA: M must not exceed min(n, p)."),
-    list(quote(ml_svd(block_size = 0)), "SVD: block_size must be at least 1. Got: 0"),
-    list(quote(ml_svd()$set_num_threads(0)), "SVD: n_threads must be >= 1."),
+    list(quote(ml_ridge_cv()$fit(X, y[-1])),
+         "RidgeCV: fit(): y must have one entry per row of X. Got: 39 entries and 40 rows."),
+    list(quote(ml_ridge()$solve(X, y[-1], 1)),
+         "Ridge: solve(): y must have one entry per row of X. Got: 39 entries and 40 rows."),
+    list(quote(ml_ridge()$solve(X, y, -1)), "Ridge: solve(): lambda must be >= 0. Got: -1"),
+    list(quote(ml_elastic_net()$fit(X, y[-1])),
+         "ElasticNet: y must have one entry per row of X. Got: 39 entries and 40 rows."),
+    list(quote(ml_elastic_net_cv()$fit(X, y[-1])),
+         "ElasticNetCV: fit(): y must have one entry per row of X. Got: 39 entries and 40 rows."),
+    list(quote(ml_svd()$compute(X, M = 0)), "SVD: compute(): M must be >= 1. Got: 0"),
+    list(quote(ml_svd()$compute(X, M = 99)), "SVD: compute(): M must be <= min(n, p). Got: M = 99, n = 40, p = 8"),
+    list(quote(ml_pca()$fit(X + 0, M = 0)), "PCA: M must be >= 1. Got: 0"),
+    list(quote(ml_pca()$fit(X + 0, M = 99)), "PCA: M must be <= min(n, p). Got: M = 99, n = 40, p = 8"),
+    list(quote(ml_svd(block_size = 0)), "SVD: block_size must be >= 1. Got: 0"),
+    list(quote(ml_svd()$set_num_threads(0)), "SVD: n_threads must be >= 1. Got: 0"),
     list(quote(trex_set_num_threads(0)), "set_num_threads: n_threads must be >= 1. Got: 0"),
     list(quote(ml_agglomerative_cluster(t(X), method = "CENTROID", metric = "MANHATTAN")),
-         "Centroid linkage strictly requires Euclidean distance.")
+         "agglomerative_cluster: the linkage CENTROID needs the metric EUCLIDEAN.")
   )
   for (case in cases) {
     error <- refusal(eval(case[[1]]))

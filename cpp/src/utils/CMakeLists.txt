@@ -103,6 +103,7 @@ target_sources(trex_utils PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/checked_arith.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/disk_space.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/global_temp_dir.hpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/number_text.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/logging/logger.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/memmap/memory_mapped_matrix.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/openmp/utils_eigen_threads.hpp

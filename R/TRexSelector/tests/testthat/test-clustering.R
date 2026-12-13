@@ -64,7 +64,7 @@ test_that("ml_cut_tree rejects n_clusters < 1", {
   lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_error(
     ml_cut_tree(lnk, n_fix, 0L),
-    "Requested number of clusters must be between 1 and the number of original objects.",
+    "cut_tree: n_clusters must be in [1, n_objects]. Got: n_clusters = ",
     fixed = TRUE
   )
 })
@@ -73,7 +73,7 @@ test_that("ml_cut_tree rejects n_clusters > n_objects", {
   lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_error(
     ml_cut_tree(lnk, n_fix, n_fix + 1L),
-    "Requested number of clusters must be between 1 and the number of original objects.",
+    "cut_tree: n_clusters must be in [1, n_objects]. Got: n_clusters = ",
     fixed = TRUE
   )
 })
@@ -411,7 +411,7 @@ test_that("ml_agglomerative_cluster counts its objects in the rows", {
   error <- tryCatch(ml_agglomerative_cluster(data_fix[1, , drop = FALSE], "SINGLE"), error = identity)
   expect_s3_class(error, "std::invalid_argument")
   expect_identical(conditionMessage(error),
-                   "agglomerative_cluster: data must have at least 2 rows, the objects to cluster. Got: 1")
+                   "agglomerative_cluster: the number of rows of data, the objects to cluster, must be >= 2. Got: 1")
   # One column is one feature of the objects
   expect_identical(dim(ml_agglomerative_cluster(data_fix[, 1, drop = FALSE], "SINGLE")), c(4L, 4L))
 })
