@@ -242,8 +242,7 @@ TEST(TRexRestore, SelectEndingWithAnErrorGivesXBack) {
         sel.select();
         FAIL() << "select() returned although the solver was refused";
     } catch (const std::invalid_argument& e) {
-        EXPECT_NE(std::string(e.what()).find("rho must be in the range"), std::string::npos)
-            << e.what();
+        EXPECT_STREQ(e.what(), "TAFS: rho_afs must be in (0, 1]. Got: 0");
     }
     EXPECT_TRUE(d.X.isApprox(X0, 1e-12));                    // given back
     EXPECT_FALSE(bufreg::is_claimed(d.X.data()));

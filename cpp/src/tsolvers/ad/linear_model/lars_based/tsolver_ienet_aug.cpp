@@ -95,6 +95,8 @@ void TSolverIENETAug::build_inner_solver(bool verbose, TSolverScalingMode scalin
         // Default LARS-LASSO inner solver: can drop variables on sign change.
         inner_.reset(new TSolverLASSO(*X_aug_map_, *D_aug_map_, *y_aug_map_, inner, dropped_indices_));
     }
+    // The inner solver speaks under the tag of this solver
+    hand_over_message_tag(*inner_, solver_type_to_string());
 }
 
 // ============================================================================
@@ -115,11 +117,15 @@ TSolverIENETAug::TSolverIENETAug(
     // The wrapper builds its base by hand: the budget is set here and on the inner solver
     n_threads_ = resolve_thread_budget(options.n_threads);
     if (!(lambda2 >= 0.0)) {
-        throw std::invalid_argument("TSolverIENETAug: lambda2 must be non-negative.");
+        throw std::invalid_argument("TIENETAug: lambda2 must be >= 0. Got: " + ::trex::utils::text::number(lambda2));
     }
-    if (X.rows() != y.size() || D.rows() != X.rows()) {
-        throw std::invalid_argument(concat_msg("TSolverIENETAug: X (", X.rows(), " rows), D (", D.rows(),
-                                               " rows) and y (", y.size(), " entries) do not match."));
+    if (X.rows() != y.size()) {
+        throw std::invalid_argument(concat_msg("T-solver: y must have one entry per row of X. Got: ", y.size(),
+                                               " entries and ", X.rows(), " rows."));
+    }
+    if (D.rows() != X.rows()) {
+        throw std::invalid_argument(concat_msg("T-solver: D must have the rows of X. Got: ", D.rows(),
+                                               " rows of D and ", X.rows(), " rows of X."));
     }
     if (X.rows() == 1 && options.intercept) {
         throw std::invalid_argument("T-solver: cannot fit intercept with only one sample.");
@@ -131,14 +137,15 @@ TSolverIENETAug::TSolverIENETAug(
     // ---- Validate the group structure --------------------------------------
     if (static_cast<std::size_t>(groups.size()) != p) {
         throw std::invalid_argument(
-            "TSolverIENETAug: groups length must equal the number of "
-            "predictors p.");
+            "TIENETAug: groups must have one entry per predictor. Got: " +
+            std::to_string(groups.size()) + " entries and p = " + std::to_string(p));
     }
     Eigen::Index max_id = -1;
     for (Eigen::Index j = 0; j < groups.size(); ++j) {
         if (groups(j) < 0) {
             throw std::invalid_argument(
-                "TSolverIENETAug: groups must be 0-based non-negative ids.");
+                "TIENETAug: the group ids must run from 0 to M - 1 without gaps. Got: id = " +
+                std::to_string(groups(j)));
         }
         if (groups(j) > max_id) { max_id = groups(j); }
     }
@@ -151,8 +158,8 @@ TSolverIENETAug::TSolverIENETAug(
         for (std::size_t m = 0; m < M; ++m) {
             if (!seen[m]) {
                 throw std::invalid_argument(
-                    "TSolverIENETAug: group ids are non-contiguous (id " +
-                    std::to_string(m) + " is missing).");
+                    "TIENETAug: the group ids must run from 0 to M - 1 without gaps. The id " +
+                    std::to_string(m) + " is missing.");
             }
         }
     }
@@ -179,8 +186,8 @@ TSolverIENETAug::TSolverIENETAug(
     // so the group-ridge block B tiles once per layer.
     if (lambda2_ > 0.0 && L % p != 0) {
         throw std::invalid_argument(
-            "TSolverIENETAug: D.cols() must be a multiple of X.cols() "
-            "(one group-aligned dummy layer per p columns).");
+            "TIENETAug: the number of dummies must be a multiple of p, one group-aligned dummy layer "
+            "per p columns. Got: L = " + std::to_string(L) + ", p = " + std::to_string(p));
     }
 
     // Own n-row copies of the data blocks, standardized by the routine and in the order of TSolverIENET,
@@ -418,12 +425,12 @@ TSolverIENETAug TSolverIENETAug::load(
     std::ifstream is(filename, std::ios::binary);
     if (!is.is_open()) {
         throw std::runtime_error(
-            solver.concat_msg(solver.solver_type_to_string(),
-                             ": load(): Cannot open '", filename, "'")
+            solver.concat_msg(solver.message_tag(),
+                             ": load(): cannot open '", filename, "' for reading.")
         );
     }
     trex::utils::serialization::load_checked(
-        is, solver.concat_msg(solver.solver_type_to_string(), ": load() of '", filename, "'"),
+        is, solver.concat_msg(solver.message_tag(), ": load() of '", filename, "'"),
         [&solver](auto& archive) { archive(solver); });
 
     // The wrapper owns its augmented buffers; the passed maps are only
@@ -431,8 +438,10 @@ TSolverIENETAug TSolverIENETAug::load(
     if (static_cast<std::size_t>(X.cols()) != solver.p_original_ ||
         static_cast<std::size_t>(D.cols()) != solver.num_dummies_) {
         throw std::invalid_argument(
-            solver.concat_msg(solver.solver_type_to_string(),
-                             ": load(): X/D dimensions do not match serialized state.")
+            solver.concat_msg(solver.message_tag(),
+                             ": load(): X and D must have the ", solver.p_original_, " and ",
+                              solver.num_dummies_, " columns of the saved state. Got: ", X.cols(), " and ",
+                              D.cols())
         );
     }
     return solver;

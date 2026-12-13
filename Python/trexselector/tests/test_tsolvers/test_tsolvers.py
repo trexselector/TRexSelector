@@ -29,8 +29,9 @@ from trexselector.tsolvers.ad.lars_based import TSolverIENET, TSolverIENETAug, T
 # On the data of solver_data (n = 50 rows, 10 columns) the full path of the gradient pursuits reaches the
 # least-squares fit, where the step direction vanishes and they say so. The common tests run that path, and
 # test_gp_solvers_end_the_full_path_at_the_least_squares_fit pins the warning.
-_GP_END_OF_PATH = r"\[T(AC)?GP\] \[WARNING\] \|\|p\^\{n\}\|\|\^2 ~0"
-pytestmark = pytest.mark.filterwarnings(f"ignore:{_GP_END_OF_PATH}:UserWarning")
+_GP_END_OF_PATH = r"T(AC)?GP: the squared norm of the direction is about 0"
+# A colon separates the fields of a warning filter, so the filter writes the colon behind the tag as a dot
+pytestmark = pytest.mark.filterwarnings(f"ignore:{_GP_END_OF_PATH.replace(':', '.')}:UserWarning")
 
 
 def _groups_for(p):
@@ -405,7 +406,7 @@ def test_the_kahan_setter_refuses_an_interval_below_one_and_warns_in_python(solv
     X, D, y, n, p = solver_data
     solver = TSolverLARS(X, D, y)
     before = solver.get_kahan_refresh_interval()
-    with pytest.raises(ValueError, match="the Kahan refresh interval must be at least 1. Got: 0"):
+    with pytest.raises(ValueError, match="the Kahan refresh interval must be >= 1. Got: 0"):
         solver.set_kahan_refresh_interval(0)
     assert solver.get_kahan_refresh_interval() == before
     with pytest.warns(UserWarning, match="is large"):

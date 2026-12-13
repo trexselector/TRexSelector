@@ -10,6 +10,70 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-13
 
+#### Fix: A T-solver speaks under its tag, and a twin in the words of its twin
+
+- Step 6 of notes/plan/harmony_fixes.md, the message texts, the second of four parts (6b): the 96 message
+  sites of the T-solvers, with E2 and the part of E1, E3 and E4 that lies there
+  (notes/research/harmony_audit/OPEN_POINTS.md). His word of 2026-12-13 on four choices: the owner of a text
+  is the tag of the solver, the spelling of three tags stays, the twins say the same text under their own
+  tag, and a warning prints with the tag and is recorded without it. Old and new text of every edit are in
+  notes/research/harmony_audit/step6/b/REVIEW_6b.md.
+- The owner is the tag (E3): "TAFS: rho_afs must be in (0, 1]. Got: 1.5" for "TSolverAFS: rho must be in the
+  range (0, 1].". 17 texts named the class and three nothing. Five checks that every solver shares keep
+  "T-solver: ": the two size checks and the intercept check of the base constructor, which the two augmented
+  constructors repeat, and the checks of the tolerance and of the thread count. They run while the base is
+  built, where the tag of the derived class is not known. The two last ones answer so from
+  `set_tolerance()` and `set_num_threads()` as well, where it is known (point J2 of the list).
+- The twins (E2). TENET, TENETAug, TIENET, TIENETAug and TIKNET refuse a negative `lambda2` in one sentence,
+  TIENET and TIENETAug share the texts of their group ids, and the size checks of the two augmented
+  constructors read as those of the base constructor. An augmented solver runs an inner T-LASSO or T-LARS,
+  whose errors and warnings named the inner solver ("TLASSO: get_beta(): step 9999 out of range"). They
+  carry the tag of the wrapper now ("TENETAug: get_beta(): step must be in [0, 9]. Got: 9999"). Two refusals
+  inside a load of an augmented solver still name the inner solver, as before (point J3).
+- The mechanism behind it, protected in `TSolverBase` and so no part of a public surface: `message_tag()`
+  gives the own tag or the one that a wrapper handed over with `hand_over_message_tag()`. Both augmented
+  solvers hand their tag to the inner solver after they build it and again after a load, because a saved
+  state holds no tag. The inner solver is a reader on a system that the wrapper built, so its constructor
+  has nothing to say before the hand-over.
+- The warnings. A warning prints as "TLARS: variable 12 is collinear with the active set and was dropped."
+  where it printed "[TLARS] [WARNING] Variable 12 collinear; dropped.", and `get_warnings()` returns the
+  sentence alone, as before. A path that ends early says so in one sentence that closes with "so the path
+  ends here.", where seven solvers said "aborting", two "exiting" and one "terminating". The status lines of
+  the regular end under `verbose` had three wordings and have one, and they keep their "[Info]" head.
+- The text of a file that does not open stands in the R glue and in the Python binding as well, because
+  their load runs in place. Both follow the C++ sentence ("TLASSO: load(): cannot open '<file>' for
+  reading.").
+- Not changed, by his word: `solver_type_to_string()` returns "TENETAug", "TIENETAug" and
+  "TNCGMP_LineSearch" / "TNCGMP_FullyCorrective", where the enumerators read TENET_AUG, TIENET_AUG and
+  LINE_SEARCH. The spelling is the new point J1 of the list.
+- Tests. New: `TSolverENETQuartet.TheInnerSolverSpeaksUnderTheTagOfItsWrapper` runs the quartet on a design
+  with a duplicate predictor, for both inner solvers, and pins the tag of an error and of a printed warning
+  and the record without a tag. The expectations that read a text follow on the three surfaces. The suites
+  found one C++, three R and four Python expectations beyond the search by phrase, most of them regular
+  expressions for the old head "[TLARS] [WARNING]". A warning filter of Python separates its fields by
+  colons, so the one filter of the Python tests writes the colon behind the tag as a dot.
+- The claims that can run were run through the Python package built from the tree
+  (notes/research/harmony_audit/step6/b/probe_6b.py with its output): the four solvers of the quartet under
+  both inner solvers, and ten refused calls. On macOS before the round: C++ 895 of 895, R 4,743 and Python
+  1,387, all without a warning.
+- One agent check on the working tree, by notes/plan/rules.md for a push with a new mechanism
+  (notes/research/step6b_check/, 2026-12-13): no major finding and five minor ones. Every `throw` keeps its
+  class, no message site was missed, and the hand-over holds after a load on clean states. The check found
+  that the first wording of this entry, of R NEWS and of the commit message said "every" text and "seven
+  checks", which is corrected above. Its minor findings are the points J2 to J5 of the list. By his word the
+  cures of J2, J3 and J4 follow with 6c in a commit of their own, and no test pins the hand-over after a
+  load until then.
+- Round am on the working tree (2026-12-13, build_2026-12-13d, logs in
+  notes/tools/platform/logs_round_am_worktree_8d71b519_2026-12-13) had seven of its eight steps green: C++
+  895 of 895 on macOS (also under ASan and UBSan), Ubuntu arm64 and x86-64, R 4,743 on macOS and 4,728 on
+  Ubuntu with WARN 0, pytest 1,387 without a warning on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Sphinx without a warning.
+  The eighth, the stand-in for CRAN's clang flavors, was red in one check of the tool: it asks whether an
+  error of a solver arrives in R with its text and searched for the old sentence of T-AFS, while the
+  message arrived whole in the new words. The check reads the new sentence now, and the whole step ran
+  again on the export of the same tree: green in its six parts, with WARN 0 in the three builds. By his
+  word the round counts with this rerun.
+
 #### Fix: An error of the ML methods, the metrics and the utilities names its owner, its bound and the value
 
 - Step 6 of notes/plan/harmony_fixes.md, the message texts, the first of four parts (6a): the 197 message

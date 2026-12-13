@@ -45,7 +45,7 @@ TSolverTIKNET::TSolverTIKNET(
 
     if (!(lambda2_ >= 0.0)) {
         throw std::invalid_argument(
-            "TSolverTIKNET: quadratic penalty lambda2 must be non-negative.");
+            "TIKNET: lambda2 must be >= 0. Got: " + ::trex::utils::text::number(lambda2_));
     }
 
     const std::size_t p = p_original_;
@@ -55,19 +55,19 @@ TSolverTIKNET::TSolverTIKNET(
     // ---- Validate the penalty matrix --------------------------------------
     if (tikhonov_K.rows() != p_idx || tikhonov_K.cols() != p_idx) {
         throw std::invalid_argument(concat_msg(
-            "TSolverTIKNET: Tikhonov matrix is ", tikhonov_K.rows(),
-            "x", tikhonov_K.cols(), ", expected ", p, "x", p));
+            "TIKNET: tikhonov_K must be p x p. Got: ", tikhonov_K.rows(),
+            " x ", tikhonov_K.cols(), ", p = ", p));
     }
     if (lambda2_ > 0.0 && L > 0 && L % p != 0) {
         throw std::invalid_argument(
-            "TSolverTIKNET: D.cols() must be a multiple of X.cols() "
-            "(FOLDED layered dummy convention).");
+            "TIKNET: the number of dummies must be a multiple of p, one dummy layer per p columns. "
+            "Got: L = " + std::to_string(L) + ", p = " + std::to_string(p));
     }
     // Finiteness, symmetry, PSD within tolerance (shared trio helper),
     // unless the caller has checked the matrix.
     if (!options.tikhonov_validated) {
         solver_utils::tikhonov::validate_tikhonov_K(tikhonov_K,
-                                                  "TSolverTIKNET");
+                                                  "TIKNET");
     }
     tikhonov_K_ = tikhonov_K;
     tikhonov_K_.makeCompressed();
@@ -137,7 +137,7 @@ void TSolverTIKNET::execute_step(std::size_t T_stop, bool early_stop) {
                 Cmax_active = std::max(Cmax_active, std::abs(c_a));
             }
             if (Cmax_active < 100 * eps_) {
-                log_info("Active |corr| approx 0 after drop; exiting.");
+                log_info("The correlation of the active set is about 0 after a drop, so the path ends here.");
                 break;
             }
 
@@ -213,7 +213,7 @@ void TSolverTIKNET::execute_step(std::size_t T_stop, bool early_stop) {
         // ========================================================
         auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            log_info("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("The largest correlation is about 0 or no variable is left to add, so the path ends here.");
             break;
         }
         prune_tied_dummies(new_vars, T_stop, early_stop);
@@ -230,7 +230,7 @@ void TSolverTIKNET::execute_step(std::size_t T_stop, bool early_stop) {
         actions_.emplace_back(update_active_set_tiknet(new_vars));
 
         if (actives_.empty() || R_.size() == 0) {
-            log_warning("Active set or Cholesky is empty; aborting.");
+            log_warning("the active set or its Cholesky factor is empty, so the path ends here.");
             // Roll back the aborted step so actions_/lambda_ stay aligned
             // with the diagnostics arrays (rejections remain recorded in
             // dropped_indices_) and rebuild inactives_ so dropped columns
@@ -328,7 +328,7 @@ std::vector<int> TSolverTIKNET::update_active_set_tiknet(
             dropped_indices_.push_back(j_new);
             actions_this_step.push_back(action_drop(j_new));
             any_dropped_ = true;
-            log_warning(concat_msg("Variable ", j_new, " collinear; dropped."));
+            log_warning(concat_msg("variable ", j_new, " is collinear with the active set and was dropped."));
         } else {
             R_ = std::move(newR);
             actives_.push_back(j_new);
@@ -499,8 +499,8 @@ std::pair<double, Eigen::VectorXd> TSolverTIKNET::compute_step_size_tiknet(
         if (num_inactives == 0) {
             log_info("Inactive set empty; taking terminal LS step.");
         } else {
-            log_warning("No valid gamma among " + std::to_string(num_inactives)
-                       + " inactive candidates; using fallback step.");
+            log_warning("no valid step length among " + std::to_string(num_inactives)
+                       + " inactive candidates, so the fallback step is used.");
         }
         return {Cmax / A_A_, a};
     }

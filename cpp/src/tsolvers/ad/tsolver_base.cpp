@@ -70,14 +70,14 @@ TSolverBase::TSolverBase(
     // Validation
     if (X.rows() != y.size()) {
         throw std::invalid_argument(
-            concat_msg("T-solver: X rows (", X.rows(), ") do not match y entries (",
-                         y.size(), ")")
+            concat_msg("T-solver: y must have one entry per row of X. Got: ", y.size(), " entries and ",
+                         X.rows(), " rows.")
         );
     }
     if (D.rows() != X.rows()) {
         throw std::invalid_argument(
-            concat_msg("T-solver: D rows (", D.rows(), ") do not match X rows (", X.rows(),
-             ")")
+            concat_msg("T-solver: D must have the rows of X. Got: ", D.rows(), " rows of D and ", X.rows(),
+             " rows of X.")
         );
     }
 
@@ -100,7 +100,7 @@ TSolverBase::TSolverBase(
 double TSolverBase::valid_tolerance(double tol) const {
     if (!(tol > 0.0) || !std::isfinite(tol)) {
         throw std::invalid_argument(
-            concat_msg("T-solver: tol must be positive and finite. Got: ", tol));
+            concat_msg("T-solver: tol must be positive and finite. Got: ", ::trex::utils::text::number(tol)));
     }
     return tol;
 }
@@ -176,7 +176,7 @@ void TSolverBase::standardize_blocks(Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<E
     if (normalize_ && !dropped_indices_.empty()) {
         std::sort(dropped_indices_.begin(), dropped_indices_.end());
         for (std::size_t j : dropped_indices_) {
-            log_warning(concat_msg("Column ", j, " has variance < eps_; dropped"));
+            log_warning(concat_msg("column ", j, " has a variance below the tolerance and was dropped."));
         }
     }
 
@@ -210,7 +210,7 @@ void TSolverBase::check_loaded_statistics(std::size_t p, std::size_t L, const Ei
         bad = "dropped_indices_";
     }
     if (bad != nullptr) {
-        throw std::runtime_error(concat_msg(solver_type_to_string(), ": load(): the field ", bad,
+        throw std::runtime_error(concat_msg(message_tag(), ": load(): the field ", bad,
                                             " does not fit the sizes of the archive (p = ", p, ", L = ", L,
                                             "), so the file is damaged."));
     }
@@ -268,17 +268,20 @@ void TSolverBase::restore(Eigen::Map<Eigen::MatrixXd>& X,
     // Safety assertions
     if (static_cast<std::size_t>(X.cols()) != p_original_) {
         throw std::invalid_argument(
-            concat_msg(solver_type_to_string(), ": restore(): X columns mismatch.")
+            concat_msg(message_tag(), ": restore(): X must have the ", p_original_, " columns of the solver. Got: ",
+                       X.cols())
         );
     }
     if (static_cast<std::size_t>(D.cols()) != num_dummies_) {
         throw std::invalid_argument(
-            concat_msg(solver_type_to_string(), ": restore(): D columns mismatch.")
+            concat_msg(message_tag(), ": restore(): D must have the ", num_dummies_, " columns of the solver. Got: ",
+                       D.cols())
         );
     }
     if (y.size() != X.rows()) {
         throw std::invalid_argument(
-            concat_msg(solver_type_to_string(), ": restore(): y length mismatch with X rows.")
+            concat_msg(message_tag(), ": restore(): y must have one entry per row of X. Got: ", y.size(),
+                       " entries and ", X.rows(), " rows.")
         );
     }
 
@@ -286,13 +289,13 @@ void TSolverBase::restore(Eigen::Map<Eigen::MatrixXd>& X,
     // the write-back goes through the stored maps (same memory).
     if (X.data() != X_->data()) {
         throw std::invalid_argument(
-            concat_msg(solver_type_to_string(),
+            concat_msg(message_tag(),
                       ": restore(): X is not the matrix this solver was constructed on.")
         );
     }
     if (num_dummies_ > 0 && D_.has_value() && D.data() != D_->data()) {
         throw std::invalid_argument(
-            concat_msg(solver_type_to_string(),
+            concat_msg(message_tag(),
                       ": restore(): D is not the matrix this solver was constructed on.")
         );
     }
@@ -306,7 +309,7 @@ void TSolverBase::restore(Eigen::Map<Eigen::MatrixXd>& X,
 
 std::string TSolverBase::writer_claim_message(const char* which) const {
     return concat_msg(
-        solver_type_to_string(), ": the input matrix ", which,
+        message_tag(), ": the input matrix ", which,
         " is already held by another live T-solver or T-Rex selector that "
         "preprocessed it in place. A second in-place preprocessing is not "
         "idempotent (it moves the data by rounding) and would corrupt both. "
@@ -711,8 +714,8 @@ void TSolverBase::prune_tied_dummies(std::vector<std::size_t>& new_vars,
     // budget were already exhausted, silently disabling the pruning below.
     if (count_active_dummies_ >= T_stop) {
         throw std::logic_error(
-            "T-solver: dummy budget already exhausted "
-            "(count_active_dummies_ >= T_stop)");
+            concat_msg(message_tag(), ": T_stop must exceed the number of active dummies. Got: T_stop = ",
+                       T_stop, ", active dummies = ", count_active_dummies_));
     }
     std::size_t budget = T_stop - count_active_dummies_;
 
@@ -782,15 +785,15 @@ void TSolverBase::apply_exchangeable_tie_break(std::vector<std::size_t>& new_var
 Eigen::VectorXd TSolverBase::get_beta(int step) const {
     if (betaPathSparse_.empty()) {
         throw std::logic_error(
-            concat_msg(solver_type_to_string(), ": get_beta(): No path available.")
+            concat_msg(message_tag(), ": get_beta(): no path is available.")
         );
     }
     std::size_t use_step = (step < 0) ? betaPathSparse_.size() - 1
                                       : static_cast<std::size_t>(step);
     if (use_step >= betaPathSparse_.size()) {
         throw std::out_of_range(
-            concat_msg(solver_type_to_string(), ": get_beta(): step ", step,
-                      " out of range [0, ", betaPathSparse_.size() - 1, "].")
+            concat_msg(message_tag(), ": get_beta(): step must be in [0, ", betaPathSparse_.size() - 1,
+                      "]. Got: ", step)
         );
     }
 
@@ -922,7 +925,7 @@ void TSolverBase::log_warning(const std::string& msg) const {
     // Warnings are user-relevant (dropped columns, collinear rejections):
     // record for programmatic retrieval and print unconditionally.
     warnings_.push_back(msg);
-    TREX_WARN("[" + solver_type_to_string() + "] [WARNING] " + msg);
+    TREX_WARN(message_tag() + ": " + msg);
 }
 
 void TSolverBase::log_info(const std::string& msg) const { log_msg("[Info] " + msg); }
@@ -935,13 +938,13 @@ void TSolverBase::log_info(const std::string& msg) const { log_msg("[Info] " + m
 void TSolverBase::validate_connected() const {
     if (!is_connected_ || !X_.has_value()) {
         throw std::logic_error(
-            concat_msg(solver_type_to_string(), " is not connected to design matrix. Call reconnect().")
+            concat_msg(message_tag(), ": the solver is not connected to a design matrix. Call reconnect().")
         );
     }
 
     if (num_dummies_ > 0 && !D_.has_value()) {
         throw std::logic_error(
-            concat_msg(solver_type_to_string(), " is not connected to dummy matrix. Call reconnect().")
+            concat_msg(message_tag(), ": the solver is not connected to a dummy matrix. Call reconnect().")
         );
     }
     // The sparse path stores global indices bounded by construction; the
@@ -957,7 +960,7 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     if (holds_preprocessed_.value && (other_x || other_d)) {
         throw std::invalid_argument(
             concat_msg(
-                solver_type_to_string(), ": reconnect(): the solver holds X and D preprocessed in place and "
+                message_tag(), ": reconnect(): the solver holds X and D preprocessed in place and "
                 "writes them back through its views, so it rebinds only to the same matrices. restore() "
                 "gives them back first."
             )
@@ -966,14 +969,16 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     if (static_cast<std::size_t>(X.cols()) != p_original_ || X.rows() == 0) {
         throw std::invalid_argument(
             concat_msg(
-                solver_type_to_string(), ": reconnect(): X dimensions do not match serialized state."
+                message_tag(), ": reconnect(): X must have the ", p_original_,
+                " columns of the saved state and at least one row. Got: ", X.rows(), " x ", X.cols()
             )
         );
     }
     if (static_cast<std::size_t>(D.cols()) != num_dummies_ || D.rows() != X.rows()) {
         throw std::invalid_argument(
             concat_msg(
-                solver_type_to_string(), ": reconnect(): D dimensions do not match serialized state."
+                message_tag(), ": reconnect(): D must have the ", num_dummies_,
+                " columns of the saved state and the rows of X. Got: ", D.rows(), " x ", D.cols()
             )
         );
     }
@@ -981,8 +986,8 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     if (y_.size() > 0 && y_.size() != X.rows()) {
         throw std::invalid_argument(
             concat_msg(
-                solver_type_to_string(), ": reconnect(): X dimensions do not match serialized state: ",
-                X.rows(), " rows, and the response has ", y_.size(), "."
+                message_tag(), ": reconnect(): X must have one row per entry of the saved response. Got: ",
+                X.rows(), " rows and ", y_.size(), " entries."
             )
         );
     }

@@ -19,6 +19,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <random>
 #include <unordered_map>
 #include <vector>
@@ -40,6 +41,7 @@
 #include <utils/serialization/utils_cereal_eigen.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 #include <utils/openmp/utils_eigen_threads.hpp>
+#include <utils/number_text.hpp>
 
 // tsolvers includes
 #include <tsolvers/ad/solver_utils/solver_preprocessing.hpp>
@@ -1081,6 +1083,17 @@ protected:
     /** @brief Recorded warnings (mutable: recording happens in const contexts). */
     mutable std::vector<std::string> warnings_{};
 
+    /** @brief The tag that a wrapper handed over, empty for a solver that speaks for itself.
+     *  It is no part of a saved state, so a wrapper hands it over again after a load. */
+    std::string message_tag_{};
+
+    /** @brief The tag in front of the errors and the warnings of this solver: its own type, or
+     *  the tag of the solver that runs this one as its inner solver. */
+    std::string message_tag() const { return message_tag_.empty() ? solver_type_to_string() : message_tag_; }
+
+    /** @brief Let an inner solver speak under the tag of the solver that runs it. */
+    static void hand_over_message_tag(TSolverBase& inner, std::string tag) { inner.message_tag_ = std::move(tag); }
+
     /**
     *@brief Log an informational message.
     *
@@ -1121,7 +1134,7 @@ protected:
         std::ofstream ofs(filename, std::ios::binary);
         if (!ofs.is_open()) {
             throw std::runtime_error(
-                concat_msg(solver_type_to_string(), ": save(): Cannot open '", filename, "'"));
+                concat_msg(message_tag(), ": save(): cannot open '", filename, "' for writing."));
         }
         cereal::PortableBinaryOutputArchive oarchive(ofs);
         oarchive(self);
@@ -1140,11 +1153,11 @@ protected:
         std::ifstream is(filename, std::ios::binary);
         if (!is.is_open()) {
             throw std::runtime_error(
-                solver.concat_msg(solver.solver_type_to_string(),
-                                 ": load(): Cannot open '", filename, "'"));
+                solver.concat_msg(solver.message_tag(),
+                                 ": load(): cannot open '", filename, "' for reading."));
         }
         trex::utils::serialization::load_checked(
-            is, solver.concat_msg(solver.solver_type_to_string(), ": load() of '", filename, "'"),
+            is, solver.concat_msg(solver.message_tag(), ": load() of '", filename, "'"),
             [&solver](auto& archive) { archive(solver); });
         solver.reconnect(X, D);
         return solver;
@@ -1174,7 +1187,7 @@ protected:
         }
         if (!read || !in.eof()) {
             throw std::runtime_error(concat_msg(
-                solver_type_to_string(), ": load(): the state of the tie-break engine in the file does not read "
+                message_tag(), ": load(): the state of the tie-break engine in the file does not read "
                 "with this C++ standard library, so another standard library wrote the file or the file is damaged. "
                 "libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, while "
                 "libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 words alone, "

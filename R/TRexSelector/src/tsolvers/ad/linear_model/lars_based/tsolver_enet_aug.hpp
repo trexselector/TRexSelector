@@ -493,7 +493,7 @@ private:
         archive(cereal::make_nvp("lambda2_", head));
         const bool marked = head < 0.0;
         if (marked && head != kArchiveFormat) {
-            throw std::runtime_error(concat_msg(solver_type_to_string(), ": load(): unknown archive format ",
+            throw std::runtime_error(concat_msg(message_tag(), ": load(): unknown archive format ",
                                                 head, ": a file of another solver or of a newer version."));
         }
         double lambda2 = marked ? 0.0 : head;
@@ -541,7 +541,7 @@ private:
             archive(cereal::make_nvp("inner_", inner));
         } catch (const std::runtime_error& e) {
             // The message of the inner solver names the wrapper as well
-            throw std::runtime_error(concat_msg(solver_type_to_string(), ": load(): the inner solver: ", e.what()));
+            throw std::runtime_error(concat_msg(message_tag(), ": load(): the inner solver: ", e.what()));
         }
 
         // Migration of the released layout, on the local inner solver; at lambda2 = 0 the
@@ -562,7 +562,7 @@ private:
             (has_buffers && (static_cast<std::size_t>(X_aug.cols()) != p_original ||
                              static_cast<std::size_t>(D_aug.cols()) != num_dummies ||
                              D_aug.rows() != X_aug.rows() || y_aug.size() != X_aug.rows()))) {
-            throw std::runtime_error(concat_msg(solver_type_to_string(), ": load(): lambda2, d2 or the augmented "
+            throw std::runtime_error(concat_msg(message_tag(), ": load(): lambda2, d2 or the augmented "
                                                 "system do not fit the sizes of the archive, so the file is damaged."));
         }
 
@@ -612,6 +612,8 @@ private:
         D_aug_map_ = std::move(D_map);
         y_aug_map_ = std::move(y_map);
         inner_ = std::move(inner);
+        // A saved state holds no tag, so the loaded inner solver gets the one of this solver again
+        if (inner_) { hand_over_message_tag(*inner_, solver_type_to_string()); }
         take_mirror(std::move(mirror));
     }
 

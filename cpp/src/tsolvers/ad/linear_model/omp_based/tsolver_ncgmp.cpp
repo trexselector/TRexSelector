@@ -86,7 +86,7 @@ void TSolverNCGMP::execute_step(std::size_t T_stop, bool early_stop) {
         // 1. Linear Minimization Oracle (LMO) - Max Correlation
         auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            log_info("Max |corr| approx 0; exiting.");
+            log_info("The largest correlation is about 0, so the path ends here.");
             break;
         }
         prune_tied_dummies(new_vars, T_stop, early_stop);
@@ -131,7 +131,7 @@ void TSolverNCGMP::execute_step(std::size_t T_stop, bool early_stop) {
                 dropped_indices_.push_back(j_new);
                 pending_drop_actions.push_back(action_drop(j_new));
                 any_dropped_ = true;
-                log_warning(concat_msg("Variable ", j_new, " collinear; dropped."));
+                log_warning(concat_msg("variable ", j_new, " is collinear with the active set and was dropped."));
                 update_inactive_set();
                 continue; // Skip residual update, try next iteration
             } else {

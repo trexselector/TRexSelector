@@ -46,7 +46,7 @@ void TSolverMP::execute_step(std::size_t T_stop, bool early_stop) {
         // ==========================================================
         auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            log_info("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("The largest correlation is about 0 or no variable is left to add, so the path ends here.");
             break;
         }
 
@@ -61,7 +61,7 @@ void TSolverMP::execute_step(std::size_t T_stop, bool early_stop) {
         // ==========================================================
         actions_.emplace_back(update_active_set({col_idx}));
         if (actives_.empty()) {
-            log_warning("Active set is empty; aborting.");
+            log_warning("the active set is empty, so the path ends here.");
             break;
         }
 
@@ -71,7 +71,7 @@ void TSolverMP::execute_step(std::size_t T_stop, bool early_stop) {
         // ==========================================================
         step_size_ = correlations_[static_cast<Eigen::Index>(col_idx)];
         if (std::abs(step_size_) < eps_) {
-            log_info("Step size approx 0; exiting.");
+            log_info("The step size is about 0, so the path ends here.");
             break;
         }
 

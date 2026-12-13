@@ -2273,7 +2273,7 @@ TEST(TSolverENETQuartet, DroppedColumnsStayOutOfTheInnerProblem) {
     in.X.col(3).setConstant(7.0);
     in.D.col(5).setConstant(-2.0);
     const std::vector<std::size_t> expected = {3, static_cast<std::size_t>(q.p) + 5};
-    const std::string warning = "Column 3 has variance < eps_; dropped";
+    const std::string warning = "column 3 has a variance below the tolerance and was dropped.";
     const auto count = [&](const std::vector<std::string>& w) { return std::count(w.begin(), w.end(), warning); };
     for (bool use_lars : {false, true}) {
         for (double lambda2 : {0.0, 0.1}) {
@@ -2323,6 +2323,86 @@ TEST(TSolverENETQuartet, DroppedColumnsStayOutOfTheInnerProblem) {
             ien_aug.execute_step(10, true);
             EXPECT_EQ(back.get_warnings(), ien_aug.get_warnings());
             EXPECT_EQ(count(back.get_warnings()), 1);
+        }
+    }
+}
+
+/**
+ * @brief The twins speak in one voice. An augmented solver runs an inner T-LASSO or T-LARS, and an error or a
+ *        warning of that inner solver carries the tag of the augmented solver, with the sentence of the
+ *        pathwise twin. The record of the warnings holds the sentence alone.
+ */
+TEST(TSolverENETQuartet, TheInnerSolverSpeaksUnderTheTagOfItsWrapper) {
+    const QuartetData& q = low_dim();
+    Inputs in{q.X_raw, q.D_raw, q.y_raw};
+    in.X.col(1) = in.X.col(0);  // a duplicate predictor: collinear at lambda2 = 0
+    const std::string collinear = " is collinear with the active set and was dropped.";
+    // The text of a step beyond the path, without the tag and without the length of the path
+    const auto refusal = [](const auto& solver, const std::string& tag) -> std::string {
+        try {
+            (void)solver.get_beta(9999);
+        } catch (const std::out_of_range& e) {
+            const std::string text = e.what();
+            const std::string head = tag + ": get_beta(): step must be in [0, ";
+            const std::string tail = "]. Got: 9999";
+            const bool fits = text.rfind(head, 0) == 0 && text.size() > head.size() + tail.size() &&
+                              text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
+            return fits ? "as expected" : text;
+        }
+        return "no error";
+    };
+    // The printed warnings of one solver on the collinear copy, as "<tag>: variable <j><collinear>"
+    const auto printed_by = [&](const std::vector<std::string>& printed, const std::string& tag) {
+        return std::count_if(printed.begin(), printed.end(), [&](const std::string& text) {
+            return text.rfind(tag + ": variable ", 0) == 0 && text.size() > collinear.size() &&
+                   text.compare(text.size() - collinear.size(), collinear.size(), collinear) == 0;
+        });
+    };
+    for (bool use_lars : {false, true}) {
+        SCOPED_TRACE(::testing::Message() << "use_lars " << use_lars);
+        TSolverOptions o;
+        o.lambda2 = 0.0;
+        o.tenet_aug_use_lars = use_lars;
+        Owned dp(in.X, in.D, in.y), da(in.X, in.D, in.y), dq(in.X, in.D, in.y), db(in.X, in.D, in.y);
+        trex::utils::logging::ScopedWarningCollector collector;
+        TSolverENET en(dp.Xm, dp.Dm, dp.ym, o);
+        TSolverENETAug en_aug(da.Xm, da.Dm, da.ym, o);
+        TSolverIENET ien(dq.Xm, dq.Dm, dq.ym, q.groups, o);
+        TSolverIENETAug ien_aug(db.Xm, db.Dm, db.ym, q.groups, o);
+        en.execute_step(4, true);
+        en_aug.execute_step(4, true);
+        ien.execute_step(4, true);
+        ien_aug.execute_step(4, true);
+
+        // An error that the inner solver raises
+        EXPECT_EQ(refusal(en, "TENET"), "as expected");
+        EXPECT_EQ(refusal(en_aug, "TENETAug"), "as expected");
+        EXPECT_EQ(refusal(ien, "TIENET"), "as expected");
+        EXPECT_EQ(refusal(ien_aug, "TIENETAug"), "as expected");
+
+        // A warning that the inner solver prints: under the tag of its wrapper, never under its own
+        const std::vector<std::string> printed = collector.take();
+        for (const char* tag : {"TENET", "TENETAug", "TIENET", "TIENETAug"}) {
+            EXPECT_EQ(printed_by(printed, tag), 1) << tag;
+        }
+        for (const std::string& text : printed) {
+            EXPECT_NE(text.rfind("TLASSO: ", 0), 0u) << text;
+            EXPECT_NE(text.rfind("TLARS: ", 0), 0u) << text;
+        }
+
+        // The record holds the sentence alone, the same one in a twin pair with T-LASSO inside
+        const auto recorded = [&](const std::vector<std::string>& warnings) {
+            std::vector<std::string> out;
+            for (const std::string& text : warnings) {
+                if (text.rfind("variable ", 0) == 0) { out.push_back(text); }
+            }
+            return out;
+        };
+        EXPECT_EQ(recorded(en_aug.get_warnings()).size(), 1u);
+        EXPECT_EQ(recorded(ien_aug.get_warnings()).size(), 1u);
+        if (!use_lars) {
+            EXPECT_EQ(recorded(en_aug.get_warnings()), recorded(en.get_warnings()));
+            EXPECT_EQ(recorded(ien_aug.get_warnings()), recorded(ien.get_warnings()));
         }
     }
 }

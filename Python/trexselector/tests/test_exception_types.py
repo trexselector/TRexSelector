@@ -37,7 +37,7 @@ def test_an_argument_raises_value_error(tmp_path):
     solver = TSolverLARS(X, D, y, _reader())
     solver.execute_step(2, True)
     X_other, D_other, _ = _data(n=40)                    # another number of rows
-    with pytest.raises(ValueError, match="do not match serialized state"):
+    with pytest.raises(ValueError, match="of the saved"):
         solver.reconnect(X_other, D_other)
 
     # A writer holds X and D preprocessed and rebinds to its own arrays alone
@@ -54,7 +54,7 @@ def test_an_index_raises_index_error(tmp_path):
     X, D, y = _data()
     solver = TSolverLARS(X, D, y, _reader())
     solver.execute_step(2, True)
-    with pytest.raises(IndexError, match="step 1000000 out of range"):
+    with pytest.raises(IndexError, match=r"step must be in \[0, 8\]. Got: 1000000"):
         solver.get_beta(1000000)
 
     matrix = MemoryMappedMatrix.create(str(tmp_path / "index.bin"), 3, 2)
@@ -132,7 +132,7 @@ def test_a_failure_of_the_data_raises_runtime_error():
 def test_a_file_raises_runtime_error(tmp_path):
     X, D, y = _data()
     solver = TSolverLARS(X, D, y, _reader())
-    with pytest.raises(RuntimeError, match="Cannot open"):
+    with pytest.raises(RuntimeError, match="cannot open"):
         solver.load(str(tmp_path / "no_such_file.bin"))
 
     name = str(tmp_path / "file.bin")

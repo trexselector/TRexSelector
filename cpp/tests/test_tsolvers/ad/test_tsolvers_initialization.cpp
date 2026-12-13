@@ -181,7 +181,7 @@ TEST_F(TSolverInitTest, ToleranceAndKahanIntervalAreChecked) {
         solver.set_kahan_refresh_interval(0);
         FAIL() << "expected std::invalid_argument";
     } catch (const std::invalid_argument& e) {
-        EXPECT_STREQ(e.what(), "T-solver: the Kahan refresh interval must be at least 1. Got: 0");
+        EXPECT_STREQ(e.what(), "TLARS: the Kahan refresh interval must be >= 1. Got: 0");
     }
     EXPECT_EQ(solver.get_kahan_refresh_interval(), interval);
     solver.set_kahan_refresh_interval(7);

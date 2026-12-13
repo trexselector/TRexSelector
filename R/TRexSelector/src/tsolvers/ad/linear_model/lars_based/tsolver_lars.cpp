@@ -75,12 +75,13 @@ TSolverLARS::TSolverLARS(
     if (!preset_dropped.empty()) {
         if (normalize_ || intercept_) {
             throw std::invalid_argument(
-                concat_msg(solver_type_to_string(), ": a preset drop set needs normalize = intercept = false."));
+                concat_msg(message_tag(), ": a preset drop set needs normalize = false and intercept = false."));
         }
         for (std::size_t j : preset_dropped) {
             if (j >= p_original_ + num_dummies_) {
                 throw std::out_of_range(
-                    concat_msg(solver_type_to_string(), ": preset dropped column ", j, " out of range."));
+                    concat_msg(message_tag(), ": a preset dropped column must be in [0, ",
+                               p_original_ + num_dummies_, "). Got: ", j));
             }
         }
     }
@@ -184,7 +185,7 @@ void TSolverLARS::execute_step(std::size_t T_stop, bool early_stop) {
         // ========================================================
         auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            log_info("Max |corr| approx. 0 or no variables to add; terminating.");
+            log_info("The largest correlation is about 0 or no variable is left to add, so the path ends here.");
             break;
         }
         prune_tied_dummies(new_vars, T_stop, early_stop);
@@ -198,7 +199,7 @@ void TSolverLARS::execute_step(std::size_t T_stop, bool early_stop) {
         // ========================================================
         actions_.emplace_back(update_active_set(new_vars));
         if (actives_.empty() || R_.size() == 0) {
-            log_warning("Active set or Cholesky is empty; aborting.");
+            log_warning("the active set or its Cholesky factor is empty, so the path ends here.");
             // Roll back the aborted step so actions_/lambda_ stay aligned
             // with the diagnostics arrays (rejections remain recorded in
             // dropped_indices_) and rebuild inactives_ so dropped columns
@@ -291,7 +292,7 @@ std::vector<int> TSolverLARS::update_active_set (const std::vector<std::size_t>&
             dropped_indices_.push_back(j_new);
             actions_this_step.push_back(action_drop(j_new));
             any_dropped_ = true;
-            log_warning(concat_msg("Variable ", j_new, " collinear; dropped."));
+            log_warning(concat_msg("variable ", j_new, " is collinear with the active set and was dropped."));
         } else {
             R_ = std::move(newR);
             actives_.push_back(j_new);
@@ -419,8 +420,8 @@ std::pair<double, Eigen::VectorXd> TSolverLARS::compute_step_size(
         } else {
             // Candidates existed but every step-size root was filtered
             // (<= eps or non-finite): genuine numerical degeneracy.
-            log_warning("No valid gamma among " + std::to_string(num_inactives)
-                       + " inactive candidates; using fallback step.");
+            log_warning("no valid step length among " + std::to_string(num_inactives)
+                       + " inactive candidates, so the fallback step is used.");
         }
         return {Cmax / A_A_, a};
     }
@@ -548,13 +549,13 @@ void TSolverLARS::refresh_dropped_correlation(std::size_t dropped_var) {
 void TSolverLARS::set_kahan_refresh_interval(std::size_t interval) {
     if (interval < 1) {
         throw std::invalid_argument(
-            concat_msg("T-solver: the Kahan refresh interval must be at least 1. Got: ", interval));
+            concat_msg(message_tag(), ": the Kahan refresh interval must be >= 1. Got: ", interval));
     }
 
     if (interval > 100) {
         log_warning(concat_msg(
-            "Kahan refresh interval (", interval,
-            ") is large; numerical drift may accumulate. Recommended range: 10-50."
+            "the Kahan refresh interval ", interval,
+            " is large, and numerical drift may accumulate. The recommended range is 10 to 50."
         ));
     }
 

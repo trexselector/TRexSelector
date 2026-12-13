@@ -1016,7 +1016,7 @@ static void load_solver(
 ) {
     if (!std::ifstream(filename, std::ios::binary).is_open()) {
         throw std::runtime_error(
-            ptr->solver_->solver_type_to_string() + ": load(): Cannot open '" + filename + "'");
+            ptr->solver_->solver_type_to_string() + ": load(): cannot open '" + filename + "' for reading.");
     }
     TSolverBase* s = ptr->solver_;
     TSolverRcpp* h = ptr.get();

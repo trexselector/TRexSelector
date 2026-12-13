@@ -66,7 +66,7 @@ TSolverENET::TSolverENET(
 
 double TSolverENET::validate_lambda2(double x) {
     if (!(x >= 0.0)) {
-        throw std::invalid_argument("Ridge penalty lambda2 must be non-negative");
+        throw std::invalid_argument("TENET: lambda2 must be >= 0. Got: " + ::trex::utils::text::number(x));
     }
     return x;
 }
@@ -110,7 +110,7 @@ void TSolverENET::execute_step(std::size_t T_stop, bool early_stop) {
                     Cmax_active, std::abs((corr_obs + corr_pen) * d2_));
             }
             if (Cmax_active < 100 * eps_) {
-                log_info("Active |corr| approx 0 after drop; exiting.");
+                log_info("The correlation of the active set is about 0 after a drop, so the path ends here.");
                 break;
             }
 
@@ -193,7 +193,7 @@ void TSolverENET::execute_step(std::size_t T_stop, bool early_stop) {
 
         auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            log_info("No variables to add or max correlation approx 0; exiting.");
+            log_info("The largest correlation is about 0 or no variable is left to add, so the path ends here.");
             break;
         }
         prune_tied_dummies(new_vars, T_stop, early_stop);
@@ -208,7 +208,7 @@ void TSolverENET::execute_step(std::size_t T_stop, bool early_stop) {
         actions_.emplace_back(update_active_set(new_vars));
 
         if (actives_.empty() || R_.size() == 0) {
-            log_warning("Active set or Cholesky is empty; aborting.");
+            log_warning("the active set or its Cholesky factor is empty, so the path ends here.");
             // Roll back the aborted step so actions_/lambda_ stay aligned
             // with the diagnostics arrays (rejections remain recorded in
             // dropped_indices_) and rebuild inactives_ so dropped columns
@@ -486,13 +486,15 @@ void TSolverENET::refresh_dropped_correlation(std::size_t dropped_var) {
 // ============================================================================
 
 Eigen::VectorXd TSolverENET::get_beta(int step) const {
-    if (betaPathSparse_.empty()) throw std::logic_error("No path available.");
+    if (betaPathSparse_.empty()) {
+        throw std::logic_error(concat_msg(message_tag(), ": get_beta(): no path is available."));
+    }
     std::size_t use_step = (step < 0) ? betaPathSparse_.size() - 1
                                       : static_cast<std::size_t>(step);
     if (use_step >= betaPathSparse_.size()) {
         throw std::out_of_range(
-            concat_msg(solver_type_to_string(), ": get_beta(): step ", step,
-                      " out of range [0, ", betaPathSparse_.size() - 1, "].")
+            concat_msg(message_tag(), ": get_beta(): step must be in [0, ", betaPathSparse_.size() - 1,
+                      "]. Got: ", step)
         );
     }
 
@@ -546,7 +548,7 @@ void TSolverENET::split_lambda_slot() {
         lambda_current_.reset();
     } else {
         throw std::runtime_error(
-            concat_msg(solver_type_to_string(), ": load(): the archive holds ", lambda_.size(),
+            concat_msg(message_tag(), ": load(): the archive holds ", lambda_.size(),
                        " lambda values for ", currentStep_, " steps; expected the knots and the current",
                        " lambda1 (steps + 1 values), or none before the first step."));
     }
@@ -569,7 +571,9 @@ void TSolverENET::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     std::size_t p_total = p_original_ + num_dummies_;
     std::size_t expected_r_size = X.rows() + p_total;
     if (r_.size() > 0 && static_cast<std::size_t>(r_.size()) != expected_r_size) {
-        throw std::invalid_argument("Augmented residual dimension mismatch.");
+        throw std::invalid_argument(concat_msg(
+            message_tag(), ": reconnect(): the saved residual has ", r_.size(),
+            " entries, and the augmented system of X and D has ", expected_r_size, "."));
     }
 }
 

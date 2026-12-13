@@ -404,7 +404,7 @@ test_that("the augmented solvers log no already-preprocessed warning on centered
            tsolver_ienet_aug(Xc, Dc, y, groups = .tienet_groups, options = o))
     ))
     # The same two warnings of each twin come as R warnings, none of a wrapper
-    expect_identical(sub(" .*", "", texts), c("[TENET]", "[TENET]", "[TIENET]", "[TIENET]"))
+    expect_identical(sub(" .*", "", texts), c("TENET:", "TENET:", "TIENET:", "TIENET:"))
     expect_match(texts, "the input matrix [XD] was already centered")
     for (pair in pairs) {
       expect_identical(sum(grepl("was already centered", pair[[1]]$get_warnings())), 2L)
@@ -606,7 +606,7 @@ test_that("precentered counts the intercept like intercept = TRUE and caps the a
                                                     tie_seed = 7)))
   # The writer centers columns that are centered already, and says so for X and D
   expect_length(texts, 2L)
-  expect_match(texts, "^\\[TOMP\\] \\[WARNING\\] the input matrix [XD] was already centered")
+  expect_match(texts, "^TOMP: the input matrix [XD] was already centered")
   on.exit(fitted$restore(), add = TRUE)
   reader <- tsolver_omp(Xc, Dc, yc,
                         options = tsolver_options(normalize = FALSE, intercept = FALSE,
@@ -832,7 +832,7 @@ test_that("the tie seed and the Kahan interval are checked before they reach the
   expect_error(s$set_kahan_refresh_interval(NA), "Got: NA", fixed = TRUE)
   # 0 is refused as well, and the interval stays. A large interval is taken with a warning of R
   before <- s$get_kahan_refresh_interval()
-  expect_error(s$set_kahan_refresh_interval(0), "T-solver: the Kahan refresh interval must be at least 1. Got: 0",
+  expect_error(s$set_kahan_refresh_interval(0), "the Kahan refresh interval must be >= 1. Got: 0",
                fixed = TRUE)
   expect_identical(s$get_kahan_refresh_interval(), before)
   expect_warning(s$set_kahan_refresh_interval(1000), "is large", fixed = TRUE)
@@ -939,7 +939,7 @@ test_that("the solvers in whose steps the Kahan interval acts take it", {
     expect_identical(s$get_kahan_refresh_interval(), 20L, info = name)
     expect_identical(s$set_kahan_refresh_interval(7), s, info = name)
     expect_identical(s$get_kahan_refresh_interval(), 7L, info = name)
-    expect_error(s$set_kahan_refresh_interval(0), "T-solver: the Kahan refresh interval must be at least 1. Got: 0",
+    expect_error(s$set_kahan_refresh_interval(0), "the Kahan refresh interval must be >= 1. Got: 0",
                  fixed = TRUE, info = name)
     expect_identical(s$get_kahan_refresh_interval(), 7L, info = name)
   }
@@ -967,7 +967,9 @@ test_that("save() and load() name the solver and the file, with the class of the
   for (method in c("save", "load")) {
     error <- tryCatch(s[[method]](nowhere), error = identity)
     expect_identical(class(error), c("std::runtime_error", "C++Error", "error", "condition"), info = method)
-    expect_identical(conditionMessage(error), paste0("TLASSO: ", method, "(): Cannot open '", nowhere, "'"))
+    use <- if (method == "save") "writing" else "reading"
+    expect_identical(conditionMessage(error),
+                     paste0("TLASSO: ", method, "(): cannot open '", nowhere, "' for ", use, "."))
     expect_null(conditionCall(error))
   }
   # A writer keeps its duty, so it refuses a state of other data, and the text names solver and file

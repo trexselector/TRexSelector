@@ -353,7 +353,7 @@ public:
             std::ifstream file(filename, std::ios::binary);
             if (!file.is_open()) {
                 throw std::runtime_error(
-                    solver_->solver_type_to_string() + ": load(): Cannot open '" + filename + "'");
+                    solver_->solver_type_to_string() + ": load(): cannot open '" + filename + "' for reading.");
             }
             const std::string bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
             const std::string context = solver_->solver_type_to_string() + ": load() of '" + filename + "'";

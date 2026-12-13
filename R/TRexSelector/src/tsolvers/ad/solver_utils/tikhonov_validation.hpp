@@ -65,7 +65,7 @@ inline void validate_tikhonov_K(const Eigen::SparseMatrix<double>& K,
         for (Eigen::SparseMatrix<double>::InnerIterator it(K, j); it; ++it) {
             if (!fpc::isfinite(it.value())) {
                 throw std::invalid_argument(who +
-                    ": Tikhonov matrix has a non-finite entry at (" +
+                    ": tikhonov_K has a non-finite entry at (" +
                     std::to_string(it.row()) + ", " +
                     std::to_string(it.col()) + ").");
             }
@@ -81,7 +81,7 @@ inline void validate_tikhonov_K(const Eigen::SparseMatrix<double>& K,
         for (Eigen::SparseMatrix<double>::InnerIterator it(diff, j); it; ++it) {
             if (std::abs(it.value()) > tol * scale) {
                 throw std::invalid_argument(who +
-                    ": Tikhonov matrix is not symmetric within tolerance "
+                    ": tikhonov_K is not symmetric within tolerance "
                     "at (" + std::to_string(it.row()) + ", " +
                     std::to_string(it.col()) + ").");
             }
@@ -96,7 +96,7 @@ inline void validate_tikhonov_K(const Eigen::SparseMatrix<double>& K,
     if (ldlt.info() != Eigen::Success ||
         (ldlt.vectorD().size() > 0 && ldlt.vectorD().minCoeff() < -shift)) {
         throw std::invalid_argument(who +
-            ": Tikhonov matrix is not positive semi-definite within "
+            ": tikhonov_K is not positive semi-definite within "
             "tolerance (LDLT pivot below the -tol bound).");
     }
 }

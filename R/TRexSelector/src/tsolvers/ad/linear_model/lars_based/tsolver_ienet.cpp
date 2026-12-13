@@ -45,7 +45,7 @@ TSolverIENET::TSolverIENET(
 
     if (!(lambda2_ >= 0.0)) {
         throw std::invalid_argument(
-            "TSolverIENET: group-ridge penalty lambda2 must be non-negative.");
+            "TIENET: lambda2 must be >= 0. Got: " + ::trex::utils::text::number(lambda2_));
     }
 
     const std::size_t p = p_original_;
@@ -54,14 +54,14 @@ TSolverIENET::TSolverIENET(
     // ---- Validate the group structure (mirrors TSolverIENETAug) ----------
     if (static_cast<std::size_t>(groups_.size()) != p) {
         throw std::invalid_argument(
-            "TSolverIENET: groups length must equal the number of "
-            "predictors p.");
+            "TIENET: groups must have one entry per predictor. Got: " +
+            std::to_string(groups_.size()) + " entries and p = " + std::to_string(p));
     }
     Eigen::Index max_id = -1;
     for (Eigen::Index j = 0; j < groups_.size(); ++j) {
         if (groups_(j) < 0) {
             throw std::invalid_argument(
-                "TSolverIENET: groups must be 0-based non-negative ids.");
+                "TIENET: the group ids must run from 0 to M - 1 without gaps. Got: id = " + std::to_string(groups_(j)));
         }
         if (groups_(j) > max_id) { max_id = groups_(j); }
     }
@@ -74,15 +74,15 @@ TSolverIENET::TSolverIENET(
         for (std::size_t m = 0; m < M_; ++m) {
             if (!seen[m]) {
                 throw std::invalid_argument(
-                    "TSolverIENET: group ids are non-contiguous (id " +
-                    std::to_string(m) + " is missing).");
+                    "TIENET: the group ids must run from 0 to M - 1 without gaps. The id " +
+                    std::to_string(m) + " is missing.");
             }
         }
     }
     if (lambda2_ > 0.0 && L > 0 && L % p != 0) {
         throw std::invalid_argument(
-            "TSolverIENET: D.cols() must be a multiple of X.cols() "
-            "(one group-aligned dummy layer per p columns).");
+            "TIENET: the number of dummies must be a multiple of p, one group-aligned dummy layer "
+            "per p columns. Got: L = " + std::to_string(L) + ", p = " + std::to_string(p));
     }
 
     // ---- Unified group mapping (dummy layers share their variable's group) -
@@ -153,7 +153,7 @@ void TSolverIENET::execute_step(std::size_t T_stop, bool early_stop) {
                 Cmax_active = std::max(Cmax_active, std::abs(c_a));
             }
             if (Cmax_active < 100 * eps_) {
-                log_info("Active |corr| approx 0 after drop; exiting.");
+                log_info("The correlation of the active set is about 0 after a drop, so the path ends here.");
                 break;
             }
 
@@ -228,7 +228,7 @@ void TSolverIENET::execute_step(std::size_t T_stop, bool early_stop) {
         // ========================================================
         auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            log_info("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("The largest correlation is about 0 or no variable is left to add, so the path ends here.");
             break;
         }
         prune_tied_dummies(new_vars, T_stop, early_stop);
@@ -245,7 +245,7 @@ void TSolverIENET::execute_step(std::size_t T_stop, bool early_stop) {
         actions_.emplace_back(update_active_set_ienet(new_vars));
 
         if (actives_.empty() || R_.size() == 0) {
-            log_warning("Active set or Cholesky is empty; aborting.");
+            log_warning("the active set or its Cholesky factor is empty, so the path ends here.");
             // Roll back the aborted step so actions_/lambda_ stay aligned
             // with the diagnostics arrays (rejections remain recorded in
             // dropped_indices_) and rebuild inactives_ so dropped columns
@@ -342,7 +342,7 @@ std::vector<int> TSolverIENET::update_active_set_ienet(
             dropped_indices_.push_back(j_new);
             actions_this_step.push_back(action_drop(j_new));
             any_dropped_ = true;
-            log_warning(concat_msg("Variable ", j_new, " collinear; dropped."));
+            log_warning(concat_msg("variable ", j_new, " is collinear with the active set and was dropped."));
         } else {
             R_ = std::move(newR);
             actives_.push_back(j_new);
@@ -485,8 +485,8 @@ std::pair<double, Eigen::VectorXd> TSolverIENET::compute_step_size_ienet(
         if (num_inactives == 0) {
             log_info("Inactive set empty; taking terminal LS step.");
         } else {
-            log_warning("No valid gamma among " + std::to_string(num_inactives)
-                       + " inactive candidates; using fallback step.");
+            log_warning("no valid step length among " + std::to_string(num_inactives)
+                       + " inactive candidates, so the fallback step is used.");
         }
         return {Cmax / A_A_, a};
     }

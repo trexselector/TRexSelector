@@ -258,7 +258,7 @@ def test_precentered_counts_intercept_like_intercept(warning_texts):
                                                      TSolverOptions(normalize=False, intercept=True, tie_seed=7)))
     # The writer centers columns that are centered already, and says so for X and D
     assert len(texts) == 2
-    assert all(re.match(r"\[TOMP\] \[WARNING\] the input matrix [XD] was already centered", t) for t in texts)
+    assert all(re.match(r"TOMP: the input matrix [XD] was already centered", t) for t in texts)
     reader = TSolverOMP(X, D, y,
                          TSolverOptions(normalize=False, intercept=False, precentered=True, tie_seed=7))
     fitted.execute_step(30, True)
@@ -330,7 +330,7 @@ def test_reconnect_of_a_reader(data):
     reader.execute_step(2)
     assert reader.get_num_steps() > 0
     # The response fixes n: other rows are refused
-    with pytest.raises(ValueError, match="dimensions do not match"):
+    with pytest.raises(ValueError, match="of the saved"):
         reader.reconnect(np.asfortranarray(X2[:30]), np.asfortranarray(D2[:30]))
     reader.execute_step(4)
     assert reader.get_num_steps() > 2
@@ -494,7 +494,7 @@ def test_augmented_load_at_lambda2_zero(tmp_path, make, use_lars):
     other_p.execute_step(2)
     other_p.save(filename)
     path = loader.get_beta_path()
-    with pytest.raises(ValueError, match="dimensions do not match"):
+    with pytest.raises(ValueError, match="of the saved"):
         loader.load(filename)
     assert np.array_equal(loader.get_beta_path(), path)
 
@@ -551,7 +551,7 @@ def test_reader_load_refuses_another_n(tmp_path, n):
     solver = TSolverLARS(X0, D0, y, _READER)
     solver.execute_step(1)
     path = solver.get_beta_path()
-    with pytest.raises(ValueError, match="dimensions do not match"):
+    with pytest.raises(ValueError, match="of the saved"):
         solver.load(filename)
     assert np.array_equal(solver.get_beta_path(), path)
 
@@ -642,7 +642,7 @@ def test_augmented_solvers_skip_the_already_preprocessed_warning(pair, lambda2, 
     path, texts = warning_texts(lambda: make_path(Xc.copy(order="F"), Dc.copy(order="F"), y, options))
     assert sum("was already centered" in w for w in path.get_warnings()) == 2
     # The same two warnings come as Python warnings, with the tag of the solver in front
-    prefix = r"\[TI?ENET\] \[WARNING\] "
+    prefix = r"TI?ENET: "
     assert all(re.match(prefix, t) for t in texts)
     assert [re.sub(prefix, "", t) for t in texts] == list(path.get_warnings())
     aug, aug_texts = warning_texts(lambda: make_aug(Xc.copy(order="F"), Dc.copy(order="F"), y, options))
@@ -833,7 +833,7 @@ def test_the_solvers_in_whose_steps_the_kahan_interval_acts_take_it(data, make):
     assert solver.get_kahan_refresh_interval() == 20
     solver.set_kahan_refresh_interval(7)
     assert solver.get_kahan_refresh_interval() == 7
-    with pytest.raises(ValueError, match=re.escape("the Kahan refresh interval must be at least 1. Got: 0")):
+    with pytest.raises(ValueError, match=re.escape("the Kahan refresh interval must be >= 1. Got: 0")):
         solver.set_kahan_refresh_interval(0)
     assert solver.get_kahan_refresh_interval() == 7
 
@@ -888,5 +888,7 @@ def test_the_refusal_of_a_writer_names_the_solver_and_the_file(tmp_path):
         other.load(filename)
     missing = os.path.join(tmp_path, "no_such_folder", "saved.bin")
     for call, method in ((other.save, "save"), (other.load, "load")):
-        with pytest.raises(RuntimeError, match="^" + re.escape(f"TLASSO: {method}(): Cannot open '{missing}'") + "$"):
+        use = "writing" if method == "save" else "reading"
+        text = f"TLASSO: {method}(): cannot open '{missing}' for {use}."
+        with pytest.raises(RuntimeError, match="^" + re.escape(text) + "$"):
             call(missing)

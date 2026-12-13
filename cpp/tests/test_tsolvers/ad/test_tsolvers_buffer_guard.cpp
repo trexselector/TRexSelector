@@ -479,7 +479,7 @@ TEST_F(TSolverBufferGuardTest, AugmentedSolversSkipTheAlreadyPreprocessedWarning
     X.col(4).setConstant(2.5);
     TSolverOptions o = writer();
     o.lambda2 = 0.5;
-    const std::string dropped = "Column 4 has variance < eps_; dropped";
+    const std::string dropped = "column 4 has a variance below the tolerance and was dropped.";
     {
         TSolverENET path(Xm, Dm, ym, o);
         EXPECT_EQ(count_warnings(path.get_warnings(), dropped), 1U);

@@ -159,7 +159,7 @@ test_that("pre-scaled readers: reference, checkpoint and resumed paths are bit-i
   # Readers never claimed: a writer may take the matrices right away, and it warns for X and D
   texts <- warning_texts(w <- tsolver_lars(X, D, y, options = writer))
   expect_length(texts, 2L)
-  expect_match(texts, "^\\[TLARS\\] \\[WARNING\\] the input matrix [XD] was already centered and unit-norm")
+  expect_match(texts, "^TLARS: the input matrix [XD] was already centered and unit-norm")
   w$restore()
 
   sx$inverse_transform_inplace(X); sd$inverse_transform_inplace(D)
@@ -433,7 +433,7 @@ test_that("load() into a built augmented solver at lambda2 = 0 continues as the 
       other_p$execute_step(2)
       other_p$save(f)
       path <- loader$get_beta_path()
-      expect_error(loader$load(f), "dimensions do not match")
+      expect_error(loader$load(f), "of the saved")
       expect_identical(loader$get_beta_path(), path)
       loader$execute_step(5)
       expect_gt(loader$get_num_steps(), 0)
@@ -476,7 +476,7 @@ test_that("load() into a reader refuses a broken file and other sizes and change
     other <- tsolver_lars(b$X, b$D, b$y, options = reader)
     other$execute_step(2)
     other$save(f)
-    expect_error(solver$load(f), "dimensions do not match")
+    expect_error(solver$load(f), "of the saved")
     expect_identical(solver$get_beta_path(), path)
   }
 
@@ -586,7 +586,7 @@ test_that("reconnect() refuses a writer for other matrices and lets it rebind to
   # After restore() the solver holds nothing and rebinds to other matrices of its sizes
   w$reconnect(X2, D2)
   expect_identical(w$X, X2)
-  expect_error(w$reconnect(X2[, -1], D2), "X dimensions do not match", fixed = TRUE)
+  expect_error(w$reconnect(X2[, -1], D2), "reconnect(): X must have the", fixed = TRUE)
 })
 
 
@@ -622,7 +622,7 @@ test_that("reconnect() moves the hold of a reader from one file to another at on
   expect_error(mem_close(m2), "mem_close(): 1 object still holds the matrix", fixed = TRUE)
 
   # A refused reconnect takes no hold
-  expect_error(s$reconnect(m2, Ds[, -1]), "D dimensions do not match", fixed = TRUE)
+  expect_error(s$reconnect(m2, Ds[, -1]), "reconnect(): D must have the", fixed = TRUE)
   expect_identical(c(holders(m2), holders(md)), c(1L, 1L))
 })
 

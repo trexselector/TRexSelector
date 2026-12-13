@@ -388,7 +388,7 @@ test_that("an error from inside the random experiments reaches R, and the design
                        trex_control = trex_control(tFDR = 0.2, solver_type = "TAFS", rho_afs = 0, K = 5, seed = 4,
                                                    verbose = FALSE))
   expect_false(isTRUE(all.equal(X, X0)))          # standardized in place
-  expect_error(sel$select(), "TSolverAFS: rho must be in the range (0, 1].", fixed = TRUE)
+  expect_error(sel$select(), "TAFS: rho_afs must be in (0, 1]. Got: 0", fixed = TRUE)
   expect_equal(X, X0, tolerance = 1e-12)          # given back
   expect_error(sel$select(), "can no longer run") # retired
 })

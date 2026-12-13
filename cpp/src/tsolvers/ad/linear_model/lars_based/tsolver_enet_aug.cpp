@@ -130,6 +130,8 @@ void TSolverENETAug::build_inner_solver(bool verbose, TSolverScalingMode scaling
         // Default LARS-LASSO inner solver: can drop variables on sign change.
         inner_.reset(new TSolverLASSO(*X_aug_map_, *D_aug_map_, *y_aug_map_, inner, dropped_indices_));
     }
+    // The inner solver speaks under the tag of this solver
+    hand_over_message_tag(*inner_, solver_type_to_string());
 }
 
 // ============================================================================
@@ -149,11 +151,15 @@ TSolverENETAug::TSolverENETAug(
     // The wrapper builds its base by hand: the budget is set here and on the inner solver
     n_threads_ = resolve_thread_budget(options.n_threads);
     if (!(lambda2 >= 0.0)) {
-        throw std::invalid_argument("TSolverENETAug: lambda2 must be non-negative.");
+        throw std::invalid_argument("TENETAug: lambda2 must be >= 0. Got: " + ::trex::utils::text::number(lambda2));
     }
-    if (X.rows() != y.size() || D.rows() != X.rows()) {
-        throw std::invalid_argument(concat_msg("TSolverENETAug: X (", X.rows(), " rows), D (", D.rows(),
-                                               " rows) and y (", y.size(), " entries) do not match."));
+    if (X.rows() != y.size()) {
+        throw std::invalid_argument(concat_msg("T-solver: y must have one entry per row of X. Got: ", y.size(),
+                                               " entries and ", X.rows(), " rows."));
+    }
+    if (D.rows() != X.rows()) {
+        throw std::invalid_argument(concat_msg("T-solver: D must have the rows of X. Got: ", D.rows(),
+                                               " rows of D and ", X.rows(), " rows of X."));
     }
     if (X.rows() == 1 && options.intercept) {
         throw std::invalid_argument("T-solver: cannot fit intercept with only one sample.");
@@ -403,12 +409,12 @@ TSolverENETAug TSolverENETAug::load(
     std::ifstream is(filename, std::ios::binary);
     if (!is.is_open()) {
         throw std::runtime_error(
-            solver.concat_msg(solver.solver_type_to_string(),
-                             ": load(): Cannot open '", filename, "'")
+            solver.concat_msg(solver.message_tag(),
+                             ": load(): cannot open '", filename, "' for reading.")
         );
     }
     trex::utils::serialization::load_checked(
-        is, solver.concat_msg(solver.solver_type_to_string(), ": load() of '", filename, "'"),
+        is, solver.concat_msg(solver.message_tag(), ": load() of '", filename, "'"),
         [&solver](auto& archive) { archive(solver); });
 
     // The wrapper owns its augmented buffers; the passed maps are only
@@ -416,8 +422,10 @@ TSolverENETAug TSolverENETAug::load(
     if (static_cast<std::size_t>(X.cols()) != solver.p_original_ ||
         static_cast<std::size_t>(D.cols()) != solver.num_dummies_) {
         throw std::invalid_argument(
-            solver.concat_msg(solver.solver_type_to_string(),
-                             ": load(): X/D dimensions do not match serialized state.")
+            solver.concat_msg(solver.message_tag(),
+                             ": load(): X and D must have the ", solver.p_original_, " and ",
+                              solver.num_dummies_, " columns of the saved state. Got: ", X.cols(), " and ",
+                              D.cols())
         );
     }
     return solver;

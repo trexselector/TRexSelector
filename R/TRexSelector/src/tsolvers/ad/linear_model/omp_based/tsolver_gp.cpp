@@ -43,7 +43,7 @@ void TSolverGP::execute_step(std::size_t T_stop, bool early_stop) {
 
         auto [Cmax, new_vars] = find_tied_max_correlations();
         if (new_vars.empty() || Cmax < 100 * eps_) {
-            log_info("Max |corr| approx 0 or no variables to add; exiting.");
+            log_info("The largest correlation is about 0 or no variable is left to add, so the path ends here.");
             break;
         }
 
@@ -56,7 +56,7 @@ void TSolverGP::execute_step(std::size_t T_stop, bool early_stop) {
 
         actions_.emplace_back(update_active_set(new_vars));
         if (actives_.empty()) {
-            log_warning("Active set is empty; aborting.");
+            log_warning("the active set is empty, so the path ends here.");
             break;
         }
 
@@ -78,7 +78,7 @@ void TSolverGP::execute_step(std::size_t T_stop, bool early_stop) {
 
         step_size_ = compute_step_size();  // alpha_n = <r, c> / ||c||^2
         if (std::abs(step_size_) < eps_) {
-            log_info("Step size approx 0; exiting.");
+            log_info("The step size is about 0, so the path ends here.");
             break;
         }
 
@@ -156,7 +156,7 @@ double TSolverGP::compute_step_size() {
     double denominator = projected_direction_.squaredNorm();
 
     if (denominator < eps_) { // implicit collinearity check
-        log_warning("||p^{n}||^2 ~0; numerical issue.");
+        log_warning("the squared norm of the direction is about 0, a numerical issue.");
         return 0.0; // no update
     }
 
@@ -165,7 +165,7 @@ double TSolverGP::compute_step_size() {
     // Sanity check: a huge step is amplified numerical garbage, not progress.
     // Returning 0 makes the caller terminate cleanly with the path intact.
     if (std::abs(step) > 1e10) {
-        log_warning("Computed step size is huge; terminating path.");
+        log_warning("the computed step size is huge, so the path ends here.");
         return 0.0;
     }
 

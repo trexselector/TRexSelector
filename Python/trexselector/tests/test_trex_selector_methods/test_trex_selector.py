@@ -767,7 +767,7 @@ def test_an_error_inside_the_experiments_raises_and_gives_the_design_back():
     ctrl.verbose = False
     sel = trexselector.TRexSelector(X, y, ctrl)
     assert not np.allclose(X, X0)                     # standardized in place
-    with pytest.raises(ValueError, match=r"TSolverAFS: rho must be in the range \(0, 1\]"):
+    with pytest.raises(ValueError, match=r"TAFS: rho_afs must be in \(0, 1\]. Got: 0$"):
         sel.select()
     np.testing.assert_allclose(X, X0, atol=1e-10)     # given back
     with pytest.raises(RuntimeError, match="can no longer run"):
