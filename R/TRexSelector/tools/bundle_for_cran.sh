@@ -80,9 +80,10 @@ EOF
 # Regenerate the OBJECTS list: the binding unit plus the .cpp files of the
 # vendored subtrees. R does not recurse into src subdirectories, so every
 # .cpp must be listed explicitly (CRAN discourages GNU-make wildcards).
+# The sort runs in the C locale, so the list has one order on every machine.
 list_objects() {
     (cd "$1" && { find . -mindepth 2 -type f -name '*.cpp'; echo "./$BINDING_UNIT"; } \
-        | sed 's|^\./||; s|\.cpp$|.o|' | sort | tr '\n' ' ')
+        | sed 's|^\./||; s|\.cpp$|.o|' | LC_ALL=C sort | tr '\n' ' ')
 }
 
 if [ "${1:-}" = "--check" ]; then

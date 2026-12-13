@@ -8,6 +8,27 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-13
+
+#### Fix: The vendor check gives one answer in every locale
+
+- `R/TRexSelector/tools/bundle_for_cran.sh` built the OBJECTS list of `src/Makevars.in` and
+  `src/Makevars.win` with a `sort` in the locale of the calling shell. Under C and C.UTF-8 `tsolver_enet.o`
+  stands before `tsolver_enet_aug.o`, and under en_US.UTF-8 and de_DE.UTF-8 behind it, as do the two objects
+  of T-IENET. So `--check` called the committed lists stale in a terminal with such a locale, and a rewrite
+  there would have reordered them. The sort runs in the C locale now, as the one of the binding sources did
+  already.
+- Found on 2026-12-13, when the platform round was started from a terminal with another locale and its
+  vendor check failed with the vendored sources in sync. The check of the CI and the one of the Ubuntu
+  container of the round were green throughout. No list changes, because the committed order is the one of
+  the C locale.
+- Checked on the tree: `--check` passes under C, C.UTF-8, en_US.UTF-8 and de_DE.UTF-8, and a rewrite under
+  de_DE.UTF-8 leaves both lists as they are.
+- Round aj on the working tree (2026-12-13, logs in
+  notes/tools/platform/logs_round_aj_worktree_e2e8dc91_2026-12-13) was green on all eight steps. It started
+  from that terminal, and its two vendor checks on macOS passed, where the start before the fix had shown
+  the first one red.
+
 ### 2026-12-12
 
 #### Fix: The help texts say what the code does, on C++, R and Python
