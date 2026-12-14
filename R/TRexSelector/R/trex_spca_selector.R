@@ -182,6 +182,9 @@ trex_spca_control <- function(tFDR = 0.1,
 #' A component without a selected variable has a zero column in \code{V} and \code{Z} and
 #' the explained variance 0.
 #'
+#' A warning of the T-Rex+GVS run of a component starts with the name of that run,
+#' "TRexGVSSelector: ". The checks at construction speak under the name of this selector.
+#'
 #' @importFrom R6 R6Class
 #'
 #' @references

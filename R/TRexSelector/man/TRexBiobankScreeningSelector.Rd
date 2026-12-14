@@ -20,6 +20,13 @@ Both estimates come from one set of K experiments. The screening runs once, and 
 variant is derived from its coefficients.
 }
 
+\section{Warnings}{
+
+A warning of a run that the screening builds starts with the name of that run,
+"TRexScreeningSelector: " for the screening of a phenotype and "TRexSelector: " for the fallback.
+The checks at construction speak under the name of this selector.
+}
+
 \examples{
 \donttest{
 data(Gauss_data)

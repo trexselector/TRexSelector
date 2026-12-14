@@ -198,6 +198,10 @@ using TRexSPCAControlParameter [[deprecated("Use TRexSPCAControl")]] = TRexSPCAC
  *  runs are supported. PERMUTATION and PERMUTATION_SEEDED are refused at
  *  construction, as by the T-Rex+GVS selector.
  *
+ *  Warnings: a warning of the T-Rex+GVS run of a component starts with the
+ *  name of that run, "TRexGVSSelector: ". The checks at construction speak
+ *  under the name of this selector.
+ *
  *  Data contract:
  *    - X is centered in place during select() and restored on return, also
  *      when select() ends with an exception. The centering happens under

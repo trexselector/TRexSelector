@@ -25,6 +25,9 @@ the QR decomposition of the scores.
 
 A component without a selected variable has a zero column in \code{V} and \code{Z} and
 the explained variance 0.
+
+A warning of the T-Rex+GVS run of a component starts with the name of that run,
+"TRexGVSSelector: ". The checks at construction speak under the name of this selector.
 }
 \examples{
 \donttest{

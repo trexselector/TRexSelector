@@ -10,6 +10,20 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: The help of the two composite selectors says who warns in a run they build
+
+- Point J7 of the list (push check of 6c, finding 2). His word of 2026-12-14: "I fully agree that the origin
+  class warns." He had asked whether a chain of the classes that warn would be better. The chain is the
+  most informative form, but it needs a mechanism in the logger, because warnings also come from worker
+  threads, and a rule for where it ends, since a solver inside a selector speaks without the selector.
+- No code changes. A warning of a T-Rex+GVS run of T-Rex+SPCA starts with "TRexGVSSelector: ", and the runs
+  of the biobank screening speak as "TRexScreeningSelector: " or "TRexSelector: ", as the tree holds it
+  since a5cbc51c. The checks at construction speak under the name of the composite selector.
+- The help of `TRexSPCASelector` and of `TRexBiobankScreeningSelector` says so on the three surfaces: the
+  class documentation in C++, the two R pages, and the Python docstrings with their stub.
+- Round ap on the working tree of three commits, green on all eight steps (2026-12-14, 13:07 to 14:00). Its
+  numbers stand in the entry of the first of the three, below.
+
 #### Fix: A warning of a T-solver counts a dropped column as the getter of R does
 
 - Point J5 of notes/research/harmony_audit/OPEN_POINTS.md (push check of 6b, finding 5). His word of

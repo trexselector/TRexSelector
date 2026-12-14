@@ -1323,6 +1323,10 @@ class TRexBiobankScreeningSelector:
     L-loop strategies. STANDARD (default), SEEDED, PERMUTATION and PERMUTATION_SEEDED, as for
     TRexScreeningSelector. HCONCAT and SKIPL are refused.
 
+    Warnings. A warning of a run that the screening builds starts with the name of that
+    run, "TRexScreeningSelector: " for the screening of a phenotype and "TRexSelector: "
+    for the fallback. The checks at construction speak under the name of this selector.
+
     References
     ----------
     J. Machkour, M. Muma, and D. P. Palomar, "False discovery rate control for fast
@@ -2306,6 +2310,10 @@ class TRexSPCASelector:
     L-loop strategies. STANDARD, HCONCAT, SKIPL and SEEDED of the T-Rex+GVS runs are
     supported. PERMUTATION and PERMUTATION_SEEDED are refused at construction, as by the
     T-Rex+GVS selector.
+
+    Warnings. A warning of the T-Rex+GVS run of a component starts with the name of that
+    run, "TRexGVSSelector: ". The checks at construction speak under the name of this
+    selector.
 
     References
     ----------
