@@ -251,6 +251,30 @@ TEST(EnetGaussianTest, ValidationAndDegenerateThrows) {
 }
 
 
+/**
+ * @brief A design without columns is refused at the start of every fit that builds a lambda grid, in place of
+ *        the SIGSEGV of the grid anchor on an empty vector. Ridge::solve answers with an empty vector.
+ */
+TEST(EnetGaussianTest, ADesignWithoutColumnsIsRefused) {
+    const Eigen::MatrixXd X(40, 0);
+    const Eigen::VectorXd y = random_vector(40, 34);
+    const auto refused = [](const auto& fit, const std::string& text) {
+        try {
+            fit();
+            ADD_FAILURE() << "no throw, expected: " << text;
+        } catch (const std::invalid_argument& error) {
+            EXPECT_EQ(std::string(error.what()), text);
+        }
+    };
+    const std::string en_text = "ElasticNet: the number of columns of X must be >= 1. Got: 0";
+    refused([&] { ElasticNet().fit(X, y); }, en_text);
+    refused([&] { ElasticNet().fit_grid(X, y, Eigen::VectorXd::Constant(1, 0.5)); }, en_text);
+    refused([&] { RidgeCV().fit(X, y, 4); }, "RidgeCV: fit(): the number of columns of X must be >= 1. Got: 0");
+    refused([&] { ElasticNetCV().fit(X, y, 0.5, 4); },
+            "ElasticNetCV: fit(): the number of columns of X must be >= 1. Got: 0");
+}
+
+
 // ==================================================================================
 // RidgeCV: SVD-based ridge cross-validation
 // ==================================================================================

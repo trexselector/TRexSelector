@@ -506,6 +506,9 @@
   `max_dummy_multiplier`, `tloop_max_stagnant_steps`, `max_outer_threads` and `max_inner_threads` with the text
   of the package, such as "trex_control: max_dummy_multiplier must be >= 1. Got: NA". In 2.0.3
   `trex_control(max_dummy_multiplier = NA)` stopped with R's "missing value where TRUE/FALSE needed".
+* `ml_ridge_cv()$fit()`, `ml_elastic_net()$fit()` and `ml_elastic_net_cv()$fit()` stop for a design without
+  columns with "RidgeCV: fit(): the number of columns of X must be >= 1. Got: 0", and the same sentence for
+  the other two. In 2.0.3 such a call aborted the R session.
 
 ## New
 

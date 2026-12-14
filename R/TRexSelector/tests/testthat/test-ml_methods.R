@@ -29,6 +29,17 @@ library(TRexSelector)
 #   means:  {2, 6};  scales (sample std): {1, 2}
 # =============================================================================
 
+test_that("a design without columns is refused by the fits that build a lambda grid", {
+  y <- rnorm(40)
+  X <- matrix(0, 40, 0)
+  expect_error(ml_ridge_cv()$fit(X, y, n_folds = 4),
+               "RidgeCV: fit(): the number of columns of X must be >= 1. Got: 0", fixed = TRUE)
+  expect_error(ml_elastic_net()$fit(X, y), "ElasticNet: the number of columns of X must be >= 1. Got: 0",
+               fixed = TRUE)
+  expect_error(ml_elastic_net_cv()$fit(X, y, n_folds = 4),
+               "ElasticNetCV: fit(): the number of columns of X must be >= 1. Got: 0", fixed = TRUE)
+})
+
 test_that("MLZScoreScaler basic fit: correct means and scales", {
   data <- matrix(c(1, 2, 3, 4, 6, 8), nrow = 3, ncol = 2)
   scaler <- ml_zscore_scaler(center = TRUE, scale = TRUE)

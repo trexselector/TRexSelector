@@ -139,7 +139,7 @@ public:
      * @param seed         RNG seed for the fold-index permutation
      *                     (default 0; identical seed → identical folds).
      *
-     * @throws std::invalid_argument if `n_folds < 2`, `n_folds > n`,
+     * @throws std::invalid_argument if X has no column, `n_folds < 2`, `n_folds > n`,
      *                               `n_lambda <= 0`, or `lambda_ratio <= 0`.
      * @throws std::runtime_error    if `y` is (nearly) orthogonal to `X`, or if
      *                               a training fold has numerically zero rank.
@@ -159,6 +159,11 @@ public:
             throw std::invalid_argument(
                 "RidgeCV: fit(): y must have one entry per row of X. Got: " + std::to_string(y.size()) +
                 " entries and " + std::to_string(X.rows()) + " rows.");
+        }
+        // the lambda grid is anchored at the largest correlation, which a design without columns lacks
+        if (X.cols() < 1) {
+            throw std::invalid_argument(
+                "RidgeCV: fit(): the number of columns of X must be >= 1. Got: " + std::to_string(X.cols()));
         }
         const Eigen::Index n = X.rows();
         const Eigen::Index p = X.cols();

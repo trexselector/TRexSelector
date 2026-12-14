@@ -123,6 +123,8 @@ public:
      * @param tol              Convergence tolerance on the max coordinate change
      *                         in standardised units (default 1e-7).
      * @return This object, so that calls chain.
+     * @throws std::invalid_argument if y has another length than the rows of X, X has fewer than two
+     *         rows or no column, or alpha lies outside [0, 1]. Every fit of the class checks the same.
      */
     ElasticNet& fit(Eigen::Ref<const Eigen::MatrixXd> X,
                     Eigen::Ref<const Eigen::VectorXd> y,
@@ -822,6 +824,9 @@ private:
         if (X.rows() < 2)
             throw std::invalid_argument(
                 "ElasticNet: the number of rows of X must be >= 2. Got: " + std::to_string(X.rows()));
+        if (X.cols() < 1)
+            throw std::invalid_argument(
+                "ElasticNet: the number of columns of X must be >= 1. Got: " + std::to_string(X.cols()));
         if (!(alpha >= 0.0 && alpha <= 1.0))
             throw std::invalid_argument(
                 "ElasticNet: alpha must be in [0, 1]. Got: " + ::trex::utils::text::number(alpha));
@@ -955,6 +960,8 @@ public:
      * @param max_iter         CD sweeps per @f$\lambda@f$ (default 100000).
      * @param tol              CD tolerance (default 1e-7).
      * @return This object, so that calls chain.
+     * @throws std::invalid_argument if y has another length than the rows of X, X has no column,
+     *         `n_folds < 2`, `n_folds > n` or `n_lambda <= 0`.
      */
     ElasticNetCV& fit(Eigen::Ref<const Eigen::MatrixXd> X,
                       Eigen::Ref<const Eigen::VectorXd> y,
@@ -974,6 +981,9 @@ public:
             throw std::invalid_argument(
                 "ElasticNetCV: fit(): y must have one entry per row of X. Got: " + std::to_string(y.size()) +
                 " entries and " + std::to_string(X.rows()) + " rows.");
+        if (X.cols() < 1)
+            throw std::invalid_argument(
+                "ElasticNetCV: fit(): the number of columns of X must be >= 1. Got: " + std::to_string(X.cols()));
         const Eigen::Index n = X.rows();
         const Eigen::Index p = X.cols();
         if (n_folds < 2)

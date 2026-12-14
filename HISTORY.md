@@ -10,6 +10,26 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: A ridge or elastic-net fit refuses a design without columns instead of crashing
+
+- Point I1 of OPEN_POINTS.md (push check of step 4). His word of 2026-12-14: the three classes.
+- `RidgeCV.fit`, `ElasticNet.fit` and `ElasticNetCV.fit` with a 40 x 0 design ended Python and R with
+  SIGSEGV (exit 139), and the released 2.0.3 aborted the R session as well ("An irrecoverable exception
+  occurred"). The automatic lambda grid took `maxCoeff()` of an empty vector (ridge_cv_svd.hpp,
+  enet_cv_ccd.hpp).
+- `RidgeCV::fit()` and `ElasticNetCV::fit()` refuse it at the start, and `ElasticNet::validate_inputs()`
+  for every fit of the class, fit_grid included: "RidgeCV: fit(): the number of columns of X must be >= 1.
+  Got: 0", in the form of the row check of ElasticNet. `Ridge::solve()` keeps its answer, an empty vector.
+  The Doxygen of the three fits lists the refusal.
+- Tests: one C++ test with the exact texts, one in R and one in Python. R NEWS lists it under "Fixed".
+- Round as on the working tree of the three commits (2026-12-14, 19:08 to 20:00, build_2026-12-14f, logs in
+  notes/tools/platform/logs_round_as_worktree_eb4e3de8_2026-12-14), green on all eight steps: C++ 900 of 900
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,837 on macOS and
+  4,822 on Ubuntu without a failure, pytest 1,425 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds.
+
 #### Fix: A memory-mapped matrix keeps its overload, and the R glue quotes an option as it was written
 
 - Points J8 and J9 of notes/research/harmony_audit/OPEN_POINTS.md, the two minor findings of the push check

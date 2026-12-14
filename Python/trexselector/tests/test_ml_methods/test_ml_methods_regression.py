@@ -33,6 +33,23 @@ def regression_data():
 # ZScoreScaler
 # ---------------------------------------------------------------------------
 
+def test_a_design_without_columns_is_refused_by_the_fits_that_build_a_lambda_grid():
+    # The grid anchor took the largest entry of an empty vector, which ended the process with SIGSEGV
+    X = np.asfortranarray(np.zeros((40, 0)))
+    y = np.random.default_rng(7).standard_normal(40)
+    cases = [(lambda: RidgeCV().fit(X, y, n_folds=4),
+              "RidgeCV: fit(): the number of columns of X must be >= 1. Got: 0"),
+             (lambda: ElasticNet().fit(X, y), "ElasticNet: the number of columns of X must be >= 1. Got: 0"),
+             (lambda: ElasticNet().fit_grid(X, y, np.array([0.5])),
+              "ElasticNet: the number of columns of X must be >= 1. Got: 0"),
+             (lambda: ElasticNetCV().fit(X, y, n_folds=4),
+              "ElasticNetCV: fit(): the number of columns of X must be >= 1. Got: 0")]
+    for call, text in cases:
+        with pytest.raises(ValueError) as error:
+            call()
+        assert str(error.value) == text
+
+
 def test_zscore_scaler_not_fitted_initially():
     scaler = ZScoreScaler()
     assert not scaler.is_fitted()
