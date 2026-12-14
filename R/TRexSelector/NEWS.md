@@ -95,10 +95,25 @@
   warning for dummy columns without a scale does.
   The text for a constant column of `trex_spca_selector()` says that T-Rex+SPCA centers `X` in every scaling
   mode, where it pointed to the scaling mode `"NONE"`. Code that matches an error text of 2.0.3 has to follow.
+* The texts that the R package writes itself follow the same form. A text starts with the name that the
+  library uses for the object, such as "TRexDASelector: ", "PCA: " or "MemoryMappedMatrix: ", and with the name
+  of the R function where only R has it, such as "trex_control: " or "mem_create: ". R no longer prints its
+  call in front, as it never did for a text of the library. `trex_control(max_dummy_multiplier = 0)` stops with
+  "trex_control: max_dummy_multiplier must be >= 1. Got: 0". A control function that builds on another one
+  keeps its own name, so `trex_da_control()` answers as "trex_da_control: ". A write to a field stops with
+  "TRexDASelector: tFDR is read-only.", where 2.0.3 said "Field is read-only.". An index outside a
+  memory-mapped matrix names the index and the size ("MemoryMappedMatrix: the row index 12 is out of bounds of
+  the 10 x 5 matrix."). An argument of the wrong type ends with what was passed ("Got: a data.frame"), a text
+  says "a memory-mapped matrix" where it said "mmap_matrix", and a check that answered in R's own words
+  ("is.numeric(y) is not TRUE") names the class and the argument ("RidgeCV: fit(): y must be numeric. ...").
+  A control list that was changed by hand stops with the control function that documents the field, for
+  example "trex_da_control: da_method must be one of ...". `trex_spca_selector()` leaves the bounds of `M` and
+  `tFDR` to the library, which answers "TRexSPCASelector: M must be <= min(n, p). Got: M = 11, n = 30,
+  p = 10" with the class `std::invalid_argument`. Code that matches an error text of 2.0.3 has to follow.
 * `trex_gvs_selector()`, `trex_tikhonov_selector()`, `trex_spca_selector()` and the two power rules check the
   group numbers of `prior_groups` in the control they are given, as the control functions do. A control list
-  that was changed by hand stops with "gvs_control$prior_groups must number the groups 1 to M without gaps,
-  with one whole number per variable.", where the library answered with a group id counted from 0.
+  that was changed by hand stops with "TRexGVSSelector: prior_groups must number the groups 1 to M without
+  gaps, with one whole number per variable.", where the library answered with a group id counted from 0.
 * The help of the sixteen T-solver classes describes each solver in a few sentences: what it computes, its
   penalty and options, and what a user has to know. The C++ library and the Python package carry the same
   text. The help named T-NCGMP a "gradient" pursuit, and it is the norm-corrective generalized matching
@@ -254,8 +269,8 @@
   `RCPP_DEFAULT_INCLUDE_CALL=false` now, so it no longer depends on that.
 * `$execute_step()` of a T-solver has the default `T_stop = 0`, as in the C++ library and the Python package,
   where 2.0.3 had `-1`. Both compute the full path, so a call without `T_stop` runs as before. A missing
-  `T_stop` stops with "execute_step(): T_stop must be a count of 0 or more. Got: NA", where 2.0.3 computed
-  the full path.
+  `T_stop` stops with "TLARS: execute_step(): T_stop must be a whole number >= 0. Got: NA", where 2.0.3
+  computed the full path.
 * `$save()` and `$load()` of a T-solver name the solver and the file when the file cannot be opened, as the
   C++ library and the Python package do, such as "TLASSO: save(): Cannot open '<file>'". The error has the
   class `std::runtime_error`. 2.0.3 gave "tsolver_save: Cannot open file for saving." and "tsolver_load:
@@ -343,9 +358,9 @@
   T-Rex+GVS multiplies by `p / 2`. The in-place methods of the scalers say that every name of the matrix
   changes. The metric functions take every index once. The two forms of `prior_groups` name each other.
 * A count of a control list is checked before it reaches the library. A negative or missing `K` or
-  `hc_grid_length` stops with an error that names the argument, such as "K must be a count of 0 or more. Got:
-  -1". In 2.0.3 such a value went through a conversion that C++ leaves undefined. On an Apple silicon Mac
-  `K = -1` was read as 0 and refused with "Got: 0", and `hc_grid_length = -1` ended the R session.
+  `hc_grid_length` stops with an error that names the argument, such as "trex_control: K must be a whole
+  number >= 0. Got: -1". In 2.0.3 such a value went through a conversion that C++ leaves undefined. On an Apple
+  silicon Mac `K = -1` was read as 0 and refused with "Got: 0", and `hc_grid_length = -1` ended the R session.
   `max_dummy_multiplier` and `tloop_max_stagnant_steps` get the same check for a control list that is changed
   by hand. The control function stops a negative value of the two itself, as it did in 2.0.3. The range of a
   count stays with the library, so `K = 1` stops with its text as before.
@@ -469,10 +484,10 @@
   `tryCatch(..., "std::invalid_argument" = )` passed it by, while it caught `K = 1`.
 * The metric functions that take index vectors (`metric_fdp()`, `metric_tpp()`, `metric_precision()`,
   `metric_recall()`, `metric_f1()`, `metric_summary()` and the three counts) stop for an index that is missing
-  or negative, with a text that names the argument and the position, such as "selected_indices must hold
-  indices of 0 or more. Got: NA at position 2". In 2.0.3 such an index went through a conversion that C++
-  leaves undefined. On an Apple silicon Mac it was read as the index 0, so `trex_fdp(c(NA, -5, 0), 0)`
-  returned 0 without an error.
+  or negative, with a text that names the function, the argument and the position, such as "metric_fdp:
+  selected_indices must hold whole numbers >= 0. Got: NA at position 2". In 2.0.3 such an index went through
+  a conversion that C++ leaves undefined. On an Apple silicon Mac it was read as the index 0, so
+  `trex_fdp(c(NA, -5, 0), 0)` returned 0 without an error.
 * An error of `ml_agglomerative_cluster()` speaks of the matrix as it was passed. An entry that is not
   finite is named by its row and its column, counted from 1, such as "data[4, 2] is not finite". 2.0.3 named
   the same entry "row 1, column 3", with the row and the column exchanged and counted from 0. A matrix with
@@ -487,6 +502,10 @@
   duplicate of another column in column 13 warns "TLARS: variable 13 is collinear with the active set and
   was dropped.", and `$get_warnings()` holds the same number. In 2.0.3 the warning and the record showed the
   position of the C++ library, which counts from 0 ("Variable 12 collinear; dropped.").
+* `trex_control()` and the control functions that build on it refuse a missing value and a vector at
+  `max_dummy_multiplier`, `tloop_max_stagnant_steps`, `max_outer_threads` and `max_inner_threads` with the text
+  of the package, such as "trex_control: max_dummy_multiplier must be >= 1. Got: NA". In 2.0.3
+  `trex_control(max_dummy_multiplier = NA)` stopped with R's "missing value where TRUE/FALSE needed".
 
 ## New
 

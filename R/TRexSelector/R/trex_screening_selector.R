@@ -80,6 +80,7 @@
     #'   \code{trex_screening_control()}. See the section on the L-loop strategies for the values of
     #'   \code{lloop_strategy} that the screening takes.
     initialize = function(X, y, screening_control = NULL) {
+      .owns_texts("TRexScreeningSelector")
       if (is.null(screening_control)) screening_control <- trex_screening_control()
 
       if (inherits(X, "MemoryMappedMatrix")) {
@@ -121,7 +122,7 @@
     #'   one, and is no bound on the FDP of a run (see the section "A response without signal").
     estimated_FDR = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "estimated_FDR")
       }
       trex_screening_get_estimated_fdr(private$ptr)
     },
@@ -130,7 +131,7 @@
     #'   selection.
     bootstrap_used = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "bootstrap_used")
       }
       trex_screening_get_used_bootstrap(private$ptr)
     },
@@ -139,7 +140,7 @@
     #'   0 without the bootstrap.
     confidence_level = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "confidence_level")
       }
       trex_screening_get_confidence_level(private$ptr)
     },
@@ -148,7 +149,7 @@
     #'   the supplied value, or the estimate from the data. 0 for "TREX".
     corr_coef_used = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "corr_coef_used")
       }
       trex_screening_get_estimated_correlation(private$ptr)
     },
@@ -157,7 +158,7 @@
     #'   vector with one entry per variable.
     avg_beta = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "avg_beta")
       }
       trex_screening_get_beta_mat(private$ptr)
     },
@@ -166,7 +167,7 @@
     #'   experiments, a numeric vector. They are the sample of the bootstrap.
     dummy_betas = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "dummy_betas")
       }
       trex_screening_get_dummy_betas(private$ptr)
     }
@@ -208,6 +209,7 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_screening_selector <- function(X, y, screening_control = NULL) {
-  .check_control_argument("trex_screening_selector", "screening_control", screening_control, "trex_screening_control")
+  .owns_texts("TRexScreeningSelector")
+  .check_control_argument("screening_control", screening_control, "trex_screening_control")
   .TRexScreeningSelector$new(X, y, screening_control = screening_control)
 }

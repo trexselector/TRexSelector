@@ -233,7 +233,7 @@ test_that("a memory-mapped D is preprocessed in the file and restored there", {
   only_d$restore()
   expect_equal(as.matrix(md2), D0, tolerance = 1e-12)
 
-  expect_error(tsolver_lars(X, "D", y), "Input D must be a numeric matrix or mmap_matrix")
+  expect_error(tsolver_lars(X, "D", y), "D must be a numeric matrix or a memory-mapped matrix")
 })
 
 
@@ -620,7 +620,7 @@ test_that("reconnect() moves the hold of a reader from one file to another at on
   s$execute_step(T_stop = 5)
   expect_identical(s$get_actions(), ref$get_actions())
   expect_identical(s$get_beta(), ref$get_beta())
-  expect_error(mem_close(m2), "mem_close(): 1 object still holds the matrix", fixed = TRUE)
+  expect_error(mem_close(m2), "mem_close: 1 object still holds the matrix", fixed = TRUE)
 
   # A refused reconnect takes no hold
   expect_error(s$reconnect(m2, Ds[, -1]), "reconnect(): D must have the", fixed = TRUE)

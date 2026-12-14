@@ -131,7 +131,7 @@ test_that("a selector prints its class, n, p and the target, then the selection 
 test_that("can_select() tells whether a selector can still run, and the print reads it", {
   d <- .problem()
   waiting <- "Not run yet: call $select()."
-  spent <- "No selection, and this selector can no longer run: construct a new one."
+  spent <- "No selection, and this selector can no longer run. Construct a new one."
   control <- function() trex_control(tFDR = 0.2, K = 3, seed = 2, verbose = FALSE)
   second_line <- function(x) capture.output(print(x))[2]
 

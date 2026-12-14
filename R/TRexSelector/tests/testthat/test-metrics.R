@@ -322,15 +322,15 @@ test_that("a metric function refuses an index that is missing or negative", {
                   metric_precision, metric_recall, metric_f1, metric_summary)
   for (metric in metrics) {
     expect_error(metric(c(1, NA), c(1, 2)),
-                 "selected_indices must hold indices of 0 or more. Got: NA at position 2", fixed = TRUE)
+                 "selected_indices must hold whole numbers >= 0. Got: NA at position 2", fixed = TRUE)
     expect_error(metric(c(-5, 1), c(1, 2)),
-                 "selected_indices must hold indices of 0 or more. Got: -5 at position 1", fixed = TRUE)
+                 "selected_indices must hold whole numbers >= 0. Got: -5 at position 1", fixed = TRUE)
     expect_error(metric(c(1, 2), c(1, NA, 3)),
-                 "true_support must hold indices of 0 or more. Got: NA at position 2", fixed = TRUE)
+                 "true_support must hold whole numbers >= 0. Got: NA at position 2", fixed = TRUE)
     expect_error(metric(c(1, 2), -1),
-                 "true_support must hold indices of 0 or more. Got: -1 at position 1", fixed = TRUE)
+                 "true_support must hold whole numbers >= 0. Got: -1 at position 1", fixed = TRUE)
     # two wrong arguments stop at the first one, on every compiler
-    expect_error(metric(NA, -1), "selected_indices must hold indices", fixed = TRUE)
+    expect_error(metric(NA, -1), "selected_indices must hold whole numbers", fixed = TRUE)
   }
   # an index of 0 and an empty vector are taken as before
   expect_identical(metric_true_positives(c(0, 2), c(0, 3)), 1L)

@@ -32,7 +32,7 @@ void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& para
         // Checked before the conversion: a negative count would wrap around.
         const int R_boot = control["R_boot"];
         if (R_boot < 2) {
-            Rcpp::stop("R_boot must be at least 2. Got: " + std::to_string(R_boot));
+            Rcpp::stop("trex_screening_control: R_boot must be >= 2. Got: " + std::to_string(R_boot));
         }
         params.R_boot = static_cast<std::size_t>(R_boot);
     }
@@ -53,7 +53,9 @@ void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& para
         } else if (method == "TREX_DA_NN") {
             params.screening_method = ScreeningMethod::TREX_DA_NN;
         } else {
-            Rcpp::stop("Unknown screening_method: " + method);
+            Rcpp::stop(trex_r::option_text(
+                "trex_screening_control", "screening_method",
+                R"("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN")", method));
         }
     }
 
@@ -65,7 +67,8 @@ void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& para
     }
     if (control.containsElementNamed("n_blocks")) {
         // A count is checked before its conversion. Its range is the matter of the library
-        params.n_blocks = trex_r::checked_count(Rcpp::as<double>(control["n_blocks"]), "n_blocks");
+        params.n_blocks = trex_r::checked_count(Rcpp::as<double>(control["n_blocks"]),
+                                                "trex_screening_control: n_blocks");
     }
 }
 

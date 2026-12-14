@@ -121,7 +121,7 @@ test_that("TRexSPCASelector checks the group numbers of a hand-built control lis
   for (bad in list(rep(c(1, 3), length.out = d$p), rep(c(0, 1), length.out = d$p))) {
     changed <- trex_spca_control(K = 3L, lambda2 = 1, M = M)
     changed$prior_groups <- bad
-    expect_error(trex_spca_selector(d$X + 0, changed), paste0("spca_control$", numbers), fixed = TRUE)
+    expect_error(trex_spca_selector(d$X + 0, changed), numbers, fixed = TRUE)
   }
   # numbers in order build
   changed <- trex_spca_control(K = 3L, lambda2 = 1, M = M)
@@ -309,7 +309,7 @@ test_that("TRexSPCASelector rejects M < 1 at construction", {
 test_that("TRexSPCASelector rejects M above min(n, p) at construction", {
   d <- local_fixture()
   expect_error(trex_spca_selector(d$X, spca_control = modifyList(ctrl, list(tFDR = tFDR, M = d$p + 1L, seed = 1L))),
-               "from 1 to min\\(n, p\\) = 10")
+               "M must be <= min(n, p). Got: M = 11, n = 30, p = 10", fixed = TRUE)
   expect_no_error(trex_spca_selector(d$X, spca_control = modifyList(ctrl, list(tFDR = tFDR, M = d$p, seed = 1L))))
 })
 

@@ -50,8 +50,8 @@ TRexSPCAControl parse_spca_control(const Rcpp::List& control) {
         } else if (mode_str == "THRESHOLDED") {
             params.spca_mode = SPCAMode::THRESHOLDED;
         } else {
-            Rcpp::stop("Unknown SPCAMode: '" + mode_str +
-                       "'. Use 'ACTIVE_SET' or 'THRESHOLDED'.");
+            Rcpp::stop(trex_r::option_text("trex_spca_control", "spca_mode",
+                                           R"("ACTIVE_SET", "THRESHOLDED")", mode_str));
         }
     }
     if (control.containsElementNamed("lambda2_ridge_loadings")) {
@@ -103,8 +103,8 @@ Rcpp::XPtr<RTRexSPCASelector> trex_spca_mmap_create(
     return trex_r::with_library_warnings([&]() {
         // The selector centers the design in every run, whatever the scaling mode.
         if (X_ptr->mode() == trex::utils::memmap::AccessMode::READ_ONLY) {
-            Rcpp::stop("TRexSPCASelector centers the design in place and restores it on return, "
-                       "so an mmap_matrix must be open in \"READ_WRITE\" mode.");
+            Rcpp::stop("TRexSPCASelector: X must be opened in the mode \"READ_WRITE\", because the selector "
+                       "centers the design in place and restores it on return.");
         }
         const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
         // Pin the mmap holder until the finalizer has run (see above).

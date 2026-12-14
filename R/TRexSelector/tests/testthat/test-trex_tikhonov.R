@@ -39,7 +39,7 @@
 
 
 test_that("trex_tikhonov_control validates its arguments", {
-  expect_error(trex_tikhonov_control(), "tikhonov_K is required")
+  expect_error(trex_tikhonov_control(), "tikhonov_K must not be NULL")
   expect_error(
     trex_tikhonov_control(tikhonov_K = diag(4), lambda2_method = "CV_1SE_CCD"),
     "lambda2_method must be one of"  # the EN-shaped name is refused, only IEN-geometry tuners
@@ -153,7 +153,7 @@ test_that("the Tikhonov control has to name the solver TIKNET", {
   # Every solver outside the family is an error, in the words of R
   for (solver in c("TLARS", "TLASSO", "TENET", "TOMP", "TIENET")) {
     expect_error(run(solver_type = solver),
-                 "tikhonov_control\\$solver_type must be \"TIKNET\" for the Tikhonov selector. Got: \"",
+                 "solver_type must be \"TIKNET\". Got: \"",
                  info = solver)
     expect_error(run(solver_type = solver), solver, fixed = TRUE, info = solver)
   }
@@ -169,7 +169,7 @@ test_that("the Tikhonov control has to name the solver TIKNET", {
   expect_error(trex_tikhonov_lambda2_power_rule(d$X, d$y,
                                                 tikhonov_control = modifyList(tlars, list(seed = 1, verbose = FALSE)),
                                                 trex_lambda2_power_rule_control(grid = c(0, 1))),
-               "tikhonov_control\\$solver_type must be \"TIKNET\"")
+               "solver_type must be \"TIKNET\"")
   tik <- trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 0.5)
   a <- trex_tikhonov_lambda2_power_rule(d$X, d$y,
                                         tikhonov_control = modifyList(tik,
@@ -604,7 +604,7 @@ test_that("prior_groups is checked in the words of R", {
   expect_no_error(trex_tikhonov_control(tikhonov_K = diag(4), prior_groups = c(2, 1, 1, 2)))
 
   short <- trex_tikhonov_control(tikhonov_K = diag(d$p), prior_groups = rep(1, d$p - 1), lambda2 = 1)
-  len <- "tikhonov_control\\$prior_groups must have one entry per variable \\(p = 40\\). Got: 39."
+  len <- "prior_groups must have one entry per predictor. Got: 39 entries and 40 predictors."
   expect_error(trex_tikhonov_selector(d$X, d$y, tikhonov_control = modifyList(short, list(verbose = FALSE))), len)
   expect_error(trex_tikhonov_lambda2_power_rule(d$X, d$y,
                                                 tikhonov_control = modifyList(short, list(seed = 0, verbose = FALSE)),
@@ -612,7 +612,7 @@ test_that("prior_groups is checked in the words of R", {
 
   # A list changed by hand behind the control function is checked by the selector and by the power rule,
   # in the same words. Its numbers would reach the library minus 1, whose text counts from 0.
-  by_hand <- "tikhonov_control$prior_groups must number the groups 1 to M without gaps"
+  by_hand <- "prior_groups must number the groups 1 to M without gaps"
   for (bad in list(rep(c(1, 3), length.out = d$p), rep(c(0, 1), length.out = d$p))) {
     changed <- trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 1, K = 4, verbose = FALSE)
     changed$prior_groups <- bad

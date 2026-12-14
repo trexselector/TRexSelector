@@ -30,6 +30,23 @@ inline std::string option_upper(std::string s) {
     return s;
 }
 
+/**
+ * @brief The text for an option string that names no enumerator.
+ *
+ * @details The control functions of R refuse such a string before, so the text is reached by a list that
+ *  was changed by hand. It names the function of R that documents the field.
+ *
+ * @param function The function of R that documents the field.
+ * @param field    The field of the list.
+ * @param choices  The enumerators as the text lists them, each in quotes.
+ * @param got      The string of the list.
+ * @return The text of the error.
+ */
+inline std::string option_text(const std::string& function, const std::string& field, const std::string& choices,
+                               const std::string& got) {
+    return function + ": " + field + " must be one of " + choices + ". Got: \"" + got + "\"";
+}
+
 } // namespace trex_r
 
 #endif /* RCPP_OPTION_STRINGS_H */

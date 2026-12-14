@@ -1,9 +1,14 @@
+# Stop, because the Tikhonov selector and its power rule have no default control.
+.tikhonov_control_required <- function() {
+  .stop_text("tikhonov_control is required. Build it with trex_tikhonov_control(), which carries the ",
+             "penalty matrix or the penalty structure.")
+}
+
 # The solver of the Tikhonov control, TIKNET, the one solver of the selector.
 .check_tikhonov_solver <- function(tikhonov_control) {
   solver <- tikhonov_control$solver_type
   if (!identical(solver, "TIKNET")) {
-    stop("tikhonov_control$solver_type must be \"TIKNET\" for the Tikhonov selector. Got: \"",
-         paste(format(solver), collapse = ", "), "\".")
+    .stop_text("solver_type must be \"TIKNET\". Got: ", .shown(solver))
   }
   invisible(NULL)
 }
@@ -17,10 +22,10 @@
     return(invisible(NULL))
   }
   if (length(groups) != ncol(X)) {
-    stop("tikhonov_control$prior_groups must have one entry per variable (p = ", ncol(X),
-         "). Got: ", length(groups), ".")
+    .stop_text("prior_groups must have one entry per predictor. Got: ", length(groups), " entries and ",
+               ncol(X), " predictors.")
   }
-  .check_group_numbers(groups, "tikhonov_control$prior_groups")
+  .check_group_numbers(groups, "prior_groups")
 }
 
 
@@ -169,9 +174,9 @@
     #'   output \code{verbose}. Required, because it carries the penalty matrix \code{tikhonov_K} or
     #'   the penalty structure.
     initialize = function(X, y, tikhonov_control) {
+      .owns_texts("TRexTikhonovSelector")
       if (missing(tikhonov_control)) {
-        stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
-             "it carries the penalty matrix K or the penalty structure).")
+        .tikhonov_control_required()
       }
       .check_tikhonov_solver(tikhonov_control)
       .check_tikhonov_groups(tikhonov_control, X)
@@ -229,7 +234,7 @@
     #'   scale of a supplied value. \code{-1} before a run.
     lambda2_used = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "lambda2_used")
       }
       trex_tikhonov_get_lambda2_used(private$ptr)
     },
@@ -250,7 +255,7 @@
     #'   unchanged. The pilot rule leaves the guard fields at their defaults.
     lambda2_cv_diagnostics = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "lambda2_cv_diagnostics")
       }
       trex_tikhonov_get_lambda2_cv_diagnostics(private$ptr)
     },
@@ -306,7 +311,7 @@
     #'   values for one release and warn.
     lambda2_pilot = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "lambda2_pilot")
       }
       trex_tikhonov_get_lambda2_pilot_result(private$ptr)
     },
@@ -321,7 +326,7 @@
     #'   \code{""}.
     dummy_clusters = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "dummy_clusters")
       }
       trex_tikhonov_get_dummy_clusters(private$ptr)
     }
@@ -364,11 +369,11 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_tikhonov_selector <- function(X, y, tikhonov_control) {
+  .owns_texts("TRexTikhonovSelector")
   if (missing(tikhonov_control) || is.null(tikhonov_control)) {
-    stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
-         "it carries the penalty matrix K or the penalty structure).")
+    .tikhonov_control_required()
   }
-  .check_control_argument("trex_tikhonov_selector", "tikhonov_control", tikhonov_control, "trex_tikhonov_control")
+  .check_control_argument("tikhonov_control", tikhonov_control, "trex_tikhonov_control")
   .TRexTikhonovSelector$new(X, y, tikhonov_control = tikhonov_control)
 }
 
@@ -458,14 +463,14 @@ trex_tikhonov_selector <- function(X, y, tikhonov_control) {
 #' @family T-Rex selectors and controls
 #' @export
 trex_tikhonov_lambda2_power_rule <- function(X, y, tikhonov_control, rule_control = NULL, ...) {
+  .owns_texts("trex_tikhonov_lambda2_power_rule")
   dots <- list(...)
   if (.released_power_rule_call(if (missing(tikhonov_control)) NULL else tikhonov_control, dots)) {
     return(.run_released_call("trex_tikhonov_lambda2_power_rule", .released_tikhonov_power_rule, sys.call(),
                               parent.frame()))
   }
   if (missing(tikhonov_control) || is.null(tikhonov_control)) {
-    stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
-         "it carries the penalty matrix K or the penalty structure).")
+    .tikhonov_control_required()
   }
   controls <- .power_rule_controls("trex_tikhonov_lambda2_power_rule", "tikhonov_control", "trex_tikhonov_control",
                                    tikhonov_control, rule_control, dots)
@@ -491,12 +496,12 @@ trex_tikhonov_lambda2_power_rule <- function(X, y, tikhonov_control, rule_contro
 # and the control leave them.
 .released_tikhonov_power_rule <- function(X, y, tFDR = NULL, tik_control = NULL, control = NULL, seed = NULL,
                                           grid = NULL, knee_tolerance = NULL, verbose = NULL) {
+  .owns_texts("trex_tikhonov_lambda2_power_rule")
   .gone_unless_null("trex_tikhonov_lambda2_power_rule()", "control", control,
                     .GONE_ARGUMENTS$trex_tikhonov_lambda2_power_rule[["control"]],
                     .OLD_CALL_SHAPES$trex_tikhonov_lambda2_power_rule[["old"]])
   if (is.null(tik_control)) {
-    stop("tikhonov_control is required (build it with trex_tikhonov_control(); ",
-         "it carries the penalty matrix K or the penalty structure).")
+    .tikhonov_control_required()
   }
   trex_tikhonov_lambda2_power_rule(X, y, .with_released_rule_fields(tik_control, tFDR, seed, verbose),
                                    trex_lambda2_power_rule_control(.first_given(grid, trex_default_lambda2_grid()),
@@ -529,12 +534,13 @@ trex_tikhonov_lambda2_power_rule <- function(X, y, tikhonov_control, rule_contro
 #' @family T-Rex selectors and controls
 #' @export
 trex_lambda2_power_rule_control <- function(grid = trex_default_lambda2_grid(), knee_tolerance = 1) {
+  .owns_texts("trex_lambda2_power_rule_control")
   if (!is.numeric(grid) || length(grid) == 0 || any(!is.finite(grid)) || any(grid < 0)) {
-    stop("grid must be a non-empty vector of finite values >= 0.")
+    .stop_text("grid must be a non-empty vector of finite values >= 0.")
   }
   if (!is.numeric(knee_tolerance) || length(knee_tolerance) != 1 || !is.finite(knee_tolerance) ||
       knee_tolerance < 0) {
-    stop("knee_tolerance must be a single number >= 0. Got: ", paste(trimws(format(knee_tolerance)), collapse = ", "))
+    .stop_text("knee_tolerance must be a single number >= 0. Got: ", .shown(knee_tolerance))
   }
   list(grid = as.numeric(grid), knee_tolerance = as.numeric(knee_tolerance))
 }
@@ -592,9 +598,9 @@ trex_default_lambda2_grid <- function() {
 #' @family T-Rex selectors and controls
 #' @export trex_gamma_to_K trex_gamma_to_k
 trex_gamma_to_K <- function(gamma) {
+  .owns_texts("trex_gamma_to_K")
   if (!requireNamespace("Matrix", quietly = TRUE)) {
-    stop("trex_gamma_to_K() returns a sparse Matrix::dgCMatrix and needs the ",
-         "Matrix package installed.")
+    .stop_text("the result is a sparse Matrix::dgCMatrix, so the package Matrix must be installed.")
   }
   trex_tikhonov_gamma_to_k(gamma)
 }
@@ -630,9 +636,9 @@ trex_gamma_to_K <- function(gamma) {
 #' @family T-Rex selectors and controls
 #' @export trex_build_group_centering_K trex_build_group_centering_k
 trex_build_group_centering_K <- function(prior_groups) {
+  .owns_texts("trex_build_group_centering_K")
   if (!requireNamespace("Matrix", quietly = TRUE)) {
-    stop("trex_build_group_centering_K() returns a sparse Matrix::dgCMatrix and ",
-         "needs the Matrix package installed.")
+    .stop_text("the result is a sparse Matrix::dgCMatrix, so the package Matrix must be installed.")
   }
   .check_group_numbers(prior_groups, "prior_groups")
   trex_tikhonov_group_centering_k(as.integer(prior_groups))

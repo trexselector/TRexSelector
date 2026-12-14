@@ -74,7 +74,8 @@ static Eigen::Map<Eigen::MatrixXd> design_map_of(SEXP m, bool writes, const char
         return ptr->get_map_for(writes);
     }
     if (!Rf_isMatrix(m) || TYPEOF(m) != REALSXP) {
-        stop(std::string(name) + " must be a double matrix or an mmap_matrix.");
+        stop("T-solver: " + std::string(name) +
+             " must be a matrix in double storage or a memory-mapped matrix.");
     }
     return {REAL(m), Rf_nrows(m), Rf_ncols(m)};
 }
@@ -115,7 +116,7 @@ TSolverOptions parse_solver_options(const Rcpp::List& o) {
         const std::string m = trex_r::option_upper(Rcpp::as<std::string>(o["scaling_mode"]));
         if (m == "L2")          opts.scaling_mode = TSolverScalingMode::L2;
         else if (m == "ZSCORE") opts.scaling_mode = TSolverScalingMode::ZSCORE;
-        else Rcpp::stop("tsolver_options: scaling_mode must be \"L2\" or \"ZSCORE\"; got " + m);
+        else Rcpp::stop(trex_r::option_text("tsolver_options", "scaling_mode", R"("L2", "ZSCORE")", m));
     }
     if (has("tol"))            opts.tol            = Rcpp::as<double>(o["tol"]);
     if (has("tie_seed")) {
@@ -130,7 +131,8 @@ TSolverOptions parse_solver_options(const Rcpp::List& o) {
         const std::string v = trex_r::option_upper(Rcpp::as<std::string>(o["ncgmp_variant"]));
         if (v == "LINE_SEARCH")           opts.ncgmp_variant = NCGMPVariant::LINE_SEARCH;
         else if (v == "FULLY_CORRECTIVE") opts.ncgmp_variant = NCGMPVariant::FULLY_CORRECTIVE;
-        else Rcpp::stop("tsolver_options: ncgmp_variant must be \"LINE_SEARCH\" or \"FULLY_CORRECTIVE\", got " + v);
+        else Rcpp::stop(trex_r::option_text("tsolver_options", "ncgmp_variant",
+                                            R"("LINE_SEARCH", "FULLY_CORRECTIVE")", v));
     }
     if (has("tenet_aug_use_lars")) opts.tenet_aug_use_lars = Rcpp::as<bool>(o["tenet_aug_use_lars"]);
     if (has("tikhonov_validated")) opts.tikhonov_validated = Rcpp::as<bool>(o["tikhonov_validated"]);
@@ -630,7 +632,8 @@ void tsolver_execute_step(
     bool early_stop = true
 ) {
     // The R method has mapped a negative value to 0 with its warning, so NA is what is refused here
-    const std::size_t count = trex_r::checked_count(T_stop, "execute_step(): T_stop");
+    const std::size_t count = trex_r::checked_count(
+        T_stop, ptr->solver_->solver_type_to_string() + ": execute_step(): T_stop");
     trex_r::with_library_warnings([&]() { ptr->solver_->execute_step(count, early_stop); });
 }
 
@@ -796,7 +799,7 @@ NumericVector tsolver_get_lambda(
     if (auto* p = dynamic_cast<TSolverIENETAug*>(ptr->solver_)) {
         return Rcpp::wrap(p->get_lambda());
     }
-    stop("tsolver_get_lambda: Solver type does not have a lambda path.");
+    stop("T-solver: get_lambda(): this solver has no lambda path.");
 }
 
 
@@ -809,7 +812,7 @@ int tsolver_get_num_removals(
     if (auto* p = dynamic_cast<TSolverLARS*>(ptr->solver_)) {
         return static_cast<int>(p->get_num_removals());
     }
-    stop("tsolver_get_num_removals: Solver type does not track removals.");
+    stop("T-solver: get_num_removals(): this solver does not track removals.");
 }
 
 
@@ -821,7 +824,7 @@ double tsolver_get_cycling_ratio(
     if (auto* p = dynamic_cast<TSolverLARS*>(ptr->solver_)) {
         return p->get_cycling_ratio();
     }
-    stop("tsolver_get_cycling_ratio: Solver type does not track removals.");
+    stop("T-solver: get_cycling_ratio(): this solver does not track removals.");
 }
 
 
@@ -833,7 +836,7 @@ double tsolver_tienet_aug_get_lambda2(
     if (auto* p = dynamic_cast<TSolverIENETAug*>(ptr->solver_)) {
         return p->get_lambda2();
     }
-    stop("tsolver_tienet_aug_get_lambda2: Solver is not a TSolverIENETAug.");
+    stop("T-solver: get_lambda2(): this solver is not a TSolverIENETAug.");
 }
 
 
@@ -849,7 +852,7 @@ IntegerVector tsolver_tienet_aug_get_groups(
         for (Eigen::Index i = 0; i < g.size(); ++i) out[i] = g[i] + 1;
         return out;
     }
-    stop("tsolver_tienet_aug_get_groups: Solver is not a TSolverIENETAug.");
+    stop("T-solver: get_groups(): this solver is not a TSolverIENETAug.");
 }
 
 
@@ -861,7 +864,7 @@ int tsolver_tienet_aug_get_num_groups(
     if (auto* p = dynamic_cast<TSolverIENETAug*>(ptr->solver_)) {
         return static_cast<int>(p->get_num_groups());
     }
-    stop("tsolver_tienet_aug_get_num_groups: Solver is not a TSolverIENETAug.");
+    stop("T-solver: get_num_groups(): this solver is not a TSolverIENETAug.");
 }
 
 
@@ -909,7 +912,7 @@ static void save_solver(
     } else if (auto* p = dynamic_cast<TSolverAFS*>(s)) {
         p->save(filename);
     } else {
-        stop("tsolver_save: Unsupported TSolver type.");
+        stop("T-solver: save(): this solver type cannot be saved.");
     }
 }
 
@@ -1057,7 +1060,7 @@ static void load_solver(
     } else if (auto* p = dynamic_cast<TSolverAFS*>(s)) {
         load_into(h, p, filename);
     } else {
-        stop("tsolver_load: Unsupported TSolver type.");
+        stop("T-solver: load(): this solver type cannot be loaded.");
     }
 }
 
@@ -1084,7 +1087,7 @@ void tsolver_load(
 // [[Rcpp::export]]
 double tsolver_tienet_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     if (auto* p = dynamic_cast<TSolverIENET*>(ptr->solver_)) return p->get_lambda2();
-    stop("tsolver_tienet_get_lambda2: Solver is not a TSolverIENET.");
+    stop("T-solver: get_lambda2(): this solver is not a TSolverIENET.");
 }
 
 //' @title TIENET: 1-based group ids, one per predictor
@@ -1097,7 +1100,7 @@ IntegerVector tsolver_tienet_get_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(perfo
         for (Eigen::Index i = 0; i < g.size(); ++i) out[i] = g[i] + 1;
         return out;
     }
-    stop("tsolver_tienet_get_groups: Solver is not a TSolverIENET.");
+    stop("T-solver: get_groups(): this solver is not a TSolverIENET.");
 }
 
 //' @title TIENET: number of groups
@@ -1105,7 +1108,7 @@ IntegerVector tsolver_tienet_get_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(perfo
 // [[Rcpp::export]]
 int tsolver_tienet_get_num_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     if (auto* p = dynamic_cast<TSolverIENET*>(ptr->solver_)) return static_cast<int>(p->get_num_groups());
-    stop("tsolver_tienet_get_num_groups: Solver is not a TSolverIENET.");
+    stop("T-solver: get_num_groups(): this solver is not a TSolverIENET.");
 }
 
 //' @title TIKNET: quadratic penalty weight lambda_2
@@ -1113,7 +1116,7 @@ int tsolver_tienet_get_num_groups(XPtr<TSolverRcpp> ptr) { // NOLINT(performance
 // [[Rcpp::export]]
 double tsolver_tik_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     if (auto* p = dynamic_cast<TSolverTIKNET*>(ptr->solver_)) return p->get_lambda2();
-    stop("tsolver_tik_get_lambda2: Solver is not a TSolverTIKNET.");
+    stop("T-solver: get_lambda2(): this solver is not a TSolverTIKNET.");
 }
 
 
@@ -1204,7 +1207,8 @@ void tsolver_set_tolerance(XPtr<TSolverRcpp> ptr, double tol) { // NOLINT(perfor
 //' @noRd
 // [[Rcpp::export]]
 void tsolver_set_tie_seed(XPtr<TSolverRcpp> ptr, double seed) { // NOLINT(performance-unnecessary-value-param)
-    ptr->solver_->set_tie_seed(trex_r::checked_seed(seed, "set_tie_seed(): seed"));
+    ptr->solver_->set_tie_seed(trex_r::checked_seed(
+        seed, ptr->solver_->solver_type_to_string() + ": set_tie_seed(): seed"));
 }
 
 //' @noRd
@@ -1244,7 +1248,7 @@ void tsolver_clear_warnings(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnec
 // [[Rcpp::export]]
 int tsolver_lars_get_kahan_refresh_interval(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     auto* s = dynamic_cast<TSolverLARS*>(ptr->solver_);
-    if (s == nullptr) stop("get_kahan_refresh_interval: not a LARS-family solver.");
+    if (s == nullptr) stop("T-solver: get_kahan_refresh_interval(): this solver is not of the LARS family.");
     return static_cast<int>(s->get_kahan_refresh_interval());
 }
 
@@ -1253,8 +1257,9 @@ int tsolver_lars_get_kahan_refresh_interval(XPtr<TSolverRcpp> ptr) { // NOLINT(p
 void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr,
     double interval) { // NOLINT(performance-unnecessary-value-param)
     auto* s = dynamic_cast<TSolverLARS*>(ptr->solver_);
-    if (s == nullptr) stop("set_kahan_refresh_interval: not a LARS-family solver.");
-    const std::size_t count = trex_r::checked_count(interval, "set_kahan_refresh_interval(): interval");
+    if (s == nullptr) stop("T-solver: set_kahan_refresh_interval(): this solver is not of the LARS family.");
+    const std::size_t count = trex_r::checked_count(
+        interval, ptr->solver_->solver_type_to_string() + ": set_kahan_refresh_interval(): interval");
     trex_r::with_library_warnings([&]() { s->set_kahan_refresh_interval(count); });
 }
 
@@ -1263,7 +1268,7 @@ void tsolver_lars_set_kahan_refresh_interval(XPtr<TSolverRcpp> ptr,
 double tsolver_tenet_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     if (auto* s = dynamic_cast<TSolverENET*>(ptr->solver_)) return s->get_lambda2();
     if (auto* s = dynamic_cast<TSolverENETAug*>(ptr->solver_)) return s->get_lambda2();
-    stop("get_lambda2: not a TENET or TENETAug solver.");
+    stop("T-solver: get_lambda2(): this solver is not a TSolverENET or a TSolverENETAug.");
 }
 
 //' @noRd
@@ -1271,7 +1276,7 @@ double tsolver_tenet_get_lambda2(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-
 double tsolver_tenet_get_alpha(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-unnecessary-value-param)
     if (auto* s = dynamic_cast<TSolverENET*>(ptr->solver_)) return s->get_alpha();
     if (auto* s = dynamic_cast<TSolverENETAug*>(ptr->solver_)) return s->get_alpha();
-    stop("get_alpha: not a TENET or TENETAug solver.");
+    stop("T-solver: get_alpha(): this solver is not a TSolverENET or a TSolverENETAug.");
 }
 
 //' @noRd
@@ -1279,7 +1284,7 @@ double tsolver_tenet_get_alpha(XPtr<TSolverRcpp> ptr) { // NOLINT(performance-un
 // [[Rcpp::export]]
 Eigen::SparseMatrix<double> tsolver_tik_get_tikhonov_k(XPtr<TSolverRcpp> ptr) {
     if (auto* a = dynamic_cast<TSolverTIKNET*>(ptr->solver_)) return a->get_tikhonov_K();
-    stop("get_tikhonov_k: not a TIKNET solver.");
+    stop("T-solver: get_tikhonov_K(): this solver is not a TSolverTIKNET.");
 }
 // NOLINTEND(performance-unnecessary-value-param)
 

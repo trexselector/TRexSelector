@@ -311,7 +311,7 @@ test_that("trex_da_control carries bt_selection_mode", {
   by_hand <- trex_da_control()
   by_hand$bt_selection_mode <- "Other"
   expect_error(trex_da_selector(X + 0, y, da_control = modifyList(by_hand, list(verbose = FALSE))),
-               "Unknown bt_selection_mode")
+               "bt_selection_mode must be one of \"FeasibleOnly\", \"RFaithful\". Got: \"Other\"", fixed = TRUE)
 })
 
 
@@ -425,27 +425,27 @@ test_that("TRexDASelector active bindings enforce read-only protection", {
   # Try to assign to DA-specific active bindings (which should fail)
   expect_error(
     selector$rho_thresh <- 0.5,
-    "Field is read-only"
+    "TRexDASelector: rho_thresh is read-only."
   )
   expect_error(
     selector$rho_grid <- c(0.1, 0.2),
-    "Field is read-only"
+    "TRexDASelector: rho_grid is read-only."
   )
   expect_error(
     selector$da_method_used <- 1L,
-    "Field is read-only"
+    "TRexDASelector: da_method_used is read-only."
   )
   expect_error(
     selector$FDP_hat_array_bt <- array(0, dim = c(1, 1, 1)),
-    "Field is read-only"
+    "TRexDASelector: FDP_hat_array_bt is read-only."
   )
   expect_error(
     selector$Phi_array_bt <- array(0, dim = c(1, 1, 1)),
-    "Field is read-only"
+    "TRexDASelector: Phi_array_bt is read-only."
   )
   expect_error(
     selector$R_array_bt <- array(0, dim = c(1, 1, 1)),
-    "Field is read-only"
+    "TRexDASelector: R_array_bt is read-only."
   )
 })
 

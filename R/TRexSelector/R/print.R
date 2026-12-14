@@ -36,7 +36,7 @@
   if (x$can_select()) {
     return("Not run yet: call $select().\n")
   }
-  "No selection, and this selector can no longer run: construct a new one.\n"
+  "No selection, and this selector can no longer run. Construct a new one.\n"
 }
 
 #' @export

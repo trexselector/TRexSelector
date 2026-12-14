@@ -66,8 +66,8 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
         } else if (ps == "GROUP_CENTERING") {
             params.penalty_structure = TikhonovPenaltyStructure::GROUP_CENTERING;
         } else {
-            Rcpp::stop("Unknown penalty_structure: '" + ps +
-                       "'. Use 'SPARSE_GENERAL' or 'GROUP_CENTERING'.");
+            Rcpp::stop(trex_r::option_text("trex_tikhonov_control", "penalty_structure",
+                                           R"("SPARSE_GENERAL", "GROUP_CENTERING")", ps));
         }
     }
 
@@ -88,10 +88,10 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
         } else if (method_str == "PILOT_KNEE") {
             params.lambda2_method = TikhonovLambda2Method::PILOT_KNEE;
         } else {
-            Rcpp::stop("Unknown lambda2_method: '" + method_str +
-                       "'. Use 'PILOT_KNEE', 'CV_1SE_IEN_CCD', "
-                       "'CV_MIN_IEN_CCD', 'CV_1SE_TIK_SVD' or "
-                       "'CV_MIN_TIK_SVD'.");
+            Rcpp::stop(trex_r::option_text(
+                "trex_tikhonov_control", "lambda2_method",
+                R"("PILOT_KNEE", "CV_1SE_IEN_CCD", "CV_MIN_IEN_CCD", "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD")",
+                method_str));
         }
     }
 
@@ -123,7 +123,8 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
     auto as_count = [&](const char* name) -> std::size_t {
         const int v = Rcpp::as<int>(control[name]);
         if (v < 0) {
-            Rcpp::stop(std::string(name) + " must be >= 0.");
+            Rcpp::stop("trex_tikhonov_control: " + std::string(name) + " must be >= 0. Got: " +
+                       std::to_string(v));
         }
         return static_cast<std::size_t>(v);
     };
@@ -153,8 +154,8 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
         } else if (stat == "GROUP_MAJORITY") {
             params.pilot_statistic = PilotStatistic::GROUP_MAJORITY;
         } else {
-            Rcpp::stop("Unknown pilot_statistic: '" + stat +
-                       "'. Use 'MAJORITY', 'CALIBRATED', or 'GROUP_MAJORITY'.");
+            Rcpp::stop(trex_r::option_text("trex_tikhonov_control", "pilot_statistic",
+                                           R"("MAJORITY", "CALIBRATED", "GROUP_MAJORITY")", stat));
         }
     }
     if (control.containsElementNamed("pilot_group_fraction")) {
@@ -186,7 +187,7 @@ TRexTikhonovControl parse_tikhonov_parameter(const Rcpp::List& control) {
 
     if (control.containsElementNamed("hc_linkage")) {
         params.hc_linkage = parse_hc_linkage(Rcpp::as<std::string>(control["hc_linkage"]),
-                                             "the Tikhonov selector");
+                                             "trex_tikhonov_control");
     }
 
     return params;

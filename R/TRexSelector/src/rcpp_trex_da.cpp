@@ -32,7 +32,8 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
         else if (method == "EQUI") params.da_method = DAMethod::EQUI;
         else if (method == "NN") params.da_method = DAMethod::NN;
         else if (method == "PRIOR_GROUPS") params.da_method = DAMethod::PRIOR_GROUPS;
-        else Rcpp::stop("Unknown DAMethod: " + method);
+        else Rcpp::stop(trex_r::option_text("trex_da_control", "da_method",
+                                            R"("BT", "AR1", "EQUI", "NN", "PRIOR_GROUPS")", method));
     }
 
     if (control.containsElementNamed("bt_selection_mode")) {
@@ -40,7 +41,8 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
         if (mode == "FeasibleOnly") params.bt_selection_mode = BTSelectionMode::FeasibleOnly;
         else if (mode == "RFaithful") params.bt_selection_mode = BTSelectionMode::RFaithful;
         else
-            Rcpp::stop("Unknown bt_selection_mode: " + mode + "\nSupported: FeasibleOnly, RFaithful.");
+            Rcpp::stop(trex_r::option_text("trex_da_control", "bt_selection_mode",
+                                           R"("FeasibleOnly", "RFaithful")", mode));
     }
 
     if (control.containsElementNamed("corr_coef")) params.corr_coef = control["corr_coef"];
@@ -49,12 +51,12 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
     if (control.containsElementNamed("hc_grid_length")) {
         // Checked before the conversion: -1 would become the largest count there is
         params.hc_grid_length =
-            trex_r::checked_count(Rcpp::as<double>(control["hc_grid_length"]), "hc_grid_length");
+            trex_r::checked_count(Rcpp::as<double>(control["hc_grid_length"]), "trex_da_control: hc_grid_length");
     }
 
     if (control.containsElementNamed("hc_linkage")) {
         params.hc_linkage = parse_hc_linkage(Rcpp::as<std::string>(control["hc_linkage"]),
-                                             "the dependency-aware selector");
+                                             "trex_da_control");
     }
 
     // Prior-groups constraints: a list of integer label vectors, each of
@@ -148,7 +150,7 @@ static Rcpp::NumericVector da_array_from_matrices(const std::vector<Eigen::Matri
     for (R_xlen_t r = 0; r < R; ++r) {
         const Eigen::MatrixXd& m = mats[static_cast<std::size_t>(r)];
         if (m.rows() != T || m.cols() != P) {
-            Rcpp::stop("DA result matrices have inconsistent dimensions.");
+            Rcpp::stop("TRexDASelector: the result matrices differ in their dimensions.");
         }
         std::copy(m.data(), m.data() + static_cast<std::ptrdiff_t>(T * P), out + r * T * P);
     }

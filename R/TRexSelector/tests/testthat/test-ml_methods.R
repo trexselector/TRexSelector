@@ -89,7 +89,8 @@ test_that("an in-place scaler method stops for an input that it cannot write in 
   for (case in cases) {
     scaler <- case$make()$fit(X)
     text <- function(method, arg, got, copying) {
-      paste0(case$class, "$", method, ": ", arg, " must be a matrix in double storage or an mmap_matrix, because ",
+      paste0(sub("^ML", "", case$class), ": ", method, "(): ", arg,
+             " must be a matrix in double storage or a memory-mapped matrix, because ",
              "it is scaled in place. Got: ", got, ". Call ", copying, "() for a scaled copy, or convert ", arg,
              " first.")
     }
@@ -774,7 +775,7 @@ test_that("PCA before fit: restore does nothing, and every getter stops as C++ a
     expect_error(pca[[getter]](), paste0("PCA: ", getter, "() called before fit()."), fixed = TRUE, info = getter)
   }
   expect_error(pca$transform(matrix(0, 2, 4)), "PCA: transform() called before fit().", fixed = TRUE)
-  expect_error(pca$fit(), "fit() has no data. Use fit(X, M).", fixed = TRUE)
+  expect_error(pca$fit(), "PCA: fit() has no data. Use fit(X, M).", fixed = TRUE)
 })
 
 test_that("a second PCA fit gives the first matrix back and fits the new data", {
@@ -1268,7 +1269,7 @@ test_that("every ML class with a thread budget reads and sets it", {
     expect_identical(object$set_num_threads(1), object, info = cls)
     expect_identical(object$get_num_threads(), 1L, info = cls)
     expect_error(object$set_num_threads(0), "n_threads must be >= 1", fixed = TRUE, info = cls)
-    expect_error(object$set_num_threads(NULL), "n_threads must be a single number", info = cls)
+    expect_error(object$set_num_threads(NULL), "n_threads must be >= 1. Got: NULL", fixed = TRUE, info = cls)
     expect_identical(object$get_num_threads(), 1L, info = cls)
   }
 })
@@ -1412,6 +1413,7 @@ test_that("a getter of a fitted quantity stops before fit() and names itself", {
 })
 
 test_that("mem_matrix() and mem_create() refuse a negative size with a text of the package", {
-  expect_error(mem_matrix(tempfile(fileext = ".bin"), -1, 2), "mem_matrix(): rows and cols must be 0 or more.",
+  expect_error(mem_matrix(tempfile(fileext = ".bin"), -1, 2),
+               "mem_matrix: rows and cols must be >= 0. Got: rows = -1, cols = 2",
                fixed = TRUE)
 })

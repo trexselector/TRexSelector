@@ -36,8 +36,8 @@ int rcpp_metric_true_positives(
     const Rcpp::NumericVector& selected_indices,
     const Rcpp::NumericVector& true_support
 ) {
-    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
-    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const auto selected = trex_r::checked_indices(selected_indices, "metric_true_positives: selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "metric_true_positives: true_support");
     return static_cast<int>(trex::metrics::true_positives(selected, support));
 }
 
@@ -55,8 +55,8 @@ int rcpp_metric_false_positives(
     const Rcpp::NumericVector& selected_indices,
     const Rcpp::NumericVector& true_support
 ) {
-    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
-    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const auto selected = trex_r::checked_indices(selected_indices, "metric_false_positives: selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "metric_false_positives: true_support");
     return static_cast<int>(trex::metrics::false_positives(selected, support));
 }
 
@@ -74,8 +74,8 @@ int rcpp_metric_false_negatives(
     const Rcpp::NumericVector& selected_indices,
     const Rcpp::NumericVector& true_support
 ) {
-    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
-    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const auto selected = trex_r::checked_indices(selected_indices, "metric_false_negatives: selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "metric_false_negatives: true_support");
     return static_cast<int>(trex::metrics::false_negatives(selected, support));
 }
 
@@ -97,8 +97,8 @@ double rcpp_metric_fdp(
     const Rcpp::NumericVector& selected_indices,
     const Rcpp::NumericVector& true_support
 ) {
-    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
-    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const auto selected = trex_r::checked_indices(selected_indices, "metric_fdp: selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "metric_fdp: true_support");
     return trex::metrics::fdp(selected, support);
 }
 
@@ -116,8 +116,8 @@ double rcpp_metric_tpp(
     const Rcpp::NumericVector& selected_indices,
     const Rcpp::NumericVector& true_support
 ) {
-    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
-    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const auto selected = trex_r::checked_indices(selected_indices, "metric_tpp: selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "metric_tpp: true_support");
     return trex::metrics::tpp(selected, support);
 }
 
@@ -177,8 +177,8 @@ double rcpp_metric_precision(
     const Rcpp::NumericVector& selected_indices,
     const Rcpp::NumericVector& true_support
 ) {
-    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
-    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const auto selected = trex_r::checked_indices(selected_indices, "metric_precision: selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "metric_precision: true_support");
     return trex::metrics::precision(selected, support);
 }
 
@@ -196,8 +196,8 @@ double rcpp_metric_recall(
     const Rcpp::NumericVector& selected_indices,
     const Rcpp::NumericVector& true_support
 ) {
-    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
-    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const auto selected = trex_r::checked_indices(selected_indices, "metric_recall: selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "metric_recall: true_support");
     return trex::metrics::recall(selected, support);
 }
 
@@ -229,8 +229,8 @@ double rcpp_metric_f1(
     const Rcpp::NumericVector& selected_indices,
     const Rcpp::NumericVector& true_support
 ) {
-    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
-    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const auto selected = trex_r::checked_indices(selected_indices, "metric_f1: selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "metric_f1: true_support");
     return trex::metrics::f1(selected, support);
 }
 
@@ -252,8 +252,8 @@ Rcpp::NumericVector rcpp_metric_summary(
     const Rcpp::NumericVector& selected_indices,
     const Rcpp::NumericVector& true_support
 ) {
-    const auto selected = trex_r::checked_indices(selected_indices, "selected_indices");
-    const auto support  = trex_r::checked_indices(true_support, "true_support");
+    const auto selected = trex_r::checked_indices(selected_indices, "metric_summary: selected_indices");
+    const auto support  = trex_r::checked_indices(true_support, "metric_summary: true_support");
     const trex::metrics::MetricsSummary s = trex::metrics::summary(selected, support);
     return Rcpp::NumericVector::create(
         Rcpp::Named("true_positives") = static_cast<double>(s.true_positives),

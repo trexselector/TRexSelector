@@ -107,6 +107,113 @@ NULL
 }
 
 # ---------------------------------------------------------------------------
+# Internal: the texts that the package raises itself.
+#
+# A text reads "<head>: <sentence>" and is raised without a call, as a text
+# of the C++ library arrives. The head is the name the library uses for the
+# object, and the name of the R function where only R has it.
+# ---------------------------------------------------------------------------
+
+# Name the head of the texts that are raised below the calling function.
+.owns_texts <- function(head) {
+  assign(".trex_text_head", head, envir = parent.frame())
+}
+
+# The head of a text: the one that the outermost function in the chain of callers named, so a control
+# function that builds on another one keeps its own name in front. The chain follows the calling frames
+# and not the stack, which also holds the function whose argument is evaluated at the moment.
+.text_head <- function() {
+  head <- NULL
+  parents <- sys.parents()
+  at <- sys.nframe()
+  while (at > 0L) {
+    named <- sys.frame(at)[[".trex_text_head"]]
+    if (!is.null(named)) {
+      head <- named
+    }
+    at <- parents[at]
+  }
+  head
+}
+
+# Stop with a text of the package: the head, the sentence, no call.
+.stop_text <- function(...) {
+  head <- .text_head()
+  stop(if (!is.null(head)) paste0(head, ": "), ..., call. = FALSE)
+}
+
+# What a value is, for the end of a text on an argument of the wrong type.
+.what_is <- function(value) {
+  if (is.null(value)) return("NULL")
+  if (inherits(value, "mmap_matrix")) return("a memory-mapped matrix")
+  if (is.data.frame(value)) return("a data.frame")
+  if (is.matrix(value)) return(paste0("a matrix in ", storage.mode(value), " storage"))
+  if (is.atomic(value) && !is.object(value)) {
+    kind <- if (is.numeric(value)) "numeric" else typeof(value)
+    if (length(value) != 1L) return(paste0("a ", kind, " vector of length ", length(value)))
+    return(switch(kind, numeric = "a number", character = "a string", logical = "a logical value",
+                  paste0("a ", kind, " value")))
+  }
+  if (is.function(value)) return("a function")
+  if (is.list(value) && !is.object(value)) return("a list")
+  paste("an object of class", class(value)[1L])
+}
+
+# A value as a text shows it: a string in quotes, a number with its digits, and else what it is.
+.shown <- function(value) {
+  if (is.atomic(value) && length(value) == 1L && is.na(value)) return("NA")
+  if (is.character(value) && length(value) == 1L) return(paste0("\"", value, "\""))
+  if (is.numeric(value) && length(value) == 1L) return(format(value, digits = 15))
+  .what_is(value)
+}
+
+# Stop on a write to a field of a class that is read-only.
+.read_only <- function(self, field) {
+  stop(class(self)[1L], ": ", field, " is read-only.", call. = FALSE)
+}
+
+# Stop unless value is a single number of at least `least`.
+.at_least <- function(value, name, least) {
+  if (!(is.numeric(value) && length(value) == 1L && !is.na(value) && value >= least)) {
+    .stop_text(name, " must be >= ", least, ". Got: ", .shown(value))
+  }
+  invisible(value)
+}
+
+# Stop unless every argument is numeric. An argument is passed by its name, which the text shows.
+.numeric_arguments <- function(...) {
+  values <- list(...)
+  for (name in names(values)) {
+    if (!is.numeric(values[[name]])) {
+      .stop_text(name, " must be numeric. Got: ", .what_is(values[[name]]))
+    }
+  }
+  invisible(NULL)
+}
+
+# Stop unless filename is a single string.
+.filename_argument <- function(filename) {
+  if (!is.character(filename) || length(filename) != 1L || is.na(filename)) {
+    .stop_text("filename must be a single string. Got: ", .what_is(filename))
+  }
+  invisible(filename)
+}
+
+# The indices of one dimension of a memory-mapped matrix, which the block interface of the library
+# takes as one run: inside the matrix, consecutive and ascending.
+.mem_index <- function(index, size, what, rows, cols) {
+  index <- as.integer(index)
+  bad <- index[is.na(index) | index <= 0L | index > size]
+  if (length(bad) > 0L) {
+    .stop_text("the ", what, " index ", bad[1L], " is out of bounds of the ", rows, " x ", cols, " matrix.")
+  }
+  if (length(index) > 1L && !all(diff(index) == 1L)) {
+    .stop_text("the ", what, " indices must be consecutive and ascending, as 3:7 is.")
+  }
+  index
+}
+
+# ---------------------------------------------------------------------------
 # Internal: the enumerator that a string names.
 #
 # R takes an enumerator of C++ and Python as a string in any case. An old
@@ -132,8 +239,8 @@ NULL
       return(old[[at]])
     }
   }
-  stop(what, " must be one of ", paste0("\"", choices, "\"", collapse = ", "),
-       ", in any case.", call. = FALSE)
+  .stop_text(what, " must be one of ", paste0("\"", choices, "\"", collapse = ", "),
+             ", in any case. Got: ", .shown(value))
 }
 
 # The deprecated selection mode of BT, NN and prior groups that reaches a selector.
@@ -191,6 +298,7 @@ NULL
 #' @family T-Rex selectors and controls
 #' @export
 trex_normalize_design <- function(X, y, scaling_mode = "L2", eps = 1e-6, n_threads = NULL) {
+  .owns_texts("trex_normalize_design")
   scaling_mode <- .match_enum(scaling_mode, c("L2", "ZSCORE", "NONE"), "scaling_mode")
   X <- .as_double_matrix(X)
   y <- .as_double_vector(y)
@@ -229,15 +337,14 @@ trex_normalize_design <- function(X, y, scaling_mode = "L2", eps = 1e-6, n_threa
 #' @family memory-mapped matrices
 #' @export
 mem_matrix_from <- function(data, filename) {
+  .owns_texts("mem_matrix_from")
   if (!is.matrix(data) || !is.numeric(data)) {
-    stop("Input must be a numeric matrix.")
+    .stop_text("data must be a numeric matrix. Got: ", .what_is(data))
   }
   # An integer matrix is written as double: coerce explicitly (one copy in R)
   # rather than letting the binding make a hidden one.
   if (storage.mode(data) != "double") storage.mode(data) <- "double"
-  if (!is.character(filename) || length(filename) != 1) {
-    stop("Filename must be a single string path.")
-  }
+  .filename_argument(filename)
 
   convert_to_memory_mapped_matrix(data, filename)
   mem_matrix(filename, nrow(data), ncol(data))
@@ -291,10 +398,12 @@ mem_matrix_from <- function(data, filename) {
 #' @family memory-mapped matrices
 #' @export
 mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
+  .owns_texts("mem_matrix")
   # A string that names neither mode is an error, so a typo never maps the file for writing
   mode <- .match_enum(mode, c("READ_WRITE", "READ_ONLY"), "mode", .OLD_VALUES$mem_matrix$mode)
+  .filename_argument(filename)
   if (!file.exists(filename) && mode == "READ_ONLY") {
-    stop("Cannot open a non-existent file in READ_ONLY mode.")
+    .stop_text("the file '", filename, "' does not exist, and mode = \"READ_ONLY\" needs an existing file.")
   }
 
   mode_idx <- if (mode == "READ_ONLY") 0 else 1
@@ -314,8 +423,8 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
 # Internal: stop unless x is the handle of a memory-mapped matrix.
 .require_mem_matrix <- function(x, caller) {
   if (!is_mem_matrix(x)) {
-    stop(caller, "() takes a memory-mapped matrix, as mem_matrix() and mem_create() return it.",
-         call. = FALSE)
+    stop(caller, ": x must be a memory-mapped matrix, as mem_matrix() and mem_create() return it. Got: ",
+         .what_is(x), call. = FALSE)
   }
   invisible(x)
 }
@@ -329,7 +438,7 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
   gc(verbose = FALSE)
   n <- mmap_matrix_holders(x)
   if (n > 0L) {
-    stop(caller, "(): ", n, if (n == 1L) " object still holds" else " objects still hold",
+    stop(caller, ": ", n, if (n == 1L) " object still holds" else " objects still hold",
          " the matrix. Remove ", if (n == 1L) "it" else "them", " first, for example with rm().",
          call. = FALSE)
   }
@@ -343,8 +452,7 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
   ok <- is.numeric(value) && length(value) == 1L && !is.na(value) && value == floor(value) &&
     abs(value) <= .Machine$integer.max
   if (!ok) {
-    shown <- if (is.numeric(value) && length(value) == 1L) format(value, digits = 15) else class(value)[1L]
-    stop(name, " must be a single whole number. Got: ", shown, call. = FALSE)
+    .stop_text(name, " must be a single whole number. Got: ", .shown(value))
   }
   as.integer(value)
 }
@@ -352,7 +460,7 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
 # Internal: a logical flag, TRUE or FALSE. A constructor and the setter of its field take it alike.
 .flag <- function(value, name) {
   if (!(is.logical(value) && length(value) == 1L && !is.na(value))) {
-    stop(name, " must be TRUE or FALSE.", call. = FALSE)
+    .stop_text(name, " must be TRUE or FALSE.")
   }
   value
 }
@@ -364,11 +472,11 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
 }
 
 # Internal: stop unless value is a single whole number of at least one.
-.require_count <- function(value, name, caller) {
+.require_count <- function(value, name) {
   ok <- is.numeric(value) && length(value) == 1L && !is.na(value) && value >= 1 && value == floor(value) &&
     value <= .Machine$integer.max
   if (!ok) {
-    stop(caller, "(): ", name, " must be a single whole number of at least 1.", call. = FALSE)
+    .stop_text(name, " must be a single whole number >= 1. Got: ", .shown(value))
   }
   as.integer(value)
 }
@@ -401,17 +509,14 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
 #' @family memory-mapped matrices
 #' @export
 mem_create <- function(filename, rows, cols, overwrite = FALSE) {
-  if (!is.character(filename) || length(filename) != 1L || is.na(filename)) {
-    stop("mem_create(): filename must be a single string path.", call. = FALSE)
-  }
-  rows <- .require_count(rows, "rows", "mem_create")
-  cols <- .require_count(cols, "cols", "mem_create")
-  if (!is.logical(overwrite) || length(overwrite) != 1L || is.na(overwrite)) {
-    stop("mem_create(): overwrite must be TRUE or FALSE.", call. = FALSE)
-  }
+  .owns_texts("mem_create")
+  .filename_argument(filename)
+  rows <- .require_count(rows, "rows")
+  cols <- .require_count(cols, "cols")
+  .flag(overwrite, "overwrite")
   if (file.exists(filename) && !overwrite) {
-    stop("mem_create(): the file '", filename, "' exists. Pass overwrite = TRUE to replace it, ",
-         "or open it with mem_matrix().", call. = FALSE)
+    .stop_text("the file '", filename, "' exists. Pass overwrite = TRUE to replace it, ",
+               "or open it with mem_matrix().")
   }
   .mem_handle(mmap_matrix_new(filename, rows, cols, overwrite), filename, "READ_WRITE")
 }
@@ -581,11 +686,12 @@ is_mem_matrix <- function(x) {
 #' @family memory-mapped matrices
 #' @export
 as_mem_matrix <- function(x, filename) {
+  .owns_texts("as_mem_matrix")
   if (is_mem_matrix(x)) {
     return(x)
   }
   if (missing(filename)) {
-    stop("as_mem_matrix(): a numeric matrix needs filename, the path of its backing file.", call. = FALSE)
+    .stop_text("a numeric matrix needs filename, the path of its backing file.")
   }
   mem_matrix_from(x, filename)
 }
@@ -697,6 +803,7 @@ dim.mmap_matrix <- function(x) {
 #' @family memory-mapped matrices
 #' @export
 `[.mmap_matrix` <- function(x, i, j, ..., drop = FALSE) {
+  .owns_texts("MemoryMappedMatrix")
   rows <- mmap_matrix_rows(x)
   cols <- mmap_matrix_cols(x)
 
@@ -705,12 +812,7 @@ dim.mmap_matrix <- function(x) {
     i_start <- 0
     i_count <- rows
   } else {
-    i <- as.integer(i)
-    if (any(i <= 0 | i > rows)) stop("Row indices out of bounds")
-    # For now, we only support contiguous sequences to match Cpp block API
-    if (length(i) > 1 && !all(diff(i) == 1)) {
-      stop("Non-contiguous row slices are not currently supported by mmap_matrix")
-    }
+    i <- .mem_index(i, rows, "row", rows, cols)
     i_start <- i[1] - 1
     i_count <- length(i)
   }
@@ -720,11 +822,7 @@ dim.mmap_matrix <- function(x) {
     j_start <- 0
     j_count <- cols
   } else {
-    j <- as.integer(j)
-    if (any(j <= 0 | j > cols)) stop("Col indices out of bounds")
-    if (length(j) > 1 && !all(diff(j) == 1)) {
-      stop("Non-contiguous col slices are not currently supported by mmap_matrix")
-    }
+    j <- .mem_index(j, cols, "column", rows, cols)
     j_start <- j[1] - 1
     j_count <- length(j)
   }
@@ -764,8 +862,9 @@ dim.mmap_matrix <- function(x) {
 #' @method "[<-" mmap_matrix
 #' @export
 `[<-.mmap_matrix` <- function(x, i, j, value) {
+  .owns_texts("MemoryMappedMatrix")
   if (attr(x, "mode") != "READ_WRITE") {
-    stop("Cannot write to a read-only mmap_matrix.")
+    .stop_text("the matrix is opened READ_ONLY, so it cannot be written.")
   }
 
   rows <- mmap_matrix_rows(x)
@@ -776,11 +875,7 @@ dim.mmap_matrix <- function(x) {
     i_start <- 0L
     i_count <- rows
   } else {
-    i <- as.integer(i)
-    if (any(i <= 0L | i > rows)) stop("Row indices out of bounds")
-    if (length(i) > 1L && !all(diff(i) == 1L)) {
-      stop("Non-contiguous row slices are not currently supported by mmap_matrix")
-    }
+    i <- .mem_index(i, rows, "row", rows, cols)
     i_start <- i[1L] - 1L
     i_count <- length(i)
   }
@@ -790,11 +885,7 @@ dim.mmap_matrix <- function(x) {
     j_start <- 0L
     j_count <- cols
   } else {
-    j <- as.integer(j)
-    if (any(j <= 0L | j > cols)) stop("Column indices out of bounds")
-    if (length(j) > 1L && !all(diff(j) == 1L)) {
-      stop("Non-contiguous col slices are not currently supported by mmap_matrix")
-    }
+    j <- .mem_index(j, cols, "column", rows, cols)
     j_start <- j[1L] - 1L
     j_count <- length(j)
   }
@@ -898,6 +989,7 @@ trex_get_max_threads <- function() {
 #' @rdname trex_get_num_threads
 #' @export
 trex_set_num_threads <- function(n_threads) {
+  .owns_texts("set_num_threads")
   invisible(rcpp_set_num_threads(.whole_number(n_threads, "n_threads")))
 }
 
@@ -923,14 +1015,15 @@ trex_set_num_threads <- function(n_threads) {
 #' @family memory-mapped matrices
 #' @export
 trex_set_temp_dir <- function(temp_dir) {
+  .owns_texts("set_temp_dir")
   if (!is.character(temp_dir) || length(temp_dir) != 1L || is.na(temp_dir)) {
-    stop("temp_dir must be a single character string.", call. = FALSE)
+    .stop_text("temp_dir must be a single string. Got: ", .what_is(temp_dir))
   }
   # The library reads an empty string as the default of the system, which is not the default of
   # the package, the temporary directory of the R session
   if (!nzchar(temp_dir)) {
-    stop("temp_dir must name a directory. Got: an empty string. Pass tempdir() for the default of the ",
-         "package.", call. = FALSE)
+    .stop_text("temp_dir must name a directory. Got: an empty string. Pass tempdir() for the default of the ",
+               "package.")
   }
   rcpp_set_custom_temp_dir(temp_dir)
   invisible(NULL)
@@ -965,7 +1058,7 @@ trex_library_version <- function() {
 # in the refusal, because the setter has no default.
 .n_threads_value <- function(n_threads) {
   if (is.null(n_threads)) {
-    stop("n_threads must be a single number of at least 1.", call. = FALSE)
+    .stop_text("n_threads must be >= 1. Got: NULL")
   }
   resolve_n_threads(n_threads)
 }

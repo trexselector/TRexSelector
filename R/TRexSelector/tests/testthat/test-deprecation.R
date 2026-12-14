@@ -396,8 +396,8 @@ test_that("an error behind a shim shows the name of the function and not its cod
 
   # The function of the package behind its wrapper
   e <- tryCatch(mem_matrix_from("text", tempfile()), error = function(e) e)
-  expect_identical(conditionMessage(e), "Input must be a numeric matrix.")
-  expect_identical(deparse(conditionCall(e)[[1L]]), "mem_matrix_from")
+  expect_identical(conditionMessage(e), "mem_matrix_from: data must be a numeric matrix. Got: a string")
+  expect_null(conditionCall(e))
 })
 
 

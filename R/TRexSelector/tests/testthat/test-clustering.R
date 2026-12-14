@@ -427,7 +427,7 @@ test_that("a memory-mapped input keeps its distances in a file: FALSE is refused
   expect_s3_class(error, "std::invalid_argument")
   expect_identical(conditionMessage(error),
                    paste0("agglomerative_cluster: a memory-mapped matrix keeps its distances in a ",
-                          "memory-mapped file, so use_memory_mapping must be TRUE"))
+                          "memory-mapped file, so use_memory_mapping must be TRUE."))
   # A matrix in memory takes both values
   expect_equal(ml_agglomerative_cluster(data_fix, "AVERAGE", use_memory_mapping = FALSE), in_memory)
 })

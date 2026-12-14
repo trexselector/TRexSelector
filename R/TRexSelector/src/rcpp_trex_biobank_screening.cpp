@@ -70,7 +70,8 @@ static Eigen::Map<Eigen::MatrixXd> response_map_of(SEXP Y) {
         return ptr->get_reader_map();
     }
     if (!Rf_isMatrix(Y) || TYPEOF(Y) != REALSXP) {
-        stop("Y must be a double matrix or an mmap_matrix.");
+        stop("TRexBiobankScreeningSelector: Y must be a matrix in double storage or a memory-mapped "
+             "matrix.");
     }
     return {REAL(Y), Rf_nrows(Y), Rf_ncols(Y)};
 }

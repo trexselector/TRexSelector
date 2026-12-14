@@ -3,9 +3,8 @@
   solver <- gvs_control$solver_type
   fits <- if (gvs_control$gvs_type == "IEN") c("TIENET", "TIENET_AUG") else c("TENET", "TENET_AUG")
   if (!(is.character(solver) && length(solver) == 1L && solver %in% fits)) {
-    stop("gvs_type = \"", gvs_control$gvs_type, "\" takes solver_type ",
-         paste0("\"", fits, "\"", collapse = " or "), " in trex_gvs_control(). Got: \"",
-         paste(format(solver), collapse = ", "), "\".")
+    .stop_text("solver_type must be ", paste0("\"", fits, "\"", collapse = " or "), " for gvs_type = \"",
+               gvs_control$gvs_type, "\". Got: ", .shown(solver))
   }
   invisible(NULL)
 }
@@ -19,10 +18,10 @@
     return(invisible(NULL))
   }
   if (length(groups) != ncol(X)) {
-    stop("gvs_control$prior_groups must have one entry per variable (p = ", ncol(X),
-         "). Got: ", length(groups), ".")
+    .stop_text("prior_groups must have one entry per predictor. Got: ", length(groups), " entries and ",
+               ncol(X), " predictors.")
   }
-  .check_group_numbers(groups, "gvs_control$prior_groups")
+  .check_group_numbers(groups, "prior_groups")
 }
 
 
@@ -92,6 +91,7 @@
     #'   "TENET_AUG" for \code{gvs_type = "EN"}, "TIENET" (default) or "TIENET_AUG" for
     #'   \code{gvs_type = "IEN"}.
     initialize = function(X, y, gvs_control = NULL) {
+      .owns_texts("TRexGVSSelector")
       if (is.null(gvs_control)) gvs_control <- trex_gvs_control()
       .check_gvs_solver(gvs_control)
 
@@ -135,7 +135,7 @@
     #'   or the pick of the cross-validation rule \code{lambda2_method}. \code{-1} before a run.
     lambda2_used = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "lambda2_used")
       }
       trex_gvs_get_lambda2_used(private$ptr)
     },
@@ -160,7 +160,7 @@
     #'   once and returned the pick unchanged).
     lambda2_cv_diagnostics = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "lambda2_cv_diagnostics")
       }
       trex_gvs_get_lambda2_cv_diagnostics(private$ptr)
     },
@@ -169,7 +169,7 @@
     #'   \code{"IEN"}.
     gvs_type = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "gvs_type")
       }
       trex_gvs_get_gvs_type(private$ptr)
     },
@@ -177,7 +177,7 @@
     #' @field num_groups Number of groups M, supplied or found by the clustering.
     num_groups = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "num_groups")
       }
       trex_gvs_get_max_clusters(private$ptr)
     },
@@ -187,7 +187,7 @@
     #'   clustering.
     assigned_groups = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "assigned_groups")
       }
       trex_gvs_get_groups(private$ptr)
     },
@@ -197,7 +197,7 @@
     #'   supplied.
     group_labels = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "group_labels")
       }
       trex_gvs_get_group_labels(private$ptr)
     },
@@ -206,7 +206,7 @@
     #'   supplied, else the linkage of the clustering, \code{"single"},
     #'   \code{"complete"}, \code{"average"} or \code{"wpgma"}.
     hc_linkage_used = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "hc_linkage_used")
       trex_gvs_get_hc_method_used(private$ptr)
     }
   )
@@ -249,7 +249,8 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_gvs_selector <- function(X, y, gvs_control = NULL) {
-  .check_control_argument("trex_gvs_selector", "gvs_control", gvs_control, "trex_gvs_control")
+  .owns_texts("TRexGVSSelector")
+  .check_control_argument("gvs_control", gvs_control, "trex_gvs_control")
   .TRexGVSSelector$new(X, y, gvs_control = gvs_control)
 }
 
@@ -322,6 +323,7 @@ trex_gvs_selector <- function(X, y, gvs_control = NULL) {
 #' @family T-Rex selectors and controls
 #' @export
 trex_gvs_lambda2_power_rule <- function(X, y, gvs_control = NULL, rule_control = NULL, ...) {
+  .owns_texts("trex_gvs_lambda2_power_rule")
   dots <- list(...)
   if (.released_power_rule_call(gvs_control, dots)) {
     return(.run_released_call("trex_gvs_lambda2_power_rule", .released_gvs_power_rule, sys.call(),
@@ -350,6 +352,7 @@ trex_gvs_lambda2_power_rule <- function(X, y, gvs_control = NULL, rule_control =
 # default, passes. The seed 0 and the quiet run of 2.0.3 hold where the call and the control leave them.
 .released_gvs_power_rule <- function(X, y, tFDR = NULL, gvs_control = NULL, control = NULL, seed = NULL,
                                      grid = NULL, knee_tolerance = NULL, verbose = NULL) {
+  .owns_texts("trex_gvs_lambda2_power_rule")
   .gone_unless_null("trex_gvs_lambda2_power_rule()", "control", control,
                     .GONE_ARGUMENTS$trex_gvs_lambda2_power_rule[["control"]],
                     .OLD_CALL_SHAPES$trex_gvs_lambda2_power_rule[["old"]])

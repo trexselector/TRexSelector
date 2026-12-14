@@ -262,9 +262,10 @@ metric_recall <- function(selected_indices, true_support) {
 #' @family metrics
 #' @export
 metric_f1_score <- function(precision, recall) {
+  .owns_texts("metric_f1_score")
   single <- function(value) is.numeric(value) && length(value) == 1L
   if (!single(precision) || !single(recall)) {
-    stop("metric_f1_score() takes one precision and one recall, each a single number.", call. = FALSE)
+    .stop_text("precision and recall must each be a single number.")
   }
   rcpp_metric_f1_score(precision, recall)
 }

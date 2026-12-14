@@ -349,7 +349,7 @@ test_that("every selector refuses a control list with a field that the package d
   X <- matrix(rnorm(40 * 6), 40, 6)
   y <- X[, 1] + rnorm(40)
   refused <- function(field, function_name) {
-    paste0("The list of ", function_name, "() has the field '", field,
+    paste0(function_name, ": the list has the field '", field,
            "', which the package does not know. Build the list with ", function_name, "().")
   }
   # An old name in a list built by hand

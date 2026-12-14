@@ -568,7 +568,7 @@ void ridge_cv_fit(
     double lambda_ratio,
     double seed
 ) {
-    ptr->fit(const_map(X), y, num_folds, n_lambda, lambda_ratio, trex_r::checked_seed(seed, "fit(): seed"));
+    ptr->fit(const_map(X), y, num_folds, n_lambda, lambda_ratio, trex_r::checked_seed(seed, "RidgeCV: fit(): seed"));
 }
 
 //' @title Fit RidgeCV on a MemoryMappedMatrix (zero-copy)
@@ -596,7 +596,7 @@ void ridge_cv_fit_mmap(
     double seed
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;   // const overload -> ConstMapType
-    ptr->fit(mmap.get_map(), y, num_folds, n_lambda, lambda_ratio, trex_r::checked_seed(seed, "fit(): seed"));
+    ptr->fit(mmap.get_map(), y, num_folds, n_lambda, lambda_ratio, trex_r::checked_seed(seed, "RidgeCV: fit(): seed"));
 }
 
 //' @title Get min CV error
@@ -912,7 +912,7 @@ void enet_cv_fit(
     double tol
 ) {
     ptr->fit(const_map(X), y, alpha, n_folds, n_lambda, lambda_min_ratio,
-             trex_r::checked_seed(seed, "fit(): seed"), standardize, intercept, max_iter, tol);
+             trex_r::checked_seed(seed, "ElasticNetCV: fit(): seed"), standardize, intercept, max_iter, tol);
 }
 
 //' @title Fit Elastic Net CV on a MemoryMappedMatrix (zero-copy, read-only suffices)
@@ -934,7 +934,7 @@ void enet_cv_fit_mmap(
 ) {
     const MmapMatrixD& mmap = *mmap_ptr;
     ptr->fit(mmap.get_map(), y, alpha, n_folds, n_lambda, lambda_min_ratio,
-             trex_r::checked_seed(seed, "fit(): seed"), standardize, intercept, max_iter, tol);
+             trex_r::checked_seed(seed, "ElasticNetCV: fit(): seed"), standardize, intercept, max_iter, tol);
 }
 
 //' @title Elastic Net CV lambda.min

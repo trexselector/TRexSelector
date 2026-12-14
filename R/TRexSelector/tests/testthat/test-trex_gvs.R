@@ -159,7 +159,7 @@ test_that("TRexGVSSelector refuses a solver that does not fit the track", {
   # EN: TENET or TENET_AUG. Every other solver is an error
   for (solver in c("TLARS", "TLASSO", "TOMP", "TIENET", "TIENET_AUG")) {
     expect_error(new_gvs(gvs_type = "EN", solver_type = solver),
-                 "gvs_type = \"EN\" takes solver_type \"TENET\" or \"TENET_AUG\" in trex_gvs_control(). Got: \"",
+                 "solver_type must be \"TENET\" or \"TENET_AUG\" for gvs_type = \"EN\". Got: \"",
                  fixed = TRUE, info = solver)
     expect_error(new_gvs(gvs_type = "EN", solver_type = solver), solver, fixed = TRUE, info = solver)
   }
@@ -167,7 +167,7 @@ test_that("TRexGVSSelector refuses a solver that does not fit the track", {
   # IEN: TIENET or TIENET_AUG. An explicit EN solver other than the default is an error
   for (solver in c("TLARS", "TOMP", "TENET_AUG")) {
     expect_error(new_gvs(gvs_type = "IEN", solver_type = solver),
-                 "gvs_type = \"IEN\" takes solver_type \"TIENET\" or \"TIENET_AUG\"", fixed = TRUE, info = solver)
+                 "solver_type must be \"TIENET\" or \"TIENET_AUG\" for gvs_type = \"IEN\"", fixed = TRUE, info = solver)
   }
 
   # The power rule checks its control the same way
@@ -175,12 +175,12 @@ test_that("TRexGVSSelector refuses a solver that does not fit the track", {
                                            gvs_control = trex_gvs_control(solver_type = "TLARS", seed = 0,
                                                                           verbose = FALSE),
                                            trex_lambda2_power_rule_control(grid = c(0, 1))),
-               "gvs_type = \"EN\" takes solver_type", fixed = TRUE)
+               "solver_type must be \"TENET\" or \"TENET_AUG\" for gvs_type = \"EN\"", fixed = TRUE)
   expect_error(trex_gvs_lambda2_power_rule(X, y,
                                            gvs_control = trex_gvs_control(gvs_type = "IEN", solver_type = "TENET_AUG",
                                                                           seed = 0, verbose = FALSE),
                                            trex_lambda2_power_rule_control(grid = c(0, 1))),
-               "gvs_type = \"IEN\" takes solver_type", fixed = TRUE)
+               "solver_type must be \"TIENET\" or \"TIENET_AUG\" for gvs_type = \"IEN\"", fixed = TRUE)
 
   # No selector was built, so the design is untouched
   expect_identical(X, X0)
@@ -251,7 +251,7 @@ test_that("TRexGVSSelector handles manual grouping vectors correctly", {
   # Wrong length for groups
   expect_error(
     trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", prior_groups = c(1, 2), verbose = FALSE)),
-    "groups must have one entry per variable (p = 10). Got: 2.", fixed = TRUE
+    "prior_groups must have one entry per predictor. Got: 2 entries and 10 predictors.", fixed = TRUE
   )
 
   # The control checks the numbering with the words of the R argument:
@@ -265,7 +265,7 @@ test_that("TRexGVSSelector handles manual grouping vectors correctly", {
 
   # A list changed by hand behind the control function is checked by the selector and by the power rule,
   # in the same words. Its numbers would reach the library minus 1, whose text counts from 0.
-  by_hand <- "gvs_control$prior_groups must number the groups 1 to M without gaps"
+  by_hand <- "prior_groups must number the groups 1 to M without gaps"
   for (bad in list(rep(c(1, 3), length.out = p), rep(c(0, 1), length.out = p))) {
     changed <- trex_gvs_control(K = 4, lambda2 = 1, verbose = FALSE)
     changed$prior_groups <- bad
@@ -676,7 +676,7 @@ test_that("lambda2_method resolves by track and gates the IEN-geometry tuners", 
   # IEN-geometry tuners consume the group structure: EN track rejects them.
   expect_error(
     trex_gvs_control(gvs_type = "EN", lambda2_method = "CV_1SE_IEN_CCD"),
-    "requires\\s+gvs_type = \"IEN\""
+    "need gvs_type = \"IEN\". Got: \"CV_1SE_IEN_CCD\"", fixed = TRUE
   )
 })
 
@@ -838,7 +838,7 @@ test_that("the GVS power rule runs the grid and keeps the contract", {
   expect_error(trex_gvs_lambda2_power_rule(X, y,
                                            gvs_control = trex_gvs_control(prior_groups = rep(1, p - 1), seed = 0,
                                                                           verbose = FALSE)),
-               "gvs_control\\$prior_groups must have one entry per variable")
+               "prior_groups must have one entry per predictor")
 
   # A memory-mapped design gives the run in memory
   f <- tempfile(fileext = ".bin")

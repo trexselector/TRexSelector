@@ -830,7 +830,7 @@ test_that("the tie seed and the Kahan interval are checked before they reach the
   expect_error(s$set_tie_seed(2^32), "Got: 4294967296", fixed = TRUE)
   expect_identical(s$set_tie_seed(4294967295), s)
   expect_error(s$set_kahan_refresh_interval(-1),
-               "set_kahan_refresh_interval(): interval must be a count of 0 or more. Got: -1", fixed = TRUE)
+               "set_kahan_refresh_interval(): interval must be a whole number >= 0. Got: -1", fixed = TRUE)
   expect_error(s$set_kahan_refresh_interval(NA), "Got: NA", fixed = TRUE)
   # 0 is refused as well, and the interval stays. A large interval is taken with a warning of R
   before <- s$get_kahan_refresh_interval()
@@ -876,11 +876,11 @@ test_that("execute_step() computes the full path at T_stop = 0, its default, and
   expect_s3_class(error, "deprecatedError")
   expect_identical(conditionMessage(error), "A negative T_stop is deprecated. Use T_stop = 0 for the full path.")
   # A missing value and a number with a fraction are no counts
-  expect_error(s$execute_step(T_stop = NA), "execute_step(): T_stop must be a count of 0 or more. Got: NA",
+  expect_error(s$execute_step(T_stop = NA), "execute_step(): T_stop must be a whole number >= 0. Got: NA",
                fixed = TRUE)
   expect_error(s$execute_step(T_stop = NA_integer_), "Got: NA", fixed = TRUE)
   expect_identical(s$get_num_steps(), 0L)
-  expect_error(s$execute_step(T_stop = 2.7), "execute_step(): T_stop must be a count of 0 or more. Got: 2.7",
+  expect_error(s$execute_step(T_stop = 2.7), "execute_step(): T_stop must be a whole number >= 0. Got: 2.7",
                fixed = TRUE)
   expect_identical(s$get_num_steps(), 0L)
   s$execute_step(T_stop = 2)

@@ -691,9 +691,8 @@ print.trex_old_constants <- function(x, ...) {
     .gone_base_control("TRexTikhonovSelector", control)
     tikhonov_control <- .released_control("TRexTikhonovSelector", "tik_control", tik_control, list(...),
                                           "tikhonov_control", function() {
-                                            stop("tikhonov_control is required (build it with ",
-                                                 "trex_tikhonov_control(); it carries the penalty matrix K ",
-                                                 "or the penalty structure).", call. = FALSE)
+                                            .owns_texts("TRexTikhonovSelector")
+                                            .tikhonov_control_required()
                                           }, .named)
     list(X, y, .with_run_fields(tikhonov_control, tFDR = tFDR, seed = seed, verbose = verbose))
   }
@@ -725,11 +724,12 @@ print.trex_old_constants <- function(x, ...) {
 # verbose, grid, knee_tolerance) warns once and goes into a copy of its control, with the run fields
 # of 2.0.3 that .with_released_rule_fields() keeps. maker names the control function of the rule.
 .power_rule_controls <- function(owner, name, maker, control, rule_control, dots) {
-  .check_control_argument(owner, name, control, maker)
+  .check_control_argument(name, control, maker)
   if (is.null(control)) control <- match.fun(maker)()
   if (is.null(rule_control)) rule_control <- trex_lambda2_power_rule_control()
   if (!is.list(rule_control) || !all(c("grid", "knee_tolerance") %in% names(rule_control))) {
-    stop(owner, "(): rule_control must be a list from trex_lambda2_power_rule_control() or NULL.", call. = FALSE)
+    .stop_text("rule_control must be a list from trex_lambda2_power_rule_control() or NULL. Got: ",
+               .what_is(rule_control))
   }
   if (length(dots) == 0L) {
     return(list(control = control, rule_control = rule_control))

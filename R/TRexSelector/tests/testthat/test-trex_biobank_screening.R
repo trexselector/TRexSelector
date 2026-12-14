@@ -20,7 +20,7 @@ test_that("TRexBiobankScreeningSelector instantiation and data types work", {
   # Invalid type for Y
   expect_error(
     trex_biobank_screening_selector(X, "invalid"),
-    "Response evaluation Y must be a numeric vector, a numeric matrix or an mmap_matrix"
+    "Y must be a numeric vector, a numeric matrix or a memory-mapped matrix. Got: a string"
   )
 
   # Dimension mismatch 1D
@@ -292,9 +292,9 @@ test_that("TRexBiobankScreeningSelector takes a memory-mapped Y and only reads i
   expect_identical(unname(tools::md5sum(fy)), md5)
   expect_equal(as.matrix(mx), X0, tolerance = 1e-12)
 
-  expect_error(trex_biobank_screening_selector(X + 0, "Y"), "numeric matrix or an mmap_matrix")
+  expect_error(trex_biobank_screening_selector(X + 0, "Y"), "numeric matrix or a memory-mapped matrix")
   short <- mem_matrix_from(Y[-1, ], tempfile(fileext = ".bin"))
-  expect_error(trex_biobank_screening_selector(X + 0, short), "Dimension mismatch")
+  expect_error(trex_biobank_screening_selector(X + 0, short), "Y must have the rows of X")
 })
 
 

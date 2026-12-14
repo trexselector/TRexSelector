@@ -10,6 +10,43 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: A text that the R package writes itself names its owner, its bound and the value
+
+- Step 6d of the harmony fixes, first of three commits (notes/research/harmony_audit/step6/d/). His word of
+  2026-12-14 on the proposal (PROPOSAL_6d.md): the head of a text of R's own is the form of the library,
+  the 78 texts on old names and old call forms stay, the R selector of T-Rex+SPCA loses its copy of the
+  bounds of M and tFDR, three commits under one round. The table of 60 patterns (REVIEW_6d_R.md) was
+  accepted, with his word that a control function built on another one keeps its own name.
+- Before, a text of R's own started with the argument (143 of 201), with a function in brackets or with an
+  internal glue name, and R printed its call in front: "initialize(...)" for a constructor and "(function
+  (value)" for a field. A field that is read-only had four wordings.
+- A text reads "<head>: <sentence>" and is raised without a call. The head is the name that the library
+  uses for the object (`TRexDASelector`, `PCA`, `MemoryMappedMatrix`, `T-solver`, the tag of a solver), else
+  the R function (`trex_control`, `mem_create`). The function or method names itself in its first line
+  (`.owns_texts()`), and the shared checks read the outermost name along the chain of calling frames, so a
+  control function that is evaluated inside the argument of a selector still names itself.
+- The texts of the glue on a control list name the control function that documents the field
+  ("trex_da_control: da_method must be one of ... Got: \"FOO\""). 17 guards with internal glue names speak as
+  "T-solver: <method>(): ...". The numbers that the glue checks say "whole number >= 0" for "count of 0 or
+  more" and carry the head of their caller.
+- `trex_spca_selector()` leaves the bounds of M and tFDR to the library ("TRexSPCASelector: M must be <=
+  min(n, p). Got: M = 11, n = 30, p = 10"). R keeps the check for a single whole number.
+- Cure against 2.0.3 (probed on the installed 2.0.3): the four bound checks of `trex_control()` compared
+  before the whole-number check, so `max_dummy_multiplier = NA` ended in "missing value where TRUE/FALSE
+  needed". `.at_least()` refuses NA and a vector with the text of the package. R NEWS lists it under "Fixed".
+- `PCA$fit()` without data takes the sentence of the library ("PCA: fit() has no data. Use fit(X, M).").
+- Tests. 177 R expectations follow the new texts (tests_d.py), and the new file test-text_heads.R pins the
+  heads, the call that is NULL, the nested control functions and the class of the library refusal. R suite
+  4,826 expectations without a failure or a warning (4,781 before). Probe through the built package:
+  step6/d/probe_6d_r.out (97 calls).
+- Round ar on the working tree of the three commits (2026-12-14, 16:40 to 17:30, build_2026-12-14e, logs in
+  notes/tools/platform/logs_round_ar_worktree_450c583d_2026-12-14), green on all eight steps: C++ 898 of 898
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,826 on macOS and
+  4,811 on Ubuntu without a failure, pytest 1,422 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds.
+
 #### Fix: The help of two solver constructors names every parameter
 
 - Doxygen counted eleven warning lines for the two constructors with a preset drop set in tsolver_lars.hpp

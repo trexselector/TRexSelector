@@ -56,7 +56,7 @@ inline std::string number_text(double value) {
  */
 inline std::size_t checked_count(double value, const std::string& name) {
     if (!(value >= 0.0 && value <= kLargestWholeDouble && is_whole(value))) {
-        Rcpp::stop(name + " must be a count of 0 or more. Got: " + number_text(value));
+        Rcpp::stop(name + " must be a whole number >= 0. Got: " + number_text(value));
     }
     return static_cast<std::size_t>(value);
 }
@@ -96,7 +96,7 @@ inline std::vector<std::size_t> checked_indices(const Rcpp::NumericVector& value
     for (R_xlen_t i = 0; i < values.size(); ++i) {
         const double value = values[i];
         if (!(value >= 0.0 && value <= kLargestWholeDouble && is_whole(value))) {
-            Rcpp::stop(name + " must hold indices of 0 or more. Got: " + number_text(value) + " at position "
+            Rcpp::stop(name + " must hold whole numbers >= 0. Got: " + number_text(value) + " at position "
                        + std::to_string(i + 1));
         }
         indices.push_back(static_cast<std::size_t>(value));

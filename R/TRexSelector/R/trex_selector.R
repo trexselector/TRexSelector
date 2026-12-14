@@ -53,6 +53,7 @@
     #'   \code{tFDR}, the \code{seed} and the output \code{verbose}. \code{NULL} (default) takes
     #'   \code{trex_control()}.
     initialize = function(X, y, trex_control = NULL) {
+      .owns_texts("TRexSelector")
       # The argument is NULL here, so the call finds the function trex_control()
       if (is.null(trex_control)) trex_control <- trex_control()
 
@@ -129,31 +130,31 @@
   active = list(
     #' @field .ptr Get internal pointer.
     .ptr = function(value) {
-      if (!missing(value)) stop(".ptr is read-only")
+      if (!missing(value)) .read_only(self, ".ptr")
       private$ptr
     },
 
     #' @field .ptr_X internal proxy for data size
     .ptr_X = function(value) {
-      if (!missing(value)) stop(".ptr_X read-only")
+      if (!missing(value)) .read_only(self, ".ptr_X")
       private$refs$X
     },
 
     #' @field selected_var Logical vector indicating which variables were selected.
     selected_var = function(value) {
-      if (!missing(value)) stop("selected_var is read-only.")
+      if (!missing(value)) .read_only(self, "selected_var")
       trex_selector_get_selected_var(private$ptr)
     },
 
     #' @field selected_indices Integer vector of selected 1-based indices.
     selected_indices = function(value) {
-      if (!missing(value)) stop("selected_indices is read-only.")
+      if (!missing(value)) .read_only(self, "selected_indices")
       trex_selector_get_selected_indices(private$ptr)
     },
 
     #' @field v_thresh The chosen voting threshold.
     v_thresh = function(value) {
-      if (!missing(value)) stop("v_thresh is read-only.")
+      if (!missing(value)) .read_only(self, "v_thresh")
       trex_selector_get_voting_threshold(private$ptr)
     },
 
@@ -162,7 +163,7 @@
     #'   dummies were included. For \code{T_stop > 1} it is not the stopping
     #'   time of the selection, which is \code{T_star}.
     T_stop = function(value) {
-      if (!missing(value)) stop("T_stop is read-only.")
+      if (!missing(value)) .read_only(self, "T_stop")
       trex_selector_get_t_stop(private$ptr)
     },
 
@@ -173,35 +174,35 @@
     #'   \code{select()}). 0 before \code{select()} and when no cell satisfies the FDP
     #'   constraint: the selection is then empty and \code{v_thresh} is 1.
     T_star = function(value) {
-      if (!missing(value)) stop("T_star is read-only.")
+      if (!missing(value)) .read_only(self, "T_star")
       trex_selector_get_t_star(private$ptr)
     },
 
     #' @field dummy_multiplier_L Calibrated dummy multiplier L (the selector uses
     #'   L * p dummies).
     dummy_multiplier_L = function(value) {
-      if (!missing(value)) stop("dummy_multiplier_L is read-only.")
+      if (!missing(value)) .read_only(self, "dummy_multiplier_L")
       trex_selector_get_dummy_multiplier_l(private$ptr)
     },
 
     #' @field voting_grid Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1
     #'   (1 - 1/K for an even K) that the selection searches.
     voting_grid = function(value) {
-      if (!missing(value)) stop("voting_grid is read-only.")
+      if (!missing(value)) .read_only(self, "voting_grid")
       trex_selector_get_voting_grid(private$ptr)
     },
 
     #' @field FDP_hat_mat Estimated false discovery proportion per T step
     #'   (rows) and voting level (columns).
     FDP_hat_mat = function(value) {
-      if (!missing(value)) stop("FDP_hat_mat is read-only")
+      if (!missing(value)) .read_only(self, "FDP_hat_mat")
       trex_selector_get_fdp_hat_mat(private$ptr)
     },
 
     #' @field Phi_mat Relative occurrences of the original variables over
     #'   the K random experiments after each T step (rows).
     Phi_mat = function(value) {
-      if (!missing(value)) stop("Phi_mat is read-only")
+      if (!missing(value)) .read_only(self, "Phi_mat")
       trex_selector_get_phi_mat(private$ptr)
     },
 
@@ -210,21 +211,21 @@
     #'   time \code{T_stop} is not part of it, and one row for
     #'   \code{T_stop = 1}.
     R_mat = function(value) {
-      if (!missing(value)) stop("R_mat is read-only")
+      if (!missing(value)) .read_only(self, "R_mat")
       trex_selector_get_r_mat(private$ptr)
     },
 
     #' @field Phi_prime Calibrated relative occurrences used by the FDP
     #'   estimate (length p), at most 1 and possibly negative.
     Phi_prime = function(value) {
-      if (!missing(value)) stop("Phi_prime is read-only")
+      if (!missing(value)) .read_only(self, "Phi_prime")
       trex_selector_get_phi_prime(private$ptr)
     },
 
     #' @field X_means Column means of \code{X} that the selector subtracted
     #'   (zeros under \code{scaling_mode = "NONE"}).
     X_means = function(value) {
-      if (!missing(value)) stop("X_means is read-only")
+      if (!missing(value)) .read_only(self, "X_means")
       trex_selector_get_x_means(private$ptr)
     },
 
@@ -233,26 +234,26 @@
     #'   sample standard deviations under \code{"ZSCORE"}, ones under
     #'   \code{"NONE"}.
     X_scales = function(value) {
-      if (!missing(value)) stop("X_scales is read-only")
+      if (!missing(value)) .read_only(self, "X_scales")
       trex_selector_get_x_l2_norms(private$ptr)
     },
 
     #' @field y_mean Mean of \code{y} that the selector subtracted (0 under
     #'   \code{scaling_mode = "NONE"}).
     y_mean = function(value) {
-      if (!missing(value)) stop("y_mean is read-only")
+      if (!missing(value)) .read_only(self, "y_mean")
       trex_selector_get_y_mean(private$ptr)
     },
 
     #' @field tFDR The target FDR level.
     tFDR = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "tFDR")
       trex_selector_get_tfdr(private$ptr)
     },
 
     #' @field K The number of random experiments.
     K = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "K")
       trex_selector_get_k(private$ptr)
     },
 
@@ -260,34 +261,34 @@
     #'   of the control: the L-loop adds dummies up to this many times the number of variables.
     #'   The field holds a multiplier, not a number of dummies.
     max_dummy_multiplier = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "max_dummy_multiplier")
       trex_selector_get_max_num_dummies(private$ptr)
     },
 
     #' @field use_max_T_stop Whether the bound on the stopping time is on, the setting of the same
     #'   name of the control: the T-loop then ends at \code{ceiling(n / 2)} at the latest.
     use_max_T_stop = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "use_max_T_stop")
       trex_selector_get_max_t_stop(private$ptr)
     },
 
     #' @field tloop_stagnation_stop Whether the T-loop stops on stagnation, the setting of the
     #'   same name of the control after the default by the solver family is resolved.
     tloop_stagnation_stop = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "tloop_stagnation_stop")
       trex_selector_get_stagnation_check(private$ptr)
     },
 
     #' @field num_selected The number of selected variables.
     num_selected = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "num_selected")
       trex_selector_get_num_selected(private$ptr)
     },
 
     #' @field num_dummies The number of dummies used by the last select()
     #'   (the L-loop's calibration).
     num_dummies = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "num_dummies")
       trex_selector_get_num_dummies(private$ptr)
     }
   ),
@@ -339,6 +340,7 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_selector <- function(X, y, trex_control = NULL) {
-  .check_control_argument("trex_selector", "trex_control", trex_control, "trex_control")
+  .owns_texts("TRexSelector")
+  .check_control_argument("trex_control", trex_control, "trex_control")
   .TRexSelector$new(X, y, trex_control = trex_control)
 }

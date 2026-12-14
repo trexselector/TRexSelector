@@ -185,12 +185,12 @@ public:
  *  of TRexSelector 2.0.1 are accepted as well.
  *
  * @param name  Linkage name of the library, in any case.
- * @param owner Selector named in the error message.
+ * @param function The control function of R that documents the field, named in the error message.
  *
  * @return The linkage method.
  */
 inline trex::ml_methods::clustering::hierarchical::agglomerative::LinkageMethod
-parse_hc_linkage(std::string name, const std::string& owner) {
+parse_hc_linkage(std::string name, const std::string& function) {
     namespace hac = trex::ml_methods::clustering::hierarchical::agglomerative;
     // Every linkage of the library is a name. The selector refuses the ones it cannot use
     name = trex_r::option_upper(std::move(name));
@@ -201,7 +201,8 @@ parse_hc_linkage(std::string name, const std::string& owner) {
     if (name == "WARD")     { return hac::LinkageMethod::WARD; }
     if (name == "MEDIAN")   { return hac::LinkageMethod::MEDIAN; }
     if (name == "CENTROID") { return hac::LinkageMethod::CENTROID; }
-    Rcpp::stop("Unknown hc_linkage for " + owner + ": " + name);
+    Rcpp::stop(trex_r::option_text(
+        function, "hc_linkage", R"("SINGLE", "COMPLETE", "AVERAGE", "WPGMA", "WARD", "MEDIAN", "CENTROID")", name));
 }
 /**
  * @brief The fields of trex_control(), which the control of every method carries behind its own.
@@ -244,7 +245,7 @@ inline void check_control_fields(const Rcpp::List& control, std::initializer_lis
             }
         }
         if (!found) {
-            Rcpp::stop("The list of " + function + "() has the field '" + name +
+            Rcpp::stop(function + ": the list has the field '" + name +
                        "', which the package does not know. Build the list with " + function + "().");
         }
     }

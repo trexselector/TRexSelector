@@ -460,24 +460,24 @@ test_that("a number in the place of the control is refused with the way of today
   X <- Gauss_data$X + 0
   y <- Gauss_data$y
   expect_error(trex_selector(X, y, 0.05),
-               paste("trex_selector(): trex_control must be a list from trex_control() or NULL. Got: 0.05.",
+               paste("TRexSelector: trex_control must be a list from trex_control() or NULL. Got: 0.05.",
                      "The target tFDR, the seed and the output verbose are arguments of trex_control(), such as",
                      "trex_control(tFDR = 0.05)."), fixed = TRUE)
-  expect_error(trex_da_selector(X, y, 0.05), "trex_da_selector(): da_control must be a list", fixed = TRUE)
-  expect_error(trex_gvs_selector(X, y, 0.05), "trex_gvs_selector(): gvs_control must be a list", fixed = TRUE)
-  expect_error(trex_screening_selector(X, y, 0.05), "trex_screening_selector(): screening_control must be a list",
+  expect_error(trex_da_selector(X, y, 0.05), "TRexDASelector: da_control must be a list", fixed = TRUE)
+  expect_error(trex_gvs_selector(X, y, 0.05), "TRexGVSSelector: gvs_control must be a list", fixed = TRUE)
+  expect_error(trex_screening_selector(X, y, 0.05), "TRexScreeningSelector: screening_control must be a list",
                fixed = TRUE)
   expect_error(trex_biobank_screening_selector(X, y, 0.05),
-               "trex_biobank_screening_selector(): biobank_screening_control must be a list", fixed = TRUE)
-  expect_error(trex_spca_selector(X, 2), "trex_spca_selector(): spca_control must be a list", fixed = TRUE)
-  expect_error(trex_tikhonov_selector(X, y, 0.05), "trex_tikhonov_selector(): tikhonov_control must be a list",
+               "TRexBiobankScreeningSelector: biobank_screening_control must be a list", fixed = TRUE)
+  expect_error(trex_spca_selector(X, 2), "TRexSPCASelector: spca_control must be a list", fixed = TRUE)
+  expect_error(trex_tikhonov_selector(X, y, 0.05), "TRexTikhonovSelector: tikhonov_control must be a list",
                fixed = TRUE)
   expect_error(trex_tikhonov_selector(X, y, NULL), "tikhonov_control is required", fixed = TRUE)
   expect_error(trex_gvs_lambda2_power_rule(X, y, "a"), "gvs_control must be a list", fixed = TRUE)
   expect_error(trex_gvs_lambda2_power_rule(X, y, trex_gvs_control(), list(grid = 1)),
                "rule_control must be a list from trex_lambda2_power_rule_control() or NULL.", fixed = TRUE)
   expect_error(trex_lambda2_power_rule_control(knee_tolerance = c(1, 2)),
-               "knee_tolerance must be a single number >= 0. Got: 1, 2", fixed = TRUE)
+               "knee_tolerance must be a single number >= 0. Got: a numeric vector of length 2", fixed = TRUE)
 })
 
 
@@ -566,7 +566,7 @@ test_that("a control of another kind and a value in the place of the base contro
   X <- Gauss_data$X[, 1:15] + 0
   y <- Gauss_data$y
   expect_error(trex_gvs_selector(X, y, trex_control(K = 5)),
-               paste("trex_gvs_selector(): gvs_control must be a list from trex_gvs_control() or NULL. Got: a list",
+               paste("TRexGVSSelector: gvs_control must be a list from trex_gvs_control() or NULL. Got: a list",
                      "without the field gvs_type."), fixed = TRUE)
   expect_error(trex_gvs_lambda2_power_rule(X, y, trex_lambda2_power_rule_control()),
                "gvs_control must be a list from trex_gvs_control() or NULL. Got: a list without the field gvs_type.",
@@ -596,12 +596,12 @@ test_that("a derived control list is refused with its selector", {
     NA_character_
   }, error = conditionMessage)
   # The whole text: for a list it ends with what the function got, by position and by name
-  derived <- paste("trex_selector(): trex_control must be a list from trex_control() or NULL. Got: a list of",
+  derived <- paste("TRexSelector: trex_control must be a list from trex_control() or NULL. Got: a list of",
                    "trex_gvs_control(), which belongs to trex_gvs_selector().")
   expect_identical(text_of(trex_selector(X, y, trex_gvs_control())), derived)
   expect_identical(text_of(trex_selector(X, y, trex_control = trex_gvs_control())), derived)
   expect_identical(text_of(trex_gvs_selector(X, y, trex_control(K = 5))),
-                   paste("trex_gvs_selector(): gvs_control must be a list from trex_gvs_control() or NULL. Got: a",
+                   paste("TRexGVSSelector: gvs_control must be a list from trex_gvs_control() or NULL. Got: a",
                          "list without the field gvs_type."))
   expect_error(trex_gvs_selector(X, y, trex_spca_control()),
                "Got: a list of trex_spca_control(), which belongs to trex_spca_selector().", fixed = TRUE)
@@ -678,22 +678,22 @@ test_that("a count of a control that is negative or missing stops with a text th
   X <- Gauss_data$X[, 1:15] + 0
   y <- Gauss_data$y
   expect_error(trex_selector(X, y, trex_control(K = -1, verbose = FALSE)),
-               "K must be a count of 0 or more. Got: -1", fixed = TRUE)
+               "K must be a whole number >= 0. Got: -1", fixed = TRUE)
   expect_error(trex_selector(X, y, trex_control(K = NA, verbose = FALSE)),
-               "K must be a count of 0 or more. Got: NA", fixed = TRUE)
+               "K must be a whole number >= 0. Got: NA", fixed = TRUE)
   expect_error(trex_selector(X, y, trex_control(K = 1e30, verbose = FALSE)),
-               "K must be a count of 0 or more. Got: 1e+30", fixed = TRUE)
+               "K must be a whole number >= 0. Got: 1e+30", fixed = TRUE)
   # A list changed by hand passes the checks of trex_control()
   control <- trex_control(K = 3, verbose = FALSE)
   control$max_dummy_multiplier <- -1
-  expect_error(trex_selector(X, y, control), "max_dummy_multiplier must be a count of 0 or more. Got: -1",
+  expect_error(trex_selector(X, y, control), "max_dummy_multiplier must be a whole number >= 0. Got: -1",
                fixed = TRUE)
   control <- trex_control(K = 3, verbose = FALSE)
   control$tloop_max_stagnant_steps <- NA
-  expect_error(trex_selector(X, y, control), "tloop_max_stagnant_steps must be a count of 0 or more. Got: NA",
+  expect_error(trex_selector(X, y, control), "tloop_max_stagnant_steps must be a whole number >= 0. Got: NA",
                fixed = TRUE)
   expect_error(trex_da_selector(X, y, trex_da_control(hc_grid_length = -1, K = 3, verbose = FALSE)),
-               "hc_grid_length must be a count of 0 or more. Got: -1", fixed = TRUE)
+               "hc_grid_length must be a whole number >= 0. Got: -1", fixed = TRUE)
   # The range of a count stays with the library
   expect_error(trex_selector(X, y, trex_control(K = 1, verbose = FALSE)), "K must be >= 2. Got: 1", fixed = TRUE)
 })
@@ -722,7 +722,7 @@ test_that("a count with a fraction is refused and not cut off, a whole number in
   D <- matrix(rnorm(n * p), n, p)
   quiet <- function(...) trex_control(seed = 3, verbose = FALSE, ...)
   whole <- function(name, value) paste0(name, " must be a single whole number. Got: ", value)
-  count <- function(name, value) paste0(name, " must be a count of 0 or more. Got: ", value)
+  count <- function(name, value) paste0(name, " must be a whole number >= 0. Got: ", value)
 
   # The counts and the seed of a control
   expect_error(trex_selector(X + 0, y, quiet(K = 2.5)), count("K", 2.5), fixed = TRUE)
@@ -734,7 +734,8 @@ test_that("a count with a fraction is refused and not cut off, a whole number in
   expect_error(trex_gvs_control(cv_n_folds = 2.5), whole("cv_n_folds", 2.5), fixed = TRUE)
   expect_error(trex_gvs_control(cv_seed = 1.5), whole("cv_seed", 1.5), fixed = TRUE)
   expect_error(trex_tikhonov_control(tikhonov_K = diag(p), pilot_K = 2.5), whole("pilot_K", 2.5), fixed = TRUE)
-  expect_error(trex_spca_selector(X + 0, trex_spca_control(M = 1.5, K = 3)), "M must be a whole number. Got: 1.5",
+  expect_error(trex_spca_selector(X + 0, trex_spca_control(M = 1.5, K = 3)),
+               "M must be a single whole number. Got: 1.5",
                fixed = TRUE)
 
   # The ML methods and the clustering
@@ -746,15 +747,15 @@ test_that("a count with a fraction is refused and not cut off, a whole number in
   expect_error(ml_cut_tree(linkage, n_objects = p, n_clusters = 2.5), whole("n_clusters", 2.5), fixed = TRUE)
 
   # The index vectors of the metrics
-  expect_error(metric_fdp(c(1.5, 2), 1), "selected_indices must hold indices of 0 or more. Got: 1.5 at position 1",
+  expect_error(metric_fdp(c(1.5, 2), 1), "selected_indices must hold whole numbers >= 0. Got: 1.5 at position 1",
                fixed = TRUE)
-  expect_error(metric_tpp(c(1, 2), 2.5), "true_support must hold indices of 0 or more. Got: 2.5 at position 1",
+  expect_error(metric_tpp(c(1, 2), 2.5), "true_support must hold whole numbers >= 0. Got: 2.5 at position 1",
                fixed = TRUE)
 
   # The T-solvers and the thread counts
   solver <- tsolver_lars(X + 0, D + 0, y, options = tsolver_options(normalize = FALSE, intercept = FALSE))
   expect_error(solver$set_kahan_refresh_interval(2.5),
-               "set_kahan_refresh_interval(): interval must be a count of 0 or more. Got: 2.5", fixed = TRUE)
+               "set_kahan_refresh_interval(): interval must be a whole number >= 0. Got: 2.5", fixed = TRUE)
   expect_error(solver$set_tie_seed(1.5), "set_tie_seed(): seed must be a whole number from 0 to 4294967295. Got: 1.5",
                fixed = TRUE)
   expect_error(solver$get_beta(step = 1.5), whole("step", 1.5), fixed = TRUE)
@@ -801,7 +802,8 @@ test_that("an option string is a name in any case, in the functions and in a con
   expect_true(trex_da_selector(X + 0, y, da)$can_select())
   wrong <- upper
   wrong$scaling_mode <- "zscor"
-  expect_error(trex_selector(X + 0, y, wrong), "Unknown scaling_mode: ZSCOR", fixed = TRUE)
+  expect_error(trex_selector(X + 0, y, wrong),
+               "scaling_mode must be one of \"L2\", \"ZSCORE\", \"NONE\". Got: \"ZSCOR\"", fixed = TRUE)
 })
 
 test_that("R hands a value on and the library refuses it where it reads it, with its text and its class", {
@@ -840,7 +842,7 @@ test_that("R hands a value on and the library refuses it where it reads it, with
                    paste0("TRexScreeningSelector: n_blocks must be in [1, p] for screening_method = ",
                           "TREX_DA_BLOCK_EQUI. Got: n_blocks = 0, p = 8"))
   expect_error(trex_screening_selector(X + 0, y, do.call(trex_screening_control, c(quiet, n_blocks = -1))),
-               "n_blocks must be a count of 0 or more. Got: -1", fixed = TRUE)
+               "n_blocks must be a whole number >= 0. Got: -1", fixed = TRUE)
 
   # The ML methods: the text and the class are those of the library
   cases <- list(

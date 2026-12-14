@@ -50,7 +50,7 @@ test_that("mmap_matrix write on read-only matrix raises error", {
   on.exit(unlink(f), add = TRUE)
   mem_matrix_from(mat, f)
   mm_ro <- mem_matrix(f, rows = 3, cols = 4, mode = "READ_ONLY")
-  expect_error(mm_ro[1, 1] <- 0.0, regexp = "read-only")
+  expect_error(mm_ro[1, 1] <- 0.0, regexp = "READ_ONLY, so it cannot be written")
 })
 
 
@@ -72,7 +72,7 @@ test_that("a read-only mmap_matrix reads one element, a row, a column and a bloc
   expect_identical(ro[1:2, 2:3], mat[1:2, 2:3])
 
   # The handle stays read-only, and an element outside the matrix is an error
-  expect_error(ro[1, 1] <- 0, "read-only")
+  expect_error(ro[1, 1] <- 0, "READ_ONLY, so it cannot be written")
   expect_error(ro[4, 1])
   expect_error(ro[1, 5])
   expect_identical(as.matrix(ro), mat)
@@ -94,7 +94,7 @@ test_that("mem_matrix takes the two modes in any case and refuses any other stri
     ro <- mem_matrix(f, 2, 3, mode = mode)
     expect_identical(attr(ro, "mode"), "READ_ONLY")
     expect_identical(mem_info(ro)$mode, "READ_ONLY")
-    expect_error(ro[1, 1] <- 0, "read-only")
+    expect_error(ro[1, 1] <- 0, "READ_ONLY, so it cannot be written")
   }
 
   # A string that names no mode is an error, and the file keeps its data
@@ -160,11 +160,11 @@ test_that("mem_create refuses a file that exists unless overwrite is TRUE", {
 test_that("mem_create checks its arguments", {
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
-  expect_error(mem_create(c(f, f), 2, 2), "filename must be a single string path")
-  expect_error(mem_create(1, 2, 2), "filename must be a single string path")
+  expect_error(mem_create(c(f, f), 2, 2), "filename must be a single string")
+  expect_error(mem_create(1, 2, 2), "filename must be a single string")
   for (bad in list(0, -1, 1.5, NA, "2", c(1, 2))) {
-    expect_error(mem_create(f, bad, 2), "rows must be a single whole number of at least 1")
-    expect_error(mem_create(f, 2, bad), "cols must be a single whole number of at least 1")
+    expect_error(mem_create(f, bad, 2), "rows must be a single whole number >= 1")
+    expect_error(mem_create(f, 2, bad), "cols must be a single whole number >= 1")
   }
   expect_error(mem_create(f, 2, 2, overwrite = "yes"), "overwrite must be TRUE or FALSE")
   expect_false(file.exists(f))
@@ -189,7 +189,7 @@ test_that("mem_release_residency() writes the pages and keeps the matrix", {
   mem_close(ro)
   mem_close(mm)
   expect_null(mem_release_residency(mm))     # a closed matrix: nothing happens
-  expect_error(mem_release_residency(X), "mem_release_residency() takes a memory-mapped matrix", fixed = TRUE)
+  expect_error(mem_release_residency(X), "mem_release_residency: x must be a memory-mapped matrix", fixed = TRUE)
 })
 
 test_that("mem_info() returns a record of the class MemoryMappedMatrixInfo", {
@@ -256,9 +256,9 @@ test_that("as_mem_matrix keeps a handle and writes a numeric matrix to its file"
 
 test_that("the functions of a handle refuse another object", {
   X <- matrix(0, 2, 2)
-  expect_error(mem_info(X), "mem_info() takes a memory-mapped matrix", fixed = TRUE)
-  expect_error(mem_close(X), "mem_close() takes a memory-mapped matrix", fixed = TRUE)
-  expect_error(mem_unlink("file.bin"), "mem_unlink() takes a memory-mapped matrix", fixed = TRUE)
+  expect_error(mem_info(X), "mem_info: x must be a memory-mapped matrix", fixed = TRUE)
+  expect_error(mem_close(X), "mem_close: x must be a memory-mapped matrix", fixed = TRUE)
+  expect_error(mem_unlink("file.bin"), "mem_unlink: x must be a memory-mapped matrix", fixed = TRUE)
 })
 
 
@@ -357,8 +357,8 @@ test_that("mem_close and mem_unlink refuse while a selector holds the matrix", {
 
   sel <- trex_selector(d$mm, d$y, trex_control = modifyList(none, list(tFDR = 0.2, seed = 3, verbose = FALSE)))
   expect_identical(.holders(d$mm), 1L)
-  expect_error(mem_close(d$mm), "mem_close(): 1 object still holds the matrix. Remove it first", fixed = TRUE)
-  expect_error(mem_unlink(d$mm), "mem_unlink(): 1 object still holds the matrix. Remove it first", fixed = TRUE)
+  expect_error(mem_close(d$mm), "mem_close: 1 object still holds the matrix. Remove it first", fixed = TRUE)
+  expect_error(mem_unlink(d$mm), "mem_unlink: 1 object still holds the matrix. Remove it first", fixed = TRUE)
 
   # The refused calls left the matrix open, and the selector works on it
   expect_true(mem_info(d$mm)$is_open)
@@ -406,7 +406,7 @@ test_that("every selector that keeps the design counts as a holder", {
                                         biobank_screening_control = modifyList(biobank, list(tFDR = 0.2, seed = 3))))
   )
   expect_identical(.holders(d$mm), length(held))
-  expect_error(mem_close(d$mm), "mem_close(): 7 objects still hold the matrix. Remove them first", fixed = TRUE)
+  expect_error(mem_close(d$mm), "mem_close: 7 objects still hold the matrix. Remove them first", fixed = TRUE)
 
   # Each removed selector gives its count back
   held[[1]] <- NULL
@@ -462,8 +462,8 @@ test_that("a T-solver holds its design and its dummies", {
   # A second solver on a matrix in memory holds the dummies alone
   second <- tsolver_omp(X + 0, md, y, options = reader)
   expect_identical(c(.holders(mx), .holders(md)), c(1L, 2L))
-  expect_error(mem_unlink(md), "mem_unlink(): 2 objects still hold the matrix. Remove them first", fixed = TRUE)
-  expect_error(mem_close(mx), "mem_close(): 1 object still holds the matrix", fixed = TRUE)
+  expect_error(mem_unlink(md), "mem_unlink: 2 objects still hold the matrix. Remove them first", fixed = TRUE)
+  expect_error(mem_close(mx), "mem_close: 1 object still holds the matrix", fixed = TRUE)
 
   rm(second)
   expect_error(mem_unlink(md), "1 object still holds the matrix")
@@ -628,7 +628,7 @@ test_that("trex_set_temp_dir() moves the memory-mapped dummies of a selector", {
   rm(sel)
   invisible(gc())
   expect_length(list.files(base, pattern = "^trex_memmap_"), 0L)   # the run removed its files
-  expect_error(trex_set_temp_dir(c("a", "b")), "single character string")
+  expect_error(trex_set_temp_dir(c("a", "b")), "temp_dir must be a single string")
 })
 
 test_that("trex_get_temp_dir() tells the directory in use, and an empty string is no directory", {

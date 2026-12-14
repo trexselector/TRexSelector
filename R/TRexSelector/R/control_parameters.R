@@ -179,11 +179,10 @@ trex_control <- function(tFDR = 0.1,
                          precentered = FALSE,
                          seed = -1,
                          verbose = TRUE) {
+  .owns_texts("trex_control")
 
   .check_run_fields(tFDR, seed, verbose)
-  if (max_dummy_multiplier < 1) {
-    stop("max_dummy_multiplier must be >= 1. Got: ", max_dummy_multiplier)
-  }
+  .at_least(max_dummy_multiplier, "max_dummy_multiplier", 1)
   solver_type <- .match_enum(solver_type,
                              c("TLARS", "TLASSO", "TENET", "TSTEPWISE", "TSTAGEWISE", "TOMP", "TGP", "TACGP", "TMP",
                                "TNCGMP", "TOOLS", "TAFS", "TENET_AUG", "TIENET", "TIENET_AUG", "TIKNET"),
@@ -191,18 +190,10 @@ trex_control <- function(tFDR = 0.1,
   lloop_strategy <- .match_enum(lloop_strategy, c("SKIPL", "STANDARD", "HCONCAT", "PERMUTATION",
                                                  "PERMUTATION_SEEDED", "SEEDED"), "lloop_strategy")
   scaling_mode <- .match_enum(scaling_mode, c("L2", "ZSCORE", "NONE"), "scaling_mode")
-  if (!is.logical(precentered) || length(precentered) != 1L || is.na(precentered)) {
-    stop("precentered must be TRUE or FALSE.")
-  }
-  if (tloop_max_stagnant_steps < 1) {
-    stop("tloop_max_stagnant_steps must be >= 1. Got: ", tloop_max_stagnant_steps)
-  }
-  if (max_outer_threads < 1) {
-    stop("max_outer_threads must be >= 1. Got: ", max_outer_threads)
-  }
-  if (max_inner_threads < 1) {
-    stop("max_inner_threads must be >= 1. Got: ", max_inner_threads)
-  }
+  .flag(precentered, "precentered")
+  .at_least(tloop_max_stagnant_steps, "tloop_max_stagnant_steps", 1)
+  .at_least(max_outer_threads, "max_outer_threads", 1)
+  .at_least(max_inner_threads, "max_inner_threads", 1)
 
   # NULL stays NULL: the C++ core resolves it by its own solver rule, the one
   # source of the default for the three surfaces
@@ -245,17 +236,15 @@ trex_control <- function(tFDR = 0.1,
 # the C++ library checks the range of tFDR, with one text on the three surfaces.
 .check_run_fields <- function(tFDR, seed, verbose) {
   if (!is.numeric(tFDR) || length(tFDR) != 1L) {
-    stop("tFDR must be in [0, 1]. Got: ", paste(format(tFDR), collapse = ", "))
+    .stop_text("tFDR must be in [0, 1]. Got: ", paste(format(tFDR), collapse = ", "))
   }
   # A seed of the library is an int of C++, so R's integer range bounds it
   if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) || seed != round(seed) ||
       abs(seed) > .Machine$integer.max) {
-    stop("seed must be a whole number between -", .Machine$integer.max, " and ", .Machine$integer.max,
-         ". Got: ", paste(format(seed), collapse = ", "))
+    .stop_text("seed must be a whole number between -", .Machine$integer.max, " and ", .Machine$integer.max,
+               ". Got: ", paste(format(seed), collapse = ", "))
   }
-  if (!is.logical(verbose) || length(verbose) != 1L || is.na(verbose)) {
-    stop("verbose must be TRUE or FALSE.")
-  }
+  .flag(verbose, "verbose")
   invisible(NULL)
 }
 
@@ -282,7 +271,7 @@ trex_control <- function(tFDR = 0.1,
 # The control argument of a selector function or a power rule: a control list of maker() or NULL. A
 # number in its place, the target of a call of a release before 2.1.0, stops with the way of today, and
 # so does a list of another kind, whose text ends with what the function got.
-.check_control_argument <- function(owner, name, value, maker) {
+.check_control_argument <- function(name, value, maker) {
   if (is.null(value)) {
     return(invisible(NULL))
   }
@@ -311,7 +300,7 @@ trex_control <- function(tFDR = 0.1,
   } else {
     got <- paste("an object of class", class(value)[1L])
   }
-  stop(owner, "(): ", name, " must be a list from ", maker, "() or NULL. Got: ", got, ".", way, call. = FALSE)
+  .stop_text(name, " must be a list from ", maker, "() or NULL. Got: ", got, ".", way)
 }
 
 
@@ -328,8 +317,8 @@ trex_control <- function(tFDR = 0.1,
   whole <- is.numeric(groups) && length(groups) > 0 && !anyNA(groups) &&
     all(groups == round(groups))
   if (!whole || min(groups) < 1 || length(unique(groups)) != max(groups)) {
-    stop(name, " must number the groups 1 to M without gaps, with one whole ",
-         "number per variable.")
+    .stop_text(name, " must number the groups 1 to M without gaps, with one whole ",
+               "number per variable.")
   }
   invisible(NULL)
 }
@@ -453,6 +442,7 @@ trex_da_control <- function(tFDR = 0.1,
                             precentered = FALSE,
                             seed = -1,
                             verbose = TRUE) {
+  .owns_texts("trex_da_control")
   .check_run_fields(tFDR, seed, verbose)
   bt_selection_mode <- match.arg(bt_selection_mode, c("FeasibleOnly", "RFaithful"))
   da_method <- .match_enum(da_method, c("BT", "AR1", "EQUI", "NN", "PRIOR_GROUPS"), "da_method")
@@ -631,6 +621,7 @@ trex_gvs_control <- function(tFDR = 0.1,
                              precentered = FALSE,
                              seed = -1,
                              verbose = TRUE) {
+  .owns_texts("trex_gvs_control")
   .check_run_fields(tFDR, seed, verbose)
   # NULL resolves by track: the EN-shaped ridge CV for EN, the IEN-geometry
   # tuner (group-consuming, no p/2 conversion) for IEN. 1SE in both cases —
@@ -647,9 +638,9 @@ trex_gvs_control <- function(tFDR = 0.1,
   ien_methods <- c("CV_1SE_IEN_CCD", "CV_MIN_IEN_CCD",
                    "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD")
   if (gvs_type == "EN" && lambda2_method %in% ien_methods) {
-    stop("lambda2_method = \"", lambda2_method, "\" is an IEN-geometry ",
-         "tuner (it consumes the group structure) and requires ",
-         "gvs_type = \"IEN\".")
+    .stop_text("lambda2_method must be \"CV_1SE_CCD\", \"CV_MIN_CCD\", \"CV_1SE_SVD\" or \"CV_MIN_SVD\" for ",
+               "gvs_type = \"EN\". The rules \"CV_*_IEN_CCD\" and \"CV_*_TIK_SVD\" read the group structure ",
+               "and need gvs_type = \"IEN\". Got: \"", lambda2_method, "\"")
   }
   # NULL resolves by track, and "TENET" stands for "TIENET" on the IEN track, as in C++ and Python
   on_ien_track <- gvs_type == "IEN" && is.character(solver_type) && length(solver_type) == 1L &&
@@ -664,8 +655,8 @@ trex_gvs_control <- function(tFDR = 0.1,
   dfmax_ok <- is.numeric(cv_dfmax_ratio) && length(cv_dfmax_ratio) == 1 &&
     is.finite(cv_dfmax_ratio)
   if (!dfmax_ok) {
-    stop("cv_dfmax_ratio must be a single finite number (<= 0 disables the ",
-         "support cap). Got: ", format(cv_dfmax_ratio))
+    .stop_text("cv_dfmax_ratio must be a single finite number. A value <= 0 switches the support cap ",
+               "off. Got: ", .shown(cv_dfmax_ratio))
   }
   own <- list(
     gvs_type           = gvs_type,
@@ -797,6 +788,7 @@ trex_screening_control <- function(tFDR = 0.1,
                                    precentered = FALSE,
                                    seed = -1,
                                    verbose = TRUE) {
+  .owns_texts("trex_screening_control")
   .check_run_fields(tFDR, seed, verbose)
   screening_method <- .match_enum(screening_method,
                                   c("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN"),
@@ -901,6 +893,7 @@ trex_biobank_screening_control <- function(tFDR = 0.1,
                                            precentered = FALSE,
                                            seed = -1,
                                            verbose = FALSE) {
+  .owns_texts("trex_biobank_screening_control")
   .check_run_fields(tFDR, seed, verbose)
   c(list(lower_bound_FDR = lower_bound_FDR, upper_bound_FDR = upper_bound_FDR),
     trex_screening_control(use_bootstrap_ci = use_bootstrap_ci, R_boot = R_boot, ci_grid_step = ci_grid_step,
@@ -984,6 +977,7 @@ trex_dummy_distribution <- function(type     = "NORMAL",
                                     s        = NULL,
                                     p1       = NULL,
                                     p2       = NULL) {
+  .owns_texts("trex_dummy_distribution")
   type <- .match_enum(type,
                       c("NORMAL", "UNIFORM", "RADEMACHER", "STUDENT_T", "LAPLACE", "GUMBEL", "TRIANGLE",
                         "UNIFORM_SPHERE", "MAMMEN", "CONSTRAINED_SPARSE_RADEMACHER", "LOGISTIC"),
@@ -994,9 +988,9 @@ trex_dummy_distribution <- function(type     = "NORMAL",
   given <- given[!vapply(given, is.null, logical(1))]
   unread <- setdiff(names(given), reads)
   if (length(unread) > 0L) {
-    stop("trex_dummy_distribution: type = \"", type, "\" does not read ", paste(unread, collapse = ", "), ". ",
-         if (length(reads) > 0L) paste0("It reads ", paste(reads, collapse = ", "), ".") else "It reads no parameter.",
-         call. = FALSE)
+    .stop_text("type = \"", type, "\" does not read ", paste(unread, collapse = ", "), ". ",
+               if (length(reads) > 0L) paste0("It reads ", paste(reads, collapse = ", "), ".")
+               else "It reads no parameter.")
   }
   if (!is.null(given$dim)) {
     given$dim <- .whole_number(given$dim, "dim")
@@ -1216,6 +1210,7 @@ trex_tikhonov_control <- function(tFDR = 0.1,
                                   precentered = FALSE,
                                   seed = -1,
                                   verbose = TRUE) {
+  .owns_texts("trex_tikhonov_control")
   # First, so a positional call of 2.0.3 with K in front names tFDR, not tikhonov_K
   .check_run_fields(tFDR, seed, verbose)
   penalty_structure <- .match_enum(penalty_structure,
@@ -1231,19 +1226,18 @@ trex_tikhonov_control <- function(tFDR = 0.1,
     .check_group_numbers(prior_groups, "prior_groups")
   }
   if (penalty_structure == "SPARSE_GENERAL" && is.null(tikhonov_K)) {
-    stop("tikhonov_K is required (p x p penalty matrix; use trex_gamma_to_K() ",
-         "to build K from a regularization operator Gamma) unless ",
-         "penalty_structure = \"GROUP_CENTERING\".")
+    .stop_text("tikhonov_K must not be NULL for penalty_structure = \"SPARSE_GENERAL\". Supply a p x p ",
+               "positive semi-definite penalty matrix, for example through trex_gamma_to_K().")
   }
   dfmax_ok <- is.numeric(cv_dfmax_ratio) && length(cv_dfmax_ratio) == 1 &&
     is.finite(cv_dfmax_ratio)
   if (!dfmax_ok) {
-    stop("cv_dfmax_ratio must be a single finite number (<= 0 disables the ",
-         "support cap). Got: ", format(cv_dfmax_ratio))
+    .stop_text("cv_dfmax_ratio must be a single finite number. A value <= 0 switches the support cap ",
+               "off. Got: ", .shown(cv_dfmax_ratio))
   }
   if (!is.numeric(pilot_grid) || length(pilot_grid) == 0 ||
       any(!is.finite(pilot_grid)) || any(pilot_grid < 0)) {
-    stop("pilot_grid must be a non-empty vector of finite values >= 0.")
+    .stop_text("pilot_grid must be a non-empty vector of finite values >= 0.")
   }
   own <- list(
     tikhonov_K             = tikhonov_K,

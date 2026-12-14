@@ -130,6 +130,7 @@
     #'   \code{tFDR}, the \code{seed} and the output \code{verbose}. \code{NULL} (default) takes
     #'   \code{trex_da_control()}.
     initialize = function(X, y, da_control = NULL) {
+      .owns_texts("TRexDASelector")
       if (is.null(da_control)) da_control <- trex_da_control()
 
       .warn_bt_selection_mode(da_control)
@@ -182,7 +183,7 @@
     #'   (BT, NN and prior groups). -2 for AR1 and EQUI and when no cell meets the target.
     rho_thresh = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "rho_thresh")
       }
       trex_da_get_rho_thresh(private$ptr)
     },
@@ -192,7 +193,7 @@
     #'   \code{[0, 1]}. Empty for AR1 and EQUI.
     rho_grid = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "rho_grid")
       }
       trex_da_get_rho_grid(private$ptr)
     },
@@ -202,7 +203,7 @@
     #'   prior groups were supplied.
     da_method_used = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "da_method_used")
       }
       trex_da_get_method_string(private$ptr)
     },
@@ -213,7 +214,7 @@
     #'   Empty for AR1 and EQUI.
     FDP_hat_array_bt = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "FDP_hat_array_bt")
       }
       # A 3-d array (T_stop x V x rho levels) built once in C++; an empty
       # result is a length-0 numeric vector.
@@ -226,7 +227,7 @@
     #'   AR1 and EQUI.
     Phi_array_bt = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "Phi_array_bt")
       }
       # A 3-d array (T_stop x p x rho levels) built once in C++; an empty
       # result is a length-0 numeric vector.
@@ -239,7 +240,7 @@
     #'   slice per correlation threshold (\code{rho_grid}). Empty for AR1 and EQUI.
     R_array_bt = function(value) {
       if (!missing(value)) {
-        stop("Field is read-only.")
+        .read_only(self, "R_array_bt")
       }
       # A 3-d array ((T_stop - 1) x V x rho levels) built once in C++; an
       # empty result is a length-0 numeric vector.
@@ -250,7 +251,7 @@
     #'   value, or the estimate from the data when -2 requested it. \code{0} for the other
     #'   methods, which use no coefficient, and before a run.
     corr_coef_used = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "corr_coef_used")
       trex_da_get_cor_coef(private$ptr)
     }
   )
@@ -300,6 +301,7 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_da_selector <- function(X, y, da_control = NULL) {
-  .check_control_argument("trex_da_selector", "da_control", da_control, "trex_da_control")
+  .owns_texts("TRexDASelector")
+  .check_control_argument("da_control", da_control, "trex_da_control")
   .TRexDASelector$new(X, y, da_control = da_control)
 }

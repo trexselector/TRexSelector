@@ -113,6 +113,7 @@ tsolver_options <- function(normalize = TRUE,
                             ncgmp_variant = "LINE_SEARCH",
                             tenet_aug_use_lars = FALSE,
                             tikhonov_validated = FALSE) {
+  .owns_texts("tsolver_options")
   scaling_mode <- .match_enum(scaling_mode, c("L2", "ZSCORE"), "scaling_mode")
   ncgmp_variant <- .match_enum(ncgmp_variant, c("LINE_SEARCH", "FULLY_CORRECTIVE"), "ncgmp_variant")
   list(
@@ -204,10 +205,11 @@ tsolver_options <- function(normalize = TRUE,
     #'   (the handle of a memory-mapped file).
     #' @param y Numeric response vector.
     initialize = function(X, D, y) {
+      .owns_texts("T-solver")
       X <- .tsolver_design(X, "X")
       D <- .tsolver_design(D, "D")
       if (!is.numeric(y)) {
-        stop("Input y must be numeric.")
+        .stop_text("y must be a numeric vector. Got: ", .what_is(y))
       }
       self$X <- X
       self$D <- D
@@ -269,6 +271,7 @@ tsolver_options <- function(normalize = TRUE,
     #' @param step Integer step index; \code{-1} returns the current/final step.
     #' @return Numeric vector of coefficients.
     get_beta = function(step = -1) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": get_beta()"))
       b <- tsolver_get_beta(self$ptr, .whole_number(step, "step"))
       b[seq_len(ncol(self$X))]
     },
@@ -346,6 +349,7 @@ tsolver_options <- function(normalize = TRUE,
     #' @param step Integer step index; \code{-1} returns the current/final step.
     #' @return Scalar numeric intercept.
     get_intercept = function(step = -1) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": get_intercept()"))
       tsolver_get_intercept(self$ptr, .whole_number(step, "step"))
     },
 
@@ -405,6 +409,7 @@ tsolver_options <- function(normalize = TRUE,
     #'   (the handle of a memory-mapped file).
     #' @return Invisibly returns \code{self}.
     reconnect = function(X, D) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": reconnect()"))
       X <- .tsolver_design(X, "X")
       D <- .tsolver_design(D, "D")
       tsolver_reconnect(self$ptr, X, D)
@@ -508,6 +513,7 @@ tsolver_options <- function(normalize = TRUE,
     #'   budget stays as it was.
     #' @return Invisibly returns \code{self}.
     set_num_threads = function(n_threads) {
+      .owns_texts(self$solver_type_to_string())
       tsolver_set_num_threads(self$ptr, .whole_number(n_threads, "n_threads"))
       invisible(self)
     },
@@ -1213,6 +1219,7 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
     #'   \code{tenet_aug_use_lars} (run the inner path with a pure-LARS
     #'   solver that never drops variables).
     initialize = function(X, D, y, groups, options = tsolver_options()) {
+      .owns_texts("T-solver")
       super$initialize(X, D, y)
       .check_group_numbers(groups, "groups")
       groups <- as.integer(groups)
@@ -2084,6 +2091,7 @@ tsolver_afs <- function(X, D, y, options = tsolver_options()) {
     #' @param options Solver options from \code{\link{tsolver_options}}; this
     #'   solver reads \code{lambda2} (the group-ridge penalty, >= 0).
     initialize = function(X, D, y, groups, options = tsolver_options()) {
+      .owns_texts("T-solver")
       super$initialize(X, D, y)
       .check_group_numbers(groups, "groups")
       groups <- as.integer(groups)
@@ -2341,7 +2349,7 @@ tsolver_tiknet <- function(X, D, y, tikhonov_K, options = tsolver_options()) {
     return(m)
   }
   if (!is.matrix(m)) {
-    stop("Input ", arg, " must be a numeric matrix or mmap_matrix.", call. = FALSE)
+    .stop_text(arg, " must be a numeric matrix or a memory-mapped matrix. Got: ", .what_is(m))
   }
   .as_double_matrix(m, arg = arg)
 }

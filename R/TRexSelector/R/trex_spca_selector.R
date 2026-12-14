@@ -116,24 +116,21 @@ trex_spca_control <- function(tFDR = 0.1,
                               precentered = FALSE,
                               seed = -1,
                               verbose = FALSE) {
+  .owns_texts("trex_spca_control")
   .check_run_fields(tFDR, seed, verbose)
   spca_mode <- .match_enum(spca_mode, c("ACTIVE_SET", "THRESHOLDED"), "spca_mode",
                            .OLD_VALUES$trex_spca_control$spca_mode)
   # T-Rex+SPCA is defined on the elastic net, so an IEN request is an error
   if (!identical(toupper(gvs_type), "EN"))
-    stop("trex_spca_control: gvs_type must be \"EN\". T-Rex+SPCA is ",
-         "defined on the elastic net, and the informed elastic net (IEN) is ",
-         "not supported. Got: ", format(gvs_type))
+    .stop_text("gvs_type must be \"EN\". T-Rex+SPCA is ",
+               "defined on the elastic net, and the informed elastic net (IEN) is ",
+               "not supported. Got: ", .shown(gvs_type))
   lambda2_method <- .match_enum(lambda2_method,
                                 c("CV_1SE_CCD", "CV_MIN_CCD", "CV_1SE_SVD", "CV_MIN_SVD"),
                                 "lambda2_method")
   solver_type <- .match_enum(solver_type, c("TENET_AUG", "TENET"), "solver_type")
-  stopifnot(
-    is.numeric(lambda2_ridge_loadings),
-    is.numeric(lambda2),
-    is.numeric(K),
-    is.numeric(max_dummy_multiplier),   max_dummy_multiplier >= 1L
-  )
+  .numeric_arguments(lambda2_ridge_loadings = lambda2_ridge_loadings, lambda2 = lambda2, K = K)
+  .at_least(max_dummy_multiplier, "max_dummy_multiplier", 1)
   # The settings of the T-Rex+GVS run of each component and the base settings
   gvs <- trex_gvs_control(gvs_type = gvs_type, corr_max = corr_max, hc_linkage = hc_linkage, lambda2 = lambda2,
                           lambda2_method = lambda2_method,
@@ -150,9 +147,7 @@ trex_spca_control <- function(tFDR = 0.1,
                           exch_tie_floor = exch_tie_floor, dummy_distribution = dummy_distribution,
                           scaling_mode = scaling_mode,
                           precentered = precentered, tFDR = tFDR, seed = seed, verbose = verbose)
-  if (!is.numeric(M) || length(M) != 1L || is.na(M) || M != round(M)) {
-    stop("M must be a whole number. Got: ", paste(format(M), collapse = ", "))
-  }
+  .whole_number(M, "M")
   c(list(M = M, spca_mode = spca_mode, lambda2_ridge_loadings = as.numeric(lambda2_ridge_loadings)), gvs)
 }
 
@@ -234,10 +229,11 @@ trex_spca_control <- function(tFDR = 0.1,
     #'   output \code{verbose}. \code{NULL} (default) takes \code{trex_spca_control()}. A value
     #'   that the selector refuses stops the construction.
     initialize = function(X, spca_control = NULL) {
+      .owns_texts("TRexSPCASelector")
       if (is.null(spca_control)) spca_control <- trex_spca_control()
       # The group numbers 1 to M without gaps, also of a list changed by hand behind trex_spca_control()
       if (!is.null(spca_control$prior_groups)) {
-        .check_group_numbers(spca_control$prior_groups, "spca_control$prior_groups")
+        .check_group_numbers(spca_control$prior_groups, "prior_groups")
       }
       # A memory-mapped X is centered in the file during select() and
       # restored ("READ_WRITE"); an R matrix is bound zero-copy.
@@ -245,18 +241,13 @@ trex_spca_control <- function(tFDR = 0.1,
       if (!is_mmap && !is.matrix(X)) X <- as.matrix(X)
       M <- spca_control$M
       tFDR <- spca_control$tFDR
-      stopifnot(
-        is_mmap || is.numeric(X),
-        is.numeric(spca_control$lambda2_ridge_loadings)
-      )
-      # The bounds of M and tFDR with the texts of the R package, in front of
-      # the C++ constructor
-      if (is.na(M) || M < 1 || M > min(dim(X))) {
-        stop("M must be a whole number from 1 to min(n, p) = ", min(dim(X)), ". Got: ", M)
+      if (!is_mmap && !is.numeric(X)) {
+        .stop_text("X must be a numeric matrix or a memory-mapped matrix. Got: ", .what_is(X))
       }
-      if (is.na(tFDR) || tFDR < 0 || tFDR > 1) {
-        stop("tFDR must be in [0, 1]. Got: ", tFDR)
-      }
+      .numeric_arguments(lambda2_ridge_loadings = spca_control$lambda2_ridge_loadings)
+      # The library checks the bounds of M and tFDR. A whole number is checked here, so NA and a
+      # fraction of a list changed by hand never reach the library.
+      .whole_number(M, "M")
       # Double storage so the zero-copy select() view aliases this buffer
       # instead of a silent integer->double copy (see .as_double_matrix).
       private$X_ref <- if (is_mmap) X else .as_double_matrix(X)
@@ -308,7 +299,7 @@ trex_spca_control <- function(tFDR = 0.1,
     #'   times column m of \code{V}. Before \code{select()} this field and the four that follow
     #'   are empty, as \code{get_result()} gives them.
     Z = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "Z")
       self$get_result()$Z
     },
 
@@ -317,7 +308,7 @@ trex_spca_control <- function(tFDR = 0.1,
     #'   In \code{"THRESHOLDED"} mode they are the largest ordinary PCA loadings, as many as
     #'   \code{active_sets[[m]]} has entries, which can be other variables.
     V = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "V")
       self$get_result()$V
     },
 
@@ -325,7 +316,7 @@ trex_spca_control <- function(tFDR = 0.1,
     #'   (1-based), the result of the T-Rex+GVS runs, which aim to control the FDR. In
     #'   \code{"THRESHOLDED"} mode they can differ from the non-zero entries of \code{V}.
     active_sets = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "active_sets")
       self$get_result()$active_sets
     },
 
@@ -334,7 +325,7 @@ trex_spca_control <- function(tFDR = 0.1,
     #'   decomposition \code{Z = QR}. The adjustment accounts for sparse components that are
     #'   not orthogonal.
     adjusted_explained_variance = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "adjusted_explained_variance")
       self$get_result()$adjusted_explained_variance
     },
 
@@ -343,7 +334,7 @@ trex_spca_control <- function(tFDR = 0.1,
     #'   Definition 1 of the paper, whose denominator (signal EV plus mixed EV) needs the true
     #'   support.
     cumulative_explained_variance = function(value) {
-      if (!missing(value)) stop("Field is read-only.")
+      if (!missing(value)) .read_only(self, "cumulative_explained_variance")
       self$get_result()$cumulative_explained_variance
     }
   )
@@ -384,6 +375,7 @@ trex_spca_control <- function(tFDR = 0.1,
 #' @family T-Rex selectors and controls
 #' @export
 trex_spca_selector <- function(X, spca_control = NULL) {
-  .check_control_argument("trex_spca_selector", "spca_control", spca_control, "trex_spca_control")
+  .owns_texts("TRexSPCASelector")
+  .check_control_argument("spca_control", spca_control, "trex_spca_control")
   .TRexSPCASelector$new(X, spca_control = spca_control)
 }

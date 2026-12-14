@@ -68,11 +68,12 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
     // Experiment Configuration
     // The counts are checked before the conversion: a negative value or NA has no unsigned value
     if (has("K")) {
-        params.K = trex_r::checked_count(Rcpp::as<double>(control["K"]), "K");
+        params.K = trex_r::checked_count(Rcpp::as<double>(control["K"]), "trex_control: K");
     }
     if (has("max_dummy_multiplier")) {
         params.max_dummy_multiplier =
-            trex_r::checked_count(Rcpp::as<double>(control["max_dummy_multiplier"]), "max_dummy_multiplier");
+            trex_r::checked_count(Rcpp::as<double>(control["max_dummy_multiplier"]),
+                                  "trex_control: max_dummy_multiplier");
     }
     if (has("use_max_T_stop")) {
         params.use_max_T_stop = control["use_max_T_stop"];
@@ -97,7 +98,9 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
         } else if (strategy == "SEEDED") {
             params.lloop_strategy = LLoopStrategy::SEEDED;
         } else {
-            Rcpp::stop("Unknown LLoopStrategy: " + strategy);
+            Rcpp::stop(trex_r::option_text(
+                "trex_control", "lloop_strategy",
+                R"("SKIPL", "STANDARD", "HCONCAT", "PERMUTATION", "PERMUTATION_SEEDED", "SEEDED")", strategy));
         }
     }
 
@@ -113,8 +116,8 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
         } else if (mode == "NONE") {
             params.scaling_mode = dn::ScalingMode::NONE;
         } else {
-            Rcpp::stop("Unknown scaling_mode: " + mode +
-                       " (expected \"L2\", \"ZSCORE\" or \"NONE\")");
+            Rcpp::stop(trex_r::option_text("trex_control", "scaling_mode",
+                                           R"("L2", "ZSCORE", "NONE")", mode));
         }
     }
     // Under NONE: the caller centered X and y (TRexControl::precentered)
@@ -129,7 +132,7 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
     }
     if (has("tloop_max_stagnant_steps")) {
         params.tloop_max_stagnant_steps = trex_r::checked_count(
-            Rcpp::as<double>(control["tloop_max_stagnant_steps"]), "tloop_max_stagnant_steps");
+            Rcpp::as<double>(control["tloop_max_stagnant_steps"]), "trex_control: tloop_max_stagnant_steps");
     }
 
     // Threads: the K-loop team and the solvers' budget (a value below 1 is
@@ -179,7 +182,10 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
         if (it != solver_map.end()) {
             params.solver_type = it->second;
         } else {
-            Rcpp::stop("Unknown TRex selector solver: " + solver);
+            Rcpp::stop(trex_r::option_text(
+                "trex_control", "solver_type",
+                R"("TLARS", "TLASSO", "TENET", "TSTEPWISE", "TSTAGEWISE", "TOMP", "TGP", "TACGP", "TMP", )"
+                R"("TNCGMP", "TOOLS", "TAFS", "TENET_AUG", "TIENET", "TIENET_AUG", "TIKNET")", solver));
         }
     }
 
@@ -265,7 +271,10 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
                             (double)dd["scale"]    : std::sqrt(3.0) / std::numbers::pi;
             params.dummy_distribution = DummyDistribution::logistic(loc, scale);
         } else {
-            Rcpp::stop("Unknown dummy distribution type: " + type_str);
+            Rcpp::stop(trex_r::option_text(
+                "trex_dummy_distribution", "type",
+                R"("NORMAL", "UNIFORM", "RADEMACHER", "STUDENT_T", "LAPLACE", "GUMBEL", "TRIANGLE", )"
+                R"("UNIFORM_SPHERE", "MAMMEN", "CONSTRAINED_SPARSE_RADEMACHER", "LOGISTIC")", type_str));
         }
     }
 

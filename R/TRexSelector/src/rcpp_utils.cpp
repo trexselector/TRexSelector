@@ -92,7 +92,8 @@ XPtr<MemoryMappedMatrix<double>> mmap_matrix_create(
 ) {
 
     if (rows < 0 || cols < 0 || rows == NA_INTEGER || cols == NA_INTEGER) {
-        stop("mem_matrix(): rows and cols must be 0 or more.");
+        stop("mem_matrix: rows and cols must be >= 0. Got: rows = " + std::to_string(rows) + ", cols = " +
+             std::to_string(cols));
     }
     AccessMode mode = (mode_idx == 0) ? AccessMode::READ_ONLY : AccessMode::READ_WRITE;
     return XPtr<MemoryMappedMatrix<double>>(
@@ -121,7 +122,8 @@ XPtr<MemoryMappedMatrix<double>> mmap_matrix_new(
     bool overwrite
 ) {
     if (rows < 0 || cols < 0 || rows == NA_INTEGER || cols == NA_INTEGER) {
-        stop("mem_create(): rows and cols must be 0 or more.");
+        stop("mem_create: rows and cols must be >= 0. Got: rows = " + std::to_string(rows) + ", cols = " +
+             std::to_string(cols));
     }
     // The class has no copy and no move: the object is built in place
     return XPtr<MemoryMappedMatrix<double>>(
@@ -325,7 +327,8 @@ NumericMatrix mmap_matrix_read_range(
     // Bounds checking
     if (row_start < 0 || col_start < 0 || row_count < 0 || col_count < 0 ||
         row_start + row_count > map.rows() || col_start + col_count > map.cols()) {
-        stop("MemoryMappedMatrix: slice out of bounds");
+        stop("MemoryMappedMatrix: the block exceeds the " + std::to_string(map.rows()) + " x " +
+             std::to_string(map.cols()) + " matrix.");
     }
 
     NumericMatrix result(row_count, col_count);
@@ -397,7 +400,7 @@ void mmap_matrix_write_range(
     NumericMatrix values // NOLINT(performance-unnecessary-value-param)
 ) {
     if (row_start < 0 || col_start < 0 || row_count < 0 || col_count < 0) {
-        stop("MemoryMappedMatrix: write block out of bounds");
+        stop("MemoryMappedMatrix: write_block(): the start and the size of the block must be >= 0.");
     }
     // the library checks the shape, the bounds, the mode and a closed matrix
     const Eigen::Map<const Eigen::MatrixXd> val_map(REAL(values),
@@ -440,8 +443,8 @@ Rcpp::List rcpp_normalize_design(
         } else if (scaling_mode == "NONE") {
             mode = dn::ScalingMode::NONE;
         } else {
-            Rcpp::stop("Unknown scaling_mode: " + scaling_mode +
-                       " (expected \"L2\", \"ZSCORE\" or \"NONE\")");
+            Rcpp::stop(trex_r::option_text("trex_normalize_design", "scaling_mode",
+                                           R"("L2", "ZSCORE", "NONE")", scaling_mode));
         }
 
         const dn::NormalizedDesign d = dn::normalize_design(X, y, mode, eps, n_threads);

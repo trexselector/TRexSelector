@@ -81,12 +81,13 @@
     #'   \code{k}, the \code{k}-th column of \code{Y}, runs with \code{seed + k - 1}) and the output
     #'   \code{verbose}.
     initialize = function(X, Y, biobank_screening_control = NULL) {
+      .owns_texts("TRexBiobankScreeningSelector")
       if (is.null(biobank_screening_control)) biobank_screening_control <- trex_biobank_screening_control()
 
       private$tFDR <- biobank_screening_control$tFDR
       y_mmap <- inherits(Y, "mmap_matrix")
       if (!is.numeric(Y) && !y_mmap) {
-        stop("Response evaluation Y must be a numeric vector, a numeric matrix or an mmap_matrix.")
+        .stop_text("Y must be a numeric vector, a numeric matrix or a memory-mapped matrix. Got: ", .what_is(Y))
       }
 
       # A memory-mapped X is bound directly. The inner selectors normalize
@@ -98,7 +99,9 @@
       n_x <- if (is_mmap) dim(X)[1] else nrow(X)
 
       if (is.vector(Y) || (is.array(Y) && length(dim(Y)) == 1)) {
-        if (n_x != length(Y)) stop("Dimension mismatch: nrow(X) != length(Y)")
+        if (n_x != length(Y)) {
+          .stop_text("Y must have one entry per row of X. Got: ", length(Y), " entries and ", n_x, " rows.")
+        }
         Y <- .as_double_vector(Y)
         private$refs <- list(X = X, Y = Y)
         private$is_multi <- FALSE
@@ -111,7 +114,9 @@
         }
       } else if (is.matrix(Y) || y_mmap) {
         n_y <- if (y_mmap) dim(Y)[1] else nrow(Y)
-        if (n_x != n_y) stop("Dimension mismatch: nrow(X) != nrow(Y)")
+        if (n_x != n_y) {
+          .stop_text("Y must have the rows of X. Got: ", n_y, " rows of Y and ", n_x, " rows of X.")
+        }
         if (!y_mmap) Y <- .as_double_matrix(Y)
         private$refs <- list(X = X, Y = Y)
         private$is_multi <- TRUE
@@ -123,7 +128,7 @@
             X, Y, biobank_screening_control))
         }
       } else {
-        stop("Response evaluation Y must be a numeric vector, a numeric matrix or an mmap_matrix.")
+        .stop_text("Y must be a numeric vector, a numeric matrix or a memory-mapped matrix. Got: ", .what_is(Y))
       }
     },
 
@@ -173,11 +178,12 @@
     #'   phenotypes whose result came from the ordinary screening, from its bootstrap variant and
     #'   from the fallback selector), \code{avg_estimated_FDR} and \code{avg_num_selected}.
     get_statistics = function(results) {
+      .owns_texts("TRexBiobankScreeningSelector: get_statistics()")
       if (inherits(results, "TRexBiobankScreeningResult")) {
         results <- list(results)
       }
       if (!is.list(results) || !all(vapply(results, inherits, logical(1), "TRexBiobankScreeningResult"))) {
-        stop("results must be a record of select() or a list of them.", call. = FALSE)
+        .stop_text("results must be a record of select() or a list of them.")
       }
       trex_biobank_screening_get_statistics(private$ptr, results)
     }
@@ -236,7 +242,8 @@
 #' @family T-Rex selectors and controls
 #' @export
 trex_biobank_screening_selector <- function(X, Y, biobank_screening_control = NULL) {
-  .check_control_argument("trex_biobank_screening_selector", "biobank_screening_control", biobank_screening_control,
+  .owns_texts("TRexBiobankScreeningSelector")
+  .check_control_argument("biobank_screening_control", biobank_screening_control,
                           "trex_biobank_screening_control")
   .TRexBiobankScreeningSelector$new(X, Y, biobank_screening_control = biobank_screening_control)
 }

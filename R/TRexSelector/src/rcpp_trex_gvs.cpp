@@ -23,7 +23,8 @@ void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
         std::string method = trex_r::option_upper(Rcpp::as<std::string>(control["gvs_type"]));
         if (method == "EN") params.gvs_type = GVSType::EN;
         else if (method == "IEN") params.gvs_type = GVSType::IEN;
-        else Rcpp::stop("Unknown GVSType: " + method);
+        else Rcpp::stop(trex_r::option_text("trex_gvs_control", "gvs_type",
+                                            R"("EN", "IEN")", method));
     }
 
     if (control.containsElementNamed("tenet_aug_use_lars")) {
@@ -33,7 +34,7 @@ void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
     if (control.containsElementNamed("corr_max")) params.corr_max = control["corr_max"];
 
     if (control.containsElementNamed("hc_linkage")) {
-        params.hc_linkage = parse_hc_linkage(Rcpp::as<std::string>(control["hc_linkage"]), "GVS");
+        params.hc_linkage = parse_hc_linkage(Rcpp::as<std::string>(control["hc_linkage"]), "trex_gvs_control");
     }
 
     if (control.containsElementNamed("lambda2")) params.lambda2 = control["lambda2"];
@@ -57,10 +58,10 @@ void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
         } else if (method_str == "CV_MIN_TIK_SVD") {
             params.lambda2_method = GVSLambda2Method::CV_MIN_TIK_SVD;
         } else {
-            Rcpp::stop("Unknown lambda2_method: '" + method_str +
-                       "'. Use 'CV_1SE_SVD', 'CV_MIN_SVD', 'CV_1SE_CCD', "
-                       "'CV_MIN_CCD', 'CV_1SE_IEN_CCD', 'CV_MIN_IEN_CCD', "
-                       "'CV_1SE_TIK_SVD', or 'CV_MIN_TIK_SVD'.");
+            Rcpp::stop(trex_r::option_text(
+                "trex_gvs_control", "lambda2_method",
+                R"("CV_1SE_SVD", "CV_MIN_SVD", "CV_1SE_CCD", "CV_MIN_CCD", "CV_1SE_IEN_CCD", )"
+                R"("CV_MIN_IEN_CCD", "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD")", method_str));
         }
     }
 
