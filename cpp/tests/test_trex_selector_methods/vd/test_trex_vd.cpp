@@ -13,6 +13,7 @@
 #include <cmath>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // project trex includes
@@ -122,6 +123,44 @@ TEST_F(TRexVDTest, VDLarsIsDeterministicForFixedSeed) {
 
     EXPECT_TRUE(s1.beta_real().isApprox(s2.beta_real()));
     EXPECT_EQ(s1.num_realized_dummies(), s2.num_realized_dummies());
+}
+
+/** @brief VDOptions::T_stop is the ceiling of the realized dummies, which beta_dummy_ holds. A run beyond it
+ *  is refused before the solver starts, and a run at the ceiling takes no further step. A stand-alone run
+ *  beyond the ceiling wrote past beta_dummy_ before. */
+TEST_F(TRexVDTest, ARunNeverPassesTheCeilingOfRealizedDummies) {
+    vds::VDOptions o;
+    o.T_stop = 2;
+    o.seed = 11;
+    o.rho = 0.7;
+    const auto beyond = [](vds::VD_Base& solver, const std::string& name) {
+        try {
+            solver.run(3);
+            ADD_FAILURE() << name << ": run(3) passed the ceiling";
+        } catch (const std::invalid_argument& error) {
+            EXPECT_EQ(std::string(error.what()),
+                      name + ": run(): T must be <= T_stop of the options. Got: T = 3, T_stop = 2");
+        }
+    };
+    const auto at_ceiling = [&](vds::VD_Base& solver, const std::string& name) {
+        beyond(solver, name);
+        solver.run(1);
+        solver.run(2);
+        ASSERT_EQ(solver.num_realized_dummies(), 2) << name;
+        const Vec before = solver.beta_real();
+        const MatC path = solver.run(2);
+        EXPECT_EQ(path.cols(), 1) << name;
+        EXPECT_EQ(solver.num_realized_dummies(), 2) << name;
+        EXPECT_TRUE(solver.beta_real() == before) << name;
+    };
+    vds::VD_LARS lars(X_, y_, 3 * p_, o);
+    at_ceiling(lars, "VD_LARS");
+    vds::VD_OMP omp(X_, y_, 3 * p_, o);
+    at_ceiling(omp, "VD_OMP");
+    vds::VD_AFS afs(X_, y_, 3 * p_, o);
+    at_ceiling(afs, "VD_AFS");
+    vds::VD_AFS_Logistic logistic(X_, y_, 3 * p_, o);
+    beyond(logistic, "VD_AFS_Logistic");
 }
 
 // =================================================================================

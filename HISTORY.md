@@ -10,6 +10,36 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: A VD run keeps to its ceiling of realized dummies, and SD says what its default step does
+
+- Points A7 and F1 of notes/research/harmony_audit/OPEN_POINTS.md (notes/research/harmony_audit/step_a7_f1/).
+  His note while F1 was probed: VD and SD are another mechanism than AD, so a difference to AD is no defect by
+  itself, and the contract of VD and SD decides. His word: "The ceiling holds" for A7, "Keep it, say it" for
+  F1.
+- A7: `VDOptions::T_stop` is documented as the ceiling of the realized dummies. `beta_dummy_` is sized to it
+  and never grows, while the other buffers of the realized dummies do. A stand-alone `run(T)` beyond the
+  ceiling wrote past it (probe of step 1, Debug build: from T_stop + 2 on Eigen's range check fired). TRexVD
+  builds its solvers with the ceiling it runs to, and VD is bound to neither R nor Python. The VD base checks
+  the target (`check_run_target_()`), which the four solvers call before they start: "VD_LARS: run(): T must
+  be <= T_stop of the options. Got: T = 3, T_stop = 2". A run at the ceiling takes no further step and returns
+  the current coefficients, so a second `run()` there cannot realize another dummy.
+  The probe of step 1, built against the cured library, ends T = 3 and T = 6 with that text, and T = 1
+  and 2 run as before (step_a7_f1/a7_after.out).
+- F1: `execute_step()` of the six SD solvers took no step with its default T = 0 (probe_f1.out), where AD
+  computes the full path. SD documents T_stop as the number of included dummies and draws its dummies on
+  demand, so 0 stops before the first step. The help of `execute_step()` in the SD base says so and what
+  `early_stop = false` does. No change of the behavior.
+- Tests: `TRexVDTest.ARunNeverPassesTheCeilingOfRealizedDummies` (four solvers, the text, a run at the
+  ceiling) and `SDSelection.TheDefaultOfExecuteStepTakesNoStep` (six solvers).
+- Round at on the working tree (2026-12-14, 20:39 to 22:19, build_2026-12-14g, logs in
+  notes/tools/platform/logs_round_at_worktree_1661e9b0_2026-12-14), green on all eight steps: C++ 902 of 902
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,837 on macOS and
+  4,822 on Ubuntu without a failure, pytest 1,425 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds. The first manylinux wheel
+  took 51 minutes in its build where the others took 3, with its tests green, a slow machine and no defect.
+
 #### Fix: A cut checks the numbers of a linkage matrix and counts merges and ids from 1 in R
 
 - Point I2 of OPEN_POINTS.md (push check of step 4). His word of 2026-12-14: check the size column.

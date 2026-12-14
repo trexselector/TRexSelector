@@ -36,7 +36,13 @@ public:
 
     virtual ~VD_Base() = default;
 
-    // Pure virtual: each solver implements its own run loop.
+    /**
+     * @brief Run the path until T dummies are realized; each solver implements its own loop.
+     * @param T The count of realized dummies at which the run stops, at most VDOptions::T_stop, the
+     *          ceiling of the buffers. A run at the ceiling takes no further step.
+     * @return The path of the coefficients of the real predictors, one column per step.
+     * @throws std::invalid_argument if T is above VDOptions::T_stop.
+     */
     virtual MatC run(int T = 1) = 0;
 
     // ---------- Public accessors ----------
@@ -74,6 +80,9 @@ public:
     const Vec&  vd_stick_view() const noexcept { return vd_stick_; }
 
 protected:
+    /** @brief Refuse a run target above the ceiling of the realized dummies, VDOptions::T_stop. */
+    void check_run_target_(int T, const char* owner) const;
+
     // ---------- Problem sizes & options ----------
     int n_ = 0, p_ = 0, L_ = 0;
     VDOptions opt_;

@@ -177,6 +177,14 @@ public:
     }
 
     virtual ~SDTSolver_Base() = default;
+    /**
+     * @brief Run the path until T_stop dummies are included.
+     * @details The dummies are drawn on demand, so there is no fixed dummy set to run a full path over, as
+     *  the solvers of the augmented design have: T_stop = 0, the default, stops before the first step.
+     * @param T_stop The count of included dummies at which the solver stops.
+     * @param early_stop With false the solver runs on until its step limit, the number of rows, or until
+     *  the dummy cache of the constructor is full.
+     */
     virtual void execute_step(std::size_t T_stop = 0, bool early_stop = true) = 0;
 
     // ==========================================================================

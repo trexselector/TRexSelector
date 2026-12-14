@@ -278,6 +278,7 @@ double VD_LARS::take_step_(double C, double A_active,
 
 // ---------- Run ----------
 MatC VD_LARS::run(int T) {
+    check_run_target_(T, "VD_LARS");
     init_lars_();
 
     std::vector<Vec> path;
@@ -288,9 +289,11 @@ MatC VD_LARS::run(int T) {
     };
 
     if (step_ == 0) record();
+    // At the ceiling of realized dummies the run takes no further step: another dummy would pass T_stop
+    if (path.empty() && T_realized_ >= opt_.T_stop) record();
     const int max_steps = p_ + opt_.T_stop;
 
-    for (int it = step_; it < max_steps; ++it) {
+    for (int it = step_; it < max_steps && T_realized_ < opt_.T_stop; ++it) {
         const int prev = T_realized_;
         double C = find_and_add_active_();
         if (C <= 0.0) break;

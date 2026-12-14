@@ -194,6 +194,7 @@ void VD_AFS_Logistic::afs_blend_() {
 
 // ---------- Run ----------
 MatC VD_AFS_Logistic::run(int T) {
+    check_run_target_(T, "VD_AFS_Logistic");
     init_logistic_();
 
     std::vector<Vec> path;
@@ -205,9 +206,11 @@ MatC VD_AFS_Logistic::run(int T) {
     };
 
     if (step_ == 0) record();
+    // At the ceiling of realized dummies the run takes no further step: another dummy would pass T_stop
+    if (path.empty() && T_realized_ >= opt_.T_stop) record();
     const int max_steps = p_ + opt_.T_stop;
 
-    for (int it = step_; it < max_steps; ++it) {
+    for (int it = step_; it < max_steps && T_realized_ < opt_.T_stop; ++it) {
         const int prev = T_realized_;
         auto cand = find_best_candidate_();
         if (!cand) break;

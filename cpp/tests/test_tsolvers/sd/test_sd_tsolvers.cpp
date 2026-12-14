@@ -277,6 +277,31 @@ TEST(SDSelection, LarsRecoversPlantedSupportBeforeDummies) {
     }
 }
 
+/** @brief execute_step() stops at T included dummies, so its default T = 0 takes no step in all six solvers.
+ *  SD draws its dummies on demand and has no full path over a fixed dummy set, as the solvers of the
+ *  augmented design have. */
+TEST(SDSelection, TheDefaultOfExecuteStepTakesNoStep) {
+    const auto check = [](auto make, const char* name) {
+        SDData data(kN, kP, 8);
+        auto Xm = data.Xmap();
+        auto ym = data.ymap();
+        auto solver = make(Xm, ym);
+        solver.execute_step();
+        EXPECT_EQ(solver.get_num_steps(), 0u) << name;
+        EXPECT_EQ(solver.get_num_active_dummies(), 0u) << name;
+        solver.execute_step(kT);
+        EXPECT_EQ(solver.get_num_active_dummies(), kT) << name;
+    };
+    using M = Eigen::Map<Eigen::MatrixXd>;
+    using V = Eigen::Map<Eigen::VectorXd>;
+    check([](M& X, V& y) { return SD_TLARS_Solver(X, y, 0.1, kLMax, kT, true, kSeed); }, "SD_TLARS");
+    check([](M& X, V& y) { return SD_TOMP_Solver(X, y, 0.1, kLMax, kT, true, kSeed); }, "SD_TOMP");
+    check([](M& X, V& y) { return SD_TAFS_Solver(X, y, 0.1, kLMax, kT, true, kSeed); }, "SD_TAFS");
+    check([](M& X, V& y) { return SD2_TLARS_Solver(X, y, kLMax, kT, true, kSeed); }, "SD2_TLARS");
+    check([](M& X, V& y) { return SD2_TOMP_Solver(X, y, kLMax, kT, true, kSeed); }, "SD2_TOMP");
+    check([](M& X, V& y) { return SD2_TAFS_Solver(X, y, kLMax, kT, true, kSeed); }, "SD2_TAFS");
+}
+
 TEST(SDSelection, TRexSDDeterministicUnderSeed) {
     SDData data(kN, kP, 9);
 

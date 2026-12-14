@@ -4,6 +4,9 @@
 
 #include <tsolvers/vd/vd_base.hpp>
 
+#include <stdexcept>
+#include <string>
+
 // ====================================================================
 
 namespace trex::tsolvers::vd {
@@ -220,6 +223,14 @@ void VD_Base::update_virtual_dummies_() {
     if (keep != (int)vd_unrealized_idx_.size())
         vd_unrealized_idx_.resize(keep);
     if (vd_rows_filled_ < m + 1) vd_rows_filled_ = m + 1;
+}
+
+void VD_Base::check_run_target_(int T, const char* owner) const {
+    // beta_dummy_ holds T_stop entries, so the ceiling bounds every run
+    if (T > opt_.T_stop) {
+        throw std::invalid_argument(std::string(owner) + ": run(): T must be <= T_stop of the options. Got: T = " +
+                                    std::to_string(T) + ", T_stop = " + std::to_string(opt_.T_stop));
+    }
 }
 
 void VD_Base::realize_dummy_(int vd_idx) {
