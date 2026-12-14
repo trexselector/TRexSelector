@@ -112,6 +112,10 @@ protected:
     /**
      * @brief Data constructor of a reader that starts with a drop set, the internal hook of the solvers by
      *        row augmentation (see the matching constructor of TSolverLARS).
+     * @param X Design matrix of the augmented system (n x p), not copied.
+     * @param D Dummy matrix of the augmented system (n x L), not copied.
+     * @param y Response of the augmented system.
+     * @param options Options of a reader: normalize and intercept off.
      * @param preset_dropped Unified column indices (< p + L), in the order of the twin's drop set.
      */
     TSolverLASSO(Eigen::Map<Eigen::MatrixXd>& X,

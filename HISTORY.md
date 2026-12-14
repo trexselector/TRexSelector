@@ -10,6 +10,15 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: The help of two solver constructors names every parameter
+
+- Doxygen counted eleven warning lines for the two constructors with a preset drop set in tsolver_lars.hpp
+  and tsolver_lasso.hpp, which documented `preset_dropped` alone. They name every parameter now, and
+  Doxygen runs without a warning again. Seen in round ao of 2026-12-14, beside four new lines of 47eb0558,
+  which went into that commit by his word. Comment lines alone.
+- Round ap on the working tree of three commits, green on all eight steps (2026-12-14, 13:07 to 14:00). Its
+  numbers stand in the entry of the first of the three, below.
+
 #### Fix: The help of the two composite selectors says who warns in a run they build
 
 - Point J7 of the list (push check of 6c, finding 2). His word of 2026-12-14: "I fully agree that the origin

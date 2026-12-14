@@ -147,6 +147,11 @@ protected:
      * @brief Data constructor of a reader that starts with a drop set, the internal hook of the solvers by
      *        row augmentation: their own standardization drops the degenerate columns, and the inner solver
      *        excludes them before it derives its limits, as the pathwise twin does after preprocess().
+     * @param X Design matrix of the augmented system (n x p), not copied.
+     * @param D Dummy matrix of the augmented system (n x L), not copied.
+     * @param y Response of the augmented system.
+     * @param options Options of a reader: normalize and intercept off.
+     * @param algorithm_type TLARS or TLASSO.
      * @param preset_dropped Unified column indices (< p + L), in the order of the twin's drop set.
      * @throws std::invalid_argument for a writer (normalize or intercept) with drops.
      * @throws std::out_of_range for an index out of range.
