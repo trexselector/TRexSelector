@@ -2273,7 +2273,7 @@ TEST(TSolverENETQuartet, DroppedColumnsStayOutOfTheInnerProblem) {
     in.X.col(3).setConstant(7.0);
     in.D.col(5).setConstant(-2.0);
     const std::vector<std::size_t> expected = {3, static_cast<std::size_t>(q.p) + 5};
-    const std::string warning = "column 3 has a variance below the tolerance and was dropped.";
+    const std::string warning = "column 3 (0-based) has a variance below the tolerance and was dropped.";
     const auto count = [&](const std::vector<std::string>& w) { return std::count(w.begin(), w.end(), warning); };
     for (bool use_lars : {false, true}) {
         for (double lambda2 : {0.0, 0.1}) {
@@ -2337,7 +2337,7 @@ TEST(TSolverENETQuartet, TheInnerSolverSpeaksUnderTheTagOfItsWrapper) {
     const QuartetData& q = low_dim();
     Inputs in{q.X_raw, q.D_raw, q.y_raw};
     in.X.col(1) = in.X.col(0);  // a duplicate predictor: collinear at lambda2 = 0
-    const std::string collinear = " is collinear with the active set and was dropped.";
+    const std::string collinear = " (0-based) is collinear with the active set and was dropped.";
     // The text of a step beyond the path, without the tag and without the length of the path
     const auto refusal = [](const auto& solver, const std::string& tag) -> std::string {
         try {

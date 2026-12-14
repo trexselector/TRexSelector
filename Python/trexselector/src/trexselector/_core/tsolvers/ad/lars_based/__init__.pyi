@@ -161,7 +161,7 @@ class TSolverENET:
         """
     def get_warnings(self) -> list[str]:
         """
-        Get all recorded warnings (dropped columns, collinear rejections, ...).
+        Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column by its position in the merged index space, counted from 0, and says so with "(0-based)".
         """
     def holds_preprocessed(self) -> bool:
         """
@@ -366,7 +366,7 @@ class TSolverENETAug:
         """
     def get_warnings(self) -> list[str]:
         """
-        Get all recorded warnings (dropped columns, collinear rejections, ...).
+        Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column by its position in the merged index space, counted from 0, and says so with "(0-based)".
         """
     def holds_preprocessed(self) -> bool:
         """
@@ -577,7 +577,7 @@ class TSolverIENET:
         """
     def get_warnings(self) -> list[str]:
         """
-        Get all recorded warnings (dropped columns, collinear rejections, ...).
+        Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column by its position in the merged index space, counted from 0, and says so with "(0-based)".
         """
     def holds_preprocessed(self) -> bool:
         """
@@ -791,7 +791,7 @@ class TSolverIENETAug:
         """
     def get_warnings(self) -> list[str]:
         """
-        Get all recorded warnings (dropped columns, collinear rejections, ...).
+        Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column by its position in the merged index space, counted from 0, and says so with "(0-based)".
         """
     def holds_preprocessed(self) -> bool:
         """
@@ -975,7 +975,7 @@ class TSolverLARS:
         """
     def get_warnings(self) -> list[str]:
         """
-        Get all recorded warnings (dropped columns, collinear rejections, ...).
+        Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column by its position in the merged index space, counted from 0, and says so with "(0-based)".
         """
     def holds_preprocessed(self) -> bool:
         """
@@ -1177,7 +1177,7 @@ class TSolverLASSO:
         """
     def get_warnings(self) -> list[str]:
         """
-        Get all recorded warnings (dropped columns, collinear rejections, ...).
+        Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column by its position in the merged index space, counted from 0, and says so with "(0-based)".
         """
     def holds_preprocessed(self) -> bool:
         """
@@ -1380,7 +1380,7 @@ class TSolverStagewise:
         """
     def get_warnings(self) -> list[str]:
         """
-        Get all recorded warnings (dropped columns, collinear rejections, ...).
+        Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column by its position in the merged index space, counted from 0, and says so with "(0-based)".
         """
     def holds_preprocessed(self) -> bool:
         """
@@ -1564,7 +1564,7 @@ class TSolverStepwise:
         """
     def get_warnings(self) -> list[str]:
         """
-        Get all recorded warnings (dropped columns, collinear rejections, ...).
+        Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column by its position in the merged index space, counted from 0, and says so with "(0-based)".
         """
     def holds_preprocessed(self) -> bool:
         """
@@ -1778,7 +1778,7 @@ class TSolverTIKNET:
         """
     def get_warnings(self) -> list[str]:
         """
-        Get all recorded warnings (dropped columns, collinear rejections, ...).
+        Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column by its position in the merged index space, counted from 0, and says so with "(0-based)".
         """
     def holds_preprocessed(self) -> bool:
         """

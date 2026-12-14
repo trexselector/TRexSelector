@@ -1004,3 +1004,40 @@ test_that("a verbose solver prints the line of save(), a quiet one prints nothin
   # The file of the library loads as before
   expect_identical(quiet$load(file)$get_num_steps(), 0L)
 })
+
+
+test_that("a warning of a solver counts a column from 1, as the getters of the solver do", {
+  # The library counts from 0 and says so, and R rewrites the number in a warning and in the record
+  expect_identical(
+    TRexSelector:::.one_based_message("TLARS: variable 12 (0-based) is collinear with the active set and was dropped."),
+    "TLARS: variable 13 is collinear with the active set and was dropped."
+  )
+  set.seed(9)
+  n <- 30
+  p <- 6
+  Xw <- matrix(rnorm(n * p), n, p)
+  Xw[, 5] <- 2.5                              # a constant column, which a normalizing solver drops
+  Xw[, 2] <- Xw[, 1]                          # a duplicate of the strongest predictor
+  Dw <- matrix(rnorm(n * p), n, p)
+  yw <- as.numeric(Xw[, 1] * 3 + rnorm(n))
+  s <- NULL
+  texts <- warning_texts({
+    s <- tsolver_lars(Xw, Dw, yw)
+    s$execute_step(T_stop = 3)
+  })
+  on.exit(s$restore(), add = TRUE)
+  dropped <- s$get_dropped_indices()
+  expect_true(5L %in% dropped)
+  expect_true("TLARS: column 5 has a variance below the tolerance and was dropped." %in% texts)
+  # one of the two equal columns is refused, and the warning names it by the number of the getter
+  collinear <- grep("is collinear with the active set and was dropped.", texts, fixed = TRUE, value = TRUE)
+  expect_length(collinear, 1L)
+  number <- as.integer(sub("^TLARS: variable ([0-9]+) is collinear.*$", "\\1", collinear))
+  expect_true(number %in% c(1L, 2L))
+  expect_true(number %in% dropped)
+  # the record holds the same sentences without the tag, and no text says "0-based" in R
+  record <- s$get_warnings()
+  expect_true("column 5 has a variance below the tolerance and was dropped." %in% record)
+  expect_true(sub("^TLARS: ", "", collinear) %in% record)
+  expect_false(any(grepl("0-based", c(texts, record), fixed = TRUE)))
+})

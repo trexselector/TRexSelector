@@ -570,7 +570,8 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "and TAFS); alpha <= 0 turns it off. The path solvers, the elastic nets and their "
              "augmented twins among them, and the stepwise and stagewise solvers ignore it.")
         .def("get_warnings", &PySolverWrapper<Solver>::get_warnings,
-             "Get all recorded warnings (dropped columns, collinear rejections, ...).")
+             "Get all recorded warnings (dropped columns, collinear rejections, ...). A text names a column "
+             "by its position in the merged index space, counted from 0, and says so with \"(0-based)\".")
         .def("clear_warnings", &PySolverWrapper<Solver>::clear_warnings,
              "Clear the recorded warnings.")
         .def("reconnect", &PySolverWrapper<Solver>::reconnect, py::arg("X"), py::arg("D"),

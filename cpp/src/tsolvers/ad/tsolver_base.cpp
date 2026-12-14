@@ -176,7 +176,8 @@ void TSolverBase::standardize_blocks(Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<E
     if (normalize_ && !dropped_indices_.empty()) {
         std::sort(dropped_indices_.begin(), dropped_indices_.end());
         for (std::size_t j : dropped_indices_) {
-            log_warning(concat_msg("column ", j, " has a variance below the tolerance and was dropped."));
+            log_warning(
+                concat_msg("column ", j, " (0-based) has a variance below the tolerance and was dropped."));
         }
     }
 

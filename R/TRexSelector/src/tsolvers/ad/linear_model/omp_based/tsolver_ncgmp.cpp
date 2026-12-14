@@ -131,7 +131,8 @@ void TSolverNCGMP::execute_step(std::size_t T_stop, bool early_stop) {
                 dropped_indices_.push_back(j_new);
                 pending_drop_actions.push_back(action_drop(j_new));
                 any_dropped_ = true;
-                log_warning(concat_msg("variable ", j_new, " is collinear with the active set and was dropped."));
+                log_warning(concat_msg("variable ", j_new,
+                                       " (0-based) is collinear with the active set and was dropped."));
                 update_inactive_set();
                 continue; // Skip residual update, try next iteration
             } else {

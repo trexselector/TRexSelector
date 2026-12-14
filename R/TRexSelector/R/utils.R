@@ -49,6 +49,7 @@ NULL
 .one_based_message <- function(msg) {
   if (!grepl("0-based", msg, fixed = TRUE)) return(msg)
   msg <- .raise_positions(msg, "column ([0-9]+) \\(0-based\\)", "column %.0f")
+  msg <- .raise_positions(msg, "variable ([0-9]+) \\(0-based\\)", "variable %.0f")
   msg <- .raise_positions(msg, "X\\(([0-9]+), ([0-9]+)\\)", "X[%.0f, %.0f]")
   msg <- .raise_positions(msg, "Y\\(([0-9]+), ([0-9]+)\\)", "Y[%.0f, %.0f]")
   msg <- .raise_positions(msg, "data\\(([0-9]+), ([0-9]+)\\)", "data[%.0f, %.0f]")

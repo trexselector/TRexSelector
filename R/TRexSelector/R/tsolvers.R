@@ -532,9 +532,10 @@ tsolver_options <- function(normalize = TRUE,
 
     #' @description Warnings recorded by the solver (dropped columns, the
     #'   already-preprocessed input, collinear rejections, ...).
-    #' @return Character vector.
+    #' @return Character vector. A text names a column by its number in the merged index
+    #'   space, counted from 1, as \code{$get_dropped_indices()} counts it.
     get_warnings = function() {
-      tsolver_get_warnings(self$ptr)
+      vapply(tsolver_get_warnings(self$ptr), .one_based_message, character(1), USE.NAMES = FALSE)
     },
 
     #' @description Clear the recorded warnings.

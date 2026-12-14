@@ -10,6 +10,36 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: A warning of a T-solver counts a dropped column as the getter of R does
+
+- Point J5 of notes/research/harmony_audit/OPEN_POINTS.md (push check of 6b, finding 5). His word of
+  2026-12-14: "J5 must be fixed", tested in the round after the four commits of that day.
+- The two drop warnings of a T-solver, "variable 12 is collinear with the active set and was dropped." and
+  "column 12 has a variance below the tolerance and was dropped.", name a column by its position in the
+  library, which counts from 0. R raised the text as it was, while `$get_dropped_indices()` of R counts from
+  1, so the warning and the getter disagreed. A probe before the cure showed it: the warnings said "column
+  4" and "variable 1", and the getter gave 5 and 2 (notes/research/harmony_audit/step6/j5/probe_j5.out).
+  The released versions printed the position of the library as well ("Variable 12 collinear; dropped.").
+- The two texts carry the marker "(0-based)", as the errors of the library with a position do: "TLARS:
+  variable 12 (0-based) is collinear with the active set and was dropped.". `.one_based_message()` of R,
+  through which every warning of the library is raised, rewrites "variable N (0-based)" as it rewrote
+  "column N (0-based)", and `$get_warnings()` of R passes the record through it. An R user reads "variable
+  13". C++ and Python show the text as it is, where the count from 0 is the one of the surface.
+- Seven sites in the library, six solvers and the base, and the help of the record on the three surfaces.
+- Tests. Three C++ expectations follow. New in R ("a warning of a solver counts a column from 1, as the
+  getters of the solver do") and in Python (`test_a_warning_of_a_solver_names_a_column_as_the_getter_does`):
+  a design with a constant column and a duplicate predictor, and the number in each warning against
+  `get_dropped_indices()`, in the warning and in the record. R NEWS lists the cure under "Fixed".
+- Round ap on the working tree of three commits (2026-12-14, 13:07 to 14:00, build_2026-12-14c, logs in
+  notes/tools/platform/logs_round_ap_worktree_9af04d9d_2026-12-14), green on all eight steps: C++ 898 of 898
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,781 on macOS and
+  4,766 on Ubuntu without a failure, pytest 1,390 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds. A probe through both
+  packages of the tree shows the cure (probe_j5.out): R warns "column 5" and "variable 2", the numbers of
+  its getter, and Python "column 4 (0-based)" and "variable 1 (0-based)" with its getter at 4 and 1.
+
 #### Fix: The R selectors check the group numbers of the control they are given
 
 - An addition to point J5 of notes/research/harmony_audit/OPEN_POINTS.md, seen while 6c was written and

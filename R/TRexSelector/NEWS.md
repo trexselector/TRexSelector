@@ -483,6 +483,10 @@
   an error that names this rule. In 2.0.3 the texts counted from 0, as the C++ library does. Groups that
   were counted from 0 stopped with "groups must be 0-based non-negative ids", a missing group 2 with "id 1
   is missing", and a fraction such as 1.5 was cut off without a word.
+* A warning of a T-solver that names a dropped column counts it from 1, as `$get_dropped_indices()` does. A
+  duplicate of another column in column 13 warns "TLARS: variable 13 is collinear with the active set and
+  was dropped.", and `$get_warnings()` holds the same number. In 2.0.3 the warning and the record showed the
+  position of the C++ library, which counts from 0 ("Variable 12 collinear; dropped.").
 
 ## New
 

@@ -742,3 +742,32 @@ def test_a_nan_penalty_is_refused(solver_data):
         TSolverENET(X, D, y, TSolverOptions(lambda2=float("nan")))
     with pytest.raises(ValueError, match="rho"):
         TSolverAFS(X, D, y, TSolverOptions(rho_afs=float("nan")))
+
+
+def test_a_warning_of_a_solver_names_a_column_as_the_getter_does(warning_texts):
+    """The two drop warnings name a column by its position in the merged index space, counted from 0, and say
+    so, in the warning and in the record. get_dropped_indices() gives the same numbers."""
+    rng = np.random.default_rng(9)
+    n, p = 30, 6
+    X = np.asfortranarray(rng.standard_normal((n, p)))
+    X[:, 4] = 2.5                              # a constant column, which a normalizing solver drops
+    X[:, 1] = X[:, 0]                          # a duplicate of the strongest predictor
+    D = np.asfortranarray(rng.standard_normal((n, p)))
+    y = 3.0 * X[:, 0] + rng.standard_normal(n)
+
+    def run():
+        solver = TSolverLARS(X, D, y)
+        solver.execute_step(3)
+        return solver
+
+    solver, texts = warning_texts(run)
+    dropped = list(solver.get_dropped_indices())
+    assert 4 in dropped
+    assert "TLARS: column 4 (0-based) has a variance below the tolerance and was dropped." in texts
+    collinear = [t for t in texts if t.endswith(" (0-based) is collinear with the active set and was dropped.")]
+    assert len(collinear) == 1
+    number = int(collinear[0].removeprefix("TLARS: variable ").split(" ")[0])
+    assert number in (0, 1) and number in dropped
+    record = list(solver.get_warnings())
+    assert "column 4 (0-based) has a variance below the tolerance and was dropped." in record
+    assert collinear[0].removeprefix("TLARS: ") in record

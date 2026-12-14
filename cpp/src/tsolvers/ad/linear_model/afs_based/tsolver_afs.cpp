@@ -109,7 +109,8 @@ void TSolverAFS::execute_step(std::size_t T_stop, bool early_stop) {
                 dropped_indices_.push_back(j_new);
                 actions_this_step.push_back(action_drop(j_new));
                 any_dropped_ = true;
-                log_warning(concat_msg("variable ", j_new, " is collinear with the active set and was dropped."));
+                log_warning(concat_msg("variable ", j_new,
+                                       " (0-based) is collinear with the active set and was dropped."));
             } else {
                 R_ = std::move(newR);
                 actives_.push_back(j_new);

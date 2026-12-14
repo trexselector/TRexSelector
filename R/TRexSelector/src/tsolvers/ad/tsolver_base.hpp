@@ -663,6 +663,8 @@ public:
      * to the warning stream regardless of the verbose flag (unless the
      * stream is muted process-wide via
      * trex::utils::logging::set_warnings_enabled(false) — MC harness use).
+     * A text names a column by its position in the merged index space,
+     * counted from 0, and says so with "(0-based)".
      */
     const std::vector<std::string>& get_warnings() const noexcept { return warnings_; }
 

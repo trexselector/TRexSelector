@@ -796,7 +796,8 @@ already-preprocessed input, collinear rejections, ...).
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Character vector.
+    Character vector. A text names a column by its number in the merged index
+space, counted from 1, as \code{$get_dropped_indices()} counts it.
   }
 }
 
