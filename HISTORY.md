@@ -10,6 +10,38 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: A selector does not check the lambda2 of the solver parameters that it does not read
+
+- Point J6 of notes/research/harmony_audit/OPEN_POINTS.md, seen while 6c was written. His word of
+  2026-12-14: the three selectors do not check the field, and the cure comes before any commit of the day.
+- `validate_trex_control()` checks `solver_params.lambda2 >= 0` for every selector. T-Rex+GVS, T-Rex+SPCA
+  and T-Rex+Tikhonov read the `lambda2` of their own control, where a negative value lets a rule choose it,
+  and never the one of the solver parameters. They refused a negative value and NaN there all the same,
+  with 6c as "TRexGVSSelector: lambda2 must be >= 0. Got: -1", which reads as a refusal of their own
+  `lambda2`.
+- The three selectors hand the base a control whose `solver_params.lambda2` holds its default, as
+  T-Rex+Screening does for `tFDR`: `prepare_base_control()` of T-Rex+GVS, the new
+  `prepare_tikhonov_base_control()`, and a copy of the base part in the constructor of T-Rex+SPCA. A value
+  in that field builds and changes no result. The base selector, T-Rex+DA, T-Rex+Screening and the biobank
+  screening, whose elastic-net solvers read the field, refuse it as before.
+- One check leaves, and no text changes. It was reached from C++ and Python alone: the R control functions
+  of the three selectors keep the field at its default, so R NEWS has no line.
+- The help of `TSolverParams::lambda2` in C++ and Python and of `validate_trex_control()` says who checks the
+  field. The Python stub follows.
+- Tests. `ConstructionChecks.TheLambda2OfTheSolverParametersIsCheckedWhereItIsRead` and its Python twin
+  build the three selectors with -1 and with NaN in the field and compare the run with the one of the
+  default: the selection, the stop and the relative occurrences, and the loadings of T-Rex+SPCA. They read
+  the refusal of the four other selectors under their names. A probe through the Python package shows both
+  states (notes/research/harmony_audit/step6/c/probe_j6.py with its output): the wheel of the tree before
+  the cure refused -1 in all seven selectors, and the one with the cure builds the three and refuses in
+  the four.
+- The agent check of the day (notes/research/step6c_check/) followed the field through every route of the
+  three selectors and found no reader: its one reader, `to_solver_options()` of the solver dispatch, is not
+  reached by T-Rex+GVS, which builds its solver options itself, T-Rex+Tikhonov overwrites the field in its
+  runner configuration on every route, the pilot included, and T-Rex+SPCA builds T-Rex+GVS runs alone.
+- Round ao on the working tree of the four commits of the day, green on all eight steps (2026-12-14, 11:48
+  to 12:41). Its numbers stand in the entry of the first commit of the day, below.
+
 #### Fix: A check of a selector names the selector that was built, its bound and the value
 
 - Step 6 of notes/plan/harmony_fixes.md, the message texts, the third of four parts (6c): the 165 message

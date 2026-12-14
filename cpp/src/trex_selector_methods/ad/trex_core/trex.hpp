@@ -370,7 +370,9 @@ using TRexControlParameter [[deprecated("Use TRexControl")]] = TRexControl;
  *        dummy multiplier, the optimization threshold, the stagnation count and the solver parameters.
  *
  * @details Every selector calls it at construction, also the two that build their inner selectors
- *          inside select() (T-Rex+SPCA and the biobank screening).
+ *          inside select() (T-Rex+SPCA and the biobank screening). T-Rex+GVS, T-Rex+SPCA and
+ *          T-Rex+Tikhonov pass a base part whose `solver_params.lambda2` holds its default, because they
+ *          read the `lambda2` of their own control.
  *
  * @param trex_control The control, or the base part of a derived control.
  * @param selector Name of the selector that was built, the prefix of the text.

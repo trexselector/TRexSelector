@@ -8,8 +8,9 @@
  *        untouched, T-Rex+SPCA and the biobank screening refuse what their inner
  *        selectors would refuse inside select(), a solver of another selector is
  *        refused by every selector that cannot run it, the grid of T-Rex+DA has its
- *        bound, the two composite selectors run once, and a check of the base names
- *        the selector that was built.
+ *        bound, the two composite selectors run once, a check of the base names the
+ *        selector that was built, and a selector does not check the lambda2 of the
+ *        solver parameters that it does not read.
  */
 // ===================================================================================
 
@@ -843,6 +844,84 @@ TEST(ConstructionChecks, ABaseCheckNamesTheSelectorThatWasBuilt) {
         control.scaling_mode = dn::ScalingMode::NONE;
         tg::TRexGVSSelector selector(c.X_map, c.y_map, control);
     }), 1);
+}
+
+// ===================================================================================
+// A field that a selector does not read
+// ===================================================================================
+
+/** @brief T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control, so they do not
+ *  check the one of the solver parameters: a negative value or a NaN there builds and changes no result.
+ *  The four selectors whose elastic-net solvers read the field refuse it under their name. */
+TEST(ConstructionChecks, TheLambda2OfTheSolverParametersIsCheckedWhereItIsRead) {
+    const Data d;
+    // The same run under two controls: the selection, the stop and the relative occurrences
+    const auto same_run = [](const tc::TRexResult& a, const tc::TRexResult& b) {
+        return a.selected_indices == b.selected_indices && a.T_stop == b.T_stop &&
+               a.Phi_prime.size() == b.Phi_prime.size() && (a.Phi_prime.array() == b.Phi_prime.array()).all();
+    };
+    for (const double unread : {-1.0, kNaN}) {
+        SCOPED_TRACE(::testing::Message() << "solver_params.lambda2 = " << unread);
+        {
+            const auto control = gvsControl();
+            auto changed = control;
+            changed.solver_params.lambda2 = unread;
+            Copy a(d), b(d);
+            tg::TRexGVSSelector plain(a.X_map, a.y_map, control);
+            tg::TRexGVSSelector other(b.X_map, b.y_map, changed);
+            EXPECT_TRUE(same_run(other.select(), plain.select()));
+        }
+        {
+            const auto control = tikhonovControl();
+            auto changed = control;
+            changed.solver_params.lambda2 = unread;
+            Copy a(d), b(d);
+            tt::TRexTikhonovSelector plain(a.X_map, a.y_map, control);
+            tt::TRexTikhonovSelector other(b.X_map, b.y_map, changed);
+            EXPECT_TRUE(same_run(other.select(), plain.select()));
+        }
+        {
+            const auto control = spcaControl();
+            auto changed = control;
+            changed.solver_params.lambda2 = unread;
+            Copy a(d), b(d);
+            tsp::TRexSPCASelector plain(a.X_map, control);
+            tsp::TRexSPCASelector other(b.X_map, changed);
+            const Eigen::MatrixXd V = plain.select().V;
+            EXPECT_TRUE(other.select().V == V);
+        }
+    }
+
+    // The selectors whose solvers read the field
+    const std::string refused = ": lambda2 must be >= 0. Got: -1";
+    {
+        Copy c(d);
+        auto control = quiet<tc::TRexControl>();
+        control.solver_params.lambda2 = -1.0;
+        EXPECT_EQ(refusal([&] { tc::TRexSelector selector(c.X_map, c.y_map, control); }), "TRexSelector" + refused);
+        EXPECT_TRUE(c.untouched());
+    }
+    {
+        Copy c(d);
+        auto control = quiet<tda::TRexDAControl>();
+        control.solver_params.lambda2 = -1.0;
+        EXPECT_EQ(refusal([&] { tda::TRexDASelector selector(c.X_map, c.y_map, control); }),
+                  "TRexDASelector" + refused);
+    }
+    {
+        Copy c(d);
+        auto control = quiet<ts::TRexScreeningControl>();
+        control.solver_params.lambda2 = -1.0;
+        EXPECT_EQ(refusal([&] { ts::TRexScreeningSelector selector(c.X_map, c.y_map, control); }),
+                  "TRexScreeningSelector" + refused);
+    }
+    {
+        Copy c(d);
+        auto control = quiet<tb::TRexBiobankScreeningControl>();
+        control.solver_params.lambda2 = -1.0;
+        EXPECT_EQ(refusal([&] { tb::TRexBiobankScreeningSelector selector(c.X_map, c.y_map, control); }),
+                  "TRexBiobankScreeningSelector" + refused);
+    }
 }
 
 } // namespace trex::test::trex_selector_methods::ad::construction_checks

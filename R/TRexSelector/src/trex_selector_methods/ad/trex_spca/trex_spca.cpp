@@ -141,8 +141,11 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
     }
 
     // What the T-Rex+GVS runs of the components would refuse inside select(): the base part of the
-    // control and its GVS part, with the name of this selector.
-    tc::validate_trex_control(spca_control_, "TRexSPCASelector");
+    // control and its GVS part, with the name of this selector. The runs read the lambda2 of this
+    // control, so the one of the solver parameters is not checked, as in T-Rex+GVS.
+    tc::TRexControl base_part = spca_control_;
+    base_part.solver_params.lambda2 = disp::TSolverParams{}.lambda2;
+    tc::validate_trex_control(base_part, "TRexSPCASelector");
     tg::TRexGVSControl gvs_part = spca_control_;
     tg::resolve_and_validate_gvs_control(gvs_part, static_cast<std::size_t>(X_->rows()),
                                          static_cast<std::size_t>(X_->cols()), "TRexSPCASelector");

@@ -1,7 +1,7 @@
 """The selectors check at construction: a refusal of a derived selector leaves X untouched, T-Rex+SPCA and the
 biobank screening refuse what their inner selectors would refuse inside select(), a solver of another selector
-is refused by every selector that cannot run it, the grid of T-Rex+DA has its bound, and the two composite
-selectors run once."""
+is refused by every selector that cannot run it, the grid of T-Rex+DA has its bound, the two composite
+selectors run once, and a selector does not check the lambda2 of the solver parameters that it does not read."""
 import math
 import re
 
@@ -302,3 +302,46 @@ def test_the_biobank_screening_runs_once():
     with pytest.raises(RuntimeError, match=re.escape(f"TRexBiobankScreeningSelector: {ONCE}")):
         sel.select()
     assert math.isfinite(first.estimated_FDR)
+
+
+# ---------------------------------------------------------------------------
+# A field that a selector does not read
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("unread", [-1.0, NAN])
+def test_the_lambda2_of_the_solver_parameters_is_checked_where_it_is_read(unread):
+    """T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control, so a negative value or a
+    NaN in solver_params.lambda2 builds and changes no result. The other selectors refuse it under their name."""
+    def run(build, change):
+        X, y = _data()
+        control = build()
+        if change:
+            control.solver_params.lambda2 = unread
+        return X, y, control
+
+    X, y, control = run(lambda: _quiet(tsn.TRexGVSControl, lambda2=1.0), False)
+    plain = tsn.TRexGVSSelector(X, y, control).select()
+    X, y, control = run(lambda: _quiet(tsn.TRexGVSControl, lambda2=1.0), True)
+    other = tsn.TRexGVSSelector(X, y, control).select()
+    assert list(other.selected_indices) == list(plain.selected_indices)
+    assert np.array_equal(other.Phi_prime, plain.Phi_prime)
+
+    X, y, control = run(lambda: _tikhonov(), False)
+    plain = tsn.TRexTikhonovSelector(X, y, control).select()
+    X, y, control = run(lambda: _tikhonov(), True)
+    other = tsn.TRexTikhonovSelector(X, y, control).select()
+    assert list(other.selected_indices) == list(plain.selected_indices)
+    assert np.array_equal(other.Phi_prime, plain.Phi_prime)
+
+    X, _, control = run(lambda: _quiet(tsn.TRexSPCAControl, M=2, lambda2=1.0), False)
+    plain_V = np.array(tsn.TRexSPCASelector(X, control).select().V)
+    X, _, control = run(lambda: _quiet(tsn.TRexSPCAControl, M=2, lambda2=1.0), True)
+    assert np.array_equal(np.array(tsn.TRexSPCASelector(X, control).select().V), plain_V)
+
+    if unread == -1.0:
+        for selector, kind in ((tsn.TRexSelector, tsn.TRexControl), (tsn.TRexDASelector, tsn.TRexDAControl),
+                               (tsn.TRexScreeningSelector, tsn.TRexScreeningControl),
+                               (tsn.TRexBiobankScreeningSelector, tsn.TRexBiobankScreeningControl)):
+            X, y, control = run(lambda: _quiet(kind), True)
+            assert _refusal(lambda: selector(X, y, control), X) == (
+                f"{selector.__name__}: lambda2 must be >= 0. Got: -1")

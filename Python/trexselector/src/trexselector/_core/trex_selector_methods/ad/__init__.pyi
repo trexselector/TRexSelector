@@ -3024,7 +3024,7 @@ class TSolverParams:
     @property
     def lambda2(self) -> float:
         """
-        L2 penalty for ENET-type solvers (default 0.1). T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control and not this one.
+        L2 penalty for ENET-type solvers (default 0.1). T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control and not this one, which they do not check. The other selectors refuse a negative value and NaN.
         """
     @lambda2.setter
     def lambda2(self, arg0: typing.SupportsFloat | typing.SupportsIndex) -> None:

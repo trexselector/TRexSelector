@@ -326,8 +326,7 @@ inline void bind_trex_core(py::module& m_tsm) {
         .def(py::init<>())
         .def_readwrite("lambda2",       &disp::TSolverParams::lambda2,       "L2 penalty for ENET-type "
             "solvers (default 0.1). T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov read the lambda2 of their own control "
-            "and not "
-            "this one.")
+            "and not this one, which they do not check. The other selectors refuse a negative value and NaN.")
         .def_readwrite("rho_afs",       &disp::TSolverParams::rho_afs,       "Shrinkage step size for AFS "
             "solver in (0, 1] (default 0.3).")
         .def_readwrite("ncgmp_variant", &disp::TSolverParams::ncgmp_variant, "NCGMP variant: 0 = LINE_SEARCH "

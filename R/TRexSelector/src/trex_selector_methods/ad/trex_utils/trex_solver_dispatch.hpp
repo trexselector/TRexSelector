@@ -114,7 +114,8 @@ using SolverTypeForTRex [[deprecated("Use TSolverType")]] = TSolverType;
  */
 struct TSolverParams {
     /** @brief L2 penalty for ENET-type solvers (default: 0.1, ignored by non-using solvers). T-Rex+GVS,
-     * T-Rex+SPCA and T-Rex+Tikhonov read the `lambda2` of their own control and not this one. */
+     * T-Rex+SPCA and T-Rex+Tikhonov read the `lambda2` of their own control and not this one, which they
+     * do not check. The other selectors refuse a negative value and NaN. */
     double lambda2 = 0.1;   //
     /** @brief Shrinkage step size for AFS solver in (0, 1] (default: 0.3, ignored by non-using solvers). */
     double rho_afs = 0.3;   //

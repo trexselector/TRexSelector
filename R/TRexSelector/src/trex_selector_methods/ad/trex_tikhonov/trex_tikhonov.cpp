@@ -57,6 +57,21 @@ namespace ms   = trex::ml_methods::model_selection;
 namespace {
 
 /**
+ * @brief The base part of a T-Rex+Tikhonov control, as the base selector checks it.
+ *
+ * @details The selector reads the `lambda2` of its own control and writes it into the solver parameters
+ *          of every run, so the field of the solver parameters holds its default here and is not checked.
+ *
+ * @param tikhonov_control The control.
+ * @return Its base part.
+ */
+tc::TRexControl prepare_tikhonov_base_control(const TRexTikhonovControl& tikhonov_control) {
+    tc::TRexControl base = tikhonov_control;
+    base.solver_params.lambda2 = disp::TSolverParams{}.lambda2;
+    return base;
+}
+
+/**
  * @brief Resolves the penalty matrix of a T-Rex+Tikhonov control and checks its own fields.
  *
  * @details Runs inside the base constructor, behind its checks and before X is standardized. Under
@@ -275,7 +290,7 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     TRexTikhonovControl           tikhonov_control
 ) :
     // The base part of the control: the base selector refuses a derived control as a whole
-    tc::TRexSelector(X, y, static_cast<const tc::TRexControl&>(tikhonov_control),
+    tc::TRexSelector(X, y, prepare_tikhonov_base_control(tikhonov_control),
                      [&tikhonov_control](const tc::TRexControl& base, std::size_t n, std::size_t p) {
                          resolve_and_validate_tikhonov_control(tikhonov_control, base, n, p);
                      },

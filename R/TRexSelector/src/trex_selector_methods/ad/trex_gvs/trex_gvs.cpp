@@ -91,6 +91,8 @@ static tc::TRexControl prepare_base_control(const TRexGVSControl& g)
 {
     tc::TRexControl q = g;   // the base part of the control
     q.use_memory_mapping = false;
+    // The selector reads the lambda2 of its own control, so the base does not check the one of the solvers
+    q.solver_params.lambda2 = disp::TSolverParams{}.lambda2;
     if (g.gvs_type == GVSType::IEN && q.solver_type == disp::TSolverType::TENET) {
         q.solver_type = disp::TSolverType::TIENET;
     }
