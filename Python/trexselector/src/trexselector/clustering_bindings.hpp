@@ -91,7 +91,7 @@ inline Eigen::MatrixXd py_agglomerative_cluster_mmap(
     std::optional<int> n_threads_opt = std::nullopt) {
     if (!use_memory_mapping) {
         throw std::invalid_argument("agglomerative_cluster: a memory-mapped matrix keeps its distances in "
-                                    "a memory-mapped file, so use_memory_mapping must be True");
+                                    "a memory-mapped file, so use_memory_mapping must be True.");
     }
     return trex_py::with_library_warnings([&]() {
         return agglomerative_cluster(data, method, metric, verbose,

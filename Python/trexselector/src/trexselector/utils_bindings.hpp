@@ -97,7 +97,7 @@ inline void require_no_live_view(
     const std::size_t n = MemmapViewCount::of(&matrix);
     if (n > 0) {
         throw py::buffer_error(
-            "MemoryMappedMatrix." + method + "(): " + std::to_string(n) +
+            "MemoryMappedMatrix: " + method + "(): " + std::to_string(n) +
             (n == 1 ? " view of to_numpy() is" : " views of to_numpy() are") +
             " still alive. Delete the views and the objects that hold them first.");
     }
@@ -124,16 +124,22 @@ inline std::ptrdiff_t mmap_index_value(const py::object& obj) {
  * @brief One index of a memory-mapped matrix as a range: an int or a slice of step 1.
  * @param obj      The index, an integer (negative: counted from the end) or a slice.
  * @param dim_size Size of the dimension.
+ * @param what     The dimension as the text of an error names it, "row" or "column".
+ * @param rows     Number of rows of the matrix, for the text of an error.
+ * @param cols     Number of columns of the matrix, for the text of an error.
  * @return The start and the count of the range.
  * @throws py::index_error for an int outside the dimension, py::value_error for a step other than 1,
  *         py::type_error for another object.
  */
-inline std::pair<std::size_t, std::size_t> mmap_index_range(const py::object& obj, std::size_t dim_size) {
+inline std::pair<std::size_t, std::size_t> mmap_index_range(const py::object& obj, std::size_t dim_size,
+                                                            const char* what, std::size_t rows, std::size_t cols) {
     if (is_mmap_index(obj)) {
         auto n = mmap_index_value(obj);
         if (n < 0) n += static_cast<std::ptrdiff_t>(dim_size);
         if (n < 0 || static_cast<std::size_t>(n) >= dim_size)
-            throw py::index_error("Index out of bounds");
+            throw py::index_error(
+                "MemoryMappedMatrix: the " + std::string(what) + " index " + std::string(py::str(obj)) +
+                " is out of bounds of the " + std::to_string(rows) + " x " + std::to_string(cols) + " matrix.");
         return {static_cast<std::size_t>(n), 1};
     }
     if (py::isinstance<py::slice>(obj)) {
@@ -141,10 +147,12 @@ inline std::pair<std::size_t, std::size_t> mmap_index_range(const py::object& ob
         py::cast<py::slice>(obj).compute(
             static_cast<py::ssize_t>(dim_size), &start, &stop, &step, &slicelen);
         if (step != 1)
-            throw py::value_error("Only step=1 slices are supported");
+            throw py::value_error("MemoryMappedMatrix: a slice must have the step 1. Got: step = " +
+                                  std::to_string(step));
         return {static_cast<std::size_t>(start), static_cast<std::size_t>(slicelen)};
     }
-    throw py::type_error("Each index must be an int or a slice");
+    throw py::type_error("MemoryMappedMatrix: an index must be an int or a slice. Got: an object of the type " +
+                         std::string(py::str(py::type::handle_of(obj).attr("__name__"))));
 }
 
 /**
@@ -239,14 +247,14 @@ inline void bind_utils_module(py::module& m) {
                  const py::array arr = np.attr("asarray")(data);
                  if (arr.ndim() != 2) {
                      throw py::value_error(
-                         "MemoryMappedMatrix.from_array(): data must be a 2D array, got " +
-                         std::to_string(arr.ndim()) + "D.");
+                         "MemoryMappedMatrix: from_array(): data must be a two-dimensional array. Got: ndim = " +
+                         std::to_string(arr.ndim()));
                  }
                  const std::string kind = py::str(arr.dtype().attr("kind"));
                  if (kind.find_first_of("biuf") == std::string::npos) {
                      throw py::type_error(
-                         "MemoryMappedMatrix.from_array(): data must hold real numbers, got the "
-                         "dtype " + std::string(py::str(arr.dtype())) + ".");
+                         "MemoryMappedMatrix: from_array(): data must hold real numbers. Got: dtype = " +
+                         std::string(py::str(arr.dtype())));
                  }
                  const auto rows = static_cast<Eigen::Index>(arr.shape(0));
                  const auto cols = static_cast<Eigen::Index>(arr.shape(1));
@@ -329,7 +337,8 @@ inline void bind_utils_module(py::module& m) {
 
                  py::buffer_info buf = values.request();
                  if (buf.ndim != 2)
-                     throw py::value_error("values must be a 2D array");
+                     throw py::value_error("MemoryMappedMatrix: write_block(): values must be a two-dimensional "
+                                           "array. Got: ndim = " + std::to_string(buf.ndim));
                  // the library checks the shape (ValueError), the bounds (IndexError), the mode
                  Eigen::Map<const Eigen::MatrixXd> src(
                      static_cast<const double*>(buf.ptr),
@@ -378,7 +387,8 @@ inline void bind_utils_module(py::module& m) {
         .def("__getitem__",
              [](const MemoryMappedMatrix<double>& self, const py::tuple& idx) -> py::object {
                  if (idx.size() != 2)
-                     throw py::index_error("Index must be a 2-element tuple (row, col)");
+                     throw py::index_error("MemoryMappedMatrix: the index must be a pair (row, column). Got: a "
+                                           "tuple of length " + std::to_string(idx.size()));
                  const py::object row_obj = idx[0];
                  const py::object col_obj = idx[1];
                  // Two integers read one element: the library checks the state and the upper bounds
@@ -390,14 +400,16 @@ inline void bind_utils_module(py::module& m) {
                      if (row < 0 || col < 0) {
                          throw py::index_error(
                              "MemoryMappedMatrix: element (" + std::string(py::str(row_obj)) + ", " +
-                             std::string(py::str(col_obj)) + ") out of bounds [" + std::to_string(self.rows()) +
-                             " x " + std::to_string(self.cols()) + "]");
+                             std::string(py::str(col_obj)) + ") is out of bounds of the " +
+                             std::to_string(self.rows()) + " x " + std::to_string(self.cols()) + " matrix.");
                      }
                      return py::float_(self(static_cast<std::size_t>(row), static_cast<std::size_t>(col)));
                  }
                  // A slice reads a block as a copy
-                 const auto [row_start, row_count] = mmap_index_range(row_obj, self.rows());
-                 const auto [col_start, col_count] = mmap_index_range(col_obj, self.cols());
+                 const auto [row_start, row_count] =
+                     mmap_index_range(row_obj, self.rows(), "row", self.rows(), self.cols());
+                 const auto [col_start, col_count] =
+                     mmap_index_range(col_obj, self.cols(), "column", self.rows(), self.cols());
                  const Eigen::MatrixXd block = self.get_map().block(
                      static_cast<Eigen::Index>(row_start), static_cast<Eigen::Index>(col_start),
                      static_cast<Eigen::Index>(row_count), static_cast<Eigen::Index>(col_count));
@@ -425,22 +437,26 @@ inline void bind_utils_module(py::module& m) {
                 py::array_t<double, py::array::f_style | py::array::forcecast> value) {
 
                  if (idx.size() != 2)
-                     throw py::index_error("Index must be a 2-element tuple (row, col)");
+                     throw py::index_error("MemoryMappedMatrix: the index must be a pair (row, column). Got: a "
+                                           "tuple of length " + std::to_string(idx.size()));
 
                  py::object row_obj = idx[0];
                  py::object col_obj = idx[1];
-                 auto [row_start, row_count] = mmap_index_range(row_obj, self.rows());
-                 auto [col_start, col_count] = mmap_index_range(col_obj, self.cols());
+                 auto [row_start, row_count] =
+                     mmap_index_range(row_obj, self.rows(), "row", self.rows(), self.cols());
+                 auto [col_start, col_count] =
+                     mmap_index_range(col_obj, self.cols(), "column", self.rows(), self.cols());
 
                  py::buffer_info buf = value.request();
                  if (buf.ndim != 2)
-                     throw py::value_error("value must be a 2D array");
+                     throw py::value_error("MemoryMappedMatrix: value must be a two-dimensional array. Got: "
+                                           "ndim = " + std::to_string(buf.ndim));
                  if (static_cast<std::size_t>(buf.shape[0]) != row_count ||
                      static_cast<std::size_t>(buf.shape[1]) != col_count)
                      throw py::value_error(
-                         "value shape (" + std::to_string(buf.shape[0]) + ", " +
-                         std::to_string(buf.shape[1]) + ") does not match slice dimensions (" +
-                         std::to_string(row_count) + ", " + std::to_string(col_count) + ")");
+                         "MemoryMappedMatrix: value is " + std::to_string(buf.shape[0]) + " x " +
+                         std::to_string(buf.shape[1]) + ", the block is " +
+                         std::to_string(row_count) + " x " + std::to_string(col_count));
 
                  Eigen::Map<const Eigen::MatrixXd> src(
                      static_cast<const double*>(buf.ptr),

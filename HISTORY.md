@@ -10,6 +10,30 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: The texts that the Python package writes itself follow the form of the library
+
+- Step 6d, second of three commits. His word of 2026-12-14 on the table REVIEW_6d_py.md: accepted. Of the
+  45 texts of the Python bindings and the Python code 19 change, and 26 stay (old names, texts that pass a
+  text of the library on, texts in the form already).
+- The texts of a memory-mapped matrix start with "MemoryMappedMatrix: " and name the index and the size:
+  "the row index 3 is out of bounds of the 3 x 4 matrix.", "a slice must have the step 1. Got: step = 2",
+  "the index must be a pair (row, column). Got: a tuple of length 3", "value is 2 x 3, the block is 2 x 2".
+  "2D array" became "two-dimensional array" with "Got: ndim = 3". A method keeps its name behind the class
+  ("MemoryMappedMatrix: close(): 1 view of to_numpy() is still alive.").
+- `TSolverOptions(foo=1)` is refused as the controls refuse an unknown keyword. The two texts for a missing
+  `tikhonov_control` became one helper that names the selector or the power rule. The print line of a
+  selector that can no longer run reads as two sentences, in R and Python alike.
+- Find of the run under -W error, not from 6d: test_old_names.py compared two files with
+  `open(...).read()` and left them open (a ResourceWarning). His word: cure it here, with `read_bytes()`.
+- Tests: the Python tests of the changed texts follow, and test_utils.py pins the index texts.
+- Round ar on the working tree of the three commits (2026-12-14, 16:40 to 17:30, build_2026-12-14e, logs in
+  notes/tools/platform/logs_round_ar_worktree_450c583d_2026-12-14), green on all eight steps: C++ 898 of 898
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,826 on macOS and
+  4,811 on Ubuntu without a failure, pytest 1,422 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds.
+
 #### Fix: A text that the R package writes itself names its owner, its bound and the value
 
 - Step 6d of the harmony fixes, first of three commits (notes/research/harmony_audit/step6/d/). His word of

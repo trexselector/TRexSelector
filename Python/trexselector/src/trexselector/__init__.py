@@ -63,10 +63,10 @@ from . import _pickling
 from . import _printing
 
 
-def _required_tikhonov_control():
+def _required_tikhonov_control(owner):
     """The Tikhonov selector and its power rule have no default control: it carries the penalty."""
-    raise ValueError("tikhonov_control is required (a TRexTikhonovControl; it carries the penalty matrix "
-                     "tikhonov_K or the penalty structure).")
+    raise ValueError(f"{owner}: tikhonov_control is required. Build a TRexTikhonovControl, which carries the "
+                     "penalty matrix or the penalty structure.")
 
 
 def _base_use(keyword: str) -> str:
@@ -616,9 +616,7 @@ class TRexTikhonovSelector(TRexSelector):
         self.y = np.asfortranarray(y, dtype=np.float64)
 
         if tikhonov_control is None:
-            raise ValueError(
-                "tikhonov_control is required (a TRexTikhonovControl; it "
-                "carries the penalty matrix tikhonov_K or the penalty structure).")
+            _required_tikhonov_control("TRexTikhonovSelector")
         # The core validates the control.
         self._selector: PyTRexTikhonovSelector = PyTRexTikhonovSelector(self.X, self.y, tikhonov_control)
 
@@ -747,7 +745,7 @@ def tikhonov_lambda2_power_rule(X: np.ndarray, y: np.ndarray,
     stays, and it runs quiet unless it passes ``verbose``.
     """
     if tikhonov_control is None:
-        _required_tikhonov_control()
+        _required_tikhonov_control("tikhonov_lambda2_power_rule")
     if rule_control is None:
         rule_control = Lambda2PowerRuleControl()
     X = _require_design(X)

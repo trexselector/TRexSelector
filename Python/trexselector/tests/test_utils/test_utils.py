@@ -77,12 +77,12 @@ def test_memmap_readonly_view_is_not_writable(tmp_path):
 
 
 def test_from_array_rejects_1d(tmp_path):
-    with pytest.raises(ValueError, match="must be a 2D array, got 1D"):
+    with pytest.raises(ValueError, match="must be a two-dimensional array. Got: ndim = 1"):
         MemoryMappedMatrix.from_array(np.array([1.0, 2.0]), str(tmp_path / "bad.bin"))
 
 
 def test_from_array_rejects_3d(tmp_path):
-    with pytest.raises(ValueError, match="must be a 2D array, got 3D"):
+    with pytest.raises(ValueError, match="must be a two-dimensional array. Got: ndim = 3"):
         MemoryMappedMatrix.from_array(np.ones((2, 3, 4)), str(tmp_path / "bad3d.bin"))
 
 
@@ -144,15 +144,23 @@ def test_memmap_reads_by_negative_indices_and_slices(tmp_path):
         _ = mmap[2**70, 0]
     with pytest.raises(IndexError):
         _ = mmap[np.int64(3), 0]
-    with pytest.raises(IndexError):
+    with pytest.raises(IndexError, match=re.escape("MemoryMappedMatrix: element (-4, 0) is out of bounds of the "
+                                                   "3 x 4 matrix.")):
         _ = mmap[-4, 0]
-    with pytest.raises(IndexError):
+    with pytest.raises(IndexError, match=re.escape("MemoryMappedMatrix: the row index 3 is out of bounds of the "
+                                                   "3 x 4 matrix.")):
         _ = mmap[3, :]
-    with pytest.raises(ValueError, match="step=1"):
+    with pytest.raises(IndexError, match=re.escape("MemoryMappedMatrix: the column index 4 is out of bounds")):
+        _ = mmap[0:1, 4]
+    with pytest.raises(ValueError, match=re.escape("MemoryMappedMatrix: a slice must have the step 1. Got: step = 2")):
         _ = mmap[::2, :]
+    with pytest.raises(TypeError, match=re.escape("MemoryMappedMatrix: an index must be an int or a slice. Got: an "
+                                                  "object of the type float")):
+        _ = mmap[0.5, :]
     with pytest.raises(TypeError):
         _ = mmap[0.5, 0]
-    with pytest.raises(IndexError):
+    with pytest.raises(IndexError, match=re.escape("MemoryMappedMatrix: the index must be a pair (row, column). "
+                                                   "Got: a tuple of length 3")):
         _ = mmap[0, 0, 0]
 
 
@@ -333,7 +341,7 @@ def test_from_array_refuses_what_is_no_real_matrix_with_entries(tmp_path):
         MemoryMappedMatrix.from_array(np.empty((0, 3)), filename)
     with pytest.raises(ValueError, match="the matrix has no entries"):
         MemoryMappedMatrix.from_array(np.empty((3, 0), dtype=np.float32), filename)
-    with pytest.raises(TypeError, match="data must hold real numbers, got the dtype complex128"):
+    with pytest.raises(TypeError, match="data must hold real numbers. Got: dtype = complex128"):
         MemoryMappedMatrix.from_array(np.ones((2, 2), dtype=complex), filename)
     with pytest.raises(TypeError, match="data must hold real numbers"):
         MemoryMappedMatrix.from_array(np.array([["a", "b"]]), filename)
@@ -422,9 +430,9 @@ def test_close_and_unlink_are_refused_while_a_view_is_alive(tmp_path):
     filename = str(tmp_path / "viewed.bin")
     m = MemoryMappedMatrix.from_array(np.arange(6.0).reshape(2, 3), filename)
     view = m.to_numpy()
-    with pytest.raises(BufferError, match=r"MemoryMappedMatrix\.close\(\): 1 view of to_numpy\(\) is still alive"):
+    with pytest.raises(BufferError, match=r"MemoryMappedMatrix: close\(\): 1 view of to_numpy\(\) is still alive"):
         m.close()
-    with pytest.raises(BufferError, match=r"MemoryMappedMatrix\.unlink\(\): 1 view of to_numpy\(\) is still alive"):
+    with pytest.raises(BufferError, match=r"MemoryMappedMatrix: unlink\(\): 1 view of to_numpy\(\) is still alive"):
         m.unlink()
     assert m.is_open()
     assert os.path.exists(filename)

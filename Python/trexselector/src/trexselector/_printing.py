@@ -18,7 +18,7 @@ SELECTOR_LABELS = {
 }
 
 NOT_RUN_YET = "Not run yet: call select()."
-NO_LONGER_RUNS = "No selection, and this selector can no longer run: construct a new one."
+NO_LONGER_RUNS = "No selection, and this selector can no longer run. Construct a new one."
 
 
 def selector_header(selector, shape, *parts: str) -> str:

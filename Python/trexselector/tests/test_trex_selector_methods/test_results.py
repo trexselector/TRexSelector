@@ -188,7 +188,7 @@ def test_the_print_of_a_result_shows_numbers_shapes_and_first_entries(records):
 
 
 WAITING = "Not run yet: call select()."
-SPENT = "No selection, and this selector can no longer run: construct a new one."
+SPENT = "No selection, and this selector can no longer run. Construct a new one."
 
 
 @pytest.mark.parametrize("name", list(FAMILY))

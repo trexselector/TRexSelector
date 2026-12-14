@@ -208,7 +208,7 @@ def test_numpy_to_memmap_takes_the_filename_first_and_returns_the_matrix(tmp_pat
     np.testing.assert_array_equal(m.to_numpy(), X)
     by_keyword = old(filename=str(tmp_path / "keywords.bin"), data=X)
     np.testing.assert_array_equal(by_keyword.to_numpy(), X)
-    with pytest.raises(ValueError, match="must be a 2D array"):
+    with pytest.raises(ValueError, match="must be a two-dimensional array"):
         old(str(tmp_path / "bad.bin"), np.array([1.0, 2.0]))
 
 
@@ -802,7 +802,7 @@ def test_old_keyword_of_save_and_load_of_a_tsolver(solver_data, tmp_path):
     first = solver()
     first.save(filename=new_file)
     _one_warning(lambda: first.save(filepath=old_file), "The argument filepath is deprecated. Use filename.")
-    assert open(new_file, "rb").read() == open(old_file, "rb").read()
+    assert (tmp_path / "new.bin").read_bytes() == (tmp_path / "old.bin").read_bytes()
 
     second = solver()
     _one_warning(lambda: second.load(filepath=old_file), "The argument filepath is deprecated. Use filename.")

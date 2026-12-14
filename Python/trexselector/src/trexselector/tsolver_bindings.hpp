@@ -761,7 +761,7 @@ inline void bind_solver_options(py::module& m) {
                 for (auto item : kwargs) {
                     const std::string key = py::str(item.first);
                     if (!py::hasattr(self, key.c_str())) {
-                        throw py::type_error("TSolverOptions: unknown option '" + key + "'");
+                        throw py::type_error("TSolverOptions() got an unexpected keyword argument '" + key + "'");
                     }
                     py::setattr(self, key.c_str(), item.second);
                 }
