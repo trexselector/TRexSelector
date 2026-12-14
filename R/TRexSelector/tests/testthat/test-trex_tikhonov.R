@@ -88,11 +88,12 @@ test_that("the pilot options are checked by the library when the pilot runs, not
                    1.5)
   # With the pilot (lambda2 < 0, the default) the selector refuses them with the texts of the library
   texts <- list(
-    list(pilot_K = 1, "TRexTikhonovSelector: pilot_K must be >= 2 (it is capped at K)."),
-    list(pilot_T = 0, "TRexTikhonovSelector: pilot_T must be >= 1."),
-    list(pilot_knee_tolerance = -1, "TRexTikhonovSelector: pilot_knee_tolerance must be >= 0."),
+    list(pilot_K = 1, "TRexTikhonovSelector: pilot_K must be >= 2. It is capped at K. Got: 1"),
+    list(pilot_T = 0, "TRexTikhonovSelector: pilot_T must be >= 1. Got: 0"),
+    list(pilot_knee_tolerance = -1, "TRexTikhonovSelector: pilot_knee_tolerance must be >= 0. Got: -1"),
     list(pilot_dummy_multiplier = 0,
-         "TRexTikhonovSelector: pilot_dummy_multiplier must be in [1, max_dummy_multiplier].")
+         paste0("TRexTikhonovSelector: pilot_dummy_multiplier must be in [1, max_dummy_multiplier]. Got: ",
+                "pilot_dummy_multiplier = 0, max_dummy_multiplier = 10"))
   )
   for (case in texts) {
     error <- tryCatch(do.call(build, case[1]), error = identity)

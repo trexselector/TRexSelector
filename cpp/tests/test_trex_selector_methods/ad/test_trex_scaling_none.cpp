@@ -602,7 +602,8 @@ TEST(ScalingNone, PrecenteredUnderNoneWarnsOnDataThatAreNotCentered) {
     };
     const RawDesign raw = syntheticDesign(60, 8);
     const std::string warned = construct(raw, true);
-    EXPECT_NE(warned.find("ScalingMode::NONE with precentered: 8 of 8 design columns and the response"),
+    EXPECT_NE(warned.find("TRexSelector: under ScalingMode::NONE with precentered = true, 8 of 8 design columns "
+                          "and the response are not centered"),
               std::string::npos) << warned;
     EXPECT_EQ(construct(prenormalized(raw), true).find("with precentered"), std::string::npos);
     EXPECT_EQ(construct(raw, false).find("with precentered"), std::string::npos);

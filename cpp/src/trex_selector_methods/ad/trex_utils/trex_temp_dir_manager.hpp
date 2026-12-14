@@ -123,8 +123,8 @@ public:
         fs::remove_all(path, ec);
 
         if (ec && throw_on_error) {
-            throw std::runtime_error("T-Rex selector (memory-mapped dummies): Failed to remove directory '" +
-                path + "': " + ec.message());
+            throw std::runtime_error("T-Rex selector (memory-mapped dummies): the directory '" + path +
+                                     "' could not be removed (" + ec.message() + ").");
         }
     }
 };

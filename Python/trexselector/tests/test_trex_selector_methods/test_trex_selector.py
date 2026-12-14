@@ -200,7 +200,8 @@ def test_lloop_strategy_variants(signal_data, warning_texts, strategy):
     sel, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, trex_control=ctrl))
     # SKIPL with the default budget and no stagnation stop says so (test_skipl_large_budget_without_stop_warns)
     skipl = strategy == trexselector.LLoopStrategy.SKIPL
-    assert ["lloop_strategy SKIPL" in t for t in texts] == ([True] if skipl else [])
+    assert [t.startswith("TRexSelector: lloop_strategy = SKIPL with max_dummy_multiplier >= 10") for t in texts] == (
+        [True] if skipl else [])
     res = sel.select()
     assert res is not None
 
@@ -221,7 +222,7 @@ def test_skipl_large_budget_without_stop_warns(signal_data, warning_texts, strat
     ctrl.tloop_stagnation_stop = stop
     ctrl.verbose = False
     _, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, trex_control=ctrl))
-    assert any("lloop_strategy SKIPL" in t for t in texts) == expected
+    assert any(t.startswith("TRexSelector: lloop_strategy = SKIPL") for t in texts) == expected
 
 
 # ---------------------------------------------------------------------------
@@ -250,10 +251,11 @@ def test_a_dummy_column_without_scale_is_named_with_its_base(warning_texts):
     ctrl.seed = 3
     ctrl.verbose = False
     _, texts = warning_texts(lambda: trexselector.TRexSelector(X, y, ctrl).select())
-    without_scale = [text for text in texts if "near-zero scale" in text]
+    without_scale = [text for text in texts if "scale near zero" in text]
     assert without_scale
     for text in without_scale:
-        assert re.search(r"are not normalized, the first is column [0-9]+ \(0-based\)\.", text), text
+        assert re.fullmatch(r"TRex data normalizer: [0-9]+ dummy column\(s\) have a scale near zero and are not "
+                            r"normalized\. The first is column [0-9]+ \(0-based\)\.( \([0-9]+ times\))?", text), text
 
 
 def test_dummy_uniform_runs(signal_data):
@@ -512,7 +514,8 @@ def test_normalize_design_reproduces_the_selector_preprocessing():
     np.testing.assert_allclose(z.params.X_scales, X.std(axis=0, ddof=1))
 
     # The columns of X have an L2 norm near sqrt(39), outside the band of the unit-L2 dummies
-    with pytest.warns(UserWarning, match=r"ScalingMode::NONE: 6 of 6 design columns have L2 norm outside \[0\.25, 4\]"):
+    with pytest.warns(UserWarning, match=r"^TRex data normalizer: under ScalingMode::NONE, 6 of 6 design columns "
+                                         r"have an L2 norm outside \[0\.25, 4\]"):
         none = trexselector.normalize_design(X, y, trexselector.ScalingMode.NONE)
     np.testing.assert_array_equal(none.X, X0)
     np.testing.assert_array_equal(none.y, y0)
@@ -530,7 +533,8 @@ def test_normalize_design_returns_the_copies_and_their_parameters():
     # X and y are writable views of the object, ready for a selector
     assert d.X.flags.writeable and d.X.flags.f_contiguous and d.y.flags.writeable
     assert d.X is not X and not np.shares_memory(d.X, X)
-    with pytest.raises(ValueError, match="X has 40 rows and y has 39 entries"):
+    with pytest.raises(ValueError, match=r"^normalize_design: y must have one entry per row of X\. Got: 39 "
+                                         r"entries and 40 rows\.$"):
         trexselector.normalize_design(X, y[:39])
 
 

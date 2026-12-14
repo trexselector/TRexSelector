@@ -64,7 +64,9 @@ constexpr double kNoneNormUpper = 4.0;
 Eigen::Index validate_X(const Eigen::Ref<const Eigen::MatrixXd>& X,
                         double eps,
                         ScalingMode mode,
-                        int n_threads) {
+                        int n_threads,
+                        const char* owner,
+                        const char* centering_reader) {
 
     const Eigen::Index p = X.cols();
     const Eigen::Index n = X.rows();
@@ -123,7 +125,7 @@ Eigen::Index validate_X(const Eigen::Ref<const Eigen::MatrixXd>& X,
 
     if (bad_col >= 0) {
         std::ostringstream msg;
-        msg << "TRex data normalizer: X(" << bad_row << ", " << bad_col
+        msg << owner << ": X(" << bad_row << ", " << bad_col
             << ") is not finite (NaN or Inf; 0-based indices). T-Rex needs a "
                "finite design matrix: clean or impute column " << bad_col
             << " before constructing the selector.";
@@ -132,18 +134,22 @@ Eigen::Index validate_X(const Eigen::Ref<const Eigen::MatrixXd>& X,
     if (dead_col >= 0) {
         std::ostringstream msg;
         if (mode == ScalingMode::NONE) {
-            msg << "TRex data normalizer: column " << dead_col
+            msg << owner << ": column " << dead_col
                 << " (0-based) of X has L2 norm " << dead_norm << " < eps " << eps
                 << " under ScalingMode::NONE (an all-zero column cannot be "
                    "selected): remove it from X.";
         } else {
-            msg << "TRex data normalizer: column " << dead_col
+            msg << owner << ": column " << dead_col
                 << " (0-based) of X is constant (centered "
                 << (mode == ScalingMode::ZSCORE ? "sample SD " : "L2 norm ")
                 << dead_norm << " < eps " << eps
-                << "). A constant predictor cannot be selected: remove it from "
-                   "X (an intercept is handled by centering; for an intercept-"
-                   "free dictionary with a constant atom use ScalingMode::NONE).";
+                << "). A constant predictor cannot be selected: remove it from X (";
+            if (centering_reader != nullptr) {
+                msg << centering_reader << " centers X in every scaling mode).";
+            } else {
+                msg << "an intercept is handled by centering; for an intercept-free dictionary with a "
+                       "constant atom use ScalingMode::NONE).";
+            }
         }
         throw std::invalid_argument(msg.str());
     }
@@ -156,7 +162,8 @@ void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
                            double eps,
                            bool verbose,
                            ScalingMode mode,
-                           int n_threads) {
+                           int n_threads,
+                           const char* owner) {
 
     (void)verbose;  // rejection is an exception; the NONE warning is not gated
 
@@ -172,10 +179,10 @@ void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
     // Pass 1 — validation on the untouched matrix (X is unmodified when an
     // exception leaves this function).
     // ---------------------------------------------------------------------
-    const Eigen::Index stray = validate_X(X, eps, mode, n_threads);
+    const Eigen::Index stray = validate_X(X, eps, mode, n_threads, owner);
     if (stray > 0) {
-        TREX_WARN("ScalingMode::NONE: " << stray << " of " << p
-                  << " design columns have L2 norm outside ["
+        TREX_WARN(owner << ": under ScalingMode::NONE, " << stray << " of " << p
+                  << " design columns have an L2 norm outside ["
                   << kNoneNormLower << ", " << kNoneNormUpper << "]. The dummy "
                   "blocks follow the unit-L2 standard, so a user-managed design "
                   "should be unit-L2-commensurate (for z-scored data use "
@@ -286,8 +293,8 @@ void center_and_l2_normalize_matrix(Eigen::Ref<Eigen::MatrixXd> M,
         M.col(j).array() /= scale_j;
     }
     if (without_scale > 0) {
-        TREX_WARN( "Warning: " << without_scale << " dummy column(s) have near-zero scale and are not "
-                  "normalized, the first is column " << first_without_scale << " (0-based)." );
+        TREX_WARN(kOwner << ": " << without_scale << " dummy column(s) have a scale near zero and are not "
+                  "normalized. The first is column " << first_without_scale << " (0-based).");
     }
 }
 
@@ -296,9 +303,7 @@ void center_y(Eigen::VectorXd& y, NormalizationParams& params, ScalingMode mode)
     const Eigen::Index row = first_non_finite(y);
     if (row >= 0) {
         std::ostringstream msg;
-        msg << "TRex data normalizer: y(" << row
-            << ") is not finite (NaN or Inf; 0-based index). T-Rex needs a "
-               "finite response vector.";
+        msg << kOwner << ": y(" << row << ") is not finite (NaN or Inf; 0-based index).";
         throw std::invalid_argument(msg.str());
     }
     if (mode == ScalingMode::NONE) {
@@ -320,7 +325,8 @@ NormalizedDesign normalize_design(const Eigen::Ref<const Eigen::MatrixXd>& X,
                                   ScalingMode scaling_mode, double eps, int n_threads) {
     if (X.rows() != y.size()) {
         std::ostringstream msg;
-        msg << "normalize_design: X has " << X.rows() << " rows and y has " << y.size() << " entries";
+        msg << "normalize_design: y must have one entry per row of X. Got: " << y.size() << " entries and "
+            << X.rows() << " rows.";
         throw std::invalid_argument(msg.str());
     }
     NormalizedDesign out;

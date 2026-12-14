@@ -8,7 +8,8 @@
  *        untouched, T-Rex+SPCA and the biobank screening refuse what their inner
  *        selectors would refuse inside select(), a solver of another selector is
  *        refused by every selector that cannot run it, the grid of T-Rex+DA has its
- *        bound, and the two composite selectors run once.
+ *        bound, the two composite selectors run once, and a check of the base names
+ *        the selector that was built.
  */
 // ===================================================================================
 
@@ -16,6 +17,7 @@
 
 #include <Eigen/Dense>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -32,6 +34,7 @@
 #include <trex_selector_methods/ad/trex_tikhonov/trex_tikhonov.hpp>
 #include <tsolvers/ad/solver_utils/buffer_registry.hpp>
 #include <utils/datageneration/utils_datagen.hpp>
+#include <utils/logging/logger.hpp>
 
 namespace trex::test::trex_selector_methods::ad::construction_checks {
 
@@ -231,8 +234,9 @@ TEST(ConstructionChecks, ADerivedSelectorRefusesItsOptionsBeforeXIsTouched) {
         Copy c(d);
         auto control = gvsControl();
         control.lloop_strategy = tc::LLoopStrategy::PERMUTATION;
-        EXPECT_TRUE(contains(refusal([&] { tg::TRexGVSSelector selector(c.X_map, c.y_map, control); }),
-                             "TRexGVSSelector: PERMUTATION and PERMUTATION_SEEDED"));
+        EXPECT_EQ(refusal([&] { tg::TRexGVSSelector selector(c.X_map, c.y_map, control); }),
+                  "TRexGVSSelector: lloop_strategy must be STANDARD, HCONCAT, SKIPL or SEEDED. Row permutations of "
+                  "one base dummy matrix cannot carry the covariance of the cluster dummies. Got: PERMUTATION");
         EXPECT_TRUE(c.untouched());
     }
     {
@@ -240,15 +244,17 @@ TEST(ConstructionChecks, ADerivedSelectorRefusesItsOptionsBeforeXIsTouched) {
         auto control = quiet<ts::TRexScreeningControl>();
         control.R_boot = 1;
         EXPECT_TRUE(contains(refusal([&] { ts::TRexScreeningSelector selector(c.X_map, c.y_map, control); }),
-                             "TRexScreeningSelector: R_boot must be at least 2"));
+                             "TRexScreeningSelector: R_boot must be >= 2"));
         EXPECT_TRUE(c.untouched());
     }
     {
         Copy c(d);
         auto control = quiet<ts::TRexScreeningControl>();
         control.lloop_strategy = tc::LLoopStrategy::HCONCAT;
-        EXPECT_TRUE(contains(refusal([&] { ts::TRexScreeningSelector selector(c.X_map, c.y_map, control); }),
-                             "TRexScreeningSelector: only the STANDARD, SEEDED"));
+        EXPECT_EQ(refusal([&] { ts::TRexScreeningSelector selector(c.X_map, c.y_map, control); }),
+                  "TRexScreeningSelector: lloop_strategy must be STANDARD, SEEDED, PERMUTATION or "
+                  "PERMUTATION_SEEDED. Screening runs a single pass at L = p and T = 1, and HCONCAT and SKIPL "
+                  "describe the growth of the L-loop. Got: HCONCAT");
         EXPECT_TRUE(c.untouched());
     }
     {
@@ -279,7 +285,7 @@ TEST(ConstructionChecks, TheBaseCheckComesBeforeTheCheckOfTheDerivedSelector) {
     da.K = 1;
     da.rho_thresh_da = 2.0;
     EXPECT_TRUE(contains(refusal([&] { tda::TRexDASelector selector(c.X_map, c.y_map, da); }),
-                         "Number of random experiments K must be >= 2"));
+                         "TRexDASelector: K must be >= 2"));
 
     auto gvs = gvsControl();
     gvs.max_inner_threads = 0;
@@ -330,12 +336,14 @@ TEST(ConstructionChecks, TheGridOfTRexDAHoldsAtMostPThresholds) {
         control.da_method = method;
         control.hc_grid_length = static_cast<std::size_t>(kP) + 1;
         EXPECT_EQ(refusal([&] { tda::TRexDASelector selector(c.X_map, c.y_map, control); }),
-                  "hc_grid_length must be between 1 and p = 20, or 0 for min(20, p). Got: 21");
+                  "TRexDASelector: hc_grid_length must be in [1, p], or 0 for min(20, p). Got: "
+                  "hc_grid_length = 21, p = 20");
         EXPECT_TRUE(c.untouched());
 
         control.hc_grid_length = 1000000;
         EXPECT_EQ(refusal([&] { tda::TRexDASelector selector(c.X_map, c.y_map, control); }),
-                  "hc_grid_length must be between 1 and p = 20, or 0 for min(20, p). Got: 1000000");
+                  "TRexDASelector: hc_grid_length must be in [1, p], or 0 for min(20, p). Got: "
+                  "hc_grid_length = 1000000, p = 20");
 
         for (const std::size_t length : {std::size_t{0}, std::size_t{1}, static_cast<std::size_t>(kP)}) {
             Copy ok(d);
@@ -351,7 +359,8 @@ TEST(ConstructionChecks, TheGridOfTRexDAHoldsAtMostPThresholds) {
         control.prior_groups = {pairs()};
         control.hc_grid_length = static_cast<std::size_t>(kP) + 1;
         EXPECT_EQ(refusal([&] { tda::TRexDASelector selector(c.X_map, c.y_map, control); }),
-                  "hc_grid_length must be between 1 and p = 20, or 0 for min(20, p). Got: 21");
+                  "TRexDASelector: hc_grid_length must be in [1, p], or 0 for min(20, p). Got: "
+                  "hc_grid_length = 21, p = 20");
         control.hc_grid_length = static_cast<std::size_t>(kP);
         EXPECT_NO_THROW({ tda::TRexDASelector selector(c.X_map, c.y_map, control); });
     }
@@ -396,7 +405,8 @@ TEST(ConstructionChecks, GvsChecksLambda2AndTheSizesOfItsCrossValidation) {
     for (const int folds : {1, static_cast<int>(kN) + 1}) {
         auto control = cv;
         control.cv_n_folds = folds;
-        EXPECT_EQ(refused(control), "TRexGVSSelector: cv_n_folds must be in [2, n]. Got: " + std::to_string(folds));
+        EXPECT_EQ(refused(control), "TRexGVSSelector: cv_n_folds must be in [2, n]. Got: cv_n_folds = " +
+                                        std::to_string(folds) + ", n = 100");
     }
     {
         auto control = cv;
@@ -410,7 +420,7 @@ TEST(ConstructionChecks, GvsChecksLambda2AndTheSizesOfItsCrossValidation) {
         control.cv_n_lambda2 = 0;
         EXPECT_EQ(refused(control),
                   "TRexGVSSelector: cv_n_lambda2 and cv_n_lambda1 must be >= 1 for the rules CV_1SE_IEN_CCD and "
-                  "CV_MIN_IEN_CCD. Got: 0 and 40");
+                  "CV_MIN_IEN_CCD. Got: cv_n_lambda2 = 0, cv_n_lambda1 = 40");
         control.cv_n_lambda2 = 100;
         control.cv_n_lambda = 0;
         Copy c(d);
@@ -444,20 +454,20 @@ TEST(ConstructionChecks, SpcaChecksItsControlAndTheDesignAtConstruction) {
     {
         auto control = spcaControl();
         control.K = 1;
-        EXPECT_EQ(refused(control), "Number of random experiments K must be >= 2. Got: 1");
+        EXPECT_EQ(refused(control), "TRexSPCASelector: K must be >= 2. Got: 1");
     }
     {
         auto control = spcaControl();
         control.max_inner_threads = 0;
-        EXPECT_EQ(refused(control), "max_inner_threads must be >= 1. Got: 0");
+        EXPECT_EQ(refused(control), "TRexSPCASelector: max_inner_threads must be >= 1. Got: 0");
         control.max_inner_threads = 1;
         control.max_outer_threads = 0;
-        EXPECT_EQ(refused(control), "max_outer_threads must be >= 1. Got: 0");
+        EXPECT_EQ(refused(control), "TRexSPCASelector: max_outer_threads must be >= 1. Got: 0");
     }
     {
         auto control = spcaControl();
         control.opt_thresh = kNaN;
-        EXPECT_TRUE(contains(refused(control), "Optimization threshold opt_thresh must be in [0, 1]"));
+        EXPECT_EQ(refused(control), "TRexSPCASelector: opt_thresh must be in [0, 1]. Got: NaN");
     }
     {
         auto control = spcaControl();
@@ -473,12 +483,13 @@ TEST(ConstructionChecks, SpcaChecksItsControlAndTheDesignAtConstruction) {
         auto control = spcaControl();
         control.lambda2 = -1.0;
         control.cv_n_folds = 1;
-        EXPECT_EQ(refused(control), "TRexSPCASelector: cv_n_folds must be in [2, n]. Got: 1");
+        EXPECT_EQ(refused(control), "TRexSPCASelector: cv_n_folds must be in [2, n]. Got: cv_n_folds = 1, n = 100");
     }
     {
         auto control = spcaControl();
         control.prior_groups = {0, 1, 2};
-        EXPECT_TRUE(contains(refused(control), "TRexSPCASelector: prior_groups length must equal p = 20"));
+        EXPECT_EQ(refused(control), "TRexSPCASelector: prior_groups must have one entry per predictor. Got: 3 "
+                                    "entries and 20 predictors.");
     }
 
     // The design: a non-finite entry and a constant column, in every scaling mode
@@ -490,14 +501,17 @@ TEST(ConstructionChecks, SpcaChecksItsControlAndTheDesignAtConstruction) {
             Copy c(d);
             c.X(3, 5) = kNaN;
             EXPECT_TRUE(contains(refusal([&] { tsp::TRexSPCASelector selector(c.X_map, control); }),
-                                 "X(3, 5) is not finite"));
+                                 "TRexSPCASelector: X(3, 5) is not finite"));
         }
         {
             Copy c(d);
             c.X.col(4).setConstant(2.5);
             const Eigen::MatrixXd before = c.X;
-            EXPECT_TRUE(contains(refusal([&] { tsp::TRexSPCASelector selector(c.X_map, control); }),
-                                 "column 4 (0-based) of X is constant"));
+            // The selector centers X in every mode, so the text never points to ScalingMode::NONE
+            const std::string text = refusal([&] { tsp::TRexSPCASelector selector(c.X_map, control); });
+            EXPECT_TRUE(contains(text, "TRexSPCASelector: column 4 (0-based) of X is constant")) << text;
+            EXPECT_TRUE(contains(text, "remove it from X (T-Rex+SPCA centers X in every scaling mode).")) << text;
+            EXPECT_FALSE(contains(text, "ScalingMode::NONE")) << text;
             EXPECT_TRUE(c.X == before);
         }
     }
@@ -527,9 +541,9 @@ TEST(ConstructionChecks, BiobankChecksItsControlAndTheDataAtConstruction) {
     {
         auto control = quiet<Control>();
         control.tFDR = 1.5;                  // read by the fallback run alone
-        EXPECT_TRUE(contains(refused(control), "Target FDR tFDR must be in [0, 1]"));
+        EXPECT_EQ(refused(control), "TRexBiobankScreeningSelector: tFDR must be in [0, 1]. Got: 1.5");
         control.tFDR = kNaN;
-        EXPECT_TRUE(contains(refused(control), "Target FDR tFDR must be in [0, 1]"));
+        EXPECT_EQ(refused(control), "TRexBiobankScreeningSelector: tFDR must be in [0, 1]. Got: NaN");
     }
     {
         const std::string bounds = "TRexBiobankScreeningSelector: the FDR bounds must satisfy 0 <= lower_bound_FDR "
@@ -555,22 +569,22 @@ TEST(ConstructionChecks, BiobankChecksItsControlAndTheDataAtConstruction) {
     {
         auto control = quiet<Control>();
         control.K = 1;
-        EXPECT_EQ(refused(control), "Number of random experiments K must be >= 2. Got: 1");
+        EXPECT_EQ(refused(control), "TRexBiobankScreeningSelector: K must be >= 2. Got: 1");
     }
     {
         auto control = quiet<Control>();
         control.max_inner_threads = 0;
-        EXPECT_EQ(refused(control), "max_inner_threads must be >= 1. Got: 0");
+        EXPECT_EQ(refused(control), "TRexBiobankScreeningSelector: max_inner_threads must be >= 1. Got: 0");
     }
     {
         auto control = quiet<Control>();
         control.max_dummy_multiplier = 0;    // pinned to 1 for the screening runs, read by the fallback
-        EXPECT_EQ(refused(control), "max_dummy_multiplier must be >= 1. Got: 0");
+        EXPECT_EQ(refused(control), "TRexBiobankScreeningSelector: max_dummy_multiplier must be >= 1. Got: 0");
     }
     {
         auto control = quiet<Control>();
         control.R_boot = 1;
-        EXPECT_EQ(refused(control), "TRexBiobankScreeningSelector: R_boot must be at least 2. Got: 1");
+        EXPECT_EQ(refused(control), "TRexBiobankScreeningSelector: R_boot must be >= 2. Got: 1");
     }
     {
         auto control = quiet<Control>();
@@ -584,23 +598,22 @@ TEST(ConstructionChecks, BiobankChecksItsControlAndTheDataAtConstruction) {
         Copy c(d);
         Eigen::VectorXd y_short = c.y.head(kN - 1);
         Eigen::Map<Eigen::VectorXd> y_map(y_short.data(), y_short.size());
-        EXPECT_TRUE(contains(refusal([&] { tb::TRexBiobankScreeningSelector selector(c.X_map, y_map, control); }),
-                             "Response vector y must have length equal to the number of rows in X"));
+        EXPECT_EQ(refusal([&] { tb::TRexBiobankScreeningSelector selector(c.X_map, y_map, control); }),
+                  "TRexBiobankScreeningSelector: y must have one entry per row of X. Got: 99 entries and 100 rows.");
         EXPECT_TRUE(c.untouched());
     }
     {
         Copy c(d);
         c.y(2) = kNaN;
         EXPECT_EQ(refusal([&] { tb::TRexBiobankScreeningSelector selector(c.X_map, c.y_map, control); }),
-                  "Response vector y contains NaN or Inf values.");
+                  "TRexBiobankScreeningSelector: y(2) is not finite (NaN or Inf; 0-based index).");
     }
     {
         Copy c(d);
         Eigen::MatrixXd Y = Eigen::MatrixXd::Ones(kN - 1, 2);
         Eigen::Map<Eigen::MatrixXd> Y_map(Y.data(), Y.rows(), Y.cols());
         EXPECT_EQ(refusal([&] { tb::TRexBiobankScreeningSelector selector(c.X_map, Y_map, control); }),
-                  "TRexBiobankScreeningSelector: the response matrix Y must have as many rows as X. "
-                  "Got Y.rows() = 99, X.rows() = 100");
+                  "TRexBiobankScreeningSelector: Y must have the rows of X. Got: 99 rows of Y and 100 rows of X.");
     }
     {
         Copy c(d);
@@ -610,8 +623,7 @@ TEST(ConstructionChecks, BiobankChecksItsControlAndTheDataAtConstruction) {
         Y(7, 1) = kInf;
         Eigen::Map<Eigen::MatrixXd> Y_map(Y.data(), Y.rows(), Y.cols());
         EXPECT_EQ(refusal([&] { tb::TRexBiobankScreeningSelector selector(c.X_map, Y_map, control); }),
-                  "TRexBiobankScreeningSelector: column 1 (0-based) of the response matrix Y contains NaN or "
-                  "Inf values.");
+                  "TRexBiobankScreeningSelector: Y(7, 1) is not finite (NaN or Inf; 0-based indices).");
     }
 
     // The design
@@ -619,14 +631,14 @@ TEST(ConstructionChecks, BiobankChecksItsControlAndTheDataAtConstruction) {
         Copy c(d);
         c.X(3, 5) = kInf;
         EXPECT_TRUE(contains(refusal([&] { tb::TRexBiobankScreeningSelector selector(c.X_map, c.y_map, control); }),
-                             "X(3, 5) is not finite"));
+                             "TRexBiobankScreeningSelector: X(3, 5) is not finite"));
     }
     {
         Copy c(d);
         c.X.col(4).setConstant(2.5);
         const Eigen::MatrixXd before = c.X;
         EXPECT_TRUE(contains(refusal([&] { tb::TRexBiobankScreeningSelector selector(c.X_map, c.y_map, control); }),
-                             "column 4 (0-based) of X is constant"));
+                             "TRexBiobankScreeningSelector: column 4 (0-based) of X is constant"));
         EXPECT_TRUE(c.X == before);
     }
 }
@@ -692,6 +704,145 @@ TEST(ConstructionChecks, TheBiobankScreeningRunsOnce) {
         EXPECT_EQ(text_of([&] { selector.select(); }), once);
         EXPECT_EQ(text_of([&] { selector.screen_phenotypes(); }), once);
     }
+}
+
+// ===================================================================================
+// The name in front of a base check
+// ===================================================================================
+
+/** @brief A check of the base names the selector that was built: the base control, a thread option, the
+ *  sizes, the response, the design and the claim on X read alike under the names of the five selectors
+ *  that share the base constructor. A warning of the control and the warning of the design carry the name as well. */
+TEST(ConstructionChecks, ABaseCheckNamesTheSelectorThatWasBuilt) {
+    const Data d;
+    // The checks of one selector: build(copy, y, control) constructs it
+    const auto check = [&](const std::string& who, const auto& control, const auto& build) {
+        SCOPED_TRACE(who);
+        const auto refused = [&](const auto& changed) {
+            Copy c(d);
+            const std::string text = refusal([&] { build(c, c.y_map, changed); });
+            EXPECT_TRUE(c.untouched()) << text;
+            return text;
+        };
+        {
+            auto changed = control;
+            changed.K = 1;
+            EXPECT_EQ(refused(changed), who + ": K must be >= 2. Got: 1");
+        }
+        {
+            auto changed = control;
+            changed.max_outer_threads = 0;
+            EXPECT_EQ(refused(changed), who + ": max_outer_threads must be >= 1. Got: 0");
+        }
+        {
+            auto changed = control;
+            changed.solver_params.rho_afs = 2.0;   // a field that no selector of the five resolves itself
+            EXPECT_EQ(refused(changed), who + ": rho_afs must be in [0, 1]. Got: 2");
+        }
+        {
+            auto changed = control;
+            changed.solver_params.tol = 0.0;
+            EXPECT_EQ(refused(changed), who + ": tol must be positive and finite. Got: 0");
+        }
+        {
+            Copy c(d);
+            Eigen::VectorXd y_short = c.y.head(kN - 1);
+            Eigen::Map<Eigen::VectorXd> y_map(y_short.data(), y_short.size());
+            EXPECT_EQ(refusal([&] { build(c, y_map, control); }),
+                      who + ": y must have one entry per row of X. Got: 99 entries and 100 rows.");
+            EXPECT_TRUE(c.untouched());
+        }
+        {
+            Copy c(d);
+            c.y(2) = kNaN;
+            EXPECT_EQ(refusal([&] { build(c, c.y_map, control); }),
+                      who + ": y(2) is not finite (NaN or Inf; 0-based index).");
+            EXPECT_TRUE(c.untouched());
+        }
+        {
+            Copy c(d);
+            c.X(3, 5) = kInf;
+            const std::string text = refusal([&] { build(c, c.y_map, control); });
+            EXPECT_EQ(text.rfind(who + ": X(3, 5) is not finite (NaN or Inf; 0-based indices).", 0), 0u) << text;
+            EXPECT_FALSE(bufreg::is_claimed(c.X.data()));
+        }
+        {
+            Copy c(d);
+            c.X.col(4).setConstant(2.5);
+            const std::string text = refusal([&] { build(c, c.y_map, control); });
+            EXPECT_EQ(text.rfind(who + ": column 4 (0-based) of X is constant", 0), 0u) << text;
+            EXPECT_FALSE(bufreg::is_claimed(c.X.data()));
+        }
+        {
+            // The claim on X, with the buffer held as a live selector or solver holds it
+            Copy c(d);
+            bufreg::claim_or_throw(c.X.data(), "held by the test");
+            std::string text = "no exception";
+            try {
+                build(c, c.y_map, control);
+            } catch (const std::logic_error& e) {
+                text = e.what();
+            }
+            bufreg::release(c.X.data());
+            EXPECT_EQ(text.rfind(who + ": the input matrix X is already held by another live T-Rex selector or "
+                                       "T-solver", 0), 0u) << text;
+            EXPECT_TRUE(c.X == c.X0);
+        }
+    };
+    check("TRexSelector", quiet<tc::TRexControl>(), [](Copy& c, auto& y, const tc::TRexControl& control) {
+        tc::TRexSelector selector(c.X_map, y, control);
+    });
+    check("TRexDASelector", quiet<tda::TRexDAControl>(), [](Copy& c, auto& y, const tda::TRexDAControl& control) {
+        tda::TRexDASelector selector(c.X_map, y, control);
+    });
+    check("TRexGVSSelector", gvsControl(), [](Copy& c, auto& y, const tg::TRexGVSControl& control) {
+        tg::TRexGVSSelector selector(c.X_map, y, control);
+    });
+    check("TRexScreeningSelector", quiet<ts::TRexScreeningControl>(),
+          [](Copy& c, auto& y, const ts::TRexScreeningControl& control) {
+              ts::TRexScreeningSelector selector(c.X_map, y, control);
+          });
+    check("TRexTikhonovSelector", tikhonovControl(), [](Copy& c, auto& y, const tt::TRexTikhonovControl& control) {
+        tt::TRexTikhonovSelector selector(c.X_map, y, control);
+    });
+
+    // The warnings: the number of them that start with the name of the selector and the piece
+    const auto warned = [&](const std::string& head, const auto& build) {
+        Copy c(d);
+        trex::utils::logging::ScopedWarningCollector collector;
+        build(c);
+        const std::vector<std::string> texts = collector.take();
+        return std::count_if(texts.begin(), texts.end(), [&](const std::string& text) {
+            return text.rfind(head, 0) == 0;
+        });
+    };
+    // A warning of the control: the stagnation stop switched off for a greedy solver
+    const std::string greedy = ": tloop_stagnation_stop is disabled for a greedy solver.";
+    EXPECT_EQ(warned("TRexSelector" + greedy, [](Copy& c) {
+        auto control = quiet<tc::TRexControl>();
+        control.solver_type = disp::TSolverType::TOMP;
+        control.tloop_stagnation_stop = false;
+        tc::TRexSelector selector(c.X_map, c.y_map, control);
+    }), 1);
+    EXPECT_EQ(warned("TRexDASelector" + greedy, [](Copy& c) {
+        auto control = quiet<tda::TRexDAControl>();
+        control.solver_type = disp::TSolverType::TOMP;
+        control.tloop_stagnation_stop = false;
+        tda::TRexDASelector selector(c.X_map, c.y_map, control);
+    }), 1);
+    // A warning of the design: under NONE the raw columns are far off the unit L2 norm of the dummies
+    const std::string off_scale = ": under ScalingMode::NONE, 20 of 20 design columns have an L2 norm outside [";
+    namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
+    EXPECT_EQ(warned("TRexSelector" + off_scale, [](Copy& c) {
+        auto control = quiet<tc::TRexControl>();
+        control.scaling_mode = dn::ScalingMode::NONE;
+        tc::TRexSelector selector(c.X_map, c.y_map, control);
+    }), 1);
+    EXPECT_EQ(warned("TRexGVSSelector" + off_scale, [](Copy& c) {
+        auto control = gvsControl();
+        control.scaling_mode = dn::ScalingMode::NONE;
+        tg::TRexGVSSelector selector(c.X_map, c.y_map, control);
+    }), 1);
 }
 
 } // namespace trex::test::trex_selector_methods::ad::construction_checks

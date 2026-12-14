@@ -29,6 +29,9 @@
 #include <stdexcept>
 #include <string>
 
+// project includes
+#include <utils/number_text.hpp>
+
 // ===================================================================================
 
 // Embedded into namespace trex::trex_selector_methods::ad::utils::da_window
@@ -66,13 +69,13 @@ inline bool is_corr_coef(double corr_coef) noexcept {
 inline std::size_t ar1_half_width(double corr_coef, double rho_thresh, std::size_t p) {
     if (!(rho_thresh >= 0.0 && rho_thresh < 1.0)) {
         throw std::invalid_argument(
-            "AR(1) window: the threshold must be in [0, 1). Got: " +
-             std::to_string(rho_thresh));
+            "AR(1) window: rho_thresh must be in [0, 1). Got: " + ::trex::utils::text::number(rho_thresh));
     }
 
     const double rho_abs = std::abs(corr_coef);
     if (!(rho_abs >= 0.0)) {
-        throw std::invalid_argument("AR(1) window: the coefficient is not a number.");
+        throw std::invalid_argument(
+            "AR(1) window: corr_coef must be a number. Got: " + ::trex::utils::text::number(corr_coef));
     }
 
     // Every lag reaches the threshold: full window.

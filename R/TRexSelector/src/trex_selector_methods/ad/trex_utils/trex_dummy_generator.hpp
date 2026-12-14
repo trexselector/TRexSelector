@@ -129,7 +129,7 @@ public:
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
             throw std::invalid_argument(
-                "T-Rex selector (dummy generator): n_threads must be >= 1.");
+                "T-Rex selector (dummy generator): n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
         n_threads_ = n_threads;
     }
@@ -307,8 +307,9 @@ public:
             // i.i.d. column-offset expansion).
             if (existing_cols % cluster_layer_cols_ != 0) {
                 throw std::invalid_argument(
-                    "T-Rex selector (dummy generator): existing_cols must be a "
-                    "multiple of the layer width p in cluster mode.");
+                    "T-Rex selector (dummy generator): existing_cols must be a multiple of the layer width p in "
+                    "cluster mode. Got: existing_cols = " + std::to_string(existing_cols) + ", p = " +
+                    std::to_string(cluster_layer_cols_));
             }
             cluster_generate_into(target, experiment_k, /*l_tag=*/0,
                                 existing_cols / cluster_layer_cols_);
@@ -403,13 +404,12 @@ public:
 
         if (!base_initialized_) {
             throw std::logic_error(
-                "T-Rex selector (dummy generator): base dummies not initialized");
+                "T-Rex selector (dummy generator): the base dummies are not initialized.");
         }
         if (static_cast<std::size_t>(base_dummies_perm_.cols()) != num_dummies) {
             throw std::invalid_argument(
-                "T-Rex selector (dummy generator): size mismatch, expected "
-                + std::to_string(num_dummies) + " cols, got "
-                + std::to_string(base_dummies_perm_.cols()));
+                "T-Rex selector (dummy generator): the base dummy matrix must have " + std::to_string(num_dummies) +
+                " columns. Got: " + std::to_string(base_dummies_perm_.cols()));
         }
 
         if (k == 0) {
@@ -520,8 +520,8 @@ public:
     const Eigen::MatrixXd& get_stored(std::size_t k) const {
         if (k >= stored_dummies_.size()) {
             throw std::out_of_range(
-                "T-Rex selector (dummy generator): k=" + std::to_string(k)
-                + " >= stored size " + std::to_string(stored_dummies_.size()));
+                "T-Rex selector (dummy generator): k must be below the number of stored dummy matrices. Got: k = " +
+                std::to_string(k) + ", stored = " + std::to_string(stored_dummies_.size()));
         }
         return stored_dummies_[k];
     }
@@ -602,16 +602,16 @@ public:
     {
         if (clusters_list.size() != cholesky_lower_list.size()) {
             throw std::invalid_argument(
-                "T-Rex selector (dummy generator): clusters_list and "
-                "cholesky_lower_list must have equal length.");
+                "T-Rex selector (dummy generator): clusters_list and cholesky_lower_list must have equal length. "
+                "Got: " + std::to_string(clusters_list.size()) + " and " +
+                std::to_string(cholesky_lower_list.size()));
         }
         std::size_t total = 0;
         for (const auto& cols : clusters_list) total += cols.size();
         if (total != layer_cols) {
             throw std::invalid_argument(
-                "T-Rex selector (dummy generator): cluster sizes sum to "
-                + std::to_string(total) + " but layer_cols = "
-                + std::to_string(layer_cols) + ".");
+                "T-Rex selector (dummy generator): the cluster sizes must sum to layer_cols. Got: sum = " +
+                std::to_string(total) + ", layer_cols = " + std::to_string(layer_cols));
         }
 
         cluster_cols_       = std::move(clusters_list);
@@ -679,7 +679,7 @@ public:
 
         if (!base_initialized_) {
             throw std::logic_error(
-                "T-Rex selector (dummy generator): base dummies not initialized");
+                "T-Rex selector (dummy generator): the base dummies are not initialized.");
         }
         if (cluster_mode_) {
             // Defense in depth: the initial base draw already throws in
@@ -721,13 +721,12 @@ public:
 
         if (!base_initialized_) {
             throw std::logic_error(
-                "T-Rex selector (dummy generator): base dummies not initialized");
+                "T-Rex selector (dummy generator): the base dummies are not initialized.");
         }
         if (static_cast<std::size_t>(base_dummies_perm_.cols()) != num_dummies) {
             throw std::invalid_argument(
-                "T-Rex selector (dummy generator): size mismatch, expected "
-                + std::to_string(num_dummies) + " cols, got "
-                + std::to_string(base_dummies_perm_.cols()));
+                "T-Rex selector (dummy generator): the base dummy matrix must have " + std::to_string(num_dummies) +
+                " columns. Got: " + std::to_string(base_dummies_perm_.cols()));
         }
 
         // Experiment 0: use base directly
@@ -980,26 +979,23 @@ private:
 
         if (static_cast<std::size_t>(target.rows()) != n_) {
             throw std::invalid_argument(
-                "T-Rex selector (dummy generator): target rows "
-                + std::to_string(target.rows()) + " != n = "
-                + std::to_string(n_) + ".");
+                "T-Rex selector (dummy generator): target must have n rows. Got: " + std::to_string(target.rows()) +
+                " rows, n = " + std::to_string(n_));
         }
         const std::size_t total_cols =
             static_cast<std::size_t>(target.cols());
         if (cluster_layer_cols_ == 0 ||
             total_cols % cluster_layer_cols_ != 0) {
             throw std::invalid_argument(
-                "T-Rex selector (dummy generator): target cols "
-                + std::to_string(total_cols) + " is not a multiple of the "
-                "layer width p = " + std::to_string(cluster_layer_cols_)
-                + ".");
+                "T-Rex selector (dummy generator): the columns of target must be a multiple of the layer width p. "
+                "Got: " + std::to_string(total_cols) + " columns, p = " + std::to_string(cluster_layer_cols_));
         }
         const std::size_t LL = total_cols / cluster_layer_cols_;
         if (l_tag > 0 && first_layer > 0) {
             throw std::logic_error(
-                "T-Rex selector (dummy generator): the fresh-per-"
-                "iteration scheme (l_tag > 0) regenerates all layers; "
-                "first_layer must be 0.");
+                "T-Rex selector (dummy generator): first_layer must be 0 when l_tag > 0, because the fresh-per-"
+                "iteration scheme regenerates all layers. Got: first_layer = " + std::to_string(first_layer) +
+                ", l_tag = " + std::to_string(l_tag));
         }
 
         const auto n_idx = static_cast<Eigen::Index>(n_);

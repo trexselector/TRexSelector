@@ -80,6 +80,21 @@
   where 2.0.3 named the inner solver ("TLASSO: "). Inside `$load()` one refusal still names the inner solver
   behind the tag, the one of a file that was written with another C++ standard library. A solver that ends
   its path early says so in one sentence that closes with "so the path ends here.".
+* The texts of the selectors follow the same form. A check that the selectors share names the selector that
+  was built: `trex_gvs_selector()` stops with "TRexGVSSelector: K must be >= 2. Got: 1", where 2.0.3 said
+  "Number of random experiments K must be >= 2. Got: 1" for every selector. The checks of `X` and `y` carry
+  the name as well, such as "TRexDASelector: X[4, 6] is not finite (NaN or Inf). ...". A response of another
+  length stops with "TRexSelector: y must have one entry per row of X. Got: 39 entries and 40 rows.", and a
+  response that is not finite names its first such entry ("y[3] is not finite (NaN or Inf)."). One condition
+  has one text across the selectors, such as the linkage ("hc_linkage must be SINGLE, COMPLETE, AVERAGE or
+  WPGMA.") and a strategy that a selector does not run, whose text closes with the name of the strategy
+  ("Got: PERMUTATION"). A bound of a control ends with its value, for example "TRexTikhonovSelector: pilot_T
+  must be >= 1. Got: 0". The warnings of a control start with the name of the selector and no longer with
+  "[TRexSelector Warning]". So does the warning for design columns off the unit scale under
+  `scaling_mode = "NONE"`, which starts with "TRex data normalizer: " from `trex_normalize_design()`, as the
+  warning for dummy columns without a scale does.
+  The text for a constant column of `trex_spca_selector()` says that T-Rex+SPCA centers `X` in every scaling
+  mode, where it pointed to the scaling mode `"NONE"`. Code that matches an error text of 2.0.3 has to follow.
 * The help of the sixteen T-solver classes describes each solver in a few sentences: what it computes, its
   penalty and options, and what a user has to know. The C++ library and the Python package carry the same
   text. The help named T-NCGMP a "gradient" pursuit, and it is the norm-corrective generalized matching

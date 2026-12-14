@@ -702,7 +702,7 @@ def test_the_tolerance_of_a_selector_is_positive_and_finite(tol):
     X, y = _data()
     control = tsn.TRexControl(K=5, verbose=False)
     control.solver_params.tol = tol
-    with pytest.raises(ValueError, match="tol must be positive and finite. Got: "):
+    with pytest.raises(ValueError, match="^TRexSelector: tol must be positive and finite. Got: "):
         tsn.TRexSelector(X.copy(order="F"), y.copy(), control)
 
 

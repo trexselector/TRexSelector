@@ -82,7 +82,8 @@ TRexScreeningSelector::TRexScreeningSelector(
 ) : tc::TRexSelector(X, y, prepare_screening_base_control(screening_control),
                      [&screening_control](const tc::TRexControl&, std::size_t, std::size_t p) {
                          validate_screening_control(screening_control, p, "TRexScreeningSelector");
-                     }),
+                     },
+                     "TRexScreeningSelector"),
     screening_control_(std::move(screening_control))
 {
 }
@@ -121,20 +122,16 @@ void validate_screening_control(const TRexScreeningControl& screening_control, s
             break;  // Supported
         default:
             throw std::invalid_argument(
-                who + "only the STANDARD, SEEDED, "
-                "PERMUTATION, and PERMUTATION_SEEDED dummy strategies are "
-                "supported (HCONCAT / SKIPL describe L-loop growth, which "
-                "screening does not have: it runs a single pass at L = p, "
-                "T = 1). Got lloop_strategy = "
-                + std::to_string(static_cast<int>(screening_control.lloop_strategy)));
+                who + "lloop_strategy must be STANDARD, SEEDED, PERMUTATION or PERMUTATION_SEEDED. Screening runs a "
+                "single pass at L = p and T = 1, and HCONCAT and SKIPL describe the growth of the L-loop. Got: " +
+                tc::lloop_strategy_name(screening_control.lloop_strategy));
     }
 
     // Written so that a NaN fails the check as well.
     const double rho_thresh = screening_control.rho_thresh_da;
     if (!(rho_thresh >= 0.0 && rho_thresh <= 1.0)) {
         throw std::invalid_argument(
-            who + "rho_thresh_da must be in [0, 1]. Got: " +
-            std::to_string(rho_thresh));
+            who + "rho_thresh_da must be in [0, 1]. Got: " + ::trex::utils::text::number(rho_thresh));
     }
 
     // TREX_DA_AR1 and TREX_DA_NN: a threshold of 1 leaves no lag for the window.
@@ -143,8 +140,8 @@ void validate_screening_control(const TRexScreeningControl& screening_control, s
         screening_control.screening_method == ScreeningMethod::TREX_DA_NN;
     if (uses_window && rho_thresh >= 1.0) {
         throw std::invalid_argument(
-            who + "rho_thresh_da must be in [0, 1) for TREX_DA_AR1 and "
-            "TREX_DA_NN. Got: " + std::to_string(rho_thresh));
+            who + "rho_thresh_da must be in [0, 1) for screening_method = TREX_DA_AR1 and TREX_DA_NN. Got: " +
+            ::trex::utils::text::number(rho_thresh));
     }
 
     // TREX_DA_BLOCK_EQUI: the block sizes divide p by n_blocks.
@@ -152,24 +149,21 @@ void validate_screening_control(const TRexScreeningControl& screening_control, s
     if (screening_control.screening_method == ScreeningMethod::TREX_DA_BLOCK_EQUI &&
         (n_blocks < 1 || n_blocks > p)) {
         throw std::invalid_argument(
-            who + "n_blocks must be in [1, p] for TREX_DA_BLOCK_EQUI. Got: " +
-            std::to_string(n_blocks) + " with p = " + std::to_string(p));
+            who + "n_blocks must be in [1, p] for screening_method = TREX_DA_BLOCK_EQUI. Got: n_blocks = " +
+            std::to_string(n_blocks) + ", p = " + std::to_string(p));
     }
 
     // The standard error of the bootstrap needs two resamples.
     if (screening_control.R_boot < 2) {
         throw std::invalid_argument(
-            who + "R_boot must be at least 2. Got: " +
-            std::to_string(screening_control.R_boot));
+            who + "R_boot must be >= 2. Got: " + std::to_string(screening_control.R_boot));
     }
 
     // The grid over the confidence level advances by this step. Written so
     // that a NaN fails the check as well.
     const double step = screening_control.ci_grid_step;
     if (!(step > 0.0 && step <= 1.0)) {
-        throw std::invalid_argument(
-            who + "ci_grid_step must be in (0, 1]. Got: " +
-            std::to_string(step));
+        throw std::invalid_argument(who + "ci_grid_step must be in (0, 1]. Got: " + ::trex::utils::text::number(step));
     }
 }
 
@@ -398,8 +392,7 @@ er::ExperimentResults TRexScreeningSelector::run_screening_experiments() {
         }
         default:
             // validate_screening_control() at construction prevents reaching here
-            throw std::logic_error(
-                "TRexScreeningSelector: unreachable strategy branch.");
+            throw std::logic_error("TRexScreeningSelector: unsupported L-loop strategy.");
     }
 
     // Build ExperimentRunnerConfig: T=1, L=p, no warm-start, beta collection on
@@ -595,10 +588,9 @@ void TRexScreeningSelector::apply_dependency_aware_adjustment(Eigen::VectorXd& P
     double rho = screening_control_.corr_coef;
     bool estimate = (rho == tc::AUTO_ESTIMATE_CORRELATION);
     if (!estimate && !dw::is_corr_coef(rho)) {
-        TREX_WARN("[TRexScreeningSelector Warning] corr_coef = " << rho
-            << " is not a correlation coefficient in [-1, 1]. The coefficient is "
-               "estimated from the data instead (set corr_coef to -2 to request the "
-               "estimate).");
+        TREX_WARN("TRexScreeningSelector: corr_coef = " << ::trex::utils::text::number(rho)
+            << " is not a correlation coefficient in [-1, 1], so the coefficient is estimated from the data. "
+               "Set corr_coef = -2 to request the estimate.");
         estimate = true;
     }
     if (estimate) {
@@ -615,7 +607,7 @@ void TRexScreeningSelector::apply_dependency_aware_adjustment(Eigen::VectorXd& P
                 break;
             default:
                 throw std::logic_error(
-                    "TRexScreeningSelector: invalid method for DA adjustment.");
+                    "TRexScreeningSelector: screening_method has no dependency-aware adjustment.");
         }
     }
     screening_result_.corr_coef_used = rho;
@@ -637,7 +629,7 @@ void TRexScreeningSelector::apply_dependency_aware_adjustment(Eigen::VectorXd& P
                 return compute_da_nn_delta(Phi, rho);
             default:
                 throw std::logic_error(
-                    "TRexScreeningSelector: unreachable DA variant.");
+                    "TRexScreeningSelector: screening_method has no dependency-aware adjustment.");
         }
     }();
 

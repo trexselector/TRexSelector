@@ -350,8 +350,8 @@ private:
         // Validate that K dummies are stored
         if (!dummy_gen_.has_stored(cfg.K)) {
             throw std::logic_error(
-                "T-Rex selector (experiment runner): DummyGenerator does not have "
-                + std::to_string(cfg.K) + " stored dummy matrices"
+                "T-Rex selector (experiment runner): the dummy generator does not hold the " +
+                std::to_string(cfg.K) + " stored dummy matrices of the run."
             );
         }
 
@@ -549,7 +549,7 @@ private:
 
         if (!memmap_mgr_->is_initialized()) {
             throw std::logic_error(
-                "T-Rex selector (experiment runner): MemmapManager not initialized");
+                "T-Rex selector (experiment runner): the memory-mapped dummy files are not initialized.");
         }
 
         std::vector<ExperimentSummary> summaries(cfg.K);

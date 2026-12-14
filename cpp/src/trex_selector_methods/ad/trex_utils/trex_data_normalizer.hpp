@@ -104,6 +104,10 @@ struct NormalizationParams {
 
 // ===========================================================
 
+/** @brief The owner in the texts of a direct call of this building block. A selector passes its
+ *  own name. */
+inline constexpr const char* kOwner = "TRex data normalizer";
+
 /**
  * @brief Checks a design without writing into it: the first pass of center_and_l2_normalize_X().
  *
@@ -116,6 +120,11 @@ struct NormalizationParams {
  * @param eps Dead-column threshold on the working L2 norm.
  * @param mode Column scaling convention.
  * @param n_threads Thread budget of the column pass.
+ * @param owner The head of the texts: the name of the selector that reads the design, kOwner for a
+ *        direct call.
+ * @param centering_reader Public words for a caller that centers X in every scaling mode, such as
+ *        "T-Rex+SPCA". The text of a constant column then says so and does not point to
+ *        ScalingMode::NONE. Null for a caller that follows the scaling mode.
  *
  * @return Under ScalingMode::NONE the number of columns whose raw L2 norm
  *         leaves [0.25, 4], otherwise 0. The caller decides on the warning.
@@ -125,7 +134,9 @@ struct NormalizationParams {
 Eigen::Index validate_X(const Eigen::Ref<const Eigen::MatrixXd>& X,
                         double eps = std::numeric_limits<double>::epsilon(),
                         ScalingMode mode = ScalingMode::L2,
-                        int n_threads = ::trex::utils::openmp::get_num_threads());
+                        int n_threads = ::trex::utils::openmp::get_num_threads(),
+                        const char* owner = kOwner,
+                        const char* centering_reader = nullptr);
 
 /**
  * @brief Centers and L2-normalizes columns of X in-place (the user's design).
@@ -158,6 +169,7 @@ Eigen::Index validate_X(const Eigen::Ref<const Eigen::MatrixXd>& X,
  *             sample SD (n-1) instead of the L2 norm; NONE leaves X as is.
  * @param n_threads Thread budget of the column pass; the library's default
  *                  budget unless given.
+ * @param owner The head of the texts and of the warning, as in validate_X().
  *
  * @throws std::invalid_argument on a non-finite entry or a dead column.
  */
@@ -166,7 +178,8 @@ void center_and_l2_normalize_X(Eigen::Ref<Eigen::MatrixXd> X,
                            double eps = std::numeric_limits<double>::epsilon(),
                            bool verbose = false,
                            ScalingMode mode = ScalingMode::L2,
-                           int n_threads = ::trex::utils::openmp::get_num_threads());
+                           int n_threads = ::trex::utils::openmp::get_num_threads(),
+                           const char* owner = kOwner);
 
 /**
  * @brief Center and L2-normalize an arbitrary matrix in-place (e.g., dummy block D).

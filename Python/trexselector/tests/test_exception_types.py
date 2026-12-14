@@ -86,8 +86,14 @@ def test_a_wrong_state_raises_runtime_error(tmp_path):
     # X held by another live selector
     X3, _, y3 = _data(seed=6)
     first = tsn.TRexSelector(X3, y3, _quiet(tsn.TRexControl))
-    with pytest.raises(RuntimeError, match="already held by another live"):
+    with pytest.raises(RuntimeError, match="^TRexSelector: the input matrix X is already held by another live"):
         tsn.TRexSelector(X3, y3, _quiet(tsn.TRexControl))
+    first.restore()
+    # the claim names the selector that was built
+    gvs = _quiet(tsn.TRexGVSControl, lambda2=1.0)
+    first = tsn.TRexGVSSelector(X3, y3, gvs)
+    with pytest.raises(RuntimeError, match="^TRexGVSSelector: the input matrix X is already held by another live"):
+        tsn.TRexGVSSelector(X3, y3, gvs)
     first.restore()
 
     # the pilot without its rule
@@ -96,7 +102,7 @@ def test_a_wrong_state_raises_runtime_error(tmp_path):
     tikhonov = tsn.TRexTikhonovSelector(X4, y4, _quiet(
         tsn.TRexTikhonovControl, penalty_structure=tsn.TikhonovPenaltyStructure.GROUP_CENTERING,
         prior_groups=groups, lambda2=1.0))
-    with pytest.raises(RuntimeError, match="run_pilot_only.*requires lambda2 < 0"):
+    with pytest.raises(RuntimeError, match=r"^TRexTikhonovSelector: run_pilot_only\(\): the pilot needs lambda2 < 0"):
         tikhonov.run_pilot_only()
     tikhonov.restore()
 

@@ -308,7 +308,7 @@ test_that("SKIPL with a large budget warns only without the stagnation stop", {
     ctrl <- trex_control(solver_type = "TLARS", K = 3, lloop_strategy = strategy,
                          max_dummy_multiplier = multiplier, tloop_stagnation_stop = stop)
     out <- warning_texts(trex_selector(X, y, trex_control = modifyList(ctrl, list(verbose = FALSE)))$select())
-    any(grepl("lloop_strategy SKIPL", out, fixed = TRUE))
+    any(startsWith(out, "TRexSelector: lloop_strategy = SKIPL with max_dummy_multiplier >= 10"))
   }
   expect_true(warns("SKIPL", 10))
   expect_false(warns("SKIPL", 5))
@@ -705,12 +705,12 @@ test_that("the tolerance is positive and finite, and a NaN is refused where a ra
   y <- Gauss_data$y
   for (tol in c(0, -1e-6, NaN, Inf)) {
     expect_error(trex_selector(X, y, trex_control(tol = tol, verbose = FALSE)),
-                 "tol must be positive and finite. Got: ", fixed = TRUE)
+                 "TRexSelector: tol must be positive and finite. Got: ", fixed = TRUE)
   }
   expect_error(trex_selector(X, y, trex_control(opt_thresh = NaN, verbose = FALSE)),
-               "opt_thresh must be in [0, 1]. Got: nan", fixed = TRUE)
+               "TRexSelector: opt_thresh must be in [0, 1]. Got: NaN", fixed = TRUE)
   expect_error(trex_selector(X, y, trex_control(lambda2 = NaN, verbose = FALSE)),
-               "lambda2 must be >= 0.0. Got: nan", fixed = TRUE)
+               "TRexSelector: lambda2 must be >= 0. Got: NaN", fixed = TRUE)
 })
 
 test_that("a count with a fraction is refused and not cut off, a whole number in double storage runs", {
@@ -810,7 +810,7 @@ test_that("R hands a value on and the library refuses it where it reads it, with
   y <- as.numeric(X[, 1] * 3 + X[, 2] * 2 + rnorm(40))
   refusal <- function(code) tryCatch(code, error = identity)
   quiet <- list(K = 3, seed = 2, verbose = FALSE)
-  linkage <- "unsupported linkage method. Supported: Single, Complete, Average, WPGMA."
+  linkage <- "hc_linkage must be SINGLE, COMPLETE, AVERAGE or WPGMA."
 
   # The linkage: every linkage of the library is a name, and a selector refuses the ones it cannot use
   expect_identical(trex_da_control(hc_linkage = "ward")$hc_linkage, "WARD")
@@ -826,6 +826,7 @@ test_that("R hands a value on and the library refuses it where it reads it, with
   bt <- do.call(trex_da_control, c(quiet, da_method = "BT", hc_linkage = "WARD"))
   error <- refusal(trex_da_selector(X + 0, y, bt))
   expect_identical(class(error)[1], "std::invalid_argument")
+  expect_identical(conditionMessage(error), paste0("TRexDASelector: ", linkage))
   expect_true(trex_da_selector(X + 0, y, do.call(trex_da_control, c(quiet, da_method = "AR1", hc_linkage = "WARD")))
               $can_select())
   expect_error(trex_gvs_control(hc_linkage = "MEDIUM"), "hc_linkage must be one of", fixed = TRUE)
@@ -836,7 +837,8 @@ test_that("R hands a value on and the library refuses it where it reads it, with
                                                              c(quiet, n_blocks = 0,
                                                                screening_method = "TREX_DA_BLOCK_EQUI"))))
   expect_identical(conditionMessage(error),
-                   "TRexScreeningSelector: n_blocks must be in [1, p] for TREX_DA_BLOCK_EQUI. Got: 0 with p = 8")
+                   paste0("TRexScreeningSelector: n_blocks must be in [1, p] for screening_method = ",
+                          "TREX_DA_BLOCK_EQUI. Got: n_blocks = 0, p = 8"))
   expect_error(trex_screening_selector(X + 0, y, do.call(trex_screening_control, c(quiet, n_blocks = -1))),
                "n_blocks must be a count of 0 or more. Got: -1", fixed = TRUE)
 

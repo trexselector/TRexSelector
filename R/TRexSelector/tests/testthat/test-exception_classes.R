@@ -45,7 +45,7 @@ test_that("an error of the C++ library carries no call of an internal function",
   }
   # The printed form starts with "Error :" and names no function
   shown <- try(trex_selector(d$X, d$y, trex_control(K = 1, verbose = FALSE)), silent = TRUE)
-  expect_match(as.character(shown), "^Error : Number of random experiments K must be >= 2")
+  expect_match(as.character(shown), "^Error : TRexSelector: K must be >= 2\\. Got: 1")
 })
 
 
@@ -92,7 +92,7 @@ test_that("an error whose positions R rewrites keeps the C++ class of the librar
     list(text = "column 3 of X is constant", build = function() {
       trex_gvs_selector(X_const, d$y, trex_gvs_control(K = 4, lambda2 = 1, verbose = FALSE))
     }),
-    list(text = "column 2 of the response matrix Y contains NaN or Inf values", build = function() {
+    list(text = "TRexBiobankScreeningSelector: Y[8, 2] is not finite (NaN or Inf).", build = function() {
       trex_biobank_screening_selector(d$X + 0, Y_nan, trex_biobank_screening_control(K = 4))
     })
   )

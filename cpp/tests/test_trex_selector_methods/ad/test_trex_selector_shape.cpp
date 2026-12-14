@@ -255,7 +255,7 @@ TEST(SelectorShape, ANaNAndAToleranceOutsideItsRangeAreRefused) {
             tc::TRexSelector selector(c.X_map, c.y_map, control);
             FAIL() << "expected std::invalid_argument";
         } catch (const std::invalid_argument& e) {
-            EXPECT_EQ(std::string(e.what()).rfind("tol must be positive and finite. Got: ", 0), 0u) << e.what();
+            EXPECT_STREQ(e.what(), "TRexSelector: tol must be positive and finite. Got: 0");
         }
     }
     {

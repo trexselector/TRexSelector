@@ -17,7 +17,8 @@ test_that("TRexGVSSelector instantiation and dimensional validation work", {
   y_bad <- rnorm(n + 10)
   expect_error(
     trex_gvs_selector(X, y_bad, gvs_control = trex_gvs_control(gvs_type = "EN", verbose = FALSE)),
-    "length equal to the number of rows"
+    sprintf("TRexGVSSelector: y must have one entry per row of X. Got: %d entries and %d rows.", n + 10L, n),
+    fixed = TRUE
   )
 
   # 3. Degenerate feature matrix dimensions (n=0 or p=0)
@@ -25,7 +26,7 @@ test_that("TRexGVSSelector instantiation and dimensional validation work", {
   y_empty <- numeric(0)
   expect_error(
     trex_gvs_selector(X_empty, y_empty, gvs_control = trex_gvs_control(gvs_type = "EN", verbose = FALSE)),
-    "non-zero dimensions"
+    sprintf("TRexGVSSelector: X must have at least one row and one column. Got: 0 x %d", p), fixed = TRUE
   )
 
   # 4. Non-finite values in the response vector (NaN or Inf)
@@ -33,7 +34,7 @@ test_that("TRexGVSSelector instantiation and dimensional validation work", {
   y_na[1] <- NA
   expect_error(
     trex_gvs_selector(X, y_na, gvs_control = trex_gvs_control(gvs_type = "EN", verbose = FALSE)),
-    "NaN or Inf values"
+    "TRexGVSSelector: y[1] is not finite (NaN or Inf).", fixed = TRUE
   )
 
 })
@@ -113,7 +114,7 @@ test_that("TRexGVSSelector correctly guards against invalid parameters", {
   expect_error(
     trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN",
                                                            lloop_strategy = "PERMUTATION", verbose = FALSE)),
-    "are not supported"
+    "TRexGVSSelector: lloop_strategy must be STANDARD, HCONCAT, SKIPL or SEEDED.", fixed = TRUE
   )
 
   # Invalid Hierarchical Control Parameters
@@ -586,7 +587,9 @@ test_that("TRexGVSSelector refuses the permutation strategies and reads SEEDED a
     s$selected_var
   }
   for (strategy in c("PERMUTATION", "PERMUTATION_SEEDED")) {
-    expect_error(run(strategy), "PERMUTATION and PERMUTATION_SEEDED", fixed = TRUE)
+    expect_error(run(strategy), "TRexGVSSelector: lloop_strategy must be STANDARD, HCONCAT, SKIPL or SEEDED.",
+                 fixed = TRUE)
+    expect_error(run(strategy), paste0("cluster dummies. Got: ", strategy), fixed = TRUE)
   }
   expect_identical(run("SEEDED"), run("STANDARD"))
 })

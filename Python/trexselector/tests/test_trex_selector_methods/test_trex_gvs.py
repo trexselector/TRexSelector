@@ -203,10 +203,10 @@ def test_gvs_en_refuses_a_solver_outside_the_elastic_net(signal_data, solver):
     X, y, n, p = signal_data
     X0 = X.copy(order="F")
     ctrl = _fast(_gvs(trexselector.GVSType.EN), getattr(trexselector.TSolverType, solver))
-    with pytest.raises(ValueError, match="gvs_type = EN requires solver_type"):
+    with pytest.raises(ValueError, match="^TRexGVSSelector: solver_type must be TENET .* for gvs_type = EN"):
         ctrl.verbose = False
         trexselector.TRexGVSSelector(X, y, ctrl)
-    with pytest.raises(ValueError, match="gvs_type = EN requires solver_type"):
+    with pytest.raises(ValueError, match="^TRexGVSSelector: solver_type must be TENET .* for gvs_type = EN"):
         ctrl.seed = 1
         ctrl.verbose = False
         trexselector.gvs_lambda2_power_rule(X, y, ctrl, trexselector.Lambda2PowerRuleControl(grid=[0.0, 1.0]))
@@ -231,10 +231,10 @@ def test_gvs_ien_refuses_a_solver_outside_its_family(signal_data, solver):
     """IEN: solver_type has to name TIENET or TIENET_AUG, or be the default TENET, as in C++."""
     X, y, n, p = signal_data
     ctrl = _fast(_gvs(trexselector.GVSType.IEN), getattr(trexselector.TSolverType, solver))
-    with pytest.raises(ValueError, match="gvs_type = IEN requires solver_type"):
+    with pytest.raises(ValueError, match="^TRexGVSSelector: solver_type must be TIENET .* for gvs_type = IEN"):
         ctrl.verbose = False
         trexselector.TRexGVSSelector(X, y, ctrl)
-    with pytest.raises(ValueError, match="gvs_type = IEN requires solver_type"):
+    with pytest.raises(ValueError, match="^TRexGVSSelector: solver_type must be TIENET .* for gvs_type = IEN"):
         ctrl.seed = 1
         ctrl.verbose = False
         trexselector.gvs_lambda2_power_rule(X, y, ctrl, trexselector.Lambda2PowerRuleControl(grid=[0.0, 1.0]))
@@ -376,7 +376,7 @@ def test_lambda2_method_ien_tuner_rejected_on_en_track(signal_data):
     gvs_ctrl = trexselector.TRexGVSControl()
     gvs_ctrl.gvs_type = trexselector.GVSType.EN
     gvs_ctrl.lambda2_method = trexselector.GVSLambda2Method.CV_1SE_IEN_CCD
-    with pytest.raises(ValueError, match="requires gvs_type = IEN"):
+    with pytest.raises(ValueError, match="^TRexGVSSelector: lambda2_method must be CV_1SE_CCD, .* gvs_type = IEN"):
         gvs_ctrl.verbose = False
         trexselector.TRexGVSSelector(X, y, gvs_ctrl)
 
@@ -480,7 +480,7 @@ def test_gvs_refuses_the_permutation_strategies(signal_data, strategy):
     X, y, n, p = signal_data
     ctrl = _fast()
     ctrl.lloop_strategy = getattr(trexselector.LLoopStrategy, strategy)
-    with pytest.raises(ValueError, match="PERMUTATION and PERMUTATION_SEEDED"):
+    with pytest.raises(ValueError, match=f"^TRexGVSSelector: lloop_strategy must be STANDARD, .* Got: {strategy}$"):
         ctrl.verbose = False
         sel = trexselector.TRexGVSSelector(X, y, ctrl)
         sel.select()

@@ -200,7 +200,7 @@ def test_da_rejects_ward_linkage(signal_data, fast):
     X, y, n, p = signal_data
     da_ctrl = trexselector.TRexDAControl()
     da_ctrl.hc_linkage = LinkageMethod.WARD
-    with pytest.raises(Exception, match="Unsupported linkage method"):
+    with pytest.raises(ValueError, match=r"^TRexDASelector: hc_linkage must be SINGLE, COMPLETE, AVERAGE or WPGMA\.$"):
         selector_control = fast(da_ctrl)
         selector_control.verbose = False
         sel = trexselector.TRexDASelector(X, y, selector_control)
@@ -289,7 +289,7 @@ def test_da_prior_groups_rejects_negative_labels(signal_data):
     da_ctrl = trexselector.TRexDAControl()
     da_ctrl.da_method = trexselector.DAMethod.PRIOR_GROUPS
     da_ctrl.prior_groups = [[-1] + [i % 4 for i in range(p - 1)]]
-    with pytest.raises(ValueError, match="non-negative"):
+    with pytest.raises(ValueError, match=r"^TRexDASelector: the labels of prior_groups must be >= 0\. Got: -1$"):
         da_ctrl.verbose = False
         trexselector.TRexDASelector(X, y, da_ctrl).select()
 
@@ -299,7 +299,7 @@ def test_da_prior_groups_method_needs_groups(signal_data):
     X, y, n, p = signal_data
     da_ctrl = trexselector.TRexDAControl()
     da_ctrl.da_method = trexselector.DAMethod.PRIOR_GROUPS
-    with pytest.raises(ValueError, match="requires prior_groups"):
+    with pytest.raises(ValueError, match="^TRexDASelector: da_method = PRIOR_GROUPS needs prior_groups"):
         da_ctrl.verbose = False
         trexselector.TRexDASelector(X, y, da_ctrl)
 

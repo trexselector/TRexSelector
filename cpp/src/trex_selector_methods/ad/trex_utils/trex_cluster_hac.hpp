@@ -95,7 +95,7 @@ inline std::vector<hac::MergeStep> run_corr_hac(
                 MapType, CorrDist, hac::LinkageMethod::WPGMA>(X, /*use_memory_mapping=*/false, verbose);
         default:
             throw std::logic_error(
-                "T-Rex selector (dummy clustering): unsupported linkage method.");
+                "T-Rex selector (dummy clustering): hc_linkage must be SINGLE, COMPLETE, AVERAGE or WPGMA.");
     }
 }
 

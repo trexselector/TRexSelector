@@ -324,7 +324,7 @@ test_that("an error without a position passes unchanged", {
   set.seed(7)
   X <- matrix(rnorm(40 * 12), 40, 12)
   expect_error(trex_selector(X, rnorm(40),
-                             trex_control(tFDR = 2, verbose = FALSE)), "Target FDR tFDR must be in [0, 1]",
+                             trex_control(tFDR = 2, verbose = FALSE)), "TRexSelector: tFDR must be in [0, 1]. Got: 2",
                fixed = TRUE)
 })
 

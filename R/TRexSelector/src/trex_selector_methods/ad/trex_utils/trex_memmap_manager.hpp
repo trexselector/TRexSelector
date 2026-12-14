@@ -164,7 +164,8 @@ public:
 
         if (idx >= D_memmaps_.size() || !D_memmaps_[idx]) {
             throw std::out_of_range(
-                "T-Rex selector (memory-mapped dummies): Invalid map index or uninitialized matrix.");
+                "T-Rex selector (memory-mapped dummies): the index of a dummy matrix must be below " +
+                std::to_string(D_memmaps_.size()) + " and its file initialized. Got: " + std::to_string(idx));
         }
 
         return Eigen::Map<Eigen::MatrixXd>(
@@ -191,7 +192,8 @@ public:
         std::size_t idx = shared_ ? 0 : k;
         if (idx >= D_memmaps_.size() || !D_memmaps_[idx]) {
             throw std::out_of_range(
-                "T-Rex selector (memory-mapped dummies): Invalid map index or uninitialized matrix.");
+                "T-Rex selector (memory-mapped dummies): the index of a dummy matrix must be below " +
+                std::to_string(D_memmaps_.size()) + " and its file initialized. Got: " + std::to_string(idx));
         }
         D_memmaps_[idx]->release_residency();
     }

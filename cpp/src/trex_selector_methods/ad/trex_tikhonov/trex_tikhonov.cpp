@@ -87,8 +87,8 @@ void resolve_and_validate_tikhonov_control(TRexTikhonovControl& tikhonov_control
         // when absent.
         if (tikhonov_control.prior_groups.empty()) {
             throw std::invalid_argument(
-                "TRexTikhonovSelector: penalty_structure = GROUP_CENTERING "
-                "requires prior_groups (they define K_GC).");
+                "TRexTikhonovSelector: penalty_structure = GROUP_CENTERING needs prior_groups, which define "
+                "the centering matrix.");
         }
         cdum::validate_prior_groups(tikhonov_control.prior_groups, p,
                                   "TRexTikhonovSelector");
@@ -132,15 +132,15 @@ void resolve_and_validate_tikhonov_control(TRexTikhonovControl& tikhonov_control
     if (tikhonov_control.tikhonov_K.nonZeros() == 0 &&
         !zero_K_from_singleton_groups) {
         throw std::invalid_argument(
-            "TRexTikhonovSelector: tikhonov_K is empty; supply a p x p PSD "
-            "penalty matrix (e.g. via gamma_to_K()).");
+            "TRexTikhonovSelector: tikhonov_K must not be empty. Supply a p x p positive semi-definite "
+            "penalty matrix, for example through gamma_to_K().");
     }
     if (tikhonov_control.tikhonov_K.rows() != p_idx ||
         tikhonov_control.tikhonov_K.cols() != p_idx) {
         throw std::invalid_argument(
-            "TRexTikhonovSelector: tikhonov_K must be p x p "
-            "(p = X.cols(); finiteness, symmetry, and PSD are enforced by "
-            "the solver constructors).");
+            "TRexTikhonovSelector: tikhonov_K must be p x p. Got: " +
+            std::to_string(tikhonov_control.tikhonov_K.rows()) + " x " +
+            std::to_string(tikhonov_control.tikhonov_K.cols()) + ", p = " + std::to_string(p));
     }
     tikhonov_control.tikhonov_K.makeCompressed();
 
@@ -172,10 +172,10 @@ void resolve_and_validate_tikhonov_control(TRexTikhonovControl& tikhonov_control
             case tc::LLoopStrategy::PERMUTATION:
             case tc::LLoopStrategy::PERMUTATION_SEEDED:
                 throw std::invalid_argument(
-                    "TRexTikhonovSelector: the PERMUTATION-family L-loop "
-                    "strategies cannot carry cluster-MVN dummies; choose "
-                    "STANDARD, HCONCAT, SKIPL, or SEEDED, or set "
-                    "cluster_dummies = false.");
+                    std::string("TRexTikhonovSelector: lloop_strategy must be STANDARD, HCONCAT, SKIPL or "
+                                "SEEDED when cluster_dummies = true. Row permutations of one base dummy "
+                                "matrix cannot carry the covariance of the cluster dummies. Got: ") +
+                    tc::lloop_strategy_name(base.lloop_strategy));
             default:
                 break;
         }
@@ -186,7 +186,7 @@ void resolve_and_validate_tikhonov_control(TRexTikhonovControl& tikhonov_control
             if (!(tikhonov_control.corr_max >= 0.0 && tikhonov_control.corr_max <= 1.0)) {
                 throw std::invalid_argument(
                     "TRexTikhonovSelector: corr_max must be in [0, 1]. Got: " +
-                    std::to_string(tikhonov_control.corr_max));
+                    ::trex::utils::text::number(tikhonov_control.corr_max));
             }
             const hac::LinkageMethod linkage = tikhonov_control.hc_linkage;
             if (linkage != hac::LinkageMethod::SINGLE &&
@@ -194,8 +194,7 @@ void resolve_and_validate_tikhonov_control(TRexTikhonovControl& tikhonov_control
                 linkage != hac::LinkageMethod::AVERAGE &&
                 linkage != hac::LinkageMethod::WPGMA) {
                 throw std::invalid_argument(
-                    "TRexTikhonovSelector: unsupported linkage method. "
-                    "Supported: Single, Complete, Average, WPGMA.");
+                    "TRexTikhonovSelector: hc_linkage must be SINGLE, COMPLETE, AVERAGE or WPGMA.");
             }
         }
     }
@@ -205,43 +204,47 @@ void resolve_and_validate_tikhonov_control(TRexTikhonovControl& tikhonov_control
         (void)validate_lambda2_grid(tikhonov_control.pilot_grid);
         if (tikhonov_control.pilot_K < 2) {
             throw std::invalid_argument(
-                "TRexTikhonovSelector: pilot_K must be >= 2 (it is capped at "
-                "K).");
+                "TRexTikhonovSelector: pilot_K must be >= 2. It is capped at K. Got: " +
+                std::to_string(tikhonov_control.pilot_K));
         }
         if (tikhonov_control.pilot_dummy_multiplier < 1 ||
             tikhonov_control.pilot_dummy_multiplier > base.max_dummy_multiplier) {
             throw std::invalid_argument(
-                "TRexTikhonovSelector: pilot_dummy_multiplier must be in "
-                "[1, max_dummy_multiplier].");
+                "TRexTikhonovSelector: pilot_dummy_multiplier must be in [1, max_dummy_multiplier]. Got: "
+                "pilot_dummy_multiplier = " + std::to_string(tikhonov_control.pilot_dummy_multiplier) +
+                ", max_dummy_multiplier = " + std::to_string(base.max_dummy_multiplier));
         }
         if (tikhonov_control.pilot_T < 1) {
             throw std::invalid_argument(
-                "TRexTikhonovSelector: pilot_T must be >= 1.");
+                "TRexTikhonovSelector: pilot_T must be >= 1. Got: " + std::to_string(tikhonov_control.pilot_T));
         }
         if (!(tikhonov_control.pilot_knee_tolerance >= 0.0)) {
             throw std::invalid_argument(
-                "TRexTikhonovSelector: pilot_knee_tolerance must be >= 0.");
+                "TRexTikhonovSelector: pilot_knee_tolerance must be >= 0. Got: " +
+                ::trex::utils::text::number(tikhonov_control.pilot_knee_tolerance));
         }
         if (tikhonov_control.pilot_statistic == PilotStatistic::GROUP_MAJORITY) {
             if (tikhonov_control.prior_groups.size() != static_cast<std::size_t>(p)) {
                 throw std::invalid_argument(
-                    "TRexTikhonovSelector: PilotStatistic::GROUP_MAJORITY reads "
-                    "the pilot count per group and needs prior_groups (one id "
-                    "per predictor).");
+                    "TRexTikhonovSelector: pilot_statistic = GROUP_MAJORITY reads the pilot count per group, "
+                    "so prior_groups must have one entry per predictor. Got: " +
+                    std::to_string(tikhonov_control.prior_groups.size()) + " entries and " +
+                    std::to_string(p) + " predictors.");
             }
             if (!(tikhonov_control.pilot_group_fraction > 0.0 &&
                   tikhonov_control.pilot_group_fraction <= 1.0)) {
                 throw std::invalid_argument(
-                    "TRexTikhonovSelector: pilot_group_fraction must be in (0, 1].");
+                    "TRexTikhonovSelector: pilot_group_fraction must be in (0, 1]. Got: " +
+                    ::trex::utils::text::number(tikhonov_control.pilot_group_fraction));
             }
         }
         if (tikhonov_control.pilot_shared_dummies &&
             (base.lloop_strategy == tc::LLoopStrategy::PERMUTATION ||
              base.lloop_strategy == tc::LLoopStrategy::PERMUTATION_SEEDED)) {
             throw std::invalid_argument(
-                "TRexTikhonovSelector: pilot_shared_dummies has no first "
-                "block to share under the PERMUTATION family; use the "
-                "independent pilot dummies (default).");
+                "TRexTikhonovSelector: pilot_shared_dummies = true has no first block to share under "
+                "lloop_strategy = PERMUTATION or PERMUTATION_SEEDED. Use the independent pilot dummies, "
+                "which are the default.");
         }
     }
 
@@ -249,9 +252,8 @@ void resolve_and_validate_tikhonov_control(TRexTikhonovControl& tikhonov_control
     // Support cap of the IEN-geometry tuner: any finite value (<= 0 disables).
     if (!std::isfinite(tikhonov_control.cv_dfmax_ratio)) {
         throw std::invalid_argument(
-            "TRexTikhonovSelector: cv_dfmax_ratio must be finite (<= 0 "
-            "disables the support cap). Got: " +
-            std::to_string(tikhonov_control.cv_dfmax_ratio));
+            "TRexTikhonovSelector: cv_dfmax_ratio must be finite. A value <= 0 switches the support cap "
+            "off. Got: " + ::trex::utils::text::number(tikhonov_control.cv_dfmax_ratio));
     }
     // The sizes a cross-validation rule needs, checked here so that the
     // error does not come from the tuner in the middle of select().
@@ -276,7 +278,8 @@ TRexTikhonovSelector::TRexTikhonovSelector(
     tc::TRexSelector(X, y, static_cast<const tc::TRexControl&>(tikhonov_control),
                      [&tikhonov_control](const tc::TRexControl& base, std::size_t n, std::size_t p) {
                          resolve_and_validate_tikhonov_control(tikhonov_control, base, n, p);
-                     }),
+                     },
+                     "TRexTikhonovSelector"),
     tikhonov_control_(std::move(tikhonov_control))
 {
     // ---- CV fold seed (mirrors TRexGVSSelector) ---------------------------
@@ -746,7 +749,7 @@ double TRexTikhonovSelector::run_lambda2_pilot() {
 const Lambda2PilotResult& TRexTikhonovSelector::run_pilot_only() {
     if (!pilot_requested()) {
         throw std::logic_error(
-            "TRexTikhonovSelector: run_pilot_only(): requires lambda2 < 0 and "
+            "TRexTikhonovSelector: run_pilot_only(): the pilot needs lambda2 < 0 and "
             "lambda2_method = PILOT_KNEE.");
     }
     begin_run();

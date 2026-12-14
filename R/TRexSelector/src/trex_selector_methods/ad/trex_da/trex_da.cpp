@@ -66,6 +66,9 @@ tc::TRexControl with_dependency_aware_band(tc::TRexControl ctrl) {
  */
 void resolve_and_validate_da_control(TRexDAControl& da_control, std::size_t p) {
 
+    const std::string who = "TRexDASelector: ";
+    using ::trex::utils::text::number;
+
     // Prior groups override method
     if (!da_control.prior_groups.empty()) {
         da_control.da_method = DAMethod::PRIOR_GROUPS;
@@ -76,23 +79,21 @@ void resolve_and_validate_da_control(TRexDAControl& da_control, std::size_t p) {
     if (da_control.da_method == DAMethod::PRIOR_GROUPS &&
         da_control.prior_groups.empty()) {
         throw std::invalid_argument(
-            "The method PRIOR_GROUPS requires prior_groups. The selector sets "
-            "the method itself when prior_groups is supplied.");
+            who + "da_method = PRIOR_GROUPS needs prior_groups. The selector sets the method itself when "
+            "prior_groups is supplied.");
     }
 
     if (!da_control.prior_groups.empty()) {
         for (const auto& level : da_control.prior_groups) {
             if (level.size() != p) {
                 throw std::invalid_argument(
-                    "Each prior_groups level must have length p = " +
-                    std::to_string(p) +
-                    ". Got: " + std::to_string(level.size()));
+                    who + "every level of prior_groups must have one entry per predictor. Got: " +
+                    std::to_string(level.size()) + " entries and " + std::to_string(p) + " predictors.");
             }
             for (const auto label : level) {
                 if (label < 0) {
                     throw std::invalid_argument(
-                        "prior_groups labels must be non-negative. Got: " +
-                        std::to_string(label));
+                        who + "the labels of prior_groups must be >= 0. Got: " + std::to_string(label));
                 }
             }
         }
@@ -101,16 +102,15 @@ void resolve_and_validate_da_control(TRexDAControl& da_control, std::size_t p) {
     // Written so that a NaN fails the check as well.
     if (!(da_control.rho_thresh_da >= 0.0 && da_control.rho_thresh_da <= 1.0)) {
         throw std::invalid_argument(
-            "rho_thresh_da must be in [0, 1]. Got: " +
-            std::to_string(da_control.rho_thresh_da));
+            who + "rho_thresh_da must be in [0, 1]. Got: " + number(da_control.rho_thresh_da));
     }
 
     // AR1: a threshold of 1 gives a window of half-width 0, which holds no
     // neighbor and switches the correction off.
     if (da_control.da_method == DAMethod::AR1 && da_control.rho_thresh_da >= 1.0) {
         throw std::invalid_argument(
-            "rho_thresh_da must be in [0, 1) for the AR1 method. Got: " +
-            std::to_string(da_control.rho_thresh_da));
+            who + "rho_thresh_da must be in [0, 1) for da_method = AR1. Got: " +
+            number(da_control.rho_thresh_da));
     }
 
     // Check linkage method is one of the supported ones (BT and PRIOR_GROUPS
@@ -122,9 +122,7 @@ void resolve_and_validate_da_control(TRexDAControl& da_control, std::size_t p) {
             lm != hac::LinkageMethod::COMPLETE &&
             lm != hac::LinkageMethod::AVERAGE &&
             lm != hac::LinkageMethod::WPGMA) {
-            throw std::invalid_argument(
-                "Unsupported linkage method for DA-BT / DA-PRIOR_GROUPS. "
-                "Supported: Single, Complete, Average, WPGMA.");
+            throw std::invalid_argument(who + "hc_linkage must be SINGLE, COMPLETE, AVERAGE or WPGMA.");
         }
     }
 
@@ -136,8 +134,8 @@ void resolve_and_validate_da_control(TRexDAControl& da_control, std::size_t p) {
                            da_control.da_method == DAMethod::PRIOR_GROUPS;
     if (uses_grid && da_control.hc_grid_length > p) {
         throw std::invalid_argument(
-            "hc_grid_length must be between 1 and p = " + std::to_string(p) +
-            ", or 0 for min(20, p). Got: " + std::to_string(da_control.hc_grid_length));
+            who + "hc_grid_length must be in [1, p], or 0 for min(20, p). Got: hc_grid_length = " +
+            std::to_string(da_control.hc_grid_length) + ", p = " + std::to_string(p));
     }
     if (da_control.hc_grid_length == 0) {
         da_control.hc_grid_length = std::min<std::size_t>(20, p);
@@ -157,7 +155,8 @@ TRexDASelector::TRexDASelector(
                  [&da_control](const tc::TRexControl& base, std::size_t, std::size_t p) {
                      tc::refuse_foreign_solver(base.solver_type, "TRexDASelector");
                      resolve_and_validate_da_control(da_control, p);
-                 }),
+                 },
+                 "TRexDASelector"),
     da_control_(std::move(da_control))
 {
 }
@@ -417,7 +416,7 @@ void TRexDASelector::setup_da() {
             case DAMethod::AR1:          setup_da_ar1();  break;
             case DAMethod::EQUI:         setup_da_equi(); break;
             case DAMethod::PRIOR_GROUPS:
-                throw std::logic_error("PRIOR_GROUPS method requires prior_groups to be set.");
+                throw std::logic_error("TRexDASelector: da_method = PRIOR_GROUPS needs prior_groups.");
         }
     }
 }
@@ -808,10 +807,9 @@ bool TRexDASelector::estimates_corr() const {
     if (supplied == tc::AUTO_ESTIMATE_CORRELATION) { return true; }
     if (dw::is_corr_coef(supplied)) { return false; }
 
-    TREX_WARN("[TRexDASelector Warning] corr_coef = " << supplied
-        << " is not a correlation coefficient in [-1, 1]. The coefficient is "
-           "estimated from the data instead (set corr_coef to -2 to request the "
-           "estimate).");
+    TREX_WARN("TRexDASelector: corr_coef = " << ::trex::utils::text::number(supplied)
+        << " is not a correlation coefficient in [-1, 1], so the coefficient is estimated from the data. "
+           "Set corr_coef = -2 to request the estimate.");
     return true;
 }
 
@@ -927,7 +925,7 @@ std::vector<hac::MergeStep> TRexDASelector::run_clustering() const {
                     false, verbose_);
 
         default:
-            throw std::logic_error("Unsupported linkage method for DA-BT.");
+            throw std::logic_error("TRexDASelector: hc_linkage must be SINGLE, COMPLETE, AVERAGE or WPGMA.");
     }
 }
 
@@ -967,8 +965,7 @@ std::vector<hac::MergeStep> TRexDASelector::cluster_columns(
                     sub, false, false);
 
         default:
-            throw std::logic_error(
-                "Unsupported linkage method for DA-PRIOR_GROUPS.");
+            throw std::logic_error("TRexDASelector: hc_linkage must be SINGLE, COMPLETE, AVERAGE or WPGMA.");
     }
 }
 

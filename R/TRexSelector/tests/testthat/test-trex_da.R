@@ -16,7 +16,9 @@ test_that("TRexDASelector instantiation and dimensional validation work", {
 
   # Dimension mismatch
   y_bad <- rnorm(n + 10)
-  expect_error(trex_da_selector(X, y_bad, trex_da_control(verbose = FALSE)), "length equal to")
+  expect_error(trex_da_selector(X, y_bad, trex_da_control(verbose = FALSE)),
+               sprintf("TRexDASelector: y must have one entry per row of X. Got: %d entries and %d rows.", n + 10L, n),
+               fixed = TRUE)
 })
 
 
@@ -132,7 +134,7 @@ test_that("trex_da_control() takes the method PRIOR_GROUPS, which needs prior_gr
   expect_identical(named$rho_grid, default$rho_grid)
   # without the groups the library refuses the name, as in C++ and Python
   expect_error(run(trex_da_control(da_method = "PRIOR_GROUPS", K = 5)),
-               "The method PRIOR_GROUPS requires prior_groups", fixed = TRUE)
+               "TRexDASelector: da_method = PRIOR_GROUPS needs prior_groups", fixed = TRUE)
 })
 
 test_that("prior_groups rejects negative labels", {
@@ -147,7 +149,7 @@ test_that("prior_groups rejects negative labels", {
       X, y,
       da_control = trex_da_control(tFDR = 0.2, prior_groups = list(c(1, 1, 2, 2, -3, 3)), K = 5, verbose = FALSE)
     ),
-    "non-negative"
+    "TRexDASelector: the labels of prior_groups must be >= 0. Got: ", fixed = TRUE
   )
 })
 
@@ -164,7 +166,8 @@ test_that("prior_groups rejects a level whose length != p", {
       X, y,
       da_control = trex_da_control(prior_groups = list(c(1, 1, 2)), verbose = FALSE)  # length 3 != p
     ),
-    "length"
+    "TRexDASelector: every level of prior_groups must have one entry per predictor. Got: 3 entries and 6 predictors.",
+    fixed = TRUE
   )
 })
 
@@ -235,7 +238,7 @@ test_that("TRexDASelector correctly guards against invalid DA parameters", {
   # correlation distance is not Euclidean. The message gives the reason.
   expect_error(
     trex_da_selector(X, y, da_control = trex_da_control(da_method = "BT", hc_linkage = "ward", verbose = FALSE)),
-    "Unsupported linkage method for DA-BT / DA-PRIOR_GROUPS. Supported: Single, Complete, Average, WPGMA."
+    "TRexDASelector: hc_linkage must be SINGLE, COMPLETE, AVERAGE or WPGMA.", fixed = TRUE
   )
 
 })

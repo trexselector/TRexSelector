@@ -356,7 +356,9 @@ test_that("TRexBiobankScreeningSelector takes the four strategies of the core an
   expect_identical(run("SEEDED"), run("STANDARD"))
   expect_identical(run("PERMUTATION_SEEDED"), run("PERMUTATION"))
   for (strategy in c("HCONCAT", "SKIPL")) {
-    expect_error(run(strategy), "only the STANDARD, SEEDED, PERMUTATION, and PERMUTATION_SEEDED", fixed = TRUE)
+    expect_error(run(strategy), paste0("TRexBiobankScreeningSelector: lloop_strategy must be STANDARD, SEEDED, ",
+                                       "PERMUTATION or PERMUTATION_SEEDED."), fixed = TRUE)
+    expect_error(run(strategy), paste0("Got: ", strategy), fixed = TRUE)
   }
 })
 

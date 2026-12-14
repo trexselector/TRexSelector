@@ -216,7 +216,7 @@ inline void require_shared_seed(int seed, const char* who)
         throw std::invalid_argument(
             std::string(who) + ": seed must be >= 0. The probes share their "
             "dummies through the seed, and a negative seed draws fresh "
-            "dummies for every probe.");
+            "dummies for every probe. Got: " + std::to_string(seed));
     }
 }
 

@@ -864,7 +864,8 @@ TEST(TRexCoreTest, SkiplLargeBudgetWithoutStopWarns) {
         ctrl.seed = 42;
         ctrl.verbose = false;
         TRexSelector trex(X_map, y_map, ctrl);
-        return testing::internal::GetCapturedStderr().find("lloop_strategy SKIPL") != std::string::npos;
+        return testing::internal::GetCapturedStderr().find(
+                   "TRexSelector: lloop_strategy = SKIPL with max_dummy_multiplier >= 10") != std::string::npos;
     };
 
     EXPECT_TRUE(warns(LLoopStrategy::SKIPL, 10, std::nullopt));

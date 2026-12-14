@@ -50,6 +50,7 @@ NULL
   if (!grepl("0-based", msg, fixed = TRUE)) return(msg)
   msg <- .raise_positions(msg, "column ([0-9]+) \\(0-based\\)", "column %.0f")
   msg <- .raise_positions(msg, "X\\(([0-9]+), ([0-9]+)\\)", "X[%.0f, %.0f]")
+  msg <- .raise_positions(msg, "Y\\(([0-9]+), ([0-9]+)\\)", "Y[%.0f, %.0f]")
   msg <- .raise_positions(msg, "data\\(([0-9]+), ([0-9]+)\\)", "data[%.0f, %.0f]")
   msg <- .raise_positions(msg, "impute column ([0-9]+) before", "impute column %.0f before")
   msg <- .raise_positions(msg, "y\\(([0-9]+)\\)", "y[%.0f]")

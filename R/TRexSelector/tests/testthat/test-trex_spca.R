@@ -73,7 +73,7 @@ test_that("the selector refuses a negative lambda2_ridge_loadings in both modes,
                       error = identity)
     expect_identical(class(error)[1], "std::invalid_argument", info = mode)
     expect_identical(conditionMessage(error),
-                     "TRexSPCASelector: lambda2_ridge_loadings must be >= 0. Got: -1.000000", info = mode)
+                     "TRexSPCASelector: lambda2_ridge_loadings must be >= 0. Got: -1", info = mode)
   }
   expect_error(trex_spca_control(lambda2_ridge_loadings = "a"))
 })

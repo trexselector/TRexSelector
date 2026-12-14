@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // Eigen includes
@@ -36,6 +37,7 @@
 // Bit-based finiteness: std::isfinite folds to true when a consumer compiles
 // this header with -ffast-math (the library itself is built IEEE-conformant).
 #include <utils/fp_classify/fp_classify.hpp>
+#include <utils/number_text.hpp>
 
 // ===================================================================================
 
@@ -73,10 +75,11 @@ inline Lambda2PickInfo pick_lambda2_index(const std::vector<std::size_t>& counts
                                           double knee_tolerance = 1.0)
 {
     if (counts.empty()) {
-        throw std::invalid_argument("lambda2 pilot rule: empty selection-count profile");
+        throw std::invalid_argument("lambda2 pilot rule: the profile of selection counts must not be empty.");
     }
     if (!(knee_tolerance >= 0.0)) {
-        throw std::invalid_argument("lambda2 pilot rule: knee_tolerance must be >= 0");
+        throw std::invalid_argument("lambda2 pilot rule: knee_tolerance must be >= 0. Got: " +
+                                    ::trex::utils::text::number(knee_tolerance));
     }
     Lambda2PickInfo info;
     info.max_num_selected = *std::max_element(counts.begin(), counts.end());
@@ -125,15 +128,19 @@ inline GroupMajorityCount group_majority_count(const Eigen::VectorXd& phi,
                                                double fraction)
 {
     if (static_cast<std::size_t>(phi.size()) != groups.size()) {
-        throw std::invalid_argument("lambda2 pilot rule: phi and groups differ in size");
+        throw std::invalid_argument(
+            "lambda2 pilot rule: groups must have one entry per entry of phi. Got: " +
+            std::to_string(groups.size()) + " entries of groups and " + std::to_string(phi.size()) + " of phi.");
     }
     if (!(fraction > 0.0 && fraction <= 1.0)) {
-        throw std::invalid_argument("lambda2 pilot rule: fraction must be in (0, 1]");
+        throw std::invalid_argument("lambda2 pilot rule: fraction must be in (0, 1]. Got: " +
+                                    ::trex::utils::text::number(fraction));
     }
     Eigen::Index M = 0;
     for (const Eigen::Index g : groups) {
         if (g < 0) {
-            throw std::invalid_argument("lambda2 pilot rule: negative group id");
+            throw std::invalid_argument("lambda2 pilot rule: the group ids must be >= 0. Got: id = " +
+                                        std::to_string(g));
         }
         M = std::max(M, g + 1);
     }
@@ -186,11 +193,12 @@ inline double lambda2_scale_factor(bool zscore, std::size_t n)
 inline std::vector<double> validate_lambda2_grid(const std::vector<double>& grid_in)
 {
     if (grid_in.empty()) {
-        throw std::invalid_argument("lambda2 grid: the grid is empty");
+        throw std::invalid_argument("lambda2 grid: the grid must not be empty.");
     }
     for (const double v : grid_in) {
         if (!(v >= 0.0) || !fpc::isfinite(v)) {
-            throw std::invalid_argument("lambda2 grid: the values must be finite and >= 0");
+            throw std::invalid_argument("lambda2 grid: every value must be finite and >= 0. Got: " +
+                                        ::trex::utils::text::number(v));
         }
     }
     std::vector<double> grid = grid_in;

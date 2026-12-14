@@ -27,6 +27,7 @@
 #include <Eigen/Dense>
 
 // OpenMP compatibility layer
+#include <utils/number_text.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 
 // TRex includes
@@ -122,6 +123,23 @@ enum class LLoopStrategy {
     PERMUTATION_SEEDED,  // Seed-derived base + row permutations per k; nothing stored.
     SEEDED               // STANDARD's draws re-derived per k and L step; nothing stored.
 };
+
+/**
+ * @brief The name of an L-loop strategy, as an error text prints it.
+ * @param strategy The strategy.
+ * @return The name of the enumerator, "unknown" for a value outside the enumeration.
+ */
+inline const char* lloop_strategy_name(LLoopStrategy strategy) noexcept {
+    switch (strategy) {
+        case LLoopStrategy::SKIPL:              return "SKIPL";
+        case LLoopStrategy::STANDARD:           return "STANDARD";
+        case LLoopStrategy::HCONCAT:            return "HCONCAT";
+        case LLoopStrategy::PERMUTATION:        return "PERMUTATION";
+        case LLoopStrategy::PERMUTATION_SEEDED: return "PERMUTATION_SEEDED";
+        case LLoopStrategy::SEEDED:             return "SEEDED";
+    }
+    return "unknown";
+}
 
 
 /**
@@ -227,12 +245,14 @@ struct TRexControl {
     int max_inner_threads = 1;
 
     /** @brief Validate the two thread options: a value below 1 throws
-     *  std::invalid_argument. */
-    void check_thread_options() const {
-        auto check = [](int value, const char* name) {
+     *  std::invalid_argument.
+     *  @param selector Name of the selector that reads the control, the
+     *  prefix of the text. */
+    void check_thread_options(const char* selector = "TRexSelector") const {
+        auto check = [selector](int value, const char* name) {
             if (value < 1) {
                 throw std::invalid_argument(
-                    std::string(name) + " must be >= 1. Got: " + std::to_string(value));
+                    std::string(selector) + ": " + name + " must be >= 1. Got: " + std::to_string(value));
             }
         };
         check(max_outer_threads, "max_outer_threads");
@@ -241,9 +261,10 @@ struct TRexControl {
 
     /** @brief Validate the two thread options (a value below 1 throws) and
      *  cap the outer count at K. The selector constructor calls it on its
-     *  copy of the control. */
-    void resolve_thread_options() {
-        check_thread_options();
+     *  copy of the control.
+     *  @param selector Name of the selector, as in check_thread_options(). */
+    void resolve_thread_options(const char* selector = "TRexSelector") {
+        check_thread_options(selector);
         if (K > 0) {
             max_outer_threads = std::min(max_outer_threads, static_cast<int>(K));
         }
@@ -352,10 +373,11 @@ using TRexControlParameter [[deprecated("Use TRexControl")]] = TRexControl;
  *          inside select() (T-Rex+SPCA and the biobank screening).
  *
  * @param trex_control The control, or the base part of a derived control.
+ * @param selector Name of the selector that was built, the prefix of the text.
  *
  * @throws std::invalid_argument for a value out of range.
  */
-void validate_trex_control(const TRexControl& trex_control);
+void validate_trex_control(const TRexControl& trex_control, const char* selector = "TRexSelector");
 
 /**
  * @brief Refuses a solver that needs the data of another selector: TIENET and TIENET_AUG need the
@@ -387,7 +409,7 @@ void validate_lambda2_value(const Control& control, const char* selector)
     if (!std::isfinite(control.lambda2)) {
         throw std::invalid_argument(
             std::string(selector) + ": lambda2 must be finite. A value >= 0 is used as it is, a negative value "
-            "lets lambda2_method choose it. Got: " + std::to_string(control.lambda2));
+            "lets lambda2_method choose it. Got: " + ::trex::utils::text::number(control.lambda2));
     }
 }
 
@@ -413,12 +435,14 @@ void validate_lambda2_cv_sizes(const Control& control, std::size_t n, bool two_g
     const std::string who = std::string(selector) + ": ";
     const int folds = control.cv_n_folds;
     if (folds < 2 || static_cast<std::size_t>(folds) > n) {
-        throw std::invalid_argument(who + "cv_n_folds must be in [2, n]. Got: " + std::to_string(folds));
+        throw std::invalid_argument(who + "cv_n_folds must be in [2, n]. Got: cv_n_folds = " +
+                                    std::to_string(folds) + ", n = " + std::to_string(n));
     }
     if (two_grids && (control.cv_n_lambda2 < 1 || control.cv_n_lambda1 < 1)) {
         throw std::invalid_argument(
             who + "cv_n_lambda2 and cv_n_lambda1 must be >= 1 for the rules CV_1SE_IEN_CCD and CV_MIN_IEN_CCD. "
-            "Got: " + std::to_string(control.cv_n_lambda2) + " and " + std::to_string(control.cv_n_lambda1));
+            "Got: cv_n_lambda2 = " + std::to_string(control.cv_n_lambda2) + ", cv_n_lambda1 = " +
+            std::to_string(control.cv_n_lambda1));
     }
     if (!two_grids && control.cv_n_lambda < 1) {
         throw std::invalid_argument(
@@ -550,6 +574,10 @@ protected:
     // ============================================================
     // Data Members — Configuration
     // ============================================================
+
+    /** @brief Name of the selector that was built, the prefix of the texts
+     *  of the base checks. */
+    const std::string selector_name_;
 
     /** @brief Target FDR level (TRexControl::tFDR). */
     const double tFDR_;
@@ -985,11 +1013,14 @@ protected:
      * @param y Response vector (n x 1).
      * @param trex_control The base part of the control of the derived selector.
      * @param derived_check The checks of the derived selector, empty for none.
+     * @param selector Name of the selector that is built. The checks of the
+     *        base carry it in front of their texts.
      */
     TRexSelector(Eigen::Map<Eigen::MatrixXd>& X,
                  Eigen::Map<Eigen::VectorXd>& y,
                  TRexControl trex_control,
-                 const DerivedCheck& derived_check);
+                 const DerivedCheck& derived_check,
+                 const char* selector);
 
     // ============================================================
     // Core T-Rex Computation — Voting & FDP

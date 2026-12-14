@@ -425,7 +425,9 @@ test_that("TRexScreeningSelector takes the four strategies of the core and refus
 
   # The screening is one pass at L = p, so the growth strategies are refused
   for (strategy in c("HCONCAT", "SKIPL")) {
-    expect_error(run(strategy, seed), "only the STANDARD, SEEDED, PERMUTATION, and PERMUTATION_SEEDED", fixed = TRUE)
+    expect_error(run(strategy, seed), paste0("TRexScreeningSelector: lloop_strategy must be STANDARD, SEEDED, ",
+                                             "PERMUTATION or PERMUTATION_SEEDED."), fixed = TRUE)
+    expect_error(run(strategy, seed), paste0("Got: ", strategy), fixed = TRUE)
   }
 })
 

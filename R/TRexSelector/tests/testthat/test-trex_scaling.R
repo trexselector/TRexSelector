@@ -43,7 +43,8 @@ test_that("trex_normalize_design reproduces the selector preprocessing", {
 
   # The columns of d$X have an L2 norm near sqrt(39), outside the band of the unit-L2 dummies
   expect_warning(none <- trex_normalize_design(d$X, d$y, scaling_mode = "NONE"),
-                 "ScalingMode::NONE: 6 of 6 design columns have L2 norm outside [0.25, 4]", fixed = TRUE)
+                 paste0("TRex data normalizer: under ScalingMode::NONE, 6 of 6 design columns have an L2 norm ",
+                        "outside [0.25, 4]"), fixed = TRUE)
   expect_identical(none$X, X0)
   expect_identical(none$y, y0)
   expect_true(all(none$params$X_means == 0))
@@ -62,7 +63,8 @@ test_that("trex_normalize_design returns a NormalizedDesign with its Normalizati
   expect_identical(class(z$params), c("NormalizationParams", "trex_record"))
   expect_named(z$params, c("scaling_mode", "X_means", "X_scales", "y_mean"))
   expect_identical(z$params$scaling_mode, "ZSCORE")
-  expect_error(trex_normalize_design(d$X, d$y[-1]), "X has 40 rows and y has 39 entries", fixed = TRUE)
+  expect_error(trex_normalize_design(d$X, d$y[-1]),
+               "normalize_design: y must have one entry per row of X. Got: 39 entries and 40 rows.", fixed = TRUE)
 })
 
 
@@ -321,9 +323,10 @@ test_that("precentered reaches every selector: under NONE on data that are not c
 
 test_that("a warning of the library names its column from 1, as an error does", {
   expect_identical(
-    TRexSelector:::.one_based_message(paste0("Warning: 2 dummy column(s) have near-zero scale and are not ",
-                                             "normalized, the first is column 0 (0-based).")),
-    "Warning: 2 dummy column(s) have near-zero scale and are not normalized, the first is column 1.")
+    TRexSelector:::.one_based_message(paste0("TRex data normalizer: 2 dummy column(s) have a scale near zero and ",
+                                             "are not normalized. The first is column 0 (0-based).")),
+    paste0("TRex data normalizer: 2 dummy column(s) have a scale near zero and are not normalized. The first is ",
+           "column 1."))
   expect_identical(TRexSelector:::.one_based_message("TLARS: 3 steps."), "TLARS: 3 steps.")
 
   # Two rows: a Rademacher dummy is constant with probability 1/2 and has no scale after centering
@@ -336,9 +339,10 @@ test_that("a warning of the library names its column from 1, as an error does", 
     texts <<- c(texts, conditionMessage(w))
     invokeRestart("muffleWarning")
   })
-  without_scale <- grep("near-zero scale", texts, value = TRUE)
+  without_scale <- grep("scale near zero", texts, value = TRUE)
   expect_gt(length(without_scale), 0L)
+  expect_true(all(startsWith(without_scale, "TRex data normalizer: ")))
   expect_false(any(grepl("0-based", without_scale, fixed = TRUE)))
-  expect_false(any(grepl("the first is column 0.", without_scale, fixed = TRUE)))
-  expect_true(any(grepl("the first is column 1.", without_scale, fixed = TRUE)))
+  expect_false(any(grepl("The first is column 0.", without_scale, fixed = TRUE)))
+  expect_true(any(grepl("The first is column 1.", without_scale, fixed = TRUE)))
 })

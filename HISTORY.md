@@ -10,6 +10,93 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: A check of a selector names the selector that was built, its bound and the value
+
+- Step 6 of notes/plan/harmony_fixes.md, the message texts, the third of four parts (6c): the 165 message
+  sites of the selectors, with H2 and the part of E1, E3 and E4 that lies there
+  (notes/research/harmony_audit/OPEN_POINTS.md). His word of 2026-12-13: a base check names the selector
+  that was built. His word of 2026-12-14 on the texts: accepted, with the short run-once text for every
+  selector, a response that is not finite in the form of the data normalizer, and the building blocks under
+  their owners in public words. And the checks of X carry the name of the selector as well. Old and new
+  text of every edit are in notes/research/harmony_audit/step6/c/REVIEW_6c.md.
+- The name of the selector. The checks of the base control, of the two thread options, of the sizes and of
+  the response ran in the base class without an owner ("Number of random experiments K must be >= 2. Got:
+  1" for every selector). The protected constructor of `TRexSelector` takes the name of the selector that
+  is built as its fifth argument and keeps it in `selector_name_`, and the public constructor passes
+  "TRexSelector". `validate_trex_control()` and the two thread checks of `TRexControl` take the name as an
+  argument with the default "TRexSelector", and the two composite selectors pass their own. T-Rex+GVS now
+  answers "TRexGVSSelector: K must be >= 2. Got: 1". A selector that derives from `TRexSelector` outside the
+  library has to pass its name.
+- The checks of X. A non-finite entry and a constant column are found by the data normalizer inside the
+  base constructor and said "TRex data normalizer: ". `validate_X()` and `center_and_l2_normalize_X()` take
+  the owner of their texts, with the default "TRex data normalizer" (`kOwner`) for a direct call, and every
+  selector passes its name ("TRexDASelector: X(3, 5) is not finite (NaN or Inf; 0-based indices). ...").
+  The claim on X, which refuses a second selector on a matrix that a live selector or solver holds, said
+  "TRexSelector: the input matrix X is already held ..." for every selector and carries the name as well.
+- One text per condition (E1). The rows of X and the entries of y ("y must have one entry per row of X.
+  Got: 39 entries and 40 rows."), a response that is not finite, with its first such entry ("y(2) is not
+  finite (NaN or Inf; 0-based index).", "Y(7, 1) ..." for the response matrix of the biobank screening), the
+  run-once text, the linkage ("hc_linkage must be SINGLE, COMPLETE, AVERAGE or WPGMA." in T-Rex+DA,
+  T-Rex+GVS and T-Rex+Tikhonov), `rho_thresh_da` in T-Rex+DA and T-Rex+Screening, the size and the ids of
+  `prior_groups` in the words of TIENET, `M` and `tFDR` of T-Rex+SPCA, and a strategy that a selector does
+  not run. The two screening selectors and the three selectors with cluster dummies each say one text for
+  it, which closes with the name of the strategy ("Got: HCONCAT"), where a number stood. The new
+  `lloop_strategy_name()` gives that name.
+- The form (E3, E4). Before, 34 of the 165 texts had no owner, 13 ended open and two with a bracket. Now
+  every text has an owner and ends with a period or a value. The seven checks of the T-Rex+DA control and
+  three of its inner branches start with "TRexDASelector: ". 22 more texts end with `Got:` and the value,
+  and the 19 texts that printed a real number through `std::to_string` use
+  `trex::utils::text::number()`, so a tolerance of 1e-9 no longer prints as 0.000000.
+- The warnings. The four warnings with "[TRexSelector Warning]", "[TRexDASelector Warning]" and
+  "[TRexScreeningSelector Warning]" start with the name of the selector, the warning for a design that is
+  not centered under ScalingMode::NONE with `precentered` carries it as well. The warning for design columns
+  off the unit L2 norm under ScalingMode::NONE started with "ScalingMode::NONE: " and starts with the name
+  of the selector, or with "TRex data normalizer: " from a direct call such as `normalize_design()`. The
+  warning for dummy columns without a scale started with "Warning: " and starts with "TRex data
+  normalizer: ".
+- H2. T-Rex+SPCA reads the design at construction in the centered form in every scaling mode, so its text
+  for a constant column pointed a user of ScalingMode::NONE to ScalingMode::NONE. `validate_X()` takes the
+  public words of such a caller, and the text closes with "remove it from X (T-Rex+SPCA centers X in every
+  scaling mode).".
+- Not changed: the nine sites of trex_region_error.hpp rethrow a text of another site, and the texts that
+  followed the rules stay word for word, among them the two for a rule CV_*_TIK_SVD that cannot inform, the
+  two of the temporary directory and the warning for `lambda2 = 0`. No exception changes its class and no
+  check moves.
+- R. `.one_based_message()` rewrites "Y(i, j)" as it rewrites "X(i, j)", so the biobank screening reads
+  "Y[8, 2] is not finite (NaN or Inf)." there. The texts that R and Python write themselves follow in 6d.
+- Tests. New: `ConstructionChecks.ABaseCheckNamesTheSelectorThatWasBuilt` reads nine checks of the base
+  under the names of the five selectors that share the base constructor, and the warning for a greedy
+  solver and the one for a design off the unit scale under two of them each. The tests of the two composite
+  selectors pin their names in front of the base checks, and the test of T-Rex+SPCA pins H2 in the three
+  scaling modes on the three surfaces. The expectations that read a text follow on the three surfaces. The
+  search by phrase named the C++ ones but for four tests, and the suites named 51 expectations in R and 36
+  tests in Python.
+- The claims that can run were run through the Python package built from the tree
+  (notes/research/harmony_audit/step6/c/probe_6c.py with its output): six base checks under five selector
+  names, T-Rex+SPCA with H2 under L2 and NONE, nine texts of the derived selectors and the two warnings. On
+  macOS before the round: C++ 897 of 897, R 4,758 and Python 1,387, all without a warning. The inventory on
+  the tree finds no selector text without an owner and none with an open end.
+- One light agent check on the working tree of the four commits of the day, by notes/plan/rules.md for a
+  push in which a check moves (notes/research/step6c_check/, 2026-12-14, 10:04 to 10:18): no major finding
+  and two minor ones. The claims hold: no exception changes its class and no condition moves in this
+  commit (the ordered throws and warnings of the 26 changed sources are those of 6badb30c), the two loops
+  for the first non-finite entry of y end inside y, and the name of a selector is set before its first use.
+  Finding 1: the claim on X was the one check of the base that had not taken the name, because its text
+  goes to the buffer registry as an argument and the site search did not list it. It is cured above, with
+  a test on the three surfaces, by his word ("Stop, cure, restart"). Finding 2: a warning of a run that a
+  composite selector builds names the inner selector, so a user of T-Rex+SPCA under ScalingMode::NONE reads
+  "TRexGVSSelector: under ScalingMode::NONE, ..." once per component, and the biobank screening shows
+  "TRexScreeningSelector: " or "TRexSelector: ". These warnings had no owner before, and the boundary warning
+  of a T-Rex+GVS run inside T-Rex+SPCA said "TRexGVSSelector: " already. By his word an inner run keeps its
+  own name, and the point is J7 of the list. No error is affected, because both composite selectors check
+  at construction under their own name.
+- Two finds on the way are cured in the two commits behind this one, by his word of 2026-12-14: the base
+  check of `solver_params.lambda2` under the name of a selector whose own `lambda2` may be negative (J6),
+  and the group numbers of a control list that R hands on after a change by hand (an addition to J5).
+- Round an had started at 10:08 on the tree without the cure of finding 1 and was stopped at 10:21 for it,
+  by his word. Round ao ran on the working tree of the four commits of the day and is green on all eight
+  steps (2026-12-14, 11:48 to 12:41). Its numbers stand in the entry of the first commit of the day, below.
+
 #### Fix: A setter of a T-solver and the inner solver of a loaded twin speak under the tag
 
 - The three cures of the push check of step 6b (notes/research/step6b_check/FINDINGS.md), the points J2, J3

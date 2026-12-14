@@ -345,7 +345,8 @@ def test_screen_refuses_the_growth_strategies(strategy):
     ctrl.lloop_strategy = getattr(trexselector.LLoopStrategy, strategy)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        with pytest.raises(ValueError, match="only the STANDARD, SEEDED, PERMUTATION, and PERMUTATION_SEEDED"):
+        with pytest.raises(ValueError,
+                           match=f"^TRexScreeningSelector: lloop_strategy must be STANDARD, .* Got: {strategy}$"):
             ctrl.verbose = False
             trexselector.TRexScreeningSelector(X, y, ctrl)
     assert ctrl.lloop_strategy == getattr(trexselector.LLoopStrategy, strategy)

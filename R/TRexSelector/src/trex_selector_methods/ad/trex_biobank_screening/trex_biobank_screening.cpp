@@ -127,12 +127,10 @@ void TRexBiobankScreeningSelector::validate_biobank_strategy() const {
             break;  // Supported (see validate_screening_control())
         default:
             throw std::invalid_argument(
-                "TRexBiobankScreeningSelector: only the STANDARD, SEEDED, PERMUTATION, "
-                "and PERMUTATION_SEEDED dummy strategies are supported "
-                "(screening runs a single pass at L = p, T = 1; HCONCAT / "
-                "SKIPL describe L-loop growth). Got lloop_strategy = "
-                + std::to_string(static_cast<int>(
-                      biobank_screening_control_.lloop_strategy)));
+                std::string("TRexBiobankScreeningSelector: ") +
+                "lloop_strategy must be STANDARD, SEEDED, PERMUTATION or PERMUTATION_SEEDED. Screening runs a "
+                "single pass at L = p and T = 1, and HCONCAT and SKIPL describe the growth of the L-loop. Got: " +
+                tc::lloop_strategy_name(biobank_screening_control_.lloop_strategy));
     }
 }
 
@@ -146,32 +144,34 @@ void TRexBiobankScreeningSelector::validate_at_construction() const {
 
     // The sizes and the responses, with the texts of the selectors that run inside select()
     if (n == 0 || p == 0) {
-        throw std::invalid_argument("Feature matrix X must have non-zero dimensions.");
+        throw std::invalid_argument(who + "X must have at least one row and one column. Got: " +
+                                    std::to_string(n) + " x " + std::to_string(p));
     }
     if (Y_ == nullptr) {
         if (static_cast<std::size_t>(y_.size()) != n) {
             throw std::invalid_argument(
-                "Response vector y must have length equal to the number of rows in X. "
-                "Got y.size() = " + std::to_string(y_.size()) +
-                ", X.rows() = " + std::to_string(n));
+                who + "y must have one entry per row of X. Got: " + std::to_string(y_.size()) +
+                " entries and " + std::to_string(n) + " rows.");
         }
         if (!fpc::all_finite(y_)) {
-            throw std::invalid_argument("Response vector y contains NaN or Inf values.");
+            Eigen::Index row = 0;
+            while (fpc::isfinite(y_(row))) { ++row; }
+            throw std::invalid_argument(who + "y(" + std::to_string(row) +
+                                        ") is not finite (NaN or Inf; 0-based index).");
         }
     } else {
         if (static_cast<std::size_t>(Y_->rows()) != n) {
             throw std::invalid_argument(
-                who + "the response matrix Y must have as many rows as X. "
-                "Got Y.rows() = " + std::to_string(Y_->rows()) +
-                ", X.rows() = " + std::to_string(n));
+                who + "Y must have the rows of X. Got: " + std::to_string(Y_->rows()) + " rows of Y and " +
+                std::to_string(n) + " rows of X.");
         }
         // Read in place, one entry at a time: Y may be a memory-mapped file
         for (Eigen::Index j = 0; j < Y_->cols(); ++j) {
             for (Eigen::Index i = 0; i < Y_->rows(); ++i) {
                 if (!fpc::isfinite((*Y_)(i, j))) {
                     throw std::invalid_argument(
-                        who + "column " + std::to_string(j) + " (0-based) of the response matrix Y "
-                        "contains NaN or Inf values.");
+                        who + "Y(" + std::to_string(i) + ", " + std::to_string(j) +
+                        ") is not finite (NaN or Inf; 0-based indices).");
                 }
             }
         }
@@ -179,7 +179,7 @@ void TRexBiobankScreeningSelector::validate_at_construction() const {
 
     // The base part of the control, which the fallback T-Rex selector reads in full, and the
     // screening part, which every phenotype reads
-    tc::validate_trex_control(biobank_screening_control_);
+    tc::validate_trex_control(biobank_screening_control_, selector);
     ts::validate_screening_control(biobank_screening_control_, p, selector);
 
     // The accepted range of the FDR estimate. Written so that a NaN fails the check as well.
@@ -188,13 +188,14 @@ void TRexBiobankScreeningSelector::validate_at_construction() const {
     if (!(lower >= 0.0 && lower <= upper && upper <= 1.0)) {
         throw std::invalid_argument(
             who + "the FDR bounds must satisfy 0 <= lower_bound_FDR <= upper_bound_FDR <= 1. Got: "
-            "lower_bound_FDR = " + std::to_string(lower) + ", upper_bound_FDR = " + std::to_string(upper));
+            "lower_bound_FDR = " + ::trex::utils::text::number(lower) + ", upper_bound_FDR = " +
+            ::trex::utils::text::number(upper));
     }
 
     // The design, read only: a non-finite entry or a dead column would stop the first phenotype
     (void)dn::validate_X(*X_, biobank_screening_control_.solver_params.tol,
                          biobank_screening_control_.scaling_mode,
-                         biobank_screening_control_.max_inner_threads);
+                         biobank_screening_control_.max_inner_threads, selector);
 }
 
 
@@ -216,7 +217,7 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_phenotype() {
     if (Y_ != nullptr) {
         throw std::logic_error(
             "TRexBiobankScreeningSelector: screen_phenotype() called on a selector with a response "
-            "matrix Y. Use screen_phenotypes() instead."
+            "matrix Y. Use screen_phenotypes()."
         );
     }
 
@@ -238,8 +239,8 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::select() {
 std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phenotypes() {
     if (Y_ == nullptr) {
         throw std::logic_error(
-            "TRexBiobankScreeningSelector: screen_phenotypes() called without Y matrix. "
-            "Use screen_phenotype() for single phenotype."
+            "TRexBiobankScreeningSelector: screen_phenotypes() called on a selector with a response "
+            "vector y. Use screen_phenotype()."
         );
     }
 

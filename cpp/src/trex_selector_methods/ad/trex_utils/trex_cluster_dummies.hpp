@@ -129,17 +129,16 @@ inline void validate_prior_groups(const std::vector<Eigen::Index>& prior_groups,
 
     if (prior_groups.size() != p) {
         throw std::invalid_argument(
-            class_tag + ": prior_groups length must equal p = " +
-            std::to_string(p) +
-            ". Got: " + std::to_string(prior_groups.size()));
+            class_tag + ": prior_groups must have one entry per predictor. Got: " +
+            std::to_string(prior_groups.size()) + " entries and " + std::to_string(p) + " predictors.");
     }
 
     Eigen::Index max_id = -1;
     for (auto id : prior_groups) {
         if (id < 0) {
             throw std::invalid_argument(
-                class_tag + ": prior_groups must be 0-based "
-                "non-negative integers.");
+                class_tag + ": the group ids of prior_groups must run from 0 to M - 1 without gaps. Got: id = " +
+                std::to_string(id));
         }
         if (id > max_id) max_id = id;
     }
@@ -151,8 +150,8 @@ inline void validate_prior_groups(const std::vector<Eigen::Index>& prior_groups,
     for (std::size_t m = 0; m < seen.size(); ++m) {
         if (!seen[m]) {
             throw std::invalid_argument(
-                class_tag + ": prior_groups IDs are non-contiguous. "
-                "Cluster ID " + std::to_string(m) + " is missing.");
+                class_tag + ": the group ids of prior_groups must run from 0 to M - 1 without gaps. The id " +
+                std::to_string(m) + " is missing.");
         }
     }
 }
@@ -239,8 +238,8 @@ inline std::vector<Eigen::MatrixXd> build_cluster_choleskys(
         Eigen::LLT<Eigen::MatrixXd> llt(Sigma_m);
         if (llt.info() != Eigen::Success) {
             throw std::runtime_error(
-                class_tag + ": Cholesky factorization failed for cluster " +
-                std::to_string(m) + ".");
+                class_tag + ": the Cholesky factorization of the covariance of cluster " +
+                std::to_string(m) + " failed.");
         }
         chol_list[m] = llt.matrixL();
     }

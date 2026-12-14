@@ -58,9 +58,9 @@ namespace {
 
 namespace bufreg = trex::tsolvers::ad::solver_utils::buffer_registry;
 
-void claim_buffer_or_throw(const void* ptr) {
+void claim_buffer_or_throw(const void* ptr, const std::string& selector) {
     bufreg::claim_or_throw(ptr,
-        "TRexSelector: the input matrix X is already held by another live "
+        selector + ": the input matrix X is already held by another live "
         "T-Rex selector or T-solver, which preprocesses X in place. Constructing "
         "a second one on the same matrix would corrupt both. Give each its own "
         "copy of X, restore() the solver first, or run them one at a time "
@@ -102,7 +102,8 @@ TRexSelector::TRexSelector(
     TRexSelector(X, y, std::move(trex_control),
                  [](const TRexControl& control, std::size_t, std::size_t) {
                      refuse_foreign_solver(control.solver_type, "TRexSelector");
-                 })
+                 },
+                 "TRexSelector")
 {
 }
 
@@ -111,17 +112,19 @@ TRexSelector::TRexSelector(
     Eigen::Map<Eigen::MatrixXd>& X,
     Eigen::Map<Eigen::VectorXd>& y,
     TRexControl trex_control,
-    const DerivedCheck& derived_check
+    const DerivedCheck& derived_check,
+    const char* selector
 ) :
     X_(&X),
     y_(y),
     n_(static_cast<std::size_t>(X_->rows())),
     p_(static_cast<std::size_t>(X_->cols())),
+    selector_name_(selector),
     tFDR_(trex_control.tFDR),
     trex_control_([&]() {
         auto ctrl = trex_control;
         // values below 1 throw, the outer count is capped at K
-        ctrl.resolve_thread_options();
+        ctrl.resolve_thread_options(selector);
         // Resolve the AUTO stagnation default by solver family: greedy
         // solvers need the noise-trap guard; equiangular LARS-path solvers
         // terminate properly on their own (as in the 1.x versions and the paper).
@@ -156,7 +159,7 @@ TRexSelector::TRexSelector(
     // already holds this matrix normalized. Released when X is denormalized
     // (end of select() or destructor). The scope guard releases the claim if
     // any later construction step throws, so a failed constructor never leaks.
-    claim_buffer_or_throw(X_->data());
+    claim_buffer_or_throw(X_->data(), selector_name_);
     struct ClaimGuard {
         const void* ptr;
         bool armed = true;
@@ -171,7 +174,7 @@ TRexSelector::TRexSelector(
     dn::center_y(y_, norm_params_, trex_control_.scaling_mode);
     dn::center_and_l2_normalize_X(*X_, norm_params_, eps_,
                              verbose_, trex_control_.scaling_mode,
-                             trex_control_.max_inner_threads);
+                             trex_control_.max_inner_threads, selector_name_.c_str());
     X_is_normalized_ = true;
 
     // Under NONE with precentered the solvers count an intercept, which needs centered data: one
@@ -187,10 +190,10 @@ TRexSelector::TRexSelector(
         for (Eigen::Index j = 0; j < X_->cols(); ++j) { stray += off_center(X_->col(j)) ? 1 : 0; }
         const bool y_stray = off_center(y_);
         if (stray > 0 || y_stray) {
-            TREX_WARN("ScalingMode::NONE with precentered: " << stray << " of " << X_->cols()
-                      << " design columns" << (y_stray ? " and the response" : "")
+            TREX_WARN(selector_name_ << ": under ScalingMode::NONE with precentered = true, " << stray << " of "
+                      << X_->cols() << " design columns" << (y_stray ? " and the response" : "")
                       << " are not centered (|mean| above tol times the root mean square). The solvers "
-                         "count an intercept for centered data: center X and y, or set precentered to false.");
+                         "count an intercept for centered data, so center X and y or set precentered = false.");
         }
     }
 
@@ -276,15 +279,12 @@ void TRexSelector::restore() {
 void TRexSelector::begin_run() {
     if (released_) {
         throw std::logic_error(
-            "TRexSelector: select(): restore() gave X back before select() ran; "
-            "this selector can no longer run, construct a new one. (A select() "
-            "that ended with an error gives X back as well.)");
+            selector_name_ + ": select(): restore() gave X back before select() ran, so this selector can "
+            "no longer run. Construct a new one. A select() that ended with an error gives X back as well.");
     }
     if (has_run_) {
         throw std::logic_error(
-            "TRexSelector: this selector has run already and can no longer run. "
-            "A run gives X back when it ends, so a second run would work on a "
-            "design that is no longer standardized. Construct a new one.");
+            selector_name_ + ": this selector has run already and can no longer run. Construct a new one.");
     }
     has_run_ = true;
 }
@@ -309,32 +309,33 @@ void TRexSelector::give_X_back_after_error() noexcept {
 void TRexSelector::validate_trex_parameters() const {
 
     if (n_ == 0 || p_ == 0) {
-        throw std::invalid_argument("Feature matrix X must have non-zero dimensions.");
+        throw std::invalid_argument(selector_name_ + ": X must have at least one row and one column. Got: " +
+                                    std::to_string(n_) + " x " + std::to_string(p_));
     }
 
     if (static_cast<std::size_t>(y_.size()) != n_) {
         throw std::invalid_argument(
-            "Response vector y must have length equal to the number of rows in X. "
-            "Got y.size() = " + std::to_string(y_.size()) +
-            ", X.rows() = " + std::to_string(n_));
+            selector_name_ + ": y must have one entry per row of X. Got: " + std::to_string(y_.size()) +
+            " entries and " + std::to_string(n_) + " rows.");
     }
 
     if (!fpc::all_finite(y_)) {
-        throw std::invalid_argument("Response vector y contains NaN or Inf values.");
+        Eigen::Index row = 0;
+        while (fpc::isfinite(y_(row))) { ++row; }
+        throw std::invalid_argument(selector_name_ + ": y(" + std::to_string(row) +
+                                    ") is not finite (NaN or Inf; 0-based index).");
     }
 
-    validate_trex_control(trex_control_);
+    validate_trex_control(trex_control_, selector_name_.c_str());
 
     // Warn when stagnation detection is (explicitly) disabled for greedy
     // solvers. The AUTO default never triggers this: it resolves to enabled
     // for exactly the solvers is_greedy_solver() flags.
     if (!trex_control_.tloop_stagnation_stop.value_or(false) &&
         is_greedy_solver(trex_control_.solver_type)) {
-        TREX_WARN( "[TRexSelector Warning] tloop_stagnation_stop is disabled "
-                     "for a greedy solver. Greedy solvers tend to run into a noise trap "
-                     "and select until all allowed dummies are selected. "
-                     "Convergence without stagnation detection is not guaranteed. Consider "
-                     "re-enabling it." );
+        TREX_WARN(selector_name_ << ": tloop_stagnation_stop is disabled for a greedy solver. Greedy "
+                  "solvers tend to run into a noise trap and select until all allowed dummies are selected. "
+                  "Convergence without stagnation detection is not guaranteed. Consider re-enabling it.");
     }
 
     // A fixed L of 10 p or more shrinks the expected null inflow per T-step, so a path
@@ -345,70 +346,62 @@ void TRexSelector::validate_trex_parameters() const {
         trex_control_.max_dummy_multiplier >= 10 &&
         !trex_control_.tloop_stagnation_stop.value_or(false) &&
         !is_greedy_solver(trex_control_.solver_type)) {
-        TREX_WARN( "[TRexSelector Warning] lloop_strategy SKIPL with max_dummy_multiplier >= 10 "
-                     "and tloop_stagnation_stop disabled can exceed the target FDR, because the "
-                     "T-loop runs deep and FDP_hat falls below the realized FDP. Consider "
-                     "tloop_stagnation_stop = true or a calibrated L-loop strategy." );
+        TREX_WARN(selector_name_ << ": lloop_strategy = SKIPL with max_dummy_multiplier >= 10 and "
+                  "tloop_stagnation_stop disabled can exceed the target FDR, because the T-loop runs deep and "
+                  "FDP_hat falls below the realized FDP. Consider tloop_stagnation_stop = true or a calibrated "
+                  "L-loop strategy.");
     }
 }
 
 
-void validate_trex_control(const TRexControl& trex_control) {
+void validate_trex_control(const TRexControl& trex_control, const char* selector) {
 
-    trex_control.check_thread_options();
+    const std::string who = std::string(selector) + ": ";
+    using ::trex::utils::text::number;
+
+    trex_control.check_thread_options(selector);
 
     // The negated form refuses NaN as well.
     if (!(trex_control.tFDR >= 0.0 && trex_control.tFDR <= 1.0)) {
-        throw std::invalid_argument(
-            "Target FDR tFDR must be in [0, 1]. Got: " + std::to_string(trex_control.tFDR));
+        throw std::invalid_argument(who + "tFDR must be in [0, 1]. Got: " + number(trex_control.tFDR));
     }
 
     if (trex_control.K < 2) {
-        throw std::invalid_argument(
-            "Number of random experiments K must be >= 2. Got: "
-            + std::to_string(trex_control.K));
+        throw std::invalid_argument(who + "K must be >= 2. Got: " + std::to_string(trex_control.K));
     }
 
     if (trex_control.max_dummy_multiplier == 0) {
         throw std::invalid_argument(
-            "max_dummy_multiplier must be >= 1. Got: "
-            + std::to_string(trex_control.max_dummy_multiplier));
+            who + "max_dummy_multiplier must be >= 1. Got: " + std::to_string(trex_control.max_dummy_multiplier));
     }
 
     if (!(trex_control.opt_thresh >= 0.0 && trex_control.opt_thresh <= 1.0)) {
-        throw std::invalid_argument(
-            "Optimization threshold opt_thresh must be in [0, 1]. Got: "
-            + std::to_string(trex_control.opt_thresh));
+        throw std::invalid_argument(who + "opt_thresh must be in [0, 1]. Got: " + number(trex_control.opt_thresh));
     }
 
     if (trex_control.tloop_max_stagnant_steps == 0) {
-        throw std::invalid_argument(
-            "tloop_max_stagnant_steps must be >= 1. Got: 0");
+        throw std::invalid_argument(who + "tloop_max_stagnant_steps must be >= 1. Got: 0");
     }
 
     if (!(trex_control.solver_params.lambda2 >= 0.0)) {
         throw std::invalid_argument(
-            "lambda2 must be >= 0.0. Got: "
-            + std::to_string(trex_control.solver_params.lambda2));
+            who + "lambda2 must be >= 0. Got: " + number(trex_control.solver_params.lambda2));
     }
 
     if (!(trex_control.solver_params.tol > 0.0) || !std::isfinite(trex_control.solver_params.tol)) {
         throw std::invalid_argument(
-            "tol must be positive and finite. Got: "
-            + std::to_string(trex_control.solver_params.tol));
+            who + "tol must be positive and finite. Got: " + number(trex_control.solver_params.tol));
     }
 
     if (!(trex_control.solver_params.rho_afs >= 0.0 && trex_control.solver_params.rho_afs <= 1.0)) {
         throw std::invalid_argument(
-            "rho_afs must be in [0, 1]. Got: "
-            + std::to_string(trex_control.solver_params.rho_afs));
+            who + "rho_afs must be in [0, 1]. Got: " + number(trex_control.solver_params.rho_afs));
     }
 
     if (trex_control.solver_params.ncgmp_variant != 0 &&
         trex_control.solver_params.ncgmp_variant != 1) {
         throw std::invalid_argument(
-            "ncgmp_variant must be 0 or 1. Got: "
-            + std::to_string(trex_control.solver_params.ncgmp_variant));
+            who + "ncgmp_variant must be 0 or 1. Got: " + std::to_string(trex_control.solver_params.ncgmp_variant));
     }
 }
 
@@ -1000,8 +993,7 @@ void TRexSelector::prepare_dummies_for_L_step(LStepContext& ctx) {
             break;
         }
         default: {
-            throw std::logic_error(
-                "TRexSelector: unsupported L-loop strategy.");
+            throw std::logic_error(selector_name_ + ": unsupported L-loop strategy.");
         }
     }
 }
@@ -1048,7 +1040,7 @@ void TRexSelector::run_lloop(
             break;
         }
         default: {
-            throw std::logic_error("Invalid L-loop strategy.");
+            throw std::logic_error(selector_name_ + ": unsupported L-loop strategy.");
         }
     }
 }

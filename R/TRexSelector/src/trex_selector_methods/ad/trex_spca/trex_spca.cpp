@@ -44,7 +44,7 @@ namespace {
 
 // The thread options with the text of the family, before the scaler reads the inner count
 TRexSPCAControl with_checked_threads(TRexSPCAControl spca_control) {
-    spca_control.check_thread_options();
+    spca_control.check_thread_options("TRexSPCASelector");
     return spca_control;
 }
 
@@ -83,26 +83,25 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
               spca_control_.max_inner_threads)
 {
     if (M_ < 1) {
-        throw std::invalid_argument(
-            "TRexSPCASelector: M must be at least 1. Got: " + std::to_string(M_));
+        throw std::invalid_argument("TRexSPCASelector: M must be >= 1. Got: " + std::to_string(M_));
     }
     if (M_ > std::min(X_->rows(), X_->cols())) {
         throw std::invalid_argument(
-            "TRexSPCASelector: M must not exceed min(n, p) = " + std::to_string(std::min(X_->rows(), X_->cols()))
-            + ". Got: " + std::to_string(M_));
+            "TRexSPCASelector: M must be <= min(n, p). Got: M = " + std::to_string(M_) + ", n = " +
+            std::to_string(X_->rows()) + ", p = " + std::to_string(X_->cols()));
     }
 
     // The negated form refuses NaN as well.
     if (!(tFDR_ >= 0.0 && tFDR_ <= 1.0)) {
         throw std::invalid_argument(
-            "TRexSPCASelector: tFDR must be in [0, 1]. Got: " + std::to_string(tFDR_));
+            "TRexSPCASelector: tFDR must be in [0, 1]. Got: " + ::trex::utils::text::number(tFDR_));
     }
 
     // The negated form refuses NaN as well.
     if (!(spca_control_.lambda2_ridge_loadings >= 0.0)) {
         throw std::invalid_argument(
-            "TRexSPCASelector: lambda2_ridge_loadings must be >= 0. Got: "
-            + std::to_string(spca_control_.lambda2_ridge_loadings));
+            "TRexSPCASelector: lambda2_ridge_loadings must be >= 0. Got: " +
+            ::trex::utils::text::number(spca_control_.lambda2_ridge_loadings));
     }
 
     // T-Rex+SPCA is defined on the elastic net. An IEN request would change the
@@ -128,24 +127,22 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
         rule == tg::GVSLambda2Method::CV_1SE_TIK_SVD ||
         rule == tg::GVSLambda2Method::CV_MIN_TIK_SVD) {
         throw std::invalid_argument(
-            "TRexSPCASelector: lambda2_method is a rule of the informed elastic "
-            "net, which T-Rex+SPCA does not support. Use CV_1SE_CCD, CV_MIN_CCD, "
-            "CV_1SE_SVD or CV_MIN_SVD.");
+            "TRexSPCASelector: lambda2_method must be CV_1SE_CCD, CV_MIN_CCD, CV_1SE_SVD or CV_MIN_SVD. The "
+            "other rules belong to the informed elastic net, which T-Rex+SPCA does not support.");
     }
 
     const auto strat = spca_control_.lloop_strategy;
     if (strat == tc::LLoopStrategy::PERMUTATION ||
         strat == tc::LLoopStrategy::PERMUTATION_SEEDED) {
         throw std::invalid_argument(
-            "TRexSPCASelector: the PERMUTATION-family L-loop strategies are not "
-            "supported (the per-PC TRexGVSSelector rejects them: row "
-            "permutations of one base cannot carry the per-cluster MVN "
-            "dummy convention).");
+            std::string("TRexSPCASelector: lloop_strategy must be STANDARD, HCONCAT, SKIPL or SEEDED. Row "
+                        "permutations of one base dummy matrix cannot carry the covariance of the cluster "
+                        "dummies. Got: ") + tc::lloop_strategy_name(strat));
     }
 
     // What the T-Rex+GVS runs of the components would refuse inside select(): the base part of the
     // control and its GVS part, with the name of this selector.
-    tc::validate_trex_control(spca_control_);
+    tc::validate_trex_control(spca_control_, "TRexSPCASelector");
     tg::TRexGVSControl gvs_part = spca_control_;
     tg::resolve_and_validate_gvs_control(gvs_part, static_cast<std::size_t>(X_->rows()),
                                          static_cast<std::size_t>(X_->cols()), "TRexSPCASelector");
@@ -154,7 +151,8 @@ TRexSPCASelector::TRexSPCASelector(Eigen::Map<Eigen::MatrixXd>& X,
     // below the tolerance in every scaling mode.
     const auto mode = spca_control_.scaling_mode == dn::ScalingMode::NONE ? dn::ScalingMode::L2
                                                                           : spca_control_.scaling_mode;
-    (void)dn::validate_X(*X_, spca_control_.solver_params.tol, mode, spca_control_.max_inner_threads);
+    (void)dn::validate_X(*X_, spca_control_.solver_params.tol, mode, spca_control_.max_inner_threads,
+                         "TRexSPCASelector", "T-Rex+SPCA");
 
     // lambda2 == 0 is the T-LASSO without the ridge part, not the automatic choice (a negative
     // lambda2). The warning comes once here, and the T-Rex+GVS runs of the components keep quiet.

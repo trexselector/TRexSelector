@@ -400,7 +400,8 @@ def test_spca_rejects_the_rules_of_the_informed_elastic_net(spca_fixture, rule):
     X, _, _ = spca_fixture
     ctrl = make_ctrl()
     ctrl.lambda2_method = getattr(GVSLambda2Method, rule)
-    with pytest.raises(ValueError, match="rule of the informed elastic net"):
+    with pytest.raises(ValueError, match="^TRexSPCASelector: lambda2_method must be CV_1SE_CCD, CV_MIN_CCD, "
+                                         "CV_1SE_SVD or CV_MIN_SVD"):
         ctrl.tFDR = TFDR
         ctrl.M = M
         ctrl.seed = 1
