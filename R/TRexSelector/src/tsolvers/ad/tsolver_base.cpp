@@ -56,12 +56,12 @@ TSolverBase::TSolverBase(
       is_connected_(true) {
 
     // Numerics and tie-breaking (construction-time options).
-    eps_ = valid_tolerance(options.tol);
+    eps_ = valid_tolerance(options.tol, kSharedCheckOwner);
     set_exchangeable_tie(options.exch_tie_alpha, options.exch_tie_floor);
     if (options.tie_seed >= 0) {
         rng_.seed(static_cast<std::uint32_t>(options.tie_seed));
     }
-    n_threads_ = resolve_thread_budget(options.n_threads);
+    n_threads_ = resolve_thread_budget(options.n_threads, kSharedCheckOwner);
 
     p_original_ = static_cast<std::size_t>(X.cols());
     num_dummies_ = static_cast<std::size_t>(D.cols());
@@ -97,18 +97,18 @@ TSolverBase::TSolverBase(
 // Thread budget
 // ============================================================================
 
-double TSolverBase::valid_tolerance(double tol) const {
+double TSolverBase::valid_tolerance(double tol, const std::string& owner) const {
     if (!(tol > 0.0) || !std::isfinite(tol)) {
         throw std::invalid_argument(
-            concat_msg("T-solver: tol must be positive and finite. Got: ", ::trex::utils::text::number(tol)));
+            concat_msg(owner, ": tol must be positive and finite. Got: ", ::trex::utils::text::number(tol)));
     }
     return tol;
 }
 
-int TSolverBase::resolve_thread_budget(int n_threads) const {
+int TSolverBase::resolve_thread_budget(int n_threads, const std::string& owner) const {
     if (n_threads < 1) {
         throw std::invalid_argument(
-            concat_msg("T-solver: n_threads must be >= 1. Got: ", n_threads));
+            concat_msg(owner, ": n_threads must be >= 1. Got: ", n_threads));
     }
     return n_threads;
 }

@@ -360,7 +360,7 @@ public:
      *  Virtual: the augmented wrappers forward it to their inner solver.
      *  @throws std::invalid_argument unless tol is positive and finite. The
      *          tolerance stays as it was then. */
-    virtual void set_tolerance(double tol) { eps_ = valid_tolerance(tol); }
+    virtual void set_tolerance(double tol) { eps_ = valid_tolerance(tol, message_tag()); }
 
     /** @brief Old name of set_tolerance(), kept for one release. It is final,
      *  so an override of the old name fails to compile.
@@ -391,9 +391,12 @@ public:
      * @details Virtual: the augmented wrappers forward it to their inner
      *          solver. 1: serial; at least 1 (TSolverOptions::n_threads).
      *
-     * @param n_threads The budget; a negative value throws.
+     * @param n_threads The budget, at least 1. A value below 1 throws
+     *        std::invalid_argument, and the budget stays as it was.
      */
-    virtual void set_num_threads(int n_threads) { n_threads_ = resolve_thread_budget(n_threads); }
+    virtual void set_num_threads(int n_threads) {
+        n_threads_ = resolve_thread_budget(n_threads, message_tag());
+    }
 
     /** @brief Old name of set_num_threads(), kept for one release. It is final,
      *  so an override of the old name fails to compile.
@@ -1014,13 +1017,22 @@ protected:
      *  Not serialized: a loaded solver starts at 1. */
     int n_threads_{1};
 
+    /** @brief The owner in the text of a check that a constructor runs
+     *  before the tag of the solver is known. */
+    static constexpr const char* kSharedCheckOwner = "T-solver";
+
     /** @brief Budget from an option value: a value below 1 throws (through
-     *  concat_msg, so the bindings see the message). */
-    int resolve_thread_budget(int n_threads) const;
+     *  concat_msg, so the bindings see the message).
+     *  @param n_threads The value of the option or of the setter.
+     *  @param owner The head of the text: kSharedCheckOwner in a constructor,
+     *  message_tag() in a setter. */
+    int resolve_thread_budget(int n_threads, const std::string& owner) const;
 
     /** @brief The tolerance, if it is positive and finite.
+     *  @param tol The value of the option or of the setter.
+     *  @param owner The head of the text, as in resolve_thread_budget().
      *  @throws std::invalid_argument for another value. */
-    double valid_tolerance(double tol) const;
+    double valid_tolerance(double tol, const std::string& owner) const;
 
     /** @brief Threads for a region of the given work: 1 below the threshold,
      *  inside a caller's parallel region or with a budget of 1, else the

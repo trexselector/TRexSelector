@@ -722,8 +722,10 @@ test_that("n_threads is the solver's own budget: default 1, at least 1, the path
   expect_identical(s$get_num_threads(), 2L)
   s$set_num_threads(1)
   expect_identical(s$get_num_threads(), 1L)
-  expect_error(s$set_num_threads(-1), "n_threads")
-  expect_error(s$set_num_threads(0), "n_threads")
+  # The setter of a built solver speaks under its tag
+  expect_error(s$set_num_threads(-1), "TLARS: n_threads must be >= 1. Got: -1", fixed = TRUE)
+  expect_error(s$set_num_threads(0), "TLARS: n_threads must be >= 1. Got: 0", fixed = TRUE)
+  expect_identical(s$get_num_threads(), 1L)
 })
 
 test_that("tikhonov_validated lets a Tikhonov solver skip the check of its matrix", {
@@ -837,9 +839,9 @@ test_that("the tie seed and the Kahan interval are checked before they reach the
   expect_identical(s$get_kahan_refresh_interval(), before)
   expect_warning(s$set_kahan_refresh_interval(1000), "is large", fixed = TRUE)
   expect_identical(s$get_kahan_refresh_interval(), 1000L)
-  # The tolerance is positive and finite, in the setter and in the options
+  # The tolerance is positive and finite, in the setter (under the tag) and in the options
   for (bad in c(0, -1e-6, NaN, Inf)) {
-    expect_error(s$set_tolerance(bad), "T-solver: tol must be positive and finite. Got: ", fixed = TRUE)
+    expect_error(s$set_tolerance(bad), "TLARS: tol must be positive and finite. Got: ", fixed = TRUE)
   }
   expect_identical(s$set_tolerance(1e-9), s)
   s$restore()

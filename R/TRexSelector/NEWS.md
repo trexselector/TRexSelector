@@ -70,15 +70,16 @@
   "READ_ONLY" and "READ_WRITE". Code that matches an error text of 2.0.3 has to follow.
 * The texts of the T-solvers follow the same form. An error or a warning starts with the tag of the solver,
   such as "TLARS: " or "TAFS: ", where some texts named the class ("TSolverAFS: ") and three named nothing.
-  Five checks that every solver shares keep "T-solver: ", among them the ones of the tolerance and of the
-  thread count. A warning prints as "TLARS: variable 12 is collinear with the active set and was dropped."
+  Five checks that every solver shares keep "T-solver: " at construction, among them the ones of the
+  tolerance and of the thread count, and `$set_tolerance()` and `$set_num_threads()` of a built solver answer
+  under its tag. A warning prints as "TLARS: variable 12 is collinear with the active set and was dropped."
   and no longer as "[TLARS] [WARNING] Variable 12 collinear; dropped.", and `$get_warnings()` returns the
   sentence alone, as before. `tsolver_enet_aug()` and `tsolver_ienet_aug()` speak in the words of
   `tsolver_enet()` and `tsolver_ienet()` under their own tag, also where their inner solver raises the error
   or the warning: a step beyond the path reads "TENETAug: get_beta(): step must be in [0, 9]. Got: 9999",
-  where 2.0.3 named the inner solver ("TLASSO: "). Two refusals inside `$load()` still name the inner
-  solver. A solver that ends its path early says so in one sentence that closes with "so the path ends
-  here.".
+  where 2.0.3 named the inner solver ("TLASSO: "). Inside `$load()` one refusal still names the inner solver
+  behind the tag, the one of a file that was written with another C++ standard library. A solver that ends
+  its path early says so in one sentence that closes with "so the path ends here.".
 * The help of the sixteen T-solver classes describes each solver in a few sentences: what it computes, its
   penalty and options, and what a user has to know. The C++ library and the Python package carry the same
   text. The help named T-NCGMP a "gradient" pursuit, and it is the norm-corrective generalized matching

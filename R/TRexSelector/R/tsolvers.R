@@ -504,7 +504,8 @@ tsolver_options <- function(normalize = TRUE,
 
     #' @description Set the thread budget of the solver's own passes over the
     #'   design (\code{tsolver_options(n_threads = )}): 1 serial, at least 1.
-    #' @param n_threads Non-negative integer.
+    #' @param n_threads Whole number, at least 1. A value below 1 stops with an error, and the
+    #'   budget stays as it was.
     #' @return Invisibly returns \code{self}.
     set_num_threads = function(n_threads) {
       tsolver_set_num_threads(self$ptr, .whole_number(n_threads, "n_threads"))

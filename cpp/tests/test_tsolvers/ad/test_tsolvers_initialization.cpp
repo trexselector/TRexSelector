@@ -174,6 +174,13 @@ TEST_F(TSolverInitTest, ToleranceAndKahanIntervalAreChecked) {
     for (const double bad : {0.0, -1e-6, nan, inf}) {
         EXPECT_THROW(solver.set_tolerance(bad), std::invalid_argument) << "tol = " << bad;
     }
+    // A built solver knows its tag, so the setter speaks under it and not as "T-solver"
+    try {
+        solver.set_tolerance(-1.0);
+        ADD_FAILURE() << "set_tolerance(-1) passed";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_STREQ(e.what(), "TLARS: tol must be positive and finite. Got: -1");
+    }
     EXPECT_NO_THROW(solver.set_tolerance(1e-9));
 
     const std::size_t interval = solver.get_kahan_refresh_interval();
@@ -274,6 +281,20 @@ TEST_F(TSolverInitTest, ThreadBudgetDefaultsToSerial) {
     serial.set_num_threads(4);
     EXPECT_EQ(serial.get_num_threads(), 4);
     EXPECT_THROW(serial.set_num_threads(-2), std::invalid_argument);
+    // The constructor speaks as "T-solver", the setter of a built solver under its tag
+    try {
+        TSolverLARS refused(X_map, D_map, y_map, zero);
+        ADD_FAILURE() << "n_threads = 0 passed";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_STREQ(e.what(), "T-solver: n_threads must be >= 1. Got: 0");
+    }
+    try {
+        serial.set_num_threads(0);
+        ADD_FAILURE() << "set_num_threads(0) passed";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_STREQ(e.what(), "TLARS: n_threads must be >= 1. Got: 0");
+    }
+    EXPECT_EQ(serial.get_num_threads(), 4);
 }
 
 // ========================================================================================

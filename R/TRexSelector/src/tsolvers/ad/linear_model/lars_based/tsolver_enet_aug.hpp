@@ -401,7 +401,10 @@ public:
     double get_lambda2() const noexcept { return lambda2_; }
 
     /** @brief Set the tolerance on the wrapper and on the inner solver. */
-    void set_tolerance(double tol) override { eps_ = valid_tolerance(tol); inner_->set_tolerance(tol); }
+    void set_tolerance(double tol) override {
+        eps_ = valid_tolerance(tol, message_tag());
+        inner_->set_tolerance(tol);
+    }
 
     /** @brief Set the thread budget on the wrapper and on the inner solver
      *  (the inner solver owns every region). */
@@ -543,6 +546,9 @@ private:
             // The message of the inner solver names the wrapper as well
             throw std::runtime_error(concat_msg(message_tag(), ": load(): the inner solver: ", e.what()));
         }
+        // A saved state holds no tag, so the loaded inner solver gets the one of this solver again,
+        // before its first check can speak
+        if (inner) { hand_over_message_tag(*inner, solver_type_to_string()); }
 
         // Migration of the released layout, on the local inner solver; at lambda2 = 0 the
         // wrapper takes the response of the inner writer, centered as a fresh wrapper holds it
@@ -612,8 +618,6 @@ private:
         D_aug_map_ = std::move(D_map);
         y_aug_map_ = std::move(y_map);
         inner_ = std::move(inner);
-        // A saved state holds no tag, so the loaded inner solver gets the one of this solver again
-        if (inner_) { hand_over_message_tag(*inner_, solver_type_to_string()); }
         take_mirror(std::move(mirror));
     }
 

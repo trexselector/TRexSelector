@@ -301,10 +301,12 @@ def test_n_threads_option_and_setters():
     assert s.get_num_threads() == 3
     s.set_num_threads(2)
     assert s.get_num_threads() == 2
-    with pytest.raises(ValueError):
+    # The setter of a built solver speaks under its tag
+    with pytest.raises(ValueError, match="^TLARS: n_threads must be >= 1. Got: -1$"):
         s.set_num_threads(-1)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="^TLARS: n_threads must be >= 1. Got: 0$"):
         s.set_num_threads(0)
+    assert s.get_num_threads() == 2
 
 
 def test_reconnect_refuses_a_writer_and_changes_no_matrix(data):

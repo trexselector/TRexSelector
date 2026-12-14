@@ -733,7 +733,8 @@ design (\code{tsolver_options(n_threads = )}): 1 serial, at least 1.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{n_threads}}{Non-negative integer.}
+      \item{\code{n_threads}}{Whole number, at least 1. A value below 1 stops with an error, and the
+budget stays as it was.}
     }
     \if{html}{\out{</div>}}
   }

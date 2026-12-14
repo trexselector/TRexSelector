@@ -8,6 +8,52 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-14
+
+#### Fix: A setter of a T-solver and the inner solver of a loaded twin speak under the tag
+
+- The three cures of the push check of step 6b (notes/research/step6b_check/FINDINGS.md), the points J2, J3
+  and J4 of notes/research/harmony_audit/OPEN_POINTS.md. His word of 2026-12-13: with 6c, in a commit of
+  their own before it, both under one round.
+- J2. `set_tolerance()` and `set_num_threads()` of a built solver answer under its tag ("TLARS: tol must be
+  positive and finite. Got: -1"), where they said "T-solver: ". The two checks behind them,
+  `valid_tolerance()` and `resolve_thread_budget()`, take the owner of their text. The three constructors
+  that run them pass "T-solver" (`kSharedCheckOwner`), because the tag is not known there, and the setters
+  pass `message_tag()`. The overrides of the two augmented solvers do the same, so a twin answers
+  "TENETAug: n_threads must be >= 1. Got: 0".
+- J3. A loaded augmented solver hands its tag to the inner solver right behind the read of that solver,
+  before the migration of a file of the released layout and before the inner `reconnect()`. A refusal of
+  that `reconnect()` read "TLASSO: reconnect(): X must have ..." and reads "TENETAug: reconnect(): X must
+  have ..." now. It is reached by a file whose inner part does not fit its wrapper part. By his word the
+  text of a file of the other C++ standard library stays: the wrapper wraps what the inner solver said
+  while it was read ("TENETAug: load(): the inner solver: TLASSO: load(): ...").
+- J4, the tests. `TSolverENETQuartet.TheInnerSolverSpeaksUnderTheTagOfItsWrapper` saves both twins before
+  their first step, loads them, runs them and repeats its assertions on the loaded ones (the error of the
+  inner solver, the printed warning, the record), and it asks both setters of the built and of the loaded
+  twins. New: `TSolverENETQuartet.TheInnerSolverOfALoadSpeaksUnderTheTagFromItsFirstCheck` splices the
+  wrapper part of a twin on 20 predictors with the inner T-LASSO of a twin on 10 and reads the refusal of
+  the inner `reconnect()` under the tag of the wrapper, for both twins. The texts of the two setters are
+  pinned in test_tsolvers_initialization.cpp, test-tsolvers.R, test_tsolvers.py and test_binding_surface.py.
+- No exception changes its class and no check moves. R NEWS says what the setters and the load answer now.
+  The three claims ran through the Python package built from the tree
+  (notes/research/harmony_audit/step6/c/probe_6c.py with its output).
+- The help of `set_num_threads()` said "a negative value throws" in C++ and "Non-negative integer" in R,
+  while 0 is refused as well. Both say "at least 1" now, and that the budget stays as it was. The Python
+  text was right. His word of 2026-12-14, after I had reported the line as seen and left alone.
+- Round ao on the working tree of the four commits of the day (2026-12-14, 11:48 to 12:41, build_2026-12-14b,
+  logs in notes/tools/platform/logs_round_ao_worktree_6badb30c_2026-12-14), green on all eight steps: C++
+  898 of 898 on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,772 on
+  macOS and 4,757 on Ubuntu without a failure, pytest 1,389 on macOS, Ubuntu and the five manylinux wheels,
+  R CMD check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Sphinx without a
+  warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the stand-in
+  for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds.
+- After the round, by his word ("Into the first commit after the round"): the round had counted 15 Doxygen
+  warning lines, where the rounds of 2026-12-13 counted 11. The four new ones came from this commit, whose
+  `@param owner` of the two checks made Doxygen ask for their first parameter as well. Two `@param` lines
+  went into tsolver_base.hpp, comment lines alone. After them on macOS: the C++ build without a compiler
+  warning with 898 of 898 tests, the vendor check under three locales, the ruler, and a Doxygen run with
+  the 11 older lines, which belong to two constructors of other headers and wait for the next round.
+
 ### 2026-12-13
 
 #### Fix: A T-solver speaks under its tag, and a twin in the words of its twin

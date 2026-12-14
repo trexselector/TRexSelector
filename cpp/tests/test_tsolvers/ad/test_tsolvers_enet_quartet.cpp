@@ -2330,7 +2330,8 @@ TEST(TSolverENETQuartet, DroppedColumnsStayOutOfTheInnerProblem) {
 /**
  * @brief The twins speak in one voice. An augmented solver runs an inner T-LASSO or T-LARS, and an error or a
  *        warning of that inner solver carries the tag of the augmented solver, with the sentence of the
- *        pathwise twin. The record of the warnings holds the sentence alone.
+ *        pathwise twin. The record of the warnings holds the sentence alone. A saved state holds no tag,
+ *        so the same holds for a loaded twin, and a setter of a twin speaks under the tag as well.
  */
 TEST(TSolverENETQuartet, TheInnerSolverSpeaksUnderTheTagOfItsWrapper) {
     const QuartetData& q = low_dim();
@@ -2357,6 +2358,23 @@ TEST(TSolverENETQuartet, TheInnerSolverSpeaksUnderTheTagOfItsWrapper) {
             return text.rfind(tag + ": variable ", 0) == 0 && text.size() > collinear.size() &&
                    text.compare(text.size() - collinear.size(), collinear.size(), collinear) == 0;
         });
+    };
+    // The two setters with a check: both refuse under the tag, and the solver keeps its values
+    const auto setter_refusals = [](auto& solver, const std::string& tag) -> std::string {
+        const int threads = solver.get_num_threads();
+        try {
+            solver.set_tolerance(-1.0);
+            return "set_tolerance(-1) passed";
+        } catch (const std::invalid_argument& e) {
+            if (e.what() != tag + ": tol must be positive and finite. Got: -1") { return e.what(); }
+        }
+        try {
+            solver.set_num_threads(0);
+            return "set_num_threads(0) passed";
+        } catch (const std::invalid_argument& e) {
+            if (e.what() != tag + ": n_threads must be >= 1. Got: 0") { return e.what(); }
+        }
+        return solver.get_num_threads() == threads ? "as expected" : "the thread budget moved";
     };
     for (bool use_lars : {false, true}) {
         SCOPED_TRACE(::testing::Message() << "use_lars " << use_lars);
@@ -2404,6 +2422,99 @@ TEST(TSolverENETQuartet, TheInnerSolverSpeaksUnderTheTagOfItsWrapper) {
             EXPECT_EQ(recorded(en_aug.get_warnings()), recorded(en.get_warnings()));
             EXPECT_EQ(recorded(ien_aug.get_warnings()), recorded(ien.get_warnings()));
         }
+
+        // A setter of a twin checks under the tag, on the wrapper and on its inner solver
+        EXPECT_EQ(setter_refusals(en_aug, "TENETAug"), "as expected");
+        EXPECT_EQ(setter_refusals(ien_aug, "TIENETAug"), "as expected");
+
+        // The same after a load: twins saved before their first step, loaded and run
+        const PrivateTempDir tmp;
+        Owned ds(in.X, in.D, in.y), dt(in.X, in.D, in.y);
+        TSolverENETAug en_saved(ds.Xm, ds.Dm, ds.ym, o);
+        TSolverIENETAug ien_saved(dt.Xm, dt.Dm, dt.ym, q.groups, o);
+        en_saved.save(tmp.file("en_aug.bin").string());
+        ien_saved.save(tmp.file("ien_aug.bin").string());
+        TSolverENETAug en_back = TSolverENETAug::load(tmp.file("en_aug.bin").string(), ds.Xm, ds.Dm);
+        TSolverIENETAug ien_back = TSolverIENETAug::load(tmp.file("ien_aug.bin").string(), dt.Xm, dt.Dm);
+        (void)collector.take();
+        en_back.execute_step(4, true);
+        ien_back.execute_step(4, true);
+        EXPECT_EQ(refusal(en_back, "TENETAug"), "as expected");
+        EXPECT_EQ(refusal(ien_back, "TIENETAug"), "as expected");
+        const std::vector<std::string> printed_back = collector.take();
+        EXPECT_EQ(printed_back.size(), 2u);
+        EXPECT_EQ(printed_by(printed_back, "TENETAug"), 1);
+        EXPECT_EQ(printed_by(printed_back, "TIENETAug"), 1);
+        EXPECT_EQ(recorded(en_back.get_warnings()).size(), 1u);
+        EXPECT_EQ(recorded(ien_back.get_warnings()).size(), 1u);
+        EXPECT_EQ(setter_refusals(en_back, "TENETAug"), "as expected");
+        EXPECT_EQ(setter_refusals(ien_back, "TIENETAug"), "as expected");
+    }
+}
+
+/**
+ * @brief A loaded inner solver speaks under the tag of its wrapper from its first check on. The file is spliced:
+ *        the wrapper part of a twin on 20 predictors with the inner T-LASSO of a twin on 10, which the reconnect
+ *        of the inner solver refuses during the load.
+ */
+TEST(TSolverENETQuartet, TheInnerSolverOfALoadSpeaksUnderTheTagFromItsFirstCheck) {
+    const QuartetData& q = low_dim();
+    const Eigen::Index p_small = 10;  // L = 20 stays a multiple of p, as TIENETAug asks
+    const PrivateTempDir tmp;
+    const auto bytes_of = [](const std::filesystem::path& file) {
+        std::ifstream in(file, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    // The inner solver stands last in the file of a twin: its polymorphic id (4 bytes), the length field of
+    // its registered name (8 bytes) and the name
+    const std::string inner_name = "trex::tsolvers::ad::linear_model::lars_based::TLASSO_Solver";
+    const auto splice = [&](const std::string& wrapper, const std::string& inner) -> std::string {
+        const std::size_t cut_wrapper = wrapper.find(inner_name);
+        const std::size_t cut_inner = inner.find(inner_name);
+        if (cut_wrapper == std::string::npos || cut_inner == std::string::npos || cut_wrapper < 12 ||
+            cut_inner < 12) {
+            return {};
+        }
+        return wrapper.substr(0, cut_wrapper - 12) + inner.substr(cut_inner - 12);
+    };
+    // Save both twins of one kind, splice their files, and give the text of the refused load
+    const auto refusal = [&](const auto& big, const auto& small, const std::string& stem,
+                             const auto& load) -> std::string {
+        big.save(tmp.file(stem + "_big.bin").string());
+        small.save(tmp.file(stem + "_small.bin").string());
+        const std::string bytes = splice(bytes_of(tmp.file(stem + "_big.bin")),
+                                         bytes_of(tmp.file(stem + "_small.bin")));
+        if (bytes.empty()) { return "the name of the inner solver is not in the file"; }
+        const std::filesystem::path file = tmp.file(stem + "_spliced.bin");
+        std::ofstream(file, std::ios::binary) << bytes;
+        try {
+            load(file.string());
+        } catch (const std::invalid_argument& e) {
+            return e.what();
+        }
+        return "no error";
+    };
+    TSolverOptions o;
+    o.lambda2 = 0.5;
+    const Eigen::MatrixXd X_small = q.X_raw.leftCols(p_small);
+    const Eigen::VectorXi groups_small = q.groups.head(p_small);
+    const std::string tail = ": reconnect(): X must have the 10 columns of the saved state and at least one row. "
+                             "Got: ";
+    {
+        Owned db(q.X_raw, q.D_raw, q.y_raw), ds(X_small, q.D_raw, q.y_raw);
+        const TSolverENETAug big(db.Xm, db.Dm, db.ym, o), small(ds.Xm, ds.Dm, ds.ym, o);
+        const std::string text = refusal(big, small, "en_aug", [&](const std::string& file) {
+            (void)TSolverENETAug::load(file, db.Xm, db.Dm);
+        });
+        EXPECT_EQ(text.rfind("TENETAug" + tail, 0), 0u) << text;
+    }
+    {
+        Owned db(q.X_raw, q.D_raw, q.y_raw), ds(X_small, q.D_raw, q.y_raw);
+        const TSolverIENETAug big(db.Xm, db.Dm, db.ym, q.groups, o), small(ds.Xm, ds.Dm, ds.ym, groups_small, o);
+        const std::string text = refusal(big, small, "ien_aug", [&](const std::string& file) {
+            (void)TSolverIENETAug::load(file, db.Xm, db.Dm);
+        });
+        EXPECT_EQ(text.rfind("TIENETAug" + tail, 0), 0u) << text;
     }
 }
 

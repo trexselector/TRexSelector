@@ -730,7 +730,8 @@ def test_the_tolerance_of_a_solver_is_positive_and_finite(solver_data, tol):
     with pytest.raises(ValueError, match="T-solver: tol must be positive and finite. Got: "):
         TSolverLARS(X, D, y, TSolverOptions(tol=tol))
     solver = TSolverLARS(X, D, y)
-    with pytest.raises(ValueError, match="T-solver: tol must be positive and finite. Got: "):
+    # A built solver speaks under its tag
+    with pytest.raises(ValueError, match="^TLARS: tol must be positive and finite. Got: "):
         solver.set_tolerance(tol)
     solver.set_tolerance(1e-9)
 

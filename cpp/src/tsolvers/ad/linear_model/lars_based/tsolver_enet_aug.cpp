@@ -149,7 +149,7 @@ TSolverENETAug::TSolverENETAug(
     const bool        use_lars_inner = options.tenet_aug_use_lars;
     eps_ = options.tol;
     // The wrapper builds its base by hand: the budget is set here and on the inner solver
-    n_threads_ = resolve_thread_budget(options.n_threads);
+    n_threads_ = resolve_thread_budget(options.n_threads, kSharedCheckOwner);
     if (!(lambda2 >= 0.0)) {
         throw std::invalid_argument("TENETAug: lambda2 must be >= 0. Got: " + ::trex::utils::text::number(lambda2));
     }
