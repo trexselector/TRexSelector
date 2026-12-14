@@ -10,6 +10,25 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: The R selectors check the group numbers of the control they are given
+
+- An addition to point J5 of notes/research/harmony_audit/OPEN_POINTS.md, seen while 6c was written and
+  narrowed by a probe. `trex_gvs_control()`, `trex_tikhonov_control()`, `trex_spca_control()` and the
+  T-solvers refuse a gap in the group numbers in the words of R, counted from 1. Only a control list that is
+  changed by hand behind its control function reached the library, to which R hands the numbers minus 1,
+  and the text of the library counts from 0 ("... The id 2 is missing." for group 3). His word of
+  2026-12-14: the R selectors check them.
+- `trex_gvs_selector()`, `trex_tikhonov_selector()` and `trex_spca_selector()` run the check of the control
+  functions on the control they get, and so do the two power rules. The first two had a check of the length
+  there, and `.check_gvs_groups()` and `.check_tikhonov_groups()` hold both now. A list changed by hand
+  stops with "gvs_control$prior_groups must number the groups 1 to M without gaps, with one whole number
+  per variable.".
+- R alone. Nothing changes in C++ or Python, and nothing for a control that comes from its control function.
+- Tests in test-trex_gvs.R, test-trex_tikhonov.R and test-trex_spca.R: a gap and a start at 0 in a list
+  changed by hand, through the selector and through the power rule.
+- Round ao on the working tree of the four commits of the day, green on all eight steps (2026-12-14, 11:48
+  to 12:41). Its numbers stand in the entry of the first commit of the day, below.
+
 #### Fix: A selector does not check the lambda2 of the solver parameters that it does not read
 
 - Point J6 of notes/research/harmony_audit/OPEN_POINTS.md, seen while 6c was written. His word of

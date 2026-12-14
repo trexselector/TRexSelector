@@ -10,13 +10,19 @@
   invisible(NULL)
 }
 
-# One group entry per variable, checked with the name of the R argument.
-.check_gvs_groups_length <- function(gvs_control, X) {
-  if (!is.null(gvs_control$prior_groups) && length(gvs_control$prior_groups) != ncol(X)) {
-    stop("gvs_control$prior_groups must have one entry per variable (p = ", ncol(X),
-         "). Got: ", length(gvs_control$prior_groups), ".")
+# One group entry per variable and the group numbers 1 to M without gaps, checked with the name of the R
+# argument. trex_gvs_control() checks the numbers as well, and this check takes a list changed by hand,
+# whose numbers would reach the library minus 1.
+.check_gvs_groups <- function(gvs_control, X) {
+  groups <- gvs_control$prior_groups
+  if (is.null(groups)) {
+    return(invisible(NULL))
   }
-  invisible(NULL)
+  if (length(groups) != ncol(X)) {
+    stop("gvs_control$prior_groups must have one entry per variable (p = ", ncol(X),
+         "). Got: ", length(groups), ".")
+  }
+  .check_group_numbers(groups, "gvs_control$prior_groups")
 }
 
 
@@ -89,7 +95,7 @@
       if (is.null(gvs_control)) gvs_control <- trex_gvs_control()
       .check_gvs_solver(gvs_control)
 
-      .check_gvs_groups_length(gvs_control, X)
+      .check_gvs_groups(gvs_control, X)
 
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
@@ -326,7 +332,7 @@ trex_gvs_lambda2_power_rule <- function(X, y, gvs_control = NULL, rule_control =
   gvs_control <- controls$control
   rule_control <- controls$rule_control
   .check_gvs_solver(gvs_control)
-  .check_gvs_groups_length(gvs_control, X)
+  .check_gvs_groups(gvs_control, X)
   y <- .as_double_vector(y)
   if (inherits(X, "MemoryMappedMatrix")) {
     return(.r_positions(trex_gvs_lambda2_power_rule_mmap_impl(

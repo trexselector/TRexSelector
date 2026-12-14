@@ -263,6 +263,18 @@ test_that("TRexGVSSelector handles manual grouping vectors correctly", {
   expect_error(trex_gvs_control(prior_groups = c(1, NA, 2)), numbering, fixed = TRUE)
   expect_error(trex_gvs_control(prior_groups = "a"), numbering, fixed = TRUE)
 
+  # A list changed by hand behind the control function is checked by the selector and by the power rule,
+  # in the same words. Its numbers would reach the library minus 1, whose text counts from 0.
+  by_hand <- "gvs_control$prior_groups must number the groups 1 to M without gaps"
+  for (bad in list(rep(c(1, 3), length.out = p), rep(c(0, 1), length.out = p))) {
+    changed <- trex_gvs_control(K = 4, lambda2 = 1, verbose = FALSE)
+    changed$prior_groups <- bad
+    expect_error(trex_gvs_selector(X + 0, y, changed), by_hand, fixed = TRUE)
+    expect_error(trex_gvs_lambda2_power_rule(X + 0, y, modifyList(changed, list(seed = 0)),
+                                             trex_lambda2_power_rule_control(grid = c(0, 1))),
+                 by_hand, fixed = TRUE)
+  }
+
   # Valid numberings pass, in any order
   expect_no_error(trex_gvs_control(prior_groups = rep(c(2, 1, 3), length.out = p)))
   expect_no_error(trex_gvs_control(prior_groups = rep(1L, p)))

@@ -609,6 +609,18 @@ test_that("prior_groups is checked in the words of R", {
   expect_error(trex_tikhonov_lambda2_power_rule(d$X, d$y,
                                                 tikhonov_control = modifyList(short, list(seed = 0, verbose = FALSE)),
                                                 trex_lambda2_power_rule_control(grid = c(0, 1))), len)
+
+  # A list changed by hand behind the control function is checked by the selector and by the power rule,
+  # in the same words. Its numbers would reach the library minus 1, whose text counts from 0.
+  by_hand <- "tikhonov_control$prior_groups must number the groups 1 to M without gaps"
+  for (bad in list(rep(c(1, 3), length.out = d$p), rep(c(0, 1), length.out = d$p))) {
+    changed <- trex_tikhonov_control(tikhonov_K = diag(d$p), lambda2 = 1, K = 4, verbose = FALSE)
+    changed$prior_groups <- bad
+    expect_error(trex_tikhonov_selector(d$X + 0, d$y, changed), by_hand, fixed = TRUE)
+    expect_error(trex_tikhonov_lambda2_power_rule(d$X + 0, d$y, modifyList(changed, list(seed = 0)),
+                                                  trex_lambda2_power_rule_control(grid = c(0, 1))),
+                 by_hand, fixed = TRUE)
+  }
 })
 
 test_that("trex_build_group_centering_K builds the matrix of GROUP_CENTERING", {

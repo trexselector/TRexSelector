@@ -8,14 +8,19 @@
   invisible(NULL)
 }
 
-# One group number per variable, checked with the name of the R argument.
-.check_tikhonov_groups_length <- function(tikhonov_control, X) {
+# One group number per variable and the numbers 1 to M without gaps, checked with the name of the R
+# argument. trex_tikhonov_control() checks the numbers as well, and this check takes a list changed by
+# hand, whose numbers would reach the library minus 1.
+.check_tikhonov_groups <- function(tikhonov_control, X) {
   groups <- tikhonov_control$prior_groups
-  if (!is.null(groups) && length(groups) != ncol(X)) {
+  if (is.null(groups)) {
+    return(invisible(NULL))
+  }
+  if (length(groups) != ncol(X)) {
     stop("tikhonov_control$prior_groups must have one entry per variable (p = ", ncol(X),
          "). Got: ", length(groups), ".")
   }
-  invisible(NULL)
+  .check_group_numbers(groups, "tikhonov_control$prior_groups")
 }
 
 
@@ -169,7 +174,7 @@
              "it carries the penalty matrix K or the penalty structure).")
       }
       .check_tikhonov_solver(tikhonov_control)
-      .check_tikhonov_groups_length(tikhonov_control, X)
+      .check_tikhonov_groups(tikhonov_control, X)
 
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
@@ -467,7 +472,7 @@ trex_tikhonov_lambda2_power_rule <- function(X, y, tikhonov_control, rule_contro
   tikhonov_control <- controls$control
   rule_control <- controls$rule_control
   .check_tikhonov_solver(tikhonov_control)
-  .check_tikhonov_groups_length(tikhonov_control, X)
+  .check_tikhonov_groups(tikhonov_control, X)
   y <- .as_double_vector(y)
   if (inherits(X, "MemoryMappedMatrix")) {
     return(.r_positions(trex_tikhonov_lambda2_power_rule_mmap_impl(

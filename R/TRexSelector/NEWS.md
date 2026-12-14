@@ -95,6 +95,10 @@
   warning for dummy columns without a scale does.
   The text for a constant column of `trex_spca_selector()` says that T-Rex+SPCA centers `X` in every scaling
   mode, where it pointed to the scaling mode `"NONE"`. Code that matches an error text of 2.0.3 has to follow.
+* `trex_gvs_selector()`, `trex_tikhonov_selector()`, `trex_spca_selector()` and the two power rules check the
+  group numbers of `prior_groups` in the control they are given, as the control functions do. A control list
+  that was changed by hand stops with "gvs_control$prior_groups must number the groups 1 to M without gaps,
+  with one whole number per variable.", where the library answered with a group id counted from 0.
 * The help of the sixteen T-solver classes describes each solver in a few sentences: what it computes, its
   penalty and options, and what a user has to know. The C++ library and the Python package carry the same
   text. The help named T-NCGMP a "gradient" pursuit, and it is the norm-corrective generalized matching

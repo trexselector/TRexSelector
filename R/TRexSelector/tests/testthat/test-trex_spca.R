@@ -113,6 +113,22 @@ test_that("TRexSPCASelector rejects IEN in a hand-built control list", {
   }, "gvs_type must be EN")
 })
 
+test_that("TRexSPCASelector checks the group numbers of a hand-built control list in the words of R", {
+  # trex_spca_control() refuses a gap, and a list changed behind it would reach the library minus 1
+  d <- local_fixture()
+  numbers <- "prior_groups must number the groups 1 to M without gaps"
+  expect_error(trex_spca_control(prior_groups = rep(c(1, 3), length.out = d$p)), numbers, fixed = TRUE)
+  for (bad in list(rep(c(1, 3), length.out = d$p), rep(c(0, 1), length.out = d$p))) {
+    changed <- trex_spca_control(K = 3L, lambda2 = 1, M = M)
+    changed$prior_groups <- bad
+    expect_error(trex_spca_selector(d$X + 0, changed), paste0("spca_control$", numbers), fixed = TRUE)
+  }
+  # numbers in order build
+  changed <- trex_spca_control(K = 3L, lambda2 = 1, M = M)
+  changed$prior_groups <- rep(1:5, each = 2)
+  expect_true(trex_spca_selector(d$X + 0, changed)$can_select())
+})
+
 test_that("TRexSPCASelector select() accepts a fixed lambda2 bypass value", {
   d <- local_fixture()
   sel <- trex_spca_selector(d$X, spca_control = trex_spca_control(tFDR = tFDR, M = M,

@@ -232,6 +232,10 @@ trex_spca_control <- function(tFDR = 0.1,
     #'   that the selector refuses stops the construction.
     initialize = function(X, spca_control = NULL) {
       if (is.null(spca_control)) spca_control <- trex_spca_control()
+      # The group numbers 1 to M without gaps, also of a list changed by hand behind trex_spca_control()
+      if (!is.null(spca_control$prior_groups)) {
+        .check_group_numbers(spca_control$prior_groups, "spca_control$prior_groups")
+      }
       # A memory-mapped X is centered in the file during select() and
       # restored ("READ_WRITE"); an R matrix is bound zero-copy.
       is_mmap <- inherits(X, "mmap_matrix")
