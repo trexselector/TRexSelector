@@ -41,7 +41,8 @@ void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& para
     }
 
     if (control.containsElementNamed("screening_method")) {
-        std::string method = trex_r::option_upper(Rcpp::as<std::string>(control["screening_method"]));
+        const std::string method_written = Rcpp::as<std::string>(control["screening_method"]);
+        std::string method = trex_r::option_upper(method_written);
         if (method == "TREX") {
             params.screening_method = ScreeningMethod::TREX;
         } else if (method == "TREX_DA_AR1") {
@@ -55,7 +56,7 @@ void fill_screening_fields(const Rcpp::List& control, TRexScreeningControl& para
         } else {
             Rcpp::stop(trex_r::option_text(
                 "trex_screening_control", "screening_method",
-                R"("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN")", method));
+                R"("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN")", method_written));
         }
     }
 

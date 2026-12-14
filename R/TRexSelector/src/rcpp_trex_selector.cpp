@@ -84,7 +84,8 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
 
     // L-Loop Strategy
     if (has("lloop_strategy")) {
-        std::string strategy = trex_r::option_upper(Rcpp::as<std::string>(control["lloop_strategy"]));
+        const std::string strategy_written = Rcpp::as<std::string>(control["lloop_strategy"]);
+        std::string strategy = trex_r::option_upper(strategy_written);
         if (strategy == "SKIPL") {
             params.lloop_strategy = LLoopStrategy::SKIPL;
         } else if (strategy == "STANDARD") {
@@ -100,7 +101,7 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
         } else {
             Rcpp::stop(trex_r::option_text(
                 "trex_control", "lloop_strategy",
-                R"("SKIPL", "STANDARD", "HCONCAT", "PERMUTATION", "PERMUTATION_SEEDED", "SEEDED")", strategy));
+                R"("SKIPL", "STANDARD", "HCONCAT", "PERMUTATION", "PERMUTATION_SEEDED", "SEEDED")", strategy_written));
         }
     }
 
@@ -108,7 +109,8 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
     // scale inside the selector; NONE takes X and y as supplied.
     if (has("scaling_mode")) {
         namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
-        std::string mode = trex_r::option_upper(Rcpp::as<std::string>(control["scaling_mode"]));
+        const std::string mode_written = Rcpp::as<std::string>(control["scaling_mode"]);
+        std::string mode = trex_r::option_upper(mode_written);
         if (mode == "L2") {
             params.scaling_mode = dn::ScalingMode::L2;
         } else if (mode == "ZSCORE") {
@@ -117,7 +119,7 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
             params.scaling_mode = dn::ScalingMode::NONE;
         } else {
             Rcpp::stop(trex_r::option_text("trex_control", "scaling_mode",
-                                           R"("L2", "ZSCORE", "NONE")", mode));
+                                           R"("L2", "ZSCORE", "NONE")", mode_written));
         }
     }
     // Under NONE: the caller centered X and y (TRexControl::precentered)
@@ -152,7 +154,8 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
 
     // Solver Type mapping
     if (has("solver_type")) {
-        std::string solver = trex_r::option_upper(Rcpp::as<std::string>(control["solver_type"]));
+        const std::string solver_written = Rcpp::as<std::string>(control["solver_type"]);
+        std::string solver = trex_r::option_upper(solver_written);
 
         static const std::unordered_map<std::string, TSolverType> solver_map = {
             {"TLARS",      TSolverType::TLARS},
@@ -185,7 +188,7 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
             Rcpp::stop(trex_r::option_text(
                 "trex_control", "solver_type",
                 R"("TLARS", "TLASSO", "TENET", "TSTEPWISE", "TSTAGEWISE", "TOMP", "TGP", "TACGP", "TMP", )"
-                R"("TNCGMP", "TOOLS", "TAFS", "TENET_AUG", "TIENET", "TIENET_AUG", "TIKNET")", solver));
+                R"("TNCGMP", "TOOLS", "TAFS", "TENET_AUG", "TIENET", "TIENET_AUG", "TIKNET")", solver_written));
         }
     }
 
@@ -219,7 +222,8 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
         Rcpp::List dd = control["dummy_distribution"];
         check_control_fields(dd, {"type", "a", "df", "location", "scale", "b", "c", "dim", "s", "p1",
             "p2"}, "trex_dummy_distribution");
-        std::string type_str = trex_r::option_upper(Rcpp::as<std::string>(dd["type"]));
+        const std::string type_str_written = Rcpp::as<std::string>(dd["type"]);
+        std::string type_str = trex_r::option_upper(type_str_written);
 
         if (type_str == "NORMAL") {
             params.dummy_distribution = DummyDistribution::normal();
@@ -274,7 +278,7 @@ void fill_base_fields(const Rcpp::List& control, TRexControl& params, std::initi
             Rcpp::stop(trex_r::option_text(
                 "trex_dummy_distribution", "type",
                 R"("NORMAL", "UNIFORM", "RADEMACHER", "STUDENT_T", "LAPLACE", "GUMBEL", "TRIANGLE", )"
-                R"("UNIFORM_SPHERE", "MAMMEN", "CONSTRAINED_SPARSE_RADEMACHER", "LOGISTIC")", type_str));
+                R"("UNIFORM_SPHERE", "MAMMEN", "CONSTRAINED_SPARSE_RADEMACHER", "LOGISTIC")", type_str_written));
         }
     }
 

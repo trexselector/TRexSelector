@@ -73,6 +73,11 @@ test_that("a text of the glue on a control list names the control function of th
   expect_error(trex_da_selector(d$X + 0, d$y, by_hand),
                paste("trex_da_control: da_method must be one of \"BT\", \"AR1\", \"EQUI\", \"NN\", \"PRIOR_GROUPS\".",
                      "Got: \"FOO\""), fixed = TRUE)
+  # The string as it was written, and not its upper-case copy that the glue compares
+  by_hand <- trex_da_control(seed = 1, verbose = FALSE)
+  by_hand$hc_linkage <- "foo"
+  expect_error(trex_da_selector(d$X + 0, d$y, by_hand), "hc_linkage must be one of ", fixed = TRUE)
+  expect_error(trex_da_selector(d$X + 0, d$y, by_hand), "Got: \"foo\"", fixed = TRUE)
   by_hand <- trex_da_control(seed = 1, verbose = FALSE)
   by_hand$lloop_strategy <- "FOO"
   expect_error(trex_da_selector(d$X + 0, d$y, by_hand), "trex_control: lloop_strategy must be one of ", fixed = TRUE)

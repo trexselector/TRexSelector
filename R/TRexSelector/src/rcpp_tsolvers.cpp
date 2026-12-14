@@ -113,10 +113,11 @@ TSolverOptions parse_solver_options(const Rcpp::List& o) {
     if (has("precentered")) opts.precentered = Rcpp::as<bool>(o["precentered"]);
     if (has("verbose"))   opts.verbose   = Rcpp::as<bool>(o["verbose"]);
     if (has("scaling_mode")) {
-        const std::string m = trex_r::option_upper(Rcpp::as<std::string>(o["scaling_mode"]));
+        const std::string m_written = Rcpp::as<std::string>(o["scaling_mode"]);
+        const std::string m = trex_r::option_upper(m_written);
         if (m == "L2")          opts.scaling_mode = TSolverScalingMode::L2;
         else if (m == "ZSCORE") opts.scaling_mode = TSolverScalingMode::ZSCORE;
-        else Rcpp::stop(trex_r::option_text("tsolver_options", "scaling_mode", R"("L2", "ZSCORE")", m));
+        else Rcpp::stop(trex_r::option_text("tsolver_options", "scaling_mode", R"("L2", "ZSCORE")", m_written));
     }
     if (has("tol"))            opts.tol            = Rcpp::as<double>(o["tol"]);
     if (has("tie_seed")) {
@@ -128,11 +129,12 @@ TSolverOptions parse_solver_options(const Rcpp::List& o) {
     if (has("lambda2"))        opts.lambda2        = Rcpp::as<double>(o["lambda2"]);
     if (has("rho_afs"))        opts.rho_afs        = Rcpp::as<double>(o["rho_afs"]);
     if (has("ncgmp_variant")) {
-        const std::string v = trex_r::option_upper(Rcpp::as<std::string>(o["ncgmp_variant"]));
+        const std::string v_written = Rcpp::as<std::string>(o["ncgmp_variant"]);
+        const std::string v = trex_r::option_upper(v_written);
         if (v == "LINE_SEARCH")           opts.ncgmp_variant = NCGMPVariant::LINE_SEARCH;
         else if (v == "FULLY_CORRECTIVE") opts.ncgmp_variant = NCGMPVariant::FULLY_CORRECTIVE;
         else Rcpp::stop(trex_r::option_text("tsolver_options", "ncgmp_variant",
-                                            R"("LINE_SEARCH", "FULLY_CORRECTIVE")", v));
+                                            R"("LINE_SEARCH", "FULLY_CORRECTIVE")", v_written));
     }
     if (has("tenet_aug_use_lars")) opts.tenet_aug_use_lars = Rcpp::as<bool>(o["tenet_aug_use_lars"]);
     if (has("tikhonov_validated")) opts.tikhonov_validated = Rcpp::as<bool>(o["tikhonov_validated"]);

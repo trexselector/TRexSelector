@@ -222,6 +222,21 @@ def test_reconnect_and_restore_take_arrays_as_the_constructor_does(data):
     np.testing.assert_allclose(X_own, X, rtol=0, atol=1e-12)
 
 
+def test_a_memory_mapped_matrix_keeps_its_own_overload(data, tmp_path):
+    # A flag that pybind11 converts (0 for False) sends the call into the pass with conversions, where the
+    # overload of the memory-mapped matrix still takes it
+    from trexselector.utils import AccessMode, MemoryMappedMatrix
+    X, _ = data
+    MemoryMappedMatrix.from_array(X, str(tmp_path / "m.bin")).close()
+    mm = MemoryMappedMatrix(str(tmp_path / "m.bin"), X.shape[0], X.shape[1], AccessMode.READ_ONLY)
+    # the memory-mapped path with its default flags; the path in memory sums the distances in another order
+    expected = agglomerative_cluster(mm, LinkageMethod.SINGLE)
+    np.testing.assert_array_equal(agglomerative_cluster(mm, LinkageMethod.SINGLE, verbose=0), expected)
+    np.testing.assert_array_equal(agglomerative_cluster(mm, LinkageMethod.SINGLE, use_memory_mapping=1),
+                                  expected)
+    mm.close()
+
+
 def test_the_copying_scaler_methods_take_any_memory_order(data):
     X, _ = data
     X_c = np.ascontiguousarray(X)

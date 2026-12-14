@@ -44,14 +44,15 @@ TRexSPCAControl parse_spca_control(const Rcpp::List& control) {
     fill_gvs_fields(control, params);
 
     if (control.containsElementNamed("spca_mode")) {
-        std::string mode_str = trex_r::option_upper(Rcpp::as<std::string>(control["spca_mode"]));
+        const std::string mode_str_written = Rcpp::as<std::string>(control["spca_mode"]);
+        std::string mode_str = trex_r::option_upper(mode_str_written);
         if (mode_str == "ACTIVE_SET") {
             params.spca_mode = SPCAMode::ACTIVE_SET;
         } else if (mode_str == "THRESHOLDED") {
             params.spca_mode = SPCAMode::THRESHOLDED;
         } else {
             Rcpp::stop(trex_r::option_text("trex_spca_control", "spca_mode",
-                                           R"("ACTIVE_SET", "THRESHOLDED")", mode_str));
+                                           R"("ACTIVE_SET", "THRESHOLDED")", mode_str_written));
         }
     }
     if (control.containsElementNamed("lambda2_ridge_loadings")) {

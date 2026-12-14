@@ -26,14 +26,15 @@ TRexDAControl parse_da_parameter(const Rcpp::List& control) {
     fill_base_fields(control, params, {});
 
     if (control.containsElementNamed("da_method")) {
-        std::string method = trex_r::option_upper(Rcpp::as<std::string>(control["da_method"]));
+        const std::string method_written = Rcpp::as<std::string>(control["da_method"]);
+        std::string method = trex_r::option_upper(method_written);
         if (method == "BT") params.da_method = DAMethod::BT;
         else if (method == "AR1") params.da_method = DAMethod::AR1;
         else if (method == "EQUI") params.da_method = DAMethod::EQUI;
         else if (method == "NN") params.da_method = DAMethod::NN;
         else if (method == "PRIOR_GROUPS") params.da_method = DAMethod::PRIOR_GROUPS;
         else Rcpp::stop(trex_r::option_text("trex_da_control", "da_method",
-                                            R"("BT", "AR1", "EQUI", "NN", "PRIOR_GROUPS")", method));
+                                            R"("BT", "AR1", "EQUI", "NN", "PRIOR_GROUPS")", method_written));
     }
 
     if (control.containsElementNamed("bt_selection_mode")) {

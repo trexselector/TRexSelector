@@ -193,6 +193,7 @@ inline trex::ml_methods::clustering::hierarchical::agglomerative::LinkageMethod
 parse_hc_linkage(std::string name, const std::string& function) {
     namespace hac = trex::ml_methods::clustering::hierarchical::agglomerative;
     // Every linkage of the library is a name. The selector refuses the ones it cannot use
+    const std::string written = name;
     name = trex_r::option_upper(std::move(name));
     if (name == "SINGLE")   { return hac::LinkageMethod::SINGLE; }
     if (name == "COMPLETE") { return hac::LinkageMethod::COMPLETE; }
@@ -202,7 +203,7 @@ parse_hc_linkage(std::string name, const std::string& function) {
     if (name == "MEDIAN")   { return hac::LinkageMethod::MEDIAN; }
     if (name == "CENTROID") { return hac::LinkageMethod::CENTROID; }
     Rcpp::stop(trex_r::option_text(
-        function, "hc_linkage", R"("SINGLE", "COMPLETE", "AVERAGE", "WPGMA", "WARD", "MEDIAN", "CENTROID")", name));
+        function, "hc_linkage", R"("SINGLE", "COMPLETE", "AVERAGE", "WPGMA", "WARD", "MEDIAN", "CENTROID")", written));
 }
 /**
  * @brief The fields of trex_control(), which the control of every method carries behind its own.

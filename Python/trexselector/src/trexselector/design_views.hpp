@@ -186,9 +186,10 @@ inline Eigen::Map<Eigen::MatrixXd> reader_design_map(
 namespace pybind11::detail {
 
 /** @brief Loads a DesignArgument: an array is taken as it is and checked where the binding names it.
- *  Another object is taken only in the pass with conversions, so an overload that takes it as it is comes
- *  first, and a list gets the refusal of the design instead of the text of pybind11. The name is the one
- *  that pybind11 prints for an Eigen::Ref that is not converted. */
+ *  Another object is taken only in the pass with conversions, so a list gets the refusal of the design
+ *  instead of the text of pybind11. An object of a class that pybind11 binds (a MemoryMappedMatrix) is
+ *  never taken: it belongs to the overloads of its class, whatever their order. The name is the one that
+ *  pybind11 prints for an Eigen::Ref that is not converted. */
 template <>
 struct type_caster<DesignArgument> {
     PYBIND11_TYPE_CASTER(
@@ -196,7 +197,7 @@ struct type_caster<DesignArgument> {
         const_name("typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"]"));
 
     bool load(handle src, bool convert) {
-        if (!convert && !isinstance<array>(src)) {
+        if (!isinstance<array>(src) && (!convert || get_type_info(Py_TYPE(src.ptr())) != nullptr)) {
             return false;
         }
         value = DesignArgument(reinterpret_borrow<object>(src));

@@ -39,7 +39,7 @@ inline std::string option_upper(std::string s) {
  * @param function The function of R that documents the field.
  * @param field    The field of the list.
  * @param choices  The enumerators as the text lists them, each in quotes.
- * @param got      The string of the list.
+ * @param got      The string of the list as it was written.
  * @return The text of the error.
  */
 inline std::string option_text(const std::string& function, const std::string& field, const std::string& choices,

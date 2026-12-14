@@ -20,11 +20,12 @@ using namespace trex::trex_selector_methods::ad::trex_core;
 void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
 
     if (control.containsElementNamed("gvs_type")) {
-        std::string method = trex_r::option_upper(Rcpp::as<std::string>(control["gvs_type"]));
+        const std::string method_written = Rcpp::as<std::string>(control["gvs_type"]);
+        std::string method = trex_r::option_upper(method_written);
         if (method == "EN") params.gvs_type = GVSType::EN;
         else if (method == "IEN") params.gvs_type = GVSType::IEN;
         else Rcpp::stop(trex_r::option_text("trex_gvs_control", "gvs_type",
-                                            R"("EN", "IEN")", method));
+                                            R"("EN", "IEN")", method_written));
     }
 
     if (control.containsElementNamed("tenet_aug_use_lars")) {
@@ -40,7 +41,8 @@ void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
     if (control.containsElementNamed("lambda2")) params.lambda2 = control["lambda2"];
 
     if (control.containsElementNamed("lambda2_method")) {
-        std::string method_str = trex_r::option_upper(Rcpp::as<std::string>(control["lambda2_method"]));
+        const std::string method_str_written = Rcpp::as<std::string>(control["lambda2_method"]);
+        std::string method_str = trex_r::option_upper(method_str_written);
         if (method_str == "CV_1SE_SVD") {
             params.lambda2_method = GVSLambda2Method::CV_1SE_SVD;
         } else if (method_str == "CV_MIN_SVD") {
@@ -61,7 +63,7 @@ void fill_gvs_fields(const Rcpp::List& control, TRexGVSControl& params) {
             Rcpp::stop(trex_r::option_text(
                 "trex_gvs_control", "lambda2_method",
                 R"("CV_1SE_SVD", "CV_MIN_SVD", "CV_1SE_CCD", "CV_MIN_CCD", "CV_1SE_IEN_CCD", )"
-                R"("CV_MIN_IEN_CCD", "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD")", method_str));
+                R"("CV_MIN_IEN_CCD", "CV_1SE_TIK_SVD", "CV_MIN_TIK_SVD")", method_str_written));
         }
     }
 

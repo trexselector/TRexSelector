@@ -803,7 +803,7 @@ test_that("an option string is a name in any case, in the functions and in a con
   wrong <- upper
   wrong$scaling_mode <- "zscor"
   expect_error(trex_selector(X + 0, y, wrong),
-               "scaling_mode must be one of \"L2\", \"ZSCORE\", \"NONE\". Got: \"ZSCOR\"", fixed = TRUE)
+               "scaling_mode must be one of \"L2\", \"ZSCORE\", \"NONE\". Got: \"zscor\"", fixed = TRUE)
 })
 
 test_that("R hands a value on and the library refuses it where it reads it, with its text and its class", {
