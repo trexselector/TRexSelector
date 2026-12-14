@@ -509,6 +509,13 @@
 * `ml_ridge_cv()$fit()`, `ml_elastic_net()$fit()` and `ml_elastic_net_cv()$fit()` stop for a design without
   columns with "RidgeCV: fit(): the number of columns of X must be >= 1. Got: 0", and the same sentence for
   the other two. In 2.0.3 such a call aborted the R session.
+* `ml_cut_tree()` and `ml_cut_tree_by_height()` stop for an id or a size of the linkage matrix that is no whole
+  number ("cut_tree: merge 1 refers to cluster id 1.5, which is no whole number."), where 2.0.3 cut it off.
+  A merge has to record the sum of the sizes of its two clusters, so an `n_objects` that does not fit the
+  matrix stops ("... so the linkage matrix and n_objects = 7 do not fit together."), where 2.0.3 returned a
+  label for an object that does not exist. The texts of the cut count the merges and the ids from 1, as R
+  does: "cut_tree: merge 2 refers to cluster id 0, which does not exist at that step (valid: 1 .. 7).", where
+  2.0.3 said "merge 1 refers to cluster id -1" and "(valid: 0 .. 6)".
 
 ## New
 

@@ -302,6 +302,9 @@ public:
         return standard_merges;
     }
 
+    /** @brief The closing note of a text that names a merge or an id, which R shifts to its count from 1. */
+    static constexpr const char* kCountNote = " Merges and ids count from 0.";
+
     /**
      * @brief Validate a merge matrix before it is indexed.
      *
@@ -310,7 +313,9 @@ public:
      *  (the public R / Python `cut_tree`) can violate every assumption. The
      *  checks: enough rows; every id in [0, n + i) (an id may only refer to
      *  an original object or to a cluster formed by an EARLIER merge);
-     *  no self-merge; no id consumed twice; finite distances. O(rows).
+     *  no self-merge; no id consumed twice; the recorded size equals the
+     *  sizes of the two clusters (so a wrong n shows as soon as a merge uses a
+     *  merged cluster); finite distances. O(rows).
      *
      * @param merges      Merge steps in chronological order.
      * @param n           Number of original objects.
@@ -336,6 +341,8 @@ public:
                 " rows but " + std::to_string(rows_needed) + " are needed for this cut.");
         }
         std::vector<char> consumed(static_cast<std::size_t>(2 * n - 1), 0);
+        // an original object holds one object, a merged cluster the size that its merge records
+        std::vector<Eigen::Index> size(static_cast<std::size_t>(2 * n - 1), 1);
         for (Eigen::Index i = 0; i < rows_needed; ++i) {
             const MergeStep& m = merges[static_cast<std::size_t>(i)];
             const Eigen::Index limit = n + i;   // ids that exist before merge i
@@ -344,25 +351,35 @@ public:
                     throw std::invalid_argument(
                         "cut_tree: merge " + std::to_string(i) + " refers to cluster id " +
                         std::to_string(c) + ", which does not exist at that step (valid: 0 .. " +
-                        std::to_string(limit - 1) + ").");
+                        std::to_string(limit - 1) + ")." + kCountNote);
                 }
             }
             if (m.cluster1 == m.cluster2) {
                 throw std::invalid_argument(
                     "cut_tree: merge " + std::to_string(i) + " merges cluster " +
-                    std::to_string(m.cluster1) + " with itself.");
+                    std::to_string(m.cluster1) + " with itself." + kCountNote);
             }
             for (const Eigen::Index c : {m.cluster1, m.cluster2}) {
                 if (consumed[static_cast<std::size_t>(c)]) {
                     throw std::invalid_argument(
                         "cut_tree: merge " + std::to_string(i) + " re-uses cluster id " +
-                        std::to_string(c) + ", which an earlier merge already consumed.");
+                        std::to_string(c) + ", which an earlier merge already consumed." + kCountNote);
                 }
                 consumed[static_cast<std::size_t>(c)] = 1;
             }
+            const Eigen::Index held =
+                size[static_cast<std::size_t>(m.cluster1)] + size[static_cast<std::size_t>(m.cluster2)];
+            if (m.new_cluster_size != held) {
+                throw std::invalid_argument(
+                    "cut_tree: merge " + std::to_string(i) + " records " + std::to_string(m.new_cluster_size) +
+                    " objects, while its two clusters hold " + std::to_string(held) +
+                    ", so the linkage matrix and n_objects = " + std::to_string(n) + " do not fit together." +
+                    kCountNote);
+            }
+            size[static_cast<std::size_t>(n + i)] = held;
             if (!fpc::isfinite(m.distance)) {
                 throw std::invalid_argument(
-                    "cut_tree: merge " + std::to_string(i) + " has a non-finite distance.");
+                    "cut_tree: merge " + std::to_string(i) + " has a non-finite distance." + kCountNote);
             }
         }
     }
@@ -471,9 +488,8 @@ public:
         for (std::size_t i = 1; i < merges.size(); ++i) {
             if (merges[i].distance < merges[i - 1].distance) {
                 throw std::invalid_argument(
-                    "cut_tree: merge distances must be non-decreasing "
-                    "(row " + std::to_string(i) + " is below row " +
-                    std::to_string(i - 1) + ").");
+                    "cut_tree: merge distances must be non-decreasing (merge " + std::to_string(i) +
+                    " is below merge " + std::to_string(i - 1) + ")." + kCountNote);
             }
         }
 

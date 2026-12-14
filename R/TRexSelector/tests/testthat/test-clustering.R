@@ -90,6 +90,29 @@ test_that("ml_agglomerative_cluster returns (n-1) x 4 matrix", {
   expect_equal(ncol(lnk), 4L)
 })
 
+test_that("a cut checks the numbers of a linkage matrix and counts merges and ids from 1", {
+  set.seed(1)
+  Z <- ml_agglomerative_cluster(matrix(rnorm(12), 6, 2), "AVERAGE")
+  bad <- Z
+  bad[2, 1] <- 0
+  expect_error(ml_cut_tree(bad, 6, 2),
+               "cut_tree: merge 2 refers to cluster id 0, which does not exist at that step (valid: 1 .. 7).",
+               fixed = TRUE)
+  bad <- Z
+  bad[1, 1] <- 1.5
+  expect_error(ml_cut_tree(bad, 6, 2), "cut_tree: merge 1 refers to cluster id 1.5, which is no whole number.",
+               fixed = TRUE)
+  bad <- Z
+  bad[1, 4] <- 2.5
+  expect_error(ml_cut_tree_by_height(bad, 6, 10),
+               "cut_tree: merge 1 records the cluster size 2.5, which is no whole number.", fixed = TRUE)
+  # One more object than the tree holds, and the note of the library does not reach R
+  error <- tryCatch(ml_cut_tree(Z, 7, 2), error = conditionMessage)
+  expect_match(error, "so the linkage matrix and n_objects = 7 do not fit together.", fixed = TRUE)
+  expect_false(grepl("count from 0", error, fixed = TRUE))
+  expect_length(ml_cut_tree(Z, 6, 2), 6L)
+})
+
 test_that("distance column is non-decreasing", {
   lnk <- ml_agglomerative_cluster(data_fix, "SINGLE")
   expect_true(all(diff(lnk[, 3]) >= 0))

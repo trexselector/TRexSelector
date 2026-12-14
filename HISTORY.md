@@ -10,6 +10,33 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: A cut checks the numbers of a linkage matrix and counts merges and ids from 1 in R
+
+- Point I2 of OPEN_POINTS.md (push check of step 4). His word of 2026-12-14: check the size column.
+- `linkage_to_merge_steps()` cast the ids and sizes without a check: 1.5 was cut to 1, NaN became 0 and
+  1e300 saturated (undefined behavior). An id and a size must be whole numbers within 2^53 now ("cut_tree:
+  merge 0 refers to cluster id 1.5, which is no whole number.").
+- A wrong `n_objects` passed: `cut_tree(Z, n + 1, k)` returned n + 1 labels, in 2.0.3 as well (probed). A
+  prefix of a tree is a supported input, pinned in the guard tests, so the row count cannot tell. Each merge
+  has to record the sum of the sizes of its two clusters, which catches a wrong `n_objects` as soon as a
+  merge uses a merged cluster ("... so the linkage matrix and n_objects = 7 do not fit together."). The
+  merges that the library builds compute their sizes from a union-find, and T-Rex+GVS, which cuts its own
+  tree, passes the check (C++ suite).
+- Find on the way (probed in R and in 2.0.3): the texts of the cut named merges, rows and ids counted from
+  0 without saying so, also in R ("merge 1 refers to cluster id -1 ... (valid: 0 .. 6)" for row 2 with id
+  0). His word: one closing note. Every such text ends with "Merges and ids count from 0.", and
+  `.one_based_cut()` of R shifts the merges, the ids and the valid range by one and drops the note. Sizes
+  and `n_objects` stay. The two R cut functions raise through `.r_positions()`.
+- The help of both cuts on the three surfaces says that ids and sizes are whole numbers and that each size
+  is the sum of the two it merges. Tests on C++, R and Python. R NEWS lists it under "Fixed".
+- Round as on the working tree of the three commits (2026-12-14, 19:08 to 20:00, build_2026-12-14f, logs in
+  notes/tools/platform/logs_round_as_worktree_eb4e3de8_2026-12-14), green on all eight steps: C++ 900 of 900
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,837 on macOS and
+  4,822 on Ubuntu without a failure, pytest 1,425 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds.
+
 #### Fix: A ridge or elastic-net fit refuses a design without columns instead of crashing
 
 - Point I1 of OPEN_POINTS.md (push check of step 4). His word of 2026-12-14: the three classes.

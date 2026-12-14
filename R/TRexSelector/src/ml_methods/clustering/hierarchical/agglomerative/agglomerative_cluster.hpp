@@ -10,6 +10,7 @@
  *        the linkage and the metric chosen at run time and rows as objects.
  */
 
+#include <cmath>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -22,6 +23,7 @@
 #include <ml_methods/clustering/hierarchical/agglomerative/distance_policy.hpp>
 #include <utils/fp_classify/fp_classify.hpp>
 #include <utils/memmap/memory_mapped_matrix.hpp>
+#include <utils/number_text.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 
 namespace trex::ml_methods::clustering::hierarchical::agglomerative {
@@ -54,20 +56,34 @@ inline Eigen::MatrixXd merge_steps_to_linkage(const std::vector<MergeStep>& merg
  *
  * @return The merge steps.
  *
- * @throws std::invalid_argument if the matrix does not have 4 columns.
+ * @throws std::invalid_argument if the matrix does not have 4 columns, or if an id (columns 0 and 1) or a
+ *         size (column 3) is no whole number within 2^53.
  */
 inline std::vector<MergeStep> linkage_to_merge_steps(const Eigen::Ref<const Eigen::MatrixXd>& linkage) {
     if (linkage.cols() != 4) {
         throw std::invalid_argument(
             "cut_tree: the linkage matrix must have 4 columns. Got: " + std::to_string(linkage.cols()));
     }
+    // A cast of a fraction cuts it, and the cast of NaN or of a value beyond the range is undefined
+    const auto whole = [&linkage](Eigen::Index i, Eigen::Index col) {
+        const double value = linkage(i, col);
+        const std::string what = "cut_tree: merge " + std::to_string(i) +
+            (col == 3 ? " records the cluster size " : " refers to cluster id ") + ::trex::utils::text::number(value);
+        if (!(::trex::utils::fp_classify::isfinite(value) && value == std::floor(value))) {
+            throw std::invalid_argument(what + ", which is no whole number." + DendrogramUtils::kCountNote);
+        }
+        if (std::fabs(value) > 9007199254740992.0) {
+            throw std::invalid_argument(what + ", which is out of range." + DendrogramUtils::kCountNote);
+        }
+        return static_cast<Eigen::Index>(value);
+    };
     std::vector<MergeStep> merges(static_cast<std::size_t>(linkage.rows()));
     for (Eigen::Index i = 0; i < linkage.rows(); ++i) {
         MergeStep& step = merges[static_cast<std::size_t>(i)];
-        step.cluster1         = static_cast<Eigen::Index>(linkage(i, 0));
-        step.cluster2         = static_cast<Eigen::Index>(linkage(i, 1));
+        step.cluster1         = whole(i, 0);
+        step.cluster2         = whole(i, 1);
         step.distance         = linkage(i, 2);
-        step.new_cluster_size = static_cast<Eigen::Index>(linkage(i, 3));
+        step.new_cluster_size = whole(i, 3);
     }
     return merges;
 }
@@ -262,8 +278,8 @@ inline Eigen::MatrixXd agglomerative_cluster(const ::trex::utils::memmap::Memory
  *
  * @return The cluster label (0 to n_clusters - 1) of each object.
  *
- * @throws std::invalid_argument for a linkage matrix that is malformed and for a number of clusters
- *         outside 1 to n.
+ * @throws std::invalid_argument for a linkage matrix that is malformed, among them one whose size column
+ *         does not fit n_objects, and for a number of clusters outside 1 to n.
  */
 inline std::vector<Eigen::Index> cut_tree(const Eigen::Ref<const Eigen::MatrixXd>& linkage,
                                           Eigen::Index n_objects, Eigen::Index n_clusters) {
@@ -280,7 +296,8 @@ inline std::vector<Eigen::Index> cut_tree(const Eigen::Ref<const Eigen::MatrixXd
  *
  * @return The cluster label of each object, counted from 0.
  *
- * @throws std::invalid_argument for a linkage matrix that is malformed or whose merge distances decrease.
+ * @throws std::invalid_argument for a linkage matrix that is malformed, among them one whose size column
+ *         does not fit n_objects, or whose merge distances decrease.
  */
 inline std::vector<Eigen::Index> cut_tree_by_height(const Eigen::Ref<const Eigen::MatrixXd>& linkage,
                                                     Eigen::Index n_objects, double height) {

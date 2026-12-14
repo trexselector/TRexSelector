@@ -100,6 +100,26 @@ def test_linkage_indices_valid(cluster_data):
 # cut_tree
 # ---------------------------------------------------------------------------
 
+def test_a_cut_checks_the_numbers_of_a_linkage_matrix(cluster_data):
+    X, n, _ = cluster_data
+    Z = np.array(agglomerative_cluster(X, LinkageMethod.AVERAGE), dtype=np.float64)
+    note = " Merges and ids count from 0."
+    bad = Z.copy()
+    bad[0, 0] = 1.5
+    with pytest.raises(ValueError) as error:
+        cut_tree(bad, n, 2)
+    assert str(error.value) == "cut_tree: merge 0 refers to cluster id 1.5, which is no whole number." + note
+    bad = Z.copy()
+    bad[0, 3] = np.nan
+    with pytest.raises(ValueError) as error:
+        cut_tree_by_height(bad, n, 10.0)
+    assert str(error.value) == "cut_tree: merge 0 records the cluster size NaN, which is no whole number." + note
+    # One more object than the tree holds
+    with pytest.raises(ValueError, match=f"n_objects = {n + 1} do not fit together"):
+        cut_tree(Z, n + 1, 2)
+    assert len(cut_tree(Z, n, 2)) == n
+
+
 @pytest.mark.parametrize("num_clusters", [2, 3, 5])
 def test_cut_tree_returns_correct_length(cluster_data, num_clusters):
     X, n, p = cluster_data

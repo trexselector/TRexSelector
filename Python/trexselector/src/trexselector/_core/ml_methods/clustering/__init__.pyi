@@ -185,11 +185,11 @@ def agglomerative_cluster(data: trexselector._core.utils.MemoryMappedMatrix, met
     """
 def cut_tree(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], n_objects: typing.SupportsInt | typing.SupportsIndex, n_clusters: typing.SupportsInt | typing.SupportsIndex) -> numpy.typing.NDArray[numpy.int64]:
     """
-    Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters. Returns the cluster label of each object, an integer array counted from 0.
+    Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters. Returns the cluster label of each object, an integer array counted from 0. The ids and the sizes of the matrix are whole numbers, and each size is the sum of the two it merges, which also tells a wrong `n_objects`.
     """
 def cut_tree_by_height(linkage: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"], n_objects: typing.SupportsInt | typing.SupportsIndex, height: typing.SupportsFloat | typing.SupportsIndex) -> numpy.typing.NDArray[numpy.int64]:
     """
-    Cut a hierarchical linkage matrix of `n_objects` objects at a height: the merges up to the distance `height` are kept, and the ones above it are severed. `height` is on the scale of the third column of the matrix. Returns the cluster label of each object, an integer array counted from 0. The merge distances of the matrix must not decrease.
+    Cut a hierarchical linkage matrix of `n_objects` objects at a height: the merges up to the distance `height` are kept, and the ones above it are severed. `height` is on the scale of the third column of the matrix. Returns the cluster label of each object, an integer array counted from 0. The merge distances of the matrix must not decrease, its ids and sizes are whole numbers, and each size is the sum of the two it merges.
     """
 AVERAGE: LinkageMethod  # value = <LinkageMethod.AVERAGE: 1>
 CENTROID: LinkageMethod  # value = <LinkageMethod.CENTROID: 6>

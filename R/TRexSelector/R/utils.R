@@ -46,7 +46,36 @@ NULL
   sub(pattern, do.call(sprintf, c(list(template), numbers)), msg, perl = TRUE)
 }
 
+# The texts of a cut of a linkage matrix close with a note that their merges and ids count from 0: R counts
+# both from 1, so the numbers behind "merge", "cluster id", "cluster" and in the valid range move up by one.
+# A size and n_objects stay.
+.one_based_cut <- function(msg) {
+  note <- " Merges and ids count from 0."
+  if (!endsWith(msg, note)) return(msg)
+  msg <- substr(msg, 1L, nchar(msg) - nchar(note))
+  shift <- function(text, pattern) {
+    found <- gregexpr(pattern, text, perl = TRUE)[[1]]
+    if (found[1L] == -1L) return(text)
+    starts <- attr(found, "capture.start")
+    lengths <- attr(found, "capture.length")
+    for (k in rev(seq_along(found))) {
+      for (g in rev(seq_len(ncol(starts)))) {
+        from <- starts[k, g]
+        to <- from + lengths[k, g] - 1L
+        value <- as.numeric(substr(text, from, to)) + 1
+        text <- paste0(substr(text, 1L, from - 1L), format(value, digits = 15), substr(text, to + 1L, nchar(text)))
+      }
+    }
+    text
+  }
+  msg <- shift(msg, "merge (-?[0-9]+)")
+  msg <- shift(msg, "cluster id (-?[0-9.]+(?:e[-+]?[0-9]+)?)")
+  msg <- shift(msg, "cluster (-?[0-9]+) with itself")
+  shift(msg, "valid: (-?[0-9]+) \\.\\. (-?[0-9]+)")
+}
+
 .one_based_message <- function(msg) {
+  msg <- .one_based_cut(msg)
   if (!grepl("0-based", msg, fixed = TRUE)) return(msg)
   msg <- .raise_positions(msg, "column ([0-9]+) \\(0-based\\)", "column %.0f")
   msg <- .raise_positions(msg, "variable ([0-9]+) \\(0-based\\)", "variable %.0f")

@@ -27,6 +27,7 @@
 #include <vector>
 
 // project includes
+#include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_cluster.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/agglomerative_dispatcher.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/block_tiled_matrix_policy.hpp"
 #include "ml_methods/clustering/hierarchical/agglomerative/distance_policy.hpp"
@@ -152,6 +153,57 @@ TEST(AgglomerativeGuardsTest, CutTreeRejectsMalformedMerges) {
     std::swap(bad[0].distance, bad[3].distance);
     EXPECT_THROW(DendrogramUtils::cut_tree_by_height(bad, 5, 10.0), std::invalid_argument);
     EXPECT_NO_THROW(DendrogramUtils::cut_tree_by_height(merges, 5, 10.0));
+}
+
+/** @brief The ids and sizes of a linkage matrix are whole numbers, each merge records the sum of the sizes
+ *  of its two clusters, and a wrong n_objects shows as soon as a merge uses a merged cluster. A cast of
+ *  1.5 cut it to 1, and of NaN or 1e300 it was undefined. */
+TEST(AgglomerativeGuardsTest, CutTreeChecksTheNumbersOfALinkageMatrix) {
+    const auto merges = run<DistanceMetric::EUCLIDEAN, LinkageMethod::SINGLE>(fivePoints());
+    const Eigen::MatrixXd linkage = merge_steps_to_linkage(merges);
+    const std::string note = " Merges and ids count from 0.";
+    const auto refused = [](const auto& cut, const std::string& text) {
+        try {
+            cut();
+            ADD_FAILURE() << "no throw, expected: " << text;
+        } catch (const std::invalid_argument& error) {
+            EXPECT_EQ(std::string(error.what()), text);
+        }
+    };
+    Eigen::MatrixXd bad = linkage;
+    bad(0, 0) = 1.5;
+    refused([&] { cut_tree(bad, 5, 2); },
+            "cut_tree: merge 0 refers to cluster id 1.5, which is no whole number." + note);
+    bad = linkage;
+    bad(1, 1) = std::numeric_limits<double>::quiet_NaN();
+    refused([&] { cut_tree_by_height(bad, 5, 10.0); },
+            "cut_tree: merge 1 refers to cluster id NaN, which is no whole number." + note);
+    bad = linkage;
+    bad(0, 1) = 1e300;
+    refused([&] { cut_tree(bad, 5, 2); },
+            "cut_tree: merge 0 refers to cluster id 1e+300, which is out of range." + note);
+    bad = linkage;
+    bad(2, 3) = 2.5;
+    refused([&] { cut_tree(bad, 5, 2); },
+            "cut_tree: merge 2 records the cluster size 2.5, which is no whole number." + note);
+
+    // The size column: a merge records the sum of its two clusters
+    auto wrong = merges;
+    wrong[0].new_cluster_size += 1;
+    EXPECT_THROW(DendrogramUtils::cut_tree(wrong, 5, 2), std::invalid_argument);
+    // One more object than the tree holds: the first merge of a merged cluster records more than it holds
+    try {
+        DendrogramUtils::cut_tree(merges, 6, 2);
+        ADD_FAILURE() << "a wrong n_objects passed";
+    } catch (const std::invalid_argument& error) {
+        const std::string text = error.what();
+        EXPECT_NE(text.find(", so the linkage matrix and n_objects = 6 do not fit together." + note),
+                  std::string::npos) << text;
+    }
+    // The right n_objects and a prefix of the tree still cut
+    EXPECT_NO_THROW(cut_tree(linkage, 5, 2));
+    const std::vector<MergeStep> prefix(merges.begin(), merges.begin() + 2);
+    EXPECT_NO_THROW(DendrogramUtils::cut_tree(prefix, 5, 3));
 }
 
 // ===================================================================================

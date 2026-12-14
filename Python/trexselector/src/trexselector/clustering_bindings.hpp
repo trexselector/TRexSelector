@@ -236,14 +236,17 @@ inline void bind_clustering(py::module_& m) {
     m.def("cut_tree", &py_cut_tree,
           py::arg("linkage"), py::arg("n_objects"), py::arg("n_clusters"),
           "Cut a hierarchical linkage matrix of `n_objects` objects to form exactly `n_clusters` flat clusters. "
-          "Returns the cluster label of each object, an integer array counted from 0.");
+          "Returns the cluster label of each object, an integer array counted from 0. The ids and the sizes "
+          "of the matrix are whole numbers, and each size is the sum of the two it merges, which also tells a "
+          "wrong `n_objects`.");
 
     m.def("cut_tree_by_height", &py_cut_tree_by_height,
           py::arg("linkage"), py::arg("n_objects"), py::arg("height"),
           "Cut a hierarchical linkage matrix of `n_objects` objects at a height: the merges up to the distance "
           "`height` are kept, and the ones above it are severed. `height` is on the scale of the third "
           "column of the matrix. Returns the cluster label of each object, an integer array counted from 0. "
-          "The merge distances of the matrix must not decrease.");
+          "The merge distances of the matrix must not decrease, its ids and sizes are whole numbers, and each "
+          "size is the sum of the two it merges.");
 }
 
 // ========================================================================================
