@@ -80,9 +80,6 @@ protected:
     /** @brief Map for the dummy variable matrix (D) */
     std::unique_ptr<Eigen::Map<Eigen::MatrixXd>> D_map_;
 
-    /** @brief Map for the response vector (y) */
-    std::unique_ptr<Eigen::Map<Eigen::VectorXd>> y_map_;
-
     /** @brief Pointer to the underlying solver instance */
     std::unique_ptr<Solver> solver_;
 
@@ -94,12 +91,12 @@ public:
      *
      * @param X Reference to the design matrix (n × p).
      * @param D Reference to the dummy variable matrix (n × num_dummies).
-     * @param y Reference to the response vector (n × 1).
+     * @param y The response vector (n × 1). The solver copies it into a buffer of its own.
      */
     template <typename... Args>
     PySolverWrapper(Eigen::Ref<Eigen::MatrixXd> X,
                     Eigen::Ref<Eigen::MatrixXd> D,
-                    Eigen::Ref<Eigen::VectorXd> y,
+                    const Eigen::Ref<const Eigen::VectorXd>& y,
                     Args&&... args)
     {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
@@ -108,10 +105,11 @@ public:
         D_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(D.data(),
                                                                D.rows(),
                                                                D.cols());
-        y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(), y.size());
+        // The solver copies y and never writes it, so a y that pybind11 converted lives long enough
+        Eigen::Map<Eigen::VectorXd> y_map(const_cast<double*>(y.data()), y.size());
 
         solver_ = trex_py::with_library_warnings([&]() {
-            return std::make_unique<Solver>(*X_map_, *D_map_, *y_map_, std::forward<Args>(args)...);
+            return std::make_unique<Solver>(*X_map_, *D_map_, y_map, std::forward<Args>(args)...);
         });
     }
 
@@ -319,7 +317,7 @@ public:
      */
     void restore(Eigen::Ref<Eigen::MatrixXd> X,
                  Eigen::Ref<Eigen::MatrixXd> D,
-                 Eigen::Ref<Eigen::VectorXd> y) {
+                 const Eigen::Ref<const Eigen::VectorXd>& y) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                X.rows(),
                                                                X.cols());
@@ -328,9 +326,10 @@ public:
                                                                D.rows(),
                                                                D.cols());
 
-        y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(), y.size());
+        // restore() of the solver reads only the size of y
+        Eigen::Map<Eigen::VectorXd> y_map(const_cast<double*>(y.data()), y.size());
 
-        solver_->restore(*X_map_, *D_map_, *y_map_);
+        solver_->restore(*X_map_, *D_map_, y_map);
     }
 
     /**
@@ -387,7 +386,8 @@ public:
 inline const std::string kInPlaceContractDoc =
     "\n\nX and D are Fortran-ordered float64 arrays, which the solver shares without "
     "a copy. An array of another layout or type is refused with TypeError, and "
-    "numpy.asfortranarray() converts it once."
+    "numpy.asfortranarray() converts it once. The solver copies y, so y may be any array of real "
+    "numbers."
     "\n\nIn-place contract: with normalize=True or intercept=True the solver is a "
     "WRITER. It centers/scales the columns of X and D IN PLACE through the views, "
     "keeps the statistics itself and holds a claim on both buffers until restore() "
@@ -456,14 +456,14 @@ inline Eigen::Ref<Eigen::MatrixXd> solver_design_ref(
  *  argument list run in an unspecified order, and the message of a refused
  *  array names the one that was checked first. */
 inline std::pair<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>> solver_design_refs(
-    const DesignArray& X,
-    const DesignArray& D,
+    const DesignArgument& X,
+    const DesignArgument& D,
     const trex::tsolvers::ad::TSolverOptions& options,
     DesignAccess access = DesignAccess::kViews
 ) {
     const std::string& rule = (access == DesignAccess::kCopies) ? kAugmentedDesignRule : kSolverDesignRule;
-    Eigen::Ref<Eigen::MatrixXd> X_ref = solver_design_ref(X, options, "X", rule);
-    Eigen::Ref<Eigen::MatrixXd> D_ref = solver_design_ref(D, options, "D", rule);
+    Eigen::Ref<Eigen::MatrixXd> X_ref = solver_design_ref(X.design("X"), options, "X", rule);
+    Eigen::Ref<Eigen::MatrixXd> D_ref = solver_design_ref(D.design("D"), options, "D", rule);
     return {X_ref, D_ref};
 }
 
@@ -580,12 +580,39 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed "
              "rebinds only to its own, because it writes them back through its views, and restore() gives "
              "them back first. A refused call raises ValueError and changes nothing.")
+        .def("reconnect",
+             [](PySolverWrapper<Solver>& self, const DesignArgument& X, const DesignArgument& D) {
+                 // only a solver that holds X and D preprocessed writes them, and it is tied to its own
+                 const bool writes = self.holds_preprocessed();
+                 // X before D: the calls of one argument list run in an unspecified order
+                 Eigen::Ref<Eigen::MatrixXd> X_ref = reader_design_map(X.design("X"), writes, "X", kSolverDesignRule);
+                 Eigen::Ref<Eigen::MatrixXd> D_ref = reader_design_map(D.design("D"), writes, "D", kSolverDesignRule);
+                 self.reconnect(X_ref, D_ref);
+             },
+             py::arg("X"), py::arg("D"), py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
+             "Bind the solver to X and D that are not writable, for example the to_numpy() views of a "
+             "MemoryMappedMatrix opened with AccessMode.READ_ONLY. A solver that holds X and D "
+             "preprocessed raises ValueError for them. An array of another layout or type raises TypeError, "
+             "and numpy.asfortranarray() converts it once.")
         .def("restore", &PySolverWrapper<Solver>::restore, py::arg("X"), py::arg("D"),
              py::arg("y"),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              "Undo the solver's in-place centering/scaling of X and D (a writer, see the "
              "constructor) and release its claim on the buffers, so that a later writer "
              "may take them; y is not modified. No-op for a reader.")
+        .def("restore",
+             [](PySolverWrapper<Solver>& self, const DesignArgument& X, const DesignArgument& D,
+                const Eigen::Ref<const Eigen::VectorXd>& y) {
+                 const bool writes = self.holds_preprocessed();
+                 Eigen::Ref<Eigen::MatrixXd> X_ref = reader_design_map(X.design("X"), writes, "X", kSolverDesignRule);
+                 Eigen::Ref<Eigen::MatrixXd> D_ref = reader_design_map(D.design("D"), writes, "D", kSolverDesignRule);
+                 self.restore(X_ref, D_ref, y);
+             },
+             py::arg("X"), py::arg("D"), py::arg("y"),
+             py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
+             "restore() on X and D that are not writable: a no-op for a reader. A writer that holds X and "
+             "D preprocessed raises ValueError for them. An array of another layout or type raises "
+             "TypeError, and numpy.asfortranarray() converts it once.")
         .def("save", &PySolverWrapper<Solver>::save, py::arg("filename"),
              "Serialize calculation state directly to disk utilizing Cereal.")
         .def("load", &PySolverWrapper<Solver>::load, py::arg("filename"),
@@ -641,23 +668,24 @@ py::class_<PySolverWrapper<Solver>> bind_standard_tsolver(py::module& m, const s
     const bool copies = access == DesignAccess::kCopies;
     const std::string init_doc =
         (copies ? "Initializes the solver on copies of X, D and y; every other input "
-                : "Initializes the solver via zero-copy views of X, D and y; every other input ") +
+                : "Initializes the solver via zero-copy views of X and D and a copy of y; every other input ") +
         std::string("comes from `options` (TSolverOptions). ") + doc +
         (copies ? kAugmentedContractDoc : kInPlaceContractDoc);
     cls.def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>,
-                      Eigen::Ref<Eigen::VectorXd>, const TSolverOptions&>(),
+                      const Eigen::Ref<const Eigen::VectorXd>&, const TSolverOptions&>(),
              py::arg("X"),
              py::arg("D"),
              py::arg("y"),
              py::arg("options") = TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              init_doc.c_str());
-    cls.def(py::init([access](const DesignArray& X, const DesignArray& D, Eigen::Ref<Eigen::VectorXd> y,
+    cls.def(py::init([access](const DesignArgument& X, const DesignArgument& D,
+                              const Eigen::Ref<const Eigen::VectorXd>& y,
                               const TSolverOptions& options) {
                  auto [X_ref, D_ref] = solver_design_refs(X, D, options, access);
                  return std::make_unique<PySolverWrapper<Solver>>(X_ref, D_ref, y, options);
              }),
-             py::arg("X").noconvert(), py::arg("D").noconvert(), py::arg("y"),
+             py::arg("X"), py::arg("D"), py::arg("y"),
              py::arg("options") = TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              (copies ? kAugmentedReaderDoc : kReaderSolverDoc).c_str());
@@ -678,21 +706,21 @@ py::class_<PySolverWrapper<Solver>> bind_groups_tsolver(py::module& m, const std
     using trex::tsolvers::ad::TSolverOptions;
     py::class_<PySolverWrapper<Solver>> cls(m, name.c_str(), class_doc);
     const std::string init_doc =
-        "Initializes the solver via zero-copy views of X, D and y with a 0-based group id per "
+        "Initializes the solver via zero-copy views of X and D and a copy of y with a 0-based group id per "
         "original variable (`groups`, length p); every other input comes from `options` "
         "(TSolverOptions). " + doc + kInPlaceContractDoc;
     cls.def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>,
-                      Eigen::Ref<Eigen::VectorXd>, const Eigen::VectorXi&, const TSolverOptions&>(),
+                      const Eigen::Ref<const Eigen::VectorXd>&, const Eigen::VectorXi&, const TSolverOptions&>(),
              py::arg("X"), py::arg("D"), py::arg("y"), py::arg("groups"),
              py::arg("options") = TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              init_doc.c_str());
-    cls.def(py::init([](const DesignArray& X, const DesignArray& D, Eigen::Ref<Eigen::VectorXd> y,
+    cls.def(py::init([](const DesignArgument& X, const DesignArgument& D, const Eigen::Ref<const Eigen::VectorXd>& y,
                         const Eigen::VectorXi& groups, const TSolverOptions& options) {
                  auto [X_ref, D_ref] = solver_design_refs(X, D, options);
                  return std::make_unique<PySolverWrapper<Solver>>(X_ref, D_ref, y, groups, options);
              }),
-             py::arg("X").noconvert(), py::arg("D").noconvert(), py::arg("y"), py::arg("groups"),
+             py::arg("X"), py::arg("D"), py::arg("y"), py::arg("groups"),
              py::arg("options") = TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              kReaderSolverDoc.c_str());
@@ -715,11 +743,11 @@ py::class_<PySolverWrapper<Solver>> bind_tikhonov_tsolver(py::module& m, const s
     using trex::tsolvers::ad::TSolverOptions;
     py::class_<PySolverWrapper<Solver>> cls(m, name.c_str(), class_doc);
     const std::string init_doc =
-        "Initializes the solver via zero-copy views of X, D and y with the p x p PSD Tikhonov "
+        "Initializes the solver via zero-copy views of X and D and a copy of y with the p x p PSD Tikhonov "
         "matrix K (a scipy.sparse matrix or a dense array, which is converted to a sparse matrix); every "
         "other input comes from `options` (TSolverOptions). " + doc + kInPlaceContractDoc;
     cls.def(py::init([](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::MatrixXd> D,
-                        Eigen::Ref<Eigen::VectorXd> y, const Eigen::SparseMatrix<double>& tikhonov_K,
+                        const Eigen::Ref<const Eigen::VectorXd>& y, const Eigen::SparseMatrix<double>& tikhonov_K,
                         const TSolverOptions& options) {
                  return std::make_unique<PySolverWrapper<Solver>>(X, D, y, tikhonov_K, options);
              }),
@@ -727,12 +755,12 @@ py::class_<PySolverWrapper<Solver>> bind_tikhonov_tsolver(py::module& m, const s
              py::arg("options") = TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              init_doc.c_str());
-    cls.def(py::init([](const DesignArray& X, const DesignArray& D, Eigen::Ref<Eigen::VectorXd> y,
+    cls.def(py::init([](const DesignArgument& X, const DesignArgument& D, const Eigen::Ref<const Eigen::VectorXd>& y,
                         const Eigen::SparseMatrix<double>& tikhonov_K, const TSolverOptions& options) {
                  auto [X_ref, D_ref] = solver_design_refs(X, D, options);
                  return std::make_unique<PySolverWrapper<Solver>>(X_ref, D_ref, y, tikhonov_K, options);
              }),
-             py::arg("X").noconvert(), py::arg("D").noconvert(), py::arg("y"), py::arg("tikhonov_K"),
+             py::arg("X"), py::arg("D"), py::arg("y"), py::arg("tikhonov_K"),
              py::arg("options") = TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              kReaderSolverDoc.c_str());
@@ -1076,7 +1104,7 @@ inline void bind_tsolvers_module(py::module& m) {
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n");
     cls_tienet_aug.def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>,
-                                Eigen::Ref<Eigen::VectorXd>, const Eigen::VectorXi&,
+                                const Eigen::Ref<const Eigen::VectorXd>&, const Eigen::VectorXi&,
                                 const trex::tsolvers::ad::TSolverOptions&>(),
              py::arg("X"),
              py::arg("D"),
@@ -1089,13 +1117,14 @@ inline void bind_tsolvers_module(py::module& m) {
               " group-ridge penalty), the preprocessing flags (normalize, intercept, scaling_mode) of its"
               " own copies, options.precentered, and options.tenet_aug_use_lars." +
               kAugmentedContractDoc).c_str());
-    cls_tienet_aug.def(py::init([](const DesignArray& X, const DesignArray& D, Eigen::Ref<Eigen::VectorXd> y,
+    cls_tienet_aug.def(py::init([](const DesignArgument& X, const DesignArgument& D,
+                                   const Eigen::Ref<const Eigen::VectorXd>& y,
                                    const Eigen::VectorXi& groups,
                                    const trex::tsolvers::ad::TSolverOptions& options) {
                  auto [X_ref, D_ref] = solver_design_refs(X, D, options, DesignAccess::kCopies);
                  return std::make_unique<PySolverWrapper<TSolverIENETAug>>(X_ref, D_ref, y, groups, options);
              }),
-             py::arg("X").noconvert(), py::arg("D").noconvert(), py::arg("y"), py::arg("groups"),
+             py::arg("X"), py::arg("D"), py::arg("y"), py::arg("groups"),
              py::arg("options") = trex::tsolvers::ad::TSolverOptions{},
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              kAugmentedReaderDoc.c_str());

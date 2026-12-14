@@ -40,11 +40,12 @@ using DesignArray = py::array_t<double, py::array::f_style>;
 
 /**
  * @brief The refusal of an array that a binding would have to copy before the library can read it.
- * @details One text for every binding that takes a design: the selectors and the ML methods.
- * @param got The object that was passed.
- * @return The text of the TypeError, which names the conversion.
+ * @details One text for every binding that takes a design: the selectors, the ML methods and the T-solvers.
+ * @param got  The object that was passed.
+ * @param name The name of the argument.
+ * @return The text of the TypeError, which names the argument and the conversion.
  */
-inline std::string design_refusal(const py::handle& got) {
+inline std::string design_refusal(const py::handle& got, const std::string& name) {
     std::string what;
     if (py::isinstance<py::array>(got)) {
         const auto array = py::reinterpret_borrow<py::array>(got);
@@ -58,8 +59,8 @@ inline std::string design_refusal(const py::handle& got) {
     } else {
         what = "an object of the type " + std::string(py::str(py::type::handle_of(got).attr("__name__")));
     }
-    return "A design is read without a copy, so it must be a float64 array in Fortran order. Got: " + what +
-           ". Convert it once with X = np.asfortranarray(X, dtype=np.float64).";
+    return name + " must be a float64 array in Fortran order, because it is read without a copy. Got: " + what +
+           ". Convert it once with " + name + " = np.asfortranarray(" + name + ", dtype=np.float64).";
 }
 
 /** @brief Sentence of a docstring for a matrix argument that is read without a copy. */
@@ -74,37 +75,51 @@ inline bool is_design(const py::array& array) {
 }
 
 /**
- * @brief A matrix argument that a binding only reads: a float64 array in Fortran order, taken as it is.
- * @details pybind11 copies a C-ordered or a non-float64 array for an Eigen::Ref<const Eigen::MatrixXd>
- *          argument on every call. An argument of this type refuses such an array with design_refusal().
+ * @brief Return the array of a design as it is, and raise the refusal of design_refusal() for another object.
+ * @param got  The object that was passed.
+ * @param name The name of the argument, which the refusal names.
  */
-class ConstDesign {
-public:
-    ConstDesign() = default;
-    explicit ConstDesign(py::array array) : array_(std::move(array)) {}
-
-    /** @brief The matrix of the array, without a copy (a one-dimensional array is one column). */
-    Eigen::Map<const Eigen::MatrixXd> map() const {
-        return Eigen::Map<const Eigen::MatrixXd>(
-            static_cast<const double*>(array_.data()),
-            static_cast<Eigen::Index>(array_.shape(0)),
-            array_.ndim() == 2 ? static_cast<Eigen::Index>(array_.shape(1)) : Eigen::Index{1});
-    }
-
-    /** @brief The matrix as the argument of a library function, without a copy. */
-    Eigen::Ref<const Eigen::MatrixXd> ref() const { return Eigen::Ref<const Eigen::MatrixXd>(map()); }
-
-private:
-    py::array array_;
-};
-
-/** @brief Return the array of a design as it is, and raise the refusal of design_refusal() for another object. */
-inline py::array require_design(const py::handle& got) {
+inline py::array require_design(const py::handle& got, const char* name = "X") {
     if (!py::isinstance<py::array>(got) || !is_design(py::reinterpret_borrow<py::array>(got))) {
-        throw py::type_error(design_refusal(got));
+        throw py::type_error(design_refusal(got, name));
     }
     return py::reinterpret_borrow<py::array>(got);
 }
+
+/**
+ * @brief A matrix argument that the library reads without a copy: a float64 array in Fortran order, taken as it is.
+ * @details pybind11 copies a C-ordered or a non-float64 array for an Eigen::Ref<const Eigen::MatrixXd>
+ *          argument on every call. An argument of this type holds the object as it was passed, and the
+ *          binding names the argument when it reads it, so design_refusal() refuses another array by name.
+ */
+class DesignArgument {
+public:
+    DesignArgument() = default;
+    explicit DesignArgument(py::object object) : object_(std::move(object)) {}
+
+    /** @brief The array, or the refusal of design_refusal() under the name of the argument. */
+    py::array array(const char* name) const { return require_design(object_, name); }
+
+    /** @brief The array as the type that the bindings of the T-solvers read. */
+    DesignArray design(const char* name) const { return py::reinterpret_borrow<DesignArray>(array(name)); }
+
+    /** @brief The matrix of the array, without a copy (a one-dimensional array is one column). */
+    Eigen::Map<const Eigen::MatrixXd> map(const char* name) const {
+        const py::array checked = array(name);
+        return Eigen::Map<const Eigen::MatrixXd>(
+            static_cast<const double*>(checked.data()),
+            static_cast<Eigen::Index>(checked.shape(0)),
+            checked.ndim() == 2 ? static_cast<Eigen::Index>(checked.shape(1)) : Eigen::Index{1});
+    }
+
+    /** @brief The matrix as the argument of a library function, without a copy. */
+    Eigen::Ref<const Eigen::MatrixXd> ref(const char* name) const {
+        return Eigen::Ref<const Eigen::MatrixXd>(map(name));
+    }
+
+private:
+    py::object object_;
+};
 
 /** @brief When a T-Rex selector writes into its design. */
 inline const std::string kSelectorDesignRule =
@@ -170,19 +185,21 @@ inline Eigen::Map<Eigen::MatrixXd> reader_design_map(
 
 namespace pybind11::detail {
 
-/** @brief Loads a ConstDesign: an array passes as it is or is refused, and another object is left to
- *  the other overloads. The name is the one that pybind11 prints for an Eigen::Ref that is not converted. */
+/** @brief Loads a DesignArgument: an array is taken as it is and checked where the binding names it.
+ *  Another object is taken only in the pass with conversions, so an overload that takes it as it is comes
+ *  first, and a list gets the refusal of the design instead of the text of pybind11. The name is the one
+ *  that pybind11 prints for an Eigen::Ref that is not converted. */
 template <>
-struct type_caster<ConstDesign> {
+struct type_caster<DesignArgument> {
     PYBIND11_TYPE_CASTER(
-        ConstDesign,
+        DesignArgument,
         const_name("typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"]"));
 
-    bool load(handle src, bool /*convert*/) {
-        if (!isinstance<array>(src)) {
+    bool load(handle src, bool convert) {
+        if (!convert && !isinstance<array>(src)) {
             return false;
         }
-        value = ConstDesign(require_design(src));
+        value = DesignArgument(reinterpret_borrow<object>(src));
         return true;
     }
 };

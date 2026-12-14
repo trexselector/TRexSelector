@@ -67,16 +67,16 @@ class TSolverACGP:
       pp. 2511–2515.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
-        Initializes the solver via zero-copy views of X, D and y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
+        Initializes the solver via zero-copy views of X and D and a copy of y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
 
-        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once.
+        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once. The solver copies y, so y may be any array of real numbers.
 
         In-place contract: with normalize=True or intercept=True the solver is a WRITER. It centers/scales the columns of X and D IN PLACE through the views, keeps the statistics itself and holds a claim on both buffers until restore() or destruction, both of which write X and D back (restore() is idempotent and must be given the same arrays); constructing a second writer (T-solver or T-Rex selector) on a claimed buffer raises RuntimeError, because a second in-place transformation moves the data by rounding. With normalize=False and intercept=False the solver is a READER: it runs as constructed and never touches the buffers. A pipeline with several solvers on one buffer should pre-scale once in front (LpNormScaler) and construct the solvers as readers. load() expects X and D in the state they were saved in: load into a reader on pre-scaled data, or into a writer constructed with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError. y is never written (the solver centers an internal copy). A READER also accepts X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous float64, zero-copy); a WRITER raises ValueError for them.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], D: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
         Initializes the solver on X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous float64 arrays and are accessed zero-copy. A solver with normalize=True or intercept=True standardizes X and D in place, which needs writable arrays. With normalize=False and intercept=False it only reads them and accepts arrays that are not writable. Otherwise ValueError is raised.
         """
@@ -195,13 +195,25 @@ class TSolverACGP:
         """
         Restore the solver state from a binary file created by save(). The loaded solver expects X and D in the state they were saved in. Load into a reader on data in that state, or into a writer built with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError, because it would write its arrays back with the saved statistics. Other sizes of X and D raise ValueError. TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on other data with the same numbers of predictors and dummies, also with another n. They also load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At lambda2 > 0 its coefficients keep the values of that release (TSolverENETAug those of its system built from the raw X and D, TSolverIENETAug those on the standardized scale) and its intercept is 0, while under intercept or precentered its degrees of freedom count the intercept and TSolverIENETAug bounds the active set by n - 1 + M. RSS and R^2 of these two solvers are not stored in the file, so every file gives those of the data rows. A file holds the state of the tie breaker as text in the form of the C++ standard library that wrote it. libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 words alone. A file of the other form is refused on load with RuntimeError, so R and Python on Windows cannot exchange a file. A damaged file is refused with RuntimeError before its stored sizes are allocated, and the error names the solver and the file. A refused or failed load changes nothing, and the solver keeps its thread budget and tie band.
         """
+    @typing.overload
     def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
         """
         Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed rebinds only to its own, because it writes them back through its views, and restore() gives them back first. A refused call raises ValueError and changes nothing.
         """
-    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"]) -> None:
+    @typing.overload
+    def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> None:
+        """
+        Bind the solver to X and D that are not writable, for example the to_numpy() views of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. A solver that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
+        """
+        restore() on X and D that are not writable: a no-op for a reader. A writer that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
         """
     def save(self, filename: str) -> None:
         """
@@ -243,16 +255,16 @@ class TSolverGP:
       pp. 2511–2515.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
-        Initializes the solver via zero-copy views of X, D and y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
+        Initializes the solver via zero-copy views of X and D and a copy of y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
 
-        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once.
+        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once. The solver copies y, so y may be any array of real numbers.
 
         In-place contract: with normalize=True or intercept=True the solver is a WRITER. It centers/scales the columns of X and D IN PLACE through the views, keeps the statistics itself and holds a claim on both buffers until restore() or destruction, both of which write X and D back (restore() is idempotent and must be given the same arrays); constructing a second writer (T-solver or T-Rex selector) on a claimed buffer raises RuntimeError, because a second in-place transformation moves the data by rounding. With normalize=False and intercept=False the solver is a READER: it runs as constructed and never touches the buffers. A pipeline with several solvers on one buffer should pre-scale once in front (LpNormScaler) and construct the solvers as readers. load() expects X and D in the state they were saved in: load into a reader on pre-scaled data, or into a writer constructed with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError. y is never written (the solver centers an internal copy). A READER also accepts X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous float64, zero-copy); a WRITER raises ValueError for them.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], D: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
         Initializes the solver on X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous float64 arrays and are accessed zero-copy. A solver with normalize=True or intercept=True standardizes X and D in place, which needs writable arrays. With normalize=False and intercept=False it only reads them and accepts arrays that are not writable. Otherwise ValueError is raised.
         """
@@ -371,13 +383,25 @@ class TSolverGP:
         """
         Restore the solver state from a binary file created by save(). The loaded solver expects X and D in the state they were saved in. Load into a reader on data in that state, or into a writer built with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError, because it would write its arrays back with the saved statistics. Other sizes of X and D raise ValueError. TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on other data with the same numbers of predictors and dummies, also with another n. They also load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At lambda2 > 0 its coefficients keep the values of that release (TSolverENETAug those of its system built from the raw X and D, TSolverIENETAug those on the standardized scale) and its intercept is 0, while under intercept or precentered its degrees of freedom count the intercept and TSolverIENETAug bounds the active set by n - 1 + M. RSS and R^2 of these two solvers are not stored in the file, so every file gives those of the data rows. A file holds the state of the tie breaker as text in the form of the C++ standard library that wrote it. libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 words alone. A file of the other form is refused on load with RuntimeError, so R and Python on Windows cannot exchange a file. A damaged file is refused with RuntimeError before its stored sizes are allocated, and the error names the solver and the file. A refused or failed load changes nothing, and the solver keeps its thread budget and tie band.
         """
+    @typing.overload
     def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
         """
         Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed rebinds only to its own, because it writes them back through its views, and restore() gives them back first. A refused call raises ValueError and changes nothing.
         """
-    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"]) -> None:
+    @typing.overload
+    def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> None:
+        """
+        Bind the solver to X and D that are not writable, for example the to_numpy() views of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. A solver that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
+        """
+        restore() on X and D that are not writable: a no-op for a reader. A writer that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
         """
     def save(self, filename: str) -> None:
         """
@@ -419,16 +443,16 @@ class TSolverMP:
       pp. 2511–2515.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
-        Initializes the solver via zero-copy views of X, D and y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
+        Initializes the solver via zero-copy views of X and D and a copy of y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
 
-        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once.
+        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once. The solver copies y, so y may be any array of real numbers.
 
         In-place contract: with normalize=True or intercept=True the solver is a WRITER. It centers/scales the columns of X and D IN PLACE through the views, keeps the statistics itself and holds a claim on both buffers until restore() or destruction, both of which write X and D back (restore() is idempotent and must be given the same arrays); constructing a second writer (T-solver or T-Rex selector) on a claimed buffer raises RuntimeError, because a second in-place transformation moves the data by rounding. With normalize=False and intercept=False the solver is a READER: it runs as constructed and never touches the buffers. A pipeline with several solvers on one buffer should pre-scale once in front (LpNormScaler) and construct the solvers as readers. load() expects X and D in the state they were saved in: load into a reader on pre-scaled data, or into a writer constructed with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError. y is never written (the solver centers an internal copy). A READER also accepts X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous float64, zero-copy); a WRITER raises ValueError for them.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], D: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
         Initializes the solver on X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous float64 arrays and are accessed zero-copy. A solver with normalize=True or intercept=True standardizes X and D in place, which needs writable arrays. With normalize=False and intercept=False it only reads them and accepts arrays that are not writable. Otherwise ValueError is raised.
         """
@@ -547,13 +571,25 @@ class TSolverMP:
         """
         Restore the solver state from a binary file created by save(). The loaded solver expects X and D in the state they were saved in. Load into a reader on data in that state, or into a writer built with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError, because it would write its arrays back with the saved statistics. Other sizes of X and D raise ValueError. TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on other data with the same numbers of predictors and dummies, also with another n. They also load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At lambda2 > 0 its coefficients keep the values of that release (TSolverENETAug those of its system built from the raw X and D, TSolverIENETAug those on the standardized scale) and its intercept is 0, while under intercept or precentered its degrees of freedom count the intercept and TSolverIENETAug bounds the active set by n - 1 + M. RSS and R^2 of these two solvers are not stored in the file, so every file gives those of the data rows. A file holds the state of the tie breaker as text in the form of the C++ standard library that wrote it. libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 words alone. A file of the other form is refused on load with RuntimeError, so R and Python on Windows cannot exchange a file. A damaged file is refused with RuntimeError before its stored sizes are allocated, and the error names the solver and the file. A refused or failed load changes nothing, and the solver keeps its thread budget and tie band.
         """
+    @typing.overload
     def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
         """
         Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed rebinds only to its own, because it writes them back through its views, and restore() gives them back first. A refused call raises ValueError and changes nothing.
         """
-    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"]) -> None:
+    @typing.overload
+    def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> None:
+        """
+        Bind the solver to X and D that are not writable, for example the to_numpy() views of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. A solver that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
+        """
+        restore() on X and D that are not writable: a no-op for a reader. A writer that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
         """
     def save(self, filename: str) -> None:
         """
@@ -597,16 +633,16 @@ class TSolverNCGMP:
       pp. 2511–2515.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
-        Initializes the solver via zero-copy views of X, D and y; every other input comes from `options` (TSolverOptions). Reads options.ncgmp_variant (LINE_SEARCH or FULLY_CORRECTIVE) and options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
+        Initializes the solver via zero-copy views of X and D and a copy of y; every other input comes from `options` (TSolverOptions). Reads options.ncgmp_variant (LINE_SEARCH or FULLY_CORRECTIVE) and options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
 
-        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once.
+        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once. The solver copies y, so y may be any array of real numbers.
 
         In-place contract: with normalize=True or intercept=True the solver is a WRITER. It centers/scales the columns of X and D IN PLACE through the views, keeps the statistics itself and holds a claim on both buffers until restore() or destruction, both of which write X and D back (restore() is idempotent and must be given the same arrays); constructing a second writer (T-solver or T-Rex selector) on a claimed buffer raises RuntimeError, because a second in-place transformation moves the data by rounding. With normalize=False and intercept=False the solver is a READER: it runs as constructed and never touches the buffers. A pipeline with several solvers on one buffer should pre-scale once in front (LpNormScaler) and construct the solvers as readers. load() expects X and D in the state they were saved in: load into a reader on pre-scaled data, or into a writer constructed with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError. y is never written (the solver centers an internal copy). A READER also accepts X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous float64, zero-copy); a WRITER raises ValueError for them.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], D: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
         Initializes the solver on X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous float64 arrays and are accessed zero-copy. A solver with normalize=True or intercept=True standardizes X and D in place, which needs writable arrays. With normalize=False and intercept=False it only reads them and accepts arrays that are not writable. Otherwise ValueError is raised.
         """
@@ -725,13 +761,25 @@ class TSolverNCGMP:
         """
         Restore the solver state from a binary file created by save(). The loaded solver expects X and D in the state they were saved in. Load into a reader on data in that state, or into a writer built with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError, because it would write its arrays back with the saved statistics. Other sizes of X and D raise ValueError. TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on other data with the same numbers of predictors and dummies, also with another n. They also load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At lambda2 > 0 its coefficients keep the values of that release (TSolverENETAug those of its system built from the raw X and D, TSolverIENETAug those on the standardized scale) and its intercept is 0, while under intercept or precentered its degrees of freedom count the intercept and TSolverIENETAug bounds the active set by n - 1 + M. RSS and R^2 of these two solvers are not stored in the file, so every file gives those of the data rows. A file holds the state of the tie breaker as text in the form of the C++ standard library that wrote it. libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 words alone. A file of the other form is refused on load with RuntimeError, so R and Python on Windows cannot exchange a file. A damaged file is refused with RuntimeError before its stored sizes are allocated, and the error names the solver and the file. A refused or failed load changes nothing, and the solver keeps its thread budget and tie band.
         """
+    @typing.overload
     def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
         """
         Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed rebinds only to its own, because it writes them back through its views, and restore() gives them back first. A refused call raises ValueError and changes nothing.
         """
-    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"]) -> None:
+    @typing.overload
+    def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> None:
+        """
+        Bind the solver to X and D that are not writable, for example the to_numpy() views of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. A solver that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
+        """
+        restore() on X and D that are not writable: a no-op for a reader. A writer that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
         """
     def save(self, filename: str) -> None:
         """
@@ -778,16 +826,16 @@ class TSolverOMP:
       pp. 2511–2515.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
-        Initializes the solver via zero-copy views of X, D and y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
+        Initializes the solver via zero-copy views of X and D and a copy of y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
 
-        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once.
+        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once. The solver copies y, so y may be any array of real numbers.
 
         In-place contract: with normalize=True or intercept=True the solver is a WRITER. It centers/scales the columns of X and D IN PLACE through the views, keeps the statistics itself and holds a claim on both buffers until restore() or destruction, both of which write X and D back (restore() is idempotent and must be given the same arrays); constructing a second writer (T-solver or T-Rex selector) on a claimed buffer raises RuntimeError, because a second in-place transformation moves the data by rounding. With normalize=False and intercept=False the solver is a READER: it runs as constructed and never touches the buffers. A pipeline with several solvers on one buffer should pre-scale once in front (LpNormScaler) and construct the solvers as readers. load() expects X and D in the state they were saved in: load into a reader on pre-scaled data, or into a writer constructed with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError. y is never written (the solver centers an internal copy). A READER also accepts X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous float64, zero-copy); a WRITER raises ValueError for them.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], D: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
         Initializes the solver on X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous float64 arrays and are accessed zero-copy. A solver with normalize=True or intercept=True standardizes X and D in place, which needs writable arrays. With normalize=False and intercept=False it only reads them and accepts arrays that are not writable. Otherwise ValueError is raised.
         """
@@ -906,13 +954,25 @@ class TSolverOMP:
         """
         Restore the solver state from a binary file created by save(). The loaded solver expects X and D in the state they were saved in. Load into a reader on data in that state, or into a writer built with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError, because it would write its arrays back with the saved statistics. Other sizes of X and D raise ValueError. TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on other data with the same numbers of predictors and dummies, also with another n. They also load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At lambda2 > 0 its coefficients keep the values of that release (TSolverENETAug those of its system built from the raw X and D, TSolverIENETAug those on the standardized scale) and its intercept is 0, while under intercept or precentered its degrees of freedom count the intercept and TSolverIENETAug bounds the active set by n - 1 + M. RSS and R^2 of these two solvers are not stored in the file, so every file gives those of the data rows. A file holds the state of the tie breaker as text in the form of the C++ standard library that wrote it. libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 words alone. A file of the other form is refused on load with RuntimeError, so R and Python on Windows cannot exchange a file. A damaged file is refused with RuntimeError before its stored sizes are allocated, and the error names the solver and the file. A refused or failed load changes nothing, and the solver keeps its thread budget and tie band.
         """
+    @typing.overload
     def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
         """
         Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed rebinds only to its own, because it writes them back through its views, and restore() gives them back first. A refused call raises ValueError and changes nothing.
         """
-    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"]) -> None:
+    @typing.overload
+    def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> None:
+        """
+        Bind the solver to X and D that are not writable, for example the to_numpy() views of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. A solver that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
+        """
+        restore() on X and D that are not writable: a no-op for a reader. A writer that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
         """
     def save(self, filename: str) -> None:
         """
@@ -957,16 +1017,16 @@ class TSolverOOLS:
       pp. 2511–2515.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
-        Initializes the solver via zero-copy views of X, D and y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
+        Initializes the solver via zero-copy views of X and D and a copy of y; every other input comes from `options` (TSolverOptions). Reads options.exch_tie_alpha / exch_tie_floor, the exchangeable-tie band.
 
-        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once.
+        X and D are Fortran-ordered float64 arrays, which the solver shares without a copy. An array of another layout or type is refused with TypeError, and numpy.asfortranarray() converts it once. The solver copies y, so y may be any array of real numbers.
 
         In-place contract: with normalize=True or intercept=True the solver is a WRITER. It centers/scales the columns of X and D IN PLACE through the views, keeps the statistics itself and holds a claim on both buffers until restore() or destruction, both of which write X and D back (restore() is idempotent and must be given the same arrays); constructing a second writer (T-solver or T-Rex selector) on a claimed buffer raises RuntimeError, because a second in-place transformation moves the data by rounding. With normalize=False and intercept=False the solver is a READER: it runs as constructed and never touches the buffers. A pipeline with several solvers on one buffer should pre-scale once in front (LpNormScaler) and construct the solvers as readers. load() expects X and D in the state they were saved in: load into a reader on pre-scaled data, or into a writer constructed with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError. y is never written (the solver centers an internal copy). A READER also accepts X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY (Fortran-contiguous float64, zero-copy); a WRITER raises ValueError for them.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], D: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], options: trexselector._core.tsolvers.ad.TSolverOptions = ...) -> None:
         """
         Initializes the solver on X and D that are not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. Both must be Fortran-contiguous float64 arrays and are accessed zero-copy. A solver with normalize=True or intercept=True standardizes X and D in place, which needs writable arrays. With normalize=False and intercept=False it only reads them and accepts arrays that are not writable. Otherwise ValueError is raised.
         """
@@ -1085,13 +1145,25 @@ class TSolverOOLS:
         """
         Restore the solver state from a binary file created by save(). The loaded solver expects X and D in the state they were saved in. Load into a reader on data in that state, or into a writer built with the same options on the same data, which keeps the duty to write back. A writer on other data or with other options raises RuntimeError, because it would write its arrays back with the saved statistics. Other sizes of X and D raise ValueError. TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on other data with the same numbers of predictors and dummies, also with another n. They also load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At lambda2 > 0 its coefficients keep the values of that release (TSolverENETAug those of its system built from the raw X and D, TSolverIENETAug those on the standardized scale) and its intercept is 0, while under intercept or precentered its degrees of freedom count the intercept and TSolverIENETAug bounds the active set by n - 1 + M. RSS and R^2 of these two solvers are not stored in the file, so every file gives those of the data rows. A file holds the state of the tie breaker as text in the form of the C++ standard library that wrote it. libstdc++ (GCC: Linux, and R on Windows) writes the 624 words of the state and its position, while libc++ (Clang: macOS) and the Microsoft library (MSVC: Python on Windows) write the 624 words alone. A file of the other form is refused on load with RuntimeError, so R and Python on Windows cannot exchange a file. A damaged file is refused with RuntimeError before its stored sizes are allocated, and the error names the solver and the file. A refused or failed load changes nothing, and the solver keeps its thread budget and tie band.
         """
+    @typing.overload
     def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"]) -> None:
         """
         Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed rebinds only to its own, because it writes them back through its views, and restore() gives them back first. A refused call raises ValueError and changes nothing.
         """
-    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"]) -> None:
+    @typing.overload
+    def reconnect(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"]) -> None:
+        """
+        Bind the solver to X and D that are not writable, for example the to_numpy() views of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. A solver that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
         """
         Undo the solver's in-place centering/scaling of X and D (a writer, see the constructor) and release its claim on the buffers, so that a later writer may take them; y is not modified. No-op for a reader.
+        """
+    @typing.overload
+    def restore(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], D: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> None:
+        """
+        restore() on X and D that are not writable: a no-op for a reader. A writer that holds X and D preprocessed raises ValueError for them. An array of another layout or type raises TypeError, and numpy.asfortranarray() converts it once.
         """
     def save(self, filename: str) -> None:
         """

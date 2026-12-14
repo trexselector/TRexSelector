@@ -135,9 +135,9 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_threads", &ZScoreScaler::get_num_threads,
              "The thread budget of the column passes.")
         .def("fit",
-            [](ZScoreScaler& self, const ConstDesign& X, double thresh) -> ZScoreScaler& {
+            [](ZScoreScaler& self, const DesignArgument& X, double thresh) -> ZScoreScaler& {
                 // X is read as it is: an array that needs a copy is refused
-                self.fit(X.ref(), thresh);
+                self.fit(X.ref("X"), thresh);
             return self;
         }, py::arg("X"), py::arg("thresh") = 1e-12,
            py::return_value_policy::reference_internal,
@@ -245,9 +245,9 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_threads", &LpNormScaler::get_num_threads,
              "The thread budget of the column passes.")
         .def("fit", [](LpNormScaler& self,
-            const ConstDesign& X, double thresh) -> LpNormScaler& {
+            const DesignArgument& X, double thresh) -> LpNormScaler& {
                 // X is read as it is: an array that needs a copy is refused
-                self.fit(X.ref(), thresh);
+                self.fit(X.ref("X"), thresh);
                 return self;
         }, py::arg("X"), py::arg("thresh") = 1e-12,
            py::return_value_policy::reference_internal,
@@ -362,11 +362,11 @@ inline void bind_ml_methods(py::module& m) {
         .def("is_selection_at_grid_edge", &RidgeCV::is_selection_at_grid_edge,
              "Whether lambda.min or lambda.1se sits on the first or last grid point.")
         .def("fit",
-            [](RidgeCV& self, const ConstDesign& X,
+            [](RidgeCV& self, const DesignArgument& X,
                Eigen::Ref<const Eigen::VectorXd> y, int n_folds,
                Eigen::Index n_lambda, double lambda_ratio, unsigned int seed)
                -> RidgeCV& {
-                self.fit(X.ref(), y, n_folds, n_lambda, lambda_ratio, seed);
+                self.fit(X.ref("X"), y, n_folds, n_lambda, lambda_ratio, seed);
                 return self;
             },
             py::arg("X"), py::arg("y"), py::arg("n_folds") = 10,
@@ -427,12 +427,12 @@ inline void bind_ml_methods(py::module& m) {
         .def("is_low_memory", &ElasticNet::is_low_memory,
              "Whether the raw-X (no working copy) engine is selected.")
         .def("fit",
-            [](ElasticNet& self, const ConstDesign& X,
+            [](ElasticNet& self, const DesignArgument& X,
                Eigen::Ref<const Eigen::VectorXd> y, double alpha,
                Eigen::Index n_lambda, double lambda_min_ratio, bool standardize,
                bool intercept, bool use_strong_rule, int max_iter, double tol)
                -> ElasticNet& {
-                self.fit(X.ref(), y, alpha, n_lambda, lambda_min_ratio, standardize,
+                self.fit(X.ref("X"), y, alpha, n_lambda, lambda_min_ratio, standardize,
                          intercept, use_strong_rule, max_iter, tol);
                 return self;
             },
@@ -444,12 +444,12 @@ inline void bind_ml_methods(py::module& m) {
             ("Fit the EN path over an auto-generated glmnet-style lambda grid "
              "(alpha: 1 = lasso, 0 = ridge)." + kConstDesignDoc).c_str())
         .def("fit_grid",
-            [](ElasticNet& self, const ConstDesign& X,
+            [](ElasticNet& self, const DesignArgument& X,
                Eigen::Ref<const Eigen::VectorXd> y,
                Eigen::Ref<const Eigen::VectorXd> lambda_grid, double alpha,
                bool standardize, bool intercept, bool use_strong_rule,
                int max_iter, double tol) -> ElasticNet& {
-                self.fit_grid(X.ref(), y, lambda_grid, alpha, standardize, intercept,
+                self.fit_grid(X.ref("X"), y, lambda_grid, alpha, standardize, intercept,
                               use_strong_rule, max_iter, tol);
                 return self;
             },
@@ -472,8 +472,8 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_nonconverged", &ElasticNet::get_num_nonconverged,
              "Number of lambda points that hit max_iter without converging.")
         .def("predict",
-            [](const ElasticNet& self, const ConstDesign& X_new) {
-                return self.predict(X_new.ref());
+            [](const ElasticNet& self, const DesignArgument& X_new) {
+                return self.predict(X_new.ref("X_new"));
             },
             py::arg("X_new"),
             ("Predictions per lambda: (X_new @ coef) + intercept." + kConstDesignDoc).c_str());
@@ -526,12 +526,12 @@ inline void bind_ml_methods(py::module& m) {
         .def("is_grid_truncated", &ElasticNetCV::is_grid_truncated,
              "Whether the deviance rules stopped the path before the requested n_lambda.")
         .def("fit",
-            [](ElasticNetCV& self, const ConstDesign& X,
+            [](ElasticNetCV& self, const DesignArgument& X,
                Eigen::Ref<const Eigen::VectorXd> y, double alpha, int n_folds,
                Eigen::Index n_lambda, double lambda_min_ratio, unsigned int seed,
                bool standardize, bool intercept, int max_iter, double tol)
                -> ElasticNetCV& {
-                self.fit(X.ref(), y, alpha, n_folds, n_lambda, lambda_min_ratio, seed,
+                self.fit(X.ref("X"), y, alpha, n_folds, n_lambda, lambda_min_ratio, seed,
                          standardize, intercept, max_iter, tol);
                 return self;
             },
@@ -606,8 +606,8 @@ inline void bind_ml_methods(py::module& m) {
         .def("get_num_threads", &SVD::get_num_threads,
              "The thread budget of the matrix products.")
         .def("compute",
-            [](SVD& self, const ConstDesign& X, Eigen::Index M) {
-                return self.compute(X.ref(), M);
+            [](SVD& self, const DesignArgument& X, Eigen::Index M) {
+                return self.compute(X.ref("X"), M);
             },
             py::arg("X"), py::arg("M"),
             ("The top M singular triplets of X, as an SVDResult." + kConstDesignDoc).c_str());
@@ -671,17 +671,15 @@ inline void bind_ml_methods(py::module& m) {
             "and normalized in place and stays so until restore() or the end of the object. A second\n"
             "fit() gives the matrix of the first one back and fits the new data.")
         .def("fit",
-            [](PCA& self,
-               Eigen::Ref<const Eigen::MatrixXd> X, // NOLINT(performance-unnecessary-value-param)
-               Eigen::Index M) {
-                return self.fit_read_only(X, M);
+            [](PCA& self, const DesignArgument& X, Eigen::Index M) {
+                return self.fit_read_only(X.ref("X"), M);
             },
-            py::arg("X").noconvert(), py::arg("M"), py::keep_alive<1, 2>(),
+            py::arg("X"), py::arg("M"), py::keep_alive<1, 2>(),
             "A read-only X, such as a memory-mapped array opened for reading, is fitted without a\n"
             "write. It requires center=False and normalize=False, and restore() has nothing to undo.")
         .def("transform",
-            [](const PCA& self, const ConstDesign& X_new) {
-                return self.transform(X_new.ref());
+            [](const PCA& self, const DesignArgument& X_new) {
+                return self.transform(X_new.ref("X_new"));
             },
             py::arg("X_new"),
             ("Scores of new rows (m x p) under the means, norms and loadings of the fit." +
@@ -726,10 +724,10 @@ inline void bind_ml_methods(py::module& m) {
         "  Anniversary Issue).\n")
         .def(py::init<>())
         .def_static("solve",
-            [](const ConstDesign& X,
+            [](const DesignArgument& X,
                Eigen::Ref<const Eigen::VectorXd> y, // NOLINT(performance-unnecessary-value-param)
                double lambda, std::optional<int> n_threads) {
-                return Ridge::solve(X.ref(), y, lambda,
+                return Ridge::solve(X.ref("X"), y, lambda,
                                           n_threads.value_or(trex::utils::openmp::get_num_threads()));
             },
             py::arg("X"), py::arg("y"), py::arg("lambda_"), py::arg("n_threads") = py::none(),

@@ -10,6 +10,45 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-14
 
+#### Fix: A Python T-solver refuses an array as the selectors do and names the argument
+
+- Point E5 of notes/research/harmony_audit/OPEN_POINTS.md (his word of 2026-12-12: with step 6) and finding
+  4 of the push check of step 4. Step 6d, third of three commits. His word of 2026-12-14 on the text: it
+  names the argument.
+- A C-ordered or a float32 array at the constructor of a T-solver and at `PCA.fit()` got the text of
+  pybind11 ("incompatible constructor arguments" with the list of signatures), and so did a list at an ML
+  argument. The selectors and the ML methods gave one text, which said "X" for every argument.
+- The one text names the argument: "D must be a float64 array in Fortran order, because it is read without
+  a copy. Got: an array of dtype float64 in C order. Convert it once with D = np.asfortranarray(D,
+  dtype=np.float64)." `DesignArgument` (before `ConstDesign`) holds the object as it was passed, and the
+  binding names the argument where it reads it. Its caster takes another object than an array only in the
+  pass of pybind11 with conversions, so an overload that takes a MemoryMappedMatrix comes first.
+- Finds of the probe, his word of 2026-12-14 for each: `reconnect()` and `restore()` gave the text of
+  pybind11 for a C-ordered array, and a reader could not rebind to arrays that are not writable, although
+  its constructor takes them and its help said so. A second overload refuses another array by name and
+  binds a reader to such arrays. A solver that holds X and D preprocessed refuses them with "X is not
+  writable". y of a T-solver (float32, a list, read-only) got the text of pybind11. The C++ constructor
+  copies y into a buffer of its own and never writes it (tsolver_base.cpp), so the binding takes y read-only
+  and pybind11 converts it, as the selectors and R do. The first option for y said "read without a copy",
+  which is wrong for y. He was told and asked again before the cure.
+- Tests: test_design_arguments.py covers the four families of solver constructors as writer and reader, X
+  and D by name, a list, `PCA.fit()`, a list at every ML argument, y of five types, and `reconnect()` and
+  `restore()` for a reader and a writer. pytest 1,422 without a warning, also under -W error (1,390
+  before). Four stubs follow. Probe: step6/d/probe_6d_py.out.
+- Round aq on the working tree (2026-12-14, 15:51 to 16:29) was green on seven of eight steps. The wheels of
+  manylinux failed one test: the new overloads of `reconnect()` and `restore()` checked X and D inside one
+  argument list, whose order C++ leaves open, so GCC checked D first and clang X first. With both arrays
+  refused the text named D under GCC. Two statements check X before D now, as `solver_design_refs()` does.
+  Checked before the next round with the macOS wheel (pytest 1,422) and a GCC wheel of manylinux for
+  CPython 3.12 (pytest 1,422). His word: a new full round.
+- Round ar on the working tree of the three commits (2026-12-14, 16:40 to 17:30, build_2026-12-14e, logs in
+  notes/tools/platform/logs_round_ar_worktree_450c583d_2026-12-14), green on all eight steps: C++ 898 of 898
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,826 on macOS and
+  4,811 on Ubuntu without a failure, pytest 1,422 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds.
+
 #### Fix: The texts that the Python package writes itself follow the form of the library
 
 - Step 6d, second of three commits. His word of 2026-12-14 on the table REVIEW_6d_py.md: accepted. Of the

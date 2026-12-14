@@ -64,14 +64,14 @@ inline py::array_t<py::ssize_t> labels_array(const std::vector<Eigen::Index>& la
  *         Columns correspond to [cluster1, cluster2, distance, new_cluster_size].
  */
 inline Eigen::MatrixXd py_agglomerative_cluster(
-    const ConstDesign& data,
+    const DesignArgument& data,
     LinkageMethod method,
     DistanceMetric metric,
     bool use_memory_mapping = false,
     bool verbose = false,
     std::optional<int> n_threads_opt = std::nullopt) {
     return trex_py::with_library_warnings([&]() {
-        return agglomerative_cluster(data.ref(), method, metric, use_memory_mapping, verbose,
+        return agglomerative_cluster(data.ref("data"), method, metric, use_memory_mapping, verbose,
                                      n_threads_opt.value_or(trex::utils::openmp::get_num_threads()));
     });
 }

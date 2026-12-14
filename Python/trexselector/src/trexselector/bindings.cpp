@@ -92,8 +92,8 @@ PYBIND11_MODULE(_core, m) {
 
     // The check of a design, for the selectors of the package, which take the array as it is
     m.def("_require_design",
-          [](const py::object& X) -> py::array { return require_design(X); },
-          py::arg("X"),
+          [](const py::object& X, const std::string& name) -> py::array { return require_design(X, name.c_str()); },
+          py::arg("X"), py::arg("name") = "X",
           "Return X if the library can read it without a copy: a float64 array in Fortran order. "
           "Raise TypeError for another object, with the text that names the conversion.");
 }
