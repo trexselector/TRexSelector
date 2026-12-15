@@ -57,6 +57,25 @@ inline void release_mmap_hold(SEXP token) {
 }
 
 /**
+ * @brief The external pointer of an object that writes into data of R or into a file: a selector, a
+ *        T-solver or a PCA.
+ *
+ * @details Its finalizer also runs when the session ends, so an object that never ran gives a
+ *  memory-mapped file back, as C++ and Python do. The handle of a file keeps the default of Rcpp, no
+ *  finalizer at the end, so no mapping goes before an object writes back through it.
+ *
+ * @param object The object, owned by the pointer from here on.
+ * @param prot   The protection slot: the R data and the tokens of the files that the object views.
+ */
+template <class T>
+Rcpp::XPtr<T> writer_xptr(T* object, SEXP prot) {
+    Rcpp::XPtr<T> ptr(object, false, R_NilValue, prot);
+    R_RegisterCFinalizerEx(ptr, &Rcpp::finalizer_wrapper<T, &Rcpp::standard_delete_finalizer<T>>,
+                           static_cast<Rboolean>(1));
+    return ptr;
+}
+
+/**
  * @brief Count one holder of a memory-mapped matrix.
  *
  * @param handle The handle, an external pointer of class "mmap_matrix".

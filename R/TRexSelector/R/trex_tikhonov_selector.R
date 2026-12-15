@@ -165,8 +165,10 @@
     #'
     #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle
     #'   of a memory-mapped file. Both are bound without a copy. The selector
-    #'   standardizes a memory-mapped design in place and restores it, which
-    #'   needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
+    #'   standardizes the design in place, an R matrix as a memory-mapped one,
+    #'   and restores it when \code{select()} ends, up to rounding (pass \code{X
+    #'   + 0} to keep the bits). A memory-mapped design needs
+    #'   \code{"READ_WRITE"} mode for it. Under \code{scaling_mode = "NONE"} it
     #'   writes nothing and \code{"READ_ONLY"} mode suffices.
     #' @param y Response vector.
     #' @param tikhonov_control A Tikhonov control list from
@@ -180,6 +182,10 @@
       }
       .check_tikhonov_solver(tikhonov_control)
       .check_tikhonov_groups(tikhonov_control, X)
+      # A K of the Matrix package that is no dgCMatrix, set into the list after the control function
+      if (!is.null(tikhonov_control$tikhonov_K)) {
+        tikhonov_control$tikhonov_K <- .as_tikhonov_k(tikhonov_control$tikhonov_K)
+      }
 
       if (inherits(X, "MemoryMappedMatrix")) {
         y <- .as_double_vector(y)
@@ -343,9 +349,10 @@
 #'   \code{verbose} into a copy of the control.
 #'
 #' @param X Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
-#'   Both are bound without a copy. The selector standardizes a memory-mapped design in place and
-#'   restores it, which needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it writes
-#'   nothing and \code{"READ_ONLY"} mode suffices.
+#'   Both are bound without a copy. The selector standardizes the design in place, an R matrix as a
+#'   memory-mapped one, and restores it when \code{select()} ends, up to rounding (pass \code{X + 0}
+#'   to keep the bits). A memory-mapped design needs \code{"READ_WRITE"} mode for it. Under
+#'   \code{scaling_mode = "NONE"} it writes nothing and \code{"READ_ONLY"} mode suffices.
 #' @param y Response vector.
 #' @param tikhonov_control A Tikhonov control list from \code{\link{trex_tikhonov_control}()}: the
 #'   target \code{tFDR}, the penalty matrix \code{tikhonov_K} or the penalty structure, the settings of
@@ -476,6 +483,9 @@ trex_tikhonov_lambda2_power_rule <- function(X, y, tikhonov_control, rule_contro
                                    tikhonov_control, rule_control, dots)
   tikhonov_control <- controls$control
   rule_control <- controls$rule_control
+  if (!is.null(tikhonov_control$tikhonov_K)) {
+    tikhonov_control$tikhonov_K <- .as_tikhonov_k(tikhonov_control$tikhonov_K)
+  }
   .check_tikhonov_solver(tikhonov_control)
   .check_tikhonov_groups(tikhonov_control, X)
   y <- .as_double_vector(y)

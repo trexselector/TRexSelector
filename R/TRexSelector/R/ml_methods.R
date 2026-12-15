@@ -652,22 +652,24 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
     #'   suffices), no p-dimensional coefficients; same estimator, grid and
     #'   rank rule, agreement to numerical precision; memory O(n^2) instead of
     #'   O(n p), the route for p >> n.
-    #' @param n_threads Integer, the thread budget of the fit's matrix products
-    #'   (\code{NULL}, the default: the library's default budget,
-    #'   \code{\link{trex_get_num_threads}()}, initially 1).
+    #' @param n_threads Integer, the thread budget (\code{NULL}, the default:
+    #'   the library's default budget, \code{\link{trex_get_num_threads}()},
+    #'   initially 1). A fit runs its products at one thread, so its numbers
+    #'   are the same for every budget.
     initialize = function(low_memory = FALSE, n_threads = NULL) {
       .owns_texts("RidgeCV")
       private$cpp_ptr <- ridge_cv_create(.flag(low_memory, "low_memory"), resolve_n_threads(n_threads))
     },
 
-    #' @description The thread budget of the matrix products of the fit.
+    #' @description The thread budget that \code{$set_num_threads()} stored. A fit runs at one thread.
     #'
     #' @return Integer, at least 1.
     get_num_threads = function() {
       ridge_cv_get_num_threads(private$cpp_ptr)
     },
 
-    #' @description Set the thread budget of the matrix products of the fit.
+    #' @description Set the thread budget. A fit runs its products at one thread, so the budget changes
+    #'   nothing.
     #'
     #' @param n_threads Integer, at least 1.
     #'
@@ -885,9 +887,9 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
 #'   suffices), no p-dimensional coefficients; same estimator, grid and
 #'   rank rule, agreement to numerical precision; memory O(n^2) instead of
 #'   O(n p), the route for p >> n.
-#' @param n_threads Integer, the thread budget of the fit's matrix products
-#'   (\code{NULL}, the default: the library's default budget,
-#'   \code{\link{trex_get_num_threads}()}, initially 1).
+#' @param n_threads Integer, the thread budget (\code{NULL}, the default: the library's default budget,
+#'   \code{\link{trex_get_num_threads}()}, initially 1). A fit runs its products at one thread, so its
+#'   numbers are the same for every budget.
 #'
 #' @return An object of the class [MLRidgeCV].
 #'
@@ -1232,22 +1234,25 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
     #'   full-data fit and every fold on X itself with a 0/1 training mask
     #'   (no allocation of the size of X; an \code{mmap_matrix} is read in
     #'   place). See \code{\link{MLElasticNet}}.
-    #' @param n_threads Integer, the thread budget of the matrix products of the
-    #'   fit and its folds (\code{NULL}, the default: the library's default
-    #'   budget, \code{\link{trex_get_num_threads}()}, initially 1).
+    #' @param n_threads Integer, the thread budget (\code{NULL}, the default:
+    #'   the library's default budget, \code{\link{trex_get_num_threads}()},
+    #'   initially 1). The fit and its folds run their products at one thread,
+    #'   so the numbers are the same for every budget.
     initialize = function(low_memory = FALSE, n_threads = NULL) {
       .owns_texts("ElasticNetCV")
       private$cpp_ptr <- enet_cv_create(.flag(low_memory, "low_memory"), resolve_n_threads(n_threads))
     },
 
-    #' @description The thread budget of the matrix products of the fit and its folds.
+    #' @description The thread budget that \code{$set_num_threads()} stored. The fit and its folds run at
+    #'   one thread.
     #'
     #' @return Integer, at least 1.
     get_num_threads = function() {
       enet_cv_get_num_threads(private$cpp_ptr)
     },
 
-    #' @description Set the thread budget of the matrix products of the fit and its folds.
+    #' @description Set the thread budget. The fit and its folds run their products at one thread, so the
+    #'   budget changes nothing.
     #'
     #' @param n_threads Integer, at least 1.
     #'
@@ -1445,9 +1450,9 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
 #'   full-data fit and every fold on X itself with a 0/1 training mask
 #'   (no allocation of the size of X; an \code{mmap_matrix} is read in
 #'   place). See \code{\link{MLElasticNet}}.
-#' @param n_threads Integer, the thread budget of the matrix products of the
-#'   fit and its folds (\code{NULL}, the default: the library's default
-#'   budget, \code{\link{trex_get_num_threads}()}, initially 1).
+#' @param n_threads Integer, the thread budget (\code{NULL}, the default: the library's default budget,
+#'   \code{\link{trex_get_num_threads}()}, initially 1). The fit and its folds run their products at one
+#'   thread, so the numbers are the same for every budget.
 #'
 #' @return An object of the class [MLElasticNetCV].
 #'

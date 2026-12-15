@@ -159,16 +159,15 @@ local({
     expect_gte(nsteps, 1L)
   })
 
-  test_that("get_beta returns a numeric vector of length p", {
+  test_that("get_beta returns the p + L coefficients, the last column of the path", {
     b <- s$get_beta()
     expect_type(b, "double")
-    expect_length(b, p)
-  })
-
-  test_that("get_beta(step) returns a numeric vector of length p", {
-    b <- s$get_beta(step = 1L)
-    expect_type(b, "double")
-    expect_length(b, p)
+    expect_length(b, p + ncol(D))
+    path <- s$get_beta_path()
+    expect_equal(b, unname(as.numeric(path[, ncol(path)])))
+    expect_equal(s$get_beta(step = 1L), unname(as.numeric(path[, 2L])))
+    # A dummy index of get_active_dummy_indices() is an entry of get_beta()
+    expect_false(anyNA(b[s$get_active_dummy_indices()]))
   })
 
   test_that("get_rss returns a positive, strictly decreasing numeric vector", {
@@ -551,7 +550,7 @@ test_that("the T-solver base methods added in the surface catch-up work", {
   bp <- s$get_beta_path()                     # step 0 (all zero) included, as in Python
   expect_equal(dim(bp), c(p + d, nsteps + 1L))
   expect_true(all(bp[, 1] == 0))
-  expect_equal(bp[seq_len(p), nsteps + 1L], s$get_beta(), tolerance = 1e-12)
+  expect_equal(as.numeric(bp[, nsteps + 1L]), s$get_beta(), tolerance = 1e-12)   # the p + L coefficients
   expect_length(s$get_cp(1.0), nsteps + 1L)
   expect_identical(s$get_num_actives(),
                    length(s$get_active_predictor_indices()) + length(s$get_active_dummy_indices()))

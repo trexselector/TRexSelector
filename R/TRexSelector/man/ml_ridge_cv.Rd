@@ -16,9 +16,9 @@ suffices), no p-dimensional coefficients; same estimator, grid and
 rank rule, agreement to numerical precision; memory O(n^2) instead of
 O(n p), the route for p >> n.}
 
-\item{n_threads}{Integer, the thread budget of the fit's matrix products
-(\code{NULL}, the default: the library's default budget,
-\code{\link{trex_get_num_threads}()}, initially 1).}
+\item{n_threads}{Integer, the thread budget (\code{NULL}, the default: the library's default budget,
+\code{\link{trex_get_num_threads}()}, initially 1). A fit runs its products at one thread, so its
+numbers are the same for every budget.}
 }
 \value{
 An object of the class \link{MLRidgeCV}.

@@ -112,8 +112,8 @@ XPtr<RTRexScreeningSelector> trex_screening_create(
         TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
         // Pin X and y until the finalizer has run: the base destructor writes the
         // de-normalized X back through the stored map (GC order is unspecified).
-        return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(X_map, y_map, screen_control),
-                                            true, R_NilValue, Rcpp::List::create(X, y));
+        return writer_xptr<RTRexScreeningSelector>(new RTRexScreeningSelector(X_map, y_map, screen_control),
+                                                   Rcpp::List::create(X, y));
     });
 }
 
@@ -139,9 +139,8 @@ XPtr<RTRexScreeningSelector> trex_screening_mmap_create(
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexScreeningControl screen_control = parse_screen_parameter(screening_control_list);
         // Pin the mmap holder and y until the finalizer has run (see above).
-        return XPtr<RTRexScreeningSelector>(new RTRexScreeningSelector(mapped_design_for(*X_ptr, screen_control),
-                                            y_map, screen_control),
-                                            true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+        return writer_xptr<RTRexScreeningSelector>(new RTRexScreeningSelector(mapped_design_for(*X_ptr, screen_control),
+                                            y_map, screen_control), Rcpp::List::create(hold_mmap(X_ptr), y));
     });
 }
 

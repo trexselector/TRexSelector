@@ -8,9 +8,10 @@ trex_gvs_selector(X, y, gvs_control = NULL)
 }
 \arguments{
 \item{X}{Feature matrix in memory, or an \code{mmap_matrix}, the handle of a memory-mapped file.
-Both are bound without a copy. The selector standardizes a memory-mapped design in place and
-restores it, which needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it writes
-nothing and \code{"READ_ONLY"} mode suffices.}
+Both are bound without a copy. The selector standardizes the design in place, an R matrix as a
+memory-mapped one, and restores it when \code{select()} ends, up to rounding (pass \code{X + 0}
+to keep the bits). A memory-mapped design needs \code{"READ_WRITE"} mode for it. Under
+\code{scaling_mode = "NONE"} it writes nothing and \code{"READ_ONLY"} mode suffices.}
 
 \item{y}{Response vector.}
 

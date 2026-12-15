@@ -1033,7 +1033,9 @@ trex_dummy_distribution <- function(type     = "NORMAL",
 #'   \code{lloop_strategy} are refused while \code{cluster_dummies} is on.
 #'
 #' @param tikhonov_K Penalty matrix K (p x p), symmetric and positive
-#'   semi-definite: a base \code{matrix} or a sparse \code{Matrix::dgCMatrix}.
+#'   semi-definite: a base \code{matrix} or a matrix of the package Matrix,
+#'   such as a \code{dgCMatrix} or the \code{dsCMatrix} that \code{Matrix()}
+#'   gives for a symmetric matrix, which goes to a \code{dgCMatrix}.
 #'   \code{\link{trex_gamma_to_K}} builds it from a regularization operator
 #'   Gamma. Required for \code{penalty_structure = "SPARSE_GENERAL"}, where the
 #'   selector checks its content once at construction (finite entries,
@@ -1253,6 +1255,8 @@ trex_tikhonov_control <- function(tFDR = 0.1,
       any(!is.finite(pilot_grid)) || any(pilot_grid < 0)) {
     .stop_text("pilot_grid must be a non-empty vector of finite values >= 0.")
   }
+  # A symmetric or a dense matrix of the Matrix package goes to a dgCMatrix, as tsolver_tiknet() takes it
+  if (!is.null(tikhonov_K)) tikhonov_K <- .as_tikhonov_k(tikhonov_K)
   own <- list(
     tikhonov_K             = tikhonov_K,
     penalty_structure      = penalty_structure,

@@ -58,7 +58,9 @@ trex_tikhonov_control(
 \item{tFDR}{Target FDR level in \code{[0, 1]} (default: 0.1). The selector checks the range.}
 
 \item{tikhonov_K}{Penalty matrix K (p x p), symmetric and positive
-semi-definite: a base \code{matrix} or a sparse \code{Matrix::dgCMatrix}.
+semi-definite: a base \code{matrix} or a matrix of the package Matrix,
+such as a \code{dgCMatrix} or the \code{dsCMatrix} that \code{Matrix()}
+gives for a symmetric matrix, which goes to a \code{dgCMatrix}.
 \code{\link{trex_gamma_to_K}} builds it from a regularization operator
 Gamma. Required for \code{penalty_structure = "SPARSE_GENERAL"}, where the
 selector checks its content once at construction (finite entries,

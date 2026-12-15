@@ -1428,3 +1428,11 @@ test_that("mem_matrix() and mem_create() refuse a negative size with a text of t
                "mem_matrix: rows and cols must be >= 0. Got: rows = -1, cols = 2",
                fixed = TRUE)
 })
+
+
+test_that("trex_normalize_design() stops for a design without rows, before the mean of an empty y", {
+  expect_error(trex_normalize_design(matrix(numeric(0), 0, 5), numeric(0)),
+               "X must have at least one row and one column. Got: 0 x 5", fixed = TRUE)
+  expect_error(trex_normalize_design(matrix(numeric(0), 0, 5), numeric(0), scaling_mode = "ZSCORE"),
+               "X must have at least one row and one column", fixed = TRUE)
+})

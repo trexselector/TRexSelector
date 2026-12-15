@@ -912,6 +912,14 @@ test_that("the two renamed control functions warn and give what the new ones giv
   result <- .with_deprecations(trex_screen_control(R_boot = 50))
   expect_identical(result$messages, "trex_screen_control() is deprecated. Use trex_screening_control().")
   expect_identical(result$value, trex_screening_control(R_boot = 50))
+  # The order and the argument names of 2.0.3, as trex_biobank_control() keeps them
+  result <- .with_deprecations(trex_screen_control(TRUE, 500, 0.01, "TREX", -2, 0.05, 4))
+  expect_identical(result$messages, "trex_screen_control() is deprecated. Use trex_screening_control().")
+  expect_identical(result$value, trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 500, ci_grid_step = 0.01,
+                                                        screening_method = "TREX", corr_coef = -2,
+                                                        rho_thresh_da = 0.05, n_blocks = 4))
+  result <- .with_deprecations(trex_screen_control(use_bootstrap_CI = TRUE, tFDR = 0.2))
+  expect_identical(result$value, trex_screening_control(use_bootstrap_ci = TRUE, tFDR = 0.2))
   result <- .with_deprecations(trex_biobank_control(lower_bound_FDR = 0.02))
   expect_identical(result$messages,
                    "trex_biobank_control() is deprecated. Use trex_biobank_screening_control().")

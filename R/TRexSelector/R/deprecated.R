@@ -711,6 +711,21 @@ print.trex_old_constants <- function(x, ...) {
     .warn_deprecated("trex_biobank_control()", "trex_biobank_screening_control()")
     trex_biobank_screening_control(tFDR = target_FDR_trex, lower_bound_FDR = lower_bound_FDR,
                                    upper_bound_FDR = upper_bound_FDR, ...)
+  },
+  # The order and the names of 2.0.3; an argument given goes to its new name, so a new name in ... never meets a
+  # default of the old form
+  trex_screen_control = function(use_bootstrap_CI, R_boot, ci_grid_step, trex_method, cor_coef, rho_thr_DA,
+                                 n_blocks, ...) {
+    .warn_deprecated("trex_screen_control()", "trex_screening_control()")
+    args <- list(...)
+    if (!missing(use_bootstrap_CI)) args$use_bootstrap_ci <- use_bootstrap_CI
+    if (!missing(R_boot)) args$R_boot <- R_boot
+    if (!missing(ci_grid_step)) args$ci_grid_step <- ci_grid_step
+    if (!missing(trex_method)) args$screening_method <- trex_method
+    if (!missing(cor_coef)) args$corr_coef <- cor_coef
+    if (!missing(rho_thr_DA)) args$rho_thresh_da <- rho_thr_DA
+    if (!missing(n_blocks)) args$n_blocks <- n_blocks
+    do.call(trex_screening_control, args)
   }
 )
 

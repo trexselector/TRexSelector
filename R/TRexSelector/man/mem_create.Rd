@@ -24,7 +24,8 @@ A memory-mapped matrix of zeros, an object of the classes \code{MemoryMappedMatr
 Creates a new backing file filled with zeros and opens it in "READ_WRITE" mode.
 }
 \details{
-\code{\link[=mem_matrix]{mem_matrix()}} opens a file that exists as it is. \code{mem_create()} always starts from zeros, and it
+\code{\link[=mem_matrix]{mem_matrix()}} opens a file that exists as it is and stops for one that holds data of another
+size, so a wrong \code{rows} or \code{cols} changes nothing. \code{mem_create()} always starts from zeros, and it
 does not touch a file that exists unless \code{overwrite = TRUE}.
 }
 \examples{

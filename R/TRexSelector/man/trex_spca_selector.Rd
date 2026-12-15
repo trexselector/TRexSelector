@@ -8,9 +8,10 @@ trex_spca_selector(X, spca_control = NULL)
 }
 \arguments{
 \item{X}{Design matrix (n x p) in memory, or an \code{mmap_matrix} opened in \code{"READ_WRITE"}
-mode. Both are bound without a copy. \code{X} is centered in place during \code{select()} and
-restored on return. The construction reads \code{X} and stops for a non-finite entry or a
-constant column.}
+mode. Both are bound without a copy. \code{X} is centered in place during \code{select()}, an
+R matrix as a memory-mapped one, and restored on return, up to rounding (pass \code{X + 0} to
+keep the bits). The construction reads \code{X} and stops for a non-finite entry or a constant
+column.}
 
 \item{spca_control}{A control list from \code{\link{trex_spca_control}()}: the target \code{tFDR}
 of each component, the number of components \code{M}, the settings of the T-Rex+GVS runs and of

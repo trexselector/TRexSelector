@@ -21,9 +21,12 @@ scales the columns of \code{X} and \code{D} in place (the change is
 visible on the caller's matrix), keeps the statistics itself, and holds a
 claim on both until \code{$restore()} or garbage collection, both of which
 write \code{X} and \code{D} back (\code{$restore()} is idempotent and the
-fitted path stays available); constructing a second writer (T-solver or
-T-Rex selector) on a claimed matrix is an error, because a second
-in-place transformation moves the data by rounding. With both
+fitted path stays available, while \code{$execute_step()} stops until
+\code{$reconnect()} binds matrices in the standardized state of the
+solver); constructing a second writer (T-solver, T-Rex selector or
+PCA) on a claimed matrix is an error, because a second in-place
+transformation moves the data by rounding. A scaler that transforms a
+claimed matrix in place stops as well. With both
 \code{FALSE} the solver is a \emph{reader}: it runs as constructed and
 never writes, so it accepts an \code{mmap_matrix} open in
 \code{"READ_ONLY"} mode for \code{X} and for \code{D}, which a writer
@@ -236,7 +239,8 @@ the addition from the removal of the first variable.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric vector of coefficients.
+    Numeric vector of the p + L coefficients, the predictors first and then the dummies, as
+the column of \code{$get_beta_path()} at the step.
   }
 }
 
@@ -443,7 +447,9 @@ state, or into a writer built with the same options on the same data,
 which keeps the duty to write back. A writer on other data or with
 other options is refused, because it would write its matrices back
 with the saved statistics. Other sizes of \code{X} and \code{D} are
-refused as well. \code{TSolverENETAug} and \code{TSolverIENETAug} own
+refused as well, and so is a file of another solver class: a file of
+this release names its class, and a file of 2.0.3 loads as before.
+\code{TSolverENETAug} and \code{TSolverIENETAug} own
 copies of their data, so they load a state saved on other data with
 the same numbers of predictors and dummies, also with another n. They
 also load a file of an earlier release. At \code{lambda2 = 0} it
@@ -825,8 +831,10 @@ space, counted from 1, as \code{$get_dropped_indices()} counts it.
   Undo the in-place centering / scaling a writer solver
 applied to \code{X} and \code{D} at construction and release its
 claim on them, so that another writer may take the matrices. The
-solver's fitted path stays available. \code{y} is not modified. No-op
-for a reader (\code{normalize = FALSE, intercept = FALSE}).
+solver's fitted path stays available, and \code{$execute_step()}
+stops until \code{$reconnect()} binds matrices in the standardized
+state of the solver. \code{y} is not modified. No-op for a reader
+(\code{normalize = FALSE, intercept = FALSE}).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$restore()}

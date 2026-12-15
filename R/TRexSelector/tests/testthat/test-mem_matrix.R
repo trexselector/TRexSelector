@@ -659,3 +659,32 @@ test_that("trex_library_version() tells the version of the C++ library", {
   expect_match(version, "^[0-9]+\\.[0-9]+\\.[0-9]+$")
   expect_false(is.na(numeric_version(version, strict = FALSE)))
 })
+
+
+test_that("a logical index of a memory-mapped matrix stops, as a number where a number belongs", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  mm <- mem_matrix_from(matrix(as.numeric(1:12), 4, 3), f)
+  expect_error(mm[TRUE, 2], "the row index must be numeric. Got: a logical value", fixed = TRUE)
+  expect_error(mm[1, c(TRUE, FALSE)], "the column index must be numeric. Got: a logical vector of length 2",
+               fixed = TRUE)
+  expect_error(mm[TRUE, 1] <- 100, "the row index must be numeric", fixed = TRUE)
+  expect_identical(as.vector(mm[, 1]), c(1, 2, 3, 4))
+  expect_error(mm[NA, 1], "the row index NA is out of bounds", fixed = TRUE)   # a lone NA goes to the bounds
+  mem_close(mm)
+})
+
+
+test_that("mem_matrix() keeps a file that holds data as it is, and mem_matrix_from() replaces a mapped file", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  first <- mem_matrix_from(matrix(as.numeric(1:20), 4, 5), f)
+  expect_error(mem_matrix(f, rows = 2, cols = 3), "has 160 bytes, and the 2 x 3 matrix needs 48", fixed = TRUE)
+  expect_error(mem_matrix(f, rows = 100, cols = 100), "has 160 bytes", fixed = TRUE)
+  expect_identical(file.size(f), 160)
+  second <- mem_matrix_from(matrix(1.5, 2, 3), f)
+  expect_identical(first[4, 5], 20)   # the first mapping keeps its bytes
+  expect_identical(second[2, 3], 1.5)
+  mem_close(first)
+  mem_close(second)
+})

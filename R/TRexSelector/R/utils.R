@@ -80,6 +80,7 @@ NULL
   msg <- .raise_positions(msg, "column ([0-9]+) \\(0-based\\)", "column %.0f")
   msg <- .raise_positions(msg, "variable ([0-9]+) \\(0-based\\)", "variable %.0f")
   msg <- .raise_positions(msg, "X\\(([0-9]+), ([0-9]+)\\)", "X[%.0f, %.0f]")
+  msg <- .raise_positions(msg, "D\\(([0-9]+), ([0-9]+)\\)", "D[%.0f, %.0f]")
   msg <- .raise_positions(msg, "Y\\(([0-9]+), ([0-9]+)\\)", "Y[%.0f, %.0f]")
   msg <- .raise_positions(msg, "data\\(([0-9]+), ([0-9]+)\\)", "data[%.0f, %.0f]")
   msg <- .raise_positions(msg, "impute column ([0-9]+) before", "impute column %.0f before")
@@ -262,6 +263,11 @@ NULL
 # The indices of one dimension of a memory-mapped matrix, which the block interface of the library
 # takes as one run: inside the matrix, consecutive and ascending.
 .mem_index <- function(index, size, what, rows, cols) {
+  # as.integer() would read TRUE as 1, the class of a logical where a number belongs; a lone NA goes on to the
+  # check of the bounds
+  if (is.logical(index) && !all(is.na(index))) {
+    .stop_text("the ", what, " index must be numeric. Got: ", .what_is(index))
+  }
   index <- as.integer(index)
   bad <- index[is.na(index) | index <= 0L | index > size]
   if (length(bad) > 0L) {
@@ -548,7 +554,8 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
 #' @description Creates a new backing file filled with zeros and opens it in "READ_WRITE" mode.
 #'
 #' @details
-#' [mem_matrix()] opens a file that exists as it is. `mem_create()` always starts from zeros, and it
+#' [mem_matrix()] opens a file that exists as it is and stops for one that holds data of another
+#' size, so a wrong `rows` or `cols` changes nothing. `mem_create()` always starts from zeros, and it
 #' does not touch a file that exists unless `overwrite = TRUE`.
 #'
 #' @param filename Path of the new file.

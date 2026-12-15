@@ -37,8 +37,9 @@
   its relative occurrences are multiples of `1/K`. The T-loop of `TRexDASelector` reads its stop at the new
   last level and ends earlier in some runs. In a paired study of 480 runs on AR(1), block and independent
   designs (the methods `"BT"`, `"NN"`, `"AR1"` and `"EQUI"`, prior groups, and `"BT"` with `"TOMP"`) the
-  selections were the same in every run, and `T_stop` was lower in 81 runs and higher in one. The empty
-  selection keeps `v_thresh = 1`.
+  selections were the same in every run, and `T_stop` was lower in 81 runs and higher in one. An empty
+  selection reports the highest level of the grid when a cell without selected variables meets the target,
+  and `v_thresh = 1` with `T_star = 0` when no cell meets it.
 * `grid_index` of `lambda2_cv_diagnostics` (`TRexGVSSelector`, `TRexTikhonovSelector`) counts from 1, as every
   other position in the package does, and is `NA` when no tuner ran. It counted from 0 before and was -1
   without a tuner. The warning on a boundary pick names the first or the last grid point without a position.
@@ -168,7 +169,8 @@
   the C++ library and the Python package hold them as fields. The defaults are those of 2.0.3, `tFDR = 0.1`
   and `seed = -1`, and `verbose = TRUE` except in `trex_biobank_screening_control()` and
   `trex_spca_control()`. A control function that took its first argument by position in 2.0.3 stops now,
-  because a string, a flag or a matrix is no target. `seed` is a whole number in the range of the integers of
+  because a string, a flag or a matrix is no target, except the old names `trex_biobank_control()` and
+  `trex_screen_control()`, which keep the order of 2.0.3. `seed` is a whole number in the range of the integers of
   R. A selector function stops with an error that names the control function when a number stands in the
   place of its control, as in `trex_selector(X, y, 0.05)`. `trex_biobank_screening_control()` takes the
   target of the fallback selector as `tFDR`, and `tFDR` of `trex_screening_control()` has no effect, because
@@ -354,6 +356,21 @@
   because the distances of such a matrix stay in a memory-mapped file. The default counts as `TRUE` for such
   an input. 2.0.3 ignored the argument then. The Python package refuses it in the same words.
 
+* `$get_beta()` of a T-solver returns the p + L coefficients, the predictors first and then the dummies, as
+  the column of `$get_beta_path()` at the step, as in the C++ library and the Python package. 2.0.3 returned
+  the first p, so an index of `$get_active_dummy_indices()` gave `NA` there. Code that reads `$get_beta()[j]`
+  for a predictor `j` is not affected, while `length()` grows by the number of dummies.
+* `$get_beta()` and `$get_intercept()` of a T-solver stop for a negative `step` other than -1, which reads the
+  last step, and `$get_intercept()` names itself in the text of a step outside the path. 2.0.3 read the last
+  step for every negative step.
+* A file that `$save()` of a T-solver writes names the class of the solver, and `$load()` stops for a file of
+  another class with "TLASSO: load(): the file holds a 'TSolverLARS' and not a 'TSolverLASSO'.". A file of
+  2.0.3 loads as before, while 2.0.3 cannot read a file of this release. In 2.0.3 a file of another class
+  loaded in silence, and some solvers then ran on a path of no solver.
+* `n_threads` of `ml_ridge_cv()` and `ml_elastic_net_cv()` changes nothing: a fit and its folds run their
+  products at one thread, so the CV errors and the pick are the same for every budget. With a larger budget
+  they differed in the last bit in builds without a BLAS, and the budget gave no speed-up.
+
 ## Fixed
 
 * Help texts that said something else than the code are corrected. `max_dummy_multiplier` of
@@ -488,12 +505,12 @@
   as a fixed value.
 * `trex_gvs_selector()` checks `cv_n_folds`, `cv_n_lambda`, `cv_n_lambda1` and `cv_n_lambda2` at construction
   when a rule will choose `lambda2`, with a text that names the selector and the argument, such as
-  "TRexGVSSelector: cv_n_folds must be in [2, n]. Got: 1". In 2.0.3 the tuner stopped `select()` with
+  "TRexGVSSelector: cv_n_folds must be in [2, n]. Got: cv_n_folds = 1, n = 80". In 2.0.3 the tuner stopped
+  `select()` with
   "enet_cv_ccd::fit: n_folds >= 2".
 * `trex_spca_control()` leaves the range of `K` to the library, as the other control functions do, so `K = 0`
-  and `K = 1` stop the construction of the selector with "Number of random experiments K must be >= 2. Got:
-  0". In 2.0.3 `trex_spca_control(K = 0)` stopped with "K >= 1L is not TRUE", and `K = 1` passed until
-  `select()`.
+  and `K = 1` stop the construction of the selector with "TRexSPCASelector: K must be >= 2. Got: 0". In 2.0.3
+  `trex_spca_control(K = 0)` stopped with "K >= 1L is not TRUE", and `K = 1` passed until `select()`.
 * An error whose positions the package rewrites to those of R keeps the C++ class of the library. In 2.0.3 a
   non-finite entry or a constant column of `X` stopped a selector with a plain error, so
   `tryCatch(..., "std::invalid_argument" = )` passed it by, while it caught `K = 1`.
@@ -531,6 +548,51 @@
   label for an object that does not exist. The texts of the cut count the merges and the ids from 1, as R
   does: "cut_tree: merge 2 refers to cluster id 0, which does not exist at that step (valid: 1 .. 7).", where
   2.0.3 said "merge 1 refers to cluster id -1" and "(valid: 0 .. 6)".
+
+* A selector whose construction fails after it standardized `X`, such as for memory-mapped dummies without
+  the disk space or the temporary directory, gives `X` back. 2.0.3 left the matrix of the caller standardized.
+* Under `options(warn = 2)` a warning at the construction of a selector or a T-solver, which turns into an
+  error, gives `X` back at once. 2.0.3 left it standardized and held until the next garbage collection.
+* An R session that ends while a selector or a writer T-solver holds a memory-mapped file gives the file back,
+  as the C++ library and the Python package do. 2.0.3 left the file standardized.
+* `mem_matrix()` stops for a file that exists and holds data of another size, with "MemoryMappedMatrix: the
+  file '...' has 160 bytes, and the 2 x 3 matrix needs 48. ...", and for `rows` or `cols` of 0. 2.0.3 cut or
+  grew the file to the given size, so a wrong `rows` or `cols` lost the data of the file, and a second handle
+  of the file then ended R with a bus error. `mem_matrix_from()` replaces a file that exists, so a handle that
+  maps it keeps its own data.
+* `[` and `[<-` of a memory-mapped matrix stop for a logical index with "the row index must be numeric. Got:
+  a logical value". 2.0.3 read `TRUE` as 1 and read or wrote one element in silence. A lone `NA` goes on to
+  the check of the bounds, as at the other numbers of the package.
+* `$execute_step()` of a writer T-solver stops after `$restore()`, until `$reconnect()` binds matrices in the
+  standardized state of the solver. 2.0.3 ran on the raw matrices with the state of the standardized ones
+  and gave a wrong path without a word.
+* A writer T-solver stops for an entry of `X` or `D` that is not finite, with "TLARS: X[5, 2] is not finite
+  (NaN or Inf). ...", before it writes. 2.0.3 turned the whole column into `NaN`, also in the matrix of the
+  caller after `$restore()`. A T-solver stops for a design without rows or columns.
+* `ml_pca()$fit()` with centering or normalization holds its matrix as a writer T-solver does, so a selector
+  or a writer on that matrix stops until `$restore()`, and the in-place transforms of the scalers stop for a
+  matrix that a selector, a writer or a PCA holds. 2.0.3 let them write into the held matrix, and the selector
+  then wrote its own inverse over it, so the data stayed changed.
+* `trex_normalize_design()` stops for a design without rows with "trex_normalize_design: X must have at least
+  one row and one column. Got: 0 x 5". 2.0.3 ended the R session.
+* `$load()` of a TIKNET file with a damaged index of its penalty matrix stops as a damaged file. 2.0.3 ended
+  the R session. The load of a scaler stops for centers and scales of other lengths, and a refused load
+  leaves the scaler as it was.
+* A refit of `ml_ridge_cv()` or `ml_elastic_net_cv()` that stops after its checks leaves no earlier fit, so
+  the getters stop as before a first fit. 2.0.3 read the indices of the earlier fit on the new grid.
+  `ml_elastic_net_cv()` stops for a training fold of fewer than 2 rows before it fits.
+* `trex_tikhonov_selector()` and `trex_tikhonov_lambda2_power_rule()` take a symmetric or a dense
+  `tikhonov_K` of the package Matrix, such as the `dsCMatrix` that `Matrix()` gives for a symmetric matrix,
+  as `tsolver_tiknet()` does. 2.0.3 stopped with "Need S4 class dgCMatrix for a sparse matrix".
+* The selectors that cluster the columns stop for a design of one column at construction, with their own
+  name, such as "TRexGVSSelector: without prior_groups the selector clusters the columns, which needs at least
+  2 of them. Got: p = 1". These are `trex_gvs_selector()` without `prior_groups`, `trex_da_selector()` with
+  `da_method = "BT"` and `trex_tikhonov_selector()` with `cluster_dummies` and without `prior_groups`. 2.0.3
+  stopped in `$select()` with a text of the clustering.
+* The cluster dummies of `trex_gvs_selector()` and `trex_tikhonov_selector()` are the same for every thread
+  count. In a build without a BLAS a cluster of about 200 columns and more changed in the last bits with it.
+* A memory-mapped run asks for no fixed 5 GiB of free disk for the checkpoints of its warm starts, which are
+  ordinary files, and a dummy file that fails takes the temporary directory of the run with it.
 
 ## New
 
@@ -713,7 +775,9 @@
   unless it passes `verbose`.
 * `target_FDR_trex` of `trex_biobank_screening_control()` has the name `tFDR`, and the old name warns for one
   release. The old function name `trex_biobank_control()` keeps the argument order of 2.0.3,
-  `(lower_bound_FDR, upper_bound_FDR, target_FDR_trex)`.
+  `(lower_bound_FDR, upper_bound_FDR, target_FDR_trex)`, and `trex_screen_control()` keeps its order and its
+  argument names of 2.0.3, `(use_bootstrap_CI, R_boot, ci_grid_step, trex_method, cor_coef, rho_thr_DA,
+  n_blocks)`.
 * `trex_gamma_to_k()` and `trex_build_group_centering_k()` have the names `trex_gamma_to_K()` and
   `trex_build_group_centering_K()`, with the K of the papers. The old names warn for one release.
 * Four arguments have the names of the C++ library and the Python package. `threshold` of `$fit()`,

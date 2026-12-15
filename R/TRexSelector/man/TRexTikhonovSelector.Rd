@@ -291,8 +291,10 @@ arguments of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
     \describe{
       \item{\code{X}}{Feature matrix in memory, or an \code{mmap_matrix}, the handle
 of a memory-mapped file. Both are bound without a copy. The selector
-standardizes a memory-mapped design in place and restores it, which
-needs \code{"READ_WRITE"} mode. Under \code{scaling_mode = "NONE"} it
+standardizes the design in place, an R matrix as a memory-mapped one,
+and restores it when \code{select()} ends, up to rounding (pass \code{X
++ 0} to keep the bits). A memory-mapped design needs
+\code{"READ_WRITE"} mode for it. Under \code{scaling_mode = "NONE"} it
 writes nothing and \code{"READ_ONLY"} mode suffices.}
       \item{\code{y}}{Response vector.}
       \item{\code{tikhonov_control}}{A Tikhonov control list from

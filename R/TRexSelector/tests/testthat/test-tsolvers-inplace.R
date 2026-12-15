@@ -700,3 +700,84 @@ test_that("load() refuses a file whose tie-breaker text another standard library
     expect_equal(D1, D0, tolerance = 1e-12)
   }
 })
+
+
+test_that("a step after restore() stops until reconnect() binds matrices in the standardized state", {
+  X1 <- X + 0
+  D1 <- D + 0
+  s <- tsolver_lars(X1, D1, y, options = writer)
+  s$execute_step(T_stop = 2)
+  X_std <- X1 + 0
+  D_std <- D1 + 0
+  beta <- s$get_beta()
+  s$restore()
+  expect_error(s$execute_step(T_stop = 4), "restore() gave X and D back", fixed = TRUE)
+  expect_identical(s$get_beta(), beta)
+  s$reconnect(X_std, D_std)
+  expect_no_error(s$execute_step(T_stop = 4))
+})
+
+
+test_that("a writer refuses an entry that is not finite, and a T-solver refuses an empty design", {
+  X1 <- X + 0
+  X1[5, 2] <- Inf
+  X0 <- X1 + 0
+  expect_error(tsolver_lars(X1, D + 0, y, options = writer),
+               "TLARS: X[5, 2] is not finite (NaN or Inf). A writer standardizes X in place", fixed = TRUE)
+  expect_error(tsolver_lars(X1, D + 0, y, options = writer), "clean or impute column 2 before constructing the solver",
+               fixed = TRUE)
+  expect_identical(X1, X0)
+  expect_error(tsolver_lars(matrix(numeric(0), n, 0), D + 0, y, options = reader),
+               "X must have at least one row and one column", fixed = TRUE)
+})
+
+
+test_that("load() refuses a file of another solver class", {
+  ck <- tempfile(fileext = ".bin")
+  on.exit(unlink(ck), add = TRUE)
+  s <- tsolver_lars(X + 0, D + 0, y, options = reader)
+  s$execute_step(T_stop = 3)
+  s$save(ck)
+  other <- tsolver_lasso(X + 0, D + 0, y, options = reader)
+  expect_error(other$load(ck), "the file holds a 'TSolverLARS' and not a 'TSolverLASSO'", fixed = TRUE)
+})
+
+
+test_that("a scaler does not transform in place a matrix that a writer holds", {
+  X1 <- X + 0
+  s <- tsolver_lars(X1, D + 0, y, options = writer)
+  scaler <- ml_zscore_scaler()
+  expect_error(scaler$fit_transform_inplace(X1), "is held by a live T-Rex selector or T-solver or by a PCA",
+               fixed = TRUE)
+  s$restore()
+  expect_no_error(scaler$fit_transform_inplace(X1))
+})
+
+
+test_that("a selector and a writer that hold memory-mapped files give them back when the session ends", {
+  fx <- tempfile(fileext = ".bin")
+  fd <- tempfile(fileext = ".bin")
+  on.exit(unlink(c(fx, fd)), add = TRUE)
+  Xf <- X + 5
+  for (what in c("selector", "writer")) {
+    mem_close(mem_matrix_from(Xf, fx))
+    mem_close(mem_matrix_from(D, fd))
+    build <- if (what == "selector") {
+      "s <- trex_selector(m, y, trex_control(K = 3, verbose = FALSE))"
+    } else {
+      "s <- tsolver_lars(m, md, y, options = tsolver_options(normalize = TRUE, intercept = TRUE))"
+    }
+    code <- paste0("suppressMessages(library(TRexSelector)); ",
+                   "m <- mem_matrix('", fx, "', ", n, ", ", p, "); ",
+                   "md <- mem_matrix('", fd, "', ", n, ", ", d, "); ",
+                   "y <- as.numeric(seq_len(", n, ")); ", build, "; invisible(s)")
+    rscript <- file.path(R.home("bin"), "Rscript")
+    status <- system2(rscript, c("-e", shQuote(code)), stdout = FALSE, stderr = FALSE,
+                      env = c(paste0("R_LIBS=", paste(.libPaths(), collapse = .Platform$path.sep)),
+                              "OMP_NUM_THREADS=2"))
+    expect_identical(status, 0L, label = what)
+    back <- mem_matrix(fx, n, p, "READ_ONLY")
+    expect_equal(back[seq_len(n), seq_len(p)], Xf, tolerance = 1e-12, label = what)
+    mem_close(back)
+  }
+})

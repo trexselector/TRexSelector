@@ -102,9 +102,10 @@ Other ML methods:
 full-data fit and every fold on X itself with a 0/1 training mask
 (no allocation of the size of X; an \code{mmap_matrix} is read in
 place). See \code{\link{MLElasticNet}}.}
-      \item{\code{n_threads}}{Integer, the thread budget of the matrix products of the
-fit and its folds (\code{NULL}, the default: the library's default
-budget, \code{\link{trex_get_num_threads}()}, initially 1).}
+      \item{\code{n_threads}}{Integer, the thread budget (\code{NULL}, the default:
+the library's default budget, \code{\link{trex_get_num_threads}()},
+initially 1). The fit and its folds run their products at one thread,
+so the numbers are the same for every budget.}
     }
     \if{html}{\out{</div>}}
   }
@@ -114,7 +115,8 @@ budget, \code{\link{trex_get_num_threads}()}, initially 1).}
 \if{html}{\out{<a id="method-MLElasticNetCV-get_num_threads"></a>}}
 \if{latex}{\out{\hypertarget{method-MLElasticNetCV-get_num_threads}{}}}
 \subsection{\code{MLElasticNetCV$get_num_threads()}}{
-  The thread budget of the matrix products of the fit and its folds.
+  The thread budget that \code{$set_num_threads()} stored. The fit and its folds run at
+one thread.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLElasticNetCV$get_num_threads()}
@@ -129,7 +131,8 @@ budget, \code{\link{trex_get_num_threads}()}, initially 1).}
 \if{html}{\out{<a id="method-MLElasticNetCV-set_num_threads"></a>}}
 \if{latex}{\out{\hypertarget{method-MLElasticNetCV-set_num_threads}{}}}
 \subsection{\code{MLElasticNetCV$set_num_threads()}}{
-  Set the thread budget of the matrix products of the fit and its folds.
+  Set the thread budget. The fit and its folds run their products at one thread, so the
+budget changes nothing.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{MLElasticNetCV$set_num_threads(n_threads)}

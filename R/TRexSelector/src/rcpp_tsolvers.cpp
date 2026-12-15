@@ -186,8 +186,7 @@ XPtr<TSolverRcpp> tsolver_lars_create(
         h->solver_ = new TSolverLARS(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -214,8 +213,7 @@ XPtr<TSolverRcpp> tsolver_tlasso_create(
         h->solver_ = new TSolverLASSO(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -242,8 +240,7 @@ XPtr<TSolverRcpp> tsolver_tstepwise_create(
         h->solver_ = new TSolverStepwise(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -270,8 +267,7 @@ XPtr<TSolverRcpp> tsolver_tstagewise_create(
         h->solver_ = new TSolverStagewise(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -298,8 +294,7 @@ XPtr<TSolverRcpp> tsolver_tenet_create(
         h->solver_ = new TSolverENET(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -326,8 +321,7 @@ XPtr<TSolverRcpp> tsolver_tenet_aug_create(
         h->solver_ = new TSolverENETAug(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -356,8 +350,7 @@ XPtr<TSolverRcpp> tsolver_tienet_aug_create(
         h->solver_ = new TSolverIENETAug(h->X_map_, h->D_map_, h->y_map_, groups_from_r(groups), opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -386,8 +379,7 @@ XPtr<TSolverRcpp> tsolver_tienet_create(
         h->solver_ = new TSolverIENET(h->X_map_, h->D_map_, h->y_map_, groups_from_r(groups), opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -416,8 +408,7 @@ XPtr<TSolverRcpp> tsolver_tiknet_create(
         h->solver_ = new TSolverTIKNET(h->X_map_, h->D_map_, h->y_map_, tsolver_as_sparse_matrix(tikhonov_K), opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -444,8 +435,7 @@ XPtr<TSolverRcpp> tsolver_omp_create(
         h->solver_ = new TSolverOMP(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -472,8 +462,7 @@ XPtr<TSolverRcpp> tsolver_tgp_create(
         h->solver_ = new TSolverGP(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -500,8 +489,7 @@ XPtr<TSolverRcpp> tsolver_tacgp_create(
         h->solver_ = new TSolverACGP(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -528,8 +516,7 @@ XPtr<TSolverRcpp> tsolver_tmp_create(
         h->solver_ = new TSolverMP(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -556,8 +543,7 @@ XPtr<TSolverRcpp> tsolver_tools_create(
         h->solver_ = new TSolverOOLS(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -584,8 +570,7 @@ XPtr<TSolverRcpp> tsolver_tncgmp_create(
         h->solver_ = new TSolverNCGMP(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 
@@ -612,8 +597,7 @@ XPtr<TSolverRcpp> tsolver_tafs_create(
         h->solver_ = new TSolverAFS(h->X_map_, h->D_map_, h->y_map_, opts);
         // The protection slot pins X, D and y until the finalizer has run (a
         // writer's restore() writes back through the maps).
-        return XPtr<TSolverRcpp>(h.release(), true, R_NilValue,
-                                 Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
+        return writer_xptr<TSolverRcpp>(h.release(), Rcpp::List::create(hold_if_mmap(X), hold_if_mmap(D), y));
     });
 }
 

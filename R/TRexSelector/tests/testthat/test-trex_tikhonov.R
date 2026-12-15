@@ -692,3 +692,27 @@ test_that("the power rule takes a memory-mapped design", {
                    none(pre$X + 0)$selection)
   expect_identical(unname(tools::md5sum(g)), md5)     # nothing was written
 })
+
+
+test_that("a symmetric or a dense K of the package Matrix is taken, as tsolver_tiknet() takes it", {
+  skip_if_not_installed("Matrix")
+  set.seed(31)
+  X <- matrix(rnorm(60 * 8), 60, 8)
+  y <- X[, 1] - X[, 2] + rnorm(60)
+  Kd <- diag(8) + 0.1
+  run <- function(K) {
+    ctrl <- trex_tikhonov_control(tikhonov_K = K, lambda2 = 0.5, K = 5, seed = 3, verbose = FALSE)
+    sel <- trex_tikhonov_selector(X + 0, y, ctrl)
+    sel$select()
+    sel$selected_var
+  }
+  expected <- run(Kd)
+  expect_identical(run(Matrix::Matrix(Kd, sparse = TRUE)), expected)   # a dsCMatrix
+  expect_identical(run(Matrix::Matrix(Kd, sparse = FALSE)), expected)  # a dsyMatrix
+  # A K set into the list after the control function is converted as well
+  ctrl <- trex_tikhonov_control(tikhonov_K = Kd, lambda2 = 0.5, K = 5, seed = 3, verbose = FALSE)
+  ctrl$tikhonov_K <- Matrix::Matrix(Kd, sparse = TRUE)
+  sel <- trex_tikhonov_selector(X + 0, y, ctrl)
+  sel$select()
+  expect_identical(sel$selected_var, expected)
+})

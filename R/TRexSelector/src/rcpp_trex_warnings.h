@@ -20,6 +20,7 @@
 // std includes
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 // Rcpp includes
@@ -47,6 +48,12 @@ inline void raise_r_warnings(const std::vector<std::string>& texts) {
     }
 }
 
+/** @brief Whether a result has release(), as Rcpp::XPtr has: the finalizer runs at once and the pointer clears. */
+template <class T, class = void>
+struct has_release : std::false_type {};
+template <class T>
+struct has_release<T, std::void_t<decltype(std::declval<T&>().release())>> : std::true_type {};
+
 /**
  * @brief Run f with the warnings of the library collected, then raise them as R warnings.
  * @details If f throws, the warnings it gave before are raised first and its error follows; an error of
@@ -65,7 +72,14 @@ auto with_library_warnings(F&& f) -> decltype(f()) {
         } else {
             auto result = f();
             trex::utils::logging::flush_info();
-            raise_r_warnings(collector.take());
+            try {
+                raise_r_warnings(collector.take());
+            } catch (...) {
+                // options(warn = 2) made a warning an error: the object that f built gives its data back now,
+                // as a constructor that throws does, and not at the next garbage collection
+                if constexpr (has_release<decltype(result)>::value) { result.release(); }
+                throw;
+            }
             return result;
         }
     } catch (...) {

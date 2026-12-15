@@ -206,8 +206,10 @@ test_that("a warning of the library obeys options(warn = 2), and the design come
   expect_error(trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 0, verbose = FALSE)),
                "lambda2 = 0 is the degenerate no-ridge case", fixed = TRUE)
   options(old)
-  invisible(gc())   # the finalizer of the selector that the error left writes X back
+  # The selector that the error left gave X back at once, not at the next garbage collection, and released it
   expect_equal(X, X0, tolerance = 1e-12)
+  expect_no_error(trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 1,
+                                                                        verbose = FALSE)))
 })
 
 

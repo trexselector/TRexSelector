@@ -86,8 +86,7 @@ Rcpp::XPtr<RTRexSPCASelector> trex_spca_create(
         const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
         // The prot slot pins X until the finalizer has run: the destructor of the selector gives a
         // centered X back through the stored map (the order of the finalizers is unspecified).
-        return Rcpp::XPtr<RTRexSPCASelector>(new RTRexSPCASelector(X_map, spca_control),
-                                             true, R_NilValue, Rcpp::List::create(X));
+        return writer_xptr<RTRexSPCASelector>(new RTRexSPCASelector(X_map, spca_control), Rcpp::List::create(X));
     });
 }
 
@@ -109,8 +108,8 @@ Rcpp::XPtr<RTRexSPCASelector> trex_spca_mmap_create(
         }
         const TRexSPCAControl spca_control = parse_spca_control(spca_ctrl_list);
         // Pin the mmap holder until the finalizer has run (see above).
-        return Rcpp::XPtr<RTRexSPCASelector>(new RTRexSPCASelector(X_ptr->get_map(), spca_control),
-                                             true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr)));
+        return writer_xptr<RTRexSPCASelector>(new RTRexSPCASelector(X_ptr->get_map(), spca_control),
+                                              Rcpp::List::create(hold_mmap(X_ptr)));
     });
 }
 

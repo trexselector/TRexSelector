@@ -252,9 +252,8 @@ XPtr<RTRexTikhonovSelector> trex_tikhonov_create(
         const TRexTikhonovControl tik_control = parse_tikhonov_parameter(tikhonov_control_list);
         // Pin X and y until the finalizer has run: the base destructor writes the
         // de-normalized X back through the stored map (GC order is unspecified).
-        return XPtr<RTRexTikhonovSelector>(
-            new RTRexTikhonovSelector(X_map, y_map, tik_control),
-            true, R_NilValue, Rcpp::List::create(X, y));
+        return writer_xptr<RTRexTikhonovSelector>(
+            new RTRexTikhonovSelector(X_map, y_map, tik_control), Rcpp::List::create(X, y));
     });
 }
 
@@ -271,9 +270,9 @@ XPtr<RTRexTikhonovSelector> trex_tikhonov_mmap_create(
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         const TRexTikhonovControl tik_control = parse_tikhonov_parameter(tikhonov_control_list);
         // Pin the mmap holder and y until the finalizer has run (see above).
-        return XPtr<RTRexTikhonovSelector>(
+        return writer_xptr<RTRexTikhonovSelector>(
             new RTRexTikhonovSelector(mapped_design_for(*X_ptr, tik_control), y_map, tik_control),
-            true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+            Rcpp::List::create(hold_mmap(X_ptr), y));
     });
 }
 

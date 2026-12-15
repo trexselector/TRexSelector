@@ -156,9 +156,12 @@ tsolver_options <- function(normalize = TRUE,
 #' visible on the caller's matrix), keeps the statistics itself, and holds a
 #' claim on both until \code{$restore()} or garbage collection, both of which
 #' write \code{X} and \code{D} back (\code{$restore()} is idempotent and the
-#' fitted path stays available); constructing a second writer (T-solver or
-#' T-Rex selector) on a claimed matrix is an error, because a second
-#' in-place transformation moves the data by rounding. With both
+#' fitted path stays available, while \code{$execute_step()} stops until
+#' \code{$reconnect()} binds matrices in the standardized state of the
+#' solver); constructing a second writer (T-solver, T-Rex selector or
+#' PCA) on a claimed matrix is an error, because a second in-place
+#' transformation moves the data by rounding. A scaler that transforms a
+#' claimed matrix in place stops as well. With both
 #' \code{FALSE} the solver is a \emph{reader}: it runs as constructed and
 #' never writes, so it accepts an \code{mmap_matrix} open in
 #' \code{"READ_ONLY"} mode for \code{X} and for \code{D}, which a writer
@@ -276,11 +279,11 @@ tsolver_options <- function(normalize = TRUE,
 
     #' @description Get coefficient vector at a given step.
     #' @param step Integer step index; \code{-1} returns the current/final step.
-    #' @return Numeric vector of coefficients.
+    #' @return Numeric vector of the p + L coefficients, the predictors first and then the dummies, as
+    #'   the column of \code{$get_beta_path()} at the step.
     get_beta = function(step = -1) {
       .owns_texts(paste0(self$solver_type_to_string(), ": get_beta()"))
-      b <- tsolver_get_beta(self$ptr, .whole_number(step, "step"))
-      b[seq_len(ncol(self$X))]
+      tsolver_get_beta(self$ptr, .whole_number(step, "step"))
     },
 
     #' @description Mallows' Cp along the solution path, RSS / sigma^2 - n +
@@ -377,7 +380,9 @@ tsolver_options <- function(normalize = TRUE,
     #'   which keeps the duty to write back. A writer on other data or with
     #'   other options is refused, because it would write its matrices back
     #'   with the saved statistics. Other sizes of \code{X} and \code{D} are
-    #'   refused as well. \code{TSolverENETAug} and \code{TSolverIENETAug} own
+    #'   refused as well, and so is a file of another solver class: a file of
+    #'   this release names its class, and a file of 2.0.3 loads as before.
+    #'   \code{TSolverENETAug} and \code{TSolverIENETAug} own
     #'   copies of their data, so they load a state saved on other data with
     #'   the same numbers of predictors and dummies, also with another n. They
     #'   also load a file of an earlier release. At \code{lambda2 = 0} it
@@ -571,8 +576,10 @@ tsolver_options <- function(normalize = TRUE,
     #' @description Undo the in-place centering / scaling a writer solver
     #'   applied to \code{X} and \code{D} at construction and release its
     #'   claim on them, so that another writer may take the matrices. The
-    #'   solver's fitted path stays available. \code{y} is not modified. No-op
-    #'   for a reader (\code{normalize = FALSE, intercept = FALSE}).
+    #'   solver's fitted path stays available, and \code{$execute_step()}
+    #'   stops until \code{$reconnect()} binds matrices in the standardized
+    #'   state of the solver. \code{y} is not modified. No-op for a reader
+    #'   (\code{normalize = FALSE, intercept = FALSE}).
     #' @return Invisibly returns \code{self}.
     restore = function() {
       tsolver_restore(self$ptr)
@@ -631,7 +638,7 @@ tsolver_options <- function(normalize = TRUE,
     #'   \code{tsolver_options()}).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_lars_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_lars_create(self$X, self$D, self$y, options))
     },
 
     #' @description Get the regularization (lambda) path.
@@ -745,7 +752,7 @@ tsolver_lars <- function(X, D, y, options = tsolver_options()) {
     #'   \code{tsolver_options()}).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tlasso_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tlasso_create(self$X, self$D, self$y, options))
     },
 
     #' @description Get the number of coefficient removals.
@@ -864,7 +871,7 @@ tsolver_lasso <- function(X, D, y, options = tsolver_options()) {
     #'   \code{tsolver_options()}).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tstepwise_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tstepwise_create(self$X, self$D, self$y, options))
     },
 
     #' @description Get the regularization (lambda) path.
@@ -959,7 +966,7 @@ tsolver_stepwise <- function(X, D, y, options = tsolver_options()) {
     #'   default 0 is the plain lasso path).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tenet_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tenet_create(self$X, self$D, self$y, options))
     },
 
     #' @description Get the number of coefficient removals.
@@ -1102,7 +1109,7 @@ tsolver_enet <- function(X, D, y, options = tsolver_options()) {
     #'   solver that never drops variables).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tenet_aug_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tenet_aug_create(self$X, self$D, self$y, options))
     },
 
     #' @description Get the regularization (lambda) path.
@@ -1244,8 +1251,8 @@ tsolver_enet_aug <- function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
       .check_group_numbers(groups, "groups")
       groups <- as.integer(groups)
-      self$ptr <- tsolver_tienet_aug_create(self$X, self$D, self$y,
-                                            groups, options)
+      self$ptr <- .r_positions(tsolver_tienet_aug_create(self$X, self$D, self$y,
+                                            groups, options))
     },
 
     #' @description Get the regularization (lambda) path.
@@ -1371,7 +1378,7 @@ tsolver_ienet_aug <- function(X, D, y, groups, options = tsolver_options()) {
     #'   \code{tsolver_options()}).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tstagewise_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tstagewise_create(self$X, self$D, self$y, options))
     },
 
     #' @description Get the number of coefficient removals.
@@ -1500,7 +1507,7 @@ tsolver_stagewise <- function(X, D, y, options = tsolver_options()) {
     #'   \code{tsolver_options()}).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_omp_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_omp_create(self$X, self$D, self$y, options))
     }
   )
 )
@@ -1583,7 +1590,7 @@ tsolver_omp <- function(X, D, y, options = tsolver_options()) {
     #'   \code{tsolver_options()}).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tgp_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tgp_create(self$X, self$D, self$y, options))
     }
   )
 )
@@ -1665,7 +1672,7 @@ tsolver_gp <- function(X, D, y, options = tsolver_options()) {
     #'   \code{tsolver_options()}).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tacgp_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tacgp_create(self$X, self$D, self$y, options))
     }
   )
 )
@@ -1748,7 +1755,7 @@ tsolver_acgp <- function(X, D, y, options = tsolver_options()) {
     #'   \code{tsolver_options()}).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tmp_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tmp_create(self$X, self$D, self$y, options))
     }
   )
 )
@@ -1834,7 +1841,7 @@ tsolver_mp <- function(X, D, y, options = tsolver_options()) {
     #'   \code{tsolver_options()}).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tools_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tools_create(self$X, self$D, self$y, options))
     }
   )
 )
@@ -1920,7 +1927,7 @@ tsolver_ools <- function(X, D, y, options = tsolver_options()) {
     #'   or \code{"FULLY_CORRECTIVE"}.
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tncgmp_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tncgmp_create(self$X, self$D, self$y, options))
     }
   )
 )
@@ -2012,7 +2019,7 @@ tsolver_ncgmp <- function(X, D, y, options = tsolver_options()) {
     #'   (default 0.3; 1 is forward stepwise).
     initialize = function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
-      self$ptr <- tsolver_tafs_create(self$X, self$D, self$y, options)
+      self$ptr <- .r_positions(tsolver_tafs_create(self$X, self$D, self$y, options))
     }
   )
 )
@@ -2118,7 +2125,7 @@ tsolver_afs <- function(X, D, y, options = tsolver_options()) {
       super$initialize(X, D, y)
       .check_group_numbers(groups, "groups")
       groups <- as.integer(groups)
-      self$ptr <- tsolver_tienet_create(self$X, self$D, self$y, groups, options)
+      self$ptr <- .r_positions(tsolver_tienet_create(self$X, self$D, self$y, groups, options))
     },
 
     #' @description Get the regularization (lambda) path.
@@ -2274,7 +2281,7 @@ tsolver_ienet <- function(X, D, y, groups, options = tsolver_options()) {
     initialize = function(X, D, y, tikhonov_K, options = tsolver_options()) {
       super$initialize(X, D, y)
       tikhonov_K <- .as_tikhonov_k(tikhonov_K)
-      self$ptr <- tsolver_tiknet_create(self$X, self$D, self$y, tikhonov_K, options)
+      self$ptr <- .r_positions(tsolver_tiknet_create(self$X, self$D, self$y, tikhonov_K, options))
     },
 
     #' @description Get the regularization (lambda) path.

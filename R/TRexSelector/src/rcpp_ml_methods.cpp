@@ -1126,7 +1126,7 @@ Rcpp::XPtr<PCA> pca_create(
     bool normalize,
     int n_threads
 ) {
-    return Rcpp::XPtr<PCA>(new PCA(center, normalize, n_threads), true);
+    return writer_xptr<PCA>(new PCA(center, normalize, n_threads), R_NilValue);
 }
 
 //' @title Fit PCA

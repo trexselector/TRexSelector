@@ -10,6 +10,33 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-15
 
+#### Fix: R gives a file back when the session ends, returns every coefficient and keeps the 2.0.3 screen control
+
+- The R part of the cure of the release check. C11: the external pointers of the glue took the default of Rcpp,
+  which runs no finalizer at the end of the session, so a selector or a writer that held a memory-mapped file
+  and never ran left it standardized. The selectors, the T-solvers and the PCA register their finalizers for
+  the end of the session now (`writer_xptr()`), while the handle of a file keeps the default. C8: under
+  `options(warn = 2)` a construction warning left X standardized until the next garbage collection. The built
+  object is released at once now.
+- E2 (his choice (a)): `$get_beta()` of a T-solver returns the p + L coefficients, as C++ and Python. C6:
+  `trex_screen_control()` keeps its order and argument names of 2.0.3. C2: a logical index of a memory-mapped
+  matrix stops, while a lone NA goes on to the bounds. C10: T-Rex+Tikhonov and its power rule take a symmetric
+  or a dense K of the package Matrix. The T-solver creators pass their errors through `.r_positions()`, which
+  also raises the positions of D. C1: the help of X says that an R matrix is standardized in place.
+- The help and NEWS follow the changes of the library, the R view of every fix of the check. E3, E6: two quoted
+  texts and the sentence on an empty selection in NEWS say what the code does. Tests for each point, a second R
+  process for C11.
+- Round ba on the working tree of the five commits (2026-12-15, 18:36 to 19:27, build_2026-12-15g, logs in
+  notes/tools/platform/logs_round_ba_worktree_b62681f1_2026-12-15), green on all eight steps: C++ 920 of 920
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,045 on macOS and
+  5,030 on Ubuntu without a failure, pytest 1,441 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds. Round az before it (17:40)
+  was red from one cause: a text of `data_transformer.cpp` was wrapped after the last vendoring, so the
+  vendor check failed and the CRAN check stopped without a tarball. A fresh vendoring with green reruns of
+  the vendor check, the CRAN check and R-devel came first, then round ba on his word.
+
 #### Fix: The Python package frees no buffer that a view uses and takes read-only data where the library does
 
 - The Python part of the cure of the release check. D11: setting `NormalizedDesign.X` to another shape freed

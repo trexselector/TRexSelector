@@ -12,9 +12,9 @@ full-data fit and every fold on X itself with a 0/1 training mask
 (no allocation of the size of X; an \code{mmap_matrix} is read in
 place). See \code{\link{MLElasticNet}}.}
 
-\item{n_threads}{Integer, the thread budget of the matrix products of the
-fit and its folds (\code{NULL}, the default: the library's default
-budget, \code{\link{trex_get_num_threads}()}, initially 1).}
+\item{n_threads}{Integer, the thread budget (\code{NULL}, the default: the library's default budget,
+\code{\link{trex_get_num_threads}()}, initially 1). The fit and its folds run their products at one
+thread, so the numbers are the same for every budget.}
 }
 \value{
 An object of the class \link{MLElasticNetCV}.

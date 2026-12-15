@@ -59,11 +59,12 @@
     #'   \code{\link{trex_biobank_screening_selector}()}, which calls this constructor.
     #'   \code{TRexBiobankScreeningSelector$new()} is deprecated. For one release it takes the arguments
     #'   of 2.0.3, such as \code{tFDR} and \code{seed}, and warns.
-    #' @param X Feature matrix (n x p) in memory, or an \code{mmap_matrix},
-    #'   the handle of a memory-mapped file. Both are bound without a copy.
-    #'   The inner selectors standardize a memory-mapped design in place per
-    #'   call and restore it, which needs \code{"READ_WRITE"} mode. Under
-    #'   \code{scaling_mode = "NONE"} they write nothing and
+    #' @param X Feature matrix (n x p) in memory, or an \code{mmap_matrix}, the
+    #'   handle of a memory-mapped file. Both are bound without a copy. The
+    #'   inner selectors standardize the design in place per call, an R matrix
+    #'   as a memory-mapped one, and restore it, up to rounding (pass \code{X +
+    #'   0} to keep the bits). A memory-mapped design needs \code{"READ_WRITE"}
+    #'   mode for it. Under \code{scaling_mode = "NONE"} they write nothing and
     #'   \code{"READ_ONLY"} mode suffices.
     #' @param Y Response vector (1D) or matrix (2D). The matrix is in memory
     #'   or an \code{mmap_matrix}, the handle of a memory-mapped file, and is
@@ -208,9 +209,11 @@
 #'   default of 2.0.3, keeps the \code{tFDR} of the control.
 #'
 #' @param X Feature matrix (n x p) in memory, or an \code{mmap_matrix}, the handle of a
-#'   memory-mapped file. Both are bound without a copy. The inner selectors standardize a
-#'   memory-mapped design in place per call and restore it, which needs \code{"READ_WRITE"} mode.
-#'   Under \code{scaling_mode = "NONE"} they write nothing and \code{"READ_ONLY"} mode suffices.
+#'   memory-mapped file. Both are bound without a copy. The inner selectors standardize the
+#'   design in place per call, an R matrix as a memory-mapped one, and restore it, up to rounding
+#'   (pass \code{X + 0} to keep the bits). A memory-mapped design needs \code{"READ_WRITE"} mode
+#'   for it. Under \code{scaling_mode = "NONE"} they write nothing and \code{"READ_ONLY"} mode
+#'   suffices.
 #' @param Y Response vector (1D) or matrix (2D). The matrix is in memory or an \code{mmap_matrix},
 #'   the handle of a memory-mapped file, and is bound without a copy. It is only read, so
 #'   \code{"READ_ONLY"} mode suffices for it. A logical response counts as 0 and 1.

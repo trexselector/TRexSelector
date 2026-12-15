@@ -310,8 +310,7 @@ XPtr<RTRexSelector> trex_selector_create(
         // The prot slot pins X and y until the finalizer has run: the selector's
         // destructor writes the de-normalized X back through the stored map, so
         // the R buffers must survive it (GC finalizer order is unspecified).
-        return XPtr<RTRexSelector>(new RTRexSelector(X_map, y_map, control),
-                                   true, R_NilValue, Rcpp::List::create(X, y));
+        return writer_xptr<RTRexSelector>(new RTRexSelector(X_map, y_map, control), Rcpp::List::create(X, y));
     });
 }
 
@@ -333,8 +332,8 @@ XPtr<RTRexSelector> trex_selector_mmap_create(
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexControl control = parse_control_parameter(control_list);
         // Pin the mmap holder and y until the finalizer has run (see above).
-        return XPtr<RTRexSelector>(new RTRexSelector(mapped_design_for(*X_ptr, control), y_map, control),
-                                   true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+        return writer_xptr<RTRexSelector>(new RTRexSelector(mapped_design_for(*X_ptr, control), y_map, control),
+                                          Rcpp::List::create(hold_mmap(X_ptr), y));
     });
 }
 

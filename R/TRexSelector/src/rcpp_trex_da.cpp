@@ -98,8 +98,7 @@ XPtr<RTRexDASelector> trex_da_create(
         TRexDAControl da_control = parse_da_parameter(da_control_list);
         // Pin X and y until the finalizer has run: the base destructor writes the
         // de-normalized X back through the stored map (GC order is unspecified).
-        return XPtr<RTRexDASelector>(new RTRexDASelector(X_map, y_map, da_control),
-                                     true, R_NilValue, Rcpp::List::create(X, y));
+        return writer_xptr<RTRexDASelector>(new RTRexDASelector(X_map, y_map, da_control), Rcpp::List::create(X, y));
     });
 }
 
@@ -115,8 +114,9 @@ XPtr<RTRexDASelector> trex_da_mmap_create(
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         TRexDAControl da_control = parse_da_parameter(da_control_list);
         // Pin the mmap holder and y until the finalizer has run (see above).
-        return XPtr<RTRexDASelector>(new RTRexDASelector(mapped_design_for(*X_ptr, da_control), y_map, da_control),
-                                     true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+        return writer_xptr<RTRexDASelector>(
+            new RTRexDASelector(mapped_design_for(*X_ptr, da_control), y_map, da_control),
+            Rcpp::List::create(hold_mmap(X_ptr), y));
     });
 }
 

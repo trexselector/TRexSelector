@@ -158,8 +158,7 @@ XPtr<RTRexGVSSelector> trex_gvs_create(
         const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
         // Pin X and y until the finalizer has run: the base destructor writes the
         // de-normalized X back through the stored map (GC order is unspecified).
-        return XPtr<RTRexGVSSelector>(new RTRexGVSSelector(X_map, y_map, gvs_control),
-                                      true, R_NilValue, Rcpp::List::create(X, y));
+        return writer_xptr<RTRexGVSSelector>(new RTRexGVSSelector(X_map, y_map, gvs_control), Rcpp::List::create(X, y));
     });
 }
 
@@ -175,9 +174,9 @@ XPtr<RTRexGVSSelector> trex_gvs_mmap_create(
         Eigen::Map<Eigen::VectorXd> y_map(y.begin(), y.size());
         const TRexGVSControl gvs_control = parse_gvs_parameter(gvs_control_list);
         // Pin the mmap holder and y until the finalizer has run (see above).
-        return XPtr<RTRexGVSSelector>(
+        return writer_xptr<RTRexGVSSelector>(
             new RTRexGVSSelector(mapped_design_for(*X_ptr, gvs_control), y_map, gvs_control),
-            true, R_NilValue, Rcpp::List::create(hold_mmap(X_ptr), y));
+            Rcpp::List::create(hold_mmap(X_ptr), y));
     });
 }
 
