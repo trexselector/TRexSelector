@@ -81,8 +81,10 @@ print(np.max(np.abs(X - X_before)))                      # restored up to roundi
 A T-solver with `normalize = True` or `intercept = True` in its `TSolverOptions` is a writer. It transforms
 `X` and `D` in place, keeps the statistics, and holds a claim on both matrices until `restore()` or garbage
 collection writes them back. A second writer on a claimed matrix is refused, because a second
-transformation would move the data by rounding. The `restore()` of a T-solver takes the three arrays
-it was constructed on.
+transformation would move the data by rounding. The claim covers the memory of the matrix, so a writer
+on a view that shares memory with it, such as an overlapping slice, is refused as well, and so are a PCA
+that centers it and the in-place transforms of a scaler. The `restore()` of a T-solver takes the three
+arrays it was constructed on.
 
 ```{code-cell} python
 from trexselector.tsolvers.ad import TSolverOptions

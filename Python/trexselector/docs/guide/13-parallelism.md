@@ -152,6 +152,12 @@ if __name__ == "__main__":
 
 Under `spawn` a script needs the guard `if __name__ == "__main__":`, because every worker imports it.
 
+Threads of one Python process can also call the package at once, because `select()` releases the
+global interpreter lock (GIL).
+The calls then share the buffer of the library's warnings, so a warning of one call can be raised by
+another of them. The results are not affected, unless a filter turns warnings into errors. Processes, as
+above, keep the warnings of each call apart.
+
 ## Builds without OpenMP
 
 Every wheel on PyPI bundles the OpenMP runtime of its platform, so an installed wheel threads out of

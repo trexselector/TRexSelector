@@ -7,7 +7,7 @@
 A path is a file or a folder, which is searched for C++ sources. The names come from names_cpp.json
 beside this script, the data that MIGRATION.md is generated from, so the two cannot disagree.
 
-Rewritten, because the old name cannot be mistaken:
+Rewritten, because the place of the old name shows that it is a name of the library:
   * types and enumeration types, wherever the name stands,
   * enumerators that are qualified by their enumeration (AccessMode::ReadOnly),
   * free functions that are called, and the old namespaces of the metrics,
@@ -27,7 +27,10 @@ The compiler reports what neither list holds. `compute_fdp()` and `compute_tpp()
 `tpp()`, the names for index sets. A call with coefficient vectors then does not compile, and its
 names are `fdp_dense()` and `tpp_dense()`.
 
-String literals are left alone. Comments are rewritten like code, and nothing in a comment is reported.
+A member call or a field of an old name is rewritten on any object, also on a class of the user that has a
+member of that name (`getX()`, `lambda_2`), and the compiler names such a place. String literals are left
+alone, the old namespaces of the metrics included. Comments are rewritten like code, and nothing in a comment
+is reported.
 """
 import json
 import os
@@ -251,7 +254,19 @@ def migrate(text, names, report, calls):
 
     new_text = LEX.sub(token, text)
     new_text = re.sub(re.escape(FLATTENED) + r"\s*\.\s*", "", new_text)
-    new_text = names.namespace.sub(lambda m: count(m.group(0), (m.group(1) or "") + "metrics"), new_text)
+    # The namespace rule spans several names, so it runs on the whole text with every literal and include line
+    # masked first: they come back as they were
+    kept = []
+
+    def mask(m):
+        if m.group("literal") or m.group("include"):
+            kept.append(m.group(0))
+            return f"\x00{len(kept) - 1}\x00"
+        return m.group(0)
+
+    masked = LEX.sub(mask, new_text)
+    masked = names.namespace.sub(lambda m: count(m.group(0), (m.group(1) or "") + "metrics"), masked)
+    new_text = re.sub("\x00([0-9]+)\x00", lambda m: kept[int(m.group(1))], masked)
     return new_text, counts
 
 

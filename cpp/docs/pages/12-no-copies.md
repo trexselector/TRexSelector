@@ -44,8 +44,10 @@ constructed for a new run.
 A T-solver with `normalize = true` or `intercept = true` in its TSolverOptions is a writer. It
 transforms `X` and `D` in place, keeps the statistics, and holds a claim on both matrices until
 `restore()` or its destructor writes them back. A second writer on a claimed matrix is refused,
-because a second transformation would move the data by rounding. The `restore()` of a T-solver
-takes the three maps it was constructed on.
+because a second transformation would move the data by rounding. The claim covers the memory of
+the matrix, so a writer on a view that shares memory with it is refused as well, and so are a PCA
+that centers it and the in-place transforms of a scaler. The `restore()` of a T-solver takes the
+three maps it was constructed on.
 
 \snippet{trimleft} no_copies.cpp writers
 \output{no_copies.writers.txt}

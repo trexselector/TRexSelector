@@ -77,7 +77,8 @@ max(abs(X - X_before))                 # restored up to rounding
 A T-solver with `normalize = TRUE` or `intercept = TRUE` in its `tsolver_options()` is a writer. It transforms
 `X` and `D` in place, keeps the statistics, and holds a claim on both matrices until `restore()` or garbage collection
 writes them back. A second writer on a claimed matrix is refused, because a second transformation would
-move the data by rounding.
+move the data by rounding. A PCA that centers the matrix and the in-place transforms of a scaler are refused
+as well.
 
 ```{r writers}
 D <- matrix(rnorm(n * p), n, p)

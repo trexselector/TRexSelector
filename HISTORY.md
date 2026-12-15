@@ -10,6 +10,26 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-15
 
+#### Fix: The texts of the release say what the code does
+
+- E1: README.md said that the results are identical across languages. The selections are, the real numbers can
+  differ in the last bits. E4: README.md and the R DESCRIPTION promised classification, the library selects
+  for linear regression. B2: the migration script rewrote the old metric namespaces inside string literals,
+  against MIGRATION.md. Literals and include lines are masked for that rule now, and MIGRATION.md says that a
+  member of the user's own class of an old name is rewritten too. D5, C5, D3: guide page 12 of the three
+  surfaces names the wider claims, and guide page 13 of Python names the warnings of calls from several
+  threads.
+- Round ba on the working tree of the five commits (2026-12-15, 18:36 to 19:27, build_2026-12-15g, logs in
+  notes/tools/platform/logs_round_ba_worktree_b62681f1_2026-12-15), green on all eight steps: C++ 920 of 920
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,045 on macOS and
+  5,030 on Ubuntu without a failure, pytest 1,441 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds. Round az before it (17:40)
+  was red from one cause: a text of `data_transformer.cpp` was wrapped after the last vendoring, so the
+  vendor check failed and the CRAN check stopped without a tarball. A fresh vendoring with green reruns of
+  the vendor check, the CRAN check and R-devel came first, then round ba on his word.
+
 #### Fix: Each target of the C++ SDK links the BLAS it uses, and an optional find_package stays optional
 
 - B7: `trex_utils` and `trex_ml_methods` defined `EIGEN_USE_BLAS` while only `trex_tsolvers` linked the BLAS, so

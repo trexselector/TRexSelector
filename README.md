@@ -1,6 +1,6 @@
 # T-REX SELECTOR
 
-**Variable selection in high-dimensional regression and classification that aims to control the FDR.
+**Variable selection in high-dimensional linear regression that aims to control the FDR.
 A C++20 library with R and Python bindings.**
 
 ---
@@ -51,7 +51,9 @@ experiments, a voting threshold is derived that aims to control the FDR.
 ## Repository Layout
 
 This repository hosts the C++ core and R and Python language packages.
-Results are identical across languages for the same data and parameters.
+The three languages select the same variables on the same data and parameters. Real numbers, such as the
+estimates of the false discovery proportion (FDP), can differ in the last bits between builds, for example
+with the Basic Linear Algebra Subprograms (BLAS) backend of the C++ library.
 Each component has its own README with installation instructions, examples, and developer
 documentation:
 
