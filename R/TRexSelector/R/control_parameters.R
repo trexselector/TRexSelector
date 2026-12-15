@@ -182,8 +182,8 @@ trex_control <- function(tFDR = 0.1,
   .owns_texts("trex_control")
 
   .check_run_fields(tFDR, seed, verbose)
-  # the glue would read TRUE as 1
-  .no_flags(K = K)
+  # the glue would read TRUE as 1 at a number
+  .no_flags_at_numbers()
   .at_least(max_dummy_multiplier, "max_dummy_multiplier", 1)
   solver_type <- .match_enum(solver_type,
                              c("TLARS", "TLASSO", "TENET", "TSTEPWISE", "TSTAGEWISE", "TOMP", "TGP", "TACGP", "TMP",
@@ -448,6 +448,8 @@ trex_da_control <- function(tFDR = 0.1,
                             verbose = TRUE) {
   .owns_texts("trex_da_control")
   .check_run_fields(tFDR, seed, verbose)
+  # the glue would read TRUE as 1 at a number
+  .no_flags_at_numbers()
   bt_selection_mode <- match.arg(bt_selection_mode, c("FeasibleOnly", "RFaithful"))
   da_method <- .match_enum(da_method, c("BT", "AR1", "EQUI", "NN", "PRIOR_GROUPS"), "da_method")
   hc_linkage <- .match_linkage(hc_linkage)
@@ -627,6 +629,8 @@ trex_gvs_control <- function(tFDR = 0.1,
                              verbose = TRUE) {
   .owns_texts("trex_gvs_control")
   .check_run_fields(tFDR, seed, verbose)
+  # the glue would read TRUE as 1 at a number
+  .no_flags_at_numbers()
   # NULL resolves by track: the EN-shaped ridge CV for EN, the IEN-geometry
   # tuner (group-consuming, no p/2 conversion) for IEN. 1SE in both cases —
   # the MIN rule tends to pin to the grid floor.
@@ -794,6 +798,8 @@ trex_screening_control <- function(tFDR = 0.1,
                                    verbose = TRUE) {
   .owns_texts("trex_screening_control")
   .check_run_fields(tFDR, seed, verbose)
+  # the glue would read TRUE as 1 at a number
+  .no_flags_at_numbers()
   screening_method <- .match_enum(screening_method,
                                   c("TREX", "TREX_DA_AR1", "TREX_DA_EQUI", "TREX_DA_BLOCK_EQUI", "TREX_DA_NN"),
                                   "screening_method")
@@ -899,6 +905,8 @@ trex_biobank_screening_control <- function(tFDR = 0.1,
                                            verbose = FALSE) {
   .owns_texts("trex_biobank_screening_control")
   .check_run_fields(tFDR, seed, verbose)
+  # the glue would read TRUE as 1 at a number
+  .no_flags_at_numbers()
   c(list(lower_bound_FDR = lower_bound_FDR, upper_bound_FDR = upper_bound_FDR),
     trex_screening_control(use_bootstrap_ci = use_bootstrap_ci, R_boot = R_boot, ci_grid_step = ci_grid_step,
                            screening_method = screening_method, corr_coef = corr_coef, rho_thresh_da = rho_thresh_da,
@@ -1217,6 +1225,8 @@ trex_tikhonov_control <- function(tFDR = 0.1,
   .owns_texts("trex_tikhonov_control")
   # First, so a positional call of 2.0.3 with K in front names tFDR, not tikhonov_K
   .check_run_fields(tFDR, seed, verbose)
+  # the glue would read TRUE as 1 at a number
+  .no_flags_at_numbers()
   penalty_structure <- .match_enum(penalty_structure,
                                    c("SPARSE_GENERAL", "GROUP_CENTERING"), "penalty_structure")
   lambda2_method <- .match_enum(lambda2_method,

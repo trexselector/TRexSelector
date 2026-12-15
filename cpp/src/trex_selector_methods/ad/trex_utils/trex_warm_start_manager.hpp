@@ -64,7 +64,7 @@ private:
     /** @brief Verbosity flag for debug printing. */
     [[maybe_unused]] bool verbose_{false};
 
-    /** @brief Number of experiment slots (fixed at construction). */
+    /** @brief Number of experiment slots (set by the constructor or by allocate()). */
     std::size_t K_{0};
 
     // In-Memory state
@@ -100,10 +100,11 @@ public:
     WarmStartManager() = default;
 
     /**
-     * @brief Main constructor used by TRexSelector.
+     * @brief Main constructor.
      *
      * @details Pre-allocates vectors to size K to ensure thread-safe
-     *          concurrent access across OpenMP threads.
+     *          concurrent access across OpenMP threads. TRexSelector passes K = 0
+     *          and sizes the slots with allocate() once K has passed its checks.
      *
      * @param K       Number of random experiments (determines vector pre-allocation size).
      * @param mode    Warm-start mode (IN_MEMORY or SERIALIZED).

@@ -221,6 +221,25 @@ NULL
   invisible(NULL)
 }
 
+# Stop on a logical flag at every argument of the calling function whose default is a number, as
+# .no_flags() does for one argument. A control function or a method calls it first, after its head.
+.no_flags_at_numbers <- function() {
+  caller <- sys.function(sys.parent())
+  frame <- parent.frame()
+  defaults <- formals(caller)
+  for (name in setdiff(names(defaults), "...")) {
+    # a missing default must not be bound to a variable, so the list is read in place
+    if (!(is.numeric(defaults[[name]]) || is.call(defaults[[name]]))) next
+    number <- tryCatch(eval(defaults[[name]], baseenv()), error = function(e) NULL)
+    if (!(is.numeric(number) && length(number) == 1L)) next
+    value <- get(name, envir = frame)
+    if (is.logical(value) && !all(is.na(value))) {
+      .stop_text(name, " must be numeric. Got: ", .what_is(value))
+    }
+  }
+  invisible(NULL)
+}
+
 # Stop unless every argument is numeric. An argument is passed by its name, which the text shows.
 .numeric_arguments <- function(...) {
   values <- list(...)
@@ -488,14 +507,15 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
 
 # Internal: a whole number of R as an integer. as.integer() cuts a fraction off without a word, so a
 # fraction stops here with the name of the argument, and so do NA and a value beyond the integer range.
-# The range of the number is the matter of the library.
-.whole_number <- function(value, name) {
+# The range of the number is the matter of the library. A limit above the integer range, at most 2^53
+# as in the glue, keeps the number as a double for a field that the library holds in a wider type.
+.whole_number <- function(value, name, limit = .Machine$integer.max) {
   ok <- is.numeric(value) && length(value) == 1L && !is.na(value) && value == floor(value) &&
-    abs(value) <= .Machine$integer.max
+    abs(value) <= limit
   if (!ok) {
     .stop_text(name, " must be a single whole number. Got: ", .shown(value))
   }
-  as.integer(value)
+  if (limit <= .Machine$integer.max) as.integer(value) else as.numeric(value)
 }
 
 # Internal: a logical flag, TRUE or FALSE. A constructor and the setter of its field take it alike.

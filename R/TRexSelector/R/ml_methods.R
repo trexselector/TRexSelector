@@ -82,7 +82,9 @@
     #'
     #' @return The scaled copy, a numeric matrix.
     fit_transform = function(X, thresh = 1e-12, ...) {
+      .owns_texts("ZScoreScaler: fit_transform()")
       thresh <- .old_argument("MLZScoreScaler$fit_transform", sys.call(), list(...), thresh)
+      .no_flags_at_numbers()
       Y <- .copy_to_scale(X)
       zscore_scaler_fit_transform_inplace(private$cpp_ptr, Y, thresh)
       Y
@@ -127,7 +129,9 @@
     #'
     #' @return The scaler, invisibly.
     fit = function(X, thresh = 1e-12, ...) {
+      .owns_texts("ZScoreScaler: fit()")
       thresh <- .old_argument("MLZScoreScaler$fit", sys.call(), list(...), thresh)
+      .no_flags_at_numbers()
       if (inherits(X, "mmap_matrix")) {
         zscore_scaler_fit_mmap(private$cpp_ptr, X, thresh)
       } else {
@@ -184,6 +188,7 @@
     fit_transform_inplace = function(X, thresh = 1e-12, ...) {
       .owns_texts("ZScoreScaler: fit_transform_inplace()")
       thresh <- .old_argument("MLZScoreScaler$fit_transform_inplace", sys.call(), list(...), thresh)
+      .no_flags_at_numbers()
       if (inherits(X, "mmap_matrix")) {
         zscore_scaler_fit_transform_inplace_mmap(private$cpp_ptr, X, thresh)
       } else {
@@ -379,7 +384,9 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #'
     #' @return The scaled copy, a numeric matrix.
     fit_transform = function(X, thresh = 1e-12, ...) {
+      .owns_texts("LpNormScaler: fit_transform()")
       thresh <- .old_argument("MLLpNormScaler$fit_transform", sys.call(), list(...), thresh)
+      .no_flags_at_numbers()
       Y <- .copy_to_scale(X)
       lpnorm_scaler_fit_transform_inplace(private$cpp_ptr, Y, thresh)
       Y
@@ -424,7 +431,9 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     #'
     #' @return The scaler, invisibly.
     fit = function(X, thresh = 1e-12, ...) {
+      .owns_texts("LpNormScaler: fit()")
       thresh <- .old_argument("MLLpNormScaler$fit", sys.call(), list(...), thresh)
+      .no_flags_at_numbers()
       if (inherits(X, "mmap_matrix")) {
         lpnorm_scaler_fit_mmap(private$cpp_ptr, X, thresh)
       } else {
@@ -481,6 +490,7 @@ ml_zscore_scaler <- function(center = TRUE, scale = TRUE, n_threads = NULL) {
     fit_transform_inplace = function(X, thresh = 1e-12, ...) {
       .owns_texts("LpNormScaler: fit_transform_inplace()")
       thresh <- .old_argument("MLLpNormScaler$fit_transform_inplace", sys.call(), list(...), thresh)
+      .no_flags_at_numbers()
       if (inherits(X, "mmap_matrix")) {
         lpnorm_scaler_fit_transform_inplace_mmap(private$cpp_ptr, X, thresh)
       } else {
@@ -704,6 +714,7 @@ ml_lp_norm_scaler <- function(norm_type = "L2", center = TRUE, scale = TRUE, n_t
     #' @return The object, invisibly.
     fit = function(X, y, n_folds = 10, n_lambda = 100, lambda_ratio = 1000.0, seed = 0) {
       .owns_texts("RidgeCV: fit()")
+      .no_flags_at_numbers()
       if (inherits(X, "mmap_matrix")) {
         .numeric_arguments(y = y)
         ridge_cv_fit_mmap(private$cpp_ptr, X, as.numeric(y), .whole_number(n_folds, "n_folds"),
@@ -1024,6 +1035,7 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
                    standardize = TRUE, intercept = TRUE, use_strong_rule = FALSE,
                    max_iter = 100000, tol = 1e-7) {
       .owns_texts("ElasticNet: fit()")
+      .no_flags_at_numbers()
       if (inherits(X, "mmap_matrix")) {
         .numeric_arguments(y = y)
         enet_fit_mmap(private$cpp_ptr, X, as.numeric(y), as.numeric(alpha),
@@ -1058,6 +1070,7 @@ ml_ridge_cv <- function(low_memory = FALSE, n_threads = NULL) {
                         intercept = TRUE, use_strong_rule = FALSE,
                         max_iter = 100000, tol = 1e-7) {
       .owns_texts("ElasticNet: fit_grid()")
+      .no_flags_at_numbers()
       if (inherits(X, "mmap_matrix")) {
         .numeric_arguments(y = y, lambda_grid = lambda_grid)
         enet_fit_grid_mmap(private$cpp_ptr, X, as.numeric(y), as.numeric(lambda_grid),
@@ -1306,6 +1319,7 @@ ml_elastic_net <- function(low_memory = FALSE, n_threads = NULL) {
                    lambda_min_ratio = -1.0, seed = 0, standardize = TRUE,
                    intercept = TRUE, max_iter = 100000, tol = 1e-7) {
       .owns_texts("ElasticNetCV: fit()")
+      .no_flags_at_numbers()
       if (inherits(X, "mmap_matrix")) {
         .numeric_arguments(y = y)
         enet_cv_fit_mmap(private$cpp_ptr, X, as.numeric(y), as.numeric(alpha),
@@ -1507,8 +1521,9 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
     #'   \code{\link{trex_get_num_threads}()}, initially 1).
     initialize = function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) {
       .owns_texts("SVD")
-      private$min_dim_thresh_ <- .whole_number(min_dim_thresh, "min_dim_thresh")
-      private$block_size_     <- .whole_number(block_size, "block_size")
+      # Eigen::Index in C++, so whole numbers up to 2^53 as in the glue
+      private$min_dim_thresh_ <- .whole_number(min_dim_thresh, "min_dim_thresh", limit = 2^53)
+      private$block_size_     <- .whole_number(block_size, "block_size", limit = 2^53)
       # R holds the settings until compute(), so it raises the refusals of the C++ constructor here
       if (private$min_dim_thresh_ < 0) {
         .library_error(paste0("SVD: min_dim_thresh must be >= 0. Got: ", private$min_dim_thresh_),

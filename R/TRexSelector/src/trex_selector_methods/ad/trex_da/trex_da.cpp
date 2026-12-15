@@ -27,16 +27,20 @@
 // Warning stream
 #include <utils/logging/logger.hpp>
 
+// Real numbers of the texts, independent of the locale
+#include <utils/number_text.hpp>
+
 // ===================================================================================
 
 namespace trex::trex_selector_methods::ad::trex_da {
 
 // Namespace aliases
-namespace tc  = trex::trex_selector_methods::ad::trex_core;
-namespace dn  = trex::trex_selector_methods::ad::utils::data_normalizer;
-namespace er  = trex::trex_selector_methods::ad::utils::experiment_runner;
-namespace dw  = trex::trex_selector_methods::ad::utils::da_window;
-namespace hac = trex::ml_methods::clustering::hierarchical::agglomerative;
+namespace text = trex::utils::text;
+namespace tc   = trex::trex_selector_methods::ad::trex_core;
+namespace dn   = trex::trex_selector_methods::ad::utils::data_normalizer;
+namespace er   = trex::trex_selector_methods::ad::utils::experiment_runner;
+namespace dw   = trex::trex_selector_methods::ad::utils::da_window;
+namespace hac  = trex::ml_methods::clustering::hierarchical::agglomerative;
 
 
 // ===================================================================================
@@ -558,8 +562,8 @@ void TRexDASelector::setup_da_prior_groups() {
             "DA-PRIOR_GROUPS: constrained sub-clustering complete. " +
             std::to_string(num_groups) + " constraint groups, grid length = " +
             std::to_string(grid_len) + ", rho_grid in [" +
-            std::to_string(da_setup_.rho_grid(0)) + ", " +
-            std::to_string(da_setup_.rho_grid(
+            text::number(da_setup_.rho_grid(0)) + ", " +
+            text::number(da_setup_.rho_grid(
                 static_cast<Eigen::Index>(grid_len - 1))) + "]");
     }
 }
@@ -646,8 +650,8 @@ void TRexDASelector::setup_da_bt() {
     if (verbose_) {
         print_progress("DA-BT: Clustering complete. Grid length = " +
                       std::to_string(grid_len) + ", rho_grid in [" +
-                      std::to_string(da_setup_.rho_grid(0)) + ", " +
-                      std::to_string(da_setup_.rho_grid(
+                      text::number(da_setup_.rho_grid(0)) + ", " +
+                      text::number(da_setup_.rho_grid(
                           static_cast<Eigen::Index>(grid_len - 1))) + "]");
     }
 }
@@ -766,7 +770,7 @@ void TRexDASelector::setup_da_ar1() {
 
     if (verbose_) {
         print_progress(
-            "DA-AR1: corr_coef = " + std::to_string(da_setup_.corr_coef_used) +
+            "DA-AR1: corr_coef = " + text::number(da_setup_.corr_coef_used) +
             ", kap = " + std::to_string(da_setup_.kap)
         );
     }
@@ -791,8 +795,8 @@ void TRexDASelector::setup_da_equi() {
 
     if (verbose_) {
         print_progress(
-            "DA-EQUI: corr_coef = " + std::to_string(da_setup_.corr_coef_used) +
-            " (threshold = " + std::to_string(da_control_.rho_thresh_da) + ")"
+            "DA-EQUI: corr_coef = " + text::number(da_setup_.corr_coef_used) +
+            " (threshold = " + text::number(da_control_.rho_thresh_da) + ")"
         );
     }
 }

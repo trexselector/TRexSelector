@@ -117,7 +117,7 @@ inline void bind_trex_gvs(py::module& m) {
     py::class_<trex::ml_methods::model_selection::Lambda2CVDiagnostics>(m, "Lambda2CVDiagnostics",
         "Health record of a lambda2 tuner run: whether it ran, its cost, the truncation-edge count, and the "
             "boundary-pick guard fields for the returned pick (grid_index / grid_size, at_grid_edge, profile_at_edge, "
-            "boundary_pick).")
+            "boundary_pick). It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def(py::init<>())
         .def_readonly("ran", &trex::ml_methods::model_selection::Lambda2CVDiagnostics::ran, "A tuner ran (False: "
             "lambda2 came from the caller).")

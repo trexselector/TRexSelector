@@ -113,7 +113,7 @@ class DAMethod:
         ...
 class DummyClusters:
     """
-    The clusters of the variables for which the dummies of a run were drawn. The fields have the names of the GVS result.
+    The clusters of the variables for which the dummies of a run were drawn. The fields have the names of the GVS result. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -594,7 +594,7 @@ class LLoopStrategy:
         ...
 class Lambda2CVDiagnostics:
     """
-    Health record of a lambda2 tuner run: whether it ran, its cost, the truncation-edge count, and the boundary-pick guard fields for the returned pick (grid_index / grid_size, at_grid_edge, profile_at_edge, boundary_pick).
+    Health record of a lambda2 tuner run: whether it ran, its cost, the truncation-edge count, and the boundary-pick guard fields for the returned pick (grid_index / grid_size, at_grid_edge, profile_at_edge, boundary_pick). It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -669,7 +669,7 @@ class Lambda2CVDiagnostics:
         """
 class Lambda2PickInfo:
     """
-    How the knee was read off a selection-count profile (the pilot rule and the power rule).
+    How the knee was read off a selection-count profile (the pilot rule and the power rule). It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -922,7 +922,7 @@ class Lambda2PowerRuleResult:
         """
 class Lambda2Probe:
     """
-    One grid value's selection in the full lambda2 profile of tikhonov_lambda2_power_rule().
+    One grid value's selection in the full lambda2 profile of tikhonov_lambda2_power_rule(). It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -1247,7 +1247,7 @@ class TRexBiobankScreeningControl(TRexScreeningControl):
         ...
 class TRexBiobankScreeningResult:
     """
-    Result of screening a single phenotype. select() returns one for a response vector and a list of them for a response matrix.
+    Result of screening a single phenotype. select() returns one for a response vector and a list of them for a response matrix. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -1388,7 +1388,7 @@ class TRexBiobankScreeningSelector:
         """
 class TRexBiobankScreeningStatistics:
     """
-    Summary statistics of results of the biobank screening, from get_statistics().
+    Summary statistics of results of the biobank screening, from get_statistics(). It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -2872,7 +2872,7 @@ class TRexTikhonovControl(TRexControl):
         ...
 class TRexTikhonovResult(TRexResult):
     """
-    Result of T-Rex+Tikhonov: the TRexResult with the three records of the penalty weight and the clusters of the dummies.
+    Result of T-Rex+Tikhonov: the TRexResult with the three records of the penalty weight and the clusters of the dummies. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:

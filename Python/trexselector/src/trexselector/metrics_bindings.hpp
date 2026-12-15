@@ -13,6 +13,7 @@
 
 // std includes
 #include <limits>
+#include <locale>
 #include <sstream>
 #include <string>
 
@@ -23,6 +24,7 @@
 
 // metrics include
 #include <metrics/metrics.hpp>
+#include <utils/number_text.hpp>
 
 // =====================================================================================
 
@@ -56,12 +58,14 @@ inline void bind_metrics_module(py::module& m) {
         .def_readonly("precision", &MetricsSummary::precision, "Precision, precision().")
         .def_readonly("f1", &MetricsSummary::f1, "F1 score, f1().")
         .def("__repr__", [](const MetricsSummary& s) {
+            namespace text = trex::utils::text;
             std::ostringstream out;
+            out.imbue(std::locale::classic());
             out << "MetricsSummary(true_positives=" << s.true_positives
                 << ", false_positives=" << s.false_positives
                 << ", false_negatives=" << s.false_negatives
-                << ", fdp=" << s.fdp << ", tpp=" << s.tpp
-                << ", precision=" << s.precision << ", f1=" << s.f1 << ")";
+                << ", fdp=" << text::number(s.fdp) << ", tpp=" << text::number(s.tpp)
+                << ", precision=" << text::number(s.precision) << ", f1=" << text::number(s.f1) << ")";
             return out.str();
         });
 

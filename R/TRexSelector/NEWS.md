@@ -110,15 +110,20 @@
   example "trex_da_control: da_method must be one of ...". `trex_spca_selector()` leaves the bounds of `M` and
   `tFDR` to the library, which answers "TRexSPCASelector: M must be <= min(n, p). Got: M = 11, n = 30,
   p = 10" with the class `std::invalid_argument`. Code that matches an error text of 2.0.3 has to follow.
-* A few checks and lines follow the others. `trex_control()` refuses a logical at `K` ("trex_control: K must be
-  numeric. Got: a logical value"), and the metric functions refuse a logical index vector, where the glue
-  read `TRUE` as 1. A `K` above 2147483647 stops with "K must be <= 2147483647". `$execute_step()` of a
-  T-solver refuses a negative fraction such as -0.5 as no whole number, while a negative whole number keeps
-  its deprecated meaning. `ml_svd()` takes `min_dim_thresh` and `block_size` as whole numbers and refuses a
-  negative `min_dim_thresh`. An empty list in the place of a control says "Got: an empty list.". The run of
-  `trex_biobank_screening_selector()` on one phenotype prints the lines of its result ("Method",
-  "Selected", "Est. FDR"), as the run over a response matrix does, and the memory line of the clustering
-  gives its size in MiB with two decimals, where a small matrix showed "0 MB".
+* A few checks and lines follow the others. A logical where a number belongs stops with its own text, such as
+  "trex_control: K must be numeric. Got: a logical value", where the glue read `TRUE` as 1. This holds for
+  every argument with a number as its default in the control functions and `tsolver_options()`, for the
+  index vectors of the metric functions, for the fits of `ml_elastic_net()`, `ml_elastic_net_cv()` and
+  `ml_ridge_cv()`, for the two scalers and for the T-solver methods that take a number, `$execute_step()`
+  among them. A logical response counts as 0 and 1 in the T-solvers and in
+  `trex_biobank_screening_selector()`, as in the other selectors. A `K` above 2147483647 stops with "K must
+  be <= 2147483647". `$execute_step()` of a T-solver refuses a negative fraction such as -0.5 as no whole
+  number, while a negative whole number keeps its deprecated meaning. `ml_svd()` takes `min_dim_thresh` and
+  `block_size` as whole numbers up to 2^53 and refuses a negative `min_dim_thresh`. An empty list in the place
+  of a control says "Got: an empty list.". The run of `trex_biobank_screening_selector()` on one phenotype
+  prints the lines of its result ("Method", "Selected", "Est. FDR"), as the run over a response matrix does,
+  and the memory line of the clustering gives its size in MiB with two decimals, where a small matrix showed
+  "0 MB".
 * `trex_gvs_selector()`, `trex_tikhonov_selector()`, `trex_spca_selector()` and the two power rules check the
   group numbers of `prior_groups` in the control they are given, as the control functions do. A control list
   that was changed by hand stops with "TRexGVSSelector: prior_groups must number the groups 1 to M without

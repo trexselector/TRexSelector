@@ -14,7 +14,7 @@ Under \code{scaling_mode = "NONE"} they write nothing and \code{"READ_ONLY"} mod
 
 \item{Y}{Response vector (1D) or matrix (2D). The matrix is in memory or an \code{mmap_matrix},
 the handle of a memory-mapped file, and is bound without a copy. It is only read, so
-\code{"READ_ONLY"} mode suffices for it.}
+\code{"READ_ONLY"} mode suffices for it. A logical response counts as 0 and 1.}
 
 \item{biobank_screening_control}{A control list from
 \code{\link{trex_biobank_screening_control}()}: the target \code{tFDR} of the fallback T-Rex

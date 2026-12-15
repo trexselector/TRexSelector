@@ -12,7 +12,9 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <locale>
 #include <random>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -37,6 +39,27 @@ using namespace trex::trex_selector_methods::ad::trex_core;
 using namespace trex::utils::datageneration::datagen;
 namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
 namespace disp = trex::trex_selector_methods::ad::utils::solver_dispatch;
+
+namespace {
+
+/** @brief The number that a verbose line prints after key, up to the first character in stop, read back
+ *  under the classic locale. The text must be the whole number: nothing may follow it. */
+double numberAfter(const std::string& out, const std::string& key, const std::string& stop)
+{
+    const std::size_t at = out.find(key);
+    if (at == std::string::npos) { ADD_FAILURE() << "no line with \"" << key << "\" in:\n" << out; return 0.0; }
+    const std::size_t from = at + key.size();
+    const std::string text = out.substr(from, out.find_first_of(stop, from) - from);
+    std::istringstream in(text);
+    in.imbue(std::locale::classic());
+    double back = 0.0;
+    in >> back;
+    EXPECT_FALSE(in.fail()) << text;
+    EXPECT_EQ(in.peek(), std::char_traits<char>::eof()) << text;
+    return back;
+}
+
+} // namespace
 namespace dw = trex::trex_selector_methods::ad::utils::da_window;
 
 // ========================================================================================
@@ -1167,6 +1190,35 @@ TEST(TRexDATest, Getters_ReadTheFieldsOfTheResult) {
         EXPECT_EQ(selector.get_rho_grid().size() > 0, method == DAMethod::BT);
         EXPECT_EQ(selector.get_FDP_hat_array_bt().empty(), method != DAMethod::BT);
     }
+}
+
+
+/** @brief A real number of a verbose line is the shortest text that reads back as the value of the run
+ *  (number() of the library), so neither a locale nor six fixed decimals reach it. */
+TEST(TRexDATest, Output_VerboseCoefficientReadsBackAsTheValueOfTheRun) {
+    std::mt19937 rng(5);
+    std::normal_distribution<double> N01(0.0, 1.0);
+    Eigen::MatrixXd X(60, 20);
+    for (Eigen::Index i = 0; i < X.rows(); ++i) {
+        X(i, 0) = N01(rng);
+        for (Eigen::Index j = 1; j < X.cols(); ++j) { X(i, j) = 0.5 * X(i, j - 1) + N01(rng); }
+    }
+    Eigen::VectorXd y = 2.0 * X.col(0) - X.col(5);
+    for (Eigen::Index i = 0; i < y.size(); ++i) { y(i) += 0.1 * N01(rng); }
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+
+    TRexDAControl control;
+    control.da_method = DAMethod::AR1;
+    control.K = 4;
+    control.seed = 3;
+    control.verbose = true;
+    testing::internal::CaptureStdout();
+    TRexDASelector selector(X_map, y_map, control);
+    selector.select();
+    const std::string out = testing::internal::GetCapturedStdout();
+
+    EXPECT_EQ(numberAfter(out, "DA-AR1: corr_coef = ", ","), selector.get_corr_coef_used());
 }
 
 

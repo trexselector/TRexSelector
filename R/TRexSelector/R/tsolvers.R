@@ -114,6 +114,8 @@ tsolver_options <- function(normalize = TRUE,
                             tenet_aug_use_lars = FALSE,
                             tikhonov_validated = FALSE) {
   .owns_texts("tsolver_options")
+  # the glue would read TRUE as 1 at a number
+  .no_flags_at_numbers()
   scaling_mode <- .match_enum(scaling_mode, c("L2", "ZSCORE"), "scaling_mode")
   ncgmp_variant <- .match_enum(ncgmp_variant, c("LINE_SEARCH", "FULLY_CORRECTIVE"), "ncgmp_variant")
   list(
@@ -203,13 +205,14 @@ tsolver_options <- function(normalize = TRUE,
     #'   (the handle of a memory-mapped file).
     #' @param D Numeric matrix of dummies in memory, or \code{mmap_matrix}
     #'   (the handle of a memory-mapped file).
-    #' @param y Numeric response vector.
+    #' @param y Numeric response vector. A logical one counts as 0 and 1.
     initialize = function(X, D, y) {
       .owns_texts("T-solver")
       X <- .tsolver_design(X, "X")
       D <- .tsolver_design(D, "D")
-      if (!is.numeric(y)) {
-        .stop_text("y must be a numeric vector. Got: ", .what_is(y))
+      # a logical response counts as 0 and 1, as in the selectors
+      if (!is.numeric(y) && !is.logical(y)) {
+        .stop_text("y must be a numeric or logical vector. Got: ", .what_is(y))
       }
       self$X <- X
       self$D <- D
@@ -224,6 +227,9 @@ tsolver_options <- function(normalize = TRUE,
     #' @param early_stop Logical; stop early when enough dummies are active.
     #' @return Invisibly returns \code{self} for method chaining.
     execute_step = function(T_stop = 0, early_stop = TRUE) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": execute_step()"))
+      # the glue would read TRUE as 1
+      .no_flags(T_stop = T_stop)
       # a negative whole number keeps its deprecated meaning, and a fraction goes to the check of the glue
       if (is.numeric(T_stop) && length(T_stop) == 1L && !is.na(T_stop) && T_stop < 0 && T_stop == floor(T_stop)) {
         .warn_deprecated("A negative T_stop", "T_stop = 0 for the full path")
@@ -289,6 +295,8 @@ tsolver_options <- function(normalize = TRUE,
     #'   per step (\code{get_num_steps() + 1} values), as the C++ library, the
     #'   Python package and the R package lars return them.
     get_cp = function(sigma_hat_sq = NULL) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": get_cp()"))
+      .no_flags(sigma_hat_sq = sigma_hat_sq)
       if (is.null(sigma_hat_sq)) {
         return(tsolver_get_cp(self$ptr))
       }
@@ -498,6 +506,8 @@ tsolver_options <- function(normalize = TRUE,
     #'   tolerance stays as it was.
     #' @return Invisibly returns \code{self}.
     set_tolerance = function(tol) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": set_tolerance()"))
+      .no_flags(tol = tol)
       tsolver_set_tolerance(self$ptr, as.numeric(tol))
       invisible(self)
     },
@@ -506,6 +516,8 @@ tsolver_options <- function(normalize = TRUE,
     #' @param seed Whole number from 0 to 4294967295. Another value stops with an error.
     #' @return Invisibly returns \code{self}.
     set_tie_seed = function(seed) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": set_tie_seed()"))
+      .no_flags(seed = seed)
       tsolver_set_tie_seed(self$ptr, as.numeric(seed))
       invisible(self)
     },
@@ -535,6 +547,8 @@ tsolver_options <- function(normalize = TRUE,
     #' @param floor Minimum |correlation| of a tie candidate (default 0.5).
     #' @return Invisibly returns \code{self}.
     set_exchangeable_tie = function(alpha, floor = 0.5) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": set_exchangeable_tie()"))
+      .no_flags(alpha = alpha, floor = floor)
       tsolver_set_exchangeable_tie(self$ptr, as.numeric(alpha), as.numeric(floor))
       invisible(self)
     },
@@ -638,6 +652,8 @@ tsolver_options <- function(normalize = TRUE,
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": set_kahan_refresh_interval()"))
+      .no_flags(interval = interval)
       tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     }
@@ -762,6 +778,8 @@ tsolver_lars <- function(X, D, y, options = tsolver_options()) {
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": set_kahan_refresh_interval()"))
+      .no_flags(interval = interval)
       tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     }
@@ -1386,6 +1404,8 @@ tsolver_ienet_aug <- function(X, D, y, groups, options = tsolver_options()) {
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": set_kahan_refresh_interval()"))
+      .no_flags(interval = interval)
       tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     }
@@ -2141,6 +2161,8 @@ tsolver_afs <- function(X, D, y, options = tsolver_options()) {
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": set_kahan_refresh_interval()"))
+      .no_flags(interval = interval)
       tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     }
@@ -2293,6 +2315,8 @@ tsolver_ienet <- function(X, D, y, groups, options = tsolver_options()) {
     #'   stays as it was. An interval above 100 is taken with a warning.
     #' @return Invisibly returns \code{self}.
     set_kahan_refresh_interval = function(interval) {
+      .owns_texts(paste0(self$solver_type_to_string(), ": set_kahan_refresh_interval()"))
+      .no_flags(interval = interval)
       tsolver_lars_set_kahan_refresh_interval(self$ptr, interval)
       invisible(self)
     },

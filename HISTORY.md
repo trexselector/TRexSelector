@@ -10,6 +10,51 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-15
 
+#### Fix: R refuses a logical where a number belongs, and verbose lines print their real numbers in every locale
+
+- Points K1 to K5 of notes/research/harmony_audit/OPEN_POINTS.md, from the light agent check of the push of
+  28b12551 and fae7a1d2 (notes/research/step_minors_check/: check.md of the agent, FINDINGS.md with my
+  verification). His word of 2026-12-15: all five before the release candidate, `number()` for K1, K3 with a
+  sweep of the R surface over the whole class in R, and a logical response counts as 0 and 1.
+- K1: twelve `std::to_string` calls on doubles in the verbose lines of T-Rex+DA (the grid ranges of
+  PRIOR_GROUPS and BT, AR1, EQUI) and T-Rex+Screening ("DA: rho", the skip lines of EQUI and BLOCK-EQUI)
+  formatted by LC_NUMERIC, so Python under de_DE printed "corr_coef = 0,400000". clang-query over the
+  compile database lists every such call in cpp/src, the agent had found ten. They use `number()` now, the
+  shortest text that reads back ("0.4"). In Python the repr of TSolverOptions uses `number()`, the repr of
+  MetricsSummary as well for its four rates, and the streams of both and of MemoryMappedMatrixInfo use the
+  classic locale.
+- K3, the sweep (step_k/sweep_glue_numbers.R, probe_flags.R, probe_flags_exports.R): the glue read `TRUE` as
+  1 at 78 numeric fields of the eight control functions, at the fits of the elastic net, the elastic-net CV
+  and the ridge CV, at the two scalers and at seven T-solver methods. `.no_flags_at_numbers()` refuses a
+  logical at every argument whose default is a number, at the head of the control functions (after their
+  run fields, whose texts stay) and of these methods, and `.no_flags()` takes the arguments without a
+  default. A lone NA still reaches the check of the glue. Left as they are, with R's own meaning: a logical
+  coefficient vector of the dense metrics, and `m[i, j] <- TRUE` of a memory-mapped matrix. Python keeps
+  bool as an int, which the language defines and C++ does as well. The two scalers name their owner in
+  `fit()` and `fit_transform()` now, as `fit_transform_inplace()` did.
+- A logical response: the R selectors, the Python selectors and the Python T-solvers took it as 0 and 1,
+  the R T-solvers and the R biobank screening refused it. Both take it now ("y must be a numeric or logical
+  vector").
+- K2: since fae7a1d2 R refused `ml_svd(min_dim_thresh = 1e12)`, which 2.0.3, C++ and Python take.
+  `.whole_number()` takes a limit, and the two sizes of the SVD are whole numbers up to 2^53, the bound of
+  the glue.
+- K4: seven pickled classes say so in their docstrings now (TRexTikhonovResult, TRexBiobankScreeningResult,
+  TRexBiobankScreeningStatistics, Lambda2CVDiagnostics, Lambda2PickInfo, Lambda2Probe, DummyClusters). The
+  entry of fae7a1d2 below says it of all results and stays as it was written.
+- K5: two comments of the warm-start manager name `allocate()`.
+- Tests: two C++ tests read the coefficient of a verbose DA and screening line back and compare it with the
+  result (with the old formatting "0.407389" against 0.40738946926820035), also run in the Ubuntu container.
+  R: every argument with a number as default of every control function, the fits, the scalers, the T-solver
+  methods, the logical response and the bound of the SVD. Python: the repr of the options. R NEWS widens the
+  bullet of fae7a1d2.
+- Round ay on the working tree (2026-12-15, 12:09 to 13:04, build_2026-12-15c, logs in
+  notes/tools/platform/logs_round_ay_worktree_fae7a1d2_2026-12-15), green on all eight steps: C++ 905 of 905
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,011 on macOS and
+  4,996 on Ubuntu without a failure, pytest 1,427 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds.
+
 #### Fix: The minor points of the harmony list close with their checks, lines and help
 
 - The other twelve minor points of OPEN_POINTS.md (step_minors/PROPOSAL.md). His word of 2026-12-14: J1 keep

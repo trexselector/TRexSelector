@@ -212,7 +212,8 @@ inline void bind_trex_screening_biobanks(py::module& m) {
     trex_py::def_copy<TRexBiobankScreeningControl>(biobank_screening_control_class);
 
     py::class_<TRexBiobankScreeningResult>(m, "TRexBiobankScreeningResult", "Result of screening a single "
-        "phenotype. select() returns one for a response vector and a list of them for a response matrix.")
+        "phenotype. select() returns one for a response vector and a list of them for a response matrix. "
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def_readonly("phenotype_index", &TRexBiobankScreeningResult::phenotype_index, "0-based column index of the "
             "screened phenotype.")
         .def_readonly("selected_indices", &TRexBiobankScreeningResult::selected_indices, "0-based indices of selected "
@@ -247,7 +248,8 @@ inline void bind_trex_screening_biobanks(py::module& m) {
             &TRexBiobankScreeningResult::selected_indices_bootstrap, &TRexBiobankScreeningResult::fallback_used));
 
     py::class_<TRexBiobankScreeningStatistics>(m, "TRexBiobankScreeningStatistics", "Summary statistics of "
-        "results of the biobank screening, from get_statistics().")
+        "results of the biobank screening, from get_statistics(). "
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def_readonly("num_phenotypes", &TRexBiobankScreeningStatistics::num_phenotypes,
             "Number of phenotypes.")
         .def_readonly("num_ordinary_used", &TRexBiobankScreeningStatistics::num_ordinary_used,

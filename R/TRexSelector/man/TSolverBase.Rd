@@ -124,7 +124,7 @@ names as well, such as \code{TLARS_Solver} and \code{TSolver_Base}.
 (the handle of a memory-mapped file).}
       \item{\code{D}}{Numeric matrix of dummies in memory, or \code{mmap_matrix}
 (the handle of a memory-mapped file).}
-      \item{\code{y}}{Numeric response vector.}
+      \item{\code{y}}{Numeric response vector. A logical one counts as 0 and 1.}
     }
     \if{html}{\out{</div>}}
   }

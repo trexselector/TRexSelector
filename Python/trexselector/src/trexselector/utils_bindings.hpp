@@ -12,6 +12,7 @@
 
 // std includes
 #include <cstddef>
+#include <locale>
 #include <memory>
 #include <mutex>
 #include <sstream>
@@ -184,6 +185,7 @@ inline void bind_utils_module(py::module& m) {
             "False after close() or unlink().")
         .def("__repr__", [](const MemoryMappedMatrixInfo& info) {
             std::ostringstream out;
+            out.imbue(std::locale::classic());
             out << "MemoryMappedMatrixInfo(filename="
                 << std::string(py::repr(py::str(info.filename)))
                 << ", rows=" << info.rows << ", cols=" << info.cols << ", bytes=" << info.bytes

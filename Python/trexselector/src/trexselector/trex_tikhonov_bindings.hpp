@@ -178,7 +178,8 @@ inline void bind_trex_tikhonov(py::module& m) {
         .export_values();
 
     py::class_<tik::Lambda2PickInfo>(m, "Lambda2PickInfo",
-        "How the knee was read off a selection-count profile (the pilot rule and the power rule).")
+        "How the knee was read off a selection-count profile (the pilot rule and the power rule). "
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def(py::init<>())
         .def_readonly("index", &tik::Lambda2PickInfo::index, "0-based index of the pick on the grid.")
         .def_readonly("max_num_selected", &tik::Lambda2PickInfo::max_num_selected,
@@ -189,7 +190,8 @@ inline void bind_trex_tikhonov(py::module& m) {
             &tik::Lambda2PickInfo::index, &tik::Lambda2PickInfo::max_num_selected, &tik::Lambda2PickInfo::num_ties));
 
     py::class_<tik::Lambda2Probe>(m, "Lambda2Probe",
-        "One grid value's selection in the full lambda2 profile of tikhonov_lambda2_power_rule().")
+        "One grid value's selection in the full lambda2 profile of tikhonov_lambda2_power_rule(). "
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def(py::init<>())
         .def_readonly("lambda2",  &tik::Lambda2Probe::lambda2,  "The lambda2 this probe ran at: the grid value "
             "times grid_scale of the result.")
@@ -308,7 +310,7 @@ inline void bind_trex_tikhonov(py::module& m) {
 
     py::class_<tik::DummyClusters>(m, "DummyClusters",
         "The clusters of the variables for which the dummies of a run were drawn. The fields have the names of "
-            "the GVS result.")
+            "the GVS result. It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def(py::init<>())
         .def_readonly("assigned_groups", &tik::DummyClusters::assigned_groups, "Cluster of each variable "
             "(0-based, length p). Empty when the dummies are not drawn per cluster or no run was made.")
@@ -324,7 +326,7 @@ inline void bind_trex_tikhonov(py::module& m) {
     py::class_<tik::TRexTikhonovResult, trex::trex_selector_methods::ad::trex_core::TRexResult>(
         m, "TRexTikhonovResult",
         "Result of T-Rex+Tikhonov: the TRexResult with the three records of the penalty weight and the "
-        "clusters of the dummies.")
+        "clusters of the dummies. It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def_readonly("lambda2_used", &tik::TRexTikhonovResult::lambda2_used, "The lambda2 that the run "
             "used: the supplied value, or the pick of the pilot rule or of a cross-validation rule, on the "
             "scale of a supplied value. -1 before a run.")

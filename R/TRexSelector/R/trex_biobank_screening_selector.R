@@ -68,7 +68,7 @@
     #' @param Y Response vector (1D) or matrix (2D). The matrix is in memory
     #'   or an \code{mmap_matrix}, the handle of a memory-mapped file, and is
     #'   bound without a copy. It is only read, so \code{"READ_ONLY"} mode
-    #'   suffices for it.
+    #'   suffices for it. A logical response counts as 0 and 1.
     #' @param biobank_screening_control A control list from
     #'   \code{\link{trex_biobank_screening_control}()}: the accepted range of the FDR estimate, the
     #'   settings of the screening and the base settings. \code{NULL} (default) takes
@@ -86,8 +86,9 @@
 
       private$tFDR <- biobank_screening_control$tFDR
       y_mmap <- inherits(Y, "mmap_matrix")
-      if (!is.numeric(Y) && !y_mmap) {
-        .stop_text("Y must be a numeric vector, a numeric matrix or a memory-mapped matrix. Got: ", .what_is(Y))
+      # a logical response counts as 0 and 1, as in the other selectors
+      if (!is.numeric(Y) && !is.logical(Y) && !y_mmap) {
+        .stop_text("Y must be a numeric or logical vector or matrix, or a memory-mapped matrix. Got: ", .what_is(Y))
       }
 
       # A memory-mapped X is bound directly. The inner selectors normalize
@@ -128,7 +129,7 @@
             X, Y, biobank_screening_control))
         }
       } else {
-        .stop_text("Y must be a numeric vector, a numeric matrix or a memory-mapped matrix. Got: ", .what_is(Y))
+        .stop_text("Y must be a numeric or logical vector or matrix, or a memory-mapped matrix. Got: ", .what_is(Y))
       }
     },
 
@@ -212,7 +213,7 @@
 #'   Under \code{scaling_mode = "NONE"} they write nothing and \code{"READ_ONLY"} mode suffices.
 #' @param Y Response vector (1D) or matrix (2D). The matrix is in memory or an \code{mmap_matrix},
 #'   the handle of a memory-mapped file, and is bound without a copy. It is only read, so
-#'   \code{"READ_ONLY"} mode suffices for it.
+#'   \code{"READ_ONLY"} mode suffices for it. A logical response counts as 0 and 1.
 #' @param biobank_screening_control A control list from
 #'   \code{\link{trex_biobank_screening_control}()}: the target \code{tFDR} of the fallback T-Rex
 #'   selector, the accepted range of the FDR estimate, the settings of the screening, the base

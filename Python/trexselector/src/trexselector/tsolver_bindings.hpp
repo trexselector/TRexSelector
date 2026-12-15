@@ -16,6 +16,7 @@
 #include <pybind11/eigen.h>
 #include <pybind11/stl.h>
 #include "library_warnings.hpp"
+#include <utils/number_text.hpp>
 
 // T-Solvers includes
 // LARS-based solvers
@@ -852,8 +853,8 @@ inline void bind_solver_options(py::module& m) {
             return "TSolverOptions(normalize=" + std::string(o.normalize ? "True" : "False") +
                    ", intercept=" + (o.intercept ? "True" : "False") +
                    ", precentered=" + (o.precentered ? "True" : "False") +
-                   ", lambda2=" + std::to_string(o.lambda2) +
-                   ", rho_afs=" + std::to_string(o.rho_afs) + ", ...)";
+                   ", lambda2=" + trex::utils::text::number(o.lambda2) +
+                   ", rho_afs=" + trex::utils::text::number(o.rho_afs) + ", ...)";
        });
 }
 

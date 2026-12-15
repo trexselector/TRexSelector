@@ -118,6 +118,8 @@ trex_spca_control <- function(tFDR = 0.1,
                               verbose = FALSE) {
   .owns_texts("trex_spca_control")
   .check_run_fields(tFDR, seed, verbose)
+  # the glue would read TRUE as 1 at a number
+  .no_flags_at_numbers()
   spca_mode <- .match_enum(spca_mode, c("ACTIVE_SET", "THRESHOLDED"), "spca_mode",
                            .OLD_VALUES$trex_spca_control$spca_mode)
   # T-Rex+SPCA is defined on the elastic net, so an IEN request is an error

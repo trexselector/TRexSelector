@@ -123,7 +123,7 @@ call and restore it, which needs \code{"READ_WRITE"} mode. Under
       \item{\code{Y}}{Response vector (1D) or matrix (2D). The matrix is in memory
 or an \code{mmap_matrix}, the handle of a memory-mapped file, and is
 bound without a copy. It is only read, so \code{"READ_ONLY"} mode
-suffices for it.}
+suffices for it. A logical response counts as 0 and 1.}
       \item{\code{biobank_screening_control}}{A control list from
 \code{\link{trex_biobank_screening_control}()}: the accepted range of the FDR estimate, the
 settings of the screening and the base settings. \code{NULL} (default) takes

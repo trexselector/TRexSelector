@@ -894,3 +894,10 @@ def test_the_refusal_of_a_writer_names_the_solver_and_the_file(tmp_path):
         text = f"TLASSO: {method}(): cannot open '{missing}' for {use}."
         with pytest.raises(RuntimeError, match="^" + re.escape(text) + "$"):
             call(missing)
+
+
+def test_repr_of_the_options_writes_the_shortest_text_of_each_real_number():
+    """The real numbers of repr() read back as the values, in every locale (number() of the library)."""
+    text = repr(TSolverOptions(lambda2=0.1, rho_afs=1.0 / 3.0))
+    assert "lambda2=0.1, rho_afs=0.3333333333333333, ...)" in text
+    assert float(text.split("lambda2=")[1].split(",")[0]) == 0.1

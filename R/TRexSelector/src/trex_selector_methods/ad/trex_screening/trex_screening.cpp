@@ -29,11 +29,15 @@
 // Warning stream
 #include <utils/logging/logger.hpp>
 
+// Real numbers of the texts, independent of the locale
+#include <utils/number_text.hpp>
+
 // ===================================================================================
 
 namespace trex::trex_selector_methods::ad::trex_screening {
 
 // Namespace aliases
+namespace text     = trex::utils::text;
 namespace tc       = trex::trex_selector_methods::ad::trex_core;
 namespace dn       = trex::trex_selector_methods::ad::utils::data_normalizer;
 namespace er       = trex::trex_selector_methods::ad::utils::experiment_runner;
@@ -613,7 +617,7 @@ void TRexScreeningSelector::apply_dependency_aware_adjustment(Eigen::VectorXd& P
     screening_result_.corr_coef_used = rho;
 
     if (verbose_) {
-        print_progress("DA: rho = " + std::to_string(rho));
+        print_progress("DA: rho = " + text::number(rho));
     }
 
     // Compute adjustment deltas
@@ -827,8 +831,8 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_equi_delta(
     if (std::abs(rho) <= screening_control_.rho_thresh_da) {
         if (verbose_) {
             print_progress("DA-EQUI: skipped (|rho| = "
-                + std::to_string(std::abs(rho)) + " <= rho_thr_DA = "
-                + std::to_string(screening_control_.rho_thresh_da) + ").");
+                + text::number(std::abs(rho)) + " <= rho_thr_DA = "
+                + text::number(screening_control_.rho_thresh_da) + ").");
         }
         return DA_delta;
     }
@@ -916,8 +920,8 @@ Eigen::VectorXd TRexScreeningSelector::compute_da_block_equi_delta(
     if (std::abs(rho) <= screening_control_.rho_thresh_da) {
         if (verbose_) {
             print_progress("DA-BLOCK-EQUI: skipped (|rho| = "
-                + std::to_string(std::abs(rho)) + " <= rho_thresh_da = "
-                + std::to_string(screening_control_.rho_thresh_da) + ").");
+                + text::number(std::abs(rho)) + " <= rho_thresh_da = "
+                + text::number(screening_control_.rho_thresh_da) + ").");
         }
         return DA_delta;
     }

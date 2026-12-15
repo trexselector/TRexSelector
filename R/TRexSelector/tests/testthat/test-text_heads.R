@@ -104,6 +104,74 @@ test_that("a logical at a count, a fraction at T_stop and the sizes of an SVD ar
   expect_error(ml_svd(block_size = 1.5), "SVD: block_size must be a single whole number. Got: 1.5", fixed = TRUE)
 })
 
+test_that("every control function refuses a logical at each argument whose default is a number", {
+  controls <- list(trex_control = trex_control, trex_da_control = trex_da_control,
+                   trex_gvs_control = trex_gvs_control, trex_screening_control = trex_screening_control,
+                   trex_biobank_screening_control = trex_biobank_screening_control,
+                   trex_tikhonov_control = trex_tikhonov_control, trex_spca_control = trex_spca_control,
+                   tsolver_options = tsolver_options)
+  checked <- 0L
+  for (name in names(controls)) {
+    defaults <- formals(controls[[name]])
+    for (arg in setdiff(names(defaults), "...")) {
+      if (!(is.numeric(defaults[[arg]]) || is.call(defaults[[arg]]))) next
+      number <- tryCatch(eval(defaults[[arg]], baseenv()), error = function(e) NULL)
+      if (!(is.numeric(number) && length(number) == 1L)) next
+      # tFDR and seed keep the texts of their own check, which runs first
+      text <- if (arg %in% c("tFDR", "seed")) paste0(name, ": ", arg) else
+        paste0(name, ": ", arg, " must be numeric. Got: a logical value")
+      expect_error(do.call(controls[[name]], stats::setNames(list(TRUE), arg)), text, fixed = TRUE)
+      checked <- checked + 1L
+    }
+  }
+  expect_gt(checked, 100L)
+})
+
+test_that("the fits, the scalers and the T-solver methods refuse a logical where a number belongs", {
+  d <- local_data()
+  flag <- function(head, arg) paste0(head, ": ", arg, " must be numeric. Got: a logical value")
+  expect_error(ml_elastic_net()$fit(d$X, d$y, alpha = TRUE), flag("ElasticNet: fit()", "alpha"), fixed = TRUE)
+  expect_error(ml_elastic_net()$fit_grid(d$X, d$y, c(1, 0.1), tol = TRUE), flag("ElasticNet: fit_grid()", "tol"),
+               fixed = TRUE)
+  expect_error(ml_elastic_net_cv()$fit(d$X, d$y, seed = TRUE), flag("ElasticNetCV: fit()", "seed"), fixed = TRUE)
+  expect_error(ml_ridge_cv()$fit(d$X, d$y, lambda_ratio = TRUE), flag("RidgeCV: fit()", "lambda_ratio"),
+               fixed = TRUE)
+  expect_error(ml_zscore_scaler()$fit(d$X, thresh = TRUE), flag("ZScoreScaler: fit()", "thresh"), fixed = TRUE)
+  expect_error(ml_lp_norm_scaler()$fit_transform(d$X, thresh = TRUE), flag("LpNormScaler: fit_transform()", "thresh"),
+               fixed = TRUE)
+  set.seed(12)
+  D <- matrix(stats::rnorm(d$n * d$p), d$n, d$p)
+  solver <- tsolver_lars(d$X + 0, D + 0, d$y + 0)
+  expect_error(solver$execute_step(TRUE), flag("TLARS: execute_step()", "T_stop"), fixed = TRUE)
+  expect_error(solver$execute_step(FALSE), flag("TLARS: execute_step()", "T_stop"), fixed = TRUE)
+  expect_identical(solver$get_num_steps(), 0L)
+  expect_error(solver$set_tolerance(TRUE), flag("TLARS: set_tolerance()", "tol"), fixed = TRUE)
+  expect_error(solver$set_tie_seed(TRUE), flag("TLARS: set_tie_seed()", "seed"), fixed = TRUE)
+  expect_error(solver$set_exchangeable_tie(0.5, floor = TRUE), flag("TLARS: set_exchangeable_tie()", "floor"),
+               fixed = TRUE)
+  expect_error(solver$set_kahan_refresh_interval(TRUE), flag("TLARS: set_kahan_refresh_interval()", "interval"),
+               fixed = TRUE)
+  solver$execute_step(2)
+  expect_error(solver$get_cp(TRUE), flag("TLARS: get_cp()", "sigma_hat_sq"), fixed = TRUE)
+})
+
+test_that("a logical response counts as 0 and 1, and the sizes of an SVD are whole numbers up to 2^53", {
+  d <- local_data()
+  yl <- d$y > 0
+  set.seed(12)
+  D <- matrix(stats::rnorm(d$n * d$p), d$n, d$p)
+  from_flags <- tsolver_lars(d$X + 0, D + 0, yl)$execute_step(3)
+  from_numbers <- tsolver_lars(d$X + 0, D + 0, as.numeric(yl))$execute_step(3)
+  expect_identical(from_flags$get_beta(), from_numbers$get_beta())
+  control <- trex_biobank_screening_control(K = 2, seed = 1, verbose = FALSE)
+  expect_identical(trex_biobank_screening_selector(d$X + 0, yl, control)$select(),
+                   trex_biobank_screening_selector(d$X + 0, as.numeric(yl), control)$select())
+  # Eigen::Index in C++ and Python, so R takes a threshold beyond its integer range as well
+  expect_identical(ml_svd(min_dim_thresh = 1e12)$compute(d$X, M = 2)$U, ml_svd()$compute(d$X, M = 2)$U)
+  expect_error(ml_svd(min_dim_thresh = 2^60), "SVD: min_dim_thresh must be a single whole number. Got: ",
+               fixed = TRUE)
+})
+
 test_that("T-Rex+SPCA: the library refuses the bounds of M and tFDR, and R a value that is no whole number", {
   d <- local_data()
   new_spca <- function(...) trex_spca_selector(d$X + 0, trex_spca_control(..., verbose = FALSE))
