@@ -84,7 +84,18 @@ protected:
     /** @brief Pointer to the underlying solver instance */
     std::unique_ptr<Solver> solver_;
 
+    /** @brief The arrays of the last accepted reconnect(): held while the solver views them, let go at the next
+     *  one. The arrays of the construction stay held by keep_alive until the solver is deleted. */
+    py::object X_owner_;
+    py::object D_owner_;
+
 public:
+    /** @brief Hold the arrays that an accepted reconnect() bound, and let go of the ones before. */
+    void hold(py::object X, py::object D) {
+        X_owner_ = std::move(X);
+        D_owner_ = std::move(D);
+    }
+
     /**
      * @brief Construct a new Py Solver Wrapper object utilizing zero-copy mapping.
      *
@@ -319,18 +330,15 @@ public:
     void restore(Eigen::Ref<Eigen::MatrixXd> X,
                  Eigen::Ref<Eigen::MatrixXd> D,
                  const Eigen::Ref<const Eigen::VectorXd>& y) {
-        X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
-                                                               X.rows(),
-                                                               X.cols());
-
-        D_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(D.data(),
-                                                               D.rows(),
-                                                               D.cols());
+        // The views of the wrapper stay: a writer accepts only the arrays it views, and for a reader
+        // restore() does nothing, so a later load() reconnects to the arrays of the solver
+        Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+        Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());
 
         // restore() of the solver reads only the size of y
         Eigen::Map<Eigen::VectorXd> y_map(const_cast<double*>(y.data()), y.size());
 
-        solver_->restore(*X_map_, *D_map_, y_map);
+        solver_->restore(X_map, D_map, y_map);
     }
 
     /**
@@ -577,12 +585,6 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "by its position in the merged index space, counted from 0, and says so with \"(0-based)\".")
         .def("clear_warnings", &PySolverWrapper<Solver>::clear_warnings,
              "Clear the recorded warnings.")
-        .def("reconnect", &PySolverWrapper<Solver>::reconnect, py::arg("X"), py::arg("D"),
-             py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
-             "Bind the solver to other arrays X and D of the same sizes, such as a memory-mapped copy of "
-             "the data. A reader rebinds to any such arrays. A writer that holds X and D preprocessed "
-             "rebinds only to its own, because it writes them back through its views, and restore() gives "
-             "them back first. A refused call raises ValueError and changes nothing.")
         .def("reconnect",
              [](PySolverWrapper<Solver>& self, const DesignArgument& X, const DesignArgument& D) {
                  // only a solver that holds X and D preprocessed writes them, and it is tied to its own
@@ -591,18 +593,23 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
                  Eigen::Ref<Eigen::MatrixXd> X_ref = reader_design_map(X.design("X"), writes, "X", kSolverDesignRule);
                  Eigen::Ref<Eigen::MatrixXd> D_ref = reader_design_map(D.design("D"), writes, "D", kSolverDesignRule);
                  self.reconnect(X_ref, D_ref);
+                 self.hold(X.object(), D.object());
              },
-             py::arg("X"), py::arg("D"), py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
-             "Bind the solver to X and D that are not writable, for example the to_numpy() views of a "
-             "MemoryMappedMatrix opened with AccessMode.READ_ONLY. A solver that holds X and D "
-             "preprocessed raises ValueError for them. An array of another layout or type raises TypeError, "
-             "and numpy.asfortranarray() converts it once.")
+             py::arg("X"), py::arg("D"),
+             "Bind the solver to other arrays X and D of the same sizes, such as the to_numpy() views of a "
+             "memory-mapped copy of the data. A reader rebinds to any such arrays, also to arrays that are not "
+             "writable. A writer that holds X and D preprocessed rebinds only to its own, because it writes them "
+             "back through its views, and restore() gives them back first. A refused call raises ValueError and "
+             "changes nothing. The solver holds the arrays it is bound to and lets go of the ones of an earlier "
+             "reconnect(); the arrays of the construction stay held until the solver is deleted. An array of "
+             "another layout or type raises TypeError, and numpy.asfortranarray() converts it once.")
         .def("restore", &PySolverWrapper<Solver>::restore, py::arg("X"), py::arg("D"),
              py::arg("y"),
-             py::keep_alive<1, 2>(), py::keep_alive<1, 3>(), py::keep_alive<1, 4>(),
              "Undo the solver's in-place centering/scaling of X and D (a writer, see the "
              "constructor) and release its claim on the buffers, so that a later writer "
-             "may take them; y is not modified. No-op for a reader.")
+             "may take them; y is not modified. No-op for a reader. The path stays readable, and "
+             "execute_step() raises RuntimeError until reconnect() binds arrays in the standardized "
+             "state of the solver.")
         .def("restore",
              [](PySolverWrapper<Solver>& self, const DesignArgument& X, const DesignArgument& D,
                 const Eigen::Ref<const Eigen::VectorXd>& y) {
@@ -612,7 +619,6 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
                  self.restore(X_ref, D_ref, y);
              },
              py::arg("X"), py::arg("D"), py::arg("y"),
-             py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "restore() on X and D that are not writable: a no-op for a reader. A writer that holds X and "
              "D preprocessed raises ValueError for them. An array of another layout or type raises "
              "TypeError, and numpy.asfortranarray() converts it once.")
@@ -623,9 +629,11 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "and D in the state they were saved in. Load into a reader on data in that state, or into a "
              "writer built with the same options on the same data, which keeps the duty to write back. A "
              "writer on other data or with other options raises RuntimeError, because it would write its "
-             "arrays back with the saved statistics. Other sizes of X and D raise ValueError. "
-             "TSolverENETAug and TSolverIENETAug own copies of their data, so they load a state saved on "
-             "other data with the same numbers of predictors and dummies, also with another n. They also "
+             "arrays back with the saved statistics. Other sizes of X and D raise ValueError. A file of "
+             "another solver class raises RuntimeError: a file of this release names its class, and a file "
+             "of 1.0.3 loads as before. TSolverENETAug and TSolverIENETAug own copies of their data, so "
+             "they load a state saved on other data with the same numbers of predictors and dummies, also "
+             "with another n. They also "
              "load a file of an earlier release. At lambda2 = 0 it continues as a file of this release. At "
              "lambda2 > 0 its coefficients keep the values of that release (TSolverENETAug those of its "
              "system built from the raw X and D, TSolverIENETAug those on the standardized scale) and its "

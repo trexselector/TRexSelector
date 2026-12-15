@@ -78,14 +78,14 @@ public:
      */
     PyBiobankScreenTRex(
         Eigen::Ref<Eigen::MatrixXd> X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const TRexBiobankScreeningControl& biobank_screening_control
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
                                                                   X.cols());
 
-        y_map_1d_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
+        y_map_1d_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(const_cast<double*>(y.data()),
                                                                      y.size());
 
         selector_ = trex_py::with_library_warnings([&]() {
@@ -125,7 +125,7 @@ public:
      */
     PyBiobankScreenTRex(
         const DesignArray& X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const TRexBiobankScreeningControl& biobank_screening_control
     ) : PyBiobankScreenTRex(selector_design_ref(X, biobank_screening_control), y,
                             biobank_screening_control) {}
@@ -303,7 +303,9 @@ inline void bind_trex_screening_biobanks(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexBiobankScreeningControl&>(),
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>,
+                      const Eigen::Ref<const Eigen::VectorXd>&,
+                      const TRexBiobankScreeningControl&>(),
              py::arg("X"), py::arg("y"),
              py::arg("biobank_screening_control") = TRexBiobankScreeningControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
@@ -317,7 +319,9 @@ inline void bind_trex_screening_biobanks(py::module& m) {
              "Construct for multiple phenotypes (2-D Y). X and Y are accessed zero-copy. Phenotype i (0-based) "
              "runs with seed + i, so the phenotypes draw independent dummies and a single phenotype is reproduced "
              "by a single-phenotype run with that seed.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexBiobankScreeningControl&>(),
+        .def(py::init<const DesignArray&,
+                      const Eigen::Ref<const Eigen::VectorXd>&,
+                      const TRexBiobankScreeningControl&>(),
              py::arg("X").noconvert(), py::arg("y"),
              py::arg("biobank_screening_control") = TRexBiobankScreeningControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),

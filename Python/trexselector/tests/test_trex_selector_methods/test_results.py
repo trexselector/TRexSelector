@@ -390,3 +390,26 @@ def test_a_power_rule_runs_on_the_controls_of_the_moment_of_the_call():
     assert result.index == tight.index
     assert len(result.probes) == len(grid)
     assert result.seed == 3
+
+
+def test_a_subclass_of_a_bound_class_raises_typeerror_under_every_protocol():
+    """A class that a user derives from a bound class takes the route of protocol 2 under every protocol, so
+    protocol 0 and 1 raise TypeError as protocol 2 does, instead of ending the process. Run in a fresh process,
+    because that route used to end it."""
+    code = (
+        "import pickle\n"
+        "import trexselector as tsn\n"
+        "class MyControl(tsn.TRexControl):\n"
+        "    pass\n"
+        "for protocol in (0, 1, 2):\n"
+        "    try:\n"
+        "        pickle.dumps(MyControl(), protocol=protocol)\n"
+        "    except TypeError:\n"
+        "        pass\n"
+        "    else:\n"
+        "        raise SystemExit(f'protocol {protocol} pickled')\n"
+        "print('ok')\n"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "ok"

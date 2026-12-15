@@ -11,6 +11,10 @@ class MetricsSummary:
     """
     The counts and the rates of a selection against the true support, as summary() returns them. Every field has the value of the function of its name.
     """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     @property

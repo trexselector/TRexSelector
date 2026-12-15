@@ -347,12 +347,12 @@ inline void bind_ml_methods(py::module& m) {
              "from column blocks of X read in place, no p-dimensional coefficients; same "
              "estimator, grid and rank rule, agreement to numerical precision; memory "
              "O(n^2) instead of O(n p), the route for p >> n. n_threads: the thread budget "
-             "of the fit's matrix products (None: the library's default budget, "
-             "utils.get_num_threads(), initially 1).")
+             "(None: the library's default budget, utils.get_num_threads(), initially 1). A fit runs "
+             "its products at one Eigen thread, so its numbers are the same for every budget.")
         .def("set_num_threads", &RidgeCV::set_num_threads, py::arg("n_threads"),
-             "Set the thread budget of the fit's matrix products (>= 1).")
+             "Set the thread budget (>= 1). A fit runs at one Eigen thread, so the budget changes nothing.")
         .def("get_num_threads", &RidgeCV::get_num_threads,
-             "The thread budget of the fit's matrix products.")
+             "The thread budget that set_num_threads() stored.")
         .def("set_low_memory", &RidgeCV::set_low_memory, py::arg("low_memory"),
              "Switch the fold engine; takes effect at the next fit().")
         .def("is_low_memory", &RidgeCV::is_low_memory,
@@ -511,12 +511,14 @@ inline void bind_ml_methods(py::module& m) {
              py::arg("low_memory") = false, py::arg("n_threads") = py::none(),
              "low_memory=True runs the full-data fit and every fold on X itself with a 0/1 "
              "training mask (no allocation of the size of X); see ElasticNet. n_threads: "
-             "the thread budget of the matrix products of the fit and its folds (None: the "
-             "library's default budget, utils.get_num_threads(), initially 1).")
+             "the thread budget (None: the library's default budget, utils.get_num_threads(), "
+             "initially 1). The fit and its folds run their products at one Eigen thread, so the "
+             "numbers are the same for every budget.")
         .def("set_num_threads", &ElasticNetCV::set_num_threads, py::arg("n_threads"),
-             "Set the thread budget of the matrix products of the fit and its folds (>= 1).")
+             "Set the thread budget (>= 1). The fit and its folds run at one Eigen thread, so the budget "
+             "changes nothing.")
         .def("get_num_threads", &ElasticNetCV::get_num_threads,
-             "The thread budget of the matrix products of the fit and its folds.")
+             "The thread budget that set_num_threads() stored.")
         .def("set_low_memory", &ElasticNetCV::set_low_memory, py::arg("low_memory"),
              "Switch the engine; takes effect at the next fit().")
         .def("is_low_memory", &ElasticNetCV::is_low_memory,

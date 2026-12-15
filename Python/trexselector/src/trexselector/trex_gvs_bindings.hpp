@@ -51,13 +51,13 @@ public:
      */
     PyTRexGVSSelector(
         Eigen::Ref<Eigen::MatrixXd> X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const TRexGVSControl& gvs_control
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
                                                                   X.cols());
-        this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
+        this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(const_cast<double*>(y.data()),
                                                                   y.size());
 
         this->selector_ = trex_py::with_library_warnings([&]() {
@@ -75,7 +75,7 @@ public:
      */
     PyTRexGVSSelector(
         const DesignArray& X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const TRexGVSControl& gvs_control
     ) : PyTRexGVSSelector(selector_design_ref(X, gvs_control), y, gvs_control) {}
 
@@ -305,13 +305,13 @@ inline void bind_trex_gvs(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexGVSControl&>(),
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, const Eigen::Ref<const Eigen::VectorXd>&, const TRexGVSControl&>(),
              py::arg("X"), py::arg("y"), py::arg("gvs_control") = TRexGVSControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct the GVS selector. X and y are accessed zero-copy via Eigen::Map. A solver that does not\n"
              "fit the track raises ValueError. A negative seed of the control (default: -1) gives a run that\n"
              "is not reproducible.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexGVSControl&>(),
+        .def(py::init<const DesignArray&, const Eigen::Ref<const Eigen::VectorXd>&, const TRexGVSControl&>(),
              py::arg("X").noconvert(), py::arg("y"), py::arg("gvs_control") = TRexGVSControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())

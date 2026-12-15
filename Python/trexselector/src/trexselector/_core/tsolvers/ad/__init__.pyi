@@ -21,6 +21,10 @@ class TSolverOptions:
         """
         Keyword constructor: every keyword must name a TSolverOptions field.
         """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     @property
@@ -179,6 +183,10 @@ class TSolverScalingMode:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:

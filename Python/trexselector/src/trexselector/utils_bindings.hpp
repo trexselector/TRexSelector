@@ -213,7 +213,8 @@ inline void bind_utils_module(py::module& m) {
         "once, pre-normalize it with normalize_design(), open the file with AccessMode.READ_ONLY\n"
         "and run every selector under ScalingMode.NONE.\n"
         "\n"
-        "The constructor creates a file or opens one that exists as it is. from_array() writes an\n"
+        "The constructor creates a file or opens one that exists as it is, and a file that holds data\n"
+        "of another size raises RuntimeError. from_array() writes an\n"
         "array into a file, and create() allocates a new file of zeros. close() releases the\n"
         "mapping before the object is deleted, and unlink() removes the file as well. Both are\n"
         "refused with BufferError while a view of to_numpy() is alive.\n"
@@ -238,7 +239,8 @@ inline void bind_utils_module(py::module& m) {
              },
              py::arg("filename"), py::arg("rows"), py::arg("cols"), py::arg("overwrite") = false,
              "Create a new backing file filled with zeros and open it with AccessMode.READ_WRITE. "
-             "The constructor opens a file that exists as it is. create() always starts from "
+             "The constructor opens a file that exists as it is and refuses one of another size. "
+             "create() always starts from "
              "zeros, and it raises RuntimeError for a file that exists unless overwrite is True, "
              "which replaces the file.")
 
@@ -268,11 +270,10 @@ inline void bind_utils_module(py::module& m) {
                      return std::unique_ptr<Matrix>(new Matrix(Matrix::from_matrix(map, filename)));
                  }
                  // Another layout or type is written through a view of the file, so no temporary
-                 // of the size of the data is allocated. The constructor opens the file as
+                 // of the size of the data is allocated. create() replaces a file that exists, as
                  // from_matrix() does, and every entry is written.
-                 std::unique_ptr<Matrix> out(new Matrix(
-                     filename, static_cast<std::size_t>(rows), static_cast<std::size_t>(cols),
-                     AccessMode::READ_WRITE));
+                 std::unique_ptr<Matrix> out(new Matrix(Matrix::create(
+                     filename, static_cast<std::size_t>(rows), static_cast<std::size_t>(cols), true)));
                  auto target = out->get_map();
                  const py::array_t<double> view(
                      {rows, cols},
@@ -424,13 +425,33 @@ inline void bind_utils_module(py::module& m) {
              "two-dimensional array, the shape that a block assignment takes. Slices have step 1.")
 
         .def("__setitem__",
-             [](MemoryMappedMatrix<double>& self,
-                std::pair<std::size_t, std::size_t> idx,
-                double value) {
-                 self(idx.first, idx.second) = value;
+             [](MemoryMappedMatrix<double>& self, const py::tuple& idx, double value) {
+                 if (idx.size() != 2)
+                     throw py::index_error("MemoryMappedMatrix: the index must be a pair (row, column). Got: a "
+                                           "tuple of length " + std::to_string(idx.size()));
+                 const py::object row_obj = idx[0];
+                 const py::object col_obj = idx[1];
+                 if (!is_mmap_index(row_obj) || !is_mmap_index(col_obj)) {
+                     // a slice with a number: the block write below takes a two-dimensional array
+                     throw py::type_error("MemoryMappedMatrix: an element write takes two integers, and a block "
+                                          "write a two-dimensional array.");
+                 }
+                 // Negative indices count from the end, as the read does; the library checks the upper bounds
+                 auto row = mmap_index_value(row_obj);
+                 auto col = mmap_index_value(col_obj);
+                 if (row < 0) row += static_cast<std::ptrdiff_t>(self.rows());
+                 if (col < 0) col += static_cast<std::ptrdiff_t>(self.cols());
+                 if (row < 0 || col < 0) {
+                     throw py::index_error(
+                         "MemoryMappedMatrix: element (" + std::string(py::str(row_obj)) + ", " +
+                         std::string(py::str(col_obj)) + ") is out of bounds of the " +
+                         std::to_string(self.rows()) + " x " + std::to_string(self.cols()) + " matrix.");
+                 }
+                 self(static_cast<std::size_t>(row), static_cast<std::size_t>(col)) = value;
              },
              py::arg("idx"), py::arg("value"),
-             "Write single element at (row, col) — 0-based indices. Requires READ_WRITE mode.")
+             "Write the element at (row, col): two integers, 0-based, with negative indices counted from the "
+             "end, as a read takes them. Requires READ_WRITE mode.")
 
         // Block __setitem__: mmap[r1:r2, c1:c2] = arr  (also handles int/slice mix)
         .def("__setitem__",

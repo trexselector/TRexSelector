@@ -1,22 +1,22 @@
 """The route that pickle takes through a class of the compiled extension.
 
 pybind11 builds an object of a bound class by the route of pickle protocol 2 and higher. For the protocols 0
-and 1 Python calls the base type of the extension itself, which ends the process. ``install()`` registers a
-reduction for every bound class in ``copyreg``, where ``pickle`` and ``copy`` look first, and the reduction
-takes the route of protocol 2. So a class with pickling pickles under every protocol, and a class without it
-raises ``TypeError`` under every protocol. The classes themselves stay as the extension defines them.
+and 1 Python calls the base type of the extension itself, which ends the process. ``install()`` gives every
+bound class a ``__reduce_ex__`` that takes the route of protocol 2 for every protocol, and a subclass that a
+user writes inherits it. So a class with pickling pickles under every protocol, and a class without it raises
+``TypeError`` under every protocol. A subclass that a user writes raises ``TypeError`` under every protocol, as
+under protocol 2, where it ended the process under protocol 0 and 1 before.
 """
 from __future__ import annotations
 
-import copyreg
 import inspect
 
 from . import _core
 
 
-def _reduce(bound):
-    """The reduction of a bound object, by the route of protocol 2."""
-    return bound.__reduce_ex__(2)
+def _reduce_ex(self, protocol):
+    """The reduction by the route of protocol 2 or higher, which pybind11 builds an object by."""
+    return object.__reduce_ex__(self, max(protocol, 2))
 
 
 def bound_classes(module=_core, seen=None) -> list[type]:
@@ -35,6 +35,6 @@ def bound_classes(module=_core, seen=None) -> list[type]:
 
 
 def install() -> None:
-    """Register the reduction above for every bound class."""
+    """Give every bound class the reduction above, which its subclasses inherit."""
     for cls in bound_classes():
-        copyreg.pickle(cls, _reduce)
+        cls.__reduce_ex__ = _reduce_ex

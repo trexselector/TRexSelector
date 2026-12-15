@@ -92,13 +92,14 @@ public:
      */
     PyTRexSelector(
         Eigen::Ref<Eigen::MatrixXd> X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const TRexControl& trex_control
     ) {
         X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
                                                                       X.cols());
-        y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
+        // The selector copies y, so a read-only y is taken and the map only hands it over
+        y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(const_cast<double*>(y.data()),
                                                                   y.size());
 
         selector_ = trex_py::with_library_warnings([&]() {
@@ -116,7 +117,7 @@ public:
      */
     PyTRexSelector(
         const DesignArray& X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const TRexControl& trex_control
     ) : PyTRexSelector(selector_design_ref(X, trex_control), y, trex_control) {}
 
@@ -244,16 +245,17 @@ inline void bind_trex_core(py::module& m_tsm) {
     py::class_<dn::NormalizedDesign>(m_tsm, "NormalizedDesign",
         "The result of normalize_design(): the normalized copies X and y and their NormalizationParams "
         "params.")
-        .def_property("X",
+        // Read-only properties: a setter of another shape would free the buffer that earlier views and a
+        // selector built on them still use. The arrays themselves stay writable views.
+        .def_property_readonly("X",
             [](dn::NormalizedDesign& self) -> Eigen::MatrixXd& { return self.X; },
-            [](dn::NormalizedDesign& self, const Eigen::MatrixXd& value) { self.X = value; },
             py::return_value_policy::reference_internal,
-            "The normalized copy of X (a writable, Fortran-ordered view of the object).")
-        .def_property("y",
+            "The normalized copy of X (a writable, Fortran-ordered view of the object). The attribute "
+            "cannot be set, so the buffer lives as long as the object.")
+        .def_property_readonly("y",
             [](dn::NormalizedDesign& self) -> Eigen::VectorXd& { return self.y; },
-            [](dn::NormalizedDesign& self, const Eigen::VectorXd& value) { self.y = value; },
             py::return_value_policy::reference_internal,
-            "The centered copy of y (a writable view of the object).")
+            "The centered copy of y (a writable view of the object). The attribute cannot be set.")
         .def_readonly("params", &dn::NormalizedDesign::params,
                       "The parameters of the normalization (NormalizationParams).");
 
@@ -570,11 +572,11 @@ inline void bind_trex_core(py::module& m_tsm) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexControl&>(),
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, const Eigen::Ref<const Eigen::VectorXd>&, const TRexControl&>(),
              py::arg("X"), py::arg("y"), py::arg("trex_control") = TRexControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct the selector. X is used without a copy, y is copied by the selector.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexControl&>(),
+        .def(py::init<const DesignArray&, const Eigen::Ref<const Eigen::VectorXd>&, const TRexControl&>(),
              py::arg("X").noconvert(), py::arg("y"), py::arg("trex_control") = TRexControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())

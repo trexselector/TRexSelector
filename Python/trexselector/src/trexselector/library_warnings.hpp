@@ -157,14 +157,36 @@ inline void write_to_python(const std::string& line) {
 }
 
 /**
+ * @brief The stack level of the first frame outside the package, as warn_deprecated() of _deprecation.py finds
+ *        it: a warning then names the line of the user, also when a wrapper of the package sits between. The
+ *        caller holds the GIL. Level 1 is the frame that called into the extension.
+ */
+inline int user_stacklevel() {
+    int level = 1;
+    try {
+        pybind11::object frame = pybind11::module_::import("sys").attr("_getframe")(0);
+        while (!frame.is_none()) {
+            const std::string module = pybind11::str(frame.attr("f_globals").attr("get")("__name__", ""));
+            if (module != "trexselector" && module.rfind("trexselector.", 0) != 0) { break; }
+            frame = frame.attr("f_back");
+            ++level;
+        }
+    } catch (const pybind11::error_already_set&) {
+        return 1;
+    }
+    return level;
+}
+
+/**
  * @brief Raise each text as a UserWarning; the GIL is taken for it, also inside a call that released it.
  * @throws pybind11::error_already_set if a filter turns a warning into an error.
  */
 inline void raise_python_warnings(const std::vector<std::string>& texts) {
     if (texts.empty()) return;
     pybind11::gil_scoped_acquire gil;
+    const int level = user_stacklevel();
     for (const std::string& text : texts) {
-        if (PyErr_WarnEx(PyExc_UserWarning, text.c_str(), 1) != 0) {
+        if (PyErr_WarnEx(PyExc_UserWarning, text.c_str(), level) != 0) {
             throw pybind11::error_already_set();
         }
     }

@@ -345,3 +345,21 @@ def test_the_lambda2_of_the_solver_parameters_is_checked_where_it_is_read(unread
             X, y, control = run(lambda: _quiet(kind), True)
             assert _refusal(lambda: selector(X, y, control), X) == (
                 f"{selector.__name__}: lambda2 must be >= 0. Got: -1")
+
+
+def test_a_refused_keyword_leaves_a_control_that_can_still_be_read():
+    """A keyword constructor that a setter refuses leaves the object of the setter in the traceback. It is a
+    Python-owned control, so reading it after the constructor returned gives its values."""
+    try:
+        tsn.TRexDAControl(K=33, trex_ctrl=tsn.TRexControl())
+    except AttributeError as error:
+        tb = error.__traceback__
+        while tb.tb_next is not None:
+            tb = tb.tb_next
+        held = tb.tb_frame.f_locals.get("self")
+        assert held is not None
+        assert held.K == 33
+        assert held.tFDR == tsn.TRexDAControl().tFDR
+        assert list(held.prior_groups) == []
+    else:
+        pytest.fail("the gone keyword trex_ctrl was taken")

@@ -298,3 +298,30 @@ def test_tikhonov_symbols_importable():
         assert callable(obj)
     assert TikhonovLambda2Method.CV_1SE_IEN_CCD is not None
     assert TikhonovPenaltyStructure.GROUP_CENTERING is not None
+
+
+def test_the_root_keeps_its_helpers_private_and_the_wheel_has_no_sources():
+    """The helpers that the package root uses stay out of dir(trexselector), and the installed package holds no
+    C++ source of the bindings."""
+    import pathlib
+    for name in ("alias_keywords", "removed_keywords", "run_arguments", "warn_deprecated", "copy"):
+        assert name not in dir(trexselector), name
+    root = pathlib.Path(trexselector.__file__).parent
+    assert not [p.name for p in root.rglob("*") if p.suffix in (".hpp", ".cpp")]
+
+
+def test_a_warning_of_the_library_names_the_line_of_the_caller():
+    """A warning of the library points at the line that called the package, not at a line inside it."""
+    import warnings
+    rng = np.random.default_rng(2)
+    X = np.asfortranarray(rng.standard_normal((30, 6)) + 3.0)
+    y = X[:, 0] + rng.standard_normal(30)
+    control = trexselector.TRexControl(K=3, verbose=False)
+    control.scaling_mode = trexselector.ScalingMode.NONE
+    control.precentered = True
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        trexselector.TRexSelector(X, y, control)
+    texts = [w for w in caught if "precentered" in str(w.message)]
+    assert texts, [str(w.message) for w in caught]
+    assert texts[0].filename == __file__

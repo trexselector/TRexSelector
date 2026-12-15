@@ -222,10 +222,45 @@ def test_biobank_reads_a_response_matrix_that_is_not_writable(tmp_path):
     none.scaling_mode = tsn.ScalingMode.NONE
     assert len(run(X_pre, Y_view, none)) == q
 
-    # A response vector that is not writable stays refused, as before.
+    # A response vector that is not writable is taken, because the selector copies it
     y_view = Y_view[:, 0]
-    with pytest.raises(TypeError):
-        run(X.copy(order="F"), y_view)
+    single = run(X.copy(order="F"), y_view)
+    assert single.selected_indices == run(X.copy(order="F"), Y[:, 0].copy()).selected_indices
 
     np.testing.assert_array_equal(Y_view, Y)
     assert _md5(filename) == md5
+
+
+def test_the_power_rules_take_a_readonly_design_under_none_and_every_entry_a_readonly_response(readonly_design):
+    """The power rules take the view of a READ_ONLY file under ScalingMode.NONE, as the selectors do, and refuse
+    it under L2 with ValueError. Every selector and power rule takes a response that is not writable, which they
+    copy."""
+    d = readonly_design
+    view = d["view"]
+    y_ro = np.array(d["y"], dtype=np.float64)
+    y_ro.setflags(write=False)
+    rule = tsn.Lambda2PowerRuleControl(grid=[0.0, 1.0])
+
+    gvs = _control(tsn.ScalingMode.NONE, K=5, control=tsn.TRexGVSControl(tFDR=0.2, seed=11, verbose=False))
+    on_file = tsn.gvs_lambda2_power_rule(view, y_ro, gvs, rule)
+    gvs = _control(tsn.ScalingMode.NONE, K=5, control=tsn.TRexGVSControl(tFDR=0.2, seed=11, verbose=False))
+    in_memory = tsn.gvs_lambda2_power_rule(d["X"].copy(order="F"), d["y"].copy(), gvs, rule)
+    assert on_file.lambda2 == in_memory.lambda2
+
+    tik = tsn.TRexTikhonovControl(tFDR=0.2, seed=11, verbose=False)
+    tik.tikhonov_K = np.eye(d["p"])
+    tik.K = 5
+    tik.scaling_mode = tsn.ScalingMode.NONE
+    tsn.tikhonov_lambda2_power_rule(view, y_ro, tik, rule)
+
+    l2 = _control(tsn.ScalingMode.L2, K=5, control=tsn.TRexGVSControl(tFDR=0.2, seed=11, verbose=False))
+    with pytest.raises(ValueError, match="X is not writable"):
+        tsn.gvs_lambda2_power_rule(view, y_ro, l2, rule)
+
+    # A response that is not writable, on a design in memory under L2
+    X = d["X"].copy(order="F")
+    for build in (lambda: tsn.TRexSelector(X, y_ro, tsn.TRexControl(K=5, seed=1, verbose=False)),
+                  lambda: tsn.TRexDASelector(X, y_ro, tsn.TRexDAControl(K=5, seed=1, verbose=False)),
+                  lambda: tsn.TRexScreeningSelector(X, y_ro, tsn.TRexScreeningControl(K=5, seed=1, verbose=False)),
+                  lambda: tsn.TRexBiobankScreeningSelector(X, y_ro, tsn.TRexBiobankScreeningControl(seed=1))):
+        build().select()

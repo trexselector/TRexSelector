@@ -974,3 +974,19 @@ def test_precentered_reaches_every_selector(capfd, warning_texts):
     spca_control = control("TRexSPCAControl", True, lambda2=0.5, M=1, tFDR=0.2, seed=11)
     _, texts = warning_texts(lambda: trexselector.TRexSPCASelector(X.copy(order="F"), spca_control).select())
     assert not any("with precentered" in t for t in texts)
+
+
+def test_the_arrays_of_normalize_design_cannot_be_set_and_an_empty_design_is_refused():
+    """X and y of the result are writable views that cannot be replaced: a set of another shape would free the
+    buffer of a view taken before. A design without rows is refused before the mean of an empty y is taken."""
+    X, y = _planted_design(n=40, p=6)
+    d = trexselector.normalize_design(X, y)
+    view = d.X
+    view[0, 0] = view[0, 0]   # the views stay writable
+    with pytest.raises(AttributeError):
+        d.X = np.zeros((2, 2), order="F")
+    with pytest.raises(AttributeError):
+        d.y = np.zeros(2)
+    assert np.shares_memory(view, d.X)
+    with pytest.raises(ValueError, match="X must have at least one row and one column. Got: 0 x 5"):
+        trexselector.normalize_design(np.zeros((0, 5), order="F"), np.zeros(0))

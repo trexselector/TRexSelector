@@ -24,6 +24,10 @@ class ElasticNet:
         """
         low_memory=False (default): the coordinate descent runs on a centered and standardized working copy of X (one n x p matrix while fitting). low_memory=True: it runs on X itself through the caller's view (a MemoryMappedMatrix.to_numpy() view included) with no allocation of the size of X; same estimator and grid, the two engines agree to rounding (about 1e-12 in the coefficients). n_threads: the thread budget of the fit's matrix products (None: the library's default budget, utils.get_num_threads(), initially 1).
         """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], alpha: typing.SupportsFloat | typing.SupportsIndex = 1.0, n_lambda: typing.SupportsInt | typing.SupportsIndex = 100, lambda_min_ratio: typing.SupportsFloat | typing.SupportsIndex = -1.0, standardize: bool = True, intercept: bool = True, use_strong_rule: bool = False, max_iter: typing.SupportsInt | typing.SupportsIndex = 100000, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-07) -> ElasticNet:
         """
         Fit the EN path over an auto-generated glmnet-style lambda grid (alpha: 1 = lasso, 0 = ridge). The matrix is read without a copy and must be a float64 array in Fortran order. An array of another layout or type raises TypeError, and np.asfortranarray(X, dtype=np.float64) converts it once.
@@ -97,7 +101,11 @@ class ElasticNetCV:
     """
     def __init__(self, low_memory: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
-        low_memory=True runs the full-data fit and every fold on X itself with a 0/1 training mask (no allocation of the size of X); see ElasticNet. n_threads: the thread budget of the matrix products of the fit and its folds (None: the library's default budget, utils.get_num_threads(), initially 1).
+        low_memory=True runs the full-data fit and every fold on X itself with a 0/1 training mask (no allocation of the size of X); see ElasticNet. n_threads: the thread budget (None: the library's default budget, utils.get_num_threads(), initially 1). The fit and its folds run their products at one Eigen thread, so the numbers are the same for every budget.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], alpha: typing.SupportsFloat | typing.SupportsIndex = 0.0, n_folds: typing.SupportsInt | typing.SupportsIndex = 10, n_lambda: typing.SupportsInt | typing.SupportsIndex = 100, lambda_min_ratio: typing.SupportsFloat | typing.SupportsIndex = -1.0, seed: typing.SupportsInt | typing.SupportsIndex = 0, standardize: bool = True, intercept: bool = True, max_iter: typing.SupportsInt | typing.SupportsIndex = 100000, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-07) -> ElasticNetCV:
         """
@@ -133,7 +141,7 @@ class ElasticNetCV:
         """
     def get_num_threads(self) -> int:
         """
-        The thread budget of the matrix products of the fit and its folds.
+        The thread budget that set_num_threads() stored.
         """
     def is_grid_truncated(self) -> bool:
         """
@@ -153,7 +161,7 @@ class ElasticNetCV:
         """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
-        Set the thread budget of the matrix products of the fit and its folds (>= 1).
+        Set the thread budget (>= 1). The fit and its folds run at one Eigen thread, so the budget changes nothing.
         """
 class LpNormScaler:
     """
@@ -168,6 +176,10 @@ class LpNormScaler:
     def __init__(self, norm_type: NormType = ..., center: bool = True, scale: bool = True, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
         n_threads: the thread budget of the column passes (None: the library's default budget, utils.get_num_threads(), initially 1).
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], thresh: typing.SupportsFloat | typing.SupportsIndex = 1e-12) -> LpNormScaler:
         """
@@ -277,6 +289,10 @@ class NormType:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -306,6 +322,10 @@ class PCA:
     def __init__(self, center: bool = True, normalize: bool = True, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
         n_threads: the thread budget of the matrix products of fit() and transform() (None: the library's default budget, utils.get_num_threads(), initially 1).
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     @typing.overload
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex) -> PCAResult:
@@ -367,6 +387,10 @@ class PCAResult:
     """
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     @property
     def V(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
@@ -400,6 +424,10 @@ class Ridge:
         """
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
 class RidgeCV:
     """
     K-fold cross-validated ridge regression (SVD path per fold).
@@ -419,7 +447,11 @@ class RidgeCV:
     """
     def __init__(self, low_memory: bool = False, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
-        low_memory=True: the dual (kernel) fold engine — n x n kernels accumulated from column blocks of X read in place, no p-dimensional coefficients; same estimator, grid and rank rule, agreement to numerical precision; memory O(n^2) instead of O(n p), the route for p >> n. n_threads: the thread budget of the fit's matrix products (None: the library's default budget, utils.get_num_threads(), initially 1).
+        low_memory=True: the dual (kernel) fold engine — n x n kernels accumulated from column blocks of X read in place, no p-dimensional coefficients; same estimator, grid and rank rule, agreement to numerical precision; memory O(n^2) instead of O(n p), the route for p >> n. n_threads: the thread budget (None: the library's default budget, utils.get_num_threads(), initially 1). A fit runs its products at one Eigen thread, so its numbers are the same for every budget.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], n_folds: typing.SupportsInt | typing.SupportsIndex = 10, n_lambda: typing.SupportsInt | typing.SupportsIndex = 100, lambda_ratio: typing.SupportsFloat | typing.SupportsIndex = 1000.0, seed: typing.SupportsInt | typing.SupportsIndex = 0) -> RidgeCV:
         """
@@ -455,7 +487,7 @@ class RidgeCV:
         """
     def get_num_threads(self) -> int:
         """
-        The thread budget of the fit's matrix products.
+        The thread budget that set_num_threads() stored.
         """
     def is_interpolating(self) -> bool:
         """
@@ -475,7 +507,7 @@ class RidgeCV:
         """
     def set_num_threads(self, n_threads: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
-        Set the thread budget of the fit's matrix products (>= 1).
+        Set the thread budget (>= 1). A fit runs at one Eigen thread, so the budget changes nothing.
         """
 class SVD:
     """
@@ -492,6 +524,10 @@ class SVD:
     def __init__(self, min_dim_thresh: typing.SupportsInt | typing.SupportsIndex = 10000, block_size: typing.SupportsInt | typing.SupportsIndex = 1024, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
         n_threads: the thread budget of the matrix products (None: the library's default budget, utils.get_num_threads(), initially 1). Dispatch thresholds: the direct Jacobi path copies X and computes every singular triplet; when min(n, p) exceeds min_dim_thresh and M < min(n, p) / 10 the randomized path runs two block-wise passes over X (no copy; the route for a memory-mapped X), and p > 2n always takes the Gram path. Lowering min_dim_thresh selects the randomized path for smaller designs; block_size is the column block of the block-wise passes.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def compute(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], M: typing.SupportsInt | typing.SupportsIndex) -> SVDResult:
         """
@@ -511,6 +547,10 @@ class SVDResult:
     """
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     @property
     def S(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -539,6 +579,10 @@ class ZScoreScaler:
     def __init__(self, center: bool = True, scale: bool = True, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> None:
         """
         n_threads: the thread budget of the column passes (None: the library's default budget, utils.get_num_threads(), initially 1).
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def fit(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], thresh: typing.SupportsFloat | typing.SupportsIndex = 1e-12) -> ZScoreScaler:
         """

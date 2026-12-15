@@ -97,6 +97,9 @@ public:
     DesignArgument() = default;
     explicit DesignArgument(py::object object) : object_(std::move(object)) {}
 
+    /** @brief The object as it was passed. */
+    const py::object& object() const noexcept { return object_; }
+
     /** @brief The array, or the refusal of design_refusal() under the name of the argument. */
     py::array array(const char* name) const { return require_design(object_, name); }
 
@@ -143,6 +146,14 @@ inline const std::string kReaderSelectorDoc =
     "Construct on a design that is not writable, for example the to_numpy() view of a "
     "MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 "
     "array and is accessed zero-copy. " + kSelectorDesignRule + " Otherwise ValueError is raised.";
+
+/** @brief Docstring of the power rules on an array as it is. */
+inline const char* const kReaderPowerRuleDoc =
+    "The rule on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix "
+    "opened with AccessMode.READ_ONLY: X must be a Fortran-contiguous float64 array and is accessed "
+    "zero-copy. Every probe is a selector, which standardizes the design in place under ScalingMode.L2 and "
+    "ScalingMode.ZSCORE and writes nothing under ScalingMode.NONE, where an array that is not writable is "
+    "taken. Otherwise ValueError is raised.";
 
 /**
  * @brief Eigen::Map of a design array for code that states whether it writes

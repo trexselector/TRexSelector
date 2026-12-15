@@ -771,3 +771,61 @@ def test_a_warning_of_a_solver_names_a_column_as_the_getter_does(warning_texts):
     record = list(solver.get_warnings())
     assert "column 4 (0-based) has a variance below the tolerance and was dropped." in record
     assert collinear[0].removeprefix("TLARS: ") in record
+
+
+def test_a_writer_refuses_a_step_after_restore_until_reconnect(solver_data):
+    """After restore() gave X and D back, a step raises RuntimeError and the path stays readable. Negative steps
+    other than -1 are refused by get_beta() and get_intercept(), which names itself."""
+    X, D, y, n, p = solver_data
+    X, D = X.copy(order="F"), D.copy(order="F")
+    solver = TSolverLARS(X, D, y.copy())
+    solver.execute_step(2, True)
+    beta = solver.get_beta()
+    with pytest.raises(IndexError, match="get_beta\\(\\): step must be in"):
+        solver.get_beta(-2)
+    with pytest.raises(IndexError, match="get_intercept\\(\\): step must be in"):
+        solver.get_intercept(9999)
+    solver.restore(X, D, y)
+    with pytest.raises(RuntimeError, match="restore\\(\\) gave X and D back"):
+        solver.execute_step(4, True)
+    np.testing.assert_array_equal(solver.get_beta(), beta)
+
+
+def test_restore_keeps_the_views_and_reconnect_lets_go_of_the_arrays_before(solver_data, tmp_path):
+    """restore() of a reader moves no view, so a later load() reconnects to the arrays of the solver. A
+    reconnect() holds the arrays it binds and lets go of the earlier ones: their file can be closed."""
+    from trexselector.utils import MemoryMappedMatrix
+    X, D, y, n, p = solver_data
+    options = TSolverOptions(normalize=False, intercept=False)
+    X1, D1 = X.copy(order="F"), D.copy(order="F")
+    reader = TSolverLARS(X1, D1, y.copy(), options)
+    reader.execute_step(3, True)
+    path = str(tmp_path / "reader.bin")
+    reader.save(path)
+    X2, D2 = np.asfortranarray(X1 * 2.0), np.asfortranarray(D1 * 2.0)
+    reader.restore(X2, D2, y)                  # a no-op for a reader
+    reader.load(path)
+    fresh = TSolverLARS(X1.copy(order="F"), D1.copy(order="F"), y.copy(), options)
+    fresh.execute_step(4, True)
+    reader.execute_step(4, True)
+    np.testing.assert_array_equal(reader.get_actions(), fresh.get_actions())
+
+    x_file, d_file = str(tmp_path / "X.bin"), str(tmp_path / "D.bin")
+    mx, md = MemoryMappedMatrix.from_array(X1, x_file), MemoryMappedMatrix.from_array(D1, d_file)
+    reader.reconnect(mx.to_numpy(), md.to_numpy())
+    reader.reconnect(X1, D1)
+    mx.close()                                 # the solver let go of the views of the files
+    md.close()
+
+
+def test_load_refuses_a_file_of_another_solver_class(solver_data, tmp_path):
+    """A file names the class of its solver: a file of TSolverLARS is refused by a TSolverLASSO."""
+    X, D, y, n, p = solver_data
+    options = TSolverOptions(normalize=False, intercept=False)
+    lars = TSolverLARS(X.copy(order="F"), D.copy(order="F"), y.copy(), options)
+    lars.execute_step(3, True)
+    path = str(tmp_path / "lars.bin")
+    lars.save(path)
+    lasso = TSolverLASSO(X.copy(order="F"), D.copy(order="F"), y.copy(), options)
+    with pytest.raises(RuntimeError, match="the file holds a 'TSolverLARS' and not a 'TSolverLASSO'"):
+        lasso.load(path)

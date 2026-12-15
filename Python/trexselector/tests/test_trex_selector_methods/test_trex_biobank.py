@@ -294,3 +294,14 @@ def test_get_statistics_sums_up_the_results(signal_data):
     assert stats.avg_num_selected == pytest.approx(np.mean([len(r.selected_indices) for r in results]))
     # One result counts as a list of one
     assert sel.get_statistics(results[0]).num_phenotypes == 1
+
+
+def test_a_response_matrix_of_one_column_gives_a_list_of_one_result(signal_data):
+    """A response matrix of one column is a matrix: select() returns a list of one result, as for more columns
+    and as R does, and the result equals the run on the vector."""
+    X, y, n, p = signal_data
+    Y = np.asfortranarray(y.reshape(n, 1))
+    results = TRexBiobankScreeningSelector(X.copy(order="F"), Y, TRexBiobankScreeningControl(seed=3)).select()
+    assert isinstance(results, list) and len(results) == 1
+    single = TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), TRexBiobankScreeningControl(seed=3)).select()
+    assert list(results[0].selected_indices) == list(single.selected_indices)

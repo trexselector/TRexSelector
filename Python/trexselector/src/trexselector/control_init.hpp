@@ -58,8 +58,9 @@ void def_keyword_init(Class& cls, const char* name)
     static std::deque<std::string> docs;
     docs.push_back(std::move(doc));
     cls.def(py::init([owner](const py::kwargs& kwargs) {
-                T control;
-                py::object self = py::cast(&control, py::return_value_policy::reference);
+                // A Python-owned object: a setter that raises keeps it in the frame of its traceback, and an
+                // object on this stack would be gone by the time the frame is read
+                py::object self = py::cast(T{}, py::return_value_policy::move);
                 // The class holds the fields as properties. A look at the class reads none of them, so
                 // an old name warns once, when it is set. The getter of an old name knows its field.
                 const py::object type = py::type::of(self);
@@ -85,7 +86,7 @@ void def_keyword_init(Class& cls, const char* name)
                     }
                     py::setattr(self, key.c_str(), item.second);
                 }
-                return control;
+                return self.cast<T>();   // the object pybind11 builds takes a copy
             }),
             docs.back().c_str());
 }

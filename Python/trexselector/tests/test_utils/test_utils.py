@@ -602,3 +602,54 @@ def test_library_version_tells_the_version_of_the_cpp_library():
     version = library_version()
     assert isinstance(version, str)
     assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), version
+
+
+def test_an_element_write_counts_a_negative_index_from_the_end(tmp_path):
+    """An element write takes a negative index as a read does, and refuses one beyond the matrix."""
+    m = MemoryMappedMatrix.from_array(np.asfortranarray(np.arange(12.0).reshape(4, 3)), str(tmp_path / "m.bin"))
+    m[-1, 0] = 5.0
+    assert m[3, 0] == 5.0 and m[-1, 0] == 5.0
+    m[0, -1] = 7.0
+    assert m[0, 2] == 7.0
+    with pytest.raises(IndexError, match="out of bounds"):
+        m[-5, 0] = 1.0
+    m.close()
+
+
+def test_an_open_keeps_a_file_that_holds_data_as_it_is(tmp_path):
+    """The constructor refuses a file that holds data of another size, and the file keeps its bytes. A file that
+    from_array() replaces while another mapping is open leaves that mapping its own bytes."""
+    data = np.asfortranarray(np.arange(20.0).reshape(4, 5))
+    path = str(tmp_path / "data.bin")
+    MemoryMappedMatrix.from_array(data, path).close()
+    with pytest.raises(RuntimeError, match="has 160 bytes, and the 2 x 3 matrix needs 48"):
+        MemoryMappedMatrix(path, 2, 3)
+    with pytest.raises(ValueError, match="rows and cols must be >= 1"):
+        MemoryMappedMatrix(path, 0, 3)
+    assert os.path.getsize(path) == 160
+    first = MemoryMappedMatrix(path, 4, 5)
+    second = MemoryMappedMatrix.from_array(np.asfortranarray(np.ones((2, 3))), path)
+    assert first[3, 4] == 19.0
+    np.testing.assert_array_equal(second.to_numpy(), np.ones((2, 3)))
+    first.close()
+    second.close()
+
+
+def test_the_in_place_writers_meet_the_claims_of_overlapping_views():
+    """A selector claims the memory of its design: a second selector on an overlapping view is refused, one on
+    the columns beside it is not, and a scaler refuses to transform the held design in place."""
+    from trexselector.ml_methods import ZScoreScaler
+    rng = np.random.default_rng(4)
+    X = np.asfortranarray(rng.standard_normal((40, 30)) + 2.0)
+    y = X[:, 3] + rng.standard_normal(40)
+    control = tsn.TRexControl(K=3, seed=1, verbose=False)
+    scaler = ZScoreScaler()
+    scaler.fit(X[:, :20])
+    first = tsn.TRexSelector(X[:, :20], y, control)
+    with pytest.raises(RuntimeError, match="is already held by another live"):
+        tsn.TRexSelector(X[:, 10:], y, control)
+    tsn.TRexSelector(X[:, 20:], y, control)
+    with pytest.raises(RuntimeError, match="is held by a live T-Rex selector"):
+        scaler.transform_inplace(X[:, :20])
+    first.select()
+    scaler.transform_inplace(X[:, :20])

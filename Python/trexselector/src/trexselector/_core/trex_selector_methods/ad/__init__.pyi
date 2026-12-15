@@ -43,6 +43,10 @@ class BTSelectionMode:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -99,6 +103,10 @@ class DAMethod:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -124,6 +132,10 @@ class DummyClusters:
         ...
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -296,6 +308,10 @@ class DummyDistribution:
     def __init__(self) -> None:
         """
         Default constructor: Normal distribution.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def get_type(self) -> DummyDistribution.Type:
         """
@@ -474,6 +490,10 @@ class GVSLambda2Method:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -521,6 +541,10 @@ class GVSType:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -580,6 +604,10 @@ class LLoopStrategy:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -605,6 +633,10 @@ class Lambda2CVDiagnostics:
         ...
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -680,6 +712,10 @@ class Lambda2PickInfo:
         ...
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -710,6 +746,10 @@ class Lambda2PilotResult:
         ...
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -836,6 +876,10 @@ class Lambda2PowerRuleControl:
 
         Fields: grid, knee_tolerance.
         """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     @property
     def grid(self) -> list[float]:
         """
@@ -865,6 +909,10 @@ class Lambda2PowerRuleResult:
         ...
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     def counts(self) -> list[int]:
@@ -933,6 +981,10 @@ class Lambda2Probe:
         ...
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -959,6 +1011,10 @@ class NormalizationParams:
     """
     The parameters of the selectors' normalization of a design: scaling_mode, X_means, X_scales (the per-column divisors: L2 norms for L2, sample SDs for ZSCORE, ones for NONE) and y_mean.
     """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     @property
     def X_means(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -983,14 +1039,15 @@ class NormalizedDesign:
     """
     The result of normalize_design(): the normalized copies X and y and their NormalizationParams params.
     """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     @property
     def X(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]:
         """
-        The normalized copy of X (a writable, Fortran-ordered view of the object).
+        The normalized copy of X (a writable, Fortran-ordered view of the object). The attribute cannot be set, so the buffer lives as long as the object.
         """
-    @X.setter
-    def X(self, arg1: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"]) -> None:
-        ...
     @property
     def params(self) -> NormalizationParams:
         """
@@ -999,11 +1056,8 @@ class NormalizedDesign:
     @property
     def y(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
-        The centered copy of y (a writable view of the object).
+        The centered copy of y (a writable view of the object). The attribute cannot be set.
         """
-    @y.setter
-    def y(self, arg1: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"]) -> None:
-        ...
 class PilotStatistic:
     """
     The count the pilot rule picks on, per value of the grid. The record holds all three.
@@ -1042,6 +1096,10 @@ class PilotStatistic:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1089,6 +1147,10 @@ class SPCAMode:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1139,6 +1201,10 @@ class ScalingMode:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1195,6 +1261,10 @@ class ScreeningMethod:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -1229,6 +1299,10 @@ class TRexBiobankScreeningControl(TRexScreeningControl):
 
         Fields: K, R_boot, ci_grid_step, corr_coef, dummy_distribution, lloop_strategy, lower_bound_FDR, max_dummy_multiplier, max_inner_threads, max_outer_threads, n_blocks, opt_thresh, parallel_rnd_experiments, precentered, rho_thresh_da, scaling_mode, screening_method, seed, solver_params, solver_type, tFDR, tloop_max_stagnant_steps, tloop_stagnation_stop, upper_bound_FDR, use_bootstrap_ci, use_max_T_stop, use_memory_mapping, verbose.
         """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     @property
     def lower_bound_FDR(self) -> float:
         """
@@ -1256,6 +1330,10 @@ class TRexBiobankScreeningResult:
         """
     def __getstate__(self) -> tuple[int, list[int], float, str, float, float, list[int], list[int], bool]:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -1341,7 +1419,7 @@ class TRexBiobankScreeningSelector:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
         """
         Construct for a single phenotype (1-D y). X and y are accessed zero-copy. A negative seed of the control (default: -1) gives a run that is not reproducible. tFDR of the control is the target of the fallback T-Rex selector.
         """
@@ -1351,7 +1429,7 @@ class TRexBiobankScreeningSelector:
         Construct for multiple phenotypes (2-D Y). X and Y are accessed zero-copy. Phenotype i (0-based) runs with seed + i, so the phenotypes draw independent dummies and a single phenotype is reproduced by a single-phenotype run with that seed.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
         """
         Single phenotype (1-D y). Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
         """
@@ -1369,6 +1447,10 @@ class TRexBiobankScreeningSelector:
     def __init__(self, X: numpy.typing.NDArray[numpy.float64], Y: numpy.typing.NDArray[numpy.float64], biobank_screening_control: TRexBiobankScreeningControl = ...) -> None:
         """
         Multiple phenotypes (2-D Y) with X and Y that are not writable. The selector only reads Y. Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def can_select(self) -> bool:
         """
@@ -1397,6 +1479,10 @@ class TRexBiobankScreeningStatistics:
         """
     def __getstate__(self) -> tuple[int, int, int, int, float, float]:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -1450,6 +1536,10 @@ class TRexControl:
         Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
 
         Fields: K, dummy_distribution, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, precentered, scaling_mode, seed, solver_params, solver_type, tFDR, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     @property
     def K(self) -> int:
@@ -1625,6 +1715,10 @@ class TRexDAControl(TRexControl):
 
         Fields: K, bt_selection_mode, corr_coef, da_method, dummy_distribution, hc_grid_length, hc_linkage, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, precentered, prior_groups, rho_thresh_da, scaling_mode, seed, solver_params, solver_type, tFDR, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
         """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     @property
     def bt_selection_mode(self) -> BTSelectionMode:
         """
@@ -1694,6 +1788,10 @@ class TRexDAResult(TRexResult):
         """
     def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], DAMethod, float, list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]], list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]], list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]]:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -1820,15 +1918,19 @@ class TRexDASelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], da_control: TRexDAControl = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], da_control: TRexDAControl = ...) -> None:
         """
         Construct the DA selector. X and y are accessed zero-copy via Eigen::Map. A negative seed of
         the control (default: -1) gives a run that is not reproducible.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], da_control: TRexDAControl = ...) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], da_control: TRexDAControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def get_FDP_hat_array_bt(self) -> list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]:
         """
@@ -1883,6 +1985,10 @@ class TRexGVSControl(TRexControl):
         Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
 
         Fields: K, corr_max, cv_dfmax_ratio, cv_n_folds, cv_n_lambda, cv_n_lambda1, cv_n_lambda2, cv_seed, dummy_distribution, group_labels, gvs_type, hc_linkage, lambda2, lambda2_method, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, precentered, prior_groups, scaling_mode, seed, solver_params, solver_type, tFDR, tenet_aug_use_lars, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     @property
     def corr_max(self) -> float:
@@ -2008,6 +2114,10 @@ class TRexGVSResult(TRexResult):
         """
     def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, GVSType, int, str, typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[str], Lambda2CVDiagnostics]:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -2078,16 +2188,20 @@ class TRexGVSSelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], gvs_control: TRexGVSControl = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], gvs_control: TRexGVSControl = ...) -> None:
         """
         Construct the GVS selector. X and y are accessed zero-copy via Eigen::Map. A solver that does not
         fit the track raises ValueError. A negative seed of the control (default: -1) gives a run that
         is not reproducible.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], gvs_control: TRexGVSControl = ...) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], gvs_control: TRexGVSControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def get_assigned_groups(self) -> typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"]:
         """
@@ -2132,6 +2246,10 @@ class TRexResult:
         """
     def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]]:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -2224,6 +2342,10 @@ class TRexSPCAControl(TRexGVSControl):
 
         Fields: K, M, corr_max, cv_dfmax_ratio, cv_n_folds, cv_n_lambda, cv_n_lambda1, cv_n_lambda2, cv_seed, dummy_distribution, group_labels, gvs_type, hc_linkage, lambda2, lambda2_method, lambda2_ridge_loadings, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, precentered, prior_groups, scaling_mode, seed, solver_params, solver_type, spca_mode, tFDR, tenet_aug_use_lars, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
         """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     @property
     def M(self) -> int:
         """
@@ -2261,6 +2383,10 @@ class TRexSPCAResult:
         ...
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -2335,6 +2461,10 @@ class TRexSPCASelector:
         """
         A design that is not writable is refused with ValueError: the selector centers the design in place and restores it on return, whatever the scaling mode.
         """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def can_select(self) -> bool:
         """
         Whether select() can still run. A selector runs once: True before a run, False after select(), also one that ended with an error.
@@ -2368,6 +2498,10 @@ class TRexScreeningControl(TRexControl):
         Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
 
         Fields: K, R_boot, ci_grid_step, corr_coef, dummy_distribution, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, n_blocks, opt_thresh, parallel_rnd_experiments, precentered, rho_thresh_da, scaling_mode, screening_method, seed, solver_params, solver_type, tFDR, tloop_max_stagnant_steps, tloop_stagnation_stop, use_bootstrap_ci, use_max_T_stop, use_memory_mapping, verbose.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     @property
     def R_boot(self) -> int:
@@ -2436,6 +2570,10 @@ class TRexScreeningResult(TRexResult):
         """
     def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, bool, float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float]:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -2511,16 +2649,20 @@ class TRexScreeningSelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screening_control: TRexScreeningControl = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], screening_control: TRexScreeningControl = ...) -> None:
         """
         Construct the screening selector. X and y are accessed zero-copy via Eigen::Map. A negative
         seed of the control (default: -1) gives a run that is not reproducible. tFDR of the control has
         no effect, because the screening estimates the FDR.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], screening_control: TRexScreeningControl = ...) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], screening_control: TRexScreeningControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def get_avg_beta(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
@@ -2561,14 +2703,18 @@ class TRexSelector:
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], trex_control: TRexControl = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], trex_control: TRexControl = ...) -> None:
         """
         Construct the selector. X is used without a copy, y is copied by the selector.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], trex_control: TRexControl = ...) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], trex_control: TRexControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def can_select(self) -> bool:
         """
@@ -2693,6 +2839,10 @@ class TRexTikhonovControl(TRexControl):
         Keyword constructor: every keyword names a field, and a field that the call leaves out keeps its default. The fields stay writable afterwards.
 
         Fields: K, cluster_dummies, corr_max, cv_dfmax_ratio, cv_n_folds, cv_n_lambda, cv_n_lambda1, cv_n_lambda2, cv_seed, dummy_distribution, hc_linkage, lambda2, lambda2_method, lloop_strategy, max_dummy_multiplier, max_inner_threads, max_outer_threads, opt_thresh, parallel_rnd_experiments, penalty_structure, pilot_K, pilot_T, pilot_dummy_multiplier, pilot_grid, pilot_group_fraction, pilot_knee_tolerance, pilot_shared_dummies, pilot_statistic, precentered, prior_groups, scaling_mode, seed, solver_params, solver_type, tFDR, tikhonov_K, tloop_max_stagnant_steps, tloop_stagnation_stop, use_max_T_stop, use_memory_mapping, verbose.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     @property
     def cluster_dummies(self) -> bool:
@@ -2881,6 +3031,10 @@ class TRexTikhonovResult(TRexResult):
         """
     def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, Lambda2CVDiagnostics, Lambda2PilotResult, DummyClusters]:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __setstate__(self, arg0: tuple) -> None:
         ...
     @property
@@ -2974,14 +3128,18 @@ class TRexTikhonovSelector(TRexSelector):
       Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.
     """
     @typing.overload
-    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_control: TRexTikhonovControl = ...) -> None:
+    def __init__(self, X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], tikhonov_control: TRexTikhonovControl = ...) -> None:
         """
         Construct the Tikhonov selector. X and y are accessed zero-copy via Eigen::Map. solver_type of the control must be TIKNET, its default: any other solver, TLARS included, raises ValueError.
         """
     @typing.overload
-    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_control: TRexTikhonovControl = ...) -> None:
+    def __init__(self, X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], tikhonov_control: TRexTikhonovControl = ...) -> None:
         """
         Construct on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY. X must be a Fortran-contiguous float64 array and is accessed zero-copy. The selector standardizes the design in place and restores it under ScalingMode.L2 and ScalingMode.ZSCORE, which needs a writable array. Under ScalingMode.NONE it writes nothing and accepts an array that is not writable. Otherwise ValueError is raised.
+        """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
         """
     def get_dummy_clusters(self) -> DummyClusters:
         """
@@ -3013,6 +3171,10 @@ class TSolverParams:
     """
     def __init__(self) -> None:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     @property
     def exch_tie_alpha(self) -> float:
         """
@@ -3146,6 +3308,10 @@ class TSolverType:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -3202,6 +3368,10 @@ class TikhonovLambda2Method:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -3249,6 +3419,10 @@ class TikhonovPenaltyStructure:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -3263,7 +3437,7 @@ class TikhonovPenaltyStructure:
         ...
 def build_group_centering_K(prior_groups: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> scipy.sparse.csc_matrix:
     """
-    Build the GROUP_CENTERING penalty K = blockdiag(I - J/p_m) from a 0-based group assignment. Returns a scipy.sparse.csc_matrix (p x p).
+    Build the GROUP_CENTERING penalty K = blockdiag(I - J/p_m) from a 0-based group assignment. Returns a scipy.sparse.csc_matrix (p x p). The ids run from 0 to M - 1 without gaps, as a selector takes prior_groups: a negative id, an id beyond p - 1 or a gap raises ValueError.
     """
 def default_lambda2_grid() -> list[float]:
     """
@@ -3273,17 +3447,29 @@ def gamma_to_K(gamma: scipy.sparse.csc_matrix) -> scipy.sparse.csc_matrix:
     """
     Build the penalty matrix K = Gamma^T Gamma from a (q x p) Tikhonov operator Gamma, a scipy.sparse matrix or a dense array. Returns a scipy.sparse.csc_matrix (p x p).
     """
-def gvs_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], gvs_control: TRexGVSControl = ..., rule_control: Lambda2PowerRuleControl = ...) -> Lambda2PowerRuleResult:
+@typing.overload
+def gvs_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], gvs_control: TRexGVSControl = ..., rule_control: Lambda2PowerRuleControl = ...) -> Lambda2PowerRuleResult:
     """
     The power rule on the GVS selector: one selection per value of the grid of rule_control for lambda2, the ridge part of the elastic net or of the informed elastic net, with one seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1. gvs_control is taken as by TRexGVSSelector, and its lambda2 is replaced per probe. Its tFDR and seed are those of every probe, a negative seed draws one, which the result reports, and its verbose prints one line per grid value while the probes run quiet. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control the FDR.
+    """
+@typing.overload
+def gvs_lambda2_power_rule(X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], gvs_control: TRexGVSControl = ..., rule_control: Lambda2PowerRuleControl = ...) -> Lambda2PowerRuleResult:
+    """
+    The rule on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY: X must be a Fortran-contiguous float64 array and is accessed zero-copy. Every probe is a selector, which standardizes the design in place under ScalingMode.L2 and ScalingMode.ZSCORE and writes nothing under ScalingMode.NONE, where an array that is not writable is taken. Otherwise ValueError is raised.
     """
 def normalize_design(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], scaling_mode: ScalingMode = ..., eps: typing.SupportsFloat | typing.SupportsIndex = 1e-06, n_threads: typing.SupportsInt | typing.SupportsIndex | None = None) -> NormalizedDesign:
     """
     Apply the selectors' data normalization to copies of X and y and return a NormalizedDesign with the normalized copies X and y and their parameters params (scaling_mode, X_means, X_scales, y_mean). Under ScalingMode.NONE the copies equal the inputs and the parameters are the identity. X and y stay unchanged. eps is the dead-column threshold on the working L2 norm (the selectors use the solver tolerance, default 1e-6). n_threads is the thread budget of the column passes (None: the library's default budget, utils.get_num_threads(), initially 1). Raises ValueError when X and y differ in their number of rows, on a non-finite entry or a dead column (constant under L2 / ZSCORE, all-zero under NONE), naming the column (0-based).
     """
-def tikhonov_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]", "flags.writeable"], tikhonov_control: TRexTikhonovControl = ..., rule_control: Lambda2PowerRuleControl = ...) -> Lambda2PowerRuleResult:
+@typing.overload
+def tikhonov_lambda2_power_rule(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.writeable", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], tikhonov_control: TRexTikhonovControl = ..., rule_control: Lambda2PowerRuleControl = ...) -> Lambda2PowerRuleResult:
     """
     The knee of the full lambda2 profile of the Tikhonov T-Rex: one selection per value of the grid of rule_control with one seed (common dummies), then the smallest lambda2 whose selection is within knee_tolerance selections of the largest (0 reads the largest selection, ties toward the smallest lambda2). This is the reference rule behind TikhonovLambda2Method.PILOT_KNEE at the cost of one selection per grid value; it returns every probe's selection. The grid is stated for columns of unit norm, and under ScalingMode.ZSCORE the probes run at its values times n - 1, as the pilot rule does. The tFDR and the seed of tikhonov_control are those of every probe, a negative seed draws one, which the result reports, and its verbose prints one line per grid value while the probes run quiet. X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the setting of a fixed lambda2, in which each probe aims to control the FDR.
+    """
+@typing.overload
+def tikhonov_lambda2_power_rule(X: numpy.typing.NDArray[numpy.float64], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], tikhonov_control: TRexTikhonovControl = ..., rule_control: Lambda2PowerRuleControl = ...) -> Lambda2PowerRuleResult:
+    """
+    The rule on a design that is not writable, for example the to_numpy() view of a MemoryMappedMatrix opened with AccessMode.READ_ONLY: X must be a Fortran-contiguous float64 array and is accessed zero-copy. Every probe is a selector, which standardizes the design in place under ScalingMode.L2 and ScalingMode.ZSCORE and writes nothing under ScalingMode.NONE, where an array that is not writable is taken. Otherwise ValueError is raised.
     """
 ACTIVE_SET: SPCAMode  # value = <SPCAMode.ACTIVE_SET: 0>
 AR1: DAMethod  # value = <DAMethod.AR1: 0>

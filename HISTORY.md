@@ -10,6 +10,38 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-15
 
+#### Fix: The Python package frees no buffer that a view uses and takes read-only data where the library does
+
+- The Python part of the cure of the release check. D11: setting `NormalizedDesign.X` to another shape freed
+  the buffer of the views taken before, a selector on them included. X and y are read-only properties now. D7,
+  D6: the power rules take a design that is not writable under ScalingMode.NONE (the overload of the
+  selectors), and every selector and power rule takes a read-only y, which they copy. D9: the keyword
+  constructor of a control wrapped an object on its stack, which a traceback kept after a refused keyword. It
+  builds a Python-owned object now. D10: a biobank response matrix of one column went to the vector overload.
+  The keyword picks the overload now.
+- D8: `restore()` of a T-solver moved the views of the wrapper before the solver took the arrays. It moves none
+  now. D12: `reconnect()` pinned every array it ever got. It holds the arrays it binds and lets go of the ones
+  before. D2: a subclass of a bound class ended the process under pickle protocol 0 and 1. Every bound class
+  takes the route of protocol 2 for every protocol, so such a subclass raises TypeError as under protocol 2.
+  D4: an element write takes a negative index as a read does.
+- D13: the library warnings name the line of the caller, the wheel holds no binding sources, and the C++
+  version line of notes/tools/pypi/check_sdist.sh reads version.hpp. E5: the helpers of the package root are
+  imported under private names. D1: the SPCA docstring no longer claims a copy of X.
+- `from_array()` replaces a file, as `from_matrix()` does. The docstrings follow the library (the group ids,
+  the open of a file, the threads of the CV classes, the load and restore of a T-solver), the stubs are
+  regenerated, and D3 has its sentence in `TRexSelector.select()` (his choice: the routing per thread waits
+  for the time after the release). Tests for each point.
+- Round ba on the working tree of the five commits (2026-12-15, 18:36 to 19:27, build_2026-12-15g, logs in
+  notes/tools/platform/logs_round_ba_worktree_b62681f1_2026-12-15), green on all eight steps: C++ 920 of 920
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,045 on macOS and
+  5,030 on Ubuntu without a failure, pytest 1,441 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds. Round az before it (17:40)
+  was red from one cause: a text of `data_transformer.cpp` was wrapped after the last vendoring, so the
+  vendor check failed and the CRAN check stopped without a tarball. A fresh vendoring with green reruns of
+  the vendor check, the CRAN check and R-devel came first, then round ba on his word.
+
 #### Fix: The library gives the data back on any failure, checks what it reads, and gives equal bits on any thread count
 
 - The C++ part of the cure of the thorough check of the release candidate (notes/research/release_check/:

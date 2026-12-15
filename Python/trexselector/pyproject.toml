@@ -48,7 +48,7 @@ dev = ["pytest"]
 
 [tool.scikit-build]
 wheel.packages = ["src/trexselector"]
-wheel.exclude = ["**/__pycache__", "**/*.pyc"]
+wheel.exclude = ["**/__pycache__", "**/*.pyc", "**/*.hpp", "**/*.cpp"]
 sdist.exclude = ["build", "dist", "wheelhouse", "**/__pycache__", "**/*.pyc", "*.whl", "**/.DS_Store", "**/.clangd"]
 cmake.source-dir = "."
 cmake.build-type = "Release"

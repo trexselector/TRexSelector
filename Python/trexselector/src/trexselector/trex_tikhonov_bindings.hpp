@@ -61,13 +61,13 @@ public:
      */
     PyTRexTikhonovSelector(
         Eigen::Ref<Eigen::MatrixXd> X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const tik::TRexTikhonovControl& tikhonov_control
     ) {
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
                                                                   X.cols());
-        this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
+        this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(const_cast<double*>(y.data()),
                                                                   y.size());
         this->selector_ = trex_py::with_library_warnings([&]() {
             return std::make_unique<tik::TRexTikhonovSelector>(*(this->X_map_), *(this->y_map_),
@@ -85,7 +85,7 @@ public:
      */
     PyTRexTikhonovSelector(
         const DesignArray& X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const tik::TRexTikhonovControl& tikhonov_control
     ) : PyTRexTikhonovSelector(
             selector_design_ref(X, tikhonov_control), y, tikhonov_control) {}
@@ -449,28 +449,31 @@ inline void bind_trex_tikhonov(py::module& m) {
           },
           py::arg("prior_groups"),
           "Build the GROUP_CENTERING penalty K = blockdiag(I - J/p_m) from a 0-based group assignment. Returns a "
-          "scipy.sparse.csc_matrix (p x p).");
+          "scipy.sparse.csc_matrix (p x p). The ids run from 0 to M - 1 without gaps, as a selector takes "
+          "prior_groups: a negative id, an id beyond p - 1 or a gap raises ValueError.");
 
     m.def("default_lambda2_grid", &tik::default_lambda2_grid,
           "The default lambda2 grid of the pilot rule and of the power rule: 0, 1, 3, 10, 30, 100, 300, 1000, "
           "3000. It holds 0, so that no penalty is an admissible answer.");
 
-    m.def("gvs_lambda2_power_rule",
-          [](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::VectorXd> y, const TRexGVSControl& gvs_control,
-             const tik::Lambda2PowerRuleControl& rule_control) {
-              // Every probe normalizes X in place and hands it back on return,
-              // so X and y are read through maps and never copied.
-              Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
-              Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
-              // The controls are copied while the GIL is held, and the rule runs without it on the copies:
-              // another thread can write the controls of the caller during the run
-              TRexGVSControl own_control = gvs_control;
-              const tik::Lambda2PowerRuleControl own_rule_control = rule_control;
-              py::gil_scoped_release without_gil;
-              return trex_py::with_library_warnings([&]() {
-                  return tik::gvs_lambda2_power_rule(X_map, y_map, std::move(own_control), own_rule_control);
-              });
-          },
+    // The power rules on a writable design, and on one that is not writable, which they take under
+    // ScalingMode.NONE as the selectors do. Every probe copies y, so y may be read-only as well.
+    auto gvs_power_rule = [](Eigen::Ref<Eigen::MatrixXd> X, const Eigen::Ref<const Eigen::VectorXd>& y,
+                             const TRexGVSControl& gvs_control, const tik::Lambda2PowerRuleControl& rule_control) {
+        // Every probe normalizes X in place and hands it back on return, so X is read through a map and
+        // never copied. The map of y only hands y to the probes, which copy it.
+        Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+        Eigen::Map<Eigen::VectorXd> y_map(const_cast<double*>(y.data()), y.size());
+        // The controls are copied while the GIL is held, and the rule runs without it on the copies:
+        // another thread can write the controls of the caller during the run
+        TRexGVSControl own_control = gvs_control;
+        const tik::Lambda2PowerRuleControl own_rule_control = rule_control;
+        py::gil_scoped_release without_gil;
+        return trex_py::with_library_warnings([&]() {
+            return tik::gvs_lambda2_power_rule(X_map, y_map, std::move(own_control), own_rule_control);
+        });
+    };
+    m.def("gvs_lambda2_power_rule", gvs_power_rule,
           py::arg("X"), py::arg("y"),
           py::arg("gvs_control") = TRexGVSControl(),
           py::arg("rule_control") = tik::Lambda2PowerRuleControl(),
@@ -483,23 +486,30 @@ inline void bind_trex_tikhonov(py::module& m) {
           "one line per grid value while the probes run quiet. X (F-contiguous float64) and y are accessed "
           "zero-copy: every probe normalizes X in place and hands it back. The pick depends on y and lies outside "
           "the setting of a fixed lambda2, in which each probe aims to control the FDR.");
-
-    m.def("tikhonov_lambda2_power_rule",
-          [](Eigen::Ref<Eigen::MatrixXd> X, Eigen::Ref<Eigen::VectorXd> y,
-             const tik::TRexTikhonovControl& tikhonov_control, const tik::Lambda2PowerRuleControl& rule_control) {
-              // Every probe normalizes X in place and hands it back on return,
-              // so X and y are read through maps and never copied.
-              Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
-              Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
-              // The controls are copied while the GIL is held, and the rule runs without it on the copies:
-              // another thread can write the controls of the caller during the run
-              tik::TRexTikhonovControl own_control = tikhonov_control;
-              const tik::Lambda2PowerRuleControl own_rule_control = rule_control;
-              py::gil_scoped_release without_gil;
-              return trex_py::with_library_warnings([&]() {
-                  return tik::tikhonov_lambda2_power_rule(X_map, y_map, std::move(own_control), own_rule_control);
-              });
+    m.def("gvs_lambda2_power_rule",
+          [gvs_power_rule](const DesignArray& X, const Eigen::Ref<const Eigen::VectorXd>& y,
+                           const TRexGVSControl& gvs_control, const tik::Lambda2PowerRuleControl& rule_control) {
+              return gvs_power_rule(selector_design_ref(X, gvs_control), y, gvs_control, rule_control);
           },
+          py::arg("X").noconvert(), py::arg("y"),
+          py::arg("gvs_control") = TRexGVSControl(),
+          py::arg("rule_control") = tik::Lambda2PowerRuleControl(),
+          kReaderPowerRuleDoc);
+
+    auto tikhonov_power_rule = [](Eigen::Ref<Eigen::MatrixXd> X, const Eigen::Ref<const Eigen::VectorXd>& y,
+                                  const tik::TRexTikhonovControl& tikhonov_control,
+                                  const tik::Lambda2PowerRuleControl& rule_control) {
+        // As the GVS rule: X through a map, y handed to the probes, which copy it
+        Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+        Eigen::Map<Eigen::VectorXd> y_map(const_cast<double*>(y.data()), y.size());
+        tik::TRexTikhonovControl own_control = tikhonov_control;
+        const tik::Lambda2PowerRuleControl own_rule_control = rule_control;
+        py::gil_scoped_release without_gil;
+        return trex_py::with_library_warnings([&]() {
+            return tik::tikhonov_lambda2_power_rule(X_map, y_map, std::move(own_control), own_rule_control);
+        });
+    };
+    m.def("tikhonov_lambda2_power_rule", tikhonov_power_rule,
           py::arg("X"), py::arg("y"),
           py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
           py::arg("rule_control") = tik::Lambda2PowerRuleControl(),
@@ -514,6 +524,17 @@ inline void bind_trex_tikhonov(py::module& m) {
           "X (F-contiguous float64) and y are accessed zero-copy: every probe normalizes X "
           "in place and hands it back, so X is unchanged on return. The pick depends on y and lies outside the "
           "setting of a fixed lambda2, in which each probe aims to control the FDR.");
+    m.def("tikhonov_lambda2_power_rule",
+          [tikhonov_power_rule](const DesignArray& X, const Eigen::Ref<const Eigen::VectorXd>& y,
+                                const tik::TRexTikhonovControl& tikhonov_control,
+                                const tik::Lambda2PowerRuleControl& rule_control) {
+              return tikhonov_power_rule(selector_design_ref(X, tikhonov_control), y, tikhonov_control,
+                                         rule_control);
+          },
+          py::arg("X").noconvert(), py::arg("y"),
+          py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
+          py::arg("rule_control") = tik::Lambda2PowerRuleControl(),
+          kReaderPowerRuleDoc);
 
     py::class_<PyTRexTikhonovSelector, PyTRexSelector>(m, "TRexTikhonovSelector",
         "T-Rex selector with a general Tikhonov penalty (T-Rex+Tikhonov): variable selection that aims to\n"
@@ -583,13 +604,15 @@ inline void bind_trex_tikhonov(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const tik::TRexTikhonovControl&>(),
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>,
+                      const Eigen::Ref<const Eigen::VectorXd>&,
+                      const tik::TRexTikhonovControl&>(),
              py::arg("X"), py::arg("y"),
              py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct the Tikhonov selector. X and y are accessed zero-copy via Eigen::Map. solver_type of "
              "the control must be TIKNET, its default: any other solver, TLARS included, raises ValueError.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const tik::TRexTikhonovControl&>(),
+        .def(py::init<const DesignArray&, const Eigen::Ref<const Eigen::VectorXd>&, const tik::TRexTikhonovControl&>(),
              py::arg("X").noconvert(), py::arg("y"),
              py::arg("tikhonov_control") = tik::TRexTikhonovControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),

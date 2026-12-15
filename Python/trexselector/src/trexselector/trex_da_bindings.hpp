@@ -46,7 +46,7 @@ public:
      */
     PyTRexDASelector(
         Eigen::Ref<Eigen::MatrixXd> X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const TRexDAControl& da_control
     ) {
         // The deprecated selection mode warns when it reaches the selector.
@@ -57,7 +57,7 @@ public:
         this->X_map_ = std::make_unique<Eigen::Map<Eigen::MatrixXd>>(X.data(),
                                                                   X.rows(),
                                                                   X.cols());
-        this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(y.data(),
+        this->y_map_ = std::make_unique<Eigen::Map<Eigen::VectorXd>>(const_cast<double*>(y.data()),
                                                                   y.size());
 
         this->selector_ = trex_py::with_library_warnings([&]() {
@@ -75,7 +75,7 @@ public:
      */
     PyTRexDASelector(
         const DesignArray& X,
-        Eigen::Ref<Eigen::VectorXd> y,
+        const Eigen::Ref<const Eigen::VectorXd>& y,
         const TRexDAControl& da_control
     ) : PyTRexDASelector(selector_design_ref(X, da_control), y, da_control) {}
 
@@ -278,12 +278,12 @@ inline void bind_trex_da(py::module& m) {
         "J. Machkour, M. Muma, and D. P. Palomar, \"The Terminating-Random Experiments selector:\n"
         "  Fast high-dimensional variable selection with false discovery rate control,\" Signal\n"
         "  Process., vol. 231, Art. no. 109894, 2025, doi: 10.1016/j.sigpro.2025.109894.\n")
-        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::VectorXd>, const TRexDAControl&>(),
+        .def(py::init<Eigen::Ref<Eigen::MatrixXd>, const Eigen::Ref<const Eigen::VectorXd>&, const TRexDAControl&>(),
              py::arg("X"), py::arg("y"), py::arg("da_control") = TRexDAControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              "Construct the DA selector. X and y are accessed zero-copy via Eigen::Map. A negative seed of\n"
              "the control (default: -1) gives a run that is not reproducible.")
-        .def(py::init<const DesignArray&, Eigen::Ref<Eigen::VectorXd>, const TRexDAControl&>(),
+        .def(py::init<const DesignArray&, const Eigen::Ref<const Eigen::VectorXd>&, const TRexDAControl&>(),
              py::arg("X").noconvert(), py::arg("y"), py::arg("da_control") = TRexDAControl(),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>(),
              kReaderSelectorDoc.c_str())

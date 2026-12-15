@@ -41,6 +41,10 @@ class AccessMode:
     @typing.overload
     def __ne__(self, other: typing.Any) -> bool:
         ...
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     def __setstate__(self, state: typing.SupportsInt | typing.SupportsIndex) -> None:
@@ -72,7 +76,8 @@ class MemoryMappedMatrix:
     once, pre-normalize it with normalize_design(), open the file with AccessMode.READ_ONLY
     and run every selector under ScalingMode.NONE.
 
-    The constructor creates a file or opens one that exists as it is. from_array() writes an
+    The constructor creates a file or opens one that exists as it is, and a file that holds data
+    of another size raises RuntimeError. from_array() writes an
     array into a file, and create() allocates a new file of zeros. close() releases the
     mapping before the object is deleted, and unlink() removes the file as well. Both are
     refused with BufferError while a view of to_numpy() is alive.
@@ -87,7 +92,7 @@ class MemoryMappedMatrix:
     @staticmethod
     def create(filename: str, rows: typing.SupportsInt | typing.SupportsIndex, cols: typing.SupportsInt | typing.SupportsIndex, overwrite: bool = False) -> MemoryMappedMatrix:
         """
-        Create a new backing file filled with zeros and open it with AccessMode.READ_WRITE. The constructor opens a file that exists as it is. create() always starts from zeros, and it raises RuntimeError for a file that exists unless overwrite is True, which replaces the file.
+        Create a new backing file filled with zeros and open it with AccessMode.READ_WRITE. The constructor opens a file that exists as it is and refuses one of another size. create() always starts from zeros, and it raises RuntimeError for a file that exists unless overwrite is True, which replaces the file.
         """
     @staticmethod
     def from_array(data: typing.Any, filename: str) -> MemoryMappedMatrix:
@@ -100,10 +105,14 @@ class MemoryMappedMatrix:
         """
     def __init__(self, filename: str, rows: typing.SupportsInt | typing.SupportsIndex, cols: typing.SupportsInt | typing.SupportsIndex, mode: AccessMode = ...) -> None:
         ...
-    @typing.overload
-    def __setitem__(self, idx: tuple[typing.SupportsInt | typing.SupportsIndex, typing.SupportsInt | typing.SupportsIndex], value: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    def __reduce_ex__(self, protocol):
         """
-        Write single element at (row, col) — 0-based indices. Requires READ_WRITE mode.
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
+    @typing.overload
+    def __setitem__(self, idx: tuple, value: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        """
+        Write the element at (row, col): two integers, 0-based, with negative indices counted from the end, as a read takes them. Requires READ_WRITE mode.
         """
     @typing.overload
     def __setitem__(self, idx: tuple, value: typing.Annotated[numpy.typing.ArrayLike, numpy.float64]) -> None:
@@ -162,6 +171,10 @@ class MemoryMappedMatrixInfo:
     """
     The facts of a memory-mapped matrix and of its backing file, as MemoryMappedMatrix.info() returns them.
     """
+    def __reduce_ex__(self, protocol):
+        """
+        The reduction by the route of protocol 2 or higher, which pybind11 builds an object by.
+        """
     def __repr__(self) -> str:
         ...
     @property

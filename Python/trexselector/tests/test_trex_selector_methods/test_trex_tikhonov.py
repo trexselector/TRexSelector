@@ -776,3 +776,13 @@ def test_select_returns_the_tikhonov_result_with_the_three_lambda2_records():
         assert 1 <= res.T_star <= max(res.T_stop - 1, 1)
         row = np.asarray(res.Phi_mat)[res.T_star - 1]
         assert np.array_equal(np.asarray(res.selected_var) == 1, row > res.v_thresh)
+
+
+def test_the_group_centering_matrix_checks_its_ids():
+    """build_group_centering_K() takes the ids as a selector takes prior_groups: a negative id, an id beyond
+    p - 1 and a gap raise ValueError, before any id indexes or sizes the column lists."""
+    for groups, text in (([-1, 0, 0], "Got: id = -1"), ([0, 2, 2], "The id 1 is missing"),
+                         ([0, 2 ** 40], "Got: id = 1099511627776")):
+        with pytest.raises(ValueError, match=text):
+            tsn.build_group_centering_K(groups)
+    assert tsn.build_group_centering_K([0, 1, 1]).nnz == 4
