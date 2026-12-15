@@ -5,15 +5,17 @@
 include(CMakeFindDependencyMacro)
 
 # ── Required dependencies (must match root CMakeLists.txt) ──────────────────
-find_dependency(Eigen3    REQUIRED NO_MODULE)
-find_dependency(cereal    REQUIRED)
+# find_dependency() passes the REQUIRED and QUIET of the consumer on, and a dependency that is missing
+# ends the config with a not-found message, so an optional find_package(TRexSelector) stays optional.
+find_dependency(Eigen3    NO_MODULE)
+find_dependency(cereal)
 
 # OpenMP only when the library was built with it (TREX_OPENMP_ENABLED at
 # build time); a single-threaded build exports no OpenMP link. Consumers can
 # read TRexSelector_WITH_OPENMP.
 set(TRexSelector_WITH_OPENMP @TREX_OPENMP_ENABLED@)
 if(TRexSelector_WITH_OPENMP)
-    find_dependency(OpenMP REQUIRED)
+    find_dependency(OpenMP)
 endif()
 # Boost is header-only here (Interprocess / Random / Math). Mirror the root
 # build: the legacy FindBoost module (CMP0167 OLD) also locates header-only
@@ -28,7 +30,7 @@ endif()
 if(POLICY CMP0167)
     cmake_policy(SET CMP0167 OLD)
 endif()
-find_package(Boost 1.80 REQUIRED)
+find_package(Boost 1.80 QUIET)
 if(NOT Boost_FOUND)
     set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE "TRexSelector needs Boost >= 1.80 (headers)")
     set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
@@ -41,17 +43,18 @@ endif()
 set(TRexSelector_WITH_BLAS_LAPACK @TREX_USE_BLAS_LAPACK@)
 if(TRexSelector_WITH_BLAS_LAPACK)
     if(APPLE)
+        # Accelerate first and quietly, because find_dependency() would end the config before the fallback
         set(BLA_VENDOR Apple)
-        find_dependency(BLAS)
-        find_dependency(LAPACK)
-        if(NOT BLAS_FOUND)
+        find_package(BLAS QUIET)
+        find_package(LAPACK QUIET)
+        if(NOT BLAS_FOUND OR NOT LAPACK_FOUND)
             set(BLA_VENDOR OpenBLAS)
-            find_dependency(BLAS  REQUIRED)
-            find_dependency(LAPACK REQUIRED)
+            find_dependency(BLAS)
+            find_dependency(LAPACK)
         endif()
     else()
-        find_dependency(BLAS  REQUIRED)
-        find_dependency(LAPACK REQUIRED)
+        find_dependency(BLAS)
+        find_dependency(LAPACK)
     endif()
 endif()
 

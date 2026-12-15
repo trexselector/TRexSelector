@@ -65,6 +65,12 @@ endif()
 # Require at least C++20 for the utils module
 target_compile_features(trex_utils PUBLIC cxx_std_20)
 
+# EIGEN_USE_BLAS below routes the products of every module through the BLAS, so the module that sets it links
+# it: a consumer of trex_ml_methods or trex_utils alone finds the BLAS symbols as well
+if(TREX_USE_BLAS_LAPACK)
+    target_link_libraries(trex_utils PUBLIC BLAS::BLAS LAPACK::LAPACK)
+endif()
+
 target_compile_definitions(trex_utils PUBLIC
     # Only route Eigen through an external BLAS when it is available;
     # TREX_USE_BLAS_LAPACK=OFF (Python/portable builds) keeps Eigen self-contained.

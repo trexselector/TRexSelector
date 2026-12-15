@@ -41,6 +41,13 @@ grep -i -A3 'warning' "$SCRATCH/consumer-configure.log" || true
 cmake --build "$SCRATCH/consumer" -j4 > "$SCRATCH/consumer-build.log" 2>&1 \
     || { tail -30 "$SCRATCH/consumer-build.log"; echo "FAIL: consumer build (a header the code includes is missing from an install FILE_SET?)"; exit 1; }
 "$SCRATCH/consumer/smoke"
+"$SCRATCH/consumer/smoke_ml"
+echo "== an optional find_package stays optional when a dependency is missing"
+cmake -S "$CPP_ROOT/tests/install_smoke/optional" -B "$SCRATCH/optional" \
+      -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE \
+      > "$SCRATCH/optional-configure.log" 2>&1 \
+    || { cat "$SCRATCH/optional-configure.log"; echo "FAIL: an optional find_package(TRexSelector) stopped"; exit 1; }
+grep "optional consumer" "$SCRATCH/optional-configure.log"
 
 echo "== second install prunes and rewrites the stamped tree"
 cmake --install "$BUILD_DIR" --prefix "$PREFIX" > "$SCRATCH/install2.log" 2>&1
